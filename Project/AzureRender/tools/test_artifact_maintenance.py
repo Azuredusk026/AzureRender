@@ -19,7 +19,7 @@ class MaintenanceTests(unittest.TestCase):
         keys=['DOTNET_CLI_HOME','NUGET_PACKAGES','NUGET_HTTP_CACHE_PATH',
               'NUGET_PLUGINS_CACHE_PATH','NUGET_SCRATCH','DOTNET_BUNDLE_EXTRACT_BASE_DIR']
         command=[sys.executable,'-c','import os,json; print(json.dumps({k:os.environ.get(k) for k in '+repr(keys)+'}))']
-        with patch.dict(os.environ,{key:'C:/inherited-cache' for key in keys}):
+        with patch.object(os,'environ',dict(os.environ) | dict.fromkeys(keys,'C:/inherited-cache')):
             result=maintenance.guarded_run(self.build,path.name,command,timeout=5)
             self.assertTrue(all(os.environ[key]=='C:/inherited-cache' for key in keys))
         self.assertEqual(result['exitCode'],0)
@@ -101,7 +101,7 @@ class MaintenanceTests(unittest.TestCase):
                  'p=pathlib.Path(tempfile.mkdtemp())/"payload.bin"; '
                  'p.write_bytes(b"temporary-payload"); '
                  'print(json.dumps(dict(path=str(p),environment={k:os.environ.get(k) for k in ["TEMP","TMP","TMPDIR","SQLITE_TMPDIR"]})))']
-        with patch.dict(os.environ,{key:str(outside) for key in keys}):
+        with patch.object(os,'environ',dict(os.environ) | dict.fromkeys(keys,str(outside))):
             result=maintenance.guarded_run(self.build,path.name,command,timeout=5)
             self.assertTrue(all(os.environ[key]==str(outside) for key in keys))
         self.assertEqual(result['exitCode'],0)

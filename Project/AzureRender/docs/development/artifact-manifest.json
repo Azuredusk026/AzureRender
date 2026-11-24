@@ -1037,6 +1037,20 @@
   "runRetentionDays": 7,
   "preservedRuns": [
     {
+      "path": "runs/20261119-025202-npr-original-room-registration-04ae4a",
+      "pathBase": "build",
+      "purpose": "房间项目输入锁引用的配准工程及雾效往返报告。",
+      "retention": "房间线迁移输入锁并归档报告后复核。",
+      "pinMarker": ".keep"
+    },
+    {
+      "path": "runs/20261119-142326-realtime-height-fog-647ebb",
+      "pathBase": "build",
+      "purpose": "工作线总表引用的实时雾短检报告。",
+      "retention": "正式证据归档且总表链接迁移后复核。",
+      "pinMarker": ".keep"
+    },
+    {
       "path": "runs/20261021-172156-native-render-evidence-623c52",
       "pathBase": "build",
       "purpose": "原生中庭可玩项目、来源与验收证据保留。",
