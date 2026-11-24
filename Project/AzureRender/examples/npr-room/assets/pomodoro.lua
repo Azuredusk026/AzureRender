@@ -21,7 +21,7 @@ local previousSettings
 local workCalendar
 local statsOpen
 local heroineParts = {"face", "body", "hair", "top", "bottom", "socks", "jacket"}
-local roomVoice
+local roomVoice, birthday
 local workChoice, speaking
 local choiceSpeaking
 local roomLanguage
@@ -257,6 +257,7 @@ function init()
         roomLanguage = new_room_language(room_language_config)
         translate = function(value) return roomLanguage:text(value) end
     end
+    if birthday_config then birthday = new_room_birthday(self, birthday_config, translate) end
     if new_room_voice then
         roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end)
     end
@@ -288,6 +289,7 @@ function update(dt)
         if countupSaveRetry <= 0 then publishCountup() end
     end
     local languageChanged = roomLanguage and roomLanguage:update()
+    if birthday then birthday:update(languageChanged) end
     if workCalendar then workCalendar:recover() end
     if roomOpening and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
                                          languageChanged) then return end

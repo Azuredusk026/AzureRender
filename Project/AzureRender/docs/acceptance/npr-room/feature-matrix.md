@@ -95,3 +95,4 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 语言条目包含计时界面及局部对白，全文本覆盖按场景核验。
 窗景的隔离参考图单独登记。
 源目录外的启动场景、角色动作和计时工具沿所属页面跟踪。
+[玩家生日](player-birthday.md)属于档案字段，单列于 27 项设置之外。

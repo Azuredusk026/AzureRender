@@ -1,0 +1,17 @@
+#birthday-panel { position: absolute; right: 16dp; top: 164dp; width: 298dp; padding: 12dp; color: white; background-color: #19232c; }
+#birthday-entry, #birthday-message, #birthday-notice { display: block; margin-bottom: 8dp; }
+#birthday-panel input { width: 34dp; margin: 0 6dp; background-color: #34434f; color: white; }
+#birthday-panel button, #birthday-open { display: inline-block; padding: 4dp 8dp; margin: 2dp; color: white; background-color: #34434f; }
+#birthday-panel button:hover, #birthday-open:hover { background-color: #506472; }
+</style>
+<div id="birthday-panel" style="display: none;">
+<span id="birthday-message"></span>
+<div id="birthday-entry">
+<span id="birthday-first-label"></span><input id="birthday-first" type="text" data-action-on-blur="birthday-edit" />
+<span id="birthday-second-label"></span><input id="birthday-second" type="text" data-action-on-blur="birthday-edit" />
+</div>
+<div id="birthday-warning"><span id="birthday-notice"></span><button id="birthday-ack" data-action="birthday-ack"></button></div>
+<button id="birthday-review" data-action="birthday-review"></button>
+<button id="birthday-submit" data-action="birthday-submit"></button>
+<button id="birthday-cancel" data-action="birthday-cancel"></button>
+</div>

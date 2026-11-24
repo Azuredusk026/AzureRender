@@ -1,0 +1,46 @@
+{
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "projectSHA256": "79579578c9ba9eef968b4a10ef52ecb6ec2cc75837082db9796f0ea6ba293032",
+  "controllerSHA256": "e55865e468a82ab1e0eee78bc8286dcd9232580b5e2289b7f738c7a4a99495dc",
+  "source": {
+    "schemaVersion": 1,
+    "sourceSHA256": {
+      "BirthdayUtility.cs": "562123b935e2a480d734cdcdb1a5721fb06a99b04ffb6b43c5d9e5e3f84bfa12",
+      "LanguageSupplier.cs": "3f9b03baff85067efaac3118a36ad7f4f10648edfc8349339bf31919995b371f",
+      "PlayerProfileView.cs": "2de2668fe8d7dc467311427658a116a7a1c6060b529398e02a51a40f34666bad",
+      "ProfileData.cs": "0ef3522a1f80887b1c4ec3f10d6af30c84b473067ce9b450f820f4a6688d11ad",
+      "SetBirthdayConfirmDialog.cs": "356099b3fb3f66eb45d9e8d6dfc2f20536f5bf27c1dee790dab55a928a102c7d",
+      "SetBirthdayDialog.cs": "fc649d7dea2ebd6b3fa5d621c9a1aaa97e6c2fc7dead54ba2681c8f671d01a0a",
+      "SettingBirthdayService.cs": "ebcc9d57f3fc85820fce137358505b16525d83d585e4565b5288b9425eb6ca8d"
+    },
+    "storySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "ui": {
+      "body": "ui_profile_birthday_setting_body",
+      "cancel": "ui_common_confirm_cancel",
+      "confirm": "ui_profile_birthday_setting_comfirm",
+      "confirmed": "ui_profile_birthday_setting_confirmed",
+      "day": "ui_label_day",
+      "error": "ui_common_error_body",
+      "month": "ui_label_month",
+      "ok": "ui_common_confirm_ok",
+      "title": "ui_profile_birthday_setting_title",
+      "warning": "ui_profile_birthday_setting_warning"
+    }
+  },
+  "processes": 3,
+  "input": [
+    2,
+    31
+  ],
+  "stored": [
+    2,
+    29
+  ],
+  "payloadProtected": true,
+  "reopenedSHA256": "86550969ba273eac457ecd5a21fc6c8dbd93027f2998bdc78d0e07d599a8040c",
+  "confirmationFrameSHA256": "40ddcfd77fc1724272d1f584bd42a50540ee155d8ea59ee5ed272970eabb7fa8",
+  "savedFrameSHA256": "6825ac7224ab6135f8b2f0bdb98eacca1589b242519dc1147a52382d505666e3",
+  "queue": 2624,
+  "pythonTests": 176,
+  "assembledLua": true
+}

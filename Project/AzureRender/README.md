@@ -1211,3 +1211,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [投影头发参考光栅网格](docs/acceptance/nr/projected-hair-reference-grid.md)记录顶点子像素策略、双设备回归及静态区域。
 
 [休息期间的工后选项](docs/acceptance/npr-room/work-conversation.md)支持番茄钟和正计时的休息阶段，两种模式的三个选项均已通过主线 Player 重开验证。
+
+[玩家生日](docs/acceptance/npr-room/player-birthday.md)支持日期校正、确认与重开。主线批次 2628 已验证取消和高版本存档保护。
