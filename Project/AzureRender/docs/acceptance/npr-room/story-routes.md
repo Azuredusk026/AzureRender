@@ -58,3 +58,7 @@ python -B -m unittest tools.npr_room.test_story_routes
 使用 Player 打开生成的 `project.azureproject`。
 
 [主线批次 2550](evidence/2026-11-25/main32-loop/main-verification.json)用 Release Player 复测中断、重开和选择。五个语音文件与来源一致，两次退出均释放全部缓冲区和图像。
+
+## 玩家生日剧情
+
+[生日当天的交谈](player-birthday.md#生日当天的交谈)从角色按钮进入，七行文本顺序播放。结束后登记原剧情组，中途退出可重开重听。

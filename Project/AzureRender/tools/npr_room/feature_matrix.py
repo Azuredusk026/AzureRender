@@ -256,6 +256,13 @@ def assemble(source, locks):
     choices_record = "evidence/2026-11-25/break-choices/verification.json"
     attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
                          identities["story-inventory"], choices_record)
+    birthday_record = "evidence/2026-11-25/birthday-story/verification.json"
+    birthday = json.loads((acceptance / birthday_record).read_bytes())
+    item = story[birthday["group"]]
+    if birthday["sourceInventorySHA256"] != identities["story-inventory"] or birthday["rows"] != item["source"]["commandRows"]:
+        raise ValueError("Birthday replay and source inventory differ")
+    item["evidence"].append({"level": "player-partial", "record": birthday_record,
+                             "scope": "Birthday entry, seven ordered voices, body clips and one-time completion"})
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
     items = unlock_rows(unlocks, story, windows)

@@ -22,6 +22,7 @@ local workCalendar
 local statsOpen
 local heroineParts = {"face", "body", "hair", "top", "bottom", "socks", "jacket"}
 local roomVoice, birthday
+local birthdayStory, birthdaySpeaking
 local workChoice, speaking
 local choiceSpeaking
 local roomLanguage
@@ -258,6 +259,10 @@ function init()
         translate = function(value) return roomLanguage:text(value) end
     end
     if birthday_config then birthday = new_room_birthday(self, birthday_config, translate) end
+    if birthday_story_config then
+        birthdayStory = new_birthday_story(self, birthday_story_config, opening_caption_speeds,
+            function() return translate(opening_tags) end, setHeroineState, room_main_groups)
+    end
     if new_room_voice then
         roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end)
     end
@@ -291,7 +296,7 @@ function update(dt)
     local languageChanged = roomLanguage and roomLanguage:update()
     if birthday then birthday:update(languageChanged) end
     if workCalendar then workCalendar:recover() end
-    if roomOpening and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
+    if roomOpening and not birthdaySpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
                                          languageChanged) then return end
     local voicedWork = 0
     if (workCalendar or workChoice or timerVoice) and phase ~= "idle" then
@@ -357,9 +362,11 @@ function update(dt)
         end
     end
     timerVoiceActive = timerVoice and timerVoice:update(dt, languageChanged)
-    choiceSpeaking = workChoice and workChoice:step(dt, phase ~= "work" and not speaking and not timerVoiceActive,
+    birthdaySpeaking = birthdayStory and birthdayStory(dt, (phase ~= "work" or (countupMode and paused))
+        and not speaking and not choiceSpeaking and not timerVoiceActive, languageChanged)
+    choiceSpeaking = workChoice and workChoice:step(dt, not birthdaySpeaking and phase ~= "work" and not speaking and not timerVoiceActive,
                                                       languageChanged)
-    if roomVoice then speaking = roomVoice(dt, phase == "idle", choiceSpeaking or timerVoiceActive,
+    if roomVoice then speaking = roomVoice(dt, phase == "idle", birthdaySpeaking or choiceSpeaking or timerVoiceActive,
                                            languageChanged, phase == "work", phase == "break") end
 end
 

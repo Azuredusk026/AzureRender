@@ -89,6 +89,8 @@ def main():
     run(args.lua, [example / "assets/room-achievements.lua", example / "assets/work-calendar.lua",
                    example / "assets/pomodoro.lua", example / "tests/room-timer-achievement.lua"])
     run(args.lua, [example / "assets/pomodoro.lua", example / "tests/phase-choice.lua"])
+    run(args.lua, [example / "assets/story-progress.lua", example / "assets/birthday-story.lua",
+                   example / "tests/birthday-story.lua"])
     run(args.lua, [example / "assets/birthday-profile.lua", example / "tests/birthday-profile.lua"])
     for room_tool in ("notes.lua", "todo.lua"):
         run(args.lua, [example / "assets/room-achievements.lua", example / "assets" / room_tool,
