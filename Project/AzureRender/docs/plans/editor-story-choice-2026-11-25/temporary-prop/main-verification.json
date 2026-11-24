@@ -1,0 +1,44 @@
+{
+  "savedScene": "017c4f332cf57c88dc24c852696343c85569d36b9d0548b4ca117b2ee8df44de",
+  "originalMenu": "1e05d6897ac0a0873601a28fa01fd88ae774b36bf53bb4d04db80fdb93c181f9",
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "outcomes": {
+    "temporary": {
+      "scene": "echo",
+      "revision": 2,
+      "prop": {
+        "id": "story-book",
+        "translation": [
+          0.6000000238418579,
+          0.4000000059604645,
+          -1.2000000476837158
+        ],
+        "visible": true
+      }
+    },
+    "restored": {
+      "scene": "menu",
+      "revision": 3,
+      "prop": null
+    },
+    "replayed": {
+      "scene": "echo",
+      "revision": 4,
+      "prop": {
+        "id": "story-book",
+        "translation": [
+          0.6000000238418579,
+          0.4000000059604645,
+          -1.2000000476837158
+        ],
+        "visible": true
+      }
+    }
+  },
+  "queue": 2573,
+  "source": "80c8752",
+  "firstReplay": 2567,
+  "frameResponseTimeoutSeconds": 30,
+  "run": "20261125-023527-main-editor-temporary-prop-b786f1"
+}

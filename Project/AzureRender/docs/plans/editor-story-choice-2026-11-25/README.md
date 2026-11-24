@@ -30,6 +30,18 @@
 导航、资产打开和目录规模三项检查及原生导航回放通过。
 [根目录复验记录](mount-root.zip)
 
+## 临时装饰布置
+
+在编辑器中打开回顾场景，用立方体预设制作桌上的书。
+设置名称、位置和尺寸，保存后重开并按对象标识定位。
+菜单场景的文件摘要保持一致。
+
+批次 `2562` 在 Player 中验证三条路线。
+进入回顾时，书本在保存的位置可见。
+返回菜单后，场景中没有该对象。
+再次进入回顾时，同一对象在原位置可见。
+[装饰收据](temporary-prop/results.json) · [三条路线的报告](temporary-prop/verification.zip)
+
 ## 复验
 
 从引擎目录运行下列命令。
@@ -37,8 +49,12 @@
 
 ```powershell
 python -B tools/test_editor_story_choice.py --install $install --output $output
+$project = Join-Path $output '小剧场/project.azureproject'
+python -B tools/test_editor_story_prop.py --install $install --project $project --output "$output-prop"
 ```
 
 [主线批次 2558](main-verification.json)在 Release 安装树核对脚本刷新前后的资源指纹、重开后的脚本引用和三次 Player 启动。修改前进入草稿，修改后可选择再次回顾或进入结局。
 
 [主线批次 2565](main-mount-verification.json)覆盖 Release 和 Debug 的内容导航、资源打开和目录规模检查。Release 编辑器刷新根目录后可定位剧情脚本，并通过目录树、面包屑及资源打开回放。
+
+[主线临时装饰回放](temporary-prop/main-verification.json)使用同一安装树和制作项目验证保存、重开和三条 Player 路线。批次 2573 为加载场景后的帧响应预留 30 秒。
