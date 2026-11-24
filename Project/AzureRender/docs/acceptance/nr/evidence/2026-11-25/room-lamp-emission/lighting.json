@@ -1,0 +1,59 @@
+{
+  "results": {
+    "showcase-default": {
+      "median": [
+        255.0,
+        252.0,
+        108.0
+      ],
+      "mad": 31.17649219467401
+    },
+    "showcase-unit": {
+      "median": [
+        237.0,
+        218.0,
+        34.0
+      ],
+      "mad": 25.33094582185491
+    },
+    "scene-default": {
+      "median": [
+        239.0,
+        222.0,
+        65.0
+      ],
+      "mad": 16.300459136822774
+    },
+    "scene-unit": {
+      "median": [
+        239.0,
+        222.0,
+        65.0
+      ],
+      "mad": 16.300459136822774
+    }
+  },
+  "hashes": {
+    "showcase-default": "25d6efd130d1fc0dc823d4c260346aee1f131f1e5447d0d882468647a569ae77",
+    "showcase-unit": "4438b9385d52047cd3731a4a85d785aaaeb7d09c8262c588f5f78cdc037a8037",
+    "scene-default": "e1e29c55f34b9fab056aebb26f92b124003a232f78b400f21b6cf0f7bf4824f9",
+    "scene-unit": "e1e29c55f34b9fab056aebb26f92b124003a232f78b400f21b6cf0f7bf4824f9"
+  },
+  "schemaVersion": 1,
+  "sharedQueue": 2604,
+  "sourceInputs": "base-color.json",
+  "run": "20261125-034255-quality-lamp-showcase-emission-a93668",
+  "rectangle": [
+    1165,
+    232,
+    1220,
+    265
+  ],
+  "quantity": "mean absolute difference of 8-bit RGB against Cloudy-00 within the half-open rectangle",
+  "identicalPhysicalResults": true,
+  "allocatorAfterUnload": {
+    "showcase-unit": "buffers=0 images=0",
+    "scene-default": "buffers=0 images=0",
+    "scene-unit": "buffers=0 images=0"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "results": {
+    "original": {
+      "leftEar": {
+        "median": [
+          133.0,
+          111.0,
+          132.0
+        ],
+        "mad": 0.0
+      },
+      "rightEar": {
+        "median": [
+          115.0,
+          112.0,
+          137.0
+        ],
+        "mad": 0.0
+      },
+      "band": {
+        "median": [
+          68.0,
+          68.0,
+          85.0
+        ],
+        "mad": 0.0
+      }
+    },
+    "registered": {
+      "leftEar": {
+        "median": [
+          246.0,
+          234.0,
+          236.0
+        ],
+        "mad": 113.29444444444445
+      },
+      "rightEar": {
+        "median": [
+          248.0,
+          238.0,
+          239.0
+        ],
+        "mad": 120.24603174603175
+      },
+      "band": {
+        "median": [
+          120.5,
+          32.0,
+          58.0
+        ],
+        "mad": 34.770833333333336
+      }
+    },
+    "showcase-default": {
+      "leftEar": {
+        "median": [
+          247.0,
+          236.0,
+          238.0
+        ],
+        "mad": 115.21481481481482
+      },
+      "rightEar": {
+        "median": [
+          249.0,
+          240.0,
+          241.0
+        ],
+        "mad": 121.71269841269842
+      },
+      "band": {
+        "median": [
+          137.5,
+          32.0,
+          61.5
+        ],
+        "mad": 44.479166666666664
+      }
+    },
+    "showcase-unit": {
+      "leftEar": {
+        "median": [
+          220.0,
+          197.0,
+          206.0
+        ],
+        "mad": 82.38703703703703
+      },
+      "rightEar": {
+        "median": [
+          223.0,
+          200.0,
+          207.0
+        ],
+        "mad": 88.4063492063492
+      },
+      "band": {
+        "median": [
+          136.5,
+          32.0,
+          61.0
+        ],
+        "mad": 44.78219696969697
+      }
+    },
+    "scene-default": {
+      "leftEar": {
+        "median": [
+          199.0,
+          172.0,
+          186.0
+        ],
+        "mad": 60.91481481481482
+      },
+      "rightEar": {
+        "median": [
+          205.0,
+          177.5,
+          188.0
+        ],
+        "mad": 68.78888888888889
+      },
+      "band": {
+        "median": [
+          78.0,
+          29.0,
+          52.0
+        ],
+        "mad": 32.42613636363637
+      }
+    }
+  },
+  "frames": {
+    "showcase-default": "8e9c13cc432dedcc2a1ea5949af271acdecd3b10b25fbcab564305af9f2fea3c",
+    "showcase-unit": "20e3038d5a28bd989524ab98927883d1873fcffbb5109be2e3e8410792db2979",
+    "scene-default": "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f"
+  },
+  "inputs": {
+    "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Texture2D\\t_headphone_cat_base_A.png": "03bbee0517f498faa5d47158a297d00fc35333bec1d2db1a5b40506e5fe48152",
+    "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Texture2D\\t_headphone_cat_emi.png": "89f3c8e84511c72c0d729910bb2704e2a61ff228269ed164540912cad048b873",
+    "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261114-125923-body-lit-outline-depth-order-a29b63\\msaa-release\\AzurePlayer.exe": "1627ae067d943e5930620f89641d008ed8dc34483863f4cc0a4c727e0f6b3661",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\static-mesh-catalog\\meshes\\ac925fbe6f37279469cc235b14e6262f.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\captured-accessories\\native-accessory-Cloudy-static\\frames\\frame_000000.png": "84072eff50969836c2531478e39fc07941d42f6a50430394a09afa136ab346a7",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.json": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701"
+  },
+  "schemaVersion": 1,
+  "queue": 2608,
+  "run": "20261125-034615-quality-headset-emission-response-087e35",
+  "rectangles": {
+    "leftEar": [
+      380,
+      102,
+      395,
+      114
+    ],
+    "rightEar": [
+      573,
+      13,
+      588,
+      27
+    ],
+    "band": [
+      529,
+      54,
+      545,
+      65
+    ]
+  },
+  "quantity": "8-bit RGB, half-open rectangles, mean absolute difference to Cloudy-00",
+  "sourceEmissionColor": [
+    0.6199541,
+    0.336401284,
+    0.336306155
+  ],
+  "cleanup": {
+    "showcase-default": {
+      "buffers": 0,
+      "images": 0
+    },
+    "showcase-unit": {
+      "buffers": 0,
+      "images": 0
+    },
+    "scene-default": {
+      "buffers": 0,
+      "images": 0
+    }
+  }
+}
