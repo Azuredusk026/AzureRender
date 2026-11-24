@@ -1,0 +1,489 @@
+{
+  "batch": 2681,
+  "source": "f4acf2f",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\main-hair-probes-2668\\reflection.zip",
+  "archiveSHA256": "6f9a42da78c1f494f7b1e733beb7ad5c7b83002f473b86cde0c6874028f97cb4",
+  "replays": {
+    "Night": {
+      "receipt": {
+        "weather": {
+          "frame": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334",
+          "binding": null,
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "20921f87cce5cc235a672ae765353f6514731ea2008744ecf77e0ed6af8c3a02"
+        },
+        "neutral": {
+          "frame": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "scene"
+                  }
+                }
+              }
+            },
+            "reference": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334"
+          },
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "310220349d82fd4aa2a4383e192435bf38b273bca542c7e8e741dc411641a8b1"
+        },
+        "disabled": {
+          "frame": "f9fe5f3514e1a77c434312f6a3840ebfe916bc8be52a6fc5adb04bed6d38462c",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "global-environment",
+                    "globalIntensity": 0
+                  }
+                }
+              }
+            },
+            "reference": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334"
+          },
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "02f1212d024d4a5586b1f448ec46ff33538bbf1ce38d1529fdd449cf2ffa0d3f"
+        },
+        "default": {
+          "frame": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "binding": null,
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "d4ad9354819d292d725edbe85dd9db817c4fb5a0471d39e6f536e45968587551"
+        },
+        "defaultDisabled": {
+          "frame": "c728bd62ede1c3f6f54db49ab3a35c276cfc9ee09cefb4bef531ca0e5e246e5e",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "global-environment",
+                    "globalIntensity": 0
+                  }
+                }
+              }
+            },
+            "reference": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a"
+          },
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "bc4eeeca3b32ed22c1bf1271fb5860d4e007492257542ef4f6c78a93f8888c2a"
+        }
+      },
+      "neutralByteExact": true,
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "regions": {
+        "visible": {
+          "pixels": 42553,
+          "mad": {
+            "weather": 21.781582183786494,
+            "neutral": 21.781582183786494,
+            "disabled": 24.765970280199593,
+            "default": 20.376628361494294,
+            "defaultDisabled": 28.512701807158134
+          },
+          "mean": {
+            "original": [
+              47.472399125796066,
+              71.59008765539446,
+              106.99602848212817
+            ],
+            "weather": [
+              45.49686273588231,
+              59.33346650059925,
+              68.47836815265669
+            ],
+            "neutral": [
+              45.49686273588231,
+              59.33346650059925,
+              68.47836815265669
+            ],
+            "disabled": [
+              41.85881136465114,
+              54.7385378234202,
+              62.54764646440909
+            ],
+            "default": [
+              58.93483420675393,
+              69.84283129274081,
+              77.49394872276925
+            ],
+            "defaultDisabled": [
+              44.19932789697554,
+              49.20492092214415,
+              55.24235659060466
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 1851,
+          "mad": {
+            "weather": 73.89068971726995,
+            "neutral": 73.89068971726995,
+            "disabled": 82.98847469836124,
+            "default": 49.32504952278048,
+            "defaultDisabled": 85.80839186025571
+          },
+          "mean": {
+            "original": [
+              91.55915721231767,
+              143.38627768773637,
+              185.9870340356564
+            ],
+            "weather": [
+              52.81901674770394,
+              68.01188546731497,
+              78.46839546191248
+            ],
+            "neutral": [
+              52.81901674770394,
+              68.01188546731497,
+              78.46839546191248
+            ],
+            "disabled": [
+              45.909778498109134,
+              58.8044300378174,
+              67.27876823338735
+            ],
+            "default": [
+              77.247433819557,
+              93.90761750405187,
+              104.48406266882766
+            ],
+            "defaultDisabled": [
+              48.5569962182604,
+              53.994597514856835,
+              60.98271204754187
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 11235,
+          "mad": {
+            "weather": 12.103575137219996,
+            "neutral": 12.103575137219996,
+            "disabled": 11.957335706868417,
+            "default": 19.200949414033527,
+            "defaultDisabled": 15.39706275033378
+          },
+          "mean": {
+            "original": [
+              28.832309746328438,
+              46.18753894080997,
+              74.94223408989764
+            ],
+            "weather": [
+              41.54534935469515,
+              53.301824655095686,
+              60.995015576323986
+            ],
+            "neutral": [
+              41.54534935469515,
+              53.301824655095686,
+              60.995015576323986
+            ],
+            "disabled": [
+              37.45358255451713,
+              47.79732977303071,
+              54.14187805963507
+            ],
+            "default": [
+              55.23133066310636,
+              64.53066310636405,
+              70.26898086337339
+            ],
+            "defaultDisabled": [
+              38.55238095238095,
+              41.56733422340899,
+              45.88509123275478
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42553
+    },
+    "Cloudy": {
+      "receipt": {
+        "weather": {
+          "frame": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+          "binding": null,
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "06b729cb7442d0f45a14b3b1bfc40e0118b915845ea510a70f5d6bbfedb2dd42"
+        },
+        "neutral": {
+          "frame": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "scene"
+                  }
+                }
+              }
+            },
+            "reference": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b"
+          },
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "712d2a0806a33d63b35a88d7a604f229c0e998395631f7cb737013f460a07ae6"
+        },
+        "disabled": {
+          "frame": "a0a9cd3f3de20d004cd8a76b8f91ac3e5e7b757f7956aa321404b92ba2189cd4",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "global-environment",
+                    "globalIntensity": 0
+                  }
+                }
+              }
+            },
+            "reference": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b"
+          },
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "b938836286bc35d2b8a4c00484a31da1f4936467e0f35e84acc7dc05caec8b18"
+        },
+        "default": {
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "binding": null,
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "82da43976c0066089da6ae313eb25f4cf971ec635d377c65060956e45a48fbb7"
+        },
+        "defaultDisabled": {
+          "frame": "60102998acb2bdb3c48fa06ef45fca8e2e50cf28bedf794882110c76b5f20f8e",
+          "binding": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "extras": {
+                "azureRenderMaterial": {
+                  "schemaVersion": 2,
+                  "class": "generic",
+                  "features": [],
+                  "environmentLighting": {
+                    "schemaVersion": 1,
+                    "diffuse": "scene",
+                    "reflection": "global-environment",
+                    "globalIntensity": 0
+                  }
+                }
+              }
+            },
+            "reference": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936"
+          },
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "a08900fd8fc11cc9f07890e6ef9f7d9452b3f21fa9753c0add61dfd0341ddf51"
+        }
+      },
+      "neutralByteExact": true,
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "regions": {
+        "visible": {
+          "pixels": 42607,
+          "mad": {
+            "weather": 30.37012697444082,
+            "neutral": 30.37012697444082,
+            "disabled": 31.580467998216257,
+            "default": 13.216325955828854,
+            "defaultDisabled": 28.539997340030197
+          },
+          "mean": {
+            "original": [
+              61.61370197385406,
+              81.96404346703594,
+              85.85058793156054
+            ],
+            "weather": [
+              64.5410613279508,
+              102.49203182575633,
+              102.84371112727956
+            ],
+            "neutral": [
+              64.5410613279508,
+              102.49203182575633,
+              102.84371112727956
+            ],
+            "disabled": [
+              56.9716947919356,
+              94.91745487830639,
+              94.86002300091535
+            ],
+            "default": [
+              55.71697138967775,
+              81.08273288426784,
+              86.7372966883376
+            ],
+            "defaultDisabled": [
+              33.708193489332736,
+              55.591569460417304,
+              54.7695683807825
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 23,
+          "mad": {
+            "weather": 54.57971014492754,
+            "neutral": 54.57971014492754,
+            "disabled": 64.44927536231884,
+            "default": 42.289855072463766,
+            "defaultDisabled": 74.2463768115942
+          },
+          "mean": {
+            "original": [
+              116.52173913043478,
+              141.43478260869566,
+              140.3913043478261
+            ],
+            "weather": [
+              86.34782608695652,
+              116.47826086956522,
+              113.34782608695652
+            ],
+            "neutral": [
+              86.34782608695652,
+              116.47826086956522,
+              113.34782608695652
+            ],
+            "disabled": [
+              72.21739130434783,
+              99.6086956521739,
+              96.56521739130434
+            ],
+            "default": [
+              93.8695652173913,
+              118.04347826086956,
+              121.47826086956522
+            ],
+            "defaultDisabled": [
+              48.30434782608695,
+              66.21739130434783,
+              61.869565217391305
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 9857,
+          "mad": {
+            "weather": 22.07859051097359,
+            "neutral": 22.07859051097359,
+            "disabled": 24.587366000473438,
+            "default": 13.383754353927834,
+            "defaultDisabled": 31.31270501504853
+          },
+          "mean": {
+            "original": [
+              39.10398701430456,
+              61.79344628183017,
+              64.07355179060566
+            ],
+            "weather": [
+              31.877346048493457,
+              68.78746068783606,
+              59.38317946636908
+            ],
+            "neutral": [
+              31.877346048493457,
+              68.78746068783606,
+              59.38317946636908
+            ],
+            "disabled": [
+              24.906969666227045,
+              59.487572283656284,
+              49.735720807547935
+            ],
+            "default": [
+              32.279801156538504,
+              59.518413310337834,
+              55.618646647052856
+            ],
+            "defaultDisabled": [
+              12.708734909201583,
+              35.88414324845288,
+              22.972811200162322
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42607
+    }
+  }
+}
