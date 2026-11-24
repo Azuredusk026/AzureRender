@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "run": "20261125-042245-quality-cloudy-desktop-emission-c68bae",
+  "source": {
+    "Cloudy-00-depth.f32": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+    "Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "Cloudy-00.json": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701"
+  },
+  "binding": [
+    {
+      "name": "m_standlight",
+      "node": "exchange-node-17948423897004973-268",
+      "meshName": "d551cb2091cc6dd41bad5ccdaa7bcedc.glb",
+      "meshSHA256": "135b09ed4d566e9c72d0e3eeee793a71a1123a63a982b34e968c41124e8a7866",
+      "sourceMaterial": "ce7f19c7-19a2-6ae4-da25-ad813d1450c6",
+      "sourceMaterialSHA256": "002d47c9bb140dc50d2871f50b41b68effa385b63ccfb5c5bac623c486820a8b",
+      "emissionImage": "t_komono_00_emi.png",
+      "emissionSHA256": "65f5a142ad655ee847052e349a190eaaadf951a19a1dabc1c48f17a69a46c968",
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "output": "437a7e88-9af1-5ee2-9138-b2d09844b915"
+    },
+    {
+      "name": "m_standlight",
+      "node": "exchange-node-17948423897005147-293",
+      "meshName": "d551cb2091cc6dd41bad5ccdaa7bcedc.glb",
+      "meshSHA256": "135b09ed4d566e9c72d0e3eeee793a71a1123a63a982b34e968c41124e8a7866",
+      "sourceMaterial": "ce7f19c7-19a2-6ae4-da25-ad813d1450c6",
+      "sourceMaterialSHA256": "002d47c9bb140dc50d2871f50b41b68effa385b63ccfb5c5bac623c486820a8b",
+      "emissionImage": "t_komono_00_emi.png",
+      "emissionSHA256": "65f5a142ad655ee847052e349a190eaaadf951a19a1dabc1c48f17a69a46c968",
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "output": "437a7e88-9af1-5ee2-9138-b2d09844b915"
+    },
+    {
+      "name": "m_pens",
+      "node": "exchange-node-17948423897005612-350",
+      "meshName": "8a20d38274aaa614ea83f9c20b2166b8-2-1.glb",
+      "meshSHA256": "814331d667ac8566d17e3c887384da0aa3e55662f3813e3fbac29883276687ff",
+      "sourceMaterial": "ce7f19c7-19a2-6ae4-da25-ad813d1450c6",
+      "sourceMaterialSHA256": "002d47c9bb140dc50d2871f50b41b68effa385b63ccfb5c5bac623c486820a8b",
+      "emissionImage": "t_komono_00_emi.png",
+      "emissionSHA256": "65f5a142ad655ee847052e349a190eaaadf951a19a1dabc1c48f17a69a46c968",
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "output": "5f73578b-9ac4-5a4d-9849-14111742988d"
+    },
+    {
+      "name": "m_monitor_emi",
+      "node": "exchange-node-17948423897005638-353",
+      "meshName": "3bbb978d655a84f41955c5f59227014d-2-1.glb",
+      "meshSHA256": "8867237c5ffb40477f9966635fdb195881b19ec3d292a37dd44b9d43d51c598c",
+      "sourceMaterial": "3dd84408-f278-df64-48dc-fde195950ce8",
+      "sourceMaterialSHA256": "79b6f349d2fdcf94bec0e656648dc6a8ac326b923608828a1e7f83a5a637ac65",
+      "emissionImage": "t_monitor.png",
+      "emissionSHA256": "0ea66c46828036a9c79698278ff727b0735065edab108c94ad17a42c42a66b1e",
+      "rgb": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "output": "0552ee44-0965-55b0-b960-f427ad7b25ac"
+    },
+    {
+      "name": "m_mouse",
+      "node": "exchange-node-17948423897011643-425",
+      "meshName": "7bde3a7128dc707438e1ab7ebc06a017-2-1.glb",
+      "meshSHA256": "d326c0514377e2480da37c919600b6f1fe1e8d2e8980947d6d4b8f4a97e5978c",
+      "sourceMaterial": "5294f288-8472-2d34-7b99-1ba06fa2ccfc",
+      "sourceMaterialSHA256": "1f33c83d9557805e1958f3cb23bd64e25ec3740feaa0ad6852dd02ac6ae40ced",
+      "emissionImage": "t_mouse_emi.png",
+      "emissionSHA256": "422b61b832b85cf1e2b4105adbf9051934147370b9d3479635cfe46256a0dc6e",
+      "rgb": [
+        0.1330436,
+        1.481859,
+        1.954717
+      ],
+      "output": "560200b3-b58d-5b6d-bc89-f505fc20ff72"
+    }
+  ],
+  "surfaces": {
+    "m_monitor_emi": {
+      "visible": {
+        "pixels": 6909,
+        "bounds": [
+          0,
+          175,
+          31,
+          450
+        ],
+        "registeredMAD": 32.04713658513051,
+        "emissionMAD": 28.210160660008686,
+        "changed": 6909
+      },
+      "authoredEmission": {
+        "pixels": 6490,
+        "bounds": [
+          0,
+          175,
+          31,
+          450
+        ],
+        "registeredMAD": 32.48638931689779,
+        "emissionMAD": 28.30261941448382,
+        "changed": 6490
+      }
+    },
+    "m_mouse": {
+      "visible": {
+        "pixels": 1,
+        "bounds": [
+          251,
+          582,
+          252,
+          583
+        ],
+        "registeredMAD": 7.333333333333333,
+        "emissionMAD": 7.333333333333333,
+        "changed": 0
+      },
+      "authoredEmission": {
+        "pixels": 0,
+        "bounds": null,
+        "registeredMAD": null,
+        "emissionMAD": null,
+        "changed": 0
+      }
+    },
+    "m_pens": {
+      "visible": {
+        "pixels": 62,
+        "bounds": [
+          0,
+          457,
+          80,
+          512
+        ],
+        "registeredMAD": 40.81720430107527,
+        "emissionMAD": 40.81720430107527,
+        "changed": 0
+      },
+      "authoredEmission": {
+        "pixels": 0,
+        "bounds": null,
+        "registeredMAD": null,
+        "emissionMAD": null,
+        "changed": 0
+      }
+    },
+    "m_standlight": {
+      "visible": {
+        "pixels": 15631,
+        "bounds": [
+          0,
+          67,
+          229,
+          557
+        ],
+        "registeredMAD": 22.828460537820146,
+        "emissionMAD": 20.624869383490072,
+        "changed": 738
+      },
+      "authoredEmission": {
+        "pixels": 578,
+        "bounds": [
+          135,
+          191,
+          185,
+          215
+        ],
+        "registeredMAD": 81.6470588235294,
+        "emissionMAD": 23.37139561707036,
+        "changed": 578
+      }
+    }
+  },
+  "hashes": {
+    "registered": "10017cf6ca47e47042e6b5d622dd668a641c081229afc5bf3f4490a1f729148c",
+    "emission": "31b74011622ffc52cd72bbba0a0ef7bcefddd939e5982196396b1ff78408e12a",
+    "restore": "10017cf6ca47e47042e6b5d622dd668a641c081229afc5bf3f4490a1f729148c"
+  },
+  "queue": 2626,
+  "playerSHA256": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee",
+  "mask": "Perspective-correct rasterization of registered source triangles, original camera, surface view-depth absolute difference < 0.002 m. Authored emission subset requires RGB max > 63/255 at the original UV.",
+  "sourceLighting": "Five Cloudy-00 lights, scene lighting enabled, isolated static geometry",
+  "candidates": {
+    "m_standlight": "use source emission map at scalar 1",
+    "m_monitor_emi": "use source emission map at scalar 1",
+    "m_pens": "no visible source emission texels",
+    "m_mouse": "insufficient coincident source depth for emission acceptance"
+  },
+  "timing": {
+    "registered": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 1,
+      "totalAverageMs": 4.359616
+    },
+    "emission": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 1,
+      "totalAverageMs": 0.418976
+    },
+    "restore": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 1,
+      "totalAverageMs": 0.415712
+    }
+  },
+  "afterUnload": {
+    "launches": 3,
+    "buffers": 0,
+    "images": 0
+  }
+}

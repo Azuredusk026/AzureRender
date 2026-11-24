@@ -1,0 +1,117 @@
+{
+  "sourceCommit": "45aede9",
+  "sourceBatch": 2626,
+  "sourceRun": "20261125-042245-quality-cloudy-desktop-emission-c68bae",
+  "integrationRun": "20261125-043044-main-cloudy-desktop-receipt-68501e",
+  "method": "Offline reconstruction from archived capture, mesh, UV, source depth and color. Source Player logs checked for unload counts.",
+  "surfaceMetrics": {
+    "m_monitor_emi": {
+      "visible": {
+        "pixels": 6909,
+        "bounds": [
+          0,
+          175,
+          31,
+          450
+        ],
+        "registeredMAD": 32.04713658513051,
+        "emissionMAD": 28.210160660008686,
+        "changed": 6909
+      },
+      "authoredEmission": {
+        "pixels": 6490,
+        "bounds": [
+          0,
+          175,
+          31,
+          450
+        ],
+        "registeredMAD": 32.48638931689779,
+        "emissionMAD": 28.30261941448382,
+        "changed": 6490
+      }
+    },
+    "m_mouse": {
+      "visible": {
+        "pixels": 1,
+        "bounds": [
+          251,
+          582,
+          252,
+          583
+        ],
+        "registeredMAD": 7.333333333333333,
+        "emissionMAD": 7.333333333333333,
+        "changed": 0
+      },
+      "authoredEmission": {
+        "pixels": 0,
+        "bounds": null,
+        "registeredMAD": null,
+        "emissionMAD": null,
+        "changed": 0
+      }
+    },
+    "m_pens": {
+      "visible": {
+        "pixels": 62,
+        "bounds": [
+          0,
+          457,
+          80,
+          512
+        ],
+        "registeredMAD": 40.81720430107527,
+        "emissionMAD": 40.81720430107527,
+        "changed": 0
+      },
+      "authoredEmission": {
+        "pixels": 0,
+        "bounds": null,
+        "registeredMAD": null,
+        "emissionMAD": null,
+        "changed": 0
+      }
+    },
+    "m_standlight": {
+      "visible": {
+        "pixels": 15631,
+        "bounds": [
+          0,
+          67,
+          229,
+          557
+        ],
+        "registeredMAD": 22.828460537820146,
+        "emissionMAD": 20.624869383490072,
+        "changed": 738
+      },
+      "authoredEmission": {
+        "pixels": 578,
+        "bounds": [
+          135,
+          191,
+          185,
+          215
+        ],
+        "registeredMAD": 81.6470588235294,
+        "emissionMAD": 23.37139561707036,
+        "changed": 578
+      }
+    }
+  },
+  "captures": {
+    "registered": "10017cf6ca47e47042e6b5d622dd668a641c081229afc5bf3f4490a1f729148c",
+    "emission": "31b74011622ffc52cd72bbba0a0ef7bcefddd939e5982196396b1ff78408e12a",
+    "restore": "10017cf6ca47e47042e6b5d622dd668a641c081229afc5bf3f4490a1f729148c"
+  },
+  "sourceInputs": {
+    "Cloudy-00-depth.f32": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+    "Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "Cloudy-00.json": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701"
+  },
+  "verifiedBindings": 5,
+  "releaseLogs": 3,
+  "performance": "One captured frame per case. No sustained performance claim.",
+  "scope": "Isolated Cloudy-00 lamp and monitor surfaces. Complete room material admission requires a matched full-room replay."
+}
