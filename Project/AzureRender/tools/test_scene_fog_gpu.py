@@ -21,7 +21,7 @@ from render_capture_layout import CAMERA_UNIFORM_BYTES, MATERIAL_SURFACE_PROFILE
 BAKED_HEIGHT_CASES = ('baked-height-base', 'baked-height-moved')
 BAKED_HEIGHT_DIMS = (16, 16, 24)
 CASES = ('analytic-only', 'combined', 'camera-mismatch', 'orthographic', 'offset',
-         'height-only', 'additive', 'msaa', 'camera-reentry', *BAKED_HEIGHT_CASES)
+         'height-only', 'additive', 'msaa', 'far-background', 'far-background-msaa', 'camera-reentry', *BAKED_HEIGHT_CASES)
 CAMERA_REENTRY_OFFSETS = [(0., 0.), (.125, .0625), (.25, .125), (.25, .125), (.125, .0625), (0., 0.)]
 CAMERA_REENTRY_FRAMES = 10
 
@@ -111,7 +111,7 @@ def frame_errors(pixels, kind, view, camera, volume_enabled):
                 s = scatter + .5 * s
             return color * t + (0 if additive else s)
 
-        expected = fog(np.array([.07, .09, .11]), 5)
+        expected = fog(np.array([.07, .09, .11]), view['farPlane'] if kind.startswith('far-background') else 5)
         if covered:
             front = np.array([.45, .25, .1])
             front_color = front if kind == 'none' else fog(front, 3, kind == 'additive')
@@ -209,13 +209,17 @@ def run(player, output, validation, selected):
             volume = bake_height_volume(view, projection) if baked else b'AZFOG001'+struct.pack('<3I',*dims)+payload
             (assets/'view.azfog').write_bytes(volume)
             settings=dict(schemaVersion=20,sceneLighting=True,skyIntensity=0,platform=False,background=False,stylized=False,
-                silhouetteOutline=False,innerOutline=False,bloomEnabled=False,antiAliasing=4 if kind=='msaa' else 0,
+                silhouetteOutline=False,innerOutline=False,bloomEnabled=False,antiAliasing=4 if kind.endswith('msaa') else 0,
                 exposure=0,toneMapping=False,contrast=1,saturation=1)
             scene=dict(schemaVersion=1,id=name,sceneType='character',resources=[dict(id='surface',asset='assets:/surface.gltf'),dict(id='rear',asset='assets:/rear.gltf')],
                 nodes=[front,camera,dict(id='rear',resourceId='rear',components={'azure.transform':component('azure.transform',dict(translation=[0,0,-2],scale=[10,10,10]))})],
                 lights=[],renderSettings=settings)
-            independent=kind in ('analytic-only','height-only')
+            independent=kind in ('analytic-only','height-only','far-background')
             scene['viewFog']=dict(schemaVersion=2,asset='' if independent else 'assets:/view.azfog',enabled=True,projection=projection,captureView=None if independent else view,analytic=analytic_settings(kind))
+            if kind.startswith('far-background'):
+                scene['nodes']=[front,camera]
+                settings.update(background=True,skyMode=2,skyColor=[.07,.09,.11],skyIntensity=1)
+                scene['viewFog']['backgroundDepth']='far-plane'
             if baked:
                 scene['viewFog']['schemaVersion'] = 1
                 del scene['viewFog']['analytic']
@@ -240,11 +244,11 @@ def run(player, output, validation, selected):
             assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
             if validation!='any':assert ('Validation layer: enabled' in log)==(validation=='enabled'),name
             manifest=json.loads((root/'frames/capture_manifest.json').read_text())
-            if kind=='msaa':assert manifest['rasterizationSamples']==4 and manifest['snapshotRasterizationSamples']==4
+            if kind.endswith('msaa'):assert manifest['rasterizationSamples']==4 and manifest['snapshotRasterizationSamples']==4
             assert manifest['materialSurfaceProfileLayoutVersion']==MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION and manifest['cameraUniformBytes']==CAMERA_UNIFORM_BYTES,name
             expected_state='analytic-only' if independent else 'camera-mismatch' if kind=='camera-mismatch' else 'matched'
             assert manifest['viewFogAnalyticEnabled'] == (not baked), name
-            assert manifest['viewFogFrameBytes']==336 and manifest['viewFogFrameLayoutVersion']==2,name
+            assert manifest['viewFogFrameBytes']==336 and manifest['viewFogFrameLayoutVersion']==3,name
             assert manifest['viewFogMatch']==expected_state,(name,manifest['viewFogMatch'])
             pixels = np.stack([np.asarray(Image.open(root/'frames'/f'frame_{index:06}.png').convert('RGB'))
                                for index in range(frame_count)])

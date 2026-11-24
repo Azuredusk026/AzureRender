@@ -1,0 +1,179 @@
+{
+  "source": "916c71b",
+  "sourceBatch": 2601,
+  "configurations": {
+    "Release": {
+      "player": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+      "cpu": 4,
+      "publicCases": [
+        "far-background",
+        "far-background-msaa",
+        "combined",
+        "camera-reentry",
+        "baked-height-base"
+      ],
+      "publicCaptures": 10,
+      "maximumLinearError": 0.0025372279167063527
+    },
+    "Debug": {
+      "player": "01c0edb5e8cfcacf2ea1a9ebfd407a4dac100442e5a347e194a0bd908a549a21",
+      "cpu": 4,
+      "publicCases": [
+        "far-background",
+        "far-background-msaa",
+        "combined"
+      ],
+      "publicCaptures": 6,
+      "maximumLinearError": 0.0025372279167063527
+    }
+  },
+  "weather": {
+    "Night-preserve-0": {
+      "frame": "6a85179d5c36452b1b9d26dc062386bc747f0cbf304591ae07ba073d44b1de3b",
+      "roiError": 27.66981379491214,
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "scene": "19f48826045dc7b5c17df96a86f07a436a0342b248c7b0eaf93146546dac2166",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Night-far-0": {
+      "frame": "5928801be60789f1668ec439ea383e3f1320a53b38a60a29b285ef8eddcbc113",
+      "roiError": 11.374508261211645,
+      "sample": [
+        32,
+        67,
+        101
+      ],
+      "scene": "22d4044f522b95e6e2e5891cce17e28faa18defccff9f54e259684972a73844c",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Night-rollback-0": {
+      "frame": "6a85179d5c36452b1b9d26dc062386bc747f0cbf304591ae07ba073d44b1de3b",
+      "roiError": 27.66981379491214,
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "scene": "19f48826045dc7b5c17df96a86f07a436a0342b248c7b0eaf93146546dac2166",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Night-preserve-4-receiver": {
+      "frame": "b2fd0ae58cb890d454fee0f79a5085215f5b12520b8cc43ecfc00cfc3c106f60",
+      "roiError": 27.678468397587203,
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "scene": "746f4069d17e70b3846d6cc908ce4101499490312d06f5ee41c69845716a601d",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Night-far-4-receiver": {
+      "frame": "88b65ddc9b4f5d2074176e2d8a2c955fcfeae41ef26436bf048e815b9dc544a0",
+      "roiError": 11.366902701285078,
+      "sample": [
+        32,
+        67,
+        101
+      ],
+      "scene": "f09e0a0db9728654da2c3bbc5da18303a97590bcfd45a367faba8767bfadadd2",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Cloudy-far-0": {
+      "frame": "8ee353748405ff16b7e09de38172fac61cfa6c35467721d18f3adb5735134abb",
+      "roiError": 65.91712562286914,
+      "sample": [
+        191,
+        205,
+        209
+      ],
+      "scene": "22d4044f522b95e6e2e5891cce17e28faa18defccff9f54e259684972a73844c",
+      "fog": "c14428d9aad6fff81749248f42c9b3e28c1f63631d7f9bc510e2097e2adc1b2e",
+      "hdr": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+      "reference": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e"
+    },
+    "Night-explicit-0": {
+      "frame": "6a85179d5c36452b1b9d26dc062386bc747f0cbf304591ae07ba073d44b1de3b",
+      "roiError": 27.66981379491214,
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "scene": "14869571eee2d615687b7d2db19da8311e342e9f28a3fdcef7a6d2aa7a3c6c2a",
+      "fog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "reference": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+    },
+    "Cloudy-default-0": {
+      "frame": "e688ad44464857f20e5e53101e893c070dfc096e0b3dbdeef0d818521d03682c",
+      "roiError": 44.19512195121951,
+      "sample": [
+        79,
+        95,
+        101
+      ],
+      "scene": "19f48826045dc7b5c17df96a86f07a436a0342b248c7b0eaf93146546dac2166",
+      "fog": "c14428d9aad6fff81749248f42c9b3e28c1f63631d7f9bc510e2097e2adc1b2e",
+      "hdr": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+      "reference": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e"
+    }
+  },
+  "heightCases": [
+    "motion-analytic-1x",
+    "motion-analytic-4x",
+    "motion-generated-1x",
+    "motion-generated-4x",
+    "roundtrip-analytic-1x",
+    "roundtrip-generated-1x"
+  ],
+  "resourceRelease": {
+    "weatherRuns": 8,
+    "buffers": 0,
+    "images": 0
+  },
+  "occluderControlPixels": 150,
+  "queue": 2606,
+  "base": "867499e",
+  "referenceROI": [
+    250,
+    90,
+    281,
+    131
+  ],
+  "sceneScope": "isolated",
+  "heightReplay": {
+    "motion-analytic-1x": {
+      "maximumLinearError": 0.0019474772092603065
+    },
+    "motion-analytic-4x": {
+      "maximumLinearError": 0.0019474772092603065
+    },
+    "motion-generated-1x": {
+      "maximumLinearError": 0.0019474772092603065
+    },
+    "motion-generated-4x": {
+      "maximumLinearError": 0.0019474772092603065
+    },
+    "roundtrip-analytic-1x": {
+      "maximumLinearError": 0.0020876632767191095
+    },
+    "roundtrip-generated-1x": {
+      "maximumLinearError": 0.0020876632767191095
+    }
+  }
+}

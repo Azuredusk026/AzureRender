@@ -6,7 +6,7 @@
 namespace azurerender {
 struct FogVolumeData;
 struct alignas(16) PackedViewFogFrame {
-    static constexpr unsigned layoutVersion=2;
+    static constexpr unsigned layoutVersion=3;
     std::array<std::array<float,4>,21> rows{};
 };
 static_assert(sizeof(PackedViewFogFrame)==336&&alignof(PackedViewFogFrame)==16);

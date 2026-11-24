@@ -17,7 +17,10 @@ void main(){
     ivec2 size=textureSize(sceneLinearDepth,0);
     float depth=texelFetch(sceneLinearDepth,clamp(ivec2(screenUv*vec2(size)),ivec2(0),size-1),0).r;
 #endif
-    if(depth>=100000.0)discard;
+    if(depth>=100000.0){
+        depth=viewFogRows[5].w;
+        if(depth<=0.0)discard;
+    }
     AzureFogTransport fog=azureSampleViewFog(gl_FragCoord.xy,depth);
     outColor=vec4(scatterPass?fog.scattering:fog.transmittance,1);
 }

@@ -76,7 +76,7 @@ def verify_binding(report, binding, samples):
     generated = binding.get("generatedHeightVolume")
     assert report["viewFogMatch"] == ("generated-height" if generated else "analytic-only"), report["viewFogMatch"]
     assert report["viewFogEnabled"] is True and report["viewFogAnalyticEnabled"] is True
-    assert report["viewFogFrameBytes"] == 336 and report["viewFogFrameLayoutVersion"] == 2
+    assert report["viewFogFrameBytes"] == 336 and report["viewFogFrameLayoutVersion"] == 3
     assert report.get("viewFogGeneratedHeightEnabled", False) is bool(generated)
     if generated:
         assert report["viewFogGeneratedHeightDimensions"] == generated["dimensions"]

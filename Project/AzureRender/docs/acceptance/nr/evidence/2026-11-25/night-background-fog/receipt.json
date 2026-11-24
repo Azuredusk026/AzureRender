@@ -1,0 +1,328 @@
+{
+  "metrics": {
+    "Night-preserve-0": {
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "roiError": 27.66981379491214
+    },
+    "Night-far-0": {
+      "sample": [
+        32,
+        67,
+        101
+      ],
+      "roiError": 11.374508261211645
+    },
+    "Night-rollback-0": {
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "roiError": 27.66981379491214
+    },
+    "Night-preserve-4-receiver": {
+      "sample": [
+        9,
+        28,
+        42
+      ],
+      "roiError": 27.678468397587203
+    },
+    "Night-far-4-receiver": {
+      "sample": [
+        32,
+        67,
+        101
+      ],
+      "roiError": 11.366902701285078
+    },
+    "Cloudy-far-0": {
+      "sample": [
+        191,
+        205,
+        209
+      ],
+      "roiError": 65.91712562286914
+    }
+  },
+  "player": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee",
+  "frames": {
+    "Night-preserve-0": "6a85179d5c36452b1b9d26dc062386bc747f0cbf304591ae07ba073d44b1de3b",
+    "Night-far-0": "5928801be60789f1668ec439ea383e3f1320a53b38a60a29b285ef8eddcbc113",
+    "Night-rollback-0": "6a85179d5c36452b1b9d26dc062386bc747f0cbf304591ae07ba073d44b1de3b",
+    "Night-preserve-4-receiver": "b2fd0ae58cb890d454fee0f79a5085215f5b12520b8cc43ecfc00cfc3c106f60",
+    "Night-far-4-receiver": "88b65ddc9b4f5d2074176e2d8a2c955fcfeae41ef26436bf048e815b9dc544a0",
+    "Cloudy-far-0": "8ee353748405ff16b7e09de38172fac61cfa6c35467721d18f3adb5735134abb"
+  },
+  "roi": {
+    "xyxyEndExclusive": [
+      250,
+      90,
+      281,
+      131
+    ],
+    "sample": [
+      280,
+      112
+    ],
+    "pixels": 1271
+  },
+  "inputs": {
+    "Cloudy": {
+      "environmentSHA256": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+      "colorSHA256": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "frameSHA256": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+      "fogSHA256": "c14428d9aad6fff81749248f42c9b3e28c1f63631d7f9bc510e2097e2adc1b2e",
+      "linearMin": [
+        0.07177734375,
+        0.09375,
+        0.10205078125
+      ],
+      "linearMax": [
+        0.07177734375,
+        0.09375,
+        0.10205078125
+      ],
+      "distinctEnvironmentPixels": 1,
+      "farFogRange": [
+        [
+          0.29833984375,
+          0.3896484375,
+          0.42431640625,
+          0.0
+        ],
+        [
+          0.533203125,
+          0.6962890625,
+          0.75830078125,
+          0.4404296875
+        ]
+      ],
+      "originalWindowSamples": [
+        [
+          121,
+          146,
+          145
+        ],
+        [
+          123,
+          149,
+          148
+        ]
+      ],
+      "programNames": [],
+      "control": {
+        "samples": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            53,
+            60,
+            65
+          ]
+        ],
+        "leftMAD": 44.19512195121951,
+        "rightMAD": 79.98838559814169
+      },
+      "source": {
+        "samples": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            190,
+            204,
+            208
+          ]
+        ],
+        "leftMAD": 44.19512195121951,
+        "rightMAD": 60.800232288037165
+      }
+    },
+    "Night": {
+      "environmentSHA256": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "colorSHA256": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "frameSHA256": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+      "fogSHA256": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b",
+      "linearMin": [
+        0.0015869140625,
+        0.003204345703125,
+        0.005462646484375
+      ],
+      "linearMax": [
+        1.1640625,
+        1.25,
+        1.6484375
+      ],
+      "distinctEnvironmentPixels": 171173,
+      "farFogRange": [
+        [
+          0.01522064208984375,
+          0.037261962890625,
+          0.06634521484375,
+          0.1827392578125
+        ],
+        [
+          0.06573486328125,
+          0.1197509765625,
+          0.253662109375,
+          0.626953125
+        ]
+      ],
+      "originalWindowSamples": [
+        [
+          37,
+          62,
+          82
+        ],
+        [
+          39,
+          65,
+          86
+        ]
+      ],
+      "programNames": [],
+      "control": {
+        "samples": [
+          [
+            9,
+            28,
+            42
+          ],
+          [
+            50,
+            56,
+            63
+          ]
+        ],
+        "leftMAD": 27.66981379491214,
+        "rightMAD": 14.78552071234998
+      },
+      "source": {
+        "samples": [
+          [
+            9,
+            28,
+            42
+          ],
+          [
+            46,
+            66,
+            89
+          ]
+        ],
+        "leftMAD": 27.66981379491214,
+        "rightMAD": 3.251258226867983
+      }
+    }
+  },
+  "controls": {
+    "status": "passed",
+    "cases": [
+      {
+        "case": "indexed-far-background",
+        "maximumLinearError": 0.0025372279167063527,
+        "viewMatch": "analytic-only"
+      },
+      {
+        "case": "indexed-far-background-msaa",
+        "maximumLinearError": 0.0014832250957863558,
+        "viewMatch": "matched"
+      },
+      {
+        "case": "indexed-combined",
+        "maximumLinearError": 0.002068406871055639,
+        "viewMatch": "matched"
+      },
+      {
+        "case": "fixed-far-background",
+        "maximumLinearError": 0.0025372279167063527,
+        "viewMatch": "analytic-only"
+      },
+      {
+        "case": "fixed-far-background-msaa",
+        "maximumLinearError": 0.0014832250957863558,
+        "viewMatch": "matched"
+      },
+      {
+        "case": "fixed-combined",
+        "maximumLinearError": 0.002068406871055639,
+        "viewMatch": "matched"
+      }
+    ],
+    "maximumLinearError": 0.0025372279167063527,
+    "budget": 0.008,
+    "descriptorExact": true
+  },
+  "capturedBinding": {
+    "schemaVersion": 1,
+    "asset": "assets:/view.azfog",
+    "enabled": true,
+    "captureView": {
+      "projection": "perspective",
+      "position": [
+        1.876,
+        1.074,
+        -2.687
+      ],
+      "target": [
+        2.644508581562434,
+        0.9972809087830171,
+        -2.0517764623102837
+      ],
+      "up": [
+        0.059533790452679564,
+        0.9970525520895825,
+        0.04839358001782036
+      ],
+      "fieldOfViewRadians": 0.6108652711780312,
+      "nearPlane": 0.05,
+      "farPlane": 1000.0,
+      "projectionOffset": [
+        0,
+        0
+      ],
+      "orthographicHeight": 5
+    },
+    "projection": {
+      "schemaVersion": 1,
+      "extent": [
+        1280,
+        720
+      ],
+      "pixelOrigin": "upper-left",
+      "framePhase": 0,
+      "pixelCenterOffset": 0.5,
+      "jitterRadius": 0,
+      "depthEncoding": [
+        1,
+        1,
+        0.10032881506161208
+      ],
+      "minimumViewDepth": 0,
+      "nearFadeWidth": 1
+    },
+    "backgroundDepth": "far-plane"
+  },
+  "queue": {
+    "legacyRejection": 2592,
+    "buildAndCpu": 2595,
+    "frameLayoutRecheck": 2599,
+    "player": 2601
+  },
+  "build": "20261125-032853-quality-far-background-fog-build-f60406",
+  "fixture": "20261125-033033-quality-night-background-fog-fbe286",
+  "scriptsSHA256": {
+    "fog.py": "49afe12b7bbce9e709a8552a4da915b432a733b4fa438e7f9b6f952454e0ab04",
+    "audit.py": "1165bf21cb94c4002db59fd7664b642b416f184e472a75c5700ab22b4b398b67"
+  }
+}

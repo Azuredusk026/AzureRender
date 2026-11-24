@@ -16,6 +16,12 @@ int main()try{
  const auto restored=encoded.get<ViewFogBinding>();check(restored.enabled&&restored.asset==binding.asset,"Resource and activation survive full JSON roundtrip");
  check(restored.projection.extent==binding.projection.extent&&restored.captureView.has_value(),"Projection and capture camera survive full JSON roundtrip");
  check(restored.match(*binding.captureView,16.F/9)==FogViewMatch::Matched,"Captured camera and aspect are compatible");
+ auto far=encoded;far["backgroundDepth"]="far-plane";
+ const auto farBinding=far.get<ViewFogBinding>();
+ check(farBinding.backgroundAtFarPlane&&nlohmann::json(farBinding)==far,"Far background depth survives roundtrip");
+ far["backgroundDepth"]="preserve";
+ check(!far.get<ViewFogBinding>().backgroundAtFarPlane&&!restored.backgroundAtFarPlane,"Default preserves uncovered samples");
+ far["backgroundDepth"]="near-plane";reject([&]{(void)far.get<ViewFogBinding>();});
  auto moved=*binding.captureView;moved.position[0]+=.1F;check(restored.match(moved,16.F/9)==FogViewMatch::CameraMismatch,"Translated camera is rejected");
  auto changed=*binding.captureView;changed.fov+=.01F;check(restored.match(changed,16.F/9)==FogViewMatch::CameraMismatch,"Changed lens is rejected");
  check(restored.match(*binding.captureView,1)==FogViewMatch::AspectMismatch,"Changed aspect is rejected");
@@ -61,6 +67,8 @@ int main()try{
  auto generated=heightJson;
  generated["schemaVersion"]=3;
  generated["generatedHeightVolume"]={{"dimensions",{48,32,48}},{"farViewDepth",8}};
+ auto generatedFar=generated;generatedFar["backgroundDepth"]="far-plane";
+ check(nlohmann::json(generatedFar.get<ViewFogBinding>())==generatedFar,"Generated fog retains the explicit background mode");
  const auto live=generated.get<ViewFogBinding>();
  check(nlohmann::json(live)==generated,"Generated height fog roundtrips through binding version three");
  check(fogViewMatchName(live.match(moved,1))=="generated-height","The generated height field accepts the current camera");

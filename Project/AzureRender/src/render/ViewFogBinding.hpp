@@ -26,6 +26,7 @@ struct ViewFogBinding {
     std::optional<CameraViewDescriptor> captureView;
     std::optional<AnalyticFogSettings> analytic;
     std::optional<GeneratedHeightFogSettings> generatedHeightVolume;
+    bool backgroundAtFarPlane=false;
     void validate() const;
     FogViewMatch match(const CameraViewDescriptor& current,float viewportAspect) const;
 };

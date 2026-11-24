@@ -20,6 +20,7 @@ int main()try{
   check(backend.allocator().statistics().liveImages==1&&backend.allocator().statistics().liveBuffers==2,"View fog retains one image and one parameter buffer per in-flight frame");
   check(fog.updateFrame(0,*binding.captureView,{1280,720})==FogViewMatch::Matched,"Equivalent viewport aspect supports captured fog");
   auto packed=frame(fog,0);check(packed.rows[3][0]==1280&&packed.rows[3][1]==720&&packed.rows[3][2]==1,"Packed frame records current viewport and activation");
+  check(packed.rows[5][3]==0,"Default background has no fog depth");
   const auto projection=binding.projection.pack();for(unsigned row=0;row<3;++row)check(packed.rows[row]==projection.rows[row],"Frame retains exact captured projection");
   auto camera=*binding.captureView;camera.position[0]+=.1F;
   check(fog.updateFrame(1,camera,{1280,720})==FogViewMatch::CameraMismatch&&frame(fog,1).rows[3][2]==0,"Camera mismatch disables current frame sampling");
@@ -32,6 +33,12 @@ int main()try{
  }
  check(backend.allocator().statistics().liveImages==0&&backend.allocator().statistics().liveBuffers==0,"View fog releases every allocation");
  reject([&]{ViewFogGpu invalid(backend,binding,data,0);});
+ binding.backgroundAtFarPlane=true;
+ {ViewFogGpu fog(backend,binding,data,1);auto view=*binding.captureView;view.farPlane=750;
+  fog.updateFrame(0,view,{1280,720});
+  check(frame(fog,0).rows[5][3]==750,"Current camera supplies the background depth");
+  view.position[0]+=.1F;fog.updateFrame(0,view,{1280,720});
+  check(frame(fog,0).rows[5][3]==0,"Captured background fog respects camera matching");}
  binding.enabled=false;reject([&]{ViewFogGpu invalid(backend,binding,data,2);});
  binding.enabled=true;backend.calls.clear();backend.unavailableSampledFormats.insert(VK_FORMAT_R16G16B16A16_SFLOAT);
  reject([&]{ViewFogGpu invalid(backend,binding,data,2);});
@@ -41,7 +48,7 @@ int main()try{
  backend.unavailableSampledFormats.clear();
  {ViewFogBinding analytic;analytic.enabled=true;analytic.analytic=AnalyticFogSettings{};analytic.analytic->aerial=ExponentialAerialFog{};
   analytic.analytic->aerial->density=.1F;ViewFogGpu fog(backend,analytic,data,2);
-  check(PackedViewFogFrame::layoutVersion==2&&sizeof(PackedViewFogFrame)==336,"Composed fog has a versioned bounded frame layout");
+  check(PackedViewFogFrame::layoutVersion==3&&sizeof(PackedViewFogFrame)==336,"Composed fog has a versioned bounded frame layout");
   check(fog.updateFrame(0,CameraViewDescriptor{},{128,128})==FogViewMatch::AnalyticOnly,"Independent analytic view is active");
   auto p=frame(fog,0);check(p.rows[3][2]==0&&p.rows[3][3]==1,"Captured volume and analytic activation are separate");
   check(p.rows[13][1]==1&&p.rows[15][3]==.1F,"Frame carries normalized atmosphere parameters");
@@ -73,6 +80,7 @@ int main()try{
   generated.analytic->height=LayeredHeightFog{{{.19F,.13F,1,{.19F,.29F,.48F}}}};
   generated.generatedHeightVolume=GeneratedHeightFogSettings{{48,32,48},8};
   reject([&]{ViewFogGpu missingProgram(backend,generated,data,2);});
+  generated.backgroundAtFarPlane=true;
   const std::vector<char> program{0};
   ViewFogGpu fog(backend,generated,data,2,program);
   check(backend.allocator().statistics().liveImages==2&&backend.allocator().statistics().liveBuffers==2,
@@ -80,6 +88,7 @@ int main()try{
   check(fog.updateFrame(0,CameraViewDescriptor{},{128,128})==FogViewMatch::GeneratedHeight,"Generation follows the current frame");
   check(frame(fog,0).rows[13][2]==1&&frame(fog,0).rows[13][3]==8&&frame(fog,1).rows[13][2]==0,
       "Only the updated slot carries generated fog parameters");
+  check(frame(fog,0).rows[5][3]==CameraViewDescriptor{}.farPlane,"Generated fog packs the active camera far plane");
   const auto& buffer=fog.parameters(0);
   RenderGraph graph;
   const auto parameters=graph.importBuffer("view-fog",{buffer.buffer,0,buffer.size,0,VK_PIPELINE_STAGE_HOST_BIT,0,VK_ACCESS_HOST_WRITE_BIT});

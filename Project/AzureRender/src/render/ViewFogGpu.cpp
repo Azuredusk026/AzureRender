@@ -65,6 +65,8 @@ FogViewMatch ViewFogGpu::updateFrame(unsigned frame,const CameraViewDescriptor& 
         }
         if(analytic.aerial){packed.rows[13][1]=1;const auto p=analytic.aerial->pack();for(unsigned i=0;i<6;++i)packed.rows[15+i]=p.rows[i];}
     }
+    if(state_->binding.backgroundAtFarPlane&&(match==FogViewMatch::Matched||state_->binding.analytic))
+        packed.rows[5][3]=camera.farPlane;
     if(match==FogViewMatch::GeneratedHeight){
         packed.rows[13][2]=1.F;
         packed.rows[13][3]=state_->binding.generatedHeightVolume->farViewDepth;
