@@ -74,3 +74,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 窗景截止与声画配对
 
 [窗景制作验收](window/README.md)覆盖截止时间修改、已有解锁及画面音源重导入。主线以同一制作项目执行五次 Player 回放，比较四种时限与授权状态，并验证五次选择中的背景像素和音源播放次数。[主线收据](window/main-verification.json)保存实际进程时间、资源及脚本摘要。
+
+## 装饰制作
+
+[杯子购买与装备](decoration/README.md)记录编辑器保存重开和三个主线 Player 的点数、持有与装备回放。

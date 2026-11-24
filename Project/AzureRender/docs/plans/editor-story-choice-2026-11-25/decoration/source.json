@@ -1,0 +1,28 @@
+{
+  "revision": "Recovery Windows 1.17.3",
+  "item": "Cup_2A",
+  "rule": {
+    "arguments": [
+      3000,
+      0,
+      0
+    ],
+    "cost": 3000,
+    "mobileDemoLocked": false,
+    "policy": "purchase",
+    "sourceCondition": "PointPurchase"
+  },
+  "catalogSha256": "326bb0be2016dbf1a3d8ba7f3e2b81c1de39c2e96a6762ae08da3121dca3afea",
+  "matrixSha256": "80e392f8fa14d73be0331493f5fff0bacd08b5cd12074c7f8acb628e37481aa0",
+  "matrixEvidence": [],
+  "sources": {
+    "Bulbul/UnlockConditionService.cs": "8f69cc97f6852543b67155cf0e54cbf1d7eefab30a65696f721408f40319c428",
+    "Bulbul/PlayerPointService.cs": "4430cd0e177d090e56e6ddb17631a303c0bcd1a2609e520aafcfa478902c30e0",
+    "Bulbul/PointPurchaseDataV3.cs": "dd46cb2729b97f75109d86a370648a2563e391084143e2214895abc1d95940c3",
+    "Bulbul/DecorationButtonUI.cs": "70ba4018012840575bb848137f80ff816356eb69f421b6e5e54831ffc1520c3c",
+    "Bulbul/PurchasePopover.cs": "91f02e6324b9ba13ec3de58ed5fd4096329cf236f2d7ca6d8b0d0d0e0a8d2623",
+    "DecorationService.cs": "343cef9d62a4fea40c2861f11794cd1b6d3ed80cd79e759f404900d60f671c64",
+    "DecorationData.cs": "21a95cebc0f440221d7a9b7878e104329dc78ef06954cbb7b259c8e0cd356753",
+    "DecorationsData.cs": "90695e363c50cd9c192e287425c2dcbd3792c045a7c6feade8633e1f239ae55e"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "item": "Cup_2A",
+  "price": 3000,
+  "short": {
+    "MugCup_1": true,
+    "Cup_2A": false
+  },
+  "purchased": {
+    "MugCup_1": false,
+    "Cup_2A": true
+  },
+  "reopened": {
+    "MugCup_1": false,
+    "Cup_2A": true
+  },
+  "pointBalances": [
+    2999,
+    0,
+    0
+  ],
+  "ledger": {
+    "payload": [
+      1,
+      [
+        [
+          "Cup_2A",
+          3000
+        ]
+      ]
+    ],
+    "schemaVersion": 1
+  },
+  "ledgerSha256": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+  "selected": {
+    "payload": [
+      1,
+      "Cup_2A"
+    ],
+    "schemaVersion": 1
+  },
+  "changedRedPixels": 11502,
+  "sceneSha256": "199dc9a722bb5a0529da1f03ea14c8cb29bc8af02965912486356bcff3a1dad5",
+  "walletSha256": "06a3e4c43b2ae531b2f404e617d79092ae54464896ab31388e86c9f08c6bc8eb",
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "sourceCommit": "b9db02c",
+  "queue": 2641,
+  "previousAttempt": {
+    "queue": 2639,
+    "reason": "Local replay selected AzureEditor.exe; the installed editor is AzureRender.exe. Corrected command ran in batch 2641."
+  },
+  "sourceBatch": 2635,
+  "run": "20261125-043927-main-cup-exact-price-bb78d0",
+  "matchingSourceFields": [
+    "item",
+    "price",
+    "short",
+    "purchased",
+    "reopened",
+    "pointBalances",
+    "ledger",
+    "ledgerSha256",
+    "selected",
+    "sceneSha256"
+  ],
+  "walletNormalizedLF": "6860be8fbbdddb83ca2b25e36c0f4a7a5491e18617197f1cc5553d65a718fc7c",
+  "sourceChangedRedPixels": 11501,
+  "localPlayer": {
+    "short": {
+      "audioStarts": 0,
+      "frames": {
+        "shop-0.png": "ed282f95d00865f9608975659c270c4f95b8e008571a1e5bbd037a76e1600c58",
+        "shop-1.png": "e3c067cfa59cd27a17db43e197092084068e93dd8f4f5c660c6f3b46cde8aeb9"
+      }
+    },
+    "buy": {
+      "audioStarts": 1,
+      "frames": {
+        "shop-0.png": "7504fc5205a8b60118fc7e6adf04b070191c4feef363f62951e46fcece389b01",
+        "shop-1.png": "d4d7bfbbd2e36097f4a16c12bac0a4eb5855585ce76b5995d58695085c00c35d",
+        "shop-2.png": "6461eb373cbfd48f939052a94ce99e388814b194f241a8e73714f8faa2543e6d"
+      }
+    },
+    "restored": {
+      "audioStarts": 0,
+      "frames": {
+        "shop-0.png": "19d2a0f2acd63ee5dafce37e57ca2f5627c6632c6f29fc218b4014e9411deb2c",
+        "shop-1.png": "386ab454264fd54247fe014256ef97e89c22c03562ca72c36303d39c04c712cd",
+        "shop-2.png": "de6fcb57196ffec9a94db80d449f175c3dd487c4307cb2d4487580975d295587",
+        "shop-3.png": "de6fcb57196ffec9a94db80d449f175c3dd487c4307cb2d4487580975d295587"
+      }
+    }
+  },
+  "resourcesReleased": {
+    "launches": 3,
+    "buffers": 0,
+    "images": 0
+  },
+  "captureArchiveSHA256": "98b63df7bd5bc0d704e03a42b259f7d14ef358513b9c36616899793edb672111"
+}
