@@ -76,6 +76,16 @@ def calendar_actions():
             *(f"calendar-day-{cell}" for cell in range(1, 43)))
 
 
+def replace_calendar_module(timer, module):
+    start = 'local workSlot = "work-calendar"'
+    end = "\n    return calendar\nend"
+    if timer.count(start) != 1 or timer.count(end) != 1:
+        raise ValueError("Expected one assembled work calendar")
+    first = timer.index(start)
+    last = timer.index(end, first) + len(end)
+    return timer[:first] + module.rstrip() + timer[last:]
+
+
 def integrate_calendar(project, document, program, examples, localization=""):
     """Refresh the calendar in a room assembled with the work statistics panel."""
     legacy_style = "#work-stats { display: block; margin-top: 8dp; font-size: 13dp; }"
@@ -95,10 +105,8 @@ def integrate_calendar(project, document, program, examples, localization=""):
     styles = template[template.index("#work-stats"):template.index("#notes-toggle")]
     body = template.split("<!-- work-calendar-start -->", 1)[1].split("<!-- work-calendar-end -->", 1)[0]
     document = document.replace(legacy_style, styles.rstrip(), 1).replace(progression, progression + body, 1)
-    start = program.index(module_start)
-    end = program.index(module_end, start) + len(module_end)
     module = "\n".join((examples / name).read_text(encoding="utf-8") for name in CALENDAR_SCRIPTS)
-    program = program[:start] + localization + module + program[end:]
+    program = replace_calendar_module(program, localization + module)
     program = program.replace(legacy_init, "workCalendar = new_work_calendar(translate)", 1)
     program = program.replace(legacy_toggle,
                               '        if self:pressed("timer-stats") and (not statsOpen or workCalendar:close_month_view()) then',

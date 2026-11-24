@@ -1,3 +1,13 @@
+function completed_room_main_episode(host, groups)
+    local saved = host:read_save("room-unlocks")
+    if type(saved) ~= "table" or saved[1] ~= 1 or type(saved[2]) ~= "table" then return 0 end
+    local episode = 0
+    for _, group in ipairs(saved[2]) do
+        if group == groups[episode + 1] then episode = episode + 1 end
+    end
+    return episode
+end
+
 function new_story_progress(host, chapters)
     local slot = "room-unlocks"
     local progress = {}

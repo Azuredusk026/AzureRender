@@ -1,0 +1,219 @@
+{
+  "queue": 2575,
+  "source": "581fe56",
+  "run": "20261125-024446-main-chapter-calendar-exit-c7b86f",
+  "sameSceneAndSaves": [
+    {
+      "case": "two-five",
+      "chapterHash": "52730f91a3041c831d1f2a3ae4eb6ddc4d8968e22cfba2d1b81c1c4025fab92b",
+      "originalRoomScript": "770b813543ecd80e1ab84a3965650ca175853a5186c9280733b12d4ba4e46e6c",
+      "correctedRoomScript": "782ab6e9695d045657a4bce14c49db4d3ebbbd3c0f39f84b081084e753b6c754",
+      "oldInventory": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "scene": "assets:/room.azurelevel",
+      "startup": "assets:/boot.azurelevel",
+      "saveBefore": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05"
+      ],
+      "saveAfter": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05"
+      ],
+      "identicalCompletedPayload": true,
+      "originalProfileUnmodified": true,
+      "stderrSha256": "0ee54f43b135e1f67f7a9c7a128ad1d0dc9e73f1f30fc6d1d72a763baac6c978",
+      "exitLuaDiagnostics": [],
+      "calendarNavigation": {
+        "actions": [
+          "calendar-prev-month",
+          "calendar-next-month"
+        ],
+        "frameHashes": [
+          "7928f2f41f99c1dbe09582781929beefbf906c964218a5609a2e55f45d68d84c",
+          "17b45edd082119d7fbad6779ef1d76a96efef8003b5e01a68f2a3fd1b1fc0d45",
+          "45f508823f380aba7b43683fd021a271f27bad22f3c268f0bfb39cb9270bfbfa"
+        ],
+        "regions": {
+          "title": {
+            "box": [
+              448,
+              96,
+              544,
+              126
+            ],
+            "previousMonthChangedPixels": 153,
+            "roundTripChangedPixels": 0
+          },
+          "dates": {
+            "box": [
+              424,
+              156,
+              754,
+              303
+            ],
+            "previousMonthChangedPixels": 4637,
+            "roundTripChangedPixels": 0
+          }
+        }
+      },
+      "vulkanValidation": true,
+      "released": true
+    },
+    {
+      "case": "ambient-pages",
+      "chapterHash": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+      "originalRoomScript": "2462c8b07fdf76ba0a947ab4c7c205c8e0db947117300cf4c2912999d316d3bb",
+      "correctedRoomScript": "ca66c6f87f3470f5cafecdb869775ce899e4eadb132f292d8dfaf41ac5a75c07",
+      "oldInventory": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "scene": "assets:/room.azurelevel",
+      "startup": "assets:/boot.azurelevel",
+      "saveBefore": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12"
+      ],
+      "saveAfter": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12"
+      ],
+      "identicalCompletedPayload": true,
+      "originalProfileUnmodified": true,
+      "stderrSha256": "cea106208df520163e6ce2afdcc6a8e160a195dc898511a3b627490eec10c17c",
+      "exitLuaDiagnostics": [],
+      "calendarNavigation": {
+        "actions": [
+          "calendar-prev-month",
+          "calendar-next-month"
+        ],
+        "frameHashes": [
+          "4327159fb3b677b45793177ceddb33e82c8e39c87a822703ffbcbf84b51c8488",
+          "4bea42128d9bed86bac009418da8def00cbd6126980bde30fc1d935d3c80b8af",
+          "75292db2a014c941a11511f0b11f7f1a143f0d68cc370de94a09a31ce2ef5645"
+        ],
+        "regions": {
+          "title": {
+            "box": [
+              448,
+              96,
+              544,
+              126
+            ],
+            "previousMonthChangedPixels": 153,
+            "roundTripChangedPixels": 0
+          },
+          "dates": {
+            "box": [
+              424,
+              156,
+              754,
+              303
+            ],
+            "previousMonthChangedPixels": 4637,
+            "roundTripChangedPixels": 0
+          }
+        }
+      },
+      "vulkanValidation": true,
+      "released": true
+    }
+  ],
+  "storyLevel": {
+    "cases": {
+      "30": {
+        "before": [
+          32,
+          0,
+          0
+        ],
+        "after": [
+          32,
+          0,
+          0
+        ],
+        "settledSeconds": 1.5999999999999992
+      },
+      "31": {
+        "before": [
+          32,
+          749.9,
+          0
+        ],
+        "after": [
+          33,
+          0.17222222222221717,
+          0
+        ],
+        "settledSeconds": 1.6333333333333324
+      }
+    },
+    "coldLevel": 33,
+    "independentPlayers": 3,
+    "threshold": 750,
+    "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "scriptSHA256": "ca66c6f87f3470f5cafecdb869775ce899e4eadb132f292d8dfaf41ac5a75c07",
+    "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "sourcePrerequisites": [
+      "main_01",
+      "main_02",
+      "main_03",
+      "main_04",
+      "main_05",
+      "main_06",
+      "main_07",
+      "main_08",
+      "main_09",
+      "main_10",
+      "main_11",
+      "main_12",
+      "main_13",
+      "main_14",
+      "main_15",
+      "main_16",
+      "main_17",
+      "main_18",
+      "main_19",
+      "main_20",
+      "main_21",
+      "main_22",
+      "main_23",
+      "main_24",
+      "main_25",
+      "main_26",
+      "main_27",
+      "main_28",
+      "main_29",
+      "main_30",
+      "main_31"
+    ]
+  },
+  "levelScriptWarnings": 0
+}

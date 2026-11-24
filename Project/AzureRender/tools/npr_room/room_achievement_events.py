@@ -1,6 +1,7 @@
 """Assemble the local achievement listeners in a prepared opening room."""
 
 from tools.npr_room.build_story_signal_room import EXAMPLE
+from tools.npr_room.build_work_calendar import replace_calendar_module
 
 
 def source(name):
@@ -16,19 +17,9 @@ def section(program, start, end, replacement):
     return program[:first] + replacement.rstrip() + "\n\n" + program[last:]
 
 
-def refresh_calendar(timer):
-    start = 'local workSlot = "work-calendar"'
-    end = "\n    return calendar\nend"
-    if timer.count(start) != 1 or timer.count(end) != 1:
-        raise ValueError("Expected one assembled work calendar")
-    first = timer.index(start)
-    last = timer.index(end, first) + len(end)
-    return timer[:first] + source("work-calendar.lua") + timer[last:]
-
-
 def bind(timer):
     achievement = source("room-achievements.lua")
-    timer = refresh_calendar(timer)
+    timer = replace_calendar_module(timer, source("work-calendar.lua"))
     timer = section(timer, "function new_story_player(", "function new_story_music(", source("story-player.lua"))
     timer_source = source("pomodoro.lua")
     for start, updated, end in (

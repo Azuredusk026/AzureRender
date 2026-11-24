@@ -12,6 +12,12 @@ from test_room_voice_player import opened_voice
 from test_unlock_room_player import save
 
 
+def prepare_slot_locks(profile):
+    # A seeded save has no writer yet. Prepare its lock before the first Player starts.
+    for seeded in profile.glob("project-*/save-*.json"):
+        seeded.with_name(f".{seeded.stem}.lock").touch(exist_ok=False)
+
+
 def payload(profile, slot):
     project, = profile.glob("project-*")
     return json.loads(snapshot_bytes(project / f"save-{slot}.json"))["payload"]
@@ -61,9 +67,7 @@ def verify(player, resources, room, chapters, output, first_episode=2):
     entry_level = selected[0]["unlockLevel"] - 1
     threshold = json.loads((room / "work-progression-receipt.json").read_bytes())["levelThresholds"][entry_level - 1]
     save(profile, project, "work-calendar", [2, [], [entry_level, threshold - .1, 0], 0])
-    # A seeded save has no writer yet. Prepare its lock before the first Player starts.
-    for seeded in profile.glob("project-*/save-*.json"):
-        seeded.with_name(f".{seeded.stem}.lock").touch(exist_ok=False)
+    prepare_slot_locks(profile)
     rows, ambient_rows = {}, {}
     for index, chapter in enumerate(selected):
         group = chapter["group"]

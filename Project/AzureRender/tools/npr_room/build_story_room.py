@@ -6,12 +6,13 @@ from pathlib import Path
 import shutil
 import tempfile
 
+from tools.npr_room.build_work_calendar import integrate_calendar, replace_calendar_module
 from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_geometry import copy_room_asset
-from tools.npr_room.room_language import FIELDS
-from tools.npr_room.story_chapters import lua_value, translations
+from tools.npr_room.room_language import FIELDS, calendar_config, calendar_strings
+from tools.npr_room.story_chapters import lua_value, main_chapters, translations
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
@@ -40,15 +41,16 @@ def configuration(room, chapters, inventory):
     for asset, expected in dialogue["voiceSHA256"].items():
         if digest(room / "assets" / asset) != expected:
             raise ValueError(f"Original voice asset differs: {asset}")
-    strings = {row["ID"]: row for row in json.loads(inventory.read_bytes())["localization"]}
+    catalog = json.loads(inventory.read_bytes())
+    strings = {row["ID"]: row for row in catalog["localization"]}
     labels = {key: translations(strings[label]) for key, label in
               (("log", "ui_story_title"), ("auto-label", "ui_scenario_auto"))}
     ambient = {}
     if story.get("ambientIDs"):
-        catalog = json.loads((room / "ambient-receipt.json").read_bytes())
-        if catalog["enumSHA256"] != story["ambientEnumSHA256"]:
+        ambient_catalog = json.loads((room / "ambient-receipt.json").read_bytes())
+        if ambient_catalog["enumSHA256"] != story["ambientEnumSHA256"]:
             raise ValueError("The chapter and room ambient enums differ")
-        sounds = {sound["id"]: sound for sound in catalog["sounds"]}
+        sounds = {sound["id"]: sound for sound in ambient_catalog["sounds"]}
         for name, identity in story["ambientIDs"].items():
             clip = sounds[identity]
             if digest(room / "assets" / clip["asset"]) != clip["sha256"]:
@@ -59,6 +61,8 @@ def configuration(room, chapters, inventory):
         config["opening_ambient"] = ambient
     config.update(room_story_chapters=story["chapters"], opening_tracks=tracks, opening_tags=list(FIELDS),
                   opening_labels=labels)
+    last_episode = max(int(group["EpisodeNumber"]) for group in catalog["groups"] if int(group["Scenario"]) == 1)
+    config["room_main_groups"] = main_chapters(catalog["groups"], min(last_episode, 31))[1:]
     return config
 
 
@@ -104,14 +108,23 @@ def stage(room, output, chapters, inventory):
         raise ValueError("The room already has opening sources")
     level["nodes"].extend({"id": name, "components": {kind: {"type": kind, "version": 1, "data": data}}}
                           for name, kind, data in sources)
-    timer = (room / "assets/pomodoro.lua").read_bytes().replace(b"\r\n", b"\n")
-    marker = b'local slot = "pomodoro-settings"\n'
-    if timer.count(marker) != 1 or b"local room_language_config =" not in timer or b"local timer_voice_program =" not in timer:
+    timer = (room / "assets/pomodoro.lua").read_text(encoding="utf-8")
+    document = (room / "assets/timer.rml").read_text(encoding="utf-8")
+    if 'id="work-calendar"' in document:
+        timer = replace_calendar_module(timer, (EXAMPLE / "work-calendar.lua").read_text(encoding="utf-8"))
+    else:
+        labels = calendar_strings(json.loads(inventory.read_bytes())["localization"])
+        timer, document = integrate_calendar(descriptor, document, timer, EXAMPLE, calendar_config(labels))
+    marker = 'local slot = "pomodoro-settings"\n'
+    if timer.count(marker) != 1 or "local room_language_config =" not in timer or "local timer_voice_program =" not in timer:
         raise ValueError("The opening story requires the localized timer and room voices")
-    prefix, _ = timer.split(marker)
+    prefix = timer.split(marker)[0].encode("utf-8")
     lua = "\n".join(f"local {name} = {lua_value(value)}" for name, value in config.items()).encode()
     factory = b'''
 local function new_room_opening(roomLanguage, level)
+    if work_reward_config then
+        work_reward_config.readMainEpisode = function() return completed_room_main_episode(self, room_main_groups) end
+    end
     return new_story_room(self, room_story_chapters, opening_tracks, opening_caption_speeds, opening_labels,
         function() return roomLanguage:text(opening_tags) end, level)
 end
@@ -120,7 +133,7 @@ end
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
                            "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
-    content = markup((room / "assets/timer.rml").read_text(encoding="utf-8"), count)
+    content = markup(document, count)
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:
         project = Path(parent) / "project"
         assets = project / "assets"

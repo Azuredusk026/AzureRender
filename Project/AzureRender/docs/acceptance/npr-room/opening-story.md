@@ -119,3 +119,7 @@ Lua 5.4 按顺序加载 `story-progress.lua`、`story-reader.lua`、编译后的
 退出再读存档，原已读列表完整。
 
 [主线批次 2568](evidence/2026-11-25/main06-12/main-verification.json)使用同一章节目录，定向复测第十至第十二章、独立环境声和第三页回看。退出阶段的 Lua 诊断逐进程记录。
+
+## 日历翻月与关闭
+
+[主线批次 2575](evidence/2026-11-25/main31-level/main-verification.json)复用批次 2564 和 2568 的 Player、章节数据及已读档副本。两个房间切到上月后返回，月份标题与日期网格的像素均恢复。正常关闭时原有日历 Lua 警告归零，已读数据保持一致，退出分配归零。

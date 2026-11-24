@@ -1,0 +1,76 @@
+{
+  "cases": {
+    "30": {
+      "before": [
+        32,
+        0,
+        0
+      ],
+      "after": [
+        32,
+        0,
+        0
+      ],
+      "settledSeconds": 1.6333333333333324
+    },
+    "31": {
+      "before": [
+        32,
+        749.9,
+        0
+      ],
+      "after": [
+        33,
+        0.16944444444436613,
+        0
+      ],
+      "settledSeconds": 1.6166666666666658
+    }
+  },
+  "coldLevel": 33,
+  "independentPlayers": 3,
+  "threshold": 750,
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "scriptSHA256": "675f50e0250a5887d3cf20d97d5ac8d55080c5bfe76eb54eb2d5944235ad9716",
+  "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "sourcePrerequisites": [
+    "main_01",
+    "main_02",
+    "main_03",
+    "main_04",
+    "main_05",
+    "main_06",
+    "main_07",
+    "main_08",
+    "main_09",
+    "main_10",
+    "main_11",
+    "main_12",
+    "main_13",
+    "main_14",
+    "main_15",
+    "main_16",
+    "main_17",
+    "main_18",
+    "main_19",
+    "main_20",
+    "main_21",
+    "main_22",
+    "main_23",
+    "main_24",
+    "main_25",
+    "main_26",
+    "main_27",
+    "main_28",
+    "main_29",
+    "main_30",
+    "main_31"
+  ],
+  "queue": 2571,
+  "run": "20261125-024042-room-read-episode-calendar-dfa0a4",
+  "baseCommit": "8102f16",
+  "calendarMonthNavigation": true,
+  "storyLogNavigation": true,
+  "shutdownScriptWarnings": 0,
+  "failedCalendarBaseline": 2569
+}

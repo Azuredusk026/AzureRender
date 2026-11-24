@@ -4,7 +4,10 @@
 
 经验和积分按 Recovery `GameParameterMaster` 的参数计算。原参数每分钟提供十点经验与十点积分，单次计算上限为十二小时。经验保留小数，积分截为整数。首级经验至少达到一次升级需要的数值，等级按原表的 37 项阈值和后续默认阈值递进。
 
-本地夹具使用主线第 31 章完成前的状态，经验按原规则累计至 32 级。工时统计界面显示本地等级和累计积分。[环境声面板](ambient-access.md#环境声购买)按已提交的购买记录显示可用余额。主线进度、合作模式和平台成就按对应场景验收。
+普通房间按原版集数读取 `room-unlocks` 的顺序已读列表。
+读至第 30 章时，等级上限为 32。
+顺序读完第 31 章后，后续结算可继续升级。
+工时统计界面显示本地等级和累计积分。[环境声面板](ambient-access.md#环境声购买)按已提交的购买记录显示可用余额。主线进度、合作模式和平台成就按对应场景验收。
 
 版本 2 的 `work-calendar` 槽将工时、等级、经验、积分和活动回合秒数一起原子提交。版本 1 的记录在首次提交时保留日工时。重开将已写入的活动回合结算一次，随后清空待结算秒数。
 
@@ -55,3 +58,14 @@ python -B tools/npr_room/test_pomodoro_runtime.py --lua $luaDll
 python -B tools/npr_room/test_work_calendar_player.py --player $player --project $progressionProject --resource-root $resources --output $replay --expect-progression
 python -B tools/npr_room/test_room_calendar_player.py --player $player --project $roomProject --resource-root $resources --inventory $storyInventory --output $calendarReplay
 ```
+
+## 第 31 章完成后的经验
+
+[批次 2571](evidence/2026-11-25/main31-level/verification.json)使用三次常规 Player 启动。
+两份前置档分别按原集数记录前 30 章和前 31 章。
+第一个档在等级 32 结算约 1.63 秒，新增经验为零。
+第二个档从 749.9 经验开始，结算约 1.62 秒后升至 33 级。
+重开后，等级、剩余经验及已读列表与结算结果一致。
+日历月份和剧情列表均可翻页，三个进程正常关闭。
+
+[主线复测](evidence/2026-11-25/main31-level/main-verification.json)覆盖第 31 章已读前后的正计时结算、重开及日历翻月。三次退出均完成 Lua 检查与图形资源释放。

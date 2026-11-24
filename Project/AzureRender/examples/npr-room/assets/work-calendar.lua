@@ -158,7 +158,8 @@ function new_work_calendar(translate)
         local document = {1, days}
         if rewards then
             for _, completed in ipairs(pendingSettlements) do
-                earned = settle_work_reward(rewards, earned, active + completed, 0)
+                local episode = rewards.readMainEpisode and rewards.readMainEpisode() or 0
+                earned = settle_work_reward(rewards, earned, active + completed, episode)
                 active = 0
             end
             document = {2, days, earned, active + pendingActive}
