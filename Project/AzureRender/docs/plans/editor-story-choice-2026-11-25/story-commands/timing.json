@@ -1,0 +1,226 @@
+{
+  "source": "smalltalk_05_001_1",
+  "result": {
+    "interrupt": {
+      "motionFrame": 31,
+      "voiceFrame": null,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 84,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "reentered": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "control": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": false,
+      "clickFrames": [],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "shorter": {
+      "motionFrame": 31,
+      "voiceFrame": 91,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 275,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          91,
+          1,
+          1
+        ],
+        [
+          211,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "undo": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    }
+  },
+  "sceneSha256": "63682cff5ed61f0a19a7d16194e2085419a71930bfddb7f2dc1d8b5b2f6fffac",
+  "manifests": {
+    "standard": "53c7fbbe5db3e8ef3f88ad76bc6d4a2bb21a5a98b10a630e31a303e0f7f705a8",
+    "shorter": "8ff6bdd9830c86323ac1e74f3f895cfb7452ab8b5f08fe2490c931760905e512",
+    "undo": "0b8b95afc330174182b655bc93b34ab46a93ffa2ed0d94e00c4ffd1515eed16e"
+  },
+  "readerSha256": "32b60c2d343a8b0d159cb1e95fececf15b3f78ff0acd83c1a1a478c4fb5c7630",
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "voiceSha256": "ba899d639e7a305fd08aa8e39a671f5fc2570582c902538c505c8b0f4ac78b96",
+  "originalRows": [
+    {
+      "id": "smalltalk_05_001",
+      "group": "smalltalk_05",
+      "command": 0,
+      "before": "0",
+      "after": "0",
+      "body": -1,
+      "face": 0,
+      "localization": "smalltalk_05_001",
+      "voice": "Voice_SmallTalk_5_001"
+    },
+    {
+      "id": "smalltalk_05_001_1",
+      "group": "smalltalk_05",
+      "command": 21,
+      "before": "0",
+      "after": "3",
+      "body": 0,
+      "face": 12,
+      "localization": "0",
+      "voice": null
+    },
+    {
+      "id": "smalltalk_05_002",
+      "group": "smalltalk_05",
+      "command": 0,
+      "before": "0",
+      "after": "1.2",
+      "body": 0,
+      "face": -1,
+      "localization": "smalltalk_05_002",
+      "voice": "Voice_SmallTalk_5_002"
+    }
+  ],
+  "sourceSha256": {
+    "App/BulbulAssets/MasterData/ScriptableObjects/Generated/NovelMaster.asset": "88144bd35962932efcd1e2e9d7391984f8130bcac0d0bf47b0499fe4a37c04d4",
+    "App/BulbulAssets/MasterData/ScriptableObjects/Generated/LocalizationMaster.asset": "9e75c1f1500861d66a324abf1aee0ff77a2feb435fe9a22df35d5692a0f9caf8",
+    "Scripts/Assembly-CSharp/Bulbul/MasterData/CommandType.cs": "fee6e58393e60418b679c7ab33062b3b06c630cfe5bb32e7ba1cd2296830bf4a",
+    "Scripts/Assembly-CSharp/Bulbul/ScenarioReader.cs": "a7a028293b9262d6e0400e40482a5beae54706e8943b77c31cac4ef7160addb2",
+    "Scripts/Assembly-CSharp/Bulbul/FacilityClickHeroine.cs": "f52b093990f1d78001d4443b363f129c422ffef1edb8956e942238fe398ec0d8",
+    "Scripts/Assembly-CSharp/SmallTalkSelector.cs": "9a721ab54b758bdd543d81e2003cf8e4d6a7552648f511ee9d7d93db867e99b2"
+  },
+  "queue": 2677
+}
