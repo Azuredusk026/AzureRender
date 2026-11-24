@@ -1,0 +1,146 @@
+{
+  "batch": 2673,
+  "source": "7ddafda",
+  "playerPath": "D:/ar-main/Project/AzureRender/build/ninja-msvc-release/AzurePlayer.exe",
+  "matrixSHA256": "3c2e3c58574ae2ec46d59b615ff400698f0486f2247b0f41df4fa77ace49636a",
+  "stagedRoomMatchesProducer": true,
+  "originalMedia": {
+    "assets/heroine/body.glb": "80cc9b8f689b06324638be782362d31eefef841e218169783c865db464d0e549",
+    "assets/heroine/bottom.glb": "b9a978c98cda58dcd1085b3802b2ba2921631ace89c53e4d0e5f33338a13574e",
+    "assets/heroine/face.glb": "d2527241e597cd3ca15fe350471ba53ab327a2e37168f0c0e6ca5a1a6ddd46b4",
+    "assets/heroine/hair.glb": "433c5f6a69c56ffb2a267ee445d88c6edbf30322dad5a248d4d959cd698c0e9c",
+    "assets/heroine/jacket.glb": "1652c50e15a85e0c4d0e3016ebcfaa4f44f0c2bdea58e52dc2e6ff34c875da6f",
+    "assets/heroine/socks.glb": "2ea2a6fc8185270298350a80e822c7a2a12f8808cb4c0020f8be282872350304",
+    "assets/heroine/top.glb": "e9919a65ef31a788631396089bd406540691181b5d4ce8ad28cb46d32a5ca8b4",
+    "assets/voice/98b53ab5-d69e-3534-38cb-df66265e27e7.ogg": "f47471abb2da2f2fe73e709de19ace00187f8797c4c4b7613c4711323b27677c",
+    "assets/voice/769190c3-b8b6-df84-3ae8-749b0fe3af10.ogg": "43e8562e32a52a9af866034a8d3a02baab060feee49aff82bcceac90df97f11a",
+    "assets/voice/98e06732-bd1a-dbf4-bbdc-cc1033a1ede7.ogg": "f7e87d20bc155ad95eae084ca3bf525c180f8b6bab940cd2a21eb872c67f651e",
+    "assets/voice/8867f443-e244-a7a4-0ad1-4bd3008bc07a.ogg": "48053975348cdf5669555744f940f8dd58faf517fea869c99265e81e368bccea",
+    "assets/voice/4de2c101-3a0f-ef64-59e3-fabae69a8f8b.ogg": "b824eb6867df2f9ec8e183857f5538ca24c2ea016d8308ed3b089a4604e3715d",
+    "assets/voice/bd25e357-177a-4904-490f-fb371038ad68.ogg": "a097b0368990ded1dc00afd4ed645f53a29447d2b8f93440c96c4b0e019fefcc"
+  },
+  "results": {
+    "penguin": {
+      "replay": {
+        "group": "smalltalk_05",
+        "rows": [
+          1227,
+          1228,
+          1229,
+          1230,
+          1231,
+          1232,
+          1233
+        ],
+        "audioSHA256": [
+          "f47471abb2da2f2fe73e709de19ace00187f8797c4c4b7613c4711323b27677c",
+          "43e8562e32a52a9af866034a8d3a02baab060feee49aff82bcceac90df97f11a",
+          "f7e87d20bc155ad95eae084ca3bf525c180f8b6bab940cd2a21eb872c67f651e",
+          "48053975348cdf5669555744f940f8dd58faf517fea869c99265e81e368bccea",
+          "b824eb6867df2f9ec8e183857f5538ca24c2ea016d8308ed3b089a4604e3715d",
+          "a097b0368990ded1dc00afd4ed645f53a29447d2b8f93440c96c4b0e019fefcc"
+        ],
+        "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+        "playerSHA256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+        "award": null,
+        "intervalSeconds": 600,
+        "nativePoseSHA256": "a329f86cb5c2bfca221cfac0844f622db1ecd7a6046cbc8ece7b1f7096a6076c",
+        "observedAnimationClips": [
+          0,
+          37,
+          38,
+          39
+        ],
+        "synchronizedParts": 7,
+        "productionControllerSHA256": "6cde63c37e4b9d82f2c40ffa06707677f6c3d9374c730db8056d02c6ea80df9d",
+        "fixtureControllerSHA256": "2e7a0d42200521f2ba109a049cecb4c39e9d02a7d02ab76f96ac24471d340902",
+        "drawPercent": 4,
+        "lockedResponse": "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg",
+        "interruptedAt": 1227,
+        "seenReopened": true,
+        "firstFrameSHA256": "7c8ddc0a83944e61d39feb539022b072f08b2d75c1ce0211295fe193f781b76c",
+        "processes": 4,
+        "animationSequence": [
+          0,
+          37,
+          38,
+          39,
+          0
+        ],
+        "loopFrameSHA256": "44204dd99aa16fb76d1fb5a2f866a97e2c74809812d22d256c8279786edb30f5",
+        "graphSHA256": "d6776ad0ed5c760e9018447054c9bb39372b56899ef3613faa7c0557c24c32ed",
+        "audioRows": [
+          1227,
+          1229,
+          1230,
+          1231,
+          1232,
+          1233
+        ],
+        "firstVoiceGapSeconds": 6.576,
+        "firstVoiceSeconds": 3.56675,
+        "unlock": "main_10"
+      },
+      "logCount": 4,
+      "differentReceiptFields": [
+        "firstFrameSHA256",
+        "firstVoiceGapSeconds",
+        "loopFrameSHA256",
+        "playerSHA256"
+      ],
+      "liveBuffersAfterUnload": 0,
+      "liveImagesAfterUnload": 0
+    },
+    "heatstroke": {
+      "replay": {
+        "group": "smalltalk_01",
+        "rows": [
+          1201,
+          1202,
+          1203,
+          1204,
+          1205,
+          1206
+        ],
+        "audioSHA256": [
+          "92c92dc557f5a661fc64dfa6bce964760101332f6d56da92035107b34bf5d96d",
+          "3f259185708de2c71da074163c712bde94e43bac94b055586afc88cd982ffb9c",
+          "0f20046d9075f6eeee0b885bb7c3d93322f7fd5aed33e72060f11d2830574e20",
+          "b8b1f0723d4d44a4b5fa1342bb1fcd8afaa739a3559467272c83b97fefaaaefe",
+          "4918796cde5352eea35aa761fc09739aef3a08d9060f220d3c7155a40cdf53a5",
+          "79f85af92bed6a445fa0ad12441fc47b2c75c21fa09869d58bc509a3fe70efc9"
+        ],
+        "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+        "playerSHA256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+        "award": "SMALL_TALK_HEATSTROKE",
+        "intervalSeconds": 600,
+        "nativePoseSHA256": "fc5e7119ff242a4fd3d63ffe89de28ac3b1ade58d97e6dad875ee3fae95925e8",
+        "observedAnimationClips": [
+          0,
+          5,
+          21,
+          36
+        ],
+        "synchronizedParts": 7,
+        "productionControllerSHA256": "6cde63c37e4b9d82f2c40ffa06707677f6c3d9374c730db8056d02c6ea80df9d",
+        "fixtureControllerSHA256": "93910940d1ad35eb79d5b854b5b7db715254f3a3c9821de7aaf0b40c503f35bf",
+        "drawPercent": 4,
+        "lockedResponse": "0eaa0270-beee-1464-38e2-d131d79eed99.ogg",
+        "interruptedAt": 1201,
+        "seenReopened": true,
+        "firstFrameSHA256": "9818fd770b881700853a4fd854c7eaec44b1e45cc40428251a0771043a17ef67",
+        "processes": 4,
+        "poseIndex": 36,
+        "poseFrames": 542
+      },
+      "logCount": 4,
+      "differentReceiptFields": [
+        "firstFrameSHA256",
+        "lockedResponse",
+        "playerSHA256"
+      ],
+      "liveBuffersAfterUnload": 0,
+      "liveImagesAfterUnload": 0
+    }
+  }
+}

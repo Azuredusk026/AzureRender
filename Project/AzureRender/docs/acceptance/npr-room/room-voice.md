@@ -116,3 +116,17 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 同批另有三个 Player 通过[生日交谈回归](evidence/2026-11-25/smalltalk-heatstroke/shared-dialogue.json)。
 
 主线批次 2653 从工后成就房间重建控制器，六句避暑闲谈、生日交谈与旧档成就恢复合计通过九个 Player 的回放。源音频、茶歇姿态索引和两项成就与房间线收据一致。[主线收据](evidence/2026-11-25/smalltalk-heatstroke/main-verification.json)记录三个场景。
+
+## 看向企鹅的闲谈
+
+完成 `main_10` 且计时空闲时，点击交谈按钮可进入 `smalltalk_05`。抽取时，未读的入选阈值为 50%，已读为 5%。
+第 1227 行播放首句，第 1228 行切换动作并等待 3 秒，第 1229 至 1233 行接续五句原声。
+第 1230 行进入看向企鹅的动作，经过起始片段后循环。第 1232 行切回待机时先播放收尾片段。
+读完后记录本组。再次启动房间时，已读组仍按原条件参与抽取。
+
+`tools.npr_room.smalltalk_penguin prepare` 按原控制器选择三个片段。使用原 Avatar 和 `AZURE_NPR_MOTION_BATCH=penguin` 以 60 Hz 采样，再用 `stage` 将对白、音源和动作装入私有房间。
+七个角色部件共比对 80,938 个局部变换，最大旋转误差小于 0.000006°。表情、眼球视线、口型及企鹅道具画面另行核验。
+
+[批次 2665](evidence/2026-11-25/smalltalk-penguin/verification.json)使用已读至第九章与第十章的测试档，固定抽样为 4%。四个 Player 分别验证锁定、首句退出、完整播放及已读重开。前两句起点相隔 6.568 秒，其中首句原声长 3.567 秒。七个部件依次播放待机、起始、循环、收尾、待机。批次 2663 同时复验第一组的六句对白和一次性成就。
+
+主线批次 2673 在同一房间分别使用四次 Player 启动，复验企鹅闲谈与避暑闲谈。企鹅闲谈首句时长 3.567 秒，两句起点相隔 6.576 秒。七个部件经过待机、起始、循环、收尾，再回到待机。第十章门槛、中断、读完重开和避暑闲谈的一次性成就均通过。两组共八次退出后，缓冲区和图像余量均为零。[主树回放收据](evidence/2026-11-25/smalltalk-penguin/main-room-replay.json)

@@ -1,0 +1,41 @@
+{
+  "group": "smalltalk_01",
+  "rows": [
+    1201,
+    1202,
+    1203,
+    1204,
+    1205,
+    1206
+  ],
+  "audioSHA256": [
+    "92c92dc557f5a661fc64dfa6bce964760101332f6d56da92035107b34bf5d96d",
+    "3f259185708de2c71da074163c712bde94e43bac94b055586afc88cd982ffb9c",
+    "0f20046d9075f6eeee0b885bb7c3d93322f7fd5aed33e72060f11d2830574e20",
+    "b8b1f0723d4d44a4b5fa1342bb1fcd8afaa739a3559467272c83b97fefaaaefe",
+    "4918796cde5352eea35aa761fc09739aef3a08d9060f220d3c7155a40cdf53a5",
+    "79f85af92bed6a445fa0ad12441fc47b2c75c21fa09869d58bc509a3fe70efc9"
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "award": "SMALL_TALK_HEATSTROKE",
+  "intervalSeconds": 600,
+  "nativePoseSHA256": "fc5e7119ff242a4fd3d63ffe89de28ac3b1ade58d97e6dad875ee3fae95925e8",
+  "observedAnimationClips": [
+    0,
+    5,
+    21,
+    36
+  ],
+  "synchronizedParts": 7,
+  "productionControllerSHA256": "6cde63c37e4b9d82f2c40ffa06707677f6c3d9374c730db8056d02c6ea80df9d",
+  "fixtureControllerSHA256": "93910940d1ad35eb79d5b854b5b7db715254f3a3c9821de7aaf0b40c503f35bf",
+  "drawPercent": 4,
+  "lockedResponse": "9d971941-247f-bd64-a862-81cfbe7799d8.ogg",
+  "interruptedAt": 1201,
+  "seenReopened": true,
+  "firstFrameSHA256": "6099eeac0ab9cc911fefc59313d5d3ecdacfcc09535f61969550dcbfa1acf058",
+  "processes": 4,
+  "poseIndex": 36,
+  "poseFrames": 542
+}

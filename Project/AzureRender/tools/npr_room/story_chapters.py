@@ -33,6 +33,18 @@ def timing(value, row):
     return number
 
 
+def motion_commands(row, position):
+    before, after = (timing(row[field], position) for field in ("Arg1", "Arg2"))
+    steps = []
+    if before:
+        steps.append(dict(command="WaitForSeconds", row=position, seconds=before))
+    steps.append(dict(command="ChangeMotion", row=position, id=row["ID"],
+                      bodyMotion=int(row["BodyMotion"]), faceMotion=int(row["FacialMotion"])))
+    if after:
+        steps.append(dict(command="WaitForSeconds", row=position, seconds=after))
+    return steps
+
+
 def compile_chapters(story, names, audio_catalog, native_audio, selected):
     groups = {row["ID"]: row for row in story["groups"]}
     localization = {row["ID"]: row for row in story["localization"]}

@@ -17,9 +17,9 @@ function room_birthday_today(host, mainGroups)
     return false
 end
 
-function new_room_spoken_story(host, states, speeds, language, selectMotion, progress)
+function new_room_spoken_story(host, states, speeds, language, selectMotion, progress, routes)
     local dialogue = new_story_dialogue(host, speeds, language)
-    local body = new_story_body(selectMotion, states)
+    local body = new_story_body(selectMotion, states, routes)
     local driver = {}
     function driver:begin(chapter)
         host:ui_visible("opening-story-input-mask", true)

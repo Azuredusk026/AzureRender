@@ -36,9 +36,12 @@ function new_break_smalltalk_selector(host, rules, intervalSeconds, random)
 end
 
 function new_room_smalltalk(host, config, speeds, language, selectMotion, random)
-    local chapter = config.chapter
+    local chapters = config.chapters or {config.chapter}
+    local byGroup = {}
+    for _, chapter in ipairs(chapters) do byGroup[chapter.group] = chapter end
+    local awards = config.awards or {smalltalk_01="SMALL_TALK_HEATSTROKE"}
     local selector = new_break_smalltalk_selector(host, config.rules, config.interval, random)
-    local progress = new_story_progress(host, {chapter})
+    local progress = new_story_progress(host, chapters)
     local achievements = new_room_achievements(host)
     local function history()
         local saved = host:read_save("room-unlocks")
@@ -48,13 +51,15 @@ function new_room_smalltalk(host, config, speeds, language, selectMotion, random
         return played
     end
     local gate = {}
-    function gate:canStart(candidate) return candidate == chapter end
+    function gate:canStart(candidate) return byGroup[candidate.group] == candidate end
     function gate:complete(candidate)
-        if not achievements:once("SMALL_TALK_HEATSTROKE") or not progress:complete(candidate) then return false end
+        local award = awards[candidate.group]
+        if award and not achievements:once(award) then return false end
+        if not progress:complete(candidate) then return false end
         selector:finished(candidate.group)
         return true
     end
-    local play = new_room_spoken_story(host, config.states, speeds, language, selectMotion, gate)
+    local play = new_room_spoken_story(host, config.states, speeds, language, selectMotion, gate, config.routes)
     local previousBirthday = false
     return function(dt, available, changed, birthdayActive)
         if birthdayActive and not previousBirthday then selector:started() end
@@ -62,8 +67,8 @@ function new_room_smalltalk(host, config, speeds, language, selectMotion, random
         if play:idle() then
             if not available or not host:pressed("room-voice-talk") then return false end
             local played = history()
-            if not played or selector:choose(played, false) ~= chapter.group then return false end
-            if not play:start(chapter) then return false end
+            local chapter = played and byGroup[selector:choose(played, false)]
+            if not chapter or not play:start(chapter) then return false end
             selector:started()
         end
         play:update(dt, changed)

@@ -11,29 +11,34 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_geometry import copy_room_asset, stage_live_audio_media
 from tools.npr_room.story_body_sources import OPENING_ROUTES
-from tools.npr_room.story_chapters import lua_value
+from tools.npr_room.story_chapters import lua_value, motion_commands
 
 GROUP = "event_player_happybirthday_001"
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
 
 
-def compile_spoken_chapter(story, catalog, native, identity, category, count):
+def compile_spoken_chapter(story, catalog, native, identity, category, count, *, episode=1, motion_code=None):
     group, = (item for item in story["groups"] if item["ID"] == identity)
-    if (int(group["Scenario"]), int(group["EpisodeNumber"]), int(group["UnlockLevel"])) != (category, 1, 0):
-        raise ValueError(f"Unexpected first episode for {identity}")
+    if (int(group["Scenario"]), int(group["EpisodeNumber"]), int(group["UnlockLevel"])) != (category, episode, 0):
+        raise ValueError(f"Unexpected episode for {identity}")
     localized = {item["ID"]: item for item in story["localization"]}
     voices = voice_source_index(catalog)
     commands, media = [], []
     for position in story["commandsByGroup"][identity]:
         row = story["commands"][position]
-        if row["ScenarioGroupID"] != identity or row["Command"] != "0":
+        if row["ScenarioGroupID"] != identity:
+            raise ValueError(f"Different group at row {position}")
+        if row["Command"] == motion_code:
+            commands.extend(motion_commands(row, position))
+            continue
+        if row["Command"] != "0":
             raise ValueError(f"Unexpected spoken story command at {position}")
         line, clip = spoken_line(row, localized[row["LocalizationID"]], voices, native, identity)
         commands.append(dict(line, row=position, id=row["ID"], command="Text"))
         media.append(clip)
-    if len(commands) != count or len({line["voice"] for line in commands}) != count:
+    if len(media) != count or len({clip["guid"] for clip in media}) != count:
         raise ValueError(f"Expected {count} distinct spoken lines in {identity}")
-    return dict(group=identity, category=category, episode=1, unlockLevel=0, commands=commands), media
+    return dict(group=identity, category=category, episode=episode, unlockLevel=0, commands=commands), media
 
 
 def install(room, output, source, inventory, catalog, native):

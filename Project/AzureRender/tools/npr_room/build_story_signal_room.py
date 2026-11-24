@@ -48,11 +48,11 @@ def enabled(edge, number, parameters):
     return True
 
 
-def compile_signals(body, controller, catalog, durations, camera=None):
+def compile_signals(body, controller, catalog, durations, camera=None, *, route_name=None, motion_numbers=None):
     if body["schemaVersion"] not in (3, 4):
         raise ValueError("Expected the assembled timed body graph")
-    chapter = "tutorial" if camera else "main"
-    commands = TUTORIAL if camera else FIRST_CHAPTER
+    chapter = route_name or ("tutorial" if camera else "main")
+    commands = motion_numbers or (TUTORIAL if camera else FIRST_CHAPTER)
     root_layer = controller["layers"][0]
     if root_layer["m_Name"] != "Base Layer":
         raise ValueError("Missing original base layer")

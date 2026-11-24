@@ -1,0 +1,60 @@
+{
+  "group": "smalltalk_05",
+  "rows": [
+    1227,
+    1228,
+    1229,
+    1230,
+    1231,
+    1232,
+    1233
+  ],
+  "audioSHA256": [
+    "f47471abb2da2f2fe73e709de19ace00187f8797c4c4b7613c4711323b27677c",
+    "43e8562e32a52a9af866034a8d3a02baab060feee49aff82bcceac90df97f11a",
+    "f7e87d20bc155ad95eae084ca3bf525c180f8b6bab940cd2a21eb872c67f651e",
+    "48053975348cdf5669555744f940f8dd58faf517fea869c99265e81e368bccea",
+    "b824eb6867df2f9ec8e183857f5538ca24c2ea016d8308ed3b089a4604e3715d",
+    "a097b0368990ded1dc00afd4ed645f53a29447d2b8f93440c96c4b0e019fefcc"
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "award": null,
+  "intervalSeconds": 600,
+  "nativePoseSHA256": "a329f86cb5c2bfca221cfac0844f622db1ecd7a6046cbc8ece7b1f7096a6076c",
+  "observedAnimationClips": [
+    0,
+    37,
+    38,
+    39
+  ],
+  "synchronizedParts": 7,
+  "productionControllerSHA256": "6cde63c37e4b9d82f2c40ffa06707677f6c3d9374c730db8056d02c6ea80df9d",
+  "fixtureControllerSHA256": "2e7a0d42200521f2ba109a049cecb4c39e9d02a7d02ab76f96ac24471d340902",
+  "drawPercent": 4,
+  "lockedResponse": "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg",
+  "interruptedAt": 1227,
+  "seenReopened": true,
+  "firstFrameSHA256": "083980d0112cb53050679d4a7c9a9cb3205f99022d6b2451a122e1ed8bfa1da6",
+  "processes": 4,
+  "animationSequence": [
+    0,
+    37,
+    38,
+    39,
+    0
+  ],
+  "loopFrameSHA256": "c432dd7fae9ed1e7f0ed3c14009ff2e3ce50936211fb99536bd6a1214aa5fbac",
+  "graphSHA256": "d6776ad0ed5c760e9018447054c9bb39372b56899ef3613faa7c0557c24c32ed",
+  "audioRows": [
+    1227,
+    1229,
+    1230,
+    1231,
+    1232,
+    1233
+  ],
+  "firstVoiceGapSeconds": 6.568,
+  "firstVoiceSeconds": 3.56675,
+  "unlock": "main_10"
+}

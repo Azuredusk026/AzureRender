@@ -263,12 +263,15 @@ def assemble(source, locks):
     for batch, scope in (
         ("birthday-story", "Birthday entry, seven ordered voices, body clips and one-time completion"),
         ("smalltalk-heatstroke", "Main chapter gate, six voiced rows, body clips, achievement and repeat lottery"),
+        ("smalltalk-penguin", "Tenth chapter gate, timed motion, six voiced rows, completion and repeat lottery"),
     ):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         proof = json.loads((acceptance / record_name).read_bytes())
         item = story[proof["group"]]
-        if (proof["sourceInventorySHA256"] != identities["story-inventory"]
-                or proof["rows"] != item["source"]["commandRows"] or len(proof["audioSHA256"]) != len(proof["rows"])):
+        source_rows = item["source"]["commandRows"]
+        voiced = [index for index in source_rows if inventory["commands"][index]["Command"] == "0"]
+        if (proof["sourceInventorySHA256"] != identities["story-inventory"] or proof["rows"] != source_rows
+                or proof.get("audioRows", proof["rows"]) != voiced or len(proof["audioSHA256"]) != len(voiced)):
             raise ValueError(f"Spoken story replay and source inventory differ: {proof['group']}")
         item["evidence"].append({"level": "player-partial", "record": record_name, "scope": scope})
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))

@@ -1,0 +1,42 @@
+{
+  "matrixRun": "20261125-051516-room-penguin-loop-verify-81cec1",
+  "matrixSHA256": "3c2e3c58574ae2ec46d59b615ff400698f0486f2247b0f41df4fa77ace49636a",
+  "sourceRevision": "Recovery Windows 1.17.3",
+  "rows": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 97
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 38
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 20
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 130,
+      "withoutPlayerEvidence": 480
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 4,
+      "withoutPlayerEvidence": 25
+    }
+  }
+}

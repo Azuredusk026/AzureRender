@@ -1217,3 +1217,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [工后交谈成就](docs/acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。
 
 [避暑闲谈](docs/acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 114/610 组具备 Player 局部证据。
+
+[看向企鹅的闲谈](docs/acceptance/npr-room/room-voice.md#看向企鹅的闲谈)在完成第十章后开放，含单独的动作等待和三段身体转场。

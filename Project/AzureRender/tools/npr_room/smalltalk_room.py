@@ -39,13 +39,13 @@ def original_pose(source, graph_path):
     return clip, state["m_Motion"]["guid"]
 
 
-def prepare(source, graph, rig, layout, output):
-    clip, guid = original_pose(source, graph)
+def prepare_pose_batch(source, clips, rig, layout, output, batch):
     skeleton = json.loads(rig.read_bytes())
     avatar = skeleton["avatar"]
     if Path(avatar).name != avatar:
         raise ValueError("Expected a named source Avatar")
-    files = {f"Assets/{Path(clip).name}": source / clip, f"Assets/{avatar}": source / "Assets/Avatar" / avatar}
+    files = {f"Assets/{Path(clip).name}": source / clip for clip in clips}
+    files[f"Assets/{avatar}"] = source / "Assets/Avatar" / avatar
     assets = {**files, **{key + ".meta": Path(str(path) + ".meta") for key, path in files.items()},
               "Assets/Editor/TimerHumanoidSampler.cs": Path(__file__).with_name("unity") / "TimerHumanoidSampler.cs",
               "Packages/manifest.json": layout / "Packages/manifest.json",
@@ -55,9 +55,15 @@ def prepare(source, graph, rig, layout, output):
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
-    write(output / "timer-voice-rig-smalltalk.json", dict(skeleton, clips=[Path(clip).name]))
+    write(output / f"timer-voice-rig-{batch}.json", dict(skeleton, clips=[Path(clip).name for clip in clips]))
+    return digest(files[f"Assets/{avatar}"])
+
+
+def prepare(source, graph, rig, layout, output):
+    clip, guid = original_pose(source, graph)
+    avatar_hash = prepare_pose_batch(source, [clip], rig, layout, output, "smalltalk")
     return dict(graphSHA256=digest(graph), sourceRigSHA256=digest(rig), clip=clip, guid=guid,
-                sourceSHA256=digest(source / clip), avatarSHA256=digest(files[f"Assets/{avatar}"]), loop=True, state=TEA)
+                sourceSHA256=digest(source / clip), avatarSHA256=avatar_hash, loop=True, state=TEA)
 
 
 def content(source, inventory, catalog, native):
@@ -77,7 +83,7 @@ def content(source, inventory, catalog, native):
     return dict(chapter=chapter, states=states, interval=interval, rules=rules), media
 
 
-def add_pose(assets, rig, clip, temporary):
+def append_poses(assets, rig, clips, states, temporary):
     graph_path = assets / "heroine/humanoid-motion.json"
     graph = json.loads(graph_path.read_bytes())
     names, parts = None, {}
@@ -89,12 +95,13 @@ def add_pose(assets, rig, clip, temporary):
             raise ValueError("Expected the same ordered body clips on every character part")
         names = animations
         target = temporary / path.name
-        channels = export_model(path, target, rig["nodes"], [clip])
+        channels = export_model(path, target, rig["nodes"], clips)
         os.replace(target, path)
-        parts[part] = dict(channels=channels[clip["name"]], sha256=digest(path))
+        parts[part] = dict(channels=channels, sha256=digest(path))
     if {state["clip"] for state in graph["states"]} != set(range(len(names))):
         raise ValueError("The animator graph and character clip indices differ")
-    graph["states"].append(dict(name="story-" + TEA, clip=len(names), loop=True))
+    for offset, (state, loop) in enumerate(states):
+        graph["states"].append(dict(name="story-" + state, clip=len(names) + offset, loop=loop))
     write(graph_path, graph)
     return len(names), parts
 
@@ -146,7 +153,9 @@ def stage(source, inventory, catalog, native, graph, probe, room, output):
         shutil.copytree(room / "assets", assets, copy_function=copy_room_asset, ignore=shutil.ignore_patterns(".azure"))
         for path in (room / "project.azureproject", *room.glob("*-receipt.json")):
             shutil.copyfile(path, project / path.name)
-        index, parts = add_pose(assets, rig, clip, temporary)
+        index, parts = append_poses(assets, rig, [clip], [(TEA, True)], temporary)
+        for part in parts.values():
+            part["channels"] = part["channels"][clip["name"]]
         stage_live_audio_media(source, media, assets)
         (assets / "pomodoro.lua").write_text(program, encoding="utf-8", newline="\n")
         write(project / "smalltalk-receipt.json", dict(group=GROUP, storySHA256=digest(inventory),
