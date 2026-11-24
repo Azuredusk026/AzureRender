@@ -1,0 +1,61 @@
+{
+  "uniqueGroups": [
+    "clickheroine_normal_002",
+    "clickheroine_normal_005",
+    "clickheroine_normal_006",
+    "clickheroine_normal_017",
+    "clickheroine_normal_019",
+    "countupbreak_word_001",
+    "countupfinish_word_001",
+    "countupstart_continuous_word_003",
+    "countupstart_word_013",
+    "pomodorobreak_word_001",
+    "pomodorobreak_word_004",
+    "pomodorofinish_midway_word_008",
+    "pomodorofinish_word_001",
+    "pomodorostart_word_001",
+    "pomodorostart_word_011"
+  ],
+  "inputs": [
+    {
+      "source": "voice-replay.json",
+      "queue": 1716,
+      "sha256": "e4ef743e3c48e44952c3aba2f9b2b870ed4daee51e7a26ca089c4ec752392551"
+    },
+    {
+      "source": "timer-voice-replay.json",
+      "queue": 1768,
+      "sha256": "925e885a6d729d00c5ebcba4f6bb7919c562cb4b88de238a089962150266c208"
+    },
+    {
+      "source": "pomodoro-replay.json",
+      "queue": 1780,
+      "sha256": "09c237bea4495b8402c8f227ee3a97431ebd253fa5fc8a0f78342ea3a458d8fa"
+    },
+    {
+      "source": "countup-replay.json",
+      "queue": 1781,
+      "sha256": "4ad75441e3c770a8ccc85a886707b2ac2e3363b3d2299cacf40cf9871ce1d330"
+    },
+    {
+      "source": "birthday-story/verification.json",
+      "queue": 2629,
+      "sha256": "76ad4fe549eca3859f7719df635b5444a5bd28725a22bb3eff3661ff7b5d7606"
+    },
+    {
+      "source": "smalltalk-heatstroke/shared-dialogue.json",
+      "queue": 2646,
+      "sha256": "ff1237c00369dde5cbe32306b1c846d9f9dbb263225f1c1fa27126b72f40992f"
+    },
+    {
+      "source": "smalltalk/locked/stderr.log",
+      "queue": 2646,
+      "sha256": "79ad62c1fec1d5e7a53a2b4f0b0f73ac517c2e4e98f5e5e4e8f4eeed665c5314"
+    },
+    {
+      "source": "smalltalk/completed/stderr.log",
+      "queue": 2646,
+      "sha256": "8d390b72ce9de786794bbcc917bd4217534ce2081813c3ba3a86f69abc4818d6"
+    }
+  ]
+}

@@ -83,11 +83,12 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [生日当天的交谈](player-birthday.md#生日当天的交谈)已核对七句原声与一次性完成记录。
 [工后交谈成就](work-conversation.md#工后交谈成就)已核对首组工后选项及三个回答。
 [避暑闲谈](room-voice.md#避暑闲谈)已核对第一章门槛、原声与已读抽取。
-[计数收据](evidence/2026-11-25/smalltalk-heatstroke/coverage.json)对应本次矩阵生成结果。
+[原声回放对账](evidence/2026-11-25/archived-voice-replays/verification.json)关联十组计时语音和五组普通回应。
+[计数收据](evidence/2026-11-25/archived-voice-replays/coverage.json)对应本次矩阵生成结果。
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
-| 剧情组 | 610 | 114 | 496 |
+| 剧情组 | 610 | 129 | 481 |
 | 窗景 | 29 | 4 | 25 |
 | 环境 | 46 | 8 | 38 |
 | 装饰 | 99 | 2 | 97 |

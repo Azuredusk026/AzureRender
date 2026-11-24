@@ -1,0 +1,187 @@
+{
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "timerCatalogSHA256": "e1383d4cd4603a46472874542038dda34ed9aaac287cfa21cdb31006cadbf73f",
+  "idleCatalogSHA256": "ae7bffd6da3af1e81226a7e1dc01d666c91f44a439d438fbc9ef21cb718a5e70",
+  "observed": [
+    {
+      "queue": 1716,
+      "receipt": "voice-replay.json",
+      "receiptSHA256": "e4ef743e3c48e44952c3aba2f9b2b870ed4daee51e7a26ca089c4ec752392551",
+      "assemblySHA256": "ae7bffd6da3af1e81226a7e1dc01d666c91f44a439d438fbc9ef21cb718a5e70",
+      "playerSHA256": "9c37c2fe8ff989d0313651b8657833a5bb4586feb7476c4acf8f321690379370",
+      "groups": [
+        {
+          "group": "clickheroine_normal_019",
+          "row": 1668,
+          "event": "idle",
+          "audioGuid": "3cbcba491465f8c4e8e92562697f6555",
+          "assetSHA256": "96ee860d7a82340f6942715364d3b0245785e0fe86685a8af9e0a2598cb515b5"
+        },
+        {
+          "group": "clickheroine_normal_006",
+          "row": 1655,
+          "event": "idle",
+          "audioGuid": "646823a03f3aad346823d78512c7e20b",
+          "assetSHA256": "b721b5fe588310f61cebe9fee0ffdc93e542370cb01c778c5f8149ab3514905b"
+        }
+      ]
+    },
+    {
+      "queue": 1768,
+      "receipt": "timer-voice-replay.json",
+      "receiptSHA256": "925e885a6d729d00c5ebcba4f6bb7919c562cb4b88de238a089962150266c208",
+      "assemblySHA256": "ff67e06d5ee9277de328bef6ce33b142ac227aa4a7080b999f06aa4d82ac5425",
+      "playerSHA256": "987bc8cc4a3fa2764fa7e5b7a47bc33614259fea9fd7222b054cbf6864d5196c",
+      "groups": [
+        {
+          "group": "pomodorostart_word_001",
+          "row": 1260,
+          "event": "work",
+          "audioGuid": "a339b452b59873e438ac55ef81478a78",
+          "assetSHA256": "0b14c4ac9cbc6a788895869dd0748590caaf0cb3943c70bbc01e5d13c9b94a3d"
+        },
+        {
+          "group": "pomodorobreak_word_001",
+          "row": 1295,
+          "event": "break",
+          "audioGuid": "0d68888632186ef49b22874c0048e6ee",
+          "assetSHA256": "bb022ae16a1d132955a1abc7d76c2720267e269d2466b6ca1a390f5e29842462"
+        },
+        {
+          "group": "pomodorofinish_word_001",
+          "row": 1326,
+          "event": "finish",
+          "audioGuid": "e36af3d8adb1f7f42a8763393ba42ad4",
+          "assetSHA256": "0151e75a883cc3b2bd0bfa2c3229aef056cc0f28672a34be6d506ca38ce9e357"
+        }
+      ]
+    },
+    {
+      "queue": 1780,
+      "receipt": "pomodoro-replay.json",
+      "receiptSHA256": "09c237bea4495b8402c8f227ee3a97431ebd253fa5fc8a0f78342ea3a458d8fa",
+      "assemblySHA256": "04170602a97339ec63099d0bdc83132b9189bc5136a1144ad86aa289d8831032",
+      "playerSHA256": "987bc8cc4a3fa2764fa7e5b7a47bc33614259fea9fd7222b054cbf6864d5196c",
+      "groups": [
+        {
+          "group": "pomodorostart_word_011",
+          "row": 1270,
+          "event": "work",
+          "audioGuid": "c2d556ece8365b6429653c864c8a05b7",
+          "assetSHA256": "a5805f506c62ccddd5f431c0f32ffbe2f514913ad09737512427b3416215e35b"
+        },
+        {
+          "group": "pomodorobreak_word_004",
+          "row": 1298,
+          "event": "break",
+          "audioGuid": "46b57ca5a5136df409fa0164fc7251fb",
+          "assetSHA256": "4543304a603447b6e5e2c555e402136ae9e8a57026863843bcafce1750034576"
+        },
+        {
+          "group": "pomodorofinish_midway_word_008",
+          "row": 1370,
+          "event": "finish",
+          "audioGuid": "d4a77392f37a84746ae034e76c282bbd",
+          "assetSHA256": "e02206104969229c8eb60f6facf3b7979896d5558afcd88561d3e061599cd963"
+        }
+      ]
+    },
+    {
+      "queue": 1781,
+      "receipt": "countup-replay.json",
+      "receiptSHA256": "4ad75441e3c770a8ccc85a886707b2ac2e3363b3d2299cacf40cf9871ce1d330",
+      "assemblySHA256": "04170602a97339ec63099d0bdc83132b9189bc5136a1144ad86aa289d8831032",
+      "playerSHA256": "987bc8cc4a3fa2764fa7e5b7a47bc33614259fea9fd7222b054cbf6864d5196c",
+      "groups": [
+        {
+          "group": "countupstart_word_013",
+          "row": 1585,
+          "event": "work",
+          "audioGuid": "edae788945709164d81c1f1027a5ce9f",
+          "assetSHA256": "8190f10a6448d351443bf76a872a3106a2359df9a2d79905f6c381c1e879f344"
+        },
+        {
+          "group": "countupbreak_word_001",
+          "row": 1596,
+          "event": "break",
+          "audioGuid": "0d68888632186ef49b22874c0048e6ee",
+          "assetSHA256": "bb022ae16a1d132955a1abc7d76c2720267e269d2466b6ca1a390f5e29842462"
+        },
+        {
+          "group": "countupstart_continuous_word_003",
+          "row": 1590,
+          "event": "resume",
+          "audioGuid": "0e5373b680d78404cae8512de3b8f886",
+          "assetSHA256": "7a305d80514bab1451d578e9cdfefee9a354ae41b5b44b917fbb0113faf2eee1"
+        },
+        {
+          "group": "countupfinish_word_001",
+          "row": 1622,
+          "event": "finish",
+          "audioGuid": "e36af3d8adb1f7f42a8763393ba42ad4",
+          "assetSHA256": "0151e75a883cc3b2bd0bfa2c3229aef056cc0f28672a34be6d506ca38ce9e357"
+        }
+      ]
+    },
+    {
+      "queue": 2629,
+      "receipt": "birthday-story/verification.json",
+      "receiptSHA256": "76ad4fe549eca3859f7719df635b5444a5bd28725a22bb3eff3661ff7b5d7606",
+      "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+      "groups": [
+        {
+          "group": "clickheroine_normal_017",
+          "row": 1666,
+          "event": "idle-after-birthday",
+          "audioGuid": "2ed276a7c81d110409856d67fbe39959",
+          "assetSHA256": "8dab4aa0e1438388c88d0c259ccabec6498c128fc421c6eef9bafaa3c55be3bb"
+        }
+      ]
+    },
+    {
+      "queue": 2646,
+      "receipt": "smalltalk-heatstroke/shared-dialogue.json",
+      "receiptSHA256": "ff1237c00369dde5cbe32306b1c846d9f9dbb263225f1c1fa27126b72f40992f",
+      "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+      "groups": [
+        {
+          "group": "clickheroine_normal_002",
+          "row": 1651,
+          "event": "idle-after-birthday",
+          "audioGuid": "fb4d80eac814a694898905dda02ed1da",
+          "assetSHA256": "f8764ea4bf08d9d92bf85be396a8b8bc64bb01bbd89cdf029950f67f2cc9c4eb"
+        }
+      ]
+    },
+    {
+      "queue": 2646,
+      "receipt": "smalltalk/locked/stderr.log",
+      "receiptSHA256": "79ad62c1fec1d5e7a53a2b4f0b0f73ac517c2e4e98f5e5e4e8f4eeed665c5314",
+      "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+      "groups": [
+        {
+          "group": "clickheroine_normal_005",
+          "row": 1654,
+          "event": "idle-before-unlock",
+          "audioGuid": "f45b509c454881347afa26ebd36b62f0",
+          "assetSHA256": "41608c23aa249544d0126571886a75de1b9393b01d501ace74457eefe57d686d"
+        }
+      ]
+    },
+    {
+      "queue": 2646,
+      "receipt": "smalltalk/completed/stderr.log",
+      "receiptSHA256": "8d390b72ce9de786794bbcc917bd4217534ce2081813c3ba3a86f69abc4818d6",
+      "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+      "groups": [
+        {
+          "group": "clickheroine_normal_017",
+          "row": 1666,
+          "event": "idle-after-smalltalk",
+          "audioGuid": "2ed276a7c81d110409856d67fbe39959",
+          "assetSHA256": "8dab4aa0e1438388c88d0c259ccabec6498c128fc421c6eef9bafaa3c55be3bb"
+        }
+      ]
+    }
+  ]
+}

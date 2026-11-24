@@ -83,10 +83,10 @@ def story_rows(inventory, routes, scenario_types):
     return result, sorted(row for positions in inventory["commandsWithoutGroup"].values() for row in positions)
 
 
-def attach_click_replay(story, receipt, inventory_hash, record_name):
+def attach_click_replay(story, receipt, inventory_hash, record_name, scope="Timer phase talk and original audio"):
     if receipt["sourceInventorySHA256"] != inventory_hash:
         raise ValueError("Player replay uses a different story inventory")
-    evidence = {"level": "player-partial", "record": record_name, "scope": "Timer phase talk and original audio"}
+    evidence = {"level": "player-partial", "record": record_name, "scope": scope}
     for run in receipt["observed"]:
         for line in run["groups"]:
             item = story.get(line["group"])
@@ -253,6 +253,9 @@ def assemble(source, locks):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name)
+    archive = "evidence/2026-11-25/archived-voice-replays/verification.json"
+    attach_click_replay(story, json.loads((acceptance / archive).read_bytes()), identities["story-inventory"],
+                        archive, "Recorded timer actions or idle interaction and matching original voice")
     for batch in ("break-choices", "work-talk-achievement"):
         choices_record = f"evidence/2026-11-25/{batch}/verification.json"
         attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
