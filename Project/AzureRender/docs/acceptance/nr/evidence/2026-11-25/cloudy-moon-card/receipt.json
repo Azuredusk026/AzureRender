@@ -1,0 +1,159 @@
+{
+  "stats": {
+    "raw": {
+      "deltaToClear": 416361,
+      "roiError": 55.37394202898551
+    },
+    "masked": {
+      "deltaToClear": 198658,
+      "roiError": 45.08910144927536
+    },
+    "clear": {
+      "deltaToClear": 0,
+      "roiError": 45.06139130434783
+    }
+  },
+  "mesh": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261119-025202-npr-original-room-registration-04ae4a\\project\\assets\\builtins\\10210.glb",
+  "material": "mt_env_moon_001",
+  "sourceColor": [
+    0.75,
+    0.90234375,
+    1.0,
+    1.0
+  ],
+  "hashes": {
+    "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-022337-quality-lens-projection-player-901707\\candidate\\AzurePlayer.exe": "483e18c09e70572bd98063f1f076466e1a3c19e294fa3bfb9ef10d4ee6bf4dc9",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261119-025202-npr-original-room-registration-04ae4a\\project\\assets\\builtins\\10210.glb": "47f6c30b56bd56be32f7a2abc8393520c82afb715eac77a61efa757a97bec1fa",
+    "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Texture2D\\t_env_moon_001.png": "ae3cc5df46f3c2bbda8bb12c4412a03f576eb6f5ab7e981772cb0630a6a543fb",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\same-frame-weather\\Cloudy\\environment.hdr": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e"
+  },
+  "queue": 2583,
+  "run": "20261125-030715-quality-cloudy-moon-billboard-1999f3",
+  "scope": "isolated no-fog Cloudy sky and original transformed card; geometry-equivalent rollback uses the raw material",
+  "scanline": {
+    "y": 112,
+    "xInclusive": [
+      235,
+      349
+    ],
+    "samplesAtX": [
+      280,
+      338
+    ],
+    "frames": {
+      "raw": {
+        "sha256": "5e9e32dedad3b2bea98d53717f7c26f82d8bb66e547a6d6dbc1a4efa3a4a9f22",
+        "rgb": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            53,
+            60,
+            65
+          ]
+        ],
+        "maxChannelStep": 33
+      },
+      "masked": {
+        "sha256": "b4c2df5f32fed6adc76f918c42c4c7928d58fae0f8b361e1e3e6b1717b12eaa7",
+        "rgb": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            79,
+            95,
+            101
+          ]
+        ],
+        "maxChannelStep": 0
+      },
+      "clear": {
+        "sha256": "e688ad44464857f20e5e53101e893c070dfc096e0b3dbdeef0d818521d03682c",
+        "rgb": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            79,
+            95,
+            101
+          ]
+        ],
+        "maxChannelStep": 0
+      },
+      "original": {
+        "sha256": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+        "rgb": [
+          [
+            121,
+            146,
+            145
+          ],
+          [
+            123,
+            149,
+            148
+          ]
+        ],
+        "maxChannelStep": 2
+      },
+      "fogOn": {
+        "sha256": "6679983bbca938eec369ba594617f33f0a91ab341744277eddeff458bc39b09b",
+        "rgb": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            190,
+            204,
+            208
+          ]
+        ],
+        "maxChannelStep": 92
+      },
+      "fogOff": {
+        "sha256": "c2eb071568bec8b696fa71b0c5f8a728e2d0b654b77b7e2bf7c1b3533e67edb8",
+        "rgb": [
+          [
+            79,
+            95,
+            101
+          ],
+          [
+            53,
+            60,
+            65
+          ]
+        ],
+        "maxChannelStep": 33
+      }
+    }
+  },
+  "constantEnvironment": {
+    "linearRgb": [
+      0.07177734375,
+      0.09375,
+      0.10205078125
+    ],
+    "width": 1024,
+    "height": 512
+  },
+  "positiveControl": 198658,
+  "roi": [
+    235,
+    60,
+    350,
+    160
+  ]
+}
