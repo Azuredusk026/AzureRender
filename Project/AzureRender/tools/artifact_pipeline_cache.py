@@ -1,6 +1,5 @@
 """Bounded maintenance for the engine-owned Vulkan pipeline cache pool."""
 from contextlib import contextmanager
-from itertools import islice
 import os
 from pathlib import Path
 import re
@@ -51,7 +50,7 @@ def tracked_paths(build, root):
     return {Path(repo)/os.fsdecode(item) for item in result.stdout.split(b'\0') if item}
 
 
-def clean(build, apply=False, tracked=None, maximum_pool=256*2**20, seconds=10):
+def clean(build, apply=False, tracked=None, maximum_pool=256*2**20):
     start = time.monotonic()
     build = real_path(build)
     root = real_path(build/'cache/vulkan')
@@ -65,9 +64,7 @@ def clean(build, apply=False, tracked=None, maximum_pool=256*2**20, seconds=10):
     with pool_lock(root) as locked:
         if not locked:
             return report | dict(status='busy')
-        entries = list(islice(root.iterdir(), 65))
-        if len(entries) > 64:
-            return report | dict(status='entry-limit')
+        entries = root.iterdir()
         if tracked is None:
             try:
                 tracked = tracked_paths(build, root)
@@ -101,12 +98,7 @@ def clean(build, apply=False, tracked=None, maximum_pool=256*2**20, seconds=10):
                 selected.append(item)
                 total -= item['size']
                 count -= 1
-                if len(selected) == 10:
-                    break
         for item in selected:
-            if time.monotonic()-start >= seconds:
-                report['status'] = 'time-limit'
-                break
             path = item['path']
             real_path(path)
             current = path.stat()

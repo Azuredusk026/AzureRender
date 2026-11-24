@@ -31,17 +31,21 @@ def payload_digest(path,deadline):
     return header.hex(),h.hexdigest(),before
 
 
-def _clean(engine,catalog,lock,*,apply=False,limit_bytes=10*2**30,seconds=120,busy=None,tracked=None):
-    start=time.monotonic();deadline=start+seconds
+def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=None,tracked=None):
+    if limit_bytes is not None and limit_bytes <= 0:
+        raise ValueError('Expected a positive caller limit')
+    if seconds is not None and seconds <= 0:
+        raise ValueError('Expected a positive caller timeout')
+    start=time.monotonic();deadline=start+seconds if seconds is not None else float('inf')
+    if limit_bytes is None:
+        limit_bytes = float('inf')
     engine=real_path(engine);build=engine/'build';catalog=real_path(catalog);lock=real_path(lock)
-    day=time.strftime('%Y-%m-%d');ledger_path=build/'maintenance/cache-cleanup-daily-budget.json'
-    ledger=json.loads(ledger_path.read_text(encoding='utf-8')) if ledger_path.exists() else {}
-    used=ledger.get('reservedBytes',0) if ledger.get('date')==day else 0
-    if type(used) is not int or not 0<=used<=10*2**30:raise ValueError('Invalid daily cache budget')
-    limit_bytes=min(limit_bytes,10*2**30-used)
-    if limit_bytes<24:return dict(status='daily-budget-used',items=[],logicalBytes=0,externalStorageUsed=False)
     info=json.loads(catalog.read_text(encoding='utf-8'));root=real_path(info['root'])
     if root.parent!=build/'runs' or not root.is_dir():raise ValueError('Expected a direct historical task root')
+    from artifact_maintenance import input_protected, removal_guard
+    if input_protected(build, root):
+        return dict(status='protected-input', items=[], root=str(root), logicalBytes=0)
+    lock_identity=identity(lock)
     frozen=json.loads(lock.read_text(encoding='utf-8'))['project']
     projects=[real_path(p) for p in frozen if p.endswith('.azureproject')]
     if not projects:raise ValueError('Current mounted project input lock is required')
@@ -67,8 +71,7 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=10*2**30,seconds=120,bu
         if root not in path.parents or path.suffix!='.azcache' or '.azure' not in path.parts:raise ValueError('Unexpected cache target')
         azure=next(p for p in path.parents if p.name=='.azure')
         if path.parent.parent!=azure/'cache':raise ValueError('Expected .azure/cache/<asset-id>/<fingerprint>.azcache')
-        from artifact_maintenance import input_protected
-        if any(p==path or p in path.parents for p in protected) or path in tracked or input_protected(engine/'build',path) or not path.is_file():continue
+        if str(path) in frozen or any(p==path or p in path.parents for p in protected) or (tracked.protects(path) if hasattr(tracked, 'protects') else path in tracked) or input_protected(engine/'build',path) or not path.is_file():continue
         if any((p/'.git').exists() for p in path.parents if p==root or root in p.parents):raise ValueError('Nested Git worktree is protected')
         current=identity(path)
         if current[0]>limit_bytes-bytes_removed:
@@ -95,9 +98,13 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=10*2**30,seconds=120,bu
         # Persist the exact file and surviving source before mutation.
         write_json(build/'maintenance'/'cache-cleanup-current-batch.json',dict(items=items[-10:],inputLock=str(lock)))
         if apply:
-            # Reserve before unlink so interruption cannot grant another full daily slice.
-            write_json(ledger_path,dict(date=day,reservedBytes=used+bytes_removed+current[0],maximumBytes=10*2**30))
-            real_path(path).unlink();item['applied']=True
+            with removal_guard(build, path) as available:
+                if not available:
+                    items.pop()
+                    continue
+                if identity(source)!=verified_sources[str(source)] or identity(lock)!=lock_identity or identity(path)!=current:
+                    raise ValueError('Source, lock or cache changed before removal')
+                real_path(path).unlink();item['applied']=True
         bytes_removed+=current[0]
         if len(items)%10==0:write_json(progress_path,progress)
     write_json(progress_path,progress)
@@ -119,11 +126,10 @@ def clean(engine,catalog,lock,**kwargs):
 def main():
     parser=argparse.ArgumentParser(__doc__)
     parser.add_argument('--catalog',type=Path,required=True);parser.add_argument('--lock',type=Path,required=True)
-    parser.add_argument('--apply',action='store_true');parser.add_argument('--gib',type=float,default=10);parser.add_argument('--seconds',type=float,default=120)
+    parser.add_argument('--apply',action='store_true');parser.add_argument('--gib',type=float);parser.add_argument('--seconds',type=float)
     args=parser.parse_args()
-    if not 0<args.gib<=10 or not 0<args.seconds<=120:parser.error('Daily slice is at most 10 GiB and 120 seconds')
     try:
-        result=clean(Path(__file__).resolve().parents[1],args.catalog,args.lock,apply=args.apply,limit_bytes=int(args.gib*2**30),seconds=args.seconds)
+        result=clean(Path(__file__).resolve().parents[1],args.catalog,args.lock,apply=args.apply,limit_bytes=None if args.gib is None else int(args.gib*2**30),seconds=args.seconds)
         print(json.dumps({k:v for k,v in result.items() if k!='items'}|dict(files=len(result['items'])),ensure_ascii=False,indent=2))
     except (OSError,ValueError) as error:parser.exit(2,str(error)+'\n')
 

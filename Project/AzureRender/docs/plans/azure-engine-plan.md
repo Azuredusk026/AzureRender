@@ -510,6 +510,8 @@ CPU 与 GPU 成本下降为当前首要开发目标。
 优化按[收益门槛与集中验证](../development-workflow.md#检查安排)组织批次。
 接手核验及空间前置条件见[恢复记录](../acceptance/nr/resume-storage-performance.md)。
 产物门禁按[空间计划](2026-11-06-storage-budget.md)执行。
+构建、测试、采集及发布按实盘可用字节和预计新增量准入。
+200 GiB、卷容量的 10% 和 300 GiB 用于观察空间趋势。
 [目录维护技能](../acceptance/recovery/artifact-maintenance-skill.md)已部署，按天回收普通生成产物。
 [任务临时目录](../acceptance/recovery/managed-temporary-storage.md)随任务计入配额及每日回收，子进程沿用项目所在卷。
 [前台空间监控](../acceptance/recovery/storage-monitor-cost.md)保持每秒配额检查，局部夹具的监控 CPU 耗时减少约 82%。

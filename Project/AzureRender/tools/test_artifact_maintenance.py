@@ -199,12 +199,13 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual([len(batch['items']) for batch in result['managed']['batches']],[2,2,1])
         self.assertEqual(result['managed']['stopReason'],'drained')
 
-    def test_daily_stops_at_its_batch_limit(self):
-        paths=self.expired_generated_tasks(5)
-        with self.daily_fixture(maximumDailyBatches=2):result=maintenance.daily(self.build,apply=True)
-        self.assertEqual(sum(path.exists() for path in paths),1)
-        self.assertEqual(result['managed']['stopReason'],'batch-limit')
-        self.assertEqual(len(result['managed']['batches']),2)
+    def test_daily_continues_past_ten_batches(self):
+        paths = self.expired_generated_tasks(11)
+        with self.daily_fixture(), patch.dict(maintenance.POLICY, maximumBatch=1):
+            result = maintenance.daily(self.build, apply=True)
+        self.assertEqual(len(result['managed']['batches']), 11)
+        self.assertEqual(result['managed']['stopReason'], 'drained')
+        self.assertTrue(all(not path.exists() for path in paths))
 
     def test_daily_rechecks_activity_between_batches(self):
         paths=self.expired_generated_tasks(5)
@@ -215,15 +216,14 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result['managed']['stopReason'],'active-work')
         self.assertIsNone(result['pipelineCaches'])
 
-    def test_daily_budget_is_shared_by_all_batches(self):
+    def test_drain_continues_after_elapsed_minutes(self):
         paths=self.expired_generated_tasks(5);clock=[0.0];original=maintenance.maintain
         def first_batch(*args,**kwargs):
-            result=original(*args,**kwargs);clock[0]=maintenance.POLICY['maintenanceSeconds']+1;return result
+            result=original(*args,**kwargs);clock[0]+=121;return result
         with self.daily_fixture(),patch.object(maintenance.time,'monotonic',side_effect=lambda:clock[0]),patch.object(maintenance,'maintain',side_effect=first_batch):
             result=maintenance.daily(self.build,apply=True)
-        self.assertEqual(sum(path.exists() for path in paths),3)
-        self.assertEqual(result['managed']['stopReason'],'time-budget')
-        self.assertIsNone(result['pipelineCaches'])
+        self.assertTrue(all(not p.exists() for p in paths))
+        self.assertEqual(result['managed']['stopReason'],'drained')
 
     def test_daily_protects_blocked_run_and_continues_with_other_runs(self):
         paths=self.expired_generated_tasks(5);(paths[0]/'nested/payload.bin').write_bytes(b'changed after sealing')
@@ -474,13 +474,13 @@ class MaintenanceTests(unittest.TestCase):
         total = 1000 * 2**30
 
         def disk_usage(_):
-            free = (199 if output.exists() else 201) * 2**30
+            free = 0 if output.exists() else 201 * 2**30
             return total, total-free, free
 
         with patch('shutil.disk_usage', side_effect=disk_usage):
             result = maintenance.guarded_run(self.build, path.name, command, timeout=5)
         self.assertEqual(result['status'], 'budget-stopped')
-        self.assertEqual(result['reason'], 'volume-reserve')
+        self.assertEqual(result['reason'], 'insufficient-space')
         self.assertTrue(output.is_file())
 
     @unittest.skipUnless(os.name == 'nt', 'Windows process tree ownership')
@@ -552,6 +552,16 @@ class MaintenanceTests(unittest.TestCase):
         with zipfile.ZipFile(evidence) as package:
             self.assertEqual(package.read('files/candidate.cpp'),b'int main(){return 0;}')
             self.assertNotIn('files/nested/payload.bin',package.namelist())
+
+    def test_source_larger_than_optional_evidence_budget_survives_release(self):
+        source = b'rebuild source' * 700000
+        task = self.create(recovery=False)
+        (task/'generated.cpp').write_bytes(source)
+        self.close(task)
+        released = self.apply()['items'][0]
+        import zipfile
+        with zipfile.ZipFile(released['evidence']) as evidence:
+            self.assertEqual(evidence.read('files/generated.cpp'), source)
 
     def test_compact_evidence_has_finite_retention(self):
         path=self.create(recovery=False);self.close(path);self.apply()

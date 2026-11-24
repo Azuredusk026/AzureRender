@@ -40,12 +40,12 @@ class AssetCopiesTests(unittest.TestCase):
                 result=clean(root,catalog,lock,apply=True,busy=[],tracked=set())
                 self.assertTrue(target.exists());self.assertFalse(result['items'])
 
-    def test_day_byte_and_file_limits_persist_across_invocations(self):
+    def test_explicit_slice_does_not_cap_next_invocation(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);run,source,target,catalog,lock=self.fixture(root)
             result=clean(root,catalog,lock,apply=True,limit_bytes=len(source.read_bytes()),maximum_files=1,busy=[],tracked=set());self.assertFalse(target.exists())
             target.write_bytes(source.read_bytes());stamp=time.time()-3*86400;os.utime(target,(stamp,stamp))
-            again=clean(root,catalog,lock,apply=True,limit_bytes=len(source.read_bytes()),maximum_files=1,busy=[],tracked=set());self.assertTrue(target.exists());self.assertEqual(again['status'],'daily-budget-used')
+            again=clean(root,catalog,lock,apply=True,limit_bytes=len(source.read_bytes()),maximum_files=1,busy=[],tracked=set());self.assertFalse(target.exists());self.assertEqual(again['status'],'completed')
 
     def test_busy_work_and_unusable_budget_skip_payload_reads(self):
         with tempfile.TemporaryDirectory() as d:
@@ -78,6 +78,21 @@ class AssetCopiesTests(unittest.TestCase):
                 with self.subTest(values=values),self.assertRaises(ValueError):clean(root,catalog,lock,busy=[],tracked=set(),**values)
             self.assertTrue(target.exists())
 
+    def test_new_lease_after_copy_verification_protects_payload(self):
+        import artifact_maintenance as maintenance
+        from artifact_asset_cleanup import write_json
+        with tempfile.TemporaryDirectory() as d:
+            engine=Path(d);run,source,target,catalog,lock=self.fixture(engine)
+            def publish(path, value):
+                write_json(path, value)
+                if path.name == 'asset-copy-cleanup-current-batch.json':
+                    with maintenance.database(engine/'build', True) as db:
+                        maintenance.save(db, 'consumer', dict(status='active',inputs=[run.name]))
+            with patch('artifact_asset_cleanup.write_json', side_effect=publish):
+                result=clean(engine,catalog,lock,apply=True,busy=[],tracked=set())
+            self.assertTrue(target.exists())
+            self.assertEqual(result['items'], [])
+
     def test_changed_input_lock_aborts_before_removal(self):
         from artifact_asset_cleanup import file_digest
         with tempfile.TemporaryDirectory() as d:
@@ -103,13 +118,13 @@ class AssetCopiesTests(unittest.TestCase):
             self.assertEqual(hashed.call_count,1)
             self.assertEqual(result['payloadFilesHashed'],1);self.assertEqual(result['reusedFileIdentityProofs'],2)
 
-    def test_exhausted_remaining_bytes_skip_input_enumeration(self):
-        from artifact_asset_cleanup import MAXIMUM_BYTES
+    def test_stale_daily_ledger_does_not_block_verified_copy(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);_,source,target,catalog,lock=self.fixture(root)
-            (root/'build/maintenance/asset-copy-cleanup-daily-budget.json').write_text(json.dumps(dict(date=time.strftime('%Y-%m-%d'),reservedBytes=MAXIMUM_BYTES-1,reservedFiles=0)))
-            with patch('artifact_asset_cleanup.frozen_sources',side_effect=AssertionError('Unusable daily quota enumerated inputs')):
-                result=clean(root,catalog,lock,apply=True,busy=[],tracked=set())
-            self.assertEqual(result['status'],'daily-budget-used');self.assertTrue(target.exists())
+            (root/'build/maintenance/asset-copy-cleanup-daily-budget.json').write_text(json.dumps(dict(date=time.strftime('%Y-%m-%d'),reservedBytes=32*2**30,reservedFiles=512)))
+            result=clean(root,catalog,lock,apply=True,busy=[],tracked=set())
+            self.assertEqual(result['status'],'completed')
+            self.assertTrue(source.exists())
+            self.assertFalse(target.exists())
 
 if __name__=='__main__':unittest.main()

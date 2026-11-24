@@ -18,16 +18,14 @@ def volume_reserve(total):
 def evaluate(*, total, free, used, planned, quota=None, diagnostic=False):
     if any(type(value) is not int or value < 0 for value in (total, free, used, planned)) or total == 0 or free > total:
         raise ValueError('Budget values must be nonnegative integer bytes with free <= total')
-    reserve = 5 * GIB if diagnostic else volume_reserve(total)
+    reserve = volume_reserve(total)
     reasons = []
     if quota is not None and (type(quota) is not int or quota < 0):
         raise ValueError('Explicit quota must be nonnegative integer bytes')
     if quota is not None and used + planned > quota:
         reasons.append('run-quota')
-    if diagnostic and used + planned > 64 * MIB:
-        reasons.append('diagnostic-output-limit')
-    if free - planned < reserve:
-        reasons.append('volume-reserve')
+    if free < planned or free == 0:
+        reasons.append('insufficient-space')
     return dict(allowed=not reasons, reasons=reasons, totalBytes=total, freeBytes=free,
                 usedBytes=used, plannedBytes=planned, quotaBytes=quota,
                 reserveBytes=reserve, diagnostic=diagnostic)

@@ -25,14 +25,6 @@ class CacheTests(unittest.TestCase):
             with self.assertRaises(ValueError):real_path(root/'build/runs/legacy/../../../outside')
             self.assertTrue(outside.exists())
 
-    def test_daily_budget_cannot_be_reset_by_another_invocation(self):
-        from artifact_maintenance import write_json
-        with tempfile.TemporaryDirectory() as d:
-            root=Path(d);(root/'build').mkdir()
-            write_json(root/'build/maintenance/cache-cleanup-daily-budget.json',dict(date=time.strftime('%Y-%m-%d'),reservedBytes=10*2**30))
-            result=clean(root,root/'not-needed.json',root/'not-needed-lock.json',apply=True,busy=[],tracked=set())
-            self.assertEqual(result['status'],'daily-budget-used');self.assertFalse(result['items'])
-
     def test_only_identical_old_generated_copies_are_removed(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);run=root/'build/runs/legacy';run.mkdir(parents=True)
@@ -44,6 +36,8 @@ class CacheTests(unittest.TestCase):
             unknown=cache.with_name('43.azcache');unknown.write_bytes(b'AZCACHE1'+struct.pack('<QQ',43,3)+b'old');os.utime(unknown,(when,when))
             catalog=root/'catalog.json';catalog.write_text(json.dumps(dict(root=str(run),items=[dict(path=str(p),bytes=p.stat().st_size) for p in [cache,unknown]])))
             lock=root/'lock.json';lock.write_text(json.dumps(dict(project={str(project):hashlib.sha256(project.read_bytes()).hexdigest(),str(source):hashlib.sha256(source.read_bytes()).hexdigest()})))
+            from artifact_maintenance import write_json
+            write_json(root/'build/maintenance/cache-cleanup-daily-budget.json',dict(date=time.strftime('%Y-%m-%d'),reservedBytes=10*2**30))
             result=clean(root,catalog,lock,apply=True,busy=[],tracked=set())
             self.assertFalse(cache.exists());self.assertTrue(unknown.exists());self.assertEqual(source.read_bytes(),b'canonical payload')
             self.assertEqual(result['items'][0]['canonicalSource'],str(source));self.assertFalse(result['wholeRunBackupCreated'])

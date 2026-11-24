@@ -15,9 +15,8 @@ import zipfile
 from artifact_cleanup import is_link, remove_artifact, TrackedPaths
 
 GIB = 2**30
-POLICY = dict(coldBytes=8*GIB, retentionDays=1, maximumBatch=10,
-              maintenanceSeconds=120, maximumDailyBatches=10,
-              recoveryDays=7,evidenceDays=30,evidenceBytes=8*2**20,evidencePoolBytes=2*GIB,
+POLICY = dict(retentionDays=1, maximumBatch=10,
+              recoveryDays=7,evidenceDays=30,evidenceBytes=8*2**20,
               coldRoot=str(Path(__file__).resolve().parents[1]/'build/archives/managed'))
 
 
@@ -279,6 +278,7 @@ def compact_evidence(build,path,value):
     source_extensions={'.py','.cpp','.hpp','.h','.c','.patch','.diff','.glsl','.comp','.frag','.vert','.hlsl',
                        '.inc','.inl','.hlsli','.slang','.wgsl','.metal','.cu','.cuh','.cs','.js','.ts','.tsx','.jsx',
                        '.lua','.ps1','.bat','.cmd','.sh','.cmake','.toml','.yaml','.yml','.azureproject','.azscene','.azmaterial'}
+    sources = {}
     candidates=[]
     for name,item in value['files'].items():
         suffix=Path(name).suffix.lower()
@@ -290,6 +290,10 @@ def compact_evidence(build,path,value):
     for priority,name,item in sorted(candidates):
         if name=='.artifact-inventory.json':raise ValueError('Reserved evidence member name')
         file=path/name
+        if priority == 0:
+            sources[name] = real_path(file)
+            total += item['bytes']
+            continue
         if priority==2:
             with file.open('rb') as stream:
                 data=stream.read(32768)
@@ -300,32 +304,34 @@ def compact_evidence(build,path,value):
             limit=2*2**20
             if priority==3 and name not in image_selection:continue
             if item['bytes']>limit:
-                if priority==0:raise ValueError('Source evidence exceeds compact limit; preserve it in the source project')
                 continue
             data=file.read_bytes()
             if hashlib.sha256(data).hexdigest()!=item['sha256']:raise ValueError('Evidence source changed after inventory')
         stat=file.stat()
         if (stat.st_size,stat.st_mtime_ns)!=(item['bytes'],item['mtimeNs']):raise ValueError('Evidence input changed while reading')
         if total+len(data)>POLICY['evidenceBytes']:
-            if priority==0:raise ValueError('Source evidence exceeds compact evidence budget')
             continue
         contents[name]=data;total+=len(data)
-    if total>POLICY['evidenceBytes']:raise ValueError('Evidence inventory exceeds compact budget')
     fingerprint=hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
     folder=real_path(metadata(build)/'evidence');folder.mkdir(parents=True,exist_ok=True)
     target=real_path(folder/(path.name+'-'+fingerprint[:16]+'.zip'))
     def verify():
         with zipfile.ZipFile(target) as package:
-            if set(package.namelist())!={'files/'+n for n in contents}:raise ValueError('Evidence member mismatch')
+            if set(package.namelist())!={'files/'+n for n in contents.keys() | sources.keys()}:raise ValueError('Evidence member mismatch')
+            for name in sources:
+                with package.open('files/'+name) as member:
+                    if hashlib.file_digest(member, 'sha256').hexdigest() != value['files'][name]['sha256']:
+                        raise ValueError('Evidence source digest differs')
             for name,data in contents.items():
                 if package.read('files/'+name)!=data:raise ValueError('Evidence payload mismatch')
     if target.exists():
         verify()
         return target
-    occupied=sum(real_path(p).stat().st_size for p in folder.iterdir() if p.is_file())
-    if occupied+total+65536>POLICY['evidencePoolBytes']:raise ValueError('Evidence pool quota exceeded; run daily maintenance')
     with zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED,compresslevel=3) as package:
         for name,data in contents.items():relative_member(name);package.writestr('files/'+name,data)
+        for name, source in sources.items():
+            relative_member(name)
+            package.write(source, 'files/'+name)
     verify()
     return target
 
@@ -339,11 +345,9 @@ def pack(build, name, record, *, cold=None, deadline=float('inf')):
     cold.mkdir(parents=True, exist_ok=True)
     archive = cold/(name+'-'+record['manifestSha256'][:12]+'.zip')
     if not archive.exists():
-        stored = cold_usage(cold)
-        estimate = value['bytes']+64*2**20
-        volume = shutil.disk_usage(cold)
-        if stored+estimate > POLICY['coldBytes'] or volume.free-estimate < max(20*GIB, volume.total//10):
-            raise ValueError('Cold store quota/reserve would be exceeded')
+        estimate = value['bytes'] + len(json.dumps(value).encode()) + 65536
+        if estimate > shutil.disk_usage(cold).free:
+            raise ValueError('Insufficient space for recovery archive')
         temporary = real_path(archive.with_suffix('.partial'))
         if temporary.exists():
             raise ValueError('Incomplete recovery package needs inspection')
@@ -375,11 +379,25 @@ def protected_names(records):
     return {name for r in records.values() if r['status'] == 'active' for name in r.get('inputs', [])}
 
 
+def task_protected(build, path, records):
+    runs = Path(build).absolute() / 'runs'
+    path = Path(path).absolute()
+    if runs not in path.parents:
+        return False
+    name = path.relative_to(runs).parts[0]
+    return records.get(name, {}).get('status') == 'active' or name in protected_names(records)
+
+
 def input_protected(build, path):
     with database(build) as db:
-        names = protected_names(rows(db))
-    path = Path(path).absolute()
-    return any(path == run_path(build, name) or run_path(build, name) in path.parents for name in names)
+        return task_protected(build, path, rows(db))
+
+
+@contextmanager
+def removal_guard(build, path):
+    with database(build, True) as db:
+        db.execute('BEGIN IMMEDIATE')
+        yield not task_protected(build, path, rows(db))
 
 
 def orphan_evidence(build,records,now):
@@ -434,7 +452,7 @@ def status(build):
                 historicalTasks=historical,
                 rootKeepMarkers=keep_markers,
                 activeInputTasks=sorted(protected_names(records)),
-                coldStoreBytes=cold_usage(),coldStoreLimitBytes=POLICY['coldBytes'],
+                coldStoreBytes=cold_usage(),coldStoreLimitBytes=None,
                 blocked={n:r['blocked'] for n,r in records.items() if r.get('blocked')},
                 recursiveScan=False, seconds=time.monotonic()-start, **volume_status(build))
 
@@ -539,8 +557,7 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
     tracked = tracked_paths(build.parent) if tracked is None else tracked
     git = (lambda: git_state(build.parent)) if git is None else git
     before = git()
-    local_deadline = time.monotonic()+POLICY['maintenanceSeconds']
-    deadline = local_deadline if deadline is None else min(deadline,local_deadline)
+    deadline = float('inf') if deadline is None else deadline
     with maintenance_lock(build):
         # Re-read leases after acquiring the exclusive maintenance lock.
         with database(build) as db:
@@ -580,7 +597,6 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
             if time.monotonic() >= deadline:break
             with zipfile.ZipFile(evidence) as package:
                 entry=package.getinfo('files/.artifact-inventory.json')
-                if entry.file_size>POLICY['evidenceBytes']:raise ValueError('Unreferenced evidence exceeds its ownership record')
                 original=json.loads(package.read(entry))
                 expected=hashlib.sha256(json.dumps(original,sort_keys=True).encode()).hexdigest()[:16]
                 if evidence.stem.rsplit('-',1)[-1]!=expected or package.testzip():raise ValueError('Unreferenced evidence ownership differs')
@@ -736,12 +752,12 @@ def managed_environment(temporary, base=None):
     return environment
 
 
-def guarded_run(build, name, command, timeout=600):
+def guarded_run(build, name, command, timeout=None):
     """Monitor the owned process, disk space and execution deadline."""
     import threading
     from collections import deque
     path = run_path(build,name)
-    if not command or timeout <= 0:
+    if not command or (timeout is not None and timeout <= 0):
         raise ValueError('Expected a command and positive timeout')
     with database(build,True) as db:
         db.execute('BEGIN IMMEDIATE');record=rows(db).get(name)
@@ -782,7 +798,7 @@ def guarded_run(build, name, command, timeout=600):
                 result=check(build,run=path,planned=0,diagnostic=json.loads((path/'budget.json').read_text()).get('diagnostic',False))
                 if not result['allowed']:raise ValueError(','.join(result['reasons']))
                 if errors:raise ValueError(errors[0])
-                if time.monotonic()-start>timeout:raise TimeoutError('Owned command time budget exceeded')
+                if timeout is not None and time.monotonic()-start>timeout:raise TimeoutError('Owned command time budget exceeded')
             except (OSError,ValueError,TimeoutError) as error:
                 reason=str(error)
                 if job is not None:
@@ -816,66 +832,54 @@ def guarded_run(build, name, command, timeout=600):
     return report
 
 
-def daily_managed(build,apply,deadline,busy):
-    maximum=POLICY['maximumDailyBatches']
+def daily_managed(build, apply, busy):
     if not apply:
-        result=maintain(build,apply=False)
-        return dict(result,batches=[],maximumBatches=maximum,stopReason='preview')
-    result=dict(status='idle',applied=True,items=[],batches=[],maximumBatches=maximum)
-    for index in range(maximum):
-        if time.monotonic()>=deadline:
-            result.update(status='bounded',stopReason='time-budget');break
-        if index:busy=active_processes(Path(build).parent)
+        return dict(maintain(build), batches=[], stopReason='preview')
+    result = dict(status='idle', applied=True, items=[], batches=[])
+    while True:
         if busy:
-            result.update(status='deferred-active-work',activeProcesses=busy,stopReason='active-work');break
-        batch=maintain(build,apply=True,busy=[],deadline=deadline)
-        for key,value in batch.items():
-            if key not in {'items','status'}:result.setdefault(key,value)
-        result['items'].extend(batch['items'])
-        if batch['items']:result['batches'].append(batch)
-        if batch['status']=='deferred-active-work':
-            result.update(status=batch['status'],activeProcesses=batch.get('activeProcesses',[]),stopReason='active-work');break
-        if time.monotonic()>=deadline:
-            result.update(status='bounded',stopReason='time-budget');break
+            result.update(status='deferred-active-work', activeProcesses=busy, stopReason='active-work')
+            break
+        batch = maintain(build, apply=True, busy=[])
         if not batch['items']:
-            status = 'completed' if result['items'] else 'idle'
-            if any('blocked' in item for item in result['items']):
-                status = 'completed-with-blocked-items'
-            result.update(status=status,stopReason='drained');break
-    else:result.update(status='bounded',stopReason='batch-limit')
+            result['stopReason'] = 'drained'
+            if batch.get('candidates'):
+                result.update(status='deferred', stopReason='eligibility-changed')
+            break
+        result['batches'].append(batch)
+        result['items'].extend(batch['items'])
+        result['status'] = 'completed'
+        busy = active_processes(Path(build).parent)
+    if result['status'] == 'completed' and any('blocked' in item for item in result['items']):
+        result['status'] = 'completed-with-blocked-items'
     return result
 
 
-def daily(build,apply=False):
-    start=time.monotonic()
-    busy=active_processes(Path(build).parent) if apply else []
-    result=daily_managed(build,apply,start+POLICY['maintenanceSeconds'],busy)
-    report=dict(status=result['status'],managed=result,caches=None,pipelineCaches=None,assetCopies=None,externalStorageUsed=False)
-    can_continue=result['status'] not in {'deferred-active-work','blocked'}
-    if can_continue:
+def daily(build, apply=False):
+    start = time.monotonic()
+    busy = active_processes(Path(build).parent) if apply else []
+    result = daily_managed(build, apply, busy)
+    report = dict(status=result['status'], managed=result, caches=None, pipelineCaches=None,
+                  assetCopies=None, externalStorageUsed=False)
+    if result['stopReason'] != 'active-work':
         from artifact_pipeline_cache import clean as clean_pipelines
-        remaining=POLICY['maintenanceSeconds']-(time.monotonic()-start)
-        if remaining>5:
-            report['pipelineCaches']=clean_pipelines(build,apply=apply,seconds=min(10,remaining))
-    asset_policy=metadata(build)/'asset-copy-cleanup-policy.json'
-    if apply and can_continue and asset_policy.is_file():
-        policy=json.loads(real_path(asset_policy).read_text(encoding='utf-8'))
-        remaining=POLICY['maintenanceSeconds']-(time.monotonic()-start)
-        if remaining>5:
+        report['pipelineCaches'] = clean_pipelines(build, apply=apply)
+        if apply:
             from artifact_asset_cleanup import clean as clean_assets
-            assets=clean_assets(Path(build).parent,Path(policy['catalog']),Path(policy['lock']),apply=True,
-                                limit_bytes=min(int(policy.get('maximumBytes',32*GIB)),32*GIB),
-                                maximum_files=min(int(policy.get('maximumFiles',512)),512),seconds=remaining)
-            report['assetCopies']={k:v for k,v in assets.items() if k!='items'}|dict(files=len(assets['items']))
-    policy_path=metadata(build)/'cache-cleanup-policy.json'
-    if apply and can_continue and policy_path.is_file():
-        policy=json.loads(real_path(policy_path).read_text(encoding='utf-8'))
-        remaining=POLICY['maintenanceSeconds']-(time.monotonic()-start)
-        if remaining>5:
-            from artifact_cache_cleanup import clean
-            cache=clean(Path(build).parent,Path(policy['catalog']),Path(policy['lock']),apply=True,
-                        limit_bytes=min(int(policy.get('maximumBytes',10*GIB)),10*GIB),seconds=remaining)
-            report['caches']={k:v for k,v in cache.items() if k!='items'}|dict(files=len(cache['items']))
+            from artifact_cache_cleanup import clean as clean_cache
+            for field, filename, clean in (
+                ('assetCopies', 'asset-copy-cleanup-policy.json', clean_assets),
+                ('caches', 'cache-cleanup-policy.json', clean_cache),
+            ):
+                config = metadata(build) / filename
+                if config.is_file():
+                    policy = json.loads(real_path(config).read_text(encoding='utf-8'))
+                    outcome = clean(Path(build).parent, Path(policy['catalog']), Path(policy['lock']), apply=True)
+                    report[field] = {k:v for k,v in outcome.items() if k != 'items'}
+                    report[field]['files'] = len(outcome['items'])
+                    if outcome['status'] == 'deferred-active-work':
+                        report['status'] = outcome['status']
+                        break
     report.update(volume_status(build))
     report['seconds']=time.monotonic()-start
     write_json(metadata(build)/'daily-maintenance-latest.json',report)
@@ -888,14 +892,15 @@ def main():
     parser.add_argument('--build', type=Path, default=Path(__file__).resolve().parents[1]/'build')
     parser.add_argument('--run')
     parser.add_argument('--apply', action='store_true')
-    parser.add_argument('--timeout',type=float,default=600)
+    parser.add_argument('--timeout',type=float)
     parser.add_argument('--command',nargs=argparse.REMAINDER)
     args = parser.parse_args()
     try:
         if args.mode == 'status':
             result = status(args.build)
         elif args.mode == 'maintain':
-            result = maintain(args.build, apply=args.apply)
+            busy = active_processes(args.build.parent) if args.apply else []
+            result = daily_managed(args.build, args.apply, busy)
         elif args.mode=='daily':result=daily(args.build,args.apply)
         elif args.mode=='run':
             if not args.run or not args.command:parser.error('run requires --run and --command')

@@ -48,11 +48,12 @@ class PipelineCacheCleanupTests(unittest.TestCase):
             self.assertTrue(locked);result=cache.clean(self.build,apply=True,tracked=set())
         self.assertEqual(result['status'],'busy');self.assertTrue(old.exists())
 
-    def test_bounded_directory_inspection(self):
+    def test_foreign_entries_do_not_block_expired_cache(self):
         old=self.entry(1,8*86400)
         for i in range(65):(self.root/f'authored-{i}.txt').write_text('source')
         result=cache.clean(self.build,apply=True,tracked=set())
-        self.assertEqual(result['status'],'entry-limit');self.assertTrue(old.exists())
+        self.assertEqual(result['files'],1);self.assertFalse(old.exists())
+        self.assertEqual(len(list(self.root.glob('authored-*.txt'))),65)
 
     def test_nested_cache_repository_is_protected(self):
         (self.root.parent/'.git').write_text('gitdir: fixture')

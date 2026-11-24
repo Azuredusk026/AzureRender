@@ -43,7 +43,7 @@ class BudgetTests(unittest.TestCase):
                         cleanup.main()
             self.assertTrue(batch.exists())
 
-    def test_apply_refuses_more_than_ten_targets_before_any_deletion(self):
+    def test_apply_drains_eleven_eligible_targets(self):
         import os
         import time
         with tempfile.TemporaryDirectory() as directory:
@@ -59,9 +59,8 @@ class BudgetTests(unittest.TestCase):
                 os.utime(path, (expired, expired))
             with patch.object(cleanup, 'BUILD', root), patch.object(cleanup, 'ENGINE', root):
                 with patch('sys.argv', ['cleanup', '--apply']), patch.object(cleanup.subprocess, 'check_output', side_effect=[str(root), b'']):
-                    with self.assertRaises(SystemExit):
-                        cleanup.main()
-            self.assertEqual(len(list(runs.iterdir())), 11)
+                    cleanup.main()
+            self.assertEqual(list(runs.iterdir()), [])
 
     def test_new_run_refuses_junction_output_root(self):
         import _winapi
@@ -81,7 +80,7 @@ class BudgetTests(unittest.TestCase):
     def test_new_run_rejects_low_space_before_creating_directory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            with patch.object(cleanup, 'BUILD', root), patch('shutil.disk_usage', return_value=(1000 * 2**30, 968 * 2**30, 32 * 2**30)):
+            with patch.object(cleanup, 'BUILD', root), patch('shutil.disk_usage', return_value=(1000 * 2**30, 999 * 2**30, 1 * 2**30)):
                 with patch('sys.argv', ['cleanup', '--new-run', 'capture']):
                     with self.assertRaises(SystemExit) as result:
                         cleanup.main()
@@ -90,13 +89,10 @@ class BudgetTests(unittest.TestCase):
 
     def test_budget_boundaries_and_diagnostic_reserve(self):
         from artifact_budget import evaluate
-        self.assertFalse(evaluate(total=1000*2**30, free=202*2**30-1, used=0, planned=2*2**30)['allowed'])
-        self.assertTrue(evaluate(total=1000*2**30, free=202*2**30, used=0, planned=2*2**30)['allowed'])
-        self.assertFalse(evaluate(total=4000*2**30, free=399*2**30, used=0, planned=0)['allowed'])
-        self.assertFalse(evaluate(total=1000*2**30, free=100*2**30, used=2*2**30, planned=1)['allowed'])
-        self.assertTrue(evaluate(total=1000*2**30, free=32*2**30, used=0, planned=64*2**20, diagnostic=True)['allowed'])
-        self.assertFalse(evaluate(total=1000*2**30, free=32*2**30, used=0, planned=65*2**20, diagnostic=True)['allowed'])
-        self.assertFalse(evaluate(total=1000*2**30, free=5*2**30, used=0, planned=1, diagnostic=True)['allowed'])
+        for diagnostic in (False, True):
+            with self.subTest(diagnostic=diagnostic):
+                self.assertTrue(evaluate(total=1000*2**30, free=2*2**30, used=3*2**30, planned=2*2**30, diagnostic=diagnostic)['allowed'])
+                self.assertFalse(evaluate(total=1000*2**30, free=2*2**30-1, used=0, planned=2*2**30, diagnostic=diagnostic)['allowed'])
         with self.assertRaises(ValueError):
             evaluate(total=100, free=50, used=0, planned=-1)
 
@@ -121,14 +117,7 @@ class BudgetTests(unittest.TestCase):
         from artifact_budget import evaluate
         result = evaluate(total=1000*2**30, free=32*2**30,
                           used=63*2**20, planned=2*2**20, diagnostic=True)
-        self.assertFalse(result['allowed'])
-        self.assertIn('diagnostic-output-limit', result['reasons'])
-        exact = evaluate(total=1000*2**30, free=32*2**30,
-                         used=32*2**20, planned=32*2**20, diagnostic=True)
-        self.assertTrue(exact['allowed'])
-        next_write = evaluate(total=1000*2**30, free=32*2**30,
-                              used=64*2**20, planned=1, diagnostic=True)
-        self.assertFalse(next_write['allowed'])
+        self.assertTrue(result['allowed'])
 
     def test_normal_budget_uses_volume_space_for_large_outputs(self):
         from artifact_budget import evaluate

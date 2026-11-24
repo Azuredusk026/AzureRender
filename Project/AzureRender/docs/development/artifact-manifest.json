@@ -7,24 +7,14 @@
       3,
       7
     ],
-    "evidenceMaximumTaskBytes": 8388608,
-    "evidenceMaximumPoolBytes": 2147483648,
     "evidenceRetentionDays": 30,
     "explicitRecoveryRoot": "build/archives/managed",
-    "explicitRecoveryMaximumPoolBytes": 8589934592,
     "explicitRecoveryRetentionDays": 7,
-    "dailyMaximumCacheBytes": 10737418240,
-    "dailyMaximumModelCopyBytes": 34359738368,
-    "dailyMaximumModelFiles": 512,
-    "modelCatalogMaximumEntries": 50000,
-    "modelCatalogMaximumBytes": 33554432,
-    "dailyMaximumSeconds": 120,
     "externalProjectStorage": false,
     "maintenance": "tools/artifact_maintenance.py daily --apply",
-    "maximumBatchItems": 10,
-    "dailyMaximumBatches": 10,
     "repositorySkill": ".agents/skills/azurerender-artifact-maintenance/SKILL.md",
-    "skillSource": "tools/skills/azurerender-artifact-maintenance/SKILL.md"
+    "skillSource": "tools/skills/azurerender-artifact-maintenance/SKILL.md",
+    "batchSize": 10
   },
   "pipelineCachePolicy": {
     "developmentPath": "build/cache/vulkan",
@@ -33,19 +23,16 @@
     "maximumEntries": 8,
     "retentionDays": 7,
     "maximumWritePeakBytes": 402653184,
-    "dailyInspectionEntryLimit": 64,
     "maintenance": "tools/artifact_maintenance.py daily --apply"
   },
   "storageBudget": {
     "policy": "artifact-retention.md#空间门禁",
-    "minimumFreeBytes": 214748364800,
-    "minimumFreeFraction": 0.1,
     "maintenanceTargetFreeBytes": 322122547200,
-    "diagnosticOutputLimitBytes": 67108864,
-    "diagnosticMinimumFreeBytes": 5368709120,
-    "deletionBatchLimit": 10,
     "deletionApproval": "current-session-authorization",
-    "automaticCleanupMode": "DefaultPreviewThenReviewedRunListsApply"
+    "automaticCleanupMode": "DefaultPreviewThenReviewedRunListsApply",
+    "observationFreeBytes": 214748364800,
+    "observationFreeFraction": 0.1,
+    "admission": "available-bytes-cover-planned-write"
   },
   "current": {
     "path": "ux-2026-10-14/Engine",

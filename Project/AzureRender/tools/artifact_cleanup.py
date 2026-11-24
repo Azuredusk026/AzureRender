@@ -46,6 +46,8 @@ def inspect_tree(path):
     while pending:
         with os.scandir(pending.pop()) as entries:
             for entry in entries:
+                if entry.name == '.git':
+                    raise ValueError(f"Nested Git worktree: {entry.path}")
                 info = entry.stat(follow_symlinks=False)
                 if entry.is_symlink() or getattr(info, "st_file_attributes", 0) & 1024:
                     raise ValueError(f"Link/reparse point: {entry.path}")
@@ -139,10 +141,12 @@ def main():
             parser.error(str(error))
         (path / ".finished").touch()
         return
-    from artifact_maintenance import tracked_paths
+    from artifact_maintenance import database, rows, tracked_paths
+    with database(BUILD) as db:
+        managed = rows(db)
     tracked = tracked_paths(ENGINE)
     now = time.time()
-    paths = [p for p in runs.iterdir() if eligible(p, RETENTION_DAYS, now)]
+    paths = [p for p in runs.iterdir() if p.name not in managed and eligible(p, RETENTION_DAYS, now)]
     if args.run_list:
         selected = json.loads(args.run_list.read_text(encoding='utf-8'))
         if not isinstance(selected, list) or not selected or any(not isinstance(p, str) for p in selected):
@@ -162,8 +166,6 @@ def main():
             if p.exists():
                 paths.append(p)
     paths = list(dict.fromkeys(paths))
-    if args.apply and len(paths) > 10:
-        parser.error('Deletion batch exceeds 10 directories; use a reviewed --run-list')
     report = {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "applied": args.apply, "items": [], "bytes": 0}
     receipt = BUILD / "maintenance"
     receipt.mkdir(exist_ok=True)
