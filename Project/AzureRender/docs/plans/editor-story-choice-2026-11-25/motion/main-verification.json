@@ -1,0 +1,176 @@
+{
+  "source": [
+    "1ff0dfd",
+    "047fa1b"
+  ],
+  "initialFrameWaitTimeoutBatch": 2611,
+  "frameWaitDeadlineMs": 30000,
+  "results": {
+    "retime": {
+      "queue": 2615,
+      "report": {
+        "source": "clickheroine_rest_morning_010",
+        "motion": 72,
+        "sampleRate": 60,
+        "originalSha256": "fcd6cac518a4cf5f50da0f94d1417026a1026c461c12e1e7cc512db126fd95a7",
+        "editedSha256": "a00120579e7a20488d2a010ebc05338af50d31e22450ea509ebe3b22fc0eda40",
+        "modelSha256": "81fb6fff241898aac5431e4e32ab92227d9c8cc35cae1f8a31a6bc3dcc158f4c",
+        "toneSha256": "12b4852975ad7055fc8ecf2ed8887c384656069d4a55bfa7abc8320e462a60f3",
+        "reimport": "completed",
+        "before": [
+          {
+            "revision": 3,
+            "clip": 0,
+            "eventFrame": 23,
+            "startsByFrame": {
+              "12": 0,
+              "22": 0,
+              "23": 1,
+              "24": 1,
+              "37": 1,
+              "38": 1,
+              "39": 1
+            }
+          },
+          {
+            "revision": 5,
+            "clip": 0,
+            "eventFrame": 23,
+            "startsByFrame": {
+              "12": 1,
+              "22": 1,
+              "23": 2,
+              "24": 2,
+              "37": 2,
+              "38": 2,
+              "39": 2
+            }
+          }
+        ],
+        "after": [
+          {
+            "revision": 3,
+            "clip": 0,
+            "eventFrame": 38,
+            "startsByFrame": {
+              "12": 0,
+              "22": 0,
+              "23": 0,
+              "24": 0,
+              "37": 0,
+              "38": 1,
+              "39": 1
+            }
+          },
+          {
+            "revision": 5,
+            "clip": 0,
+            "eventFrame": 38,
+            "startsByFrame": {
+              "12": 1,
+              "22": 1,
+              "23": 1,
+              "24": 1,
+              "37": 1,
+              "38": 2,
+              "39": 2
+            }
+          }
+        ],
+        "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+        "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      }
+    },
+    "clip": {
+      "queue": 2615,
+      "report": {
+        "sourceGroup": "clickheroine_rest_morning_003",
+        "sourceRow": 1738,
+        "motion": 59,
+        "inputs": {
+          "pencil.gltf": "81fb6fff241898aac5431e4e32ab92227d9c8cc35cae1f8a31a6bc3dcc158f4c",
+          "pencil.json": "b36fb532e19c7857fe7cb0861d244393abd8f7be99f20333641efdb43cd00b3b",
+          "events/pencil.lua": "a00120579e7a20488d2a010ebc05338af50d31e22450ea509ebe3b22fc0eda40",
+          "pencil.wav": "12b4852975ad7055fc8ecf2ed8887c384656069d4a55bfa7abc8320e462a60f3"
+        },
+        "before": {
+          "asset": "assets:/pencil.json",
+          "state": "lift"
+        },
+        "after": {
+          "asset": "assets:/pencil.json",
+          "state": "tap"
+        },
+        "history": [
+          {
+            "step": "before",
+            "state": "lift",
+            "clip": "PencilLift",
+            "index": 0,
+            "frame": 38
+          },
+          {
+            "step": "select",
+            "state": "tap",
+            "clip": "PencilTap",
+            "index": 1,
+            "frame": 12
+          },
+          {
+            "step": "undo",
+            "state": "lift",
+            "clip": "PencilLift",
+            "index": 0,
+            "frame": 38
+          },
+          {
+            "step": "redo",
+            "state": "tap",
+            "clip": "PencilTap",
+            "index": 1,
+            "frame": 12
+          },
+          {
+            "step": "reopen",
+            "state": "tap",
+            "clip": "PencilTap",
+            "index": 1,
+            "frame": 12
+          }
+        ],
+        "visits": [
+          {
+            "revision": 3,
+            "clip": 1,
+            "eventFrame": 12,
+            "startsByFrame": {
+              "12": 1,
+              "22": 1,
+              "23": 1,
+              "24": 1,
+              "37": 1,
+              "38": 1,
+              "39": 1
+            }
+          },
+          {
+            "revision": 5,
+            "clip": 1,
+            "eventFrame": 12,
+            "startsByFrame": {
+              "12": 2,
+              "22": 2,
+              "23": 2,
+              "24": 2,
+              "37": 2,
+              "38": 2,
+              "39": 2
+            }
+          }
+        ],
+        "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+        "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      }
+    }
+  }
+}

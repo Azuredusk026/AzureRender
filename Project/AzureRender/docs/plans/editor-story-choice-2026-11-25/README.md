@@ -66,3 +66,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 角色点击回应
 
 [计时回应制作](reply/README.md)记录七语字幕的校样、编辑和重开。主线安装树通过原字幕、改字、截断音源及重绑四轮回放，23 张字幕截取图逐像素匹配来源归档。参见[主线收据](reply/main-verification.json)。
+
+## 动画发声时点
+
+[动画制作验收](motion/README.md)记录发声帧调整、剪辑选择、撤销及重做。[主线回放](motion/main-verification.json)使用同一安装树及制作项目，逐帧核对首次进入和再次进入时的测试音播放次数。

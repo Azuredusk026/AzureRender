@@ -56,7 +56,8 @@ class EditorHost:
     def edit(self,command,passed=True,**parameters):
         result=self.call('edit',passed=passed,requestId='authoring-'+str(len(self.evidence)),commandId=command,parameters=parameters,baseVersion=json.loads(self.query('document.version')))
         return result.get('value') if passed else result
-    def frames(self,count=6):self.call('wait-frames',frames=count)
+    def frames(self,count=6):
+        self.call('wait-frames',frames=count,timeoutMs=30000)
     def click(self,target,**fields):
         if target.startswith('tool.') and not self.workspace()['panels'][target[5:]]['open']:
             self.click('menu.View')
