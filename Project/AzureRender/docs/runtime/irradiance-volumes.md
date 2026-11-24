@@ -147,3 +147,19 @@ GPU 夹具入口为 `python -m native_render.irradiance_lab`。
 此格式表达已采样的候选方向场。
 数据生产者负责源坐标、系数语义和激活规则。
 原生场景的区域覆盖及层级过渡另有消费契约。
+
+## 双方向环境光转换
+
+`tools/build_directional_ambient.py` 从二阶网格生成线性网格。
+该工具适用于用两个方向近似环境光的卡通材质对照。
+输入的世界方向指向主光，颜色为已乘强度的线性 RGB。
+可选亮度上限作用于环境亮端与主光颜色之和。
+转换保留网格位置、间距、尺寸及各样本的有效权重。
+同一关卡中，引用该网格的接收材质都会受到影响。
+
+```powershell
+python -B tools/build_directional_ambient.py --input source.aziv --output paired.aziv --to-light 0 1 0 --light-rgb 0.2 0.25 0.2 --light-ceiling 1
+```
+
+输出使用新路径，原网格可直接用于回退。
+[头发同帧对照](../acceptance/nr/evidence/2026-11-25/room-hair-surface/README.md)列出两种天气的适用范围。

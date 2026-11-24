@@ -1,0 +1,766 @@
+{
+  "queues": [
+    2669,
+    2674
+  ],
+  "run": "20261125-052003-quality-two-direction-ambient-708dc5",
+  "source": {
+    "vertexProgram": 5,
+    "sha256": "ce8d6f1ce0b8fa85630352c6ab4acb65b6d7bd354fbd4674c311c167d16cfeec",
+    "allDesktopVariants": [
+      {
+        "index": 4,
+        "keywords": [
+          8,
+          11,
+          15
+        ],
+        "sha256": "cef8525e27f098f0eac7a7c984c9c818da45cc27ead0628909e6c3359195d6fe",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 5,
+        "keywords": [
+          8,
+          11
+        ],
+        "sha256": "ce8d6f1ce0b8fa85630352c6ab4acb65b6d7bd354fbd4674c311c167d16cfeec",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 6,
+        "keywords": [
+          8,
+          10,
+          15
+        ],
+        "sha256": "cef8525e27f098f0eac7a7c984c9c818da45cc27ead0628909e6c3359195d6fe",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 7,
+        "keywords": [
+          8,
+          10
+        ],
+        "sha256": "ce8d6f1ce0b8fa85630352c6ab4acb65b6d7bd354fbd4674c311c167d16cfeec",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 8,
+        "keywords": [
+          7,
+          11,
+          15
+        ],
+        "sha256": "e0b2747d070c7ff325a324be0b435e4fbf4b02b4b541a431ee5133fdfd00f1f1",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 9,
+        "keywords": [
+          7,
+          11
+        ],
+        "sha256": "01e970d43545c8247939139c8fa8688a216a2e1c622e763ad03cea43c369c71b",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 10,
+        "keywords": [
+          7,
+          10,
+          15
+        ],
+        "sha256": "e0b2747d070c7ff325a324be0b435e4fbf4b02b4b541a431ee5133fdfd00f1f1",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 11,
+        "keywords": [
+          7,
+          10
+        ],
+        "sha256": "01e970d43545c8247939139c8fa8688a216a2e1c622e763ad03cea43c369c71b",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 12,
+        "keywords": [
+          10
+        ],
+        "sha256": "ce8d6f1ce0b8fa85630352c6ab4acb65b6d7bd354fbd4674c311c167d16cfeec",
+        "twoThirds": true,
+        "negativeClamp": true
+      },
+      {
+        "index": 13,
+        "keywords": [
+          10,
+          15
+        ],
+        "sha256": "cef8525e27f098f0eac7a7c984c9c818da45cc27ead0628909e6c3359195d6fe",
+        "twoThirds": true,
+        "negativeClamp": true
+      }
+    ],
+    "scope": "Captured scene probe approximates per-draw inputs. Two original sample directions are preserved. Ordinary diffuse interpolates between the endpoints and receives direct light separately."
+  },
+  "results": {
+    "Night": {
+      "receipt": {
+        "normal": {
+          "frame": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334",
+          "runtimeModel": "normal",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "5e2f74a4919a61f592c2a09aeb8f9a588af4b6edcbfcda1ee1010b04b7c35222"
+        },
+        "paired": {
+          "frame": "9c33407a409e13233a7b10645deeddce92f7f203c3f9ffd1729e512cbe5c346a",
+          "runtimeModel": "paired",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "84c5e4a91485f4f9ecfe4593557c3c9f02016b18b7b92bb7fcc918be7fb04681"
+        },
+        "normalDisabled": {
+          "frame": "f9fe5f3514e1a77c434312f6a3840ebfe916bc8be52a6fc5adb04bed6d38462c",
+          "runtimeModel": "normalDisabled",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "2f734935683dfb8c0ef5058f628480acbeaac08869d4854b4b7b664ba10dc4da"
+        },
+        "pairedDisabled": {
+          "frame": "a7d6aa6129a5c051f71121f608f9b015a204d6d1d66896374cf9dff570b00116",
+          "runtimeModel": "pairedDisabled",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "d0cf528ec153d5a9c4269a3c611b6b32024ad1200a1add4afacf556bac761185"
+        }
+      },
+      "probe": {
+        "axis": [
+          0.04930048308232858,
+          0.9987810451334105,
+          -0.002426159529254196
+        ],
+        "shMax": [
+          0.11072018364467937,
+          0.27880445827827904,
+          0.37143924204069567
+        ],
+        "shMin": [
+          0.11118874372904525,
+          0.23264175280579544,
+          0.3197471513898097
+        ],
+        "mainLight": [
+          0.01906752677617584,
+          0.023642959673478812,
+          0.03343158413102912
+        ],
+        "toLight": [
+          0.1508541440382639,
+          0.9885281557108189,
+          -0.0074237856548940336
+        ],
+        "grid": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+        "inputGrid": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67"
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "regions": {
+        "visible": {
+          "pixels": 42553,
+          "mad": {
+            "normal": 21.781582183786494,
+            "paired": 23.797233254216312,
+            "normalDisabled": 24.765970280199593,
+            "pairedDisabled": 27.316828425727916
+          },
+          "mean": {
+            "original": [
+              47.472399125796066,
+              71.59008765539446,
+              106.99602848212817
+            ],
+            "normal": [
+              45.49686273588231,
+              59.33346650059925,
+              68.47836815265669
+            ],
+            "paired": [
+              42.52776537494419,
+              56.31452541536437,
+              64.92785467534604
+            ],
+            "normalDisabled": [
+              41.85881136465114,
+              54.7385378234202,
+              62.54764646440909
+            ],
+            "pairedDisabled": [
+              38.44234249054121,
+              51.37842220289991,
+              58.474890137005616
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 1851,
+          "mad": {
+            "normal": 73.89068971726995,
+            "paired": 76.62794885647398,
+            "normalDisabled": 82.98847469836124,
+            "pairedDisabled": 85.9805510534846
+          },
+          "mean": {
+            "original": [
+              91.55915721231767,
+              143.38627768773637,
+              185.9870340356564
+            ],
+            "normal": [
+              52.81901674770394,
+              68.01188546731497,
+              78.46839546191248
+            ],
+            "paired": [
+              50.28471096704484,
+              65.40572663425175,
+              75.3905996758509
+            ],
+            "normalDisabled": [
+              45.909778498109134,
+              58.8044300378174,
+              67.27876823338735
+            ],
+            "pairedDisabled": [
+              43.07347379794705,
+              55.97676931388439,
+              63.96326310102647
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 11235,
+          "mad": {
+            "normal": 12.103575137219996,
+            "paired": 11.550808485387925,
+            "normalDisabled": 11.957335706868417,
+            "pairedDisabled": 11.984750037086485
+          },
+          "mean": {
+            "original": [
+              28.832309746328438,
+              46.18753894080997,
+              74.94223408989764
+            ],
+            "normal": [
+              41.54534935469515,
+              53.301824655095686,
+              60.995015576323986
+            ],
+            "paired": [
+              38.426969292389856,
+              50.37116154873164,
+              57.41762349799733
+            ],
+            "normalDisabled": [
+              37.45358255451713,
+              47.79732977303071,
+              54.14187805963507
+            ],
+            "pairedDisabled": [
+              33.80970182465509,
+              44.41139296840232,
+              50.04147752558968
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42397
+    },
+    "Cloudy": {
+      "receipt": {
+        "normal": {
+          "frame": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+          "runtimeModel": "normal",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "08b7692524ca087a1375314245cb9b170a1bb6c62a35e3ea751bd1994d916305"
+        },
+        "paired": {
+          "frame": "4939afb845e66bec5f0c99779056c951919dfef228a5f6da4949bffc9e58aa0e",
+          "runtimeModel": "paired",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "1729bdf796245beb7136b28b7198cf708b8484e9e09e9481236d54b892a71e18"
+        },
+        "normalDisabled": {
+          "frame": "a0a9cd3f3de20d004cd8a76b8f91ac3e5e7b757f7956aa321404b92ba2189cd4",
+          "runtimeModel": "normalDisabled",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "bd9222582720d97a283f22792a04edcc58509bc12eac6bc61ba0500ac62b776f"
+        },
+        "pairedDisabled": {
+          "frame": "8c3c41a866137056b42cc1822264f49b7bcca0b7bb9f29f3217b733cc44c83a8",
+          "runtimeModel": "pairedDisabled",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "2b2a08b16471daf7d5ceccb3fe053d42ad36458f9c491f329b431057505a7ccc"
+        }
+      },
+      "probe": {
+        "axis": [
+          0.052608819293359387,
+          0.9983577610719726,
+          -0.02267361991206342
+        ],
+        "shMax": [
+          0.7009557336038114,
+          1.7077352195321738,
+          1.9550411871825906
+        ],
+        "shMin": [
+          0.07905997712690138,
+          0.1926133859412782,
+          0.2205067246653137
+        ],
+        "mainLight": [
+          0.2038627458461895,
+          0.2663769303705101,
+          0.2479531530711993
+        ],
+        "toLight": [
+          0.4345978765777844,
+          0.8809321403989272,
+          -0.18730523133710295
+        ],
+        "grid": "1439993bcb3c38c79fd32a773531b84af4e238683cc18db46a974978f2e08baf",
+        "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "regions": {
+        "visible": {
+          "pixels": 42607,
+          "mad": {
+            "normal": 30.37012697444082,
+            "paired": 36.622964927515824,
+            "normalDisabled": 31.580467998216257,
+            "pairedDisabled": 34.18703499424977
+          },
+          "mean": {
+            "original": [
+              61.61370197385406,
+              81.96404346703594,
+              85.85058793156054
+            ],
+            "normal": [
+              64.5410613279508,
+              102.49203182575633,
+              102.84371112727956
+            ],
+            "paired": [
+              82.37299035369774,
+              123.42331072359002,
+              125.49435538761236
+            ],
+            "normalDisabled": [
+              56.9716947919356,
+              94.91745487830639,
+              94.86002300091535
+            ],
+            "pairedDisabled": [
+              75.30511418311545,
+              117.41864012955618,
+              118.96094538456123
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 23,
+          "mad": {
+            "normal": 54.57971014492754,
+            "paired": 42.26086956521739,
+            "normalDisabled": 64.44927536231884,
+            "pairedDisabled": 48.72463768115942
+          },
+          "mean": {
+            "original": [
+              116.52173913043478,
+              141.43478260869566,
+              140.3913043478261
+            ],
+            "normal": [
+              86.34782608695652,
+              116.47826086956522,
+              113.34782608695652
+            ],
+            "paired": [
+              93.43478260869566,
+              125.82608695652173,
+              125.17391304347827
+            ],
+            "normalDisabled": [
+              72.21739130434783,
+              99.6086956521739,
+              96.56521739130434
+            ],
+            "pairedDisabled": [
+              75.8695652173913,
+              109.91304347826087,
+              106.73913043478261
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 9857,
+          "mad": {
+            "normal": 22.07859051097359,
+            "paired": 28.72980284738426,
+            "normalDisabled": 24.587366000473438,
+            "pairedDisabled": 27.582935984579485
+          },
+          "mean": {
+            "original": [
+              39.10398701430456,
+              61.79344628183017,
+              64.07355179060566
+            ],
+            "normal": [
+              31.877346048493457,
+              68.78746068783606,
+              59.38317946636908
+            ],
+            "paired": [
+              54.95799939129552,
+              94.74566298062291,
+              90.72445977477935
+            ],
+            "normalDisabled": [
+              24.906969666227045,
+              59.487572283656284,
+              49.735720807547935
+            ],
+            "pairedDisabled": [
+              46.75641675966318,
+              87.37039667241554,
+              81.68144465861825
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42299
+    }
+  },
+  "cloudyCeiling": {
+    "receipt": {
+      "normal": {
+        "frame": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+        "runtimeModel": "normal",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "08b7692524ca087a1375314245cb9b170a1bb6c62a35e3ea751bd1994d916305"
+      },
+      "paired": {
+        "frame": "4939afb845e66bec5f0c99779056c951919dfef228a5f6da4949bffc9e58aa0e",
+        "runtimeModel": "paired",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "1729bdf796245beb7136b28b7198cf708b8484e9e09e9481236d54b892a71e18"
+      },
+      "normalDisabled": {
+        "frame": "a0a9cd3f3de20d004cd8a76b8f91ac3e5e7b757f7956aa321404b92ba2189cd4",
+        "runtimeModel": "normalDisabled",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "bd9222582720d97a283f22792a04edcc58509bc12eac6bc61ba0500ac62b776f"
+      },
+      "pairedDisabled": {
+        "frame": "8c3c41a866137056b42cc1822264f49b7bcca0b7bb9f29f3217b733cc44c83a8",
+        "runtimeModel": "pairedDisabled",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "2b2a08b16471daf7d5ceccb3fe053d42ad36458f9c491f329b431057505a7ccc"
+      },
+      "capped": {
+        "frame": "e84b06f6920252c67b86d259e4bf33f3cac2143a63beaae9eabb46a7ed0edaec",
+        "runtimeModel": "capped",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "d1104cc095b6b552d83b442cd93712656935cba56bfeb71dc68e5915c922f9e5"
+      },
+      "cappedDisabled": {
+        "frame": "3daf0afe8ece32c271674631302d57949bff8edb659419daef788edf652502f5",
+        "runtimeModel": "cappedDisabled",
+        "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+        "capture": "37c81002d5cf92a6535a29ccb1c1b26fd36ab52f57bf77b4f1e7bd398c819dab"
+      }
+    },
+    "probe": {
+      "axis": [
+        0.052608819293359387,
+        0.9983577610719726,
+        -0.02267361991206342
+      ],
+      "shMax": [
+        0.7009557336038114,
+        1.7077352195321738,
+        1.9550411871825906
+      ],
+      "shMin": [
+        0.07905997712690138,
+        0.1926133859412782,
+        0.2205067246653137
+      ],
+      "mainLight": [
+        0.2038627458461895,
+        0.2663769303705101,
+        0.2479531530711993
+      ],
+      "toLight": [
+        0.4345978765777844,
+        0.8809321403989272,
+        -0.18730523133710295
+      ],
+      "grid": "1439993bcb3c38c79fd32a773531b84af4e238683cc18db46a974978f2e08baf",
+      "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+    },
+    "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+    "regions": {
+      "visible": {
+        "pixels": 42607,
+        "mad": {
+          "normal": 30.37012697444082,
+          "paired": 36.622964927515824,
+          "normalDisabled": 31.580467998216257,
+          "pairedDisabled": 34.18703499424977,
+          "capped": 16.270604986661034,
+          "cappedDisabled": 16.809546162211216
+        },
+        "mean": {
+          "original": [
+            61.61370197385406,
+            81.96404346703594,
+            85.85058793156054
+          ],
+          "normal": [
+            64.5410613279508,
+            102.49203182575633,
+            102.84371112727956
+          ],
+          "paired": [
+            82.37299035369774,
+            123.42331072359002,
+            125.49435538761236
+          ],
+          "normalDisabled": [
+            56.9716947919356,
+            94.91745487830639,
+            94.86002300091535
+          ],
+          "pairedDisabled": [
+            75.30511418311545,
+            117.41864012955618,
+            118.96094538456123
+          ],
+          "capped": [
+            82.36529208815453,
+            88.7072781467834,
+            85.12885206656183
+          ],
+          "cappedDisabled": [
+            75.29795573497313,
+            80.3731546459502,
+            75.1798296054639
+          ]
+        }
+      },
+      "originalBright": {
+        "pixels": 23,
+        "mad": {
+          "normal": 54.57971014492754,
+          "paired": 42.26086956521739,
+          "normalDisabled": 64.44927536231884,
+          "pairedDisabled": 48.72463768115942,
+          "capped": 44.46376811594203,
+          "cappedDisabled": 59.88405797101449
+        },
+        "mean": {
+          "original": [
+            116.52173913043478,
+            141.43478260869566,
+            140.3913043478261
+          ],
+          "normal": [
+            86.34782608695652,
+            116.47826086956522,
+            113.34782608695652
+          ],
+          "paired": [
+            93.43478260869566,
+            125.82608695652173,
+            125.17391304347827
+          ],
+          "normalDisabled": [
+            72.21739130434783,
+            99.6086956521739,
+            96.56521739130434
+          ],
+          "pairedDisabled": [
+            75.8695652173913,
+            109.91304347826087,
+            106.73913043478261
+          ],
+          "capped": [
+            93.47826086956522,
+            103.73913043478261,
+            99.73913043478261
+          ],
+          "cappedDisabled": [
+            76.21739130434783,
+            83.56521739130434,
+            75.6086956521739
+          ]
+        }
+      },
+      "originalDark": {
+        "pixels": 9857,
+        "mad": {
+          "normal": 22.07859051097359,
+          "paired": 28.72980284738426,
+          "normalDisabled": 24.587366000473438,
+          "pairedDisabled": 27.582935984579485,
+          "capped": 16.368367657502283,
+          "cappedDisabled": 19.581481857224983
+        },
+        "mean": {
+          "original": [
+            39.10398701430456,
+            61.79344628183017,
+            64.07355179060566
+          ],
+          "normal": [
+            31.877346048493457,
+            68.78746068783606,
+            59.38317946636908
+          ],
+          "paired": [
+            54.95799939129552,
+            94.74566298062291,
+            90.72445977477935
+          ],
+          "normalDisabled": [
+            24.906969666227045,
+            59.487572283656284,
+            49.735720807547935
+          ],
+          "pairedDisabled": [
+            46.75641675966318,
+            87.37039667241554,
+            81.68144465861825
+          ],
+          "capped": [
+            54.936288931723645,
+            65.42487572283656,
+            53.01450745662981
+          ],
+          "cappedDisabled": [
+            46.73277873592371,
+            56.22694531804809,
+            40.68935781677995
+          ]
+        }
+      }
+    },
+    "quadraticChanged": 42299
+  },
+  "grids": {
+    "Night": {
+      "axis": [
+        0.04930048308232858,
+        0.9987810451334105,
+        -0.002426159529254196
+      ],
+      "shMax": [
+        0.11072018364467937,
+        0.27880445827827904,
+        0.37143924204069567
+      ],
+      "shMin": [
+        0.11118874372904525,
+        0.23264175280579544,
+        0.3197471513898097
+      ],
+      "mainLight": [
+        0.01906752677617584,
+        0.023642959673478812,
+        0.03343158413102912
+      ],
+      "toLight": [
+        0.1508541440382639,
+        0.9885281557108189,
+        -0.0074237856548940336
+      ],
+      "grid": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+      "inputGrid": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67"
+    },
+    "Cloudy": {
+      "axis": [
+        0.052608819293359387,
+        0.9983577610719726,
+        -0.02267361991206342
+      ],
+      "shMax": [
+        0.7009557336038114,
+        1.7077352195321738,
+        1.9550411871825906
+      ],
+      "shMin": [
+        0.07905997712690138,
+        0.1926133859412782,
+        0.2205067246653137
+      ],
+      "mainLight": [
+        0.2038627458461895,
+        0.2663769303705101,
+        0.2479531530711993
+      ],
+      "toLight": [
+        0.4345978765777844,
+        0.8809321403989272,
+        -0.18730523133710295
+      ],
+      "grid": "1439993bcb3c38c79fd32a773531b84af4e238683cc18db46a974978f2e08baf",
+      "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+    },
+    "Cloudy-cap": {
+      "axis": [
+        0.052608819293359387,
+        0.9983577610719726,
+        -0.02267361991206342
+      ],
+      "shMax": [
+        0.7009557336038114,
+        0.7336230696294899,
+        0.7520468469288006
+      ],
+      "shMin": [
+        0.07905997712690138,
+        0.1926133859412782,
+        0.2205067246653137
+      ],
+      "mainLight": [
+        0.2038627458461895,
+        0.2663769303705101,
+        0.2479531530711993
+      ],
+      "toLight": [
+        0.4345978765777844,
+        0.8809321403989272,
+        -0.18730523133710295
+      ],
+      "grid": "bed416ee80e95e5295758351bc9f6b5a5ea0771b753b0f0b431cc7d91b28bcab",
+      "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+    }
+  }
+}

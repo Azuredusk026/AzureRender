@@ -1,0 +1,177 @@
+{
+  "batch": 2686,
+  "source": "e572564",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "trials": {
+    "Night/paired": {
+      "frame": "9c33407a409e13233a7b10645deeddce92f7f203c3f9ffd1729e512cbe5c346a",
+      "regionMAE": {
+        "visible": 23.797233254216312,
+        "originalBright": 76.62794885647398,
+        "originalDark": 11.550808485387925
+      },
+      "samples": {
+        "visible": 42553,
+        "originalBright": 1851,
+        "originalDark": 11235
+      }
+    },
+    "Night/paired-disabled": {
+      "frame": "a7d6aa6129a5c051f71121f608f9b015a204d6d1d66896374cf9dff570b00116",
+      "regionMAE": {
+        "visible": 27.316828425727916,
+        "originalBright": 85.9805510534846,
+        "originalDark": 11.984750037086485
+      },
+      "samples": {
+        "visible": 42553,
+        "originalBright": 1851,
+        "originalDark": 11235
+      }
+    },
+    "Cloudy/paired": {
+      "frame": "4939afb845e66bec5f0c99779056c951919dfef228a5f6da4949bffc9e58aa0e",
+      "regionMAE": {
+        "visible": 36.622964927515824,
+        "originalBright": 42.26086956521739,
+        "originalDark": 28.72980284738426
+      },
+      "samples": {
+        "visible": 42607,
+        "originalBright": 23,
+        "originalDark": 9857
+      }
+    },
+    "Cloudy/paired-disabled": {
+      "frame": "8c3c41a866137056b42cc1822264f49b7bcca0b7bb9f29f3217b733cc44c83a8",
+      "regionMAE": {
+        "visible": 34.18703499424977,
+        "originalBright": 48.72463768115942,
+        "originalDark": 27.582935984579485
+      },
+      "samples": {
+        "visible": 42607,
+        "originalBright": 23,
+        "originalDark": 9857
+      }
+    },
+    "Cloudy-cap/paired": {
+      "frame": "e84b06f6920252c67b86d259e4bf33f3cac2143a63beaae9eabb46a7ed0edaec",
+      "regionMAE": {
+        "visible": 16.270604986661034,
+        "originalBright": 44.46376811594203,
+        "originalDark": 16.368367657502283
+      },
+      "samples": {
+        "visible": 42607,
+        "originalBright": 23,
+        "originalDark": 9857
+      }
+    },
+    "Cloudy-cap/paired-disabled": {
+      "frame": "3daf0afe8ece32c271674631302d57949bff8edb659419daef788edf652502f5",
+      "regionMAE": {
+        "visible": 16.809546162211216,
+        "originalBright": 59.88405797101449,
+        "originalDark": 19.581481857224983
+      },
+      "samples": {
+        "visible": 42607,
+        "originalBright": 23,
+        "originalDark": 9857
+      }
+    }
+  },
+  "grids": {
+    "Night": {
+      "axis": [
+        0.04930048308232858,
+        0.9987810451334105,
+        -0.002426159529254196
+      ],
+      "shMax": [
+        0.11072018364467937,
+        0.27880445827827904,
+        0.37143924204069567
+      ],
+      "shMin": [
+        0.11118874372904525,
+        0.23264175280579544,
+        0.3197471513898097
+      ],
+      "mainLight": [
+        0.01906752677617584,
+        0.023642959673478812,
+        0.03343158413102912
+      ],
+      "toLight": [
+        0.1508541440382639,
+        0.9885281557108189,
+        -0.0074237856548940336
+      ],
+      "grid": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+      "inputGrid": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67"
+    },
+    "Cloudy": {
+      "axis": [
+        0.052608819293359387,
+        0.9983577610719726,
+        -0.02267361991206342
+      ],
+      "shMax": [
+        0.7009557336038114,
+        1.7077352195321738,
+        1.9550411871825906
+      ],
+      "shMin": [
+        0.07905997712690138,
+        0.1926133859412782,
+        0.2205067246653137
+      ],
+      "mainLight": [
+        0.2038627458461895,
+        0.2663769303705101,
+        0.2479531530711993
+      ],
+      "toLight": [
+        0.4345978765777844,
+        0.8809321403989272,
+        -0.18730523133710295
+      ],
+      "grid": "1439993bcb3c38c79fd32a773531b84af4e238683cc18db46a974978f2e08baf",
+      "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+    },
+    "Cloudy-cap": {
+      "axis": [
+        0.052608819293359387,
+        0.9983577610719726,
+        -0.02267361991206342
+      ],
+      "shMax": [
+        0.7009557336038114,
+        0.7336230696294899,
+        0.7520468469288006
+      ],
+      "shMin": [
+        0.07905997712690138,
+        0.1926133859412782,
+        0.2205067246653137
+      ],
+      "mainLight": [
+        0.2038627458461895,
+        0.2663769303705101,
+        0.2479531530711993
+      ],
+      "toLight": [
+        0.4345978765777844,
+        0.8809321403989272,
+        -0.18730523133710295
+      ],
+      "grid": "bed416ee80e95e5295758351bc9f6b5a5ea0771b753b0f0b431cc7d91b28bcab",
+      "inputGrid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92"
+    }
+  },
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\main-hair-probes-2668\\directional.zip",
+  "archiveSHA256": "d6ecc4a956e6c2ab1d14eadbdd67d3b747c18f942b3e4457262b878bb3bdca89",
+  "nightCeilingUnchanged": true
+}
