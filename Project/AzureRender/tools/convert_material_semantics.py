@@ -223,6 +223,44 @@ def complete_material_document(material, model, image_uuids):
             'textures': bindings, 'surface': surface}
 
 
+def emission_profile(material, model, image_uuids, emission_asset, linear_rgb):
+    """Bind an sRGB emission map and a linear HDR factor to a complete material."""
+    if not isinstance(emission_asset, str) or str(uuid.UUID(emission_asset)) != emission_asset.lower():
+        raise ValueError('Emission image requires an asset UUID')
+    if len(linear_rgb) != 3 or any(type(v) not in (int, float) or not math.isfinite(v)
+                                   or not 0 <= v <= 65504 for v in linear_rgb):
+        raise ValueError('Expected three finite nonnegative RGBA16F color components')
+    source = copy.deepcopy(material)
+    binding = source.pop('emissiveTexture', {})
+    previous_texture = None
+    if binding:
+        index = binding.get('index')
+        if type(index) is not int or not 0 <= index < len(model.get('textures', [])):
+            raise ValueError('Invalid source emission texture index')
+        previous_texture = model['textures'][index]
+    profile = complete_material_document(source, model, image_uuids)
+    surface = profile['surface']
+    target = surface['materials'][0]
+    strength = max(1, *linear_rgb)
+    target['emissiveFactor'] = [v / strength for v in linear_rgb]
+    extensions = target.setdefault('extensions', {})
+    if strength > 1:
+        extensions['KHR_materials_emissive_strength'] = {'emissiveStrength': strength}
+    else:
+        extensions.pop('KHR_materials_emissive_strength', None)
+    if not extensions:
+        target.pop('extensions')
+    image_index = len(profile['textures'])
+    profile['textures'][str(image_index)] = {'asset': emission_asset, 'usage': 'emissive'}
+    texture = {'source': image_index}
+    if previous_texture and 'sampler' in previous_texture:
+        texture['sampler'] = previous_texture['sampler']
+    binding['index'] = len(surface['textures'])
+    target['emissiveTexture'] = binding
+    surface['textures'].append(texture)
+    return profile
+
+
 def read_asset(path):
     raw = path.read_bytes()
     if path.suffix.lower() != '.glb':

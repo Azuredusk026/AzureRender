@@ -1,0 +1,37 @@
+{
+  "hashes": {
+    "control": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb",
+    "source": "684105eb50bad12021be71e3cbdb641b12532105ea7e76ed9ba5400070fb586a",
+    "rollback": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb"
+  },
+  "mesh": "afecab21f9aa6208ad799bc12812033324eeaa33f3e873bdba63191a8efd2325",
+  "emissionMap": "5b746bdd1b3bc3605296156cc6e5ba241497b1b2f4d90a6bfe52c01dcdb78964",
+  "player": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "changed": 7131,
+  "bounds": [
+    1135,
+    213,
+    1251,
+    300
+  ],
+  "reference": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+  "meanAbsoluteError": {
+    "control": 105.49421487603306,
+    "source": 42.82130394857668,
+    "rollback": 105.49421487603306
+  },
+  "roi": [
+    1165,
+    232,
+    1220,
+    265
+  ],
+  "vulkanValidation": true,
+  "buffersAfterExit": 0,
+  "imagesAfterExit": 0,
+  "cliProfileMatches": true,
+  "queue": 2556,
+  "source": "b6265f6",
+  "unitTests": 13,
+  "run": "20261125-021153-main-lamp-emission-6efd30"
+}

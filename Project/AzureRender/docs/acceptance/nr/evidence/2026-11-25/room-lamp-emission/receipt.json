@@ -1,0 +1,112 @@
+{
+  "hashes": {
+    "control": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb",
+    "source": "684105eb50bad12021be71e3cbdb641b12532105ea7e76ed9ba5400070fb586a",
+    "rollback": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb"
+  },
+  "mesh": "afecab21f9aa6208ad799bc12812033324eeaa33f3e873bdba63191a8efd2325",
+  "emissionMap": "5b746bdd1b3bc3605296156cc6e5ba241497b1b2f4d90a6bfe52c01dcdb78964",
+  "player": "1627ae067d943e5930620f89641d008ed8dc34483863f4cc0a4c727e0f6b3661",
+  "changed": 7131,
+  "bounds": [
+    1135,
+    213,
+    1251,
+    300
+  ],
+  "roi": [
+    1165,
+    232,
+    1220,
+    265
+  ],
+  "roiConvention": "xyxy end-exclusive",
+  "rgbMedian": {
+    "original": [
+      255.0,
+      196.0,
+      70.0
+    ],
+    "archivedPlayer": [
+      68.0,
+      78.0,
+      83.0
+    ],
+    "control": [
+      69.0,
+      78.0,
+      84.0
+    ],
+    "source": [
+      255.0,
+      252.0,
+      142.0
+    ],
+    "rollback": [
+      69.0,
+      78.0,
+      84.0
+    ]
+  },
+  "meanAbsoluteRgbError": {
+    "original": 0.0,
+    "archivedPlayer": 105.68007346189164,
+    "control": 105.49421487603306,
+    "source": 42.82130394857668,
+    "rollback": 105.49421487603306
+  },
+  "frameSha256": {
+    "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "archivedPlayer": "3c025f574c322d3fb5b428d92cf325986f722d2fc4899ea1ee80cb0d9f45589b",
+    "control": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb",
+    "source": "684105eb50bad12021be71e3cbdb641b12532105ea7e76ed9ba5400070fb586a",
+    "rollback": "38c44bc1d301dcd1b3682f68c53ba920d44096903be058af41dc601a7decfbcb"
+  },
+  "registeredFrame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+  "profile": {
+    "schemaVersion": 3,
+    "typeId": "azure.profile",
+    "parameters": {},
+    "textures": {
+      "0": {
+        "asset": "2ec0243e-e423-5782-9848-1bbb4f6376e0",
+        "usage": "emissive"
+      }
+    },
+    "surface": {
+      "asset": {
+        "version": "2.0"
+      },
+      "materials": [
+        {
+          "name": "unity-slot-0",
+          "emissiveFactor": [
+            1.0,
+            0.8045194743729179,
+            0.06603759547688755
+          ],
+          "extensions": {
+            "KHR_materials_emissive_strength": {
+              "emissiveStrength": 1.49803925
+            }
+          },
+          "emissiveTexture": {
+            "index": 0
+          }
+        }
+      ],
+      "textures": [
+        {
+          "source": 0
+        }
+      ],
+      "samplers": [],
+      "nodes": [
+        {
+          "name": "m_Lamp_table"
+        }
+      ]
+    }
+  },
+  "queue": 2551
+}

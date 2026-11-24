@@ -309,3 +309,16 @@ glTF 与完整画像共用最终输入槽的解释规则。
 材质球、模型覆盖和 Player 共用同一解释器。
 
 双面材质与镜像实例的绕序规则见[表面朝向](surface-facing.md)。
+
+## 线性 HDR 发光贴图
+
+`tools/bind_material_emission.py` 按稳定槽标识导出完整材质文档。
+`--model` 指向源 glTF 或 GLB，`--slot` 指定材质槽。
+`--emission-asset` 指定已登记的 sRGB 发光贴图 UUID。
+`--linear-rgb` 接收三个线性颜色分量，允许分量大于一。
+原材质引用其他图片时，用 `--image-uuids` 提供图片索引到 UUID 的映射。
+`--output` 指定新文档路径。
+
+普通光色保存在 `emissiveFactor`。
+HDR 光色由归一化颜色和 `KHR_materials_emissive_strength` 共同表示。
+导出的完整材质可用于资源覆盖或关卡材质槽。

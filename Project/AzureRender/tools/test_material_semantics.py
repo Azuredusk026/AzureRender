@@ -8,6 +8,41 @@ import sys
 
 
 class MaterialSemanticsTests(unittest.TestCase):
+    def test_hdr_emission_profile_preserves_base_and_alpha(self):
+        albedo = '00000000-0000-4000-8000-000000000001'
+        mask = '00000000-0000-4000-8000-000000000002'
+        model = {'textures': [{'source': 0}], 'images': [{}]}
+        material = {'alphaMode': 'BLEND', 'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}}}
+        original = copy.deepcopy(material)
+        profile = self.tool.emission_profile(material, model, {'0': albedo}, mask, [2, 1, .25])
+        output = profile['surface']['materials'][0]
+        self.assertEqual(output['alphaMode'], 'BLEND')
+        self.assertEqual(output['emissiveFactor'], [1, .5, .125])
+        self.assertEqual(output['extensions']['KHR_materials_emissive_strength']['emissiveStrength'], 2)
+        self.assertEqual(profile['textures']['0']['asset'], albedo)
+        self.assertEqual(profile['textures']['1'], {'usage': 'emissive', 'asset': mask})
+        self.assertEqual(material, original)
+        for bad in ([float('nan'), 1, 1], [-1, 0, 1], [1, 2]):
+            with self.assertRaises(ValueError):
+                self.tool.emission_profile(material, model, {'0': albedo}, mask, bad)
+
+    def test_emission_profile_rebinds_the_sampler_and_preserves_other_extensions(self):
+        asset = '00000000-0000-4000-8000-000000000001'
+        material = {'emissiveTexture': {'index': 1}, 'extensions': {
+            'KHR_materials_emissive_strength': {'emissiveStrength': 4},
+            'KHR_materials_unlit': {}}}
+        model = {'textures': [{'source': 0}, {'source': 1, 'sampler': 0}],
+                 'samplers': [{'wrapS': 33071}]}
+        document = self.tool.emission_profile(material, model, {}, asset, [0, .25, .5])
+        surface = document['surface']
+        self.assertEqual(surface['textures'], [{'source': 0, 'sampler': 0}])
+        self.assertEqual(surface['samplers'], model['samplers'])
+        self.assertEqual(surface['materials'][0]['extensions'], {'KHR_materials_unlit': {}})
+        self.assertEqual(surface['materials'][0]['emissiveFactor'], [0, .25, .5])
+        material['emissiveTexture']['index'] = -1
+        with self.assertRaises(ValueError):
+            self.tool.emission_profile(material, model, {}, asset, [0, 0, 0])
+
     def test_complete_profile_preserves_special_inputs_and_remaps_dependencies(self):
         import uuid
         identity = str(uuid.uuid4())
