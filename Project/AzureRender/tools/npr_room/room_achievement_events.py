@@ -28,6 +28,7 @@ def bind(timer):
         ("function init()", "function init()", "    updateDisplay()\n    if new_room_opening then"),
     ):
         timer = section(timer, start, end, timer_source[timer_source.index(updated):timer_source.index(end)])
-    return {name: achievement + "\n\n" + controller + "\n" for name, controller in (
-        ("pomodoro.lua", timer), ("notes.lua", source("notes.lua")), ("todo.lua", source("todo.lua")),
-    )}
+    if "function new_room_achievements(" not in timer:
+        timer = achievement + "\n\n" + timer
+    return {"pomodoro.lua": timer.rstrip() + "\n", **{
+        name: achievement + "\n\n" + source(name) + "\n" for name in ("notes.lua", "todo.lua")}}

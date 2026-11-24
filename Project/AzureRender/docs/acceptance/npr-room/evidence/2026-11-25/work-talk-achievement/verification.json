@@ -1,0 +1,46 @@
+{
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "productionControllerSHA256": "496d2f2b9daafb0344a4a9bd0d6ac5301cc8060c09af9579bf57d1014a9bd8e6",
+  "observed": [
+    {
+      "mode": "pomodoro",
+      "group": "pomodoroend_01",
+      "row": 1373,
+      "introAudioGuid": "b1fb9fe64b0c200419b0b4e3d6126f27",
+      "branches": [
+        {
+          "option": 1,
+          "responseRow": 1377,
+          "endRow": 1378,
+          "audioGuid": "47d8cefc562230540b36d3979db11091"
+        },
+        {
+          "option": 2,
+          "responseRow": 1379,
+          "endRow": 1380,
+          "audioGuid": "296887b1ca2c2984ab52361ad944ede8"
+        },
+        {
+          "option": 3,
+          "responseRow": 1381,
+          "endRow": 1382,
+          "audioGuid": "d3164ccc0c75cc74f84b8ef89282a866"
+        }
+      ],
+      "restoredPrompt": [
+        1,
+        1,
+        2,
+        0
+      ],
+      "testControllerSHA256": "1bb639f4dd1e30e55a4adb082672001c09ba8d25f8a54fee28b9c7e82cfb969f"
+    }
+  ],
+  "awarded": "TALK_AFTER_WORK_COUNT",
+  "protectedNewerSave": true,
+  "coldRetryWithoutAudio": true,
+  "grantedOnce": true,
+  "queue": 2633,
+  "processes": 5
+}

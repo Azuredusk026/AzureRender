@@ -47,3 +47,16 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 [回放收据](evidence/2026-11-25/break-choices/verification.json)记录六处原声、原结束行及两个工程的抽取配置摘要。
 
 [主线批次 2616](evidence/2026-11-25/break-choices/main-verification.json)从晨晚动作房间重新装配控制器。两个计时模式的原问题、六条应答原声及结束行与批次 2610 的记录一致，八个进程均完成资源释放。
+
+## 工后交谈成就
+
+工后选项的回答播放完毕后，本地成就档案登记 `TALK_AFTER_WORK_COUNT`。
+提示出现、选中回答和播放中途退出均保留原进度。
+成就暂时无法写入时，结束检查点的第五项保存待重试标记，下一次进入房间后继续写入。
+原四项检查点仍可直接读回。重复回答保留一条成就记录。
+
+[批次 2633](evidence/2026-11-25/work-talk-achievement/verification.json)的五个独立 Player
+从真实番茄钟休息入口进入 `pomodoroend_01`。定向回放固定本次抽取组，
+核对三个回答的原声与原结束行、高版本成就档案保护，以及重开后恢复写入。
+
+主线批次 2638 从含生日剧情的房间装配控制器，固定抽取首组工后交谈。五个 Player 核对三个原声回答、成就只登记一次、高版本档案保护以及重开静默补写。三个原结束行、生产控制器与剧情矩阵摘要均与房间线一致。详见[主线回放收据](evidence/2026-11-25/work-talk-achievement/main-verification.json)。

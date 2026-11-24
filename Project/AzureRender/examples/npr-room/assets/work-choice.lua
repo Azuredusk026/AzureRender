@@ -10,6 +10,8 @@ function new_work_choice(random, translate)
     local lineup, last = {}, nil
     local line, delay, hold, fallback
     local controller = {}
+    local achievements = new_room_achievements and new_room_achievements(timer)
+    local pendingAchievement, achievementRetry = false, 0
     local pendingCheckpoint, checkpointRetry
 
     local function writeCheckpoint(value)
@@ -22,7 +24,9 @@ function new_work_choice(random, translate)
     end
 
     local function checkpoint()
-        writeCheckpoint({1, episode, stage, selected})
+        local value = {1, episode, stage, selected}
+        if pendingAchievement then value[5] = true end
+        writeCheckpoint(value)
     end
 
     local function playLine(value)
@@ -55,6 +59,7 @@ function new_work_choice(random, translate)
     end
 
     local saved = timer:read_save(slot)
+    pendingAchievement = type(saved) == "table" and saved[1] == 1 and saved[5] == true
     if type(saved) == "table" and saved[1] == 1 and work_conversations[saved[2]] then
         local savedStage, savedOption = saved[3], saved[4]
         local story = work_conversations[saved[2]]
@@ -87,6 +92,16 @@ function new_work_choice(random, translate)
         if pendingCheckpoint then
             checkpointRetry = checkpointRetry - dt
             if checkpointRetry <= 0 then writeCheckpoint(pendingCheckpoint) end
+        end
+        if pendingAchievement and achievements then
+            achievementRetry = achievementRetry - dt
+            if achievementRetry <= 0 then
+                achievementRetry = 1
+                if achievements:once("TALK_AFTER_WORK_COUNT") then
+                    pendingAchievement = false
+                    checkpoint()
+                end
+            end
         end
         available = math.max(0, available - dt)
         if episode == 0 then
@@ -124,6 +139,10 @@ function new_work_choice(random, translate)
                     checkpoint()
                     showOptions()
                 else
+                    if achievements then
+                        pendingAchievement = not achievements:once("TALK_AFTER_WORK_COUNT")
+                        achievementRetry = 1
+                    end
                     episode, stage, selected = 0, 0, 0
                     checkpoint()
                     timer:ui_visible("room-choice-caption", false)

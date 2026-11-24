@@ -68,7 +68,7 @@ def stage_choice(room, output, source, inventory, audio_catalog, audio_probe, se
         ui = ui.replace("</style>", style + "</style>", 1).replace("</body>", body + "</body>", 1)
         script = [voice_config(voice["responses"], language, voice.get("workResponses"), voice.get("restResponses")).encode("utf-8"),
                   choice_config(episodes, parameters, language, seed).encode("utf-8"),
-                  (example / "room-voice.lua").read_bytes(), (example / "work-choice.lua").read_bytes(),
+                  (example / "room-achievements.lua").read_bytes(), (example / "room-voice.lua").read_bytes(), (example / "work-choice.lua").read_bytes(),
                   calendar_script(example, rewards)]
         stage_live_audio_media(source, media, assets)
         write(project / "project.azureproject", descriptor)

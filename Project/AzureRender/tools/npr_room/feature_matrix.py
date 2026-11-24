@@ -253,9 +253,10 @@ def assemble(source, locks):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name)
-    choices_record = "evidence/2026-11-25/break-choices/verification.json"
-    attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
-                         identities["story-inventory"], choices_record)
+    for batch in ("break-choices", "work-talk-achievement"):
+        choices_record = f"evidence/2026-11-25/{batch}/verification.json"
+        attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
+                             identities["story-inventory"], choices_record)
     birthday_record = "evidence/2026-11-25/birthday-story/verification.json"
     birthday = json.loads((acceptance / birthday_record).read_bytes())
     item = story[birthday["group"]]

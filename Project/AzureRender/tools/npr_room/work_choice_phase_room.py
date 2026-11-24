@@ -35,6 +35,8 @@ def bind(program, choice):
         newline = "\n" + " " * indent
         changes.append((start + newline + following, newline.join((start, inserted, following))))
     for before, after in changes:
+        if before.startswith("workChoice:step") and 'workChoice:step(dt, not birthdaySpeaking and phase ~= "work"' in program:
+            continue
         if program.count(after) == 1 and before not in program:
             continue
         if program.count(before) != 1 or after in program:
@@ -51,6 +53,8 @@ def stage(room, output):
     program = (room / "assets/pomodoro.lua").read_text(encoding="utf-8")
     choice = (example / "work-choice.lua").read_text(encoding="utf-8").rstrip()
     program = bind(program, choice)
+    if "function new_room_achievements(" not in program:
+        program = (example / "room-achievements.lua").read_text(encoding="utf-8") + "\n" + program
     with tempfile.TemporaryDirectory(prefix="work-choice-phase-", dir=output.parent) as parent:
         project = Path(parent) / "project"
         shutil.copytree(room / "assets", project / "assets", copy_function=copy_room_asset,

@@ -12,8 +12,17 @@ function self:find(id) assert(id == "room-choice-voice"); return source end
 function self:pressed(id) return actions[id] end
 function self:ui_text(id, value) texts[id] = value end
 function self:ui_visible(id, value) visible[id] = value end
-function self:read_save(slot) assert(slot == "work-conversation"); return saved end
-function self:try_write_save(slot, value) assert(slot == "work-conversation"); saved = value; return true end
+local achievements
+function self:read_save(slot)
+    if slot == "room-achievements" then return achievements end
+    assert(slot == "work-conversation")
+    return saved
+end
+function self:try_write_save(slot, value)
+    if slot == "room-achievements" then achievements = value
+    else assert(slot == "work-conversation"); saved = value end
+    return true
+end
 
 local roll = .1
 local story = new_work_choice(function(limit) if limit then return 1 else return roll end end)

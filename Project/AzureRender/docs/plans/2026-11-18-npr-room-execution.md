@@ -1005,4 +1005,6 @@ Player 宿主装配媒体服务并注册受控引用解析。
 
 [休息期间的工后选项](../acceptance/npr-room/work-conversation.md)支持番茄钟和正计时的休息阶段，两种模式的三个选项均已通过主线 Player 重开验证。
 
-[玩家生日](../acceptance/npr-room/player-birthday.md)支持日期校正、确认与重开。主线批次 2628 已验证取消和高版本存档保护。[生日当天的角色交谈](../acceptance/npr-room/player-birthday.md#生日当天的交谈)包含七句原声。剧情矩阵的 Player 局部覆盖为 112/610。
+[玩家生日](../acceptance/npr-room/player-birthday.md)支持日期校正、确认与重开。主线批次 2628 已验证取消和高版本存档保护。[生日当天的角色交谈](../acceptance/npr-room/player-birthday.md#生日当天的交谈)包含七句原声。
+
+[工后交谈成就](../acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。剧情矩阵已有 113/610 组具备 Player 局部证据。
