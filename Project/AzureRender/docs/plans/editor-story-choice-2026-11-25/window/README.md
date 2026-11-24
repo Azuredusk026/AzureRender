@@ -56,3 +56,18 @@ python -B tools/test_editor_valentine_window.py --editor $editor --player $playe
 [原版字段与结果](valentine.json) · [编辑操作、截图与存档](valentine.zip)
 
 主线批次 2666 完成编辑器重导入、保存与五次时间边界回放。批次 2670 从成品工程重新发布并核验包内文件，以全新测试档重复五种情况。截止前一秒与截止瞬间显示锁定，后一秒隐藏未持有项；已持有项可选择，重开保持选中，再次关闭可保存。全部画面使用制作项目的自制甜点图。[发布收据](main-valentine.json)和[回放画面](main-valentine-frames.zip)记录实际输入与存档。
+
+## 摩天轮购买与换景
+
+七项点数购买环境中，`FerrisWheel` 需要 1000 点，截止字段为 `0`。原版购买服务检查 `PointPurchaseDataV3.Point`，扣款后将环境名加入 `PurchasedEnvironments`。购买成功播放一次购买提示音，并触发窗景主按钮。摩天轮对应窗景编号 25，`_ferrisWheel` 对象含有蒙皮渲染器 `m_env_ferriswheel`，环境声绑定为空。
+
+作者在独立项目中配置摩天轮、公园对照窗景和购买提示音，将草稿价格 1200 点改为 1000 点，在编辑器重新导入并保存。重开后，Player 读取同一资源。两处窗景各有独立的显示开关，购买记录和显示偏好分别写入 `room-purchases` 和 `room-windows`。
+
+```powershell
+python -B tools/test_editor_ferris_window.py --editor $editor --player $player --rules $roomAssets --output $ferrisOutput
+```
+
+批次 `2661` 完成四次 Player 回放。999 点时，界面显示余额不足，保留公园画面；1000 点时，确认购买后余额归零，摩天轮开启，购买音只播放一次。关闭公园并重开后恢复摩天轮。关闭摩天轮、开启公园并再次重开，公园画面恢复。在零余额下再次开启已购摩天轮，公园仍开启，购买账本逐字节一致。每次切换均按截图核对自制窗景的完整图像区域。
+[原版来源与购买结果](ferris.json) · [编辑操作、截图、声音与存档](ferris.zip)
+
+主线批次 2667 使用本地 Player 验证制作项目，批次 2671 从该工程重新发布，使用包内 Player 和新档复验。999 点保留公园且无购买记录，1,000 点确认后余额归零并播放一次购买提示音。四次启动的提示音计数为 0、1、0、0。切换公园、关闭摩天轮和再次重开后，账本始终只有一项。[主线收据](main-ferris.json)与[发布包画面](main-ferris-frames.zip)记录余额、两种窗景的显示状态和存档。

@@ -1,0 +1,175 @@
+{
+  "row": {
+    "ItemType": "FerrisWheel",
+    "IsMobileDemoUserLockedTarget": 0,
+    "ConditionsType": "PointPurchase",
+    "UnlockExpire": "0",
+    "Arg1": "1000",
+    "Arg2": "0",
+    "Arg3": "0"
+  },
+  "editor": {
+    "asset": "assets:/settings/window.lua",
+    "id": "bf56d5d9-7cd7-448f-b810-66a48ffd3047",
+    "before": "2545092250121205207",
+    "after": "17292086559876848040",
+    "sceneSha256": "acea20c749e106ea6fe2116b8e4db326710b6590ff93ffd6cd2edd71819ff2a1",
+    "scriptSha256": "4b6c66719abb5ed511c214100c6bc5b7bfa74dfba786575cd32c2ac425986056"
+  },
+  "playerCases": {
+    "short": {
+      "FerrisWheel": false,
+      "Park": true
+    },
+    "purchase": {
+      "FerrisWheel": true,
+      "Park": false
+    },
+    "switch": {
+      "FerrisWheel": false,
+      "Park": true
+    },
+    "restored": {
+      "FerrisWheel": true,
+      "Park": true
+    }
+  },
+  "ledger": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        1000
+      ]
+    ]
+  ],
+  "ledgerSha256": "370afef85dc6cbd78562cd9b63e4671869683bfb912a0845ae7407981508ce4f",
+  "afterPurchase": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        true
+      ],
+      [
+        "Park",
+        false
+      ]
+    ]
+  ],
+  "afterSwitch": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        false
+      ],
+      [
+        "Park",
+        true
+      ]
+    ]
+  ],
+  "final": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        true
+      ],
+      [
+        "Park",
+        true
+      ]
+    ]
+  ],
+  "audioStarts": [
+    0,
+    1,
+    0,
+    0
+  ],
+  "purchaseSound": "buy.wav",
+  "media": {
+    "wheel.png": "317487f2ca15865df28902ff6db6f5d4d189605c4b3434de1b66f4806f64f678",
+    "park.png": "ce35d619ae4459e8d1df7e10a815e2b2ee67c08a8eb90fecd8084c13b5c37660",
+    "buy.wav": "b7130bf1e7664dd2f7f39448e41ec17f0a2c2aa59deb571e1d9b4c84b2e75c9b"
+  },
+  "rules": {
+    "ambient-access.lua": "2ef4a66c331388db5cfe1d25d2b79c301762a72ec3e8222eb6c7f8029636cf9e",
+    "room-window.lua": "f570f269096bf2d70fe1820c6da3fce03ba004138dedc7024cc3e6897effb6c7",
+    "room-wallet.lua": "6860be8fbbdddb83ca2b25e36c0f4a7a5491e18617197f1cc5553d65a718fc7c"
+  },
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "matrix": {
+    "sha256": "80e392f8fa14d73be0331493f5fff0bacd08b5cd12074c7f8acb628e37481aa0",
+    "row": {
+      "engineGap": "Check selection, appearance and reopening in the full room",
+      "entry": "UnlockConditionService.Purchase",
+      "evidence": [],
+      "expected": "Apply source rule and show matching item on selection",
+      "input": "Confirm purchase at source cost",
+      "persistence": "PointPurchaseData and point balance",
+      "preconditions": {
+        "arguments": [
+          1000,
+          0,
+          0
+        ],
+        "cost": 1000,
+        "mobileDemoLocked": false,
+        "policy": "purchase",
+        "sourceCondition": "PointPurchase"
+      },
+      "source": {
+        "ambientSound": null,
+        "unlockItem": "FerrisWheel",
+        "windowCase": "FerrisWheel"
+      }
+    }
+  },
+  "original": {
+    "assetRow": {
+      "ItemType": "FerrisWheel",
+      "IsMobileDemoUserLockedTarget": "0",
+      "ConditionsType": "PointPurchase",
+      "UnlockExpire": "0",
+      "Arg1": "1000",
+      "Arg2": "0",
+      "Arg3": "0"
+    },
+    "windowType": 25,
+    "windowScene": {
+      "name": "FerrisWheel",
+      "field": "_ferrisWheel",
+      "gameObject": 1457,
+      "initialActive": false,
+      "renderers": [
+        {
+          "name": "m_env_ferriswheel",
+          "kind": "skinned",
+          "activeWhenSelected": true
+        }
+      ]
+    },
+    "ambientSound": null,
+    "sourceSha256": {
+      "App/BulbulAssets/MasterData/ScriptableObjects/Generated/UnlockEnvironmentMaster.asset": "7f4c1d99f3057b674d5454abe15d32b6028ac87d28af348a74af2c7d0bf24ea8",
+      "App/BulbulAssets/MasterData/ScriptableObjects/EnvironmentMaster.asset": "e3d6ae6434fb4969cbcb8a77204d19a5cb9dcb5e3b54df948dcf10562b346c49",
+      "Scripts/Assembly-CSharp/Bulbul/MasterData/UnlockEnvironmentData.cs": "18b96cba5667c1453d1f09d9234b758dbebb991ba8bb15bbd57642edea4af78b",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentController.cs": "df04d71c3128239a374631390ff9ce36b1379f047159d4f8248e755347f01a4e",
+      "Scripts/Assembly-CSharp/Bulbul/UnlockConditionService.cs": "8f69cc97f6852543b67155cf0e54cbf1d7eefab30a65696f721408f40319c428",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentTypeExtensions.cs": "c3a919775d14dd2292cb03022d240d9741ad33c015f6a760435aca5178e978ef",
+      "Scripts/Assembly-CSharp/Bulbul/WindowBehavior.cs": "a5234b4746f968d76b3e49d28c596763eefc4768c7a3011eb4659aab0d29930e",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentDataService.cs": "312a6fc0435f5160ff21d4c1e6aafc6505bf6abf327d53c8bf57a0b744850390",
+      "Scripts/Assembly-CSharp/Bulbul/WindowViewService.cs": "0da44040fc58f591e447406d49c349ed4866e6034142138440ab858122ff7d72",
+      "Scripts/Assembly-CSharp/Bulbul/AmbientSoundType.cs": "7abf14ada77a09a9b2319b920c087a57df6847ed4d64f8c7983635156270c021",
+      "Scripts/Assembly-CSharp/Bulbul/WindowViewType.cs": "b88eb7b874149aabb32cdded3bedafc6c5732a2150f04ac4e36b44f93250278d",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentType.cs": "7326bbeda7d085ba2b7f157f5e11bc6cb6252b955a49f3f6b25a5f849b9e24f3",
+      "Scripts/Assembly-CSharp/Bulbul/PlayerPointService.cs": "4430cd0e177d090e56e6ddb17631a303c0bcd1a2609e520aafcfa478902c30e0",
+      "Scripts/Assembly-CSharp/Bulbul/PointPurchaseDataV3.cs": "dd46cb2729b97f75109d86a370648a2563e391084143e2214895abc1d95940c3"
+    },
+    "windowScenesSha256": "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa"
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "row": {
+    "ItemType": "FerrisWheel",
+    "IsMobileDemoUserLockedTarget": 0,
+    "ConditionsType": "PointPurchase",
+    "UnlockExpire": "0",
+    "Arg1": "1000",
+    "Arg2": "0",
+    "Arg3": "0"
+  },
+  "editor": {
+    "asset": "assets:/settings/window.lua",
+    "id": "eeba7dfd-6c6e-43a0-a426-b5a58499bc12",
+    "before": "2545092250121205207",
+    "after": "17292086559876848040",
+    "sceneSha256": "acea20c749e106ea6fe2116b8e4db326710b6590ff93ffd6cd2edd71819ff2a1",
+    "scriptSha256": "4b6c66719abb5ed511c214100c6bc5b7bfa74dfba786575cd32c2ac425986056"
+  },
+  "playerCases": {
+    "short": {
+      "FerrisWheel": false,
+      "Park": true
+    },
+    "purchase": {
+      "FerrisWheel": true,
+      "Park": false
+    },
+    "switch": {
+      "FerrisWheel": false,
+      "Park": true
+    },
+    "restored": {
+      "FerrisWheel": true,
+      "Park": true
+    }
+  },
+  "ledger": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        1000
+      ]
+    ]
+  ],
+  "ledgerSha256": "370afef85dc6cbd78562cd9b63e4671869683bfb912a0845ae7407981508ce4f",
+  "afterPurchase": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        true
+      ],
+      [
+        "Park",
+        false
+      ]
+    ]
+  ],
+  "afterSwitch": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        false
+      ],
+      [
+        "Park",
+        true
+      ]
+    ]
+  ],
+  "final": [
+    1,
+    [
+      [
+        "FerrisWheel",
+        true
+      ],
+      [
+        "Park",
+        true
+      ]
+    ]
+  ],
+  "audioStarts": [
+    0,
+    1,
+    0,
+    0
+  ],
+  "purchaseSound": "buy.wav",
+  "media": {
+    "wheel.png": "317487f2ca15865df28902ff6db6f5d4d189605c4b3434de1b66f4806f64f678",
+    "park.png": "ce35d619ae4459e8d1df7e10a815e2b2ee67c08a8eb90fecd8084c13b5c37660",
+    "buy.wav": "b7130bf1e7664dd2f7f39448e41ec17f0a2c2aa59deb571e1d9b4c84b2e75c9b"
+  },
+  "rules": {
+    "ambient-access.lua": "acf0c164ac111a3207edb10b3336ad793de51bcdfd46ee6b382b302d71b6819c",
+    "room-window.lua": "1ba5be7f145c40c4aea8421a17e4ea7fbd82babd2550389e382a5f343ddebc07",
+    "room-wallet.lua": "06a3e4c43b2ae531b2f404e617d79092ae54464896ab31388e86c9f08c6bc8eb"
+  },
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "source": "40c15f7",
+  "sourceBatch": 2661,
+  "authoringBatch": 2667,
+  "publishedBatch": 2671,
+  "run": "20261125-051826-main-ferris-points-fd6939",
+  "published": {
+    "cases": {
+      "short": {
+        "visible": {
+          "FerrisWheel": false,
+          "Park": true
+        },
+        "frames": [
+          "06e7450cecb0734f5ff63d9989fc6e0ae2d044de1b1bda044b0702a5647dc53e"
+        ],
+        "audio": 0,
+        "preference": null,
+        "ledger": null
+      },
+      "purchase": {
+        "visible": {
+          "FerrisWheel": true,
+          "Park": false
+        },
+        "frames": [
+          "31db0b8c8c8e67dcaaf2c281e24b85aea207e328fbedf2d98ddac238fab8d482",
+          "398f7cedaf6666bc9e9f088a212b633233858ae23a6b4a9de2de5c3467390778",
+          "83ac61d0662d4bfd25580205f7ce87152853355449a459c0a9e7b653bcd9b2b2"
+        ],
+        "audio": 1,
+        "preference": [
+          1,
+          [
+            [
+              "FerrisWheel",
+              true
+            ],
+            [
+              "Park",
+              false
+            ]
+          ]
+        ],
+        "ledger": "370afef85dc6cbd78562cd9b63e4671869683bfb912a0845ae7407981508ce4f"
+      },
+      "switch": {
+        "visible": {
+          "FerrisWheel": false,
+          "Park": true
+        },
+        "frames": [
+          "f0c8cc3919c695fc755d4029eb6d0fb96f995d6138591b1e48e166cd3db2d8fc",
+          "47e8bf953d63613b4b270046257b9dc57183a37fe240042e0dccd56f6329141f",
+          "871689b0170ba42c234a92ef3fc55710dbd032fb514d664996a805b40476456a"
+        ],
+        "audio": 0,
+        "preference": [
+          1,
+          [
+            [
+              "FerrisWheel",
+              false
+            ],
+            [
+              "Park",
+              true
+            ]
+          ]
+        ],
+        "ledger": "370afef85dc6cbd78562cd9b63e4671869683bfb912a0845ae7407981508ce4f"
+      },
+      "restored": {
+        "visible": {
+          "FerrisWheel": true,
+          "Park": true
+        },
+        "frames": [
+          "4e4092b98f2e4c16ffaf2d68f4107d37d6eb1a6d50b556b1dd97cb0276c56e56",
+          "8c30b66e7fa699faff423760422d74b0392198314b450aaf17e646ffe548fe63"
+        ],
+        "audio": 0,
+        "preference": [
+          1,
+          [
+            [
+              "FerrisWheel",
+              true
+            ],
+            [
+              "Park",
+              true
+            ]
+          ]
+        ],
+        "ledger": "370afef85dc6cbd78562cd9b63e4671869683bfb912a0845ae7407981508ce4f"
+      }
+    },
+    "manifest": "16c05f9ee0ef78d1a06bc78027b27d4bf6c836fdfb89aac6a9d63cb3f0f206d5",
+    "packagePlayer": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "authoringPlayer": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+    "project": "66cb6cfba4012c7582645a95cc940b95df84d6e73460f02e8cb24d2ff2db90ed",
+    "row": {
+      "ItemType": "FerrisWheel",
+      "IsMobileDemoUserLockedTarget": 0,
+      "ConditionsType": "PointPurchase",
+      "UnlockExpire": "0",
+      "Arg1": "1000",
+      "Arg2": "0",
+      "Arg3": "0"
+    },
+    "sourceCatalogRow": {
+      "arguments": [
+        1000,
+        0,
+        0
+      ],
+      "cost": 1000,
+      "mobileDemoLocked": false,
+      "policy": "purchase",
+      "sourceCondition": "PointPurchase"
+    },
+    "sourceMasterSHA256": "7f4c1d99f3057b674d5454abe15d32b6028ac87d28af348a74af2c7d0bf24ea8"
+  },
+  "packagedFiles": 1470,
+  "publishedFrameArchiveSHA256": "d2ca2806f1294142ff521bdc0a3907c2c2663c69c9b7361768d935bfa31ad24b",
+  "coverage": "Independent editor-authored project and newly built release package. Source-row eligibility and persisted selections verified with fixture time or balances. The playable room bindings have a separate scope."
+}
