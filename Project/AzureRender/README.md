@@ -216,7 +216,8 @@ NVIDIA 的 RGB8 路径缺少采样能力，正式内存预算继续按实际工�
 仓库[技能入口](../../.agents/skills/azurerender-artifact-maintenance/SKILL.md)及完整规则均保存在 D 盘。
 [任务临时目录](docs/acceptance/recovery/managed-temporary-storage.md)随任务计入配额及每日回收，子进程沿用项目所在卷。
 [前台空间监控](docs/acceptance/recovery/storage-monitor-cost.md)保持每秒配额检查，局部夹具的监控 CPU 耗时减少约 82%。
-开发写入按实盘容量准入。回收及精简证据见[产物规则](docs/development/artifact-retention.md)。
+开发写入按实盘容量准入。低于 150 GiB 时登记维护请求。
+压力回收及精简证据见[产物规则](docs/development/artifact-retention.md)。
 历史模型的[每日维护](docs/acceptance/nr/daily-asset-copies.md)已接入技能入口，项目产物均保存在 D 卷。
 
 开发管线采用[有界共享缓存](docs/acceptance/nr/pipeline-cache-workflow.md)。

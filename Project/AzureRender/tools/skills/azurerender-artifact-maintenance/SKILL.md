@@ -21,7 +21,8 @@ python D:/Projects/FYP/Project/AzureRender/tools/artifact_maintenance.py status
 正常状态直接继续开发。
 状态查询读取索引、卷余量及目录根标记。
 构建、测试、采集及发布按实盘可用字节和预计新增量准入。
-200 GiB、卷容量的 10% 和 300 GiB 用于观察空间趋势。
+实盘低于 150 GiB 时登记共享压力请求。
+请求持续到实盘严格高于 200 GiB。
 递归盘点只用于首次建立历史清单或明确的新范围。
 
 每日维护入口为：
@@ -58,6 +59,30 @@ python D:/Projects/FYP/Project/AzureRender/tools/artifact_maintenance.py daily -
 正式长期结果按项目验收入口及版本管理保留。
 只有明确的必要唯一输入才声明完整恢复包。
 此类恢复包按实际容量写入项目目录，释放后保留七天。
+
+## 空间压力调度
+
+预算检查和运行监控按实际可用字节登记请求。
+同卷工作树复用 Git 公共目录所属项目的维护索引。
+压力登记状态独立于写入准入。
+
+```powershell
+python tools/artifact_maintenance.py pressure
+python tools/artifact_maintenance.py pressure --apply
+```
+
+观察入口返回 JSON，并按本次实盘余量更新请求。
+低于 150 GiB 时派单，同一请求复用 `requestId`。
+恰为 150 GiB 时保持原状态。
+已触发的请求在 200 GiB 时仍然有效。
+严格高于 200 GiB 时解除请求。
+
+调度器按 `active` 和 `actionable` 派给空间维护对话。
+维护对话通过共享队列调用执行入口。
+每个受管批次后复测；恢复后提前收尾。
+活动进程退出或候选条件变化后，可接续原请求。
+候选耗尽时返回 `phase=waiting`，保留原因及收据。
+每日例行入口继续按保留期维护。
 
 ## 创建与收尾
 

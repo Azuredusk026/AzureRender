@@ -1,0 +1,129 @@
+"""Exercise shared low-space pressure without filling a developer volume."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import artifact_budget as budget
+import artifact_maintenance as maintenance
+import artifact_pressure as pressure
+
+
+class PressureTests(unittest.TestCase):
+    def setUp(self):
+        base = Path(__file__).resolve().parents[1] / 'build/maintenance/tests'
+        base.mkdir(parents=True, exist_ok=True)
+        fixture = tempfile.TemporaryDirectory(dir=base)
+        self.addCleanup(fixture.cleanup)
+        self.root = Path(fixture.name)
+        self.build = self.root / 'build'
+        self.build.mkdir()
+        self.free = pressure.LOW
+        usage = type(shutil.disk_usage(base))
+        disk = patch('shutil.disk_usage', side_effect=lambda _: usage(1000*2**30, 1000*2**30-self.free, self.free))
+        disk.start()
+        self.addCleanup(disk.stop)
+
+    def test_strict_boundaries_and_budget_independence(self):
+        self.assertFalse(pressure.observe(self.build)['active'])
+        self.free -= 1
+        admitted = budget.check(self.build, planned=20*2**30)
+        self.assertTrue(admitted['allowed'])
+        request = admitted['pressure']['requestId']
+        self.assertTrue(request)
+        for self.free in (pressure.LOW, pressure.HIGH-1, pressure.HIGH):
+            observed = pressure.observe(self.build)
+            self.assertEqual(observed['requestId'], request)
+            self.assertTrue(observed['active'])
+        self.free += 1
+        self.assertFalse(pressure.observe(self.build)['active'])
+        self.free = pressure.LOW-1
+        self.assertNotEqual(pressure.observe(self.build)['requestId'], request)
+        self.assertFalse(budget.check(self.build, planned=self.free+1)['allowed'])
+
+    def test_foreground_monitor_registers_pressure_and_allows_child(self):
+        self.free = pressure.LOW-1
+        root = self.build/'runs'/'monitor'
+        root.parent.mkdir()
+        maintenance.create_run(self.build,root,dict(plannedBytes=128))
+        result = maintenance.guarded_run(self.build,root.name,[sys.executable,'-c',"print('done')"])
+        self.assertEqual(result['exitCode'],0)
+        self.free = pressure.LOW+1
+        self.assertTrue(pressure.observe(self.build)['active'])
+
+    def test_linked_worktrees_share_one_request(self):
+        repo = self.root / 'repo'
+        linked = self.root / 'linked'
+        subprocess.run(['git','init','--quiet',str(repo)],check=True)
+        subprocess.run(['git','-C',str(repo),'-c','user.name=fixture','-c','user.email=fixture@localhost','commit','--quiet','--allow-empty','-m','fixture'],check=True)
+        subprocess.run(['git','-C',str(repo),'worktree','add','-q','--detach',str(linked)],check=True)
+        builds = [root/'Project/AzureRender/build' for root in (repo, linked)]
+        for path in builds:
+            path.mkdir(parents=True)
+        self.free -= 1
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            results = list(workers.map(pressure.observe, builds*3))
+        self.assertEqual(len({r['requestId'] for r in results}), 1)
+        self.assertTrue(all(r['sharedBuild'] == str(builds[0]) for r in results))
+
+    def test_recovery_stops_after_first_batch_above_high(self):
+        self.free -= 1
+        def batch(*args, **kwargs):
+            self.free = pressure.HIGH + 1
+            return dict(items=[dict(logicalBytes=9)],status='completed')
+        with patch.object(maintenance, 'active_processes', return_value=[]), patch.object(maintenance,'maintain',side_effect=batch) as clean:
+            result = pressure.recover(self.build)
+        self.assertEqual(clean.call_count, 1)
+        self.assertFalse(result['active'])
+
+    def test_equal_to_high_continues_until_strictly_above(self):
+        self.free -= 1
+        samples = iter([pressure.HIGH, pressure.HIGH + 1])
+        def batch(*args, **kwargs):
+            self.free = next(samples)
+            return dict(items=[dict(logicalBytes=1)], status='completed')
+        with patch.object(maintenance,'active_processes',return_value=[]), patch.object(maintenance,'maintain',side_effect=batch) as clean:
+            result = pressure.recover(self.build)
+        self.assertEqual(clean.call_count, 2)
+        self.assertFalse(result['active'])
+
+    def test_busy_owner_defers_without_losing_request(self):
+        self.free -= 1
+        observed = pressure.observe(self.build)
+        with patch.object(maintenance,'active_processes',return_value=[dict(pid=123)]), patch('shared_resources.process_alive',return_value=True):
+            result = pressure.recover(self.build)
+            self.assertFalse(result['actionable'])
+            self.assertEqual(result['reason'],'active-work')
+        with patch('shared_resources.process_alive',return_value=False):
+            self.assertTrue(pressure.observe(self.build)['actionable'])
+            self.assertEqual(pressure.observe(self.build)['requestId'], observed['requestId'])
+
+    def test_registration_failure_does_not_refuse_real_capacity(self):
+        self.free -= 1
+        with patch.object(pressure,'update_state',side_effect=OSError('read-only pressure registry')):
+            result = budget.check(self.build,planned=1)
+        self.assertTrue(result['allowed'])
+        self.assertEqual(result['pressure']['phase'],'observation-error')
+
+    def test_exhaustion_is_quiet_until_work_changes(self):
+        self.free -= 1
+        with patch.object(maintenance,'active_processes',return_value=[]):
+            result = pressure.recover(self.build)
+            self.assertTrue(result['active'])
+            self.assertFalse(result['actionable'])
+            with patch.object(maintenance,'daily',side_effect=AssertionError('empty retry')):
+                self.assertFalse(pressure.recover(self.build)['actionable'])
+        # The regular daily plan remains independent.
+        with patch.object(maintenance,'active_processes',return_value=[]):
+            self.assertEqual(maintenance.daily(self.build,True)['managed']['stopReason'],'drained')
+        run = self.build/'runs/new-run'
+        run.parent.mkdir(exist_ok=True)
+        maintenance.create_run(self.build,run,dict(plannedBytes=128))
+        maintenance.seal(self.build,run)
+        (run/'.finished').touch()
+        with patch('time.time',return_value=10**10):
+            self.assertTrue(pressure.observe(self.build)['actionable'])

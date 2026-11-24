@@ -27,12 +27,13 @@
   },
   "storageBudget": {
     "policy": "artifact-retention.md#空间门禁",
-    "maintenanceTargetFreeBytes": 322122547200,
     "deletionApproval": "current-session-authorization",
     "automaticCleanupMode": "DefaultPreviewThenReviewedRunListsApply",
-    "observationFreeBytes": 214748364800,
-    "observationFreeFraction": 0.1,
-    "admission": "available-bytes-cover-planned-write"
+    "admission": "available-bytes-cover-planned-write",
+    "pressureTriggerBelowBytes": 161061273600,
+    "pressureReleaseAboveBytes": 214748364800,
+    "pressureObserve": "tools/artifact_maintenance.py pressure",
+    "pressureApply": "tools/artifact_maintenance.py pressure --apply"
   },
   "current": {
     "path": "ux-2026-10-14/Engine",

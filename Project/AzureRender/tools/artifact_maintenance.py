@@ -414,15 +414,11 @@ def orphan_evidence(build,records,now):
 
 
 def volume_status(build):
-    from artifact_budget import VOLUME_TARGET_FREE, volume_reserve
-
-    usage = shutil.disk_usage(build)
-    minimum = volume_reserve(usage.total)
-    target = max(minimum, VOLUME_TARGET_FREE)
-    return dict(volumeFreeBytes=usage.free, volumeReserveBytes=minimum,
-                volumeTargetBytes=target,
-                volumeBytesToReserve=max(0, minimum-usage.free),
-                volumeBytesToTarget=max(0, target-usage.free))
+    from artifact_pressure import LOW, HIGH
+    free = shutil.disk_usage(build)[2]
+    return dict(volumeFreeBytes=free, volumeReserveBytes=0, volumeTargetBytes=HIGH,
+                volumeBytesToReserve=0, volumeBytesToTarget=max(0, HIGH+1-free),
+                pressureTriggerBelowBytes=LOW, pressureReleaseAboveBytes=HIGH)
 
 
 def status(build):
@@ -832,11 +828,14 @@ def guarded_run(build, name, command, timeout=None):
     return report
 
 
-def daily_managed(build, apply, busy):
+def daily_managed(build, apply, busy, stop=None):
     if not apply:
         return dict(maintain(build), batches=[], stopReason='preview')
     result = dict(status='idle', applied=True, items=[], batches=[])
     while True:
+        if stop is not None and stop():
+            result.update(status='target-reached',stopReason='target-reached')
+            break
         if busy:
             result.update(status='deferred-active-work', activeProcesses=busy, stopReason='active-work')
             break
@@ -849,21 +848,24 @@ def daily_managed(build, apply, busy):
         result['batches'].append(batch)
         result['items'].extend(batch['items'])
         result['status'] = 'completed'
+        if stop is not None and stop():
+            result.update(status='target-reached',stopReason='target-reached')
+            break
         busy = active_processes(Path(build).parent)
     if result['status'] == 'completed' and any('blocked' in item for item in result['items']):
         result['status'] = 'completed-with-blocked-items'
     return result
 
 
-def daily(build, apply=False):
+def daily(build, apply=False, *, stop=None):
     start = time.monotonic()
     busy = active_processes(Path(build).parent) if apply else []
-    result = daily_managed(build, apply, busy)
+    result = daily_managed(build, apply, busy, stop)
     report = dict(status=result['status'], managed=result, caches=None, pipelineCaches=None,
                   assetCopies=None, externalStorageUsed=False)
-    if result['stopReason'] != 'active-work':
+    if result['stopReason'] not in {'active-work','target-reached'} and (stop is None or not stop()):
         from artifact_pipeline_cache import clean as clean_pipelines
-        report['pipelineCaches'] = clean_pipelines(build, apply=apply)
+        report['pipelineCaches'] = clean_pipelines(build, apply=apply, stop=stop)
         if apply:
             from artifact_asset_cleanup import clean as clean_assets
             from artifact_cache_cleanup import clean as clean_cache
@@ -871,10 +873,12 @@ def daily(build, apply=False):
                 ('assetCopies', 'asset-copy-cleanup-policy.json', clean_assets),
                 ('caches', 'cache-cleanup-policy.json', clean_cache),
             ):
+                if stop is not None and stop():
+                    break
                 config = metadata(build) / filename
                 if config.is_file():
                     policy = json.loads(real_path(config).read_text(encoding='utf-8'))
-                    outcome = clean(Path(build).parent, Path(policy['catalog']), Path(policy['lock']), apply=True)
+                    outcome = clean(Path(build).parent, Path(policy['catalog']), Path(policy['lock']), apply=True, stop=stop)
                     report[field] = {k:v for k,v in outcome.items() if k != 'items'}
                     report[field]['files'] = len(outcome['items'])
                     if outcome['status'] == 'deferred-active-work':
@@ -882,13 +886,14 @@ def daily(build, apply=False):
                         break
     report.update(volume_status(build))
     report['seconds']=time.monotonic()-start
-    write_json(metadata(build)/'daily-maintenance-latest.json',report)
+    filename = 'daily-maintenance-latest.json' if stop is None else 'pressure-maintenance-latest.json'
+    write_json(metadata(build)/filename,report)
     return report
 
 
 def main():
     parser = argparse.ArgumentParser(__doc__)
-    parser.add_argument('mode', choices=['status','maintain','daily','resume','restore','run'])
+    parser.add_argument('mode', choices=['status','pressure','maintain','daily','resume','restore','run'])
     parser.add_argument('--build', type=Path, default=Path(__file__).resolve().parents[1]/'build')
     parser.add_argument('--run')
     parser.add_argument('--apply', action='store_true')
@@ -898,6 +903,9 @@ def main():
     try:
         if args.mode == 'status':
             result = status(args.build)
+        elif args.mode == 'pressure':
+            from artifact_pressure import observe, recover
+            result = recover(args.build) if args.apply else observe(args.build)
         elif args.mode == 'maintain':
             busy = active_processes(args.build.parent) if args.apply else []
             result = daily_managed(args.build, args.apply, busy)

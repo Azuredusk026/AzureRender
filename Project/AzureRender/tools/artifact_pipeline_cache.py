@@ -50,7 +50,7 @@ def tracked_paths(build, root):
     return {Path(repo)/os.fsdecode(item) for item in result.stdout.split(b'\0') if item}
 
 
-def clean(build, apply=False, tracked=None, maximum_pool=256*2**20):
+def clean(build, apply=False, tracked=None, maximum_pool=256*2**20, stop=None):
     start = time.monotonic()
     build = real_path(build)
     root = real_path(build/'cache/vulkan')
@@ -99,6 +99,9 @@ def clean(build, apply=False, tracked=None, maximum_pool=256*2**20):
                 total -= item['size']
                 count -= 1
         for item in selected:
+            if stop is not None and stop():
+                report['status'] = 'target-reached'
+                break
             path = item['path']
             real_path(path)
             current = path.stat()

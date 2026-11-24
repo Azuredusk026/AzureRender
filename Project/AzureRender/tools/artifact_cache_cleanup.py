@@ -31,7 +31,7 @@ def payload_digest(path,deadline):
     return header.hex(),h.hexdigest(),before
 
 
-def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=None,tracked=None):
+def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=None,tracked=None, stop=None):
     if limit_bytes is not None and limit_bytes <= 0:
         raise ValueError('Expected a positive caller limit')
     if seconds is not None and seconds <= 0:
@@ -98,6 +98,9 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=
         # Persist the exact file and surviving source before mutation.
         write_json(build/'maintenance'/'cache-cleanup-current-batch.json',dict(items=items[-10:],inputLock=str(lock)))
         if apply:
+            if stop is not None and stop():
+                items.pop()
+                break
             with removal_guard(build, path) as available:
                 if not available:
                     items.pop()

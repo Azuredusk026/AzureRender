@@ -3,22 +3,17 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import sqlite3
+import subprocess
 
 GIB = 2**30
 MIB = 2**20
 DEFAULT_PLANNED_BYTES = 2 * GIB
-VOLUME_MIN_FREE = 200 * GIB
-VOLUME_TARGET_FREE = 300 * GIB
-
-
-def volume_reserve(total):
-    return max(VOLUME_MIN_FREE, (total + 9) // 10)
 
 
 def evaluate(*, total, free, used, planned, quota=None, diagnostic=False):
     if any(type(value) is not int or value < 0 for value in (total, free, used, planned)) or total == 0 or free > total:
         raise ValueError('Budget values must be nonnegative integer bytes with free <= total')
-    reserve = volume_reserve(total)
     reasons = []
     if quota is not None and (type(quota) is not int or quota < 0):
         raise ValueError('Explicit quota must be nonnegative integer bytes')
@@ -28,7 +23,7 @@ def evaluate(*, total, free, used, planned, quota=None, diagnostic=False):
         reasons.append('insufficient-space')
     return dict(allowed=not reasons, reasons=reasons, totalBytes=total, freeBytes=free,
                 usedBytes=used, plannedBytes=planned, quotaBytes=quota,
-                reserveBytes=reserve, diagnostic=diagnostic)
+                reserveBytes=0, diagnostic=diagnostic)
 
 
 def check(build, *, run=None, planned=DEFAULT_PLANNED_BYTES, quota=None, diagnostic=False):
@@ -47,6 +42,11 @@ def check(build, *, run=None, planned=DEFAULT_PLANNED_BYTES, quota=None, diagnos
     usage = shutil.disk_usage(build)
     result = evaluate(total=usage[0], free=usage[2], used=used, planned=planned,
                       quota=quota, diagnostic=diagnostic)
+    from artifact_pressure import observe
+    try:
+        result['pressure'] = observe(build, refresh=False, sampled_free=usage[2])
+    except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
+        result['pressure'] = dict(phase='observation-error',reason=str(error))
     from artifact_maintenance import pool_budget
     pool = pool_budget(build, run=run, used=used, planned=planned)
     result['managedPool'] = pool

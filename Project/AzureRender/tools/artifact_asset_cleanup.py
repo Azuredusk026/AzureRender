@@ -97,7 +97,7 @@ def create_catalog(engine,root,lock,catalog,*,seconds=None,busy=None):
     return dict(status='catalogued',files=len(items),logicalBytes=sum(r['bytes'] for r in items),catalog=str(catalog),sourcesSeconds=sources_seconds,listingSeconds=listing_seconds,seconds=time.monotonic()-start)
 
 
-def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,maximum_files=None,seconds=None,busy=None,tracked=None):
+def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,maximum_files=None,seconds=None,busy=None,tracked=None, stop=None):
     for limit in (limit_bytes, maximum_files):
         if limit is not None and (type(limit) is not int or limit <= 0):
             raise ValueError('Expected a positive caller limit')
@@ -163,6 +163,9 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,maximum_files=None
         items.append(item);write_json(maintenance/'asset-copy-cleanup-current-batch.json',dict(items=items[-10:],inputLock=str(lock)))
         if apply:
             # The fully resolved exact file and its surviving source are verified before unlink.
+            if stop is not None and stop():
+                items.pop()
+                break
             with removal_guard(build, path) as available:
                 if not available:
                     items.pop()
