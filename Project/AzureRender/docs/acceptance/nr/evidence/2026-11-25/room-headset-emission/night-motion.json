@@ -1,0 +1,988 @@
+{
+  "schemaVersion": 1,
+  "run": "20261125-041201-quality-night-moving-headset-a7570c",
+  "regions": {
+    "leftEar": {
+      "seedCloudyRectangle": [
+        380,
+        102,
+        395,
+        114
+      ],
+      "anchors": 48,
+      "projection": [
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00013772643676468466,
+          "center": [
+            425.6754072775809,
+            73.31643605130432
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.0001147062403613619,
+          "center": [
+            425.17284922999164,
+            73.59472594888119
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00011798392994755158,
+          "center": [
+            421.95521111010913,
+            76.0611548465679
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00010390553893985244,
+          "center": [
+            414.6833496125812,
+            81.97461408858933
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00010485127868287147,
+          "center": [
+            405.133880392988,
+            90.25614355339559
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 7.749353764968658e-05,
+          "center": [
+            396.29153373495575,
+            98.56368290717553
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 6.563507281170944e-05,
+          "center": [
+            389.9464724144446,
+            104.90757140101135
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00028658405400566744,
+          "center": [
+            387.7831225000145,
+            107.09109347744595
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.0002516344222792122,
+          "center": [
+            387.68401043524324,
+            107.1640040451324
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.0002030523997513245,
+          "center": [
+            387.5670799458334,
+            107.27481580976074
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00015099527716944117,
+          "center": [
+            387.44599590217877,
+            107.39668026486038
+          ]
+        },
+        {
+          "visible": 48,
+          "medianAbsoluteDepthError": 0.00010664746379301926,
+          "center": [
+            387.3444516409872,
+            107.49908769903101
+          ]
+        }
+      ],
+      "medianRGB": {
+        "original": [
+          [
+            124.0,
+            116.0,
+            203.0
+          ],
+          [
+            126.0,
+            115.0,
+            200.0
+          ],
+          [
+            128.0,
+            113.0,
+            196.0
+          ],
+          [
+            132.0,
+            113.0,
+            190.0
+          ],
+          [
+            135.0,
+            111.0,
+            185.0
+          ],
+          [
+            138.0,
+            110.0,
+            180.0
+          ],
+          [
+            141.0,
+            108.0,
+            172.0
+          ],
+          [
+            144.0,
+            107.0,
+            168.0
+          ],
+          [
+            146.0,
+            106.0,
+            163.0
+          ],
+          [
+            149.0,
+            106.0,
+            162.5
+          ],
+          [
+            152.0,
+            105.0,
+            160.0
+          ],
+          [
+            154.0,
+            104.0,
+            158.0
+          ]
+        ],
+        "ordinary-motion": [
+          [
+            186.0,
+            152.0,
+            189.0
+          ],
+          [
+            186.0,
+            153.0,
+            189.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.5
+          ],
+          [
+            186.0,
+            153.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            185.5,
+            151.5,
+            187.5
+          ],
+          [
+            186.0,
+            151.5,
+            188.0
+          ],
+          [
+            186.0,
+            151.5,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ]
+        ],
+        "constant-overlay-motion": [
+          [
+            186.0,
+            152.0,
+            188.5
+          ],
+          [
+            186.0,
+            152.5,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            153.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            185.5,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            151.5,
+            188.0
+          ],
+          [
+            186.0,
+            151.5,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ],
+          [
+            186.0,
+            152.0,
+            188.0
+          ]
+        ],
+        "curve-motion": [
+          [
+            186.0,
+            152.0,
+            188.5
+          ],
+          [
+            187.5,
+            151.0,
+            186.5
+          ],
+          [
+            189.0,
+            149.0,
+            184.0
+          ],
+          [
+            190.0,
+            148.0,
+            182.0
+          ],
+          [
+            192.0,
+            145.0,
+            180.0
+          ],
+          [
+            193.0,
+            143.5,
+            177.0
+          ],
+          [
+            193.5,
+            141.0,
+            174.0
+          ],
+          [
+            195.0,
+            139.5,
+            172.0
+          ],
+          [
+            196.0,
+            138.0,
+            169.0
+          ],
+          [
+            197.0,
+            136.5,
+            167.0
+          ],
+          [
+            198.0,
+            135.0,
+            164.0
+          ],
+          [
+            199.0,
+            133.5,
+            162.0
+          ]
+        ]
+      },
+      "temporalMAD": {
+        "ordinary-motion": 15.23611111111111,
+        "constant-overlay-motion": 15.36111111111111,
+        "curve-motion": 7.597222222222222
+      }
+    },
+    "rightEar": {
+      "seedCloudyRectangle": [
+        573,
+        13,
+        588,
+        27
+      ],
+      "anchors": 56,
+      "projection": [
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 7.261731884761202e-05,
+          "center": [
+            632.0948185188283,
+            18.69899039357054
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.0001145354509761165,
+          "center": [
+            631.5613516408283,
+            18.533865985526898
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.0001132792013828765,
+          "center": [
+            627.4565381129786,
+            18.177774458768866
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00010402514277818575,
+          "center": [
+            617.9367587778646,
+            17.781027820994787
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00013206553778588592,
+          "center": [
+            605.1335852574139,
+            17.84638467909298
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00016607298385007407,
+          "center": [
+            592.8228655510582,
+            18.380547112044837
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00025358359667432273,
+          "center": [
+            583.7613473262676,
+            19.082512241664087
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00016976747323449448,
+          "center": [
+            580.7562742618674,
+            19.404744528801626
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.0001431973365420558,
+          "center": [
+            580.661261814425,
+            19.461940692034123
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 0.00010775144113606139,
+          "center": [
+            580.5570595329509,
+            19.55024141946488
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 7.016278712607127e-05,
+          "center": [
+            580.4459942140772,
+            19.64066834734535
+          ]
+        },
+        {
+          "visible": 56,
+          "medianAbsoluteDepthError": 4.1135147033466435e-05,
+          "center": [
+            580.3572439961723,
+            19.71025636353096
+          ]
+        }
+      ],
+      "medianRGB": {
+        "original": [
+          [
+            115.5,
+            115.0,
+            223.0
+          ],
+          [
+            118.5,
+            113.0,
+            220.0
+          ],
+          [
+            121.0,
+            113.0,
+            218.0
+          ],
+          [
+            123.0,
+            111.0,
+            214.0
+          ],
+          [
+            125.0,
+            110.5,
+            210.0
+          ],
+          [
+            127.0,
+            110.0,
+            207.0
+          ],
+          [
+            130.5,
+            108.0,
+            203.0
+          ],
+          [
+            133.0,
+            107.5,
+            200.0
+          ],
+          [
+            136.0,
+            106.0,
+            198.0
+          ],
+          [
+            139.5,
+            106.0,
+            195.0
+          ],
+          [
+            141.0,
+            105.0,
+            195.0
+          ],
+          [
+            144.0,
+            104.0,
+            193.0
+          ]
+        ],
+        "ordinary-motion": [
+          [
+            193.0,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            194.0,
+            160.0,
+            195.0
+          ],
+          [
+            193.0,
+            160.0,
+            195.0
+          ],
+          [
+            193.0,
+            160.0,
+            195.0
+          ],
+          [
+            193.0,
+            159.5,
+            194.0
+          ],
+          [
+            193.0,
+            159.5,
+            194.0
+          ],
+          [
+            193.0,
+            159.5,
+            194.0
+          ]
+        ],
+        "constant-overlay-motion": [
+          [
+            193.0,
+            160.0,
+            194.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            194.5
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.5,
+            160.0,
+            194.5
+          ],
+          [
+            193.5,
+            160.0,
+            195.0
+          ],
+          [
+            193.0,
+            160.0,
+            194.5
+          ],
+          [
+            193.0,
+            160.0,
+            194.0
+          ],
+          [
+            193.0,
+            159.5,
+            194.0
+          ],
+          [
+            193.0,
+            159.0,
+            194.0
+          ],
+          [
+            193.0,
+            159.0,
+            194.0
+          ]
+        ],
+        "curve-motion": [
+          [
+            193.0,
+            160.0,
+            194.0
+          ],
+          [
+            195.0,
+            158.0,
+            193.0
+          ],
+          [
+            196.5,
+            156.0,
+            191.0
+          ],
+          [
+            197.5,
+            155.0,
+            188.5
+          ],
+          [
+            199.0,
+            152.0,
+            186.0
+          ],
+          [
+            200.0,
+            150.5,
+            183.5
+          ],
+          [
+            202.0,
+            149.0,
+            181.0
+          ],
+          [
+            202.0,
+            147.0,
+            178.0
+          ],
+          [
+            203.0,
+            145.0,
+            175.0
+          ],
+          [
+            204.0,
+            143.0,
+            172.0
+          ],
+          [
+            205.0,
+            141.0,
+            170.0
+          ],
+          [
+            205.0,
+            139.0,
+            167.0
+          ]
+        ]
+      },
+      "temporalMAD": {
+        "ordinary-motion": 11.972222222222221,
+        "constant-overlay-motion": 12.194444444444445,
+        "curve-motion": 5.180555555555555
+      }
+    }
+  },
+  "source": [
+    {
+      "metadata": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+      "png": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af"
+    },
+    {
+      "metadata": "65c0883dfef231cf042591717e9ab63cffcb19c4dbf9a74d41c18f6b0773fb97",
+      "png": "42b1724799a1a2c19bdc8d4bdcc40e8c4bf3dbd9531cff6d1f6147b38d54ead9",
+      "depth": "17c6c49d52fbe0796855b74cceac4b8e42cb1b5cca741b5444f5d1da19cfe4a8"
+    },
+    {
+      "metadata": "20601ad0726488e2d965ac1d0c0b0a4a570afa5a91548388685a724368c23466",
+      "png": "f91df59d098031af1403b73684c3da9c8a040f93ce5e273f98e0fbbf773ceb64",
+      "depth": "494dd4681d327a7ac07828527e165f8b500a50eb9993a07c8da4232d0f2603c9"
+    },
+    {
+      "metadata": "6fc8977f4a850f08fa53493de4a293247427ad8b160582a8daf00f9c50b24e1c",
+      "png": "2a37c09b672ddb8f744ca5aa2505ad1d00489eade13360ef349b04f56862be44",
+      "depth": "e1a22e4af239459a195fba080e9159750365bb143b0c8afdcdaec1d8ee6f345f"
+    },
+    {
+      "metadata": "ed8081f16ad04546ff0f87d5079af9ebb74564b5457299542cf062c3a347a230",
+      "png": "0455f3b4b2dae8558fe4b1b880ecbbe628dbb0d0002caa3d3edff9f31a6305b5",
+      "depth": "27666487428b2cf1dffc589898c9229094cb794cbf02890315c4d9b77dbdc227"
+    },
+    {
+      "metadata": "17d9275beab1c24c863bc16318959e879295e4941d0254fe0b292b23e83dd806",
+      "png": "f4e5f7616a4f254583491c906b39e127803701d5b6c2015bf720c4f0e54022bc",
+      "depth": "60d3dfb150e6dd143f443daae47e29ae53c4734070a474d72f89b74631ea4d4b"
+    },
+    {
+      "metadata": "7f8cd5d98185f69adc78af28362f8ea414b1377bdae25b03242acb694207f09e",
+      "png": "d86a6f8fed90e47bcc08e4d2cb2b919ced6e3fa27781f8fc4b276b01900c506f",
+      "depth": "4ca926a3b9ac2bcd14725670f67e874697fc3730eeaf209ff93625d66cb8e55f"
+    },
+    {
+      "metadata": "232cc440c27be01754295d36a98c2f49b0d3f3ea6a8663a3548316385eb6fe46",
+      "png": "6f80cffd7f20730c714aa567b82e39bf0a822fc668f700e6040382121babdf56",
+      "depth": "5470dd2c1121fed710166683745d5d4f8d865576f8e5ad13d66c45aee11f25c0"
+    },
+    {
+      "metadata": "5144b30fff8f35db93bf30c1d48ff70eace669956cd712be1abf46f5eb3e13e6",
+      "png": "2b1cc821fbd4f5360ae1769a4736fa34fd189025dadfd5ea0cd41966e98f8e5a",
+      "depth": "aad58e9cbb0ae480c7cc9833afecaae744fff07a15ceb53059954814aaceeff9"
+    },
+    {
+      "metadata": "76ec44c81c5a11fcdfa492d8213d260fa7cf204df7c7d832f481c773905c351d",
+      "png": "c3a4dbce538637e605eb4d6f2d7969646596ba03a04aaa598321edc552d5a2b8",
+      "depth": "0feff36931f717139f43859545e9a9d22af89155d92ffe362a82515f31177ad1"
+    },
+    {
+      "metadata": "204bb2b06fbbb813053ff029821fc0cd2a33b3610b4130132e23decb186748d1",
+      "png": "764fb772afee318b7b0b81cfd43ef80e0abde0be2e318a22460f6d5053afdbe8",
+      "depth": "471236d2c1e5a9e9fdce89df3d4e1c4deb1fc7060e1572550f8dc2cac185f9dc"
+    },
+    {
+      "metadata": "29a2be98b4a8aa22cfa667cfa0358194f7e38a3c618ff00647e0959d4b7f493a",
+      "png": "d59e025eb4d0fd8c6f87ecfadc5be6b20027953250702d6f47c6ad1197d671f8",
+      "depth": "0543ec8081ca7a76a88ae5572abadd779df31b44d5dbd1075ea89326f712a0a1"
+    }
+  ],
+  "captures": {
+    "ordinary-motion": [
+      "a9b9ad8ec6dc0e93abc946d861cbe5606ae3ef494008a0c0352429828c37a8ac",
+      "5302e24b2f7ccf143d48494be97faeee546bed97003f4c22cd3b1abc899ecbed",
+      "ab55d3bb73030bbc72a46a9a0d0f64e1814404f15a673a3b8a23b0fcdd1ebfc8",
+      "27f9778ea5f337143d5635b3cfd9c43931c3b2558f5dc9828d93e150913d93de",
+      "a0a9060698074e47ef2f18e8dfefbf8f76357cd7ecd63d6e2c7fda9e6fe875ad",
+      "6e6cbbdd3ad86d624cba4662858b8737c73d4e10b1f9a5d80b36ad4e1a99ef19",
+      "9ab6f17015e0fd073f4c0041f37ca52404407ed6b4300c363c0a450773c5a022",
+      "1e00b9e19916a64b4bd5d6798da8b3cb794285340988bf2dcc18b15354d503c0",
+      "22bb6bdb439a4fc139a9ea8554845747ecc997a7e64915581e6aca35c3604c3d",
+      "25f3423c2bcdae238e986813c7322f752b54991d005b9831bc8de0836a3beb99",
+      "d4846f356a0d513a0a5131a420ba8da703a581147155fe4e203977ff92069daf",
+      "d7a53db851a66bf8476879a12423f8967c93d8cee43445a0cb48a5ecd91c0cb0"
+    ],
+    "constant-overlay-motion": [
+      "d590a0fd989f56f90146eb17860f6ec42fe30d35de11e2b0f771567d98878ef8",
+      "14c44eb66f493da33cf9fbef155163b344e1494a6d329ba61a8220441ae723aa",
+      "7066a3f968b7cd765d72b9a6a5f46e51c048123acc49b155a478f84f0542e96d",
+      "014ca8b19025212a6af376309105267ef841bcf96bd1e341ff6e5534069f5cb1",
+      "3a881534a10c928acb1ddd04682dbb7a1e9ececfd26300537cf4bbeb711a1ca4",
+      "ff8bbdea6b55af15797139396e87856b00ddfc2b9e723337db6b0916030427fb",
+      "b26e5c0755e3ebaa2867b7c41090b1d49bf721ed36a053448db008528c587789",
+      "af301b5c3413e3bb554421eb80d1520215e0f224372ae525b2c722693fd4531c",
+      "647d953b93518322296148e7fbb8c8072c4d81562cd089fd0d835d3730975c05",
+      "c6f535e26fc5384c020f0ee287a65f234c9c7eb529f283aff788a54ed368c783",
+      "5456da8838ab52c252db94482b8065ce5543c706765d258757f3b3464b4914d1",
+      "3065aa0766526e9b4997e82ed8d13788d7a3f7afe81e02b01abe3a90050de3f2"
+    ],
+    "curve-motion": [
+      "d590a0fd989f56f90146eb17860f6ec42fe30d35de11e2b0f771567d98878ef8",
+      "82a08c9dff948d0273a622c260c6c65bf846b3a71b08ce9df642356df39d2a07",
+      "d5aa7e6c6251aea4fbe26806b9bc7da97cb0065dda184fa4586675c3b45a246a",
+      "e163135faa4fb5273ed1698e236c80fe450d9320a90f792a6545d0ee61542844",
+      "26d8b42ea3f31016e20ecdd03e1e2105c99a54015b3fde026f6a195ddf5c6f14",
+      "d3f1edfc7b796764eb208aeb3e0996803bd7e35448c522bef62b51f15a182d91",
+      "9857f6f59bc89925eaa40818f8342396385a6040952aed6cdffef7276127b379",
+      "4120ccaeefd34662f657bff19426b57713659b32dea2c9769760ab23dfa9f721",
+      "8710082d457a751d2c503892e7149d8f12a3580d8d9ddf9f5904049d2e170a64",
+      "e0b0153fe6ecfde4838e5f45d264905303535b8be974440c1ac5ac0d5ae4f43e",
+      "47e0d89575ccc4dadb15a2d115f876f7ba2d06afeb16d73b39985e5784938039",
+      "eb8e46fb3e0c36c9bc30119a270c196a1ea2b5f47513ea84fe2d17e17bfa5077"
+    ]
+  },
+  "timing": {
+    "ordinary-motion": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 12,
+      "totalAverageMs": 0.390341,
+      "totalP50Ms": 0.390688,
+      "totalP95Ms": 0.398416,
+      "drawsPerFrame": 7.0
+    },
+    "constant-overlay-motion": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 12,
+      "totalAverageMs": 0.587291,
+      "totalP50Ms": 0.583392,
+      "totalP95Ms": 0.60248,
+      "drawsPerFrame": 10.0
+    },
+    "curve-motion": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "samples": 12,
+      "totalAverageMs": 0.584485,
+      "totalP50Ms": 0.583344,
+      "totalP95Ms": 0.593402,
+      "drawsPerFrame": 10.0
+    }
+  },
+  "queue": {
+    "ordinary": 2619,
+    "overlays": 2622
+  },
+  "initialJob": "First 12 control frames completed. A tuple assignment in the local fixture then failed. Job 2622 reused that completed control and rendered the two remaining configurations.",
+  "sourceClock": [
+    0.0,
+    0.06666599999999967,
+    0.13333300000000037,
+    0.19999900000000004,
+    0.26666599999999896,
+    0.33333299999999966,
+    0.3999989999999993,
+    0.466666,
+    0.5333319999999997,
+    0.5999990000000004,
+    0.6666665999999992,
+    0.7333331999999988
+  ],
+  "curveSource": [
+    [
+      0.0,
+      [
+        0.5371049,
+        0.2706528,
+        0.5226289
+      ]
+    ],
+    [
+      0.06666599999999967,
+      [
+        0.5558029,
+        0.25989157,
+        0.497794032
+      ]
+    ],
+    [
+      0.13333300000000037,
+      [
+        0.5748978,
+        0.249303222,
+        0.472300947
+      ]
+    ],
+    [
+      0.19999900000000004,
+      [
+        0.594157457,
+        0.238933891,
+        0.44648695
+      ]
+    ],
+    [
+      0.26666599999999896,
+      [
+        0.613349259,
+        0.228829622,
+        0.420689374
+      ]
+    ],
+    [
+      0.33333299999999966,
+      [
+        0.6322411,
+        0.21903649,
+        0.395245165
+      ]
+    ],
+    [
+      0.3999989999999993,
+      [
+        0.650600433,
+        0.2096006,
+        0.370491683
+      ]
+    ],
+    [
+      0.466666,
+      [
+        0.66819495,
+        0.200567961,
+        0.346766025
+      ]
+    ],
+    [
+      0.5333319999999997,
+      [
+        0.684792161,
+        0.1919848,
+        0.324405581
+      ]
+    ],
+    [
+      0.5999990000000004,
+      [
+        0.7001598,
+        0.183897048,
+        0.303747445
+      ]
+    ],
+    [
+      0.6666665999999992,
+      [
+        0.7146916,
+        0.176160246,
+        0.284241885
+      ]
+    ],
+    [
+      0.7333331999999988,
+      [
+        0.72958523,
+        0.168413609,
+        0.264191031
+      ]
+    ]
+  ],
+  "sourcePose": "World TRS composed from each captured parent transform; Z axis mirrored once. Same twelve TRS keys in every candidate.",
+  "pointSampling": "Cloudy-00 two-pixel grid, perspective-correct frontmost triangle, reproject local point on each Night pose, accept absolute original view-depth error < 0.002 m.",
+  "sourceLighting": "Night-00: 5 active authored lights. Camera matches Cloudy. Atmosphere and surrounding geometry excluded in the controlled replay.",
+  "playerSHA256": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee",
+  "resourceCountsAfterUnload": {
+    "buffers": 0,
+    "images": 0,
+    "launches": 3
+  }
+}
