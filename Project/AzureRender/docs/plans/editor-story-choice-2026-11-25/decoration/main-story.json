@@ -1,0 +1,102 @@
+{
+  "item": "MugCup_2",
+  "requiredGroup": "smalltalk_01",
+  "initialProgress": [
+    1,
+    [
+      "smalltalk_02"
+    ],
+    [
+      "City"
+    ],
+    []
+  ],
+  "finalProgress": {
+    "payload": [
+      1,
+      [
+        "smalltalk_02",
+        "smalltalk_01"
+      ],
+      [
+        "City"
+      ],
+      []
+    ],
+    "schemaVersion": 1
+  },
+  "left": {
+    "MugCup_1": false,
+    "Cup_2A": true,
+    "MugCup_2": false
+  },
+  "completed": {
+    "MugCup_1": false,
+    "Cup_2A": false,
+    "MugCup_2": true
+  },
+  "reopened": {
+    "MugCup_1": false,
+    "Cup_2A": false,
+    "MugCup_2": true
+  },
+  "ledgerSha256": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+  "selected": {
+    "payload": [
+      1,
+      "MugCup_2"
+    ],
+    "schemaVersion": 1
+  },
+  "sceneSha256": "1aec439d00684b3c21c906cb62dca5dcab7e1151c23425b7e084d2f740eed233",
+  "walletSha256": "06a3e4c43b2ae531b2f404e617d79092ae54464896ab31388e86c9f08c6bc8eb",
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "source": "51676f0",
+  "queue": 2650,
+  "sourceBatch": 2644,
+  "run": "20261125-045349-main-story-cup-restore-99e56f",
+  "inputQueue": 2641,
+  "matchedFields": [
+    "item",
+    "requiredGroup",
+    "initialProgress",
+    "finalProgress",
+    "left",
+    "completed",
+    "reopened",
+    "ledgerSha256",
+    "selected",
+    "sceneSha256"
+  ],
+  "captures": {
+    "left/captures/shop-0.png": "89eca1bc2102954a77ad83df6202b19be69a48b9e8cb2358724d8b77de315e78",
+    "left/captures/shop-1.png": "3473b8cb23510c117f3e000a3f882be4542746ec5cc48b2e8969dea87fbb44ee",
+    "left/captures/shop-2.png": "532578e1b81ba1bab9a328887511d47677ac2e1aad09605279f2b18d11f8c46e",
+    "left/captures/shop-3.png": "992f831b36bac773986ddedbfc393ed19e84f7f1b1bc55c48df1c787a1df7d02",
+    "left/captures/shop-4.png": "3473b8cb23510c117f3e000a3f882be4542746ec5cc48b2e8969dea87fbb44ee",
+    "completed/captures/shop-0.png": "89eca1bc2102954a77ad83df6202b19be69a48b9e8cb2358724d8b77de315e78",
+    "completed/captures/shop-1.png": "88e4c90d3dcc78588a577f243758bea556521794595916b07338bf1b34fdea18",
+    "completed/captures/shop-2.png": "23bf3464014d7f1ceb5a3578a3a3c3721a9e3e8474286f4153ceb47e2ad875b8",
+    "completed/captures/shop-3.png": "82f63fedc0bdf45efad4ec80810b1f97d627ed24433260ebe971dde1ffc4993b",
+    "completed/captures/shop-4.png": "28aced4f663f22857a78075000fcc36bcd0201f6aebbd53e05f1b96b477c5c44",
+    "reopened/captures/shop-0.png": "e1df48d7025bb878cf076b33f0a4f9cd8a336d6fafa1797be33d45104f08b7f2",
+    "reopened/captures/shop-1.png": "1577634e2d424945243d45606219801886e44309c1e38c9b6b622537b4742b90",
+    "reopened/captures/shop-2.png": "231262af92459ced25d8f708c1c6d9323ab2733f53d2b61250c5294a9ae971a7",
+    "reopened/captures/shop-3.png": "28aced4f663f22857a78075000fcc36bcd0201f6aebbd53e05f1b96b477c5c44",
+    "reopened/captures/shop-4.png": "267d0aca019a89691687a3831203e4dfbeda6777a0d756bac4d5ba44758278d4",
+    "reopened/captures/shop-5.png": "5663be160dc5b246bcceec35d3549e9f5496d03d530e29622ad2d99a9ea06a1e",
+    "reopened/captures/shop-6.png": "fbcd4c2597c671b6f2d1b10f44221abae33928ae3f8a9bb2e134d7ac8b1d6684"
+  },
+  "archiveSHA256": "035c078acd6e993da48aafc02ed15a7fee73c35d6b544f129868bb11f48e2818",
+  "purchaseAudioStarts": {
+    "left": 0,
+    "completed": 0,
+    "reopened": 0
+  },
+  "release": {
+    "launches": 3,
+    "images": 0,
+    "buffers": 0
+  }
+}

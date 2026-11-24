@@ -78,3 +78,5 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 装饰制作
 
 [杯子购买与装备](decoration/README.md)记录编辑器保存重开和三个主线 Player 的点数、持有与装备回放。
+
+[剧情杯子解锁](decoration/README.md#对话完成后的杯子解锁)覆盖中途退出、读完解锁及重开后的同类换装。
