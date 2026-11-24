@@ -1,0 +1,319 @@
+{
+  "main": "a609c8586ed1da041134ad52421870220127b32f",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "playerPath": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzurePlayer.exe",
+  "weather": {
+    "Night": {
+      "source": {
+        "frame": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+        "hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+        "sourceSeconds": 9.34172,
+        "program": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d"
+      },
+      "probeInput": {
+        "linear": "4523d88938ad41e723c112a170b458dea63d9259e51f79e4671fb733821cb820",
+        "quadratic": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67",
+        "linearDirectionMaxError": 0.06349841316328864,
+        "sourceFrame": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+        "archivedFrame": "c6e3ca7e6cc6c53da60c8917bc29c61507812c92ef6716b9cfecdc0ad475643b"
+      },
+      "worldMesh": "ec8f021f72bd9b46865be004f06896a61c7d443720a5f2988530736a61c9b297",
+      "frozenColor": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "frozenDepth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "samples": {
+        "visible": 42553,
+        "bright": 1851,
+        "dark": 11235
+      },
+      "trials": {
+        "default": {
+          "frame": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "mae": {
+            "visible": 20.376628361494294,
+            "bright": 49.32504952278048,
+            "dark": 19.200949414033527
+          },
+          "binding": null,
+          "environment": null
+        },
+        "linear": {
+          "frame": "ba5769b1fe0c1d75552af0b2d126cc5c08fd68606482ded907eb757d07c41aa2",
+          "mae": {
+            "visible": 18.20521075678174,
+            "bright": 48.186385737439224,
+            "dark": 18.94006823913366
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/linear.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": null
+        },
+        "quadratic": {
+          "frame": "edca2c0273a6d23bb9dbe0499f845ae3ad45cfc2608426eef65bef4faa7b7d40",
+          "mae": {
+            "visible": 17.98658927298506,
+            "bright": 47.66522600396182,
+            "dark": 19.333926717104287
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": null
+        },
+        "weather": {
+          "frame": "cd79e54fdb710c208d9cf7a075ef18adcb9626a9d478791e13633eefc168bceb",
+          "mae": {
+            "visible": 39.666956501304256,
+            "bright": 91.9998199171619,
+            "dark": 19.819611333630025
+          },
+          "binding": null,
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd"
+        },
+        "weatherQuadratic": {
+          "frame": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334",
+          "mae": {
+            "visible": 21.781582183786494,
+            "bright": 73.89068971726995,
+            "dark": 12.103575137219996
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd"
+        },
+        "weatherRollback": {
+          "frame": "cd79e54fdb710c208d9cf7a075ef18adcb9626a9d478791e13633eefc168bceb",
+          "mae": {
+            "visible": 39.666956501304256,
+            "bright": 91.9998199171619,
+            "dark": 19.819611333630025
+          },
+          "binding": null,
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd"
+        },
+        "defaultRollback": {
+          "frame": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "mae": {
+            "visible": 20.376628361494294,
+            "bright": 49.32504952278048,
+            "dark": 19.200949414033527
+          },
+          "binding": null,
+          "environment": null
+        }
+      },
+      "sourceComparison": {
+        "default": {
+          "sourcePNG": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "linear": {
+          "sourcePNG": "ba5769b1fe0c1d75552af0b2d126cc5c08fd68606482ded907eb757d07c41aa2",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "quadratic": {
+          "sourcePNG": "edca2c0273a6d23bb9dbe0499f845ae3ad45cfc2608426eef65bef4faa7b7d40",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weather": {
+          "sourcePNG": "cd79e54fdb710c208d9cf7a075ef18adcb9626a9d478791e13633eefc168bceb",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weatherQuadratic": {
+          "sourcePNG": "600f97ab0605ffd81dbcdaf678b7011f6862943d6f63f9fa4681c4e2c2094334",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "defaultRollback": {
+          "sourcePNG": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weatherRollback": {
+          "sourcePNG": "cd79e54fdb710c208d9cf7a075ef18adcb9626a9d478791e13633eefc168bceb",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        }
+      }
+    },
+    "Cloudy": {
+      "source": {
+        "frame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+        "hdr": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+        "sourceSeconds": 11.6250534,
+        "program": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d"
+      },
+      "probeInput": {
+        "linear": "4eb4f4193692cb2663ceb7b3bf619bbdcc1e3429082f6d101184503279c12990",
+        "quadratic": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92",
+        "linearDirectionMaxError": 0.49871690101361876,
+        "sourceFrame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+        "archivedFrame": "5e67d2690866ba7332d3d3af61c858de17a85bf36d1e06aa195e2f313469c3d8"
+      },
+      "worldMesh": "73c88b0b7066339645929b8b3af9f6f3579fb8a804f655773f6d4211c5c3e7af",
+      "frozenColor": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "frozenDepth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "samples": {
+        "visible": 42607,
+        "bright": 23,
+        "dark": 9857
+      },
+      "trials": {
+        "default": {
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "mae": {
+            "visible": 13.216325955828854,
+            "bright": 42.289855072463766,
+            "dark": 13.383754353927834
+          },
+          "binding": null,
+          "environment": null
+        },
+        "linear": {
+          "frame": "be621602c65636abe11b90119c6f9b3cc4c994e25d8d33c30f280741dcdd2b05",
+          "mae": {
+            "visible": 38.751879581602395,
+            "bright": 52.11594202898551,
+            "dark": 29.831016874640696
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/linear.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": null
+        },
+        "quadratic": {
+          "frame": "01532db67a181652a0405082ed8e33cd71742e2d8b0bdca26b8028fb6d108678",
+          "mae": {
+            "visible": 34.75073735927586,
+            "bright": 54.88405797101449,
+            "dark": 23.510026715363026
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": null
+        },
+        "weather": {
+          "frame": "e3884ea237b3b589db9a412116f890990b45329307517cb7d33efe9a7f59011b",
+          "mae": {
+            "visible": 36.233545348573394,
+            "bright": 62.10144927536232,
+            "dark": 37.77920936052213
+          },
+          "binding": null,
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7"
+        },
+        "weatherQuadratic": {
+          "frame": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+          "mae": {
+            "visible": 30.37012697444082,
+            "bright": 54.57971014492754,
+            "dark": 22.07859051097359
+          },
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7"
+        },
+        "weatherRollback": {
+          "frame": "e3884ea237b3b589db9a412116f890990b45329307517cb7d33efe9a7f59011b",
+          "mae": {
+            "visible": 36.233545348573394,
+            "bright": 62.10144927536232,
+            "dark": 37.77920936052213
+          },
+          "binding": null,
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7"
+        },
+        "defaultRollback": {
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "mae": {
+            "visible": 13.216325955828854,
+            "bright": 42.289855072463766,
+            "dark": 13.383754353927834
+          },
+          "binding": null,
+          "environment": null
+        }
+      },
+      "sourceComparison": {
+        "default": {
+          "sourcePNG": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "linear": {
+          "sourcePNG": "be621602c65636abe11b90119c6f9b3cc4c994e25d8d33c30f280741dcdd2b05",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "quadratic": {
+          "sourcePNG": "01532db67a181652a0405082ed8e33cd71742e2d8b0bdca26b8028fb6d108678",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weather": {
+          "sourcePNG": "e3884ea237b3b589db9a412116f890990b45329307517cb7d33efe9a7f59011b",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weatherQuadratic": {
+          "sourcePNG": "412b8862ae3da6801b2116fdf80214ca0e52b681de17d6418b97acc9b755645b",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "defaultRollback": {
+          "sourcePNG": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        },
+        "weatherRollback": {
+          "sourcePNG": "e3884ea237b3b589db9a412116f890990b45329307517cb7d33efe9a7f59011b",
+          "differentPixels": 0,
+          "maximumChannelDifference": 0
+        }
+      }
+    }
+  },
+  "queue": 2668,
+  "sources": [
+    "3bf8223",
+    "cb4b311"
+  ],
+  "sourceBatches": [
+    2659,
+    2662
+  ],
+  "run": "20261125-051951-main-hair-probe-weather-a8cc21",
+  "capturePath": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\main-hair-probes-2668\\frames.zip",
+  "captureArchiveSHA256": "fda41c6b8f5cebb01484f5d5f77bc0616a25e6f2daeffab6e0e9208f4da5b1c4",
+  "released": {
+    "launches": 14,
+    "buffers": 0,
+    "images": 0
+  },
+  "scope": "Frozen original hair only, same pose, source depth within 2 mm, two independent weather samples. No full-room or global material admission."
+}
