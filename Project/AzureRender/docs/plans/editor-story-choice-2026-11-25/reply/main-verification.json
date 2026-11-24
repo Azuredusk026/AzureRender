@@ -1,0 +1,176 @@
+{
+  "source": [
+    "2e7b4fd",
+    "6448736"
+  ],
+  "queues": [
+    2597,
+    2600
+  ],
+  "captions": {
+    "sourceGroup": "clickheroine_work_morning_001",
+    "sourceRow": 1696,
+    "fixtureBand": "morning",
+    "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+    "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "voiceSha256": "00ebd3e4942b64897efbeb34ee5b431d9331af627a654ca45dd0d723751f5c1b",
+    "savedScene": "d0bbcdaf12fc2e995fc37dd3d3158e38525485db45ceb406d3d66d47aa1f8231",
+    "before": {
+      "En": {
+        "text": "The pencil is ready.",
+        "starts": 1,
+        "diagnostics": []
+      },
+      "Ja": {
+        "text": "鉛筆の用意ができました。",
+        "starts": 2,
+        "diagnostics": []
+      },
+      "Ko": {
+        "text": "연필을 준비했어요.",
+        "starts": 3,
+        "diagnostics": []
+      },
+      "Pt": {
+        "text": "O lápis está pronto.",
+        "starts": 4,
+        "diagnostics": []
+      },
+      "Ru": {
+        "text": "Карандаш готов.",
+        "starts": 5,
+        "diagnostics": []
+      },
+      "ZhHans": {
+        "text": "铅笔准备好了。",
+        "starts": 6,
+        "diagnostics": []
+      },
+      "ZhHant": {
+        "text": "鉛筆準備好了。",
+        "starts": 7,
+        "diagnostics": []
+      }
+    },
+    "after": {
+      "En": {
+        "text": "The pencil is ready.",
+        "starts": 1,
+        "diagnostics": []
+      },
+      "Ja": {
+        "text": "鉛筆の用意ができました。",
+        "starts": 2,
+        "diagnostics": []
+      },
+      "Ko": {
+        "text": "연필을 준비했어요.",
+        "starts": 3,
+        "diagnostics": []
+      },
+      "Pt": {
+        "text": "Vamos abrir o caderno.",
+        "starts": 4,
+        "diagnostics": []
+      },
+      "Ru": {
+        "text": "Карандаш готов.",
+        "starts": 5,
+        "diagnostics": []
+      },
+      "ZhHans": {
+        "text": "铅笔准备好了。",
+        "starts": 6,
+        "diagnostics": []
+      },
+      "ZhHant": {
+        "text": "鉛筆準備好了。",
+        "starts": 7,
+        "diagnostics": []
+      }
+    }
+  },
+  "recovery": {
+    "before": {
+      "asset": "assets:/reply.wav",
+      "autoplay": false,
+      "enabled": true,
+      "loop": false,
+      "volume": 0.35
+    },
+    "after": {
+      "asset": "86e03b33-7f35-470c-9e41-ed37bcb0db24",
+      "autoplay": false,
+      "enabled": true,
+      "loop": false,
+      "volume": 0.35
+    },
+    "missingExit": 1,
+    "damaged": {
+      "Pt": {
+        "text": "Vamos abrir o caderno.",
+        "starts": 0,
+        "diagnostics": [
+          "Truncated WAV container",
+          "Truncated WAV container"
+        ]
+      },
+      "Ja": {
+        "text": "鉛筆の用意ができました。",
+        "starts": 0,
+        "diagnostics": [
+          "Truncated WAV container",
+          "Truncated WAV container",
+          "Truncated WAV container"
+        ]
+      }
+    },
+    "damagedSha256": "2263a7de298eeb7389a1962967cee73e159c8bfcebf08abca936140d840b44f2",
+    "restored": {
+      "En": {
+        "text": "The pencil is ready.",
+        "starts": 1,
+        "diagnostics": []
+      },
+      "Ja": {
+        "text": "鉛筆の用意ができました。",
+        "starts": 2,
+        "diagnostics": []
+      },
+      "Ko": {
+        "text": "연필을 준비했어요.",
+        "starts": 3,
+        "diagnostics": []
+      },
+      "Pt": {
+        "text": "Vamos abrir o caderno.",
+        "starts": 4,
+        "diagnostics": []
+      },
+      "Ru": {
+        "text": "Карандаш готов.",
+        "starts": 5,
+        "diagnostics": []
+      },
+      "ZhHans": {
+        "text": "铅笔准备好了。",
+        "starts": 6,
+        "diagnostics": []
+      },
+      "ZhHant": {
+        "text": "鉛筆準備好了。",
+        "starts": 7,
+        "diagnostics": []
+      }
+    },
+    "originalSha256": "00ebd3e4942b64897efbeb34ee5b431d9331af627a654ca45dd0d723751f5c1b",
+    "retakeSha256": "86d0d646f38ba3e4695a492b516670fda972cf9670a333ce4ad0beab2a516459",
+    "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+    "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+  },
+  "subtitleCropsMatchingArchive": 23,
+  "allocatorAfterUnload": {
+    "buffers": 0,
+    "images": 0
+  }
+}

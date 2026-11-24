@@ -62,3 +62,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 剧情环境声
 
 在小剧场更换环境声音轨后，进入回顾场景会播放新音轨，返回菜单会释放音频文件。移动音轨、保存并重开项目后，场景保留同一资源标识。参见[复验步骤](ambient/README.md)和[主线批次 2581](ambient/main-verification.json)。
+
+## 角色点击回应
+
+[计时回应制作](reply/README.md)记录七语字幕的校样、编辑和重开。主线安装树通过原字幕、改字、截断音源及重绑四轮回放，23 张字幕截取图逐像素匹配来源归档。参见[主线收据](reply/main-verification.json)。
