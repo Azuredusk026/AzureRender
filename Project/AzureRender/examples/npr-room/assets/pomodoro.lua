@@ -23,12 +23,13 @@ local statsOpen
 local heroineParts = {"face", "body", "hair", "top", "bottom", "socks", "jacket"}
 local roomVoice, birthday
 local birthdayStory, birthdaySpeaking
+local smallTalk, smallSpeaking
 local workChoice, speaking
 local choiceSpeaking
 local roomLanguage
 local timerVoice
 local roomOpening, timerVoiceActive
-local roomAchievements, timerAchievementSaved
+local roomAchievements, timerAchievementSaved, timerAchievementRetry
 
 local function durationText(value)
     local seconds = math.floor(value + 1e-7)
@@ -94,6 +95,7 @@ end
 local function syncTimerAchievement()
     if roomAchievements and not timerAchievementSaved and (not workCalendar or workCalendar:completed_timer()) then
         timerAchievementSaved = roomAchievements:once("COMPLETE_POMODORO_COUNT")
+        timerAchievementRetry = not timerAchievementSaved and 1 or nil
     end
 end
 
@@ -252,7 +254,7 @@ function init()
     loadCountup()
     idle()
     roomAchievements = new_room_achievements and new_room_achievements(self)
-    timerAchievementSaved = false
+    timerAchievementSaved, timerAchievementRetry = false, nil
     local translate
     if room_language_config then
         roomLanguage = new_room_language(room_language_config)
@@ -262,6 +264,10 @@ function init()
     if birthday_story_config then
         birthdayStory = new_birthday_story(self, birthday_story_config, opening_caption_speeds,
             function() return translate(opening_tags) end, setHeroineState, room_main_groups)
+    end
+    if smalltalk_config then
+        smallTalk = new_room_smalltalk(self, smalltalk_config, opening_caption_speeds,
+            function() return translate(opening_tags) end, setHeroineState)
     end
     if new_room_voice then
         roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end)
@@ -273,7 +279,7 @@ function init()
     end
     if new_work_calendar then
         workCalendar = new_work_calendar(translate)
-        syncTimerAchievement()
+        if roomAchievements and workCalendar:completed_timer() then timerAchievementRetry = 0 end
         statsOpen = false
         self:ui_visible("timer-stats", true)
         self:ui_visible("work-stats", false)
@@ -296,7 +302,11 @@ function update(dt)
     local languageChanged = roomLanguage and roomLanguage:update()
     if birthday then birthday:update(languageChanged) end
     if workCalendar then workCalendar:recover() end
-    if roomOpening and not birthdaySpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
+    if timerAchievementRetry then
+        timerAchievementRetry = timerAchievementRetry - dt
+        if timerAchievementRetry <= 0 then syncTimerAchievement() end
+    end
+    if roomOpening and not birthdaySpeaking and not smallSpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
                                          languageChanged) then return end
     local voicedWork = 0
     if (workCalendar or workChoice or timerVoice) and phase ~= "idle" then
@@ -363,10 +373,12 @@ function update(dt)
     end
     timerVoiceActive = timerVoice and timerVoice:update(dt, languageChanged)
     birthdaySpeaking = birthdayStory and birthdayStory(dt, (phase ~= "work" or (countupMode and paused))
-        and not speaking and not choiceSpeaking and not timerVoiceActive, languageChanged)
-    choiceSpeaking = workChoice and workChoice:step(dt, not birthdaySpeaking and phase ~= "work" and not speaking and not timerVoiceActive,
+        and not speaking and not smallSpeaking and not choiceSpeaking and not timerVoiceActive, languageChanged)
+    smallSpeaking = smallTalk and smallTalk(dt, phase == "idle" and not birthdaySpeaking and not speaking
+        and not choiceSpeaking and not timerVoiceActive, languageChanged, birthdaySpeaking)
+    choiceSpeaking = workChoice and workChoice:step(dt, not smallSpeaking and not birthdaySpeaking and phase ~= "work" and not speaking and not timerVoiceActive,
                                                       languageChanged)
-    if roomVoice then speaking = roomVoice(dt, phase == "idle", birthdaySpeaking or choiceSpeaking or timerVoiceActive,
+    if roomVoice then speaking = roomVoice(dt, phase == "idle", smallSpeaking or birthdaySpeaking or choiceSpeaking or timerVoiceActive,
                                            languageChanged, phase == "work", phase == "break") end
 end
 

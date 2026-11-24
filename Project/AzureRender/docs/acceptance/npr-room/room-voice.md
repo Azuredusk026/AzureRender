@@ -92,3 +92,27 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 [回放收据](evidence/2026-11-25/break-motion/verification.json)区分源提示时刻和首次查询到播放时的片段时间。
 
 [主线回放](evidence/2026-11-25/break-motion/main-verification.json)核对同一封存动作输入的 15 组原声、五条动作提示和两个 Player 的退出释放。
+
+## 避暑闲谈
+
+完成 `main_01` 并结束计时后，点击交谈按钮可抽中 `smalltalk_01`。
+七组闲谈的候选表来自原剧情清单，依据前置剧情、出现时段和内容条件筛选。
+同一次抽取中，未读组优先。避暑闲谈首次入选概率为 25%，已读为 5%。
+一次闲谈开始后间隔十分钟，同一进程下次选取时排除刚播完的一组。
+生日交谈优先，并计入间隔。
+
+本段按第 1201 至 1206 行顺序播放六句原声及当前语言字幕。
+第一句使用茶歇状态 `BreakBase004`，其后按源行切换待机、懊恼与点头。
+六句播完时保存已读组和本地成就 `SMALL_TALK_HEATSTROKE`。
+中途关闭后可再次从首句开始。懊恼和点头已核对起始片段，后续转场、表情、口型、视线和茶具另行验收。
+
+`tools.npr_room.smalltalk_room prepare` 从原控制器定位茶歇动作，准备原 Avatar 和独立采样工程。
+令 `AZURE_NPR_MOTION_BATCH=smalltalk`，用 Unity 的 `TimerHumanoidSampler.Run` 导出骨架采样。
+`tools.npr_room.smalltalk_room stage` 将动作与六句原声装入生日剧情和工后成就均已接通的私有房间。
+
+[批次 2646](evidence/2026-11-25/smalltalk-heatstroke/verification.json)的四个 Player 使用固定 4% 抽样，
+核对前置章节、首句退出、完整六句、成就、间隔内普通回应及已读后重开。
+七个部件共比对 155,012 个局部变换，最大旋转误差为 0.0000057°。
+同批另有三个 Player 通过[生日交谈回归](evidence/2026-11-25/smalltalk-heatstroke/shared-dialogue.json)。
+
+主线批次 2653 从工后成就房间重建控制器，六句避暑闲谈、生日交谈与旧档成就恢复合计通过九个 Player 的回放。源音频、茶歇姿态索引和两项成就与房间线收据一致。[主线收据](evidence/2026-11-25/smalltalk-heatstroke/main-verification.json)记录三个场景。

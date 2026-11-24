@@ -60,3 +60,7 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 核对三个回答的原声与原结束行、高版本成就档案保护，以及重开后恢复写入。
 
 主线批次 2638 从含生日剧情的房间装配控制器，固定抽取首组工后交谈。五个 Player 核对三个原声回答、成就只登记一次、高版本档案保护以及重开静默补写。三个原结束行、生产控制器与剧情矩阵摘要均与房间线一致。详见[主线回放收据](evidence/2026-11-25/work-talk-achievement/main-verification.json)。
+
+已有教程或计时完成记录的旧档在房间加载后的首个可写更新帧补登记成就。
+[批次 2649](evidence/2026-11-25/smalltalk-heatstroke/achievement-restore.json)验证高版本成就档案保护、
+恢复兼容格式后补写两项成就，以及再次重开后的原字节。

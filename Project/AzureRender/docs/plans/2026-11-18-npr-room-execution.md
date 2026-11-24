@@ -1007,4 +1007,6 @@ Player 宿主装配媒体服务并注册受控引用解析。
 
 [玩家生日](../acceptance/npr-room/player-birthday.md)支持日期校正、确认与重开。主线批次 2628 已验证取消和高版本存档保护。[生日当天的角色交谈](../acceptance/npr-room/player-birthday.md#生日当天的交谈)包含七句原声。
 
-[工后交谈成就](../acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。剧情矩阵已有 113/610 组具备 Player 局部证据。
+[工后交谈成就](../acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。
+
+[避暑闲谈](../acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 114/610 组具备 Player 局部证据。

@@ -1,10 +1,11 @@
 function new_story_player(host, chapters, dialogue, currentLanguage, currentLevel, presentation, labels)
     local progress = new_story_progress(host, chapters)
     local achievements = new_room_achievements and new_room_achievements(host)
+    local tutorialRetry
     if achievements then
         for _, chapter in ipairs(chapters) do
             if chapter.category == 18 and progress:canStart(chapter, 1, true) then
-                achievements:once("COMPLETE_TUTORIAL_COUNT")
+                tutorialRetry = 0
             end
         end
     end
@@ -59,7 +60,7 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
         self:clear()
         presentation:finish(chapter, replay, completed)
         if achievements and completed and not replay and chapter.category == 18 then
-            achievements:once("COMPLETE_TUTORIAL_COUNT")
+            tutorialRetry = not achievements:once("COMPLETE_TUTORIAL_COUNT") and 1 or nil
         end
     end
 
@@ -135,6 +136,12 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
     end
 
     function player:update(dt, available, languageChanged)
+        if tutorialRetry then
+            tutorialRetry = tutorialRetry - dt
+            if tutorialRetry <= 0 then
+                tutorialRetry = not achievements:once("COMPLETE_TUTORIAL_COUNT") and 1 or nil
+            end
+        end
         presentation:update(dt)
         if languageChanged then localizeControls() end
         if story:state() == "idle" then

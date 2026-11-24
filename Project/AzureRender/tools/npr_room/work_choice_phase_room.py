@@ -7,6 +7,7 @@ import tempfile
 
 from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.room_geometry import copy_room_asset
+from tools.npr_room.room_achievement_events import restore_on_update
 
 
 def bind(program, choice):
@@ -20,8 +21,11 @@ def bind(program, choice):
                 '            if workChoice then\n'
                 '                if paused then workChoice:enable() else workChoice:resetWindow() end\n'
                 '            end')
+    phase_gate = r'(workChoice:step\(dt, (?:not \w+ and )*)phase (?:== "idle"|~= "work")'
+    program, gates = re.subn(phase_gate, r'\1phase ~= "work"', program)
+    if gates != 1:
+        raise ValueError("Expected one timer phase gate for work conversation")
     changes = [
-        ('workChoice:step(dt, phase == "idle"', 'workChoice:step(dt, phase ~= "work"'),
         ('countupMode and phase == "work" and countupElapsed >= 1',
          'countupMode and phase ~= "idle" and countupElapsed >= 1'),
     ]
@@ -35,8 +39,6 @@ def bind(program, choice):
         newline = "\n" + " " * indent
         changes.append((start + newline + following, newline.join((start, inserted, following))))
     for before, after in changes:
-        if before.startswith("workChoice:step") and 'workChoice:step(dt, not birthdaySpeaking and phase ~= "work"' in program:
-            continue
         if program.count(after) == 1 and before not in program:
             continue
         if program.count(before) != 1 or after in program:
@@ -52,7 +54,7 @@ def stage(room, output):
     example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
     program = (room / "assets/pomodoro.lua").read_text(encoding="utf-8")
     choice = (example / "work-choice.lua").read_text(encoding="utf-8").rstrip()
-    program = bind(program, choice)
+    program = restore_on_update(bind(program, choice))
     if "function new_room_achievements(" not in program:
         program = (example / "room-achievements.lua").read_text(encoding="utf-8") + "\n" + program
     with tempfile.TemporaryDirectory(prefix="work-choice-phase-", dir=output.parent) as parent:

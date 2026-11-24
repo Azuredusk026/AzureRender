@@ -17,24 +17,23 @@ GROUP = "event_player_happybirthday_001"
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
 
 
-def compile_event(story, catalog, native):
-    group, = (item for item in story["groups"] if item["ID"] == GROUP)
-    if (group["Scenario"], group["EpisodeNumber"], group["UnlockLevel"]) != ("103", "1", "0"):
-        raise ValueError("Unexpected player birthday group")
-    positions = story["commandsByGroup"][GROUP]
+def compile_spoken_chapter(story, catalog, native, identity, category, count):
+    group, = (item for item in story["groups"] if item["ID"] == identity)
+    if (int(group["Scenario"]), int(group["EpisodeNumber"]), int(group["UnlockLevel"])) != (category, 1, 0):
+        raise ValueError(f"Unexpected first episode for {identity}")
     localized = {item["ID"]: item for item in story["localization"]}
     voices = voice_source_index(catalog)
     commands, media = [], []
-    for position in positions:
+    for position in story["commandsByGroup"][identity]:
         row = story["commands"][position]
-        if row["ScenarioGroupID"] != GROUP or row["Command"] != "0":
-            raise ValueError(f"Unexpected player birthday command at {position}")
-        line, clip = spoken_line(row, localized[row["LocalizationID"]], voices, native, GROUP)
+        if row["ScenarioGroupID"] != identity or row["Command"] != "0":
+            raise ValueError(f"Unexpected spoken story command at {position}")
+        line, clip = spoken_line(row, localized[row["LocalizationID"]], voices, native, identity)
         commands.append(dict(line, row=position, id=row["ID"], command="Text"))
         media.append(clip)
-    if len(commands) != 7 or len({line["voice"] for line in commands}) != 7:
-        raise ValueError("Expected seven distinct player birthday lines")
-    return dict(group=GROUP, category=103, episode=1, unlockLevel=0, commands=commands), media
+    if len(commands) != count or len({line["voice"] for line in commands}) != count:
+        raise ValueError(f"Expected {count} distinct spoken lines in {identity}")
+    return dict(group=identity, category=category, episode=1, unlockLevel=0, commands=commands), media
 
 
 def install(room, output, source, inventory, catalog, native):
@@ -43,8 +42,8 @@ def install(room, output, source, inventory, catalog, native):
     fingerprint = digest(inventory)
     if json.loads((room / "birthday-receipt.json").read_bytes())["storySHA256"] != fingerprint:
         raise ValueError("Expected a birthday profile using this story inventory")
-    chapter, clips = compile_event(json.loads(inventory.read_bytes()), json.loads(catalog.read_bytes())["slots"],
-                                   json.loads(native.read_bytes())["files"])
+    chapter, clips = compile_spoken_chapter(json.loads(inventory.read_bytes()), json.loads(catalog.read_bytes())["slots"],
+                                            json.loads(native.read_bytes())["files"], GROUP, 103, 7)
     states = {str(line["bodyMotion"]): "story-" + OPENING_ROUTES[line["bodyMotion"]][0]
               for line in chapter["commands"] if line["bodyMotion"] >= 0}
     graph = json.loads((room / "assets/heroine/humanoid-motion.json").read_bytes())

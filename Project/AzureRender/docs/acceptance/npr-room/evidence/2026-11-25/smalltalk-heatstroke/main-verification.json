@@ -1,0 +1,104 @@
+{
+  "source": "7d69768",
+  "queue": 2653,
+  "run": "20261125-045736-main-legacy-achievement-reopen-8f2408",
+  "productRoom": "79579578c9ba9eef968b4a10ef52ecb6ec2cc75837082db9796f0ea6ba293032",
+  "controller": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+  "matrixSHA256": "5c31a3521ff44f78743bdd44057a7ea7ccafc9d196e71c0f415beddd44da60e1",
+  "release": {
+    "processes": 9,
+    "buffers": 0,
+    "images": 0,
+    "vulkanValidationErrors": 0,
+    "scriptWarningsOrErrors": 0
+  },
+  "scenarios": {
+    "smalltalk": {
+      "group": "smalltalk_01",
+      "rows": [
+        1201,
+        1202,
+        1203,
+        1204,
+        1205,
+        1206
+      ],
+      "audioSHA256": [
+        "92c92dc557f5a661fc64dfa6bce964760101332f6d56da92035107b34bf5d96d",
+        "3f259185708de2c71da074163c712bde94e43bac94b055586afc88cd982ffb9c",
+        "0f20046d9075f6eeee0b885bb7c3d93322f7fd5aed33e72060f11d2830574e20",
+        "b8b1f0723d4d44a4b5fa1342bb1fcd8afaa739a3559467272c83b97fefaaaefe",
+        "4918796cde5352eea35aa761fc09739aef3a08d9060f220d3c7155a40cdf53a5",
+        "79f85af92bed6a445fa0ad12441fc47b2c75c21fa09869d58bc509a3fe70efc9"
+      ],
+      "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "award": "SMALL_TALK_HEATSTROKE",
+      "poseIndex": 36,
+      "poseFrames": 542,
+      "intervalSeconds": 600,
+      "nativePoseSHA256": "fc5e7119ff242a4fd3d63ffe89de28ac3b1ade58d97e6dad875ee3fae95925e8",
+      "observedAnimationClips": [
+        0,
+        5,
+        21,
+        36
+      ],
+      "synchronizedParts": 7,
+      "productionControllerSHA256": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+      "fixtureControllerSHA256": "7ed4e01bab7257da271c7a7bee6a3238c2b4f60bdbf97332952ca4c190fd34fb",
+      "drawPercent": 4,
+      "lockedReturnedOrdinary": true,
+      "interruptedAt": 1201,
+      "seenReopened": true,
+      "teaFrameSHA256": "0f208c508153e78258e5a8ebe750a8acd5288798036d0c4e49d17ba2d413ecf7",
+      "processes": 4
+    },
+    "birthday": {
+      "group": "event_player_happybirthday_001",
+      "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "rows": [
+        2282,
+        2283,
+        2284,
+        2285,
+        2286,
+        2287,
+        2288
+      ],
+      "audioSHA256": [
+        "fe6ab7aaab241db1aaf7c4fbf3d26c7713dc59194191e6c197aa061f7358c1d6",
+        "825eb018911db82929ee7dae63b6166ca50281ce8e35ae734b8f748eae4b0758",
+        "cc8f7f020363e1555dd784e6b5207aa10aea4458a2e7900e88c37e475b2318cc",
+        "7916af20253ca58cbb8ae1f74b4756b083e3a2b32de77bf5d604be01f203472e",
+        "86da2f8fe7a5fd851e887faf0f41fa05513fd8b483ee5c42404b5f97ee54720c",
+        "91fe7e8370afaaab3c6be4a280a8fa7050ec8aa64cec3c89e893e278d78a4553",
+        "9188348ebc1ed00a67aad680b795ebc0aed892d93582e8db462b28fab16e7544"
+      ],
+      "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "controllerSHA256": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+      "savedSHA256": "b947ad79086e416eb7be34f69f60b661a338aa0371931f6b0e35f27d3326f94a",
+      "interruptedAfter": 2282,
+      "frameSHA256": "1aa1e4695d28767917be9a68b4405773c0d432ce1298a64c560a8573edf74cfb",
+      "synchronizedParts": 7,
+      "observedClips": [
+        0,
+        5,
+        27
+      ],
+      "ordinaryAfterCompletion": "04b9544a-3f63-0874-29f8-b5b87202f348.ogg",
+      "processes": 3
+    },
+    "legacy": {
+      "processes": 2,
+      "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "controllerSHA256": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+      "categories": [
+        "COMPLETE_POMODORO_COUNT",
+        "COMPLETE_TUTORIAL_COUNT"
+      ],
+      "protectedSHA256": "b12af5397c3cf567a3c7700dc8e4839d860793af813897b8eb0d3fe19b50d5b4",
+      "savedSHA256": "fa5e0a9f078a2131c299287da0116a8a0ffe34233e2c1841ac69bfff3f961d0c"
+    }
+  }
+}

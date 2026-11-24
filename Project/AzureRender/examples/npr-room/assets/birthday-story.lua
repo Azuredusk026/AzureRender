@@ -17,13 +17,11 @@ function room_birthday_today(host, mainGroups)
     return false
 end
 
-function new_birthday_story(host, config, speeds, language, selectMotion, mainGroups)
-    local chapter = config.chapter
-    local progress = new_story_progress(host, {chapter})
+function new_room_spoken_story(host, states, speeds, language, selectMotion, progress)
     local dialogue = new_story_dialogue(host, speeds, language)
-    local body = new_story_body(selectMotion, config.states)
+    local body = new_story_body(selectMotion, states)
     local driver = {}
-    function driver:begin()
+    function driver:begin(chapter)
         host:ui_visible("opening-story-input-mask", true)
         body:begin(chapter)
     end
@@ -39,17 +37,28 @@ function new_birthday_story(host, config, speeds, language, selectMotion, mainGr
     function driver:reveal() dialogue:fastForward() end
 
     local story = new_room_story(driver, progress)
-    return function(dt, available, languageChanged)
-        if story:state() == "idle" then
-            if not available or not host:pressed("room-voice-talk") or not room_birthday_today(host, mainGroups)
-                or not story:start(chapter, 1, false, true) then return false end
-        end
+    local playback = {}
+    function playback:idle() return story:state() == "idle" end
+    function playback:start(chapter) return story:start(chapter, 1, false, true) end
+    function playback:update(dt, languageChanged)
         if languageChanged then dialogue:languageChanged() end
         dialogue:update(dt)
         local advance = host:pressed("opening-story-next") and "next" or nil
         story:update(dt, advance)
         local state = story:state()
         host:ui_visible("opening-story-next", state == "text" or state == "persist")
+    end
+    return playback
+end
+
+function new_birthday_story(host, config, speeds, language, selectMotion, mainGroups)
+    local chapter = config.chapter
+    local play = new_room_spoken_story(host, config.states, speeds, language, selectMotion,
+                                       new_story_progress(host, {chapter}))
+    return function(dt, available, languageChanged)
+        if play:idle() and (not available or not host:pressed("room-voice-talk")
+            or not room_birthday_today(host, mainGroups) or not play:start(chapter)) then return false end
+        play:update(dt, languageChanged)
         return true
     end
 end

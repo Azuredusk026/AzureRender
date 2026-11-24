@@ -26,7 +26,7 @@ def verify(player, resources, room, output):
     project = room / "project.azureproject"
     output.mkdir()
     profile = output / "profile"
-    baseline = [1, ["tutorial_01", "main_01"], [], []]
+    baseline = [1, ["tutorial_01"], [], []]
     save(profile, project, "room-unlocks", baseline)
     history, = profile.glob("project-*/save-room-unlocks.json")
     def played(): return json.loads(history.read_bytes())["payload"]

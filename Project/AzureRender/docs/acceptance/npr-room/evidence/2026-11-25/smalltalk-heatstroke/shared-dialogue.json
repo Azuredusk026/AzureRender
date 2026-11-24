@@ -1,0 +1,36 @@
+{
+  "group": "event_player_happybirthday_001",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "rows": [
+    2282,
+    2283,
+    2284,
+    2285,
+    2286,
+    2287,
+    2288
+  ],
+  "audioSHA256": [
+    "fe6ab7aaab241db1aaf7c4fbf3d26c7713dc59194191e6c197aa061f7358c1d6",
+    "825eb018911db82929ee7dae63b6166ca50281ce8e35ae734b8f748eae4b0758",
+    "cc8f7f020363e1555dd784e6b5207aa10aea4458a2e7900e88c37e475b2318cc",
+    "7916af20253ca58cbb8ae1f74b4756b083e3a2b32de77bf5d604be01f203472e",
+    "86da2f8fe7a5fd851e887faf0f41fa05513fd8b483ee5c42404b5f97ee54720c",
+    "91fe7e8370afaaab3c6be4a280a8fa7050ec8aa64cec3c89e893e278d78a4553",
+    "9188348ebc1ed00a67aad680b795ebc0aed892d93582e8db462b28fab16e7544"
+  ],
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "controllerSHA256": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+  "savedSHA256": "b947ad79086e416eb7be34f69f60b661a338aa0371931f6b0e35f27d3326f94a",
+  "interruptedAfter": 2282,
+  "frameSHA256": "406535c140ffcd158a6cdf6faa5a5ebf156fdbe4772822253257713b3a81c20b",
+  "synchronizedParts": 7,
+  "observedClips": [
+    0,
+    5,
+    27
+  ],
+  "ordinaryAfterCompletion": "fb4d80ea-c814-a694-8989-05dda02ed1da.ogg",
+  "processes": 3,
+  "queue": 2646
+}

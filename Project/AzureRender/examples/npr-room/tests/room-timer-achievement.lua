@@ -30,6 +30,8 @@ assert(saves["work-calendar"][3] == true)
 assert(saves["room-achievements"] == nil)
 failed = false
 init()
+assert(saves["room-achievements"] == nil, "Initialization may only stage writes")
+update(0)
 assert(saves["room-achievements"][2][1] == "COMPLETE_POMODORO_COUNT")
 press("timer-mode")
 press("timer-toggle")

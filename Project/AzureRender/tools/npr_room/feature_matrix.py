@@ -257,13 +257,17 @@ def assemble(source, locks):
         choices_record = f"evidence/2026-11-25/{batch}/verification.json"
         attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
                              identities["story-inventory"], choices_record)
-    birthday_record = "evidence/2026-11-25/birthday-story/verification.json"
-    birthday = json.loads((acceptance / birthday_record).read_bytes())
-    item = story[birthday["group"]]
-    if birthday["sourceInventorySHA256"] != identities["story-inventory"] or birthday["rows"] != item["source"]["commandRows"]:
-        raise ValueError("Birthday replay and source inventory differ")
-    item["evidence"].append({"level": "player-partial", "record": birthday_record,
-                             "scope": "Birthday entry, seven ordered voices, body clips and one-time completion"})
+    for batch, scope in (
+        ("birthday-story", "Birthday entry, seven ordered voices, body clips and one-time completion"),
+        ("smalltalk-heatstroke", "Main chapter gate, six voiced rows, body clips, achievement and repeat lottery"),
+    ):
+        record_name = f"evidence/2026-11-25/{batch}/verification.json"
+        proof = json.loads((acceptance / record_name).read_bytes())
+        item = story[proof["group"]]
+        if (proof["sourceInventorySHA256"] != identities["story-inventory"]
+                or proof["rows"] != item["source"]["commandRows"] or len(proof["audioSHA256"]) != len(proof["rows"])):
+            raise ValueError(f"Spoken story replay and source inventory differ: {proof['group']}")
+        item["evidence"].append({"level": "player-partial", "record": record_name, "scope": scope})
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
     items = unlock_rows(unlocks, story, windows)

@@ -1832,6 +1832,8 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 
 [多云房间耳机帧时](../acceptance/nr/evidence/2026-11-25/room-headset-emission/README.md#多云配准房间的双设备帧时)记录批次 2636 的双设备回放。整房候选未达跨设备帧时预算。
 
-[工后交谈成就](../acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。剧情矩阵已有 113/610 组具备 Player 局部证据。
+[工后交谈成就](../acceptance/npr-room/work-conversation.md#工后交谈成就)在回答结束后登记，支持重开补写。
 
 [夜晚与多云三色轮](../acceptance/nr/evidence/2026-11-25/room-weather-grading/README.md#主线配准房间)记录主线批次 2648 的整房颜色、目标表面和可逆回放。
+
+[避暑闲谈](../acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 114/610 组具备 Player 局部证据。
