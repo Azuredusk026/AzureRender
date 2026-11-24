@@ -1,0 +1,121 @@
+{
+  "player": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "source": "916c71b",
+  "registeredProject": "6f760f7baaeb37b040bfcdc070c6fa45b6522a676e453c539cffec5899a878a9",
+  "weather": {
+    "Night": {
+      "sourceFrame": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+      "sourceColor": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "nodeCount": 344,
+      "captures": {
+        "preserve": {
+          "frames": [
+            "af40f378599f4af46e88bd8bae6071b562aec64b4a1ec534b951526a8c0db5b9",
+            "cf1ae2360954ceec65824d40941de2043a6638a2e3d401bd8677b6cfe267aea5"
+          ],
+          "fullFrameMAE": 54.41944516782407,
+          "windowMAE": 27.66981379491214,
+          "scene": "e1ce8c62267c7c1e94c692a3d590ccd7cfda66cb7f9bd0814cdbeb2dabd0cf4e",
+          "sample": [
+            9,
+            28,
+            42
+          ]
+        },
+        "far-plane": {
+          "frames": [
+            "9d34107b2b76c0500185c36a5fa50dc5a208017f08daafef787c2eb2c19b97d9",
+            "1b669b82614da4e67a1a48a72b08c78a25fd1efddc54659076d01d1774db5a69"
+          ],
+          "fullFrameMAE": 53.43202076099537,
+          "windowMAE": 11.366902701285078,
+          "scene": "486e6a6070f9bfa6cd00eac44df5d4aabbd47392dfcead95baa853ca6cde1cdc",
+          "sample": [
+            32,
+            67,
+            101
+          ]
+        },
+        "rollback": {
+          "frames": [
+            "af40f378599f4af46e88bd8bae6071b562aec64b4a1ec534b951526a8c0db5b9",
+            "cf1ae2360954ceec65824d40941de2043a6638a2e3d401bd8677b6cfe267aea5"
+          ],
+          "fullFrameMAE": 54.41944516782407,
+          "windowMAE": 27.66981379491214,
+          "scene": "e1ce8c62267c7c1e94c692a3d590ccd7cfda66cb7f9bd0814cdbeb2dabd0cf4e",
+          "sample": [
+            9,
+            28,
+            42
+          ]
+        }
+      },
+      "matched": true,
+      "released": true,
+      "changedPixels": 38371
+    },
+    "Cloudy": {
+      "sourceFrame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+      "sourceColor": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "nodeCount": 344,
+      "captures": {
+        "preserve": {
+          "frames": [
+            "c610f733c2e1962cd93fd16712f56295e5036cfba363278c4718f84e985602bf",
+            "49a3fa335fb17ce375626149b656bde847bae79f92aa4e84585600bdd6e44581"
+          ],
+          "fullFrameMAE": 57.37226417824074,
+          "windowMAE": 44.19512195121951,
+          "scene": "d01a7fff029cf8c1f659f9f9398c40a6338c2e9a732b92d6d9518cdd5fd5e9e7",
+          "sample": [
+            79,
+            95,
+            101
+          ]
+        },
+        "far-plane": {
+          "frames": [
+            "7ac332a2da62799e8ce34486a24c82a4331d964eada51042331ab5ae8404943c",
+            "b5567d6f1f027bcf0230cf38d5818c704c292c3496fc91bfad00ca4692fe07d0"
+          ],
+          "fullFrameMAE": 57.39448531539352,
+          "windowMAE": 65.91056910569105,
+          "scene": "c24cdcc698c796f10ea59096ee332f7dc052c66363ba70274e65d1ae6a0451c1",
+          "sample": [
+            191,
+            205,
+            210
+          ]
+        },
+        "rollback": {
+          "frames": [
+            "c610f733c2e1962cd93fd16712f56295e5036cfba363278c4718f84e985602bf",
+            "49a3fa335fb17ce375626149b656bde847bae79f92aa4e84585600bdd6e44581"
+          ],
+          "fullFrameMAE": 57.37226417824074,
+          "windowMAE": 44.19512195121951,
+          "scene": "d01a7fff029cf8c1f659f9f9398c40a6338c2e9a732b92d6d9518cdd5fd5e9e7",
+          "sample": [
+            79,
+            95,
+            101
+          ]
+        }
+      },
+      "matched": true,
+      "released": true,
+      "changedPixels": 38422
+    }
+  },
+  "queue": 2612,
+  "main": "a9676a8",
+  "referenceROI": [
+    250,
+    90,
+    281,
+    131
+  ],
+  "sceneScope": "registered diagnostic room",
+  "sourceRegistration": "20261119-025202-npr-original-room-registration-04ae4a"
+}
