@@ -52,6 +52,8 @@ def story_rows(inventory, routes, scenario_types):
 
     opening = {"tutorial_01", "main_01"}
     evidence = {item: "opening-story.md" for item in opening}
+    for episode in range(2, 6):
+        evidence[f"main_{episode:02}"] = "opening-story.md#主线第二至第五章"
     evidence["pomodoroend_11"] = "work-conversation.md"
     result = {}
     for item, group in groups.items():
@@ -176,6 +178,16 @@ def platform_rows():
             for name, (entry, inputs, persistence, gap) in cases.items()}
 
 
+def player_coverage(rows):
+    counts = {}
+    for kind, items in rows.items():
+        observed = sum(any(proof["level"].startswith("player-") for proof in row["evidence"])
+                       for row in items.values())
+        counts[kind] = {"catalog": len(items), "withPlayerEvidence": observed,
+                        "withoutPlayerEvidence": len(items) - observed}
+    return counts
+
+
 def file_hash(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -228,11 +240,22 @@ def assemble(source, locks):
         {"field": "FirstDayInWeek"}, "Check first day of week in the statistics and calendar UI")
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
+    known_entries = [
+        ("decoration", ("Book_1", "Book_5"), "opening-book-layout.md", "Opening layout and profile restoration"),
+        ("platform", ("local-media",), "platform-scenarios.md#player-本地媒体入口", "Local media Player project"),
+        ("setting", ("FirstDayInWeek",), "work-progression.md#日历每周起始日", "Calendar week layout"),
+        ("setting", ("TimerSoundSettingData", "TimerSEVolumeInfo"), "room-probe.md#计时音效偏好", "Timer sound panel"),
+        ("setting", ("WindowMode", "WindowResolution", "IsAlwaysOnTop"),
+         "platform-scenarios.md#windows-启动显示设置", "Window startup settings"),
+    ]
+    for kind, keys, record_name, scope in known_entries:
+        for key in keys:
+            rows[kind][key]["evidence"].append({"level": "player-partial", "record": record_name, "scope": scope})
     return {"schemaVersion": 1, "reference": "Recovery Windows 1.17.3", "catalogSHA256": identities,
             "sourceRoot": "Assets/Scripts/Assembly-CSharp", "sourceSHA256": {
                 ("Bulbul/" if path.parent != scripts.parent else "") + name: source_hashes[name]
                 for name, path in path_for.items()},
-            "rows": rows, "unassignedStoryCommandRows": unassigned,
+            "rows": rows, "unassignedStoryCommandRows": unassigned, "playerCoverage": player_coverage(rows),
             "summary": {**{kind: len(values) for kind, values in rows.items()},
                         "storyCategories": len({row["source"]["category"] for row in story.values()}),
                         "storyCommands": len(inventory["commands"]), "branchTargets": routes["summary"]["targets"],

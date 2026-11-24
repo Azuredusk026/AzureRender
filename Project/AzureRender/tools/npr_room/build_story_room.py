@@ -16,8 +16,6 @@ from tools.npr_room.story_chapters import lua_value, translations
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
 PREFIX = "opening-story-"
-CONTROLS = ("start", "log", "next", "auto", "heroine", *(f"option-{i}" for i in range(1, 5)),
-            *(f"replay-{i}" for i in range(1, 3)))
 SOURCES = (
     ("opening-story-voice", "azure.audio-source", {"volume": .5}),
     ("opening-story-music", "azure.audio-source", {"volume": 0, "loop": True}),
@@ -49,8 +47,19 @@ def configuration(room, chapters, inventory):
             "opening_labels": labels}
 
 
-def markup(base):
+def actions(count):
+    controls = ["start", "log", "next", "auto", "heroine", *(f"option-{i}" for i in range(1, 5)),
+                *(f"replay-{i}" for i in range(1, count + 1))]
+    return {PREFIX + control: [] for control in controls}
+
+
+def markup(base, count=2):
     style, controls = (EXAMPLE / "story-player.rml").read_text(encoding="utf-8").split("</style>", 1)
+    if count > 2:
+        last = next(line for line in controls.splitlines() if 'id="opening-story-replay-2"' in line)
+        entries = [last.replace("replay-2", f"replay-{i}") for i in range(2, count + 1)]
+        controls = controls.replace(last, "\n".join(entries))
+        style += "#opening-story-log-panel { max-height: 65%; overflow-y: auto; }"
     room_style, room_controls = (EXAMPLE / "story-room.rml").read_text(encoding="utf-8").split("</style>", 1)
     if base.count("</style>") != 1 or base.count("</body>") != 1 or PREFIX in base:
         raise ValueError("Expected a room document without opening controls")
@@ -60,10 +69,11 @@ def markup(base):
 def stage(room, output, chapters, inventory):
     config = configuration(room, chapters, inventory)
     descriptor = json.loads((room / "project.azureproject").read_bytes())
-    actions = {PREFIX + control: [] for control in CONTROLS}
-    if descriptor["runtime"]["input"].keys() & actions.keys():
+    count = len(config["room_story_chapters"])
+    bindings = actions(count)
+    if descriptor["runtime"]["input"].keys() & bindings.keys():
         raise ValueError("The room already has opening actions")
-    descriptor["runtime"]["input"].update(actions)
+    descriptor["runtime"]["input"].update(bindings)
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
     if {node["id"] for node in level["nodes"]} & {name for name, _, _ in SOURCES}:
         raise ValueError("The room already has opening sources")
@@ -85,7 +95,7 @@ end
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
                            "story-player.lua", "story-music.lua", "story-noise.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
-    content = markup((room / "assets/timer.rml").read_text(encoding="utf-8"))
+    content = markup((room / "assets/timer.rml").read_text(encoding="utf-8"), count)
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:
         project = Path(parent) / "project"
         assets = project / "assets"

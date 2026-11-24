@@ -4,6 +4,14 @@ from tools.npr_room.feature_matrix import attach_window_references, settings, st
 
 
 class FeatureMatrixTests(unittest.TestCase):
+    def test_player_coverage_counts_each_catalog_id_once(self):
+        from tools.npr_room.feature_matrix import player_coverage
+        rows = {"window": {"City": {"evidence": [{"level": "source-isolated"}, {"level": "player-partial"},
+                                                 {"level": "player-partial"}]},
+                           "Other": {"evidence": [{"level": "source-isolated"}]}}}
+        self.assertEqual(player_coverage(rows), {"window": {"catalog": 2, "withPlayerEvidence": 1,
+                                                           "withoutPlayerEvidence": 1}})
+
     def test_source_rows_preserve_repeated_command_labels_and_unassigned_rows(self):
         groups = [{"ID": "tutorial_01", "Scenario": "18", "EpisodeNumber": "1", "UnlockLevel": "0",
                    "UnlockStoryEpisode": "None", "ContentType": "None", "PlayTiming": "None",

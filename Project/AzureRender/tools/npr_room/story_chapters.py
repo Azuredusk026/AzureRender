@@ -98,11 +98,20 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
     return chapters, list(media.values())
 
 
-def extract(source, inventory, audio_catalog, audio_probe):
+def main_chapters(groups, last_episode):
+    ordered = sorted((int(g["EpisodeNumber"]), g["ID"]) for g in groups
+                     if int(g["Scenario"]) == 1 and int(g["EpisodeNumber"]) <= last_episode)
+    if last_episode < 1 or [episode for episode, _ in ordered] != list(range(1, last_episode + 1)):
+        raise ValueError("Expected one main chapter for each episode through the selected episode")
+    return [OPENING_CHAPTERS[0], *(identity for _, identity in ordered)]
+
+
+def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
     command_enum, reader = source / COMMAND_ENUM, source / SCENARIO_READER
-    chapters, media = compile_chapters(json.loads(inventory.read_bytes()),
+    story = json.loads(inventory.read_bytes())
+    chapters, media = compile_chapters(story,
         command_names(command_enum.read_text(encoding="utf-8-sig")), json.loads(audio_catalog.read_bytes())["slots"],
-        json.loads(audio_probe.read_bytes())["files"], OPENING_CHAPTERS)
+        json.loads(audio_probe.read_bytes())["files"], main_chapters(story["groups"], last_episode))
     commands = Counter(row["command"] for chapter in chapters for row in chapter["commands"])
     return {"schemaVersion": 1, "sourceSHA256": {"inventory": digest(inventory), "commandEnum": digest(command_enum),
               "reader": digest(reader), "audioCatalog": digest(audio_catalog), "audioProbe": digest(audio_probe)},
@@ -128,8 +137,9 @@ if __name__ == "__main__":
     for argument in ("source", "inventory", "audio-catalog", "audio-probe", "output"):
         parser.add_argument("--" + argument, type=Path, required=True)
     parser.add_argument("--lua-output", type=Path)
+    parser.add_argument("--through-main-episode", type=int, default=1)
     args = parser.parse_args()
-    data = extract(args.source, args.inventory, args.audio_catalog, args.audio_probe)
+    data = extract(args.source, args.inventory, args.audio_catalog, args.audio_probe, args.through_main_episode)
     with args.output.open("x", encoding="utf-8", newline="\n") as stream:
         json.dump(data, stream, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         stream.write("\n")

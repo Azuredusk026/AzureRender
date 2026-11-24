@@ -41,6 +41,7 @@
 [本地媒体工作间](examples/local-media/README.md)验证原生选择、音乐播放、图片浏览与项目档案恢复。
 [原生入口档案](docs/runtime/game-publishing.md#原生入口的档案)提供系统默认目录、环境配置及启动参数覆盖。
 [原创媒体目录包](docs/acceptance/npr-room/platform-scenarios.md#原创媒体独立目录包)通过搬移、两种启动入口及媒体档案恢复。
+[主线第二至第五章](docs/acceptance/npr-room/opening-story.md#主线第二至第五章)支持常规房间内解锁与回看。
 [房间曲库](docs/acceptance/npr-room/music-playlist.md)与[环境声](docs/acceptance/npr-room/ambient-sound.md)记录原资产、播放控制和独立 Player 恢复。
 [开场书本布置](docs/acceptance/npr-room/opening-book-layout.md)记录房间道具、剧情临时状态和读档。
 [开场身体动作](docs/acceptance/npr-room/opening-body.md)记录原角色动作、转场和剧情入口。

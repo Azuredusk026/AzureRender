@@ -34,7 +34,7 @@ def stage(room, output, source, chapter_path):
     language = json.loads((room / "language-receipt.json").read_bytes())
     if language["storySHA256"] != original["sourceSHA256"]["inventory"] or not body["motions"]:
         raise ValueError("Opening dialogue requires the original language and body assets")
-    rows = [row for chapter in original["chapters"] for row in chapter["commands"] if row["command"] == "Text"]
+    rows = [row for chapter in original["chapters"] for row in chapter["commands"] if row["command"] in {"Text", "AddTextLoop"}]
     if not rows or any("<" in text for row in rows for text in row["translations"].values()):
         raise ValueError("Opening dialogue requires plain source localization")
     speeds, parameters_hash = talk_speed(source)

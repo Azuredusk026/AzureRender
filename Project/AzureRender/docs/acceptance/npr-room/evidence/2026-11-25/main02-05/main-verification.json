@@ -1,0 +1,152 @@
+{
+  "chaptersSHA256": "52730f91a3041c831d1f2a3ae4eb6ddc4d8968e22cfba2d1b81c1c4025fab92b",
+  "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "startsAt": "assets:/boot.azurelevel",
+  "completed": [
+    "tutorial_01",
+    "main_01",
+    "main_02",
+    "main_03",
+    "main_04",
+    "main_05"
+  ],
+  "playedVoiceRows": {
+    "main_02": [
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      124
+    ],
+    "main_03": [
+      131,
+      132,
+      133,
+      134,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147
+    ],
+    "main_04": [
+      151,
+      152,
+      153,
+      154,
+      155,
+      164,
+      165,
+      166,
+      167,
+      168,
+      169,
+      170,
+      171
+    ],
+    "main_05": [
+      176,
+      177,
+      178,
+      179,
+      188,
+      189,
+      190,
+      191,
+      195,
+      202,
+      204,
+      205,
+      206,
+      207
+    ]
+  },
+  "coldReplay": "main_05",
+  "firstUnlockByCountup": true,
+  "laterLevelsFromFixture": true,
+  "roomScriptSHA256": "770b813543ecd80e1ab84a3965650ca175853a5186c9280733b12d4ba4e46e6c",
+  "queue": 2564,
+  "source": "bc2ce77",
+  "run": "20261125-020835-main-episodes-two-five-da407e",
+  "unitTests": 13,
+  "independentPlayers": 5,
+  "sourceVoiceLines": 54,
+  "saveReads": "fixture seeds initialized before launch; reads take production shared-slot lock",
+  "firstFailureBatch": 2554,
+  "missingSeedLockBatch": 2559,
+  "referenceRoomMatchesAfterNewlineNormalization": true,
+  "vulkanValidation": true,
+  "exitBuffers": 0,
+  "exitImages": 0,
+  "exitLua": [
+    {
+      "process": "main_02",
+      "stderrSha256": "1461eace362105b83aaf07c530b6cfb9a34a25efbc796ae5f71ed9a197fb860a",
+      "scriptWarnings": [
+        {
+          "line": 299,
+          "message": "assets:/pomodoro.lua: ...5-main-episodes-two-five-da407e/room/assets/pomodoro.lua:2094: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "main_03",
+      "stderrSha256": "9fac09dd232711e6704f1222209e06560e128d0d3c0ea8b2829e8a20fc9b8cca",
+      "scriptWarnings": [
+        {
+          "line": 302,
+          "message": "assets:/pomodoro.lua: ...5-main-episodes-two-five-da407e/room/assets/pomodoro.lua:2094: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "main_04",
+      "stderrSha256": "7c70de3ba8ee578923c218030dfe0672de8c29e39948a76994a41740ec714d2a",
+      "scriptWarnings": [
+        {
+          "line": 299,
+          "message": "assets:/pomodoro.lua: ...5-main-episodes-two-five-da407e/room/assets/pomodoro.lua:2094: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "main_05",
+      "stderrSha256": "b2a0006d698067d9eac428eded5258434afaf38dab97f0f7adee7482b1f7eb30",
+      "scriptWarnings": [
+        {
+          "line": 300,
+          "message": "assets:/pomodoro.lua: ...5-main-episodes-two-five-da407e/room/assets/pomodoro.lua:2094: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "reopened",
+      "stderrSha256": "f4e36d20c9af5a0fccb1ab75314fc3d553c934cd0152e4f4f791670052c4af6a",
+      "scriptWarnings": [
+        {
+          "line": 287,
+          "message": "assets:/pomodoro.lua: ...5-main-episodes-two-five-da407e/room/assets/pomodoro.lua:2094: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    }
+  ],
+  "exitLuaStatus": "generator correction pending; save_open_diary missing on exit in all five processes"
+}

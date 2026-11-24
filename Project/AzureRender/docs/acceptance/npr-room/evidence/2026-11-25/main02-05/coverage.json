@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-015550-room-main-episodes-cf6dd8",
+  "sourceRevision": "Recovery Windows 1.17.3",
+  "rows": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 97
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 3,
+      "withoutPlayerEvidence": 43
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 20
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 602
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 4,
+      "withoutPlayerEvidence": 25
+    }
+  }
+}
