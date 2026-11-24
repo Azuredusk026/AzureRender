@@ -1,0 +1,27 @@
+{
+  "scriptBefore": "2afa0ca07c88164811984b2ef23e65bfaf579ce038f8da130aa9beb9dd167512",
+  "scriptAfter": "31f616dd6d7e8c26f598c7c89ae2f5b53ad36cc6b0aa880ec3b205066854f92b",
+  "savedMenu": "1e05d6897ac0a0873601a28fa01fd88ae774b36bf53bb4d04db80fdb93c181f9",
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "7ba93cf7dc0c25e9a1a5a546de5495c39939073e401008e085392c357b4bc7b5",
+  "fingerprintBefore": "4579780000902022277",
+  "fingerprintAfter": "5858090984023366137",
+  "baselineScene": "draft",
+  "outcomes": {
+    "revisit": {
+      "scene": "echo",
+      "revision": 4,
+      "inputs": 6
+    },
+    "finish": {
+      "scene": "archive",
+      "revision": 4,
+      "inputs": 6
+    }
+  },
+  "dispatch": 2553,
+  "installDispatch": 2530,
+  "run": "20261125-015416-story-choice-authoring-15628a",
+  "archiveSha256": "4f703517b443c1badae1ca564d3c4a8f96f2f49ff1b95c8ef30b3d4037c05196",
+  "archiveMembers": 30
+}
