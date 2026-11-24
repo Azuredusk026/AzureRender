@@ -1,0 +1,283 @@
+{
+  "queue": 2659,
+  "run": "20261125-050832-quality-hair-ambient-5c2b61",
+  "programSha256": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "priorSource": [
+    "7665b6d",
+    "9f32ec9",
+    "f066b2b"
+  ],
+  "publishedGpuVerification": "d61cddf63a1d24186c3b6badc738bafcd57a89a3f64587d3dcd0e627579298b7",
+  "normalDirections": 26,
+  "probeIdentity": "All raw coefficients and 26 direction samples agree between complete-program and ambient-probe first frames per weather.",
+  "results": {
+    "Night": {
+      "receipt": {
+        "baseline": {
+          "frame": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "binding": null,
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "206cc0be5788e4dbf4bd3daadf0426abf79c837ed7222291a447454a5288f850"
+        },
+        "linear": {
+          "frame": "ba5769b1fe0c1d75552af0b2d126cc5c08fd68606482ded907eb757d07c41aa2",
+          "binding": {
+            "version": 1,
+            "asset": "assets:/linear.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "6dee45ed0de1ede8c252417787477a5d69e53b84b83c7818e86231e838a7933a"
+        },
+        "quadratic": {
+          "frame": "edca2c0273a6d23bb9dbe0499f845ae3ad45cfc2608426eef65bef4faa7b7d40",
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e",
+          "capture": "13fd293685a5fa99ee018f74201bea9af36a0be8575e6701816740d78f27c41d"
+        }
+      },
+      "probe": {
+        "linear": "4523d88938ad41e723c112a170b458dea63d9259e51f79e4671fb733821cb820",
+        "quadratic": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67",
+        "linearDirectionMaxError": 0.06349841316328864,
+        "sourceFrame": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+        "archivedFrame": "c6e3ca7e6cc6c53da60c8917bc29c61507812c92ef6716b9cfecdc0ad475643b"
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "regions": {
+        "visible": {
+          "pixels": 42553,
+          "mad": {
+            "baseline": 20.376628361494294,
+            "linear": 18.20521075678174,
+            "quadratic": 17.98658927298506
+          },
+          "mean": {
+            "original": [
+              47.472399125796066,
+              71.59008765539446,
+              106.99602848212817
+            ],
+            "baseline": [
+              58.93483420675393,
+              69.84283129274081,
+              77.49394872276925
+            ],
+            "linear": [
+              56.48931920193641,
+              73.06105327473973,
+              81.84104528470378
+            ],
+            "quadratic": [
+              57.27126172067774,
+              73.81761567927056,
+              82.75014687566095
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 1851,
+          "mad": {
+            "baseline": 49.32504952278048,
+            "linear": 48.186385737439224,
+            "quadratic": 47.66522600396182
+          },
+          "mean": {
+            "original": [
+              91.55915721231767,
+              143.38627768773637,
+              185.9870340356564
+            ],
+            "baseline": [
+              77.247433819557,
+              93.90761750405187,
+              104.48406266882766
+            ],
+            "linear": [
+              75.16369529983793,
+              96.17341977309563,
+              107.46623446785522
+            ],
+            "quadratic": [
+              75.61966504592112,
+              96.64721772015127,
+              108.02971366828741
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 11235,
+          "mad": {
+            "baseline": 19.200949414033527,
+            "linear": 18.94006823913366,
+            "quadratic": 19.333926717104287
+          },
+          "mean": {
+            "original": [
+              28.832309746328438,
+              46.18753894080997,
+              74.94223408989764
+            ],
+            "baseline": [
+              55.23133066310636,
+              64.53066310636405,
+              70.26898086337339
+            ],
+            "linear": [
+              53.63453493546952,
+              67.87690253671562,
+              74.85465064530486
+            ],
+            "quadratic": [
+              54.5549621717846,
+              68.73511348464619,
+              75.90974632843792
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42553
+    },
+    "Cloudy": {
+      "receipt": {
+        "baseline": {
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "binding": null,
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "f87393aeb8cd26b88f2861b17a59297244055a8dd1562afca65f9d0990732560"
+        },
+        "linear": {
+          "frame": "be621602c65636abe11b90119c6f9b3cc4c994e25d8d33c30f280741dcdd2b05",
+          "binding": {
+            "version": 1,
+            "asset": "assets:/linear.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "bee11b8da3d2f1b87e7e8f4cde09b90590a39f28317a87995ba210450ebd07cb"
+        },
+        "quadratic": {
+          "frame": "01532db67a181652a0405082ed8e33cd71742e2d8b0bdca26b8028fb6d108678",
+          "binding": {
+            "version": 1,
+            "asset": "assets:/quadratic.aziv",
+            "enabled": true,
+            "intensity": 1
+          },
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef",
+          "capture": "d99c8cfcdb300b1d1b84374d8e765f2d95e97c27fd8b59b7471bedb96f3d6252"
+        }
+      },
+      "probe": {
+        "linear": "4eb4f4193692cb2663ceb7b3bf619bbdcc1e3429082f6d101184503279c12990",
+        "quadratic": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92",
+        "linearDirectionMaxError": 0.49871690101361876,
+        "sourceFrame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+        "archivedFrame": "5e67d2690866ba7332d3d3af61c858de17a85bf36d1e06aa195e2f313469c3d8"
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "regions": {
+        "visible": {
+          "pixels": 42607,
+          "mad": {
+            "baseline": 13.216325955828854,
+            "linear": 38.751879581602395,
+            "quadratic": 34.75073735927586
+          },
+          "mean": {
+            "original": [
+              61.61370197385406,
+              81.96404346703594,
+              85.85058793156054
+            ],
+            "baseline": [
+              55.71697138967775,
+              81.08273288426784,
+              86.7372966883376
+            ],
+            "linear": [
+              81.32604971014153,
+              120.9547492196118,
+              124.71920107024667
+            ],
+            "quadratic": [
+              74.31297674091111,
+              112.79890628300514,
+              116.24871499988265
+            ]
+          }
+        },
+        "originalBright": {
+          "pixels": 23,
+          "mad": {
+            "baseline": 42.289855072463766,
+            "linear": 52.11594202898551,
+            "quadratic": 54.88405797101449
+          },
+          "mean": {
+            "original": [
+              116.52173913043478,
+              141.43478260869566,
+              140.3913043478261
+            ],
+            "baseline": [
+              93.8695652173913,
+              118.04347826086956,
+              121.47826086956522
+            ],
+            "linear": [
+              107.52173913043478,
+              137.65217391304347,
+              137.43478260869566
+            ],
+            "quadratic": [
+              107.43478260869566,
+              137.0,
+              136.3913043478261
+            ]
+          }
+        },
+        "originalDark": {
+          "pixels": 9857,
+          "mad": {
+            "baseline": 13.383754353927834,
+            "linear": 29.831016874640696,
+            "quadratic": 23.510026715363026
+          },
+          "mean": {
+            "original": [
+              39.10398701430456,
+              61.79344628183017,
+              64.07355179060566
+            ],
+            "baseline": [
+              32.279801156538504,
+              59.518413310337834,
+              55.618646647052856
+            ],
+            "linear": [
+              51.19468398092726,
+              90.6174292381049,
+              88.19032159886375
+            ],
+            "quadratic": [
+              41.20543775996754,
+              79.56802272496702,
+              75.60028406208785
+            ]
+          }
+        }
+      },
+      "quadraticChanged": 42604
+    }
+  }
+}

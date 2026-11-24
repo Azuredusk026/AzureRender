@@ -1,0 +1,208 @@
+{
+  "queue": 2651,
+  "run": "20261125-045724-quality-hair-facing-96fc6d",
+  "sourceMaterial": {
+    "name": "mt_Hair",
+    "sha256": "36b6f4b94dbbc0f633fc5c26f716d9da098ebdc7f161e71cf77706871f4aac71",
+    "capturedCull": 0
+  },
+  "texture": {
+    "name": "Hair_base",
+    "sha256": "d93d42b51d74f9ca23d3e9a99ff6e15a6c1d49d6fb885b927ae181429af6e977",
+    "resolution": [
+      2048,
+      2048
+    ],
+    "embeddedDecodedMaxChannelError": 0,
+    "allAlpha": 255
+  },
+  "pose": {
+    "nodes": 73,
+    "bones": 66,
+    "morphWeights": [
+      0,
+      0
+    ],
+    "source": "complete-program-frames/frames",
+    "depthToleranceMetres": 0.002
+  },
+  "results": {
+    "Cloudy": {
+      "sourceSha256": "f30420ba04d1e61a187c62e821c8cce5ba513078fc7517df1347477add1c3904",
+      "originalColor": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "originalDepth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "frameMetadata": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+      "bounds": [
+        413,
+        61,
+        720,
+        368
+      ],
+      "changedPixelsAll": 8682,
+      "regions": {
+        "all": {
+          "pixels": 42607,
+          "mad": {
+            "baseline": 13.216325955828854,
+            "two-sided": 13.243402883720202
+          }
+        },
+        "changed": {
+          "pixels": 173,
+          "mad": {
+            "baseline": 21.142581888246628,
+            "two-sided": 27.8111753371869
+          }
+        },
+        "screenWindingPositive": {
+          "pixels": 0,
+          "mad": {
+            "baseline": null,
+            "two-sided": null
+          }
+        },
+        "screenWindingNegative": {
+          "pixels": 42607,
+          "mad": {
+            "baseline": 13.216325955828854,
+            "two-sided": 13.243402883720202
+          }
+        }
+      },
+      "phases": {
+        "baseline": {
+          "model": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              }
+            },
+            "modelSha256": "37cfc9c8cefd099905436445a864c908001edd0d95614cf40d991b2d516ce216"
+          },
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef"
+        },
+        "two-sided": {
+          "model": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "doubleSided": true
+            },
+            "modelSha256": "0ffc389b1d39bf5d832fc9b6f8c5b8a2c8902d04d6d814cdb387960cc53910a8"
+          },
+          "frame": "c6d0b7022824c3380094649c3bc1c50ebdf6254928e64fb05430d1538c8c34cd",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef"
+        },
+        "rollback": {
+          "model": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              }
+            },
+            "modelSha256": "37cfc9c8cefd099905436445a864c908001edd0d95614cf40d991b2d516ce216"
+          },
+          "frame": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+          "runtime": "4f4deb6ea4864c33d82c5210e410544fd8fdaa8bd1106d680496c572035373ef"
+        }
+      }
+    },
+    "Night": {
+      "sourceSha256": "f30420ba04d1e61a187c62e821c8cce5ba513078fc7517df1347477add1c3904",
+      "originalColor": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "originalDepth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "frameMetadata": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+      "bounds": [
+        434,
+        51,
+        744,
+        349
+      ],
+      "changedPixelsAll": 8707,
+      "regions": {
+        "all": {
+          "pixels": 42553,
+          "mad": {
+            "baseline": 20.376628361494294,
+            "two-sided": 20.409246508275952
+          }
+        },
+        "changed": {
+          "pixels": 182,
+          "mad": {
+            "baseline": 23.274725274725274,
+            "two-sided": 30.9010989010989
+          }
+        },
+        "screenWindingPositive": {
+          "pixels": 0,
+          "mad": {
+            "baseline": null,
+            "two-sided": null
+          }
+        },
+        "screenWindingNegative": {
+          "pixels": 42553,
+          "mad": {
+            "baseline": 20.376628361494294,
+            "two-sided": 20.409246508275952
+          }
+        }
+      },
+      "phases": {
+        "baseline": {
+          "model": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              }
+            },
+            "modelSha256": "4e82a7d00bd577991a6a2c22f6a72f30eefb3a94cee298cb93816586869a909b"
+          },
+          "frame": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e"
+        },
+        "two-sided": {
+          "model": {
+            "material": {
+              "name": "unity-slot-0",
+              "pbrMetallicRoughness": {
+                "baseColorTexture": {
+                  "index": 0
+                },
+                "metallicFactor": 0.0,
+                "roughnessFactor": 1.0
+              },
+              "doubleSided": true
+            },
+            "modelSha256": "6d886984e02618827b981b7e2692303fbd7823b29f6521cbcf63282170c79244"
+          },
+          "frame": "c9744c00295d20dd7f70224cbe1709f66d1b3641e1c8ab651a97458bc2c06784",
+          "runtime": "d2bab7b0d4ddde8aef372a836440c866065894b5ed0755ad79ea660eeb0dc89e"
+        }
+      }
+    }
+  }
+}

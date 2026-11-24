@@ -1,0 +1,92 @@
+{
+  "queue": 2655,
+  "run": "20261125-050248-quality-hair-specular-66cc9e",
+  "baseline": "20261125-045724-quality-hair-facing-96fc6d",
+  "source": {
+    "material": "mt_Hair",
+    "smoothness": 0.5,
+    "metallic": 0,
+    "applySpecular": 1,
+    "specularToon": 1,
+    "applyReflection": 0
+  },
+  "scope": "Only glTF roughness; original direct stylized specular function is separate.",
+  "results": {
+    "Cloudy": {
+      "regions": {
+        "all": {
+          "count": 42607,
+          "before": 13.216325955828854,
+          "after": 15.79239718043201
+        },
+        "changed": {
+          "count": 41531,
+          "before": 13.21925790373456,
+          "after": 15.862070902859712
+        },
+        "brightOriginal": {
+          "count": 23,
+          "before": 42.289855072463766,
+          "after": 44.710144927536234
+        }
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "baseline": "c28adc42093d9a7970dc17c6341ce6ba0800a01b00e3846e63be4086f0d18936",
+      "candidate": "7b47c4edd32dcc1679507f3c85188309b07fa2c5b274f599b3d1d761f3f5db42",
+      "changedAll": 69983,
+      "material": {
+        "material": {
+          "name": "unity-slot-0",
+          "pbrMetallicRoughness": {
+            "baseColorTexture": {
+              "index": 0
+            },
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.5
+          }
+        },
+        "modelSha256": "cd5837fe0e58787c588b9300de4f869192ba8a9cfd43b1e7a4ae789e80597cd6"
+      },
+      "rollback": "37cfc9c8cefd099905436445a864c908001edd0d95614cf40d991b2d516ce216"
+    },
+    "Night": {
+      "regions": {
+        "all": {
+          "count": 42553,
+          "before": 20.376628361494294,
+          "after": 20.212064954292295
+        },
+        "changed": {
+          "count": 40330,
+          "before": 20.462046450119846,
+          "after": 20.288412265476484
+        },
+        "brightOriginal": {
+          "count": 1851,
+          "before": 49.32504952278048,
+          "after": 46.01206555015307
+        }
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "baseline": "ddb65dd4a2f1906bc00613a2320341f9fb3e0e8d239e4296113442977e54574a",
+      "candidate": "d18b0a104bf7f0b1415c785037bde01f71602c374bd24a3471b44ba0e1418315",
+      "changedAll": 68713,
+      "material": {
+        "material": {
+          "name": "unity-slot-0",
+          "pbrMetallicRoughness": {
+            "baseColorTexture": {
+              "index": 0
+            },
+            "metallicFactor": 0.0,
+            "roughnessFactor": 0.5
+          }
+        },
+        "modelSha256": "3c0f5212f2374f40d48c3e16d9c46ac17a64d9616a49a219dc8de85463059fb9"
+      },
+      "rollback": "4e82a7d00bd577991a6a2c22f6a72f30eefb3a94cee298cb93816586869a909b"
+    }
+  }
+}
