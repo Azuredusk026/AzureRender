@@ -2,23 +2,58 @@ function new_room_voice(translate)
     translate = translate or function(text) return text end
     local timer = self
     local source = assert(timer:find("room-voice"))
-    local remaining = {}
-    local current, last, delay, hold, fallback
+    local current, delay, hold, fallback
     local visible = true
+    local pools = {}
+    local achievements = new_room_achievements and new_room_achievements(timer)
 
-    local function selectResponse()
-        if #remaining == 0 then
-            for index = 1, #responses do remaining[index] = index end
-            for index = #remaining, 2, -1 do
-                local other = math.random(index)
-                remaining[index], remaining[other] = remaining[other], remaining[index]
-            end
-            if #remaining > 1 and remaining[#remaining] == last then
-                remaining[1], remaining[#remaining] = remaining[#remaining], remaining[1]
-            end
+    local function shuffled(pool)
+        local order = pool.order
+        for index = 1, #pool.lines do order[index] = index end
+        for index = #order, 2, -1 do
+            local other = math.random(index)
+            order[index], order[other] = order[other], order[index]
         end
-        last = table.remove(remaining)
-        current = responses[last]
+        if #order > 1 and order[#order] == pool.last then
+            order[1], order[#order] = order[#order], order[1]
+        end
+    end
+
+    local function poolFor(key, lines)
+        if not pools[key] then
+            pools[key] = {lines = lines, order = {}}
+            shuffled(pools[key])
+        end
+        return pools[key]
+    end
+
+    local function workPool()
+        local hour = tonumber(timer:local_datetime():sub(9, 10))
+        local band = "night"
+        if hour >= 6 and hour < 11 then band = "morning"
+        elseif hour >= 11 and hour < 17 then band = "noon"
+        elseif hour >= 17 and hour < 20 then band = "evening" end
+        local general = poolFor("common", work_responses.common)
+        local timed = poolFor(band, work_responses[band])
+        if #general.order == 0 and #timed.order == 0 then
+            shuffled(general)
+            shuffled(timed)
+        end
+        if #general.order == 0 or (#timed.order > 0 and math.random(2) == 1) then return timed end
+        return general
+    end
+
+    local function selectResponse(working)
+        local pool
+        if working then
+            pool = workPool()
+            if achievements then achievements:once("TALK_WORKING_COUNT") end
+        else
+            pool = poolFor("idle", responses)
+            if #pool.order == 0 then shuffled(pool) end
+        end
+        pool.last = table.remove(pool.order)
+        current = pool.lines[pool.last]
         delay = current[4]
         fallback = nil
     end
@@ -30,12 +65,16 @@ function new_room_voice(translate)
         timer:ui_visible("room-voice-caption", true)
     end
 
-    return function(dt, idle, choiceActive, languageChanged)
-        if idle ~= visible then
-            visible = idle
+    return function(dt, idle, choiceActive, languageChanged, working)
+        local canWork = working == true and work_responses ~= nil
+        local available = idle or canWork
+        if available ~= visible then
+            visible = available
             timer:ui_visible("room-voice-talk", visible)
         end
-        if not current and idle and not choiceActive and timer:pressed("room-voice-talk") then selectResponse() end
+        if not current and available and not choiceActive and timer:pressed("room-voice-talk") then
+            selectResponse(canWork)
+        end
         if not current then return false end
         if languageChanged and not delay then timer:ui_text("room-voice-line", translate(current[2])) end
         if delay then

@@ -1,0 +1,203 @@
+{
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+  "controllerSHA256": "8483b003fcb0abb06e346f0148c794c1c39e388f365556bcd4a3babce585ed5c",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "authoredGroups": {
+    "common": 23,
+    "evening": 5,
+    "morning": 5,
+    "night": 5,
+    "noon": 5
+  },
+  "observed": [
+    {
+      "run": "rotation",
+      "localTimeBand": "night",
+      "groups": [
+        {
+          "group": "clickheroine_work_night_002",
+          "row": 1712,
+          "audioGuid": "e5fd3b95b0aebed46bfdad5b8609d314"
+        },
+        {
+          "group": "clickheroine_work_night_003",
+          "row": 1713,
+          "audioGuid": "724f1f58dbd5b394394ce2e9849525de"
+        },
+        {
+          "group": "clickheroine_work_night_001",
+          "row": 1711,
+          "audioGuid": "ce7c2eb723fd7e444b5ffd96f5c47280"
+        },
+        {
+          "group": "clickheroine_work_017",
+          "row": 1689,
+          "audioGuid": "c95e2f58c9992b2439df2af4c2256a53"
+        },
+        {
+          "group": "clickheroine_work_009",
+          "row": 1681,
+          "audioGuid": "22f6f635b9883e84b81fe06989cd0304"
+        },
+        {
+          "group": "clickheroine_work_night_004",
+          "row": 1714,
+          "audioGuid": "e775f5bc73e1b91498dee379e22d52f4"
+        },
+        {
+          "group": "clickheroine_work_night_005",
+          "row": 1715,
+          "audioGuid": "1b74a0a7513f8624ca4e53a5aa3be339"
+        },
+        {
+          "group": "clickheroine_work_020",
+          "row": 1692,
+          "audioGuid": "248346d73490bc247b03141efbc4da09"
+        },
+        {
+          "group": "clickheroine_work_012",
+          "row": 1684,
+          "audioGuid": "670c6fef8c4790141bdd6a675083dd7b"
+        },
+        {
+          "group": "clickheroine_work_022",
+          "row": 1694,
+          "audioGuid": "f3fc5edb644731b40aef1e9badd0648c"
+        },
+        {
+          "group": "clickheroine_work_007",
+          "row": 1679,
+          "audioGuid": "8fbc048be7682244ea287c194bcbacfb"
+        },
+        {
+          "group": "clickheroine_work_003",
+          "row": 1675,
+          "audioGuid": "0e9a6c1ba4ac81645b3fa937b00c5b32"
+        },
+        {
+          "group": "clickheroine_work_005",
+          "row": 1677,
+          "audioGuid": "fef9a446c9885a4468996daf507d3e39"
+        },
+        {
+          "group": "clickheroine_work_004",
+          "row": 1676,
+          "audioGuid": "ae49636b49b7dc14fa28fcf7b8e7e7f0"
+        },
+        {
+          "group": "clickheroine_work_006",
+          "row": 1678,
+          "audioGuid": "14704c3e5b4d25348ac4b33df77ac534"
+        },
+        {
+          "group": "clickheroine_work_013",
+          "row": 1685,
+          "audioGuid": "d7b212f5c2526b042b9cc15e833435a5"
+        },
+        {
+          "group": "clickheroine_work_002",
+          "row": 1674,
+          "audioGuid": "c35bf6c8493c8b141b4ef1e54c7f3a41"
+        },
+        {
+          "group": "clickheroine_work_001",
+          "row": 1673,
+          "audioGuid": "537b3f60db969c14aa8b9ecf8682ce57"
+        },
+        {
+          "group": "clickheroine_work_008",
+          "row": 1680,
+          "audioGuid": "456b8af27686c6b49a8ec1f63a0cfb59"
+        },
+        {
+          "group": "clickheroine_work_011",
+          "row": 1683,
+          "audioGuid": "48968bf8c533731419c929fd7504be04"
+        },
+        {
+          "group": "clickheroine_work_023",
+          "row": 1695,
+          "audioGuid": "39436262ed385154d9838a89a322315e"
+        },
+        {
+          "group": "clickheroine_work_021",
+          "row": 1693,
+          "audioGuid": "ea1779fafee7a684c89682ccec6314c8"
+        },
+        {
+          "group": "clickheroine_work_010",
+          "row": 1682,
+          "audioGuid": "7fe75c6cce9af614ba4c369fdbf4594a"
+        },
+        {
+          "group": "clickheroine_work_018",
+          "row": 1690,
+          "audioGuid": "c90568de38968c24a83da03ea83a0227"
+        },
+        {
+          "group": "clickheroine_work_014",
+          "row": 1686,
+          "audioGuid": "2d527355886cf1f47abe9ea017e3d5f2"
+        },
+        {
+          "group": "clickheroine_work_015",
+          "row": 1687,
+          "audioGuid": "6b5c115500cc564489b3e10ee526a8df"
+        },
+        {
+          "group": "clickheroine_work_016",
+          "row": 1688,
+          "audioGuid": "b2e44ed99ef662044b0b8c7b342f7273"
+        },
+        {
+          "group": "clickheroine_work_019",
+          "row": 1691,
+          "audioGuid": "1b04c17cf719a814fa37a6545adc3e0f"
+        }
+      ]
+    },
+    {
+      "run": "reopened",
+      "localTimeBand": "night",
+      "groups": [
+        {
+          "group": "clickheroine_work_010",
+          "row": 1682,
+          "audioGuid": "7fe75c6cce9af614ba4c369fdbf4594a"
+        }
+      ]
+    }
+  ],
+  "baseCommit": "581fe56",
+  "queue": 2576,
+  "run": "20261125-025548-room-working-click-voice-6ddca0",
+  "pausedQueue": 2579,
+  "pausedRun": "20261125-030204-room-work-click-paused-1ffa21",
+  "paused": {
+    "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+    "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+    "controllerSHA256": "c9cf2e00874137382007126d018b38d023a6a9ef51d05ffd0a0411f124011115",
+    "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "authoredGroups": {
+      "common": 23,
+      "evening": 5,
+      "morning": 5,
+      "night": 5,
+      "noon": 5
+    },
+    "observed": [
+      {
+        "run": "paused",
+        "localTimeBand": "night",
+        "groups": [
+          {
+            "group": "clickheroine_work_night_003",
+            "row": 1713,
+            "audioGuid": "724f1f58dbd5b394394ce2e9849525de"
+          }
+        ]
+      }
+    ]
+  }
+}

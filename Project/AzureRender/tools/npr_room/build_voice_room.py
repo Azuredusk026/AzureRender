@@ -1,4 +1,4 @@
-"""Stage original idle character lines with localized text and exact voice clips."""
+"""Stage original click responses with localized text and exact voice clips."""
 
 import argparse
 from collections import defaultdict
@@ -56,25 +56,41 @@ def spoken_line(row, localized, sources, native, context):
             "faceMotion": int(row["FacialMotion"]), "moveMouth": row["Arg3"] == "0"}, media
 
 
-def idle_responses(story, catalog, native):
+WORK_TYPES = {"common": "9", "morning": "500", "noon": "501", "evening": "502", "night": "503"}
+
+
+def click_responses(story, catalog, native, category):
     sources = voice_source_index(catalog)
     translations = {row["ID"]: row for row in story["localization"]}
-    groups = sorted((row for row in story["groups"] if row["Scenario"] == "8"),
+    groups = sorted((row for row in story["groups"] if row["Scenario"] == category),
                     key=lambda row: int(row["EpisodeNumber"]))
     responses, media = [], {}
     if [int(row["EpisodeNumber"]) for row in groups] != list(range(1, len(groups) + 1)) or not groups:
-        raise ValueError("Idle response episode sequence is invalid")
+        raise ValueError(f"Invalid click response sequence in scenario {category}")
     for group in groups:
         group_id = group["ID"]
         rows = story["commandsByGroup"][group_id]
         if len(rows) != 1 or story["commands"][rows[0]]["Command"] != "0":
-            raise ValueError(f"Expected one idle response command in {group_id}")
+            context = "idle" if category == "8" else "work"
+            raise ValueError(f"Expected one {context} response command in {group_id}")
         row = story["commands"][rows[0]]
         localized = translations[row["LocalizationID"]]
         line, original = spoken_line(row, localized, sources, native, group_id)
-        responses.append({"group": group_id, "episode": int(group["EpisodeNumber"]), **line})
+        responses.append({"group": group_id, "sourceRow": rows[0], "episode": int(group["EpisodeNumber"]), **line})
         media[original["guid"]] = original
     return responses, list(media.values())
+
+
+def idle_responses(story, catalog, native):
+    return click_responses(story, catalog, native, "8")
+
+
+def working_responses(story, catalog, native):
+    pools, clips = {}, {}
+    for band, category in WORK_TYPES.items():
+        pools[band], media = click_responses(story, catalog, native, category)
+        clips.update((clip["guid"], clip) for clip in media)
+    return pools, list(clips.values())
 
 
 def lua_string(value):
@@ -93,16 +109,29 @@ def voice_line_config(row, language):
     return f"{{{asset}, {text}, {row['frames']} / {row['sampleRate']}, {row['delay']}, {row['hold']}}}"
 
 
-def voice_config(responses, language):
+def working_config(pools, language):
+    arrays = []
+    for band, rows in pools.items():
+        lines = ",\n".join(voice_line_config(row, language) for row in rows)
+        arrays.append(f"    {band} = {{\n{lines}\n    }}")
+    return "local work_responses = {\n" + ",\n".join(arrays) + "\n}\n"
+
+
+def voice_config(responses, language, work=None):
     lines = [f"    {voice_line_config(row, language)}," for row in responses]
-    return "local responses = {\n" + "\n".join(lines) + "\n}\n"
+    return "local responses = {\n" + "\n".join(lines) + "\n}\n" + (working_config(work, language) if work else "")
 
 
 def stage_voice(room, output, source, inventory, audio_catalog, audio_probe, language):
     example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
-    responses, media = idle_responses(json.loads(inventory.read_bytes()),
-                                     json.loads(audio_catalog.read_bytes())["slots"],
-                                     json.loads(audio_probe.read_bytes())["files"])
+    story = json.loads(inventory.read_bytes())
+    audio = json.loads(audio_catalog.read_bytes())["slots"]
+    native = json.loads(audio_probe.read_bytes())["files"]
+    responses, idle_media = idle_responses(story, audio, native)
+    work, work_media = {}, []
+    if any(group["Scenario"] in WORK_TYPES.values() for group in story["groups"]):
+        work, work_media = working_responses(story, audio, native)
+    media = list({row["guid"]: row for row in [*idle_media, *work_media]}.values())
     descriptor = json.loads((room / "project.azureproject").read_bytes())
     descriptor["runtime"]["input"]["room-voice-talk"] = []
     rewards = work_rewards(source)
@@ -120,12 +149,12 @@ def stage_voice(room, output, source, inventory, audio_catalog, audio_probe, lan
         ui = ui_path.read_text(encoding="utf-8")
         style, body = (example / "room-voice.rml").read_text(encoding="utf-8").split("</style>\n", 1)
         ui = ui.replace("</style>", style + "</style>", 1).replace("</body>", body + "</body>", 1)
-        timer_sources = [voice_config(responses, language).encode("utf-8"),
+        timer_sources = [voice_config(responses, language, work).encode("utf-8"),
                          (example / "room-voice.lua").read_bytes(), calendar_script(example, rewards)]
         stage_live_audio_media(source, media, assets)
         write(project / "project.azureproject", descriptor)
         write(project / "voice-receipt.json", {"schemaVersion": 1, "storySHA256": digest(inventory), "language": language,
-                                               "responses": responses, "media": media})
+                                               "responses": responses, "workResponses": work, "media": media})
         write(project / "work-progression-receipt.json", rewards)
         for receipt in ("music-receipt.json", "ambient-receipt.json"):
             shutil.copyfile(room / receipt, project / receipt)

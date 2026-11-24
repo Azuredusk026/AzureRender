@@ -66,7 +66,7 @@ def stage_choice(room, output, source, inventory, audio_catalog, audio_probe, se
         ui = ui_path.read_text(encoding="utf-8")
         style, body = (example / "work-choice.rml").read_text(encoding="utf-8").split("</style>\n", 1)
         ui = ui.replace("</style>", style + "</style>", 1).replace("</body>", body + "</body>", 1)
-        script = [voice_config(voice["responses"], language).encode("utf-8"),
+        script = [voice_config(voice["responses"], language, voice.get("workResponses")).encode("utf-8"),
                   choice_config(episodes, parameters, language, seed).encode("utf-8"),
                   (example / "room-voice.lua").read_bytes(), (example / "work-choice.lua").read_bytes(),
                   calendar_script(example, rewards)]

@@ -1,0 +1,33 @@
+{
+  "batch": 2584,
+  "source": "47a703b",
+  "unitTests": 13,
+  "luaSuite": "passed",
+  "vulkanValidation": "passed",
+  "results": {
+    "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+    "controllerSHA256": "c9cf2e00874137382007126d018b38d023a6a9ef51d05ffd0a0411f124011115",
+    "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "authoredGroups": {
+      "common": 23,
+      "evening": 5,
+      "morning": 5,
+      "night": 5,
+      "noon": 5
+    },
+    "observed": [
+      {
+        "run": "paused",
+        "localTimeBand": "night",
+        "groups": [
+          {
+            "group": "clickheroine_work_022",
+            "row": 1694,
+            "audioGuid": "f3fc5edb644731b40aef1e9badd0648c"
+          }
+        ]
+      }
+    ]
+  }
+}

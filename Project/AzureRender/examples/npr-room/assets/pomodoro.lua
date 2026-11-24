@@ -348,7 +348,7 @@ function update(dt)
     choiceSpeaking = workChoice and workChoice:step(dt, phase == "idle" and not speaking and not timerVoiceActive,
                                                       languageChanged)
     if roomVoice then speaking = roomVoice(dt, phase == "idle", choiceSpeaking or timerVoiceActive,
-                                           languageChanged) end
+                                           languageChanged, phase == "work") end
 end
 
 function shutdown()

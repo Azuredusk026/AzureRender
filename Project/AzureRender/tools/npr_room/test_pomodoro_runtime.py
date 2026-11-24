@@ -72,6 +72,7 @@ def main():
                    example / "assets/story-player.lua", example / "tests/story-log-pages.lua"])
     run(args.lua, [example / "assets/story-progress.lua", example / "tests/story-work-level.lua"])
     run(args.lua, [example / "assets/story-dialogue.lua", example / "tests/story-dialogue.lua"])
+    run(args.lua, [example / "assets/room-voice.lua", example / "tests/working-click.lua"])
     run(args.lua, [example / "assets/story-ambient.lua", example / "tests/story-ambient.lua"])
     run(args.lua, [example / "assets/story-music.lua", example / "tests/story-music.lua"])
     run(args.lua, [example / "assets/story-camera.lua", example / "tests/story-camera.lua"])

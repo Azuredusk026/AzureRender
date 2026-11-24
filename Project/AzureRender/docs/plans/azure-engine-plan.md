@@ -1819,3 +1819,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [第六至第十二章](../acceptance/npr-room/opening-story.md#主线第六至第十二章)包含剧情环境声、进度存档及分页回看。
 
 [剧情进度与日历](../acceptance/npr-room/opening-story.md#日历翻月与关闭)已通过已读档、翻月、正计时结算及关闭复验。
+
+[工作计时交谈](../acceptance/npr-room/room-voice.md#工作计时中的交谈)装配 43 组原声。批次 2576 和 2579 已覆盖通用与夜间的 28 组，主线批次 2584 已复验暂停后的交谈。

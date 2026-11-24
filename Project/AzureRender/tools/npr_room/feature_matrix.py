@@ -56,6 +56,9 @@ def story_rows(inventory, routes, scenario_types):
         evidence[f"main_{episode:02}"] = "opening-story.md#主线第二至第五章"
     for episode in range(6, 13):
         evidence[f"main_{episode:02}"] = "opening-story.md#主线第六至第十二章"
+    for prefix, count in (("clickheroine_work_", 23), ("clickheroine_work_night_", 5)):
+        for episode in range(1, count + 1):
+            evidence[f"{prefix}{episode:03}"] = "room-voice.md#工作计时中的交谈"
     evidence["pomodoroend_11"] = "work-conversation.md"
     result = {}
     for item, group in groups.items():
