@@ -1,0 +1,194 @@
+{
+  "row": {
+    "ItemType": "ValentineSweets",
+    "IsMobileDemoUserLockedTarget": 0,
+    "ConditionsType": "Scenario",
+    "UnlockExpire": "20260228235959",
+    "Arg1": "special_valentine2026_scenario_002",
+    "Arg2": "0",
+    "Arg3": "0"
+  },
+  "editor": {
+    "asset": "assets:/settings/window.lua",
+    "id": "008bd555-2473-4273-b578-7a52750f2370",
+    "before": "12899462311206042040",
+    "after": "6123435589884143481",
+    "sceneSha256": "9582f7706016a0e825dc6bcec1791606743f9999e201596b84a665efedf12bfa",
+    "scriptSha256": "dc1fc49277c1f518b58ec924418e83c025ab547cbdaac68e895db6b862fe376b"
+  },
+  "playerCases": {
+    "before": {
+      "time": "20260228235958",
+      "label": "Story locked",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "equal": {
+      "time": "20260228235959",
+      "label": "Story locked",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "after": {
+      "time": "20260301000000",
+      "label": "",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "owned": {
+      "time": "20260301000000",
+      "label": "ValentineSweets",
+      "visible": {
+        "ValentineSweets": true
+      },
+      "image": "sweets.png",
+      "audioStarts": 0
+    },
+    "restored": {
+      "initial": "ValentineSweets",
+      "toggled": {
+        "ValentineSweets": false
+      },
+      "saved": [
+        1,
+        [
+          [
+            "ValentineSweets",
+            false
+          ]
+        ]
+      ],
+      "audioStarts": 0
+    }
+  },
+  "imageSha256": "c7e0fd53a0dbfdc017be67aa84400f332871521912ca9d688963a568cfe12cdf",
+  "rules": {
+    "ambient-access.lua": "2ef4a66c331388db5cfe1d25d2b79c301762a72ec3e8222eb6c7f8029636cf9e",
+    "room-window.lua": "f570f269096bf2d70fe1820c6da3fce03ba004138dedc7024cc3e6897effb6c7"
+  },
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "matrix": {
+    "sha256": "80e392f8fa14d73be0331493f5fff0bacd08b5cd12074c7f8acb628e37481aa0",
+    "row": {
+      "engineGap": "Check selection, appearance and reopening in the full room",
+      "entry": "UnlockConditionService.IsUnlocked",
+      "evidence": [],
+      "expected": "Apply source rule and show matching item on selection",
+      "input": "Open selector and inspect availability",
+      "persistence": "Read PlayedScenarioGroupIDs",
+      "preconditions": {
+        "arguments": [
+          "special_valentine2026_scenario_002",
+          0,
+          0
+        ],
+        "expires": "20260228235959",
+        "mobileDemoLocked": false,
+        "policy": "scenario",
+        "scenario": "special_valentine2026_scenario_002",
+        "sourceCondition": "Scenario"
+      },
+      "source": {
+        "ambientSound": null,
+        "unlockItem": "ValentineSweets",
+        "windowCase": "ValentineSweets"
+      }
+    }
+  },
+  "original": {
+    "assetRow": {
+      "ItemType": "ValentineSweets",
+      "IsMobileDemoUserLockedTarget": "0",
+      "ConditionsType": "Scenario",
+      "UnlockExpire": "20260228235959",
+      "Arg1": "special_valentine2026_scenario_002",
+      "Arg2": "0",
+      "Arg3": "0"
+    },
+    "windowType": 22,
+    "windowScene": {
+      "name": "ValentineSweets",
+      "field": "_valentineSweets",
+      "gameObject": 5621,
+      "initialActive": false,
+      "renderers": [
+        {
+          "name": "m_env_chocolate_1",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_chocolate_2",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_chocolate_3",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_chocolate_3 (1)",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_donut_1",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_donut_2",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_cookie_1",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_cookie_2",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_candy_1",
+          "kind": "particle",
+          "activeWhenSelected": true
+        },
+        {
+          "name": "m_env_candy_2",
+          "kind": "particle",
+          "activeWhenSelected": true
+        }
+      ]
+    },
+    "ambientSound": null,
+    "sourceSha256": {
+      "App/BulbulAssets/MasterData/ScriptableObjects/Generated/UnlockEnvironmentMaster.asset": "7f4c1d99f3057b674d5454abe15d32b6028ac87d28af348a74af2c7d0bf24ea8",
+      "App/BulbulAssets/MasterData/ScriptableObjects/EnvironmentMaster.asset": "e3d6ae6434fb4969cbcb8a77204d19a5cb9dcb5e3b54df948dcf10562b346c49",
+      "Scripts/Assembly-CSharp/Bulbul/MasterData/UnlockEnvironmentData.cs": "18b96cba5667c1453d1f09d9234b758dbebb991ba8bb15bbd57642edea4af78b",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentController.cs": "df04d71c3128239a374631390ff9ce36b1379f047159d4f8248e755347f01a4e",
+      "Scripts/Assembly-CSharp/Bulbul/UnlockConditionService.cs": "8f69cc97f6852543b67155cf0e54cbf1d7eefab30a65696f721408f40319c428",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentTypeExtensions.cs": "c3a919775d14dd2292cb03022d240d9741ad33c015f6a760435aca5178e978ef",
+      "Scripts/Assembly-CSharp/Bulbul/WindowBehavior.cs": "a5234b4746f968d76b3e49d28c596763eefc4768c7a3011eb4659aab0d29930e",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentDataService.cs": "312a6fc0435f5160ff21d4c1e6aafc6505bf6abf327d53c8bf57a0b744850390",
+      "Scripts/Assembly-CSharp/Bulbul/WindowViewService.cs": "0da44040fc58f591e447406d49c349ed4866e6034142138440ab858122ff7d72",
+      "Scripts/Assembly-CSharp/Bulbul/AmbientSoundType.cs": "7abf14ada77a09a9b2319b920c087a57df6847ed4d64f8c7983635156270c021",
+      "Scripts/Assembly-CSharp/Bulbul/WindowViewType.cs": "b88eb7b874149aabb32cdded3bedafc6c5732a2150f04ac4e36b44f93250278d",
+      "Scripts/Assembly-CSharp/Bulbul/EnvironmentType.cs": "7326bbeda7d085ba2b7f157f5e11bc6cb6252b955a49f3f6b25a5f849b9e24f3"
+    },
+    "windowScenesSha256": "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa"
+  }
+}

@@ -39,3 +39,20 @@ python -B tools/test_editor_window_deadline.py --editor $editor --player $player
 ```powershell
 python -B tools/test_editor_window_media.py --editor $editor --player $player --project $project --output $mediaOutput
 ```
+
+## 情人节甜点窗景
+
+原版条目 `ValentineSweets` 读取 `ScenarioProgressData.PlayedScenarioGroupIDs`。其中含有 `special_valentine2026_scenario_002` 时解锁。未解锁时，本地时间严格超过 2026 年 2 月 28 日 23 时 59 分 59 秒才隐藏条目。原版以 `DateTime.Now` 比较完整时刻，房间脚本的时间输入精确到秒。
+
+原版窗景编号为 22，场景对象 `_valentineSweets` 默认关闭。它包含十个糖果、甜甜圈、饼干和巧克力粒子渲染器。条目类型为单独窗景，环境声绑定为空。已解锁的玩家可以切换该对象，开关保存在 `EnviromentData.WindowViewDic` 对应项的 `IsActive` 字段。
+
+独立项目用自制甜点图对应窗景。作者挂接脚本并保存场景，修改资源中的截止字段，再从编辑器刷新、重新导入、保存并重开。回放给每个测试档写入固定的本地时间输入，生产脚本读取该档的剧情进度，执行解锁判断并保存窗景开关。
+
+```powershell
+python -B tools/test_editor_valentine_window.py --editor $editor --player $player --rules $roomAssets --output $valentineOutput
+```
+
+批次 `2654` 完成五次 Player 回放。未解锁时，截止前一秒与截止瞬间均可看到锁定卡片，点击原位置后窗景保持关闭。后一秒卡片隐藏。已有指定剧情记录的档案仍可选中甜点，重开后恢复显示，再次点击可以关闭。屏幕指定区域与独立原图逐像素相符，五次回放的音频启动数均为零。
+[原版字段与结果](valentine.json) · [编辑操作、截图与存档](valentine.zip)
+
+主线批次 2666 完成编辑器重导入、保存与五次时间边界回放。批次 2670 从成品工程重新发布并核验包内文件，以全新测试档重复五种情况。截止前一秒与截止瞬间显示锁定，后一秒隐藏未持有项；已持有项可选择，重开保持选中，再次关闭可保存。全部画面使用制作项目的自制甜点图。[发布收据](main-valentine.json)和[回放画面](main-valentine-frames.zip)记录实际输入与存档。

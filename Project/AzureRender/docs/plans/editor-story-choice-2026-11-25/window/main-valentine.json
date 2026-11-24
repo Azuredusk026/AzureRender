@@ -1,0 +1,194 @@
+{
+  "row": {
+    "ItemType": "ValentineSweets",
+    "IsMobileDemoUserLockedTarget": 0,
+    "ConditionsType": "Scenario",
+    "UnlockExpire": "20260228235959",
+    "Arg1": "special_valentine2026_scenario_002",
+    "Arg2": "0",
+    "Arg3": "0"
+  },
+  "editor": {
+    "asset": "assets:/settings/window.lua",
+    "id": "cf6a7e37-1279-4a25-86df-7325452dd1a2",
+    "before": "12899462311206042040",
+    "after": "6123435589884143481",
+    "sceneSha256": "9582f7706016a0e825dc6bcec1791606743f9999e201596b84a665efedf12bfa",
+    "scriptSha256": "dc1fc49277c1f518b58ec924418e83c025ab547cbdaac68e895db6b862fe376b"
+  },
+  "playerCases": {
+    "before": {
+      "time": "20260228235958",
+      "label": "Story locked",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "equal": {
+      "time": "20260228235959",
+      "label": "Story locked",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "after": {
+      "time": "20260301000000",
+      "label": "",
+      "visible": {
+        "ValentineSweets": false
+      },
+      "image": null,
+      "audioStarts": 0
+    },
+    "owned": {
+      "time": "20260301000000",
+      "label": "ValentineSweets",
+      "visible": {
+        "ValentineSweets": true
+      },
+      "image": "sweets.png",
+      "audioStarts": 0
+    },
+    "restored": {
+      "initial": "ValentineSweets",
+      "toggled": {
+        "ValentineSweets": false
+      },
+      "saved": [
+        1,
+        [
+          [
+            "ValentineSweets",
+            false
+          ]
+        ]
+      ],
+      "audioStarts": 0
+    }
+  },
+  "imageSha256": "c7e0fd53a0dbfdc017be67aa84400f332871521912ca9d688963a568cfe12cdf",
+  "rules": {
+    "ambient-access.lua": "acf0c164ac111a3207edb10b3336ad793de51bcdfd46ee6b382b302d71b6819c",
+    "room-window.lua": "1ba5be7f145c40c4aea8421a17e4ea7fbd82babd2550389e382a5f343ddebc07"
+  },
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "source": "a4aebaa",
+  "sourceBatch": 2654,
+  "authoringBatch": 2666,
+  "publishedBatch": 2670,
+  "run": "20261125-051713-main-valentine-window-11cc4b",
+  "published": {
+    "cases": {
+      "before": {
+        "visible": {
+          "ValentineSweets": false
+        },
+        "frames": [
+          "23ca5979066d506c563cfb00eb93b3fcf8a7e7b564ee6d497566d7264fdcc9ac",
+          "23ca5979066d506c563cfb00eb93b3fcf8a7e7b564ee6d497566d7264fdcc9ac"
+        ],
+        "audio": 0,
+        "preference": null,
+        "ledger": null
+      },
+      "equal": {
+        "visible": {
+          "ValentineSweets": false
+        },
+        "frames": [
+          "23ca5979066d506c563cfb00eb93b3fcf8a7e7b564ee6d497566d7264fdcc9ac",
+          "23ca5979066d506c563cfb00eb93b3fcf8a7e7b564ee6d497566d7264fdcc9ac"
+        ],
+        "audio": 0,
+        "preference": null,
+        "ledger": null
+      },
+      "after": {
+        "visible": {
+          "ValentineSweets": false
+        },
+        "frames": [
+          "96ec02e01143493802a1c900d45f8a5c08507e80b98355cb03e04520ba93e747",
+          "96ec02e01143493802a1c900d45f8a5c08507e80b98355cb03e04520ba93e747"
+        ],
+        "audio": 0,
+        "preference": null,
+        "ledger": null
+      },
+      "owned": {
+        "visible": {
+          "ValentineSweets": true
+        },
+        "frames": [
+          "2e86bc7d69b3345e0d72d4c2d8b2930212e3473532f2411795af3bffffcfbc7f",
+          "b9e5b79c3d83a47b2c8820f8250bc5eae6f90696c7d067bf54f784a5151965a9"
+        ],
+        "audio": 0,
+        "preference": [
+          1,
+          [
+            [
+              "ValentineSweets",
+              true
+            ]
+          ]
+        ],
+        "ledger": null
+      },
+      "restored": {
+        "visible": {
+          "ValentineSweets": false
+        },
+        "frames": [
+          "b9e5b79c3d83a47b2c8820f8250bc5eae6f90696c7d067bf54f784a5151965a9",
+          "2e86bc7d69b3345e0d72d4c2d8b2930212e3473532f2411795af3bffffcfbc7f"
+        ],
+        "audio": 0,
+        "preference": [
+          1,
+          [
+            [
+              "ValentineSweets",
+              false
+            ]
+          ]
+        ],
+        "ledger": null
+      }
+    },
+    "manifest": "1e0965f20ff3572b12cbbe13642f48a69ff38bf43e30168e1797ad545fc83556",
+    "packagePlayer": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "authoringPlayer": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "project": "270db7dbc3c91c10cf739e20294eee242fc719448143f8a873b5164338f4dbdb",
+    "row": {
+      "ItemType": "ValentineSweets",
+      "IsMobileDemoUserLockedTarget": 0,
+      "ConditionsType": "Scenario",
+      "UnlockExpire": "20260228235959",
+      "Arg1": "special_valentine2026_scenario_002",
+      "Arg2": "0",
+      "Arg3": "0"
+    },
+    "sourceCatalogRow": {
+      "arguments": [
+        "special_valentine2026_scenario_002",
+        0,
+        0
+      ],
+      "expires": "20260228235959",
+      "mobileDemoLocked": false,
+      "policy": "scenario",
+      "scenario": "special_valentine2026_scenario_002",
+      "sourceCondition": "Scenario"
+    },
+    "sourceMasterSHA256": "7f4c1d99f3057b674d5454abe15d32b6028ac87d28af348a74af2c7d0bf24ea8"
+  },
+  "packagedFiles": 1466,
+  "publishedFrameArchiveSHA256": "1eee98289d2c075a3359ccc3933975a7b96527241a6d7129e760cff4a6140891",
+  "coverage": "Independent editor-authored project and newly built release package. Source-row eligibility and persisted selections verified with fixture time or balances. The playable room bindings have a separate scope."
+}
