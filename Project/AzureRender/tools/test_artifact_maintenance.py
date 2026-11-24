@@ -588,6 +588,21 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(any('expiredUnreferencedEvidence' in i for i in result['items']))
 
     @unittest.skipUnless(os.name=='nt','Windows process audit')
+    def test_registered_waiter_does_not_defer_the_maintenance_slot(self):
+        import shared_resources
+        dispatcher=shared_resources.DEFAULT_QUEUE.parent/'tools/dispatch.py'
+        cmd=f'python.exe -B "{dispatcher}" run --build "{self.build}"'
+        rows=[
+            dict(ProcessId=os.getpid(),Name='python.exe'),
+            dict(ProcessId=60001,Name='python.exe',CommandLine=cmd),
+            dict(ProcessId=60002,Name='python.exe',CommandLine=cmd),
+            dict(ProcessId=60003,Name='python.exe',CommandLine=f'python.exe "{self.build}/test.py"'),
+        ]
+        sample=subprocess.CompletedProcess([],0,json.dumps(rows), '')
+        with patch.object(maintenance.subprocess,'run',return_value=sample), patch.object(maintenance,'pending_dispatchers',return_value={60001,60003}):
+            active=maintenance.active_processes(self.build)
+        self.assertEqual([item['pid'] for item in active],[60002,60003])
+
     def test_empty_process_audit_fails_closed(self):
         import subprocess
         with patch.object(maintenance.subprocess,'run',return_value=subprocess.CompletedProcess([],0,stdout='',stderr='')):

@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import hashlib
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import sqlite3
@@ -453,6 +454,18 @@ def status(build):
                 recursiveScan=False, seconds=time.monotonic()-start, **volume_status(build))
 
 
+def pending_dispatchers(queue):
+    path = queue / 'dispatch.sqlite3'
+    if not path.is_file():
+        return set()
+    from contextlib import closing
+    try:
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
+            return {row[0] for row in db.execute("SELECT pid FROM jobs WHERE state='pending'")}
+    except sqlite3.Error:
+        return set()
+
+
 def active_processes(engine):
     if os.name != 'nt':
         return ['Process audit is unavailable on this platform']
@@ -466,12 +479,20 @@ def active_processes(engine):
     data=data if isinstance(data,list) else [data]
     if not any(item.get('ProcessId')==os.getpid() for item in data):raise ValueError('Process audit is incomplete')
     engine = str(Path(engine)).lower().replace('/', '\\')
+    from shared_resources import DEFAULT_QUEUE
+    waiting = pending_dispatchers(DEFAULT_QUEUE)
+    script_path = str(DEFAULT_QUEUE.parent/'tools/dispatch.py').lower()
+    launcher = re.compile(r'^\s*(?:"[^"]+"|\S+)(?:\s+-(?:b|u|x\s+utf8))*\s+"?'
+                          + re.escape(script_path) + r'"?\s+run(?:\s|$)')
     busy = []
     for item in data:
         if item['ProcessId'] in (os.getpid(), os.getppid()):
             continue
         name = item['Name'].lower()
         command = ((item.get('ExecutablePath') or '')+' '+(item.get('CommandLine') or '')).lower().replace('/', '\\')
+        arguments = (item.get('CommandLine') or '').lower().replace('/', '\\')
+        if name == 'python.exe' and item['ProcessId'] in waiting and launcher.match(arguments):
+            continue
         compiler = name in {'cl.exe','link.exe','ninja.exe','ctest.exe','msbuild.exe','qrenderdoc.exe','renderdoccmd.exe'}
         local = engine in command and (name.startswith('azure') or name in {'python.exe','cmake.exe'})
         if compiler or local:
