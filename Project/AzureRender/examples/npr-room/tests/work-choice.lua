@@ -60,3 +60,17 @@ for episode = 1, 20 do
         assert(saved[2] == 0)
     end
 end
+
+saved = nil
+story = new_work_choice(function(limit) return limit or roll end)
+story:recordWork(60)
+story:enable()
+roll = .1
+assert(not tap("room-voice-talk"))
+story:resetWindow()
+roll = 0
+assert(not tap("room-voice-talk"))
+story:recordWork(90)
+story:enable()
+roll = .12
+assert(tap("room-voice-talk") and saved[2] == 20)

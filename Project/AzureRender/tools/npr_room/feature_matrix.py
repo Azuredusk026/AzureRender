@@ -96,6 +96,25 @@ def attach_click_replay(story, receipt, inventory_hash, record_name):
                 item["evidence"].append(evidence)
 
 
+def attach_choice_replay(story, receipt, inventory_hash, record_name):
+    if receipt["sourceInventorySHA256"] != inventory_hash:
+        raise ValueError("Choice replay uses a different story inventory")
+    for run in receipt["observed"]:
+        item = story[run["group"]]
+        positions = item["source"]["commandRows"]
+        next_row = dict(zip(positions, positions[1:]))
+        choices = sorted(item["source"]["branches"], key=lambda branch: branch["row"])
+        if run["row"] != positions[0] or len(choices) != len(run["branches"]):
+            raise ValueError(f"Choice replay has a different opening or branch count: {run['group']}")
+        for index, (observed, choice) in enumerate(zip(run["branches"], choices), 1):
+            response = observed["responseRow"]
+            if (observed["option"] != index or response not in [target["row"] for target in choice["targets"]]
+                    or next_row.get(response) != observed["endRow"]):
+                raise ValueError(f"Choice replay differs from the original branch: {observed}")
+        item["evidence"].append({"level": "player-partial", "record": record_name,
+                                 "scope": "Break input, choice prompt, resumed replies and completion"})
+
+
 def window_rows(scene, types):
     cases = scene["cases"]
     if set(cases) != {str(number) for number in types}:
@@ -234,6 +253,9 @@ def assemble(source, locks):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name)
+    choices_record = "evidence/2026-11-25/break-choices/verification.json"
+    attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
+                         identities["story-inventory"], choices_record)
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
     items = unlock_rows(unlocks, story, windows)

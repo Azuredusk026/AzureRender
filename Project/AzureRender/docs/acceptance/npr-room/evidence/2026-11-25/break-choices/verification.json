@@ -1,0 +1,79 @@
+{
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "productionControllerSHA256": "e23e3af9df63d3333adbe2cfd422a60abd448ec458bd51ae9c3e7212c7d71906",
+  "observed": [
+    {
+      "mode": "pomodoro",
+      "group": "pomodoroend_20",
+      "row": 1563,
+      "introAudioGuid": "82f3ddf998dd0444aa000a2866a12dae",
+      "branches": [
+        {
+          "option": 1,
+          "responseRow": 1567,
+          "endRow": 1568,
+          "audioGuid": "d63b1eddee2139544ade0ae85ecb0a90"
+        },
+        {
+          "option": 2,
+          "responseRow": 1569,
+          "endRow": 1570,
+          "audioGuid": "6c92f2650ebffd24c954c38ebfb67ee3"
+        },
+        {
+          "option": 3,
+          "responseRow": 1571,
+          "endRow": 1572,
+          "audioGuid": "9f02957701dd1ec4db879a09993665b2"
+        }
+      ],
+      "restoredPrompt": [
+        1,
+        20,
+        2,
+        0
+      ],
+      "testControllerSHA256": "6d42c04d160d480bcd13783bb3cbec3e57f8cebe0cda218801c40eddcf93369a"
+    },
+    {
+      "mode": "countup",
+      "group": "pomodoroend_19",
+      "row": 1553,
+      "introAudioGuid": "cfd7d204391a38d4baf4414b2e80bc60",
+      "branches": [
+        {
+          "option": 1,
+          "responseRow": 1557,
+          "endRow": 1558,
+          "audioGuid": "e7a05489d4ce56c44a422ff1a8f4ce67"
+        },
+        {
+          "option": 2,
+          "responseRow": 1559,
+          "endRow": 1560,
+          "audioGuid": "38c2aee74cddae44a989c3221918b3b8"
+        },
+        {
+          "option": 3,
+          "responseRow": 1561,
+          "endRow": 1562,
+          "audioGuid": "88842bda913fc0244b150580ca80d89b"
+        }
+      ],
+      "restoredPrompt": [
+        1,
+        19,
+        2,
+        0
+      ],
+      "testControllerSHA256": "61c3b1ad1610af65d3ba94af58b5047f65e52c4f6b3dcde6df83ca8a7b8a2ca5"
+    }
+  ],
+  "queue": 2610,
+  "baseCommit": "2099d37",
+  "run": "20261125-034147-room-break-choice-routes-f5f8b3",
+  "processes": 8,
+  "sourceRevision": "Recovery Windows 1.17.3",
+  "sampling": "Injected deterministic choice draw only"
+}

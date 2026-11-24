@@ -111,11 +111,13 @@ local function finishInterval()
         finish()
     elseif phase == "work" then
         phase = "break"
+        if workChoice then workChoice:enable() end
         remaining = settings[2] * 60
         playCue("timer-finish")
         announceTimer("break")
     else
         phase = "work"
+        if workChoice then workChoice:resetWindow() end
         round = round + 1
         remaining = settings[1] * 60
         playCue("timer-start")
@@ -198,11 +200,16 @@ local function updateCountup(dt)
     elseif self:pressed("timer-toggle") then
         if phase == "idle" then
             phase = "work"
+            if workChoice then workChoice:resetWindow() end
             setHeroineState("report")
             playCue("timer-start")
             announceTimer("work", true)
         else
             paused = not paused
+            phase = paused and "break" or "work"
+            if workChoice then
+                if paused then workChoice:enable() else workChoice:resetWindow() end
+            end
             countupSinceSave = 0
             if paused and countupElapsed >= 1 then checkpointCountup(true) end
             playCue(paused and "timer-finish" or "timer-start")
@@ -308,6 +315,7 @@ function update(dt)
     elseif self:pressed("timer-toggle") then
         if phase == "idle" then
             phase = "work"
+            if workChoice then workChoice:resetWindow() end
             round = 1
             setHeroineState("report")
             playCue("timer-start")
@@ -347,14 +355,14 @@ function update(dt)
         end
     end
     timerVoiceActive = timerVoice and timerVoice:update(dt, languageChanged)
-    choiceSpeaking = workChoice and workChoice:step(dt, phase == "idle" and not speaking and not timerVoiceActive,
+    choiceSpeaking = workChoice and workChoice:step(dt, phase ~= "work" and not speaking and not timerVoiceActive,
                                                       languageChanged)
     if roomVoice then speaking = roomVoice(dt, phase == "idle", choiceSpeaking or timerVoiceActive,
                                            languageChanged, phase == "work", phase == "break") end
 end
 
 function shutdown()
-    if countupMode and phase == "work" and countupElapsed >= 1 then
+    if countupMode and phase ~= "idle" and countupElapsed >= 1 then
         checkpointCountup(true)
     else
         publishCountup()

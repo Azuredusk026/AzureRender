@@ -26,6 +26,19 @@ class FeatureMatrixTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inventory"):
             attach_click_replay(story, receipt, "different", "receipt.json")
 
+    def test_choice_evidence_requires_the_observed_branch_target(self):
+        from tools.npr_room.feature_matrix import attach_choice_replay
+        story = {"group": {"source": {"commandRows": [10, 11, 12, 13],
+                                       "branches": [{"row": 11, "targets": [{"row": 12}]}]}, "evidence": []}}
+        option = {"option": 1, "responseRow": 12, "endRow": 13}
+        proof = {"sourceInventorySHA256": "inventory",
+                 "observed": [{"group": "group", "row": 10, "branches": [option]}]}
+        attach_choice_replay(story, proof, "inventory", "proof.json")
+        self.assertEqual(story["group"]["evidence"][0]["record"], "proof.json")
+        option["responseRow"] = 10
+        with self.assertRaisesRegex(ValueError, "branch"):
+            attach_choice_replay(story, proof, "inventory", "proof.json")
+
     def test_source_rows_preserve_repeated_command_labels_and_unassigned_rows(self):
         groups = [{"ID": "tutorial_01", "Scenario": "18", "EpisodeNumber": "1", "UnlockLevel": "0",
                    "UnlockStoryEpisode": "None", "ContentType": "None", "PlayTiming": "None",

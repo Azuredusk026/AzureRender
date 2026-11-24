@@ -68,10 +68,19 @@ function new_work_choice(random, translate)
 
     function controller:recordWork(seconds) worked = worked + seconds end
 
-    function controller:complete()
+    function controller:enable()
         probability = math.min(1, worked / work_choice_parameters.fullProbabilitySeconds)
             * work_choice_parameters.probability
-        available, worked = work_choice_parameters.availableSeconds, 0
+        available = work_choice_parameters.availableSeconds
+    end
+
+    function controller:resetWindow()
+        available, probability = 0, 0
+    end
+
+    function controller:complete()
+        self:enable()
+        worked = 0
     end
 
     function controller:step(dt, mayStart, languageChanged)

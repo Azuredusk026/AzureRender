@@ -1209,3 +1209,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [原创交互恢复检查点](docs/plans/2026-11-18-npr-room-execution.md#2026-年-11-月-24-日检查点)记录可选语音、交谈、音乐及设置恢复。
 
 [投影头发参考光栅网格](docs/acceptance/nr/projected-hair-reference-grid.md)记录顶点子像素策略、双设备回归及静态区域。
+
+[休息期间的工后选项](docs/acceptance/npr-room/work-conversation.md)支持番茄钟和正计时的休息阶段，两种模式的三个选项均已通过主线 Player 重开验证。

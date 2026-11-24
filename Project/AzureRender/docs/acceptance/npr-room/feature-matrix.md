@@ -79,11 +79,12 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [主线第六至第十二章](opening-story.md#主线第六至第十二章)增加七组剧情和六处剧情环境声。
 [工作计时交谈](room-voice.md#工作计时中的交谈)已核对通用和四个时段的全部 43 组原声。
 [休息计时交谈](room-voice.md#休息计时中的交谈)已核对 20 组通用及 31 组分时原声，其中五条对白另有七部件动作回放。
-[计数收据](evidence/2026-11-25/break-motion/coverage.json)对应本次矩阵生成结果。
+[休息期间的工后选项](work-conversation.md#休息期间的工后选项)已核对两组剧情、六个选项及各自的重开结果。
+[计数收据](evidence/2026-11-25/break-choices/coverage.json)对应本次矩阵生成结果。
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
-| 剧情组 | 610 | 109 | 501 |
+| 剧情组 | 610 | 111 | 499 |
 | 窗景 | 29 | 4 | 25 |
 | 环境 | 46 | 8 | 38 |
 | 装饰 | 99 | 2 | 97 |
