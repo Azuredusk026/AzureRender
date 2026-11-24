@@ -64,3 +64,5 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 已有教程或计时完成记录的旧档在房间加载后的首个可写更新帧补登记成就。
 [批次 2649](evidence/2026-11-25/smalltalk-heatstroke/achievement-restore.json)验证高版本成就档案保护、
 恢复兼容格式后补写两项成就，以及再次重开后的原字节。
+
+实际主树批次 2658 使用本地 Release Player 完成五次启动。高版本成就档在 90 帧内保持原字节，恢复可写数据后补登教程和计时两项。另一份使用版本一日历的档案在首次加载后补登，两次冷重开的成就文件摘要和修改时间均一致。批次 2657 的轮询曾遇到 Windows 文件访问冲突，完整复跑结果见[主树旧档案收据](evidence/2026-11-25/smalltalk-heatstroke/actual-main-reopen.json)。

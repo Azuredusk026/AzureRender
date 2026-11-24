@@ -1,0 +1,73 @@
+{
+  "source": "7d69768",
+  "queue": 2658,
+  "run": "20261125-045736-main-legacy-achievement-reopen-8f2408",
+  "mainCommit": "3c5f004e650dbe295ed26f88aa8414b10050c524",
+  "player": "D:/ar-main/Project/AzureRender/build/ninja-msvc-release/AzurePlayer.exe",
+  "previousAttempt": {
+    "queue": 2657,
+    "result": "Python polling read received Windows PermissionError before recovery assertions completed. Batch 2658 repeated the same acceptance on a new profile."
+  },
+  "protectedRecovery": {
+    "processes": 2,
+    "playerSHA256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+    "controllerSHA256": "8ff1b40e7fa28297bd1e9036faa049d064960a5b06000e37319862ea909dd1fa",
+    "categories": [
+      "COMPLETE_POMODORO_COUNT",
+      "COMPLETE_TUTORIAL_COUNT"
+    ],
+    "protectedSHA256": "b12af5397c3cf567a3c7700dc8e4839d860793af813897b8eb0d3fe19b50d5b4",
+    "savedSHA256": "fa5e0a9f078a2131c299287da0116a8a0ffe34233e2c1841ac69bfff3f961d0c"
+  },
+  "legacyCalendarVersionOne": {
+    "inputs": {
+      "save-room-unlocks.json": "07aede71519444538b378e58f9341137a7b3a598388aa1d2e851cde011b1c1be",
+      "save-work-calendar.json": "2036dd398676260be4f87628460a060ceafc2d0021e1c519dd7d7cf9871ce911"
+    },
+    "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+    "observed": [
+      {
+        "launch": "initial",
+        "awards": [
+          1,
+          [
+            "COMPLETE_POMODORO_COUNT",
+            "COMPLETE_TUTORIAL_COUNT"
+          ]
+        ],
+        "sha256": "fa5e0a9f078a2131c299287da0116a8a0ffe34233e2c1841ac69bfff3f961d0c",
+        "mtimeNs": 1795554605076209600
+      },
+      {
+        "launch": "reopen-1",
+        "awards": [
+          1,
+          [
+            "COMPLETE_POMODORO_COUNT",
+            "COMPLETE_TUTORIAL_COUNT"
+          ]
+        ],
+        "sha256": "fa5e0a9f078a2131c299287da0116a8a0ffe34233e2c1841ac69bfff3f961d0c",
+        "mtimeNs": 1795554605076209600
+      },
+      {
+        "launch": "reopen-2",
+        "awards": [
+          1,
+          [
+            "COMPLETE_POMODORO_COUNT",
+            "COMPLETE_TUTORIAL_COUNT"
+          ]
+        ],
+        "sha256": "fa5e0a9f078a2131c299287da0116a8a0ffe34233e2c1841ac69bfff3f961d0c",
+        "mtimeNs": 1795554605076209600
+      }
+    ]
+  },
+  "scope": "Two processes for protected-save recovery. Three processes for the legacy v1 calendar, including two independent cold reopens. Initial profile copies in the local run.",
+  "launches": 5,
+  "buffersAfterUnload": 0,
+  "imagesAfterUnload": 0,
+  "scriptWarningsOrErrors": 0,
+  "vulkanValidationErrors": 0
+}
