@@ -1,6 +1,6 @@
 # 剧情命令与跳转
 
-> 状态为 P0 静态证据。房间剧情运行、触发条件与读档按 P3 验收。
+> 源表记录剧情分支。Player 覆盖按剧情组和实际入口登记。
 
 Recovery `CommandType` 为剧情主表实际使用的 44 种命令提供名称。报告保留原表行号、剧情组、选项连续区间及跳转目标。
 
@@ -38,3 +38,23 @@ python -B -m unittest tools.npr_room.test_story_routes
 第二个 Player 读回结束状态，并能再次进入选项。
 两个进程通过 Vulkan 校验，退出分配归零。
 [交谈检查点报告](evidence/2026-11-24/conversation-checkpoint/verification.json)记录结果与来源。
+
+## 主线第三十二章的循环选择
+
+`main_32` 的循环使用第 985 至 988 行的原声台词。
+一轮内每句播放一次，换轮时避开上一轮末句。
+首句播完后，选项延迟 0.3 秒出现。
+点击第 990 行的选项后，跳至第 991 行。
+第 998 行的结果台词有独立原声音频。
+
+[批次 2538](evidence/2026-11-25/main32-loop/verification.json)记录两次 Player 的实际音源行号。
+第一次在循环时关闭，第二次重开后选中该分支。
+此入口为只读剧情片段，原章节完成槽保持原状。
+等级 33 的常规入口、场景演出和整章写档待验。
+
+本地生成器为 `tools.npr_room.build_story_route_preview`。
+输入为导出工程、剧情清单、音频目录与解码报告。
+指定 `--group main_32 --first 985 --last 998` 生成该段。
+使用 Player 打开生成的 `project.azureproject`。
+
+[主线批次 2550](evidence/2026-11-25/main32-loop/main-verification.json)用 Release Player 复测中断、重开和选择。五个语音文件与来源一致，两次退出均释放全部缓冲区和图像。

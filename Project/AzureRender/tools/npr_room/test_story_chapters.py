@@ -55,6 +55,21 @@ class StoryChaptersTests(unittest.TestCase):
         self.assertEqual(assets[0]["sha256"], self.checksum)
         self.assertEqual(end["command"], "EndScenario")
 
+    def test_loop_uses_group_local_selection_and_original_voiced_lines(self):
+        commands = self.story["commands"]
+        commands[0].update(Command="80", LocalizationID="line", Arg1="0", Arg2="0")
+        commands[1].update(Command="81", Arg1="3", Arg2="5", Arg3="options", Arg4="0.3")
+        commands[2]["Command"] = "3"
+        self.names.update({80: "AddTextLoop", 81: "StartTextLoop", 3: "Selection"})
+        chapters, _ = self.compile()
+        line, loop = chapters[0]["commands"][:2]
+        self.assertEqual((line["audioGuid"], line["translations"]["En"]), (self.guid, "line-En"))
+        self.assertEqual((loop["optionStart"], loop["minDelay"], loop["maxDelay"], loop["choiceDelay"]),
+                         (3, 3, 5, .3))
+        commands[1]["Arg3"] = "reply"
+        with self.assertRaisesRegex(ValueError, "Selection"):
+            self.compile()
+
     def test_branch_target_must_stay_in_the_group(self):
         self.story["commands"][2]["Arg1"] = "missing"
         with self.assertRaisesRegex(ValueError, "target"):

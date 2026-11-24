@@ -68,3 +68,5 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [原创媒体目录包](platform-scenarios.md#原创媒体独立目录包)通过源工程与运行输入原路径不可用检查。
 中文目录内的 Player、命名入口及命令脚本共用档案。
 选择、播放、图片像素、重开和文件清单验证通过。
+
+[主线第三十二章的循环选择](story-routes.md#主线第三十二章的循环选择)覆盖第 985 至 998 行的原声和选项。等级 33 的常规入口、整章演出和完成存档待验。

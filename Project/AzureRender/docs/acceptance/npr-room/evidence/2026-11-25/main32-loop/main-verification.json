@@ -1,0 +1,32 @@
+{
+  "group": "main_32",
+  "optionRow": 990,
+  "targetRow": 991,
+  "resultRow": 998,
+  "sourceRowsByProcess": [
+    [
+      988,
+      985
+    ],
+    [
+      988,
+      986,
+      998
+    ]
+  ],
+  "chapterCompletionWritten": false,
+  "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "scriptSHA256": "8e217e99d95fd378931dbc7478dfc3e4201ccdb8154903f28a77635361946e70",
+  "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "scope": "Private dialogue route preview, source rows 985 through 998",
+  "queue": 2550,
+  "run": "20261125-015702-main-story-main32-4ef1ea",
+  "source": "1377735",
+  "mainBase": "ae6f151",
+  "unitTests": 10,
+  "luaRegression": true,
+  "decodedVoiceAssetsMatched": 5,
+  "vulkanValidation": true,
+  "exitBuffers": 0,
+  "exitImages": 0
+}

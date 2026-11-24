@@ -112,3 +112,40 @@ assert(progress:nextChapter(2) == nil and progress:nextChapter(3) == second)
 
 saved = {2, {"opening"}}
 assert(not progress:canStart(tutorial, 1, false) and not progress:complete(tutorial) and written == 2)
+
+-- A loop shows every registered line before recycling the pool. The choice
+-- stays live during the interval and commits only at the chapter end.
+do
+    local chapter = {group = "loop", category = 1, episode = 32, unlockLevel = 33, commands = {
+        {command = "AddTextLoop", row = 1}, {command = "AddTextLoop", row = 2},
+        {command = "StartTextLoop", optionStart = 4, minDelay = 1, maxDelay = 1, choiceDelay = .25},
+        {command = "Selection", target = 5}, {command = "Text", row = 5, delay = 0, hold = 1},
+        {command = "EndScenario"}
+    }}
+    local lines, options, complete = {}, nil, false
+    local driver = {
+        begin = function() end, clear = function() options = nil end,
+        finish = function() end, motion = function() end,
+        text = function(_, r) lines[#lines+1] = r.row end,
+        textReady = function() return true end,
+        choices = function(_, rows) options = rows end,
+        effect = function(_, r) error("Unexpected effect: " .. r.command) end,
+    }
+    local reader = new_room_story(driver, {
+        canStart = function(_, _, level) return level >= 33 end,
+        complete = function() complete = true; return true end,
+    })
+    assert(not reader:start(chapter, 32, false))
+    assert(reader:start(chapter, 33, false))
+    for _ = 1, 100 do
+        reader:update(.1)
+        if #lines == 3 then break end
+    end
+    assert(#lines == 3 and lines[1] ~= lines[2] and lines[2] ~= lines[3])
+    assert(options and #options == 1 and not complete)
+    reader:update(.1, 1)
+    for _ = 1, 30 do reader:update(.1) end
+    assert(lines[#lines] == 5 and not complete)
+    reader:update(.1, "next")
+    assert(complete and reader:state() == "idle")
+end

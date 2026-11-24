@@ -72,6 +72,10 @@ def story_rows(inventory, routes, scenario_types):
             "Check chapter actions, body and face, camera, layout and window effects" if item in opening else
             "Confirm actual trigger, reachable branches and full room execution",
             [{"level": "player-partial", "record": evidence[item]}] if item in evidence else None)
+    if "main_32" in result:
+        result["main_32"]["evidence"].append({
+            "level": "player-partial", "record": "story-routes.md#主线第三十二章的循环选择",
+            "scope": "Read-only loop dialogue route, rows 985-998; normal room entry and completion pending"})
     return result, sorted(row for positions in inventory["commandsWithoutGroup"].values() for row in positions)
 
 

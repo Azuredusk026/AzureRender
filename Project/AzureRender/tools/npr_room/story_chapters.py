@@ -13,7 +13,7 @@ from tools.npr_room.story_routes import COMMAND_ENUM, SCENARIO_READER, command_n
 
 OPENING_CHAPTERS = ("tutorial_01", "main_01")
 BRANCHES = {"Jump", "Selection", "TutorialSelection"}
-COMMANDS = BRANCHES | {"Text", "WaitForSeconds", "PlayBGM", "ChangeWindowView", "EndScenario", "StartSelectOnce",
+COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds", "PlayBGM", "ChangeWindowView", "EndScenario", "StartSelectOnce",
                       "TutorialFocusPomodoro", "TutorialFocusTodo", "TutorialFocusNote", "ChangeMotion",
                       "TalkLogOnlyPlayBGM", "ChangeLayout", "ReadNextForScript", "DeactivateNormalText",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
@@ -61,18 +61,27 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                 if arguments[0] not in offsets:
                     raise ValueError(f"Unknown local story target at row {position}: {arguments[0]}")
                 compiled["target"] = offsets[arguments[0]]
-            if command in {"Selection", "TutorialSelection", "Text"}:
+            if command == "StartTextLoop":
+                option = offsets.get(arguments[2])
+                if not option or names[int(source[positions[option - 1]]["Command"])] != "Selection":
+                    raise ValueError(f"Expected a group-local Selection at row {position}")
+                low, high = (timing(value, position) for value in arguments[:2])
+                if high < low or not any(c["command"] == "AddTextLoop" for c in commands):
+                    raise ValueError(f"Invalid text loop at row {position}")
+                compiled.update(optionStart=option, minDelay=low, maxDelay=high,
+                                choiceDelay=timing(arguments[3], position))
+            if command in {"Selection", "TutorialSelection", "Text", "AddTextLoop"}:
                 localized = localization[row["LocalizationID"]]
                 compiled.update(localization=localized["ID"], translations=translations(localized))
             if command == "TutorialSelection":
                 compiled["usedKey"] = int(arguments[1])
-            if command in {"Text", "ChangeMotion"}:
+            if command in {"Text", "ChangeMotion", "AddTextLoop"}:
                 compiled.update(bodyMotion=int(row["BodyMotion"]), faceMotion=int(row["FacialMotion"]),
                                 look={"scale": float(row["LookScale"]), "seconds": timing(row["LookSpeedSeconds"], position),
                                       "ease": int(row["LookEaseType"])})
-            if command == "Text":
+            if command in {"Text", "AddTextLoop"}:
                 compiled.update(talker=int(row["Talker"]), delay=timing(arguments[0], position),
-                                hold=timing(arguments[1], position), moveMouth=arguments[2] == "0")
+                                hold=timing(arguments[1], position), moveMouth=command == "AddTextLoop" or arguments[2] == "0")
                 if localized["Voice"]:
                     voice, audio = voiced_audio(localized, voice_index, native_audio, f"story row {position}")
                     compiled.update(voice)

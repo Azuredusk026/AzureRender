@@ -1,0 +1,30 @@
+{
+  "group": "main_32",
+  "optionRow": 990,
+  "targetRow": 991,
+  "resultRow": 998,
+  "sourceRowsByProcess": [
+    [
+      987,
+      986
+    ],
+    [
+      988,
+      985,
+      998
+    ]
+  ],
+  "chapterCompletionWritten": false,
+  "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "scriptSHA256": "c12a4b3c7d1c9bb27c243b72024d493a6407701b89f7d5b6f71f06277ddec9e6",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "scope": "Private dialogue route preview, source rows 985 through 998",
+  "queue": 2538,
+  "run": "20261125-014932-story-main32-loop-3ac526",
+  "baseline": "d9006ef",
+  "originalLevel": 33,
+  "originalEpisode": 32,
+  "sourceChoiceId": "main_28_002_Selection",
+  "targetId": "main_28_002_1",
+  "nativeScope": "Two independent Player processes in a read-only chapter excerpt; full room trigger and chapter progression pending"
+}

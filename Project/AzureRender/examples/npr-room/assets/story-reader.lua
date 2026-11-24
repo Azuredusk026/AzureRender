@@ -2,6 +2,7 @@ function new_room_story(driver, progress)
     local story = {}
     local phase = "idle"
     local chapter, replay, position, row, auto, remaining, choice, used, ready
+    local loopLines, loop
     local effectDelay = 0
     local choices = {Selection = true, TutorialSelection = true}
     local delayed = {DirectionMonochromeNoise = true, DirectionChromaticAberration = true,
@@ -33,6 +34,61 @@ function new_room_story(driver, progress)
         phase = "choice"
     end
 
+    local function nextLoopLine()
+        if #loop.bag == 0 then
+            for i = 1, #loopLines do
+                local j = math.random(i)
+                loop.bag[i] = loop.bag[j]
+                loop.bag[j] = i
+            end
+            local count = #loop.bag
+            if count > 1 and loop.bag[count] == loop.last then
+                loop.bag[count], loop.bag[1] = loop.bag[1], loop.bag[count]
+            end
+        end
+        loop.last = table.remove(loop.bag)
+        driver:motion(loopLines[loop.last])
+        loop.time, loop.stage = row.minDelay, "before"
+    end
+
+    local function updateLoop(dt, input)
+        if loop.menu then
+            if type(input) == "number" and loop.menu[input] then loop.selected = loop.menu[input] end
+        elseif loop.menuDelay then
+            loop.menuDelay = loop.menuDelay - dt
+            if loop.menuDelay <= 0 then
+                loop.menu = {}
+                local index = row.optionStart
+                while chapter.commands[index] and chapter.commands[index].command == "Selection" do
+                    loop.menu[#loop.menu + 1] = chapter.commands[index]
+                    index = index + 1
+                end
+                driver:choices(loop.menu, used)
+            end
+        end
+        if loop.stage == "speaking" then
+            if not driver:textReady() then return end
+            if not loop.menuDelay then loop.menuDelay = row.choiceDelay end
+            loop.stage = "interval"
+            loop.time = row.minDelay + math.random() * (row.maxDelay - row.minDelay)
+        else
+            loop.time = loop.time - dt
+            if loop.time > 1e-7 then return end
+            if loop.stage == "before" then
+                driver:text(loopLines[loop.last])
+                loop.stage = "speaking"
+                return
+            end
+            if not loop.selected then nextLoopLine(); return end
+        end
+        if loop.selected then
+            local target = loop.selected.target
+            driver:clear()
+            loop = nil
+            seek(target)
+        end
+    end
+
     local function step()
         row = chapter.commands[position]
         if not row or row.command == "EndScenario" then finish(true); return end
@@ -40,6 +96,12 @@ function new_room_story(driver, progress)
         if command == "Text" then
             driver:motion(row)
             remaining, phase = row.delay, "delay"
+        elseif command == "AddTextLoop" then
+            loopLines[#loopLines + 1] = row
+            seek(position + 1)
+        elseif command == "StartTextLoop" then
+            loop, phase = {bag = {}}, "loop"
+            nextLoopLine()
         elseif command == "WaitForSeconds" then
             remaining, phase = row.seconds, "wait"
         elseif command == "ReadNextForScript" then
@@ -72,6 +134,7 @@ function new_room_story(driver, progress)
     function story:start(selected, level, log, automatic)
         if phase ~= "idle" or not progress:canStart(selected, level, log) then return false end
         chapter, replay, auto, used, ready, effectDelay = selected, log, automatic == true, {}, nil, 0
+        loopLines, loop = {}, nil
         seek(1)
         driver:begin(chapter, replay)
         return true
@@ -86,7 +149,9 @@ function new_room_story(driver, progress)
         if input == "auto" then auto = not auto end
         if phase == "persist" and input == "next" then finish(true); return end
         if phase == "script" and input == "script" then seek(position + 1) end
-        if phase == "choice" and type(input) == "number" then
+        if phase == "loop" then
+            updateLoop(dt, input)
+        elseif phase == "choice" and type(input) == "number" then
             local selected = choice[input]
             if selected then
                 if selected.usedKey then used[selected.usedKey] = true end
