@@ -4,6 +4,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     local dialogue = new_story_dialogue(host, speeds, language)
     local presentation = {}
     local effects = {...}
+    if opening_ambient then effects[#effects + 1] = new_story_ambient(host, opening_ambient) end
     local focus
     local highlights = {TutorialFocusPomodoro = "opening-focus-clock",
         TutorialFocusTodo = "opening-focus-todo", TutorialFocusNote = "opening-focus-notes"}

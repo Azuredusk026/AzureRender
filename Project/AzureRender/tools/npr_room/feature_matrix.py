@@ -54,6 +54,8 @@ def story_rows(inventory, routes, scenario_types):
     evidence = {item: "opening-story.md" for item in opening}
     for episode in range(2, 6):
         evidence[f"main_{episode:02}"] = "opening-story.md#主线第二至第五章"
+    for episode in range(6, 13):
+        evidence[f"main_{episode:02}"] = "opening-story.md#主线第六至第十二章"
     evidence["pomodoroend_11"] = "work-conversation.md"
     result = {}
     for item, group in groups.items():
@@ -241,6 +243,8 @@ def assemble(source, locks):
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
     known_entries = [
+        ("environment", ("WindBell", "Fireworks", "TurtleDove", "LightRain", "Frog1", "Whale"),
+         "opening-story.md#主线第六至第十二章", "Story audio cues during main chapters"),
         ("decoration", ("Book_1", "Book_5"), "opening-book-layout.md", "Opening layout and profile restoration"),
         ("platform", ("local-media",), "platform-scenarios.md#player-本地媒体入口", "Local media Player project"),
         ("setting", ("FirstDayInWeek",), "work-progression.md#日历每周起始日", "Calendar week layout"),

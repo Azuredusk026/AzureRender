@@ -1,0 +1,160 @@
+{
+  "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+  "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "startsAt": "assets:/boot.azurelevel",
+  "completed": [
+    "tutorial_01",
+    "main_01",
+    "main_02",
+    "main_03",
+    "main_04",
+    "main_05",
+    "main_06",
+    "main_07",
+    "main_08",
+    "main_09",
+    "main_10",
+    "main_11",
+    "main_12"
+  ],
+  "playedVoiceRows": {
+    "main_10": [
+      307,
+      308,
+      309,
+      311,
+      312,
+      313,
+      314,
+      315,
+      316,
+      323,
+      324,
+      325,
+      326,
+      327,
+      328,
+      330,
+      331
+    ],
+    "main_11": [
+      340,
+      341,
+      342,
+      343,
+      344,
+      353,
+      354,
+      356,
+      357,
+      358,
+      367,
+      368,
+      377,
+      378,
+      379,
+      380,
+      381,
+      382,
+      383
+    ],
+    "main_12": [
+      1079,
+      1080,
+      1081,
+      1082,
+      1083,
+      1084,
+      1085,
+      1086,
+      1087,
+      1088,
+      1091,
+      1092,
+      1093,
+      1094,
+      1095
+    ]
+  },
+  "coldReplay": "main_12",
+  "playedAmbientRows": {
+    "main_10": [
+      305,
+      310
+    ],
+    "main_11": [],
+    "main_12": [
+      1090
+    ]
+  },
+  "fixtureCompleted": [
+    "tutorial_01",
+    "main_01",
+    "main_02",
+    "main_03",
+    "main_04",
+    "main_05",
+    "main_06",
+    "main_07",
+    "main_08",
+    "main_09"
+  ],
+  "firstUnlockByCountup": true,
+  "laterLevelsFromFixture": true,
+  "roomScriptSHA256": "2462c8b07fdf76ba0a947ab4c7c205c8e0db947117300cf4c2912999d316d3bb",
+  "queue": 2568,
+  "source": "8102f16",
+  "run": "20261125-023527-main-story-ambient-pages-fec98b",
+  "unitTests": 13,
+  "luaRegression": true,
+  "producerPlaythrough": 2555,
+  "producerPagination": 2563,
+  "firstEpisode": 10,
+  "sourceVoiceLines": 51,
+  "exitLua": [
+    {
+      "process": "main_10",
+      "stderrSha256": "85627120055b4d777bd8a0bba58efa884f044b52e401699139f3a83e00ee5796",
+      "scriptWarnings": [
+        {
+          "line": 307,
+          "message": "assets:/pomodoro.lua: ...main-story-ambient-pages-fec98b/room/assets/pomodoro.lua:2167: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "main_11",
+      "stderrSha256": "34d2c986c82a3802a410447d35640c2eb2047f7611e301a964cab643b3a442e8",
+      "scriptWarnings": [
+        {
+          "line": 305,
+          "message": "assets:/pomodoro.lua: ...main-story-ambient-pages-fec98b/room/assets/pomodoro.lua:2167: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "main_12",
+      "stderrSha256": "95f3b63e014a84174764e9216c36cd46280f3beea9b8e3ecd3306423c0e03c97",
+      "scriptWarnings": [
+        {
+          "line": 302,
+          "message": "assets:/pomodoro.lua: ...main-story-ambient-pages-fec98b/room/assets/pomodoro.lua:2167: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    },
+    {
+      "process": "reopened",
+      "stderrSha256": "69ae7c0f5eb0f67ef021823bb40168937e720be9331fb74cbad2f9c70c7e1655",
+      "scriptWarnings": [
+        {
+          "line": 287,
+          "message": "assets:/pomodoro.lua: ...main-story-ambient-pages-fec98b/room/assets/pomodoro.lua:2167: attempt to call a nil value (method 'save_open_diary')"
+        }
+      ],
+      "graphicsReleased": true
+    }
+  ]
+}

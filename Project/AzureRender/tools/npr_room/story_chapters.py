@@ -1,4 +1,4 @@
-"""Compile the original room tutorial and first main chapter into room story data."""
+"""Compile the original tutorial and a sequence of main chapters into room story data."""
 
 import argparse
 from collections import Counter
@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 
+from tools.npr_room.build_ambient_room import AMBIENT_ENUM, ambient_names
 from tools.npr_room.build_voice_room import LANGUAGES, lua_string, voice_source_index, voiced_audio
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.story_routes import COMMAND_ENUM, SCENARIO_READER, command_names
@@ -15,7 +16,7 @@ OPENING_CHAPTERS = ("tutorial_01", "main_01")
 BRANCHES = {"Jump", "Selection", "TutorialSelection"}
 COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds", "PlayBGM", "ChangeWindowView", "EndScenario", "StartSelectOnce",
                       "TutorialFocusPomodoro", "TutorialFocusTodo", "TutorialFocusNote", "ChangeMotion",
-                      "TalkLogOnlyPlayBGM", "ChangeLayout", "ReadNextForScript", "DeactivateNormalText",
+                      "TalkLogOnlyPlayBGM", "ChangeLayout", "ReadNextForScript", "DeactivateNormalText", "PlayAmbientBGM",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
                       "DirectionMonochromeNoise", "DirectionChromaticAberration", "VoiceDefectRatio",
                       "DirectionGameStartCamera"}
@@ -113,9 +114,18 @@ def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
         command_names(command_enum.read_text(encoding="utf-8-sig")), json.loads(audio_catalog.read_bytes())["slots"],
         json.loads(audio_probe.read_bytes())["files"], main_chapters(story["groups"], last_episode))
     commands = Counter(row["command"] for chapter in chapters for row in chapter["commands"])
-    return {"schemaVersion": 1, "sourceSHA256": {"inventory": digest(inventory), "commandEnum": digest(command_enum),
-              "reader": digest(reader), "audioCatalog": digest(audio_catalog), "audioProbe": digest(audio_probe)},
-            "chapters": chapters, "media": media, "commandCounts": dict(commands)}
+    ambient = {}
+    if "PlayAmbientBGM" in commands:
+        source_names = {name: code for code, name in ambient_names(source / AMBIENT_ENUM).items()}
+        ambient = {row["arguments"][0]: source_names[row["arguments"][0]] for chapter in chapters
+                   for row in chapter["commands"] if row["command"] == "PlayAmbientBGM"}
+    result = {"schemaVersion": 1, "sourceSHA256": {
+        "inventory": digest(inventory), "commandEnum": digest(command_enum), "reader": digest(reader),
+        "audioCatalog": digest(audio_catalog), "audioProbe": digest(audio_probe)},
+        "chapters": chapters, "media": media, "commandCounts": dict(commands)}
+    if ambient:
+        result.update(ambientIDs=ambient, ambientEnumSHA256=digest(source / AMBIENT_ENUM))
+    return result
 
 
 def lua_value(value):

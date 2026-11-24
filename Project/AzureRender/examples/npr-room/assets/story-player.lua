@@ -13,6 +13,7 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
     local options, seen, automatic, logOpen
     local lastLevel, lastAvailable, lastState
     local replayEntries = {}
+    local page, pageSize = 1, 6
     local prefix = "opening-story-"
     local optionCount = 4
 
@@ -76,6 +77,19 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
 
     local story = new_room_story(driver, progress)
 
+    local function showPage()
+        local pages = math.max(1, math.ceil(#replayEntries / pageSize))
+        page = math.min(page, pages)
+        for index in ipairs(chapters) do visible("replay-" .. index, false) end
+        for row = (page - 1) * pageSize + 1, math.min(page * pageSize, #replayEntries) do
+            visible("replay-" .. replayEntries[row], true)
+        end
+        if #chapters > pageSize then
+            visible("log-previous", page > 1)
+            visible("log-next", page < pages)
+        end
+    end
+
     local function refreshMenu(level, available)
         local nextChapter = available and progress:nextChapter(level)
         visible("start", nextChapter and true or false)
@@ -83,11 +97,11 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
         replayEntries = {}
         for index, chapter in ipairs(chapters) do
             if available and progress:canStart(chapter, level, true) then
-                replayEntries[index] = chapter
+                replayEntries[#replayEntries + 1] = index
                 title("replay-" .. index, chapter)
             end
-            visible("replay-" .. index, replayEntries[index] ~= nil)
         end
+        showPage()
         local hasLog = next(replayEntries) ~= nil
         visible("log", hasLog)
         visible("log-panel", hasLog and logOpen == true)
@@ -137,9 +151,17 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
                 logOpen = not logOpen
                 visible("log-panel", logOpen)
             elseif logOpen then
-                for index, chapter in pairs(replayEntries) do
+                if page > 1 and host:pressed(prefix .. "log-previous") then
+                    page = page - 1
+                    showPage()
+                elseif page * pageSize < #replayEntries and host:pressed(prefix .. "log-next") then
+                    page = page + 1
+                    showPage()
+                end
+                for row = (page - 1) * pageSize + 1, math.min(page * pageSize, #replayEntries) do
+                    local index = replayEntries[row]
                     if host:pressed(prefix .. "replay-" .. index) then
-                        story:start(chapter, level, true, true)
+                        story:start(chapters[index], level, true, true)
                         break
                     end
                 end

@@ -43,13 +43,30 @@ def configuration(room, chapters, inventory):
     strings = {row["ID"]: row for row in json.loads(inventory.read_bytes())["localization"]}
     labels = {key: translations(strings[label]) for key, label in
               (("log", "ui_story_title"), ("auto-label", "ui_scenario_auto"))}
-    return {"room_story_chapters": story["chapters"], "opening_tracks": tracks, "opening_tags": list(FIELDS),
-            "opening_labels": labels}
+    ambient = {}
+    if story.get("ambientIDs"):
+        catalog = json.loads((room / "ambient-receipt.json").read_bytes())
+        if catalog["enumSHA256"] != story["ambientEnumSHA256"]:
+            raise ValueError("The chapter and room ambient enums differ")
+        sounds = {sound["id"]: sound for sound in catalog["sounds"]}
+        for name, identity in story["ambientIDs"].items():
+            clip = sounds[identity]
+            if digest(room / "assets" / clip["asset"]) != clip["sha256"]:
+                raise ValueError(f"Original ambient asset differs: {name}")
+            ambient[name] = "assets:/" + clip["asset"]
+    config = {}
+    if ambient:
+        config["opening_ambient"] = ambient
+    config.update(room_story_chapters=story["chapters"], opening_tracks=tracks, opening_tags=list(FIELDS),
+                  opening_labels=labels)
+    return config
 
 
 def actions(count):
     controls = ["start", "log", "next", "auto", "heroine", *(f"option-{i}" for i in range(1, 5)),
                 *(f"replay-{i}" for i in range(1, count + 1))]
+    if count > 6:
+        controls.extend(("log-previous", "log-next"))
     return {PREFIX + control: [] for control in controls}
 
 
@@ -58,8 +75,11 @@ def markup(base, count=2):
     if count > 2:
         last = next(line for line in controls.splitlines() if 'id="opening-story-replay-2"' in line)
         entries = [last.replace("replay-2", f"replay-{i}") for i in range(2, count + 1)]
+        if count > 6:
+            for action, label in (("log-previous", "◀"), ("log-next", "▶")):
+                entries.append(f'<button id="opening-story-{action}" class="opening-story-button" '
+                               f'data-action="opening-story-{action}">{label}</button>')
         controls = controls.replace(last, "\n".join(entries))
-        style += "#opening-story-log-panel { max-height: 65%; overflow-y: auto; }"
     room_style, room_controls = (EXAMPLE / "story-room.rml").read_text(encoding="utf-8").split("</style>", 1)
     if base.count("</style>") != 1 or base.count("</body>") != 1 or PREFIX in base:
         raise ValueError("Expected a room document without opening controls")
@@ -75,10 +95,15 @@ def stage(room, output, chapters, inventory):
         raise ValueError("The room already has opening actions")
     descriptor["runtime"]["input"].update(bindings)
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
-    if {node["id"] for node in level["nodes"]} & {name for name, _, _ in SOURCES}:
+    sources = list(SOURCES)
+    for chapter in config["room_story_chapters"]:
+        for row in chapter["commands"]:
+            if row["command"] == "PlayAmbientBGM":
+                sources.append((f"story-ambient-{row['row']}", "azure.audio-source", {"volume": 0, "loop": True}))
+    if {node["id"] for node in level["nodes"]} & {name for name, _, _ in sources}:
         raise ValueError("The room already has opening sources")
     level["nodes"].extend({"id": name, "components": {kind: {"type": kind, "version": 1, "data": data}}}
-                          for name, kind, data in SOURCES)
+                          for name, kind, data in sources)
     timer = (room / "assets/pomodoro.lua").read_bytes().replace(b"\r\n", b"\n")
     marker = b'local slot = "pomodoro-settings"\n'
     if timer.count(marker) != 1 or b"local room_language_config =" not in timer or b"local timer_voice_program =" not in timer:
@@ -93,7 +118,7 @@ end
 '''
     script = b"\n".join((prefix, lua, (room / "assets/opening-dialogue-program.lua").read_bytes(),
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
-                           "story-player.lua", "story-music.lua", "story-noise.lua", "story-room.lua")), factory,
+                           "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
     content = markup((room / "assets/timer.rml").read_text(encoding="utf-8"), count)
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:

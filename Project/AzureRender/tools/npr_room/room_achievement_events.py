@@ -16,10 +16,19 @@ def section(program, start, end, replacement):
     return program[:first] + replacement.rstrip() + "\n\n" + program[last:]
 
 
+def refresh_calendar(timer):
+    start = 'local workSlot = "work-calendar"'
+    end = "\n    return calendar\nend"
+    if timer.count(start) != 1 or timer.count(end) != 1:
+        raise ValueError("Expected one assembled work calendar")
+    first = timer.index(start)
+    last = timer.index(end, first) + len(end)
+    return timer[:first] + source("work-calendar.lua") + timer[last:]
+
+
 def bind(timer):
     achievement = source("room-achievements.lua")
-    timer = section(timer, 'local workSlot = "work-calendar"', "local room_story_chapters =",
-                    source("work-calendar.lua"))
+    timer = refresh_calendar(timer)
     timer = section(timer, "function new_story_player(", "function new_story_music(", source("story-player.lua"))
     timer_source = source("pomodoro.lua")
     for start, updated, end in (
