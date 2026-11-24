@@ -43,6 +43,42 @@ class MaterialSemanticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.tool.emission_profile(material, model, {}, asset, [0, 0, 0])
 
+    def test_bind_missing_base_color_and_emission_in_one_slot(self):
+        color = '00000000-0000-4000-8000-000000000003'
+        mask = '00000000-0000-4000-8000-000000000004'
+        material = {'alphaMode': 'MASK', 'alphaCutoff': .3, 'pbrMetallicRoughness': {
+            'roughnessFactor': .6, 'baseColorTexture': {'index': 0, 'texCoord': 1}}}
+        original = copy.deepcopy(material)
+        model = {'textures': [{'source': 2, 'sampler': 0}], 'samplers': [{'wrapS': 33071}]}
+        doc = self.tool.emission_profile(material, model, {}, mask, [2, 1, .5],
+            base_color_asset=color, base_color_factor=[.8, .6, .4, .7])
+        output = doc['surface']['materials'][0]
+        pbr = output['pbrMetallicRoughness']
+        self.assertEqual((output['alphaMode'], output['alphaCutoff']), ('MASK', .3))
+        self.assertEqual((pbr['roughnessFactor'], pbr['baseColorFactor']), (.6, [.8, .6, .4, .7]))
+        self.assertEqual(pbr['baseColorTexture']['texCoord'], 1)
+        for binding, usage, expected in [(pbr['baseColorTexture'], 'albedo', color),
+                                        (output['emissiveTexture'], 'emissive', mask)]:
+            texture = doc['surface']['textures'][binding['index']]
+            self.assertEqual(doc['textures'][str(texture['source'])], {'usage': usage, 'asset': expected})
+        self.assertEqual(doc['surface']['textures'][pbr['baseColorTexture']['index']]['sampler'], 0)
+        self.assertEqual(material, original)
+        for bad in ([2, 0, 0, 1], [0, 0, 1], [0, 0, 1, float('nan')]):
+            with self.assertRaises(ValueError):
+                self.tool.emission_profile({}, {}, {}, mask, [1, 1, 1], base_color_factor=bad)
+
+    def test_image_and_tint_can_be_replaced_independently(self):
+        asset = '00000000-0000-4000-8000-000000000005'
+        material = {'pbrMetallicRoughness': {'baseColorFactor': [.4, .3, .2, .1]}}
+        doc = self.tool.emission_profile(material, {}, {}, asset, [1, 1, 1], base_color_asset=asset)
+        result = doc['surface']['materials'][0]['pbrMetallicRoughness']
+        self.assertEqual(result['baseColorFactor'], [.4, .3, .2, .1])
+        tint = [.3, .6, .2, .5]
+        doc = self.tool.emission_profile({}, {}, {}, asset, [1, 1, 1], base_color_factor=tint)
+        self.assertEqual(doc['surface']['materials'][0]['pbrMetallicRoughness'], {'baseColorFactor': tint})
+        with self.assertRaises(ValueError):
+            self.tool.emission_profile(material, {}, {}, asset, [1, 1, 1], base_color_asset='invalid')
+
     def test_complete_profile_preserves_special_inputs_and_remaps_dependencies(self):
         import uuid
         identity = str(uuid.uuid4())

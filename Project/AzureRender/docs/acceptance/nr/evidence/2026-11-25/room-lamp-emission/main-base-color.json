@@ -1,0 +1,124 @@
+{
+  "batch": 2582,
+  "source": "6c0addd",
+  "materialTests": 15,
+  "results": {
+    "input": {
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-030540-main-lamp-base-color-13d54e\\lamp\\assets\\801207c2a6d190842a5d47d9ebf6c612.png": "9bd84238ff808c009f28c25e25d0933982f434a68dbc7ff69f1adc2abbe7e7a3",
+      "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Texture2D\\t_desk_base.png": "9bd84238ff808c009f28c25e25d0933982f434a68dbc7ff69f1adc2abbe7e7a3",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-030540-main-lamp-base-color-13d54e\\lamp\\assets\\t_desk_emi.png": "5b746bdd1b3bc3605296156cc6e5ba241497b1b2f4d90a6bfe52c01dcdb78964",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-030540-main-lamp-base-color-13d54e\\lamp\\assets\\e1c118936f9ee344f9ffa19e0b510f0a.glb": "afecab21f9aa6208ad799bc12812033324eeaa33f3e873bdba63191a8efd2325",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.json": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-014733-main-editor-room-publish-74b13d\\engine\\bin\\AzurePlayer.exe": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-021153-main-lamp-emission-6efd30\\source\\frames\\frame_000000.png": "684105eb50bad12021be71e3cbdb641b12532105ea7e76ed9ba5400070fb586a",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e"
+    },
+    "sourceBaseFactor": [
+      0.8679245,
+      0.810608745,
+      0.781950831,
+      1.0
+    ],
+    "baseColorIdentity": "801207c2-a6d1-9084-2a5d-47d9ebf6c612",
+    "profile": {
+      "schemaVersion": 3,
+      "typeId": "azure.profile",
+      "parameters": {},
+      "textures": {
+        "0": {
+          "asset": "2ec0243e-e423-5782-9848-1bbb4f6376e0",
+          "usage": "emissive"
+        },
+        "1": {
+          "asset": "801207c2-a6d1-9084-2a5d-47d9ebf6c612",
+          "usage": "albedo"
+        }
+      },
+      "surface": {
+        "asset": {
+          "version": "2.0"
+        },
+        "materials": [
+          {
+            "name": "unity-slot-0",
+            "pbrMetallicRoughness": {
+              "baseColorFactor": [
+                0.8679245,
+                0.810608745,
+                0.781950831,
+                1.0
+              ],
+              "baseColorTexture": {
+                "index": 1
+              }
+            },
+            "emissiveFactor": [
+              1.0,
+              0.8045194743729179,
+              0.06603759547688755
+            ],
+            "extensions": {
+              "KHR_materials_emissive_strength": {
+                "emissiveStrength": 1.49803925
+              }
+            },
+            "emissiveTexture": {
+              "index": 0
+            }
+          }
+        ],
+        "textures": [
+          {
+            "source": 0
+          },
+          {
+            "source": 1
+          }
+        ],
+        "samplers": [],
+        "nodes": [
+          {
+            "name": "m_Lamp_table"
+          }
+        ]
+      }
+    },
+    "roi": [
+      1165,
+      232,
+      1220,
+      265
+    ],
+    "median": [
+      [
+        255.0,
+        196.0,
+        70.0
+      ],
+      [
+        255.0,
+        252.0,
+        142.0
+      ],
+      [
+        255.0,
+        252.0,
+        108.0
+      ]
+    ],
+    "error": [
+      0.0,
+      42.82130394857668,
+      31.17649219467401
+    ],
+    "changed": 6288,
+    "bounds": [
+      1136,
+      213,
+      1250,
+      288
+    ],
+    "candidateImage": "25d6efd130d1fc0dc823d4c260346aee1f131f1e5447d0d882468647a569ae77",
+    "compatibility": "existing CLI reproduces prior material document exactly; original executable and archived control frame pinned"
+  }
+}

@@ -223,24 +223,44 @@ def complete_material_document(material, model, image_uuids):
             'textures': bindings, 'surface': surface}
 
 
-def emission_profile(material, model, image_uuids, emission_asset, linear_rgb):
-    """Bind an sRGB emission map and a linear HDR factor to a complete material."""
-    if not isinstance(emission_asset, str) or str(uuid.UUID(emission_asset)) != emission_asset.lower():
-        raise ValueError('Emission image requires an asset UUID')
+def _bind_profile_texture(profile, model, binding, asset, usage):
+    if not isinstance(asset, str) or str(uuid.UUID(asset)) != asset.lower():
+        raise ValueError(f'{usage} image requires an asset UUID')
+    surface = profile['surface']
+    image_index = len(profile['textures'])
+    texture = {'source': image_index}
+    if binding:
+        index = binding.get('index')
+        if type(index) is not int or not 0 <= index < len(model.get('textures', [])):
+            raise ValueError(f'Invalid source {usage} texture index')
+        previous = model['textures'][index]
+        if 'sampler' in previous:
+            texture['sampler'] = previous['sampler']
+    profile['textures'][str(image_index)] = {'asset': asset, 'usage': usage}
+    binding['index'] = len(surface['textures'])
+    surface['textures'].append(texture)
+    return binding
+
+
+def emission_profile(material, model, image_uuids, emission_asset, linear_rgb, *,
+                     base_color_asset=None, base_color_factor=None):
+    """Bind emission and optional base color while preserving the selected material slot."""
     if len(linear_rgb) != 3 or any(type(v) not in (int, float) or not math.isfinite(v)
                                    or not 0 <= v <= 65504 for v in linear_rgb):
         raise ValueError('Expected three finite nonnegative RGBA16F color components')
     source = copy.deepcopy(material)
-    binding = source.pop('emissiveTexture', {})
-    previous_texture = None
-    if binding:
-        index = binding.get('index')
-        if type(index) is not int or not 0 <= index < len(model.get('textures', [])):
-            raise ValueError('Invalid source emission texture index')
-        previous_texture = model['textures'][index]
+    emission_binding = source.pop('emissiveTexture', {})
+    if base_color_asset is not None or base_color_factor is not None:
+        pbr = source.setdefault('pbrMetallicRoughness', {})
+        if base_color_asset is not None:
+            base_binding = pbr.pop('baseColorTexture', {})
+        if base_color_factor is not None:
+            if len(base_color_factor) != 4 or any(type(v) not in (int, float) or not 0 <= v <= 1
+                                                  for v in base_color_factor):
+                raise ValueError('Expected four finite base color components between zero and one')
+            pbr['baseColorFactor'] = list(base_color_factor)
     profile = complete_material_document(source, model, image_uuids)
-    surface = profile['surface']
-    target = surface['materials'][0]
+    target = profile['surface']['materials'][0]
     strength = max(1, *linear_rgb)
     target['emissiveFactor'] = [v / strength for v in linear_rgb]
     extensions = target.setdefault('extensions', {})
@@ -250,14 +270,10 @@ def emission_profile(material, model, image_uuids, emission_asset, linear_rgb):
         extensions.pop('KHR_materials_emissive_strength', None)
     if not extensions:
         target.pop('extensions')
-    image_index = len(profile['textures'])
-    profile['textures'][str(image_index)] = {'asset': emission_asset, 'usage': 'emissive'}
-    texture = {'source': image_index}
-    if previous_texture and 'sampler' in previous_texture:
-        texture['sampler'] = previous_texture['sampler']
-    binding['index'] = len(surface['textures'])
-    target['emissiveTexture'] = binding
-    surface['textures'].append(texture)
+    target['emissiveTexture'] = _bind_profile_texture(profile, model, emission_binding, emission_asset, 'emissive')
+    if base_color_asset is not None:
+        target['pbrMetallicRoughness']['baseColorTexture'] = _bind_profile_texture(
+            profile, model, base_binding, base_color_asset, 'albedo')
     return profile
 
 

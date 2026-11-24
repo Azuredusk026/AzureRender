@@ -322,3 +322,8 @@ glTF 与完整画像共用最终输入槽的解释规则。
 普通光色保存在 `emissiveFactor`。
 HDR 光色由归一化颜色和 `KHR_materials_emissive_strength` 共同表示。
 导出的完整材质可用于资源覆盖或关卡材质槽。
+
+灯具等复合材质可在同一槽绑定底色与发光。
+`--base-color-asset` 指定已登记的 sRGB 底色图。
+`--base-color-factor` 指定零至一之间的四个线性 RGBA 分量。
+两项可分别使用。替换图像时沿用该槽的 UV 和采样器。
