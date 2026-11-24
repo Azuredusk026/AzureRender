@@ -58,3 +58,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 [主线批次 2565](main-mount-verification.json)覆盖 Release 和 Debug 的内容导航、资源打开和目录规模检查。Release 编辑器刷新根目录后可定位剧情脚本，并通过目录树、面包屑及资源打开回放。
 
 [主线临时装饰回放](temporary-prop/main-verification.json)使用同一安装树和制作项目验证保存、重开和三条 Player 路线。批次 2573 为加载场景后的帧响应预留 30 秒。
+
+## 剧情环境声
+
+在小剧场更换环境声音轨后，进入回顾场景会播放新音轨，返回菜单会释放音频文件。移动音轨、保存并重开项目后，场景保留同一资源标识。参见[复验步骤](ambient/README.md)和[主线批次 2581](ambient/main-verification.json)。

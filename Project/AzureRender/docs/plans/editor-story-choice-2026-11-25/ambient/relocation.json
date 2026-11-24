@@ -1,0 +1,97 @@
+{
+  "binding": {
+    "asset": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+    "autoplay": true,
+    "enabled": true,
+    "loop": true,
+    "volume": 0.25
+  },
+  "history": [
+    {
+      "step": "before",
+      "path": "assets:/replacement.aac",
+      "id": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+      "sha256": "3066667ac6073138aeb5119f6b820279fc7434b3457e15b99430c52721d9b9ef"
+    },
+    {
+      "step": "move",
+      "path": "assets:/环境声/回顾.aac",
+      "id": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+      "sha256": "3066667ac6073138aeb5119f6b820279fc7434b3457e15b99430c52721d9b9ef"
+    },
+    {
+      "step": "undo",
+      "path": "assets:/replacement.aac",
+      "id": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+      "sha256": "3066667ac6073138aeb5119f6b820279fc7434b3457e15b99430c52721d9b9ef"
+    },
+    {
+      "step": "redo",
+      "path": "assets:/环境声/回顾.aac",
+      "id": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+      "sha256": "3066667ac6073138aeb5119f6b820279fc7434b3457e15b99430c52721d9b9ef"
+    },
+    {
+      "step": "reopen",
+      "path": "assets:/环境声/回顾.aac",
+      "id": "a529e9d7-3e99-4886-bf56-2eba82544b18",
+      "sha256": "3066667ac6073138aeb5119f6b820279fc7434b3457e15b99430c52721d9b9ef"
+    }
+  ],
+  "affected": [
+    "assets/环境声/回顾.aac",
+    "assets/环境声/回顾.aac.azmeta",
+    "assets/replacement.aac",
+    "assets/replacement.aac.azmeta"
+  ],
+  "route": [
+    {
+      "scene": "menu",
+      "visit": 1,
+      "runtimeRevision": 2,
+      "audioStarts": 0,
+      "held": [],
+      "released": [
+        "original.aac",
+        "回顾.aac"
+      ]
+    },
+    {
+      "scene": "echo",
+      "visit": 2,
+      "runtimeRevision": 3,
+      "audioStarts": 1,
+      "held": [
+        "回顾.aac"
+      ],
+      "released": [
+        "original.aac"
+      ]
+    },
+    {
+      "scene": "menu",
+      "visit": 3,
+      "runtimeRevision": 4,
+      "audioStarts": 1,
+      "held": [],
+      "released": [
+        "original.aac",
+        "回顾.aac"
+      ]
+    },
+    {
+      "scene": "echo",
+      "visit": 4,
+      "runtimeRevision": 5,
+      "audioStarts": 2,
+      "held": [
+        "回顾.aac"
+      ],
+      "released": [
+        "original.aac"
+      ]
+    }
+  ],
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "7ba93cf7dc0c25e9a1a5a546de5495c39939073e401008e085392c357b4bc7b5"
+}
