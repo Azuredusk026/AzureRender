@@ -1,0 +1,337 @@
+{
+  "source": "ca27fb0",
+  "baseMain": "df89d3b",
+  "program": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "sourceFiles": {
+    "Assets/App/Scenes/RoomScene.unity": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+    "Assets/MonoBehaviour/Volume_cloud.asset": "b16a31da4da6533da8772cc0524cc5c745bec91efcdd4d9eefdd13e4bf8df49e",
+    "Assets/MonoBehaviour/Volume_night.asset": "651615e3be1970a8fa85ccdbe71f071c862a486a460cf31bf98978acd736121f",
+    "Assets/MonoBehaviour/Beautify_1.asset": "6421002e6ed602a5a592f406633583b85aa3125603edf1315124b9720aa3e8b1",
+    "Assets/MonoBehaviour/Beautify_2.asset": "28bb98170beebde00f49d7a6f870f1f0f98469dd5bb8ffee02df80e8b9efdbe7",
+    "Assets/MonoBehaviour/LiftGammaGain.asset": "f230892b1da011cc87cc3b795a9a78d739f01ac5d530b76aca9a8111fcc771ce",
+    "Assets/MonoBehaviour/LiftGammaGain_0.asset": "a4e8e5b530fa3614b17b5750f67dc7e6ec59f0bf7daa8d07d5ddc8de3244655c",
+    "Assets/MonoBehaviour/PC_URP-HighFidelity.asset": "166cdb7d477a51030ae9461c5de09e2ed99e9bdf5edf53a40362cd5d462371c6",
+    "Assets/RecoveryShaderLibrary/com.unity.render-pipelines.universal/Shaders/PostProcessing/LutBuilderHdr.shader": "bd0a9e09c5343322512f876ce7ca002b4009371f638bd2d1cc5fd4ed641f2c61"
+  },
+  "volumeSelection": {
+    "Night": "Paremt/EnviromentObject/DateTime/night/Volume",
+    "Cloudy": "Paremt/EnviromentObject/DateTime/Cloudy/Volume",
+    "weatherLayer": 1,
+    "cameraVolumeMask": 3,
+    "serializedWeight": 1,
+    "serializedStartVolumeWeight": 0
+  },
+  "tables": {
+    "Night-clip": "cf21cf5ce049ab469fc1dd5b08974257909d17e233d5b096423d9dd9161ad547",
+    "Night-aces-fitted": "edd61eff85d72221474f931c812bd46028f13df97b18e3304042977fcf1586ab",
+    "Cloudy-clip": "2c36f48e0e1d1cd3f2662acc322d0fe81206f961d5b5f2f57c097e7331963483",
+    "Cloudy-aces-fitted": "f13fb030f32a208f6148b2959895c5cf7bcb479fa6a147f4345f45ce7917c34e"
+  },
+  "weather": {
+    "Night": {
+      "originalColor": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "originalDepth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "registeredScene": "e1ce8c62267c7c1e94c692a3d590ccd7cfda66cb7f9bd0814cdbeb2dabd0cf4e",
+      "camera": {
+        "components": {
+          "azure.camera": {
+            "data": {
+              "enabled": true,
+              "farPlane": 1000.0,
+              "fieldOfView": 35.00000188961572,
+              "nearPlane": 0.05,
+              "orthographic": false,
+              "orthographicHeight": 10.0,
+              "priority": 0,
+              "projectionOffsetX": 0.0,
+              "projectionOffsetY": 0.0
+            },
+            "type": "azure.camera",
+            "version": 2
+          },
+          "azure.renderable": {
+            "data": {
+              "primitiveIndex": 0,
+              "visible": false
+            },
+            "type": "azure.renderable",
+            "version": 1
+          },
+          "azure.transform": {
+            "data": {
+              "rotation": [
+                173.1134598222506,
+                -50.22014147452103,
+                174.66119972609246
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "translation": [
+                1.876,
+                1.074,
+                -2.687
+              ]
+            },
+            "type": "azure.transform",
+            "version": 1
+          }
+        },
+        "id": "exchange-node-17948423897005466-332",
+        "name": "MainCamera",
+        "parentId": "exchange-node-17948423897005458-331",
+        "resourceId": ""
+      },
+      "nodeCount": 345,
+      "sceneLighting": false,
+      "pixels": {
+        "fullFrame": 921600,
+        "headset": 18105,
+        "emission": 3759
+      },
+      "cases": {
+        "baseline": {
+          "frame": "2a7549e2aa906adfdf019154759e4e88c18b2cc64f668b66bcec4ce6e3a1dfc9",
+          "scene": "dd5a12ab5c5c12fcef9cb3f08db9fe433b76552898e5297c926fe2c458b9efe8",
+          "mae": {
+            "fullFrame": 54.53815610532408,
+            "headset": 48.232919083126205,
+            "emission": 52.58348851644941
+          },
+          "meanRGB": [
+            112.85007161458333,
+            107.09871961805555,
+            114.71067165798611
+          ]
+        },
+        "linear": {
+          "frame": "7f729c36d864f67f87217b558fbc6507dc97e52909f8cd4a71ef71240ab75e8e",
+          "scene": "03f41931c054cfe810ed33a26af4e84e4a81d61f15836915775b6b5e28fd807f",
+          "mae": {
+            "fullFrame": 43.62077944155092,
+            "headset": 39.58551044831078,
+            "emission": 45.90715615855281
+          },
+          "meanRGB": [
+            101.9777658420139,
+            97.79477213541666,
+            103.161943359375
+          ]
+        },
+        "clip": {
+          "frame": "b37e4b6ff3fa7b0a5ac3e0c7740616771ce7fd6920c8870fdfb8037cf8a89146",
+          "scene": "b9c9bcb11ba76b1038a897272a6cbc09a38ed41d44eca1108864025e7809116e",
+          "mae": {
+            "fullFrame": 43.0689087818287,
+            "headset": 38.32366749516708,
+            "emission": 44.29316307528598
+          },
+          "meanRGB": [
+            98.39693793402778,
+            99.285537109375,
+            103.46593207465278
+          ]
+        },
+        "aces-fitted": {
+          "frame": "5b872d7ee34808dd0b59286c7b61b8c3e45c0f71160123bc9a56075387d8e4d8",
+          "scene": "0c6a776622998b5c7da410d79d57dedb320eabb1e0224daa9666c07c9b275d3e",
+          "mae": {
+            "fullFrame": 53.74621455439815,
+            "headset": 46.621043910521955,
+            "emission": 51.775915580384854
+          },
+          "meanRGB": [
+            108.69427408854166,
+            108.75648871527778,
+            115.00733506944445
+          ]
+        },
+        "rollback": {
+          "frame": "2a7549e2aa906adfdf019154759e4e88c18b2cc64f668b66bcec4ce6e3a1dfc9",
+          "scene": "dd5a12ab5c5c12fcef9cb3f08db9fe433b76552898e5297c926fe2c458b9efe8",
+          "mae": {
+            "fullFrame": 54.53815610532408,
+            "headset": 48.232919083126205,
+            "emission": 52.58348851644941
+          },
+          "meanRGB": [
+            112.85007161458333,
+            107.09871961805555,
+            114.71067165798611
+          ]
+        }
+      }
+    },
+    "Cloudy": {
+      "originalColor": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "originalDepth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "registeredScene": "d01a7fff029cf8c1f659f9f9398c40a6338c2e9a732b92d6d9518cdd5fd5e9e7",
+      "camera": {
+        "components": {
+          "azure.camera": {
+            "data": {
+              "enabled": true,
+              "farPlane": 1000.0,
+              "fieldOfView": 35.00000188961572,
+              "nearPlane": 0.05,
+              "orthographic": false,
+              "orthographicHeight": 10.0,
+              "priority": 0,
+              "projectionOffsetX": 0.0,
+              "projectionOffsetY": 0.0
+            },
+            "type": "azure.camera",
+            "version": 2
+          },
+          "azure.renderable": {
+            "data": {
+              "primitiveIndex": 0,
+              "visible": false
+            },
+            "type": "azure.renderable",
+            "version": 1
+          },
+          "azure.transform": {
+            "data": {
+              "rotation": [
+                173.1134598222506,
+                -50.22014147452103,
+                174.66119972609246
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ],
+              "translation": [
+                1.876,
+                1.074,
+                -2.687
+              ]
+            },
+            "type": "azure.transform",
+            "version": 1
+          }
+        },
+        "id": "exchange-node-17948423897005466-332",
+        "name": "MainCamera",
+        "parentId": "exchange-node-17948423897005458-331",
+        "resourceId": ""
+      },
+      "nodeCount": 344,
+      "sceneLighting": false,
+      "pixels": {
+        "fullFrame": 921600,
+        "m_standlight": 15631,
+        "m_standlight/emission": 578,
+        "m_monitor_emi": 6909,
+        "m_monitor_emi/emission": 6490
+      },
+      "cases": {
+        "baseline": {
+          "frame": "33d451877b9fcff06d51f602fea85c874bafc8f48d3ea7781e1f49e219b1801d",
+          "scene": "c331eb05bd7611916a7eab314405165f7efee8192b3a45f5c67ca4b0f985265d",
+          "mae": {
+            "fullFrame": 57.498318142361114,
+            "m_standlight": 23.159320154394045,
+            "m_standlight/emission": 30.08823529411765,
+            "m_monitor_emi": 53.41733005258841,
+            "m_monitor_emi/emission": 53.789214175654855
+          },
+          "meanRGB": [
+            135.53043294270833,
+            133.1307009548611,
+            139.1768674045139
+          ]
+        },
+        "linear": {
+          "frame": "c17d41115cc3e183688cc20f60980bcfe85c9d2d9bdadfe74dbf097a91b110bb",
+          "scene": "ebb4b25f284438820813aba3340e84850857518d7a462400dfc9b7dacc6f685e",
+          "mae": {
+            "fullFrame": 44.55771882233796,
+            "m_standlight": 19.865374362911307,
+            "m_standlight/emission": 31.53287197231834,
+            "m_monitor_emi": 53.52631832874994,
+            "m_monitor_emi/emission": 54.13004622496148
+          },
+          "meanRGB": [
+            120.18377495659722,
+            119.68960394965278,
+            124.74434353298611
+          ]
+        },
+        "clip": {
+          "frame": "c2b57373d261e47f29318d99f7b8bb45b8d696681af77287adbb4522f01792dc",
+          "scene": "aeab6069ef3bca1cac3be3af952d865fa8e67f056c134a3b88605bec561422ed",
+          "mae": {
+            "fullFrame": 42.96787868923611,
+            "m_standlight": 18.253726568997504,
+            "m_standlight/emission": 28.608996539792386,
+            "m_monitor_emi": 53.073961499493414,
+            "m_monitor_emi/emission": 53.7336928608115
+          },
+          "meanRGB": [
+            115.43303493923611,
+            121.85990776909722,
+            119.41196940104167
+          ]
+        },
+        "aces-fitted": {
+          "frame": "28318aa6f2625b820ef298808eaf419c074304721f608b8497ff24c95132ac28",
+          "scene": "5124252555e8872a5c6687df7b26d7e9d987d4210fe89e9523687b9aee2d5e34",
+          "mae": {
+            "fullFrame": 55.812760778356484,
+            "m_standlight": 21.058430895869318,
+            "m_standlight/emission": 29.15686274509804,
+            "m_monitor_emi": 52.360688956433634,
+            "m_monitor_emi/emission": 52.75166923472008
+          },
+          "meanRGB": [
+            129.76350151909722,
+            135.4746625434028,
+            133.30542209201388
+          ]
+        },
+        "rollback": {
+          "frame": "33d451877b9fcff06d51f602fea85c874bafc8f48d3ea7781e1f49e219b1801d",
+          "scene": "c331eb05bd7611916a7eab314405165f7efee8192b3a45f5c67ca4b0f985265d",
+          "mae": {
+            "fullFrame": 57.498318142361114,
+            "m_standlight": 23.159320154394045,
+            "m_standlight/emission": 30.08823529411765,
+            "m_monitor_emi": 53.41733005258841,
+            "m_monitor_emi/emission": 53.789214175654855
+          },
+          "meanRGB": [
+            135.53043294270833,
+            133.1307009548611,
+            139.1768674045139
+          ]
+        }
+      }
+    }
+  },
+  "queue": 2648,
+  "sourceQueues": [
+    2630,
+    2634
+  ],
+  "scope": "Fixed registered whole room, single matched first frame per weather at 1280x720. Night includes the original posed-emission headset. Cloudy uses the four desk material bindings. No default scene change.",
+  "sourceColorMethod": "MAE over RGB8; whole-frame mean RGB recorded separately. Target masks use original camera, mesh UV and original depth within 2 mm.",
+  "baseline": "Authored tone mapping, empty gradeLut.asset",
+  "linear": "No built-in tone mapping, no LUT",
+  "clip": "Authored wheels with clipped direct output",
+  "fitted": "Authored wheels with fitted ACES encoded in LUT",
+  "captures": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\main-weather-wheels-2648\\frames.zip",
+  "captureArchiveSHA256": "8607199ff63b6d79852a3607acf07e8330bb831d399d933cdfd32562ce00b646",
+  "run": "20261125-045144-main-weather-wheel-replay-d99712",
+  "release": {
+    "launches": 10,
+    "buffers": 0,
+    "images": 0,
+    "scriptErrors": 0,
+    "validationErrors": 0
+  }
+}

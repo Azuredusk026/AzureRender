@@ -149,3 +149,30 @@ ctest --test-dir build/ninja-msvc-debug `
   -R "AzureRender.ColorGradingLut" --output-on-failure
 python tools/test_endfield_native_color_grading.py
 ```
+
+## 三色轮生成
+
+`tools/build_color_wheel_lut.py` 将暗部、中间调及增益色轮生成公共颜色表。
+每组色轮的前三项是零至一的 RGB，第四项为负一至一的偏移。
+中性色轮为 `[1, 1, 1, 0]`。
+调色计算在线性空间执行。
+`clip` 将输出限制到显示范围，`aces-fitted` 使用 Player 的 ACES 近似曲线。
+
+```json
+{
+  "schemaVersion": 1,
+  "dimension": 32,
+  "toneMapping": "clip",
+  "lift": [1, 1, 1, 0],
+  "gamma": [1, 1, 1, 0],
+  "gain": [0.94, 1, 0.986, 0]
+}
+```
+
+```powershell
+python -B tools/build_color_wheel_lut.py --input wheels.json --output weather.azlut
+```
+
+生成器使用完整对数输入域，输出为线性浮点 RGB。
+来源字段保存输入配置摘要，证据等级为候选。
+天气参数和适用范围见[房间颜色分级](../acceptance/nr/evidence/2026-11-25/room-weather-grading/README.md)。

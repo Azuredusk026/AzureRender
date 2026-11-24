@@ -1,0 +1,627 @@
+{
+  "schemaVersion": 1,
+  "runs": [
+    "20261125-043041-quality-room-weather-grading-aa1072",
+    "20261125-043417-quality-weather-grading-composed-6004b2"
+  ],
+  "queues": [
+    2630,
+    2634
+  ],
+  "source": {
+    "Assets/App/Scenes/RoomScene.unity": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+    "Assets/MonoBehaviour/Volume_cloud.asset": "b16a31da4da6533da8772cc0524cc5c745bec91efcdd4d9eefdd13e4bf8df49e",
+    "Assets/MonoBehaviour/Volume_night.asset": "651615e3be1970a8fa85ccdbe71f071c862a486a460cf31bf98978acd736121f",
+    "Assets/MonoBehaviour/Beautify_1.asset": "6421002e6ed602a5a592f406633583b85aa3125603edf1315124b9720aa3e8b1",
+    "Assets/MonoBehaviour/Beautify_2.asset": "28bb98170beebde00f49d7a6f870f1f0f98469dd5bb8ffee02df80e8b9efdbe7",
+    "Assets/MonoBehaviour/LiftGammaGain.asset": "f230892b1da011cc87cc3b795a9a78d739f01ac5d530b76aca9a8111fcc771ce",
+    "Assets/MonoBehaviour/LiftGammaGain_0.asset": "a4e8e5b530fa3614b17b5750f67dc7e6ec59f0bf7daa8d07d5ddc8de3244655c",
+    "Assets/MonoBehaviour/PC_URP-HighFidelity.asset": "166cdb7d477a51030ae9461c5de09e2ed99e9bdf5edf53a40362cd5d462371c6",
+    "Assets/RecoveryShaderLibrary/com.unity.render-pipelines.universal/Shaders/PostProcessing/LutBuilderHdr.shader": "bd0a9e09c5343322512f876ce7ca002b4009371f638bd2d1cc5fd4ed641f2c61"
+  },
+  "publicTables": {
+    "Night-clip": {
+      "config": {
+        "schemaVersion": 1,
+        "dimension": 32,
+        "toneMapping": "clip",
+        "lift": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gamma": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.9406214,
+          1.0,
+          0.98603004,
+          0.0
+        ]
+      },
+      "sha256": "cf21cf5ce049ab469fc1dd5b08974257909d17e233d5b096423d9dd9161ad547",
+      "rgbaSHA256": "38866acf7c77e4a6321ab4ffe64b856756e7fd33027cc8f400fa9dfcfafc6f8f",
+      "sameLattice": true
+    },
+    "Night-aces-fitted": {
+      "config": {
+        "schemaVersion": 1,
+        "dimension": 32,
+        "toneMapping": "aces-fitted",
+        "lift": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gamma": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.9406214,
+          1.0,
+          0.98603004,
+          0.0
+        ]
+      },
+      "sha256": "edd61eff85d72221474f931c812bd46028f13df97b18e3304042977fcf1586ab",
+      "rgbaSHA256": "8f0f8efa3ead63511a5db997601dda38cf69a867e181a6b5d74865cfcd5f5ca3",
+      "sameLattice": true
+    },
+    "Cloudy-clip": {
+      "config": {
+        "schemaVersion": 1,
+        "dimension": 32,
+        "toneMapping": "clip",
+        "lift": [
+          0.9358707,
+          1.0,
+          0.9361469,
+          0.0
+        ],
+        "gamma": [
+          0.97370446,
+          0.9418266,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.96892554,
+          1.0,
+          0.9267587,
+          0.0
+        ]
+      },
+      "sha256": "2c36f48e0e1d1cd3f2662acc322d0fe81206f961d5b5f2f57c097e7331963483",
+      "rgbaSHA256": "a7d729f91aba7b3673ae8167308d715f66a1800635a5fa226166d636054a3a1b",
+      "sameLattice": true
+    },
+    "Cloudy-aces-fitted": {
+      "config": {
+        "schemaVersion": 1,
+        "dimension": 32,
+        "toneMapping": "aces-fitted",
+        "lift": [
+          0.9358707,
+          1.0,
+          0.9361469,
+          0.0
+        ],
+        "gamma": [
+          0.97370446,
+          0.9418266,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.96892554,
+          1.0,
+          0.9267587,
+          0.0
+        ]
+      },
+      "sha256": "f13fb030f32a208f6148b2959895c5cf7bcb479fa6a147f4345f45ce7917c34e",
+      "rgbaSHA256": "0e34ec502d35df33f23f01fd78fd576addcd7182ed37884ca0633c4707b664bb",
+      "sameLattice": true
+    }
+  },
+  "parameters": {
+    "Cloudy": {
+      "profile": "a4e8e5b530fa3614b17b5750f67dc7e6ec59f0bf7daa8d07d5ddc8de3244655c",
+      "raw": {
+        "lift": [
+          0.9358707,
+          1.0,
+          0.9361469,
+          0.0
+        ],
+        "gamma": [
+          0.97370446,
+          0.9418266,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.96892554,
+          1.0,
+          0.9267587,
+          0.0
+        ]
+      },
+      "prepared": [
+        [
+          -0.014995458900412345,
+          0.0059640154137316215,
+          -0.014909115571611398
+        ],
+        [
+          0.9654469188867453,
+          1.0193690233370098,
+          0.9235205348528287
+        ],
+        [
+          0.965546183279945,
+          1.0209373466770688,
+          0.8940620114082273
+        ]
+      ]
+    },
+    "Night": {
+      "profile": "f230892b1da011cc87cc3b795a9a78d739f01ac5d530b76aca9a8111fcc771ce",
+      "raw": {
+        "lift": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gamma": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "gain": [
+          0.9406214,
+          1.0,
+          0.98603004,
+          0.0
+        ]
+      },
+      "prepared": [
+        [
+          -1.5000000019860238e-08,
+          -1.5000000019860238e-08,
+          -1.5000000019860238e-08
+        ],
+        [
+          1.0000000800000064,
+          1.0000000800000064,
+          1.0000000800000064
+        ],
+        [
+          0.9200633274731912,
+          1.023901479775972,
+          0.9987127191926962
+        ]
+      ]
+    }
+  },
+  "isolated": {
+    "Cloudy": {
+      "regions": {
+        "m_standlight": {
+          "pixels": 15631,
+          "mad": {
+            "aces": 22.828460537820146,
+            "linear": 20.870321796430172,
+            "wheels": 19.432559230588787,
+            "wheels-aces": 21.84656558548184
+          }
+        },
+        "m_standlight/emission": {
+          "pixels": 578,
+          "mad": {
+            "aces": 81.6470588235294,
+            "linear": 101.94232987312571,
+            "wheels": 103.45559400230681,
+            "wheels-aces": 84.10726643598616
+          }
+        },
+        "m_monitor_emi": {
+          "pixels": 6909,
+          "mad": {
+            "aces": 32.04713658513051,
+            "linear": 54.57803830752159,
+            "wheels": 56.26964828484585,
+            "wheels-aces": 34.26212187002461
+          }
+        },
+        "m_monitor_emi/emission": {
+          "pixels": 6490,
+          "mad": {
+            "aces": 32.48638931689779,
+            "linear": 55.3,
+            "wheels": 56.99327170005136,
+            "wheels-aces": 34.82506420133539
+          }
+        }
+      },
+      "playerFrames": {
+        "aces": "10017cf6ca47e47042e6b5d622dd668a641c081229afc5bf3f4490a1f729148c",
+        "linear": "3f31e202b776276022b2d4f9bc443cce2304169a2b0382caa88b2c4cb41535da",
+        "wheels": "9318f2f0c00689d3d03c6459201c47c5cadbd2689f02b9caf17df922f1240f4a",
+        "wheels-aces": "425f69417bd087552cfd60b7a7f3bab1fe145423779ce55b7ddf7b68b09529b1"
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a"
+    },
+    "Night": {
+      "regions": {
+        "headset": {
+          "pixels": 18105,
+          "mad": {
+            "aces": 32.771886219276446,
+            "linear": 29.350253152904354,
+            "wheels": 28.726502807695848,
+            "wheels-aces": 31.89629015925619
+          }
+        },
+        "emission": {
+          "pixels": 3759,
+          "mad": {
+            "aces": 44.323490289970735,
+            "linear": 37.21140374213,
+            "wheels": 35.66444976500843,
+            "wheels-aces": 43.28429546865301
+          }
+        },
+        "base": {
+          "pixels": 14346,
+          "mad": {
+            "aces": 29.74508573818486,
+            "linear": 27.290441005622938,
+            "wheels": 26.908592406710348,
+            "wheels-aces": 28.912356522143224
+          }
+        }
+      },
+      "playerFrames": {
+        "aces": "a9b9ad8ec6dc0e93abc946d861cbe5606ae3ef494008a0c0352429828c37a8ac",
+        "linear": "276a515ee2dcc39108dbd11b4587151931198295e5485c78fc6fe035e096a48d",
+        "wheels": "c61a49dbbd6d27cacfadd536d4a890d3dc7eea850f6697fc96cfa0c9e6d38718",
+        "wheels-aces": "e049dc5f36746ad6f776cb1b7bb239b7684a3d3272b9bfabb4935abd0106728b"
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af"
+    }
+  },
+  "composed": {
+    "Cloudy": {
+      "regions": {
+        "m_standlight": {
+          "pixels": 15631,
+          "mad": {
+            "aces": 20.624869383490072,
+            "linear": 17.526581792591646,
+            "clip": 16.104088030196404,
+            "aces-fitted": 19.513274902437463
+          }
+        },
+        "m_standlight/emission": {
+          "pixels": 578,
+          "mad": {
+            "aces": 23.37139561707036,
+            "linear": 13.375432525951558,
+            "clip": 15.400230680507498,
+            "aces-fitted": 22.419261822376008
+          }
+        },
+        "m_monitor_emi": {
+          "pixels": 6909,
+          "mad": {
+            "aces": 28.210160660008686,
+            "linear": 32.3880928257828,
+            "clip": 30.22907318955951,
+            "aces-fitted": 28.100979398851738
+          }
+        },
+        "m_monitor_emi/emission": {
+          "pixels": 6490,
+          "mad": {
+            "aces": 28.30261941448382,
+            "linear": 32.41391884951207,
+            "clip": 30.061427837699025,
+            "aces-fitted": 28.180534155110426
+          }
+        }
+      },
+      "playerFrames": {
+        "aces": "31b74011622ffc52cd72bbba0a0ef7bcefddd939e5982196396b1ff78408e12a",
+        "linear": "530f5636c9bcc95ca24ef0b966fd6a25779abd4acb7123d68839a6c42bd5435a",
+        "clip": "86e2c401f0a46f60f294b3cb140a8261bfc01b3ddde5c0e76b9850ea0eca47c1",
+        "aces-fitted": "9be060208a5ff1733c8bba3b409fce3797fe921f0e6fe4d64fea65dd1bcd2234"
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a"
+    },
+    "Night": {
+      "regions": {
+        "headset": {
+          "pixels": 18105,
+          "mad": {
+            "aces": 32.77869833379361,
+            "clip": 28.681395562920002
+          }
+        },
+        "emission": {
+          "pixels": 3759,
+          "mad": {
+            "aces": 44.25139664804469,
+            "clip": 35.55981200673938
+          }
+        },
+        "base": {
+          "pixels": 14346,
+          "mad": {
+            "aces": 29.772573074957016,
+            "clip": 26.879083600539058
+          }
+        }
+      },
+      "playerFrames": {
+        "aces": "d590a0fd989f56f90146eb17860f6ec42fe30d35de11e2b0f771567d98878ef8",
+        "clip": "7379ff0684f40ac347164e41a191e057aa92274b5a3a175b61d1c68d2db68bcf"
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "motion": [
+        {
+          "all": {
+            "pixels": 18105,
+            "absoluteSum": [
+              1780375,
+              1557830
+            ]
+          },
+          "emit": {
+            "pixels": 3759,
+            "absoluteSum": [
+              499023,
+              401008
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18084,
+            "absoluteSum": [
+              1766897,
+              1551356
+            ]
+          },
+          "emit": {
+            "pixels": 3748,
+            "absoluteSum": [
+              485037,
+              392470
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18023,
+            "absoluteSum": [
+              1745056,
+              1536063
+            ]
+          },
+          "emit": {
+            "pixels": 3759,
+            "absoluteSum": [
+              471678,
+              383685
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 17965,
+            "absoluteSum": [
+              1729149,
+              1530357
+            ]
+          },
+          "emit": {
+            "pixels": 3739,
+            "absoluteSum": [
+              453626,
+              370086
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 17940,
+            "absoluteSum": [
+              1715080,
+              1521829
+            ]
+          },
+          "emit": {
+            "pixels": 3729,
+            "absoluteSum": [
+              438418,
+              355022
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18010,
+            "absoluteSum": [
+              1712729,
+              1520219
+            ]
+          },
+          "emit": {
+            "pixels": 3720,
+            "absoluteSum": [
+              428338,
+              340968
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18099,
+            "absoluteSum": [
+              1701679,
+              1510503
+            ]
+          },
+          "emit": {
+            "pixels": 3732,
+            "absoluteSum": [
+              420155,
+              329543
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18271,
+            "absoluteSum": [
+              1699340,
+              1506464
+            ]
+          },
+          "emit": {
+            "pixels": 3745,
+            "absoluteSum": [
+              411267,
+              319971
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18343,
+            "absoluteSum": [
+              1693530,
+              1500481
+            ]
+          },
+          "emit": {
+            "pixels": 3742,
+            "absoluteSum": [
+              400567,
+              310270
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18334,
+            "absoluteSum": [
+              1682831,
+              1492053
+            ]
+          },
+          "emit": {
+            "pixels": 3748,
+            "absoluteSum": [
+              392516,
+              304592
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18338,
+            "absoluteSum": [
+              1673190,
+              1485352
+            ]
+          },
+          "emit": {
+            "pixels": 3752,
+            "absoluteSum": [
+              383214,
+              297871
+            ]
+          }
+        },
+        {
+          "all": {
+            "pixels": 18332,
+            "absoluteSum": [
+              1661754,
+              1478460
+            ]
+          },
+          "emit": {
+            "pixels": 3758,
+            "absoluteSum": [
+              374105,
+              292504
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "managedIL": {
+    "wheels": {
+      "assembly": "Unity.RenderPipelines.Core.Runtime",
+      "sha256": "7fc76b20b50adac61f33307fd487c58b440fa7ade07d0f411d06d8a49dc95994",
+      "methodToken": "0x60006de",
+      "textSHA256": "99c4f45386e7ad3955ffe9e22bcde555ab5f5c9c97e7de265492b9e5c147afca",
+      "source": "ReferenceProbe static CIL, no process launched"
+    },
+    "beautify": {
+      "assembly": "Unity.RenderPipelines.Universal.Runtime",
+      "sha256": "2e6574bcc298335cd10bb00503abeefd59e2a45989d6034011000f73a09f6333",
+      "methodToken": "0x6000cb2",
+      "textSHA256": "89fcd3f0aef8d8371cee172e50a3575f04f7d273e9a6cbd20c5c00ebd9918f31",
+      "source": "ReferenceProbe static CIL, no process launched"
+    }
+  },
+  "volumeSelection": {
+    "Night": "Paremt/EnviromentObject/DateTime/night/Volume",
+    "Cloudy": "Paremt/EnviromentObject/DateTime/Cloudy/Volume",
+    "weatherLayer": 1,
+    "cameraVolumeMask": 3,
+    "serializedWeight": 1,
+    "serializedStartVolumeWeight": 0
+  },
+  "nightMotionSummary": {
+    "all": {
+      "pixelsOver12Frames": 217844,
+      "registeredMAD": 31.462284937845432,
+      "candidateMAD": 27.83485276925996,
+      "improvedFrames": 12
+    },
+    "emit": {
+      "pixelsOver12Frames": 44931,
+      "registeredMAD": 38.26566661473519,
+      "candidateMAD": 30.402098031796903,
+      "improvedFrames": 12
+    }
+  },
+  "scope": "Analytic color wheels, not a captured complete postprocess table. Other postprocess passes are not included.",
+  "cleanup": {
+    "launches": 10,
+    "buffersAfterUnload": 0,
+    "imagesAfterUnload": 0
+  },
+  "playerSHA256": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee"
+}

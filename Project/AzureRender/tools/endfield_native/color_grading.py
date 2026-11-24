@@ -216,15 +216,18 @@ def decode_captured_strip(payload,metadata):
     return pixels
 
 
-def write_azlut(path,pixels,input_fingerprint,*,evidence=1):
+def write_azlut(path,pixels,input_fingerprint,*,evidence=1,
+                generator="azure.endfield-native-color-grading",generator_version=GENERATOR_VERSION):
     pixels=np.asarray(pixels,dtype="<f4")
     if pixels.ndim!=3 or pixels.shape[2]!=4 or not 2<=pixels.shape[0]<=64 or pixels.shape[1]!=pixels.shape[0]**2:
         raise ValueError("LUT pixels require a complete N by N*N RGBA strip")
     if not np.isfinite(pixels).all() or ((pixels<0)|(pixels>1)).any() or not input_fingerprint or type(evidence) is not int or evidence not in (1,2):
         raise ValueError("LUT pixels and provenance must satisfy the public resource contract")
+    if not isinstance(generator,str) or not generator or type(generator_version) is not int or generator_version < 1:
+        raise ValueError("LUT provenance requires a generator identity and a positive version")
     header={"schemaVersion":1,"dimension":pixels.shape[0],"width":pixels.shape[1],"height":pixels.shape[0],
         "inputDomain":"logc3-full-log","outputDomain":"linear","layout":"strip-rgb","precision":"float32-le","channels":4,
-        "source":{"generator":"azure.endfield-native-color-grading","generatorVersion":GENERATOR_VERSION,
+        "source":{"generator":generator,"generatorVersion":generator_version,
             "inputFingerprint":input_fingerprint,"evidence":evidence}}
     encoded=json.dumps(header,separators=(",",":"),sort_keys=True).encode()
     Path(path).write_bytes(b"AZLUT001"+struct.pack("<I",len(encoded))+encoded+pixels.tobytes())
