@@ -70,3 +70,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 动画发声时点
 
 [动画制作验收](motion/README.md)记录发声帧调整、剪辑选择、撤销及重做。[主线回放](motion/main-verification.json)使用同一安装树及制作项目，逐帧核对首次进入和再次进入时的测试音播放次数。
+
+## 窗景截止与声画配对
+
+[窗景制作验收](window/README.md)覆盖截止时间修改、已有解锁及画面音源重导入。主线以同一制作项目执行五次 Player 回放，比较四种时限与授权状态，并验证五次选择中的背景像素和音源播放次数。[主线收据](window/main-verification.json)保存实际进程时间、资源及脚本摘要。

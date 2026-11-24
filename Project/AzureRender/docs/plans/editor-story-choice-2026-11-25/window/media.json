@@ -1,0 +1,86 @@
+{
+  "source": "DeepSea",
+  "recordsBefore": {
+    "pond.png": {
+      "id": "08ebcf84-612d-420e-8e99-ab41c8404058",
+      "fingerprint": "9695588189868341558"
+    },
+    "pond.wav": {
+      "id": "8ae803b4-10cc-430c-becf-6343d0f71e9f",
+      "fingerprint": "8986779301256694766"
+    },
+    "hill.png": {
+      "id": "b56ed3f8-58ed-4f83-bfe0-29b9d5a74f44",
+      "fingerprint": "12469462803928390887"
+    },
+    "hill.wav": {
+      "id": "ee09a943-7b1a-490c-9314-e0d7424095d9",
+      "fingerprint": "11661209276812738390"
+    }
+  },
+  "recordsAfter": {
+    "pond.png": {
+      "id": "08ebcf84-612d-420e-8e99-ab41c8404058",
+      "fingerprint": "1953892171761157202"
+    },
+    "pond.wav": {
+      "id": "8ae803b4-10cc-430c-becf-6343d0f71e9f",
+      "fingerprint": "8221694157622318111"
+    },
+    "hill.png": {
+      "id": "b56ed3f8-58ed-4f83-bfe0-29b9d5a74f44",
+      "fingerprint": "12469462803928390887"
+    },
+    "hill.wav": {
+      "id": "ee09a943-7b1a-490c-9314-e0d7424095d9",
+      "fingerprint": "11661209276812738390"
+    }
+  },
+  "before": {
+    "pond.png": "5571da0094705e5e8917cac4b9c15f9fd1916f4bae03e62113306267818712e8",
+    "pond.wav": "00ebd3e4942b64897efbeb34ee5b431d9331af627a654ca45dd0d723751f5c1b",
+    "hill.png": "cb2827446e5045d4af0971a3c73d61cd9670395dd1c896ad8775b00d79574504",
+    "hill.wav": "86d0d646f38ba3e4695a492b516670fda972cf9670a333ce4ad0beab2a516459"
+  },
+  "after": {
+    "pond.png": "29026d5436dd75f0aa4dc6d9f00387ede49d9de9f6177d1593f1f11bc9535a18",
+    "pond.wav": "b7130bf1e7664dd2f7f39448e41ec17f0a2c2aa59deb571e1d9b4c84b2e75c9b",
+    "hill.png": "cb2827446e5045d4af0971a3c73d61cd9670395dd1c896ad8775b00d79574504",
+    "hill.wav": "86d0d646f38ba3e4695a492b516670fda972cf9670a333ce4ad0beab2a516459"
+  },
+  "route": [
+    {
+      "window": "pond",
+      "background": "pond.png",
+      "audio": "pond.wav",
+      "starts": 1
+    },
+    {
+      "window": "hill",
+      "background": "hill.png",
+      "audio": "hill.wav",
+      "starts": 2
+    },
+    {
+      "window": "pond",
+      "background": "pond.png",
+      "audio": "pond.wav",
+      "starts": 3
+    },
+    {
+      "window": "pond",
+      "background": "pond.png",
+      "audio": "pond.wav",
+      "starts": 3
+    },
+    {
+      "window": "hill",
+      "background": "hill.png",
+      "audio": "hill.wav",
+      "starts": 4
+    }
+  ],
+  "scriptSha256": "46b8ff2377a1ac912d79efe5b5cf2320db5e046e1c6ad4bee6eea8d51bcc657a",
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147"
+}

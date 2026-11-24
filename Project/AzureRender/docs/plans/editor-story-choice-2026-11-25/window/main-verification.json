@@ -1,0 +1,168 @@
+{
+  "source": [
+    "345d363",
+    "18739e9"
+  ],
+  "queues": [
+    2625,
+    2627
+  ],
+  "deadline": {
+    "source": "Brook",
+    "ruleSha256": "2ef4a66c331388db5cfe1d25d2b79c301762a72ec3e8222eb6c7f8029636cf9e",
+    "oldCutoff": "20261124172314",
+    "newCutoff": "20261124222314",
+    "beforeSha256": "dc40e40ed7d1617c96ed7c1ad0b18bc501d713f49a6fe3c66fc5d955cb3342af",
+    "afterSha256": "fb3b10414499741bfb9b61c4989529f962295860e6c389cc4826006ca4684e6d",
+    "baseline": {
+      "time": "20261124202321",
+      "childTZ": "AZR+00",
+      "visibleSeasonal": "",
+      "control": "Hill window",
+      "selections": [
+        {
+          "action": "hill",
+          "detail": "Hill selected",
+          "starts": 1
+        }
+      ]
+    },
+    "early": {
+      "time": "20261124202342",
+      "childTZ": "AZR+00",
+      "visibleSeasonal": "Seasonal window - locked",
+      "control": "Hill window",
+      "selections": [
+        {
+          "action": "pond",
+          "detail": "Finish the sketch",
+          "starts": 0
+        },
+        {
+          "action": "hill",
+          "detail": "Hill selected",
+          "starts": 1
+        }
+      ]
+    },
+    "late": {
+      "time": "20261125022353",
+      "childTZ": "AZR-06",
+      "visibleSeasonal": "",
+      "control": "Hill window",
+      "selections": [
+        {
+          "action": "hill",
+          "detail": "Hill selected",
+          "starts": 1
+        }
+      ]
+    },
+    "granted": {
+      "time": "20261125022403",
+      "childTZ": "AZR-06",
+      "visibleSeasonal": "Pond window",
+      "control": "Hill window",
+      "selections": [
+        {
+          "action": "pond",
+          "detail": "Pond selected",
+          "starts": 1
+        },
+        {
+          "action": "hill",
+          "detail": "Hill selected",
+          "starts": 2
+        }
+      ]
+    },
+    "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+    "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+  },
+  "media": {
+    "source": "DeepSea",
+    "recordsBefore": {
+      "pond.png": {
+        "id": "6fa11652-bde6-47c8-a9a8-0406d02c08d6",
+        "fingerprint": "9695588189868341558"
+      },
+      "pond.wav": {
+        "id": "2fe9a005-99ae-40ac-b38c-b1061878c243",
+        "fingerprint": "8986779301256694766"
+      },
+      "hill.png": {
+        "id": "3909adb8-6c34-455e-9c7c-09b72993689d",
+        "fingerprint": "12469462803928390887"
+      },
+      "hill.wav": {
+        "id": "f5b1011a-4e7a-49a6-bcb8-29c62ff9ef7f",
+        "fingerprint": "11661209276812738390"
+      }
+    },
+    "recordsAfter": {
+      "pond.png": {
+        "id": "6fa11652-bde6-47c8-a9a8-0406d02c08d6",
+        "fingerprint": "1953892171761157202"
+      },
+      "pond.wav": {
+        "id": "2fe9a005-99ae-40ac-b38c-b1061878c243",
+        "fingerprint": "8221694157622318111"
+      },
+      "hill.png": {
+        "id": "3909adb8-6c34-455e-9c7c-09b72993689d",
+        "fingerprint": "12469462803928390887"
+      },
+      "hill.wav": {
+        "id": "f5b1011a-4e7a-49a6-bcb8-29c62ff9ef7f",
+        "fingerprint": "11661209276812738390"
+      }
+    },
+    "before": {
+      "pond.png": "5571da0094705e5e8917cac4b9c15f9fd1916f4bae03e62113306267818712e8",
+      "pond.wav": "00ebd3e4942b64897efbeb34ee5b431d9331af627a654ca45dd0d723751f5c1b",
+      "hill.png": "cb2827446e5045d4af0971a3c73d61cd9670395dd1c896ad8775b00d79574504",
+      "hill.wav": "86d0d646f38ba3e4695a492b516670fda972cf9670a333ce4ad0beab2a516459"
+    },
+    "after": {
+      "pond.png": "29026d5436dd75f0aa4dc6d9f00387ede49d9de9f6177d1593f1f11bc9535a18",
+      "pond.wav": "b7130bf1e7664dd2f7f39448e41ec17f0a2c2aa59deb571e1d9b4c84b2e75c9b",
+      "hill.png": "cb2827446e5045d4af0971a3c73d61cd9670395dd1c896ad8775b00d79574504",
+      "hill.wav": "86d0d646f38ba3e4695a492b516670fda972cf9670a333ce4ad0beab2a516459"
+    },
+    "route": [
+      {
+        "window": "pond",
+        "background": "pond.png",
+        "audio": "pond.wav",
+        "starts": 1
+      },
+      {
+        "window": "hill",
+        "background": "hill.png",
+        "audio": "hill.wav",
+        "starts": 2
+      },
+      {
+        "window": "pond",
+        "background": "pond.png",
+        "audio": "pond.wav",
+        "starts": 3
+      },
+      {
+        "window": "pond",
+        "background": "pond.png",
+        "audio": "pond.wav",
+        "starts": 3
+      },
+      {
+        "window": "hill",
+        "background": "hill.png",
+        "audio": "hill.wav",
+        "starts": 4
+      }
+    ],
+    "scriptSha256": "fb3b10414499741bfb9b61c4989529f962295860e6c389cc4826006ca4684e6d",
+    "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+    "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+  }
+}

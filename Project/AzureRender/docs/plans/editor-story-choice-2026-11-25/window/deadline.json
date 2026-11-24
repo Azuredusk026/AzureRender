@@ -1,0 +1,72 @@
+{
+  "source": "Brook",
+  "ruleSha256": "2ef4a66c331388db5cfe1d25d2b79c301762a72ec3e8222eb6c7f8029636cf9e",
+  "oldCutoff": "20261124171627",
+  "newCutoff": "20261124221627",
+  "beforeSha256": "336034b2036db94288abce78911c8a45adaa0f79f07d440ff4f5c33f9fc0f5bf",
+  "afterSha256": "46b8ff2377a1ac912d79efe5b5cf2320db5e046e1c6ad4bee6eea8d51bcc657a",
+  "baseline": {
+    "time": "20261124201633",
+    "childTZ": "AZR+00",
+    "visibleSeasonal": "",
+    "control": "Hill window",
+    "selections": [
+      {
+        "action": "hill",
+        "detail": "Hill selected",
+        "starts": 1
+      }
+    ]
+  },
+  "early": {
+    "time": "20261124201647",
+    "childTZ": "AZR+00",
+    "visibleSeasonal": "Seasonal window - locked",
+    "control": "Hill window",
+    "selections": [
+      {
+        "action": "pond",
+        "detail": "Finish the sketch",
+        "starts": 0
+      },
+      {
+        "action": "hill",
+        "detail": "Hill selected",
+        "starts": 1
+      }
+    ]
+  },
+  "late": {
+    "time": "20261125021654",
+    "childTZ": "AZR-06",
+    "visibleSeasonal": "",
+    "control": "Hill window",
+    "selections": [
+      {
+        "action": "hill",
+        "detail": "Hill selected",
+        "starts": 1
+      }
+    ]
+  },
+  "granted": {
+    "time": "20261125021702",
+    "childTZ": "AZR-06",
+    "visibleSeasonal": "Pond window",
+    "control": "Hill window",
+    "selections": [
+      {
+        "action": "pond",
+        "detail": "Pond selected",
+        "starts": 1
+      },
+      {
+        "action": "hill",
+        "detail": "Hill selected",
+        "starts": 2
+      }
+    ]
+  },
+  "editorSha256": "4fd123b023eae2eec47b5695071135f34abd5818486cd27ee61b4af8d26b8d0a",
+  "playerSha256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147"
+}
