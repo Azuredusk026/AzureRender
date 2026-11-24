@@ -12,6 +12,20 @@ class FeatureMatrixTests(unittest.TestCase):
         self.assertEqual(player_coverage(rows), {"window": {"catalog": 2, "withPlayerEvidence": 1,
                                                            "withoutPlayerEvidence": 1}})
 
+    def test_click_coverage_uses_the_observed_source_row_once(self):
+        from tools.npr_room.feature_matrix import attach_click_replay
+        group = "clickheroine_rest_noon_001"
+        story = {group: {"source": {"commandRows": [17]}, "evidence": []}}
+        observed = {"group": group, "row": 17, "audioGuid": "1" * 32}
+        receipt = {"sourceInventorySHA256": "abc", "observed": [{"groups": [observed, observed]}]}
+        attach_click_replay(story, receipt, "abc", "receipt.json")
+        self.assertEqual(len(story[group]["evidence"]), 1)
+        observed["row"] = 18
+        with self.assertRaisesRegex(ValueError, "row"):
+            attach_click_replay(story, receipt, "abc", "receipt.json")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            attach_click_replay(story, receipt, "different", "receipt.json")
+
     def test_source_rows_preserve_repeated_command_labels_and_unassigned_rows(self):
         groups = [{"ID": "tutorial_01", "Scenario": "18", "EpisodeNumber": "1", "UnlockLevel": "0",
                    "UnlockStoryEpisode": "None", "ContentType": "None", "PlayTiming": "None",

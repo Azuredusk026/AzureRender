@@ -1,0 +1,349 @@
+{
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+  "controllerSHA256": "f6d4e3ee84142a7246a7eac41aae7751f55487eca81d87b468c36122e2d9b7a7",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "baseCommit": "47a703b",
+  "observed": [
+    {
+      "queue": 2585,
+      "task": "20261125-030921-room-break-click-voice-9ca035",
+      "phase": "break",
+      "processTimeZone": null,
+      "run": "rotation",
+      "localTimeBand": "night",
+      "groups": [
+        {
+          "group": "clickheroine_rest_001",
+          "row": 1716,
+          "audioGuid": "c813f7d2abf2bb34aa5733a3885e231b"
+        },
+        {
+          "group": "clickheroine_rest_010",
+          "row": 1725,
+          "audioGuid": "36fb600bb4097e04cbcaa19f086be553"
+        },
+        {
+          "group": "clickheroine_rest_night_006",
+          "row": 1761,
+          "audioGuid": "f1b362a892ab12e428c8e47d3f681164"
+        },
+        {
+          "group": "clickheroine_rest_017",
+          "row": 1732,
+          "audioGuid": "f2a23d0ecb95a0b4eb748cc95f437302"
+        },
+        {
+          "group": "clickheroine_rest_015",
+          "row": 1730,
+          "audioGuid": "139b61097ce482d479185bf459d063ad"
+        },
+        {
+          "group": "clickheroine_rest_006",
+          "row": 1721,
+          "audioGuid": "751367fb1a89f6944b043d1c37024aa5"
+        },
+        {
+          "group": "clickheroine_rest_014",
+          "row": 1729,
+          "audioGuid": "4018b4b66b9f8194282f01e0750c8135"
+        },
+        {
+          "group": "clickheroine_rest_018",
+          "row": 1733,
+          "audioGuid": "03205a4c7f2b3a1468a45cf11babc596"
+        },
+        {
+          "group": "clickheroine_rest_008",
+          "row": 1723,
+          "audioGuid": "8222aa24c4f49d4478f441e724ac278e"
+        },
+        {
+          "group": "clickheroine_rest_night_001",
+          "row": 1756,
+          "audioGuid": "76ac2c9f63a0b0b4cb15d06bd360ae04"
+        },
+        {
+          "group": "clickheroine_rest_004",
+          "row": 1719,
+          "audioGuid": "5499f0b6a2bd0a246ae0dd461f0f4598"
+        },
+        {
+          "group": "clickheroine_rest_night_009",
+          "row": 1764,
+          "audioGuid": "e750af5b36ca1d24dbaa400d8688afb8"
+        },
+        {
+          "group": "clickheroine_rest_011",
+          "row": 1726,
+          "audioGuid": "f7d0a6335f28b2c4c84f12e7f225d922"
+        },
+        {
+          "group": "clickheroine_rest_night_007",
+          "row": 1762,
+          "audioGuid": "3fefd3a36e0c36b49800a448c9fadc5f"
+        },
+        {
+          "group": "clickheroine_rest_night_010",
+          "row": 1765,
+          "audioGuid": "db2a6c529bcb36040b89003ffed3186c"
+        },
+        {
+          "group": "clickheroine_rest_night_011",
+          "row": 1766,
+          "audioGuid": "96b464d1b3d0dc647b823ca6a2993217"
+        },
+        {
+          "group": "clickheroine_rest_016",
+          "row": 1731,
+          "audioGuid": "d6337aecca1261c418dc2553ab6c19ce"
+        },
+        {
+          "group": "clickheroine_rest_night_003",
+          "row": 1758,
+          "audioGuid": "0eaae5d303ee1b644b9c7925c98b5cd4"
+        },
+        {
+          "group": "clickheroine_rest_012",
+          "row": 1727,
+          "audioGuid": "c25b20e32f6d57e4995a8d38c3f6454b"
+        },
+        {
+          "group": "clickheroine_rest_night_002",
+          "row": 1757,
+          "audioGuid": "a424860f5dfda6e429ec8d919b9a6ce6"
+        },
+        {
+          "group": "clickheroine_rest_night_005",
+          "row": 1760,
+          "audioGuid": "824dcc6ce36267f41aa3442b12cad380"
+        },
+        {
+          "group": "clickheroine_rest_009",
+          "row": 1724,
+          "audioGuid": "4cd247e7d321fe74ea51ef0b60be2339"
+        },
+        {
+          "group": "clickheroine_rest_night_004",
+          "row": 1759,
+          "audioGuid": "65242771c9966c24195caaef847d745b"
+        },
+        {
+          "group": "clickheroine_rest_013",
+          "row": 1728,
+          "audioGuid": "55799ed7408e4964bb9372f33b556e60"
+        },
+        {
+          "group": "clickheroine_rest_007",
+          "row": 1722,
+          "audioGuid": "b78405310b402e5459ac90c83671b2e8"
+        },
+        {
+          "group": "clickheroine_rest_night_008",
+          "row": 1763,
+          "audioGuid": "e611fabf586dc84458e1042cf4a4b0ac"
+        },
+        {
+          "group": "clickheroine_rest_002",
+          "row": 1717,
+          "audioGuid": "b02bfaf222b609a4cae79cb97bd51808"
+        },
+        {
+          "group": "clickheroine_rest_020",
+          "row": 1735,
+          "audioGuid": "ab8e8a10d69772e4f9ac66474a60fa5f"
+        },
+        {
+          "group": "clickheroine_rest_019",
+          "row": 1734,
+          "audioGuid": "e99b0b1c319d64a4481207c3c7000e06"
+        },
+        {
+          "group": "clickheroine_rest_003",
+          "row": 1718,
+          "audioGuid": "c3f6c5a172f1f0345a5fbe5ee3433c98"
+        },
+        {
+          "group": "clickheroine_rest_005",
+          "row": 1720,
+          "audioGuid": "156e2466ee2d3d84d8a5d8a46f68adc3"
+        }
+      ]
+    },
+    {
+      "queue": 2585,
+      "task": "20261125-030921-room-break-click-voice-9ca035",
+      "phase": "break",
+      "processTimeZone": null,
+      "run": "reopened",
+      "localTimeBand": "night",
+      "groups": [
+        {
+          "group": "clickheroine_rest_019",
+          "row": 1734,
+          "audioGuid": "e99b0b1c319d64a4481207c3c7000e06"
+        }
+      ]
+    },
+    {
+      "queue": 2588,
+      "task": "20261125-031845-room-daytime-click-replay-7f060f",
+      "phase": "work",
+      "processTimeZone": "AZR+11",
+      "run": "timed",
+      "localTimeBand": "morning",
+      "groups": [
+        {
+          "group": "clickheroine_work_015",
+          "row": 1687,
+          "audioGuid": "6b5c115500cc564489b3e10ee526a8df"
+        },
+        {
+          "group": "clickheroine_work_morning_003",
+          "row": 1698,
+          "audioGuid": "650059035cd9a9945be221121095e245"
+        },
+        {
+          "group": "clickheroine_work_morning_005",
+          "row": 1700,
+          "audioGuid": "a0da0ef4907f3e04c8c3b5462d1f6ba7"
+        },
+        {
+          "group": "clickheroine_work_morning_002",
+          "row": 1697,
+          "audioGuid": "63bdff0713effb842aec4fc674b9b000"
+        },
+        {
+          "group": "clickheroine_work_morning_001",
+          "row": 1696,
+          "audioGuid": "9d659fc82a3f5fd4f8ddfcefa07ba3e0"
+        },
+        {
+          "group": "clickheroine_work_morning_004",
+          "row": 1699,
+          "audioGuid": "972302d3b016d114c96984c3d4f3c455"
+        }
+      ]
+    },
+    {
+      "queue": 2588,
+      "task": "20261125-031845-room-daytime-click-replay-7f060f",
+      "phase": "work",
+      "processTimeZone": "AZR+05",
+      "run": "timed",
+      "localTimeBand": "noon",
+      "groups": [
+        {
+          "group": "clickheroine_work_noon_003",
+          "row": 1703,
+          "audioGuid": "8ac7abba5cabd034abcb5ba8d49fdfd0"
+        },
+        {
+          "group": "clickheroine_work_noon_004",
+          "row": 1704,
+          "audioGuid": "c49907552d19e83428d019fa3778bea0"
+        },
+        {
+          "group": "clickheroine_work_noon_002",
+          "row": 1702,
+          "audioGuid": "3e171cca02bf02b408b1b4bb44627021"
+        },
+        {
+          "group": "clickheroine_work_noon_005",
+          "row": 1705,
+          "audioGuid": "030582c963035bb448695652e23ef3cc"
+        },
+        {
+          "group": "clickheroine_work_noon_001",
+          "row": 1701,
+          "audioGuid": "ab4a4d4f800e6e34d8a9469adc8f0cec"
+        }
+      ]
+    },
+    {
+      "queue": 2588,
+      "task": "20261125-031845-room-daytime-click-replay-7f060f",
+      "phase": "work",
+      "processTimeZone": "AZR+01",
+      "run": "timed",
+      "localTimeBand": "evening",
+      "groups": [
+        {
+          "group": "clickheroine_work_evening_005",
+          "row": 1710,
+          "audioGuid": "bf82c283a7fae82418fb272fafefd7e1"
+        },
+        {
+          "group": "clickheroine_work_010",
+          "row": 1682,
+          "audioGuid": "7fe75c6cce9af614ba4c369fdbf4594a"
+        },
+        {
+          "group": "clickheroine_work_evening_001",
+          "row": 1706,
+          "audioGuid": "63b09c71b519e4d48a7da84fafffd157"
+        },
+        {
+          "group": "clickheroine_work_evening_003",
+          "row": 1708,
+          "audioGuid": "c2232d3497c9aa84398d6aca4de12542"
+        },
+        {
+          "group": "clickheroine_work_evening_004",
+          "row": 1709,
+          "audioGuid": "e66b965947d03fd45ad649981cd0dd54"
+        },
+        {
+          "group": "clickheroine_work_evening_002",
+          "row": 1707,
+          "audioGuid": "8c64a58ce66b26d48b49f1a0413d146f"
+        }
+      ]
+    },
+    {
+      "queue": 2588,
+      "task": "20261125-031845-room-daytime-click-replay-7f060f",
+      "phase": "break",
+      "processTimeZone": "AZR+05",
+      "run": "timed",
+      "localTimeBand": "noon",
+      "groups": [
+        {
+          "group": "clickheroine_rest_noon_001",
+          "row": 1746,
+          "audioGuid": "eaf862ee69296d340aea4afcab9d7581"
+        },
+        {
+          "group": "clickheroine_rest_011",
+          "row": 1726,
+          "audioGuid": "f7d0a6335f28b2c4c84f12e7f225d922"
+        },
+        {
+          "group": "clickheroine_rest_noon_003",
+          "row": 1748,
+          "audioGuid": "f2506cd4dfe231f4880da4ead6c85ab9"
+        },
+        {
+          "group": "clickheroine_rest_noon_005",
+          "row": 1750,
+          "audioGuid": "4f9fab5b46d11e4449d37630c184da0c"
+        },
+        {
+          "group": "clickheroine_rest_noon_004",
+          "row": 1749,
+          "audioGuid": "dfd1d3798fd233342a1189032d316f3f"
+        },
+        {
+          "group": "clickheroine_rest_019",
+          "row": 1734,
+          "audioGuid": "e99b0b1c319d64a4481207c3c7000e06"
+        },
+        {
+          "group": "clickheroine_rest_noon_002",
+          "row": 1747,
+          "audioGuid": "5668351eadecdbb479cd9c684f8587aa"
+        }
+      ]
+    }
+  ]
+}

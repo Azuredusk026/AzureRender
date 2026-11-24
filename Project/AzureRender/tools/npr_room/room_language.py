@@ -138,7 +138,7 @@ def calendar_config(strings):
 def localized_scripts(examples, strings, default, voice, choices, rewards, calendar=None):
     return [
         language_config(strings, default).encode("utf-8"),
-        voice_config(voice["responses"], FIELDS, voice.get("workResponses")).encode("utf-8"),
+        voice_config(voice["responses"], FIELDS, voice.get("workResponses"), voice.get("restResponses")).encode("utf-8"),
         choice_config(choices["episodes"], choices["parameters"], FIELDS).encode("utf-8"),
         *((examples / file).read_bytes() for file in ("room-language.lua", "room-voice.lua", "work-choice.lua")),
         calendar_config(calendar).encode("utf-8"),

@@ -31,3 +31,18 @@ for _, trial in ipairs({{5,"night"}, {6,"morning"}, {10,"morning"}, {11,"noon"},
     end
     assert(used.generalA and used.generalB and used[trial[2]])
 end
+rest_responses = {common = {line("rest-general")}, noon = {line("rest-noon")}, night = {line("rest-night")}}
+for _, trial in ipairs({{12, "rest-noon"}, {21, "rest-night"}, {8, nil}}) do
+    hour = trial[1]
+    local step = new_room_voice()
+    local used = {}
+    for index = 1, (trial[2] and 2 or 1) do
+        current, pressed = nil, true
+        step(.25, false, false, false, false, true)
+        assert(current and not used[current], "Expected an unused break response")
+        used[current], pressed = true, false
+        step(.25, false, false, false, false, true)
+        step(.25, false, false, false, false, true)
+    end
+    assert(used["rest-general"] and (not trial[2] or used[trial[2]]))
+end

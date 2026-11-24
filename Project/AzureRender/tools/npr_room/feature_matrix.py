@@ -56,9 +56,6 @@ def story_rows(inventory, routes, scenario_types):
         evidence[f"main_{episode:02}"] = "opening-story.md#主线第二至第五章"
     for episode in range(6, 13):
         evidence[f"main_{episode:02}"] = "opening-story.md#主线第六至第十二章"
-    for prefix, count in (("clickheroine_work_", 23), ("clickheroine_work_night_", 5)):
-        for episode in range(1, count + 1):
-            evidence[f"{prefix}{episode:03}"] = "room-voice.md#工作计时中的交谈"
     evidence["pomodoroend_11"] = "work-conversation.md"
     result = {}
     for item, group in groups.items():
@@ -84,6 +81,19 @@ def story_rows(inventory, routes, scenario_types):
             "level": "player-partial", "record": "story-routes.md#主线第三十二章的循环选择",
             "scope": "Read-only loop dialogue route, rows 985-998; normal room entry and completion pending"})
     return result, sorted(row for positions in inventory["commandsWithoutGroup"].values() for row in positions)
+
+
+def attach_click_replay(story, receipt, inventory_hash, record_name):
+    if receipt["sourceInventorySHA256"] != inventory_hash:
+        raise ValueError("Player replay uses a different story inventory")
+    evidence = {"level": "player-partial", "record": record_name, "scope": "Timer phase talk and original audio"}
+    for run in receipt["observed"]:
+        for line in run["groups"]:
+            item = story.get(line["group"])
+            if item is None or line["row"] not in item["source"]["commandRows"]:
+                raise ValueError(f"Player replay group and source row differ: {line}")
+            if evidence not in item["evidence"]:
+                item["evidence"].append(evidence)
 
 
 def window_rows(scene, types):
@@ -219,6 +229,11 @@ def assemble(source, locks):
         raise ValueError("Scene and reference catalog have different window enum identities")
     read = lambda name: path_for[name].read_text(encoding="utf-8-sig")
     story, unassigned = story_rows(inventory, routes, enum_values(read("MasterData/ScenarioType.cs")))
+    acceptance = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
+    for batch in ("working-click", "break-click"):
+        record_name = f"evidence/2026-11-25/{batch}/verification.json"
+        receipt = json.loads((acceptance / record_name).read_bytes())
+        attach_click_replay(story, receipt, identities["story-inventory"], record_name)
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
     items = unlock_rows(unlocks, story, windows)

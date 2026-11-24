@@ -43,7 +43,8 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 批次 2576 在夜间启动工作计时并反复点击交谈。
 23 组通用回应和 5 组夜间回应均播放一次。
 第二个 Player 重开后重新开始计时并播放原声。
-晨间、午间和傍晚的 15 组已装配，分界时刻通过 Lua 检查。
+批次 2588 的三个 Player 分别核对晨间、午间和傍晚各 5 组原声。
+各进程使用指定时区，同一房间工程按进程本地时间选取原声。四个时段边界另有 Lua 检查。
 本项覆盖交谈按钮、原声和本地时段选择。
 角色网格点选、口形和逐句动作继续单独验收。
 原版暂停操作保留工作类型，批次 2579 验证暂停时的交谈。
@@ -54,3 +55,22 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 新建语音房间时，`tools.npr_room.build_voice_room` 同时装配工作对白。
 
 [主线批次 2584](evidence/2026-11-25/working-click/main-verification.json)使用已修复日历的房间和同一 Release Player，复验夜间暂停计时后的第 1694 行原声。
+
+## 休息计时中的交谈
+
+番茄钟进入休息阶段后，交谈按钮连接休息对白。
+通用池含 20 组，午间池含 5 组，夜间池含 11 组。
+工作和休息的抽取顺序分别保留。
+暂停休息计时仍可交谈。
+
+晨间和傍晚共 15 组，包含五处计时语音命令。
+这些命令依赖动作的发声提示点及结束时序。
+此版本在这两个时段提供通用池。
+封存房间使用 `build_work_voice_room --phase break` 装配休息对白。
+
+批次 2585 通过工作切换到休息，按原声身份核对 20 组通用和 11 组夜间对白。
+同一档案重开后，暂停休息计时并触发一次交谈。
+[回放收据](evidence/2026-11-25/break-click/verification.json)记录各进程的时区、原组、行号和音频标识。
+批次 2588 的午间休息回放逐组核对了 5 个时段专用回应。
+
+[主线批次 2591](evidence/2026-11-25/break-click/main-verification.json)从工作房间装配休息音源，通过实际 Player 复验工作转休息、暂停交谈和资源释放。源线六次回放按进程核对原声组、行号与音频标识。

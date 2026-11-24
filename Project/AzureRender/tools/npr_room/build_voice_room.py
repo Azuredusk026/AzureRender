@@ -56,6 +56,7 @@ def spoken_line(row, localized, sources, native, context):
             "faceMotion": int(row["FacialMotion"]), "moveMouth": row["Arg3"] == "0"}, media
 
 
+REST_TYPES = {"common": "10", "noon": "551", "night": "553"}
 WORK_TYPES = {"common": "9", "morning": "500", "noon": "501", "evening": "502", "night": "503"}
 
 
@@ -71,7 +72,7 @@ def click_responses(story, catalog, native, category):
         group_id = group["ID"]
         rows = story["commandsByGroup"][group_id]
         if len(rows) != 1 or story["commands"][rows[0]]["Command"] != "0":
-            context = "idle" if category == "8" else "work"
+            context = "idle" if category == "8" else "break" if category in REST_TYPES.values() else "work"
             raise ValueError(f"Expected one {context} response command in {group_id}")
         row = story["commands"][rows[0]]
         localized = translations[row["LocalizationID"]]
@@ -85,9 +86,9 @@ def idle_responses(story, catalog, native):
     return click_responses(story, catalog, native, "8")
 
 
-def working_responses(story, catalog, native):
+def phase_responses(story, catalog, native, categories):
     pools, clips = {}, {}
-    for band, category in WORK_TYPES.items():
+    for band, category in categories.items():
         pools[band], media = click_responses(story, catalog, native, category)
         clips.update((clip["guid"], clip) for clip in media)
     return pools, list(clips.values())
@@ -109,17 +110,21 @@ def voice_line_config(row, language):
     return f"{{{asset}, {text}, {row['frames']} / {row['sampleRate']}, {row['delay']}, {row['hold']}}}"
 
 
-def working_config(pools, language):
+def phase_config(name, pools, language):
     arrays = []
     for band, rows in pools.items():
         lines = ",\n".join(voice_line_config(row, language) for row in rows)
         arrays.append(f"    {band} = {{\n{lines}\n    }}")
-    return "local work_responses = {\n" + ",\n".join(arrays) + "\n}\n"
+    return f"local {name} = {{\n" + ",\n".join(arrays) + "\n}\n"
 
 
-def voice_config(responses, language, work=None):
+def voice_config(responses, language, work=None, rest=None):
     lines = [f"    {voice_line_config(row, language)}," for row in responses]
-    return "local responses = {\n" + "\n".join(lines) + "\n}\n" + (working_config(work, language) if work else "")
+    result = "local responses = {\n" + "\n".join(lines) + "\n}\n"
+    for name, pools in (("work_responses", work), ("rest_responses", rest)):
+        if pools:
+            result += phase_config(name, pools, language)
+    return result
 
 
 def stage_voice(room, output, source, inventory, audio_catalog, audio_probe, language):
@@ -128,10 +133,14 @@ def stage_voice(room, output, source, inventory, audio_catalog, audio_probe, lan
     audio = json.loads(audio_catalog.read_bytes())["slots"]
     native = json.loads(audio_probe.read_bytes())["files"]
     responses, idle_media = idle_responses(story, audio, native)
+    available = {group["Scenario"] for group in story["groups"]}
     work, work_media = {}, []
-    if any(group["Scenario"] in WORK_TYPES.values() for group in story["groups"]):
-        work, work_media = working_responses(story, audio, native)
-    media = list({row["guid"]: row for row in [*idle_media, *work_media]}.values())
+    rest, rest_media = {}, []
+    if available.intersection(WORK_TYPES.values()):
+        work, work_media = phase_responses(story, audio, native, WORK_TYPES)
+    if available.intersection(REST_TYPES.values()):
+        rest, rest_media = phase_responses(story, audio, native, REST_TYPES)
+    media = list({row["guid"]: row for row in [*idle_media, *work_media, *rest_media]}.values())
     descriptor = json.loads((room / "project.azureproject").read_bytes())
     descriptor["runtime"]["input"]["room-voice-talk"] = []
     rewards = work_rewards(source)
@@ -149,12 +158,12 @@ def stage_voice(room, output, source, inventory, audio_catalog, audio_probe, lan
         ui = ui_path.read_text(encoding="utf-8")
         style, body = (example / "room-voice.rml").read_text(encoding="utf-8").split("</style>\n", 1)
         ui = ui.replace("</style>", style + "</style>", 1).replace("</body>", body + "</body>", 1)
-        timer_sources = [voice_config(responses, language, work).encode("utf-8"),
+        timer_sources = [voice_config(responses, language, work, rest).encode("utf-8"),
                          (example / "room-voice.lua").read_bytes(), calendar_script(example, rewards)]
         stage_live_audio_media(source, media, assets)
         write(project / "project.azureproject", descriptor)
         write(project / "voice-receipt.json", {"schemaVersion": 1, "storySHA256": digest(inventory), "language": language,
-                                               "responses": responses, "workResponses": work, "media": media})
+                                               "responses": responses, "workResponses": work, "restResponses": rest, "media": media})
         write(project / "work-progression-receipt.json", rewards)
         for receipt in ("music-receipt.json", "ambient-receipt.json"):
             shutil.copyfile(room / receipt, project / receipt)

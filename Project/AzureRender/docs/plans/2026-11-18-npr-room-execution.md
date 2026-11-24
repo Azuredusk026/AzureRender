@@ -998,3 +998,5 @@ Player 宿主装配媒体服务并注册受控引用解析。
 [范围核对报告](../acceptance/npr-room/evidence/2026-11-24/independent-scope-audit.json)保存提交与依赖状态。
 
 [工作计时交谈](../acceptance/npr-room/room-voice.md#工作计时中的交谈)装配 43 组原声。批次 2576 和 2579 已覆盖通用与夜间的 28 组，主线批次 2584 已复验暂停后的交谈。
+
+[休息计时交谈](../acceptance/npr-room/room-voice.md#休息计时中的交谈)覆盖工作转休息及暂停后的交谈。批次 2585、2588 与工作时段归档合计核对了 43 组工作原声和 36 组休息原声。晨间和傍晚专用休息对白另行核对动作时序。
