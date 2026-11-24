@@ -30,13 +30,16 @@ GameBuildJob::GameBuildJob(const std::filesystem::path& project, const std::file
     const auto tool = engine / "share/AzureRender/tools/build_game.py";
     const auto python = tool.parent_path()/"python/python.exe";
     const auto log = std::filesystem::absolute(project).parent_path() / ".azure/game-build.log";
-    log_=log;
     std::filesystem::create_directories(log.parent_path());
+    // Start each receipt with its own log before the progress reader can see it.
+    const bool logReady=static_cast<bool>(std::ofstream(log,std::ios::trunc));
+    if(logReady)log_=log;
     work_ = std::async(std::launch::async, [=] {
         const auto start = std::chrono::steady_clock::now(); GameBuildResult result;
         result.outputDirectory=destination;
-        result.logFile=log;
+        if(logReady)result.logFile=log;
         try {
+        if(!logReady)throw std::runtime_error("Cannot open game build log: "+log.u8string());
         if(!std::filesystem::is_regular_file(python))throw std::runtime_error("Installed Python builder runtime missing: "+python.u8string());
         if(!std::filesystem::is_regular_file(tool))throw std::runtime_error("Game build tool missing: "+tool.u8string());
 #ifdef _WIN32
@@ -45,7 +48,7 @@ GameBuildJob::GameBuildJob(const std::filesystem::path& project, const std::file
             + L" --output " + quote(destination.wstring()) + (replace ? L" --replace" : L"");
         SECURITY_ATTRIBUTES attributes{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
         HANDLE file = CreateFileW(log.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &attributes, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (file == INVALID_HANDLE_VALUE) { result.message = "Cannot open game build log"; return result; }
+        if(file==INVALID_HANDLE_VALUE)throw std::runtime_error("Cannot open game build log: "+log.u8string());
         STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.dwFlags = STARTF_USESTDHANDLES;
         startup.hStdOutput = startup.hStdError = file;
         startup.hStdInput = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &attributes, OPEN_EXISTING, 0, nullptr);
@@ -61,11 +64,19 @@ GameBuildJob::GameBuildJob(const std::filesystem::path& project, const std::file
             CloseHandle(process.hThread); CloseHandle(process.hProcess);
             std::ifstream input(log); result.message.assign(std::istreambuf_iterator<char>(input), {});
             if(waited != WAIT_OBJECT_0) result.message += "\nGame build exceeded 120 seconds";
-        } else result.message = "Cannot start Python 3.11+ game builder; Windows error " + std::to_string(error);
+        }else throw std::runtime_error("Cannot start Python 3.11+ game builder; Windows error "+std::to_string(error));
 #else
         result.message = "Game publishing requires Windows x64";
 #endif
-        } catch (const std::exception& error) { result.passed = false; result.message = error.what(); }
+        }catch(const std::exception& error){
+            result.passed=false;
+            result.message=error.what();
+            if(logReady){
+                std::ofstream diagnostic(log,std::ios::app);
+                diagnostic<<result.message<<'\n';
+                if(!diagnostic)result.logFile.clear();
+            }
+        }
         result.milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
         return result;
     });

@@ -1,0 +1,172 @@
+{
+  "run": "20261125-014733-main-editor-room-publish-74b13d",
+  "buildBatch": 2537,
+  "publishBatch": 2539,
+  "movedPlayerBatch": 2548,
+  "sourceCommits": [
+    "e591743",
+    "a35651f"
+  ],
+  "candidateGitBlobs": {
+    "CMakeLists.txt": "ed80d8a7c859cff7f23dbb17d1d91c00ca9b439a",
+    "src/editor/GameBuildJob.cpp": "051881383e398d96fbbf7e945727e288346ca4cc",
+    "tools/test_editor_publish_failure.py": "6cb6028ef2c2e7a3916d03fd0f523b0c7526265d"
+  },
+  "install": {
+    "commit": "744275a67b538f5db45d5664ec5035b49ed2077e",
+    "cmakeSha256": "6a62194425c1508813ee454e708709343929b59eabe0292b429a39a36f52420f",
+    "configuration": "Release",
+    "executables": {
+      "AzureRender.exe": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+      "AzurePlayer.exe": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "AzureMetaGen.exe": "fbc08b6fdc6b5c36b65636610e5ca12820605735338fe89f7581ad20f2d2d861",
+      "AzureGeometryCompiler.exe": "0c8a6fbfc93478c18b3ea3bdabdfee5df9649cf9e1c6e6b1842a1017b0934c97",
+      "AzureAssetExchange.exe": "83b507f5f046217adcbaf90da74402cb3a09c79c2f65f456b26ad9d84d6f0464",
+      "AzureMaterialValidator.exe": "b89d08dd30751730b73512a76f9fbc5338cfcb0c42b66dc534c1eca94096fa1e",
+      "AzureGameLauncher.exe": "29b0158ed80a71df48bb145c86e0df94d817d63722de4344a0ed3ef9ba55e032"
+    },
+    "builder": "50ad116d48bd1da34fe8dc4a509325d34344c00ce8f52f80f179475ab01ccc79",
+    "installManifest": "5a584d93d8c41336ed78e62daef54c35aec5744fbac1b5d3c1f0bb52d04056d7"
+  },
+  "publicAssets": {
+    "files": 303,
+    "sortedPathAndHashSha256": "9c28b0b984b60b597ddc65aa9e63e8c8aee387477bb05869e4bc1d6676c4b36a"
+  },
+  "logFailureCases": [
+    {
+      "workflow": "exploration",
+      "attempts": 2,
+      "currentLogs": true,
+      "editAndUndoRecovered": true
+    },
+    {
+      "workflow": "inspector",
+      "attempts": 2,
+      "currentLogs": true,
+      "editAndUndoRecovered": true
+    }
+  ],
+  "packages": [
+    {
+      "workflow": "exploration",
+      "scene": "exploration",
+      "steps": 29,
+      "fileCount": 1472,
+      "manifestSha256": "523f4ee6fef16d74454f7d952f69418af9fba99ba5b12ec6de9d435677521998",
+      "packagedPlayerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "receiptPassed": true,
+      "sourceUnavailable": true,
+      "installUnavailable": true,
+      "startupLogSha256": "47235aecec30973d55e5a205649925ec9737cab599e517c37ec79e8492a688c8",
+      "runtimeSha256": "ef5dc5e1139ca77523033fa4a4824da7cc8e69a65318cf4d411eb4411ee58bfe",
+      "resultReceiptSha256": "e890410b1ec086a3f03fa5c77b0ed7159e408025ddf81344fbe6385cf0cbed9a"
+    },
+    {
+      "workflow": "inspector",
+      "scene": "inspection",
+      "steps": 29,
+      "fileCount": 1442,
+      "manifestSha256": "b565d0ec8252f338a26825d4ef9619afedc88db9729e47b6f2404bbf5ab92067",
+      "packagedPlayerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "receiptPassed": true,
+      "sourceUnavailable": true,
+      "installUnavailable": true,
+      "startupLogSha256": "d55e88ba595fb3a8717b3bdaadd74b88f5b1ec4421e27b64a51d692c24f16e16",
+      "runtimeSha256": "d3926d598957811f6ac2928bafb4998131f96188f7b7d2f39861a659634b84b2",
+      "resultReceiptSha256": "84cf0dc5a9a6f662170dd1905854d114633b8ea5053cc11fbdd62481cec5cfc6"
+    },
+    {
+      "workflow": "monica",
+      "scene": "startup",
+      "steps": 29,
+      "fileCount": 1450,
+      "manifestSha256": "56fb2267bc5ff1e423b1ca27a770a7c5fac77c4e72ce1bfa8545d3bf1083cc52",
+      "packagedPlayerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "receiptPassed": true,
+      "sourceUnavailable": true,
+      "installUnavailable": true,
+      "startupLogSha256": "cde103c3c60e4719c395896d57ce5c7d232e592e022fca2fc1fed8e76dab8ed3",
+      "runtimeSha256": "cbbe16f7791dea3b6220153af7a39133ed83089ff7f32de47c1b0c9b428bf792",
+      "resultReceiptSha256": "efb1ae4aa059e093a1b9708cf185766bfea484b384ce6ee990b27cfb9e4cee82"
+    }
+  ],
+  "roomMediaPackage": {
+    "independentPlayers": 3,
+    "nativeDialogs": 1,
+    "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "sourceProjectUnavailable": true,
+    "sourceInstallUnavailable": true,
+    "sourceMediaUnavailable": true,
+    "projectId": "4ce1b480-bb3d-4048-8f2c-67ce1b6c51f9",
+    "manifestSHA256": "b39c9b42ad83105c9b993456cf3f0c7e40de56496d4220af690216c59a00672d",
+    "fileCount": 1443,
+    "imageColors": {
+      "redPixels": 38720,
+      "greenPixels": 38720
+    },
+    "musicEntries": 4,
+    "imageEntries": 1,
+    "resourcesAfterExit": "buffers=0 images=0",
+    "vulkanValidation": "passed",
+    "batch": 2545,
+    "entries": [
+      {
+        "entry": "本地媒体工作间.exe",
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      },
+      {
+        "entry": "start-game.cmd",
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      }
+    ]
+  },
+  "openingRoute": {
+    "launches": 2,
+    "levelFromCountup": 2,
+    "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+    "chaptersSHA256": "b40c0dba2fbd32f3014a2e5763decac3994bb01d5bc73ff18ff895fd911de95e",
+    "tutorialVoiceRows": [
+      9,
+      24,
+      30,
+      39,
+      44,
+      45,
+      46,
+      48,
+      57,
+      59,
+      62,
+      64,
+      67,
+      69,
+      72,
+      73,
+      74,
+      75,
+      76,
+      80,
+      85,
+      86
+    ],
+    "chapterVoiceRows": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      105,
+      106,
+      107,
+      108
+    ],
+    "batch": 2541,
+    "source": "room-opening-voices-verified",
+    "receiptSha256": "27b442cc997730deaeabb66a9ee3b46c4dca8829091c79a7e1b573c57c6168b7"
+  }
+}

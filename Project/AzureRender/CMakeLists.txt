@@ -3269,8 +3269,16 @@ install(
     DIRECTORY "${SHADER_BINARY_DIR}/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/shaders"
     FILES_MATCHING PATTERN "*.spv")
+# Install the asset contents when a development worktree uses a directory junction.
+execute_process(
+    COMMAND "${Python3_EXECUTABLE}" -c
+            "import pathlib, sys; sys.stdout.reconfigure(encoding='utf-8'); print(pathlib.Path(sys.argv[1]).resolve(strict=True).as_posix(), end='')"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets_public"
+    OUTPUT_VARIABLE AZURE_INSTALL_PUBLIC_ASSETS
+    ENCODING UTF-8
+    COMMAND_ERROR_IS_FATAL ANY)
 install(
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/"
+    DIRECTORY "${AZURE_INSTALL_PUBLIC_ASSETS}/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/assets_public"
     PATTERN ".azure" EXCLUDE
     PATTERN "*.tmp" EXCLUDE)
