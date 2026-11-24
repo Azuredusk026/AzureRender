@@ -1,0 +1,156 @@
+{
+  "source": "e6dcf55",
+  "player": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "model": "d610fcbd1a6df83d01181e43d44a16a16a4f30d7a9e305bb0d694aa33fa66c59",
+  "frames": {
+    "constant": [
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f",
+      "8f3a45e85b0575c749e58674cf1dc5fbf5ac42e49ebd4b1c4f9225d3a2bfab9f"
+    ],
+    "curve": [
+      "92bc28bfa5d0e853f61ecc4e088773b927e1675442cd696a4fe0025f9924b147",
+      "b41284fb7f706f2e8827f6b3e8c9ce2e6daaaa95353862d6a9cc05d0b37bc81d",
+      "0df13ba1ca2f38bb399fed3971b41f996a593b97e9a262b7f847231202936a5d",
+      "40154b3c1c3b180b5a60342ef0cd0a0695930cf9b3130e4b5ae9da159ac005ef",
+      "51b50b1fdda2329ea49d7273d7129b29cdf0ea14ead4506e9da1b95ec368bc82",
+      "9e888e8171d9f6526f70526c1c44f5b36451c9eeaa03322473ed7cd2d545f78d",
+      "7de56af87b5e6200f49d1228907b1542f0f0048e1882f917c009b24dbb26866d",
+      "55925aba1a0319fb98f6106ece2c9c18cb98bc06bd01ae65fb3a57d0997c170c",
+      "b1112105e7ece3f17021d1c9bae43ca97c74a79a95551ef541b9478e5ac67921",
+      "f63d83e143d7fa2071cde54f5677cc3ed7035558976b13055ed63fded7a2b304",
+      "5d23121dabb2b3923d8285c2f3cefc667bfbc60f49a4e3d961208532803d4cfc",
+      "7c66338f795569ea0c53884e8b4c282ad20ca67bfff314f6c12b42bb1c45935b"
+    ],
+    "last-static": [
+      "46a15b5b3e2073227ec157c14ca8699352449f071d0e62bd54119f7e0bfe9043"
+    ]
+  },
+  "public": {
+    "indexed": [
+      {
+        "frame": 0,
+        "rgb": [
+          63,
+          170,
+          89
+        ],
+        "maximumLinearError": 0.0019777798321957696
+      },
+      {
+        "frame": 1,
+        "rgb": [
+          130,
+          152,
+          112
+        ],
+        "maximumLinearError": 0.0017720426831915048
+      },
+      {
+        "frame": 2,
+        "rgb": [
+          170,
+          130,
+          130
+        ],
+        "maximumLinearError": 0.0019777798321957696
+      },
+      {
+        "frame": 3,
+        "rgb": [
+          200,
+          104,
+          146
+        ],
+        "maximumLinearError": 0.0025804404296506656
+      },
+      {
+        "frame": 4,
+        "rgb": [
+          225,
+          63,
+          160
+        ],
+        "maximumLinearError": 0.002942216776077866
+      },
+      {
+        "frame": 5,
+        "rgb": [
+          225,
+          63,
+          160
+        ],
+        "maximumLinearError": 0.002942216776077866
+      }
+    ],
+    "fixed": [
+      {
+        "frame": 0,
+        "rgb": [
+          63,
+          170,
+          89
+        ],
+        "maximumLinearError": 0.0019777798321957696
+      },
+      {
+        "frame": 1,
+        "rgb": [
+          130,
+          152,
+          112
+        ],
+        "maximumLinearError": 0.0017720426831915048
+      },
+      {
+        "frame": 2,
+        "rgb": [
+          170,
+          130,
+          130
+        ],
+        "maximumLinearError": 0.0019777798321957696
+      },
+      {
+        "frame": 3,
+        "rgb": [
+          200,
+          104,
+          146
+        ],
+        "maximumLinearError": 0.0025804404296506656
+      },
+      {
+        "frame": 4,
+        "rgb": [
+          225,
+          63,
+          160
+        ],
+        "maximumLinearError": 0.002942216776077866
+      },
+      {
+        "frame": 5,
+        "rgb": [
+          225,
+          63,
+          160
+        ],
+        "maximumLinearError": 0.002942216776077866
+      }
+    ]
+  },
+  "sourceQueue": 2613,
+  "mainQueue": 2620,
+  "unitTests": 5,
+  "releasedPlayers": 5
+}

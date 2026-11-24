@@ -1,0 +1,206 @@
+{
+  "source": "e6dcf55",
+  "sourceBatch": 2613,
+  "program": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "sourceTwelveFrameReports": {
+    "constant": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 12,
+      "cpuWarmup": 0,
+      "gpuAverageMs": 0.381824,
+      "gpuP95Ms": 0.3916864,
+      "cpuWorkP95Ms": 67.286345,
+      "drawsPerFrame": 6.0,
+      "gpuCSV": "0745ddf273d96a5315fa1a38ae0cca106f276169213efc8283e62face122e6bc",
+      "timingJSON": "d6b8b54d08b8b42d8a895729381f70533a38c680e5884a0d42bec42aa750316b",
+      "withinCpuAndGpuP95Budget": null
+    },
+    "curve": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 12,
+      "cpuWarmup": 0,
+      "gpuAverageMs": 6.716786666666668,
+      "gpuP95Ms": 7.667819199999999,
+      "cpuWorkP95Ms": 84.23296499999998,
+      "drawsPerFrame": 9.0,
+      "gpuCSV": "22e5c92c93c78552db63bc132850f697a9034ecbea7ffc313b1f0c6e00164e09",
+      "timingJSON": "c48bf38f0e5dfe53bca92a8cc509db23ea3e88b4a4a012616856646c85ad1b63",
+      "withinCpuAndGpuP95Budget": null
+    }
+  },
+  "extent": [
+    1280,
+    720
+  ],
+  "cpuP95LimitMs": 8,
+  "gpuP95LimitMs": 16.6,
+  "order": [
+    "constant",
+    "curve",
+    "curve",
+    "constant"
+  ],
+  "motion": "continuous repetition of the 12-key authored curve",
+  "sceneInputSHA256": {
+    "constant": "bb433f199e905de75cae8285b886987a4759848a70b7a2a66e636d3fec0ef8e3",
+    "curve": "801fad16f54874b877e11d4bd4942344f2dcc7a9aef784a61fba0e5f7c806c83"
+  },
+  "pairs": [
+    {
+      "case": "constant",
+      "order": 0,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 1.3387433333333334,
+      "gpuP95Ms": 2.1243312,
+      "cpuWorkP95Ms": 1.636925000000001,
+      "drawsPerFrame": 6.0,
+      "gpuCSV": "dbbeb3626c8ec38b11c7266e0c64505e85db8968bbe45ed5fc160cfc8553f6d3",
+      "timingJSON": "847c9431e383a95622f241bba8947e08f48830d8eaf43ac74f229982aecc0a36",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "curve",
+      "order": 1,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 3.7965524000000004,
+      "gpuP95Ms": 3.8763488,
+      "cpuWorkP95Ms": 1.7240800000000005,
+      "drawsPerFrame": 9.0,
+      "gpuCSV": "bf657fc2215cd14b09c5ac977cdd225f85369a74f99b0b351634f7684f6e7249",
+      "timingJSON": "fe737353b600ad521db1e68bd949c2416120fc704ade9337758156df8cc45fa0",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "curve",
+      "order": 2,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 3.2128846666666666,
+      "gpuP95Ms": 3.5254688,
+      "cpuWorkP95Ms": 1.722259999999998,
+      "drawsPerFrame": 9.0,
+      "gpuCSV": "c0a5c921ec9207105b099823cb446eed834e98468d4c2c50beeed0a8629abd03",
+      "timingJSON": "2335f17f94de34e2e4f85dae56c713529ef3b0e8b8602823c5f6c4c8630a1d07",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "constant",
+      "order": 3,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 1.2844509333333334,
+      "gpuP95Ms": 2.0786496,
+      "cpuWorkP95Ms": 1.7145599999999972,
+      "drawsPerFrame": 6.0,
+      "gpuCSV": "6bfd202759d2b1cb0fb6b806cc808393450273bec3d8867622eaf5a79f175223",
+      "timingJSON": "bfc441982b3afd83547205ad3c18fa5dc7d2c0a51cd3be7f2d5a95ea2c76b358",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "constant",
+      "order": 0,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 7.85220185,
+      "gpuP95Ms": 10.14375275,
+      "cpuWorkP95Ms": 1.503160000000002,
+      "drawsPerFrame": 6.0,
+      "gpuCSV": "2962a1b39c93952cc71c41f7edb7f3424cd8ff2679386604187168e156bf531f",
+      "timingJSON": "24c9fd0067f77d94ad452dd36e20ef9a988e531e5eccb5ab411d893ccf0b35e1",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "curve",
+      "order": 1,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 9.420456783333332,
+      "gpuP95Ms": 12.174280599999994,
+      "cpuWorkP95Ms": 1.5800100000000001,
+      "drawsPerFrame": 9.0,
+      "gpuCSV": "8583a2f47cef569750ea1ae47faea4d4415fae0a08882fcf2a5e7efe55a2af7f",
+      "timingJSON": "55dd3c4176ea21635f4c6d65902c175cb3c5220e66ab10d8852397a5d5075041",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "curve",
+      "order": 2,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 10.324873875,
+      "gpuP95Ms": 13.790791500000001,
+      "cpuWorkP95Ms": 1.5341099999999965,
+      "drawsPerFrame": 9.0,
+      "gpuCSV": "1ee8963f2c879cdfb50bfaa487ff9f7e49e50d2f2ec155c9812f9de76e174980",
+      "timingJSON": "043ab9f500d6a164713ea06bd6e82d14fc05cdce9a9773ddf538411baecc6a0a",
+      "withinCpuAndGpuP95Budget": true
+    },
+    {
+      "case": "constant",
+      "order": 3,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "extent": [
+        1280,
+        720
+      ],
+      "samples": 240,
+      "cpuWarmup": 30,
+      "gpuAverageMs": 8.493979191666666,
+      "gpuP95Ms": 10.304426849999999,
+      "cpuWorkP95Ms": 1.4546899999999972,
+      "drawsPerFrame": 6.0,
+      "gpuCSV": "934402a32da5e76840c6926997e58e472d77329c5acb8d0237c9520e6260e5fd",
+      "timingJSON": "33544f3aa1b882f9ad0885a70e7ca65a5fcb11ccb9b07f5ff1a60df6883a054f",
+      "withinCpuAndGpuP95Budget": true
+    }
+  ],
+  "queue": 2621,
+  "visualQueue": 2620,
+  "scope": "isolated rigid accessory; whole-room default awaits an animated, same-workload room pair on both GPU classes",
+  "archiveSHA256": "63da5f9d2f9e5172df43bf5d2e33e6461eac30f46a322a28197b21577be7a84d"
+}
