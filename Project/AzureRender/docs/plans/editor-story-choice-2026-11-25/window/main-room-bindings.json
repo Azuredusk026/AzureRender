@@ -1,0 +1,106 @@
+{
+  "project": "79579578c9ba9eef968b4a10ef52ecb6ec2cc75837082db9796f0ea6ba293032",
+  "scene": "041c051938eaa84f54366a7780d8de53a520651b95844a4f48a86b59617aac9d",
+  "ambientController": "ebe3a7fed2874ac0b59892c197ad6a303c136488962ea82e0f91610586e2fca7",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "ui": "ambient-toggle",
+  "selectorFrame": "e3afd8827e38098f32acc0025b41c02cfa06c09e1786f0d235f4643d6c283bcf",
+  "sceneNodes": 344,
+  "levelReference": "assets:/room.azurelevel",
+  "panelState": {
+    "frame": 232,
+    "loading": false,
+    "loadError": "",
+    "levelReference": "assets:/room.azurelevel"
+  },
+  "qualifiedStory": "special_valentine2026_scenario_002",
+  "points": 1000,
+  "targets": {
+    "ValentineSweets": {
+      "projectReferences": [],
+      "serializedNodes": [],
+      "sourceId": 22,
+      "field": "_valentineSweets",
+      "sourceRenderers": 10,
+      "activeSourceRenderers": 10,
+      "originalIsolatedFrame": {
+        "case": "ValentineSweets",
+        "file": "22-ValentineSweets.png",
+        "format": "PNG",
+        "mode": "RGB",
+        "sha256": "14809b464795061cfe040c4f82927259964591acfe205148dc47ef89fa37be2f",
+        "size": [
+          2078,
+          1169
+        ]
+      },
+      "sourceRoot": "Env_valentine",
+      "sourceMeshes": [
+        "098df045a79df194980d59226e87d16a",
+        "1e675f5481cff894785c14aa3983d801",
+        "52d641b89a1c86940961a5af6777d089",
+        "6c8931f7486b72e4c8db8a70810d5049",
+        "ad682d36ca93d6d40810f9d2f3b0d79e",
+        "c8f6b2b8db8cb014195602e3e7b7c401",
+        "ef6b74115450e304ebc0be97906066fa"
+      ],
+      "meshGuidsMentionedByScene": [],
+      "sourceRootMentionedByScene": false
+    },
+    "FerrisWheel": {
+      "projectReferences": [],
+      "serializedNodes": [],
+      "sourceId": 25,
+      "field": "_ferrisWheel",
+      "sourceRenderers": 1,
+      "activeSourceRenderers": 1,
+      "originalIsolatedFrame": {
+        "case": "FerrisWheel",
+        "file": "25-FerrisWheel.png",
+        "format": "PNG",
+        "mode": "RGB",
+        "sha256": "d2b65248da2df4e2850bb13fc9bec8eebe14be1535912b44ec3b26c1dc969e66",
+        "size": [
+          2078,
+          1169
+        ]
+      },
+      "sourceRoot": "Env_Ferriswheel",
+      "sourceMeshes": [
+        "08e8310315b2724489cc9d99b6fbe373"
+      ],
+      "meshGuidsMentionedByScene": [],
+      "sourceRootMentionedByScene": false
+    }
+  },
+  "release": {
+    "buffers": 0,
+    "images": 0
+  },
+  "scope": "Current playable room loaded; ambient panel opened. Neither item has an action, render-node ID or script binding in this room. These transactions are covered by the independent authored projects.",
+  "batch": 2688,
+  "earlierAttempts": [
+    {
+      "batch": 2675,
+      "outcome": "Read a node collection absent from game.state."
+    },
+    {
+      "batch": 2679,
+      "outcome": "A post-click snapshot did not satisfy the immediate stable-level assertion."
+    },
+    {
+      "batch": 2684,
+      "outcome": "The room reference matched in both samples while a level job was active. Batch 2688 also navigates the sound pages and samples until the job settles."
+    }
+  ],
+  "locks": {
+    "window-references.json": "454e116ec6bc9ff59eb75ce2c3aff49521bb41db5a702af4a635607a9e22347d",
+    "window-scenes.json": "0b3f980b6c9a4d200eea6788c11e8e4d4c734b5c32154e4f7d64ccbf45a38aaa"
+  },
+  "pageNavigation": [
+    "ambient-page-next",
+    "ambient-page-prev"
+  ],
+  "settledAtFrame": 232,
+  "selectorArchive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\main-window-bindings-2688\\room-selector.png"
+}
