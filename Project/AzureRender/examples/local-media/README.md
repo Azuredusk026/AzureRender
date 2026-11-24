@@ -39,6 +39,11 @@ python -B tools/artifact_cleanup.py --finish $mediaRun
 取消操作保留已经完成的导入。
 损坏文件记录失败，其余合法文件继续处理。
 列表、失败状态和重开使用[运行时媒体契约](../../docs/runtime/local-media-service.md)。
+保存失败时，控制器保留待写入的媒体偏好。
+正常关闭时再次保存，重开后恢复选择。
+高版本档案保留原字节。主线四次 Player 回放覆盖这三种情况。
+[主线回执](../../docs/acceptance/npr-room/evidence/2026-11-25/main-media-exit/verification.json)
+
 实体操作和听感按[人工复验登记](../../docs/acceptance/npr-room/manual-retest.md)记录。
 
 [活动导入检查](../../docs/acceptance/npr-room/platform-scenarios.md#活动媒体导入的取消与退出)覆盖取消与正常退出。

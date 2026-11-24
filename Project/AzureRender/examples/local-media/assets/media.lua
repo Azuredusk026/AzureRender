@@ -4,9 +4,11 @@ local song, picture = 1, 1
 local songId, pictureId = "", ""
 local ready, playing, resume = false, false, false
 local previousTask = ""
+local preferencesDirty = false
 
 local function status(message) self:ui_text("media-status", message) end
 local function savePreferences()
+    preferencesDirty = true
     local saved = self:read_save(preferenceSlot)
     if type(saved) == "table" and type(saved[1]) == "number" and saved[1] > 1 then
         status("偏好版本较新，当前选择未保存")
@@ -14,6 +16,8 @@ local function savePreferences()
     end
     if not self:try_write_save(preferenceSlot, {1, songId, pictureId, playing}) then
         status("选择未能保存，请重试")
+    else
+        preferencesDirty = false
     end
 end
 
@@ -128,5 +132,6 @@ function update()
 end
 
 function shutdown()
+    if preferencesDirty then savePreferences() end
     self:audio_stop()
 end
