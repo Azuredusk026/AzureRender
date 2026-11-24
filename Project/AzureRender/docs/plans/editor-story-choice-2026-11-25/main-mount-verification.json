@@ -1,0 +1,23 @@
+{
+  "sha256": "8a1b39858edcbba890ab735dddeaee94dc72538408140747a5d2399ac5a51e32",
+  "root": "assets",
+  "found": "assets:/choice.lua",
+  "cpuPerConfig": 3,
+  "debugEditor": "ff98572eb548f1adb9a2dccfa87fa42036cb7d68b6d2f6975695a6d87105749e",
+  "source": "28903de",
+  "queue": 2565,
+  "run": "20261125-022817-main-editor-content-mount-927b21",
+  "navigation": {
+    "passed": true,
+    "stage": "U10",
+    "directoryTree": true,
+    "emptyFolder": true,
+    "backForward": true,
+    "breadcrumb": true,
+    "doubleClickOpens": true,
+    "explicitPlacement": true,
+    "primitiveCreation": true,
+    "lightPreset": true,
+    "physicalKeyboardMouse": "not performed"
+  }
+}

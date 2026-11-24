@@ -83,7 +83,9 @@ std::shared_ptr<const ContentDirectorySnapshot> ContentDirectoryModel::snapshot(
     poll(context);const auto key=nlohmann::json::array({mount,path,type,search}).dump();const auto found=snapshots_.find(key);if(found!=snapshots_.end())return found->second;
     auto result=std::make_shared<ContentDirectorySnapshot>();result->version=version_;result->mount=mount;result->path=path;result->diagnostics=diagnostics_;
     if(!mount.empty()){
-        const auto directory=context.project().resolve(mount+":/"+path);std::error_code error;
+        const auto directory = path.empty() ? context.project().mounts.at(mount)
+                                            : context.project().resolve(mount+":/"+path);
+        std::error_code error;
         if(!std::filesystem::is_directory(directory,error))throw std::invalid_argument("Content directory is unavailable");
     }
     for(const auto& directory:directories_){

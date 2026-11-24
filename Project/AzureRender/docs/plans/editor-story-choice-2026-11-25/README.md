@@ -22,6 +22,14 @@
 自动结果适用于独立制作项目。
 [收据](results.json) · [操作与运行报告](verification.zip)
 
+## 挂载根目录刷新
+
+内容浏览器按挂载名查询根目录，按相对路径查询子目录。
+批次 `2552` 复现了刷新资产根目录时拒绝空相对路径的问题。
+批次 `2557` 在候选编辑器中刷新根目录并找到剧情脚本。
+导航、资产打开和目录规模三项检查及原生导航回放通过。
+[根目录复验记录](mount-root.zip)
+
 ## 复验
 
 从引擎目录运行下列命令。
@@ -32,3 +40,5 @@ python -B tools/test_editor_story_choice.py --install $install --output $output
 ```
 
 [主线批次 2558](main-verification.json)在 Release 安装树核对脚本刷新前后的资源指纹、重开后的脚本引用和三次 Player 启动。修改前进入草稿，修改后可选择再次回顾或进入结局。
+
+[主线批次 2565](main-mount-verification.json)覆盖 Release 和 Debug 的内容导航、资源打开和目录规模检查。Release 编辑器刷新根目录后可定位剧情脚本，并通过目录树、面包屑及资源打开回放。

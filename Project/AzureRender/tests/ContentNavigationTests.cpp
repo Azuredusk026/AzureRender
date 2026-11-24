@@ -19,6 +19,11 @@ int main(){
         std::ofstream(root/"assets/nested/readme.txt")<<"hello";
         auto context=EditorContext::openProject(root/"project.azureproject");EditorSession session(context);
         const auto before=context->documentContent();
+        const auto mount=run(session,"content.directory",{{"mount","assets"},{"refresh",true}});
+        require(mount.at("path")==""&&mount.at("mount")=="assets","Refresh must retain the mount root");
+        bool nested=false;
+        for(const auto& child:mount.at("directories"))if(child.at("path")=="nested")nested=true;
+        require(nested,"Mount root must list its direct folders");
         const auto empty=run(session,"content.directory",{{"mount","assets"},{"path","empty"}});
         require(empty.at("assets").empty()&&empty.at("directories").empty(),"Empty directories must be navigable");
         const auto folder=run(session,"content.directory",{{"mount","assets"},{"path","nested"}});
