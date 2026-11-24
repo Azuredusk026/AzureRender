@@ -1,0 +1,896 @@
+{
+  "renderSource": "22ed9a73ccdea2663ea1a210da0956c6b59ffbb1",
+  "jobs": [
+    [
+      2525,
+      "main-quality-dual-build",
+      "succeeded",
+      0
+    ],
+    [
+      2529,
+      "main-quality-dual-qualification",
+      "failed",
+      1
+    ],
+    [
+      2532,
+      "main-quality-replay-and-registered-views",
+      "succeeded",
+      0
+    ]
+  ],
+  "builds": {
+    "catalog-standard": {
+      "executables": {
+        "AzurePlayer.exe": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+        "AzureRender.exe": "dad619396738b89d0cc72873cbe99ee438d44e862593fbe3b698badd84f4ab1e",
+        "AzureProjectedReflectionCameraGpuTests.exe": "ad4a047d2a072037eaadd6c694b015b25a2a9ca0cfb7fe3a0a4acc95f228d82b",
+        "AzureMaterialDisplayViewGpuTests.exe": "81f34ee541f01d7f03450c63e1bfaebb653756da3ee5b8431dbdaf0f9d97a454"
+      },
+      "shaderCount": 984,
+      "shaderCatalogSha256": "1ff3adaccd84447d673574a929369955631c501e6d532fb208c3df64817f214a",
+      "rayShader": "01e00f4b63d38c2d0f217c530d809086ac205369752b5b2df0551052e28d2109"
+    },
+    "catalog-standard-debug": {
+      "executables": {
+        "AzurePlayer.exe": "24820bc5bad83d808a54ef7f8bb3ec7ff4da1931d9ce96ad4af7e054f557796f",
+        "AzureRender.exe": "82127b9528db3a2fdfb0d2c54dd54c1185d5b51f82ded2bdd32074aa1a7ea772",
+        "AzureProjectedReflectionCameraGpuTests.exe": "86708501c109d6a21e34d1bc8428142633dca727b939459c86faad11cc9d3367",
+        "AzureMaterialDisplayViewGpuTests.exe": "92ac78dd15b100d711faf20b4e3508c2b7d5c2f0a5b7445ad4bb4b9500114358"
+      },
+      "shaderCount": 984,
+      "shaderCatalogSha256": "1ff3adaccd84447d673574a929369955631c501e6d532fb208c3df64817f214a",
+      "rayShader": "01e00f4b63d38c2d0f217c530d809086ac205369752b5b2df0551052e28d2109"
+    }
+  },
+  "cpu": [
+    {
+      "config": "release",
+      "test": "AzureTextureMaterialImportTests",
+      "exitCode": 0,
+      "executableSha256": "c21af09d50c29bad5ba3c166a9744a344221c7f16a779ac449378fcae58ac1bc"
+    },
+    {
+      "config": "release",
+      "test": "AzureMaterialDocumentTests",
+      "exitCode": 0,
+      "executableSha256": "f94f5e53408f5471e1248d2c67093f849b5a955b5b5253f2f9ab31f9531ddf33"
+    },
+    {
+      "config": "release",
+      "test": "AzureMaterialPipelinePolicyTests",
+      "exitCode": 0,
+      "executableSha256": "97ca50f779c69cb1a6f3cc428ca63500fdf730a955f6eaa548664bac1dcf783c"
+    },
+    {
+      "config": "release",
+      "test": "AzurePathTracingTests",
+      "exitCode": 0,
+      "executableSha256": "9501fef4942e805a4531a9fe18540f5e561d66f4625ca1c2ff81bc1a2e19e89e"
+    },
+    {
+      "config": "release",
+      "test": "AzureProjectedReflectionRayTests",
+      "exitCode": 0,
+      "executableSha256": "c03468576a3ce5dd15418c39a0a00f4a9b86c76fe7160bd804db570e6b71ea5a"
+    },
+    {
+      "config": "release",
+      "test": "AzureProjectedReflectionPreparationTests",
+      "exitCode": 0,
+      "executableSha256": "d63bbba790df3ae080f9de240f6cb1f43c44183f65a3ae2e130a224ea9c11265"
+    },
+    {
+      "config": "release",
+      "test": "AzureProjectedScreenReflectionTests",
+      "exitCode": 0,
+      "executableSha256": "384018879ef228de5ce7b89b56c14288953d9cd77fb8c6e06e3071a651949d1a"
+    },
+    {
+      "config": "debug",
+      "test": "AzureTextureMaterialImportTests",
+      "exitCode": 0,
+      "executableSha256": "add8ee5cafc1022dd1db341286148622d4b9547b9115e595c8ec88f50b8421c7"
+    },
+    {
+      "config": "debug",
+      "test": "AzureMaterialDocumentTests",
+      "exitCode": 0,
+      "executableSha256": "a8ab0758e40a7fb4cbed28d82dbe8427491ad162c1a054ba6cd87766c424e45f"
+    },
+    {
+      "config": "debug",
+      "test": "AzureMaterialPipelinePolicyTests",
+      "exitCode": 0,
+      "executableSha256": "47bd0409ed0430b1640beecc61be0fc05f7f8036703d9100e70baf38685c65a4"
+    },
+    {
+      "config": "debug",
+      "test": "AzurePathTracingTests",
+      "exitCode": 0,
+      "executableSha256": "289be36c5cae8e5c624dd3786a032c11f3c7fe190259defd6fdaf811cc170fa2"
+    },
+    {
+      "config": "debug",
+      "test": "AzureProjectedReflectionRayTests",
+      "exitCode": 0,
+      "executableSha256": "89395bfbfa2fbcb977cc40e7f3dec27b887030d8baf48d44d0e24a00d260d4e0"
+    },
+    {
+      "config": "debug",
+      "test": "AzureProjectedReflectionPreparationTests",
+      "exitCode": 0,
+      "executableSha256": "dee1f9daef3b2e28254ccd905f4ce40826fb57fdf790a023f735645691d6cca8"
+    },
+    {
+      "config": "debug",
+      "test": "AzureProjectedScreenReflectionTests",
+      "exitCode": 0,
+      "executableSha256": "b0372847d45638c8f00f51d8df386fdc0c07b6ddf46a9fdac69e2bfa37107777"
+    }
+  ],
+  "gpu": [
+    {
+      "config": "release",
+      "device": "nvidia",
+      "case": "positive",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "positive",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "nvidia",
+      "case": "history-response-moving",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "nvidia",
+      "case": "history-response-moving-depth",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving-depth",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "nvidia",
+      "case": "history-reset",
+      "result": {
+        "composition": "public",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-reset",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "nvidia",
+      "case": "history-disoccluded",
+      "result": {
+        "composition": "public",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-disoccluded",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "case": "positive",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "positive",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "case": "history-response-moving",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "case": "history-response-moving-depth",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving-depth",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "case": "history-reset",
+      "result": {
+        "composition": "public",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-reset",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "case": "history-disoccluded",
+      "result": {
+        "composition": "public",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-disoccluded",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "case": "positive",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "positive",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "case": "history-response-moving",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "case": "history-response-moving-depth",
+      "result": {
+        "composition": "none",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving-depth",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "case": "history-reset",
+      "result": {
+        "composition": "public",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-reset",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "case": "history-disoccluded",
+      "result": {
+        "composition": "public",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-disoccluded",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "case": "positive",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "positive",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "case": "history-response-moving",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving",
+        "redHits": 2432,
+        "regionPixels": 2432,
+        "staticHits": 2432,
+        "status": "passed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "case": "history-response-moving-depth",
+      "result": {
+        "composition": "none",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-response-moving-depth",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "case": "history-reset",
+      "result": {
+        "composition": "public",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-reset",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "case": "history-disoccluded",
+      "result": {
+        "composition": "public",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "filteredRedHits": 0,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "minimumConfidence": 128,
+        "minimumFraction": 0.75,
+        "mode": "history-disoccluded",
+        "redHits": 0,
+        "regionPixels": 2432,
+        "staticHits": 0,
+        "status": "failed",
+        "surfacePreparation": true,
+        "validationErrors": 0
+      }
+    }
+  ],
+  "materialChecks": {
+    "release-nvidia": {
+      "checks": [
+        {
+          "backgroundPixels": 662,
+          "interiorPixels": 1325,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 667,
+          "interiorPixels": 1326,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 631,
+          "interiorPixels": 1364,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 4
+        },
+        {
+          "backgroundPixels": 1214,
+          "interiorPixels": 1009,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 4
+        }
+      ],
+      "status": "passed"
+    },
+    "release-intel": {
+      "checks": [
+        {
+          "backgroundPixels": 662,
+          "interiorPixels": 1325,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 667,
+          "interiorPixels": 1326,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 631,
+          "interiorPixels": 1364,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 4
+        },
+        {
+          "backgroundPixels": 1214,
+          "interiorPixels": 1009,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 4
+        }
+      ],
+      "status": "passed"
+    },
+    "debug-nvidia": {
+      "checks": [
+        {
+          "backgroundPixels": 662,
+          "interiorPixels": 1325,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 667,
+          "interiorPixels": 1326,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 631,
+          "interiorPixels": 1364,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 4
+        },
+        {
+          "backgroundPixels": 1214,
+          "interiorPixels": 1009,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 4
+        }
+      ],
+      "status": "passed"
+    },
+    "debug-intel": {
+      "checks": [
+        {
+          "backgroundPixels": 662,
+          "interiorPixels": 1325,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 0
+        },
+        {
+          "backgroundPixels": 667,
+          "interiorPixels": 1326,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 1247,
+          "interiorPixels": 968,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 3
+        },
+        {
+          "backgroundPixels": 631,
+          "interiorPixels": 1364,
+          "maximumByteError": 0,
+          "phase": 7,
+          "quality": 4
+        },
+        {
+          "backgroundPixels": 1214,
+          "interiorPixels": 1009,
+          "maximumByteError": 0,
+          "phase": 9,
+          "quality": 4
+        }
+      ],
+      "status": "passed"
+    }
+  },
+  "sameProject": [
+    {
+      "config": "release",
+      "device": "nvidia",
+      "project": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-005542-main-quality-affected-regression-e2af07\\release-nvidia-first\\project.azureproject",
+      "exactFrames": 12,
+      "initialState": false,
+      "finalState": true
+    },
+    {
+      "config": "release",
+      "device": "intel",
+      "project": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-005542-main-quality-affected-regression-e2af07\\release-intel-first\\project.azureproject",
+      "exactFrames": 12,
+      "initialState": false,
+      "finalState": true
+    },
+    {
+      "config": "debug",
+      "device": "nvidia",
+      "project": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-005542-main-quality-affected-regression-e2af07\\debug-nvidia-first\\project.azureproject",
+      "exactFrames": 12,
+      "initialState": false,
+      "finalState": true
+    },
+    {
+      "config": "debug",
+      "device": "intel",
+      "project": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-005542-main-quality-affected-regression-e2af07\\debug-intel-first\\project.azureproject",
+      "exactFrames": 12,
+      "initialState": false,
+      "finalState": true
+    }
+  ],
+  "pathTracing": {
+    "normalPlayerRuns": 2,
+    "tracingSamples": 4,
+    "released": true
+  },
+  "timing": {
+    "nvidia": [
+      {
+        "name": "baseline",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "samples": 240,
+        "cpuSamples": 240,
+        "cpuWarmupFrames": 30,
+        "cpuWorkP95Ms": 2.5377300000000025,
+        "cpuWallP95Ms": 2.9736099999999994,
+        "gpuAverageMs": 1.324204,
+        "gpuP95Ms": 1.969078,
+        "shaderSha256": "c9d8330bfb623308bc056efabd81c599633199389124667247169fa11f7bf4a8",
+        "programSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      },
+      {
+        "name": "candidate",
+        "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "samples": 240,
+        "cpuSamples": 240,
+        "cpuWarmupFrames": 30,
+        "cpuWorkP95Ms": 3.5308499999999965,
+        "cpuWallP95Ms": 4.083655,
+        "gpuAverageMs": 1.06986,
+        "gpuP95Ms": 1.758363,
+        "shaderSha256": "01e00f4b63d38c2d0f217c530d809086ac205369752b5b2df0551052e28d2109",
+        "programSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      }
+    ],
+    "intel": [
+      {
+        "name": "baseline",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "samples": 240,
+        "cpuSamples": 240,
+        "cpuWarmupFrames": 30,
+        "cpuWorkP95Ms": 2.597094999999996,
+        "cpuWallP95Ms": 2.920649999999999,
+        "gpuAverageMs": 6.781008,
+        "gpuP95Ms": 7.695172,
+        "shaderSha256": "c9d8330bfb623308bc056efabd81c599633199389124667247169fa11f7bf4a8",
+        "programSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      },
+      {
+        "name": "candidate",
+        "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+        "samples": 240,
+        "cpuSamples": 240,
+        "cpuWarmupFrames": 30,
+        "cpuWorkP95Ms": 2.7193049999999963,
+        "cpuWallP95Ms": 3.09998,
+        "gpuAverageMs": 4.734636,
+        "gpuP95Ms": 7.343135,
+        "shaderSha256": "01e00f4b63d38c2d0f217c530d809086ac205369752b5b2df0551052e28d2109",
+        "programSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127"
+      }
+    ]
+  },
+  "originalInputFiles": {
+    "project.azureproject": "91fa666b938f7837c6e685f49cc288d4eac8bd9039468a0c251bb41ea19f4711",
+    "expected.json": "63ed5032e7602298a2b36e609f537c7b4f4ac242bacd5380be571a2842d66509",
+    "actions.json": "584c86ea30965456a363f27b93931457b20a385a6695a479acf719af07bf7baa",
+    "assets/floor.gltf": "ee538f281846a09d00795bcfeed28b646dd19d14919196772bb6b7fb68c71d6d",
+    "assets/inspection-card.gltf": "536e88e31f1b7b3d7579a4ff8f3809e6c513071214e81d4f13186d60e5b8cbb0",
+    "assets/probe.azenv": "b01a95a769c39c2f6a11a30cdcaab0b08a33d523dabe8cc7e32d8fc163467a02",
+    "assets/scene.azurelevel": "b1c9c2ded1866177ae53f02ce0b0dec42f873a51a8398bf3e36b1bf58fdb585e",
+    "assets/switch.lua": "2f2a33d715e9a32d2aa8eed743ea892ba3388b14e142d520182098dd94c83490",
+    "assets/target.gltf": "7082ed031415a680c9453b9502e6ae9db85235a4fec97478c12ffd6ebdf951c8"
+  },
+  "sourceRun": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-005542-main-quality-affected-regression-e2af07",
+  "cacheAndMipChecks": 4,
+  "execution": {
+    "remaining-matrix": {
+      "exitCode": 0,
+      "seconds": 4.64
+    },
+    "player-replay": {
+      "exitCode": 0,
+      "seconds": 89.36
+    },
+    "player-same-path": {
+      "exitCode": 0,
+      "seconds": 23.203
+    },
+    "normal-and-tracing": {
+      "exitCode": 0,
+      "seconds": 11.859
+    },
+    "nvidia-pair": {
+      "exitCode": 0,
+      "seconds": 29.015
+    },
+    "intel-pair": {
+      "exitCode": 0,
+      "seconds": 27.141
+    },
+    "release-nvidia-material-table": {
+      "exitCode": 0,
+      "seconds": 98.0
+    },
+    "release-intel-material-table": {
+      "exitCode": 0,
+      "seconds": 298.453
+    },
+    "debug-nvidia-material-table": {
+      "exitCode": 0,
+      "seconds": 144.125
+    },
+    "debug-intel-material-table": {
+      "exitCode": 0,
+      "seconds": 30.828
+    },
+    "final-recompute": {
+      "exitCode": 0,
+      "seconds": 1.625
+    }
+  },
+  "shortHarnessTimeout": {
+    "job": 2529,
+    "case": "release-nvidia-material-table",
+    "seconds": 180,
+    "registeredLimitSeconds": 600
+  },
+  "evidenceSha256": "e17e15f39ada6a68c675412f9ac8495d5f2cbe29510489794b8eef1f65331e0d"
+}
