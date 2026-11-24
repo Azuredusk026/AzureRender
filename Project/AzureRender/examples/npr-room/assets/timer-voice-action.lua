@@ -45,7 +45,11 @@ function new_timer_voice_action(program, setMotion, translate)
         end
         action = nil
         if suppress then return false end
-        local line = bank:take(scenario)
+        return self:playLine(bank:take(scenario), restore)
+    end
+
+    function controller:playLine(line, restore)
+        if action then return false end
         local motion = program.motions[line.bodyMotion]
         if line.bodyMotion >= 0 and not motion then return false end
         local cue = motion and not line.speakBeforeMotion and assert(motion.cues[line.animationCue])

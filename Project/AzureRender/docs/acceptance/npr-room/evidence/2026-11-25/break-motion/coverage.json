@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-033714-room-break-cue-replay-33e727",
+  "sourceRevision": "Recovery Windows 1.17.3",
+  "rows": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 97
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 38
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 20
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 109,
+      "withoutPlayerEvidence": 501
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 4,
+      "withoutPlayerEvidence": 25
+    }
+  }
+}

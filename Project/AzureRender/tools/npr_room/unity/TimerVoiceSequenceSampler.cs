@@ -26,7 +26,8 @@ public static class TimerVoiceSequenceSampler
 
     [Serializable] public sealed class Rig
     {
-        public int animatorNode;
+        public int animatorNode, motion;
+        public int[] requiredCues;
         public string avatar;
         public Node[] nodes;
         public string[] clips, sourceHashes;
@@ -42,7 +43,7 @@ public static class TimerVoiceSequenceSampler
 
     [Serializable] public sealed class Clip
     {
-        public string name = "timer_voice_motion_67";
+        public string name;
         public bool human = true;
         public float length, rate = 60;
         public List<Frame> frames = new List<Frame>();
@@ -50,7 +51,7 @@ public static class TimerVoiceSequenceSampler
 
     [Serializable] public sealed class Sequence
     {
-        public int motion = 67;
+        public int motion;
         public string clip;
         public string[] sourceHashes;
         public List<TimerVoiceCueRecorder.Cue> cues;
@@ -66,9 +67,13 @@ public static class TimerVoiceSequenceSampler
     public static void Run()
     {
         var project = Path.GetDirectoryName(Application.dataPath);
-        var rig = JsonUtility.FromJson<Rig>(File.ReadAllText(Path.Combine(project, "timer-voice-rig-batchD.json")));
-        if (rig.clips.Length != 3 || rig.transitions.Length != 2)
-            throw new InvalidOperationException("Expected three original states and two transitions for motion 67");
+        var batch = Environment.GetEnvironmentVariable("AZURE_NPR_MOTION_BATCH") ?? "batchD";
+        var rig = JsonUtility.FromJson<Rig>(File.ReadAllText(Path.Combine(project, "timer-voice-rig-" + batch + ".json")));
+        var motion = rig.motion == 0 && batch == "batchD" ? 67 : rig.motion;
+        var requiredCues = rig.requiredCues ?? (motion == 67 ? new[] { 1, 2 } : null);
+        if (motion <= 0 || requiredCues == null || requiredCues.Length == 0 || rig.clips.Length < 2
+            || rig.transitions.Length != rig.clips.Length - 1 || rig.sourceHashes.Length != rig.clips.Length)
+            throw new InvalidOperationException("Expected an identified transition chain and its required cues");
         var transforms = new Transform[rig.nodes.Length];
         for (var index = 0; index < rig.nodes.Length; ++index)
         {
@@ -121,7 +126,7 @@ public static class TimerVoiceSequenceSampler
             edge.orderedInterruption = true;
         }
 
-        var sampled = new Clip();
+        var sampled = new Clip { name = "timer_voice_motion_" + motion };
         var graph = PlayableGraph.Create("Original timer voice sequence");
         try
         {
@@ -148,7 +153,7 @@ public static class TimerVoiceSequenceSampler
                 }
                 sampled.frames.Add(frame);
                 var state = playable.GetCurrentAnimatorStateInfo(0);
-                if (state.shortNameHash == states[2].nameHash && state.normalizedTime >= 1)
+                if (state.shortNameHash == states[states.Count - 1].nameHash && state.normalizedTime >= 1)
                 {
                     sampled.length = (float)frame.time;
                     break;
@@ -159,16 +164,16 @@ public static class TimerVoiceSequenceSampler
         {
             graph.Destroy();
         }
-        if (sampled.length <= 0 || !recorder.Cues.Exists(value => value.cue == 1)
-            || !recorder.Cues.Exists(value => value.cue == 2))
-            throw new InvalidOperationException("Original timer sequence failed to reach its end and emit both cues");
+        if (sampled.length <= 0 || !Array.TrueForAll(requiredCues, cue =>
+            recorder.Cues.FindAll(value => value.cue == cue).Count == 1))
+            throw new InvalidOperationException("Original sequence must finish and emit each required cue once");
         var result = new Result
         {
             version = Application.unityVersion,
             clips = new[] { sampled },
-            sequence = new Sequence { clip = sampled.name, sourceHashes = rig.sourceHashes, cues = recorder.Cues }
+            sequence = new Sequence { motion = motion, clip = sampled.name, sourceHashes = rig.sourceHashes, cues = recorder.Cues }
         };
-        using (var file = new FileStream(Path.Combine(project, "timer-voice-samples-batchD.json.gz"), FileMode.CreateNew))
+        using (var file = new FileStream(Path.Combine(project, "timer-voice-samples-" + batch + ".json.gz"), FileMode.CreateNew))
         using (var compressed = new GZipStream(file, System.IO.Compression.CompressionLevel.Optimal))
         using (var output = new StreamWriter(compressed))
             output.Write(JsonUtility.ToJson(result));

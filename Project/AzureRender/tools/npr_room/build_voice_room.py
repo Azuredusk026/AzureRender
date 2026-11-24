@@ -56,6 +56,22 @@ def spoken_line(row, localized, sources, native, context):
             "faceMotion": int(row["FacialMotion"]), "moveMouth": row["Arg3"] == "0"}, media
 
 
+def timed_spoken_line(row, localized, sources, native, identity):
+    cue = int(row["Arg1"])
+    mode = float(row["Arg2"])
+    mouth = int(row["Arg3"])
+    look = {"scale": float(row["LookScale"]), "seconds": float(row["LookSpeedSeconds"]),
+            "ease": int(row["LookEaseType"])}
+    if (cue not in (0, 1, 2) or not math.isfinite(mode) or mode < -1 or mouth not in (-1, 0)
+            or not all(math.isfinite(value) and value >= 0 for value in look.values())):
+        raise ValueError(f"Invalid source timer voice animation instructions: {identity}")
+    line, asset = voiced_audio(localized, sources, native, identity)
+    return {**line, "animationCue": cue, "sourceArg2": mode, "speakBeforeMotion": mode == -1,
+            "moveMouth": mouth != -1, "look": look, "bodyMotion": int(row["BodyMotion"]),
+            "faceMotion": int(row["FacialMotion"])}, asset
+
+
+REST_CUE_TYPES = {"morning": "550", "evening": "552"}
 REST_TYPES = {"common": "10", "noon": "551", "night": "553"}
 WORK_TYPES = {"common": "9", "morning": "500", "noon": "501", "evening": "502", "night": "503"}
 
@@ -68,15 +84,17 @@ def click_responses(story, catalog, native, category):
     responses, media = [], {}
     if [int(row["EpisodeNumber"]) for row in groups] != list(range(1, len(groups) + 1)) or not groups:
         raise ValueError(f"Invalid click response sequence in scenario {category}")
+    allowed = ("0", "22") if category in REST_CUE_TYPES.values() else ("0",)
     for group in groups:
         group_id = group["ID"]
         rows = story["commandsByGroup"][group_id]
-        if len(rows) != 1 or story["commands"][rows[0]]["Command"] != "0":
-            context = "idle" if category == "8" else "break" if category in REST_TYPES.values() else "work"
-            raise ValueError(f"Expected one {context} response command in {group_id}")
+        if len(rows) != 1 or story["commands"][rows[0]]["Command"] not in allowed:
+            raise ValueError(f"Expected one idle response command in {group_id}" if category == "8" else
+                             f"Unexpected response command in {group_id} (scenario {category})")
         row = story["commands"][rows[0]]
         localized = translations[row["LocalizationID"]]
-        line, original = spoken_line(row, localized, sources, native, group_id)
+        decode = timed_spoken_line if row["Command"] == "22" else spoken_line
+        line, original = decode(row, localized, sources, native, group_id)
         responses.append({"group": group_id, "sourceRow": rows[0], "episode": int(group["EpisodeNumber"]), **line})
         media[original["guid"]] = original
     return responses, list(media.values())
@@ -107,7 +125,12 @@ def localized_text_config(translations, language):
 def voice_line_config(row, language):
     asset = json.dumps("assets:/" + row["asset"])
     text = localized_text_config(row["translations"], language)
-    return f"{{{asset}, {text}, {row['frames']} / {row['sampleRate']}, {row['delay']}, {row['hold']}}}"
+    seconds = f"{row['frames']} / {row['sampleRate']}"
+    if "animationCue" in row:
+        before = str(row["speakBeforeMotion"]).lower()
+        return (f"{{{asset}, {text}, {seconds}, bodyMotion = {row['bodyMotion']}, "
+                f"animationCue = {row['animationCue']}, speakBeforeMotion = {before}}}")
+    return f"{{{asset}, {text}, {seconds}, {row['delay']}, {row['hold']}}}"
 
 
 def phase_config(name, pools, language):

@@ -63,9 +63,8 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 工作和休息的抽取顺序分别保留。
 暂停休息计时仍可交谈。
 
-晨间和傍晚共 15 组，包含五处计时语音命令。
-这些命令依赖动作的发声提示点及结束时序。
-此版本在这两个时段提供通用池。
+晨间有 10 组，傍晚有 5 组，其中五条对白使用计时语音命令。
+普通文本采用源行的等待和停留时间。计时语音命令按角色动作的提示点发声，并等待语音和身体动作结束。
 封存房间使用 `build_work_voice_room --phase break` 装配休息对白。
 
 批次 2585 通过工作切换到休息，按原声身份核对 20 组通用和 11 组夜间对白。
@@ -74,3 +73,22 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 批次 2588 的午间休息回放逐组核对了 5 个时段专用回应。
 
 [主线批次 2591](evidence/2026-11-25/break-click/main-verification.json)从工作房间装配休息音源，通过实际 Player 复验工作转休息、暂停交谈和资源释放。源线六次回放按进程核对原声组、行号与音频标识。
+
+## 晨间与傍晚的休息动作
+
+五条对白使用四个原动作，七个角色部件共用动作编号。
+呼吸、完成任务和深呼吸的发声点分别为 0.07772021 秒、0.9190755 秒和起始帧。
+晨间打哈欠使用两个动画片段。起始片段播完后按原控制器过渡 0.05 秒，再播放结束片段。
+批次 2590 在原 Avatar 上以每秒 60 帧采样完整过渡，提示点落在第 23 帧，动作结束于第 320 帧。
+[动作收据](evidence/2026-11-25/break-motion/source-motion.json)记录原行号、音频标识、姿态编号和采样摘要。
+
+制作时用 `tools.npr_room.timer_voice --break-cues` 提取四个动作与五条源命令。
+在普通休息对白房间上使用 `tools.npr_room.timer_voice_motion` 追加动作 66 和 72，
+再用 `tools.npr_room.build_work_voice_room --phase break-cues` 装配两个时段。
+角色表情、视线和口形按原行另外核对。
+
+批次 2602 的两个 Player 分别从常规入口启动番茄钟并进入休息。
+晨间 10 组、傍晚 5 组均按原音频标识播放，五条动作对白均观察到七部件播放指定片段。
+[回放收据](evidence/2026-11-25/break-motion/verification.json)区分源提示时刻和首次查询到播放时的片段时间。
+
+[主线回放](evidence/2026-11-25/break-motion/main-verification.json)核对同一封存动作输入的 15 组原声、五条动作提示和两个 Player 的退出释放。

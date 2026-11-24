@@ -46,3 +46,11 @@ for _, trial in ipairs({{12, "rest-noon"}, {21, "rest-night"}, {8, nil}}) do
     end
     assert(used["rest-general"] and (not trial[2] or used[trial[2]]))
 end
+
+hour, pressed, current = 8, true, nil
+rest_responses = {common = {}, morning = {{ "yawn", "words", 1.5, bodyMotion = 72, animationCue = 1 }}}
+local selected
+local step = new_room_voice(nil, function(line) selected = line; return true end)
+assert(step(0, false, false, false, false, true))
+assert(selected and selected.bodyMotion == 72 and selected.animationCue == 1 and selected.asset == "yawn")
+assert(selected.seconds == 1.5 and selected.text == "words" and current == nil)

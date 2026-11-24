@@ -87,3 +87,19 @@ assert(player:update(.01, false) and starts == 1 and visible["timer-voice-captio
 assert(player:update(.01, false))
 assert(player:update(29.9, false) and restored[2] == "idle" and stops == 0)
 assert(not player:update(.1, false) and stops == 1 and not visible["timer-voice-caption"])
+
+-- A directly selected click line waits for its marker and for both playback and the pose to finish.
+for _, marker in ipairs({0, .07772021, .9190755, 23 / 60}) do
+    motion.cues[1] = marker
+    local before, previous = starts, #restored
+    assert(player:playLine(voice, "idle"))
+    assert(not player:playLine(voice, "idle") and restored[previous + 1] == motion.state)
+    if marker > 0 then
+        assert(starts == before and player:update(marker - .0001, false) and starts == before)
+        assert(player:update(.00011, false))
+    end
+    assert(starts == before + 1)
+    source.audio_position = function() return voice.seconds end
+    assert(player:update(.1, false) and player:update(.1, false))
+    assert(not player:update(motion.seconds, false) and restored[#restored] == "idle")
+end

@@ -1,0 +1,265 @@
+{
+  "source": "2099d37",
+  "queue": 2609,
+  "originalQueue": 2602,
+  "results": [
+    {
+      "phase": "break",
+      "processTimeZone": "AZR+11",
+      "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+      "controllerSHA256": "8ac6065ae425544e48b679f0845b13c5d390b088c327c111dc07bb463d9e1c75",
+      "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "authoredGroups": {
+        "common": 20,
+        "evening": 5,
+        "morning": 10,
+        "night": 11,
+        "noon": 5
+      },
+      "observed": [
+        {
+          "run": "timed",
+          "localTimeBand": "morning",
+          "groups": [
+            {
+              "group": "clickheroine_rest_morning_008",
+              "row": 1743,
+              "audioGuid": "8eb7f5a8a6b86cc4790210e0b1e083fa"
+            },
+            {
+              "group": "clickheroine_rest_morning_002",
+              "row": 1737,
+              "audioGuid": "884c806295dfc9c438c333e8e6ee8a1d"
+            },
+            {
+              "group": "clickheroine_rest_015",
+              "row": 1730,
+              "audioGuid": "139b61097ce482d479185bf459d063ad"
+            },
+            {
+              "group": "clickheroine_rest_morning_006",
+              "row": 1741,
+              "audioGuid": "b09253f3d3d42814cbdebc381b782771"
+            },
+            {
+              "group": "clickheroine_rest_001",
+              "row": 1716,
+              "audioGuid": "c813f7d2abf2bb34aa5733a3885e231b"
+            },
+            {
+              "group": "clickheroine_rest_014",
+              "row": 1729,
+              "audioGuid": "4018b4b66b9f8194282f01e0750c8135"
+            },
+            {
+              "group": "clickheroine_rest_020",
+              "row": 1735,
+              "audioGuid": "ab8e8a10d69772e4f9ac66474a60fa5f"
+            },
+            {
+              "group": "clickheroine_rest_004",
+              "row": 1719,
+              "audioGuid": "5499f0b6a2bd0a246ae0dd461f0f4598"
+            },
+            {
+              "group": "clickheroine_rest_016",
+              "row": 1731,
+              "audioGuid": "d6337aecca1261c418dc2553ab6c19ce"
+            },
+            {
+              "group": "clickheroine_rest_007",
+              "row": 1722,
+              "audioGuid": "b78405310b402e5459ac90c83671b2e8"
+            },
+            {
+              "group": "clickheroine_rest_morning_009",
+              "row": 1744,
+              "audioGuid": "0fbbfffcb7c0ec947aa87f99e9542333"
+            },
+            {
+              "group": "clickheroine_rest_010",
+              "row": 1725,
+              "audioGuid": "36fb600bb4097e04cbcaa19f086be553"
+            },
+            {
+              "group": "clickheroine_rest_009",
+              "row": 1724,
+              "audioGuid": "4cd247e7d321fe74ea51ef0b60be2339"
+            },
+            {
+              "group": "clickheroine_rest_morning_003",
+              "row": 1738,
+              "audioGuid": "9420153679327a742abfe775ac617596"
+            },
+            {
+              "group": "clickheroine_rest_morning_004",
+              "row": 1739,
+              "audioGuid": "5dccae6727609884596032280e1f93d4"
+            },
+            {
+              "group": "clickheroine_rest_morning_010",
+              "row": 1745,
+              "audioGuid": "b6afe2c5b54704d4f8189dd9a1d91d9b"
+            },
+            {
+              "group": "clickheroine_rest_019",
+              "row": 1734,
+              "audioGuid": "e99b0b1c319d64a4481207c3c7000e06"
+            },
+            {
+              "group": "clickheroine_rest_018",
+              "row": 1733,
+              "audioGuid": "03205a4c7f2b3a1468a45cf11babc596"
+            },
+            {
+              "group": "clickheroine_rest_morning_005",
+              "row": 1740,
+              "audioGuid": "a58a1afaf6fe2f94792c0193fea0ebc2"
+            },
+            {
+              "group": "clickheroine_rest_morning_007",
+              "row": 1742,
+              "audioGuid": "5929e1f464bdfa44dafd5012d700ec1e"
+            },
+            {
+              "group": "clickheroine_rest_morning_001",
+              "row": 1736,
+              "audioGuid": "69f5380d19f5737478648c314bfe9935"
+            }
+          ],
+          "nativeMotionCues": {
+            "clickheroine_rest_morning_003": {
+              "motion": 59,
+              "clip": 11,
+              "cue": 1,
+              "marker": 0.07772021,
+              "firstObservedClipSeconds": 0.09999999999999999,
+              "parts": 7
+            },
+            "clickheroine_rest_morning_010": {
+              "motion": 72,
+              "clip": 35,
+              "cue": 1,
+              "marker": 0.38333333333333336,
+              "firstObservedClipSeconds": 0.55,
+              "parts": 7
+            },
+            "clickheroine_rest_morning_005": {
+              "motion": 65,
+              "clip": 15,
+              "cue": 1,
+              "marker": 0.9190755,
+              "firstObservedClipSeconds": 1.016666666666668,
+              "parts": 7
+            }
+          }
+        }
+      ]
+    },
+    {
+      "phase": "break",
+      "processTimeZone": "AZR+02",
+      "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+      "projectSHA256": "bfecf8ce2d1327775c5880b0508881e2977f647faa5b71cd3db9f8f39ca5d099",
+      "controllerSHA256": "8ac6065ae425544e48b679f0845b13c5d390b088c327c111dc07bb463d9e1c75",
+      "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "authoredGroups": {
+        "common": 20,
+        "evening": 5,
+        "morning": 10,
+        "night": 11,
+        "noon": 5
+      },
+      "observed": [
+        {
+          "run": "timed",
+          "localTimeBand": "evening",
+          "groups": [
+            {
+              "group": "clickheroine_rest_evening_002",
+              "row": 1752,
+              "audioGuid": "6849e6a5c4ba78b46accf621160a77fb"
+            },
+            {
+              "group": "clickheroine_rest_evening_003",
+              "row": 1753,
+              "audioGuid": "1c623eb5c54387c4daad5892ec4918fb"
+            },
+            {
+              "group": "clickheroine_rest_017",
+              "row": 1732,
+              "audioGuid": "f2a23d0ecb95a0b4eb748cc95f437302"
+            },
+            {
+              "group": "clickheroine_rest_018",
+              "row": 1733,
+              "audioGuid": "03205a4c7f2b3a1468a45cf11babc596"
+            },
+            {
+              "group": "clickheroine_rest_011",
+              "row": 1726,
+              "audioGuid": "f7d0a6335f28b2c4c84f12e7f225d922"
+            },
+            {
+              "group": "clickheroine_rest_012",
+              "row": 1727,
+              "audioGuid": "c25b20e32f6d57e4995a8d38c3f6454b"
+            },
+            {
+              "group": "clickheroine_rest_evening_005",
+              "row": 1755,
+              "audioGuid": "1688b77ba6d8e694f8448c4fd29d932c"
+            },
+            {
+              "group": "clickheroine_rest_evening_004",
+              "row": 1754,
+              "audioGuid": "42ba309e8fa4e4849a9bacefc958b9d3"
+            },
+            {
+              "group": "clickheroine_rest_016",
+              "row": 1731,
+              "audioGuid": "d6337aecca1261c418dc2553ab6c19ce"
+            },
+            {
+              "group": "clickheroine_rest_014",
+              "row": 1729,
+              "audioGuid": "4018b4b66b9f8194282f01e0750c8135"
+            },
+            {
+              "group": "clickheroine_rest_evening_001",
+              "row": 1751,
+              "audioGuid": "727131e801ab9a44bb869fdbb3abc369"
+            }
+          ],
+          "nativeMotionCues": {
+            "clickheroine_rest_evening_002": {
+              "motion": 66,
+              "clip": 34,
+              "cue": 1,
+              "marker": 0,
+              "firstObservedClipSeconds": 0.13333333333333333,
+              "parts": 7
+            },
+            "clickheroine_rest_evening_003": {
+              "motion": 65,
+              "clip": 15,
+              "cue": 1,
+              "marker": 0.9190755,
+              "firstObservedClipSeconds": 1.016666666666668,
+              "parts": 7
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "distinctTimedRows": 15,
+  "bodyCues": 5,
+  "poseParts": 7,
+  "unitTests": 14,
+  "allocatorAfterUnload": {
+    "buffers": 0,
+    "images": 0
+  }
+}

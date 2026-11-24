@@ -1,4 +1,4 @@
-function new_room_voice(translate)
+function new_room_voice(translate, playTimed)
     translate = translate or function(text) return text end
     local timer = self
     local source = assert(timer:find("room-voice"))
@@ -61,6 +61,13 @@ function new_room_voice(translate)
         end
         pool.last = table.remove(pool.order)
         current = pool.lines[pool.last]
+        if current.bodyMotion then
+            local line = {asset = current[1], text = current[2], seconds = current[3],
+                          bodyMotion = current.bodyMotion, animationCue = current.animationCue,
+                          speakBeforeMotion = current.speakBeforeMotion}
+            current = nil
+            return playTimed(line)
+        end
         delay = current[4]
         fallback = nil
     end
@@ -81,7 +88,7 @@ function new_room_voice(translate)
             timer:ui_visible("room-voice-talk", visible)
         end
         if not current and available and not choiceActive and timer:pressed("room-voice-talk") then
-            selectResponse(canWork, canRest)
+            if selectResponse(canWork, canRest) then return true end
         end
         if not current then return false end
         if languageChanged and not delay then timer:ui_text("room-voice-line", translate(current[2])) end

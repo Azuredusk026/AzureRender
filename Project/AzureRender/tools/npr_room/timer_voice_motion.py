@@ -76,6 +76,11 @@ def stage_timer_motions(room, output, source_catalog, sample_paths, rig_path, se
     sequences = {item["sequence"]["motion"]: item["sequence"] for item in sets if "sequence" in item}
     motions = resolve_motions(catalog["motions"], clips, selected, sequences)
     rig = json.loads(rig_path.read_bytes())["nodes"]
+    previous_path = room / "timer-motion-receipt.json"
+    previous = json.loads(previous_path.read_bytes()) if previous_path.exists() else None
+    if previous and (previous["rigSHA256"] != digest(rig_path) or previous["unityVersion"] != sets[0]["version"]
+                     or motions.keys() & previous["motions"].keys()):
+        raise ValueError("Additional motions require the original rig, native build, and unused identities")
     with tempfile.TemporaryDirectory(prefix="timer-voice-motion-", dir=output.parent) as container:
         temporary = Path(container)
         project = temporary / "project"
@@ -98,6 +103,9 @@ def stage_timer_motions(room, output, source_catalog, sample_paths, rig_path, se
                 animations = names
             if names != animations or set(original_clips) != set(range(len(names))):
                 raise ValueError("The room character parts must share one ordered body-motion library")
+            if previous and any(names[motion["clipIndex"]] != motion["name"]
+                                for motion in previous["motions"].values()):
+                raise ValueError(f"Existing timer clips differ on {path.stem}")
             staged = temporary / path.name
             channels = export_model(path, staged, rig, clips)
             os.replace(staged, path)
@@ -116,6 +124,12 @@ def stage_timer_motions(room, output, source_catalog, sample_paths, rig_path, se
                    "motions": motions, "parts": baked}
         if len(sample_paths) > 1:
             receipt["sampleBatches"] = [{"file": path.name, "sha256": digest(path)} for path in sample_paths]
+        if previous:
+            receipt["previousReceiptSHA256"] = digest(previous_path)
+            receipt["previousSourceSHA256"] = previous["sourceSHA256"]
+            receipt["motions"] = {**previous["motions"], **motions}
+            for part, data in baked.items():
+                data["channels"] = {**previous["parts"][part]["channels"], **data["channels"]}
         write(project / "timer-motion-receipt.json", receipt)
         publish_directory(project, output)
     return receipt

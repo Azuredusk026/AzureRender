@@ -1,0 +1,121 @@
+{
+  "baseCommit": "75d8441",
+  "sourceRevision": "Recovery Windows 1.17.3",
+  "unityVersion": "2022.3.62f2c1",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "animatorSHA256": "30799bb37e1d92757f94df4ee10a4a12876d2e259c009f4d8214ae75378cbdf6",
+  "rigSHA256": "d926f31ce69ede6cb39fc2ea7c0c4ef5483188bed8d727ee70972651f34ae17b",
+  "lines": [
+    {
+      "group": "clickheroine_rest_evening_002",
+      "sourceRow": 1752,
+      "bodyMotion": 66,
+      "audioGuid": "6849e6a5c4ba78b46accf621160a77fb",
+      "sourceArg2": 1.0,
+      "animationCue": 1
+    },
+    {
+      "group": "clickheroine_rest_evening_003",
+      "sourceRow": 1753,
+      "bodyMotion": 65,
+      "audioGuid": "1c623eb5c54387c4daad5892ec4918fb",
+      "sourceArg2": 1.0,
+      "animationCue": 1
+    },
+    {
+      "group": "clickheroine_rest_morning_003",
+      "sourceRow": 1738,
+      "bodyMotion": 59,
+      "audioGuid": "9420153679327a742abfe775ac617596",
+      "sourceArg2": 1.0,
+      "animationCue": 1
+    },
+    {
+      "group": "clickheroine_rest_morning_005",
+      "sourceRow": 1740,
+      "bodyMotion": 65,
+      "audioGuid": "a58a1afaf6fe2f94792c0193fea0ebc2",
+      "sourceArg2": 1.0,
+      "animationCue": 1
+    },
+    {
+      "group": "clickheroine_rest_morning_010",
+      "sourceRow": 1745,
+      "bodyMotion": 72,
+      "audioGuid": "b6afe2c5b54704d4f8189dd9a1d91d9b",
+      "sourceArg2": 0.0,
+      "animationCue": 1
+    }
+  ],
+  "motions": {
+    "59": {
+      "clipIndex": 11,
+      "state": "timer-motion-59",
+      "seconds": 6.0333333015441895,
+      "sampleRate": 30.0,
+      "sampleCount": 182,
+      "cues": {
+        "1": 0.07772021
+      }
+    },
+    "65": {
+      "clipIndex": 15,
+      "state": "timer-motion-65",
+      "seconds": 5.699999809265137,
+      "sampleRate": 30.0,
+      "sampleCount": 172,
+      "cues": {
+        "1": 0.9190755
+      }
+    },
+    "66": {
+      "clipIndex": 34,
+      "state": "timer-motion-66",
+      "seconds": 5.0333333015441895,
+      "sampleRate": 30.0,
+      "sampleCount": 152,
+      "cues": {
+        "1": 0
+      }
+    },
+    "72": {
+      "clipIndex": 35,
+      "state": "timer-motion-72",
+      "seconds": 5.333333492279053,
+      "sampleRate": 60.0,
+      "sampleCount": 321,
+      "cues": {
+        "1": 0.38333333333333336
+      }
+    }
+  },
+  "poseParts": [
+    "body",
+    "bottom",
+    "face",
+    "hair",
+    "jacket",
+    "socks",
+    "top"
+  ],
+  "priorMotionCount": 16,
+  "nativeSamples": [
+    {
+      "queue": 2587,
+      "motion": 66,
+      "sha256": "043b615d6ee0db66878347775bc26a1ccc1812a94ef99cd836cf137bd9e17e1c",
+      "clips": [
+        "b6b69fca21219ae4148786d5fc80b19d020fa7476f63d98115bac975310d5dd4"
+      ]
+    },
+    {
+      "queue": 2590,
+      "motion": 72,
+      "sha256": "bb3c2a997830ca1bc5a6ec80531c9d0db7835f6cdb69fb11894b54ed985094b3",
+      "clips": [
+        "98804c2f163286c132477ad2bf4c440d94ba6db27664bdd414b1721326cb558d",
+        "1801dd1148e989950dd8e83123ef6c70f65c6b3ba16d6451f895f55cd5db753c"
+      ]
+    }
+  ]
+}

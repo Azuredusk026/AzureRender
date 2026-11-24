@@ -45,6 +45,7 @@
 [第六至第十二章](docs/acceptance/npr-room/opening-story.md#主线第六至第十二章)覆盖剧情环境声和分页回看。
 [工作计时交谈](docs/acceptance/npr-room/room-voice.md#工作计时中的交谈)按本地时段选择原声。
 [休息计时交谈](docs/acceptance/npr-room/room-voice.md#休息计时中的交谈)在休息和暂停休息时提供原声。
+[晨晚休息交谈](docs/acceptance/npr-room/room-voice.md#晨间与傍晚的休息动作)包含五处按动作提示发声的对白。
 [房间曲库](docs/acceptance/npr-room/music-playlist.md)与[环境声](docs/acceptance/npr-room/ambient-sound.md)记录原资产、播放控制和独立 Player 恢复。
 [开场书本布置](docs/acceptance/npr-room/opening-book-layout.md)记录房间道具、剧情临时状态和读档。
 [开场身体动作](docs/acceptance/npr-room/opening-body.md)记录原角色动作、转场和剧情入口。

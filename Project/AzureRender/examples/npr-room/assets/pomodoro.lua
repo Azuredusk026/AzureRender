@@ -250,7 +250,9 @@ function init()
         roomLanguage = new_room_language(room_language_config)
         translate = function(value) return roomLanguage:text(value) end
     end
-    if new_room_voice then roomVoice = new_room_voice(translate) end
+    if new_room_voice then
+        roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end)
+    end
     if new_work_choice then workChoice = new_work_choice(nil, translate) end
     if timer_voice_program then
         timerVoice = new_timer_voice_action(timer_voice_program, setHeroineState,

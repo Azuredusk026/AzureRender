@@ -230,7 +230,7 @@ def assemble(source, locks):
     read = lambda name: path_for[name].read_text(encoding="utf-8-sig")
     story, unassigned = story_rows(inventory, routes, enum_values(read("MasterData/ScenarioType.cs")))
     acceptance = Path(__file__).resolve().parents[2] / "docs/acceptance/npr-room"
-    for batch in ("working-click", "break-click"):
+    for batch in ("working-click", "break-click", "break-motion"):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name)

@@ -8,7 +8,7 @@ import re
 
 import yaml
 
-from tools.npr_room.build_voice_room import voice_source_index, voiced_audio
+from tools.npr_room.build_voice_room import REST_CUE_TYPES, phase_responses, timed_spoken_line, voice_source_index
 from tools.npr_room.build_work_calendar import PARAMETER_ASSET
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.skinned_mesh_export import UnityScene
@@ -63,19 +63,8 @@ def timer_voice_rows(story, audio, native, counts=SCENARIO_COUNTS):
         row = story["commands"][index]
         if row["Command"] != "22":
             raise ValueError(f"Expected a timer voice command in {identity}")
-        cue = int(row["Arg1"])
-        mode = float(row["Arg2"])
-        mouth = int(row["Arg3"])
-        look = {"scale": float(row["LookScale"]), "seconds": float(row["LookSpeedSeconds"]),
-                "ease": int(row["LookEaseType"])}
-        if (cue not in (0, 1, 2) or not math.isfinite(mode) or mode < -1 or mouth not in (-1, 0)
-                or not all(math.isfinite(value) and value >= 0 for value in look.values())):
-            raise ValueError(f"Invalid source timer voice animation instructions: {identity}")
-        line, asset = voiced_audio(translations[row["LocalizationID"]], sources, native, identity)
-        categories[scenario].append({"group": identity, "episode": int(group["EpisodeNumber"]), "row": index,
-                                     **line, "animationCue": cue, "sourceArg2": mode, "speakBeforeMotion": mode == -1,
-                                     "moveMouth": mouth != -1, "look": look, "bodyMotion": int(row["BodyMotion"]),
-                                     "faceMotion": int(row["FacialMotion"])})
+        line, asset = timed_spoken_line(row, translations[row["LocalizationID"]], sources, native, identity)
+        categories[scenario].append({"group": identity, "episode": int(group["EpisodeNumber"]), "row": index, **line})
         media.setdefault(asset["guid"], asset)
     for scenario, rows in categories.items():
         if [row["episode"] for row in rows] != list(range(1, counts[scenario] + 1)):
@@ -119,7 +108,15 @@ def timer_voice_motions(source, animator, groups):
     states = animator["states"]
     for motion, cues in sorted(needed.items()):
         name = names[motion]
-        state_id, = [key for key, item in states.items() if item["m_Name"] == name]
+        candidates = {key for key, item in states.items() if item["m_Name"] == name}
+        if not candidates:
+            selector = {"m_ConditionEvent": "MotionType", "m_ConditionMode": 6, "m_EventTreshold": motion}
+            candidates = {str(edge["m_DstState"]["fileID"]) for edge in animator["stateTransitions"].values()
+                          if edge["m_Conditions"] == [selector] and str(edge["m_DstState"]["fileID"]) in states}
+        if len(candidates) != 1:
+            raise ValueError(f"Expected one original animator entry for motion {motion}: {name}")
+        state_id, = candidates
+        entry_name = states[state_id]["m_Name"]
         route, seen = [], set()
         while state_id:
             if state_id in seen:
@@ -135,8 +132,14 @@ def timer_voice_motions(source, animator, groups):
             route.append({"state": state_id, "name": item["m_Name"], "clip": clip, "guid": pointer["guid"],
                           "sha256": digest(path), "speed": item["m_Speed"],
                           **clip_voice_events(path), "outgoing": transitions})
-            local = [str(edge["m_DstState"]["fileID"]) for edge in transitions
-                     if states.get(str(edge["m_DstState"]["fileID"]), {}).get("m_Name") in (name + "_Loop", name + "_End")]
+            end_name = entry_name.removesuffix("_start") + "_end"
+            local = []
+            for edge in transitions:
+                destination = str(edge["m_DstState"]["fileID"])
+                label = states.get(destination, {}).get("m_Name")
+                if label in (name + "_Loop", name + "_End") or (
+                        entry_name.endswith("_start") and not edge["m_Conditions"] and label == end_name):
+                    local.append(destination)
             if len(local) > 1:
                 raise ValueError(f"Multiple local continuations for timer voice motion: {name}")
             state_id = local[0] if local else None
@@ -162,8 +165,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "inventory", "audio-catalog", "audio-probe", "animator", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--break-cues", action="store_true", help="Resolve motion events for the break click periods")
     args = parser.parse_args()
-    data = catalog(args.source, args.inventory, args.audio_catalog, args.audio_probe, args.animator)
+    if args.break_cues:
+        pools, media = phase_responses(json.loads(args.inventory.read_bytes()), json.loads(args.audio_catalog.read_bytes())["slots"],
+                                     json.loads(args.audio_probe.read_bytes())["files"], REST_CUE_TYPES)
+        special = {k: [r for r in rows if "animationCue" in r] for k, rows in pools.items()}
+        data = {"schemaVersion": 1, "storySHA256": digest(args.inventory), "animatorSHA256": digest(args.animator),
+                "groups": special, "media": media,
+                "motions": timer_voice_motions(args.source, json.loads(args.animator.read_bytes()), special)}
+    else:
+        data = catalog(args.source, args.inventory, args.audio_catalog, args.audio_probe, args.animator)
     with args.output.open("x", encoding="utf-8", newline="\n") as target:
         json.dump(data, target, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         target.write("\n")
