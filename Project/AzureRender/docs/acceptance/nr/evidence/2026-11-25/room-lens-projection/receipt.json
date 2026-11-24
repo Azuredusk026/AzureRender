@@ -1,0 +1,793 @@
+{
+  "schemaVersion": 1,
+  "comparison": "isolated geometry with frozen room camera",
+  "inputs": {
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261119-025202-npr-original-room-registration-04ae4a\\project\\assets\\meshes\\5c11a66960ec69948928f1c72dbb14f5.glb": "e4787972fd85af6ade188693ca9522e46dfb21c25e79c09d7b613cb8fd843f60",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261119-025202-npr-original-room-registration-04ae4a\\project\\assets\\builtins\\10210.glb": "47f6c30b56bd56be32f7a2abc8393520c82afb715eac77a61efa757a97bec1fa",
+    "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Material\\mt_Lens.mat": "f8cf7b8c2b8a97b86915a573b8589f1dd559087fba08fec3d71ad5f1eb5faa89",
+    "D:\\Unity\\Unity Project\\Recovery\\UnityProject\\ExportedProject\\Assets\\Material\\mt_FakeMonitor.mat": "1de17e4ab0d73c0b180a5a732398fde00e21d2ef9dbc613d0c03acfbe4a10c96",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Cloudy-00.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\captured-runtime-materials\\native-material-Cloudy-source\\frames\\frame_000000.png": "3c025f574c322d3fb5b428d92cf325986f722d2fc4899ea1ee80cb0d9f45589b",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\complete-program-frames\\frames\\Night-00.png": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+    "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\captured-runtime-materials\\native-material-Night-source\\frames\\frame_000000.png": "89cebb7886c9cfe3ee6358c513d3d16424665477c03d87717736383acb28604a",
+    "Cloudy-00.json": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+    "Cloudy-01.json": "4050760453cd8c2bfa73802a0b4680b97776ae55d0e3e0fda3a626a31f67dce1",
+    "Cloudy-02.json": "211f7f73c21962742f6801a00e0e6c3098a631857db827aef887373d3f5a66f0",
+    "Cloudy-03.json": "48be22f8f0b9477da3911fd7ceb3609e88b9e1f3d9045b83a97adbe983fc7a15",
+    "Cloudy-04.json": "a25af1f2caf76baa5e3499a4ebde10c0330518a2edfe86688180f0b0013cced4",
+    "Cloudy-05.json": "3cb5600a4bb921de002b6bf275d57df3bde28e136877e1c9cd46a1e699872156",
+    "Cloudy-06.json": "a91f96d5c0c0d0943e3421931bcb9a2d6db37a8db9e4259f7e8ccf039ed45c6f",
+    "Cloudy-07.json": "d67b1dc4b5f0b381428e9afcbacb8abd6e6646b3d5de96660dee0c23024fd549",
+    "Cloudy-08.json": "8fa759c82595f079666387a87641058aea62761a115cd619b597055082a00bed",
+    "Cloudy-09.json": "a9453165365f4f084859053506eec03f7497cf324c85517d470541dc6a63064c",
+    "Cloudy-10.json": "e724b3cf90850572b6c3c0c96ab31cc7ef1f69cf8e388d703e17ef7a0d7ecf41",
+    "Cloudy-11.json": "419a7135f76d6b97f92c63e862e8ced16f415e270c2a438e61e1fce5eea59481",
+    "Night-00.json": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+    "Night-01.json": "65c0883dfef231cf042591717e9ab63cffcb19c4dbf9a74d41c18f6b0773fb97",
+    "Night-02.json": "20601ad0726488e2d965ac1d0c0b0a4a570afa5a91548388685a724368c23466",
+    "Night-03.json": "6fc8977f4a850f08fa53493de4a293247427ad8b160582a8daf00f9c50b24e1c",
+    "Night-04.json": "ed8081f16ad04546ff0f87d5079af9ebb74564b5457299542cf062c3a347a230",
+    "Night-05.json": "17d9275beab1c24c863bc16318959e879295e4941d0254fe0b292b23e83dd806",
+    "Night-06.json": "7f8cd5d98185f69adc78af28362f8ea414b1377bdae25b03242acb694207f09e",
+    "Night-07.json": "232cc440c27be01754295d36a98c2f49b0d3f3ea6a8663a3548316385eb6fe46",
+    "Night-08.json": "5144b30fff8f35db93bf30c1d48ff70eace669956cd712be1abf46f5eb3e13e6",
+    "Night-09.json": "76ec44c81c5a11fcdfa492d8213d260fa7cf204df7c7d832f481c773905c351d",
+    "Night-10.json": "204bb2b06fbbb813053ff029821fc0cd2a33b3610b4130132e23decb186748d1",
+    "Night-11.json": "29a2be98b4a8aa22cfa667cfa0358194f7e38a3c618ff00647e0959d4b7f493a"
+  },
+  "observed": {
+    "Cloudy": {
+      "x": 820,
+      "y": 116,
+      "originalRGB": [
+        128,
+        153,
+        153
+      ],
+      "registeredPlayerRGB": [
+        110,
+        137,
+        200
+      ]
+    },
+    "Night": {
+      "x": 820,
+      "y": 116,
+      "originalRGB": [
+        39,
+        66,
+        87
+      ],
+      "registeredPlayerRGB": [
+        94,
+        118,
+        183
+      ]
+    }
+  },
+  "geometry": [
+    {
+      "frame": "Cloudy-00",
+      "lens": [
+        477.5115601459096,
+        221.21016698987245,
+        634.0950600981396,
+        320.3948373876557
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 88.89368259749222
+    },
+    {
+      "frame": "Cloudy-01",
+      "lens": [
+        477.3691187432959,
+        221.25265185575336,
+        633.9368201665258,
+        320.4291764558625
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.05192252910604
+    },
+    {
+      "frame": "Cloudy-02",
+      "lens": [
+        477.20798868268054,
+        221.303444294683,
+        633.7534959376212,
+        320.4824013757943
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.23524675801059
+    },
+    {
+      "frame": "Cloudy-03",
+      "lens": [
+        477.08175209431346,
+        221.32996490861728,
+        633.6147599301253,
+        320.49022076687186
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.37398276550653
+    },
+    {
+      "frame": "Cloudy-04",
+      "lens": [
+        476.9831540627055,
+        221.3518435359052,
+        633.5098507529887,
+        320.4918145809454
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.47889194264314
+    },
+    {
+      "frame": "Cloudy-05",
+      "lens": [
+        476.917907895799,
+        221.3768002266958,
+        633.44667626718,
+        320.495647233797
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.54206642845179
+    },
+    {
+      "frame": "Cloudy-06",
+      "lens": [
+        476.8792861388658,
+        221.3977163581243,
+        633.4115453670802,
+        320.50013482402727
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.57719732855162
+    },
+    {
+      "frame": "Cloudy-07",
+      "lens": [
+        476.8986910667115,
+        221.4199428863006,
+        633.4429796264924,
+        320.5257564654382
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.54576306913941
+    },
+    {
+      "frame": "Cloudy-08",
+      "lens": [
+        476.93410998265347,
+        221.41065036827632,
+        633.4835639769982,
+        320.5145781365609
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.5051787186336
+    },
+    {
+      "frame": "Cloudy-09",
+      "lens": [
+        477.07340972142276,
+        221.35480426337455,
+        633.6380119182205,
+        320.4509469390785
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.35073077741129
+    },
+    {
+      "frame": "Cloudy-10",
+      "lens": [
+        477.28125459452684,
+        221.30862418301683,
+        633.8681920606596,
+        320.42596869972687
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.12055063497223
+    },
+    {
+      "frame": "Cloudy-11",
+      "lens": [
+        477.53982536225885,
+        221.23641241643637,
+        634.1569093766274,
+        320.3606482797905
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 88.83183331900443
+    },
+    {
+      "frame": "Night-00",
+      "lens": [
+        485.77973052551704,
+        220.54305912241625,
+        648.4921369161042,
+        305.00953809035525
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 74.49660577952761
+    },
+    {
+      "frame": "Night-01",
+      "lens": [
+        485.8553585485862,
+        220.5136266097549,
+        648.5478080044763,
+        305.14793002071485
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 74.44093469115546
+    },
+    {
+      "frame": "Night-02",
+      "lens": [
+        485.2104162415857,
+        220.38633610388297,
+        647.4869135588989,
+        306.24771387931986
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 75.50182913673291
+    },
+    {
+      "frame": "Night-03",
+      "lens": [
+        483.542609130023,
+        220.1251552687491,
+        644.722519755911,
+        308.9065689757126
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 78.26622293972082
+    },
+    {
+      "frame": "Night-04",
+      "lens": [
+        481.3794962303533,
+        220.24143534177517,
+        640.8723137414864,
+        312.688365881008
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 82.11642895414536
+    },
+    {
+      "frame": "Night-05",
+      "lens": [
+        479.34182423589334,
+        220.4512800092112,
+        637.1856331489389,
+        316.3004967780736
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 85.8031095466929
+    },
+    {
+      "frame": "Night-06",
+      "lens": [
+        477.86832980156476,
+        220.7249052066743,
+        634.7032021323319,
+        318.99417016210134
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 88.28554056329995
+    },
+    {
+      "frame": "Night-07",
+      "lens": [
+        477.4330316147098,
+        220.9358770876911,
+        633.9550616297893,
+        319.984860226465
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.03368106584253
+    },
+    {
+      "frame": "Night-08",
+      "lens": [
+        477.35540789528363,
+        221.00232561807226,
+        633.8833328330827,
+        320.06028339930805
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.1054098625491
+    },
+    {
+      "frame": "Night-09",
+      "lens": [
+        477.2711300589134,
+        221.1158057918576,
+        633.812346538161,
+        320.18566998327935
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.17639615747078
+    },
+    {
+      "frame": "Night-10",
+      "lens": [
+        477.1876400882357,
+        221.2326436610528,
+        633.7424011718372,
+        320.31933653309744
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.24634152379463
+    },
+    {
+      "frame": "Night-11",
+      "lens": [
+        477.1283999742536,
+        221.3285290186577,
+        633.6978085512161,
+        320.4325985058881
+      ],
+      "proxy": [
+        722.9887426956318,
+        15.917860113007375,
+        920.5443118001057,
+        216.2963959935166
+      ],
+      "horizontalGap": 89.2909341444157
+    }
+  ],
+  "overlayMaterial": {
+    "name": "Projected surface",
+    "alphaMode": "BLEND",
+    "doubleSided": true,
+    "extras": {
+      "azureRenderMaterial": {
+        "schemaVersion": 2,
+        "class": "generic",
+        "features": [
+          "unlit-surface",
+          "unlit-texture-layers"
+        ],
+        "surface": {
+          "schemaVersion": 2,
+          "lighting": "unlit",
+          "layers": [
+            {
+              "role": "base",
+              "texture": 0,
+              "sampleMode": "rgba",
+              "uv": {
+                "set": 0,
+                "scaleOffset": [
+                  1,
+                  1,
+                  0,
+                  0
+                ],
+                "rotation": [
+                  1,
+                  0,
+                  0,
+                  1
+                ],
+                "speed": [
+                  0,
+                  0
+                ]
+              }
+            }
+          ],
+          "tint": [
+            0.199352026,
+            0.252717555,
+            0.5773585,
+            1
+          ],
+          "blendTint": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "clock": {
+            "rate": 1,
+            "offsetSeconds": 0
+          },
+          "softIntersection": {
+            "enabled": false,
+            "distance": 1,
+            "bias": 0
+          },
+          "highlightExpansion": {
+            "threshold": 1,
+            "gain": 0
+          },
+          "postExposureWeight": 0,
+          "globalColorWeight": 0,
+          "coverageLayer": {
+            "texture": 0,
+            "sampleMode": "rgba",
+            "threshold": 0,
+            "gain": 1,
+            "worldRectangle": {
+              "origin": [
+                2.854222593,
+                1.1394411725,
+                -1.7521549308340663
+              ],
+              "edgeU": [
+                -0.2765136659999996,
+                0.0,
+                1.631668132606734e-06
+              ],
+              "edgeV": [
+                0.0,
+                0.1839811349999998,
+                0.0
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "sourceMeshes": {
+    "receiverVertices": 194,
+    "projectorVertices": 4
+  },
+  "queue": {
+    "buildAndCpu": 2561,
+    "frozenGeometryPlayer": 2566,
+    "descriptorAndDepthControls": 2572
+  },
+  "fixture": {
+    "directory": "20261125-021115-room-lens-stencil-778ad5",
+    "build": "20261125-022337-quality-lens-projection-player-901707",
+    "scripts": {
+      "geometry.py": "2a98ad289cda3affaacee3d57400099e6cbda685b2655b92aeb766ce09e9dd52",
+      "prepare.py": "7d54ec7fe8bd0309b3c5b0d2ab12b46a9c3cd59df996d9c54f03cf21ba4561c3",
+      "capture.py": "6498fcdbe464d18e87af21ccd2aabdd6551069f02c235e698593abc6aca29d64"
+    }
+  },
+  "player": {
+    "player": "483e18c09e70572bd98063f1f076466e1a3c19e294fa3bfb9ef10d4ee6bf4dc9",
+    "results": {
+      "Cloudy": {
+        "metrics": {
+          "raw": 34042,
+          "clear": 0,
+          "source": 0,
+          "unclipped-lens": 6831,
+          "overlap": 3752,
+          "rollback": 34042
+        },
+        "hashes": {
+          "raw": "96b350428e4ffb0e3707ae37a37cb43a11fd213292dcc7572056def5429b12f6",
+          "clear": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "source": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "unclipped-lens": "1202f7cd39c687a78092057adbd56f54e1ffa75b1a442aa616a525ccbd0706a7",
+          "overlap": "76744da027f8e2f569aaaecfc4be9006a8af79cf47c1c1ce8c1de2f77f917904",
+          "rollback": "96b350428e4ffb0e3707ae37a37cb43a11fd213292dcc7572056def5429b12f6"
+        }
+      },
+      "Night": {
+        "metrics": {
+          "source": 0,
+          "clear": 0
+        },
+        "hashes": {
+          "source": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "clear": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab"
+        }
+      }
+    }
+  },
+  "positiveControlWorldRectangle": {
+    "origin": [
+      2.570959225683305,
+      0.9820743134775505,
+      -2.195344206973466
+    ],
+    "edgeU": [
+      -0.2765136659999996,
+      0.0,
+      1.631668132606734e-06
+    ],
+    "edgeV": [
+      0.0,
+      0.1839811349999998,
+      0.0
+    ]
+  },
+  "validation": {
+    "applicationLayer": "disabled in Release",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "allocatorAfterEachUnload": {
+      "buffers": 0,
+      "images": 0
+    },
+    "cpuTests": [
+      "AzureRender.UnlitTextureLayers",
+      "AzureRender.UnlitTextureMaterial"
+    ]
+  },
+  "publicControls": {
+    "captures": 14,
+    "frames": 14,
+    "linearTolerance": 0.008,
+    "maximumLinearError": 0.0015626086709353837,
+    "descriptorExact": true,
+    "records": [
+      {
+        "name": "indexed-clear-only",
+        "kind": "clear-only",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "79c05e07e5d6c73c1533bc191ba8b636110a48a469f1b5973f7e94e3f6cdfc86"
+        ],
+        "modelSha256": "be3306c9d6037380a76a30308d4457af98ff8866ad43c78ac38918bb7a8a24da",
+        "levelSha256": "9f877672f1e8fa28797ce6c477ade1cdcd54a5e89e5f1fa59a1664a0dce4f4fd"
+      },
+      {
+        "name": "indexed-coverage-uv",
+        "kind": "coverage-uv",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "82f5dd596fec1bf7e4f8aa072e3058a7d770a6ea664d63c46e388ba7f75acbea"
+        ],
+        "modelSha256": "dd4f6fc5cda9c1dfdc204221d3606336d2464243ef5a7f6923d48d166a7c82af",
+        "levelSha256": "7a0790d30071aa2fc1e980b59b4e03fda6c52372b504238171251cbd65b8b247"
+      },
+      {
+        "name": "indexed-rectangle-inside",
+        "kind": "rectangle-inside",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "2818d5920eb080a0ed3787afe4004546aa357fc987bda6cf7625319125a84f04"
+        ],
+        "modelSha256": "ec90ee6fe9c55a2c81080d03d0f8751bd8f1b5235294a20a1cc8204b8d3e2947",
+        "levelSha256": "1622d57b356a0c2aa24be2e495c3309104211e915d70a1e72ebcbd0ffb7d7c83"
+      },
+      {
+        "name": "indexed-rectangle-outside",
+        "kind": "rectangle-outside",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "a4f2712c88c546d01d0cfac64d7a5222d500285b66daee7bd5d5ff8dfc7c9448",
+        "levelSha256": "4468b01260bf1df842c95d2637b59b30bb10a3678fcdd45d7b4e468226ae60db"
+      },
+      {
+        "name": "indexed-rectangle-behind",
+        "kind": "rectangle-behind",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "cc5ad1e7ec6dc2dc2476f674ba1657e1aa183f548c2f0c9b5f6b0ddbb0cb91c5",
+        "levelSha256": "a839dffdc81777c9d0812a97bfdf0d5eee921fe20b49fe50bd9c0bb6965dd94e"
+      },
+      {
+        "name": "indexed-rectangle-far",
+        "kind": "rectangle-far",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "0c404141fa939dad28e7261103c4a1deacdd0bd5b809ee906619b7a3405c0b13",
+        "levelSha256": "c5600928942f15f44d54cd7cd67e5f4df8a70cb9bceb545c7d9b302178edb943"
+      },
+      {
+        "name": "indexed-rectangle-orthographic",
+        "kind": "rectangle-orthographic",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "25a1309c54e4a532ba873a41abda6af69aac9e25fbc9aa870b63139560bbbb9a"
+        ],
+        "modelSha256": "ec90ee6fe9c55a2c81080d03d0f8751bd8f1b5235294a20a1cc8204b8d3e2947",
+        "levelSha256": "b87600086e685fb072bb4213514443f1d4c935087eefa05b22273fe4e5e0b28c"
+      },
+      {
+        "name": "fixed-clear-only",
+        "kind": "clear-only",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "79c05e07e5d6c73c1533bc191ba8b636110a48a469f1b5973f7e94e3f6cdfc86"
+        ],
+        "modelSha256": "be3306c9d6037380a76a30308d4457af98ff8866ad43c78ac38918bb7a8a24da",
+        "levelSha256": "81addad5f230145228a5f43ba785e06ca2fb8964b811944d07504e3e02876c1e"
+      },
+      {
+        "name": "fixed-coverage-uv",
+        "kind": "coverage-uv",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "82f5dd596fec1bf7e4f8aa072e3058a7d770a6ea664d63c46e388ba7f75acbea"
+        ],
+        "modelSha256": "dd4f6fc5cda9c1dfdc204221d3606336d2464243ef5a7f6923d48d166a7c82af",
+        "levelSha256": "2b853f6de31048307467c0f64c8c9c3a0607e46dcfd8560688f3895de16a1c65"
+      },
+      {
+        "name": "fixed-rectangle-inside",
+        "kind": "rectangle-inside",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "2818d5920eb080a0ed3787afe4004546aa357fc987bda6cf7625319125a84f04"
+        ],
+        "modelSha256": "ec90ee6fe9c55a2c81080d03d0f8751bd8f1b5235294a20a1cc8204b8d3e2947",
+        "levelSha256": "c7d7f99e78525bd9ca174f4023c43c08914c6b3a0b6b5f02d52d3e7f8ee623ee"
+      },
+      {
+        "name": "fixed-rectangle-outside",
+        "kind": "rectangle-outside",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "a4f2712c88c546d01d0cfac64d7a5222d500285b66daee7bd5d5ff8dfc7c9448",
+        "levelSha256": "69c53106aee77ba90483e5b734fe87e0c2a47c6904aa83c267e25020e95a60aa"
+      },
+      {
+        "name": "fixed-rectangle-behind",
+        "kind": "rectangle-behind",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "cc5ad1e7ec6dc2dc2476f674ba1657e1aa183f548c2f0c9b5f6b0ddbb0cb91c5",
+        "levelSha256": "19daaaeda3a574a36641217b233087cd3daa546d0c3b44dd79263b97a112855d"
+      },
+      {
+        "name": "fixed-rectangle-far",
+        "kind": "rectangle-far",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "30e612980ec75abdff1b51747bff5d7765a7a9b73284c2fa9e76f5d0d988e050"
+        ],
+        "modelSha256": "0c404141fa939dad28e7261103c4a1deacdd0bd5b809ee906619b7a3405c0b13",
+        "levelSha256": "d71fa88efd714c7cb38179794f95325c839ce0659074093ef0ede8915d42706f"
+      },
+      {
+        "name": "fixed-rectangle-orthographic",
+        "kind": "rectangle-orthographic",
+        "frames": 1,
+        "validationEnabled": false,
+        "imageSha256": [
+          "25a1309c54e4a532ba873a41abda6af69aac9e25fbc9aa870b63139560bbbb9a"
+        ],
+        "modelSha256": "ec90ee6fe9c55a2c81080d03d0f8751bd8f1b5235294a20a1cc8204b8d3e2947",
+        "levelSha256": "de020ea1f997c73edf0fb713eeb77d4820b9ca4eed284dd3bb24e2ee1f1faa18"
+      }
+    ],
+    "inputFingerprintFileSHA256": "2e3b3af7391ca8520577087abdf60d4b64a0962d861ffa852afcb92db51ce4e1"
+  }
+}

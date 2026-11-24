@@ -74,6 +74,15 @@ def run(player,root,expected_validation='any',selected=None):
             p['softIntersection']['enabled']=False
             if kind not in ('coplanar-default','coplanar-mixed-strict'):p['depthCompare']='less' if kind=='coplanar-less' else 'less-or-equal'
             if kind=='coplanar-additive':p['composite']='additive'
+        if kind.startswith('rectangle-') or kind=='coverage-uv':
+            coverage=dict(texture=1,sampleMode='rgba',threshold=0,gain=1)
+            if kind=='coverage-uv':
+                coverage['uv']=layer('mask',1)['uv']
+            else:
+                z=4 if kind=='rectangle-behind' else -20 if kind=='rectangle-far' else 1
+                x=1 if kind=='rectangle-outside' else -.25
+                coverage['worldRectangle']=dict(origin=[x,-.25,z],edgeU=[.5,0,0],edgeV=[.1,.5,0])
+            p['coverageLayer']=coverage
         if kind=='coverage-clamp':p['tint'][3]=3;delta=1.125
         if kind=='coverage-soft':p['tint'][3]=2;delta=.75
         if kind=='coverage-negative':p['tint'][3]=-1
@@ -121,7 +130,7 @@ def run(player,root,expected_validation='any',selected=None):
         (assets/'surface.gltf').write_text(json.dumps(model))
         yaw=15 if kind in ('diagonal','view-diagonal') else 0;camera_x=3*math.tan(math.radians(yaw))
         camera=component('azure.camera',dict(enabled=True,priority=1,fieldOfView=55,nearPlane=.1,farPlane=20,
-            orthographic=kind in ('orthographic','view-orthographic'),orthographicHeight=2));camera['version']=2
+            orthographic=kind in ('orthographic','view-orthographic','rectangle-orthographic'),orthographicHeight=2));camera['version']=2
         nodes=[dict(id='surface',resourceId='surface',components={'azure.transform':component('azure.transform',dict(translation=[0,0,0]))}),
             dict(id='camera',components={'azure.transform':component('azure.transform',dict(translation=[camera_x,0,3],rotation=[0,yaw,0])), 'azure.camera':camera})]
         if document_id:nodes[0]['materialSlots']={'surface':document_id}
@@ -174,6 +183,8 @@ def run(player,root,expected_validation='any',selected=None):
                 if kind in ('mask','document-mask','independent-samplers','view-mask'):
                     mask=pattern[0,1] if kind=='independent-samplers' else second_pixel
                     expected*=linear(mask[:3]);alpha*=mask[3]/255
+                if kind.startswith('rectangle-') or kind=='coverage-uv':
+                    alpha*=0 if kind in ('rectangle-behind','rectangle-far','rectangle-outside') else second_pixel[3]/255
                 if kind=='blend':
                     weight=min(1,max(0,(alpha+second_pixel[3]/255)*.5));expected+=linear(second_pixel[:3])*np.array([2,1,.5])*weight
                 if kind in ('highlight','node-opacity'):expected+=np.maximum(expected-1,0)*3
@@ -206,6 +217,7 @@ def run(player,root,expected_validation='any',selected=None):
 
     kinds=['clear-only','base','mask','document-mask','blend','red-alpha','highlight','node-opacity','soft-half','soft-zero','depth-occluded',
         'empty-background','diagonal','orthographic','frame-color','repeat','clamp','independent-samplers','scroll','clock-frozen','clock-reverse',
+        'coverage-uv','rectangle-inside','rectangle-outside','rectangle-behind','rectangle-far','rectangle-orthographic',
         'coverage-clamp','coverage-soft','coverage-negative','view-near','view-far','view-zero','view-soft','view-diagonal','view-orthographic','view-mask',
         'coplanar-default','coplanar-less','coplanar-equal','coplanar-additive','coplanar-occluded','coplanar-separated','coplanar-mixed-strict']
     if selected:

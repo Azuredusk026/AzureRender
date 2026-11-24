@@ -1,0 +1,56 @@
+{
+  "Release": {
+    "player": "67570f76190bbb8442da0e7819bb203855c712a75c59c4108cc0ec8c5ddee2ab",
+    "cpu": 4,
+    "captures": 14,
+    "frames": 14,
+    "descriptorExact": true,
+    "maximumLinearError": 0.0015626086709353837
+  },
+  "Debug": {
+    "player": "bb0a3262e321a01e973773fccfd1eda5278030fc42fd0204dcbb7aec657edb3c",
+    "cpu": 4,
+    "captures": 14,
+    "frames": 14,
+    "descriptorExact": true,
+    "maximumLinearError": 0.0015626086709353837
+  },
+  "room": {
+    "player": "67570f76190bbb8442da0e7819bb203855c712a75c59c4108cc0ec8c5ddee2ab",
+    "results": {
+      "Cloudy": {
+        "metrics": {
+          "raw": 34042,
+          "clear": 0,
+          "source": 0,
+          "unclipped-lens": 6831,
+          "overlap": 3752,
+          "rollback": 34042
+        },
+        "hashes": {
+          "raw": "96b350428e4ffb0e3707ae37a37cb43a11fd213292dcc7572056def5429b12f6",
+          "clear": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "source": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "unclipped-lens": "1202f7cd39c687a78092057adbd56f54e1ffa75b1a442aa616a525ccbd0706a7",
+          "overlap": "76744da027f8e2f569aaaecfc4be9006a8af79cf47c1c1ce8c1de2f77f917904",
+          "rollback": "96b350428e4ffb0e3707ae37a37cb43a11fd213292dcc7572056def5429b12f6"
+        }
+      },
+      "Night": {
+        "metrics": {
+          "source": 0,
+          "clear": 0
+        },
+        "hashes": {
+          "source": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab",
+          "clear": "67b08cf2929cb6867431b5a03ee78fd594389ff55fadfe1101e94923bc3371ab"
+        }
+      }
+    }
+  },
+  "source": "ee45e67",
+  "queue": 2580,
+  "run": "20261125-030158-main-world-rectangle-54fbb9",
+  "layout": 24,
+  "materialSizeBytes": 368
+}

@@ -37,7 +37,11 @@ struct UnlitTextureLayers {
     bool useVertexColor=false;
     bool softIntersectionEnabled=true,viewCoveragePresent=false;
     std::array<float,4> viewCoverage{0,1,0,1};
+    struct WorldRectangle {
+        std::array<float,3> origin{}, normal{}, dualU{}, dualV{};
+    };
     struct CoverageLayer {
+        std::optional<WorldRectangle> worldRectangle;
         bool present=false;
         UnlitTextureLayer sample;
         float threshold=0,gain=1;

@@ -39,19 +39,44 @@ std::array<float,4> sample(std::array<float,4> rgba,UnlitTextureLayer::SampleMod
     for(float v:rgba)finite(v,"sample");
     return mode==UnlitTextureLayer::SampleMode::RedAsAlpha?std::array<float,4>{1,1,1,rgba[0]}:rgba;
 }
-void textureUv(const Json& input,UnlitTextureLayer& layer,std::size_t textureCount) {
+void textureIndex(const Json& input,UnlitTextureLayer& layer,std::size_t textureCount) {
     const auto& texture=input.at("texture");
     if(!integer(texture)||texture.get<double>()<0||texture.get<double>()>=static_cast<double>(textureCount)
         ||texture.get<double>()>std::numeric_limits<int>::max())invalid("layer.texture");
     layer.texture=texture.get<int>();
+}
+void textureUv(const Json& input,UnlitTextureLayer& layer,std::size_t textureCount) {
+    textureIndex(input,layer,textureCount);
     const auto& uv=input.at("uv");fields(uv,{"set","scaleOffset","rotation","speed"},"layer.uv");
     if(!integer(uv.at("set"))||uv.at("set")!=0)invalid("layer.uv.set");
     layer.scaleOffset=vector<4>(uv.at("scaleOffset"),"layer.uv.scaleOffset");
     layer.rotation=vector<4>(uv.at("rotation"),"layer.uv.rotation");
     layer.speed=vector<2>(uv.at("speed"),"layer.uv.speed");
 }
+UnlitTextureLayers::WorldRectangle worldRectangle(const Json& source) {
+    fields(source,{"origin","edgeU","edgeV"},"coverageLayer.worldRectangle");
+    UnlitTextureLayers::WorldRectangle rectangle;
+    rectangle.origin=vector<3>(source.at("origin"),"worldRectangle.origin");
+    const auto u=vector<3>(source.at("edgeU"),"worldRectangle.edgeU");
+    const auto v=vector<3>(source.at("edgeV"),"worldRectangle.edgeV");
+    const auto dot=[](auto a,auto b){return double(a[0])*b[0]+double(a[1])*b[1]+double(a[2])*b[2];};
+    const auto cross=[](auto a,auto b){return std::array<double,3>{
+        double(a[1])*b[2]-double(a[2])*b[1],double(a[2])*b[0]-double(a[0])*b[2],double(a[0])*b[1]-double(a[1])*b[0]};};
+    const auto n=cross(u,v);
+    const double areaSquared=dot(n,n);
+    if(areaSquared<=1e-12*dot(u,u)*dot(v,v))invalid("degenerate worldRectangle");
+    const auto du=cross(v,n),dv=cross(n,u);
+    for(unsigned i=0;i<3;++i){
+        rectangle.normal[i]=static_cast<float>(n[i]/std::sqrt(areaSquared));
+        rectangle.dualU[i]=static_cast<float>(du[i]/areaSquared);
+        rectangle.dualV[i]=static_cast<float>(dv[i]/areaSquared);
+        finite(rectangle.dualU[i],"worldRectangle.edgeU");finite(rectangle.dualV[i],"worldRectangle.edgeV");
+    }
+    return rectangle;
+}
 void layerSample(const Json& input,UnlitTextureLayer& layer,std::size_t textureCount) {
-    textureUv(input,layer,textureCount);
+    if(input.contains("worldRectangle"))textureIndex(input,layer,textureCount);
+    else textureUv(input,layer,textureCount);
     if(input.at("sampleMode")=="red-as-alpha")layer.sampleMode=UnlitTextureLayer::SampleMode::RedAsAlpha;
     else if(input.at("sampleMode")!="rgba")invalid("layer.sampleMode");
 }
@@ -93,7 +118,11 @@ UnlitTextureLayers parseUnlitTextureLayers(const Json& source,std::size_t textur
         layerSample(input,layer,textureCount);
     }
     if(source.contains("coverageLayer")) {
-        const auto& input=source.at("coverageLayer");fields(input,{"texture","sampleMode","uv","threshold","gain"},"coverageLayer");
+        const auto& input=source.at("coverageLayer");
+        if(input.contains("worldRectangle")){
+            fields(input,{"texture","sampleMode","worldRectangle","threshold","gain"},"coverageLayer");
+            result.coverageLayer.worldRectangle=worldRectangle(input.at("worldRectangle"));
+        }else fields(input,{"texture","sampleMode","uv","threshold","gain"},"coverageLayer");
         auto& coverage=result.coverageLayer;layerSample(input,coverage.sample,textureCount);
         coverage.sample.role=UnlitTextureLayer::Role::Mask;coverage.present=true;
         coverage.threshold=scalar(input.at("threshold"),"coverageLayer.threshold");

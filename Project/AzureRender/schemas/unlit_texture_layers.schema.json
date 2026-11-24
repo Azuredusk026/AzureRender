@@ -362,7 +362,6 @@
       "required": [
         "texture",
         "sampleMode",
-        "uv",
         "threshold",
         "gain"
       ],
@@ -433,8 +432,55 @@
           "type": "number",
           "exclusiveMinimum": 0,
           "maximum": 3.4028234663852886e+38
+        },
+        "worldRectangle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "edgeU",
+            "edgeV"
+          ],
+          "properties": {
+            "origin": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "edgeU": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "edgeV": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "uv"
+          ]
+        },
+        {
+          "required": [
+            "worldRectangle"
+          ]
+        }
+      ]
     },
     "baseUvDistortion": {
       "type": "object",

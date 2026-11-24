@@ -11,7 +11,7 @@
 namespace azurerender {
 // Binding 27 is a versioned union, indexed by the stable material order.
 struct alignas(16) PackedMaterialSurfaceProfile {
-    static constexpr unsigned kLayoutVersion=23;
+    static constexpr unsigned kLayoutVersion=24;
     using Row=std::array<float,4>;
     std::array<Row,23> rows=[] {
         std::array<Row,23> value{};value[19][3]=1;return value;
@@ -130,6 +130,14 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
             r[13]=layer.scaleOffset;r[14]=layer.rotation;
             r[15]={layer.speed[0],layer.speed[1],layer.sampleMode==UnlitTextureLayer::SampleMode::RedAsAlpha?1.F:0.F,0};
             r[16]={coverage.threshold,coverage.gain,0,0};
+            if(coverage.worldRectangle){
+                const auto& rect=*coverage.worldRectangle;
+                r[13]={rect.origin[0],rect.origin[1],rect.origin[2],rect.dualV[2]};
+                r[14]={rect.dualU[0],rect.dualU[1],rect.dualU[2],0};
+                r[15][0]=rect.dualV[0];r[15][1]=rect.dualV[1];
+                r[21]={0,rect.normal[0],rect.normal[1],rect.normal[2]};
+                r[22][1]=1;
+            }
         }
         if(p.baseUvDistortion.present) {
             const auto& d=p.baseUvDistortion;const auto& layer=d.sample;r[16][2]=1;

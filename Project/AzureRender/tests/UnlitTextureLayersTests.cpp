@@ -84,6 +84,19 @@ void parsing() {
  require(evaluateUnlitBaseUvDistortion(p.baseUvDistortion,{1,1,1,1})==std::array<float,2>{0,0},"Absent distortion keeps transformed base UV");
  bool invalidSample=false;try{(void)evaluateUnlitBaseUvDistortion(distortion,{std::numeric_limits<float>::infinity(),0,0,0});}catch(const std::invalid_argument&){invalidSample=true;}
  require(invalidSample,"Nonfinite distortion sample fails");
+ auto maskDocument=base;
+ maskDocument["coverageLayer"]={{"texture",1},{"sampleMode","rgba"},{"threshold",0},{"gain",1},
+    {"worldRectangle",{{"origin",{1,0,2}},{"edgeU",{2,0,0}},{"edgeV",{1,1,0}}}}};
+ const auto projectedProfile=parseUnlitTextureLayers(maskDocument,2);
+ require(projectedProfile.coverageLayer.worldRectangle.has_value(),"Projected coverage mask parses");
+ const auto& rect=*projectedProfile.coverageLayer.worldRectangle;
+ near(rect.normal[2],1,"World mask plane normal");
+ near(rect.dualU[0],.5F,"Mask U coordinates account for edge length");
+ near(rect.dualU[1],-.5F,"Skewed mask axes remain independent");
+ near(rect.dualV[1],1,"Mask V coordinates account for edge length");
+ auto degenerate=maskDocument;
+ degenerate["coverageLayer"]["worldRectangle"]["edgeV"]={1,0,0};
+ reject(degenerate);
  auto covered=base;covered["coverageLayer"]={{"texture",1},{"sampleMode","red-as-alpha"},
   {"uv",base["layers"][0]["uv"]},{"threshold",-.26866},{"gain",.2}};
  require(parseUnlitTextureLayers(covered,2).present,"Independent coverage texture parses");
