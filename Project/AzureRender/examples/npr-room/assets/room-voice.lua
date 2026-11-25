@@ -1,9 +1,10 @@
-function new_room_voice(translate, playTimed)
+function new_room_voice(translate, playTimed, idleFace)
     translate = translate or function(text) return text end
     local timer = self
     local source = assert(timer:find("room-voice"))
     local current, delay, hold, fallback
     local visible = true
+    local expressing = false
     local pools = {}
     local achievements = new_room_achievements and new_room_achievements(timer)
 
@@ -68,6 +69,11 @@ function new_room_voice(translate, playTimed)
             current = nil
             return playTimed(line)
         end
+        if idleFace and not working and not resting and current.faceMotion then
+            expressing = true
+            idleFace:begin({category=8}, false)
+            idleFace:expression(current)
+        end
         delay = current[4]
         fallback = nil
     end
@@ -90,7 +96,10 @@ function new_room_voice(translate, playTimed)
         if not current and available and not choiceActive and timer:pressed("room-voice-talk") then
             if selectResponse(canWork, canRest) then return true end
         end
-        if not current then return false end
+        if not current then
+            if idleFace then idleFace:update(dt) end
+            return false
+        end
         if languageChanged and not delay then timer:ui_text("room-voice-line", translate(current[2])) end
         if delay then
             delay = delay - dt
@@ -98,6 +107,10 @@ function new_room_voice(translate, playTimed)
         elseif hold then
             hold = hold - dt
             if hold <= 0 then
+                if expressing then
+                    idleFace:finish()
+                    expressing = false
+                end
                 current, hold = nil, nil
                 timer:ui_visible("room-voice-caption", false)
             end
@@ -107,6 +120,8 @@ function new_room_voice(translate, playTimed)
         elseif not source:audio_playing() and source:audio_position() >= current[3] then
             hold = current[5]
         end
+        if expressing then idleFace:voice(current.moveMouth and not delay and source:audio_playing()) end
+        if idleFace then idleFace:update(dt) end
         return current ~= nil
     end
 end

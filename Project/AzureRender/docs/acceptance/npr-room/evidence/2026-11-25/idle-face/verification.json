@@ -1,0 +1,201 @@
+{
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "productionControllerSHA256": "58fc64f856dfe8b3b6a056d9cb88addd0b093cbeb823c7601975eaabaabd4bb4",
+  "observerControllerSHA256": "a18bb2bf6b2523af4fbc09bea022be55b60de684c84cdebcf6a3f24cebfc08f1",
+  "assemblySHA256": "15ce4812b963bad982082f938a9052b540329c8ecec7e6f5eade0cbf717c8c92",
+  "firstFrameSHA256": "fa6d62300cade09f44c0e7821372f5a9a075513c6655e735fef184e05a1eec54",
+  "observed": [
+    {
+      "run": "rotation",
+      "groups": [
+        {
+          "group": "clickheroine_normal_013",
+          "row": 1662,
+          "audioGuid": "ffbc0eda243809f44a6faa3b6167cda9",
+          "faceMotion": 2,
+          "sourceSHA256": "bcdd13461373e2822dfb666f82d14e80486c8c3c7422e6420ab330b02cc2f6a3",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_002",
+          "row": 1651,
+          "audioGuid": "fb4d80eac814a694898905dda02ed1da",
+          "faceMotion": -1,
+          "sourceSHA256": "f8764ea4bf08d9d92bf85be396a8b8bc64bb01bbd89cdf029950f67f2cc9c4eb",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_001",
+          "row": 1650,
+          "audioGuid": "13451f8ca3dfb674c99c164fbfbae5c2",
+          "faceMotion": 2,
+          "sourceSHA256": "cc69f02d8f7f467450a50ad2752391e3b92775b4a2177fd6e7865e19f6aaf1fa",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_012",
+          "row": 1661,
+          "audioGuid": "c48d0658a7a0b2047abc08964a51c06a",
+          "faceMotion": 7,
+          "sourceSHA256": "bc59eda13c60071473c49b1f4de961815a9e501adee32b2ed53a90b812f7d38b",
+          "mouthWeightDelta": 0.19101300000005472
+        },
+        {
+          "group": "clickheroine_normal_019",
+          "row": 1668,
+          "audioGuid": "3cbcba491465f8c4e8e92562697f6555",
+          "faceMotion": 0,
+          "sourceSHA256": "96ee860d7a82340f6942715364d3b0245785e0fe86685a8af9e0a2598cb515b5",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_017",
+          "row": 1666,
+          "audioGuid": "2ed276a7c81d110409856d67fbe39959",
+          "faceMotion": -1,
+          "sourceSHA256": "8dab4aa0e1438388c88d0c259ccabec6498c128fc421c6eef9bafaa3c55be3bb",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_009",
+          "row": 1658,
+          "audioGuid": "47e5893b793fc2343aa39431f99dbe61",
+          "faceMotion": 4,
+          "sourceSHA256": "ea5871bb67d5e8869a0d90cc40e078e63753014ab0df5206f76c9280f4d9df5e",
+          "mouthWeightDelta": 0.3202454
+        },
+        {
+          "group": "clickheroine_normal_016",
+          "row": 1665,
+          "audioGuid": "56edb0fa247522245860cf538f2185e7",
+          "faceMotion": 7,
+          "sourceSHA256": "90921771900bb21215a20100877c049e0e9d473cd7e43b4fb9105838ad806eb2",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_014",
+          "row": 1663,
+          "audioGuid": "88027032d8d44964db36cfcf8a0f7cde",
+          "faceMotion": 0,
+          "sourceSHA256": "2f0a4d103e5ed26f0096ec76d8be31c7281ca2aee02840faf885ea8e4a9d758e",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_008",
+          "row": 1657,
+          "audioGuid": "61ee9708753457e4aa315b9e6659f39c",
+          "faceMotion": 7,
+          "sourceSHA256": "d225951a28e60785535805f1704a5b965bb3467620d0c4092aa5ce66dcaf7d36",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_007",
+          "row": 1656,
+          "audioGuid": "04b9544a3f63087429f8b5b87202f348",
+          "faceMotion": 0,
+          "sourceSHA256": "10f25cd5c0a1a9a9c11db585b8c85b594eb737a10779074ac7bcba8a4e282ddd",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_010",
+          "row": 1659,
+          "audioGuid": "fc69668eedee83d4e8a65aefb088eaf9",
+          "faceMotion": 0,
+          "sourceSHA256": "27098ef35e7c79d298306de7c7a627b4b191c6d89d2ba30eb36c1d6d16667d64",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_006",
+          "row": 1655,
+          "audioGuid": "646823a03f3aad346823d78512c7e20b",
+          "faceMotion": -1,
+          "sourceSHA256": "b721b5fe588310f61cebe9fee0ffdc93e542370cb01c778c5f8149ab3514905b",
+          "mouthWeightDelta": 0.28517074000000003
+        },
+        {
+          "group": "clickheroine_normal_021",
+          "row": 1670,
+          "audioGuid": "9d971941247fbd64a86281cfbe7799d8",
+          "faceMotion": -1,
+          "sourceSHA256": "a75ea3646ff698b5817c070a74c3152ce09394f8e8841657357991da2c2c6239",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_004",
+          "row": 1653,
+          "audioGuid": "dbe0f26576fb5424ab1aff42325673ce",
+          "faceMotion": -1,
+          "sourceSHA256": "46465276b9d70bfeddf14b6720efbb340569b7be5b4619d7c459214d4d33151b",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_018",
+          "row": 1667,
+          "audioGuid": "caf73716cc026cc4382b67cfd8564dc6",
+          "faceMotion": 0,
+          "sourceSHA256": "6e353e96b1333877672d99e0027a657379568524d67480ef6db09161b1d056b0",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_011",
+          "row": 1660,
+          "audioGuid": "940b264584dbf7848b47fe6af8770981",
+          "faceMotion": 2,
+          "sourceSHA256": "f76e0110a53b8685896a2187d0fcd2f79994e11caa4c002f8f3cb7302ce2a87a",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_022",
+          "row": 1671,
+          "audioGuid": "0eaa0270beee146438e2d131d79eed99",
+          "faceMotion": -1,
+          "sourceSHA256": "375c80226ee63c7ed12c92d0331e32448126a8776ed5e2dc94ab6e13aad9f8a9",
+          "mouthWeightDelta": 0.23255467000000002
+        },
+        {
+          "group": "clickheroine_normal_020",
+          "row": 1669,
+          "audioGuid": "a20d19568e4df4043ab153f8bf6d1eaf",
+          "faceMotion": -1,
+          "sourceSHA256": "82f8bb6271c79bf92936393fd2ed06da6967eae12690db1cf5cf3249bb04674d",
+          "mouthWeightDelta": 0.28517074000000003
+        },
+        {
+          "group": "clickheroine_normal_023",
+          "row": 1672,
+          "audioGuid": "99ccc2c4aeed43d41b34ee1ad8d66e71",
+          "faceMotion": -1,
+          "sourceSHA256": "25bebf05dae9e07e42dcd375d420f16a62013258410550b30beaac132a83b6d1",
+          "mouthWeightDelta": 0.24283587000000006
+        },
+        {
+          "group": "clickheroine_normal_015",
+          "row": 1664,
+          "audioGuid": "afc83ea5f172990448167a5fb39970a3",
+          "faceMotion": 0,
+          "sourceSHA256": "a55d2b838c2c433511d4213a20d720c629e22b3c19b7a620ae2940a38b35baea",
+          "mouthWeightDelta": 0.3202454
+        },
+        {
+          "group": "clickheroine_normal_005",
+          "row": 1654,
+          "audioGuid": "f45b509c454881347afa26ebd36b62f0",
+          "faceMotion": 1,
+          "sourceSHA256": "41608c23aa249544d0126571886a75de1b9393b01d501ace74457eefe57d686d",
+          "mouthWeightDelta": 0.08769073
+        },
+        {
+          "group": "clickheroine_normal_003",
+          "row": 1652,
+          "audioGuid": "cacf9d894afe37e4f98c9f4d9f16167d",
+          "faceMotion": 4,
+          "sourceSHA256": "28c6205c2e599f55fadabd08e5ffd6865f660b2eb34018f0578d5a5954ec81bd",
+          "mouthWeightDelta": 0.1910130000000536
+        }
+      ]
+    }
+  ],
+  "repeatAvoided": true,
+  "releasedExpressions": 23
+}

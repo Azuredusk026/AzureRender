@@ -85,11 +85,12 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [避暑闲谈](room-voice.md#避暑闲谈)已核对第一章门槛、原声与已读抽取。
 [原声回放对账](evidence/2026-11-25/archived-voice-replays/verification.json)关联十组计时语音和五组普通回应。
 [看向企鹅的闲谈](room-voice.md#看向企鹅的闲谈)已核对第十章门槛、单独等待、三段动作及冷启动。
-[计数收据](evidence/2026-11-25/smalltalk-penguin/coverage.json)对应本次矩阵生成结果。
+[普通回应的表情与口型](room-voice.md#普通回应的表情与口型)覆盖全部 23 组普通点击回应。
+[计数收据](evidence/2026-11-25/idle-face/coverage.json)对应本次矩阵生成结果。
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
-| 剧情组 | 610 | 130 | 480 |
+| 剧情组 | 610 | 148 | 462 |
 | 窗景 | 29 | 4 | 25 |
 | 环境 | 46 | 8 | 38 |
 | 装饰 | 99 | 2 | 97 |

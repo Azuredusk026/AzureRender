@@ -1219,3 +1219,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [避暑闲谈](docs/acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 114/610 组具备 Player 局部证据。
 
 [看向企鹅的闲谈](docs/acceptance/npr-room/room-voice.md#看向企鹅的闲谈)在完成第十章后开放，含单独的动作等待和三段身体转场。
+
+[普通点击回应](docs/acceptance/npr-room/room-voice.md#普通回应的表情与口型)覆盖 23 组原声、角色表情与说话口型。

@@ -270,7 +270,8 @@ function init()
             function() return translate(opening_tags) end, setHeroineState)
     end
     if new_room_voice then
-        roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end)
+        local idleFace = idle_face_tracks and new_story_face(self, idle_face_tracks)
+        roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end, idleFace)
     end
     if new_work_choice then workChoice = new_work_choice(nil, translate) end
     if timer_voice_program then

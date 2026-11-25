@@ -253,6 +253,9 @@ def assemble(source, locks):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name)
+    idle_record = "evidence/2026-11-25/idle-face/verification.json"
+    attach_click_replay(story, json.loads((acceptance / idle_record).read_bytes()), identities["story-inventory"],
+                        idle_record, "Normal idle response, original voice, facial weights and mouth release")
     archive = "evidence/2026-11-25/archived-voice-replays/verification.json"
     attach_click_replay(story, json.loads((acceptance / archive).read_bytes()), identities["story-inventory"],
                         archive, "Recorded timer actions or idle interaction and matching original voice")

@@ -60,6 +60,7 @@ def main():
                    example / "assets/work-choice.lua", example / "tests/room-language.lua"])
     run(args.lua, [example / "assets/timer-voice-selector.lua", example / "assets/timer-voice-action.lua",
                    example / "tests/timer-voice-selector.lua"])
+    run(args.lua, [example / "assets/room-voice.lua", example / "tests/idle-voice-face.lua"])
     run(args.lua, [example / "assets/room-wallet.lua", example / "tests/room-wallet.lua"])
     run(args.lua, [example / "tests/purchase-cue-recovery.lua"])
     run(args.lua, [example / "assets/room-window.lua", example / "tests/room-window.lua"])

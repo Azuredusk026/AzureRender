@@ -1836,10 +1836,12 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 
 [夜晚与多云三色轮](../acceptance/nr/evidence/2026-11-25/room-weather-grading/README.md#主线配准房间)记录主线批次 2648 的整房颜色、目标表面和可逆回放。
 
-[避暑闲谈](../acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 130/610 组具备 Player 局部证据。
+[避暑闲谈](../acceptance/npr-room/room-voice.md#避暑闲谈)在第一章完成后开放，包含六句原声。当前剧情矩阵有 148/610 组具备 Player 局部证据。
 
 [主线头发探针回放](../acceptance/nr/evidence/2026-11-25/room-hair-surface/README.md#主线-player-配准回放)记录夜晚及多云的冻结表面、天空与回退结果。
 
 [计时与空闲原声收据](../acceptance/npr-room/evidence/2026-11-25/archived-voice-replays/main-verification.json)记录十五组剧情引用的八项输入摘要。
 
 [看向企鹅的闲谈](../acceptance/npr-room/room-voice.md#看向企鹅的闲谈)支持第十章后的原声、动作等待及重开。
+
+[普通回应的表情与口型](../acceptance/npr-room/room-voice.md#普通回应的表情与口型)覆盖 23 组空闲点击和换轮首句，保留既有闲谈的已读档入口。

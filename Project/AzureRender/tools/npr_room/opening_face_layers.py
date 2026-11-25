@@ -61,6 +61,13 @@ def compile_catalog(source, receipt_path, graph_file, models, skeleton_file):
     model_receipt = load(models / MORPH_RECEIPT)
     if model_receipt["faceGlbSHA256"] != digest(mesh_file) or model_receipt["inputGlbSHA256"] != receipt["meshSHA256"]:
         raise ValueError("Facial layers require the sampled body binding")
+    names, program = compile_face_program(source, receipt, graph, mesh_file, skeleton_file)
+    return {"schemaVersion": 1, "meshSHA256": digest(mesh_file), "sourceSHA256": digest(receipt_path),
+            "skeletonSHA256": digest(skeleton_file), "targets": names, "chaptersSHA256": receipt["chaptersSHA256"],
+            "program": program}
+
+
+def compile_face_program(source, receipt, graph, mesh_file, skeleton_file):
     gltf, _ = parse_glb(mesh_file)
     mesh, = gltf["meshes"]
     names, defaults = mesh["extras"]["targetNames"], mesh["weights"]
@@ -91,12 +98,12 @@ def compile_catalog(source, receipt_path, graph_file, models, skeleton_file):
     facial, voiced = tracks(source, receipt, names)
     preset = {"schemaVersion": 1, "id": "opening-story-expression",
               "skeletonFingerprint": skeleton["skeletonFingerprint"]}
-    return {"schemaVersion": 1, "meshSHA256": digest(mesh_file), "sourceSHA256": digest(receipt_path),
-            "skeletonSHA256": digest(skeleton_file), "targets": names, "chaptersSHA256": receipt["chaptersSHA256"],
-            "program": {"node": ACTOR, "defaults": defaults, "keys": [json.dumps(name) for name in names],
-                        "prefix": json.dumps(preset, separators=(",", ":"))[:-1] + ',"morphs":[',
-                        "nodePath": json.dumps(face["path"]), "facial": facial, "faceBlend": blend,
-                        "silent": facial["0"], "voiced": voiced, "speakIn": times["anim_face_talk"], "speakOut": times["_None"]}}
+    return names, {
+        "node": ACTOR, "defaults": defaults, "keys": [json.dumps(name) for name in names],
+        "prefix": json.dumps(preset, separators=(",", ":"))[:-1] + ',"morphs":[',
+        "nodePath": json.dumps(face["path"]), "facial": facial, "faceBlend": blend,
+        "silent": facial["0"], "voiced": voiced, "speakIn": times["anim_face_talk"], "speakOut": times["_None"],
+    }
 
 
 def compile_gaze(catalog, source, models, basis_path, receipt, inspector, output_parent):

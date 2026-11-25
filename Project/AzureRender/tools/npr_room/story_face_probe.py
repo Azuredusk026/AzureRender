@@ -10,15 +10,10 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 
 
-def stage(source, project, graph, chapter_file, model, body_morphs=None, additive_overlays=False):
-    controller = json.loads(graph.read_bytes())
-    chapters = json.loads(chapter_file.read_bytes())["chapters"]
-    numbers = {row["faceMotion"] for chapter in chapters for row in chapter["commands"]
-               if "faceMotion" in row and row["faceMotion"] >= 0} | {18}
+def collect_sources(source, controller, numbers, layer_names):
     wanted = {controller["source"]: controller["sourceSHA256"]}
     routes = {}
     state_layers = {row["m_Name"]: row for row in controller["layers"]}
-    layer_names = ("Facial", "Talk", "LookPlayer", "plankshake") if additive_overlays else ("Facial", "Talk", "LookPlayer")
     for name in layer_names:
         layer = state_layers[name]
         machine = controller["machines"][str(layer["m_StateMachine"]["fileID"])]
@@ -44,6 +39,17 @@ def stage(source, project, graph, chapter_file, model, body_morphs=None, additiv
             wanted[path] = digest(source / path)
     if set(routes) != numbers:
         raise ValueError("Opening expressions do not resolve to the source graph")
+
+    return wanted, routes
+
+
+def stage(source, project, graph, chapter_file, model, body_morphs=None, additive_overlays=False):
+    controller = json.loads(graph.read_bytes())
+    chapters = json.loads(chapter_file.read_bytes())["chapters"]
+    numbers = {row["faceMotion"] for chapter in chapters for row in chapter["commands"]
+               if "faceMotion" in row and row["faceMotion"] >= 0} | {18}
+    layers = ("Facial", "Talk", "LookPlayer", "plankshake") if additive_overlays else ("Facial", "Talk", "LookPlayer")
+    wanted, routes = collect_sources(source, controller, numbers, layers)
 
     bodies = {}
     if body_morphs:
