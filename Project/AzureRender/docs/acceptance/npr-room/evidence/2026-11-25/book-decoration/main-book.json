@@ -1,0 +1,73 @@
+{
+  "windows": [
+    {
+      "pid": 31428,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 43548,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 45040,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 43436,
+      "title": "AzureRender"
+    }
+  ],
+  "layouts": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "locked": true,
+  "protectedFuture": true,
+  "coldRestorePixels": 0,
+  "defaultPixels": 0,
+  "distinctPixels": {
+    "1-2": 667,
+    "1-3": 4138,
+    "1-4": 4211,
+    "1-5": 470,
+    "2-3": 4129,
+    "2-4": 4211,
+    "2-5": 810,
+    "3-4": 1897,
+    "3-5": 4141,
+    "4-5": 4211
+  },
+  "source": "6fcb1da",
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+  "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+  "restored": "Book_4",
+  "prerequisite": "later_01",
+  "inventory": "96ed415565117ac039e282f54499c0e9052885f8eb36c7644dd988742919d21e",
+  "captures": {
+    "choices/book-1.png": "22f7bac1787ac526c2d7a049bc7f8b4ad51f1dedbf1ad5fac7aa888f04c8ef7a",
+    "choices/book-2.png": "7154cbb20f9cbf87fb63fd57ee359f947af6f0c24063fe2eb52ba795c175eacf",
+    "choices/book-3.png": "17f17e1e7dd557acaf20bb585a06bdb69e598642a6bd7f8b91342eed0700f399",
+    "choices/book-4.png": "ab9570f632eb14c29ccdfcc7920d3301e78d2bacb2a2c6416d83160bd0891644",
+    "choices/book-5.png": "8d66b18d0387156577b2181b6ca044fdbb3d6453d40665f14e7e4644f1d1d914",
+    "choices/choices.png": "67108a117b12728a48e96a08f6be9596f0bce204a889de097b67acdc9f923f55",
+    "future/future.png": "571ed8e05c1761ef0232dd8701c05afa43d1a66641bf254a1afb6b99d1aa3d82",
+    "locked/default.png": "1ad7e2efcd071c7928466f2b4f9de0059e5a712b01267d20a5d37ff2418d35b6",
+    "locked/locked.png": "ea2c7fd3c423d2abc0e3792fd1bcbebd8c89c24c71026d2bb04d9edffe35fdb2",
+    "restart/restored.png": "49a20feca05c40940d9d8a0b7ce780fd98e6960f49d38e9a062bdd0c3118bb63"
+  },
+  "mainBatch": 2808,
+  "inputRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-221854-main-seventh-room-talk-b9b5ba\\room",
+  "sourceBatch": 2795,
+  "stagedRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-232134-main-five-book-layouts-946a94\\room",
+  "sourceSkinIDs": [
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "cleanUnloads": 4
+}

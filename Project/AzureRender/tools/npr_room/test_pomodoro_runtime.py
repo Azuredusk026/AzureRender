@@ -67,7 +67,8 @@ def main():
     run(args.lua, [example / "assets/sweets-window.lua", example / "tests/sweets-window.lua"])
     run(args.lua, [example / "assets/room-wallet.lua", example / "assets/room-window.lua",
                    example / "assets/ferris-window.lua", example / "tests/ferris-window.lua"])
-    run(args.lua, [example / "assets/story-book-layout.lua", example / "tests/story-book-layout.lua"])
+    run(args.lua, [example / "assets/story-book-layout.lua", example / "assets/book-menu.lua",
+                   example / "tests/story-book-layout.lua"])
     run(args.lua, [example / "assets/story-body.lua", example / "tests/story-body.lua"])
     run(args.lua, [example / "assets/story-desk.lua", example / "tests/story-desk.lua"])
     run(args.lua, [example / "assets/story-progress.lua", example / "assets/story-reader.lua",

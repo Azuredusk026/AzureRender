@@ -289,6 +289,16 @@ def assemble(source, locks):
     windows = window_rows(scene, enum_values(read("WindowViewType.cs")))
     attach_window_references(windows, images)
     items = unlock_rows(unlocks, story, windows)
+    book_record = "evidence/2026-11-25/book-decoration/verification.json"
+    book_proof = json.loads((acceptance / book_record).read_bytes())
+    if book_proof["unlocksSHA256"] != identities["unlock-catalog"]:
+        raise ValueError("Book arrangements use a different unlock catalog")
+    for name in book_proof["sourceGroups"]:
+        item = items["decoration"][name]
+        if item["preconditions"].get("scenario") != book_proof["prerequisite"]:
+            raise ValueError(f"Book menu prerequisite differs from source: {name}")
+        item["evidence"].append({"level": "player-partial", "record": book_record,
+                                 "scope": "Room menu selection, saved layout ID and distinct rendered arrangement"})
     sounds = set(enum_values(read("AmbientSoundType.cs")).values())
     for name, row in items["environment"].items():
         sound = "Fireworks_First" if name == "Fireworks" else name

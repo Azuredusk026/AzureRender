@@ -32,3 +32,20 @@
 python -B -m tools.npr_room.build_story_book_room --source $unitySource --catalog $assetCatalog --room $cityRoom --output $bookRoom
 python -B tools/npr_room/test_story_player.py --normal-room --verify-books --player $player --room $bookRoom --resource-root $runtimeResources --chapters $chapters --inventory $storyInventory --output $bookReplay
 ```
+
+## 普通房间的书本菜单
+
+房间左上角的书本按钮使用当前游戏语言。原版装饰模型 `4001` 的五种布置对应外观编号 7 至 11。新档显示默认的 `Book_1`。已读列表包含 `later_01` 后，菜单提供五个带原色标的选项，勾号表示当前布置。
+
+界面线可将原版书本分类入口绑定到 `books-open`，将五个外观分别绑定到 `book-layout-1` 至 `book-layout-5`。房间端通过 `books:canChoose()` 提供可选状态，`books:selection()` 返回原布置名。点击选项调用 `books:choose(name)`，其返回值表示选取是否生效。剧情开始时收起菜单。分类名和锁定提示分别读取 `ui_decoration_book` 和 `ui_decoration_locked_contents`。
+
+系统先保存选择，再切换场景对象。剧情中的临时布置在剧情结束后恢复。五种布置分别启用 2、3、3、3、2 个对象，其中两对布置各共用一个对象。
+
+```powershell
+python -B -m tools.npr_room.book_decoration_room --source $unitySource --catalog $assetCatalog --room $playableRoom --output $bookRoom
+python -B tools/npr_room/room_runtime.py replay test_book_decoration_player --room $bookRoom --output $bookReplay
+```
+
+[批次 2795 的四次回放](evidence/2026-11-25/book-decoration/verification.json)覆盖新档锁定、五种选择与存档、冷重开和高版本档案保护。已解锁测试档预置通关至 `later_01` 的记录。五种布置在指定书本区域两两相差 470 至 4,211 个像素。`Book_4` 冷重开及 `Book_1` 与新档默认布置的对照均为零差异。
+
+主线在第七组闲谈的房间副本中核对五种布置、剧情锁定与冷重开。四次退出均释放全部缓冲区与图像。[主线实景收据](evidence/2026-11-25/book-decoration/main-book.json)

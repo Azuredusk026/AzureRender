@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-230343-room-book-panel-replay-dc6ad6",
+  "matrixSHA256": "96ed415565117ac039e282f54499c0e9052885f8eb36c7644dd988742919d21e",
+  "coverage": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 5,
+      "withoutPlayerEvidence": 94
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 11,
+      "withoutPlayerEvidence": 35
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 19
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 211,
+      "withoutPlayerEvidence": 399
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 6,
+      "withoutPlayerEvidence": 23
+    }
+  }
+}

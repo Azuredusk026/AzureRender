@@ -1,0 +1,113 @@
+{
+  "changer": 25985,
+  "default": "Book_1",
+  "prerequisite": "later_01",
+  "sourceGroups": {
+    "Book_1": [
+      1404,
+      6027
+    ],
+    "Book_2": [
+      5583,
+      2918,
+      628
+    ],
+    "Book_3": [
+      6128,
+      3255,
+      628
+    ],
+    "Book_4": [
+      4305,
+      3634,
+      6695
+    ],
+    "Book_5": [
+      6930,
+      6027
+    ]
+  },
+  "sceneSHA256": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+  "masterSHA256": "9d2beabca442be7c73201a08eeaaa547659b3c40e3c7323675d8e7191f869597",
+  "unlocksSHA256": "326bb0be2016dbf1a3d8ba7f3e2b81c1de39c2e96a6762ae08da3121dca3afea",
+  "levelSHA256": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+  "controllerSHA256": "c21b3c57bfaca538684e7f50912abb32c05c29e5d64070ced9bf0365633fa0b5",
+  "documentSHA256": "a8af3bee26bc3a7a47840ad0acbba371a61d0d7180fd670bcc0bef0cb6ff0b61",
+  "batch": 2795,
+  "run": "20261125-230343-room-book-panel-replay-dc6ad6",
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "replaySHA256": "49b43cf853407718585304a7c7a37aa0ad0f6268a889cbe12cbfeb3b9df04171",
+  "assemblySHA256": "a3a668e1e6142f1dc6f96a5933cb103a4914ddbaa22ec49f19781f5280b97514",
+  "textureCount": 4,
+  "meshCount": 11,
+  "sourceCategory": 4,
+  "sourceModel": 4001,
+  "sourceSkinIDs": [
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "fixtureReadThrough": "later_01",
+  "restored": "Book_4",
+  "captureRect": [
+    347,
+    484,
+    466,
+    539
+  ],
+  "captures": {
+    "choices/book-1.png": "65927426bdb78112f6af24a7be748e1454e2783b44d54573decbe83f5a6096c4",
+    "choices/book-2.png": "c6d43d555a47e8b709e7d67f25d38d630e94a6940e60c400a55bb21bec55d3c8",
+    "choices/book-3.png": "8ef79d36da44890acfbbec04a26cf684c92442d86173ddf05f6ddff86ef995af",
+    "choices/book-4.png": "48784cf866a43de54cee3d7a03572564eec1e2d96b9401f01ee60cdc4fe51140",
+    "choices/book-5.png": "2e62013dc558f3f7fad666d401d71d8ad7e5fea3f34f25e7e33f701ae0b8433d",
+    "choices/choices.png": "67108a117b12728a48e96a08f6be9596f0bce204a889de097b67acdc9f923f55",
+    "future/future.png": "e417af13c18ac57a556100f9ca6ea339c774918f242c8faf183e544fdd1f1f22",
+    "locked/default.png": "53177a4a59b74f1cfee99408cfaec068a8e4637545d373f07859ef9d145ace88",
+    "locked/locked.png": "80c7eb2ba40448aaea628d690ca2d0927d490c48a6e57b676e074976420f1bdc",
+    "restart/restored.png": "49a20feca05c40940d9d8a0b7ce780fd98e6960f49d38e9a062bdd0c3118bb63"
+  },
+  "windows": [
+    {
+      "pid": 14524,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 10740,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 20068,
+      "title": "AzureRender"
+    },
+    {
+      "pid": 29956,
+      "title": "AzureRender"
+    }
+  ],
+  "layouts": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "locked": true,
+  "protectedFuture": true,
+  "coldRestorePixels": 0,
+  "defaultPixels": 0,
+  "distinctPixels": {
+    "1-2": 667,
+    "1-3": 4138,
+    "1-4": 4211,
+    "1-5": 470,
+    "2-3": 4129,
+    "2-4": 4211,
+    "2-5": 810,
+    "3-4": 1897,
+    "3-5": 4141,
+    "4-5": 4211
+  }
+}

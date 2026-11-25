@@ -1,6 +1,7 @@
 function new_story_book_layout(host, layouts, default, unlockGroup, mainCategory)
     local slot = "room-book-layout"
     local books, members, nodes, prescanned = {}, {}, {}, {}
+    local inStory = false
     local startsMotion = {Text = true, ChangeMotion = true, AddTextLoop = true, DirectionGameStartCamera = true}
     for name, layout in pairs(layouts) do
         local selected = {}
@@ -27,10 +28,23 @@ function new_story_book_layout(host, layouts, default, unlockGroup, mainCategory
     local function stillLocked()
         local progress = host:read_save("room-unlocks")
         if progress == nil then return true end
-        if type(progress) ~= "table" or progress[1] ~= 1 or type(progress[2]) ~= "table" then return false end
+        if type(progress) ~= "table" or progress[1] ~= 1 or type(progress[2]) ~= "table" then return nil end
         for _, group in ipairs(progress[2]) do
             if group == unlockGroup then return false end
         end
+        return true
+    end
+
+    function books:canChoose()
+        return not inStory and stillLocked() == false and read() ~= nil
+    end
+
+    function books:selection() return read() end
+
+    function books:choose(name)
+        if not members[name] or not self:canChoose() then return false end
+        if read() ~= name and not host:try_write_save(slot, {1, name}) then return false end
+        present(name)
         return true
     end
 
@@ -41,6 +55,7 @@ function new_story_book_layout(host, layouts, default, unlockGroup, mainCategory
     end
 
     function books:begin(chapter, replay)
+        inStory = true
         prescanned = {}
         -- The route gate opens only the next unfinished chapter outside replay.
         local persist = not replay and chapter.category == mainCategory and stillLocked()
@@ -62,6 +77,7 @@ function new_story_book_layout(host, layouts, default, unlockGroup, mainCategory
     end
 
     function books:finish()
+        inStory = false
         prescanned = {}
         present(read() or default)
     end
