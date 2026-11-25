@@ -1,0 +1,183 @@
+{
+  "source": "smalltalk_05_001_1",
+  "result": {
+    "interrupt": {
+      "motionFrame": 31,
+      "voiceFrame": null,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 84,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "reentered": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "no-click": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": false,
+      "clickFrames": [],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "shorter": {
+      "motionFrame": 31,
+      "voiceFrame": 91,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 275,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          91,
+          1,
+          1
+        ],
+        [
+          211,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    },
+    "undo": {
+      "motionFrame": 31,
+      "voiceFrame": 211,
+      "fps": 60,
+      "clicked": true,
+      "clickFrames": [
+        44,
+        53
+      ],
+      "lastFrame": 395,
+      "transitions": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          31,
+          1,
+          0
+        ],
+        [
+          211,
+          1,
+          1
+        ],
+        [
+          331,
+          0,
+          1
+        ]
+      ],
+      "decoded": [
+        "ready.wav"
+      ]
+    }
+  },
+  "sceneSha256": "63682cff5ed61f0a19a7d16194e2085419a71930bfddb7f2dc1d8b5b2f6fffac",
+  "manifests": {
+    "standard": "5f417b6da01fb915adbaf3a1f9eae8fb77d5b2fd74ae670e735f5b3c76fdeea3",
+    "shorter": "a4fab8851849b4657857c84e128ba73e48ea1debf3c0a3b76dd2ff42dd5da769",
+    "undo": "42d17966d8fc062682a7504687ef2fdfdd9b8810ba0901cfadce97ac9e0b1264"
+  },
+  "readerSha256": "32b60c2d343a8b0d159cb1e95fececf15b3f78ff0acd83c1a1a478c4fb5c7630",
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "voiceSha256": "ba899d639e7a305fd08aa8e39a671f5fc2570582c902538c505c8b0f4ac78b96",
+  "queue": 2687
+}

@@ -34,5 +34,6 @@ function update(dt)
     if self:pressed("enter") and story:state() == "idle" then story:start(chapter, 0, false, true) end
     local input
     if self:pressed("next") then input = "next" end
+    if commands.signalAction and self:pressed(commands.signalAction) then input = "script" end
     story:update(dt, input)
 end
