@@ -23,12 +23,13 @@ def awards(profile):
     return json.loads(files[0].read_bytes())["payload"] if files else [1, []]
 
 
-def replay(player, resources, room, output, achievement_episode=None):
+def replay(player, resources, room, output, achievement_episode=None, exit_episode=None):
     output.mkdir()
     receipt = json.loads((room / "choice-receipt.json").read_bytes())
     report = dict(playerSHA256=digest(player), sourceInventorySHA256=receipt["storySHA256"],
                   productionControllerSHA256=digest(room / "assets/pomodoro.lua"), observed=[])
-    cases = (("pomodoro", achievement_episode),) if achievement_episode else (("pomodoro", 20), ("countup", 19))
+    selected = achievement_episode or exit_episode
+    cases = (("pomodoro", selected),) if selected else (("pomodoro", 20), ("countup", 19))
     for mode, take in cases:
         folder = output / mode
         folder.mkdir()
@@ -76,9 +77,21 @@ def replay(player, resources, room, output, achievement_episode=None):
             if achievement_episode and option == 3:
                 save(saved, project, "room-achievements", [1, [*baseline[1], AWARD]])
             trial = folder / f"option-{option}"
+            if exit_episode and option == 3:
+                slot, = saved.glob("project-*/save-work-conversation.json")
+                prior = slot.read_bytes()
+                with playing(player, project, resources, saved, folder / "interrupted") as (click, _, _, _):
+                    assert checkpoint(saved, 2) == prompt
+                    save(saved, project, "work-conversation", [2, "protected"])
+                    protected = slot.read_bytes()
+                    click(f"room-choice-option-{option}")
+                    assert slot.read_bytes() == protected
+                    slot.write_bytes(prior)
+                assert checkpoint(saved, 3) == [1, take, 3, option]
             with playing(player, project, resources, saved, trial) as (click, _, _, _):
-                assert checkpoint(saved, 2) == prompt
-                click(f"room-choice-option-{option}")
+                if not (exit_episode and option == 3):
+                    assert checkpoint(saved, 2) == prompt
+                    click(f"room-choice-option-{option}")
                 assert checkpoint(saved, 3) == [1, take, 3, option]
                 if achievement_episode and option == 2:
                     assert checkpoint(saved, 0, timeout=35) == [1, 0, 0, 0, True]
@@ -104,6 +117,8 @@ def replay(player, resources, room, output, achievement_episode=None):
         report["observed"].append(dict(mode=mode, group=episode["group"], row=episode["intro"]["row"],
                                        introAudioGuid=episode["intro"]["audioGuid"], branches=branches,
                                        restoredPrompt=prompt, testControllerSHA256=digest(script)))
+        if exit_episode:
+            report.update(exitRecoveredOption=3, coldRestoredCheckpoint=[1, take, 3, 3], protectedFuture=True)
         if achievement_episode:
             report.update(awarded=AWARD, protectedNewerSave=True, coldRetryWithoutAudio=True, grantedOnce=True)
         (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -113,6 +128,8 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("player", "resources", "room", "output"):
         cli.add_argument("--" + name, type=Path, required=True)
-    cli.add_argument("--achievement-episode", type=int, choices=range(1, 21))
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--achievement-episode", type=int, choices=range(1, 21))
+    mode.add_argument("--exit-episode", type=int, choices=range(1, 21))
     args = cli.parse_args()
-    replay(args.player, args.resources, args.room, args.output, args.achievement_episode)
+    replay(args.player, args.resources, args.room, args.output, args.achievement_episode, args.exit_episode)

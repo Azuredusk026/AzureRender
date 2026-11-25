@@ -71,6 +71,10 @@ function new_work_choice(random, translate)
         end
     end
 
+    function controller:flush()
+        if pendingCheckpoint then writeCheckpoint(pendingCheckpoint) end
+    end
+
     function controller:recordWork(seconds) worked = worked + seconds end
 
     function controller:enable()

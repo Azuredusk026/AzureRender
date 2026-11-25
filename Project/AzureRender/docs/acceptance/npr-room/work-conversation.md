@@ -66,3 +66,13 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 恢复兼容格式后补写两项成就，以及再次重开后的原字节。
 
 实际主树批次 2658 使用本地 Release Player 完成五次启动。高版本成就档在 90 帧内保持原字节，恢复可写数据后补登教程和计时两项。另一份使用版本一日历的档案在首次加载后补登，两次冷重开的成就文件摘要和修改时间均一致。批次 2657 的轮询曾遇到 Windows 文件访问冲突，完整复跑结果见[主树旧档案收据](evidence/2026-11-25/smalltalk-heatstroke/actual-main-reopen.json)。
+
+## 第二组工后对话
+
+玩家从番茄钟休息阶段点击交谈，可以进入 `pomodoroend_02`。选择回答会登记当前剧情组、回答阶段和选项编号。若选项暂时无法保存，正常退出时会再次尝试写入最近一次选择。存档版本高于控制器支持的版本时，保留其内容。
+
+[批次 2807 的五次 Player 回放](evidence/2026-11-25/second-work-choice/verification.json)固定本次抽选组。一次进房触发提问，三个回答分别核对原声及结束行。第三个回答先在较新档案下被拒绝写入，恢复可写档案后立即正常退出。冷重开从第三个回答开头播放，播放结束后清除活动记录。
+
+## 主线联合房间
+
+共用 Release Player 在联合房间验证番茄钟结束后的第二组交谈、三项选择、响应中退出及重开恢复。[主线实景收据](evidence/2026-11-25/second-work-choice/main-room.json)登记存档检查点和三个分支的原声。

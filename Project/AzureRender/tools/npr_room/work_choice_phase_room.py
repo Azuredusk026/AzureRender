@@ -26,6 +26,8 @@ def bind(program, choice):
     if gates != 1:
         raise ValueError("Expected one timer phase gate for work conversation")
     changes = [
+        ("function shutdown()\n    if countupMode",
+         "function shutdown()\n    if workChoice then workChoice:flush() end\n    if countupMode"),
         ('countupMode and phase == "work" and countupElapsed >= 1',
          'countupMode and phase ~= "idle" and countupElapsed >= 1'),
     ]

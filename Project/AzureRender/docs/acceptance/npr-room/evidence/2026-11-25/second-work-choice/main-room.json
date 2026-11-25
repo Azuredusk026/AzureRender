@@ -1,0 +1,104 @@
+{
+  "mainBatch": 2818,
+  "source": "f320db5",
+  "sourceBatch": 2807,
+  "inputs": {
+    "source": "f320db5",
+    "base": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-232933-main-penguin-layered-room-1e6825\\room",
+    "controller": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+    "sameUI": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+    "sameFace": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27"
+  },
+  "actual": {
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "productionControllerSHA256": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+    "observed": [
+      {
+        "mode": "pomodoro",
+        "group": "pomodoroend_02",
+        "row": 1383,
+        "introAudioGuid": "b96146815b4b50e4eb50efa7c3d3ebff",
+        "branches": [
+          {
+            "option": 1,
+            "responseRow": 1387,
+            "endRow": 1388,
+            "audioGuid": "4fda8581d73f364449a5d2aa1cedb238"
+          },
+          {
+            "option": 2,
+            "responseRow": 1389,
+            "endRow": 1390,
+            "audioGuid": "bf4f139fe11302f49905979ccb87f6ca"
+          },
+          {
+            "option": 3,
+            "responseRow": 1391,
+            "endRow": 1392,
+            "audioGuid": "db7bc170855dca244a8e45a5698dc8b2"
+          }
+        ],
+        "restoredPrompt": [
+          1,
+          2,
+          2,
+          0
+        ],
+        "testControllerSHA256": "daca684762c5864ee07ae5951a890c0bca2c020ff46420f2f972876d49c2e2b9"
+      }
+    ],
+    "exitRecoveredOption": 3,
+    "coldRestoredCheckpoint": [
+      1,
+      2,
+      3,
+      3
+    ],
+    "protectedFuture": true
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\live\\pomodoro\\interrupted",
+      "logs": {
+        "stdout.log": "550691f77c5e08f382c579b414d358d6dba3ade3f1ed0dd1efa7ffbec58b5722",
+        "stderr.log": "476ba875c3fd1beca4b30caa558249233ef3444a0faa7d6fcdc77015677d88dd"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\live\\pomodoro\\option-1",
+      "logs": {
+        "stdout.log": "0dcf4688fea640c1fb4afd68f6c82a276530ed36dd6d1afab26a0f5fe19f0b57",
+        "stderr.log": "ed56320a95044c8db0583192d4e72386f8ef68e6d57268eab788e6b332a22985"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\live\\pomodoro\\option-2",
+      "logs": {
+        "stdout.log": "37523646ba620bb142d0d06aad348df480c781b670eea49556010580373be469",
+        "stderr.log": "c5df8b250a277086772943fc56865ee42461aa40abd62bba30e723b0e1188d2b"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\live\\pomodoro\\option-3",
+      "logs": {
+        "stdout.log": "ef52af052635ddd7ecb85e1158bbdf61bbf6aecfc9f4b8e75b1c8da189a6fff4",
+        "stderr.log": "a10d55d011c9b20c12be6208b95f5ee1decf7fa7ee20d62885b3cef15ca13d21"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\live\\pomodoro\\prompt",
+      "logs": {
+        "stdout.log": "6d62ffe78609317844984c3a4acb906a0c18cc41e07feef2564691391add1a85",
+        "stderr.log": "c86a46756970bd7fdb174cfd5212ea556663a9e93edc2f6739e9b015cb3508ae"
+      },
+      "validation": true
+    }
+  ],
+  "sourceMatrixSHA256": "0fde25c7b81fbbb1a893dec94f165f5c0d6694488d7533ef90acb712100470ea",
+  "fixtureLogSHA256": "20d0492376389915a9d286de71a7f2019e6987bd5038ebb82b5bcb9b5d4fd538"
+}

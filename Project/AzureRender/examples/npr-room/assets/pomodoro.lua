@@ -391,6 +391,7 @@ function update(dt)
 end
 
 function shutdown()
+    if workChoice then workChoice:flush() end
     if countupMode and phase ~= "idle" and countupElapsed >= 1 then
         checkpointCountup(true)
     else

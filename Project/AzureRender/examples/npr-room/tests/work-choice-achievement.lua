@@ -40,3 +40,19 @@ records["work-conversation"] = {1, 1, 3, 1}
 local repeated = new_work_choice()
 for i=1,4 do repeated:step(2, true) end
 assert(writes == 1 and records["work-conversation"][3] == 0)
+
+records["work-conversation"] = {1, 1, 2, 0}
+local choosing = new_work_choice()
+local future = {2, "protected"}
+records["work-conversation"] = future
+pressed = "room-choice-option-1"
+choosing:step(.01, true)
+pressed = nil
+choosing:flush()
+assert(records["work-conversation"] == future)
+records["work-conversation"] = {1, 1, 2, 0}
+choosing:flush()
+local selected = records["work-conversation"]
+assert(selected[2] == 1 and selected[3] == 3 and selected[4] == 1)
+choosing:flush()
+assert(records["work-conversation"] == selected)

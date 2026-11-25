@@ -16,7 +16,13 @@ def checkpoint(profile, stage, timeout=20):
         paths = list(profile.glob("project-*/save-work-conversation.json"))
         if paths:
             path, = paths
-            document = json.loads(path.read_bytes())
+            try:
+                contents = path.read_bytes()
+            except (FileNotFoundError, PermissionError):
+                # Windows can briefly exclude readers while the Player replaces this checkpoint.
+                time.sleep(.05)
+                continue
+            document = json.loads(contents)
             assert document["schemaVersion"] == 1
             row = document["payload"]
             if row[2] == stage:

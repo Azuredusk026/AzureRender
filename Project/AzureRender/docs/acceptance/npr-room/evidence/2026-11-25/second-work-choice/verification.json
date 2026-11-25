@@ -1,0 +1,52 @@
+{
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "productionControllerSHA256": "a635e072ed048cbbdcc998a2482bbd24eb40bcff3b6188f234574039369bcd05",
+  "observed": [
+    {
+      "mode": "pomodoro",
+      "group": "pomodoroend_02",
+      "row": 1383,
+      "introAudioGuid": "b96146815b4b50e4eb50efa7c3d3ebff",
+      "branches": [
+        {
+          "option": 1,
+          "responseRow": 1387,
+          "endRow": 1388,
+          "audioGuid": "4fda8581d73f364449a5d2aa1cedb238"
+        },
+        {
+          "option": 2,
+          "responseRow": 1389,
+          "endRow": 1390,
+          "audioGuid": "bf4f139fe11302f49905979ccb87f6ca"
+        },
+        {
+          "option": 3,
+          "responseRow": 1391,
+          "endRow": 1392,
+          "audioGuid": "db7bc170855dca244a8e45a5698dc8b2"
+        }
+      ],
+      "restoredPrompt": [
+        1,
+        2,
+        2,
+        0
+      ],
+      "testControllerSHA256": "1ae7cc13f91c03b5d8b21bae5cc89a44a0e7ae797bebc801ad272c696fb45dcd"
+    }
+  ],
+  "exitRecoveredOption": 3,
+  "coldRestoredCheckpoint": [
+    1,
+    2,
+    3,
+    3
+  ],
+  "protectedFuture": true,
+  "batch": 2807,
+  "run": "20261125-233629-room-second-work-choice-replay-53adfa",
+  "independentPlayers": 5,
+  "privateReplaySHA256": "8971014a3faa2e80821411cdb3fb22fa831c405012e20a84137b71761bd7069d"
+}

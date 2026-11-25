@@ -1859,3 +1859,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [第七组闲谈](../acceptance/npr-room/room-voice.md#第七组闲谈)已在正常房间回放。剧情组局部覆盖为 211/610。
 
 [普通房间的书本菜单](../acceptance/npr-room/opening-book-layout.md#普通房间的书本菜单)按原装饰模型绑定五种布置。装饰局部 Player 覆盖为 5/99。
+
+[第二组工后对话](../acceptance/npr-room/work-conversation.md#第二组工后对话)验证三个回答和退出时的存档恢复。剧情组局部覆盖为 212/610。

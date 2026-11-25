@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-233629-room-second-work-choice-replay-53adfa",
+  "matrixSHA256": "0fde25c7b81fbbb1a893dec94f165f5c0d6694488d7533ef90acb712100470ea",
+  "coverage": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 5,
+      "withoutPlayerEvidence": 94
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 11,
+      "withoutPlayerEvidence": 35
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 19
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 212,
+      "withoutPlayerEvidence": 398
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 6,
+      "withoutPlayerEvidence": 23
+    }
+  }
+}
