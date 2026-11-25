@@ -191,3 +191,10 @@
 角色姿态或家具布局改变时，需复核接收范围与遮挡。
 
 主线从两种天气的原帧投影和同机位回放复算十四个区域的误差，重建四份局部网格。所选范围只覆盖登记坐姿。[主线复核收据](main-head.json)
+
+[实景复算程序](verify_room_reception.py)读取私有证据目录的完整帧与配准遮罩，
+逐项核对图像指纹、回退、头发显隐和每个区域的误差。
+
+```text
+python -B verify_room_reception.py <room-head-irradiance 目录>
+```

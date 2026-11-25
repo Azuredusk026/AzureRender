@@ -268,7 +268,8 @@
           "asset": "assets:/head-night.aziv"
         },
         "outsideDifferentPixels": 0
-      }
+      },
+      "regionMask": "97e8855084c166925a893aa5a3d89e513e30ee6b176551455344de1bdea6204e"
     },
     "Cloudy": {
       "regions": {
@@ -454,7 +455,8 @@
           "asset": "assets:/head-cloudy.aziv"
         },
         "outsideDifferentPixels": 0
-      }
+      },
+      "regionMask": "c513714f76711be5342b4f6b883231a48b1df3fc9e9115761b03cbdf322ec12d"
     }
   }
 }
