@@ -13,12 +13,19 @@ from tools.npr_room.build_work_calendar import integrate_calendar, replace_calen
 from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
+from tools.npr_room.room_ui_sprites import stage_images
 from tools.npr_room.room_geometry import copy_room_asset
 from tools.npr_room.room_language import FIELDS, calendar_config, calendar_strings
 from tools.npr_room.story_chapters import lua_value, main_chapters, translations
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
+DIALOGUE_IMAGES = (
+    ("b2bf37acb7635b9468b62b6f5ec50460", "story-comment.png"),
+    ("999f069853b68144db3072777263b793", "story-bottom.png"),
+    ("8cabc80d7f5160942b57a625cbaca358", "story-choice.png"),
+    ("7aebf365434972246bfc5d6dc7ecb267", "story-choice-hover.png"),
+)
 PREFIX = "opening-story-"
 SOURCES = (
     ("opening-story-voice", "azure.audio-source", {"volume": .5}),
@@ -106,31 +113,28 @@ def markup(base, count=2):
         "</body>", "</div>\n" + language + room_controls + controls + "</body>")
 
 
-def stage_dialogue_images(assets, inventory):
-    catalog = inventory.parent.parent / "image-catalog"
-    images = json.loads((catalog / "image-catalog.json").read_bytes())["slots"]
-    sprites = json.loads((inventory.parent / "sprite-catalog.json").read_bytes())["slots"]
-    outputs = {}
-    for guid, filename in (("b2bf37acb7635b9468b62b6f5ec50460", "story-comment.png"),
-                           ("999f069853b68144db3072777263b793", "story-bottom.png"),
-                           ("8cabc80d7f5160942b57a625cbaca358", "story-choice.png"),
-                           ("7aebf365434972246bfc5d6dc7ecb267", "story-choice-hover.png")):
-        sprite = sprites[guid]
-        source = images[sprite["texture"]]
-        atlas = catalog / source["media"]
-        if sprite["state"] != "region-mapped" or digest(atlas) != source["sha256"]:
-            raise ValueError(f"Invalid room dialogue sprite: {guid}")
-        rect = sprite["textureRectangle"]
-        with Image.open(atlas) as image:
-            left, bottom = round(rect["x"]), image.height - round(rect["y"])
-            region = image.crop((left, bottom - round(rect["height"]), left + round(rect["width"]), bottom))
-            logical = sprite["logicalRectangle"]
-            canvas = Image.new("RGBA", (round(logical["width"]), round(logical["height"])))
-            offset = sprite["textureOffset"]
-            canvas.paste(region, (round(offset["x"]), canvas.height - region.height - round(offset["y"])))
-            canvas.save(assets / filename)
-        outputs[filename] = {"sprite": guid, "atlasSHA256": source["sha256"], "sha256": digest(assets / filename)}
-    return outputs
+def tile_story_backdrop(assets, inventory, images):
+    # Unity Image.Type.Tiled preserves the upper border and repeats the centre from the bottom left.
+    filename = "story-bottom.png"
+    sprite = images[filename]["sprite"]
+    catalog = json.loads((inventory.parent / "sprite-catalog.json").read_bytes())["slots"]
+    top = round(catalog[sprite]["border"]["w"])
+    with Image.open(assets / filename) as tile:
+        column = Image.new("RGBA", (tile.width, 308))
+        column.paste(tile.crop((0, 0, tile.width, top)), (0, 0))
+        body = tile.crop((0, top, tile.width, tile.height))
+        bottom = column.height
+        while bottom > top:
+            height = min(body.height, bottom - top)
+            column.paste(body.crop((0, body.height - height, tile.width, body.height)), (0, bottom - height))
+            bottom -= height
+    backdrop = Image.new("RGBA", (1920, column.height))
+    for left in range(0, backdrop.width, column.width):
+        backdrop.paste(column, (left, 0))
+    output = assets / "story-bottom-tiled.png"
+    with output.open("xb") as target:
+        backdrop.save(target, format="PNG")
+    images[output.name] = {"source": filename, "sha256": digest(output)}
 
 
 def stage(room, output, chapters, inventory):
@@ -194,7 +198,8 @@ end
         write(assets / "room.azurelevel", level)
         (assets / "pomodoro.lua").write_bytes(script)
         (assets / "timer.rml").write_text(content, encoding="utf-8", newline="\n")
-        images = stage_dialogue_images(assets, inventory)
+        images = stage_images(assets, inventory, DIALOGUE_IMAGES)
+        tile_story_backdrop(assets, inventory, images)
         report = {"schemaVersion": 1, "dialogueImages": images, "chaptersSHA256": digest(chapters), "inventorySHA256": digest(inventory),
                   "startupScene": descriptor["startupScene"], "roomScene": "assets:/room.azurelevel",
                   "levelSHA256": digest(assets / "room.azurelevel"), "scriptSHA256": digest(assets / "pomodoro.lua"),

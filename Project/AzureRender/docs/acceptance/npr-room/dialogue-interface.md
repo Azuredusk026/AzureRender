@@ -17,9 +17,9 @@ Recovery Windows 1.17.3 的 `RoomScene.unity`、`StorySystemUI.cs` 和 `Selectio
 
 ## 装配契约
 
-常规房间使用 `tools.npr_room.build_story_room`。输入为带对白原声的房间、章节清单及剧情目录。剧情目录所在的 `source-lock` 还包含 `sprite-catalog.json`，同级资产库中的 `image-catalog/image-catalog.json` 定位原图集。装配器核对图集摘要、裁切矩形和透明边距，输出四张私有 PNG，并在 `opening-story-room-receipt.json` 记录来源和产物摘要。
+常规房间使用 `tools.npr_room.build_story_room`。输入为带对白原声的房间、章节清单及剧情目录。剧情目录所在的 `source-lock` 还包含 `sprite-catalog.json`，同级资产库中的 `image-catalog/image-catalog.json` 定位原图集。装配器核对图集摘要、裁切矩形和透明边距，输出四张原图及一张平铺底纹，并在 `opening-story-room-receipt.json` 记录来源和产物摘要。
 
-房间线装配 `assets/story-player.rml`、`assets/story-room.rml`、`assets/story-player.lua` 与 `assets/story-room.lua`。源文件均位于示例项目的 `examples/npr-room/`。派生房间保留编译后的 `assets/timer.rml`、`assets/pomodoro.lua`、四张图像和房间字体。关卡的 `azure.game-ui` 组件引用该 RML。预览和 Player 从同一项目读取这份文档。剧情完成、等级、装饰及存档操作仍由房间线提供。
+房间线装配 `assets/story-player.rml`、`assets/story-room.rml`、`assets/story-player.lua` 与 `assets/story-room.lua`。源文件均位于示例项目的 `examples/npr-room/`。派生房间保留编译后的 `assets/timer.rml`、`assets/pomodoro.lua`、五张图像和房间字体。关卡的 `azure.game-ui` 组件引用该 RML。预览和 Player 从同一项目读取这份文档。剧情完成、等级、装饰及存档操作仍由房间线提供。
 
 ## 验收范围
 
@@ -32,7 +32,9 @@ Recovery Windows 1.17.3 的 `RoomScene.unity`、`StorySystemUI.cs` 和 `Selectio
 
 批次 2800 使用共用 Release 的两个 Player 进程，从启动关卡进入 1280×720 的简体中文房间。首次教学依次播放 22 段语音，完成工具介绍并返回笔记入口。第二个进程沿正计时升至等级 2，第一章播放 10 段语音。关闭自动播放后，第 96 行在语音播完后保持；点击画面后进入第 97 行。重开剧情记录可播放教学音乐。
 
-同一批次的编辑器通过预览播放进入房间，点击教学入口后载入源行 9 的语音，停止预览后恢复编辑态。两个 Player 和编辑器退出时，缓冲区及图像分配计数均为零。截图和回放摘要保存在界面工作树的 `assets_private/npr-room-ui/validation/dialogue-2800/`。回放报告 SHA-256 为 `6ca874db4d9878a45e88a4647c8ec0303f0906f86b0ace2c4de66b32c6f41937`。第一章底部图像的横向平铺仍待校正。
+同一批次的编辑器通过预览播放进入房间，点击教学入口后载入源行 9 的语音，停止预览后恢复编辑态。两个 Player 和编辑器退出时，缓冲区及图像分配计数均为零。截图和回放摘要保存在界面工作树的 `assets_private/npr-room-ui/validation/dialogue-2800/`。回放报告 SHA-256 为 `6ca874db4d9878a45e88a4647c8ec0303f0906f86b0ace2c4de66b32c6f41937`。主线底纹按原图的 88 像素宽度重复采样，保留顶部边界，合成为 1920×308 的私有纹理。
+
+批次 2806 在带笔记与待办图标的组合房间再次走完上述两个章节及编辑器预览。回放报告 SHA-256 为 `724b1cdb20112dc655ccfa2428c574e533f0ebef880cd4146181444fd0c6bc42`。
 
 ## 主线房间回放
 

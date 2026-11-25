@@ -104,3 +104,5 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [玩家生日](player-birthday.md)属于档案字段，单列于 27 项设置之外。
 
 [休息独白](room-voice.md#休息独白)按实际播放的源行登记剧情覆盖，并登记过滤开关与冷重开。
+
+[玩家界面清单](player-interfaces.md)列出房间入口、源节点及对应画面。[剧情对白](dialogue-interface.md)登记教学与第一章的输入回放。[笔记与待办入口](tool-entry-icons.md)登记三档横屏画面的原版位置、图标和选中状态。

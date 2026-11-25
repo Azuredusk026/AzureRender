@@ -15,10 +15,16 @@ def stored(profile):
     return state["payload"]
 
 
-def replay(player, project, resources, output):
+def replay(player, project, resources, output, room_music=False):
     output.mkdir()
     profile = output / "profile"
-    with playing(player, project, resources, profile, output / "write", 5) as (click, _, type_text, screenshot):
+    startup = int(room_music)
+
+    def check_startup(window, call):
+        state = json.loads(call("query", name="game.state"))
+        assert state["audioStarts"] == startup, state["audioStarts"]
+
+    with playing(player, project, resources, profile, output / "write", startup + 5, on_ready=check_startup) as (click, _, type_text, screenshot):
         def enter(control, text):
             click(control)
             type_text(text)
@@ -47,7 +53,7 @@ def replay(player, project, resources, output):
                                 [4, "日程", [[5, "会议", "", ""]]]]], first
         screenshot()
 
-    with playing(player, project, resources, profile, output / "reopen", 3) as (click, _, type_text, screenshot):
+    with playing(player, project, resources, profile, output / "reopen", startup + 3, on_ready=check_startup) as (click, _, type_text, screenshot):
         click("todo-toggle")
         click("todo-task-next")
         click("todo-task-complete")
@@ -60,7 +66,8 @@ def replay(player, project, resources, output):
         assert restored == [1, 6, [[1, "项目", [[2, "设计", "", "2028-02-29"]]]]], restored
 
     report = {"independentPlayers": 2, "recordedCompletion": completion, "restoredTask": restored[2][0][2][0],
-              "reordered": True, "reopened": True, "removedList": True, "keptLastList": True, "audioStarts": [5, 3]}
+              "reordered": True, "reopened": True, "removedList": True, "keptLastList": True, "audioStarts": [startup + 5, startup + 3],
+              "startupAudioPerProcess": startup, "taskCues": [5, 3]}
     (output / "todo-replay.json").write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
     return report
 
@@ -69,9 +76,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("player", "project", "resource-root", "output"):
         parser.add_argument("--" + argument, type=Path, required=True)
+    parser.add_argument("--room-music", action="store_true", help="Expect one room music start before editing")
     args = parser.parse_args()
     print(json.dumps(replay(args.player.resolve(), args.project.resolve(), args.resource_root.resolve(),
-                            args.output.resolve()), ensure_ascii=False))
+                            args.output.resolve(), args.room_music), ensure_ascii=False))
 
 
 if __name__ == "__main__":

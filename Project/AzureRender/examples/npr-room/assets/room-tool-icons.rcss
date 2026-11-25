@@ -1,0 +1,22 @@
+#notes-toggle, #todo-toggle {
+    position: absolute;
+    left: auto;
+    right: 2.5vh;
+    width: 8.14815vh;
+    height: 8.14815vh;
+    padding: 0;
+    background-color: transparent;
+    z-index: 3;
+}
+#notes-toggle { top: 37.68519vh; }
+#todo-toggle { top: 46.11111vh; }
+.room-tool-face { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.room-tool-hover { opacity: 0; transition: opacity 0.1s; }
+#notes-toggle:hover .room-tool-hover, #todo-toggle:hover .room-tool-hover { opacity: 1; }
+#notes-toggle:active, #todo-toggle:active { image-color: #c8c8c8; }
+#opening-focus-notes, #opening-focus-todo {
+    left: auto; right: 1.94444vh; width: 9.25926vh; height: 9.25926vh; border-width: 0;
+    decorator: image(tool-focus.png);
+}
+#opening-focus-notes { top: 37.12963vh; }
+#opening-focus-todo { top: 45.55556vh; }

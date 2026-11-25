@@ -1,0 +1,421 @@
+{
+  "source": "30409ae",
+  "sourceBatches": [
+    2803,
+    2806
+  ],
+  "mainBatch": 2835,
+  "inputs": {
+    "source": "30409ae",
+    "base": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\room",
+    "productionRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\room",
+    "icons": {
+      "documentSHA256": "309b8744b78faa8ac881015397b85b1e4fa701999a587bb7c38adcdb2cdf5777",
+      "images": {
+        "notes-face-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "d31c3b7985ea81ce847c235d47903fd1569e55ca9e12cb389833b426bf55ae74",
+          "sprite": "3fcb523014ff3f6419bb97fe272a164e"
+        },
+        "notes-face.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b7f01fb1bf361b63c8792defcdb6e35ac449d12f7caa41d68e1832762b15ee6c",
+          "sprite": "be5d4c1039891fa4596d5d9b415a2f93"
+        },
+        "todo-face-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "00fed8749858df4c2a9c91128c1f8a7e9533f9589adc44600d8d62ff4e7b2e1a",
+          "sprite": "f28223dc3545a6345963f4b2559ff681"
+        },
+        "todo-face.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "f2ef678350304c4f38a525e4782a53d2af989b6eebe2583fa6e518e1d211ca5b",
+          "sprite": "838e24378535ded48b0664c07bfa5d67"
+        },
+        "tool-back-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "757ad17930f12955be68a110bb20e265da7068355111517f13d95eb6e549ea77",
+          "sprite": "f790eff5fbee3d14da433ecc33a8dd57"
+        },
+        "tool-back.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "70e8201864ccf2803a9b063c9276dae327121b3092c70a47ea9a51fa6d4c3ddb",
+          "sprite": "375fdf4dcb3528b4eb402900c5da95a7"
+        },
+        "tool-focus.png": {
+          "atlasSHA256": "79ae8c103d8f1cf2f4e3bea53bc49b747c2709a955a923d5b068e41c3248681a",
+          "sha256": "51984dfd5ce0531aaa22438ae324853e396f56d81a6286ea713f17a1b006caf9",
+          "sprite": "1d4f5401280f3fb4f86821e659378e1d"
+        }
+      },
+      "inputDocumentSHA256": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+      "notesSHA256": "2c90f30dcf4f1217e4c70959e8a27c654baccd27da0f05c96639857e661cbc6b",
+      "schemaVersion": 1,
+      "todoSHA256": "113a7e6198138542c8b6ce23722700651331d2472e7c677b8884470a5b58be35"
+    },
+    "backdrops": {
+      "story-comment.png": {
+        "sprite": "b2bf37acb7635b9468b62b6f5ec50460",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "6ec74ac1ed65879a1c8cb6df1ca51650114537080ff9c5a7c7a401aea9e03191"
+      },
+      "story-bottom.png": {
+        "sprite": "999f069853b68144db3072777263b793",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "b0924dba699b1d67652e6a0b21ebdaf29aaeecb8ef34140062dfbcd14aada555"
+      },
+      "story-choice.png": {
+        "sprite": "8cabc80d7f5160942b57a625cbaca358",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "649c0aa6f66fb232ff51555985cb199d384a46cd075b95c012505e53311b4dc0"
+      },
+      "story-choice-hover.png": {
+        "sprite": "7aebf365434972246bfc5d6dc7ecb267",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "496cbcc032dfc8646428c39d888dc64ec88357bd9f10d02b4e0e5837787927d0"
+      },
+      "story-bottom-tiled.png": {
+        "source": "story-bottom.png",
+        "sha256": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17"
+      }
+    },
+    "chapter": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+    "sourceRoom": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+    "face": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27"
+  },
+  "entryProof": {
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "documentSHA256": "309b8744b78faa8ac881015397b85b1e4fa701999a587bb7c38adcdb2cdf5777",
+    "states": {
+      "1280x720": {
+        "referenceSHA256": "348c30fca25dcc22c794734496ec9f81e4626ad4efec69b9595b985bfb0df65a",
+        "roomSHA256": "4c83e7bfba9ccd8347e08efdf4b6c5a074b78c713c42530c5c20bcfba8b4cdc8",
+        "controls": {
+          "notes": {
+            "center": [
+              1233,
+              301
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.9659,
+            "activeMeanLumaDifference": 40.662
+          },
+          "todo": {
+            "center": [
+              1233,
+              361
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.9129,
+            "activeMeanLumaDifference": 42.095
+          }
+        }
+      },
+      "1280x800": {
+        "referenceSHA256": "b7419bbd6e70c53f96893c829eccf6c309e5b0a084fceaa14d2a2604040dda36",
+        "roomSHA256": "1c8f66da363b496681e7680f9e725eb2c3881bffb5a191bbda862959dfa51dbc",
+        "controls": {
+          "notes": {
+            "center": [
+              1227,
+              334
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.9905,
+            "activeMeanLumaDifference": 41.04
+          },
+          "todo": {
+            "center": [
+              1227,
+              401
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.9756,
+            "activeMeanLumaDifference": 37.269
+          }
+        }
+      },
+      "1920x1080": {
+        "referenceSHA256": "93001696725895b34e13136b4e028d6cd05487ff51be6dc8c27e03219a6f462f",
+        "roomSHA256": "a691c5671ab8ed0f992b13c3febbd1625c12cd1cf4b5e65fc97eccc44ddc69f9",
+        "controls": {
+          "notes": {
+            "center": [
+              1849,
+              451
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.994,
+            "activeMeanLumaDifference": 40.577
+          },
+          "todo": {
+            "center": [
+              1849,
+              542
+            ],
+            "offsetPixels": [
+              0,
+              0
+            ],
+            "correlation": 0.9436,
+            "activeMeanLumaDifference": 42.49
+          }
+        }
+      }
+    },
+    "retail": {
+      "reference": "original-day-room-1280.png",
+      "sha256": "967c78f2d7bfbd0c46e5aa7cf4813d1af8c60870acbc5b0dab17b843b9e4bd94",
+      "clientCrop": [
+        1,
+        30,
+        854,
+        510
+      ],
+      "playerFrameSHA256": "4c83e7bfba9ccd8347e08efdf4b6c5a074b78c713c42530c5c20bcfba8b4cdc8",
+      "controls": {
+        "notes": {
+          "correlation": 0.8124,
+          "offsetInCapture": [
+            0,
+            1
+          ]
+        },
+        "todo": {
+          "correlation": 0.839,
+          "offsetInCapture": [
+            -1,
+            1
+          ]
+        }
+      }
+    },
+    "closed": {
+      "1280x720/notes": {
+        "field": "note-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "23cc046c772955f291fff546a95810a7e19915bbbaacc5bb122861d0dc729886"
+      },
+      "1280x720/todo": {
+        "field": "todo-list-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "e6e6d0bbe52795beeb7f841a04c3168b5333618652923205e6579604a7f9db5d"
+      },
+      "1280x800/notes": {
+        "field": "note-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "9f64f54d1c7dab0f9d0745daafa82a0c468107419611ccd4059d3e1002802491"
+      },
+      "1280x800/todo": {
+        "field": "todo-list-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "c9fe81a3d28442de813646276ee18cb238dc7c1150dc26a5c43d36d5723d0425"
+      },
+      "1920x1080/notes": {
+        "field": "note-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "52e3166a4d86d0dcdb8687e5ba9563ec0f902dfbf9119951704c38f7e4121d1d"
+      },
+      "1920x1080/todo": {
+        "field": "todo-list-title",
+        "result": "Game UI target has no pointer interaction",
+        "frame": "66368c26dea57482a336e356f4898af2187a848036bdaad52a8d52ad4c2c06dc"
+      }
+    }
+  },
+  "story": {
+    "replay": {
+      "launches": 2,
+      "levelFromCountup": 2,
+      "tutorialVoiceRows": [
+        9,
+        24,
+        30,
+        39,
+        44,
+        45,
+        46,
+        48,
+        57,
+        59,
+        62,
+        64,
+        67,
+        69,
+        72,
+        73,
+        74,
+        75,
+        76,
+        80,
+        85,
+        86
+      ],
+      "chapterVoiceRows": [
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        105,
+        106,
+        107,
+        108
+      ],
+      "tutorialMusic": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c.ogg"
+      ],
+      "chapterAndReplayMusic": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c.ogg",
+        "26a53cf3-9559-45b2-9563-867f8f3e9e7c.ogg",
+        "03671418-d3cf-4511-b8a7-0cd711d00089.ogg"
+      ],
+      "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+      "startupScene": "assets:/boot.azurelevel",
+      "roomScene": "assets:/room.azurelevel",
+      "roomReceiptSHA256": "743d42678c86a4bc3005791819a058e48fe6c73b54607de628b25fcb29a07c50",
+      "dialogue": {
+        "width": 1280,
+        "height": 720,
+        "language": "ZhHans",
+        "manualChapterRows": [
+          96,
+          97
+        ],
+        "images": [
+          "tutorial/room-before-dialogue.png",
+          "tutorial/tutorial-manual.png",
+          "chapter/chapter-manual.png",
+          "tutorial/notes.png"
+        ]
+      }
+    },
+    "captures": {
+      "tutorial/tutorial-manual.png": {
+        "actual": "b16dd5364f736dc6aece42db30bfcc672ce746a5099a1c58e3252061564c5564",
+        "sourceDelivery": "8d71424c0f4c5d9e51c3a96fcc0eda5c9c81da56eada5e7aa09e60d1bd4627d5",
+        "bottomRegionMeanAbsoluteRGB": 4.6609895833333335
+      },
+      "chapter/chapter-manual.png": {
+        "actual": "9168060a5ee80223850de7bf41caa19e720f07ded7ab2918b280121aace6c226",
+        "sourceDelivery": "62eb1b0e67a30ace94e2f9fd8096cee7115d46caba29f06595e0c39fdd61260d",
+        "bottomRegionMeanAbsoluteRGB": 2.5788138020833333
+      }
+    },
+    "tileSHA256": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17",
+    "tileProof": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261125-233243-dialogue-tool-release-5ca0d4\\room\\assets\\story-bottom-tiled.png"
+  },
+  "preview": {
+    "rows": [
+      96,
+      97
+    ],
+    "resume": "edit",
+    "sourceSlots": [
+      "countup-session",
+      "room-achievements",
+      "room-unlocks",
+      "timer-mode",
+      "work-calendar"
+    ],
+    "roomHash": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+    "uiHash": "309b8744b78faa8ac881015397b85b1e4fa701999a587bb7c38adcdb2cdf5777"
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\icons\\1280x720",
+      "logs": {
+        "stdout.log": "355ea12c0198436f1f77631073d8a80dccc7849e8e11c3b0428e95e44e8d6927",
+        "stderr.log": "62d410857c47783b3c76e362b6f38a6cda6a264b278a7d16f9351f5b94b3e1e0"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\icons\\1280x800",
+      "logs": {
+        "stdout.log": "0441f2951ca1f03873359d16373c366b23d580d86fde1ed37f51db2aa490e421",
+        "stderr.log": "fa5433f08caf2aec018cd51c40eaac1cc2399375507b2f685ce6200d2805c26c"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\icons\\1920x1080",
+      "logs": {
+        "stdout.log": "f237f3d1bde3c12c8909178c3bc3e5d627526bdd895b9d2c437a4b60a5196ed0",
+        "stderr.log": "71bd9ca0671b71f567cc3ec52f0629e225588a369804e26f03a3c55346ca689a"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\story\\chapter",
+      "logs": {
+        "stdout.log": "0cd316438c49b0458b8a633ee5aef603077129199ea262872d6e3b3a3502bb64",
+        "stderr.log": "ebce2778c1cb2eb72eda8dafdb9a8f920ccac56a96e9bf20d1d74a1c8150f483"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\story\\tutorial",
+      "logs": {
+        "stdout.log": "53b7bcd0740129ffdfed59eddaf26777071d385bfb1c5d8c125033c60f20bd1d",
+        "stderr.log": "2015e57144435c51eb2998d11db4f2d3033f2af2de5a23ddd7e57eb8af58a730"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\chapter-preview",
+      "logs": {
+        "stdout.log": "5303751bb549f263e20976ec4a615534f40804376925af7fa9525dd7244ed582",
+        "stderr.log": "0630c9d5afca2e67c2222561e6a3a13779f1ad27bac20f5be9ec1e3ee2ee45d1"
+      },
+      "validation": true
+    }
+  ],
+  "captures": {
+    "icons/1280x720/notes-closed.png": "23cc046c772955f291fff546a95810a7e19915bbbaacc5bb122861d0dc729886",
+    "icons/1280x720/notes-open.png": "39029724540b02f71ac7407e903f1edfc3711187d9df0c964c6cbbfbcab1b95f",
+    "icons/1280x720/room.png": "4c83e7bfba9ccd8347e08efdf4b6c5a074b78c713c42530c5c20bcfba8b4cdc8",
+    "icons/1280x720/todo-closed.png": "e6e6d0bbe52795beeb7f841a04c3168b5333618652923205e6579604a7f9db5d",
+    "icons/1280x720/todo-open.png": "215e3f0d9393416e7fe80849313073dc8410aee2a09b000f6b74af67a98c9e31",
+    "icons/1280x800/notes-closed.png": "9f64f54d1c7dab0f9d0745daafa82a0c468107419611ccd4059d3e1002802491",
+    "icons/1280x800/notes-open.png": "9ddfebc522c2311d54f3863f176311fcd94c1bca33a520d735351ad90366ccd1",
+    "icons/1280x800/room.png": "1c8f66da363b496681e7680f9e725eb2c3881bffb5a191bbda862959dfa51dbc",
+    "icons/1280x800/todo-closed.png": "c9fe81a3d28442de813646276ee18cb238dc7c1150dc26a5c43d36d5723d0425",
+    "icons/1280x800/todo-open.png": "7bb1081c084fec285f6a190851993762622c0cc1bae740fd94e3cc0d4ae447a7",
+    "icons/1920x1080/notes-closed.png": "52e3166a4d86d0dcdb8687e5ba9563ec0f902dfbf9119951704c38f7e4121d1d",
+    "icons/1920x1080/notes-open.png": "37c27f1aef937ed86e495e24bcecd613797e0b916aa6c680c7cee5e76b878571",
+    "icons/1920x1080/room.png": "a691c5671ab8ed0f992b13c3febbd1625c12cd1cf4b5e65fc97eccc44ddc69f9",
+    "icons/1920x1080/todo-closed.png": "66368c26dea57482a336e356f4898af2187a848036bdaad52a8d52ad4c2c06dc",
+    "icons/1920x1080/todo-open.png": "855626dbd3cfb3f29411677c64f38d57c2bd1d7925d3449f4619df668c8fad4b",
+    "story/chapter/chapter-manual.png": "9168060a5ee80223850de7bf41caa19e720f07ded7ab2918b280121aace6c226",
+    "story/chapter/notes.png": "3e470af8aeadd59c88fa886f2030dfdff70fa880ed3fb78f364b36e86da1be5a",
+    "story/tutorial/choice-1.png": "5da83ac2ad9e084a39514ec08828f978c13fe0acaa1379bc7d88af780f6831d1",
+    "story/tutorial/choice-2.png": "06f6609e4a5612047c3b662d75c26cefd04189ccc4b5464f7b32ea0aeb49b7f0",
+    "story/tutorial/choice-3.png": "632fb22d4bbd2c3ec81cbba0db3c1aaa0e472b37705cf97efd3bc144cce799fd",
+    "story/tutorial/choice-4.png": "b77f8c0310cc4f7432750000351c3dc320acba9a78e12128d20edefcbc4b9d60",
+    "story/tutorial/choice-5.png": "b44566f6b1e72e873f6042ea91f841cb4e5944ae1eff382a8163f503b9925c50",
+    "story/tutorial/first-choice.png": "21bd5415c88cceb9e856113e6fa20c54d04aee33e5a3b300bb3250b627b701ee",
+    "story/tutorial/notes.png": "70090f5ca478ffc552038cdfca52c5a3096af84b395d1b04c28eec810fa6231f",
+    "story/tutorial/room-before-dialogue.png": "a3bee89984d9d1e7977a9745ac337d58c729180886dd889c273d21f568ecc45c",
+    "story/tutorial/tutorial-manual.png": "b16dd5364f736dc6aece42db30bfcc672ce746a5099a1c58e3252061564c5564"
+  },
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\room",
+  "screenshots": "教学与首章底纹同来源分支截帧对照。原版两行同语言同步帧待补。"
+}
