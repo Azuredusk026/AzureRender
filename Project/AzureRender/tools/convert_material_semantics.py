@@ -277,6 +277,25 @@ def emission_profile(material, model, image_uuids, emission_asset, linear_rgb, *
     return profile
 
 
+def modulate_constant_emission(material):
+    """Multiply a constant glTF emission by its linear base color and base texture."""
+    if 'emissiveTexture' in material:
+        raise ValueError('Albedo modulation requires a constant emission input')
+    pbr = material.get('pbrMetallicRoughness', {})
+    color = pbr.get('baseColorFactor', [1, 1, 1, 1])
+    emission = material.get('emissiveFactor', [0, 0, 0])
+    for channels, size in ((color, 4), (emission, 3)):
+        if (not isinstance(channels, list) or len(channels) != size or
+                any(type(v) not in (float, int) or not 0 <= v <= 1 for v in channels)):
+            raise ValueError('Expected normalized glTF base and emission factors')
+    result = copy.deepcopy(material)
+    if any(emission):
+        result['emissiveFactor'] = [e * c for e, c in zip(emission, color)]
+        if 'baseColorTexture' in pbr:
+            result['emissiveTexture'] = copy.deepcopy(pbr['baseColorTexture'])
+    return result
+
+
 def mix_diffuse_lighting(material, unlit_fraction):
     """Split ordinary dielectric base color between lit and emissive glTF channels."""
     if (type(unlit_fraction) not in (float, int) or not math.isfinite(unlit_fraction)

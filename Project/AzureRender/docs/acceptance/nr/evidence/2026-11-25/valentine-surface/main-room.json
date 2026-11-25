@@ -1,0 +1,168 @@
+{
+  "source": "b4ef34f",
+  "mainBatch": 2786,
+  "queueSource": {
+    "ticked": 2771,
+    "state": "failed during subsequent archive lookup after six captures",
+    "completeRoom": 2778
+  },
+  "originalFrame": 10678,
+  "seed": 2225,
+  "seconds": 4,
+  "modelCount": 13,
+  "materialTests": 17,
+  "releaseCommit": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+  "releasePlayer": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+  "captures": {
+    "base": {
+      "frame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "upstreamFrame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-224233-main-valentine-surface-audit-024b76\\base\\frames\\frame_000003.png"
+    },
+    "albedo": {
+      "frame": "8e53b5d3c757b8ac374cd7fda542587410ad94111242245593fa32d457dd73e3",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "upstreamFrame": "8e53b5d3c757b8ac374cd7fda542587410ad94111242245593fa32d457dd73e3",
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-224233-main-valentine-surface-audit-024b76\\albedo\\frames\\frame_000003.png"
+    },
+    "off": {
+      "frame": "563acc71429568ed3eba701d6ddca4ecaac86854e5789f9b3249986c03893569",
+      "visible": 0,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "upstreamFrame": "563acc71429568ed3eba701d6ddca4ecaac86854e5789f9b3249986c03893569",
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-224233-main-valentine-surface-audit-024b76\\off\\frames\\frame_000003.png"
+    },
+    "rollback": {
+      "frame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "upstreamFrame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-224233-main-valentine-surface-audit-024b76\\rollback\\frames\\frame_000003.png"
+    }
+  },
+  "region": {
+    "pixels": 55162,
+    "changed": 92,
+    "common": 123,
+    "baseRGB": [
+      123.44715447154472,
+      132.20325203252034,
+      140.3658536585366
+    ],
+    "albedoRGB": [
+      105.98373983739837,
+      73.63414634146342,
+      93.7479674796748
+    ],
+    "rollback": 0
+  },
+  "wholeRollbackPixels": 0,
+  "isolated": {
+    "rollbackDifferentPixels": 0,
+    "regions": {
+      "frame": {
+        "pixels": 921600,
+        "baselineParticlePixels": 16345,
+        "correctedParticlePixels": 15657,
+        "particlePixelsWithoutWindowGeometry": 22306,
+        "changedMaterialPixels": 16230,
+        "commonParticlePixels": 15612,
+        "commonMeanRGB": {
+          "base": [
+            169.62272610812195,
+            178.42704330002562,
+            177.8097617217525
+          ],
+          "albedo": [
+            96.85946707660774,
+            73.2957340507302,
+            63.44478606200359
+          ]
+        },
+        "correctedToggleMax": 113
+      },
+      "rightWindow": {
+        "pixels": 55162,
+        "baselineParticlePixels": 2324,
+        "correctedParticlePixels": 2191,
+        "particlePixelsWithoutWindowGeometry": 3174,
+        "changedMaterialPixels": 2274,
+        "commonParticlePixels": 2191,
+        "commonMeanRGB": {
+          "base": [
+            165.16430853491556,
+            173.88726608854404,
+            173.74942948425377
+          ],
+          "albedo": [
+            99.64993153811045,
+            75.35463258785943,
+            67.82610680054769
+          ]
+        },
+        "correctedToggleMax": 112
+      },
+      "sash": {
+        "pixels": 4483,
+        "baselineParticlePixels": 0,
+        "correctedParticlePixels": 0,
+        "particlePixelsWithoutWindowGeometry": 769,
+        "changedMaterialPixels": 0,
+        "commonParticlePixels": 0,
+        "commonMeanRGB": {},
+        "correctedToggleMax": 0
+      }
+    }
+  },
+  "playableSource": "601a329",
+  "completeRoomMetrics": {
+    "frame": {
+      "pixels": 921600,
+      "materialChangedAbove4": 4076,
+      "offToBaseAbove4": 4164,
+      "offToCandidateAbove4": 3951,
+      "candidateToggleMaximum": 118
+    },
+    "rightWindow": {
+      "pixels": 45240,
+      "materialChangedAbove4": 92,
+      "offToBaseAbove4": 128,
+      "offToCandidateAbove4": 123,
+      "candidateToggleMaximum": 105
+    },
+    "screenClearSash": {
+      "pixels": 1800,
+      "materialChangedAbove4": 0,
+      "offToBaseAbove4": 0,
+      "offToCandidateAbove4": 0,
+      "candidateToggleMaximum": 0
+    }
+  }
+}

@@ -323,6 +323,12 @@ glTF 与完整画像共用最终输入槽的解释规则。
 HDR 光色由归一化颜色和 `KHR_materials_emissive_strength` 共同表示。
 导出的完整材质可用于资源覆盖或关卡材质槽。
 
+当源材质以底图调制常量发光时，转换器可调用
+`convert_material_semantics.modulate_constant_emission`。
+该函数逐通道相乘线性底色与发光因子，复用底图的采样坐标及纹理变换。
+底色 Alpha 继续参与原有表面绘制。已有发光纹理的材质需要单独计算纹理乘积。
+[糖果粒子实景对照](../acceptance/nr/evidence/2026-11-25/valentine-surface/README.md)给出了模型重建与回退方法。
+
 灯具等复合材质可在同一槽绑定底色与发光。
 `--base-color-asset` 指定已登记的 sRGB 底色图。
 `--base-color-factor` 指定零至一之间的四个线性 RGBA 分量。

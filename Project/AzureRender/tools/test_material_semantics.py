@@ -8,6 +8,25 @@ import sys
 
 
 class MaterialSemanticsTests(unittest.TestCase):
+    def test_albedo_modulates_constant_emission_in_linear_rgb(self):
+        texture = {'index': 2, 'texCoord': 1, 'extensions': {'KHR_texture_transform': {'offset': [.3, .2]}}}
+        material = {'name': 'sugar', 'alphaMode': 'OPAQUE', 'emissiveFactor': [.5, .25, 1],
+                    'extensions': {'KHR_materials_emissive_strength': {'emissiveStrength': 2}},
+                    'pbrMetallicRoughness': {'baseColorFactor': [.8, .4, .3, .75], 'baseColorTexture': texture}}
+        before = copy.deepcopy(material)
+        result = self.tool.modulate_constant_emission(material)
+        self.assertEqual(material, before)
+        self.assertEqual(result, dict(before, emissiveFactor=[.4, .1, .3], emissiveTexture=texture))
+        self.assertIsNot(result['emissiveTexture'], result['pbrMetallicRoughness']['baseColorTexture'])
+
+    def test_emission_modulation_retains_defaults_and_rejects_existing_texture(self):
+        self.assertEqual(self.tool.modulate_constant_emission({'emissiveFactor': [.1, .3, 0]}),
+                         {'emissiveFactor': [.1, .3, 0]})
+        for material in ({'emissiveTexture': {'index': 1}}, {'emissiveFactor': [1, True, 0]},
+                         {'pbrMetallicRoughness': {'baseColorFactor': [1, 1, 1, float('nan')]}}):
+            with self.subTest(material=material), self.assertRaises(ValueError):
+                self.tool.modulate_constant_emission(material)
+
     def test_hdr_emission_profile_preserves_base_and_alpha(self):
         albedo = '00000000-0000-4000-8000-000000000001'
         mask = '00000000-0000-4000-8000-000000000002'

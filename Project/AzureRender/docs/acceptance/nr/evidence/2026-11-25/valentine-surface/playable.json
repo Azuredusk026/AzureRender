@@ -1,0 +1,84 @@
+{
+  "batch": 2778,
+  "sourceRoom": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "level": "8c7fd3902456e23356789078c17e308c03de4e6c951c97514108b152a695972a",
+  "project": "c24dca11f2ffd06379da24cf10fde8895cb0cf1e2fb597c7c428ac12802ef003",
+  "sourceScript": "c362c4e0bfc27128b935e285b55026f7ea6c85455196240eed17a84d65daeaf0",
+  "phaseLockedScript": "8bec305759ed69c45d7ff104d1b5cfd52802e92a4449e4ccfd8e0043a9802964",
+  "seconds": 4,
+  "seed": 2225,
+  "captures": {
+    "base": {
+      "frame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "runtime": "0d9eb25f6d6ca37940a5c0f8c97ce483991a4b3bd25dac74900e81ad0b64a42a"
+    },
+    "albedo": {
+      "frame": "8e53b5d3c757b8ac374cd7fda542587410ad94111242245593fa32d457dd73e3",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "runtime": "e2924e26ffa2e05e8159a8d786049996b5b9a754c2c31c944da5d967ba9c89b3"
+    },
+    "off": {
+      "frame": "563acc71429568ed3eba701d6ddca4ecaac86854e5789f9b3249986c03893569",
+      "visible": 0,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "runtime": "09105d2993c25c74532725ef46aeea7e77a8dcccb0611b75f8c3ce6084805584"
+    },
+    "rollback": {
+      "frame": "ecf1b1ec9ffdbd9bf8ce4efae7daa4c6df51792cfb44825b221efbd75e60aefa",
+      "visible": 35,
+      "titles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "runtime": "6f87089d6b57491d1455908807cc9ce5d716cc00afb887f2d371de703031fc9c"
+    }
+  },
+  "metrics": {
+    "frame": {
+      "pixels": 921600,
+      "materialChangedAbove4": 4076,
+      "offToBaseAbove4": 4164,
+      "offToCandidateAbove4": 3951,
+      "candidateToggleMaximum": 118
+    },
+    "rightWindow": {
+      "pixels": 45240,
+      "materialChangedAbove4": 92,
+      "offToBaseAbove4": 128,
+      "offToCandidateAbove4": 123,
+      "candidateToggleMaximum": 105
+    },
+    "screenClearSash": {
+      "pixels": 1800,
+      "materialChangedAbove4": 0,
+      "offToBaseAbove4": 0,
+      "offToCandidateAbove4": 0,
+      "candidateToggleMaximum": 0
+    }
+  },
+  "figure": "f3c7261e45921119ea5a3869139c97bcb8612a4e212658aa6bb224544fb28c02"
+}
