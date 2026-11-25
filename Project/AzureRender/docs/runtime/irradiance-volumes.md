@@ -166,3 +166,15 @@ python -B tools/build_directional_ambient.py --input source.aziv --output paired
 
 输出使用新路径，原网格可直接用于回退。
 [头发同帧对照](../acceptance/nr/evidence/2026-11-25/room-hair-surface/README.md)列出两种天气的适用范围。
+
+## 均匀辐照的局部作用范围
+
+`tools/localize_irradiance_grid.py` 从空间上均匀的线性或二阶网格生成局部体积。
+`--lower` 与 `--upper` 是完整接收辐照的世界坐标范围，`--spacing` 为采样间距。
+工具把范围向外对齐到格点，并在六个方向各增加一层权重为零的边界。
+内部样本保留源系数与权重。边界层通过已有的三线性插值过渡到场景照明。
+输出体积须位于源网格内。以下命令将结果写入新文件。
+
+```text
+python -B tools/localize_irradiance_grid.py input.aziv local.aziv --lower 0 0 0 --upper 1 1 1 --spacing 0.1
+```

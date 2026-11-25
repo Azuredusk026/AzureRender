@@ -1,0 +1,460 @@
+{
+  "run": "20261125-224054-quality-room-head-irradiance-4877a5",
+  "batch": 2785,
+  "volume": {
+    "surfaceMin": [
+      2.4993765354156494,
+      0.9983487725257874,
+      -2.2672717571258545
+    ],
+    "surfaceMax": [
+      2.7677359580993652,
+      1.258927345275879,
+      -1.9820847511291504
+    ],
+    "paddingMetres": 0.035,
+    "waveGridSpacing": 0.05,
+    "lower": [
+      2.4643765354156493,
+      0.9633487725257873,
+      -2.3022717571258546
+    ],
+    "upper": [
+      2.8027359580993654,
+      1.2939273452758788,
+      -1.9470847511291505
+    ],
+    "weather": {
+      "Night": {
+        "quadratic": {
+          "source": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67",
+          "localized": "bae2134558c61346077c957f51d916e9734f7e5f1f2cd89a970c402be1039c1d",
+          "header": [
+            2.4000000953674316,
+            0.9000000357627869,
+            -2.4000000953674316,
+            0.05000000074505806,
+            11,
+            10,
+            12
+          ]
+        },
+        "one": {
+          "source": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+          "localized": "7d86ece5963dbc8ffb61452c992dfa6bf0b6b39a2406ea86e44887c7da011c4f",
+          "header": [
+            2.4000000953674316,
+            0.9000000357627869,
+            -2.4000000953674316,
+            0.05000000074505806,
+            11,
+            10,
+            12
+          ]
+        }
+      },
+      "Cloudy": {
+        "quadratic": {
+          "source": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92",
+          "localized": "bcd4a4d63a1024f357594e3083f62b9ab48c20e3eb697678da69694345fef52e",
+          "header": [
+            2.4000000953674316,
+            0.9000000357627869,
+            -2.4000000953674316,
+            0.05000000074505806,
+            11,
+            10,
+            12
+          ]
+        },
+        "one": {
+          "source": "bed416ee80e95e5295758351bc9f6b5a5ea0771b753b0f0b431cc7d91b28bcab",
+          "localized": "bc3839fbc8539dfcb7c20f0eaf0ec15ac02c5a8f48c715febc3def6d17b99a4d",
+          "header": [
+            2.4000000953674316,
+            0.9000000357627869,
+            -2.4000000953674316,
+            0.05000000074505806,
+            11,
+            10,
+            12
+          ]
+        }
+      }
+    }
+  },
+  "weather": {
+    "Night": {
+      "regions": {
+        "hair": {
+          "pixels": 40712,
+          "error": {
+            "base": 39.09300288203314,
+            "wide": 20.904033208881902,
+            "local": 20.9168713565206,
+            "capped": 22.9470180782079
+          },
+          "changedAbove4": {
+            "wide": 40708,
+            "local": 40706,
+            "capped": 40708
+          }
+        },
+        "brightHair": {
+          "pixels": 1002,
+          "error": {
+            "base": 91.67564870259481,
+            "wide": 74.07950765136394,
+            "local": 74.08183632734531,
+            "capped": 76.5499001996008
+          },
+          "changedAbove4": {
+            "wide": 1002,
+            "local": 1002,
+            "capped": 1002
+          }
+        },
+        "darkHair": {
+          "pixels": 4420,
+          "error": {
+            "base": 13.137707390648567,
+            "wide": 9.850452488687782,
+            "local": 9.860558069381598,
+            "capped": 9.202187028657617
+          },
+          "changedAbove4": {
+            "wide": 4418,
+            "local": 4418,
+            "capped": 4418
+          }
+        },
+        "eye": {
+          "pixels": 1449,
+          "error": {
+            "base": 34.97239475500345,
+            "wide": 18.36945019553715,
+            "local": 18.36945019553715,
+            "capped": 20.886128364389233
+          },
+          "changedAbove4": {
+            "wide": 1449,
+            "local": 1449,
+            "capped": 1449
+          }
+        },
+        "skin": {
+          "pixels": 9827,
+          "error": {
+            "base": 54.016756555069364,
+            "wide": 19.68383026355958,
+            "local": 19.68352498219192,
+            "capped": 25.57555713849598
+          },
+          "changedAbove4": {
+            "wide": 9827,
+            "local": 9827,
+            "capped": 9827
+          }
+        },
+        "outsideProjectedBox": {
+          "pixels": 366496,
+          "error": {
+            "base": 26.96533568351815,
+            "wide": 40.39417619837597,
+            "local": 26.96533568351815,
+            "capped": 26.96533568351815
+          },
+          "changedAbove4": {
+            "wide": 350214,
+            "local": 0,
+            "capped": 0
+          }
+        },
+        "frame": {
+          "pixels": 921600,
+          "error": {
+            "base": 27.962293113425925,
+            "wide": 29.998612919560184,
+            "local": 25.250831163194444,
+            "capped": 25.55618236400463
+          },
+          "changedAbove4": {
+            "wide": 772071,
+            "local": 122092,
+            "capped": 121698
+          }
+        }
+      },
+      "projectedBoundsExclusive": [
+        119,
+        0,
+        1032,
+        608
+      ],
+      "captures": {
+        "base": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "c0993e32b32bc3fe58ca09d2591758b69536b58e551416913b3193d47512867c",
+          "frame": "b2388ed5a1fdc6df26b0471dedde0d7146d5f2f5b01216514aa1bf4ec8cd501e",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "wide": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "fe936213227ef9b409b58e64f8537222f7476c07198349444a9313550a3e8984",
+          "frame": "299d40c27ac0b41371265b41ea8b7f2abc076d0c4316e7942ca76155dcc8130c",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "local": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "fe936213227ef9b409b58e64f8537222f7476c07198349444a9313550a3e8984",
+          "frame": "bfab296678af7265f6dd246b05173baf7feab831f1f1e352916d7faff13a23e7",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "capped": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "fe936213227ef9b409b58e64f8537222f7476c07198349444a9313550a3e8984",
+          "frame": "ba9df092b6958e60705ef4cb3c996a1fec93d8d2b1d900e345078058804309b0",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "baseHidden": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "caa056138f4e0ea9fe4fcbb62de366081331879dbe959e588dd22ae456a4c0c2",
+          "frame": "6a7209e86dbcb9d5ce67484411fd13c844931880e212b2fddea279e5b4dc5191",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "localHidden": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "cd47c1222e7e2618629605d375e5f2c5d59ff4f5320633c65757f3c55150f75e",
+          "frame": "79702260b71633f16c474955e9d8c4e2565301fcdc3af22082c9b979c1b944af",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "rollback": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "c0993e32b32bc3fe58ca09d2591758b69536b58e551416913b3193d47512867c",
+          "frame": "b2388ed5a1fdc6df26b0471dedde0d7146d5f2f5b01216514aa1bf4ec8cd501e",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        }
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "figure": "8b78fe8f7dbbe0dfebd363b80553ddb9f6d8e611d3b5381b6d73402314b6ff92",
+      "selected": {
+        "phase": "local",
+        "volume": "bae2134558c61346077c957f51d916e9734f7e5f1f2cd89a970c402be1039c1d",
+        "binding": {
+          "version": 1,
+          "enabled": true,
+          "intensity": 1,
+          "asset": "assets:/head-night.aziv"
+        },
+        "outsideDifferentPixels": 0
+      }
+    },
+    "Cloudy": {
+      "regions": {
+        "hair": {
+          "pixels": 41674,
+          "error": {
+            "base": 30.326702500359936,
+            "wide": 14.145142454927933,
+            "local": 14.16980211482779,
+            "capped": 14.094535361776327
+          },
+          "changedAbove4": {
+            "wide": 37286,
+            "local": 37184,
+            "capped": 41368
+          }
+        },
+        "brightHair": {
+          "pixels": 12,
+          "error": {
+            "base": 71.88888888888889,
+            "wide": 29.97222222222222,
+            "local": 29.97222222222222,
+            "capped": 47.611111111111114
+          },
+          "changedAbove4": {
+            "wide": 12,
+            "local": 12,
+            "capped": 12
+          }
+        },
+        "darkHair": {
+          "pixels": 3146,
+          "error": {
+            "base": 12.052023733841915,
+            "wide": 8.902203856749312,
+            "local": 8.908561135833864,
+            "capped": 7.013562195380377
+          },
+          "changedAbove4": {
+            "wide": 2261,
+            "local": 2259,
+            "capped": 3016
+          }
+        },
+        "eye": {
+          "pixels": 1406,
+          "error": {
+            "base": 18.348980559506874,
+            "wide": 14.418207681365576,
+            "local": 14.418207681365576,
+            "capped": 9.318160265528686
+          },
+          "changedAbove4": {
+            "wide": 658,
+            "local": 658,
+            "capped": 1400
+          }
+        },
+        "skin": {
+          "pixels": 9808,
+          "error": {
+            "base": 38.205274605764004,
+            "wide": 23.12166938553562,
+            "local": 23.12268896139206,
+            "capped": 10.536025013594346
+          },
+          "changedAbove4": {
+            "wide": 9801,
+            "local": 9801,
+            "capped": 9808
+          }
+        },
+        "outsideProjectedBox": {
+          "pixels": 366496,
+          "error": {
+            "base": 21.19129540295119,
+            "wide": 42.92471041066387,
+            "local": 21.19129540295119,
+            "capped": 21.19129540295119
+          },
+          "changedAbove4": {
+            "wide": 345305,
+            "local": 0,
+            "capped": 0
+          }
+        },
+        "frame": {
+          "pixels": 921600,
+          "error": {
+            "base": 33.183119212962964,
+            "wide": 41.49764684606482,
+            "local": 31.700396050347223,
+            "capped": 30.85426070601852
+          },
+          "changedAbove4": {
+            "wide": 756531,
+            "local": 108928,
+            "capped": 122132
+          }
+        }
+      },
+      "projectedBoundsExclusive": [
+        119,
+        0,
+        1032,
+        608
+      ],
+      "captures": {
+        "base": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "70d6cd0a6f73035190191a64b8127326b8e64288c6b8c739921c309e5a6aaf90",
+          "frame": "5d4eee5bd404967f2cd2addbfbdc16eadc6095f0bdd13e710007f2b383163ad6",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "wide": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "01eb02fd974467503579df30437543282b6cdc26a3232f78e4428ce1818eb6a7",
+          "frame": "e9c14ed0ee687a0c252e7b35827487a676887b78dc5baf174a7b00117422f1bf",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "local": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "01eb02fd974467503579df30437543282b6cdc26a3232f78e4428ce1818eb6a7",
+          "frame": "1b2eeb232e4d6a3fd878d26def349769fa318e484861b188e8fb976bd046c9cb",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "capped": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "01eb02fd974467503579df30437543282b6cdc26a3232f78e4428ce1818eb6a7",
+          "frame": "f243e5269771c4b33056e8402ba879fd5b77b5c2ee5da92c274d702f7e45ed8e",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "baseHidden": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "d912b1c80e0ea43cad8f0b087bc071f2b5e90d88952956f82b6c4a4f3b2b033b",
+          "frame": "40762f9a3d8fb43ea25fd5d3552cce4806ed2612c255568c7dba4dd9c04fe928",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "localHidden": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "269a40ec7e4255144e5c473e8b6376381b260ad73f3a43b153cc78f6499326c2",
+          "frame": "9b1283c526dc99edc5bbe2e821e3459046c8c2501d0dfefb4dfbde7327265f36",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        },
+        "rollback": {
+          "titles": [
+            "AzureRender"
+          ],
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "70d6cd0a6f73035190191a64b8127326b8e64288c6b8c739921c309e5a6aaf90",
+          "frame": "5d4eee5bd404967f2cd2addbfbdc16eadc6095f0bdd13e710007f2b383163ad6",
+          "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+        }
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "figure": "60a8e11ae7d2798e00eb6f54f1ef8fd39296367042ebb3fb94a81923101eb96c",
+      "selected": {
+        "phase": "capped",
+        "volume": "bc3839fbc8539dfcb7c20f0eaf0ec15ac02c5a8f48c715febc3def6d17b99a4d",
+        "binding": {
+          "version": 1,
+          "enabled": true,
+          "intensity": 1,
+          "asset": "assets:/head-cloudy.aziv"
+        },
+        "outsideDifferentPixels": 0
+      }
+    }
+  }
+}

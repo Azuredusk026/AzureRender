@@ -1,0 +1,83 @@
+{
+  "source": "ed3e7f3",
+  "batch": 2785,
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\engine\\bin\\AzurePlayer.exe",
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "registration": "fixed seated pose in the first original-program frame of each weather",
+  "checks": {
+    "Night": {
+      "phase": "local",
+      "frameSHA256": "bfab296678af7265f6dd246b05173baf7feab831f1f1e352916d7faff13a23e7",
+      "outsidePixels": 366496,
+      "selection": {
+        "phase": "local",
+        "volume": "bae2134558c61346077c957f51d916e9734f7e5f1f2cd89a970c402be1039c1d",
+        "binding": {
+          "version": 1,
+          "enabled": true,
+          "intensity": 1,
+          "asset": "assets:/head-night.aziv"
+        },
+        "outsideDifferentPixels": 0
+      },
+      "frameMAD": {
+        "base": 27.962293113425925,
+        "wide": 29.998612919560184,
+        "local": 25.250831163194444,
+        "capped": 25.55618236400463
+      },
+      "brightHair": {
+        "pixels": 1002,
+        "error": {
+          "base": 91.67564870259481,
+          "wide": 74.07950765136394,
+          "local": 74.08183632734531,
+          "capped": 76.5499001996008
+        },
+        "changedAbove4": {
+          "wide": 1002,
+          "local": 1002,
+          "capped": 1002
+        }
+      }
+    },
+    "Cloudy": {
+      "phase": "capped",
+      "frameSHA256": "f243e5269771c4b33056e8402ba879fd5b77b5c2ee5da92c274d702f7e45ed8e",
+      "outsidePixels": 366496,
+      "selection": {
+        "phase": "capped",
+        "volume": "bc3839fbc8539dfcb7c20f0eaf0ec15ac02c5a8f48c715febc3def6d17b99a4d",
+        "binding": {
+          "version": 1,
+          "enabled": true,
+          "intensity": 1,
+          "asset": "assets:/head-cloudy.aziv"
+        },
+        "outsideDifferentPixels": 0
+      },
+      "frameMAD": {
+        "base": 33.183119212962964,
+        "wide": 41.49764684606482,
+        "local": 31.700396050347223,
+        "capped": 30.85426070601852
+      },
+      "brightHair": {
+        "pixels": 12,
+        "error": {
+          "base": 71.88888888888889,
+          "wide": 29.97222222222222,
+          "local": 29.97222222222222,
+          "capped": 47.611111111111114
+        },
+        "changedAbove4": {
+          "wide": 12,
+          "local": 12,
+          "capped": 12
+        }
+      }
+    }
+  },
+  "recomputedGrids": 4,
+  "checkedRegions": 14
+}
