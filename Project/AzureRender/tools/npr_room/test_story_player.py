@@ -4,7 +4,10 @@ import argparse
 from contextlib import contextmanager
 import json
 from pathlib import Path
+import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from reference_inventory import digest
 from test_notes_player import playing

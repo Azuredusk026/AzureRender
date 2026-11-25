@@ -1,0 +1,27 @@
+{
+  "sourceBatch": 2829,
+  "original": "dbd39ac",
+  "baselineController": "b6de6ced111e238be5eb751424efef7da67b5cd993ad66c902043ec7d72c4d20",
+  "actual": {
+    "assets/pomodoro.lua": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+    "assets/timer.rml": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+    "assets/room.azurelevel": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+    "project.azureproject": "d189c6ae8166f21a314b5ad382953f543ce8c741365d3567b4f86f54088d41f6",
+    "assets/heroine/face.glb": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+    "opening-story-room-receipt.json": "6601181129010a87ad2e95e24c028bf03732796678386ec3d8863e0bd07df121",
+    "dialogue-room-integration-receipt.json": "9057d591623b0b06197bb09d1034e1f7f1a0a8fcbee55f2c36d69d5d28e9e83c",
+    "assets/story-comment.png": "6ec74ac1ed65879a1c8cb6df1ca51650114537080ff9c5a7c7a401aea9e03191",
+    "assets/story-bottom.png": "b0924dba699b1d67652e6a0b21ebdaf29aaeecb8ef34140062dfbcd14aada555",
+    "assets/story-choice.png": "649c0aa6f66fb232ff51555985cb199d384a46cd075b95c012505e53311b4dc0",
+    "assets/story-choice-hover.png": "496cbcc032dfc8646428c39d888dc64ec88357bd9f10d02b4e0e5837787927d0"
+  },
+  "canonicalController": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+  "sharedReleaseRuns": [
+    2813,
+    2823,
+    2835,
+    2837
+  ],
+  "liveScope": "当前双栏笔记与平铺底纹在同一剧情控制器上续装。重放入口的两种语言控件形态分别通过装配。",
+  "catalogSHA256": "2684270dc2fe39ae20b873521081178ded19ba8004fa625b7d8e92fc0da080d9"
+}

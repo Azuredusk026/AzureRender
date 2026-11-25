@@ -1,0 +1,106 @@
+{
+  "batch": 2829,
+  "privateRun": "20261126-003115-room-original-story-interface-7e9ab7",
+  "sourceCommit": "14ae98c",
+  "roomBase": "31822e1",
+  "title": "AzureRender",
+  "launches": 2,
+  "viewport": [
+    1280,
+    720
+  ],
+  "language": "ZhHans",
+  "sourceScenes": [
+    "assets:/boot.azurelevel",
+    "assets:/room.azurelevel"
+  ],
+  "levelFromCountup": 2,
+  "choiceButtonSequence": [
+    1,
+    1,
+    2,
+    3,
+    4,
+    1
+  ],
+  "manualChapterRows": [
+    96,
+    97
+  ],
+  "tutorialVoiceRows": [
+    9,
+    24,
+    30,
+    39,
+    44,
+    45,
+    46,
+    48,
+    57,
+    59,
+    62,
+    64,
+    67,
+    69,
+    72,
+    73,
+    74,
+    75,
+    76,
+    80,
+    85,
+    86
+  ],
+  "chapterVoiceRows": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    105,
+    106,
+    107,
+    108
+  ],
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+  "roomReceiptSHA256": "6601181129010a87ad2e95e24c028bf03732796678386ec3d8863e0bd07df121",
+  "integrationReceiptSHA256": "9057d591623b0b06197bb09d1034e1f7f1a0a8fcbee55f2c36d69d5d28e9e83c",
+  "roomControllerSHA256": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+  "replaySHA256": "8c1924be3326f1bf428550126427f8083e25a5762cff2f043a25962144022fc4",
+  "sourceImages": {
+    "story-bottom.png": {
+      "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+      "sha256": "b0924dba699b1d67652e6a0b21ebdaf29aaeecb8ef34140062dfbcd14aada555",
+      "sprite": "999f069853b68144db3072777263b793"
+    },
+    "story-choice-hover.png": {
+      "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+      "sha256": "496cbcc032dfc8646428c39d888dc64ec88357bd9f10d02b4e0e5837787927d0",
+      "sprite": "7aebf365434972246bfc5d6dc7ecb267"
+    },
+    "story-choice.png": {
+      "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+      "sha256": "649c0aa6f66fb232ff51555985cb199d384a46cd075b95c012505e53311b4dc0",
+      "sprite": "8cabc80d7f5160942b57a625cbaca358"
+    },
+    "story-comment.png": {
+      "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+      "sha256": "6ec74ac1ed65879a1c8cb6df1ca51650114537080ff9c5a7c7a401aea9e03191",
+      "sprite": "b2bf37acb7635b9468b62b6f5ec50460"
+    }
+  },
+  "captureSHA256": {
+    "tutorial/room-before-dialogue.png": "fe2d549da9a46a055632df7326d2cfc05a92227968a85257d514c1f1c1ced455",
+    "tutorial/tutorial-manual.png": "9605a51d3ee8159890dec40ca7997f8a59b7f4d295586e609d08440086e3e3fb",
+    "chapter/chapter-manual.png": "c4dac4450277fba885bbe810ec1985497d6807a51e2acadbe828e971adf69623",
+    "tutorial/notes.png": "a6b835261edd623777c882e2ceb57b1ef0687ee8c2626c575d4c10e21bf81c9a",
+    "tutorial/first-choice.png": "3dc8a2df82e4ddbd59b2de72d1080173aa8e9c0c1d2d4fa7d43029d5ea85c330",
+    "tutorial/choice-1.png": "47834ace2b3d7577f1ea20dcf51149827fb4e59155c27df9517ac018a2da7c79",
+    "tutorial/choice-2.png": "cf47c37acafa6a3e79800c309aaffec24c62f2967731d0fe98ce176dcd415314",
+    "tutorial/choice-3.png": "5d0f8fa895edd2925b5ddd1d519c3233d52566e274240a5100262342a440c6d2",
+    "tutorial/choice-4.png": "8b9899957c1f7bddbfd219c0bdeefaeccda7d2f5e805d6be5b3133f1e0843b3c",
+    "tutorial/choice-5.png": "583f2808e0f0f61ca3a5fb8a2f55bd1fce06c17eb02879256e5da24d2ad9c451"
+  }
+}

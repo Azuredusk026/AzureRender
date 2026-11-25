@@ -39,3 +39,13 @@ Recovery Windows 1.17.3 的 `RoomScene.unity`、`StorySystemUI.cs` 和 `Selectio
 ## 主线房间回放
 
 主线共用 Release 在包含五种书本和企鹅姿态的房间完成教学 22 段原声、选项重复进入、返回笔记及首章 10 段原声回放。预览复验教学入口，并用教学完成存档核对首章第 96 行手动停留、第 97 行推进及停止返回。[主线实景收据](evidence/2026-11-25/dialogue-interface/main-room.json)记录共用项目、截图及原版参照范围。
+
+## 可玩房间的对白与选项
+
+房间使用界面线交付的四张原图集切片和对白控件。装配命令 `python -B -m tools.npr_room.dialogue_delivery` 接受当前房间、双方共用的书本菜单基线、界面交付房间、来源收据和新输出目录。装配器核对场景、面部模型、图像和动作标识，再合并剧情控制脚本。房间保留十三个章节入口、五种书本布置、企鹅闲谈动画和退出时的对话存档。
+
+批次 2829 从启动关卡进入简体中文房间。首次教学播放 22 段原声，六次选项点击依次为 1、1、2、3、4、1。返回房间可打开笔记。第二个 Player 读取同一档案，使用正计时达到等级 2 后进入第一章，播放 10 段原声。关闭自动播放时，第 96 行在播完后停留，玩家点击后才进入第 97 行。剧情记录可重新进入教学。两个真实窗口标题均为 `AzureRender`。[回放收据](evidence/2026-11-26/room-story-interface/verification.json)
+
+本机工程位于共用生成目录的 `runs/20261126-003115-room-original-story-interface-7e9ab7/room/project.azureproject`。从房间工作树运行 `python -B tools/npr_room/room_runtime.py play --project <工程绝对路径>`。
+
+房间线的对白装配器生成的剧情控制器、关卡、四张原图和两份收据已按字节复核。主线在该控制器上保留平铺底纹、工具入口与双栏笔记。[主线装配复算](evidence/2026-11-26/room-story-interface/main-room.json)登记后续双入口回放与等价范围。

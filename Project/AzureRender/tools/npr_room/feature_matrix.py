@@ -323,6 +323,8 @@ def assemble(source, locks):
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
     known_entries = [
+        ("story", ("tutorial_01", "main_01"), "evidence/2026-11-26/room-story-interface/verification.json",
+         "Original dialogue and choice controls in the room, manual advance and cold chapter entry"),
         ("story", ("smalltalk_05",), "evidence/2026-11-26/penguin-room-layers/verification.json",
          "Layered body, eyes and mouth sampled from six in-room voices, interruption and cold restart"),
         ("environment", ("Chicada",), "room-voice.md#第四组日常闲谈", "Story completion, manual ambience and cold restart"),

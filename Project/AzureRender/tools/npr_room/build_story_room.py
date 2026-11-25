@@ -103,11 +103,14 @@ def markup(base, count=2):
     if base.count("</style>") != 1 or base.count("</body>") != 1 or PREFIX in base:
         raise ValueError("Expected a room document without opening controls")
     # The language menu is usable throughout a chapter. Keep it outside the room HUD.
-    language_start = base.index('<button id="room-language-toggle"')
-    panel_start = base.index('<div id="room-language-panel"', language_start)
-    language_end = base.index("</div>", panel_start) + len("</div>")
-    language = base[language_start:language_end]
-    base = base[:language_start] + base[language_end:]
+    language = ""
+    toggle, panel = '<button id="room-language-toggle"', '<div id="room-language-panel"'
+    if toggle in base or panel in base:
+        language_start = base.index(toggle)
+        panel_start = base.index(panel, language_start)
+        language_end = base.index("</div>", panel_start) + len("</div>")
+        language = base[language_start:language_end]
+        base = base[:language_start] + base[language_end:]
     base = base.replace("<body>", '<body>\n<div id="opening-room-facilities">')
     return base.replace("</style>", style + room_style + "</style>").replace(
         "</body>", "</div>\n" + language + room_controls + controls + "</body>")

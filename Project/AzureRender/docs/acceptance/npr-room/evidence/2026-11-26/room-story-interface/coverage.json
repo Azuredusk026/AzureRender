@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261126-003115-room-original-story-interface-7e9ab7",
+  "matrixSHA256": "2684270dc2fe39ae20b873521081178ded19ba8004fa625b7d8e92fc0da080d9",
+  "coverage": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 5,
+      "withoutPlayerEvidence": 94
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 11,
+      "withoutPlayerEvidence": 35
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 19
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 212,
+      "withoutPlayerEvidence": 398
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 6,
+      "withoutPlayerEvidence": 23
+    }
+  }
+}
