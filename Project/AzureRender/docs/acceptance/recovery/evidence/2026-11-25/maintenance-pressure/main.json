@@ -1,0 +1,16 @@
+{
+  "source": "c173d84",
+  "isolatedTests": 9,
+  "worktreeTests": 9,
+  "priorFailure": "sqlite3.OperationalError: invalid uri authority: %3F",
+  "reads": {
+    "reads": 80,
+    "workers": 8,
+    "readsPerWorktree": 40,
+    "requestId": "dc8ac166676e4da5a663a63a2fea30f2",
+    "registryUnchanged": true,
+    "phase": "requested"
+  },
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-222630-main-pressure-uri-gate-bd1e54",
+  "engineDevReceipt": "20261125-015207-maintenance-pressure-uri-bcdf95-183e857aaf3d1075.zip"
+}

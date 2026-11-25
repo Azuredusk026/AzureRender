@@ -1,5 +1,6 @@
 """Exercise shared low-space pressure without filling a developer volume."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -54,6 +55,14 @@ class PressureTests(unittest.TestCase):
         self.assertEqual(result['exitCode'],0)
         self.free = pressure.LOW+1
         self.assertTrue(pressure.observe(self.build)['active'])
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows extended drive paths')
+    def test_observation_reads_existing_request_with_extended_drive_path(self):
+        self.free = pressure.LOW - 1
+        request = pressure.observe(self.build)['requestId']
+        extended = Path('\\\\?\\' + str(pressure.state_path(self.build)))
+        with patch.object(pressure, 'state_path', return_value=extended):
+            self.assertEqual(pressure.observe(self.build)['requestId'], request)
 
     def test_linked_worktrees_share_one_request(self):
         repo = self.root / 'repo'

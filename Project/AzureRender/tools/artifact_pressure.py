@@ -103,7 +103,12 @@ def observe(build, *, refresh=True, sampled_free=None):
     free = shutil.disk_usage(build)[2] if sampled_free is None else sampled_free
     state = {}
     if path.exists():
-        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
+        # Windows can retain the extended drive prefix during concurrent file creation.
+        # SQLite expects the drive letter in a file URI, without a device authority.
+        uri_path = path
+        if path.drive.startswith('\\\\?\\') and path.drive.endswith(':'):
+            uri_path = Path(str(path)[4:])
+        with closing(sqlite3.connect(uri_path.as_uri()+'?mode=ro',uri=True)) as db:
             # A concurrent first writer can still be creating the table.
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='pressure'").fetchone():
                 state = read_state(db)
