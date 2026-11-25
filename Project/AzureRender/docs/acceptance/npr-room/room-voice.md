@@ -154,3 +154,5 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 [批次 2698](evidence/2026-11-25/self-talk/motions.json)通过受控抽样触发全部九条按动作出声的独白。四个 Player 核对原声和七个角色部件同步，合掌依次进入起始、维持和收尾片段。三个回放批次合计覆盖 19 个不同剧情组，另有 42 组已装入房间，待逐组回放。
 
 主线批次 2713、2714 在已接入普通回应的房间验证自然独白、过滤开关、整点与工时条件及动作出声，共观察 19 组不同剧情。整点、工时与动作分支使用受控输入。[主树回放及每组源行](evidence/2026-11-25/self-talk/main-replay.json)
+
+批次 2719 使用原装配的生产脚本、实时时钟和随机抽样，房间就绪后 79.188 秒自然播放 `selftalk_break_004`。语音摘要对应通用独白原行，正常退出后资源归零。[原脚本自然触发](evidence/2026-11-25/self-talk/main-natural.json)

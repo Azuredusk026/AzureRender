@@ -1,0 +1,12 @@
+{
+  "elapsedAfterReadySeconds": 79.18800000002375,
+  "group": "selftalk_break_004",
+  "bank": "common",
+  "controllerSHA256": "3f703a8d23198f6f9d7f11d684ecf3ef18231db63b0f6959a95c1bc9daa3f65f",
+  "frameSHA256": "d3bd7afc865c499ad6ce4c672293f2f5ff6a8b425fdf12057e6aeb7a4872c979",
+  "audioSHA256": "712fb52750b18d2dd1df892c56af4ef00e16e53d0491909af46bbcf279343fa4",
+  "batch": 2719,
+  "framePath": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\room-voice\\main-selftalk-2719.png",
+  "liveBuffers": 0,
+  "liveImages": 0
+}
