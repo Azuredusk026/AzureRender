@@ -1,12 +1,30 @@
 #opening-story-input-mask { position: absolute; width: 100%; height: 100%; left: 0; top: 0; z-index: 10; }
 #opening-story-caption, #opening-story-options, #opening-story-auto,
-#opening-story-next, #opening-story-heroine, #room-language-toggle, #room-language-panel { z-index: 12; }
+#opening-story-heroine, #room-language-toggle, #room-language-panel { z-index: 12; }
 #opening-story-log, #opening-story-log-panel { right: 150dp; z-index: 12; }
 .opening-focus { position: absolute; top: 12dp; border-width: 2dp; border-color: #f0c58e; pointer-events: none; z-index: 11; }
 #opening-focus-clock { right: 12dp; width: 245dp; height: 90dp; }
 #opening-focus-notes { left: 12dp; width: 60dp; height: 32dp; }
 #opening-focus-todo { left: 78dp; width: 60dp; height: 32dp; }
+#opening-story-next { z-index: 11; }
+#opening-story-caption { left: 50%; margin-left: -46.94444vh; bottom: 0; width: 93.88889vh; height: 19.91111vh; min-height: 0; padding: 0; background-color: transparent; text-align: center; font-family: "Room UI Fallback"; font-size: 3.33333vh; line-height: 1.15; pointer-events: none; }
+#opening-story-normal-band { position: absolute; top: 0; left: 8.8757%; width: 82.2485%; height: 4.16667vh; }
+#opening-story-main-offset { height: 5.416vh; }
+#opening-story-line { position: relative; }
+#opening-story-main-back { position: absolute; left: 0; bottom: 0; width: 100%; height: 28.51852vh; pointer-events: none; z-index: 10; }
+#opening-story-speaker { position: absolute; left: 0; bottom: 11.40444vh; width: 36.11111vh; font-family: "Room UI Fallback"; text-align: right; font-size: 2.77778vh; color: white; pointer-events: none; z-index: 12; }
+#opening-story-auto { left: 50%; margin-left: 47.05556vh; bottom: 11.48148vh; min-width: 6.16574vh; height: 2.77778vh; text-align: center; padding: 0; background-color: transparent; color: #6a6694; font-family: "Room UI Fallback"; font-size: 2.22222vh; }
+#opening-story-auto:hover, #opening-story-auto:focus { color: #f7f7ff; }
+#opening-story-auto-active { position: absolute; left: 0; top: 0; width: 100%; padding: 0; color: #f7f7ff; z-index: 1; }
+#opening-story-options { left: 50%; margin-left: -45.27778vh; top: 50%; bottom: auto; margin-top: 4.16667vh; width: 90.55556vh; padding: 0; background-color: transparent; font-family: "Room UI Fallback"; animation: 0.2s ease-out story-choices-enter; }
+#opening-story-options button { width: 100%; height: 6.85186vh; margin: 0 0 1.2963vh; padding: 0; font-size: 3.33333vh; color: white; text-align: center; background-color: transparent; decorator: image(story-choice.png); }
+#opening-story-options button:hover, #opening-story-options button:focus { decorator: image(story-choice-hover.png); }
+#opening-story-options button:active { image-color: #c8c8c8; }
+#opening-story-options .opening-story-used { padding: 0; color: #4d484851; }
+@keyframes story-choices-enter { from { opacity: 0; transform: translateY(0.74075vh); } to { opacity: 1; transform: translateY(0); } }
 </style>
+<img id="opening-story-main-back" src="story-bottom.png" style="display: none;"/>
+<div id="opening-story-speaker" style="display: none;"><span id="opening-story-speaker-name"></span><span id="opening-story-unknown-name">？？？？</span></div>
 <div id="opening-story-input-mask" style="display: none;"></div>
 <div class="opening-focus" id="opening-focus-clock" style="display: none;"></div>
 <div class="opening-focus" id="opening-focus-notes" style="display: none;"></div>

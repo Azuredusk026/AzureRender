@@ -111,6 +111,30 @@ def wait_for_slot(profile, name, predicate, wait, on_wait=None):
     raise AssertionError(f"{name} was {slot(profile, name)}")
 
 
+def wait_for_choice(screenshot, room, number, seconds, evidence):
+    """Wait for the button face, since hidden Rml elements can retain their last bounds."""
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(room / "assets/story-choice.png") as source:
+        normal = np.asarray(source.convert("RGB"))[37, 160].astype(float)
+    end = time.monotonic() + seconds
+    while True:
+        path = screenshot(evidence + ".png")
+        with Image.open(path) as frame:
+            assert frame.size == (1280, 720), frame.size
+            # PC Canvas at 1920 logical pixels, 978 x 74 button, 14 pixel spacing.
+            x = round((471 + 160) * 2 / 3)
+            y = round((540 + 45 + 37 + (number - 1) * 88) * 2 / 3)
+            region = np.asarray(frame.convert("RGB"))[y-2:y+3, x-2:x+3]
+            if np.max(np.abs(np.median(region, axis=(0, 1)) - normal)) < 18:
+                return
+        if time.monotonic() >= end:
+            raise AssertionError(f"Choice {number} face did not appear: {path}")
+        path.unlink()
+        time.sleep(.35)
+
+
 def assert_locked(click):
     try:
         click(PREFIX + "start")
@@ -147,6 +171,35 @@ def normal_room_fixture(room, chapters, inventory):
     playlist = json.loads((room / "music-receipt.json").read_bytes())["tracks"]
     yield project, receipt["roomScene"], json.loads(chapters.read_bytes())["chapters"], {
         "playlist": playlist[0]["asset"], **receipt["tracks"]}
+
+
+def verify_editor_dialogue(editor, room, output):
+    from editor_test_host import EditorHost
+    from run_playable_long_run import NativeWindow
+
+    folder = output / "editor"
+    with EditorHost(editor, room / "project.azureproject", folder) as host:
+        window = NativeWindow(host.process.pid)
+        assert window.find() and window.title() == "AzureRender"
+        assert host.workspace()["previewMode"] == "edit"
+        host.edit("preview.play")
+        deadline = time.monotonic() + 120
+        while True:
+            state = json.loads(host.query("game.state"))
+            assert not state["scriptErrors"] and not state["presentationErrors"], state
+            if state["levelReference"] == "assets:/room.azurelevel" and not state["loading"]:
+                break
+            assert time.monotonic() < deadline, state
+            time.sleep(.2)
+        host.call("input", domain="game-ui", event={"action": "click", "target": PREFIX + "start"})
+        deadline = time.monotonic() + 55
+        while not opened_voice(folder):
+            assert time.monotonic() < deadline, "Editor did not start the tutorial voice"
+            host.frames(4)
+        assert host.workspace()["previewMode"] == "play"
+        host.edit("preview.stop")
+        assert host.workspace()["previewMode"] == "edit"
+    return {"editorSHA256": digest(editor), "voices": opened_voice(folder), "stopMode": "edit"}
 
 
 def book_pixels(before, after):
@@ -208,9 +261,9 @@ class MotionTrace:
         return {"motionReceiptSHA256": digest(self.path), "synchronizedParts": len(self.parts), "routes": result}
 
 
-def replay(player, room, resources, chapters, inventory, output, normal=False, books=False, body=False):
-    if (books or body) and not normal:
-        raise ValueError("Book and body verification require the normal room")
+def replay(player, room, resources, chapters, inventory, output, normal=False, books=False, body=False, dialogue=False):
+    if (books or body or dialogue) and not normal:
+        raise ValueError("Production UI and presentation checks require the normal room")
     output.mkdir()
     profile = output / "profile"
     tutorial = output / "tutorial"
@@ -233,7 +286,19 @@ def replay(player, room, resources, chapters, inventory, output, normal=False, b
                      **tutorial_hooks) as (click, press, _, screenshot):
             if books:
                 tutorial_before = screenshot("books-before-tutorial.png")
+            if dialogue:
+                screenshot("room-before-dialogue.png")
             click(PREFIX + "start")
+            if dialogue:
+                click(PREFIX + "auto", wait=12)
+                click(PREFIX + "next", wait=45)
+                time.sleep(.5)
+                screenshot("tutorial-manual.png")
+                click(PREFIX + "next")
+                click(PREFIX + "auto", wait=8)
+            original_faces = (room / "assets/story-choice.png").is_file()
+            if original_faces:
+                wait_for_choice(screenshot, room, 1, 70, "first-choice")
             click(PREFIX + "option-1", wait=70)
             if books:
                 tutorial_during = screenshot("books-during-tutorial.png")
@@ -242,7 +307,9 @@ def replay(player, room, resources, chapters, inventory, output, normal=False, b
                 press(77, domain="game")
                 assert slot(profile, "timer-mode") is None
             click(PREFIX + "heroine", wait=38)
-            for option in (1, 2, 3, 4, 1):
+            for sequence, option in enumerate((1, 2, 3, 4, 1)):
+                if original_faces:
+                    wait_for_choice(screenshot, room, option, 85, f"choice-{sequence + 1}")
                 click(PREFIX + f"option-{option}", wait=85)
             if normal:
                 wait_for_slot(profile, "room-unlocks", lambda value: "tutorial_01" in value[1], 40,
@@ -274,6 +341,22 @@ def replay(player, room, resources, chapters, inventory, output, normal=False, b
             click("timer-end-button")
             progress = wait_for_slot(profile, "work-calendar", lambda value: value[0] == 2 and value[2][0] == 2, 12)
             click(PREFIX + "start", wait=10)
+            if dialogue:
+                click(PREFIX + "auto", wait=12)
+                click(PREFIX + "next", wait=48)
+                first_lines = [row for chapter_data in authored for row in chapter_data["commands"]
+                               if row["row"] in (96, 97)]
+                first_voice, next_voice = [Path(row["asset"]).name for row in first_lines]
+                assert first_voice in opened_voice(chapter)
+                time.sleep(first_lines[0]["frames"] / first_lines[0]["sampleRate"] + .5)
+                assert next_voice not in opened_voice(chapter), "Chapter advanced with auto disabled"
+                screenshot("chapter-manual.png")
+                click(PREFIX + "next")
+                deadline = time.monotonic() + 8
+                while next_voice not in opened_voice(chapter):
+                    assert time.monotonic() < deadline, "Manual click did not reach the next voiced line"
+                    time.sleep(.1)
+                click(PREFIX + "auto")
             if books:
                 assert slot(profile, book_slot) == [1, "Book_1"]
             if normal:
@@ -321,6 +404,10 @@ def replay(player, room, resources, chapters, inventory, output, normal=False, b
             assert not [line for line in warnings if "[game-ui]" in line and "Syntax error parsing" in line], launch
         report.update(startupScene="assets:/boot.azurelevel", roomScene=level,
                       roomReceiptSHA256=digest(room / "opening-story-room-receipt.json"))
+        if dialogue:
+            report["dialogue"] = {"width": 1280, "height": 720, "language": "ZhHans",
+                                  "manualChapterRows": [96, 97], "images": ["tutorial/room-before-dialogue.png",
+                                  "tutorial/tutorial-manual.png", "chapter/chapter-manual.png", "tutorial/notes.png"]}
         if books:
             report.update(launches=3, bookPixels=deltas, bookRegion=[347, 484, 466, 539],
                           layoutReceiptSHA256=digest(room / "story-book-layout-receipt.json"),
@@ -340,8 +427,14 @@ if __name__ == "__main__":
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--normal-room", action="store_true")
     parser.add_argument("--verify-books", action="store_true")
+    parser.add_argument("--verify-dialogue", action="store_true")
     parser.add_argument("--verify-body", action="store_true")
+    parser.add_argument("--editor", type=Path)
     args = parser.parse_args()
-    print(json.dumps(replay(args.player.resolve(), args.room.resolve(), args.resource_root.resolve(),
+    result = replay(args.player.resolve(), args.room.resolve(), args.resource_root.resolve(),
                             args.chapters.resolve(), args.inventory.resolve(), args.output.resolve(),
-                            args.normal_room, args.verify_books, args.verify_body)))
+                            args.normal_room, args.verify_books, args.verify_body, args.verify_dialogue)
+    if args.editor:
+        result["preview"] = verify_editor_dialogue(args.editor, args.room, args.output)
+        (args.output / "opening-route-replay.json").write_text(json.dumps(result) + "\n", encoding="utf-8")
+    print(json.dumps(result))

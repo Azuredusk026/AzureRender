@@ -1,0 +1,329 @@
+{
+  "source": "14ae98c",
+  "sourceBatch": 2800,
+  "mainBatch": 2813,
+  "chapterRecoveryBatch": 2823,
+  "firstPreviewAttempt": "正计时结算后，首章入口在十二秒内未开放。另用同一份 Player 实际结算档分别启动两端。",
+  "settledSavePlayer": {
+    "rows": [
+      96,
+      97
+    ],
+    "sourceCalendar": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1126",
+              1.566666666666666
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      0,
+      true
+    ],
+    "slots": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-room-achievements.json": "7e5d3cc7d3ad867bb3b0237e1b37748a661c4bf7b55e2bbd9f87b823fecf7637",
+      "save-room-unlocks.json": "a21eeb13b927699496b7c81d38235213b7092fa5445365621391e588ee589cfd",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-work-calendar.json": "a14e4023ece2474be966f8f1921dbf04db212d4d4e4d700254de8cef28f17d9d"
+    },
+    "onClose": [
+      1,
+      [
+        "tutorial_01"
+      ],
+      [],
+      []
+    ]
+  },
+  "release": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+  "inputs": {
+    "source": "14ae98c",
+    "pose": "5418170",
+    "book": "6fcb1da",
+    "staged": {
+      "room": {
+        "script": "28e9bcc744ecea10f1790f7ae2bebb5a24123e668b31480df1c6b1dd7a6942cf",
+        "document": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+        "face": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+        "level": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+        "project": "d189c6ae8166f21a314b5ad382953f543ce8c741365d3567b4f86f54088d41f6",
+        "parentReceipt": {
+          "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+          "documentSHA256": "3586b57486701d7ed9ff0c1d0cc0275b3d8c8a15c0e1f82c2937ead26724c8b8",
+          "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+          "levelSHA256": "041c051938eaa84f54366a7780d8de53a520651b95844a4f48a86b59617aac9d",
+          "roomScene": "assets:/room.azurelevel",
+          "schemaVersion": 1,
+          "scriptSHA256": "675f50e0250a5887d3cf20d97d5ac8d55080c5bfe76eb54eb2d5944235ad9716",
+          "startupScene": "assets:/boot.azurelevel",
+          "tracks": {
+            "ChilDream": "assets:/music/04a8f042-a3fa-4abe-b96c-728c51d41cab.ogg",
+            "Memory": "assets:/music/4135c1c2-b56b-4e05-9806-f758d48aaa6a.ogg",
+            "NEWings": "assets:/music/26a53cf3-9559-45b2-9563-867f8f3e9e7c.ogg",
+            "Nostalgia": "assets:/music/03671418-d3cf-4511-b8a7-0cd711d00089.ogg",
+            "Second Hand": "assets:/music/c91d1999-ea3f-4c98-9bec-de5c946321e9.ogg",
+            "Small Talk": "assets:/music/bab68e85-986e-4c8b-b085-b1eeba07e442.ogg",
+            "Spoon": "assets:/music/d8d31eaf-3218-4268-8125-382c24f6ec9f.ogg",
+            "Still Air": "assets:/music/33058bf5-a85c-40b3-aa50-de4d15527e48.ogg",
+            "Yoriai": "assets:/music/6b20303e-048f-4bab-81ba-e71581c0871a.ogg"
+          }
+        }
+      },
+      "probe": {
+        "script": "a52c9bc261d6d74aa9bb04d9156b8bbcab44ee55c02a41122bc7e8cd751c1d22",
+        "document": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+        "face": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+        "level": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+        "project": "d189c6ae8166f21a314b5ad382953f543ce8c741365d3567b4f86f54088d41f6",
+        "parentReceipt": {
+          "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+          "documentSHA256": "3586b57486701d7ed9ff0c1d0cc0275b3d8c8a15c0e1f82c2937ead26724c8b8",
+          "inventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+          "levelSHA256": "041c051938eaa84f54366a7780d8de53a520651b95844a4f48a86b59617aac9d",
+          "roomScene": "assets:/room.azurelevel",
+          "schemaVersion": 1,
+          "scriptSHA256": "675f50e0250a5887d3cf20d97d5ac8d55080c5bfe76eb54eb2d5944235ad9716",
+          "startupScene": "assets:/boot.azurelevel",
+          "tracks": {
+            "ChilDream": "assets:/music/04a8f042-a3fa-4abe-b96c-728c51d41cab.ogg",
+            "Memory": "assets:/music/4135c1c2-b56b-4e05-9806-f758d48aaa6a.ogg",
+            "NEWings": "assets:/music/26a53cf3-9559-45b2-9563-867f8f3e9e7c.ogg",
+            "Nostalgia": "assets:/music/03671418-d3cf-4511-b8a7-0cd711d00089.ogg",
+            "Second Hand": "assets:/music/c91d1999-ea3f-4c98-9bec-de5c946321e9.ogg",
+            "Small Talk": "assets:/music/bab68e85-986e-4c8b-b085-b1eeba07e442.ogg",
+            "Spoon": "assets:/music/d8d31eaf-3218-4268-8125-382c24f6ec9f.ogg",
+            "Still Air": "assets:/music/33058bf5-a85c-40b3-aa50-de4d15527e48.ogg",
+            "Yoriai": "assets:/music/6b20303e-048f-4bab-81ba-e71581c0871a.ogg"
+          }
+        }
+      }
+    },
+    "images": {
+      "story-comment.png": {
+        "sprite": "b2bf37acb7635b9468b62b6f5ec50460",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "6ec74ac1ed65879a1c8cb6df1ca51650114537080ff9c5a7c7a401aea9e03191"
+      },
+      "story-bottom.png": {
+        "sprite": "999f069853b68144db3072777263b793",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "b0924dba699b1d67652e6a0b21ebdaf29aaeecb8ef34140062dfbcd14aada555"
+      },
+      "story-choice.png": {
+        "sprite": "8cabc80d7f5160942b57a625cbaca358",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "649c0aa6f66fb232ff51555985cb199d384a46cd075b95c012505e53311b4dc0"
+      },
+      "story-choice-hover.png": {
+        "sprite": "7aebf365434972246bfc5d6dc7ecb267",
+        "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+        "sha256": "496cbcc032dfc8646428c39d888dc64ec88357bd9f10d02b4e0e5837787927d0"
+      }
+    }
+  },
+  "player": {
+    "launches": 2,
+    "levelFromCountup": 2,
+    "tutorialVoiceRows": [
+      9,
+      24,
+      30,
+      39,
+      44,
+      45,
+      46,
+      48,
+      57,
+      59,
+      62,
+      64,
+      67,
+      69,
+      72,
+      73,
+      74,
+      75,
+      76,
+      80,
+      85,
+      86
+    ],
+    "chapterVoiceRows": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      105,
+      106,
+      107,
+      108
+    ],
+    "tutorialMusic": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c.ogg"
+    ],
+    "chapterAndReplayMusic": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c.ogg",
+      "26a53cf3-9559-45b2-9563-867f8f3e9e7c.ogg",
+      "03671418-d3cf-4511-b8a7-0cd711d00089.ogg"
+    ],
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "chaptersSHA256": "802d99fe44d36b65950b7697f4e39726159b96cba15f7947ce61ca9e514a0431",
+    "startupScene": "assets:/boot.azurelevel",
+    "roomScene": "assets:/room.azurelevel",
+    "roomReceiptSHA256": "d8959a4d4e3c5705030f18d7dea3b2a96883ece3139be1ab622eb93fac148727",
+    "dialogue": {
+      "width": 1280,
+      "height": 720,
+      "language": "ZhHans",
+      "manualChapterRows": [
+        96,
+        97
+      ],
+      "images": [
+        "tutorial/room-before-dialogue.png",
+        "tutorial/tutorial-manual.png",
+        "chapter/chapter-manual.png",
+        "tutorial/notes.png"
+      ]
+    }
+  },
+  "previewTutorial": {
+    "editorSHA256": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+    "voices": [
+      "d7b212f5-c252-6b04-2b9c-c15e833435a5.ogg"
+    ],
+    "stopMode": "edit"
+  },
+  "previewChapter": {
+    "rows": [
+      96,
+      97
+    ],
+    "profileHashes": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-room-achievements.json": "7e5d3cc7d3ad867bb3b0237e1b37748a661c4bf7b55e2bbd9f87b823fecf7637",
+      "save-room-unlocks.json": "a21eeb13b927699496b7c81d38235213b7092fa5445365621391e588ee589cfd",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-work-calendar.json": "a14e4023ece2474be966f8f1921dbf04db212d4d4e4d700254de8cef28f17d9d"
+    },
+    "resume": "edit",
+    "sourceSlots": [
+      "countup-session",
+      "room-achievements",
+      "room-unlocks",
+      "timer-mode",
+      "work-calendar"
+    ],
+    "roomHash": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+    "uiHash": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf"
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233645-main-joint-room-dialogue-176ca7\\live\\tutorial",
+      "logs": {
+        "stdout.log": "243b17802188c3b1a0c3a39e72e14768be1124165bbc9811285876aa5fe0aa84",
+        "stderr.log": "aadff22b7d3a7a37b1d8fa5119fc3b3f1eb84b39a0147eb308beb130fa893413"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233645-main-joint-room-dialogue-176ca7\\live\\chapter",
+      "logs": {
+        "stdout.log": "1838f6558b807f8a8ea042b82bba5a5150264d5b387d1065516b20f652707979",
+        "stderr.log": "fd5a223d41b5d50fe30b0600d66ea11c0e5fb14ce9762ba91b0a3c53804c830a"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233645-main-joint-room-dialogue-176ca7\\editor",
+      "logs": {
+        "stdout.log": "ea1ec511d7a8f9937489f98a67dba69911499b2db6c636ea69a37d53237dfaab",
+        "stderr.log": "df9879c388d6003ce673b4ba55179b403714be7261cc5c57f437515a70c39acc"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-000642-main-ui-chapter-shared-save-5d52b9\\chapter-preview",
+      "logs": {
+        "stdout.log": "7b09fd92b60b123be770b2bbdd7629e3abc605ac5b7a83a74378e03469f2f851",
+        "stderr.log": "a01ad95f262ea5a09169673d2b596855b7599c2dc21f34380679dd4abaddb61f"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-000642-main-ui-chapter-shared-save-5d52b9\\settle",
+      "logs": {
+        "stdout.log": "08d3bec45933c0b0fd03f9149499f145f8596a627a74fccce865527ed211a112",
+        "stderr.log": "10b683fac2abe8bf989d35b7c094135ce2e528bcb38b7306f4c0ca4c7cd6ad0c"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-000642-main-ui-chapter-shared-save-5d52b9\\paired-player",
+      "logs": {
+        "stdout.log": "1cf2b5e6751fe094f0289ddce4f6d69c1dc2280aa7ef7294fee858331bdff9fb",
+        "stderr.log": "27c65f5b44764280fe37b0a2d77231556cbc7ebcbf6216421160d94f0af2a62e"
+      },
+      "validation": true
+    }
+  ],
+  "activeRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-232933-main-penguin-layered-room-1e6825\\room",
+  "captures": {
+    "live/tutorial/choice-1.png": "37f686616b5b6d2aea38ff31a49d2971a4c64a531458ed45dc1fdc1fa51e1960",
+    "live/tutorial/choice-2.png": "200cae9675b8ca9fa250601462cf821377fd6730bca8d6968f3cfe11c6cfa009",
+    "live/tutorial/choice-3.png": "41777c5aca72d9d41d398500f5bbf4a4b6f6747ef759d8295239bf2925a77151",
+    "live/tutorial/choice-4.png": "e2aa6307d6c6f82f8de9f9fb14436d8665767f5e6cff49ca0540c4d89a36514e",
+    "live/tutorial/choice-5.png": "b8a4b2916417a38da4ec4f4615133d9523fcbb3c2e924410e17894baa45e0b97",
+    "live/tutorial/first-choice.png": "1fe1c539d7212912e9c803d3d345be6e671df1f6b7f18f0fd65651a11c31a69b",
+    "live/tutorial/notes.png": "0efdbcc8589d63bbb9bdc39919fdb5c964b4e3c4d0f66be415c47c841b717238",
+    "live/tutorial/room-before-dialogue.png": "595a997089690020cc5ee82be078ffd29fecd170555a13b9e9def1d6d68aaffe",
+    "live/tutorial/tutorial-manual.png": "ea97e09a13ca5126768a63921bd839841cc2a6e76c99e65238557b20be1269e8",
+    "live/chapter/chapter-manual.png": "51c226535dc965dd535270ac4df63657273a4d23b423aa569507694f639834a1",
+    "live/chapter/notes.png": "35c5882172bf1e9b49a4052d1c48ff8ab6ce60aeb83c20573c600db1da2b4207"
+  },
+  "originalNormalRoomReferences": {
+    "1280x720.png": "348c30fca25dcc22c794734496ec9f81e4626ad4efec69b9595b985bfb0df65a",
+    "1280x800.png": "b7419bbd6e70c53f96893c829eccf6c309e5b0a084fceaa14d2a2604040dda36",
+    "1920x1080.png": "93001696725895b34e13136b4e028d6cd05487ff51be6dc8c27e03219a6f462f"
+  },
+  "referenceScope": "原图集、桌面画布锚点和可见选项使用已有原版依据。教学第 9 行及首章第 96 行的同状态、同语言像素比对待原图。",
+  "staticLuaLog": "e64e384f47928e3e4f2311c5c8cedd6974e9d93888af33a52503f70856661ef5",
+  "sourceDeliveryFrameCheck": {
+    "tutorial/tutorial-manual.png": {
+      "fullMeanAbsoluteRGB": 5.320795717592593,
+      "sameSize": [
+        1280,
+        720
+      ]
+    },
+    "tutorial/first-choice.png": {
+      "fullMeanAbsoluteRGB": 0.6590541811342593,
+      "sameSize": [
+        1280,
+        720
+      ]
+    },
+    "chapter/chapter-manual.png": {
+      "fullMeanAbsoluteRGB": 7.974107349537037,
+      "sameSize": [
+        1280,
+        720
+      ]
+    }
+  },
+  "contactSheet": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233645-main-joint-room-dialogue-176ca7\\main-source-contact.png",
+  "previewCapture": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-000642-main-ui-chapter-shared-save-5d52b9\\chapter-preview\\joint-chapter-manual-preview.png"
+}

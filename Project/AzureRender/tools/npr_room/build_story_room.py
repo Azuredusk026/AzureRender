@@ -2,9 +2,12 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 import shutil
 import tempfile
+
+from PIL import Image
 
 from tools.npr_room.build_work_calendar import integrate_calendar, replace_calendar_module
 from tools.npr_room.catalog_storage import publish_directory
@@ -44,7 +47,8 @@ def configuration(room, chapters, inventory):
     catalog = json.loads(inventory.read_bytes())
     strings = {row["ID"]: row for row in catalog["localization"]}
     labels = {key: translations(strings[label]) for key, label in
-              (("log", "ui_story_title"), ("auto-label", "ui_scenario_auto"))}
+              (("log", "ui_story_title"), ("auto-label", "ui_scenario_auto"), ("speaker-name", "heroine_name"))}
+    labels["auto-active"] = labels["auto-label"]
     ambient = {}
     if story.get("ambientIDs"):
         ambient_catalog = json.loads((room / "ambient-receipt.json").read_bytes())
@@ -76,6 +80,10 @@ def actions(count):
 
 def markup(base, count=2):
     style, controls = (EXAMPLE / "story-player.rml").read_text(encoding="utf-8").split("</style>", 1)
+    controls = controls.replace('<span id="opening-story-line">',
+                                '<img id="opening-story-normal-band" src="story-comment.png"/>'
+                                '<div id="opening-story-main-offset" style="display: none;"></div>'
+                                '<span id="opening-story-line">')
     if count > 2:
         last = next(line for line in controls.splitlines() if 'id="opening-story-replay-2"' in line)
         entries = [last.replace("replay-2", f"replay-{i}") for i in range(2, count + 1)]
@@ -87,7 +95,42 @@ def markup(base, count=2):
     room_style, room_controls = (EXAMPLE / "story-room.rml").read_text(encoding="utf-8").split("</style>", 1)
     if base.count("</style>") != 1 or base.count("</body>") != 1 or PREFIX in base:
         raise ValueError("Expected a room document without opening controls")
-    return base.replace("</style>", style + room_style + "</style>").replace("</body>", room_controls + controls + "</body>")
+    # The language menu is usable throughout a chapter. Keep it outside the room HUD.
+    language_start = base.index('<button id="room-language-toggle"')
+    panel_start = base.index('<div id="room-language-panel"', language_start)
+    language_end = base.index("</div>", panel_start) + len("</div>")
+    language = base[language_start:language_end]
+    base = base[:language_start] + base[language_end:]
+    base = base.replace("<body>", '<body>\n<div id="opening-room-facilities">')
+    return base.replace("</style>", style + room_style + "</style>").replace(
+        "</body>", "</div>\n" + language + room_controls + controls + "</body>")
+
+
+def stage_dialogue_images(assets, inventory):
+    catalog = inventory.parent.parent / "image-catalog"
+    images = json.loads((catalog / "image-catalog.json").read_bytes())["slots"]
+    sprites = json.loads((inventory.parent / "sprite-catalog.json").read_bytes())["slots"]
+    outputs = {}
+    for guid, filename in (("b2bf37acb7635b9468b62b6f5ec50460", "story-comment.png"),
+                           ("999f069853b68144db3072777263b793", "story-bottom.png"),
+                           ("8cabc80d7f5160942b57a625cbaca358", "story-choice.png"),
+                           ("7aebf365434972246bfc5d6dc7ecb267", "story-choice-hover.png")):
+        sprite = sprites[guid]
+        source = images[sprite["texture"]]
+        atlas = catalog / source["media"]
+        if sprite["state"] != "region-mapped" or digest(atlas) != source["sha256"]:
+            raise ValueError(f"Invalid room dialogue sprite: {guid}")
+        rect = sprite["textureRectangle"]
+        with Image.open(atlas) as image:
+            left, bottom = round(rect["x"]), image.height - round(rect["y"])
+            region = image.crop((left, bottom - round(rect["height"]), left + round(rect["width"]), bottom))
+            logical = sprite["logicalRectangle"]
+            canvas = Image.new("RGBA", (round(logical["width"]), round(logical["height"])))
+            offset = sprite["textureOffset"]
+            canvas.paste(region, (round(offset["x"]), canvas.height - region.height - round(offset["y"])))
+            canvas.save(assets / filename)
+        outputs[filename] = {"sprite": guid, "atlasSHA256": source["sha256"], "sha256": digest(assets / filename)}
+    return outputs
 
 
 def stage(room, output, chapters, inventory):
@@ -118,7 +161,14 @@ def stage(room, output, chapters, inventory):
     marker = 'local slot = "pomodoro-settings"\n'
     if timer.count(marker) != 1 or "local room_language_config =" not in timer or "local timer_voice_program =" not in timer:
         raise ValueError("The opening story requires the localized timer and room voices")
-    prefix = timer.split(marker)[0].encode("utf-8")
+    # The normal timer and the work-choice controller share the work/break API.
+    prefix = timer.split(marker)[0]
+    choice = (EXAMPLE / "work-choice.lua").read_text(encoding="utf-8").rstrip()
+    prefix, count = re.subn(r"^function new_work_choice\([^\n]*\).*?^end$", lambda _: choice, prefix,
+                            flags=re.MULTILINE | re.DOTALL)
+    if count != 1:
+        raise ValueError("Expected one room work-choice controller")
+    prefix = prefix.encode("utf-8")
     lua = "\n".join(f"local {name} = {lua_value(value)}" for name, value in config.items()).encode()
     factory = b'''
 local function new_room_opening(roomLanguage, level)
@@ -144,7 +194,8 @@ end
         write(assets / "room.azurelevel", level)
         (assets / "pomodoro.lua").write_bytes(script)
         (assets / "timer.rml").write_text(content, encoding="utf-8", newline="\n")
-        report = {"schemaVersion": 1, "chaptersSHA256": digest(chapters), "inventorySHA256": digest(inventory),
+        images = stage_dialogue_images(assets, inventory)
+        report = {"schemaVersion": 1, "dialogueImages": images, "chaptersSHA256": digest(chapters), "inventorySHA256": digest(inventory),
                   "startupScene": descriptor["startupScene"], "roomScene": "assets:/room.azurelevel",
                   "levelSHA256": digest(assets / "room.azurelevel"), "scriptSHA256": digest(assets / "pomodoro.lua"),
                   "documentSHA256": digest(assets / "timer.rml"), "tracks": config["opening_tracks"]}

@@ -36,7 +36,15 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
             local option = options[index]
             visible("option-" .. index, option ~= nil)
             visible("option-used-" .. index, option and option.usedKey and seen[option.usedKey] == true or false)
-            if option then host:ui_text(prefix .. "option-label-" .. index, assert(option.translations[language])) end
+            if option then
+                local text = assert(option.translations[language])
+                if labels["speaker-name"] then
+                    local used = option.usedKey and seen[option.usedKey] == true or false
+                    host:ui_visible(prefix .. "option-label-" .. index, not used)
+                    host:ui_text(prefix .. "option-used-" .. index, text)
+                end
+                host:ui_text(prefix .. "option-label-" .. index, text)
+            end
         end
         visible("options", true)
     end

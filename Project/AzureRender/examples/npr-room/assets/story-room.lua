@@ -12,11 +12,23 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     local function clearFocus()
         if not focus then return end
         host:ui_visible(focus.id, false)
+        if labels["speaker-name"] then host:ui_visible("opening-room-facilities", false) end
         focus = nil
     end
 
     function presentation:begin(chapter, replay)
         host:ui_visible("opening-story-input-mask", true)
+        if labels["speaker-name"] then
+            host:ui_visible("opening-room-facilities", false)
+            local kind = chapter.category or 0
+            local main = (kind >= 1 and kind <= 3) or kind == 24 or (kind >= 50 and kind <= 56)
+            host:ui_visible("opening-story-main-back", main)
+            host:ui_visible("opening-story-main-offset", main)
+            host:ui_visible("opening-story-normal-band", not main)
+            host:ui_visible("opening-story-speaker", main)
+            host:ui_visible("opening-story-speaker-name", chapter.group ~= "main_01")
+            host:ui_visible("opening-story-unknown-name", chapter.group == "main_01")
+        end
         if books then books:begin(chapter, replay) end
         if desk then desk:begin(chapter) end
         if body then body:begin(chapter) end
@@ -55,6 +67,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
         dialogue:clear()
         local active = {id = id, remaining = 3.5}
         focus = active
+        if labels["speaker-name"] then host:ui_visible("opening-room-facilities", true) end
         host:ui_visible(id, true)
         return function()
             if focus ~= active then return true end
@@ -67,6 +80,13 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     function presentation:finish(chapter, replay)
         clearFocus()
         host:ui_visible("opening-story-input-mask", false)
+        if labels["speaker-name"] then
+            host:ui_visible("opening-room-facilities", true)
+            host:ui_visible("opening-story-main-back", false)
+            host:ui_visible("opening-story-main-offset", false)
+            host:ui_visible("opening-story-normal-band", true)
+            host:ui_visible("opening-story-speaker", false)
+        end
         if books then books:finish() end
         if body then body:finish() end
         music:finish()

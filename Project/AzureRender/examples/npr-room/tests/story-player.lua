@@ -27,7 +27,7 @@ local presentation = {
     effect = function(_, row, delay) effects[row.row] = delay end,
 }
 local player = new_story_player(host, room_story_chapters, dialogue, function() return language end,
-    function() return level end, presentation, {})
+    function() return level end, presentation, {["speaker-name"] = {ZhHans="聪音", Ru="Сатонэ"}})
 local function tick(seconds, action, available, languageChanged)
     pressed = action and {[action] = true} or {}
     return player:update(seconds, available ~= false, languageChanged)
@@ -59,6 +59,8 @@ assert(visible["opening-story-option-4"])
 tick(0, "opening-story-option-1")
 waitUntil("opening-story-options")
 assert(visible["opening-story-option-4"] and visible["opening-story-option-used-1"])
+assert(not visible["opening-story-option-label-1"] and visible["opening-story-option-label-2"])
+assert(text["opening-story-option-used-1"] == text["opening-story-option-label-1"])
 tick(0, "opening-story-option-4")
 waitUntil("opening-story-options")
 assert(visible["opening-story-option-2"] and not visible["opening-story-option-4"])
