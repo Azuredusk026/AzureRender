@@ -1,0 +1,62 @@
+{
+  "source": "4909f25",
+  "sourceBatch": 2720,
+  "sourceReceiptSha256": "58eca7cdaa98eb59677e42853d506463e45aaf91a4666baa6b5c64811151ce73",
+  "mode": "frozen source frame and pixel attribution recomputation",
+  "results": {
+    "Cloudy": [
+      {
+        "phase": "hidden",
+        "frame": "7a4bdf7dcf57324b28b7e4b2693b5cf6fe2b50a91b9c78b58bce01206a0048a8",
+        "regions": 4
+      },
+      {
+        "phase": "neutral",
+        "frame": "cc2e9d658ff533b85c2014c7518c5d8631bedd27b458cfeb7e3cd5709bf75f7f",
+        "regions": 4
+      },
+      {
+        "phase": "body-ramp",
+        "frame": "9f6deb5e7fc2a6a7914a4511d29b3b0c67b81877ab3fcd5cf72033397c3095f3",
+        "regions": 4
+      },
+      {
+        "phase": "outfit",
+        "frame": "9d45f935541bded99952cf615415585c0775654f83e79e9a1507f99c1ca26936",
+        "regions": 4
+      },
+      {
+        "phase": "rollback",
+        "frame": "112d3ac86159e699875cb0f2c9b569e094871805477b2c4c194141c0a03171cd",
+        "regions": 4
+      }
+    ],
+    "Night": [
+      {
+        "phase": "hidden",
+        "frame": "10c27522715f6623abbd52b3c6952b317d1dac5f2549a75f122962bcf061df46",
+        "regions": 4
+      },
+      {
+        "phase": "neutral",
+        "frame": "e8a220fcb7831f33febd1b3a3d4ad3a938dc23d1bf9b5449aba05c06b93d9f6c",
+        "regions": 4
+      },
+      {
+        "phase": "body-ramp",
+        "frame": "03d0b34b613acfd364a94cfcdcadadb453f9b80ee8583000472dfeb7c91cecc0",
+        "regions": 4
+      },
+      {
+        "phase": "outfit",
+        "frame": "6a4c86c8ef828c53f3423d856330a269991d23351db4496b652e4b91d6f71a4e",
+        "regions": 4
+      },
+      {
+        "phase": "rollback",
+        "frame": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+        "regions": 4
+      }
+    ]
+  }
+}
