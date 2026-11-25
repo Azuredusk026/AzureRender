@@ -314,3 +314,17 @@ GB 通道保存八面体法线，四个通道须为有限值。
 快照随场景渲染资源创建与退役。
 多重采样和超采样使用实际渲染尺寸。
 材质配置随完整文档、保存重开和独立发布保留。
+
+## 分段色带生成
+
+`tools/build_diffuse_band_ramp.py` 接受从暗至亮的 sRGB 颜色、
+递增分界及各分界的过渡宽度，生成单行线性 RGBA 纹理。
+RGB 保存线性颜色，Alpha 保存相对最暗级的亮度权重。
+工具输出的 `shadowScale` 可供材质使用。宽度为零时直接切换到下一色级。
+正宽度在线性空间插值，过渡的起点和终点限制在零至一。
+
+```powershell
+python tools/build_diffuse_band_ramp.py --color 0.4 0.4 0.6 --color 1 1 1 --thresholds 0.55 --widths 0.1 --output diffuse.png
+```
+
+[身体材质对照](../acceptance/nr/evidence/2026-11-25/room-character-lighting/README.md)记录双分界和不同过渡宽度的回放结果。

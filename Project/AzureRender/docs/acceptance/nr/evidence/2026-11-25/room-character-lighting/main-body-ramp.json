@@ -1,0 +1,31 @@
+{
+  "source": "9bc7ed2",
+  "frames": {
+    "Cloudy": {
+      "neutral": "e140d4511ea7c771e04a6de8d1bb23ca737011d3c40385a6f70a212423d5713c",
+      "bands": "dff06eea6ddf690e5828d9d535212d8d5f9fc5567c30a121ad02be7537ee8cf2",
+      "soft": "e66a2db7ec4b7dd11c3b4f541eb9bc856da02a1ffd9a2a65c9134c7493ec7054",
+      "rollback": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8"
+    },
+    "Night": {
+      "neutral": "6afac13929105283d40583f97cb0ea9afab3366bfdf77e2c923a7d8ee7815d03",
+      "bands": "748694c70faf5ee9d8df59aa69593a8988eee2c76ab25ad2396b35b0b2bfdf74",
+      "soft": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+      "rollback": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d"
+    }
+  },
+  "player": "d10187c6b97cf0dcd936cf70e5d3cf737c1186f0a79d3019717ea1aeda92aaf9",
+  "regionsMatched": true,
+  "allUnloadsClean": true,
+  "batch": 2744,
+  "generatedTextures": {
+    "Cloudy": {
+      "hardRamp": "26ebfb78f5b10003bfd4293b5d9a92107a5701a453b342de5a7d4aac796f97c8",
+      "softRamp": "942e94762749347d5512c6b856b093d2e9faa052101741785781ca3c58f6227d"
+    },
+    "Night": {
+      "hardRamp": "26ebfb78f5b10003bfd4293b5d9a92107a5701a453b342de5a7d4aac796f97c8",
+      "softRamp": "942e94762749347d5512c6b856b093d2e9faa052101741785781ca3c58f6227d"
+    }
+  }
+}
