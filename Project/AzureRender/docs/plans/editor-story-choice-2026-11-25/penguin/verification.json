@@ -1,0 +1,681 @@
+{
+  "roomInput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-221854-main-seventh-room-talk-b9b5ba\\room",
+  "issuedRoom": "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261125-225112-editor-penguin-animation-delivery-241fb9\\room",
+  "performanceRun": "20261125-225112-editor-penguin-animation-delivery-241fb9",
+  "ordinaryRun": "20261125-231721-editor-penguin-ordinary-regression-fc8db4",
+  "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "jobs": {
+    "capture": 2789,
+    "interruption": 2790,
+    "controller": 2791,
+    "interactive": 2798,
+    "ordinary": 2799
+  },
+  "sources": {
+    "chapter": {
+      "origins": {
+        "assets": {
+          "Assets/AnimatorController/Character_Animator_ForScript.controller": "aaada2fa76050e831bc0fb79809808cff3a773fa2fb04b64459c090b7421db0f",
+          "Assets/AnimationClip/_None.anim": "9aac5a2b613e6166998cd3f40a7e2c677392b041fe6bc5e2fd103fd9907b4354",
+          "Assets/AnimationClip/anim_face_shy_deep.anim": "301124b9c960ce10b9d50009d1a938b3b12811ab46cedc79a842c965aa17a3ff",
+          "Assets/AnimationClip/anim_face_shy_monologue.anim": "58161da60ab83c28853005c316541765c8a5ecb62211787e8a2247ed6e04fa2e",
+          "Assets/AnimationClip/anim_face_shy_monologue2.anim": "28e05576ded0c6e08c918b3d96c5582156f53f4d5fb3b8cdc934c817544cd712",
+          "Assets/AnimationClip/anim_face_talk.anim": "d32064a98036ae6d36d741ae9a52d072059ee698693f8d76d0ba9ec98c6ce634"
+        },
+        "facialRoutes": {
+          "0": {
+            "name": "_None",
+            "blend": 0.25
+          },
+          "7": {
+            "name": "anim_face_shy_deep",
+            "blend": 0.25
+          },
+          "12": {
+            "name": "anim_face_shy_monologue",
+            "blend": 0.25
+          },
+          "13": {
+            "name": "anim_face_shy_monologue2",
+            "blend": 0.25
+          }
+        }
+      },
+      "rows": [
+        {
+          "row": 1227,
+          "body": "-1",
+          "face": "0",
+          "gaze": {
+            "scale": 0.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1228,
+          "body": "0",
+          "face": "12",
+          "gaze": {
+            "scale": 0.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1229,
+          "body": "0",
+          "face": "-1",
+          "gaze": {
+            "scale": 1.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1230,
+          "body": "14",
+          "face": "-1",
+          "gaze": {
+            "scale": 0.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1231,
+          "body": "-1",
+          "face": "7",
+          "gaze": {
+            "scale": 0.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1232,
+          "body": "0",
+          "face": "13",
+          "gaze": {
+            "scale": 0.5,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        },
+        {
+          "row": 1233,
+          "body": "-1",
+          "face": "0",
+          "gaze": {
+            "scale": 0.0,
+            "seconds": 1.0,
+            "ease": 0
+          },
+          "mouth": true
+        }
+      ],
+      "masks": [
+        {
+          "name": "Base Layer",
+          "mask": {
+            "fileID": 0
+          },
+          "weight": 0,
+          "blend": 0
+        },
+        {
+          "name": "LookPlayer",
+          "mask": {
+            "fileID": 0
+          },
+          "weight": 1,
+          "blend": 1
+        },
+        {
+          "name": "Facial",
+          "mask": {
+            "fileID": 0
+          },
+          "weight": 1,
+          "blend": 0
+        },
+        {
+          "name": "Talk",
+          "mask": {
+            "fileID": 0
+          },
+          "weight": 1,
+          "blend": 0
+        },
+        {
+          "name": "plankshake",
+          "mask": {
+            "fileID": 0
+          },
+          "weight": 0.5,
+          "blend": 1
+        }
+      ]
+    },
+    "script": "fd78e82e88a5878bdb51625ec90fcdbf5c072e8639bc8f6cf40677013ee4efe2",
+    "sourceFace": "515547a9962c515cd25348193b1d778d4fde85575c21989aeecf2dfbca6ac6b7",
+    "outputFace": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+    "graph": "aaada2fa76050e831bc0fb79809808cff3a773fa2fb04b64459c090b7421db0f",
+    "avatar": "e8c1ed362e85559a8b5972d2edc522c30252d79c004caf2d166ed3e6bbf4a9ae",
+    "body": {
+      "0": {
+        "name": "anim_story_base001_base",
+        "source": "Assets/AnimationClip/anim_story_base001_base.anim",
+        "sha256": "be72ca2fa97ab9ddcb70c14aaffcc587d482cf37c4b060e7dbeb1f12d8c10792",
+        "bindings": 39,
+        "samples": 183,
+        "unboundDefaults": [
+          "185e3ed8",
+          "2fddbd02",
+          "7fc7c58a",
+          "56a7a4b4",
+          "ccc86108",
+          "daf958e1"
+        ]
+      },
+      "37": {
+        "name": "anim_story_base001_sub_lookpenguin_start",
+        "source": "Assets/AnimationClip/anim_story_base001_sub_lookpenguin_start.anim",
+        "sha256": "e4b6d1e53e1b56cc830bb55ec7656edbc3eb85a19e78f5fbcddcb0e604719821",
+        "bindings": 57,
+        "samples": 96
+      },
+      "39": {
+        "name": "anim_story_base001_sub_lookpenguin_end",
+        "source": "Assets/AnimationClip/anim_story_base001_sub_lookpenguin_end.anim",
+        "sha256": "456d863a26c3a2ea8a7efed9b487de337837d21565abc942c0b17aab86c48bed",
+        "bindings": 45,
+        "samples": 85
+      },
+      "38": {
+        "name": "anim_story_base001_sub_lookpenguin_loop",
+        "source": "Assets/AnimationClip/anim_story_base001_sub_lookpenguin_loop.anim",
+        "sha256": "1c3ccd2b192460063b39b740787dea61ac56d9852ab42aea6c48fdbe542c1559",
+        "bindings": 45,
+        "samples": 125
+      }
+    },
+    "calibration": "3d2441890644d577a7cdb9b97c41d3b0ab059ab41ee28bb70f193712bd18144d",
+    "lockedFace": "d2527241e597cd3ca15fe350471ba53ab327a2e37168f0c0e6ca5a1a6ddd46b4"
+  },
+  "parts": {
+    "body": {
+      "input": "a8a7bf90e43d45b40c667e9f5431cc6712269e410c3211940aaccd21be4d098c",
+      "delivered": "a8a7bf90e43d45b40c667e9f5431cc6712269e410c3211940aaccd21be4d098c"
+    },
+    "bottom": {
+      "input": "e22b53cd13e89af00900d988a647889e61e98259bba3076c202b0f2bcb3a05dc",
+      "delivered": "e22b53cd13e89af00900d988a647889e61e98259bba3076c202b0f2bcb3a05dc"
+    },
+    "face": {
+      "input": "515547a9962c515cd25348193b1d778d4fde85575c21989aeecf2dfbca6ac6b7",
+      "delivered": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27"
+    },
+    "hair": {
+      "input": "6eea7072342376bd86e13ab484a0b46bd8eb156e4a6ce9b98687cbe6b608a3b7",
+      "delivered": "6eea7072342376bd86e13ab484a0b46bd8eb156e4a6ce9b98687cbe6b608a3b7"
+    },
+    "jacket": {
+      "input": "baab9ee6bb776992617690824bbf1f04c8a54f16c9afec9751b189d6e23598d3",
+      "delivered": "baab9ee6bb776992617690824bbf1f04c8a54f16c9afec9751b189d6e23598d3"
+    },
+    "socks": {
+      "input": "a1b11e6a204d278c1e8fd6668eaf560a78400b0c9da304cd976f6c5672c761e2",
+      "delivered": "a1b11e6a204d278c1e8fd6668eaf560a78400b0c9da304cd976f6c5672c761e2"
+    },
+    "top": {
+      "input": "e596d72459d8fa9a4a5dbbd53f8e7955f2585023e544e1c7c2bac05c539d167d",
+      "delivered": "e596d72459d8fa9a4a5dbbd53f8e7955f2585023e544e1c7c2bac05c539d167d"
+    }
+  },
+  "sequence": {
+    "voices": [
+      "98b53ab5-d69e-3534-38cb-df66265e27e7.ogg",
+      "769190c3-b8b6-df84-3ae8-749b0fe3af10.ogg",
+      "98e06732-bd1a-dbf4-bbdc-cc1033a1ede7.ogg",
+      "8867f443-e244-a7a4-0ad1-4bd3008bc07a.ogg",
+      "4de2c101-3a0f-ef64-59e3-fabae69a8f8b.ogg",
+      "bd25e357-177a-4904-490f-fb371038ad68.ogg"
+    ],
+    "sequence": [
+      0,
+      37,
+      38,
+      39,
+      0
+    ],
+    "scriptTicks": 1539,
+    "nativeSamples": 764,
+    "captureFrames": 1003,
+    "captureFps": 30,
+    "viewport": [
+      1280,
+      720
+    ],
+    "sourceRows": [
+      1227,
+      1228,
+      1229,
+      1230,
+      1231,
+      1232,
+      1233
+    ]
+  },
+  "reset": {
+    "interruptedClip": 38,
+    "parts": 7,
+    "reopenedClip": 0,
+    "resetMorphs": [
+      {
+        "nodePath": "Character/Character/Face",
+        "targetId": "blendShape1.Mouth_n",
+        "weight": 0.523
+      },
+      {
+        "nodePath": "Character/Character/Face",
+        "targetId": "blendShape1.Mouth_anger2",
+        "weight": 0.325
+      },
+      {
+        "nodePath": "Character/Character/Face",
+        "targetId": "blendShape1.Mouth_narrow",
+        "weight": 0.209
+      }
+    ],
+    "idleBoneCount": 7,
+    "firstVoice": "98b53ab5-d69e-3534-38cb-df66265e27e7.ogg"
+  },
+  "interactive": {
+    "ticks": 2093,
+    "silentSteps": 180,
+    "lines": [
+      {
+        "row": 1227,
+        "asset": "voice/98b53ab5-d69e-3534-38cb-df66265e27e7.ogg",
+        "sourceSeconds": 3.56675,
+        "speakingSteps": 215,
+        "simulatedSpeakingSeconds": 3.5833333333333255
+      },
+      {
+        "row": 1229,
+        "asset": "voice/769190c3-b8b6-df84-3ae8-749b0fe3af10.ogg",
+        "sourceSeconds": 3.8255,
+        "speakingSteps": 230,
+        "simulatedSpeakingSeconds": 3.8333333333333246
+      },
+      {
+        "row": 1230,
+        "asset": "voice/98e06732-bd1a-dbf4-bbdc-cc1033a1ede7.ogg",
+        "sourceSeconds": 5.146520833333334,
+        "speakingSteps": 310,
+        "simulatedSpeakingSeconds": 5.166666666666654
+      },
+      {
+        "row": 1231,
+        "asset": "voice/8867f443-e244-a7a4-0ad1-4bd3008bc07a.ogg",
+        "sourceSeconds": 4.0064375,
+        "speakingSteps": 242,
+        "simulatedSpeakingSeconds": 4.033333333333324
+      },
+      {
+        "row": 1232,
+        "asset": "voice/4de2c101-3a0f-ef64-59e3-fabae69a8f8b.ogg",
+        "sourceSeconds": 2.9153541666666665,
+        "speakingSteps": 176,
+        "simulatedSpeakingSeconds": 2.933333333333328
+      },
+      {
+        "row": 1233,
+        "asset": "voice/bd25e357-177a-4904-490f-fb371038ad68.ogg",
+        "sourceSeconds": 4.937,
+        "speakingSteps": 297,
+        "simulatedSpeakingSeconds": 4.949999999999988
+      }
+    ]
+  },
+  "ordinary": {
+    "groups": [
+      {
+        "asset": "assets:/voice/fc69668e-edee-83d4-e8a6-5aefb088eaf9.ogg",
+        "face": 0,
+        "mouthChange": 0.1910130000000536
+      },
+      {
+        "asset": "assets:/voice/99ccc2c4-aeed-43d4-1b34-ee1ad8d66e71.ogg",
+        "face": -1,
+        "mouthChange": 0.3202454
+      },
+      {
+        "asset": "assets:/voice/3cbcba49-1465-f8c4-e8e9-2562697f6555.ogg",
+        "face": 0,
+        "mouthChange": 0.23255467000000002
+      },
+      {
+        "asset": "assets:/voice/9d971941-247f-bd64-a862-81cfbe7799d8.ogg",
+        "face": -1,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/61ee9708-7534-57e4-aa31-5b9e6659f39c.ogg",
+        "face": 7,
+        "mouthChange": 0.3202454
+      },
+      {
+        "asset": "assets:/voice/c48d0658-a7a0-b204-7abc-08964a51c06a.ogg",
+        "face": 7,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/caf73716-cc02-6cc4-382b-67cfd8564dc6.ogg",
+        "face": 0,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/ffbc0eda-2438-09f4-4a6f-aa3b6167cda9.ogg",
+        "face": 2,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/dbe0f265-76fb-5424-ab1a-ff42325673ce.ogg",
+        "face": -1,
+        "mouthChange": 0.19101300000005472
+      },
+      {
+        "asset": "assets:/voice/fb4d80ea-c814-a694-8989-05dda02ed1da.ogg",
+        "face": -1,
+        "mouthChange": 0.23255467000000002
+      },
+      {
+        "asset": "assets:/voice/56edb0fa-2475-2224-5860-cf538f2185e7.ogg",
+        "face": 7,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/940b2645-84db-f784-8b47-fe6af8770981.ogg",
+        "face": 2,
+        "mouthChange": 0.23255467000000002
+      },
+      {
+        "asset": "assets:/voice/646823a0-3f3a-ad34-6823-d78512c7e20b.ogg",
+        "face": -1,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/0eaa0270-beee-1464-38e2-d131d79eed99.ogg",
+        "face": -1,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/88027032-d8d4-4964-db36-cfcf8a0f7cde.ogg",
+        "face": 0,
+        "mouthChange": 0.19101300000005472
+      },
+      {
+        "asset": "assets:/voice/13451f8c-a3df-b674-c99c-164fbfbae5c2.ogg",
+        "face": 2,
+        "mouthChange": 0.23255467000000002
+      },
+      {
+        "asset": "assets:/voice/47e5893b-793f-c234-3aa3-9431f99dbe61.ogg",
+        "face": 4,
+        "mouthChange": 0.19101300000005472
+      },
+      {
+        "asset": "assets:/voice/f45b509c-4548-8134-7afa-26ebd36b62f0.ogg",
+        "face": 1,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/cacf9d89-4afe-37e4-f98c-9f4d9f16167d.ogg",
+        "face": 4,
+        "mouthChange": 0.23255467000000002
+      },
+      {
+        "asset": "assets:/voice/2ed276a7-c81d-1104-0985-6d67fbe39959.ogg",
+        "face": -1,
+        "mouthChange": 0.3202454
+      },
+      {
+        "asset": "assets:/voice/afc83ea5-f172-9904-4816-7a5fb39970a3.ogg",
+        "face": 0,
+        "mouthChange": 0.3202454
+      },
+      {
+        "asset": "assets:/voice/04b9544a-3f63-0874-29f8-b5b87202f348.ogg",
+        "face": 0,
+        "mouthChange": 0.24283587000000006
+      },
+      {
+        "asset": "assets:/voice/a20d1956-8e4d-f404-3ab1-53f8bf6d1eaf.ogg",
+        "face": -1,
+        "mouthChange": 0.24283587000000006
+      }
+    ],
+    "cleanExits": 1,
+    "repeatAvoided": true
+  },
+  "numeric": {
+    "body": {
+      "anim_story_base001_base": {
+        "values": 10317,
+        "maxAbsoluteError": 0.0
+      },
+      "anim_story_base001_sub_lookpenguin_start": {
+        "values": 5130,
+        "maxAbsoluteError": 7.390975953480705e-08
+      },
+      "anim_story_base001_sub_lookpenguin_loop": {
+        "values": 6840,
+        "maxAbsoluteError": 0.0
+      },
+      "anim_story_base001_sub_lookpenguin_end": {
+        "values": 3990,
+        "maxAbsoluteError": 8.344650270775134e-08
+      }
+    },
+    "facial": {
+      "compared": 87723,
+      "maximum": [
+        2.8850664062440856e-05,
+        1167,
+        "blendShape1.Eye_blink",
+        0.57400008,
+        0.5740289306640625
+      ],
+      "perRow": {
+        "1227": [
+          9.142077636581369e-07,
+          27,
+          "blendShape1.Mouth_a",
+          0.25401518,
+          0.25401609420776367
+        ],
+        "1228": [
+          5.052929685778196e-08,
+          143,
+          "blendShape1.Eye_blink",
+          0.666666667,
+          0.6666667175292968
+        ],
+        "1229": [
+          9.142077636581369e-07,
+          340,
+          "blendShape1.Mouth_a",
+          0.25401518,
+          0.25401609420776367
+        ],
+        "1230": [
+          1.3774853515613472e-06,
+          579,
+          "blendShape1.Mouth_o",
+          0.57645042,
+          0.5764517974853516
+        ],
+        "1231": [
+          1.0152421874853879e-06,
+          826,
+          "blendShape1.Mouth_o",
+          0.422730308,
+          0.4227313232421875
+        ],
+        "1232": [
+          2.8850664062440856e-05,
+          1167,
+          "blendShape1.Eye_blink",
+          0.57400008,
+          0.5740289306640625
+        ],
+        "1233": [
+          1.3774853515613472e-06,
+          1264,
+          "blendShape1.Mouth_o",
+          0.57645042,
+          0.5764517974853516
+        ]
+      }
+    },
+    "joints": {
+      "rotations": 16929,
+      "maximumDegrees": [
+        0.03978526873923072,
+        931,
+        1231
+      ],
+      "byJoint": {
+        "Character_Hips": [
+          0.017144267164015112,
+          1018,
+          1232
+        ],
+        "Character_LeftUpLeg": [
+          0.0,
+          1538,
+          1233
+        ],
+        "Character_Spine1": [
+          0.0015808095735421876,
+          414,
+          1229
+        ],
+        "Character_Neck": [
+          0.03978526873923072,
+          931,
+          1231
+        ],
+        "Character_Head": [
+          0.03890792954106518,
+          931,
+          1231
+        ],
+        "Character_LeftArm": [
+          0.0,
+          1538,
+          1233
+        ],
+        "Character_RightArm": [
+          0.0,
+          1538,
+          1233
+        ],
+        "Character_LeftShoulder": [
+          2.3264874568010283e-05,
+          1523,
+          1233
+        ],
+        "Character_RightShoulder": [
+          3.228170689630782e-05,
+          1494,
+          1233
+        ],
+        "Character_Spine": [
+          0.0076547437409519616,
+          936,
+          1231
+        ],
+        "Character_Spine2": [
+          0.0012726399125579239,
+          658,
+          1230
+        ]
+      },
+      "hipTranslationMax": [
+        4.615047195352661e-05,
+        928
+      ]
+    }
+  },
+  "frames": [
+    {
+      "gameFrame": 191,
+      "clip": 0,
+      "time": 0.2333333333333333,
+      "blend": 1.0,
+      "previousClip": 0,
+      "image": "frame_000190.png",
+      "sha256": "50db4d12ae8119597c7621976d220f6281e252a597742a479c6f202e40ac5b22"
+    },
+    {
+      "gameFrame": 452,
+      "clip": 37,
+      "time": 0.06666666666666667,
+      "blend": 1.0,
+      "previousClip": 0,
+      "image": "frame_000451.png",
+      "sha256": "c9e0b33c8549203cb05321612bbb13ef344f52f1c8fa6100309e8a1bac101321"
+    },
+    {
+      "gameFrame": 495,
+      "clip": 38,
+      "time": 0.24999980065891794,
+      "blend": 0.9999992251396179,
+      "previousClip": 37,
+      "image": "frame_000494.png",
+      "sha256": "ba95b9f55718ae0be66d75c3613d2be0ec574224bd4a3305b6088ba80183fa92"
+    },
+    {
+      "gameFrame": 688,
+      "clip": 39,
+      "time": 0.2333333333333333,
+      "blend": 0.9333333373069763,
+      "previousClip": 38,
+      "image": "frame_000687.png",
+      "sha256": "72f133d72d80d72c4e7f6979c723dcc76ce922abea61b1b470b93ca0b4cf3cee"
+    },
+    {
+      "gameFrame": 714,
+      "clip": 0,
+      "time": 0.04999971389770487,
+      "blend": 0.9999942779541016,
+      "previousClip": 39,
+      "image": "frame_000713.png",
+      "sha256": "3a289aa6161674d278f105055a029c8a3644cc405b006414e36ee5e789192704"
+    }
+  ],
+  "silentSteps": 180,
+  "nativeFiles": {
+    "play\\expressions.json.gz": "9284c2a849850ccaf1a6c09589737b33735cf8b88c636b665a178bfd2ff9e1b3",
+    "play\\body.json.gz": "601eeb7e4d2eebeffe14039ecfd57f9f988edb2dfd17eb360fadd29ff21c0f6f",
+    "play\\capture-states.json.gz": "73411797a82f979f51b61c9a6d46649de4dd29d344b1e7c9c54fe236403eaf5f",
+    "play\\frames\\capture_manifest.json": "1c07799c1a4e02307a2b46bffda19db3062bfcd5f47bdbe792e71603661db9b6",
+    "reference\\Unity\\penguin-source.json.gz": "5dba06beedb660838098c880734324db202a5d396de7a030eddc9f21fae565ea",
+    "reference\\Unity\\story-body-face-clips.json.gz": "15caa8cce29b98446b98b8e8a67dedfefca97fa05239f5c04a304511f0737eca",
+    "reference\\Unity\\penguin-gaze-hips.json": "3d2441890644d577a7cdb9b97c41d3b0ab059ab41ee28bb70f193712bd18144d",
+    "character.webp": "13d2d480fa49f97eabcfaaae75e6329f267a9ad0f3dfbbba3c87af402ca9adc4",
+    "character-poses.jpg": "3f3a3b8ce775f88a1b3b0181b80b58f2213f5c4cf5ca703cd85323e9ead34750",
+    "interrupt\\interrupted\\loop.png": "9dd73793122523aecb5e7389ffaad236ad0591979bdcc0beb2e36cc10785446d",
+    "interrupt\\reopened\\first.png": "fe43b611c5d82bad818e97e65a361a23adc4f881178a7fb88e5db3d3b4bd989d",
+    "live\\room\\returned.png": "69dd8fa1a8724d9a38562a5e74adb486d0a288878e5566b14c148b1002bacb3a"
+  }
+}

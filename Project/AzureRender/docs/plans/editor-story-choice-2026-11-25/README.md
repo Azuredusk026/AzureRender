@@ -84,3 +84,7 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 [无台词动作等待](story-commands/README.md)记录独立制作项目的三秒等待、一秒编辑、撤销与重开。
 
 [等待对象交互](story-commands/README.md#等待对象交互)记录正常点击、对象信号和重开存档的发布包回放。
+
+## 真实角色动画
+
+第五组闲谈的角色叠加、原控制器对照和房间装配命令见[看向企鹅的角色动画](penguin/README.md)。
