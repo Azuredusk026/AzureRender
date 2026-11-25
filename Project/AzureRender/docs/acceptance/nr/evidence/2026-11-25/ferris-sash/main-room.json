@@ -1,0 +1,206 @@
+{
+  "source": "995511d",
+  "sourceScene": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "player": "d10187c6b97cf0dcd936cf70e5d3cf737c1186f0a79d3019717ea1aeda92aaf9",
+  "configuration": "actual main Release; registered room optics; wheel frozen at 4 seconds",
+  "frames": {
+    "closed": {
+      "titles": [
+        "AzureRender"
+      ],
+      "wheel": [
+        {
+          "blend": 1.0,
+          "clip": 0,
+          "morph": [
+            0.0,
+            0.0
+          ],
+          "node": "window-ferris-wheel",
+          "previousClip": 0,
+          "samples": [],
+          "time": 0.5666666666666667
+        }
+      ],
+      "camera": [
+        1.8760000467300415,
+        1.0740000009536743,
+        -2.687000036239624
+      ],
+      "target": [
+        2.644505023956299,
+        0.9972880482673645,
+        -2.0517711639404297
+      ],
+      "frame": "d59fca9008b91ab4c8dfe6cc915938a442c9a705912afbb0a1c22d0ab71cd553",
+      "level": "3f9700df6bd19c0aacdf911fac06d9d0bc6a9860edc90dca1e3143c914a59653"
+    },
+    "closed-off": {
+      "titles": [
+        "AzureRender"
+      ],
+      "wheel": [
+        {
+          "blend": 1.0,
+          "clip": 0,
+          "morph": [
+            0.0,
+            0.0
+          ],
+          "node": "window-ferris-wheel",
+          "previousClip": 0,
+          "samples": [],
+          "time": 0.4833333333333333
+        }
+      ],
+      "camera": [
+        1.8760000467300415,
+        1.0740000009536743,
+        -2.687000036239624
+      ],
+      "target": [
+        2.644505023956299,
+        0.9972880482673645,
+        -2.0517711639404297
+      ],
+      "frame": "706764db8c830e907a4a97a98e4eece29eed42d47e750b09a1a7c69e8d45af6a",
+      "level": "3f9700df6bd19c0aacdf911fac06d9d0bc6a9860edc90dca1e3143c914a59653"
+    },
+    "open": {
+      "titles": [
+        "AzureRender"
+      ],
+      "wheel": [
+        {
+          "blend": 1.0,
+          "clip": 0,
+          "morph": [
+            0.0,
+            0.0
+          ],
+          "node": "window-ferris-wheel",
+          "previousClip": 0,
+          "samples": [],
+          "time": 0.4833333333333333
+        }
+      ],
+      "camera": [
+        1.8760000467300415,
+        1.0740000009536743,
+        -2.687000036239624
+      ],
+      "target": [
+        2.644505023956299,
+        0.9972880482673645,
+        -2.0517711639404297
+      ],
+      "frame": "5aa9860c67d171d6fc71010d7bc4c0339332f9692b5f418a15d21c04f076f35d",
+      "level": "341314ff551b7153b858c8488860c0c5ef75e6530578803d97475927b3630122"
+    },
+    "open-off": {
+      "titles": [
+        "AzureRender"
+      ],
+      "wheel": [
+        {
+          "blend": 1.0,
+          "clip": 0,
+          "morph": [
+            0.0,
+            0.0
+          ],
+          "node": "window-ferris-wheel",
+          "previousClip": 0,
+          "samples": [],
+          "time": 0.41666666666666663
+        }
+      ],
+      "camera": [
+        1.8760000467300415,
+        1.0740000009536743,
+        -2.687000036239624
+      ],
+      "target": [
+        2.644505023956299,
+        0.9972880482673645,
+        -2.0517711639404297
+      ],
+      "frame": "e877d17da209ca4939d04ad484f976851179feb13ff418b642c0527630cf2f31",
+      "level": "341314ff551b7153b858c8488860c0c5ef75e6530578803d97475927b3630122"
+    },
+    "rollback": {
+      "titles": [
+        "AzureRender"
+      ],
+      "wheel": [
+        {
+          "blend": 1.0,
+          "clip": 0,
+          "morph": [
+            0.0,
+            0.0
+          ],
+          "node": "window-ferris-wheel",
+          "previousClip": 0,
+          "samples": [],
+          "time": 0.5166666666666666
+        }
+      ],
+      "camera": [
+        1.8760000467300415,
+        1.0740000009536743,
+        -2.687000036239624
+      ],
+      "target": [
+        2.644505023956299,
+        0.9972880482673645,
+        -2.0517711639404297
+      ],
+      "frame": "0b3a8b930490fc194fe543c5db75402a166455fe12141d2d6276dca2a4e9afa4",
+      "level": "3f9700df6bd19c0aacdf911fac06d9d0bc6a9860edc90dca1e3143c914a59653"
+    }
+  },
+  "regions": {
+    "closed": {
+      "sash": {
+        "pixels": 1620,
+        "changedAbove4": 596,
+        "maximum": 196
+      },
+      "adjacent": {
+        "pixels": 5250,
+        "changedAbove4": 3480,
+        "maximum": 210
+      }
+    },
+    "open": {
+      "sash": {
+        "pixels": 1620,
+        "changedAbove4": 0,
+        "maximum": 0
+      },
+      "adjacent": {
+        "pixels": 5250,
+        "changedAbove4": 3480,
+        "maximum": 210
+      }
+    },
+    "rollback": {
+      "sash": {
+        "pixels": 1620,
+        "changedAbove4": 0,
+        "maximum": 0
+      },
+      "adjacent": {
+        "pixels": 5250,
+        "changedAbove4": 0,
+        "maximum": 0
+      }
+    }
+  },
+  "unstableRollbackCorePixels": 0,
+  "cleanUnloads": 5,
+  "batch": 2760,
+  "privateArchive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\main-ferris-sash\\room-2760.zip",
+  "archiveSHA256": "e6e150332aa0a6ddac2fe8bd0472b83fcdec44579ba626fa793cb5641425de75"
+}
