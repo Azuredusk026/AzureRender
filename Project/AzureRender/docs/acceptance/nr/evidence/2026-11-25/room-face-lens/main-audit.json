@@ -1,0 +1,79 @@
+{
+  "source": "51aa819",
+  "batches": [
+    2755,
+    2766
+  ],
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\engine\\bin\\AzurePlayer.exe",
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "sceneSHA256": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "mainGameplayRoomSHA256": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "sameFaceGeometry": true,
+  "checks": {
+    "Night": {
+      "matchedTransforms": 112,
+      "verifiedCaptures": 13,
+      "wholeFrame": {
+        "base": 28.683067491319445,
+        "neutral": 28.67157443576389,
+        "source": 28.672000868055555,
+        "mixed": 27.962293113425925,
+        "grid": 30.284613353587964,
+        "grid-mixed": 29.998612919560184,
+        "opaque": 28.698195891203703
+      },
+      "eyeContribution": {
+        "leftEye": [
+          0,
+          578
+        ],
+        "rightEye": [
+          0,
+          871
+        ],
+        "skin": [
+          9827,
+          9831
+        ]
+      },
+      "rollback": 0,
+      "originalFrameJSON": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734"
+    },
+    "Cloudy": {
+      "matchedTransforms": 118,
+      "verifiedCaptures": 13,
+      "wholeFrame": {
+        "base": 33.52185546875,
+        "neutral": 33.44943829571759,
+        "source": 33.45110243055556,
+        "mixed": 33.183119212962964,
+        "grid": 41.700394241898145,
+        "grid-mixed": 41.49764684606482,
+        "opaque": 33.644772858796294
+      },
+      "eyeContribution": {
+        "leftEye": [
+          0,
+          543
+        ],
+        "rightEye": [
+          0,
+          863
+        ],
+        "skin": [
+          9808,
+          9814
+        ]
+      },
+      "rollback": 0,
+      "originalFrameJSON": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701"
+    }
+  },
+  "gameplayScripting": "disabled for original-frame registration",
+  "candidateFiles": {
+    "slot.json": "4a27d0b01c1c1f727fc7627d4f2065381f4ad81689f0b82f5f79b22febe3d600",
+    "heroine/face.glb": "01c97d3040d491e0d66469458ea79063d97e9fec03d213d72adddaa519ae9cc1",
+    "original-transparent/lens.azurematerial": "f8600ca0e419966452c3f26ae2f0654b7d787072def1d569e7501ce3f24b50ea",
+    "original-transparent/lens.azurematerial.azmeta": "7e4cfdad847be926cafd4ea039d39d8036bd2e314b04a8cebde21914c41ece21"
+  }
+}
