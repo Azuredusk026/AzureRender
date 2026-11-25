@@ -310,6 +310,8 @@ def assemble(source, locks):
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
     known_entries = [
+        ("window", ("FerrisWheel",), "window-references.md#摩天轮", "Animated wheel, switching and cold reopen"),
+        ("environment", ("FerrisWheel",), "window-references.md#摩天轮", "Points purchase and persistence"),
         ("window", ("ValentineSweets",), "window-references.md#情人节甜点", "Original mesh emitters, selection and cold restart"),
         ("environment", ("ValentineSweets",), "window-references.md#情人节甜点", "Scenario eligibility and expiry in the room menu"),
         ("environment", ("WindBell", "Fireworks", "TurtleDove", "LightRain", "Frog1", "Whale"),

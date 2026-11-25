@@ -1849,3 +1849,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [休息独白](../acceptance/npr-room/room-voice.md#休息独白)覆盖自然触发、过滤设置、整点、累计工时和动作出声。
 
 [情人节甜点窗景](../acceptance/npr-room/window-references.md)支持实际房间的剧情资格、显示开关和重开恢复。
+
+[摩天轮购买与重开](../acceptance/npr-room/window-references.md)覆盖真实房间的购买边界、旋转和显示偏好。

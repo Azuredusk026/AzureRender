@@ -1,0 +1,93 @@
+{
+  "case": 25,
+  "playerSHA256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "assemblySHA256": "6f70277bdb5a01e0136181a718c8c07f6d2ec0de7d8afec9e31fb2ff313b00a9",
+  "frames": {
+    "locked": "2aeb5e72ab751bd13f055f21c14aa01b8b4f6f8a302f7e7b026c6fc289f8a9dc",
+    "purchased": "c55e52a23c87439dc2c0efc012fa8e6eeac65d650871b90ff7a6594371d81e8b",
+    "moving": "fc17869f81b1e713ab74721240acb049df94412e41b44675f1c90a9bfd3ce8ef",
+    "restored": "7500bda1da6ef4fa733b4179a97db006eaef8e29472d07de3c11edb26d49cdb2",
+    "off": "cc4d292a5e5413d9f312480a9920c68bee21abe253a155d395ce5d410b1da777",
+    "restored-off": "72e987145b45c63f691950327fbb7f338b83b32db8c1e7c5363f6df5cb4c542d",
+    "on-again": "f5c8b233bdc341e1865acac64559b12b533a6e157a55c20f0d7b6e8b471cdb52"
+  },
+  "windowRect": [
+    650,
+    0,
+    850,
+    105
+  ],
+  "windowChangedPixels": {
+    "locked": 0,
+    "purchased": 6321,
+    "moving": 6173,
+    "restored": 6308,
+    "off": 4,
+    "restored-off": 0,
+    "on-again": 6323
+  },
+  "movementPixels": 6925,
+  "animatorSeconds": [
+    1.45,
+    3.7333333333333263
+  ],
+  "purchase": [
+    [
+      "FerrisWheel",
+      1000
+    ]
+  ],
+  "insufficient": 999,
+  "coldReopens": 2,
+  "batch": 2723,
+  "source": "40a22a9",
+  "priorProfile": {
+    "priorBatch": 2688,
+    "grossBalance": 1000,
+    "ledger": [
+      1,
+      [
+        [
+          "FerrisWheel",
+          1000
+        ]
+      ]
+    ],
+    "remainingBalance": 0,
+    "storedFlags": {
+      "purchase": [
+        1,
+        [
+          [
+            "ValentineSweets",
+            true
+          ]
+        ]
+      ],
+      "restored": [
+        1,
+        [
+          [
+            "FerrisWheel",
+            true
+          ],
+          [
+            "ValentineSweets",
+            true
+          ]
+        ]
+      ]
+    },
+    "observedAudioStartDeltas": {
+      "purchase": 0,
+      "restored": 0
+    },
+    "frames": {
+      "purchase": "556f3303989c12a4673a9851ace9dd767b0441c488ce713c3faec67a304328e4",
+      "restored": "c5bd710834fb0540328141db73863bea34897ee5ff8b5cc1e597728b53b53ad9"
+    }
+  },
+  "cleanUnloads": 6,
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\main-ferris-2723.zip",
+  "archiveSHA256": "58dfff53d6a2a5ee68780987231473181873c2813c608f8610459f42fbe175ab"
+}

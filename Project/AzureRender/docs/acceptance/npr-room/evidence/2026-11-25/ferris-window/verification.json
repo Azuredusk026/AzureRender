@@ -1,0 +1,42 @@
+{
+  "case": 25,
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "assemblySHA256": "6f70277bdb5a01e0136181a718c8c07f6d2ec0de7d8afec9e31fb2ff313b00a9",
+  "frames": {
+    "locked": "186e268fb94ea41bdb0de74a533f66b375827623915ba4125c3b653efcad7407",
+    "purchased": "d7144262db5fd24abacb582b780a7ce5543ecc1795bb665415bc74d1591cc689",
+    "moving": "721e888a1697c49dc20552937e2da4a467f81b2c916e55a8ba4247c8ff343071",
+    "restored": "f9f6650ae8b7836993101f90d81688bd14e2941a59bdbda1fdc904a3f14b6371",
+    "off": "ccb2384283476381fcea003833abb391f0538593f26063a1af47992283166235",
+    "restored-off": "987a59f997fb5ac27570d765c1ee9edd563f774577d198ee7cd5cd644f0ddf1f",
+    "on-again": "18872a3b7cf6ce7735902a0e39ddd56f9a50939c4113af6793ec4f3c8a0e5f13"
+  },
+  "windowRect": [
+    650,
+    0,
+    850,
+    105
+  ],
+  "windowChangedPixels": {
+    "locked": 0,
+    "purchased": 6300,
+    "moving": 6172,
+    "restored": 6312,
+    "off": 1,
+    "restored-off": 0,
+    "on-again": 6314
+  },
+  "movementPixels": 6910,
+  "animatorSeconds": [
+    1.4000000000000001,
+    3.66666666666666
+  ],
+  "purchase": [
+    [
+      "FerrisWheel",
+      1000
+    ]
+  ],
+  "insufficient": 999,
+  "coldReopens": 2
+}

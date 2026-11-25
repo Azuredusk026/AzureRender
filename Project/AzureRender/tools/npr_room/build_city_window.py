@@ -36,13 +36,14 @@ def verified_path(root, slot):
     return path
 
 
-def bake_city_material(mesh, material, images, output):
+def bake_city_material(mesh, material, images, output, *, cutout=False):
     document, geometry = parse_glb(mesh)
     slot, = document["materials"]
     properties = material["properties"]
     floats, colors, maps = (properties[key] for key in ("m_Floats", "m_Colors", "m_TexEnvs"))
-    if (material["shader"]["source"] != "Assets/Shader/lilToon.shader" or material["parent"]["fileID"]
-            or floats["_Cull"] != 2 or floats["_UseEmission"] != 1 or floats["_UseEmission2nd"] != 0
+    shader = "Assets/Shader/Hidden_lilToonCutout.shader" if cutout else "Assets/Shader/lilToon.shader"
+    if (material["shader"]["source"] != shader or material["parent"]["fileID"]
+            or floats["_Cull"] != (0 if cutout else 2) or floats["_UseEmission"] != 1 or floats["_UseEmission2nd"] != 0
             or floats["_EmissionBlend"] != 1 or floats["_EmissionBlendMode"] != 1):
         raise ValueError("City source material does not match the supported base and additive emission inputs")
     rgba = [colors["_Color"][key] for key in ("r", "g", "b", "a")]
@@ -68,6 +69,8 @@ def bake_city_material(mesh, material, images, output):
         document["textures"].append({"source": len(document["images"])})
         document["images"].append({"bufferView": view, "mimeType": "image/png"})
         source_maps[name] = image["sha256"]
+    if cutout:
+        slot.update(alphaMode="MASK", alphaCutoff=floats["_Cutoff"], doubleSided=True)
     slot.update({
         "pbrMetallicRoughness": {"baseColorFactor": rgba, "baseColorTexture": {"index": 0},
                                  "metallicFactor": 0, "roughnessFactor": 1},

@@ -1223,3 +1223,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [普通点击回应](docs/acceptance/npr-room/room-voice.md#普通回应的表情与口型)覆盖 23 组原声、角色表情与说话口型。
 
 [休息独白](docs/acceptance/npr-room/room-voice.md#休息独白)记录房间主动交谈、时段与工时台词及独白过滤设置。
+
+[摩天轮窗景](docs/acceptance/npr-room/window-references.md#摩天轮)记录点数购买、轮体动画与显隐恢复。

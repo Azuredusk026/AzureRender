@@ -77,3 +77,5 @@ python -B tools/test_editor_ferris_window.py --editor $editor --player $player -
 批次 2688 使用具备甜点解锁剧情记录和 1,000 点余额的存档，通过实际主树 Player 进入房间、打开环境声面板、前后翻页并截图。稳定后的关卡为 `assets:/room.azurelevel`。关卡的 344 个节点和项目内的界面、脚本、关卡引用均未检出这两项窗景的绑定。两种窗景的购买与开关覆盖见各自的独立制作项目。
 
 Recovery 原场景的甜点窗景编号为 22，摩天轮为 25，已核对两个隔离参考帧与场景根绑定。甜点窗景在后续主树回放中接入实际房间。[甜点窗景的启用与重开](../../../acceptance/npr-room/evidence/2026-11-25/sweets-window/main-window.json)[房间状态、来源与释放收据](main-room-bindings.json)
+
+[真实房间摩天轮](../../../acceptance/npr-room/evidence/2026-11-25/ferris-window/main-window.json)已完成余额边界、购买动画及重开回放。
