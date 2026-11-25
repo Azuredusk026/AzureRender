@@ -79,3 +79,19 @@ python -B tools/test_editor_ferris_window.py --editor $editor --player $player -
 Recovery 原场景的甜点窗景编号为 22，摩天轮为 25，已核对两个隔离参考帧与场景根绑定。甜点窗景在后续主树回放中接入实际房间。[甜点窗景的启用与重开](../../../acceptance/npr-room/evidence/2026-11-25/sweets-window/main-window.json)[房间状态、来源与释放收据](main-room-bindings.json)
 
 [真实房间摩天轮](../../../acceptance/npr-room/evidence/2026-11-25/ferris-window/main-window.json)已完成余额边界、购买动画及重开回放。
+
+## 摩天轮旋转周期与吊舱姿态
+
+原版 `WindowViewService` 开关整个摩天轮对象。场景编号 25 的动画组件 9413 将 `m_KeepAnimatorStateOnDisable` 设为 0，默认状态的速度为 1、循环偏移为 0。循环片段 `anim_env_ferriswheel` 长 600 秒，驱动轮体及其 32 个吊舱。由这些字段可得再次启用时从零相位开始的预期。
+
+独立工程使用自制轮体和有上下之分的吊舱，首个吊舱使用单独的材质。作者在编辑器写入 24 秒周期脚本，改绑控制脚本并保存。撤销作用于脚本绑定，保存并重开后恢复 600 秒。另一次编辑器进程重开已保存的 24 秒工程，通过发布面板生成游戏包。两个 24 秒包中的关卡和控制脚本逐字节一致。
+
+```powershell
+python -B tools/test_editor_window_rotation.py --install $install --output $wheelOutput
+```
+
+发布版 Player 从窗景菜单开启摩天轮。600 秒版本在 150 秒时轮体为 90°，参照吊舱局部角为 −90°。在 599.75、600、600.25 秒，轮体依次为 359.85°、0°、0.15°。24 秒版本在 6 秒时达到四分之一圈，在 24 秒时归零。各采样点读取全部吊舱的局部位置和转角，再与父节点转角合成，核对世界朝向。关闭后窗景区域与初始隐藏画面逐像素一致，再次开启从 0° 开始。冷重开使用同一测试档，从菜单再次开启，并核实 Player 重新写入起始姿态。
+
+批次 `2726` 的原稿和改稿通过，撤销版首次回放在窗口最小化期间等待超时。批次 `2728` 验证改稿重开发布，批次 `2730` 使用原撤销包重跑。归档包含当次超时、各发布收据、逐步输入、截图与原始姿态读数。[旋转结果与原版字段](rotation.json) · [发布及回放证据](rotation.zip)
+
+主线批次 `2761` 从安装树发布原稿、改稿、撤销稿及保存后重开的改稿，六次 Player 回放覆盖四分之一圈、跨越周期边界、关闭重启及同档冷重开。32 个吊舱的世界倾角误差均小于 0.0001°。[主线测量](main-rotation.json) · [发布与姿态截图](main-rotation.zip)

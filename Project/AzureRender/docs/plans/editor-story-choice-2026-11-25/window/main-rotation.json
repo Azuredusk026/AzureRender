@@ -1,0 +1,376 @@
+{
+  "cases": {
+    "base": {
+      "start": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "quarter": {
+        "seconds": 150.0000000000115,
+        "wheelDegrees": 90,
+        "leadLocalDegrees": -90,
+        "leadWorldOffset": [
+          4.89858726958405e-17,
+          0.800000011920929
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "before": {
+        "seconds": 599.7499999997832,
+        "wheelDegrees": 359.8500061035156,
+        "leadLocalDegrees": -359.8500061035156,
+        "leadWorldOffset": [
+          0.7999972705887796,
+          -0.0020943075202791775
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "boundary": {
+        "seconds": 599.999999999783,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "after": {
+        "seconds": 600.2499999997827,
+        "wheelDegrees": 0.15000000596046448,
+        "leadLocalDegrees": -0.15000000596046448,
+        "leadWorldOffset": [
+          0.799997270365458,
+          0.0020943928243667784
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "off": {
+        "seconds": 604.733333333112,
+        "wheelDegrees": 2.8399999141693115,
+        "leadLocalDegrees": -2.8399999141693115,
+        "leadWorldOffset": [
+          0.7990174442603415,
+          0.03963764424330275
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "reentered": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      }
+    },
+    "edited": {
+      "start": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "quarter": {
+        "seconds": 5.999999999999984,
+        "wheelDegrees": 90,
+        "leadLocalDegrees": -90,
+        "leadWorldOffset": [
+          4.89858726958405e-17,
+          0.800000011920929
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "before": {
+        "seconds": 23.749999999999932,
+        "wheelDegrees": 356.25,
+        "leadLocalDegrees": -356.25,
+        "leadWorldOffset": [
+          0.7982871504862881,
+          -0.052322504163780294
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "boundary": {
+        "seconds": 23.99999999999992,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "after": {
+        "seconds": 24.249999999999904,
+        "wheelDegrees": 3.75,
+        "leadLocalDegrees": -3.75,
+        "leadWorldOffset": [
+          0.7982871504862881,
+          0.05232250416378051
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "off": {
+        "seconds": 28.733333333332983,
+        "wheelDegrees": 71,
+        "leadLocalDegrees": -71,
+        "leadWorldOffset": [
+          0.26045452744680025,
+          0.7564148717509132
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "reentered": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      }
+    },
+    "undo": {
+      "start": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "quarter": {
+        "seconds": 150.0000000000115,
+        "wheelDegrees": 90,
+        "leadLocalDegrees": -90,
+        "leadWorldOffset": [
+          4.89858726958405e-17,
+          0.800000011920929
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "before": {
+        "seconds": 599.7499999997832,
+        "wheelDegrees": 359.8500061035156,
+        "leadLocalDegrees": -359.8500061035156,
+        "leadWorldOffset": [
+          0.7999972705887796,
+          -0.0020943075202791775
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "boundary": {
+        "seconds": 599.999999999783,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "after": {
+        "seconds": 600.2499999997827,
+        "wheelDegrees": 0.15000000596046448,
+        "leadLocalDegrees": -0.15000000596046448,
+        "leadWorldOffset": [
+          0.799997270365458,
+          0.0020943928243667784
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "off": {
+        "seconds": 604.733333333112,
+        "wheelDegrees": 2.8399999141693115,
+        "leadLocalDegrees": -2.8399999141693115,
+        "leadWorldOffset": [
+          0.7990174442603415,
+          0.03963764424330275
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      },
+      "reentered": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      }
+    },
+    "cold": {
+      "start": {
+        "seconds": 0,
+        "wheelDegrees": 0,
+        "leadLocalDegrees": 0,
+        "leadWorldOffset": [
+          0.800000011920929,
+          0.0
+        ],
+        "cabins": 32,
+        "maxWorldTiltDegrees": 0
+      }
+    }
+  },
+  "editor": "5f136b84e27d94a88e64b08f963ae4e535b99ee5828dc2b85707c956deaad260",
+  "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "manifests": [
+    "25cd8c1905f5f8393c653be97554cbc037dec1bad1574fdff2c480b68dca2012",
+    "dde322dad89cd05f9a358383c3aaab391bee8c87d5c309646c38afed3a1f7592",
+    "88529cfae653c3a7b284e4929627687daf6d11df4a15e1f3d19a3b907aa3e573"
+  ],
+  "editedAfterReopen": {
+    "start": {
+      "seconds": 0,
+      "wheelDegrees": 0,
+      "leadLocalDegrees": 0,
+      "leadWorldOffset": [
+        0.800000011920929,
+        0.0
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "quarter": {
+      "seconds": 5.999999999999984,
+      "wheelDegrees": 90,
+      "leadLocalDegrees": -90,
+      "leadWorldOffset": [
+        4.89858726958405e-17,
+        0.800000011920929
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "before": {
+      "seconds": 23.749999999999932,
+      "wheelDegrees": 356.25,
+      "leadLocalDegrees": -356.25,
+      "leadWorldOffset": [
+        0.7982871504862881,
+        -0.052322504163780294
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "boundary": {
+      "seconds": 23.99999999999992,
+      "wheelDegrees": 0,
+      "leadLocalDegrees": 0,
+      "leadWorldOffset": [
+        0.800000011920929,
+        0.0
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "after": {
+      "seconds": 24.249999999999904,
+      "wheelDegrees": 3.75,
+      "leadLocalDegrees": -3.75,
+      "leadWorldOffset": [
+        0.7982871504862881,
+        0.05232250416378051
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "off": {
+      "seconds": 28.733333333332983,
+      "wheelDegrees": 71,
+      "leadLocalDegrees": -71,
+      "leadWorldOffset": [
+        0.26045452744680025,
+        0.7564148717509132
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    },
+    "reentered": {
+      "seconds": 0,
+      "wheelDegrees": 0,
+      "leadLocalDegrees": 0,
+      "leadWorldOffset": [
+        0.800000011920929,
+        0.0
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    }
+  },
+  "coldSameProfile": {
+    "start": {
+      "seconds": 0,
+      "wheelDegrees": 0,
+      "leadLocalDegrees": 0,
+      "leadWorldOffset": [
+        0.800000011920929,
+        0.0
+      ],
+      "cabins": 32,
+      "maxWorldTiltDegrees": 0
+    }
+  },
+  "reopenedManifest": "dde322dad89cd05f9a358383c3aaab391bee8c87d5c309646c38afed3a1f7592",
+  "previousBatch": 2737,
+  "previousFailure": "minimized QA surface; original cadence wait expired",
+  "source": "cf8e917",
+  "sourceFields": {
+    "environment": "FerrisWheel",
+    "sceneIndex": 25,
+    "animator": 9413,
+    "clipSeconds": 600,
+    "loop": true,
+    "paths": 33,
+    "keepAnimatorStateOnDisable": 0,
+    "defaultCycleOffset": 0,
+    "hashes": {
+      "AnimationClip/anim_env_ferriswheel.anim": "dad01574478590b9d91240a02d05fbdb238d08e3634fdc764c84861195c410b3",
+      "AnimatorController/m_env_ferriswheel.controller": "cbae8b6722de4208ef283c06152540bfc6172bf27838937c97c1aca4eea4400b",
+      "App/Scenes/RoomScene.unity": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+      "Scripts/Assembly-CSharp/Bulbul/WindowViewService.cs": "0da44040fc58f591e447406d49c349ed4866e6034142138440ab858122ff7d72"
+    }
+  },
+  "batch": 2761,
+  "cleanUnloads": 6,
+  "archiveSha256": "8b5256d55a85da2db8bfb6113992aae72ecb9d4e1af9f421883c5f70036d5509"
+}
