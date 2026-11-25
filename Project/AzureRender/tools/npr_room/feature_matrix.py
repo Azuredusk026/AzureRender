@@ -258,7 +258,8 @@ def assemble(source, locks):
                         idle_record, "Normal idle response, original voice, facial weights and mouth release")
     for replay, scope in (("natural", "Spontaneous speech in the ordinary room"),
                           ("calendar", "Original time and worked-time episodes with controlled clock inputs"),
-                          ("motions", "Original action cue, synchronized actor parts and native voice")):
+                          ("motions", "Original action cue, synchronized actor parts and native voice"),
+                          ("remaining", "Remaining regular source rows and native voices under controlled draws")):
         record_name = f"evidence/2026-11-25/self-talk/{replay}.json"
         receipt = json.loads((acceptance / record_name).read_bytes())
         attach_click_replay(story, receipt, identities["story-inventory"], record_name, scope)

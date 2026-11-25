@@ -151,7 +151,11 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 
 三个定向 Player 使用受控日期、已完成工时与抽样输入，依次核对五句整点台词及四句工时台词的源行和实际音源。七个角色部件的三个新增动作按原 Avatar 采样，共比对 123,266 个局部变换。详见[批次 2692](evidence/2026-11-25/self-talk/calendar.json)和[动作比对](evidence/2026-11-25/self-talk/poses.json)。
 
-[批次 2698](evidence/2026-11-25/self-talk/motions.json)通过受控抽样触发全部九条按动作出声的独白。四个 Player 核对原声和七个角色部件同步，合掌依次进入起始、维持和收尾片段。三个回放批次合计覆盖 19 个不同剧情组，另有 42 组已装入房间，待逐组回放。
+[批次 2698](evidence/2026-11-25/self-talk/motions.json)通过受控抽样触发全部九条按动作出声的独白。四个 Player 核对原声和七个角色部件同步，合掌依次进入起始、维持和收尾片段。三个回放批次合计覆盖 19 个不同剧情组，其余 42 组见下方逐组回放。
+
+[批次 2732](evidence/2026-11-25/self-talk/remaining.json)使用十二个普通 Player，以受控时间和抽样输入补验 42 组常规独白。每组按实际打开的音频、原剧情行和摘要核对。结合批次 2691、2692 和 2698，61 组均有实际播放记录。
+
+主线安装版 Player 在包含两处窗景与蝉鸣的房间使用同一组剧情行复验 42 组独白。十二次退出均释放全部图像及缓冲。[主线逐组收据](evidence/2026-11-25/self-talk/main-remaining.json)
 
 主线批次 2713、2714 在已接入普通回应的房间验证自然独白、过滤开关、整点与工时条件及动作出声，共观察 19 组不同剧情。整点、工时与动作分支使用受控输入。[主树回放及每组源行](evidence/2026-11-25/self-talk/main-replay.json)
 
