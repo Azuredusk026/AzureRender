@@ -23,6 +23,7 @@ local statsOpen
 local heroineParts = {"face", "body", "hair", "top", "bottom", "socks", "jacket"}
 local roomVoice, birthday
 local birthdayStory, birthdaySpeaking
+local selfTalk
 local smallTalk, smallSpeaking
 local workChoice, speaking
 local choiceSpeaking
@@ -270,8 +271,9 @@ function init()
             function() return translate(opening_tags) end, setHeroineState)
     end
     if new_room_voice then
+        if self_talk_config then selfTalk = new_room_self_talk(self, self_talk_config, translate) end
         local idleFace = idle_face_tracks and new_story_face(self, idle_face_tracks)
-        roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end, idleFace)
+        roomVoice = new_room_voice(translate, function(line) return timerVoice:playLine(line, "idle") end, idleFace, selfTalk)
     end
     if new_work_choice then workChoice = new_work_choice(nil, translate) end
     if timer_voice_program then
@@ -301,6 +303,7 @@ function update(dt)
         if countupSaveRetry <= 0 then publishCountup() end
     end
     local languageChanged = roomLanguage and roomLanguage:update()
+    if selfTalk then selfTalk:menu(languageChanged) end
     if birthday then birthday:update(languageChanged) end
     if workCalendar then workCalendar:recover() end
     if timerAchievementRetry then
@@ -308,7 +311,10 @@ function update(dt)
         if timerAchievementRetry <= 0 then syncTimerAchievement() end
     end
     if roomOpening and not birthdaySpeaking and not smallSpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
-                                         languageChanged) then return end
+                                         languageChanged) then
+        if selfTalk then selfTalk:interrupted() end
+        return
+    end
     local voicedWork = 0
     if (workCalendar or workChoice or timerVoice) and phase ~= "idle" then
         local working = phase == "work" and not paused and not self:pressed("timer-toggle")
@@ -319,6 +325,7 @@ function update(dt)
         if workChoice and working then workChoice:recordWork(spent) end
         if working then voicedWork = spent end
     end
+    if selfTalk then selfTalk:work(voicedWork) end
     if timerVoice then timerVoice:advanceClock(dt, voicedWork) end
     if phase == "idle" and self:pressed("timer-mode") then
         local nextMode = not countupMode

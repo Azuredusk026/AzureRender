@@ -1,4 +1,4 @@
-function new_room_voice(translate, playTimed, idleFace)
+function new_room_voice(translate, playTimed, idleFace, selfTalk)
     translate = translate or function(text) return text end
     local timer = self
     local source = assert(timer:find("room-voice"))
@@ -28,8 +28,8 @@ function new_room_voice(translate, playTimed, idleFace)
         return pools[key]
     end
 
-    local function phasePool(phase, rows)
-        local hour = tonumber(timer:local_datetime():sub(9, 10))
+    local function phasePool(phase, rows, hour)
+        hour = hour or tonumber(timer:local_datetime():sub(9, 10))
         local band = "night"
         if hour >= 6 and hour < 11 then band = "morning"
         elseif hour >= 11 and hour < 17 then band = "noon"
@@ -48,6 +48,28 @@ function new_room_voice(translate, playTimed, idleFace)
         return general
     end
 
+    local function pop(pool)
+        pool.last = table.remove(pool.order)
+        return pool.lines[pool.last]
+    end
+
+    local function play(row, expression)
+        current = row
+        if current.bodyMotion then
+            local line = {asset = current[1], text = current[2], seconds = current[3],
+                          bodyMotion = current.bodyMotion, animationCue = current.animationCue,
+                          speakBeforeMotion = current.speakBeforeMotion}
+            current = nil
+            return playTimed(line)
+        end
+        if idleFace and expression and current.faceMotion then
+            expressing = true
+            idleFace:begin({category=8}, false)
+            idleFace:expression(current)
+        end
+        delay = current[4]
+        fallback = nil
+    end
     local function selectResponse(working, resting)
         local pool
         if working then
@@ -60,22 +82,7 @@ function new_room_voice(translate, playTimed, idleFace)
             pool = poolFor("idle", responses)
             if #pool.order == 0 then shuffled(pool) end
         end
-        pool.last = table.remove(pool.order)
-        current = pool.lines[pool.last]
-        if current.bodyMotion then
-            local line = {asset = current[1], text = current[2], seconds = current[3],
-                          bodyMotion = current.bodyMotion, animationCue = current.animationCue,
-                          speakBeforeMotion = current.speakBeforeMotion}
-            current = nil
-            return playTimed(line)
-        end
-        if idleFace and not working and not resting and current.faceMotion then
-            expressing = true
-            idleFace:begin({category=8}, false)
-            idleFace:expression(current)
-        end
-        delay = current[4]
-        fallback = nil
+        return play(pop(pool), not working and not resting)
     end
 
     local function start()
@@ -93,8 +100,16 @@ function new_room_voice(translate, playTimed, idleFace)
             visible = available
             timer:ui_visible("room-voice-talk", visible)
         end
-        if not current and available and not choiceActive and timer:pressed("room-voice-talk") then
+        local clicked = not current and available and not choiceActive and timer:pressed("room-voice-talk")
+        local bank, episode
+        if selfTalk then bank, episode = selfTalk:take(idle or canRest, current ~= nil or choiceActive or clicked) end
+        if clicked then
             if selectResponse(canWork, canRest) then return true end
+        elseif bank then
+            local row
+            if bank == "regular" then row = pop(phasePool("self", selfTalk.banks, selfTalk.hour))
+            else row = selfTalk.banks[bank][episode] end
+            if play(row, false) then return true end
         end
         if not current then
             if idleFace then idleFace:update(dt) end

@@ -1,0 +1,82 @@
+{
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "productionControllerSHA256": "3f703a8d23198f6f9d7f11d684ecf3ef18231db63b0f6959a95c1bc9daa3f65f",
+  "observed": [
+    {
+      "run": "daytime",
+      "groups": [
+        {
+          "group": "selftalk_current_time_001",
+          "row": 1825,
+          "audioGuid": "8f8304faf99f6bb448aeb7a466f3a87a",
+          "sourceSHA256": "9d977fb99e204a2ee2ddb13e72beb011cf42b54cc6e275f17dfaa6eaad6516d1"
+        },
+        {
+          "group": "selftalk_current_time_002",
+          "row": 1826,
+          "audioGuid": "4f45c3c7724fb924bbf18fd6b2606ced",
+          "sourceSHA256": "6ebb203c56860a8c9f7a7c4786c541a5203efae275f7d46b0853cdb9c96f30eb"
+        },
+        {
+          "group": "selftalk_current_time_003",
+          "row": 1827,
+          "audioGuid": "78bcf27e284d2e243a2bfb4a877ee94a",
+          "sourceSHA256": "b015d1f5909a1f92bb664c4feff7e34198976dc7e0f7fec025eb2e6dce4c3cf5"
+        }
+      ],
+      "frameSHA256": "21d8470f4198adcbdd4d1eb9e09b14b5f38fd3e0767958f809dc686272eaefb4",
+      "fixtureSHA256": "83e427e84acfb2464ee45e1bf7136263c4d61e864a702e7779e9dcde6976458b"
+    },
+    {
+      "run": "midnight",
+      "groups": [
+        {
+          "group": "selftalk_current_time_004",
+          "row": 1828,
+          "audioGuid": "adf20815aaa0813418033cc875e3bc6f",
+          "sourceSHA256": "52f363730d47e85411039f45fd5b36a62f594574b6537afc58ec8e9629148246"
+        },
+        {
+          "group": "selftalk_current_time_005",
+          "row": 1829,
+          "audioGuid": "f6460664177ad474fb9e6fd68405c2c4",
+          "sourceSHA256": "2b3cdcb1217a863522f67e863fb94e4e2b9076db36ef950f801de50a0165da38"
+        }
+      ],
+      "frameSHA256": "7ad5b9df214e819f0c99015aa2cc926aa912c82bebab2fbbaffdf475f5ea0b50",
+      "fixtureSHA256": "4a8fbd486b2a6bd59b565692053a42725f80239b9a554296032bf99f89308fd8"
+    },
+    {
+      "run": "worked",
+      "groups": [
+        {
+          "group": "selftalk_woreked_time_001",
+          "row": 1830,
+          "audioGuid": "e506c5d87cf55ad458dccb870d9133e2",
+          "sourceSHA256": "cb02f32640dc392e076f6dc0b679cf1c3d95757c4671666c1901460c19a4b4b4"
+        },
+        {
+          "group": "selftalk_woreked_time_002",
+          "row": 1831,
+          "audioGuid": "c8ed74f0bcea3fe4995258f49789d994",
+          "sourceSHA256": "534378192ed71367d8da2ea4dd08dc6f47ee99a6e57e5f4560baa6afef4529be"
+        },
+        {
+          "group": "selftalk_woreked_time_003",
+          "row": 1832,
+          "audioGuid": "6ca4c60857dc6fc49b3a3f33bd0f2416",
+          "sourceSHA256": "b26ad4f9cdc9159900487f5e20c712ec3dab0d43210d1577d54d7b06e6c93171"
+        },
+        {
+          "group": "selftalk_woreked_time_004",
+          "row": 1833,
+          "audioGuid": "0d2ac279c5937714faae63e27179653e",
+          "sourceSHA256": "de60a00a483912758f9aaa031252c64449fda9445bb58ef3cecf0b866b5c4749"
+        }
+      ],
+      "frameSHA256": "a08e3f88dc7b448cc44564d061ca1b3d92fc62b0b334018b9af7d9357ad3cf77",
+      "fixtureSHA256": "6a2b04e8c50feece4b0f422672a060c9fe4bc0d58b31e6cfd06a1fc109d657cd"
+    }
+  ]
+}

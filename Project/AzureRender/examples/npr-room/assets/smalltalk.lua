@@ -1,16 +1,19 @@
+function room_timestamp_seconds(stamp)
+    local year, month = tonumber(stamp:sub(1, 4)), tonumber(stamp:sub(5, 6))
+    -- Count whole days with March first so leap day ends the preceding year.
+    if month < 3 then year, month = year - 1, month + 12 end
+    local days = 365 * year + year // 4 - year // 100 + year // 400
+        + (153 * (month - 3) + 2) // 5 + tonumber(stamp:sub(7, 8))
+    return days * 86400 + tonumber(stamp:sub(9, 10)) * 3600 + tonumber(stamp:sub(11, 12)) * 60
+        + tonumber(stamp:sub(13, 14))
+end
+
 function new_break_smalltalk_selector(host, rules, intervalSeconds, random)
     random = random or math.random
     local lastStart, lastGroup
     local selector = {}
     local function now()
-        local stamp = host:local_datetime()
-        local year, month = tonumber(stamp:sub(1, 4)), tonumber(stamp:sub(5, 6))
-        -- Count whole days with March first so leap day ends the preceding year.
-        if month < 3 then year, month = year - 1, month + 12 end
-        local days = 365 * year + year // 4 - year // 100 + year // 400
-            + (153 * (month - 3) + 2) // 5 + tonumber(stamp:sub(7, 8))
-        return days * 86400 + tonumber(stamp:sub(9, 10)) * 3600 + tonumber(stamp:sub(11, 12)) * 60
-            + tonumber(stamp:sub(13, 14))
+        return room_timestamp_seconds(host:local_datetime())
     end
     function selector:started() lastStart = now() end
     function selector:finished(group) lastGroup = group end

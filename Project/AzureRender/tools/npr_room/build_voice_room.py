@@ -76,7 +76,7 @@ REST_TYPES = {"common": "10", "noon": "551", "night": "553"}
 WORK_TYPES = {"common": "9", "morning": "500", "noon": "501", "evening": "502", "night": "503"}
 
 
-def click_responses(story, catalog, native, category):
+def click_responses(story, catalog, native, category, *, timed=False):
     sources = voice_source_index(catalog)
     translations = {row["ID"]: row for row in story["localization"]}
     groups = sorted((row for row in story["groups"] if row["Scenario"] == category),
@@ -84,7 +84,7 @@ def click_responses(story, catalog, native, category):
     responses, media = [], {}
     if [int(row["EpisodeNumber"]) for row in groups] != list(range(1, len(groups) + 1)) or not groups:
         raise ValueError(f"Invalid click response sequence in scenario {category}")
-    allowed = ("0", "22") if category in REST_CUE_TYPES.values() else ("0",)
+    allowed = ("0", "22") if timed or category in REST_CUE_TYPES.values() else ("0",)
     for group in groups:
         group_id = group["ID"]
         rows = story["commandsByGroup"][group_id]

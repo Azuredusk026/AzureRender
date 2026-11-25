@@ -256,6 +256,12 @@ def assemble(source, locks):
     idle_record = "evidence/2026-11-25/idle-face/verification.json"
     attach_click_replay(story, json.loads((acceptance / idle_record).read_bytes()), identities["story-inventory"],
                         idle_record, "Normal idle response, original voice, facial weights and mouth release")
+    for replay, scope in (("natural", "Spontaneous speech in the ordinary room"),
+                          ("calendar", "Original time and worked-time episodes with controlled clock inputs"),
+                          ("motions", "Original action cue, synchronized actor parts and native voice")):
+        record_name = f"evidence/2026-11-25/self-talk/{replay}.json"
+        receipt = json.loads((acceptance / record_name).read_bytes())
+        attach_click_replay(story, receipt, identities["story-inventory"], record_name, scope)
     archive = "evidence/2026-11-25/archived-voice-replays/verification.json"
     attach_click_replay(story, json.loads((acceptance / archive).read_bytes()), identities["story-inventory"],
                         archive, "Recorded timer actions or idle interaction and matching original voice")
@@ -308,6 +314,7 @@ def assemble(source, locks):
          "opening-story.md#主线第六至第十二章", "Story audio cues during main chapters"),
         ("decoration", ("Book_1", "Book_5"), "opening-book-layout.md", "Opening layout and profile restoration"),
         ("platform", ("local-media",), "platform-scenarios.md#player-本地媒体入口", "Local media Player project"),
+        ("setting", ("IsPlaySelfTalk",), "room-voice.md#休息独白", "Filter, cold restart and protected format"),
         ("setting", ("FirstDayInWeek",), "work-progression.md#日历每周起始日", "Calendar week layout"),
         ("setting", ("TimerSoundSettingData", "TimerSEVolumeInfo"), "room-probe.md#计时音效偏好", "Timer sound panel"),
         ("setting", ("WindowMode", "WindowResolution", "IsAlwaysOnTop"),

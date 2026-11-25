@@ -1,0 +1,26 @@
+{
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "controllerSHA256": "1782b3c9180a15712c88768643a91dae4a7134db3807d721abcd80d77e504346",
+  "assemblySHA256": "6963bf3fe51314b165beaac88fb706bef29e8ad8b64a2bb179601df4654eef73",
+  "naturalBank": "common",
+  "observed": [
+    {
+      "run": "ordinary",
+      "groups": [
+        {
+          "group": "selftalk_break_012",
+          "row": 1784,
+          "audioGuid": "e0be24d2a0c476147aed1d6eec5ed7a1",
+          "sourceSHA256": "10e76a1d97b2565c0854a324181af3b1298dc8d820c46f0c826c89317e787f2d"
+        }
+      ]
+    }
+  ],
+  "elapsedAfterReadySeconds": 59.07800000003772,
+  "filteredSeconds": 165,
+  "manualWithFilter": "f45b509c-4548-8134-7afa-26ebd36b62f0.ogg",
+  "protectedSaveSHA256": "5bc22bc561dfd30118765cece8927eefe826704f10240e1371ce22ab7fc60ae6",
+  "frameSHA256": "95225213ca09a0db80c1ff67ae5555b12cb41f98c1a03aee822ff50073c8271c",
+  "processes": 3
+}

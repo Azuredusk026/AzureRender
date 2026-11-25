@@ -1221,3 +1221,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [看向企鹅的闲谈](docs/acceptance/npr-room/room-voice.md#看向企鹅的闲谈)在完成第十章后开放，含单独的动作等待和三段身体转场。
 
 [普通点击回应](docs/acceptance/npr-room/room-voice.md#普通回应的表情与口型)覆盖 23 组原声、角色表情与说话口型。
+
+[休息独白](docs/acceptance/npr-room/room-voice.md#休息独白)记录房间主动交谈、时段与工时台词及独白过滤设置。

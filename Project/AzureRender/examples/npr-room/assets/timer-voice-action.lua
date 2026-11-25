@@ -21,6 +21,7 @@ function new_timer_voice_action(program, setMotion, translate)
     local function startMotion()
         setMotion(action.motion.state)
         action.motionElapsed = 0
+        action.signalPending = action.motion.holdSignal
     end
 
     function controller:advanceClock(dt, work)
@@ -65,6 +66,17 @@ function new_timer_voice_action(program, setMotion, translate)
 
     function controller:update(dt, languageChanged)
         if not action then return false end
+        if action.signalPending then
+            setMotion(action.signalPending)
+            action.signalPending = nil
+        end
+        if action.releaseRemaining then
+            action.releaseRemaining = action.releaseRemaining - dt
+            if action.releaseRemaining <= 0 then
+                setMotion(action.restore)
+                action.releaseRemaining, action.motionComplete = nil, true
+            end
+        end
         if action.voice == "starting" then
             -- The host applies the queued source changes after this callback.
             action.voice = "playing"
@@ -83,9 +95,15 @@ function new_timer_voice_action(program, setMotion, translate)
         if action.motionElapsed then
             action.motionElapsed = action.motionElapsed + dt
             if action.cue and not action.voice and action.motionElapsed >= action.cue then startVoice() end
-            if action.motionElapsed > action.motion.seconds then
-                setMotion(action.restore)
-                action.motionElapsed, action.motionComplete = nil, true
+            if action.motionElapsed > action.motion.seconds and (not action.motion.releaseSignal or action.voice == "finished") then
+                action.motionElapsed = nil
+                if action.motion.releaseSignal then
+                    setMotion(action.motion.releaseSignal)
+                    action.releaseRemaining = action.motion.releaseSeconds
+                else
+                    setMotion(action.restore)
+                    action.motionComplete = true
+                end
             end
         end
         if action.voice == "finished" and (not action.motion or action.motionComplete) then action = nil end

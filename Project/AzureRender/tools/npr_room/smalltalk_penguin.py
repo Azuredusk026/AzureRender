@@ -72,6 +72,8 @@ def program(room, config):
     script = (room / "assets/pomodoro.lua").read_text(encoding="utf-8")
     start, end, small, timer = ("function room_birthday_today(", "local birthday_story_config =",
                                 "function new_break_smalltalk_selector(", 'local slot = "pomodoro-settings"')
+    if "function room_timestamp_seconds(" in script:
+        small = "function room_timestamp_seconds("
     if any(script.count(anchor) != 1 for anchor in (start, end, small, timer, "local smalltalk_config =")):
         raise ValueError("Expected the verified ordinary small talk room")
     return "\n".join((script[:script.index(start)], (EXAMPLES / "birthday-story.lua").read_text(encoding="utf-8"),

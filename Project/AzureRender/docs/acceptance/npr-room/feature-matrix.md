@@ -102,3 +102,5 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 窗景的隔离参考图单独登记。
 源目录外的启动场景、角色动作和计时工具沿所属页面跟踪。
 [玩家生日](player-birthday.md)属于档案字段，单列于 27 项设置之外。
+
+[休息独白](room-voice.md#休息独白)按实际播放的源行登记剧情覆盖，并登记过滤开关与冷重开。

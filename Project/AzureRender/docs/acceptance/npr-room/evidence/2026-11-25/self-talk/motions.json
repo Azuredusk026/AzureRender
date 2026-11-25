@@ -1,0 +1,139 @@
+{
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "productionControllerSHA256": "3f703a8d23198f6f9d7f11d684ecf3ef18231db63b0f6959a95c1bc9daa3f65f",
+  "observed": [
+    {
+      "run": "common",
+      "synchronizedParts": 7,
+      "clips": [
+        0,
+        40,
+        0,
+        4,
+        0,
+        41,
+        0
+      ],
+      "fixtureSHA256": "ef81d56361871be02c31a483b35231bab3a2a5d2f7b549f2776bb4af3a3efea7",
+      "groups": [
+        {
+          "group": "selftalk_break_004",
+          "row": 1776,
+          "audioGuid": "6bb67de06d253a04092c5ccc3f3b7f6f",
+          "bodyMotion": 62,
+          "animationCue": 1,
+          "sourceSHA256": "712fb52750b18d2dd1df892c56af4ef00e16e53d0491909af46bbcf279343fa4"
+        },
+        {
+          "group": "selftalk_break_021",
+          "row": 1793,
+          "audioGuid": "9fc21ca5b456e2a4f9381fdc3cfd070a",
+          "bodyMotion": 69,
+          "animationCue": 1,
+          "sourceSHA256": "135368e3921ff5d0cd6410132fd4ddf5bb0a4206c41c1baab986211425d768d9"
+        },
+        {
+          "group": "selftalk_break_022",
+          "row": 1794,
+          "audioGuid": "82731161d2d875c408be6bef993617d1",
+          "bodyMotion": 68,
+          "animationCue": 1,
+          "sourceSHA256": "6f542dedbafb594a71260b0f92dffd9c7ebc3a69ca7531992d6ec1a953269b12"
+        }
+      ]
+    },
+    {
+      "run": "morning",
+      "synchronizedParts": 7,
+      "clips": [
+        0,
+        27,
+        26,
+        25,
+        0,
+        40,
+        0,
+        35,
+        0
+      ],
+      "fixtureSHA256": "587708c533d08cba6296334f76bd07bce6d1646ced1dae310ec13fabe62d5bab",
+      "groups": [
+        {
+          "group": "selftalk_break_morning_002",
+          "row": 1796,
+          "audioGuid": "8772d76ebe052704ab95ca26687b90c8",
+          "bodyMotion": 3,
+          "animationCue": 1,
+          "sourceSHA256": "b01e1278ab7671e381d2c02417c9f66025c95a9e97b212548a8e4dde67e0b7a9"
+        },
+        {
+          "group": "selftalk_break_morning_003",
+          "row": 1797,
+          "audioGuid": "4d8e00929cea1ba4297b38f7a5682074",
+          "bodyMotion": 62,
+          "animationCue": 1,
+          "sourceSHA256": "ae3931523355893b28fe9902b831cf79720464fa60c1c9e074d202c489393db9"
+        },
+        {
+          "group": "selftalk_break_morning_005",
+          "row": 1799,
+          "audioGuid": "1fd84a5a7a1a9cc479738ca867cd81b8",
+          "bodyMotion": 72,
+          "animationCue": 1,
+          "sourceSHA256": "555a02b7fec55888f0b56118375fa73eb830d86fc5f5fad71640eaa45acdb201"
+        }
+      ]
+    },
+    {
+      "run": "noon",
+      "synchronizedParts": 7,
+      "clips": [
+        0,
+        9,
+        0,
+        42,
+        0
+      ],
+      "fixtureSHA256": "9a782b6dc6e8a5bd90be4ef96b89727f150646b7516f206c87a27c386e122f18",
+      "groups": [
+        {
+          "group": "selftalk_break_noon_003",
+          "row": 1804,
+          "audioGuid": "93c62ab81b08f7347a622278107889f8",
+          "bodyMotion": 53,
+          "animationCue": 1,
+          "sourceSHA256": "288d8fcb79cf373f3452196a5b748b06e6231469dd8f9265fa3038e3f3098e2d"
+        },
+        {
+          "group": "selftalk_break_noon_006",
+          "row": 1807,
+          "audioGuid": "6090b74e0ea17464da52fca188989d36",
+          "bodyMotion": 73,
+          "animationCue": 1,
+          "sourceSHA256": "6f233754673c1a9da529d85d1fd6a5efc23d52091dcdc1bfef7775e10b323169"
+        }
+      ]
+    },
+    {
+      "run": "evening",
+      "synchronizedParts": 7,
+      "clips": [
+        0,
+        4,
+        0
+      ],
+      "fixtureSHA256": "fe9948c44555767cbb271cda30e87c4bd43d53318990e37b1e09a35e65cc5013",
+      "groups": [
+        {
+          "group": "selftalk_break_evening_001",
+          "row": 1811,
+          "audioGuid": "9b0bd142e48c1034baa414a3d3dfdc46",
+          "bodyMotion": 69,
+          "animationCue": 2,
+          "sourceSHA256": "7b54027803e4a1de2ffc7d5de44f3ce7f2968768da3ec0df8c1135cfdc676fe6"
+        }
+      ]
+    }
+  ]
+}
