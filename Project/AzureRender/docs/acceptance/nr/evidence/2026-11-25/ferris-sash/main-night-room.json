@@ -1,0 +1,125 @@
+{
+  "source": "032c264",
+  "mode": "installed mainline Player replay receipt and independent pixel recomputation",
+  "playerBinary": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\engine\\bin\\AzurePlayer.exe",
+  "sourceRoom": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "frames": {
+    "closed": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\closed\\room.png",
+      "sha256": "0b3a8b930490fc194fe543c5db75402a166455fe12141d2d6276dca2a4e9afa4",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "closed-off": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\closed-off\\room.png",
+      "sha256": "706764db8c830e907a4a97a98e4eece29eed42d47e750b09a1a7c69e8d45af6a",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "open": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\open\\room.png",
+      "sha256": "6a3552c1e66639a258499821ff4b1b9aa6dcbf4fa76edb452b0da8fbb3530585",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "open-off": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\open-off\\room.png",
+      "sha256": "47f77624cb380706e71fef4ef41b26a350abeab64ddb2c1b25f2e00bff2ca7a3",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "rollback": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\rollback\\room.png",
+      "sha256": "5f20cc3b09c7e0adc9c1216d4e9cedeb629a8557e87e761fd9082b8bdf595626",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "open-night": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-202759-quality-ferris-playable-sash-ae694c\\open-night\\room.png",
+      "sha256": "0715ccf5aaa4e05c3085e774b55c711fe5b7b67d5e08b44f2129ba8ee020de55",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    },
+    "open-night-off": {
+      "file": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\build\\runs\\20261125-211954-quality-ferris-night-off-5af581\\capture\\room.png",
+      "sha256": "73209dd8a3e9550ebb340d955f6340ab086d36bc8701a7e545273118aa48df88",
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6"
+    }
+  },
+  "actualWindow": {
+    "closed": {
+      "pixels": 7800,
+      "error": 36.77705128205128,
+      "skyPixels": 2429,
+      "skyError": 11.359132702072184,
+      "paintPixels": 151,
+      "paintError": 58.51655629139073,
+      "visibleSkyChanges": 208
+    },
+    "open": {
+      "pixels": 7800,
+      "error": 45.906239316239315,
+      "skyPixels": 2429,
+      "skyError": 11.129682997118156,
+      "paintPixels": 151,
+      "paintError": 57.739514348785875,
+      "visibleSkyChanges": 194
+    },
+    "open-night": {
+      "pixels": 7800,
+      "error": 17.54905982905983,
+      "skyPixels": 2429,
+      "skyError": 5.564429806504735,
+      "paintPixels": 151,
+      "paintError": 38.32008830022075,
+      "visibleSkyChanges": 3
+    }
+  },
+  "candidateHashes": {
+    "environment.hdr": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+    "Night-clip.azlut": "cf21cf5ce049ab469fc1dd5b08974257909d17e233d5b096423d9dd9161ad547",
+    "room.azurelevel": "8c7fd3902456e23356789078c17e308c03de4e6c951c97514108b152a695972a",
+    "view.azfog": "87566f2656251132e76af72c628390089f09b3a454624c9e9bd896c2a95a163b"
+  },
+  "completeFrames": {
+    "2747": 6,
+    "2759": 1
+  },
+  "crossCheck": {
+    "mainBatch": 2760,
+    "regions": {
+      "closed": {
+        "sash": {
+          "pixels": 1620,
+          "changedAbove4": 596,
+          "maximum": 196
+        },
+        "adjacent": {
+          "pixels": 5250,
+          "changedAbove4": 3480,
+          "maximum": 210
+        }
+      },
+      "open": {
+        "sash": {
+          "pixels": 1620,
+          "changedAbove4": 0,
+          "maximum": 0
+        },
+        "adjacent": {
+          "pixels": 5250,
+          "changedAbove4": 3480,
+          "maximum": 210
+        }
+      },
+      "rollback": {
+        "sash": {
+          "pixels": 1620,
+          "changedAbove4": 0,
+          "maximum": 0
+        },
+        "adjacent": {
+          "pixels": 5250,
+          "changedAbove4": 0,
+          "maximum": 0
+        }
+      }
+    }
+  },
+  "figure": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\assets_private\\nr-quality-evidence\\ferris-sash\\playable-comparison.png",
+  "figureSHA256": "6e21dfc1aa3cc5ae46a12cf6fe45737dca8db21af55970ad5f785be46876b3a9"
+}
