@@ -1,0 +1,437 @@
+{
+  "mainAtStart": "75d7288",
+  "source": "1118888",
+  "batches": [
+    [
+      2801,
+      "failed"
+    ],
+    [
+      2810,
+      "failed"
+    ]
+  ],
+  "failedStages": [
+    "player-short",
+    "fragment-editor"
+  ],
+  "firstAttempt": {
+    "failed": [
+      "player",
+      "editor",
+      "fragment-editor"
+    ]
+  },
+  "original": {
+    "files": {
+      "save-countup-session": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-room-unlocks": "d20d25a4f502a6b82ba8db568ba43f51b876df77f9f635d4d590bac58d296b2c",
+      "save-timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-work-calendar": "9e8fda9f48b90f9d34a2a85cbd494550a9989cbf826eff135f6a46be1fa5dfdd"
+    },
+    "initialLevel": 33,
+    "initialProgress": [
+      1,
+      [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12",
+        "main_13",
+        "main_14",
+        "main_15",
+        "main_16",
+        "main_17",
+        "main_18",
+        "main_19",
+        "main_20",
+        "main_21",
+        "main_22",
+        "main_23",
+        "main_24",
+        "main_25",
+        "main_26",
+        "main_27",
+        "main_28",
+        "main_29",
+        "main_30",
+        "main_31"
+      ],
+      [],
+      []
+    ],
+    "initialCalendar": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1125",
+              1.6333333333333324
+            ]
+          ]
+        ]
+      ],
+      [
+        33,
+        0.17222222222221717,
+        0
+      ],
+      0
+    ],
+    "authoredChapters": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03",
+      "main_04",
+      "main_05",
+      "main_06",
+      "main_07",
+      "main_08",
+      "main_09",
+      "main_10",
+      "main_11",
+      "main_12"
+    ],
+    "mainGroups": "local room_main_groups = {\"main_01\",\"main_02\",\"main_03\",\"main_04\",\"main_05\",\"main_06\",\"main_07\",\"main_08\",\"main_09\",\"main_10\",\"main_11\",\"main_12\",\"main_13\",\"main_14\",\"main_15\",\"main_16\",\"main_17\",\"main_18\",\"main_19\",\"main_20\",\"main_21\",\"main_22\",\"main_23\",\"main_24\",\"main_25\",\"main_26\",\"main_27\",\"main_28\",\"main_29\",\"main_30\",\"main_31\"}",
+    "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+    "editor": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzureRender.exe",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "editorSHA256": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+    "sourceRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-221854-main-seventh-room-talk-b9b5ba\\room",
+    "project": "1cc8a602f39ef6b37b577fdbc2132f26fa22d0837e8706cdf0edaa7e720d851f",
+    "productionController": "a3eb94980e0f1adc53e130599ea0995aa1408a989892b682b68f002bf942b5f1",
+    "productionUI": "278f29f2d43134018b3a911c8f42e1aabbc5c89093d5ef94e924755ce28ee93e",
+    "roomLevel": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+    "bootstrap": "729da119b4e6aba3a326d5edc03009f822214061f9cccc20a2153963854a2a0f",
+    "originalBootstrap": "9919504bef7c506a1b195a3efb977e48a517eeafbc4b56572928a7d6672af7fd"
+  },
+  "actual": {
+    "normal-editor": {
+      "before": "Game UI target is outside the viewport",
+      "after": "Game UI target is outside the viewport",
+      "startFrame": 426,
+      "endFrame": 4253,
+      "seconds": 82.625,
+      "voices": [
+        "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg"
+      ],
+      "chapter32Rows": [],
+      "chapterLogOpened": true
+    },
+    "observation-player": {
+      "before": "Game UI target is outside the viewport",
+      "after": "Game UI target is outside the viewport",
+      "elapsedFrames": 3365,
+      "elapsedSeconds": 60.03100000001723,
+      "calendar": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1125",
+                61.63333333333121
+              ]
+            ]
+          ]
+        ],
+        [
+          33,
+          10.172222222221864,
+          9
+        ],
+        0,
+        true
+      ],
+      "history": [
+        1,
+        [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06",
+          "main_07",
+          "main_08",
+          "main_09",
+          "main_10",
+          "main_11",
+          "main_12",
+          "main_13",
+          "main_14",
+          "main_15",
+          "main_16",
+          "main_17",
+          "main_18",
+          "main_19",
+          "main_20",
+          "main_21",
+          "main_22",
+          "main_23",
+          "main_24",
+          "main_25",
+          "main_26",
+          "main_27",
+          "main_28",
+          "main_29",
+          "main_30",
+          "main_31"
+        ],
+        [],
+        []
+      ]
+    },
+    "observation-editor": {
+      "before": "Game UI target is outside the viewport",
+      "after": "Game UI target is outside the viewport",
+      "elapsedFrames": 3827,
+      "elapsedSeconds": 69.75,
+      "calendar": null,
+      "history": null
+    },
+    "cold": {
+      "entry": "Game UI target is outside the viewport",
+      "chapterHistory": [
+        1,
+        [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06",
+          "main_07",
+          "main_08",
+          "main_09",
+          "main_10",
+          "main_11",
+          "main_12",
+          "main_13",
+          "main_14",
+          "main_15",
+          "main_16",
+          "main_17",
+          "main_18",
+          "main_19",
+          "main_20",
+          "main_21",
+          "main_22",
+          "main_23",
+          "main_24",
+          "main_25",
+          "main_26",
+          "main_27",
+          "main_28",
+          "main_29",
+          "main_30",
+          "main_31"
+        ],
+        [],
+        []
+      ],
+      "calendar": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1125",
+                61.63333333333121
+              ]
+            ]
+          ]
+        ],
+        [
+          33,
+          10.172222222221864,
+          9
+        ],
+        0,
+        true
+      ],
+      "sourceUnchanged": true
+    },
+    "route-player": [
+      {
+        "action": "interrupt",
+        "rows": [
+          987,
+          986
+        ],
+        "optionRow": null,
+        "targetRow": null
+      },
+      {
+        "action": "select",
+        "rows": [
+          986,
+          987,
+          998
+        ],
+        "optionRow": 990,
+        "targetRow": 991
+      }
+    ]
+  },
+  "logs": {
+    "20261125-231534-main-chapter32-dual-room-93fa5a/cold": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\cold",
+      "logs": {
+        "stdout.log": "0ccb10183ee629d9f5d19870d3505fac501b926e860c0595d33ebf8e390d9447",
+        "stderr.log": "a1505e58ccea65a95aa7f5ea9b39ef0afd4afecdfc30a94b7161e4e6783c126d"
+      },
+      "validation": true
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/normal-editor-short": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\normal-editor-short",
+      "logs": {
+        "stdout.log": "0d4717a03bda67b1201a0acb566bb99f2fa8c3f639ab3109e144077f9c9e27b3",
+        "stderr.log": "d59ede9b1755105c9c2c6b27030707f2322e065e06e368df3974fb82a1ca9417"
+      },
+      "validation": true
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/normal-player": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\normal-player",
+      "cleanUnloadVerified": false
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/route-editor-interrupt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\route-editor-interrupt",
+      "logs": {
+        "stdout.log": "82e81d20504383bfaa0d8f405df09c7b919c408da1644fe2dec94095944fce56",
+        "stderr.log": "875168fa9e9f988567a5425d7669dc38c0bb6b8777a7b760b4185871363063df"
+      },
+      "validation": true
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/route-editor-select": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\route-editor-select",
+      "logs": {
+        "stdout.log": "a0a21ed5a076d15e294370c44f351780b30198c821a819609453a8053319add6",
+        "stderr.log": "b3737f9871481ca608478e958d250cdf86275e8df19650b6e736e6e2432a7e81"
+      },
+      "validation": true
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/route-player-interrupt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\route-player-interrupt",
+      "logs": {
+        "stdout.log": "983c7470ed7364b95facea19812ea0098e33101024d9de7b3965d77ffca9c054",
+        "stderr.log": "8a638d1c43ab81ec911c3620d9142d4e220a6ad9435c21225a9fc90791d65fa0"
+      },
+      "validation": true
+    },
+    "20261125-231534-main-chapter32-dual-room-93fa5a/route-player-select": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-231534-main-chapter32-dual-room-93fa5a\\route-player-select",
+      "logs": {
+        "stdout.log": "f534812c70bd26f8caf3ac9a4d90a56f7110622ea21908508425a442944eb1bd",
+        "stderr.log": "558c520c91b1f9e8466200d596479745856392377924bac2f52c2d17cf13621c"
+      },
+      "validation": true
+    },
+    "20261125-233725-main32-room-one-minute-d4c17b/normal-editor-short": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233725-main32-room-one-minute-d4c17b\\normal-editor-short",
+      "logs": {
+        "stdout.log": "4eb0a4db773fa9185e818c63c37657de9949f60a22f0a190f556910043208cfb",
+        "stderr.log": "4c7a5a0761a8dfe3b953c270dd470864b1cc7c84e8b6c66d8b59a51ac8a3d6ea"
+      },
+      "validation": true
+    },
+    "20261125-233725-main32-room-one-minute-d4c17b/normal-player-short": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233725-main32-room-one-minute-d4c17b\\normal-player-short",
+      "cleanUnloadVerified": false
+    },
+    "20261125-233725-main32-room-one-minute-d4c17b/route-editor-interrupt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233725-main32-room-one-minute-d4c17b\\route-editor-interrupt",
+      "logs": {
+        "stdout.log": "0191a5de9976785725db2cb6df227160faa122dfc35f05651372f1315ed6a674",
+        "stderr.log": "2e0abad60954cfcec06eafd56b0b6c3360f3e3b87329c80f7243db58600fb4f2"
+      },
+      "validation": true
+    },
+    "20261125-233725-main32-room-one-minute-d4c17b/route-editor-select": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-233725-main32-room-one-minute-d4c17b\\route-editor-select",
+      "logs": {
+        "stdout.log": "0057727fdeda260137158216fad3a5d15c17ab6dbe7d0b6f6547a832b6d30892",
+        "stderr.log": "2189bd0db5e14a9dd9322a3322e73f83cb5cfd3a3c579e29ee6c073cd2ff1939"
+      },
+      "validation": true
+    }
+  },
+  "fragment": "Private read-only room project (rows 985–998), separate project ID",
+  "defaultRoomMissing": [
+    "断连、重连标志及累计工时的持久化和读档恢复。",
+    "常规角色交谈在重连后进入 main_32，通过登记组内第 978 至 1029 行；保留 990 到 991 的循环选项和第 998 行原声。",
+    "在正常中断和完成路径分别核对章节已读与恢复。"
+  ],
+  "normalSlotChange": "One-minute preference supplied only when absent; four old slots retained",
+  "release": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+  "sourceArchiveChecksums": {
+    "save-countup-session": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+    "save-room-unlocks": "d20d25a4f502a6b82ba8db568ba43f51b876df77f9f635d4d590bac58d296b2c",
+    "save-timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+    "save-work-calendar": "9e8fda9f48b90f9d34a2a85cbd494550a9989cbf826eff135f6a46be1fa5dfdd"
+  },
+  "previewFragment": {
+    "interrupt": {
+      "rows": [
+        985,
+        988
+      ],
+      "actions": [
+        {
+          "target": "opening-story-start",
+          "passed": true,
+          "message": null
+        }
+      ]
+    },
+    "select": {
+      "rows": [
+        986
+      ],
+      "actions": [
+        {
+          "target": "opening-story-start",
+          "passed": true,
+          "message": null
+        },
+        {
+          "target": "opening-story-option-1",
+          "passed": false,
+          "message": "Game UI target is outside the viewport"
+        }
+      ]
+    }
+  },
+  "playerNormalAfterWork": "自然结算 60 秒。即时打开剧情记录的点击被控件拒绝。冷重开后剧情记录可翻页，旧档章节保持 main_31。",
+  "previewOrdinaryVoice": [
+    "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg"
+  ],
+  "sourceRows": {
+    "loop": [
+      985,
+      986,
+      987,
+      988
+    ],
+    "selection": 990,
+    "branch": 991,
+    "spokenResult": 998
+  },
+  "pendingPreviewSelection": "选项定位返回控件在视口之外，编辑器选中后的分支待复验。"
+}
