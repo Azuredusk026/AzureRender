@@ -1,0 +1,51 @@
+{
+  "source": "cb5072c",
+  "archive": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\assets_private\\nr-quality-evidence\\city-sampling",
+  "original": {
+    "fileSHA256": "cf2541163e7cdee428d549f3fbae0873f7341f69f978c58df66a5004d2a06b9d",
+    "assets": [
+      {
+        "m_Name": "t_env_buil",
+        "m_MipCount": 1,
+        "m_TextureSettings": {
+          "m_FilterMode": 1,
+          "m_Aniso": 1,
+          "m_MipBias": 0.0,
+          "m_WrapU": 0,
+          "m_WrapV": 0,
+          "m_WrapW": 0
+        },
+        "m_Width": 256,
+        "m_Height": 256,
+        "m_ColorSpace": 1,
+        "pathID": 262
+      },
+      {
+        "m_Name": "t_env_buil_emi",
+        "m_MipCount": 1,
+        "m_TextureSettings": {
+          "m_FilterMode": 1,
+          "m_Aniso": 1,
+          "m_MipBias": 0.0,
+          "m_WrapU": 0,
+          "m_WrapV": 0,
+          "m_WrapW": 0
+        },
+        "m_Width": 256,
+        "m_Height": 256,
+        "m_ColorSpace": 1,
+        "pathID": 386
+      }
+    ],
+    "modelSHA256": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+    "nativeFrame": "09cb926f4a29c7d69ad736bcf4e44d70f0ea6648ba1d8f0a6abb7c0855a2673e"
+  },
+  "logHash": "a99b20871e6582aff4db214ca0ae33f90f4fe48bb5a18f00271843b329177ad2",
+  "measurement": [
+    "1280: 9 frames, 3176 city pixels",
+    "2078: 9 frames, 8077 city pixels",
+    "2078-matched: 9 frames, 8306 city pixels"
+  ],
+  "sourceResultSHA256": "2487b1db226ae9995d9f15a58d2b40f60e5d7c3694fd1d5396b189c9f26a02b5",
+  "productionScope": "原视口雾场裁取工具、归档及其复算。真实可玩房间楼窗由同机位回放另行登记。"
+}

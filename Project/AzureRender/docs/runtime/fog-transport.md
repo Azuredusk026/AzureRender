@@ -220,3 +220,22 @@ weight = saturate((abs(viewDepth) - minimumViewDepth) / nearFadeWidth)
 标志的低三位表示相位，第四位表示左下原点。
 `fog_view_projection.glsl` 消费同一布局。
 来源与数值见[坐标验收](../acceptance/nr/view-fog-projection.md)。
+
+## 中心透视视口裁切
+
+`tools/crop_view_fog.py` 将冻结的雾传输体积重采样到等宽高比或更窄的视口。
+拍摄位置、朝向、垂直视场角和裁剪平面沿用原相机。
+输入使用中心透视投影、半像素采样中心和零抖动。
+
+工具以两视口宽高比的比值缩放每层采样中心的水平位置，
+在相邻体素之间插值散射和透射率，按 RGBA16F 写出结果。
+垂直位置和深度层保持原采样位置。目标视口越宽，所需的水平射线范围越大。
+最宽的可用范围由源捕获视口确定。
+
+```text
+python -B tools/crop_view_fog.py input.azfog viewFog.json output 2078 1169
+```
+
+输入 JSON 是场景的 `viewFog` 对象。输出目录包含 `cropped.azfog` 和
+`viewFog.json`。将体积放入资源挂载目录，并将输出对象绑定到对应场景。
+Player 以目标视口和原相机验证新绑定。
