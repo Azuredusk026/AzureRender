@@ -1,0 +1,263 @@
+{
+  "source": "995511d",
+  "batch": 2741,
+  "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "frames": 13,
+  "openingTranslation": [
+    0.0,
+    0.0,
+    0.3138246
+  ],
+  "closingTranslation": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "changedNode": [
+    "exchange-node-17948423897004564-206"
+  ],
+  "wholeSceneRestored": true,
+  "sourceScene": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "model": "d883a1fa06fc88070945a7ce025a429bed3b31f28a4e91c2bc57e03d939bc74d",
+  "frozenModel": "e0ee3bae6ba2eae9e51a1c7ea9dd6eda15f02ca8949f582eddc1f8a37f18db63",
+  "sourceReceiptSha256": "7f52ad5d6789ce69ae2276f98d64d12cbfd0711ff7d70ca23230d872350e9dbb",
+  "metrics": {
+    "paintPixels": 14141,
+    "sashPixels": 4487,
+    "skyPixels": 7598,
+    "pairs": {
+      "closed": {
+        "windowMeanAbsoluteRGBError": 111.93055001631558,
+        "skyMeanAbsoluteRGBError": 134.8110028954988,
+        "visibleBehindSash": 1800,
+        "sashMaximumToggleDelta": 174,
+        "visiblePaintPixels": 14141,
+        "coverageIoU": 0.42530602424133057,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 86.5895068792757,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            236.42786297398337,
+            210.21789883268482,
+            236.69649805447472
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 90.3577519379845,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            239.77558139534884,
+            216.35930232558138,
+            238.83372093023254
+          ]
+        }
+      },
+      "open": {
+        "windowMeanAbsoluteRGBError": 104.22568072223632,
+        "skyMeanAbsoluteRGBError": 134.44024743353515,
+        "visibleBehindSash": 0,
+        "sashMaximumToggleDelta": 0,
+        "visiblePaintPixels": 14141,
+        "coverageIoU": 0.45772641936945685,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 86.5385671778439,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            236.3413443198291,
+            210.14953841458762,
+            236.61860074769208
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 88.4329457364341,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            237.41744186046512,
+            213.87558139534883,
+            236.68488372093023
+          ]
+        }
+      },
+      "light": {
+        "windowMeanAbsoluteRGBError": 72.37911968384033,
+        "skyMeanAbsoluteRGBError": 132.8584276564008,
+        "visibleBehindSash": 0,
+        "sashMaximumToggleDelta": 0,
+        "visiblePaintPixels": 14053,
+        "coverageIoU": 0.5824594852240229,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 31.131405610233717,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            179.3385214007782,
+            141.18394750896468,
+            185.09338521400778
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 40.11395348837209,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            192.35813953488372,
+            149.0453488372093,
+            191.91744186046512
+          ]
+        }
+      },
+      "grade": {
+        "windowMeanAbsoluteRGBError": 92.85775836022383,
+        "skyMeanAbsoluteRGBError": 113.96249012898132,
+        "visibleBehindSash": 0,
+        "sashMaximumToggleDelta": 0,
+        "visiblePaintPixels": 14141,
+        "coverageIoU": 0.45199130601547016,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 88.55909056229495,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            242.13870450904096,
+            202.61676966506448,
+            244.67284657053483
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 93.61860465116278,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            244.37790697674419,
+            214.77209302325582,
+            244.7918604651163
+          ]
+        }
+      },
+      "light-grade": {
+        "windowMeanAbsoluteRGBError": 58.82855951560857,
+        "skyMeanAbsoluteRGBError": 110.81784680178994,
+        "visibleBehindSash": 0,
+        "sashMaximumToggleDelta": 0,
+        "visiblePaintPixels": 14060,
+        "coverageIoU": 0.58125594278391,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 19.335317006179903,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            154.37674525062943,
+            125.39147020675975,
+            167.28641184100098
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 25.583333333333332,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            165.90465116279069,
+            128.59883720930233,
+            172.14418604651163
+          ]
+        }
+      },
+      "light-grade-fog": {
+        "windowMeanAbsoluteRGBError": 46.1198711673495,
+        "skyMeanAbsoluteRGBError": 84.41379310344827,
+        "visibleBehindSash": 0,
+        "sashMaximumToggleDelta": 0,
+        "visiblePaintPixels": 14051,
+        "coverageIoU": 0.583198439380733,
+        "rim": {
+          "pixels": 13107,
+          "meanAbsoluteRGBError": 24.64370183871214,
+          "sourceRGB": [
+            122.43846799420157,
+            123.21278706034943,
+            178.4924086366064
+          ],
+          "playerRGB": [
+            127.62653543907835,
+            96.92172121766994,
+            138.27771419851987
+          ]
+        },
+        "gondola": {
+          "pixels": 860,
+          "meanAbsoluteRGBError": 21.5968992248062,
+          "sourceRGB": [
+            126.4546511627907,
+            123.29767441860466,
+            174.4686046511628
+          ],
+          "playerRGB": [
+            136.7093023255814,
+            104.11627906976744,
+            146.06511627906977
+          ]
+        }
+      }
+    },
+    "rollbackPixelDifferences": 0,
+    "frames": {
+      "closed": "efcbbda121564c7c5606bc4e457a312cc0718f34b821485d12862e77b8924cc7",
+      "closed-off": "8aefcdbaedcb3a95055fd0191ca15988f83ea70f14580c46052d00b025a793aa",
+      "grade": "cf1a5fec474b099cf602d1865626cb8116636a6746a4c92c7089bd332584c114",
+      "grade-off": "35939eb08348e91742367e5d4274ebf7f8c16c5c43f763acfec3664786fe731e",
+      "light": "317aed805bb4312ce21eb5fce427f1fe5c18a1d634a188458c6f4dd3f7196177",
+      "light-grade": "182e80d8e64c465b02f4d9a359a59316931a08084a2f23b82b40b7fb1912429d",
+      "light-grade-fog": "450e2c7efdd042ceba96cdb1baf9b1dbe74b37299277266502d647f1de00170c",
+      "light-grade-fog-off": "20e6a10226c11d5e18b0825c2165904b2d391ef366a1010e56780fc1a2932632",
+      "light-grade-off": "95d956d2cbe130efa0f91d93400432ee100114fa5bec88c34577fbdf0be43d92",
+      "light-off": "4c08016323ee4e9c05149a86f833b4b11dcf8ca6ffb566e5fea170282a05d01a",
+      "open": "3a9266fc983d6f457942b4c6dcd127c658cb186565d70699766326e52edb31fc",
+      "open-off": "f0a26ced06e9218fe9d4125679a988b008c1758b0de0db505ff65ac745349259",
+      "rollback": "efcbbda121564c7c5606bc4e457a312cc0718f34b821485d12862e77b8924cc7"
+    }
+  }
+}
