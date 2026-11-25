@@ -182,3 +182,16 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 批次 2767 使用 4% 抽样与预置的第三组已读档。四次 Player 启动核对锁定、首句退出、六句顺序和重开再抽。七个角色部件依次播放待机、合掌起始、维持、收尾和待机，提前退出保留原剧情记录。[逐句回放收据](evidence/2026-11-25/smalltalk-seven/verification.json)
 
 主线使用登记的安装版 Player 完成四次回放，并核对全部退出日志。[主线回放收据](evidence/2026-11-25/smalltalk-seven/main-seven.json)
+
+## 企鹅闲谈的角色动画
+
+正常房间在第五组闲谈中使用动画线 `5418170` 交付的面部模型和剧情控制器。运行时在身体动作上叠加视线、表情及说话时的口型。房间装配器核对七个角色部件与交付收据，接入当前房间时保留书本布置和工后选项续读。
+
+[批次 2819](evidence/2026-11-26/penguin-room-layers/verification.json)从交谈按钮进入，使用定向抽选输入核对第十章前置、首句退出、六句顺序、完成记录及已读重开。六条原声分别采到七根身体骨骼和面部权重，四次采到三个视线旋转偏移。七部件同步经过片段 37、38、39，最终回到待机。动画线的源控制器对照见其交付记录 `docs/plans/editor-story-choice-2026-11-25/penguin/verification.json`。
+
+```powershell
+python -B -m tools.npr_room.penguin_delivery --room $gameRoom --baseline $animationBaseline --issued $animationRoom --proof $animationProof --output $layeredRoom
+python -B tools/npr_room/room_runtime.py replay test_smalltalk_player --penguin --room $layeredRoom --output $replay
+```
+
+房间装配器在联合项目中保留对白、书本和工后续读，七个模型、关卡和控制器的摘要与已验收房间一致。主线 Player 复验第十章前置、退出、完成和重开，并在六句原声中采集骨骼及面部权重。[主线装配与实景收据](evidence/2026-11-26/penguin-room-layers/main-room.json)

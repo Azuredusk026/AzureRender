@@ -1,0 +1,164 @@
+{
+  "group": "smalltalk_05",
+  "rows": [
+    1227,
+    1228,
+    1229,
+    1230,
+    1231,
+    1232,
+    1233
+  ],
+  "audioSHA256": [
+    "f47471abb2da2f2fe73e709de19ace00187f8797c4c4b7613c4711323b27677c",
+    "43e8562e32a52a9af866034a8d3a02baab060feee49aff82bcceac90df97f11a",
+    "f7e87d20bc155ad95eae084ca3bf525c180f8b6bab940cd2a21eb872c67f651e",
+    "48053975348cdf5669555744f940f8dd58faf517fea869c99265e81e368bccea",
+    "b824eb6867df2f9ec8e183857f5538ca24c2ea016d8308ed3b089a4604e3715d",
+    "a097b0368990ded1dc00afd4ed645f53a29447d2b8f93440c96c4b0e019fefcc"
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "award": null,
+  "intervalSeconds": 600,
+  "nativePoseSHA256": "a329f86cb5c2bfca221cfac0844f622db1ecd7a6046cbc8ece7b1f7096a6076c",
+  "observedAnimationClips": [
+    0,
+    37,
+    38,
+    39
+  ],
+  "synchronizedParts": 7,
+  "productionControllerSHA256": "aa4e9ca8e1bded39b0b2235b4116d33be6baee2caa7bb4e3cd31bf0b57efe024",
+  "fixtureControllerSHA256": "e0a9f7a0a18b074845a1f9cacfe5096909abdf88a4da55f19a7961bf7ba809fa",
+  "drawPercent": 4,
+  "lockedResponse": "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg",
+  "interruptedAt": 1227,
+  "seenReopened": true,
+  "firstFrameSHA256": "ec3e51e4b1e4cffbf43b049cc6c16a2336d75516c084f0e5ea3bb16e0e54c0cc",
+  "processes": 4,
+  "animationSequence": [
+    0,
+    37,
+    38,
+    39,
+    0
+  ],
+  "loopFrameSHA256": "859a9c68db81adc35b6bf332e6a47dbebb7a5bd85b788e36034ff1b62efb7c47",
+  "graphSHA256": "67f09936ca7b591c23df8f620c29ee8b88883e2acb92a6b16f5659305564d4ca",
+  "audioRows": [
+    1227,
+    1229,
+    1230,
+    1231,
+    1232,
+    1233
+  ],
+  "firstVoiceGapSeconds": 6.571,
+  "firstVoiceSeconds": 3.56675,
+  "unlock": "main_10",
+  "layeredRows": [
+    {
+      "row": 1227,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209
+      },
+      "gazeOffsets": 0
+    },
+    {
+      "row": 1229,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209,
+        "blendShape1.Eye_blink": 1,
+        "blendShape1.Eye_under_sanpaku_L": 0.8545,
+        "blendShape1.Eyeblow_sad_L": 0.118,
+        "blendShape1.Eye_under_sanpaku_R": 0.8545,
+        "blendShape1.Eyeblow_sad_R": 0.118,
+        "blendShape1.Eye_look_left": 0.60550457
+      },
+      "gazeOffsets": 3
+    },
+    {
+      "row": 1230,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209,
+        "blendShape1.Eye_blink": 1,
+        "blendShape1.Eye_under_sanpaku_L": 0.8545,
+        "blendShape1.Eyeblow_sad_L": 0.118,
+        "blendShape1.Eye_under_sanpaku_R": 0.8545,
+        "blendShape1.Eyeblow_sad_R": 0.118,
+        "blendShape1.Eye_look_left": 0.364977727
+      },
+      "gazeOffsets": 3
+    },
+    {
+      "row": 1231,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209,
+        "blendShape1.Eyeblow_down_L": 0.68155887,
+        "blendShape1.Eye_blink_R": 1,
+        "blendShape1.Eye_blink_L": 1,
+        "blendShape1.Eyeblow_down_R": 0.68155887
+      },
+      "gazeOffsets": 0
+    },
+    {
+      "row": 1232,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209,
+        "blendShape1.Eye_blink": 0.14799976,
+        "blendShape1.Eyeblow_down_L": 0.2,
+        "blendShape1.Eyeblow_down_R": 0.2,
+        "blendShape1.Eye_look_left": 0.48526484
+      },
+      "gazeOffsets": 3
+    },
+    {
+      "row": 1233,
+      "bones": 7,
+      "positiveMorphs": {
+        "blendShape1.Mouth_n": 0.523,
+        "blendShape1.Mouth_i": 0.12791054,
+        "blendShape1.Mouth_a": 0.25401518,
+        "blendShape1.Mouth_anger2": 0.325,
+        "blendShape1.Mouth_narrow": 0.209,
+        "blendShape1.Eye_look_left": 0.119748879
+      },
+      "gazeOffsets": 3
+    }
+  ],
+  "deliveredFaceSHA256": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+  "batch": 2819,
+  "run": "20261125-234946-room-issued-penguin-layers-958320",
+  "deliveryCommit": "5418170",
+  "deliverySHA256": "e7dc3359103c67684f62d3f404360eb76de9d1f5723a323b587716399ff27fdd",
+  "integrationSHA256": "362bd82a5f34fa748760637d706e97036b116eab7fc1532e1a76323acb030a0b",
+  "privateReplaySHA256": "31c0d9a1b5f3d5499946e3b702278c3ea04c68aced0de6f63a83ef2c13c19e12",
+  "previousControllerSHA256": "a635e072ed048cbbdcc998a2482bbd24eb40bcff3b6188f234574039369bcd05",
+  "levelSHA256": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa"
+}

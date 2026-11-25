@@ -19,6 +19,42 @@ def payload(profile, slot):
     return json.loads(files[0].read_bytes())["payload"] if files else None
 
 
+def with_smalltalk_draw(program, draw):
+    call = "function() return translate(opening_tags) end, setHeroineState"
+    signatures = [call + ")", call + ", chapterPerformance)"]
+    matches = [anchor for anchor in signatures if anchor in program]
+    if len(matches) != 1 or program.count(matches[0]) != 1:
+        raise ValueError("Expected one normal room small-talk selector")
+    anchor = matches[0]
+    return program.replace(anchor, anchor[:-1] + f", function(n) return {draw} end)")
+
+
+def sample_penguin_layers(program):
+    # Test-room observation only. Sample each spoken row after its fade-in.
+    sites = [
+        ("local performance = {idleFace = face}",
+         "local sampledRow, spokenSeconds\n    local performance = {idleFace = face}"),
+        ("local look = assert(settings.look[tostring(row.row)])",
+         "sampledRow, spokenSeconds = row.row, 0\n            local look = assert(settings.look[tostring(row.row)])"),
+        ("face:voice(speaking)\n            face:update(dt)",
+         """face:voice(speaking)
+            face:update(dt)
+            if speaking and sampledRow then
+                spokenSeconds = spokenSeconds + dt
+                if spokenSeconds >= .45 then
+                    host:write_save("room-penguin-layer-" .. sampledRow, {
+                        host:find("heroine-face"):get("azure.animator", "expression"),
+                        host:find("heroine-body"):get("azure.animator", "expression")})
+                    sampledRow = nil
+                end
+            end"""),
+    ]
+    for anchor, replacement in sites:
+        assert program.count(anchor) == 1, anchor
+        program = program.replace(anchor, replacement)
+    return program
+
+
 def verify(player, resources, room, output, penguin=False):
     output.mkdir()
     tea = json.loads((room / "smalltalk-receipt.json").read_bytes())
@@ -33,11 +69,12 @@ def verify(player, resources, room, output, penguin=False):
     shutil.copyfile(room / project.name, project)
     script = target / "assets/pomodoro.lua"
     program = script.read_text(encoding="utf-8")
-    anchor = "function() return translate(opening_tags) end, setHeroineState)"
-    assert program.count(anchor) == 1
     draw = "n or .04" if penguin else "n and 1 or .04"
-    script.write_text(program.replace(anchor, anchor[:-1] + f", function(n) return {draw} end)"),
-                      encoding="utf-8", newline="\n")
+    layered = penguin and (room / "penguin-room-integration-receipt.json").is_file()
+    program = with_smalltalk_draw(program, draw)
+    if layered:
+        program = sample_penguin_layers(program)
+    script.write_text(program, encoding="utf-8", newline="\n")
     baseline = [1, ["tutorial_01", "main_01"], [], []]
     if penguin:
         baseline[1] += [f"main_{i:02}" for i in range(2, 10)] + [tea["group"]]
@@ -129,6 +166,18 @@ def verify(player, resources, room, output, penguin=False):
                       firstVoiceSeconds=receipt["clips"][0]["seconds"], unlock="main_10")
     else:
         report.update(poseIndex=receipt["clipIndex"], poseFrames=receipt["frames"])
+    if layered:
+        samples = []
+        for voice in receipt["clips"]:
+            face, body = map(json.loads, payload(profile, f"room-penguin-layer-{voice['row']}"))
+            weights = {m["targetId"]: m["weight"] for m in face["morphs"]}
+            assert len(body["bones"]) == 7 and any(value > 0 for value in weights.values())
+            samples.append(dict(row=voice["row"], bones=len(body["bones"]),
+                                positiveMorphs={key: value for key, value in weights.items() if value > 0},
+                                gazeOffsets=len(face.get("humanoidRotations", []))))
+        assert len({tuple(sorted(r["positiveMorphs"])) for r in samples}) > 1
+        assert any(r["gazeOffsets"] for r in samples)
+        report.update(layeredRows=samples, deliveredFaceSHA256=digest(room / "assets/heroine/face.glb"))
     (output / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 

@@ -1,0 +1,215 @@
+{
+  "source": "31822e1",
+  "sourceBatch": 2819,
+  "mainBatch": 2828,
+  "outputs": {
+    "input": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\input",
+    "existingRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235147-main-second-work-choice-b34d28\\room",
+    "compared": {
+      "project.azureproject": "d189c6ae8166f21a314b5ad382953f543ce8c741365d3567b4f86f54088d41f6",
+      "assets/timer.rml": "7f43ac61cc1178075c7b9569da42b6dd38c95c455c5b95b08e7db5baf71a14bf",
+      "assets/room.azurelevel": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+      "assets/pomodoro.lua": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+      "assets\\heroine\\body.glb": "a8a7bf90e43d45b40c667e9f5431cc6712269e410c3211940aaccd21be4d098c",
+      "assets\\heroine\\bottom.glb": "e22b53cd13e89af00900d988a647889e61e98259bba3076c202b0f2bcb3a05dc",
+      "assets\\heroine\\face.glb": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+      "assets\\heroine\\hair.glb": "6eea7072342376bd86e13ab484a0b46bd8eb156e4a6ce9b98687cbe6b608a3b7",
+      "assets\\heroine\\jacket.glb": "baab9ee6bb776992617690824bbf1f04c8a54f16c9afec9751b189d6e23598d3",
+      "assets\\heroine\\socks.glb": "a1b11e6a204d278c1e8fd6668eaf560a78400b0c9da304cd976f6c5672c761e2",
+      "assets\\heroine\\top.glb": "e596d72459d8fa9a4a5dbbd53f8e7955f2585023e544e1c7c2bac05c539d167d"
+    },
+    "producer": "31822e1",
+    "source": "5418170"
+  },
+  "normalPlayer": {
+    "group": "smalltalk_05",
+    "rows": [
+      1227,
+      1228,
+      1229,
+      1230,
+      1231,
+      1232,
+      1233
+    ],
+    "audioSHA256": [
+      "f47471abb2da2f2fe73e709de19ace00187f8797c4c4b7613c4711323b27677c",
+      "43e8562e32a52a9af866034a8d3a02baab060feee49aff82bcceac90df97f11a",
+      "f7e87d20bc155ad95eae084ca3bf525c180f8b6bab940cd2a21eb872c67f651e",
+      "48053975348cdf5669555744f940f8dd58faf517fea869c99265e81e368bccea",
+      "b824eb6867df2f9ec8e183857f5538ca24c2ea016d8308ed3b089a4604e3715d",
+      "a097b0368990ded1dc00afd4ed645f53a29447d2b8f93440c96c4b0e019fefcc"
+    ],
+    "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "award": null,
+    "intervalSeconds": 600,
+    "nativePoseSHA256": "a329f86cb5c2bfca221cfac0844f622db1ecd7a6046cbc8ece7b1f7096a6076c",
+    "observedAnimationClips": [
+      0,
+      37,
+      38,
+      39
+    ],
+    "synchronizedParts": 7,
+    "productionControllerSHA256": "93ed6bc1ccb8adbec60f002050c390d47e7e5343c83bf9ed2ea2b2b2b5b0aa86",
+    "fixtureControllerSHA256": "f477d96be220a93b5937de4507cdb1fc33bae762793989cbaec71857b8900a0b",
+    "drawPercent": 4,
+    "lockedResponse": "0c4111aa-4b08-1474-d8c4-939fdab870ef.ogg",
+    "interruptedAt": 1227,
+    "seenReopened": true,
+    "firstFrameSHA256": "cf655574af66f3bcad4a8101d15c6f2bd2ac61b00d1fa0bae8d76bf0ce855543",
+    "processes": 4,
+    "animationSequence": [
+      0,
+      37,
+      38,
+      39,
+      0
+    ],
+    "loopFrameSHA256": "2226e6691787d23f848d442f33761b67d1b13eb3b77d2973bc90473f21021da3",
+    "graphSHA256": "67f09936ca7b591c23df8f620c29ee8b88883e2acb92a6b16f5659305564d4ca",
+    "audioRows": [
+      1227,
+      1229,
+      1230,
+      1231,
+      1232,
+      1233
+    ],
+    "firstVoiceGapSeconds": 6.575,
+    "firstVoiceSeconds": 3.56675,
+    "unlock": "main_10",
+    "layeredRows": [
+      {
+        "row": 1227,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209
+        },
+        "gazeOffsets": 0
+      },
+      {
+        "row": 1229,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209,
+          "blendShape1.Eye_blink": 1,
+          "blendShape1.Eye_under_sanpaku_L": 0.8545,
+          "blendShape1.Eyeblow_sad_L": 0.118,
+          "blendShape1.Eye_under_sanpaku_R": 0.8545,
+          "blendShape1.Eyeblow_sad_R": 0.118,
+          "blendShape1.Eye_look_left": 0.60550457
+        },
+        "gazeOffsets": 3
+      },
+      {
+        "row": 1230,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209,
+          "blendShape1.Eye_blink": 1,
+          "blendShape1.Eye_under_sanpaku_L": 0.8545,
+          "blendShape1.Eyeblow_sad_L": 0.118,
+          "blendShape1.Eye_under_sanpaku_R": 0.8545,
+          "blendShape1.Eyeblow_sad_R": 0.118,
+          "blendShape1.Eye_look_left": 0.364977727
+        },
+        "gazeOffsets": 3
+      },
+      {
+        "row": 1231,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209,
+          "blendShape1.Eyeblow_down_L": 0.68155887,
+          "blendShape1.Eye_blink_R": 1,
+          "blendShape1.Eye_blink_L": 1,
+          "blendShape1.Eyeblow_down_R": 0.68155887
+        },
+        "gazeOffsets": 0
+      },
+      {
+        "row": 1232,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209,
+          "blendShape1.Eye_blink": 0.14799976,
+          "blendShape1.Eyeblow_down_L": 0.2,
+          "blendShape1.Eyeblow_down_R": 0.2,
+          "blendShape1.Eye_look_left": 0.48526484
+        },
+        "gazeOffsets": 3
+      },
+      {
+        "row": 1233,
+        "bones": 7,
+        "positiveMorphs": {
+          "blendShape1.Mouth_n": 0.523,
+          "blendShape1.Mouth_i": 0.12791054,
+          "blendShape1.Mouth_a": 0.25401518,
+          "blendShape1.Mouth_anger2": 0.325,
+          "blendShape1.Mouth_narrow": 0.209,
+          "blendShape1.Eye_look_left": 0.119748879
+        },
+        "gazeOffsets": 3
+      }
+    ],
+    "deliveredFaceSHA256": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27"
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\live\\completed",
+      "logs": {
+        "stdout.log": "532f28bc8b2f41204fa3e2640e71d0c7c0b22e87d60cff91f594d43c6d864b1c",
+        "stderr.log": "cdb9208e3d95b93af7013e7d3641308ba14f9013bfc6cfc9096dd45a7f9c0b5e"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\live\\interrupted",
+      "logs": {
+        "stdout.log": "718156ffa8d47bfbdccebfe4fb1ac49bf8c4f78c99c42ebe06bba72b49d414da",
+        "stderr.log": "a459164a9a781238fe7a17691f364d540b2ef8ffa39eb23d069d21283ed901c2"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\live\\locked",
+      "logs": {
+        "stdout.log": "7800ac9037f40d61416d13921d72b15f68be775851463a791119b0aaf383f9f2",
+        "stderr.log": "26b5a08aca9a7b454f93a23f59be6e076333aaedf9caf2d87d0de17620a9a24b"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\live\\seen",
+      "logs": {
+        "stdout.log": "41a5dcfa57bd967d5cacf068739f572c4776083d9f0e420d423bfef448caecb5",
+        "stderr.log": "26d5bb82b990640cefc3c88812275702e87e992a0d498c81d937f7d606bfea87"
+      },
+      "validation": true
+    }
+  ],
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-002919-main-penguin-room-assembly-72e5e4\\room"
+}

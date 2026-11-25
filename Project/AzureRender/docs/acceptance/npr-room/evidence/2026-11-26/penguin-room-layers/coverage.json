@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-234946-room-issued-penguin-layers-958320",
+  "matrixSHA256": "cdb80644abf2d8634d386e16d612a8629b0a4d1f76480aed15a2bceace99c3a5",
+  "coverage": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 5,
+      "withoutPlayerEvidence": 94
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 11,
+      "withoutPlayerEvidence": 35
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 19
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 212,
+      "withoutPlayerEvidence": 398
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 6,
+      "withoutPlayerEvidence": 23
+    }
+  }
+}

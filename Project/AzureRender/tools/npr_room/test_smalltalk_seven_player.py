@@ -10,6 +10,7 @@ from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_geometry import copy_room_asset
 from test_birthday_story_player import until
 from test_notes_player import playing
+from test_smalltalk_player import with_smalltalk_draw
 from test_room_voice_player import opened_voice
 from test_story_player import slot
 from test_unlock_room_player import save
@@ -28,10 +29,7 @@ def verify(player, resources, room, output):
     shutil.copyfile(room / project.name, project)
     script = assets / "pomodoro.lua"
     original = script.read_text(encoding="utf-8")
-    anchor = "function() return translate(opening_tags) end, setHeroineState)"
-    assert original.count(anchor) == 1
-    script.write_text(original.replace(anchor, anchor[:-1] + ", function(n) return n or .04 end)"),
-                      encoding="utf-8", newline="\n")
+    script.write_text(with_smalltalk_draw(original, "n or .04"), encoding="utf-8", newline="\n")
     profile = output / "profile"
     seen = ["tutorial_01", *[f"main_{n:02}" for n in range(1, 10)], "smalltalk_01"]
     history = [1, seen, [], []]

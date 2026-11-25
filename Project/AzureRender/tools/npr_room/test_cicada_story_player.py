@@ -12,6 +12,7 @@ from test_ambient_room_player import opened_ambient
 from test_birthday_story_player import until
 from test_idle_face_player import payload
 from test_notes_player import playing
+from test_smalltalk_player import with_smalltalk_draw
 from test_room_voice_player import opened_voice
 from test_unlock_room_player import save
 
@@ -42,9 +43,7 @@ def verify(player,resources,room,output):
     shutil.copyfile(room/project.name,project)
     script=assets/"pomodoro.lua"
     text=script.read_text(encoding="utf-8")
-    anchor="function() return translate(opening_tags) end, setHeroineState)"
-    assert text.count(anchor)==1
-    script.write_text(text.replace(anchor,anchor[:-1]+", function(n) return n and 1 or .07 end)"),encoding="utf-8",newline="\n")
+    script.write_text(with_smalltalk_draw(text, "n and 1 or .07"), encoding="utf-8", newline="\n")
     expected=[Path(row["asset"]).name for row in receipt["clips"]]
     assert all(digest(assets/r["asset"])==r["sha256"] for r in receipt["clips"])
     group,award=receipt["group"],receipt["award"]

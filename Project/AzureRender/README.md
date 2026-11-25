@@ -1233,3 +1233,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [书本布置](docs/acceptance/npr-room/opening-book-layout.md#普通房间的书本菜单)记录普通房间的五种装饰选择、剧情门槛与存档恢复。
 
 [第二组工后对话](docs/acceptance/npr-room/work-conversation.md#第二组工后对话)记录番茄钟休息交谈、三个回答及退出续读。
+
+[企鹅闲谈的角色动画](docs/acceptance/npr-room/room-voice.md#企鹅闲谈的角色动画)记录第十章后的转头、视线和口型叠加。
