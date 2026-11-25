@@ -1,0 +1,52 @@
+{
+  "source": "59d71d5",
+  "sourceBatch": 2724,
+  "sourceReceiptSha256": "403a02f259d53077a23ca874cf0e63b2d23194004e0f387485a05131de392dea",
+  "mode": "frozen source frame and pixel attribution recomputation",
+  "results": {
+    "Cloudy": [
+      {
+        "phase": "constant",
+        "frame": "32c3c22f715677642e169f770434d117d26af1ef43a02c4813f2c7f05d849d06",
+        "regions": 3
+      },
+      {
+        "phase": "scene",
+        "frame": "84c2c0632bc34623010bf71bcf5905bbc27f631afd0baa8b6e7b1db2c229b97a",
+        "regions": 3
+      },
+      {
+        "phase": "shadow",
+        "frame": "98c6c6c6eb92d64198db2b30a971314b3fdd630c0285ab4fb9e4f33ca67802a8",
+        "regions": 3
+      },
+      {
+        "phase": "rollback",
+        "frame": "4953f8f6234c04f2d4572852a70bc10fb8bc5f646b7faf06729bb5e24b859279",
+        "regions": 3
+      }
+    ],
+    "Night": [
+      {
+        "phase": "constant",
+        "frame": "563eba93580b41ee514848b905aaf06bb91fc9c513b5f5848ca3ff221d309ce5",
+        "regions": 3
+      },
+      {
+        "phase": "scene",
+        "frame": "1865c6eca7512e4cb06d32544b55c7622592046e77e2b4fd584015795645fd1c",
+        "regions": 3
+      },
+      {
+        "phase": "shadow",
+        "frame": "58f0b2e63a3adf47875af26a53e8bf2cde7ee8c93aa9ed112aa889d87ca28f30",
+        "regions": 3
+      },
+      {
+        "phase": "rollback",
+        "frame": "06e5481968931ee16a812bc8796ec3e5e37508d4ca54b8b73200912bf23d8b41",
+        "regions": 3
+      }
+    ]
+  }
+}
