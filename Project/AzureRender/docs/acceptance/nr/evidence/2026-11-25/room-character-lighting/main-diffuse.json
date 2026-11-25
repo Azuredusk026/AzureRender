@@ -1,0 +1,17 @@
+{
+  "source": "fadf200",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "frames": {
+    "Cloudy": {
+      "base": "0af8d41d6f5775cb6a9613bbce46b903b62289a94cd54dbecfb317fac9eacd0f",
+      "mixed": "f4a39e62c17003c5e3c40a0d553327a85c98f3803a65df72d13b3844d7f36e9e",
+      "rollback": "0af8d41d6f5775cb6a9613bbce46b903b62289a94cd54dbecfb317fac9eacd0f"
+    },
+    "Night": {
+      "base": "3d0186fd64eddb12c6b00c913fb5608380f5cf8c26fc085087edf9c3725c072e",
+      "mixed": "b29807512439cb96aa35b81046c09a20bf024d3bc4d6db5b21e2a69fa1506898"
+    }
+  },
+  "modelsMatched": 12,
+  "sourceReceiptSHA256": "2f85f8f86efe3dd99f5aa3cbc2bd5c189da73be7adf9b017d3aa4166e4b1a7b0"
+}

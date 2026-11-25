@@ -277,6 +277,30 @@ def emission_profile(material, model, image_uuids, emission_asset, linear_rgb, *
     return profile
 
 
+def mix_diffuse_lighting(material, unlit_fraction):
+    """Split ordinary dielectric base color between lit and emissive glTF channels."""
+    if (type(unlit_fraction) not in (float, int) or not math.isfinite(unlit_fraction)
+            or not 0 <= unlit_fraction <= 1):
+        raise ValueError('The unlit fraction must be between zero and one')
+    result = copy.deepcopy(material)
+    if unlit_fraction == 0:
+        return result
+    pbr = result.get('pbrMetallicRoughness', {})
+    if pbr.get('metallicFactor', 1) != 0:
+        raise ValueError('Diffuse splitting requires a dielectric base')
+    if (any(result.get('emissiveFactor', [])) or 'emissiveTexture' in result
+            or result.get('extensions') or result.get('extras', {}).get('azureRenderMaterial')):
+        raise ValueError('Expected ordinary glTF lighting and an unused emission channel')
+    color = pbr.get('baseColorFactor', [1, 1, 1, 1])
+    if (len(color) != 4 or any(type(v) not in (float, int) or not 0 <= v <= 1 for v in color)):
+        raise ValueError('Base color must contain four unit channel values')
+    pbr['baseColorFactor'] = [v * (1 - unlit_fraction) for v in color[:3]] + [color[3]]
+    if 'baseColorTexture' in pbr:
+        result['emissiveTexture'] = copy.deepcopy(pbr['baseColorTexture'])
+    result['emissiveFactor'] = [v * unlit_fraction for v in color[:3]]
+    return result
+
+
 def read_asset(path):
     raw = path.read_bytes()
     if path.suffix.lower() != '.glb':

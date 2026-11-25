@@ -1,0 +1,356 @@
+{
+  "queue": 2693,
+  "run": "20261125-055320-quality-character-diffuse-69b31a",
+  "player": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee",
+  "nativeUnlitFraction": 0.15,
+  "modelByteMatches": 12,
+  "sourceAlbedoMatches": 6,
+  "depthToleranceMeters": 0.002,
+  "results": {
+    "Cloudy": {
+      "frames": {
+        "base": "0af8d41d6f5775cb6a9613bbce46b903b62289a94cd54dbecfb317fac9eacd0f",
+        "mixed": "f4a39e62c17003c5e3c40a0d553327a85c98f3803a65df72d13b3844d7f36e9e",
+        "rollback": "0af8d41d6f5775cb6a9613bbce46b903b62289a94cd54dbecfb317fac9eacd0f"
+      },
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "models": {
+        "body": {
+          "mesh": "Body",
+          "source": "a045ca19e433a17ee5098f315e4fc53a8d7d76f39a0c8222fd17a6eee5e93e94",
+          "originalMaterial": "mt_Body",
+          "morphWeights": [],
+          "bones": 40,
+          "baseline": "f4e69a4ce489580900457c4d659b84686f9ed9645e76f917d3d5f559e48cefe6",
+          "candidate": "e2c07b2c47b57ca71b97d9a9cb6f13ba87b48c5aa03f70e39e8294c2d8aab59d"
+        },
+        "bottom": {
+          "mesh": "Bottom1",
+          "source": "1166d5c3be401a6e4dbde96c42cd82728937b859646ab9a71ffaa55fc8db4334",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 43,
+          "baseline": "cd161511d4cb4638fc2e7a42a37c78128a7e710ab513d997dd6b52d548b40aeb",
+          "candidate": "0f7a59a181831b8768b4675f082b2762f4b4fea153b5203695ba31876d1eb92e"
+        },
+        "face": {
+          "mesh": "Face",
+          "source": "e2ceecef4577f5a3e229258bfe8d90226855da8bc36d3efc70d797b47a0f4096",
+          "originalMaterial": "mt_Face",
+          "morphWeights": [
+            52.3,
+            0.0,
+            -1.47456353e-10,
+            0.0,
+            0.0,
+            1.98654211,
+            0.0,
+            32.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            20.9,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            27.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            50.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            27.5,
+            0.0
+          ],
+          "bones": 2,
+          "baseline": "57b0fffea1199fa1740d06dc5f214f2d7ab44aa3d5284cbfddc5c86dfdc7cec3",
+          "candidate": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11"
+        },
+        "jacket": {
+          "mesh": "Paka1",
+          "source": "1bde096c4af856e10cd352c1d2631e68fcc91a002821b04ed82db81152a140ce",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 65,
+          "baseline": "6c5ea1a32628d5d8bc5388e4f724a3edfc44d25cbbaa7888e1f35375710edaf0",
+          "candidate": "82576c82875ba05e1c753c017f41acadf6e105f59f08b8c17ce12ab0fb559bd4"
+        },
+        "socks": {
+          "mesh": "Socks",
+          "source": "a378728f002773ec655d9c3756aacb917a4fc65bd24a0b5a8730c2c1befd27a1",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 4,
+          "baseline": "0fe6a42b0b9058ff6614e1374bc7ba7b76c923e1d08c38aec72a5eb1ed2f2048",
+          "candidate": "04485cbe8a6169fba203852bf0a8041296d961913748d34e8a80c19cf9e993b6"
+        },
+        "top": {
+          "mesh": "Top1",
+          "source": "2a040f9edb8dc8862802fabf23f4f80b8774336f758fc10ac87c3d5c77cda578",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 6,
+          "baseline": "0d3652e764ffa19b2c9becc44f3a134ba14fa99f6adb9e7debcb4129dfbc355c",
+          "candidate": "c62511262938eb78331e56d3d93ab7fa26c09e78e36214ba46d769be8e5c060d"
+        }
+      },
+      "regions": {
+        "body": {
+          "count": 31992,
+          "changed": 31991,
+          "mad": {
+            "base": 73.00813745102943,
+            "mixed": 90.68059723264149
+          }
+        },
+        "bottom": {
+          "count": 6493,
+          "changed": 6493,
+          "mad": {
+            "base": 41.05749781816315,
+            "mixed": 50.669336208224244
+          }
+        },
+        "face": {
+          "count": 12230,
+          "changed": 12230,
+          "mad": {
+            "base": 23.376315072226763,
+            "mixed": 36.9967838648133
+          }
+        },
+        "jacket": {
+          "count": 114295,
+          "changed": 114295,
+          "mad": {
+            "base": 38.20411216588652,
+            "mixed": 54.65854732636306
+          }
+        },
+        "socks": {
+          "count": 0,
+          "changed": 0,
+          "mad": {
+            "base": null,
+            "mixed": null
+          }
+        },
+        "top": {
+          "count": 9240,
+          "changed": 9240,
+          "mad": {
+            "base": 25.896392496392497,
+            "mixed": 41.4001443001443
+          }
+        }
+      }
+    },
+    "Night": {
+      "frames": {
+        "base": "3d0186fd64eddb12c6b00c913fb5608380f5cf8c26fc085087edf9c3725c072e",
+        "mixed": "b29807512439cb96aa35b81046c09a20bf024d3bc4d6db5b21e2a69fa1506898"
+      },
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "models": {
+        "body": {
+          "mesh": "Body",
+          "source": "a045ca19e433a17ee5098f315e4fc53a8d7d76f39a0c8222fd17a6eee5e93e94",
+          "originalMaterial": "mt_Body",
+          "morphWeights": [],
+          "bones": 40,
+          "baseline": "9ab1fc9978c551b7fb4a3fc5bd281b0225d1fefebad7bc456ad9b6b542509d08",
+          "candidate": "065a4e1bf9da36172756e5ff54b4332d60778122fa6983bc1105115b4194e410"
+        },
+        "bottom": {
+          "mesh": "Bottom1",
+          "source": "1166d5c3be401a6e4dbde96c42cd82728937b859646ab9a71ffaa55fc8db4334",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 43,
+          "baseline": "a1dd03cf2875baf8cc0988f98fbafff19855638a9f7783b286a8b6bce9c06d93",
+          "candidate": "47e6a9e928464953e12843725783be5250a1bc02dfef35bceb1ee90fbee98634"
+        },
+        "face": {
+          "mesh": "Face",
+          "source": "e2ceecef4577f5a3e229258bfe8d90226855da8bc36d3efc70d797b47a0f4096",
+          "originalMaterial": "mt_Face",
+          "morphWeights": [
+            52.3,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            32.5,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            50.0,
+            0.0,
+            20.9,
+            0.0,
+            50.0,
+            -7.593666e-10,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            60.0000038,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "bones": 2,
+          "baseline": "0fe1fb4196870ee1d3bfb26e0f73b198ea7266e050c616114f5e2e1c64389781",
+          "candidate": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed"
+        },
+        "jacket": {
+          "mesh": "Paka1",
+          "source": "1bde096c4af856e10cd352c1d2631e68fcc91a002821b04ed82db81152a140ce",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 65,
+          "baseline": "9edd96422cf05dbde9a33037f048ebd0f01276c8f003c1af2f268f47604212ed",
+          "candidate": "d69ab0a80c6d8fa17020ea28c1c0013323c999f0efef428172b463293715299e"
+        },
+        "socks": {
+          "mesh": "Socks",
+          "source": "a378728f002773ec655d9c3756aacb917a4fc65bd24a0b5a8730c2c1befd27a1",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 4,
+          "baseline": "6f496d950b92892ce422b1f7423c2c5f94f3a3266410bfc7d5a1d89bce5ccb0f",
+          "candidate": "fe1c3d2d2cdd4246a159394b9b05c51001b9eeabbd0e4482da26c21da23d0cd6"
+        },
+        "top": {
+          "mesh": "Top1",
+          "source": "2a040f9edb8dc8862802fabf23f4f80b8774336f758fc10ac87c3d5c77cda578",
+          "originalMaterial": "mt_Outfit",
+          "morphWeights": [],
+          "bones": 6,
+          "baseline": "bef2cb8fed09eb9b4c26d77bf88c91deb76bd1ae66ddf3700ca753f5b1e04097",
+          "candidate": "3cf1559b066e05cbce86e75c3808beaefacbf17e0bb81afd53a546c61d3ebd32"
+        }
+      },
+      "regions": {
+        "body": {
+          "count": 32330,
+          "changed": 32330,
+          "mad": {
+            "base": 23.20867099701,
+            "mixed": 33.27788431797092
+          }
+        },
+        "bottom": {
+          "count": 6808,
+          "changed": 6808,
+          "mad": {
+            "base": 48.94956913435174,
+            "mixed": 56.75636506071289
+          }
+        },
+        "face": {
+          "count": 12268,
+          "changed": 12268,
+          "mad": {
+            "base": 41.450929246821,
+            "mixed": 25.333333333333332
+          }
+        },
+        "jacket": {
+          "count": 112743,
+          "changed": 112743,
+          "mad": {
+            "base": 19.346339314488112,
+            "mixed": 31.67364714439034
+          }
+        },
+        "socks": {
+          "count": 0,
+          "changed": 0,
+          "mad": {
+            "base": null,
+            "mixed": null
+          }
+        },
+        "top": {
+          "count": 9090,
+          "changed": 9090,
+          "mad": {
+            "base": 17.534323432343236,
+            "mixed": 16.994756142280895
+          }
+        }
+      }
+    }
+  }
+}
