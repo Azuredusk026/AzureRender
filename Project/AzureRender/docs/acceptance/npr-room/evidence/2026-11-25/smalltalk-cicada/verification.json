@@ -1,0 +1,37 @@
+{
+  "group": "smalltalk_04",
+  "rows": [
+    1221,
+    1222,
+    1223,
+    1224,
+    1225,
+    1226
+  ],
+  "audioSHA256": [
+    "54b4791381a9e6deb1788d25b3771828bed208ce880ae56b2438a47839ffe693",
+    "885b8ee1a70540eeccfae79567162e7332302889ba983681c37ba5d26ee11443",
+    "90722a8475b2e2d85564144b0f0ad1231ed8697dc46f01d52732e1192a206193",
+    "530261477a43bd98fe738fe203c017cd9b3673e51af01cfa98e125c0926da723",
+    "6bb2d667f9463e1d4d978e11e302c8e41c4fea15fb01f92852fab500648dbcee",
+    "7bf51fc21ad3cdbc8271b8d55c1e16ca339bba6955b422fd9d6cf2dcf4c47c33"
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "playerSHA256": "818c745b88e9d049d206bac5318cf85b2f27bf39006df86ce9ac9ee621803147",
+  "award": "SMALL_TALK_CHICADA",
+  "observedAnimationClips": [
+    0,
+    27,
+    26,
+    25,
+    5,
+    0
+  ],
+  "synchronizedParts": 7,
+  "seenReopened": true,
+  "processes": 4,
+  "firstFrameSHA256": "6523150ec1e4ab6fb20dc4eea6f2fbaf9a3e2a82c3cbb74779cbe5bf51ece129",
+  "originalAmbient": "bc1884dc-8696-05a4-69bc-925082faea13",
+  "fixtureControllerSHA256": "7e499b2222a7c2b2b87de8e47b73145c0c3fd4983552998ed284bf4dc841e362",
+  "controllerSHA256": "8855609c0c7cd5c5029012e6d235e5fdd844d2fb524ad6bb51d3ca4d91fa91ff"
+}

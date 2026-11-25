@@ -1225,3 +1225,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [休息独白](docs/acceptance/npr-room/room-voice.md#休息独白)记录房间主动交谈、时段与工时台词及独白过滤设置。
 
 [摩天轮窗景](docs/acceptance/npr-room/window-references.md#摩天轮)记录点数购买、轮体动画与显隐恢复。
+
+[第四组闲谈与蝉鸣](docs/acceptance/npr-room/room-voice.md#第四组日常闲谈)登记第十三章条件、一次性成就及环境声恢复。

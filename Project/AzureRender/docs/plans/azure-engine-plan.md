@@ -1851,3 +1851,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [情人节甜点窗景](../acceptance/npr-room/window-references.md)支持实际房间的剧情资格、显示开关和重开恢复。
 
 [摩天轮购买与重开](../acceptance/npr-room/window-references.md)覆盖真实房间的购买边界、旋转和显示偏好。
+
+[第四组闲谈](../acceptance/npr-room/room-voice.md#第四组日常闲谈)的剧情与环境联动已验收。剧情局部覆盖为 168/610，环境为 11/46。

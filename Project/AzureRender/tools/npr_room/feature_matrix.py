@@ -272,6 +272,7 @@ def assemble(source, locks):
     for batch, scope in (
         ("birthday-story", "Birthday entry, seven ordered voices, body clips and one-time completion"),
         ("smalltalk-heatstroke", "Main chapter gate, six voiced rows, body clips, achievement and repeat lottery"),
+        ("smalltalk-cicada", "Thirteenth chapter gate, six lines, award and restored cicada ambience"),
         ("smalltalk-penguin", "Tenth chapter gate, timed motion, six voiced rows, completion and repeat lottery"),
     ):
         record_name = f"evidence/2026-11-25/{batch}/verification.json"
@@ -310,6 +311,7 @@ def assemble(source, locks):
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
     known_entries = [
+        ("environment", ("Chicada",), "room-voice.md#第四组日常闲谈", "Story completion, manual ambience and cold restart"),
         ("window", ("FerrisWheel",), "window-references.md#摩天轮", "Animated wheel, switching and cold reopen"),
         ("environment", ("FerrisWheel",), "window-references.md#摩天轮", "Points purchase and persistence"),
         ("window", ("ValentineSweets",), "window-references.md#情人节甜点", "Original mesh emitters, selection and cold restart"),
