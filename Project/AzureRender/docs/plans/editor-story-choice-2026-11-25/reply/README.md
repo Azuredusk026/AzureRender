@@ -77,3 +77,16 @@ python -B tools/test_editor_reply_face.py --install $install --output $faceOutpu
 [来源与逐帧权重](face.json) · [编辑、发布、截图与原始回放](face.zip)
 
 主线安装树分别发布原始绑定、改绑、撤销表情及撤销录音四个项目包。八次回答的音频起止、眉部权重、收口及恢复中性均通过逐帧核验。批次 `2729` 的[逐帧收据](main-face.json)与[发布及回放记录](main-face.zip)覆盖独立制作项目。
+
+## 新增中性回应
+
+原版 `clickheroine_normal_002` 的表情编号为 −1。该行保留当前表情，使用说话口型。独立项目先保存两项回应，再在编辑器的剧情脚本中加入第三项。作者保存并重开后发布，新增项与原有两项共用普通回应轮换。
+
+```powershell
+python -B tools/test_editor_neutral_reply.py --install $install --output $rotationOutput
+```
+
+批次 `2716` 的两轮顺序均为纸张、中性、墨水。每轮三项各出现一次，跨轮次的相邻项不同。六次播放中各追加一次点击，实际语音启动数仍为六。新增项两次都播放指定的录音。从起声到释放，眉部权重保持为零，鸟喙正常开合。
+[矩阵来源与轮换结果](neutral.json) · [发布收据、截图与原始轨道](neutral.zip)
+
+主线安装树发布三行回应项目，连续回放两轮。六次播放期间再次点击，音频启动总数为六。每轮三行均出现一次，换轮首句与上轮末句不同。中性行在起声到恢复期间的眉部权重始终为零。批次 `2733` 的[逐帧收据](main-neutral.json)与[发布及回放记录](main-neutral.zip)覆盖独立制作项目。
