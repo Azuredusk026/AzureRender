@@ -1,0 +1,46 @@
+#notes-panel {
+    position: absolute; left: auto; right: 13.88889vh; top: 30.83333vh;
+    width: 51.11111vh; height: 49.81481vh; padding: 0; z-index: 4;
+    color: white; background-color: transparent; decorator: image(notebook-panel.png);
+    font-family: "Room UI Fallback"; font-size: 1.66667vh;
+    animation: 0.2s ease-out notebook-open;
+}
+@keyframes notebook-open { from { opacity: 0; transform: translateY(0.74074vh); } to { opacity: 1; transform: translateY(0); } }
+#notes-panel button {
+    margin: 0; padding: 0; background-color: transparent; color: white;
+    font-family: "Room UI Fallback"; font-size: 1.57407vh;
+}
+#notebook-title { position: absolute; left: 1.75926vh; top: 2.22222vh; line-height: 4.25926vh; font-size: 2.59259vh; }
+#notebook-handle { position: absolute; top: 0; left: 48%; width: 2.22222vh; height: 1.48148vh; drag: drag; decorator: image(notebook-handle.png); }
+#notebook-handle:hover { decorator: image(notebook-handle-hover.png); }
+#notebook-close { position: absolute; right: 0.92593vh; top: 0.92593vh; width: 2.59259vh; height: 2.59259vh; decorator: image(notebook-close.png); }
+#notebook-close:hover { decorator: image(notebook-close-hover.png); }
+.notebook-rule { position: absolute; left: 0; width: 100%; height: 0.37037vh; decorator: image(notebook-rule.png); }
+.notebook-rule-top { top: 6.01852vh; }
+.notebook-rule-bottom { bottom: 1.66667vh; }
+#note-new { position: absolute; left: 3.00926vh; top: 6.58333vh; width: 14.81481vh; height: 3.70370vh; text-align: center; line-height: 3.70370vh; decorator: image(notebook-add.png); }
+#note-new:hover { decorator: image(notebook-add-hover.png); }
+#notebook-list { position: absolute; left: 0.92593vh; top: 10.75463vh; width: 19.2vh; height: 36.3vh; overflow: hidden auto; }
+#notes-panel .notebook-row {
+    position: relative; display: block; width: 15.55vh; height: 3.5vh; line-height: 3.5vh; margin-bottom: 0.2vh;
+    padding-left: 2.5vh; padding-right: 0.82vh; white-space: nowrap; overflow: hidden;
+    text-align: left; decorator: image(notebook-row.png);
+}
+.notebook-row-mark { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.notebook-row-label { position: relative; pointer-events: none; }
+#notes-panel .notebook-row:hover { decorator: image(notebook-row-hover.png); }
+#notebook-paper { position: absolute; left: 21.6vh; top: 6.43vh; width: 28.8vh; height: 40.68vh; background-color: #141424; border: 0.15vh #7d7d99; }
+#notes-panel #note-title, #notes-panel #note-text {
+    position: absolute; display: block; color: white; background-color: transparent;
+    font-family: "Room UI Fallback"; font-size: 1.66667vh; padding: 0; margin: 0;
+}
+#notes-panel #note-title { left: 22.0vh; top: 6.88vh; width: 27.58vh; height: 3.0vh; }
+#notes-panel #note-text {
+    left: 21.75vh; top: 10vh; width: 26.75vh; height: 35.62vh;
+    padding: 0.65vh 0.65vh 0 0.65vh; border-top: 0.22vh #7d7d99;
+}
+#notebook-actions { position: absolute; left: 0.65vh; right: 0.65vh; bottom: 0; height: 2.77vh; text-align: center; }
+#notebook-actions button { display: inline-block; width: 3.9vh; height: 2.77vh; line-height: 2.77vh; background-color: #232335dc; }
+#notebook-actions button:hover { background-color: #43435a; }
+#notebook-actions #note-page { display: inline-block; margin: 0; width: 6.9vh; }
+#notes-panel #note-status { position: absolute; left: 1vh; top: 52%; max-width: 18vh; color: #ffd39f; pointer-events: none; }

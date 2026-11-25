@@ -2,13 +2,11 @@
 import argparse
 import json
 from pathlib import Path
-import shutil
-import tempfile
 
-from tools.npr_room.catalog_storage import publish_directory
+from tools.npr_room.notebook_surface import bind_notebook, bind_page_actions
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
-from tools.npr_room.room_geometry import copy_room_asset
+from tools.npr_room.room_ui_project import room_copy
 from tools.npr_room.room_ui_sprites import stage_images
 
 
@@ -54,27 +52,24 @@ def bind(document, assets, name):
     return document[:start] + tag + f' aria-label="{label}">' + body + document[end:]
 
 
-def stage(room, output, inventory):
-    if output.resolve().is_relative_to(room.resolve()) or output.exists():
-        raise ValueError("Use a new project directory outside the input room")
-    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
-        project = Path(temp) / "room"
+def stage(room, output, inventory, notebook=False):
+    with room_copy(room, output) as project:
         assets = project / "assets"
-        shutil.copytree(room / "assets", assets, copy_function=copy_room_asset,
-                        ignore=shutil.ignore_patterns(".azure"))
-        shutil.copyfile(room / "project.azureproject", project / "project.azureproject")
-        for receipt in room.glob("*-receipt.json"):
-            shutil.copyfile(receipt, project / receipt.name)
         rml = assets / "timer.rml"
         original = digest(rml)
         document = rml.read_text(encoding="utf-8")
         for name in ("notes", "todo"):
             document = bind(document, assets, name)
+        notebook_images = {}
+        if notebook:
+            document, notebook_images = bind_notebook(document, assets, inventory)
+            bind_page_actions(project)
         if document.count("</style>") != 1:
             raise ValueError("Expected a single room style block")
         rml.write_text(document.replace("</style>", STYLES.read_text(encoding="utf-8") + "</style>"),
                        encoding="utf-8", newline="\n")
         images = stage_images(assets, inventory, SPRITES)
+        images.update(notebook_images)
         result = {"schemaVersion": 1, "images": images, "inputDocumentSHA256": original,
                   "documentSHA256": digest(rml), "notesSHA256": digest(assets / "notes.lua"),
                   "todoSHA256": digest(assets / "todo.lua")}
@@ -86,7 +81,6 @@ def stage(room, output, inventory):
             if previous["documentSHA256"] == original:
                 previous["documentSHA256"] = digest(rml)
                 write(opening, previous)
-        publish_directory(project, output)
     return result
 
 
@@ -94,5 +88,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("room", "output", "inventory"):
         parser.add_argument("--" + field, required=True, type=Path)
+    parser.add_argument("--notebook", action="store_true", help="Bind the two-column notebook as well")
     args = parser.parse_args()
-    print(json.dumps(stage(args.room, args.output, args.inventory)))
+    print(json.dumps(stage(args.room, args.output, args.inventory, args.notebook)))

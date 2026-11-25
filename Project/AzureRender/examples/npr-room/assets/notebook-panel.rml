@@ -1,0 +1,24 @@
+<div id="notes-panel" style="display: none;">
+<handle id="notebook-handle" move_target="notes-panel"></handle>
+<span id="notebook-title"></span>
+<button id="notebook-close" aria-label="Close" data-action="notes-toggle"></button>
+<div class="notebook-rule notebook-rule-top"></div>
+<div class="notebook-rule notebook-rule-bottom"></div>
+<button id="note-new" data-action="notes-new"></button>
+<div id="notebook-list"><!-- NOTEBOOK_ROWS --></div>
+<div id="note-fields">
+<div id="notebook-paper"></div>
+<input id="note-title" value=""/>
+<textarea id="note-text"></textarea>
+</div>
+<div id="notebook-actions">
+<button id="note-prev" aria-label="Previous page" data-action="notes-prev">◀</button>
+<button id="note-next" aria-label="Next page" data-action="notes-next">▶</button>
+<span id="note-page"></span>
+<button id="note-up" aria-label="Move up" data-action="notes-up">↑</button>
+<button id="note-down" aria-label="Move down" data-action="notes-down">↓</button>
+<button id="note-save" aria-label="Save" data-action="notes-save">✓</button>
+<button id="note-delete" aria-label="Delete" data-action="notes-delete">×</button>
+</div>
+<span id="note-status"></span>
+</div>

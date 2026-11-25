@@ -1,0 +1,329 @@
+{
+  "source": "e31f1bf",
+  "mainBatch": 2837,
+  "sourceBatches": [
+    2816,
+    2825
+  ],
+  "inputs": {
+    "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\room",
+    "source": "e31f1bf",
+    "base": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-005111-main-tool-entry-dialogue-tiles-fee0ab\\room",
+    "verifiedLegacyProfile": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261125-234432-notebook-surface-be55eb\\replay\\edit-regression\\profile",
+    "notesSHA256": "36c4d1b37c0ee97a985cf2a913f2c766bb0c5669bfb6ab8d8c56478b8bfffc76",
+    "assets": {
+      "documentSHA256": "c193dc146404019ca86763ac971c4936487bb42622a6dd9e01dbed5126314a70",
+      "images": {
+        "notebook-add-hover.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "4f229a95f3f99f762db8331391c57b13bce84d6e2a3bb7d5f98afd228959030e",
+          "sprite": "71bcf2c68e534f34fa84a9c1756fc8c8"
+        },
+        "notebook-add.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "d5aebb3311b2c7b39d7bdd10889565b9a5b0f93881a5d3f93ff36b2bfbd45736",
+          "sprite": "5b3ddf60409d4c44b81937b24933b221"
+        },
+        "notebook-close-hover.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "02c165d9932afa9714b5103466ecff860780e2d321168ffe03414fc9166c890d",
+          "sprite": "3eb486829753c85488834f38aeee6dcb"
+        },
+        "notebook-close.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b7a2d26960d351de8aa721299b6fc464a6a989f1f81ebac89e59ff1a0e2f7477",
+          "sprite": "ee74a86ec6b0a5f4f8c3366856c2cc57"
+        },
+        "notebook-handle-hover.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "633903b516a79aa5c457f6e9110dd8de6c60a06bb8da2fd37fc7746e362cf607",
+          "sprite": "bf792f0591e711049b2cfda410b00792"
+        },
+        "notebook-handle.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "d59d5679389fda4cd5cc2d4f0ae73bf999b4f094c1bd302d11e13a0b93e155c8",
+          "sprite": "bd531a5972c6fd84f8441d7e5b79142a"
+        },
+        "notebook-panel.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b3be3e8266f640a95e37bfbf46470a218f3b40c29fcbcc7e9bb14f3890d16ba5",
+          "sprite": "6884c689c1e05974c83ddfedf31fb917"
+        },
+        "notebook-row-hover.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "fb26ab19d4de9ff9bcf1f86c67ec773f8a5268ff42376e9f69229b711b80f114",
+          "sprite": "c47c0afe8abf2de4e87ef3f30c9035e6"
+        },
+        "notebook-row.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b36a8049e1d60098f9d9fba6fe1b0e42ba227d8defdb7cddfbe5533c8262fd0d",
+          "sprite": "5048cc908f0e03c42952aa4d0341d4b6"
+        },
+        "notebook-rule.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "c054585b12688346938cdbe37972f1072563fb5bdb874837ac182367cfa25946",
+          "sprite": "6724740fdd77dff45b4c469645765197"
+        },
+        "notes-face-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "d31c3b7985ea81ce847c235d47903fd1569e55ca9e12cb389833b426bf55ae74",
+          "sprite": "3fcb523014ff3f6419bb97fe272a164e"
+        },
+        "notes-face.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b7f01fb1bf361b63c8792defcdb6e35ac449d12f7caa41d68e1832762b15ee6c",
+          "sprite": "be5d4c1039891fa4596d5d9b415a2f93"
+        },
+        "todo-face-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "00fed8749858df4c2a9c91128c1f8a7e9533f9589adc44600d8d62ff4e7b2e1a",
+          "sprite": "f28223dc3545a6345963f4b2559ff681"
+        },
+        "todo-face.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "f2ef678350304c4f38a525e4782a53d2af989b6eebe2583fa6e518e1d211ca5b",
+          "sprite": "838e24378535ded48b0664c07bfa5d67"
+        },
+        "tool-back-active.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "757ad17930f12955be68a110bb20e265da7068355111517f13d95eb6e549ea77",
+          "sprite": "f790eff5fbee3d14da433ecc33a8dd57"
+        },
+        "tool-back.png": {
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "70e8201864ccf2803a9b063c9276dae327121b3092c70a47ea9a51fa6d4c3ddb",
+          "sprite": "375fdf4dcb3528b4eb402900c5da95a7"
+        },
+        "tool-focus.png": {
+          "atlasSHA256": "79ae8c103d8f1cf2f4e3bea53bc49b747c2709a955a923d5b068e41c3248681a",
+          "sha256": "51984dfd5ce0531aaa22438ae324853e396f56d81a6286ea713f17a1b006caf9",
+          "sprite": "1d4f5401280f3fb4f86821e659378e1d"
+        }
+      },
+      "inputDocumentSHA256": "5b5ced97e920a2e35e26c4394f3526baf2ce4b9f623995843c17e5c035323c2c",
+      "notesSHA256": "a0536c0d518933fa25abffb147eaaa9042c918ebc922acb28a80bc491f20bfde",
+      "schemaVersion": 1,
+      "todoSHA256": "113a7e6198138542c8b6ce23722700651331d2472e7c677b8884470a5b58be35"
+    },
+    "notesController": "a0536c0d518933fa25abffb147eaaa9042c918ebc922acb28a80bc491f20bfde",
+    "sameBackdrop": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17"
+  },
+  "normalRoom": {
+    "preview": {
+      "editorSHA256": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+      "focus": "note-text",
+      "stopMode": "edit"
+    },
+    "editing": {
+      "independentPlayers": 2,
+      "multilineUnicode": [
+        1,
+        "项目记录",
+        "第一行\n<记录>"
+      ],
+      "remainingPage": [
+        2,
+        "新页面",
+        "Second entry restored"
+      ],
+      "reordered": true,
+      "deleted": true,
+      "keptLastPage": true,
+      "rejectedFutureVersionAndRetried": true
+    },
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "documentSHA256": "c193dc146404019ca86763ac971c4936487bb42622a6dd9e01dbed5126314a70",
+    "referenceSHA256": "dc7e10e21f6c8ad09941343da853572305bdc9549944638858c4dbcdb0286066",
+    "roomPanel": "68becac0b5f8cd3c85fea389c5e9c15a085937b750a7d5bf5ce4026e101a7c8f",
+    "paperSample": [
+      1010,
+      395,
+      1140,
+      515
+    ],
+    "recoveryLeftBottom": [
+      967,
+      559
+    ],
+    "playerLeftBottom": [
+      969,
+      560
+    ],
+    "recoveryRGB": [
+      21.0,
+      20.0,
+      36.0
+    ],
+    "playerRGB": [
+      20.0,
+      20.0,
+      36.0
+    ],
+    "pages": [
+      [
+        1,
+        "新页面",
+        "第一页"
+      ],
+      [
+        2,
+        "新页面",
+        "第二页"
+      ]
+    ]
+  },
+  "existingProfile": {
+    "source": [
+      1,
+      3,
+      [
+        [
+          2,
+          "New Page",
+          "Second entry restored"
+        ]
+      ]
+    ],
+    "sourceUnchanged": true,
+    "actual": [
+      1,
+      4,
+      [
+        [
+          2,
+          "New Page",
+          "Second entry restored 主线"
+        ],
+        [
+          3,
+          "新页面",
+          "重新打开保留的笔记"
+        ]
+      ]
+    ],
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "captures": {
+      "new-chinese-page.png": "7f49d0b4aa826dd0d99000688a3c9beba3f682927e2058d4195516ed61f3dd47",
+      "restored-legacy-page.png": "41129b7ddb6600b3f412afb04750281b9f7bc25924438e99885a1573517581c1",
+      "restored-new-page.png": "5ccae7fad8fd473b5cd717c7f20a34939d5b70a88c43bafdc5838daab780d14a"
+    }
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\surface\\edit-regression\\reopen",
+      "logs": {
+        "stdout.log": "b7072b6dff1477c97640ed10c8f6c3ec728aa4f0d2354804e29eb309fce0cba5",
+        "stderr.log": "6e18f44affd06e7370ee1cd39400e719ad95e0d41bd9e04fb60dd1d34772a5da"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\surface\\edit-regression\\write",
+      "logs": {
+        "stdout.log": "1475b010d7c0994df4d3505ef5a5450170718e7de300812c0b8743570b617f44",
+        "stderr.log": "38fec3e7dbe11c5ae4340c414764956f9caf49c705569b36704a4b9b47d22726"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\surface\\editor",
+      "logs": {
+        "stdout.log": "3a37ceac8034e40a974d24876023d2f25ff5e46df8fadea1a621575b30286b95",
+        "stderr.log": "bfa7c9770803f5fe226e62c171de970a45a89975f0524c15a031afbf59ee95ea"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\surface\\player",
+      "logs": {
+        "stdout.log": "9c75a74dab191cce991f413d9a9a5802f061c943d44bebefe516b665adf4483c",
+        "stderr.log": "d0a179df9f4af80a0b3d6ab68cd2db528f7366f0f9abd64fd752f2de10d20cf0"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\legacy-editorial",
+      "logs": {
+        "stdout.log": "7877aeebeab94966b09ec87ca8da41c2e555f9b13976fe72246ac3741daa8da0",
+        "stderr.log": "2930740e320f0ff43cfe319de99a6c8a705e0274254dd274699b4bf6c18663d6"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\legacy-reopen",
+      "logs": {
+        "stdout.log": "b8b596c9eb83fd747f219660d4a75ca5b70fda971603ac7be9cff0306880332c",
+        "stderr.log": "ce1070a277da4c079c39c3151d6fb3d57c347c7216eef6a876abb2c21f30a624"
+      },
+      "validation": true
+    }
+  ],
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\room",
+  "luaLanguageCases": {
+    "controller": "a0536c0d518933fa25abffb147eaaa9042c918ebc922acb28a80bc491f20bfde",
+    "inventory": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "cases": [
+      {
+        "locale": "Ja",
+        "title": "ノート",
+        "defaultPage": "新しいページ",
+        "nextLocale": "En",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "New Page"
+      },
+      {
+        "locale": "En",
+        "title": "Notes",
+        "defaultPage": "New Page",
+        "nextLocale": "ZhHans",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "新页面"
+      },
+      {
+        "locale": "ZhHans",
+        "title": "笔记",
+        "defaultPage": "新页面",
+        "nextLocale": "ZhHant",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "新增頁面"
+      },
+      {
+        "locale": "ZhHant",
+        "title": "備忘錄",
+        "defaultPage": "新增頁面",
+        "nextLocale": "Pt",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "Nova página"
+      },
+      {
+        "locale": "Pt",
+        "title": "Notas",
+        "defaultPage": "Nova página",
+        "nextLocale": "Ko",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "새로운 페이지"
+      },
+      {
+        "locale": "Ko",
+        "title": "노트",
+        "defaultPage": "새로운 페이지",
+        "nextLocale": "Ru",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "Новая страница"
+      },
+      {
+        "locale": "Ru",
+        "title": "Заметки",
+        "defaultPage": "Новая страница",
+        "nextLocale": "Ja",
+        "preserved": "旧档标题",
+        "newTitleAfterSwitch": "新しいページ"
+      }
+    ]
+  },
+  "languageScope": {
+    "player": "简体中文初始页、新建页与旧英文标题恢复",
+    "fixture": "真实笔记 Lua 控制器覆盖七种语言的初始页、切换后新页及已有标题保留",
+    "remaining": "其余语言的真实输入、排版及输入法组合态待独立实测。"
+  }
+}

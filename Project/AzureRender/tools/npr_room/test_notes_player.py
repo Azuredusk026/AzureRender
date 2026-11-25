@@ -150,14 +150,14 @@ def saved(profile):
     return value["payload"]
 
 
-def verify_notes(player, project, resources, output):
+def verify_notes(player, project, resources, output, new_page_title="New Page"):
     output.mkdir()
     profile = output / "profile"
     with playing(player, project, resources, profile, output / "write") as (click, press, type_text, screenshot):
         click("notes-toggle")
         click("note-title")
         press(269)
-        for _ in "New Page":
+        for _ in new_page_title:
             press(259)
         type_text("项目记录")
         click("note-text")
@@ -173,7 +173,7 @@ def verify_notes(player, project, resources, output):
         assert [row[0] for row in saved(profile)[2]] == [2, 1]
         click("note-next")
         click("note-delete")
-        assert saved(profile) == [1, 3, [[2, "New Page", "Second entry"]]], saved(profile)
+        assert saved(profile) == [1, 3, [[2, new_page_title, "Second entry"]]], saved(profile)
         click("notes-toggle")
 
     with playing(player, project, resources, profile, output / "reopen") as (click, press, type_text, _):
@@ -190,7 +190,7 @@ def verify_notes(player, project, resources, output):
         path.write_bytes(original)
         click("note-save")
         page = saved(profile)[2][0]
-        assert page == [2, "New Page", "Second entry restored"], page
+        assert page == [2, new_page_title, "Second entry restored"], page
         click("note-delete")
         assert saved(profile)[2] == [page]
 
