@@ -33,6 +33,7 @@
 #include "editor/ai/ProposalController.hpp"
 #include "editor/preview/DeveloperServices.hpp"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -79,7 +80,7 @@ public:
     LevelSession* levels() noexcept;
     IScriptRuntime* scripts() noexcept;
     PresentationRuntime* presentation() noexcept;
-    double advance(double delta);
+    double advance(double delta, const std::function<void()>& onLevelCommitted = {});
     SceneDocument viewScene();
     const ProjectReferenceViews& referenceViews() const noexcept {return referenceViews_;}
     bool consumeRuntimeReset() noexcept;

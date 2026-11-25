@@ -168,3 +168,7 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 [批次 2727](evidence/2026-11-25/smalltalk-cicada/verification.json)预置主线第十二章与第十三章的已读档，并将抽样固定为 7%。四个普通 Player 分别覆盖前置未达成、首句退出、六句完整播放和已读重开。七个角色部件同步播放合掌的起始、维持、收尾及点头。提前退出保留原剧情记录。完成后只登记一次成就，开启蝉鸣后重开可听到同一原声。
 
 主线批次 `2743` 使用已读第三十章的留存档案副本，按固定抽样从普通点击进入闲谈。六句原声顺序与原行一致。菜单开启蝉鸣后，使用生产房间冷重开，恢复了同一环境声。第十二章对照档保留普通回应，首句退出的对照档保留原已读记录。[主线回放收据](evidence/2026-11-25/smalltalk-cicada/main-cicada.json)
+
+## 蝉鸣闲谈的双入口回放
+
+编辑器播放预览与 Player 使用相同的四个旧档数据槽和抽样输入进入房间。两端核对六句原声、七个部件同步及完成后开启蝉鸣，Player 使用生产房间冷重开恢复了已读、成就与环境声。[双入口回放及发布来源](evidence/2026-11-25/smalltalk-cicada/main-editor-player.json) · [受影响检查与原始日志](evidence/2026-11-25/smalltalk-cicada/main-editor-player.zip)

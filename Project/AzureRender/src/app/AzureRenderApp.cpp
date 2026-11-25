@@ -789,7 +789,10 @@ void AzureRenderApp::buildSceneFrameData(
     }
     double elapsed=0;
 #if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)elapsed=runOptions_.editorSession->advance(rawDeltaSeconds);else
+    if (runOptions_.editorSession) {
+        // A level commit replaces the active UI document before its scripts take their first step.
+        elapsed = runOptions_.editorSession->advance(rawDeltaSeconds, [this] { synchronizeGameUi(); });
+    } else
 #endif
     {elapsed=game?game->advance(rawDeltaSeconds):runtime_.beginFrame(rawDeltaSeconds);if(presentationRuntime_)presentationRuntime_->update(elapsed);}
     const float deltaSeconds=static_cast<float>(elapsed);

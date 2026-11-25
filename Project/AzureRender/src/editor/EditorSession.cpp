@@ -172,7 +172,18 @@ RuntimeLifecycle* EditorSession::runtime() noexcept{return play_?&play_->runtime
 LevelSession* EditorSession::levels() noexcept{return play_?play_->levels.get():nullptr;}
 IScriptRuntime* EditorSession::scripts() noexcept{return play_?play_->scripts.get():nullptr;}
 PresentationRuntime* EditorSession::presentation() noexcept{return play_?play_->presentation.get():nullptr;}
-double EditorSession::advance(double delta){pollTasks();if(!play_){animations().advance(*context_,delta);return 0;}if(play_->levels)play_->levels->poll();auto elapsed=play_->game->advance(delta);if(play_->presentation)play_->presentation->update(elapsed);collectDiagnostics();return elapsed;}
+double EditorSession::advance(double delta, const std::function<void()>& onLevelCommitted) {
+    pollTasks();
+    if (!play_) {
+        animations().advance(*context_, delta);
+        return 0;
+    }
+    if (play_->levels && play_->levels->poll() && onLevelCommitted) onLevelCommitted();
+    const auto elapsed = play_->game->advance(delta);
+    if (play_->presentation) play_->presentation->update(elapsed);
+    collectDiagnostics();
+    return elapsed;
+}
 std::vector<NodeAnimationFrame> EditorSession::animationFrames() const{
     auto result=documents_.at(context_->documentId()).animations.frames();
     if(const auto& pose=context_->animationPreview();pose&&std::none_of(result.begin(),result.end(),[&](const auto& frame){return frame.node==pose->node;}))result.push_back(*pose);return result;

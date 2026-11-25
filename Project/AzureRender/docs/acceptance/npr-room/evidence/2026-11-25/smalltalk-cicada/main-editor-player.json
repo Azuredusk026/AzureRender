@@ -1,0 +1,265 @@
+{
+  "red": {
+    "batch": 2756,
+    "level": "assets:/room.azurelevel",
+    "scriptErrors": [
+      "assets:/pomodoro.lua: Unknown game UI element: birthday-first\nstack traceback:\n\t[C]: in method 'ui_value'\n\t...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:163: in upvalue 'fields'\n\t...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:197: in upvalue 'display'\n\t...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:221: in method 'update'\n\t...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:252: in global 'new_room_birthday'\n\t...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:3924: in function <...-main-room-editor-player-2f5f28/room/assets/pomodoro.lua:3913>"
+    ],
+    "presentationErrors": [],
+    "synchronizedParts": 7,
+    "profiles": {
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-room-unlocks.json": "4a05a1159f8e4c59f57a3489b2c437bb1eecd4cf3c7439607e574cf26ea5c854",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-work-calendar.json": "af04921bc11a8a2adb44b0c92d32eec6ec6da66e912db3f43bf3fbf961cd0eb1"
+    },
+    "playerEvidence": 2743
+  },
+  "editor": {
+    "clips": [
+      0,
+      27,
+      26,
+      25,
+      5,
+      0
+    ],
+    "voices": [
+      "6c43576c-daac-0d94-d8dd-37f4a3cf51f6.ogg",
+      "55982ed8-a9a1-3384-6bde-b7c382928a87.ogg",
+      "d01d4c41-079b-d504-e8bb-9cae675836f3.ogg",
+      "760b6d0d-d0a7-eb24-3988-4f2a4ca84f1f.ogg",
+      "7e1f5bb5-daab-bca4-98f6-082bb5bb60e5.ogg",
+      "e0545273-015d-8874-fb04-7daf3c3e900b.ogg"
+    ],
+    "ambient": "bc1884dc-8696-05a4-69bc-925082faea13",
+    "synchronizedParts": 7,
+    "nativeTitles": [
+      "AzureRender"
+    ]
+  },
+  "player": {
+    "clips": [
+      0,
+      27,
+      26,
+      25,
+      5,
+      0
+    ],
+    "voices": [
+      "6c43576c-daac-0d94-d8dd-37f4a3cf51f6.ogg",
+      "55982ed8-a9a1-3384-6bde-b7c382928a87.ogg",
+      "d01d4c41-079b-d504-e8bb-9cae675836f3.ogg",
+      "760b6d0d-d0a7-eb24-3988-4f2a4ca84f1f.ogg",
+      "7e1f5bb5-daab-bca4-98f6-082bb5bb60e5.ogg",
+      "e0545273-015d-8874-fb04-7daf3c3e900b.ogg"
+    ],
+    "ambient": "bc1884dc-8696-05a4-69bc-925082faea13",
+    "synchronizedParts": 7
+  },
+  "sourceInputs": {
+    "roomProject": "1cc8a602f39ef6b37b577fdbc2132f26fa22d0837e8706cdf0edaa7e720d851f",
+    "roomLevel": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+    "productionController": "8855609c0c7cd5c5029012e6d235e5fdd844d2fb524ad6bb51d3ca4d91fa91ff",
+    "sampledController": "f6cbd7172ec6e2fa8ba42e4e3820f7f0d38a397e6545f5392d8234a40a3a890b",
+    "sourceBoot": "9919504bef7c506a1b195a3efb977e48a517eeafbc4b56572928a7d6672af7fd",
+    "previewBoot": "631d431077ff09ff9d4b31cc58c269ce45c534f8820fb65f6cbd21eb12ca492c",
+    "profile": {
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-room-unlocks.json": "4a05a1159f8e4c59f57a3489b2c437bb1eecd4cf3c7439607e574cf26ea5c854",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633/save-work-calendar.json": "af04921bc11a8a2adb44b0c92d32eec6ec6da66e912db3f43bf3fbf961cd0eb1"
+    },
+    "playerReceipt": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-200041-main-room-cicada-a73548\\old.json",
+    "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+    "editor": "5f136b84e27d94a88e64b08f963ae4e535b99ee5828dc2b85707c956deaad260"
+  },
+  "build": {
+    "base": "d8a7a0018d416d730c81ec4663a9d0496116fc59",
+    "patchSHA256": "0e8908a9f02abca7d2fe0f9c657bc4408976326edf27e3661d05496dee06dd63",
+    "release": {
+      "integration": {
+        "AzureRender": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+        "AzurePlayer": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+        "AzureEditorWorkflowTests": "3a568e7e6b9617c4111fc1420fa0e168c9d28df35ab6484698cff77ced5f0c5f",
+        "AzurePreviewSimulationTests": "550aeac0456f1ba554e2c1fb30173389991b319f7bc374ed46110e0b04808f68"
+      },
+      "main": {
+        "AzureRender": "810b2fffea1dafa35aac1c832bc68c612afa4f4c660219d324de905c919bec3d",
+        "AzurePlayer": "c183dad821457c15016578c161bee631263156af6ba7824a1cabcca7ec365472"
+      }
+    }
+  },
+  "playerReopened": true,
+  "cleanUnloads": 3,
+  "batch": 2769,
+  "package": {
+    "package": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package",
+    "profile": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-profile",
+    "sourceProject": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\publish-input-project\\project.azureproject",
+    "sourceInstall": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\publish-input-install",
+    "sourceProjectUnavailable": true,
+    "sourceInstallUnavailable": true,
+    "sourceMediaUnavailable": true,
+    "mediaSourceSHA256": "c26bb4ddc0e0887b3885dfd4dc6e4d2bb894682b94a0dabfc669fa3454213c13",
+    "systemOnlyPath": "C:\\WINDOWS\\System32;C:\\WINDOWS",
+    "projectId": "4ce1b480-bb3d-4048-8f2c-67ce1b6c51f9",
+    "manifestSHA256": "60e6161acd01f5a964975b339a363aa572820d59c0426b2fbe93ba4b19c97ee8",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "launcherSHA256": "dfc2c3148d9125c9594ac40a7a65846da000f8cfb7cd4bdf19c8c89f3437e881",
+    "fileCount": 1443,
+    "musicEntries": 5,
+    "imageEntries": 1,
+    "independentPlayers": 3,
+    "nativeDialogs": 1,
+    "imageColors": {
+      "redPixels": 38720,
+      "greenPixels": 38720
+    },
+    "entries": [
+      {
+        "entry": "本地媒体工作间.exe",
+        "command": [
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package\\本地媒体工作间.exe",
+          "--no-error-dialog",
+          "--fixed-frame-step",
+          "--smoke-frames",
+          "30",
+          "--game-actions",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-replay\\native\\actions.json",
+          "--runtime-report",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-replay\\native\\runtime.json"
+        ],
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      },
+      {
+        "entry": "start-game.cmd",
+        "command": [
+          "C:\\WINDOWS\\system32\\cmd.exe",
+          "/d",
+          "/c",
+          "start-game.cmd",
+          "--no-error-dialog",
+          "--fixed-frame-step",
+          "--smoke-frames",
+          "30",
+          "--game-actions",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-replay\\command\\actions.json",
+          "--runtime-report",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-replay\\command\\runtime.json"
+        ],
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      }
+    ],
+    "manifestAfterReplay": "passed",
+    "vulkanValidation": "passed",
+    "resourcesAfterExit": "buffers=0 images=0"
+  },
+  "actualWindows": {
+    "main": {
+      "center": {
+        "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzureRender.exe",
+        "sha256": "810b2fffea1dafa35aac1c832bc68c612afa4f4c660219d324de905c919bec3d",
+        "arguments": [],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      },
+      "editor": {
+        "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzureRender.exe",
+        "sha256": "810b2fffea1dafa35aac1c832bc68c612afa4f4c660219d324de905c919bec3d",
+        "arguments": [
+          "--editor-project",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\editor-project\\project.azureproject",
+          "--editor-close-policy",
+          "discard"
+        ],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      },
+      "player": {
+        "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzurePlayer.exe",
+        "sha256": "c183dad821457c15016578c161bee631263156af6ba7824a1cabcca7ec365472",
+        "arguments": [
+          "--project",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package\\game\\project.azureproject"
+        ],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      }
+    },
+    "install": {
+      "center": {
+        "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzureRender.exe",
+        "sha256": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+        "arguments": [],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      },
+      "editor": {
+        "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzureRender.exe",
+        "sha256": "d70aa8959b95d149b2f3a4899646cc4b1e2a2444650701620cc843f4504de16b",
+        "arguments": [
+          "--editor-project",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\editor-project\\project.azureproject",
+          "--editor-close-policy",
+          "discard"
+        ],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      },
+      "player": {
+        "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+        "sha256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+        "arguments": [
+          "--project",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package\\game\\project.azureproject"
+        ],
+        "titles": [
+          "AzureRender",
+          "AzureRender"
+        ],
+        "exitCode": 0
+      }
+    },
+    "publishedPlayer": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package\\bin\\AzurePlayer.exe",
+      "sha256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    }
+  },
+  "checksSHA256": "520466fdc181fa08574f8a5d5c8899964ccc150135154de141a793693ec36c2d",
+  "persistentPlayerSlots": [
+    "room-unlocks",
+    "room-achievements",
+    "ambient"
+  ],
+  "previewProfile": "same four source slot payloads loaded into session memory on a writable startup frame"
+}
