@@ -1,0 +1,25 @@
+{
+  "source": "b75e916",
+  "frames": {
+    "Cloudy": {
+      "hidden": "e0ad5ad0bf47e6164673d76eb1add453d47f3d5be216908300175a71e50b33d2",
+      "two-sided": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8",
+      "reflection-off": "acb076fc40387efabe8833f5013bcee11ce57a62adbf4e381516bc416e776496",
+      "combined": "acb076fc40387efabe8833f5013bcee11ce57a62adbf4e381516bc416e776496",
+      "skin-profile": "980e99cde30e2b30ed6a8071b6d43902774035127c0364ded32ada932a506125",
+      "rollback": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8"
+    },
+    "Night": {
+      "hidden": "aa8c4bebe2a3c54d174d7c54d7d286acff2f9b0bcb650dacd28f4a3175435934",
+      "two-sided": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d",
+      "reflection-off": "34182b81a5f380969c359858f825b33bedcb26003f906824ce2a384b87b8c553",
+      "combined": "34182b81a5f380969c359858f825b33bedcb26003f906824ce2a384b87b8c553",
+      "skin-profile": "e81063e851d9dc45370fa07a573a714968788dd85332bc280e29e61dd2264f86",
+      "rollback": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d"
+    }
+  },
+  "player": "d10187c6b97cf0dcd936cf70e5d3cf737c1186f0a79d3019717ea1aeda92aaf9",
+  "regionsMatched": true,
+  "allUnloadsClean": true,
+  "batch": 2744
+}
