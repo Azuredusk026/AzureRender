@@ -1,0 +1,227 @@
+{
+  "batch": 2809,
+  "sourceRoom": "33cd78b8612a30b8736d07c026e8af1d3b991bba504bdf70fe3bab8917ed3f3b",
+  "sourceProject": "1cc8a602f39ef6b37b577fdbc2132f26fa22d0837e8706cdf0edaa7e720d851f",
+  "captures": {
+    "uncropped": {
+      "frame": "3352f17e6a92d8419ba6e5181d6d7868b1ad70e0ae1248b351d44ace273a778e",
+      "scene": "8c7fd3902456e23356789078c17e308c03de4e6c951c97514108b152a695972a",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "aspect-mismatch",
+      "cityVisible": true
+    },
+    "base": {
+      "frame": "6160cd926055c47b45f19e26a19854c70f45e82bb4ffbfc41a3f3f819713cdf8",
+      "scene": "c433c2e2527bb4f27cac1fd251d9b77c11586ef0078aefeb3a5edf055e3d8383",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "off": {
+      "frame": "cb5be34160ec6dc2f7f5371f480c4aae9b3df8cc13d444a2ce0db38ba56ad1c3",
+      "scene": "9daa3955899b7b5362d88c17dd0e93829308efc36ea51f509eae7a95346ffae0",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "matched",
+      "cityVisible": false
+    },
+    "no-emission": {
+      "frame": "cfe2c7bdbdad4835dcf73cad19d5db21bed4946f90e2f5b503506c6f70c23d87",
+      "scene": "c433c2e2527bb4f27cac1fd251d9b77c11586ef0078aefeb3a5edf055e3d8383",
+      "model": "b2140ebd6d39d87d44f9a67f098701a8757737c08206d7e12a87186145ab9b32",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "uncropped-off": {
+      "frame": "bf75cb524afea87420e8ce47b6c526ccca1fdc4f36c5f992a5cac4031268d5d9",
+      "scene": "c6f8a5159582e42e81f281827924de0d77f886fb57ab86082ca5cd195d7c233f",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "aspect-mismatch",
+      "cityVisible": false
+    },
+    "rollback": {
+      "frame": "6160cd926055c47b45f19e26a19854c70f45e82bb4ffbfc41a3f3f819713cdf8",
+      "scene": "c433c2e2527bb4f27cac1fd251d9b77c11586ef0078aefeb3a5edf055e3d8383",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "restore-source": {
+      "frame": "3352f17e6a92d8419ba6e5181d6d7868b1ad70e0ae1248b351d44ace273a778e",
+      "scene": "8c7fd3902456e23356789078c17e308c03de4e6c951c97514108b152a695972a",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 101,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "fog": "aspect-mismatch",
+      "cityVisible": true
+    }
+  },
+  "scores": {
+    "registeredPixels": 8306,
+    "regions": {
+      "geometryAndToggle": {
+        "pixels": 8146,
+        "originalRGB": [
+          30.077706849987724,
+          64.29585072428186,
+          81.14804812177756
+        ],
+        "error": {
+          "base": 17.525738603813732,
+          "no-emission": 19.612529666912184
+        },
+        "meanRGB": {
+          "base": [
+            38.44844095261478,
+            49.063589491775105,
+            56.90351092560766
+          ],
+          "no-emission": [
+            31.090351092560766,
+            43.049594893199114,
+            54.445371961698996
+          ]
+        }
+      },
+      "activeEmission": {
+        "pixels": 991,
+        "originalRGB": [
+          62.79616548940464,
+          87.28153380423814,
+          88.73864783047426
+        ],
+        "error": {
+          "base": 25.575176589303734,
+          "no-emission": 42.790447359569455
+        },
+        "meanRGB": {
+          "base": [
+            87.57820383451059,
+            88.45610494450051,
+            70.7790110998991
+          ],
+          "no-emission": [
+            27.631685166498485,
+            39.28254288597376,
+            50.61049445005045
+          ]
+        }
+      },
+      "warmSourceWindows": {
+        "pixels": 140,
+        "originalRGB": [
+          197.27857142857144,
+          196.62857142857143,
+          138.05
+        ],
+        "error": {
+          "base": 32.804761904761904,
+          "no-emission": 142.90952380952382
+        },
+        "meanRGB": {
+          "base": [
+            203.65,
+            194.10714285714286,
+            120.94285714285714
+          ],
+          "no-emission": [
+            22.914285714285715,
+            34.50714285714286,
+            45.80714285714286
+          ]
+        }
+      },
+      "projectedWalls": {
+        "pixels": 7155,
+        "originalRGB": [
+          25.546051712089447,
+          61.11222921034242,
+          80.09671558350804
+        ],
+        "error": {
+          "base": 16.41085488003727,
+          "no-emission": 16.402282785930584
+        },
+        "meanRGB": {
+          "base": [
+            31.643745632424878,
+            43.60754716981132,
+            54.98169112508735
+          ],
+          "no-emission": [
+            31.569392033542975,
+            43.571348707197764,
+            54.97651991614256
+          ]
+        }
+      }
+    },
+    "samePixelsFog": {
+      "pixels": 8123,
+      "before": 16.057655217694613,
+      "after": 17.530551110016823,
+      "changedPixels": 8123
+    },
+    "windowReferences": {
+      "City": {
+        "visible": 17.525738603813732,
+        "hidden": 16.587650380554873
+      },
+      "Night": {
+        "visible": 39.03613225304853,
+        "hidden": 12.920860954251575
+      },
+      "FerrisWheel": {
+        "visible": 38.69731565594566,
+        "hidden": 12.356493984777805
+      }
+    }
+  },
+  "figure": "8aa16b38d0ee9dcbe12361eae6dca684e3eeca4e2bea105a2236d181b0ae5c34"
+}

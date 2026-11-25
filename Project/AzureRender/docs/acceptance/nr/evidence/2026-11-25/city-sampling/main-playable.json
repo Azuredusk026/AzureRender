@@ -1,0 +1,238 @@
+{
+  "captures": {
+    "uncropped": {
+      "frame": "6607357aafcf832e790a14c57f22de27b149939ebc97936a720daf8641c63651",
+      "scene": "490a406447cbdd568e2f694bcd9cec753b6180d58fce07d38d0915df33f1e45f",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "aspect-mismatch",
+      "cityVisible": true
+    },
+    "base": {
+      "frame": "02fbd849de17b47e4afa2b44395088eff8867f07c5f3e338ef2234c3fecc01fb",
+      "scene": "7be08c842dbcb12dc18e518c8799628a6dd3624fbc0e7624a3aa0b0be7ac7251",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "off": {
+      "frame": "8b44bcc1f263bc6503d5ae29e6e87cf84c8e20b4077f60b50332cc3d137d51ca",
+      "scene": "4441d20785dbdd0fba3ac35a97ef4d9862b7746a1d5e230577fd22932b6b9fbb",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "matched",
+      "cityVisible": false
+    },
+    "no-emission": {
+      "frame": "b0e1f85cec99af82e1fcbe35456ccb28091b7bccec9828f2aa9851eb900f48d3",
+      "scene": "7be08c842dbcb12dc18e518c8799628a6dd3624fbc0e7624a3aa0b0be7ac7251",
+      "model": "b2140ebd6d39d87d44f9a67f098701a8757737c08206d7e12a87186145ab9b32",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "uncropped-off": {
+      "frame": "989a333d88c0537b62e549c12883755997157ca04fa3b5ff65df638913093a16",
+      "scene": "3ffbff7317f51ac69269890a51df93854d3073bc3cd288d6425c56c17d52ef79",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "aspect-mismatch",
+      "cityVisible": false
+    },
+    "rollback": {
+      "frame": "02fbd849de17b47e4afa2b44395088eff8867f07c5f3e338ef2234c3fecc01fb",
+      "scene": "7be08c842dbcb12dc18e518c8799628a6dd3624fbc0e7624a3aa0b0be7ac7251",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "matched",
+      "cityVisible": true
+    },
+    "restore-source": {
+      "frame": "6607357aafcf832e790a14c57f22de27b149939ebc97936a720daf8641c63651",
+      "scene": "490a406447cbdd568e2f694bcd9cec753b6180d58fce07d38d0915df33f1e45f",
+      "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+      "scripts": 5,
+      "fixedSteps": 3,
+      "uiDrawCalls": 107,
+      "windowTitles": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "fog": "aspect-mismatch",
+      "cityVisible": true
+    }
+  },
+  "scores": {
+    "registeredPixels": 8306,
+    "regions": {
+      "geometryAndToggle": {
+        "pixels": 8146,
+        "originalRGB": [
+          30.077706849987724,
+          64.29585072428186,
+          81.14804812177756
+        ],
+        "error": {
+          "base": 17.525738603813732,
+          "no-emission": 19.612529666912184
+        },
+        "meanRGB": {
+          "base": [
+            38.44844095261478,
+            49.063589491775105,
+            56.90351092560766
+          ],
+          "no-emission": [
+            31.090351092560766,
+            43.049594893199114,
+            54.445371961698996
+          ]
+        }
+      },
+      "activeEmission": {
+        "pixels": 991,
+        "originalRGB": [
+          62.79616548940464,
+          87.28153380423814,
+          88.73864783047426
+        ],
+        "error": {
+          "base": 25.575176589303734,
+          "no-emission": 42.790447359569455
+        },
+        "meanRGB": {
+          "base": [
+            87.57820383451059,
+            88.45610494450051,
+            70.7790110998991
+          ],
+          "no-emission": [
+            27.631685166498485,
+            39.28254288597376,
+            50.61049445005045
+          ]
+        }
+      },
+      "warmSourceWindows": {
+        "pixels": 140,
+        "originalRGB": [
+          197.27857142857144,
+          196.62857142857143,
+          138.05
+        ],
+        "error": {
+          "base": 32.804761904761904,
+          "no-emission": 142.90952380952382
+        },
+        "meanRGB": {
+          "base": [
+            203.65,
+            194.10714285714286,
+            120.94285714285714
+          ],
+          "no-emission": [
+            22.914285714285715,
+            34.50714285714286,
+            45.80714285714286
+          ]
+        }
+      },
+      "projectedWalls": {
+        "pixels": 7155,
+        "originalRGB": [
+          25.546051712089447,
+          61.11222921034242,
+          80.09671558350804
+        ],
+        "error": {
+          "base": 16.41085488003727,
+          "no-emission": 16.402282785930584
+        },
+        "meanRGB": {
+          "base": [
+            31.643745632424878,
+            43.60754716981132,
+            54.98169112508735
+          ],
+          "no-emission": [
+            31.569392033542975,
+            43.571348707197764,
+            54.97651991614256
+          ]
+        }
+      }
+    },
+    "samePixelsFog": {
+      "pixels": 8123,
+      "before": 16.057655217694613,
+      "after": 17.530551110016823,
+      "changedPixels": 8123
+    },
+    "windowReferences": {
+      "City": {
+        "visible": 17.525738603813732,
+        "hidden": 16.587650380554873
+      },
+      "Night": {
+        "visible": 39.03613225304853,
+        "hidden": 12.920860954251575
+      },
+      "FerrisWheel": {
+        "visible": 38.69731565594566,
+        "hidden": 12.356493984777805
+      }
+    }
+  },
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+  "baseRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-232933-main-penguin-layered-room-1e6825\\room",
+  "room": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+  "source": "2fffcf0",
+  "sourceBatch": 2809,
+  "mainBatch": 2821,
+  "framePaths": {
+    "uncropped": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\uncropped\\frames\\frame_000003.png",
+    "base": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\base\\frames\\frame_000003.png",
+    "off": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\off\\frames\\frame_000003.png",
+    "no-emission": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\no-emission\\frames\\frame_000003.png",
+    "uncropped-off": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\uncropped-off\\frames\\frame_000003.png",
+    "rollback": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\rollback\\frames\\frame_000003.png",
+    "restore-source": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-235628-main-joint-city-window-0f5c27\\restore-source\\frames\\frame_000003.png"
+  }
+}
