@@ -46,9 +46,9 @@ def regions(points, triangles):
     return labels
 
 
-def lens_world(frame):
+def node_world(frame, path_suffix):
     transforms = {node["id"]: node for node in frame["transforms"]}
-    node, = [n for n in transforms.values() if n["path"].endswith("/m_Glasses/m_Glasses_Lens")]
+    node, = [n for n in transforms.values() if n["path"].endswith(path_suffix)]
     matrix = np.eye(4)
     while node:
         x, y, z, w = [node["rotation"][k] for k in "xyzw"]
@@ -62,6 +62,10 @@ def lens_world(frame):
         node = transforms.get(node["parentId"])
     flip = np.diag([1, 1, -1, 1])
     return flip @ matrix @ flip
+
+
+def lens_world(frame):
+    return node_world(frame, "/m_Glasses/m_Glasses_Lens")
 
 
 def raster(points, triangles, vertex_labels, matrix, width, height):

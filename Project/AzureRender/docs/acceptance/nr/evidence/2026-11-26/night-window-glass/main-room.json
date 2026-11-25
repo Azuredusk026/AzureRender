@@ -1,0 +1,97 @@
+{
+  "source": "578a685",
+  "sourceBatch": 2820,
+  "mainBatch": 2831,
+  "frozenRecheck": {
+    "source": "578a685",
+    "files": {
+      "slots.json": "8b0f2d2d59421f6d6089f8b4006351c2831626bc84d68f86c76547b92b228497",
+      "original-transparent/window-glass.azurematerial": "5502c40df44018a44c645dfdb24be72b41874637bbbc05642b93db964c4cd037",
+      "original-transparent/window-glass.azurematerial.azmeta": "1742a21bc0bfbf28b78ab93ca07eef25569ad20291c676ce3cfb017ac44865ec"
+    },
+    "archive": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\assets_private\\nr-quality-evidence\\night-window-glass",
+    "log": "106cee5d0635c48df11f7ee72c2a84b2434731c243bc7154b97ff0b41be9e2c5"
+  },
+  "playable": {
+    "captures": {
+      "base": {
+        "frame": "02fbd849de17b47e4afa2b44395088eff8867f07c5f3e338ef2234c3fecc01fb",
+        "scene": "7be08c842dbcb12dc18e518c8799628a6dd3624fbc0e7624a3aa0b0be7ac7251",
+        "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+        "scripts": 5,
+        "fixedSteps": 3,
+        "uiDrawCalls": 107,
+        "windowTitles": [
+          "AzureRender"
+        ],
+        "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+        "fog": "matched",
+        "cityVisible": true
+      },
+      "glass": {
+        "frame": "02fbd849de17b47e4afa2b44395088eff8867f07c5f3e338ef2234c3fecc01fb",
+        "scene": "bbbba6fbcac0ad051aba060f53e3d1e9577da2f8e5b97f0c15e57487eae41efb",
+        "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+        "scripts": 5,
+        "fixedSteps": 3,
+        "uiDrawCalls": 107,
+        "windowTitles": [
+          "AzureRender"
+        ],
+        "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+        "fog": "matched",
+        "cityVisible": true
+      },
+      "rollback": {
+        "frame": "02fbd849de17b47e4afa2b44395088eff8867f07c5f3e338ef2234c3fecc01fb",
+        "scene": "7be08c842dbcb12dc18e518c8799628a6dd3624fbc0e7624a3aa0b0be7ac7251",
+        "model": "52e1a0b9d13ce7761099ea5df5083d0554c1b71e25294d7f95f188196a8b69c5",
+        "scripts": 5,
+        "fixedSteps": 3,
+        "uiDrawCalls": 107,
+        "windowTitles": [
+          "AzureRender"
+        ],
+        "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+        "fog": "matched",
+        "cityVisible": true
+      }
+    },
+    "priorBaselineIdentical": true,
+    "changedPixels": 0,
+    "aboveFour": 0,
+    "changedBounds": null,
+    "nightReferenceOnChangedPixels": {
+      "base": null,
+      "glass": null
+    },
+    "slots": [
+      {
+        "id": "exchange-node-17948423897005234-306",
+        "materialSlots": {
+          "name:unity-slot-0": "0b33036d-d8fc-0e84-ea4a-e8a1ca30cc10"
+        }
+      },
+      {
+        "id": "exchange-node-17948423897005153-294",
+        "materialSlots": {
+          "name:unity-slot-0": "0b33036d-d8fc-0e84-ea4a-e8a1ca30cc10"
+        }
+      }
+    ]
+  },
+  "frames": {
+    "base": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-004614-main-night-glass-joint-room-9c5948\\base\\frames\\frame_000003.png",
+    "glass": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-004614-main-night-glass-joint-room-9c5948\\glass\\frames\\frame_000003.png",
+    "rollback": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-004614-main-night-glass-joint-room-9c5948\\rollback\\frames\\frame_000003.png"
+  },
+  "runtimeSlotVisibility": {
+    "exchange-node-17948423897005153-294": false,
+    "exchange-node-17948423897005234-306": false
+  },
+  "materialWarnings": [
+    "alphaMode, doubleSided",
+    "alphaMode, doubleSided"
+  ],
+  "resume": "房间装配提供可见玻璃节点及其与固定玻璃、滑动玻璃的映射后，复核生产房间的反射、透明混合和星点。"
+}
