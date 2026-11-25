@@ -57,7 +57,7 @@ def snapshot_bytes(path):
         kernel.CloseHandle(lock)
 
 
-def native_selection(pid, title, names, click, directory=False):
+def native_selection(pid, prompt, names, click, directory=False):
     errors = []
     def drive():
         dialog = None
@@ -83,13 +83,15 @@ def native_selection(pid, title, names, click, directory=False):
                 nonlocal dialog
                 owner = wt.DWORD(); user.GetWindowThreadProcessId(handle, ctypes.byref(owner))
                 text = ctypes.create_unicode_buffer(256); user.GetWindowTextW(handle, text, 256)
-                if owner.value == pid and text.value == title:
+                kind = ctypes.create_unicode_buffer(64)
+                user.GetClassNameW(handle, kind, len(kind))
+                if owner.value == pid and kind.value == "#32770" and text.value == "AzureRender":
                     dialog = handle; return False
                 return True
             deadline = time.monotonic() + 15
             while not dialog and time.monotonic() < deadline:
                 user.EnumWindows(callback(visit), 0); time.sleep(.03)
-            assert dialog, (pid, title, "native dialog did not open")
+            assert dialog, (pid, prompt, "AzureRender selection dialog did not open")
             def send(handle, message, w=0, l=0):
                 result = ctypes.c_size_t()
                 assert user.SendMessageTimeoutW(handle, message, w, l, 2, 2500, ctypes.byref(result)), (

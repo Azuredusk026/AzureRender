@@ -22,7 +22,10 @@ BOOL CALLBACK findDialog(HWND window, LPARAM argument) {
     GetWindowThreadProcessId(window, &process);
     wchar_t title[256]{};
     GetWindowTextW(window, title, 256);
-    if (process == search.process && search.title == title) {
+    wchar_t windowClass[64]{};
+    GetClassNameW(window, windowClass, 64);
+    if (process == search.process && IsWindowVisible(window)
+        && std::wstring(windowClass) == L"#32770" && search.title == title) {
         search.window = window;
         return FALSE;
     }
@@ -35,7 +38,7 @@ BOOL CALLBACK findFilename(HWND window, LPARAM argument) {
     GetClassNameW(window, name, 64);
     RECT bounds{};
     GetWindowRect(window, &bounds);
-    if (std::wstring(name) == L"Edit" && IsWindowEnabled(window)
+    if (std::wstring(name) == L"Edit" && IsWindowVisible(window) && IsWindowEnabled(window)
         && bounds.right > bounds.left && bounds.bottom > bounds.top && bounds.top > search.top) {
         search = {window, bounds.top};
     }
@@ -45,7 +48,7 @@ azurerender::PathSelectionResult select(azurerender::PathSelectionRequest reques
                                        const std::wstring& filenames, bool cancel = false) {
     std::thread input([&] {
         try {
-            DialogSearch search{GetCurrentProcessId(), std::filesystem::u8path(request.title).wstring()};
+            DialogSearch search{GetCurrentProcessId(), L"AzureRender"};
             const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(12);
             while (!search.window && std::chrono::steady_clock::now() < deadline) {
                 EnumWindows(findDialog, reinterpret_cast<LPARAM>(&search));
@@ -69,12 +72,12 @@ azurerender::PathSelectionResult select(azurerender::PathSelectionRequest reques
                     "Native filename input did not respond");
                 wchar_t entered[1024]{};
                 GetWindowTextW(field.field, entered, 1024);
+                require(entered == filenames, "Native filename field did not retain the requested path");
                 std::cerr << "Filename value: " << std::filesystem::path(entered).u8string() << '\n';
             }
             const auto button = GetDlgItem(search.window, cancel ? IDCANCEL : IDOK);
-            DWORD_PTR clicked = 0;
-            require(button != nullptr && SendMessageTimeoutW(button, BM_CLICK, 0, 0,
-                SMTO_ABORTIFHUNG, 2000, &clicked) != 0,
+            // Let the dialog process pending edit notifications before confirming the selection.
+            require(button != nullptr && PostMessageW(button, BM_CLICK, 0, 0) != 0,
                     "Native selection confirmation could not be delivered");
             const auto closeDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
             while (IsWindow(search.window) && std::chrono::steady_clock::now() < closeDeadline)
@@ -91,7 +94,7 @@ azurerender::PathSelectionResult select(azurerender::PathSelectionRequest reques
     auto result = azurerender::choosePath(request);
     input.join();
     std::cout << request.title << ": selected=" << result.paths.size()
-              << " cancelled=" << result.cancelled << " diagnostic=" << result.diagnostic << '\n';
+              << " path=" << result.path.u8string() << " cancelled=" << result.cancelled << " diagnostic=" << result.diagnostic << '\n';
     return result;
 }
 }

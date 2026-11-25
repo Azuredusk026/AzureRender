@@ -64,6 +64,9 @@ def playing(player, project, resources, profile, output, expected_audio_starts=N
                 if state["levelReference"] == level_reference and not state["loading"]:
                     break
                 time.sleep(.05)
+            assert window.find(), f"Missing native room window for PID {process.pid}"
+            title = window.title()
+            assert title == "AzureRender", (process.pid, title)
             call("wait-frames", frames=5)
 
             def click(target, wait=0):

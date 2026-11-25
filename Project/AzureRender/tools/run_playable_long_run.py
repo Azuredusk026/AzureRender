@@ -100,6 +100,11 @@ class NativeWindow:
         self.user.EnumWindows(self.callback(visit),0)
         return self.handle
 
+    def title(self):
+        value = ctypes.create_unicode_buffer(512)
+        self.user.GetWindowTextW(self.handle, value, len(value))
+        return value.value
+
     def extent(self):
         rect=wintypes.RECT();assert self.user.GetClientRect(self.handle,ctypes.byref(rect))
         return [rect.right-rect.left,rect.bottom-rect.top]

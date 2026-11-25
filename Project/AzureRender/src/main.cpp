@@ -177,7 +177,7 @@ int main(const int argumentCount, char** argumentValues) {
 #if defined(_WIN32) && defined(_MSC_VER)
         if(argumentCount<=1&&!std::getenv("AZURERENDER_UI_OBSERVATION")) {
             const auto message=std::filesystem::u8path(exception.what()).wstring();
-            MessageBoxW(nullptr,message.c_str(),L"AzureRender startup failed",MB_OK|MB_ICONERROR);
+            MessageBoxW(nullptr,message.c_str(),L"AzureRender",MB_OK|MB_ICONERROR);
         }
 #endif
         return azurerender::diagnosticExitCode(exception.what());

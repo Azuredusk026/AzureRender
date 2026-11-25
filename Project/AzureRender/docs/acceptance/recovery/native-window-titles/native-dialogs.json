@@ -1,0 +1,290 @@
+{
+  "buildBatch": 2738,
+  "checksBatch": 2754,
+  "base": "e1b46a1",
+  "sourcePatchSHA256": "c16a5ec8a3e47e3d2fa6eda285e31d9bdc6c0bf2a753396ba3bff47a0124f6e4",
+  "sources": {
+    "sharedSourcesSHA256LF": {
+      "CMakeLists.txt": "68890d7e1b921f96f62f962217b03a455a81f514f561682e5ecb7f45b811d277",
+      "src/app/AzureRenderApp.cpp": "f3ba2ecd9cf688cb45594429a9208372e4b6d6a90e44d8b25d48d926bef4b7d9",
+      "src/app/ProjectCenterHost.cpp": "cef4789db0bc52243e8fa8fc7b9592bb4984ba547b8d3dd3d1e18dae48302fa9",
+      "src/platform/GlfwFrontend.hpp": "e50919a3f32a15bd5ef2b79a54159075ad9e1003a8f684c62f97403f3a946991",
+      "src/platform/PathSelection.cpp": "3bb749c91794ef7f51b736b48028757606d55ad73591e1ea96083c84fdaab6a1",
+      "src/main.cpp": "979dd29327d4b3d431b2d8b90a9e7446644d508bae287067918a44f22a6ff953",
+      "src/player/main.cpp": "0bb6221ac7008a5e7da6f99d6f2bcd2c493acaed6536a4f804f53a638ffd453d",
+      "src/launcher/main.cpp": "44372d864af46b0f0d0698d474934075bb63b48c8d4c33fd320ce24687ec7e26",
+      "src/app/AzureRenderGameplay.cpp": "44b72a2c3cd8b8b7a8256517533a5004bf18e8770673cb36f33757241228436d",
+      "src/app/ProjectRuntimeAssembly.cpp": "4f2b1c77155a137bc7f21e9f568ed08561d0051b47e7241537ef80341da46b88",
+      "src/editor/EditorSession.cpp": "3e7606b6d1d77a6f8614359c9f190e77b6d4c41ba31d2a7d3f077828d7509e21",
+      "src/editor/GameBuildJob.cpp": "04bf85cd9557b967c0e61cc4b88f9544c5516ff68ad194407acf48ef7711b09a",
+      "src/runtime/ProjectSaveStore.cpp": "d67bcf8cde78a29ff718ca77ce4e984142215e326d232ae5e96f717c0423b998",
+      "tools/build_game.py": "cb1345bb11b19603a35e8c62cf331daa5036b08febe62faf7f898d5b771ffa1f"
+    },
+    "mainAndIntegration": {
+      "main": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release",
+      "integration": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard"
+    },
+    "installedBuilderSHA256LF": "cb1345bb11b19603a35e8c62cf331daa5036b08febe62faf7f898d5b771ffa1f",
+    "editorHost": "EditorSession::PlayState",
+    "playerHost": "AzureRenderApp::run",
+    "projectServices": "application::systems, application::configuration, application::scripts",
+    "editorProfile": "session memory by default",
+    "playerProfile": "ProjectSaveStore with explicit save root"
+  },
+  "programs": {
+    "main": {
+      "AzureRender": "19b744958110febbad42bbd2463dac2e75b1317dc66fc66da0df570e1d7f199e",
+      "AzurePlayer": "d10187c6b97cf0dcd936cf70e5d3cf737c1186f0a79d3019717ea1aeda92aaf9",
+      "AzureGameLauncher": "52c35fe1362252e2826ad0bde042319f10bb4326ec7f9dfc66fb2ba750c8db1a"
+    },
+    "integration": {
+      "AzureRender": "5f136b84e27d94a88e64b08f963ae4e535b99ee5828dc2b85707c956deaad260",
+      "AzurePlayer": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "AzureGameLauncher": "dfc2c3148d9125c9594ac40a7a65846da000f8cfb7cd4bdf19c8c89f3437e881",
+      "AzureMetaGen": "fbc08b6fdc6b5c36b65636610e5ca12820605735338fe89f7581ad20f2d2d861",
+      "AzureGeometryCompiler": "2e210b35f966febdad76fe6cc95c5958fc6d4b651788128fe028da934783b6ee",
+      "AzureAssetExchange": "65a6e94a046ee9181f2baedf09c834b33816adf47ed153913998db8d16427d9a",
+      "AzureMaterialValidator": "6d1c7b7787a8bba39dcf9a8f85c2b34ea6694e170e7eb8080b6fdbaac1d9fde0"
+    }
+  },
+  "nativeWindows": {
+    "main-center": {
+      "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzureRender.exe",
+      "sha256": "19b744958110febbad42bbd2463dac2e75b1317dc66fc66da0df570e1d7f199e",
+      "arguments": [],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "main-editor": {
+      "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzureRender.exe",
+      "sha256": "19b744958110febbad42bbd2463dac2e75b1317dc66fc66da0df570e1d7f199e",
+      "arguments": [
+        "--editor-project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\editor-project\\project.azureproject",
+        "--editor-close-policy",
+        "discard"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "main-player": {
+      "executable": "D:\\ar-main\\Project\\AzureRender\\build\\ninja-msvc-release\\AzurePlayer.exe",
+      "sha256": "d10187c6b97cf0dcd936cf70e5d3cf737c1186f0a79d3019717ea1aeda92aaf9",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "integration-center": {
+      "executable": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard\\AzureRender.exe",
+      "sha256": "5f136b84e27d94a88e64b08f963ae4e535b99ee5828dc2b85707c956deaad260",
+      "arguments": [],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "integration-editor": {
+      "executable": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard\\AzureRender.exe",
+      "sha256": "5f136b84e27d94a88e64b08f963ae4e535b99ee5828dc2b85707c956deaad260",
+      "arguments": [
+        "--editor-project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\editor-project\\project.azureproject",
+        "--editor-close-policy",
+        "discard"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "integration-player": {
+      "executable": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard\\AzurePlayer.exe",
+      "sha256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    }
+  },
+  "dialogs": {
+    "main-selection": "Native single, multiple, Unicode, spaces and cancellation contracts passed",
+    "integration-selection": "Native single, multiple, Unicode, spaces and cancellation contracts passed",
+    "fileDialogPrompt": {
+      "caption": "AzureRender",
+      "control": "ControlType.Pane",
+      "cancelled": true,
+      "prompt": "Azure external folder",
+      "process": 14968
+    },
+    "descriptor": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\engine\\bin\\AzureGameLauncher.exe",
+      "caption": "AzureRender",
+      "body": [
+        "Missing or invalid game-launch.json"
+      ],
+      "exitCode": 1
+    },
+    "editorStartup": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\engine\\bin\\AzureRender.exe",
+      "caption": "AzureRender",
+      "body": [
+        "GLFW did not provide required Vulkan instance extensions"
+      ],
+      "exitCode": 4
+    },
+    "failedPlayer": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-package\\AzureGameLauncher.exe",
+      "caption": "AzureRender",
+      "body": [
+        "The game runtime failed. See captures/game-startup.log for details."
+      ],
+      "exitCode": 1
+    }
+  },
+  "fileSelection": {
+    "main": [
+      "Filename control: id=1148",
+      "Filename value: \"第一段 空格.wav\"",
+      "Azure single path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\main-selection\\中文 选择\\第一段 空格.wav cancelled=0 diagnostic=",
+      "Filename control: id=1148",
+      "Filename value: \"第一段 空格.wav\" \"second image.png\"",
+      "Azure multiple path contract: selected=2 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\main-selection\\中文 选择\\第一段 空格.wav cancelled=0 diagnostic=",
+      "Filename control: id=1152",
+      "Filename value: \"Child folder\"",
+      "Azure folder path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\main-selection\\中文 选择\\Child folder cancelled=0 diagnostic=",
+      "Filename control: id=1152",
+      "Filename value: D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\main-selection\\中文 选择\\Distinct empty folder",
+      "Azure multiple folder path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\main-selection\\中文 选择\\Distinct empty folder cancelled=0 diagnostic=",
+      "Azure cancelled path contract: selected=0 path= cancelled=1 diagnostic=",
+      "Native single, multiple, Unicode, spaces and cancellation contracts passed"
+    ],
+    "integration": [
+      "Filename control: id=1148",
+      "Filename value: \"第一段 空格.wav\"",
+      "Azure single path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\integration-selection\\中文 选择\\第一段 空格.wav cancelled=0 diagnostic=",
+      "Filename control: id=1148",
+      "Filename value: \"第一段 空格.wav\" \"second image.png\"",
+      "Azure multiple path contract: selected=2 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\integration-selection\\中文 选择\\第一段 空格.wav cancelled=0 diagnostic=",
+      "Filename control: id=1152",
+      "Filename value: \"Child folder\"",
+      "Azure folder path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\integration-selection\\中文 选择\\Child folder cancelled=0 diagnostic=",
+      "Filename control: id=1152",
+      "Filename value: D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\integration-selection\\中文 选择\\Distinct empty folder",
+      "Azure multiple folder path contract: selected=1 path=D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\integration-selection\\中文 选择\\Distinct empty folder cancelled=0 diagnostic=",
+      "Azure cancelled path contract: selected=0 path= cancelled=1 diagnostic=",
+      "Native single, multiple, Unicode, spaces and cancellation contracts passed"
+    ]
+  },
+  "editorPreview": {
+    "projectSHA256": "7507c4b0422317095942b60519ec2700246b41996ec6847ca8abd618f7377f00",
+    "observed": {
+      "open": {
+        "title": [
+          "AzureRender"
+        ],
+        "mode": "edit",
+        "steps": 0
+      },
+      "play": {
+        "title": [
+          "AzureRender"
+        ],
+        "mode": "play",
+        "steps": 9
+      },
+      "stop": {
+        "title": [
+          "AzureRender"
+        ],
+        "mode": "edit",
+        "steps": 0
+      }
+    }
+  },
+  "media": {
+    "package": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-package",
+    "profile": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-profile",
+    "sourceProject": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-input\\project.azureproject",
+    "sourceInstall": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\publish-install",
+    "sourceProjectUnavailable": true,
+    "sourceInstallUnavailable": true,
+    "sourceMediaUnavailable": true,
+    "mediaSourceSHA256": "c26bb4ddc0e0887b3885dfd4dc6e4d2bb894682b94a0dabfc669fa3454213c13",
+    "systemOnlyPath": "C:\\WINDOWS\\System32;C:\\WINDOWS",
+    "projectId": "4ce1b480-bb3d-4048-8f2c-67ce1b6c51f9",
+    "manifestSHA256": "c1da0add71b33caa6ec4ba776c1e72128727964bcd3b0231933a40f11731cb50",
+    "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+    "launcherSHA256": "dfc2c3148d9125c9594ac40a7a65846da000f8cfb7cd4bdf19c8c89f3437e881",
+    "fileCount": 1443,
+    "musicEntries": 5,
+    "imageEntries": 1,
+    "independentPlayers": 3,
+    "nativeDialogs": 1,
+    "imageColors": {
+      "redPixels": 38720,
+      "greenPixels": 38720
+    },
+    "entries": [
+      {
+        "entry": "本地媒体工作间.exe",
+        "command": [
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-package\\本地媒体工作间.exe",
+          "--no-error-dialog",
+          "--fixed-frame-step",
+          "--smoke-frames",
+          "30",
+          "--game-actions",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-replay\\native\\actions.json",
+          "--runtime-report",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-replay\\native\\runtime.json"
+        ],
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      },
+      {
+        "entry": "start-game.cmd",
+        "command": [
+          "C:\\WINDOWS\\system32\\cmd.exe",
+          "/d",
+          "/c",
+          "start-game.cmd",
+          "--no-error-dialog",
+          "--fixed-frame-step",
+          "--smoke-frames",
+          "30",
+          "--game-actions",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-replay\\command\\actions.json",
+          "--runtime-report",
+          "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-201347-main-release-native-title-6b7f53\\media-replay\\command\\runtime.json"
+        ],
+        "exitCode": 0,
+        "audioStarts": 1,
+        "uiDrawCalls": 1109
+      }
+    ],
+    "manifestAfterReplay": "passed",
+    "vulkanValidation": "passed",
+    "resourcesAfterExit": "buffers=0 images=0"
+  },
+  "sharedDevelopmentMediaFailure": "AzurePlayer: Invalid action binding: media-cancel"
+}

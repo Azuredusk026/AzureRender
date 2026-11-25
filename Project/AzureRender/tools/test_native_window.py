@@ -17,7 +17,7 @@ class NativeWindowTests(unittest.TestCase):
         user.DestroyWindow.argtypes = [wintypes.HWND]
         windows = []
         try:
-            for title in ('AzureRender Editor Preview', '__wglDummyWindowFodder'):
+            for title in ('AzureRender', '__wglDummyWindowFodder'):
                 handle = user.CreateWindowExW(0, 'STATIC', title, 0x00CF0000,
                     0, 0, 800, 600, None, None, None, None)
                 self.assertTrue(handle, ctypes.get_last_error())
@@ -25,6 +25,7 @@ class NativeWindowTests(unittest.TestCase):
             engine = NativeWindow(os.getpid())
             self.assertEqual(engine.find(), windows[0],
                 'The native close target must be the engine window, regardless of driver helper size')
+            self.assertEqual(engine.title(), "AzureRender")
             self.assertEqual(NativeWindow(os.getpid(), '__wglDummyWindowFodder').find(), windows[1],
                 'Independent tools may declare their own window title prefix')
             user.DestroyWindow(windows.pop(0))

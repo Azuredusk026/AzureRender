@@ -71,11 +71,11 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
         const auto error=GetLastError();CloseHandle(log);if(startup.hStdInput!=INVALID_HANDLE_VALUE)CloseHandle(startup.hStdInput);
         if(!started)throw std::runtime_error("Cannot start packaged runtime; Windows error "+std::to_string(error));
         CloseHandle(process.hThread);WaitForSingleObject(process.hProcess,INFINITE);DWORD code=1;GetExitCodeProcess(process.hProcess,&code);CloseHandle(process.hProcess);
-        if(code!=0&&showError)MessageBoxW(nullptr,L"The game runtime failed. See captures/game-startup.log for details.",L"AzureRender game startup",MB_OK|MB_ICONERROR);
+        if(code!=0&&showError)MessageBoxW(nullptr,L"The game runtime failed. See captures/game-startup.log for details.",L"AzureRender",MB_OK|MB_ICONERROR);
         LocalFree(values);return static_cast<int>(code);
     }catch(const std::exception& error) {
         if(values)LocalFree(values);
-        if(showError){const auto text=std::filesystem::u8path(error.what()).wstring();MessageBoxW(nullptr,text.c_str(),L"AzureRender game startup",MB_OK|MB_ICONERROR);}
+        if(showError){const auto text=std::filesystem::u8path(error.what()).wstring();MessageBoxW(nullptr,text.c_str(),L"AzureRender",MB_OK|MB_ICONERROR);}
         return 1;
     }
 }

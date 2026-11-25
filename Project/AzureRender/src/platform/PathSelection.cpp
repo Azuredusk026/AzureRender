@@ -34,7 +34,16 @@ PathSelectionResult choosePath(const PathSelectionRequest& request) {
         DWORD flags=0;status=dialog->GetOptions(&flags);
         if(SUCCEEDED(status))status=dialog->SetOptions(flags|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST
             |(request.directory?FOS_PICKFOLDERS:FOS_FILEMUSTEXIST)|(request.multiple?FOS_ALLOWMULTISELECT:0));
-        const auto title=std::filesystem::u8path(request.title).wstring();dialog->SetTitle(title.c_str());
+        if (SUCCEEDED(status)) status = dialog->SetTitle(L"AzureRender");
+        if (SUCCEEDED(status) && !request.title.empty()) {
+            IFileDialogCustomize* controls = nullptr;
+            status = dialog->QueryInterface(IID_PPV_ARGS(&controls));
+            if (SUCCEEDED(status)) {
+                const auto prompt = std::filesystem::u8path(request.title).wstring();
+                status = controls->AddText(1, prompt.c_str());
+                controls->Release();
+            }
+        }
         if(!request.initialDirectory.empty()){
             IShellItem* folder=nullptr;if(SUCCEEDED(SHCreateItemFromParsingName(request.initialDirectory.c_str(),nullptr,IID_PPV_ARGS(&folder)))){dialog->SetFolder(folder);folder->Release();}
         }
