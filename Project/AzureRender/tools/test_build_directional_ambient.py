@@ -33,6 +33,20 @@ class DirectionalAmbientTests(unittest.TestCase):
         np.testing.assert_array_equal(rows[:, 12], [0.5, 0])
         self.assertTrue((rows[:, 13:] == 0).all())
 
+    def test_mix_bright_endpoint_after_limits(self):
+        row = np.zeros(32)
+        row[[3, 11, 19]] = [1.4, .1, -.6]
+        row[27] = 1
+        packed = project(volume([row]), [1, 0, 0], [.2, .2, .2], .8,
+                         bright_to_white=.25)
+        light = np.frombuffer(packed[36:], dtype='<f4')[:12].reshape(3, 4)
+        np.testing.assert_allclose(light[:, 3] + light[:, 0] + .2,
+                                   [.85, .475, .25], atol=1e-6)
+        np.testing.assert_allclose(light[:, 3] - light[:, 0], [1, .1, 0], atol=1e-6)
+        for fraction in [-.1, 1.1, math.nan]:
+            with self.assertRaises(ValueError):
+                project(volume([row]), [1, 0, 0], [0, 0, 0], 1, bright_to_white=fraction)
+
     def test_bad_grid_and_light(self):
         row = np.zeros(32)
         for index, value in [(27, -0.1), (27, 1.1), (28, 1)]:

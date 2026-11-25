@@ -1,0 +1,158 @@
+{
+  "batch": 2706,
+  "source": "e772371",
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "actualFrames": 10,
+  "results": {
+    "Cloudy": {
+      "quadratic": {
+        "grid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92",
+        "frame": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8",
+        "regions": {
+          "body": 92.20007085104609,
+          "bottom": 60.43744545407875,
+          "face": 31.910874897792315,
+          "jacket": 61.85817985622001,
+          "socks": null,
+          "top": 29.827525252525252
+        }
+      },
+      "one": {
+        "grid": "bed416ee80e95e5295758351bc9f6b5a5ea0771b753b0f0b431cc7d91b28bcab",
+        "frame": "71b45b9f73ba72e1c443d227d3bb8b530f4665f0d48b45c7df2b7d766325e3db",
+        "regions": {
+          "body": 100.23116195715596,
+          "bottom": 54.30930745931516,
+          "face": 45.83526846552194,
+          "jacket": 63.35296090525978,
+          "socks": null,
+          "top": 42.92290764790765
+        }
+      },
+      "skin": {
+        "grid": "ef1fe989cdd5d747e549f7449dd16e87d74b9af7f73b8b6cb30b2e04bcd5775d",
+        "frame": "fd704698cdba64ae357249a02440bb2b9cb28b5b6aa5601ef74eb8cbd4627c35",
+        "regions": {
+          "body": 92.24666583312495,
+          "bottom": 45.89301298834643,
+          "face": 38.9518942491142,
+          "jacket": 55.3575455327588,
+          "socks": null,
+          "top": 37.1018759018759
+        }
+      },
+      "one-mix": {
+        "grid": "85fd3b4267de5d709a821620c267c1bfd68e61d32c900963ae77d817d3a8f1cb",
+        "frame": "9c491a11a096487c10c158ee2dd3248045978fdf7521162f8e2fb2f375dae039",
+        "regions": {
+          "body": 100.4642202217221,
+          "bottom": 54.554186559885004,
+          "face": 46.04442627418915,
+          "jacket": 63.6617583154702,
+          "socks": null,
+          "top": 43.1527417027417
+        }
+      },
+      "skin-mix": {
+        "grid": "70487f5633acebce9f299ca1b66e2b8bd72ea4387110e123da438dec0bd7af82",
+        "frame": "e5c58a0c83dd7be0db3f650a72796a5d95cbda6727223401d2f5b381464d955e",
+        "regions": {
+          "body": 93.86413269984163,
+          "bottom": 47.53380563683967,
+          "face": 40.3072226764786,
+          "jacket": 57.00039080158071,
+          "socks": null,
+          "top": 38.25732323232323
+        }
+      },
+      "rollback": {
+        "grid": "a3363c51602ff5f546efe9449fad965c6303fc6948a578f39e21931ad60dee92",
+        "frame": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8",
+        "regions": {
+          "body": 92.20007085104609,
+          "bottom": 60.43744545407875,
+          "face": 31.910874897792315,
+          "jacket": 61.85817985622001,
+          "socks": null,
+          "top": 29.827525252525252
+        }
+      }
+    },
+    "Night": {
+      "quadratic": {
+        "grid": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67",
+        "frame": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d",
+        "regions": {
+          "body": 24.65841839364883,
+          "bottom": 41.246523697610655,
+          "face": 33.07219323986523,
+          "jacket": 19.302791895431792,
+          "socks": null,
+          "top": 15.199413274660799
+        }
+      },
+      "one": {
+        "grid": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+        "frame": "4f4f50b4f281c8c5b8fb7fa4af4b5214762431b166de8da0d7dcef48a85cdf76",
+        "regions": {
+          "body": 23.086008866893494,
+          "bottom": 38.35497453975715,
+          "face": 40.44880991196609,
+          "jacket": 17.573351191056947,
+          "socks": null,
+          "top": 17.17029702970297
+        }
+      },
+      "skin": {
+        "grid": "327bcbd36b00d38a199222c8e8e67a9658a08dfcd23320aec40928db46e2582a",
+        "frame": "4f4f50b4f281c8c5b8fb7fa4af4b5214762431b166de8da0d7dcef48a85cdf76",
+        "regions": {
+          "body": 23.086008866893494,
+          "bottom": 38.35497453975715,
+          "face": 40.44880991196609,
+          "jacket": 17.573351191056947,
+          "socks": null,
+          "top": 17.17029702970297
+        },
+        "identicalInput": "one"
+      },
+      "one-mix": {
+        "grid": "fe998a55146464a5cbea53bd2122119b6c2049924bc852cf752235051934fa96",
+        "frame": "ceb528c6066b34add52c5bf622a622c28ed5f7f0abb5233af8efe87460bbc942",
+        "regions": {
+          "body": 24.937704918032786,
+          "bottom": 43.9183803368586,
+          "face": 32.28841973698511,
+          "jacket": 19.74852836391912,
+          "socks": null,
+          "top": 14.607920792079208
+        }
+      },
+      "skin-mix": {
+        "grid": "fe998a55146464a5cbea53bd2122119b6c2049924bc852cf752235051934fa96",
+        "frame": "ceb528c6066b34add52c5bf622a622c28ed5f7f0abb5233af8efe87460bbc942",
+        "regions": {
+          "body": 24.937704918032786,
+          "bottom": 43.9183803368586,
+          "face": 32.28841973698511,
+          "jacket": 19.74852836391912,
+          "socks": null,
+          "top": 14.607920792079208
+        },
+        "identicalInput": "one-mix"
+      },
+      "rollback": {
+        "grid": "f047474c9c0e125c63fcc78b8fe20336c77d98489fc514179f2b823a63209d67",
+        "frame": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d",
+        "regions": {
+          "body": 24.65841839364883,
+          "bottom": 41.246523697610655,
+          "face": 33.07219323986523,
+          "jacket": 19.302791895431792,
+          "socks": null,
+          "top": 15.199413274660799
+        }
+      }
+    }
+  }
+}

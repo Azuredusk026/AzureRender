@@ -14,7 +14,7 @@ MAX_CELLS = 1 << 20
 LIGHT_WEIGHTS = np.array([0.039682, 0.458022, 0.006097])
 
 
-def project(data, to_light, light_rgb, ceiling=None):
+def project(data, to_light, light_rgb, ceiling=None, *, bright_to_white=0):
     if len(data) < HEADER.size:
         raise ValueError('Truncated irradiance header')
     magic, x, y, z, spacing, nx, ny, nz = HEADER.unpack_from(data)
@@ -36,6 +36,9 @@ def project(data, to_light, light_rgb, ceiling=None):
         raise ValueError('Expected a unit direction and nonnegative linear light RGB')
     if ceiling is not None and (not math.isfinite(ceiling) or ceiling < 0):
         raise ValueError('Light ceiling must be finite and nonnegative')
+    if (type(bright_to_white) not in (int, float) or not math.isfinite(bright_to_white)
+            or not 0 <= bright_to_white <= 1):
+        raise ValueError('Bright endpoint mix must be between zero and one')
     cells = np.frombuffer(data, dtype='<f4', offset=HEADER.size).reshape(count, 32)
     result = np.zeros((count, 16), dtype='<f4')
     main_direction = direction * (radiance @ LIGHT_WEIGHTS)
@@ -57,6 +60,9 @@ def project(data, to_light, light_rgb, ceiling=None):
         bright, dark = even + odd, np.clip(even - odd, 0, 1)
         if ceiling is not None:
             bright = np.minimum(bright + radiance, ceiling) - radiance
+        if bright_to_white:
+            total = np.maximum(bright + radiance, 0)
+            bright = total + (1 - total) * bright_to_white - radiance
         target = result[first:first + len(source)]
         coefficients = target[:, :12].reshape(-1, 3, 4)
         with np.errstate(over='ignore'):
@@ -68,7 +74,7 @@ def project(data, to_light, light_rgb, ceiling=None):
     return b'AZIV0001' + data[8:HEADER.size] + result.tobytes()
 
 
-def convert(source, output, direction, radiance, ceiling):
+def convert(source, output, direction, radiance, ceiling, *, bright_to_white=0):
     if output.is_symlink():
         raise ValueError('Choose a new .aziv output path')
     source, output = source.resolve(), output.resolve()
@@ -76,7 +82,7 @@ def convert(source, output, direction, radiance, ceiling):
         raise ValueError('Choose a new .aziv output path')
     if source.stat().st_size > HEADER.size + MAX_CELLS * 128:
         raise ValueError('Grid exceeds the supported cell count')
-    data = project(source.read_bytes(), direction, radiance, ceiling)
+    data = project(source.read_bytes(), direction, radiance, ceiling, bright_to_white=bright_to_white)
     with tempfile.TemporaryDirectory(dir=output.parent) as staging:
         candidate = Path(staging) / output.name
         candidate.write_bytes(data)
@@ -90,5 +96,7 @@ if __name__ == '__main__':
     parser.add_argument('--to-light', nargs=3, required=True, type=float)
     parser.add_argument('--light-rgb', nargs=3, required=True, type=float)
     parser.add_argument('--light-ceiling', type=float)
+    parser.add_argument('--bright-to-white', type=float, default=0)
     args = parser.parse_args()
-    convert(args.input, args.output, args.to_light, args.light_rgb, args.light_ceiling)
+    convert(args.input, args.output, args.to_light, args.light_rgb, args.light_ceiling,
+            bright_to_white=args.bright_to_white)
