@@ -1,7 +1,11 @@
 function new_room_window(host, name, node, available, initial)
     local slot = "room-windows"
     local window, active = {}, false
-    local renderable = assert(host:find(node))
+    local show = node
+    if type(node) == "string" then
+        local renderable = assert(host:find(node))
+        show = function(value) renderable:set("azure.renderable", "visible", value) end
+    end
 
     local function read()
         local saved = host:read_save(slot)
@@ -18,7 +22,7 @@ function new_room_window(host, name, node, available, initial)
 
     local function present(value)
         active = value
-        renderable:set("azure.renderable", "visible", value)
+        show(value)
     end
 
     function window:active()

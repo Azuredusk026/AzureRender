@@ -1847,3 +1847,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [普通回应的表情与口型](../acceptance/npr-room/room-voice.md#普通回应的表情与口型)覆盖 23 组空闲点击和换轮首句，保留既有闲谈的已读档入口。
 
 [休息独白](../acceptance/npr-room/room-voice.md#休息独白)覆盖自然触发、过滤设置、整点、累计工时和动作出声。
+
+[情人节甜点窗景](../acceptance/npr-room/window-references.md)支持实际房间的剧情资格、显示开关和重开恢复。

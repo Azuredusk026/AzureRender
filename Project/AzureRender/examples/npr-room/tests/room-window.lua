@@ -34,3 +34,8 @@ assert(not visible and not city:active())
 assert(city:set(true) and visible)
 save = {2, {}}
 assert(not city:set(false) and visible and save[1] == 2)
+save = nil
+local activated
+local grouped = new_room_window(host, "ValentineSweets", function(value) activated=value end,
+    function() return true end, function() return false end)
+assert(not activated and grouped:set(true) and activated)

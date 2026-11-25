@@ -310,6 +310,8 @@ def assemble(source, locks):
     rows = {"story": story, "window": windows, **items, "language": languages,
             "setting": preferences, "platform": platform_rows()}
     known_entries = [
+        ("window", ("ValentineSweets",), "window-references.md#情人节甜点", "Original mesh emitters, selection and cold restart"),
+        ("environment", ("ValentineSweets",), "window-references.md#情人节甜点", "Scenario eligibility and expiry in the room menu"),
         ("environment", ("WindBell", "Fireworks", "TurtleDove", "LightRain", "Frog1", "Whale"),
          "opening-story.md#主线第六至第十二章", "Story audio cues during main chapters"),
         ("decoration", ("Book_1", "Book_5"), "opening-book-layout.md", "Opening layout and profile restoration"),

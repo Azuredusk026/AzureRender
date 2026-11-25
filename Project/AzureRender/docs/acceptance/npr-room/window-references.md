@@ -37,3 +37,13 @@ python -B -m tools.npr_room.window_scene_inventory --source $unitySource --outpu
 ```
 
 清单位于本机私有目录的 `source-lock/window-references.json`，SHA-256 为 `454e116ec6bc9ff59eb75ce2c3aff49521bb41db5a702af4a635607a9e22347d`。
+
+## 情人节甜点
+
+原场景编号 22 对应 `ValentineSweets`。十个发射器分别绘制巧克力、甜甜圈、饼干与糖果，共使用七种网格和两套材质。组装入口 `tools.npr_room.sweets_window_room` 从锁定的场景读取发射位置、速率、寿命、尺寸和角速度，从私有目录装入原网格与贴图。房间按发射间隔分布初始粒子，从原范围抽取形状和姿态。
+
+房间从环境菜单切换甜点窗景，以 `room-windows` 保存开关。原剧情标识为 `special_valentine2026_scenario_002`。取得剧情资格的存档可在活动结束后继续使用窗景。尚未取得资格的存档在截止后隐藏该菜单项，截止时间为 2026 年 2 月 28 日 23 时 59 分 59 秒。
+
+[批次 2712](evidence/2026-11-25/sweets-window/verification.json)使用三个普通 Player。过期的新档隐藏入口。写有原剧情完成标识的档案可切换窗景，重开后恢复。窗框内开启时有 886 个像素变化，间隔 1.5 秒有 2,650 个像素变化，关闭后窗框区域逐像素恢复。剧情完成标识由测试档提供。
+
+实际主树 Player 复验过期档、开启、动画、关闭与重开，并沿用批次 2688 的剧情资格和 1,000 点余额存档，完成开启与第二次启动恢复。五次卸载后资源归零。[主树回放收据](evidence/2026-11-25/sweets-window/main-window.json)

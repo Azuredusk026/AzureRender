@@ -1,0 +1,74 @@
+{
+  "case": 22,
+  "sourceSceneSHA256": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+  "sourceScenario": "special_valentine2026_scenario_002",
+  "renderers": 10,
+  "meshGuids": [
+    "098df045a79df194980d59226e87d16a",
+    "1e675f5481cff894785c14aa3983d801",
+    "52d641b89a1c86940961a5af6777d089",
+    "6c8931f7486b72e4c8db8a70810d5049",
+    "ad682d36ca93d6d40810f9d2f3b0d79e",
+    "c8f6b2b8db8cb014195602e3e7b7c401",
+    "ef6b74115450e304ebc0be97906066fa"
+  ],
+  "playerSHA256": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "assemblySHA256": "4d5b3d09db016a5382070447195df9c9f879e7fc963e4564223dca242eaf5f97",
+  "frames": {
+    "off": "3df00a145fdec4570fd62064eb17753d7e03a671f87a60fa647fdef85e30dee5",
+    "on": "5b9577de0b8162ad0cc2ddaaa41e31219a3e907cceae6bee48b29d2662ea891f",
+    "motion": "c8bb6dc277a8443cd32477a372513dfaa2bb87438776e678bb7cc86b9d0aa19f",
+    "restored": "a36399e2775c1a93e4c32055022e0c711febe79c285a19c56d9070667d543db8",
+    "off-again": "059450d138ca6d4a28cc393bef6af88b039759f5512e8c37e804b80372726e08"
+  },
+  "windowChangedPixels": {
+    "on": 7449,
+    "motion": 7035,
+    "restored": 1636,
+    "off-again": 0
+  },
+  "movementPixels": 9753,
+  "coldReopen": true,
+  "batch": 2717,
+  "source": "813ce0e",
+  "oldProfile": {
+    "priorBatch": 2688,
+    "originalSlots": {
+      "work-calendar": [
+        2,
+        [],
+        [
+          1,
+          0,
+          1000
+        ],
+        0
+      ],
+      "room-unlocks": [
+        1,
+        [
+          "tutorial_01",
+          "special_valentine2026_scenario_002"
+        ],
+        [],
+        []
+      ]
+    },
+    "windows": [
+      1,
+      [
+        [
+          "ValentineSweets",
+          true
+        ]
+      ]
+    ],
+    "frames": [
+      "b76f66c923981ac774bb4ab16e24047c642b5d5ac05bdbe64e7ba4d13ec77723",
+      "a491ba399dbf161d4b65224d1e804bd17fd48d23f83e607c888c7a5ae1bbdd4f"
+    ]
+  },
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\main-sweets-2717.zip",
+  "archiveSHA256": "ce670523eec068692cf43811f0c2800119bdd533f96e15194fb252b4b214d200",
+  "cleanUnloads": 5
+}
