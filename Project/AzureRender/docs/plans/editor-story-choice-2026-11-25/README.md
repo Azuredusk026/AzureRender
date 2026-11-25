@@ -88,3 +88,5 @@ python -B tools/test_editor_story_prop.py --install $install --project $project 
 ## 真实角色动画
 
 第五组闲谈的角色叠加、原控制器对照和房间装配命令见[看向企鹅的角色动画](penguin/README.md)。
+
+角色开关窗时，窗扇、窗框与椅子的事件时点和装配方法见[开关窗动作](window-props/README.md)。

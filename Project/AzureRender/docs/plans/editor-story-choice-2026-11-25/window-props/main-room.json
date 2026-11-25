@@ -1,0 +1,337 @@
+{
+  "source": "238a3fbf",
+  "sourceBatch": 2833,
+  "mainBatch": 2850,
+  "entryCoverage": "同一项目中验收按钮发出开关窗动作，生产 setHeroineState 驱动七部件和物件。自然计时、音乐盒优先级、随机抽选和冷却触发仍依赖房间动作选择器。",
+  "builtRoom": {
+    "source": "238a3fbf",
+    "canonical": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "input": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\room",
+    "actor": "20ee1e1c7beaa7acb5e52dd9352f9311ad53e47a0dce8316aa11c28afa0ce70f",
+    "parts": {
+      "face": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466",
+      "body": "16581ba96e9f83ceba726f157413ebe22ddb23237ed2a4ce7bf74fcf48c04377",
+      "hair": "3e90e4f7316519ba86c0e8cd08f6200ea6209f20cf6ee2d672eab619582197f9",
+      "top": "bace85a0491613cbc65b8fcb30475ef0103361cd29137c4367f918ab2264097e",
+      "bottom": "fd0b42a24e0cca7f2d091c4edd53f58e410f805ad2fd5b253341268ad0e7fa81",
+      "socks": "5c132c7966e5ec02787a1b081863dfae51f0bf31e09f71bc9ddd34104ea35ba4",
+      "jacket": "686913e60bfdfce97e052d87152f592d343209b0dfcd3311e5eac70d52f18789"
+    },
+    "reference": "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261125-232753-editor-window-chair-source-2c554d\\reference",
+    "retainedClips": 43
+  },
+  "actual": {
+    "samples": 2120,
+    "observed": {
+      "open": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "close": {
+        "frames": 601,
+        "minSash": -1.6145937479450367e-05,
+        "maxSash": 0.3153781592845917,
+        "maxChairYaw": 87.92144775390625
+      },
+      "reopen": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "early": {
+        "frames": 8,
+        "minSash": 0.0,
+        "maxSash": 0.0,
+        "maxChairYaw": 0.0
+      },
+      "interrupt": {
+        "frames": 302,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.04190884530544281,
+        "maxChairYaw": 87.55081939697266
+      }
+    },
+    "maxWorldMatrixElementError": 6.604353729178225e-08,
+    "nodesCompared": [
+      "exchange-node-17948423897004564-206",
+      "exchange-node-17948423897005421-326",
+      "exchange-node-17948423897004570-207",
+      "exchange-node-17948423897005153-294"
+    ],
+    "sourceTriggers": [
+      {
+        "action": "OpenWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      },
+      {
+        "action": "CloseWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      }
+    ],
+    "reopenedClosed": true,
+    "earlyAndMidActionTidied": true,
+    "synchronizedActorPolls": {
+      "open": {
+        "count": 69,
+        "first": [
+          43,
+          0.13333333333333333
+        ],
+        "last": [
+          43,
+          9.983333333333393
+        ]
+      },
+      "close": {
+        "count": 68,
+        "first": [
+          44,
+          0.18333333333333332
+        ],
+        "last": [
+          44,
+          9.916666666666709
+        ]
+      },
+      "reopen": {
+        "count": 67,
+        "first": [
+          43,
+          0.16666666666666666
+        ],
+        "last": [
+          43,
+          9.983333333333373
+        ]
+      },
+      "early": {
+        "count": 1,
+        "first": [
+          0,
+          0.09999999999999999
+        ],
+        "last": [
+          0,
+          0.09999999999999999
+        ]
+      },
+      "interrupt": {
+        "count": 37,
+        "first": [
+          43,
+          0.13333333333333333
+        ],
+        "last": [
+          0,
+          0.15
+        ]
+      }
+    }
+  },
+  "sourceReferenceRecheck": {
+    "samples": 2120,
+    "observed": {
+      "open": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "close": {
+        "frames": 601,
+        "minSash": -1.6145937479450367e-05,
+        "maxSash": 0.3153781592845917,
+        "maxChairYaw": 87.92144775390625
+      },
+      "reopen": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "early": {
+        "frames": 8,
+        "minSash": 0.0,
+        "maxSash": 0.0,
+        "maxChairYaw": 0.0
+      },
+      "interrupt": {
+        "frames": 302,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.04190884530544281,
+        "maxChairYaw": 87.55081939697266
+      }
+    },
+    "maxWorldMatrixElementError": 6.604353729178225e-08,
+    "nodesCompared": [
+      "exchange-node-17948423897004564-206",
+      "exchange-node-17948423897005421-326",
+      "exchange-node-17948423897004570-207",
+      "exchange-node-17948423897005153-294"
+    ],
+    "sourceTriggers": [
+      {
+        "action": "OpenWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      },
+      {
+        "action": "CloseWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      }
+    ],
+    "reopenedClosed": true,
+    "earlyAndMidActionTidied": true,
+    "synchronizedActorPolls": {
+      "open": {
+        "count": 69,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          43,
+          9.90000000000006
+        ]
+      },
+      "close": {
+        "count": 68,
+        "first": [
+          44,
+          0.13333333333333333
+        ],
+        "last": [
+          44,
+          9.916666666666726
+        ]
+      },
+      "reopen": {
+        "count": 69,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          43,
+          9.916666666666726
+        ]
+      },
+      "early": {
+        "count": 2,
+        "first": [
+          0,
+          0.016666666666666666
+        ],
+        "last": [
+          0,
+          0.19999999999999998
+        ]
+      },
+      "interrupt": {
+        "count": 37,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          0,
+          0.21666666666666665
+        ]
+      }
+    }
+  },
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-013252-main-heroine-window-chair-238e8f\\play\\play-1",
+      "logs": {
+        "stdout.log": "792f5348c8b3923b71a24ad766a18bc9979a05a489bbdedba8993226d3d1b303",
+        "stderr.log": "499baea6752d34ed7687269f9bca8e77944ab81cf3f196a2b1f44f957bf09de0"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-013252-main-heroine-window-chair-238e8f\\play\\play-2",
+      "logs": {
+        "stdout.log": "51267f27304373a034051e361de11ad0a1977a25bb55a0e5b7f59aa07b5337c1",
+        "stderr.log": "cf5c644359ac606745e883d264075d1956b3b769c3bfb38fee48eb386a413e2c"
+      },
+      "validation": true
+    }
+  ],
+  "screenshots": {
+    "play/play-1/close-moving.png": "8d56d39e10bd3337104cdb8bcf49af178d11179f39234e488f753c788916dd78",
+    "play/play-1/close.png": "4673bb7017196e42af9c9726095652daed73c11521582e9eb86036d751667ec8",
+    "play/play-1/entry.png": "e937d61a52710939196d7d35b1c6296455a81170b64983a10ba7e0f08d20702c",
+    "play/play-1/open-moving.png": "c36c8557b8498c2c80858dcc6343078bba8f6a049f81f2869936fcbc42e4b183",
+    "play/play-1/open.png": "90974d1d7347f07d8b68fb0a3708eca0a8eb45b530b11ea486354d4b2d3bc1e7",
+    "play/play-1/reopen-moving.png": "a7f7f08e117381461f571a3f05a127cefb011c22a59e923235de4fd6ec6fea0c",
+    "play/play-1/reopen.png": "14453f231576c93cfa76f0a0f19e162b525a65daf9dfc29493acac1b013cde2e",
+    "play/play-2/early.png": "ca839c89100945af85fc83090846ec3e6d947dcb9802e34fe204e2c9294ce286",
+    "play/play-2/entry.png": "e61d34ae8dcc7cc01051c203ce61276772e5ee7a490499da6cf8ac06bd112a3b",
+    "play/play-2/interrupt.png": "bfe0b70fdf7ceb2d1c88b937bca534fbb843f088b85d09465435ae7bbed85de4",
+    "play/project/assets/notebook-add-hover.png": "4f229a95f3f99f762db8331391c57b13bce84d6e2a3bb7d5f98afd228959030e",
+    "play/project/assets/notebook-add.png": "d5aebb3311b2c7b39d7bdd10889565b9a5b0f93881a5d3f93ff36b2bfbd45736",
+    "play/project/assets/notebook-close-hover.png": "02c165d9932afa9714b5103466ecff860780e2d321168ffe03414fc9166c890d",
+    "play/project/assets/notebook-close.png": "b7a2d26960d351de8aa721299b6fc464a6a989f1f81ebac89e59ff1a0e2f7477",
+    "play/project/assets/notebook-handle-hover.png": "633903b516a79aa5c457f6e9110dd8de6c60a06bb8da2fd37fc7746e362cf607",
+    "play/project/assets/notebook-handle.png": "d59d5679389fda4cd5cc2d4f0ae73bf999b4f094c1bd302d11e13a0b93e155c8",
+    "play/project/assets/notebook-panel.png": "b3be3e8266f640a95e37bfbf46470a218f3b40c29fcbcc7e9bb14f3890d16ba5",
+    "play/project/assets/notebook-row-hover.png": "fb26ab19d4de9ff9bcf1f86c67ec773f8a5268ff42376e9f69229b711b80f114",
+    "play/project/assets/notebook-row.png": "b36a8049e1d60098f9d9fba6fe1b0e42ba227d8defdb7cddfbe5533c8262fd0d",
+    "play/project/assets/notebook-rule.png": "c054585b12688346938cdbe37972f1072563fb5bdb874837ac182367cfa25946",
+    "play/project/assets/notes-face-active.png": "d31c3b7985ea81ce847c235d47903fd1569e55ca9e12cb389833b426bf55ae74",
+    "play/project/assets/notes-face.png": "b7f01fb1bf361b63c8792defcdb6e35ac449d12f7caa41d68e1832762b15ee6c",
+    "play/project/assets/splash-cologo.png": "4fb8bb012059d10248a97fb3e1ba5213dbf1f1cb1d8ebc89f5df26757e313c0c",
+    "play/project/assets/splash-halo.png": "4e69563e66c25d13287640be48700461494c96d456d8eff6072c9fab3cb45f3c",
+    "play/project/assets/splash-phone-active.png": "fcb76cb1d38271dc839262cf79b61295a7b6ae06c49c17476c945d28e90bb1ce",
+    "play/project/assets/splash-phone-idle.png": "e57585221a9f90e1c96f3a9911d13827b970e3cfe783ecc8884a9a0d939556e6",
+    "play/project/assets/splash-satoneicon-active.png": "a71cb213085c3f89caae732e120e8fcb1079127a441f45edee968232f7008187",
+    "play/project/assets/splash-satoneicon-error.png": "787158229174f8beb4d6dd42e756fc2dddf2a4790b1709a361906be41820f1d3",
+    "play/project/assets/splash-satoneicon-idle.png": "b235e4931225e90758251bf9f985afc66cb54a6936a2703f2e65432f8a2010a5",
+    "play/project/assets/story-bottom-tiled.png": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17",
+    "play/project/assets/story-bottom.png": "b0924dba699b1d67652e6a0b21ebdaf29aaeecb8ef34140062dfbcd14aada555",
+    "play/project/assets/story-choice-hover.png": "496cbcc032dfc8646428c39d888dc64ec88357bd9f10d02b4e0e5837787927d0",
+    "play/project/assets/story-choice.png": "649c0aa6f66fb232ff51555985cb199d384a46cd075b95c012505e53311b4dc0",
+    "play/project/assets/story-comment.png": "6ec74ac1ed65879a1c8cb6df1ca51650114537080ff9c5a7c7a401aea9e03191",
+    "play/project/assets/todo-face-active.png": "00fed8749858df4c2a9c91128c1f8a7e9533f9589adc44600d8d62ff4e7b2e1a",
+    "play/project/assets/todo-face.png": "f2ef678350304c4f38a525e4782a53d2af989b6eebe2583fa6e518e1d211ca5b",
+    "play/project/assets/tool-back-active.png": "757ad17930f12955be68a110bb20e265da7068355111517f13d95eb6e549ea77",
+    "play/project/assets/tool-back.png": "70e8201864ccf2803a9b063c9276dae327121b3092c70a47ea9a51fa6d4c3ddb",
+    "play/project/assets/tool-focus.png": "51984dfd5ce0531aaa22438ae324853e396f56d81a6286ea713f17a1b006caf9",
+    "play/project/assets/pbr-materials/b00c9ad932941b64c80555c4c508ccc6.png": "70990c8c6e740df2d909bf7e99b3e305c2ef2ef56c3c2440206e450b1513ee43",
+    "play/project/assets/room-surfaces/03f21df3528dff745b4254bfc9558859.png": "6cf99ab269b93ba389d4813c080122c4fc1b0430bfe9503367f9c8986b57eaef",
+    "play/project/assets/room-surfaces/08b57d3952a6d1445b51cbe346d75f85.png": "d433d6ba927d7503381e800380d9cd81e9044cddf257b51145e4aae9a4629ecc",
+    "play/project/assets/room-surfaces/1d8c879479422a047ad85ca7abb86272.png": "f5c6290042d2d2a42ab1a0801f747d0a72c6b34cf9ec2fc24694601c5f67a07d",
+    "play/project/assets/room-surfaces/2e087c21573dbe641b25c0d82ad9f457.png": "40723539c3cbbea8e9bd9b19405f65928ba917dc081f7fd291ef1699485b1418",
+    "play/project/assets/room-surfaces/349a786968c40434ba39063aa29aad8e.png": "091c54c51b47603cd4784a17d3d21a57328f75dc57ab2e75bca86cf7b3e34fbf",
+    "play/project/assets/room-surfaces/5f95c68140f804b4982fb442a0d0db75.png": "40f298b078f85b7df83cc4d67e644097b1051bb1dd46f3b61df7731919fd74aa",
+    "play/project/assets/room-surfaces/638d7419ea58b314a8aaead323a09b65.png": "9697ce867d47da7b74efa7eb62d83e7c87d1d32fbbdaf5da619e26849fc30799",
+    "play/project/assets/room-surfaces/674c40081b4109145b3809347b923bf7.png": "ca2960a46d3213a7055da86b8d0b02988b2c09453ebe2b07023071487ce48899",
+    "play/project/assets/room-surfaces/6adae7c380339114c80a4de6f98a7e29.png": "8ae84936e63da4062bd941fde1b6378ff0a4029059aafeac2b777e8f0ecf25c2",
+    "play/project/assets/room-surfaces/73d7dc826e4519b40978e6d4ff0a2dc4.png": "7b22aff1afb971909a3b57a0fbe1064b1876eb06143988f4f6e0679d69ed643b",
+    "play/project/assets/room-surfaces/78869d595d1b85b459d31ea80d7aa7e1.png": "addd15792a8f9a17f6ab4aacbcfbfbf0da923162481279a9abf6d66fd60b6ff1",
+    "play/project/assets/room-surfaces/801207c2a6d190842a5d47d9ebf6c612.png": "9bd84238ff808c009f28c25e25d0933982f434a68dbc7ff69f1adc2abbe7e7a3",
+    "play/project/assets/room-surfaces/8738a1b3fd6f48f4f92aadc8656df512.png": "5a1c73ede2b53e2977759c3bc5b4c05ae3ee9ff750dc31c3eea4391fb0a28cd2",
+    "play/project/assets/room-surfaces/8f03895c3835c8f4fb99e016fad2afcc.png": "67ecc9f6a6b379f59caaed11ebd1b5edcb3ad859d07283f0d06fab56f267b492",
+    "play/project/assets/room-surfaces/ab6ed92de8ea7d347ad96ed9692ab099.png": "8a2f1878458e98752a2013585d70cdfe0d29f34a6660dd86727b3ceec0ceb010",
+    "play/project/assets/room-surfaces/b47b0872ef2253245a142dfec2bed74d.png": "49888d11add7d7775659da7e1169dfdbee9b8a60ee947f3580ec85f8dd2f994c",
+    "play/project/assets/room-surfaces/b49c66c746875984da101173d48557ca.png": "0753287c7abb3be4b58d20d4203dd4d0648a2bf2664d10e129bf1efeffa62440",
+    "play/project/assets/room-surfaces/bf25224beb81e434c90f351bfab3e36e.png": "2d75c625abd6e1f91fbb8582eb3426a0d5eaf2bc3463cef02a184fa37ab4b5f8",
+    "play/project/assets/room-surfaces/c3e5004dde8aff940971a40f777d07b9.png": "f2e70c192704e2aa54abd49b6a9a1cea24603aad6cd68b46ef7966f8462ca865",
+    "play/project/assets/room-surfaces/c4ea94a829ad04b489bb36df7dc92ea4.png": "b1add94c48eb39debb0c2845a5055c0f1d70600ff77ee436b7f4f68aa2948886",
+    "play/project/assets/room-surfaces/cbaea66c5d08e19429ec2ddbda081579.png": "9ab44b14cb06e55d9127539b64d3e5d64475bda44db46f91ade1712050d049bb",
+    "play/project/assets/room-surfaces/e6dba354435bdd348b8b448124c17cef.png": "11ba4fa0efcd9e5597f476bf36ac198104269ab6ec82e1b016d9f01cd7cbec11",
+    "play/project/assets/room-surfaces/e7d88e41b740f594f80050ab2825bb24.png": "efcf2543fee8a96836f51a617ce19fa2d149bf8676cca42d0a2e88a6385ca64e",
+    "play/project/assets/room-surfaces/f84b1dad9d662c749a3980d1773b22dd.png": "6e2992d85b669c536551ac99de52ad981b9e0e18ace6617839094bd3a8bbae30",
+    "play/project/assets/room-surfaces/fc3c106d0fa2a7f48ae28f75bfeb09e3.png": "6a7850049f42e06de1ee44b622fed028b27ba9fee132a0298d8f44a6ff26f119",
+    "play/project/assets/story-books/64a72306f4afc6c4db2fd423e355c256.png": "9c99c7e7eb8fb572b31112932638a3d05c51b0ba03c618e8d42682b80d7c1757",
+    "play/project/assets/story-books/a44530b3ab78cd34ab7499ba42baabb7.png": "9ea2be6f533fa74b01851bcd477d0a470ebc15a1f073b214035ff119e8093261"
+  }
+}

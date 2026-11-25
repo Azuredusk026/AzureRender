@@ -1,0 +1,199 @@
+{
+  "project": "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261125-234237-editor-window-heroine-callback-69b526\\room\\project.azureproject",
+  "inputRoom": "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261125-225112-editor-penguin-animation-delivery-241fb9\\room",
+  "sourceRun": "20261125-232753-editor-window-chair-source-2c554d",
+  "deliveryRun": "20261125-234237-editor-window-heroine-callback-69b526",
+  "jobs": {
+    "propController": 2805,
+    "humanoid": 2815,
+    "replay": 2833
+  },
+  "playerSHA256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "sourceEditor": "2022.3.62f2c1",
+  "sourcePropSamplesSHA256": "5ac04137f7b9d18f54d49f5d5ceb9dee1af92c3cb4a8e5f5ac0b051579cf12fc",
+  "sourceActor": {
+    "rig": "d926f31ce69ede6cb39fc2ea7c0c4ef5483188bed8d727ee70972651f34ae17b",
+    "avatar": "e8c1ed362e85559a8b5972d2edc522c30252d79c004caf2d166ed3e6bbf4a9ae",
+    "graph": "30799bb37e1d92757f94df4ee10a4a12876d2e259c009f4d8214ae75378cbdf6",
+    "clips": [
+      {
+        "state": "Wild001_Motion8_OpenWindow",
+        "path": "Assets/AnimationClip/anim_wild_window_0.anim",
+        "sha256": "5c60212554280813e99bef8fd4a82cdb3bc206cbcf94a3501dfa693727b63206"
+      },
+      {
+        "state": "Wild001_Motion9_CloseWindow",
+        "path": "Assets/AnimationClip/anim_wild_window_close_0.anim",
+        "sha256": "c4fc7b6e19430eda075d53864f62cd3c12c4b9a083d4b9eb71a3edd285aed9ae"
+      }
+    ],
+    "samples": "c2a02faceed5728609bc42239dbfd126e42002cfe85f98889c07916f95e96919"
+  },
+  "roomScriptSHA256": "05083d75100d387d66c479495bda6459c8b06350b4c1cca32cf9ea8de29e965c",
+  "scriptBytes": 1032114,
+  "actorGraphSHA256": "20ee1e1c7beaa7acb5e52dd9352f9311ad53e47a0dce8316aa11c28afa0ce70f",
+  "preservedClipsPerPart": 43,
+  "motions": {
+    "Wild001_Motion8_OpenWindow": {
+      "clipIndex": 43,
+      "name": "anim_wild_window",
+      "frames": 282,
+      "rate": 30.0,
+      "length": 9.366666793823242,
+      "facialChannels": 57
+    },
+    "Wild001_Motion9_CloseWindow": {
+      "clipIndex": 44,
+      "name": "anim_wild_window_close",
+      "frames": 282,
+      "rate": 30.0,
+      "length": 9.366666793823242,
+      "facialChannels": 57
+    }
+  },
+  "bodyComparison": {
+    "parts": 7,
+    "motions": 2,
+    "comparedLocalTransforms": 161304,
+    "rotationMaxDegrees": 5.695664160514736e-06,
+    "translationMax": 1.0343921995530078e-07,
+    "scaleMax": 4.9554371142825376e-08,
+    "timeMaxSeconds": 4.4504801444134046e-07,
+    "assemblySHA256": "8ba1d6ebff2c413290911f6cd06fe1b8773c3920f109eebb4e5c2e77102713c4"
+  },
+  "actorParts": {
+    "face": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466",
+    "body": "16581ba96e9f83ceba726f157413ebe22ddb23237ed2a4ce7bf74fcf48c04377",
+    "hair": "3e90e4f7316519ba86c0e8cd08f6200ea6209f20cf6ee2d672eab619582197f9",
+    "top": "bace85a0491613cbc65b8fcb30475ef0103361cd29137c4367f918ab2264097e",
+    "bottom": "fd0b42a24e0cca7f2d091c4edd53f58e410f805ad2fd5b253341268ad0e7fa81",
+    "socks": "5c132c7966e5ec02787a1b081863dfae51f0bf31e09f71bc9ddd34104ea35ba4",
+    "jacket": "686913e60bfdfce97e052d87152f592d343209b0dfcd3311e5eac70d52f18789"
+  },
+  "proof": {
+    "samples": 2120,
+    "observed": {
+      "open": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "close": {
+        "frames": 601,
+        "minSash": -1.6145937479450367e-05,
+        "maxSash": 0.3153781592845917,
+        "maxChairYaw": 87.92144775390625
+      },
+      "reopen": {
+        "frames": 601,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.31524786353111267,
+        "maxChairYaw": 87.55081939697266
+      },
+      "early": {
+        "frames": 8,
+        "minSash": 0.0,
+        "maxSash": 0.0,
+        "maxChairYaw": 0.0
+      },
+      "interrupt": {
+        "frames": 302,
+        "minSash": -8.579346285841893e-06,
+        "maxSash": 0.04190884530544281,
+        "maxChairYaw": 87.55081939697266
+      }
+    },
+    "maxWorldMatrixElementError": 6.604353729178225e-08,
+    "nodesCompared": [
+      "exchange-node-17948423897004564-206",
+      "exchange-node-17948423897005421-326",
+      "exchange-node-17948423897004570-207",
+      "exchange-node-17948423897005153-294"
+    ],
+    "sourceTriggers": [
+      {
+        "action": "OpenWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      },
+      {
+        "action": "CloseWindow",
+        "chairSeconds": 0.2370370328426361,
+        "sashSeconds": 0.2468319535255432
+      }
+    ],
+    "reopenedClosed": true,
+    "earlyAndMidActionTidied": true,
+    "synchronizedActorPolls": {
+      "open": {
+        "count": 69,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          43,
+          9.90000000000006
+        ]
+      },
+      "close": {
+        "count": 68,
+        "first": [
+          44,
+          0.13333333333333333
+        ],
+        "last": [
+          44,
+          9.916666666666726
+        ]
+      },
+      "reopen": {
+        "count": 69,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          43,
+          9.916666666666726
+        ]
+      },
+      "early": {
+        "count": 2,
+        "first": [
+          0,
+          0.016666666666666666
+        ],
+        "last": [
+          0,
+          0.19999999999999998
+        ]
+      },
+      "interrupt": {
+        "count": 37,
+        "first": [
+          43,
+          0.11666666666666665
+        ],
+        "last": [
+          0,
+          0.21666666666666665
+        ]
+      }
+    }
+  },
+  "archiveSHA256": "a0538f7f461c29a0c8965cd4cc31fc5afbb3fdb7a2bcf757fd69f458660c269f",
+  "captures": {
+    "play-1/close-moving.png": "c85b9a86518e9814dbc2a296522427a0df752d03a3b93f848f6338a2f9da56d6",
+    "play-1/close.png": "4e12a254616b00ba4068dbf33d63b970736ba999f9f55390c13c8cd109a69968",
+    "play-1/entry.png": "23a40d34b848b9d734cf9ae8949b0b2ccdd3fe58915d12cb5cbac7fe39f40762",
+    "play-1/open-moving.png": "a0eb3da97cb986b92c5e23e3bcc01c52cb2ba70526bcb9cbc127300d29285a24",
+    "play-1/open.png": "4f10e153b6eca2db1f9965e0a5ec3c16103063d0a7eb93a67cee5e1657c24648",
+    "play-1/reopen-moving.png": "a6187dac2e65db7d4093ea3e5e54e0394b9515daa46b647860e8c90df89448ff",
+    "play-1/reopen.png": "4f18bbbe6ed83fe20495cf4756de9f320903934b3153c01754f58f18f9e629f3",
+    "play-2/early.png": "c0a989b74ed0ce0914ebeb3651ed4747254ac695e84c28ad5fd06d13ff0aba71",
+    "play-2/entry.png": "11f5cb155a67a10c1fea8f05cc24c8ebbe37bf2a4aef8b0d1fd3a2806afbdd1b",
+    "play-2/interrupt.png": "60749ad5612fc806c96c7bf46da389d2f0ddc00e2f2ba5f365a163877beac3f5"
+  }
+}
