@@ -1,0 +1,214 @@
+{
+  "source": "e32110d",
+  "sourceBatch": 2839,
+  "archive": "D:\\Projects\\FYP-worktrees\\nr-quality\\Project\\AzureRender\\assets_private\\nr-quality-evidence\\room-headset-mount",
+  "verifiedFiles": 34,
+  "receipt": "38ef06cf9670a3fd9961c2a000b2006eecf71746427366f2ff42cdd0e7c2e5f1",
+  "weather": {
+    "Night": {
+      "confirmed": {
+        "pixels": 18105,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 51.39707263186965
+          },
+          "mounted": {
+            "changed": 17949,
+            "changedAbove4": 17839,
+            "mae": 34.22106232164227
+          },
+          "emission-off": {
+            "changed": 17949,
+            "changedAbove4": 17839,
+            "mae": 40.05475467182178
+          },
+          "rough": {
+            "changed": 17949,
+            "changedAbove4": 17846,
+            "mae": 33.28515143146461
+          }
+        }
+      },
+      "leftEar": {
+        "pixels": 196,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 83.343537414966,
+            "medianRGB": [
+              40.0,
+              67.0,
+              87.0
+            ]
+          },
+          "mounted": {
+            "changed": 196,
+            "changedAbove4": 196,
+            "mae": 27.472789115646254,
+            "medianRGB": [
+              152.0,
+              132.0,
+              168.0
+            ]
+          },
+          "emission-off": {
+            "changed": 196,
+            "changedAbove4": 196,
+            "mae": 53.503401360544224,
+            "medianRGB": [
+              84.0,
+              92.0,
+              108.0
+            ]
+          },
+          "rough": {
+            "changed": 196,
+            "changedAbove4": 196,
+            "mae": 27.426870748299322,
+            "medianRGB": [
+              152.0,
+              132.0,
+              168.0
+            ]
+          }
+        },
+        "originalMedianRGB": [
+          124.0,
+          116.0,
+          203.0
+        ]
+      },
+      "whole": {
+        "pixels": 921600,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 24.29564525462963
+          },
+          "mounted": {
+            "changed": 20181,
+            "changedAbove4": 19457,
+            "mae": 23.955397858796296
+          },
+          "emission-off": {
+            "changed": 20168,
+            "changedAbove4": 19447,
+            "mae": 24.071426142939817
+          },
+          "rough": {
+            "changed": 20109,
+            "changedAbove4": 19454,
+            "mae": 23.93401945891204
+          }
+        }
+      }
+    },
+    "Cloudy": {
+      "confirmed": {
+        "pixels": 18271,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 34.69514531224345
+          },
+          "mounted": {
+            "changed": 18124,
+            "changedAbove4": 18057,
+            "mae": 21.101873643113862
+          },
+          "emission-off": {
+            "changed": 18124,
+            "changedAbove4": 18058,
+            "mae": 22.76985386678343
+          },
+          "rough": {
+            "changed": 18125,
+            "changedAbove4": 18055,
+            "mae": 20.77111269224454
+          }
+        }
+      },
+      "leftEar": {
+        "pixels": 180,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 21.183333333333334,
+            "medianRGB": [
+              132.0,
+              153.0,
+              152.5
+            ]
+          },
+          "mounted": {
+            "changed": 180,
+            "changedAbove4": 180,
+            "mae": 11.794444444444444,
+            "medianRGB": [
+              151.0,
+              126.0,
+              131.0
+            ]
+          },
+          "emission-off": {
+            "changed": 180,
+            "changedAbove4": 180,
+            "mae": 23.518518518518515,
+            "medianRGB": [
+              105.0,
+              97.0,
+              104.0
+            ]
+          },
+          "rough": {
+            "changed": 180,
+            "changedAbove4": 180,
+            "mae": 11.929629629629629,
+            "medianRGB": [
+              151.0,
+              126.0,
+              131.0
+            ]
+          }
+        },
+        "originalMedianRGB": [
+          133.0,
+          111.0,
+          132.0
+        ]
+      },
+      "whole": {
+        "pixels": 921600,
+        "cases": {
+          "base": {
+            "changed": 0,
+            "changedAbove4": 0,
+            "mae": 22.990940031828707
+          },
+          "mounted": {
+            "changed": 20476,
+            "changedAbove4": 19756,
+            "mae": 22.722055483217595
+          },
+          "emission-off": {
+            "changed": 20474,
+            "changedAbove4": 19745,
+            "mae": 22.755839482060185
+          },
+          "rough": {
+            "changed": 20442,
+            "changedAbove4": 19740,
+            "mae": 22.715143590856485
+          }
+        }
+      }
+    }
+  },
+  "scope": "冻结同帧对照的独立复算。保留表情和注视脚本的房间仍需兼容的骨架指纹及连续回放。"
+}

@@ -1,0 +1,743 @@
+{
+  "release": {
+    "commit": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+    "install": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "title": "AzureRender",
+    "verification": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\titles.json",
+    "manifestSHA256": "60e6161acd01f5a964975b339a363aa572820d59c0426b2fbe93ba4b19c97ee8",
+    "sameShaders": 984,
+    "differentShaders": [],
+    "addedShaders": [],
+    "removedShaders": []
+  },
+  "batch": 2839,
+  "weather": {
+    "Night": {
+      "regions": {
+        "leftEar": {
+          "pixels": 196,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 83.343537414966,
+              "medianRGB": [
+                40.0,
+                67.0,
+                87.0
+              ]
+            },
+            "mounted": {
+              "changed": 196,
+              "changedAbove4": 196,
+              "mae": 27.472789115646254,
+              "medianRGB": [
+                152.0,
+                132.0,
+                168.0
+              ]
+            },
+            "emission-off": {
+              "changed": 196,
+              "changedAbove4": 196,
+              "mae": 53.503401360544224,
+              "medianRGB": [
+                84.0,
+                92.0,
+                108.0
+              ]
+            },
+            "rough": {
+              "changed": 196,
+              "changedAbove4": 196,
+              "mae": 27.426870748299322,
+              "medianRGB": [
+                152.0,
+                132.0,
+                168.0
+              ]
+            }
+          },
+          "originalMedianRGB": [
+            124.0,
+            116.0,
+            203.0
+          ]
+        },
+        "rightEar": {
+          "pixels": 420,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 102.61984126984127,
+              "medianRGB": [
+                28.0,
+                38.0,
+                49.0
+              ]
+            },
+            "mounted": {
+              "changed": 420,
+              "changedAbove4": 420,
+              "mae": 37.21587301587301,
+              "medianRGB": [
+                156.0,
+                134.0,
+                171.0
+              ]
+            },
+            "emission-off": {
+              "changed": 420,
+              "changedAbove4": 420,
+              "mae": 50.45396825396825,
+              "medianRGB": [
+                83.0,
+                91.0,
+                107.0
+              ]
+            },
+            "rough": {
+              "changed": 420,
+              "changedAbove4": 420,
+              "mae": 37.15793650793651,
+              "medianRGB": [
+                156.0,
+                134.0,
+                171.0
+              ]
+            }
+          },
+          "originalMedianRGB": [
+            111.0,
+            113.0,
+            220.0
+          ]
+        },
+        "confirmed": {
+          "pixels": 18105,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 51.39707263186965
+            },
+            "mounted": {
+              "changed": 17949,
+              "changedAbove4": 17839,
+              "mae": 34.22106232164227
+            },
+            "emission-off": {
+              "changed": 17949,
+              "changedAbove4": 17839,
+              "mae": 40.05475467182178
+            },
+            "rough": {
+              "changed": 17949,
+              "changedAbove4": 17846,
+              "mae": 33.28515143146461
+            }
+          }
+        },
+        "closerSurface": {
+          "pixels": 10399,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 26.53652594800782
+            },
+            "mounted": {
+              "changed": 884,
+              "changedAbove4": 619,
+              "mae": 26.49982370099689
+            },
+            "emission-off": {
+              "changed": 884,
+              "changedAbove4": 619,
+              "mae": 26.49982370099689
+            },
+            "rough": {
+              "changed": 896,
+              "changedAbove4": 630,
+              "mae": 26.41939930121486
+            }
+          }
+        },
+        "projected": {
+          "pixels": 29218,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 42.35815821297374
+            },
+            "mounted": {
+              "changed": 19546,
+              "changedAbove4": 19171,
+              "mae": 31.660312136354303
+            },
+            "emission-off": {
+              "changed": 19546,
+              "changedAbove4": 19171,
+              "mae": 35.31428115088872
+            },
+            "rough": {
+              "changed": 19558,
+              "changedAbove4": 19189,
+              "mae": 30.990462500285208
+            }
+          }
+        },
+        "outsideProjection": {
+          "pixels": 892382,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 23.704249973665988
+            },
+            "mounted": {
+              "changed": 635,
+              "changedAbove4": 286,
+              "mae": 23.70312676260465
+            },
+            "emission-off": {
+              "changed": 622,
+              "changedAbove4": 276,
+              "mae": 23.703317263981866
+            },
+            "rough": {
+              "changed": 551,
+              "changedAbove4": 265,
+              "mae": 23.70298033801668
+            }
+          }
+        },
+        "whole": {
+          "pixels": 921600,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 24.29564525462963
+            },
+            "mounted": {
+              "changed": 20181,
+              "changedAbove4": 19457,
+              "mae": 23.955397858796296
+            },
+            "emission-off": {
+              "changed": 20168,
+              "changedAbove4": 19447,
+              "mae": 24.071426142939817
+            },
+            "rough": {
+              "changed": 20109,
+              "changedAbove4": 19454,
+              "mae": 23.93401945891204
+            }
+          }
+        }
+      },
+      "source": {
+        "frame": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+        "head": "Character_Head",
+        "path": "Character/Character/Character/Character_Hips/Character_Spine/Character_Spine1/Character_Spine2/Character_Neck/Character_Head/m_Headphone_cat",
+        "local": {
+          "translation": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "rotation": [
+            -0.0,
+            -0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "emission": [
+          0.5371049,
+          0.2706528,
+          0.5226289
+        ],
+        "sourceMesh": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+        "clips": 0,
+        "catalog": {
+          "count": 1,
+          "frameSHA256": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+          "attachments": [
+            {
+              "path": "Character/Character/Character/Character_Hips/Character_Spine/Character_Spine1/Character_Spine2/Character_Neck/Character_Head/m_Headphone_cat",
+              "node": 10,
+              "parent": 8,
+              "meshGUID": "ac925fbe6f37279469cc235b14e6262f",
+              "meshSHA256": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+              "sourceMeshSHA256": "289045abd0c1a25241cdf6ee83df7b6028df330a2cd9313d4f7f326327563cee"
+            }
+          ],
+          "scope": "captured static attachment pose, base texture and first emission layer",
+          "characterSHA256": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "outputSHA256": "c52b36b8a38ff4047bc5f975e4b8d3d87e0c4db58a7d59e3fe4e4f029febe0c7",
+          "clips": 0
+        },
+        "worldMaxAbsoluteError": 3.417106924086255e-07
+      },
+      "captures": {
+        "base": {
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+          "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "png": "d6513dbf538be737745450a22a76f4d281972fd314bb32199c4830156d52c7ce",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "mounted": {
+          "face": "c52b36b8a38ff4047bc5f975e4b8d3d87e0c4db58a7d59e3fe4e4f029febe0c7",
+          "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+          "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "png": "171202d4b5c2071a2fb65911b0eafb6e6a6e01b5a6b12de199415490c4ed476a",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "emission-off": {
+          "face": "8e5af7f7a86f3e31e94b515caeb8b2ff975b3b5060bb111ea02cd1b44ac0ba87",
+          "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+          "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "png": "d7645bacad3c0d35875fd726f7fb4b471d95fe31fd42c793d3c70801b440ba8d",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "rough": {
+          "face": "b53be5dabc0fb53fe7be947727ede8ab431a27aa9d3e956272f2657f1a2bbc9c",
+          "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+          "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "png": "aaf5819d1041c98413289f884f37982966f9fba974857bd2b34caac6425e7cbd",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "rollback": {
+          "face": "b8fa61803b13ae56eacaaf5b1b109d1c354aa41a9c54b629bec497a2a4fac0ed",
+          "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+          "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "png": "d6513dbf538be737745450a22a76f4d281972fd314bb32199c4830156d52c7ce",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        }
+      }
+    },
+    "Cloudy": {
+      "regions": {
+        "leftEar": {
+          "pixels": 180,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 21.183333333333334,
+              "medianRGB": [
+                132.0,
+                153.0,
+                152.5
+              ]
+            },
+            "mounted": {
+              "changed": 180,
+              "changedAbove4": 180,
+              "mae": 11.794444444444444,
+              "medianRGB": [
+                151.0,
+                126.0,
+                131.0
+              ]
+            },
+            "emission-off": {
+              "changed": 180,
+              "changedAbove4": 180,
+              "mae": 23.518518518518515,
+              "medianRGB": [
+                105.0,
+                97.0,
+                104.0
+              ]
+            },
+            "rough": {
+              "changed": 180,
+              "changedAbove4": 180,
+              "mae": 11.929629629629629,
+              "medianRGB": [
+                151.0,
+                126.0,
+                131.0
+              ]
+            }
+          },
+          "originalMedianRGB": [
+            133.0,
+            111.0,
+            132.0
+          ]
+        },
+        "rightEar": {
+          "pixels": 210,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 17.195238095238096,
+              "medianRGB": [
+                125.0,
+                145.0,
+                146.0
+              ]
+            },
+            "mounted": {
+              "changed": 210,
+              "changedAbove4": 210,
+              "mae": 21.265079365079362,
+              "medianRGB": [
+                157.0,
+                130.0,
+                133.0
+              ]
+            },
+            "emission-off": {
+              "changed": 210,
+              "changedAbove4": 210,
+              "mae": 22.784126984126985,
+              "medianRGB": [
+                102.0,
+                94.0,
+                100.0
+              ]
+            },
+            "rough": {
+              "changed": 210,
+              "changedAbove4": 210,
+              "mae": 21.28412698412698,
+              "medianRGB": [
+                157.0,
+                131.0,
+                133.0
+              ]
+            }
+          },
+          "originalMedianRGB": [
+            115.0,
+            112.0,
+            137.0
+          ]
+        },
+        "confirmed": {
+          "pixels": 18271,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 34.69514531224345
+            },
+            "mounted": {
+              "changed": 18124,
+              "changedAbove4": 18057,
+              "mae": 21.101873643113862
+            },
+            "emission-off": {
+              "changed": 18124,
+              "changedAbove4": 18058,
+              "mae": 22.76985386678343
+            },
+            "rough": {
+              "changed": 18125,
+              "changedAbove4": 18055,
+              "mae": 20.77111269224454
+            }
+          }
+        },
+        "closerSurface": {
+          "pixels": 10543,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 16.217300578582947
+            },
+            "mounted": {
+              "changed": 1005,
+              "changedAbove4": 720,
+              "mae": 16.046539568117865
+            },
+            "emission-off": {
+              "changed": 1005,
+              "changedAbove4": 720,
+              "mae": 16.046539568117865
+            },
+            "rough": {
+              "changed": 986,
+              "changedAbove4": 707,
+              "mae": 16.054095924626136
+            }
+          }
+        },
+        "projected": {
+          "pixels": 29458,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 27.872247493606714
+            },
+            "mounted": {
+              "changed": 19771,
+              "changedAbove4": 19416,
+              "mae": 19.50076945708014
+            },
+            "emission-off": {
+              "changed": 19771,
+              "changedAbove4": 19417,
+              "mae": 20.541120691606125
+            },
+            "rough": {
+              "changed": 19753,
+              "changedAbove4": 19401,
+              "mae": 19.285898567451966
+            }
+          }
+        },
+        "outsideProjection": {
+          "pixels": 892142,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 22.8297621529607
+            },
+            "mounted": {
+              "changed": 705,
+              "changedAbove4": 340,
+              "mae": 22.828420438300924
+            },
+            "emission-off": {
+              "changed": 703,
+              "changedAbove4": 328,
+              "mae": 22.82896818368974
+            },
+            "rough": {
+              "changed": 689,
+              "changedAbove4": 339,
+              "mae": 22.828375228756556
+            }
+          }
+        },
+        "whole": {
+          "pixels": 921600,
+          "cases": {
+            "base": {
+              "changed": 0,
+              "changedAbove4": 0,
+              "mae": 22.990940031828707
+            },
+            "mounted": {
+              "changed": 20476,
+              "changedAbove4": 19756,
+              "mae": 22.722055483217595
+            },
+            "emission-off": {
+              "changed": 20474,
+              "changedAbove4": 19745,
+              "mae": 22.755839482060185
+            },
+            "rough": {
+              "changed": 20442,
+              "changedAbove4": 19740,
+              "mae": 22.715143590856485
+            }
+          }
+        }
+      },
+      "source": {
+        "frame": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+        "head": "Character_Head",
+        "path": "Character/Character/Character/Character_Hips/Character_Spine/Character_Spine1/Character_Spine2/Character_Neck/Character_Head/m_Headphone_cat",
+        "local": {
+          "translation": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "rotation": [
+            -0.0,
+            -0.0,
+            0.0,
+            1.0
+          ],
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "emission": [
+          0.6199541,
+          0.336401284,
+          0.336306155
+        ],
+        "sourceMesh": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+        "clips": 0,
+        "catalog": {
+          "count": 1,
+          "frameSHA256": "e9510a3c607e4b13f5fdfe34f7099516a7f0e9065ab89b1c76b3cfbe041d9701",
+          "attachments": [
+            {
+              "path": "Character/Character/Character/Character_Hips/Character_Spine/Character_Spine1/Character_Spine2/Character_Neck/Character_Head/m_Headphone_cat",
+              "node": 10,
+              "parent": 8,
+              "meshGUID": "ac925fbe6f37279469cc235b14e6262f",
+              "meshSHA256": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+              "sourceMeshSHA256": "289045abd0c1a25241cdf6ee83df7b6028df330a2cd9313d4f7f326327563cee"
+            }
+          ],
+          "scope": "captured static attachment pose, base texture and first emission layer",
+          "characterSHA256": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "outputSHA256": "85c4ab0ae8a8ff393e0a4aeeb439892c2389ce90d98497f5267e01888ef5a91b",
+          "clips": 0
+        },
+        "worldMaxAbsoluteError": 1.618191869390273e-07
+      },
+      "captures": {
+        "base": {
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+          "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "png": "e176c849fe216c197edd06dcb140471fb157024dd8011b9ee413d7024ad99678",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "mounted": {
+          "face": "85c4ab0ae8a8ff393e0a4aeeb439892c2389ce90d98497f5267e01888ef5a91b",
+          "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+          "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "png": "bc0916287badb721cba9e123d117ef9c0b23afa11bcb752c29373ab618a3a981",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "emission-off": {
+          "face": "2abf0b3b04c6f52daaf35eae20bb01ef5a35ace61877a9b349f045fe5253b171",
+          "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+          "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "png": "b8ac7119c06685f359e7ef1054354b4501c719656b93da0cd3848c3dabf1b057",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "rough": {
+          "face": "a89787f0ebd06ccd69f8ab806ef8ea36d9c0ace303f2d14549caf84701ad8601",
+          "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+          "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "png": "3644b311be79dda8e63dbf67c5cf458a238237c31de634b0d87537b3055818f9",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        },
+        "rollback": {
+          "face": "85fb00d1399c424f96362f4b289e2ef898846798f5809a7c9cb8b27e5713ec11",
+          "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+          "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "png": "e176c849fe216c197edd06dcb140471fb157024dd8011b9ee413d7024ad99678",
+          "title": [
+            "AzureRender"
+          ],
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "scripts": 0,
+          "steps": 0,
+          "ui": 0
+        }
+      }
+    }
+  },
+  "files": {
+    "Cloudy/accessory.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "Cloudy/base.log": "469092312935a4c76eebfd4e44ca7302752ffde165e62eae931c874dd30eaf51",
+    "Cloudy/base.png": "e176c849fe216c197edd06dcb140471fb157024dd8011b9ee413d7024ad99678",
+    "Cloudy/camera.json": "100798b5ea4ae9243f3e9690ff25c74be20d0ec925d99e77c6b44a7314ab6e97",
+    "Cloudy/comparison.png": "4a740bfe1eab976a0d3498feae6478c93cbd8ea3dc582a3643bf33b42c035a85",
+    "Cloudy/depth.f32": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+    "Cloudy/emission-off.log": "c93e6a59824173ebdc54446f0b794a44437cc2ff25f0a6f5242b387681ebc3d1",
+    "Cloudy/emission-off.png": "b8ac7119c06685f359e7ef1054354b4501c719656b93da0cd3848c3dabf1b057",
+    "Cloudy/local.json": "ecd9fd5d409fdb6cdaa4591eac6bb0a1cf6ceb02d3c4d3afa951ae6bd8ae6174",
+    "Cloudy/mounted.log": "52ea8e197c972897eb8cc19c2b1bb4ef9934538dfee9f9a299d08180309496d2",
+    "Cloudy/mounted.png": "bc0916287badb721cba9e123d117ef9c0b23afa11bcb752c29373ab618a3a981",
+    "Cloudy/original.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "Cloudy/registration.json": "1aaee09b52047d996e1af6355ca45e186f7dd98146b98970db7be0a6006c13b6",
+    "Cloudy/rollback.log": "d43f6b7a7f57b85df654ced6fa60d4bf0aaaeaefa8600c1cf085e0f1f50db230",
+    "Cloudy/rollback.png": "e176c849fe216c197edd06dcb140471fb157024dd8011b9ee413d7024ad99678",
+    "Cloudy/rough.log": "55ab91300e01580101d6b7dcc3e61771d0e87f652ac9ed6870c18eba995caedd",
+    "Cloudy/rough.png": "3644b311be79dda8e63dbf67c5cf458a238237c31de634b0d87537b3055818f9",
+    "Night/accessory.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "Night/base.log": "4cbaf91d261fa4b841ff73913ba2f60a431b579fed5659cfb2188aca23f93157",
+    "Night/base.png": "d6513dbf538be737745450a22a76f4d281972fd314bb32199c4830156d52c7ce",
+    "Night/camera.json": "b3eaa58f292dd45b24372bf780730909b3e26e3a4ba4a84f24b6afcd8e9787e3",
+    "Night/comparison.png": "87c0c30a2986cba22162a110c030948e94554f92c49004f2554331763eaf3890",
+    "Night/depth.f32": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+    "Night/emission-off.log": "3b12ced3add8e27fae149e1b2e0c6c9a07d18b57ae2bbedd6e09844441f0c00f",
+    "Night/emission-off.png": "d7645bacad3c0d35875fd726f7fb4b471d95fe31fd42c793d3c70801b440ba8d",
+    "Night/local.json": "ecd9fd5d409fdb6cdaa4591eac6bb0a1cf6ceb02d3c4d3afa951ae6bd8ae6174",
+    "Night/mounted.log": "884fe955f30caf60399a0f55e8f1bf90181aa240ab502850e123635e8a02a596",
+    "Night/mounted.png": "171202d4b5c2071a2fb65911b0eafb6e6a6e01b5a6b12de199415490c4ed476a",
+    "Night/original.png": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+    "Night/registration.json": "7d961773b036ef9292069620a30ecc60b6680d30d366e99bd36ed820715293ef",
+    "Night/rollback.log": "3fd5177d95dd4b9d5ccff978322d295c291dbc05c18fe8433359fdf9279b6892",
+    "Night/rollback.png": "d6513dbf538be737745450a22a76f4d281972fd314bb32199c4830156d52c7ce",
+    "Night/rough.log": "268b266c92fd7f40752dfb270df8418ec2aece0f76842cb94aa2b38e96e03987",
+    "Night/rough.png": "aaf5819d1041c98413289f884f37982966f9fba974857bd2b34caac6425e7cbd"
+  }
+}
