@@ -460,3 +460,9 @@ python -B tools/npr_room/test_story_signal_room_player.py --player $player --roo
 Win32 窗口样式核对置顶的应用和拒绝结果。
 两个进程通过 Vulkan 校验，退出分配归零。
 [显示版本报告](evidence/2026-11-21/display-payload/verification.json)保留来源与结果。
+
+## Release 原生窗口与媒体包
+
+项目中心、编辑器、Player、启动错误框和原生选择器的标题均为 `AzureRender`。选择器将操作提示放在对话框正文中，支持文件、目录、多选及取消。启动失败时，正文保留具体原因。
+
+主树和集成树使用同一组宿主源文件，并链接共享的运行时和平台库。从集成树安装目录发布媒体工程后，包内 Player 与安装目录的程序摘要一致。媒体工程通过原生导入、播放、存档、游戏启动器和命令入口回放。在协调目录运行 `python tools/active_release.py install` 可取得共用安装树，`media-package` 可取得与其匹配的已发布媒体工程。[构建来源、实际窗口与回放结果](../recovery/native-window-titles/verification.json) · [检查脚本与原始收据](../recovery/native-window-titles/checks.zip)
