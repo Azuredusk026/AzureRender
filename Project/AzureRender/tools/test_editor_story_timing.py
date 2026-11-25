@@ -70,7 +70,7 @@ def publish(host, install, folder):
     host.click("project.build")
     end = time.monotonic() + 300
     while time.monotonic() < end:
-        host.frames()
+        host.call("wait-frames", frames=6, timeoutMs=60000)
         receipt = host.workspace()["build"]
         if not receipt["running"] and Path(receipt["resultOutput"]) == package:
             break

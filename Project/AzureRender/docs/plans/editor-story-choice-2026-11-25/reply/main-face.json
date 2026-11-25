@@ -1,0 +1,303 @@
+{
+  "revision": "c861566",
+  "rows": [
+    {
+      "id": "paper",
+      "group": "clickheroine_normal_005",
+      "expression": 1,
+      "label": "Paper"
+    },
+    {
+      "id": "ink",
+      "group": "clickheroine_normal_009",
+      "expression": 4,
+      "label": "Ink"
+    }
+  ],
+  "cases": {
+    "original": [
+      {
+        "row": "paper",
+        "voice": "paper.wav",
+        "voiceSha256": "914ff17cff20c3be3b0d784426f503df430564c8b9fa9a933f4ca95f67dce35a",
+        "selected": 10,
+        "audioFrame": 11,
+        "firstOpen": 12,
+        "stopFrame": 108,
+        "closedBy": 124,
+        "neutralBy": 186,
+        "brow": 0.23999999463558197,
+        "peak": 0.7874816060066223,
+        "duration": 1.729342403628118,
+        "openingWeights": [
+          0.0,
+          0.012023912742733955,
+          0.23319615423679352,
+          0.7752500176429749,
+          0.2952499985694885
+        ],
+        "closingWeights": [
+          0.07214347273111343,
+          0.5332520604133606,
+          0.3903999924659729,
+          0.07545020431280136,
+          0.0
+        ]
+      },
+      {
+        "row": "ink",
+        "voice": "ink.wav",
+        "voiceSha256": "3e7918d1ca1ba1bdb2cd0ad95ae6e85398c6a76273d642c7e50f4ddba47bc7cb",
+        "selected": 265,
+        "audioFrame": 266,
+        "firstOpen": 267,
+        "stopFrame": 361,
+        "closedBy": 377,
+        "neutralBy": 439,
+        "brow": 0.7200000286102295,
+        "peak": 0.4331148564815521,
+        "duration": 1.6992290249433106,
+        "openingWeights": [
+          0.0,
+          0.006613151635974646,
+          0.1282578855752945,
+          0.4263874888420105,
+          0.16238750517368317
+        ],
+        "closingWeights": [
+          0.023155800998210907,
+          0.10908906161785126,
+          0.25986891984939575,
+          0.0263601653277874,
+          0.0
+        ]
+      }
+    ],
+    "changed": [
+      {
+        "row": "paper",
+        "voice": "retake.wav",
+        "voiceSha256": "ca66dea4875fc4ba6dcbd0e54049add961095936b928bee3ead3f91ef81fdaa1",
+        "selected": 10,
+        "audioFrame": 11,
+        "firstOpen": 12,
+        "stopFrame": 124,
+        "closedBy": 140,
+        "neutralBy": 202,
+        "brow": 0.949999988079071,
+        "peak": 0.7874816060066223,
+        "duration": 1.9842630385487527,
+        "openingWeights": [
+          0.0,
+          0.012023912742733955,
+          0.23319615423679352,
+          0.7752500176429749,
+          0.2952499985694885
+        ],
+        "closingWeights": [
+          0.6759341359138489,
+          0.35724741220474243,
+          0.02526087313890457,
+          0.15749631822109222,
+          0.0
+        ]
+      },
+      {
+        "row": "ink",
+        "voice": "ink.wav",
+        "voiceSha256": "3e7918d1ca1ba1bdb2cd0ad95ae6e85398c6a76273d642c7e50f4ddba47bc7cb",
+        "selected": 265,
+        "audioFrame": 266,
+        "firstOpen": 267,
+        "stopFrame": 360,
+        "closedBy": 376,
+        "neutralBy": 438,
+        "brow": 0.7200000286102295,
+        "peak": 0.4331148564815521,
+        "duration": 1.6992290249433106,
+        "openingWeights": [
+          0.0,
+          0.006613151635974646,
+          0.1282578855752945,
+          0.4263874888420105,
+          0.16238750517368317
+        ],
+        "closingWeights": [
+          0.08221609890460968,
+          0.0317431278526783,
+          0.21996647119522095,
+          0.024960832670331,
+          0.0
+        ]
+      }
+    ],
+    "undo-face": [
+      {
+        "row": "paper",
+        "voice": "retake.wav",
+        "voiceSha256": "ca66dea4875fc4ba6dcbd0e54049add961095936b928bee3ead3f91ef81fdaa1",
+        "selected": 10,
+        "audioFrame": 11,
+        "firstOpen": 12,
+        "stopFrame": 123,
+        "closedBy": 139,
+        "neutralBy": 201,
+        "brow": 0.23999999463558197,
+        "peak": 0.7874816060066223,
+        "duration": 1.9842630385487527,
+        "openingWeights": [
+          0.0,
+          0.012023912742733955,
+          0.23319615423679352,
+          0.7752500176429749,
+          0.2952499985694885
+        ],
+        "closingWeights": [
+          0.6349825263023376,
+          0.463589072227478,
+          0.08969029039144516,
+          0.13331301510334015,
+          0.0
+        ]
+      },
+      {
+        "row": "ink",
+        "voice": "ink.wav",
+        "voiceSha256": "3e7918d1ca1ba1bdb2cd0ad95ae6e85398c6a76273d642c7e50f4ddba47bc7cb",
+        "selected": 265,
+        "audioFrame": 266,
+        "firstOpen": 267,
+        "stopFrame": 362,
+        "closedBy": 378,
+        "neutralBy": 440,
+        "brow": 0.7200000286102295,
+        "peak": 0.4331148564815521,
+        "duration": 1.6992290249433106,
+        "openingWeights": [
+          0.0,
+          0.006613151635974646,
+          0.1282578855752945,
+          0.4263874888420105,
+          0.16238750517368317
+        ],
+        "closingWeights": [
+          8.304468510069791e-17,
+          0.20521262288093567,
+          0.2558324933052063,
+          0.03247750177979469,
+          0.0
+        ]
+      }
+    ],
+    "undo": [
+      {
+        "row": "ink",
+        "voice": "ink.wav",
+        "voiceSha256": "3e7918d1ca1ba1bdb2cd0ad95ae6e85398c6a76273d642c7e50f4ddba47bc7cb",
+        "selected": 10,
+        "audioFrame": 11,
+        "firstOpen": 12,
+        "stopFrame": 106,
+        "closedBy": 122,
+        "neutralBy": 184,
+        "brow": 0.7200000286102295,
+        "peak": 0.4331148564815521,
+        "duration": 1.6992290249433106,
+        "openingWeights": [
+          0.0,
+          0.006613151635974646,
+          0.1282578855752945,
+          0.4263874888420105,
+          0.16238750517368317
+        ],
+        "closingWeights": [
+          0.023155800998210907,
+          0.10908906161785126,
+          0.25986891984939575,
+          0.0263601653277874,
+          0.0
+        ]
+      },
+      {
+        "row": "paper",
+        "voice": "paper.wav",
+        "voiceSha256": "914ff17cff20c3be3b0d784426f503df430564c8b9fa9a933f4ca95f67dce35a",
+        "selected": 265,
+        "audioFrame": 266,
+        "firstOpen": 267,
+        "stopFrame": 364,
+        "closedBy": 380,
+        "neutralBy": 442,
+        "brow": 0.23999999463558197,
+        "peak": 0.7874816060066223,
+        "duration": 1.729342403628118,
+        "openingWeights": [
+          0.0,
+          0.012023912742733955,
+          0.23319615423679352,
+          0.7752500176429749,
+          0.2952499985694885
+        ],
+        "closingWeights": [
+          0.24792969226837158,
+          0.6299852728843689,
+          0.28565001487731934,
+          0.09419608861207962,
+          0.0
+        ]
+      }
+    ]
+  },
+  "facesSha256": "e659c918ec54523bb1f8f1e20f6a1a566a8822ab32834d059847e3e9980294fd",
+  "manifests": {
+    "original": "9bd0d276ae549d3df3a9cc09c6026791042e475e490885d3f58c695aab34eb3c",
+    "changed": "d5ca87acc6c712bb248e4449df3fc6276d471bddba0c4d9ea98f230b498f3068",
+    "undo-face": "6d66452d40765530b041c8448bb657a915d5c1cd824c2253bb1b7239f8484660",
+    "undo": "9bd0d276ae549d3df3a9cc09c6026791042e475e490885d3f58c695aab34eb3c"
+  },
+  "reader": "room-voice.lua",
+  "fps": 60,
+  "editorSha256": "d8b45d585a9ccea33fcf1701f66fa76f9287afe33c5c81f3e074455809c3be58",
+  "playerSha256": "a77c0eee89c870b8b650f1e0b8d8171ef8f757ff4e3bab4b2a96a21b3a59b127",
+  "source": "f8dcc54",
+  "batch": 2729,
+  "installRun": "20261125-014733-main-editor-room-publish-74b13d",
+  "sourceRows": {
+    "clickheroine_normal_005": {
+      "group": "clickheroine_normal_005",
+      "row": 1654,
+      "audioGuid": "f45b509c454881347afa26ebd36b62f0",
+      "faceMotion": 1,
+      "sourceSHA256": "41608c23aa249544d0126571886a75de1b9393b01d501ace74457eefe57d686d",
+      "mouthWeightDelta": 0.08769073,
+      "delay": 0.0,
+      "hold": 1.0,
+      "moveMouth": true,
+      "faceRoute": {
+        "blend": 0.25,
+        "name": "anim_face_shy_rest"
+      },
+      "entry": "HeroineClickNormal"
+    },
+    "clickheroine_normal_009": {
+      "group": "clickheroine_normal_009",
+      "row": 1658,
+      "audioGuid": "47e5893b793fc2343aa39431f99dbe61",
+      "faceMotion": 4,
+      "sourceSHA256": "ea5871bb67d5e8869a0d90cc40e078e63753014ab0df5206f76c9280f4d9df5e",
+      "mouthWeightDelta": 0.3202454,
+      "delay": 0.0,
+      "hold": 1.0,
+      "moveMouth": true,
+      "faceRoute": {
+        "blend": 0.25,
+        "name": "anim_face_shy_sad"
+      },
+      "entry": "HeroineClickNormal"
+    }
+  },
+  "sourceInventorySha256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "releasedProcesses": 4,
+  "archive": "main-face.zip",
+  "archiveSha256": "d519622c80f88da5e0ece860337d3f1692d33395255134a6d54769dc61b81d39"
+}
