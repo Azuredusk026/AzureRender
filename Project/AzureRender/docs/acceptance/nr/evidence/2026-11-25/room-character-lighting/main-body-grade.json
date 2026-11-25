@@ -1,0 +1,72 @@
+{
+  "source": "6166665",
+  "sourceBatch": 2715,
+  "sourceReceiptSha256": "06052d5eef027937e6d1449584a7162d4cf61a7726367621441366e8068ea688",
+  "mode": "frozen source frame and pixel attribution recomputation",
+  "results": {
+    "Cloudy": [
+      {
+        "phase": "rollback",
+        "frame": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8",
+        "regions": 3
+      },
+      {
+        "phase": "soft",
+        "frame": "e66a2db7ec4b7dd11c3b4f541eb9bc856da02a1ffd9a2a65c9134c7493ec7054",
+        "regions": 3
+      },
+      {
+        "phase": "base-boost",
+        "frame": "2fd475a10aa921c68ed880219a0e71bba3dcdc8509bf90ae056333d0b529688d",
+        "regions": 3
+      },
+      {
+        "phase": "soft-boost",
+        "frame": "89b74950536ce7afcce4ef1e33f1569aa69037c8e77a72968c4ab4c93fb18df6",
+        "regions": 3
+      },
+      {
+        "phase": "soft-rollback",
+        "frame": "e66a2db7ec4b7dd11c3b4f541eb9bc856da02a1ffd9a2a65c9134c7493ec7054",
+        "regions": 3
+      },
+      {
+        "phase": "soft-clip",
+        "frame": "aaf914e7732cde15b6e021c1366e602a216b01b81f0fc9bafceed00da3b33949",
+        "regions": 3
+      },
+      {
+        "phase": "soft-boost-clip",
+        "frame": "112d3ac86159e699875cb0f2c9b569e094871805477b2c4c194141c0a03171cd",
+        "regions": 3
+      }
+    ],
+    "Night": [
+      {
+        "phase": "rollback",
+        "frame": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d",
+        "regions": 3
+      },
+      {
+        "phase": "soft",
+        "frame": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+        "regions": 3
+      },
+      {
+        "phase": "base-boost",
+        "frame": "d12c61c9af4a81c4fc58c1032b91351fd2215dd98137fa52cee4f42c4af2fc5c",
+        "regions": 3
+      },
+      {
+        "phase": "soft-boost",
+        "frame": "4fe893437d5070f2f3efd8842f8e4b7ad1cf754272c10d0e3ba6c1a25c6be804",
+        "regions": 3
+      },
+      {
+        "phase": "soft-rollback",
+        "frame": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+        "regions": 3
+      }
+    ]
+  }
+}

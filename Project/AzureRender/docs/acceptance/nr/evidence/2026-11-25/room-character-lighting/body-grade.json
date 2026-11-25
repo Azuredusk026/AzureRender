@@ -1,0 +1,351 @@
+{
+  "run": "20261125-191137-quality-body-post-grade-ed2f35",
+  "queue": 2715,
+  "player": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "regionOwnership": "2704 hidden draw and 2 mm original depth",
+  "results": {
+    "Cloudy": {
+      "cells": {
+        "plain": {
+          "frame": "f32240d07ef49ebae95720d94de84198ffaa421d8015f2c05b9f7f2af52c19d8",
+          "model": "f4e69a4ce489580900457c4d659b84686f9ed9645e76f917d3d5f559e48cefe6",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 45.378897363843166,
+              "changedPixels": 0
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 86.53547482472912,
+              "changedPixels": 0
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 92.20007085104609,
+              "changedPixels": 0
+            }
+          }
+        },
+        "bands": {
+          "frame": "e66a2db7ec4b7dd11c3b4f541eb9bc856da02a1ffd9a2a65c9134c7493ec7054",
+          "model": "5bab69b84cd105e04b0263a6e391cc5b3bbc1b36f5782572f13a1331922c3ad7",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 42.544894955171955,
+              "changedPixels": 4982
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 77.04945825366475,
+              "changedPixels": 13069
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 85.46609569058931,
+              "changedPixels": 31963
+            }
+          }
+        },
+        "plainBoost": {
+          "frame": "2fd475a10aa921c68ed880219a0e71bba3dcdc8509bf90ae056333d0b529688d",
+          "lut": "221891c8e2c2edd5cb0575d0f4525d8525fe25a74209fe22694a32b5f00c78bb",
+          "model": "f4e69a4ce489580900457c4d659b84686f9ed9645e76f917d3d5f559e48cefe6",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 37.3930148534725,
+              "changedPixels": 4982
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 71.24670490758444,
+              "changedPixels": 13075
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 78.83419813286655,
+              "changedPixels": 31992
+            }
+          }
+        },
+        "bandsBoost": {
+          "frame": "89b74950536ce7afcce4ef1e33f1569aa69037c8e77a72968c4ab4c93fb18df6",
+          "lut": "221891c8e2c2edd5cb0575d0f4525d8525fe25a74209fe22694a32b5f00c78bb",
+          "model": "5bab69b84cd105e04b0263a6e391cc5b3bbc1b36f5782572f13a1331922c3ad7",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 33.56155493108524,
+              "changedPixels": 4982
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 59.87232632249841,
+              "changedPixels": 13075
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 70.46176127365175,
+              "changedPixels": 31992
+            }
+          }
+        }
+      },
+      "rollback": {
+        "frame": "e66a2db7ec4b7dd11c3b4f541eb9bc856da02a1ffd9a2a65c9134c7493ec7054",
+        "lut": "f13fb030f32a208f6148b2959895c5cf7bcb479fa6a147f4345f45ce7917c34e",
+        "model": "5bab69b84cd105e04b0263a6e391cc5b3bbc1b36f5782572f13a1331922c3ad7",
+        "regions": {
+          "upper": {
+            "depthPixels": 4982,
+            "confirmedPixels": 4982,
+            "baselineMAD": 45.378897363843166,
+            "candidateMAD": 42.544894955171955,
+            "changedPixels": 4982
+          },
+          "lower": {
+            "depthPixels": 13075,
+            "confirmedPixels": 13075,
+            "baselineMAD": 86.53547482472912,
+            "candidateMAD": 77.04945825366475,
+            "changedPixels": 13069
+          },
+          "all": {
+            "depthPixels": 31992,
+            "confirmedPixels": 31992,
+            "baselineMAD": 92.20007085104609,
+            "candidateMAD": 85.46609569058931,
+            "changedPixels": 31963
+          }
+        }
+      },
+      "directOutput": {
+        "soft-clip": {
+          "frame": "aaf914e7732cde15b6e021c1366e602a216b01b81f0fc9bafceed00da3b33949",
+          "lut": "2c36f48e0e1d1cd3f2662acc322d0fe81206f961d5b5f2f57c097e7331963483",
+          "model": "5bab69b84cd105e04b0263a6e391cc5b3bbc1b36f5782572f13a1331922c3ad7",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 38.766425799545026,
+              "changedPixels": 4982
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 67.4068323773104,
+              "changedPixels": 13075
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 79.71575185463033,
+              "changedPixels": 31992
+            }
+          }
+        },
+        "soft-boost-clip": {
+          "frame": "112d3ac86159e699875cb0f2c9b569e094871805477b2c4c194141c0a03171cd",
+          "lut": "4ef333b237e8c56a4b6f289a383eac3066104bda163e32e1dae625e30781474b",
+          "model": "5bab69b84cd105e04b0263a6e391cc5b3bbc1b36f5782572f13a1331922c3ad7",
+          "regions": {
+            "upper": {
+              "depthPixels": 4982,
+              "confirmedPixels": 4982,
+              "baselineMAD": 45.378897363843166,
+              "candidateMAD": 34.80355948079754,
+              "changedPixels": 4982
+            },
+            "lower": {
+              "depthPixels": 13075,
+              "confirmedPixels": 13075,
+              "baselineMAD": 86.53547482472912,
+              "candidateMAD": 50.81858508604206,
+              "changedPixels": 13075
+            },
+            "all": {
+              "depthPixels": 31992,
+              "confirmedPixels": 31992,
+              "baselineMAD": 92.20007085104609,
+              "candidateMAD": 65.29053096607485,
+              "changedPixels": 31992
+            }
+          }
+        }
+      }
+    },
+    "Night": {
+      "cells": {
+        "plain": {
+          "frame": "283da3b698b6f66dafcfcce86916d9f05c8c881e16179c5e1e074b75dcc12f4d",
+          "model": "9ab1fc9978c551b7fb4a3fc5bd281b0225d1fefebad7bc456ad9b6b542509d08",
+          "regions": {
+            "upper": {
+              "depthPixels": 4983,
+              "confirmedPixels": 4983,
+              "baselineMAD": 20.88962472406181,
+              "candidateMAD": 20.88962472406181,
+              "changedPixels": 0
+            },
+            "lower": {
+              "depthPixels": 10511,
+              "confirmedPixels": 10511,
+              "baselineMAD": 33.02812926140868,
+              "candidateMAD": 33.02812926140868,
+              "changedPixels": 0
+            },
+            "all": {
+              "depthPixels": 32330,
+              "confirmedPixels": 32330,
+              "baselineMAD": 24.65841839364883,
+              "candidateMAD": 24.65841839364883,
+              "changedPixels": 0
+            }
+          }
+        },
+        "bands": {
+          "frame": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+          "model": "1af52e0bce7c8747bdaa2935c539aeaf1684522f7f5959201be6eb54ac4f0b72",
+          "regions": {
+            "upper": {
+              "depthPixels": 4983,
+              "confirmedPixels": 4983,
+              "baselineMAD": 20.88962472406181,
+              "candidateMAD": 30.386982406849956,
+              "changedPixels": 4983
+            },
+            "lower": {
+              "depthPixels": 10511,
+              "confirmedPixels": 10511,
+              "baselineMAD": 33.02812926140868,
+              "candidateMAD": 23.102051818729585,
+              "changedPixels": 10511
+            },
+            "all": {
+              "depthPixels": 32330,
+              "confirmedPixels": 32330,
+              "baselineMAD": 24.65841839364883,
+              "candidateMAD": 24.562841530054644,
+              "changedPixels": 32330
+            }
+          }
+        },
+        "plainBoost": {
+          "frame": "d12c61c9af4a81c4fc58c1032b91351fd2215dd98137fa52cee4f42c4af2fc5c",
+          "lut": "acb7161967361ecc21644c41a6efc2750706fe15703a1b18e3e309c1525caa02",
+          "model": "9ab1fc9978c551b7fb4a3fc5bd281b0225d1fefebad7bc456ad9b6b542509d08",
+          "regions": {
+            "upper": {
+              "depthPixels": 4983,
+              "confirmedPixels": 4983,
+              "baselineMAD": 20.88962472406181,
+              "candidateMAD": 19.486788413940733,
+              "changedPixels": 4983
+            },
+            "lower": {
+              "depthPixels": 10511,
+              "confirmedPixels": 10511,
+              "baselineMAD": 33.02812926140868,
+              "candidateMAD": 36.5519931500333,
+              "changedPixels": 10511
+            },
+            "all": {
+              "depthPixels": 32330,
+              "confirmedPixels": 32330,
+              "baselineMAD": 24.65841839364883,
+              "candidateMAD": 26.78609134962367,
+              "changedPixels": 32330
+            }
+          }
+        },
+        "bandsBoost": {
+          "frame": "4fe893437d5070f2f3efd8842f8e4b7ad1cf754272c10d0e3ba6c1a25c6be804",
+          "lut": "acb7161967361ecc21644c41a6efc2750706fe15703a1b18e3e309c1525caa02",
+          "model": "1af52e0bce7c8747bdaa2935c539aeaf1684522f7f5959201be6eb54ac4f0b72",
+          "regions": {
+            "upper": {
+              "depthPixels": 4983,
+              "confirmedPixels": 4983,
+              "baselineMAD": 20.88962472406181,
+              "candidateMAD": 28.15679978593886,
+              "changedPixels": 4983
+            },
+            "lower": {
+              "depthPixels": 10511,
+              "confirmedPixels": 10511,
+              "baselineMAD": 33.02812926140868,
+              "candidateMAD": 24.34846034313259,
+              "changedPixels": 10511
+            },
+            "all": {
+              "depthPixels": 32330,
+              "confirmedPixels": 32330,
+              "baselineMAD": 24.65841839364883,
+              "candidateMAD": 24.666831632127025,
+              "changedPixels": 32330
+            }
+          }
+        }
+      },
+      "rollback": {
+        "frame": "abcfcf1220c2e14664bc6ca6eeaba9998d8765cb8a7ce2e19b8c86b3ded334ff",
+        "lut": "cf21cf5ce049ab469fc1dd5b08974257909d17e233d5b096423d9dd9161ad547",
+        "model": "1af52e0bce7c8747bdaa2935c539aeaf1684522f7f5959201be6eb54ac4f0b72",
+        "regions": {
+          "upper": {
+            "depthPixels": 4983,
+            "confirmedPixels": 4983,
+            "baselineMAD": 20.88962472406181,
+            "candidateMAD": 30.386982406849956,
+            "changedPixels": 4983
+          },
+          "lower": {
+            "depthPixels": 10511,
+            "confirmedPixels": 10511,
+            "baselineMAD": 33.02812926140868,
+            "candidateMAD": 23.102051818729585,
+            "changedPixels": 10511
+          },
+          "all": {
+            "depthPixels": 32330,
+            "confirmedPixels": 32330,
+            "baselineMAD": 24.65841839364883,
+            "candidateMAD": 24.562841530054644,
+            "changedPixels": 32330
+          }
+        }
+      },
+      "directOutput": {}
+    }
+  }
+}
