@@ -1,0 +1,556 @@
+{
+  "run": "20261125-053703-quality-wall-decals-254f4c",
+  "queue": 2683,
+  "playerSha256": "b3f4973fcbc54cb55052aed3c451345c2720495ed47a30c1e7774ed1c72c66ee",
+  "inputs": {
+    "Texture2D\\t_decal.png": "64376e4c0cf8917f7a9e939ce5805ea57c43156220e23b04ec8be8eaf1cf077e",
+    "Texture2D\\t_decal.png.meta": "bbf3f5dbaa2cd93eba60ebd64977e0a4e186ea5e6f9216ac8ffc67d683ea25a3",
+    "Material\\mt_decal.mat": "44c4eb27816899bccd37c691212acce2c2c62b8c29cf11352a5ec7311fea75f7",
+    "App\\Scenes\\RoomScene.unity": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8"
+  },
+  "modelSlot": "name:unity-slot-0",
+  "cliReproduced": 4,
+  "binaryTailsIdentical": 4,
+  "depthToleranceMeters": 0.002,
+  "results": {
+    "Night": {
+      "regions": {
+        "map_model/model/m_art3/decal": {
+          "matched": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 0
+        },
+        "map_model/model/m_paper/decal": {
+          "matched": {
+            "count": 654,
+            "mad": {
+              "baseline": 76.58919469928644,
+              "card": 28.05861365953109,
+              "receiver": 60.881753312945975
+            },
+            "changedFromReceiver": {
+              "baseline": 654,
+              "card": 565,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 122,
+            "mad": {
+              "baseline": 57.650273224043715,
+              "card": 39.74590163934426,
+              "receiver": 41.78415300546448
+            },
+            "changedFromReceiver": {
+              "baseline": 122,
+              "card": 33,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 532,
+            "mad": {
+              "baseline": 80.93233082706767,
+              "card": 25.37844611528822,
+              "receiver": 65.26127819548873
+            },
+            "changedFromReceiver": {
+              "baseline": 532,
+              "card": 532,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 2153
+        },
+        "map_model/model/m_art2/decal": {
+          "matched": {
+            "count": 328,
+            "mad": {
+              "baseline": 102.2510162601626,
+              "card": 54.517276422764226,
+              "receiver": 77.48475609756098
+            },
+            "changedFromReceiver": {
+              "baseline": 328,
+              "card": 322,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 43,
+            "mad": {
+              "baseline": 96.51937984496124,
+              "card": 71.96124031007751,
+              "receiver": 73.03875968992249
+            },
+            "changedFromReceiver": {
+              "baseline": 43,
+              "card": 37,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 279,
+            "mad": {
+              "baseline": 103.28673835125448,
+              "card": 51.47550776583034,
+              "receiver": 78.2700119474313
+            },
+            "changedFromReceiver": {
+              "baseline": 279,
+              "card": 279,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 1321
+        },
+        "map_model/model/m_paper2/decal": {
+          "matched": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 2094
+        }
+      },
+      "combined": {
+        "pixels": 982,
+        "mad": {
+          "baseline": 85.16055668703326,
+          "card": 36.89613034623218,
+          "receiver": 66.42735913102511
+        }
+      },
+      "materials": [
+        {
+          "node": "exchange-node-17948423897005218-304",
+          "path": "map_model/model/m_wall/m_wall_b",
+          "role": "receiver",
+          "mesh": "863656838c751e147992c11981ad25d7.glb",
+          "source": "608d5869b5c01648b6a2393a916f7835f3611de9367d6dfd922049cfb9b0ee42",
+          "material": "mt_wall_b"
+        },
+        {
+          "node": "exchange-node-17948423897005559-344",
+          "path": "map_model/model/m_art2/m_paper2",
+          "role": "receiver",
+          "mesh": "c77707b8c5b8f94479d4d773f0fdda92-2-1.glb",
+          "source": "1289ae1da5d1da21e94e31128968163e5157faeec2005ad97a2482bf12e4ea63",
+          "material": "mt_combined_prop_far"
+        },
+        {
+          "node": "exchange-node-17948423897005595-348",
+          "path": "map_model/model/m_paper/m_paper",
+          "role": "receiver",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-6-1.glb",
+          "source": "86723dfb988a94398440cbc015230416f731f277a915941e86fd1e580b872d1c",
+          "material": "mt_combined_prop_far"
+        },
+        {
+          "node": "exchange-node-17948423897008956-383",
+          "path": "map_model/model/m_art3/decal",
+          "role": "card",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-29-1.glb",
+          "source": "6c317da30c04feff454eceac9b26377e440bf0eea0cc7eb8219a33743b20a3fb",
+          "material": "mt_decal",
+          "candidate": "card-7bde3a7128dc707438e1ab7ebc06a017-29-1.glb",
+          "candidateSha256": "71c6b34850e4a6ca51018464410a8d8ec090503fdf2fec3ea76e47727e1149a6"
+        },
+        {
+          "node": "exchange-node-17948423897009178-402",
+          "path": "map_model/model/m_paper/decal",
+          "role": "card",
+          "mesh": "32ffe8b741426e64cba5b086351d7c99-6-1.glb",
+          "source": "9d53b227a2546cc4bdd5258e24b0f0d11229c1b989ac75e5e26472b7e2b59709",
+          "material": "mt_decal",
+          "candidate": "card-32ffe8b741426e64cba5b086351d7c99-6-1.glb",
+          "candidateSha256": "4e0d0475664cc93155c37218a513467650631ace16e001c10d9702b4ac025d7f"
+        },
+        {
+          "node": "exchange-node-17948423897009320-420",
+          "path": "map_model/model/m_art2/decal",
+          "role": "card",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-24-1.glb",
+          "source": "0bc041e29b5a7f2bf690c7a6f3e58a2cbd2307243eac07e24ea9e4666bd46bae",
+          "material": "mt_decal",
+          "candidate": "card-7bde3a7128dc707438e1ab7ebc06a017-24-1.glb",
+          "candidateSha256": "81223cd43e78c4c8f1b13989ac2c6d30faea2515d300eedd850ff52a4ca3cb45"
+        },
+        {
+          "node": "exchange-node-17948423897011692-430",
+          "path": "map_model/model/m_wall/m_wall_a",
+          "role": "receiver",
+          "mesh": "aecd9b44a60a373458f9b92146aefd60-0-1.glb",
+          "source": "ab05210cf899f980e20e6b8063c45a0783bc5fb4a9a86a2252bdd5c85807a4a7",
+          "material": "mt_wall_b"
+        },
+        {
+          "node": "exchange-node-17948423897011744-435",
+          "path": "map_model/model/m_paper2/decal",
+          "role": "card",
+          "mesh": "ce736e39dc991764cb2dca8006b944c5-33-1.glb",
+          "source": "96e11a42b01573bf5e2b5bf4044d44bedcc181a9d0aecff6332f27c76cb80553",
+          "material": "mt_decal",
+          "candidate": "card-ce736e39dc991764cb2dca8006b944c5-33-1.glb",
+          "candidateSha256": "bdc5087b020a3d960c89d5f404553e2f0c2651645b7ee5ce1303d403e302017c"
+        },
+        {
+          "node": "exchange-node-17948423897011921-456",
+          "path": "map_model/model/m_paper2/m_paper",
+          "role": "receiver",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-22-1.glb",
+          "source": "c87e5eda2fc1556b42cf40b43d9d4716463434c9d47fc7f01cfa37ddd43f902f",
+          "material": "mt_combined_prop_far"
+        }
+      ],
+      "original": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "depth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "frames": {
+        "baseline": "35fc7df3613f1399ec2fbcca92895f9fd95942de8c1d497d5b5c9e77e6e15c4a",
+        "card": "6aa0a417e3bd8db1df6de5f7b8717c7d5d8e99c95b5ab8efe6415814bec383ca",
+        "receiver": "2fc0c46922a462b15c28d19ea92a9634bb72f1ae10b21b67ec2be4a1e99ef472"
+      }
+    },
+    "Cloudy": {
+      "regions": {
+        "map_model/model/m_art3/decal": {
+          "matched": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 0
+        },
+        "map_model/model/m_paper/decal": {
+          "matched": {
+            "count": 654,
+            "mad": {
+              "baseline": 89.31039755351682,
+              "card": 23.414882772680937,
+              "receiver": 74.97196738022426
+            },
+            "changedFromReceiver": {
+              "baseline": 654,
+              "card": 570,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 122,
+            "mad": {
+              "baseline": 65.07103825136612,
+              "card": 47.19945355191257,
+              "receiver": 50.032786885245905
+            },
+            "changedFromReceiver": {
+              "baseline": 122,
+              "card": 38,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 532,
+            "mad": {
+              "baseline": 94.86904761904762,
+              "card": 17.960526315789473,
+              "receiver": 80.69110275689223
+            },
+            "changedFromReceiver": {
+              "baseline": 532,
+              "card": 532,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 2153
+        },
+        "map_model/model/m_art2/decal": {
+          "matched": {
+            "count": 328,
+            "mad": {
+              "baseline": 104.29369918699187,
+              "card": 39.23170731707317,
+              "receiver": 73.1808943089431
+            },
+            "changedFromReceiver": {
+              "baseline": 328,
+              "card": 328,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 43,
+            "mad": {
+              "baseline": 91.31782945736434,
+              "card": 59.92248062015504,
+              "receiver": 61.70542635658915
+            },
+            "changedFromReceiver": {
+              "baseline": 43,
+              "card": 43,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 279,
+            "mad": {
+              "baseline": 106.59856630824373,
+              "card": 35.62126642771804,
+              "receiver": 75.19593787335722
+            },
+            "changedFromReceiver": {
+              "baseline": 279,
+              "card": 279,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 1321
+        },
+        "map_model/model/m_paper2/decal": {
+          "matched": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "clearAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "inkAlpha": {
+            "count": 0,
+            "mad": {
+              "baseline": null,
+              "card": null,
+              "receiver": null
+            },
+            "changedFromReceiver": {
+              "baseline": 0,
+              "card": 0,
+              "receiver": 0
+            }
+          },
+          "projectedPixels": 2094
+        }
+      },
+      "combined": {
+        "pixels": 982,
+        "mad": {
+          "baseline": 94.31500339443313,
+          "card": 28.697895451459605,
+          "receiver": 74.37372708757637
+        }
+      },
+      "materials": [
+        {
+          "node": "exchange-node-17948423897005218-304",
+          "path": "map_model/model/m_wall/m_wall_b",
+          "role": "receiver",
+          "mesh": "863656838c751e147992c11981ad25d7.glb",
+          "source": "608d5869b5c01648b6a2393a916f7835f3611de9367d6dfd922049cfb9b0ee42",
+          "material": "mt_wall_b"
+        },
+        {
+          "node": "exchange-node-17948423897005559-344",
+          "path": "map_model/model/m_art2/m_paper2",
+          "role": "receiver",
+          "mesh": "c77707b8c5b8f94479d4d773f0fdda92-2-1.glb",
+          "source": "1289ae1da5d1da21e94e31128968163e5157faeec2005ad97a2482bf12e4ea63",
+          "material": "mt_combined_prop_far"
+        },
+        {
+          "node": "exchange-node-17948423897005595-348",
+          "path": "map_model/model/m_paper/m_paper",
+          "role": "receiver",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-6-1.glb",
+          "source": "86723dfb988a94398440cbc015230416f731f277a915941e86fd1e580b872d1c",
+          "material": "mt_combined_prop_far"
+        },
+        {
+          "node": "exchange-node-17948423897008956-383",
+          "path": "map_model/model/m_art3/decal",
+          "role": "card",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-29-1.glb",
+          "source": "6c317da30c04feff454eceac9b26377e440bf0eea0cc7eb8219a33743b20a3fb",
+          "material": "mt_decal",
+          "candidate": "card-7bde3a7128dc707438e1ab7ebc06a017-29-1.glb",
+          "candidateSha256": "71c6b34850e4a6ca51018464410a8d8ec090503fdf2fec3ea76e47727e1149a6"
+        },
+        {
+          "node": "exchange-node-17948423897009178-402",
+          "path": "map_model/model/m_paper/decal",
+          "role": "card",
+          "mesh": "32ffe8b741426e64cba5b086351d7c99-6-1.glb",
+          "source": "9d53b227a2546cc4bdd5258e24b0f0d11229c1b989ac75e5e26472b7e2b59709",
+          "material": "mt_decal",
+          "candidate": "card-32ffe8b741426e64cba5b086351d7c99-6-1.glb",
+          "candidateSha256": "4e0d0475664cc93155c37218a513467650631ace16e001c10d9702b4ac025d7f"
+        },
+        {
+          "node": "exchange-node-17948423897009320-420",
+          "path": "map_model/model/m_art2/decal",
+          "role": "card",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-24-1.glb",
+          "source": "0bc041e29b5a7f2bf690c7a6f3e58a2cbd2307243eac07e24ea9e4666bd46bae",
+          "material": "mt_decal",
+          "candidate": "card-7bde3a7128dc707438e1ab7ebc06a017-24-1.glb",
+          "candidateSha256": "81223cd43e78c4c8f1b13989ac2c6d30faea2515d300eedd850ff52a4ca3cb45"
+        },
+        {
+          "node": "exchange-node-17948423897011692-430",
+          "path": "map_model/model/m_wall/m_wall_a",
+          "role": "receiver",
+          "mesh": "aecd9b44a60a373458f9b92146aefd60-0-1.glb",
+          "source": "ab05210cf899f980e20e6b8063c45a0783bc5fb4a9a86a2252bdd5c85807a4a7",
+          "material": "mt_wall_b"
+        },
+        {
+          "node": "exchange-node-17948423897011744-435",
+          "path": "map_model/model/m_paper2/decal",
+          "role": "card",
+          "mesh": "ce736e39dc991764cb2dca8006b944c5-33-1.glb",
+          "source": "96e11a42b01573bf5e2b5bf4044d44bedcc181a9d0aecff6332f27c76cb80553",
+          "material": "mt_decal",
+          "candidate": "card-ce736e39dc991764cb2dca8006b944c5-33-1.glb",
+          "candidateSha256": "bdc5087b020a3d960c89d5f404553e2f0c2651645b7ee5ce1303d403e302017c"
+        },
+        {
+          "node": "exchange-node-17948423897011921-456",
+          "path": "map_model/model/m_paper2/m_paper",
+          "role": "receiver",
+          "mesh": "7bde3a7128dc707438e1ab7ebc06a017-22-1.glb",
+          "source": "c87e5eda2fc1556b42cf40b43d9d4716463434c9d47fc7f01cfa37ddd43f902f",
+          "material": "mt_combined_prop_far"
+        }
+      ],
+      "original": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "depth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "frames": {
+        "baseline": "62f507bf52c3138e1a367532d7d434ee52f81f4aefbdd165f0b329a6e9bef7fe",
+        "card": "da72ca4f2186b7ae35b454eec4913739c74a94c93c49ed35d6a7afb9b70bf7cf",
+        "receiver": "738ad05121001662caebcd208c89a623e0470562aee7bd77738e6c0dc4a4308e",
+        "rollback": "62f507bf52c3138e1a367532d7d434ee52f81f4aefbdd165f0b329a6e9bef7fe"
+      }
+    }
+  }
+}

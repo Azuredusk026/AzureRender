@@ -1,0 +1,99 @@
+{
+  "source": "1eaa0d4",
+  "batch": 2696,
+  "player": "e816d27fda5eff930f835119485a97bede957593befc3a14361010c15c9409d5",
+  "inputs": {
+    "Texture2D\\t_decal.png": "64376e4c0cf8917f7a9e939ce5805ea57c43156220e23b04ec8be8eaf1cf077e",
+    "Texture2D\\t_decal.png.meta": "bbf3f5dbaa2cd93eba60ebd64977e0a4e186ea5e6f9216ac8ffc67d683ea25a3",
+    "Material\\mt_decal.mat": "44c4eb27816899bccd37c691212acce2c2c62b8c29cf11352a5ec7311fea75f7",
+    "App\\Scenes\\RoomScene.unity": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8"
+  },
+  "depthToleranceMeters": 0.002,
+  "weather": {
+    "Night": {
+      "sourceFrame": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469",
+      "sourceDepth": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+      "combined": {
+        "pixels": 982,
+        "mad": {
+          "baseline": 85.16055668703326,
+          "card": 36.89613034623218,
+          "receiver": 66.42735913102511
+        }
+      },
+      "matches": {
+        "map_model/model/m_art3/decal": 0,
+        "map_model/model/m_paper/decal": 654,
+        "map_model/model/m_art2/decal": 328,
+        "map_model/model/m_paper2/decal": 0
+      },
+      "frames": {
+        "baseline": "35fc7df3613f1399ec2fbcca92895f9fd95942de8c1d497d5b5c9e77e6e15c4a",
+        "card": "6aa0a417e3bd8db1df6de5f7b8717c7d5d8e99c95b5ab8efe6415814bec383ca",
+        "receiver": "2fc0c46922a462b15c28d19ea92a9634bb72f1ae10b21b67ec2be4a1e99ef472"
+      },
+      "models": {
+        "7bde3a7128dc707438e1ab7ebc06a017-29-1.glb": {
+          "source": "6c317da30c04feff454eceac9b26377e440bf0eea0cc7eb8219a33743b20a3fb",
+          "candidate": "71c6b34850e4a6ca51018464410a8d8ec090503fdf2fec3ea76e47727e1149a6"
+        },
+        "32ffe8b741426e64cba5b086351d7c99-6-1.glb": {
+          "source": "9d53b227a2546cc4bdd5258e24b0f0d11229c1b989ac75e5e26472b7e2b59709",
+          "candidate": "4e0d0475664cc93155c37218a513467650631ace16e001c10d9702b4ac025d7f"
+        },
+        "7bde3a7128dc707438e1ab7ebc06a017-24-1.glb": {
+          "source": "0bc041e29b5a7f2bf690c7a6f3e58a2cbd2307243eac07e24ea9e4666bd46bae",
+          "candidate": "81223cd43e78c4c8f1b13989ac2c6d30faea2515d300eedd850ff52a4ca3cb45"
+        },
+        "ce736e39dc991764cb2dca8006b944c5-33-1.glb": {
+          "source": "96e11a42b01573bf5e2b5bf4044d44bedcc181a9d0aecff6332f27c76cb80553",
+          "candidate": "bdc5087b020a3d960c89d5f404553e2f0c2651645b7ee5ce1303d403e302017c"
+        }
+      }
+    },
+    "Cloudy": {
+      "sourceFrame": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+      "sourceDepth": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+      "combined": {
+        "pixels": 982,
+        "mad": {
+          "baseline": 94.31500339443313,
+          "card": 28.697895451459605,
+          "receiver": 74.37372708757637
+        }
+      },
+      "matches": {
+        "map_model/model/m_art3/decal": 0,
+        "map_model/model/m_paper/decal": 654,
+        "map_model/model/m_art2/decal": 328,
+        "map_model/model/m_paper2/decal": 0
+      },
+      "frames": {
+        "baseline": "62f507bf52c3138e1a367532d7d434ee52f81f4aefbdd165f0b329a6e9bef7fe",
+        "card": "da72ca4f2186b7ae35b454eec4913739c74a94c93c49ed35d6a7afb9b70bf7cf",
+        "receiver": "738ad05121001662caebcd208c89a623e0470562aee7bd77738e6c0dc4a4308e",
+        "rollback": "62f507bf52c3138e1a367532d7d434ee52f81f4aefbdd165f0b329a6e9bef7fe"
+      },
+      "models": {
+        "7bde3a7128dc707438e1ab7ebc06a017-29-1.glb": {
+          "source": "6c317da30c04feff454eceac9b26377e440bf0eea0cc7eb8219a33743b20a3fb",
+          "candidate": "71c6b34850e4a6ca51018464410a8d8ec090503fdf2fec3ea76e47727e1149a6"
+        },
+        "32ffe8b741426e64cba5b086351d7c99-6-1.glb": {
+          "source": "9d53b227a2546cc4bdd5258e24b0f0d11229c1b989ac75e5e26472b7e2b59709",
+          "candidate": "4e0d0475664cc93155c37218a513467650631ace16e001c10d9702b4ac025d7f"
+        },
+        "7bde3a7128dc707438e1ab7ebc06a017-24-1.glb": {
+          "source": "0bc041e29b5a7f2bf690c7a6f3e58a2cbd2307243eac07e24ea9e4666bd46bae",
+          "candidate": "81223cd43e78c4c8f1b13989ac2c6d30faea2515d300eedd850ff52a4ca3cb45"
+        },
+        "ce736e39dc991764cb2dca8006b944c5-33-1.glb": {
+          "source": "96e11a42b01573bf5e2b5bf4044d44bedcc181a9d0aecff6332f27c76cb80553",
+          "candidate": "bdc5087b020a3d960c89d5f404553e2f0c2651645b7ee5ce1303d403e302017c"
+        }
+      }
+    }
+  },
+  "archive": "D:\\Projects\\FYP\\Project\\AzureRender\\assets_private\\npr-room-dev\\windows-atmosphere-reference\\original-room-dynamics\\main-wall-decals-20261125-055505\\frames.zip",
+  "archiveSHA256": "8b2951baaf46984cee9ee72f466acc3068990e21aafdfc50ebf271ab106f939b"
+}
