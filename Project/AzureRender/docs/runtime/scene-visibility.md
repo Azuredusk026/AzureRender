@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-05
+> 更新日期：2026-11-26
 > 源码入口：`CharacterSceneRenderer.*`、`CameraProjection.hpp`、`TransformParity.hpp`
 
 ## 镜头与距离
@@ -72,3 +72,19 @@ python tools/test_scene_visibility_gpu.py --executable build/ninja-msvc-release/
 ```
 
 夹具覆盖镜像、混合奇偶性批次、双面、透明、深度与裁剪边界。法线与切线比较使用导入烘焙结果作为独立参照。每次捕获检查验证层与资源释放。
+
+## 导入网格的活动状态
+
+静态合批网格使用世界坐标保存几何。源场景层级中的天气开关可通过
+`sceneImports` 的节点映射绑定到这些网格。映射文件以导入节点键为键，
+以源对象的完整层级路径为值。每个目标节点应具有资源引用。
+
+```text
+python -B tools/apply_capture_visibility.py input.azurelevel paths.json frame.json output.azurelevel --import-name RoomScene
+```
+
+输入帧包含完整的 `activeObjects` 和 `renderers` 记录，且
+`metadataOnly` 为假。工具检查路径所属的场景根和活动对象的渲染器记录，
+将目标的层级活动状态与渲染器 `enabled` 合并，写入新关卡对应节点的
+`azure.renderable.data.visible`。相机视锥裁剪由 Player 在当前视角计算。
+活动路径缺少渲染器记录、路径有歧义或导入节点无法解析时，命令报告对应键。

@@ -1,0 +1,45 @@
+{
+  "container": "cf2541163e7cdee428d549f3fbae0873f7341f69f978c58df66a5004d2a06b9d",
+  "shaderObject": 734,
+  "shaderHash": "52cc22d4f1cbb59b1254b3c8ce8e37c6b6e2ed7bb3c1a96801a1818d63f26906",
+  "textureObject": 396,
+  "textureHash": "10913974ea1801dbfe50ed7d9afc6f9f6959f2c6b6cf8cf0d0f475011b63d72b",
+  "textureMips": 9,
+  "passes": {
+    "Universal Forward": {
+      "fragmentSHA256": "3c2057243b0110a0cf5d538712b7f16865b80468536f619745d26fc5a9896cd1",
+      "thresholdOffset": 24,
+      "tilingOffset": 16,
+      "alphaToMaskOffset": 184
+    },
+    "DepthOnly": {
+      "fragmentSHA256": "ab045a6ce1b389928baf7150abbad0e52166007b6bb3f2454a8abeda1d0f85e8",
+      "thresholdOffset": 24,
+      "tilingOffset": 16,
+      "alphaToMaskOffset": null
+    },
+    "DepthNormalsOnly": {
+      "fragmentSHA256": "3c308d328e69badf9dda2e80dfa4948370b4b71d56cf1e4df3df40bdc6f53ecc",
+      "thresholdOffset": 24,
+      "tilingOffset": 16,
+      "alphaToMaskOffset": null
+    }
+  },
+  "material": "f42e0989f270010ee36cd88044fbd06101c0157f2e5b223195f1a1521839b712",
+  "sourceThreshold": 0,
+  "tiling": [
+    80,
+    40
+  ],
+  "quad": "47f6c30b56bd56be32f7a2abc8393520c82afb715eac77a61efa757a97bec1fa",
+  "projected": 395096,
+  "coveredSourceSky": 149822,
+  "projectedUnityV": [
+    7.387305423160039e-07,
+    0.6419582929986559
+  ],
+  "sourceSkyUnityV": [
+    7.387305423160039e-07,
+    0.6044368777774067
+  ]
+}

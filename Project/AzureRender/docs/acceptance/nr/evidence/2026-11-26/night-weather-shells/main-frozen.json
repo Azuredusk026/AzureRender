@@ -1,0 +1,732 @@
+{
+  "source": "1d8d47b",
+  "testLog": [
+    "..",
+    "----------------------------------------------------------------------",
+    "Ran 2 tests in 0.001s",
+    "",
+    "OK",
+    "Frozen 150067 122324",
+    "Night 150067 93520",
+    "Cloudy 149166 34967"
+  ],
+  "logSHA256": "7f9d2b10a0c120e908a727a3dd052ec47365b24ba260f6774529e9d2b69c0464",
+  "section": {
+    "fixedSky": {
+      "pixels": 68245,
+      "sourceSkyPeaks": 170,
+      "cases": {
+        "base": {
+          "mae": 12.981087747576133,
+          "changed": 0,
+          "strong": 17,
+          "nearSourcePeak": 1
+        },
+        "mask-panel": {
+          "mae": 12.981087747576133,
+          "changed": 0,
+          "strong": 17,
+          "nearSourcePeak": 1
+        },
+        "panel-off": {
+          "mae": 12.981087747576133,
+          "changed": 0,
+          "strong": 17,
+          "nearSourcePeak": 1
+        },
+        "mask-glass": {
+          "mae": 12.048052360368281,
+          "changed": 40632,
+          "strong": 21,
+          "nearSourcePeak": 1
+        },
+        "mask-night": {
+          "mae": 12.048052360368281,
+          "changed": 40632,
+          "strong": 21,
+          "nearSourcePeak": 1
+        },
+        "mask-night-no-light": {
+          "mae": 12.476225364495567,
+          "changed": 40650,
+          "strong": 23,
+          "nearSourcePeak": 1
+        },
+        "mask-night-no-fog": {
+          "mae": 12.048052360368281,
+          "changed": 40632,
+          "strong": 21,
+          "nearSourcePeak": 1
+        },
+        "mask-night-no-shells": {
+          "mae": 12.061308520770753,
+          "changed": 40656,
+          "strong": 22,
+          "nearSourcePeak": 1
+        },
+        "atmosphere-low": {
+          "mae": 8.581214741006667,
+          "changed": 40688,
+          "strong": 34,
+          "nearSourcePeak": 2
+        },
+        "atmosphere-white": {
+          "mae": 86.71717586147948,
+          "changed": 40719,
+          "strong": 114,
+          "nearSourcePeak": 7
+        },
+        "atmosphere-high": {
+          "mae": 8.848755708598919,
+          "changed": 68236,
+          "strong": 227,
+          "nearSourcePeak": 8
+        },
+        "atmosphere-star-off": {
+          "mae": 9.229555278775003,
+          "changed": 68241,
+          "strong": 35,
+          "nearSourcePeak": 2
+        },
+        "transport-visible": {
+          "mae": 8.581214741006667,
+          "changed": 40688,
+          "strong": 34,
+          "nearSourcePeak": 2
+        },
+        "empty-high": {
+          "mae": 5.3561384228392805,
+          "changed": 68245,
+          "strong": 240,
+          "nearSourcePeak": 8
+        },
+        "empty-star-off": {
+          "mae": 5.083747283073242,
+          "changed": 68245,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 12.981087747576133,
+          "changed": 0,
+          "strong": 17,
+          "nearSourcePeak": 1
+        }
+      }
+    },
+    "slidingSky": {
+      "pixels": 81822,
+      "sourceSkyPeaks": 2788,
+      "cases": {
+        "base": {
+          "mae": 13.545582687622726,
+          "changed": 0,
+          "strong": 18,
+          "nearSourcePeak": 8
+        },
+        "mask-panel": {
+          "mae": 13.545582687622726,
+          "changed": 0,
+          "strong": 18,
+          "nearSourcePeak": 8
+        },
+        "panel-off": {
+          "mae": 13.545582687622726,
+          "changed": 0,
+          "strong": 18,
+          "nearSourcePeak": 8
+        },
+        "mask-glass": {
+          "mae": 18.25119568494211,
+          "changed": 81670,
+          "strong": 2155,
+          "nearSourcePeak": 187
+        },
+        "mask-night": {
+          "mae": 11.476754418127154,
+          "changed": 81638,
+          "strong": 29,
+          "nearSourcePeak": 11
+        },
+        "mask-night-no-light": {
+          "mae": 10.551155760879306,
+          "changed": 81648,
+          "strong": 30,
+          "nearSourcePeak": 10
+        },
+        "mask-night-no-fog": {
+          "mae": 11.60919231176619,
+          "changed": 81635,
+          "strong": 28,
+          "nearSourcePeak": 10
+        },
+        "mask-night-no-shells": {
+          "mae": 7.918245296700969,
+          "changed": 81678,
+          "strong": 52,
+          "nearSourcePeak": 13
+        },
+        "atmosphere-low": {
+          "mae": 6.668976558871697,
+          "changed": 81677,
+          "strong": 59,
+          "nearSourcePeak": 14
+        },
+        "atmosphere-white": {
+          "mae": 126.48603879967085,
+          "changed": 81684,
+          "strong": 94,
+          "nearSourcePeak": 18
+        },
+        "atmosphere-high": {
+          "mae": 6.904552972713126,
+          "changed": 81779,
+          "strong": 1040,
+          "nearSourcePeak": 128
+        },
+        "atmosphere-star-off": {
+          "mae": 6.544242379800054,
+          "changed": 81809,
+          "strong": 54,
+          "nearSourcePeak": 14
+        },
+        "transport-visible": {
+          "mae": 6.668976558871697,
+          "changed": 81677,
+          "strong": 59,
+          "nearSourcePeak": 14
+        },
+        "empty-high": {
+          "mae": 6.745997409009802,
+          "changed": 81822,
+          "strong": 982,
+          "nearSourcePeak": 114
+        },
+        "empty-star-off": {
+          "mae": 6.381445902894902,
+          "changed": 81822,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 13.545582687622726,
+          "changed": 0,
+          "strong": 18,
+          "nearSourcePeak": 8
+        }
+      }
+    },
+    "background": {
+      "pixels": 150067,
+      "sourceSkyPeaks": 2958,
+      "cases": {
+        "base": {
+          "mae": 13.288870970966302,
+          "changed": 0,
+          "strong": 35,
+          "nearSourcePeak": 9
+        },
+        "mask-panel": {
+          "mae": 13.288870970966302,
+          "changed": 0,
+          "strong": 35,
+          "nearSourcePeak": 9
+        },
+        "panel-off": {
+          "mae": 13.288870970966302,
+          "changed": 0,
+          "strong": 35,
+          "nearSourcePeak": 9
+        },
+        "mask-glass": {
+          "mae": 15.430232274028715,
+          "changed": 122302,
+          "strong": 2176,
+          "nearSourcePeak": 188
+        },
+        "mask-night": {
+          "mae": 11.736559892137068,
+          "changed": 122270,
+          "strong": 50,
+          "nearSourcePeak": 12
+        },
+        "mask-night-no-light": {
+          "mae": 11.426607226549919,
+          "changed": 122298,
+          "strong": 53,
+          "nearSourcePeak": 11
+        },
+        "mask-night-no-fog": {
+          "mae": 11.808769860573388,
+          "changed": 122267,
+          "strong": 49,
+          "nearSourcePeak": 11
+        },
+        "mask-night-no-shells": {
+          "mae": 9.802359390583316,
+          "changed": 122334,
+          "strong": 74,
+          "nearSourcePeak": 14
+        },
+        "atmosphere-low": {
+          "mae": 7.538592761899685,
+          "changed": 122365,
+          "strong": 93,
+          "nearSourcePeak": 16
+        },
+        "atmosphere-white": {
+          "mae": 108.40060994977799,
+          "changed": 122403,
+          "strong": 208,
+          "nearSourcePeak": 25
+        },
+        "atmosphere-high": {
+          "mae": 7.788705489325878,
+          "changed": 150015,
+          "strong": 1267,
+          "nearSourcePeak": 136
+        },
+        "atmosphere-star-off": {
+          "mae": 7.76542477693297,
+          "changed": 150050,
+          "strong": 89,
+          "nearSourcePeak": 16
+        },
+        "transport-visible": {
+          "mae": 7.538592761899685,
+          "changed": 122365,
+          "strong": 93,
+          "nearSourcePeak": 16
+        },
+        "empty-high": {
+          "mae": 6.113940217813822,
+          "changed": 150067,
+          "strong": 1222,
+          "nearSourcePeak": 122
+        },
+        "empty-star-off": {
+          "mae": 5.791299886050898,
+          "changed": 150067,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 13.288870970966302,
+          "changed": 0,
+          "strong": 35,
+          "nearSourcePeak": 9
+        }
+      }
+    },
+    "nativePeaks": {
+      "pixels": 2958,
+      "sourceSkyPeaks": 2958,
+      "cases": {
+        "base": {
+          "mae": 27.632071219292317,
+          "changed": 0,
+          "strong": 4,
+          "nearSourcePeak": 4
+        },
+        "mask-panel": {
+          "mae": 27.632071219292317,
+          "changed": 0,
+          "strong": 4,
+          "nearSourcePeak": 4
+        },
+        "panel-off": {
+          "mae": 27.632071219292317,
+          "changed": 0,
+          "strong": 4,
+          "nearSourcePeak": 4
+        },
+        "mask-glass": {
+          "mae": 29.361505521748928,
+          "changed": 2922,
+          "strong": 53,
+          "nearSourcePeak": 53
+        },
+        "mask-night": {
+          "mae": 26.51803020058598,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "mask-night-no-light": {
+          "mae": 24.91818796484111,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "mask-night-no-fog": {
+          "mae": 26.675681766959656,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "mask-night-no-shells": {
+          "mae": 25.439824205544287,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "atmosphere-low": {
+          "mae": 26.00766283524904,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "atmosphere-white": {
+          "mae": 108.4158215010142,
+          "changed": 2925,
+          "strong": 8,
+          "nearSourcePeak": 8
+        },
+        "atmosphere-high": {
+          "mae": 25.870069867027272,
+          "changed": 2957,
+          "strong": 29,
+          "nearSourcePeak": 29
+        },
+        "atmosphere-star-off": {
+          "mae": 26.381451431147173,
+          "changed": 2958,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "transport-visible": {
+          "mae": 26.00766283524904,
+          "changed": 2922,
+          "strong": 5,
+          "nearSourcePeak": 5
+        },
+        "empty-high": {
+          "mae": 25.649537976109983,
+          "changed": 2958,
+          "strong": 25,
+          "nearSourcePeak": 25
+        },
+        "empty-star-off": {
+          "mae": 26.143452783412215,
+          "changed": 2958,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 27.632071219292317,
+          "changed": 0,
+          "strong": 4,
+          "nearSourcePeak": 4
+        }
+      }
+    },
+    "inspection": {
+      "pixels": 4546,
+      "sourceSkyPeaks": 265,
+      "cases": {
+        "base": {
+          "mae": 9.984088576037541,
+          "changed": 0,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-panel": {
+          "mae": 9.984088576037541,
+          "changed": 0,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "panel-off": {
+          "mae": 9.984088576037541,
+          "changed": 0,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-glass": {
+          "mae": 8.180818301803784,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-night": {
+          "mae": 8.180818301803784,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-night-no-light": {
+          "mae": 7.102507699076111,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-night-no-fog": {
+          "mae": 8.180818301803784,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "mask-night-no-shells": {
+          "mae": 6.469643642762868,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "atmosphere-low": {
+          "mae": 5.122231998826807,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "atmosphere-white": {
+          "mae": 129.29227159407537,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "atmosphere-high": {
+          "mae": 5.260082123478515,
+          "changed": 4546,
+          "strong": 17,
+          "nearSourcePeak": 8
+        },
+        "atmosphere-star-off": {
+          "mae": 5.159260888693357,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "transport-visible": {
+          "mae": 5.122231998826807,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "empty-high": {
+          "mae": 5.260082123478515,
+          "changed": 4546,
+          "strong": 17,
+          "nearSourcePeak": 8
+        },
+        "empty-star-off": {
+          "mae": 5.159260888693357,
+          "changed": 4546,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 9.984088576037541,
+          "changed": 0,
+          "strong": 0,
+          "nearSourcePeak": 0
+        }
+      }
+    },
+    "confirmedSky": {
+      "pixels": 122324,
+      "sourceSkyPeaks": 2923,
+      "cases": {
+        "base": {
+          "mae": 13.652908123780563,
+          "changed": 0,
+          "strong": 32,
+          "nearSourcePeak": 8
+        },
+        "mask-panel": {
+          "mae": 13.652908123780563,
+          "changed": 0,
+          "strong": 32,
+          "nearSourcePeak": 8
+        },
+        "panel-off": {
+          "mae": 13.652908123780563,
+          "changed": 0,
+          "strong": 32,
+          "nearSourcePeak": 8
+        },
+        "mask-glass": {
+          "mae": 16.275740383462498,
+          "changed": 122218,
+          "strong": 2158,
+          "nearSourcePeak": 187
+        },
+        "mask-night": {
+          "mae": 11.744637193028352,
+          "changed": 122200,
+          "strong": 47,
+          "nearSourcePeak": 11
+        },
+        "mask-night-no-light": {
+          "mae": 11.364177648430944,
+          "changed": 122224,
+          "strong": 51,
+          "nearSourcePeak": 10
+        },
+        "mask-night-no-fog": {
+          "mae": 11.833218883184546,
+          "changed": 122197,
+          "strong": 46,
+          "nearSourcePeak": 10
+        },
+        "mask-night-no-shells": {
+          "mae": 9.371445232878802,
+          "changed": 122257,
+          "strong": 72,
+          "nearSourcePeak": 13
+        },
+        "atmosphere-low": {
+          "mae": 6.593990822188069,
+          "changed": 122286,
+          "strong": 91,
+          "nearSourcePeak": 15
+        },
+        "atmosphere-white": {
+          "mae": 130.33135225575793,
+          "changed": 122323,
+          "strong": 206,
+          "nearSourcePeak": 24
+        },
+        "atmosphere-high": {
+          "mae": 6.730606149787995,
+          "changed": 122323,
+          "strong": 1264,
+          "nearSourcePeak": 135
+        },
+        "atmosphere-star-off": {
+          "mae": 6.368142528585287,
+          "changed": 122323,
+          "strong": 88,
+          "nearSourcePeak": 15
+        },
+        "transport-visible": {
+          "mae": 6.593990822188069,
+          "changed": 122286,
+          "strong": 91,
+          "nearSourcePeak": 15
+        },
+        "empty-high": {
+          "mae": 6.668467894008262,
+          "changed": 122324,
+          "strong": 1175,
+          "nearSourcePeak": 120
+        },
+        "empty-star-off": {
+          "mae": 6.300709590922469,
+          "changed": 122324,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 13.652908123780563,
+          "changed": 0,
+          "strong": 32,
+          "nearSourcePeak": 8
+        }
+      }
+    },
+    "whole": {
+      "pixels": 921600,
+      "sourceSkyPeaks": 2958,
+      "cases": {
+        "base": {
+          "mae": 25.250831163194444,
+          "changed": 0,
+          "strong": 6989,
+          "nearSourcePeak": 12
+        },
+        "mask-panel": {
+          "mae": 25.250831163194444,
+          "changed": 0,
+          "strong": 6989,
+          "nearSourcePeak": 12
+        },
+        "panel-off": {
+          "mae": 25.250831163194444,
+          "changed": 0,
+          "strong": 6989,
+          "nearSourcePeak": 12
+        },
+        "mask-glass": {
+          "mae": 25.557811414930555,
+          "changed": 138210,
+          "strong": 9355,
+          "nearSourcePeak": 195
+        },
+        "mask-night": {
+          "mae": 24.950220630787037,
+          "changed": 138102,
+          "strong": 7000,
+          "nearSourcePeak": 15
+        },
+        "mask-night-no-light": {
+          "mae": 24.884886067708333,
+          "changed": 138276,
+          "strong": 7002,
+          "nearSourcePeak": 14
+        },
+        "mask-night-no-fog": {
+          "mae": 24.962001229745372,
+          "changed": 138095,
+          "strong": 7000,
+          "nearSourcePeak": 14
+        },
+        "mask-night-no-shells": {
+          "mae": 24.63773003472222,
+          "changed": 138317,
+          "strong": 7027,
+          "nearSourcePeak": 17
+        },
+        "atmosphere-low": {
+          "mae": 24.29564525462963,
+          "changed": 138506,
+          "strong": 7047,
+          "nearSourcePeak": 19
+        },
+        "atmosphere-white": {
+          "mae": 41.15618127893518,
+          "changed": 138934,
+          "strong": 7240,
+          "nearSourcePeak": 32
+        },
+        "atmosphere-high": {
+          "mae": 24.43713469328704,
+          "changed": 805131,
+          "strong": 8699,
+          "nearSourcePeak": 144
+        },
+        "atmosphere-star-off": {
+          "mae": 24.723981843171295,
+          "changed": 838881,
+          "strong": 7302,
+          "nearSourcePeak": 19
+        },
+        "transport-visible": {
+          "mae": 24.29564525462963,
+          "changed": 138506,
+          "strong": 7047,
+          "nearSourcePeak": 19
+        },
+        "empty-high": {
+          "mae": 38.817875434027776,
+          "changed": 921600,
+          "strong": 2123,
+          "nearSourcePeak": 126
+        },
+        "empty-star-off": {
+          "mae": 38.72944444444445,
+          "changed": 921600,
+          "strong": 0,
+          "nearSourcePeak": 0
+        },
+        "layer-rollback": {
+          "mae": 25.250831163194444,
+          "changed": 0,
+          "strong": 6989,
+          "nearSourcePeak": 12
+        }
+      }
+    }
+  },
+  "sourceReceipt": "ed8d7a04182f3a2832949ab9db3fea1dc351b82ea07e49ed668189c60e72c96d",
+  "coverage": "逐文件复核冻结输入和图像，使用原深度与登记摄像机复算背景、白色对照及回退。"
+}
