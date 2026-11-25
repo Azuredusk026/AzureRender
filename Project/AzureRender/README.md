@@ -1227,3 +1227,5 @@ Intel 实际 Player 的完整可见量附件逐字节匹配固定输入的 `Prof
 [摩天轮窗景](docs/acceptance/npr-room/window-references.md#摩天轮)记录点数购买、轮体动画与显隐恢复。
 
 [第四组闲谈与蝉鸣](docs/acceptance/npr-room/room-voice.md#第四组日常闲谈)登记第十三章条件、一次性成就及环境声恢复。
+
+[第七组闲谈](docs/acceptance/npr-room/room-voice.md#第七组闲谈)可从休息交谈进入，沿用猫耳耳机剧情的已读条件。

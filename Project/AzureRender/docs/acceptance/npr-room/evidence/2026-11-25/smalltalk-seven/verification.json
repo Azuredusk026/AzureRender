@@ -1,0 +1,65 @@
+{
+  "group": "smalltalk_07",
+  "rows": [
+    1254,
+    1255,
+    1256,
+    1257,
+    1258,
+    1259
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "audioSHA256": [
+    "4eb8f928d9409caf077ebad7c2565067117a23b4f33e5e69f002fdb476a8dde8",
+    "7113e34dd8e2e149a73d753026e05c86e931940196c7f2d2468b85639c8096bd",
+    "a53e3e2f30441eea48274667692475474d27eba55d7deaaafd4756b255602a91",
+    "11f3062fca4f259aae1b005a3dd2c12f974a558b18f7b90f313c337c17485a26",
+    "11aa630984e71049dabf7f90c53021e330685b249a9fe2b950d8197a1fb63632",
+    "1a32b6075bc9d3960675a7517542ef8292d8855eee5877aa4d95804e73920777"
+  ],
+  "prerequisite": "smalltalk_03",
+  "sourceThresholds": [
+    25,
+    5
+  ],
+  "testDrawPercent": 4,
+  "processes": 4,
+  "seenReopened": true,
+  "synchronizedParts": 7,
+  "observedAnimationClips": [
+    0,
+    27,
+    26,
+    25,
+    0
+  ],
+  "playerSHA256": "7e48611715d6fd1b136612c4aeec714f02f2b1eae1f6b6459831e6f4829a2ca6",
+  "controllerSHA256": "a3eb94980e0f1adc53e130599ea0995aa1408a989892b682b68f002bf942b5f1",
+  "fixtureControllerSHA256": "50719e293035e218dd1f8ca2093a57af6b6f0dca2348caa998e4cf12b017dbc7",
+  "frameSHA256": "5f4806191413a3947f1465e1313a1bbfe434458720f47f4dcf7081d9c150d68e",
+  "batch": 2767,
+  "initialBatch": 2757,
+  "initialDiagnostic": "锁定档通过，第二个进程在进房过渡阶段超时。复验沿用原项目与六句音源。",
+  "assembly": {
+    "graphSHA256": "67f09936ca7b591c23df8f620c29ee8b88883e2acb92a6b16f5659305564d4ca",
+    "previousFiles": 1984,
+    "addedFiles": 13,
+    "changedExistingFiles": [
+      "assets/pomodoro.lua"
+    ],
+    "luaSHA256": "6f8240c01d093de47d0ecbaaefaa9466a0e111e7bd7fb1d4f8f8df42620453c0",
+    "assembledSelectorSHA256": "921655ce9529f4797d504d79d6b627359a8110598aa1b8d4c02a6b9dc1e579f1",
+    "verifiedDrawPercent": {
+      "unseen": [
+        25,
+        25.01
+      ],
+      "seen": [
+        5,
+        5.01
+      ]
+    },
+    "cooldownSeconds": 600,
+    "sourceLanguageCount": 7
+  }
+}

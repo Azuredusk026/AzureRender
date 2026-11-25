@@ -172,3 +172,13 @@ python -B tools/npr_room/test_room_startup_player.py --player $player --project 
 ## 蝉鸣闲谈的双入口回放
 
 编辑器播放预览与 Player 使用相同的四个旧档数据槽和抽样输入进入房间。两端核对六句原声、七个部件同步及完成后开启蝉鸣，Player 使用生产房间冷重开恢复了已读、成就与环境声。[双入口回放及发布来源](evidence/2026-11-25/smalltalk-cicada/main-editor-player.json) · [受影响检查与原始日志](evidence/2026-11-25/smalltalk-cicada/main-editor-player.zip)
+
+## 第七组闲谈
+
+`smalltalk_03` 已读后，第七组 `smalltalk_07` 进入休息交谈的抽选范围。未读阈值为 25%，已读阈值为 5%。与其他闲谈共用十分钟冷却，同一次游玩中排除刚播完的组。
+
+源行 1254 至 1259 各有一句原声，首句延迟两秒。第四句使用已装配的原版合掌动作。六句播完后写入 `room-unlocks`。原版为第七组保留剧情已读记录，成就表列出的闲谈成就是第一至第四组。
+
+批次 2767 使用 4% 抽样与预置的第三组已读档。四次 Player 启动核对锁定、首句退出、六句顺序和重开再抽。七个角色部件依次播放待机、合掌起始、维持、收尾和待机，提前退出保留原剧情记录。[逐句回放收据](evidence/2026-11-25/smalltalk-seven/verification.json)
+
+主线使用登记的安装版 Player 完成四次回放，并核对全部退出日志。[主线回放收据](evidence/2026-11-25/smalltalk-seven/main-seven.json)

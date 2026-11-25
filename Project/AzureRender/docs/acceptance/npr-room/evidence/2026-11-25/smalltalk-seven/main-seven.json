@@ -1,0 +1,54 @@
+{
+  "group": "smalltalk_07",
+  "rows": [
+    1254,
+    1255,
+    1256,
+    1257,
+    1258,
+    1259
+  ],
+  "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+  "audioSHA256": [
+    "4eb8f928d9409caf077ebad7c2565067117a23b4f33e5e69f002fdb476a8dde8",
+    "7113e34dd8e2e149a73d753026e05c86e931940196c7f2d2468b85639c8096bd",
+    "a53e3e2f30441eea48274667692475474d27eba55d7deaaafd4756b255602a91",
+    "11f3062fca4f259aae1b005a3dd2c12f974a558b18f7b90f313c337c17485a26",
+    "11aa630984e71049dabf7f90c53021e330685b249a9fe2b950d8197a1fb63632",
+    "1a32b6075bc9d3960675a7517542ef8292d8855eee5877aa4d95804e73920777"
+  ],
+  "prerequisite": "smalltalk_03",
+  "sourceThresholds": [
+    25,
+    5
+  ],
+  "testDrawPercent": 4,
+  "processes": 4,
+  "seenReopened": true,
+  "synchronizedParts": 7,
+  "observedAnimationClips": [
+    0,
+    27,
+    26,
+    25,
+    0
+  ],
+  "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+  "controllerSHA256": "a3eb94980e0f1adc53e130599ea0995aa1408a989892b682b68f002bf942b5f1",
+  "fixtureControllerSHA256": "50719e293035e218dd1f8ca2093a57af6b6f0dca2348caa998e4cf12b017dbc7",
+  "frameSHA256": "41b031fa23299af4d69ec27dcaa13c878bcb38a7ae871270624981200ee19353",
+  "cleanUnloads": 4,
+  "firstBatch": 2772,
+  "priorStages": [
+    "locked",
+    "interrupted"
+  ],
+  "retryPath": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-223931-main-seventh-room-completion-3b5641",
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+  "resources": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\share\\AzureRender",
+  "source": "7276a55",
+  "batch": 2781,
+  "coverageSHA256": "15d61894c22181623b24ef8d0fa13b52e9e138fafe9f3df8a1b144d2a972e10b",
+  "matrixUnitTests": 7,
+  "roomControllerSHA256": "a3eb94980e0f1adc53e130599ea0995aa1408a989892b682b68f002bf942b5f1"
+}

@@ -273,6 +273,7 @@ def assemble(source, locks):
     for batch, scope in (
         ("birthday-story", "Birthday entry, seven ordered voices, body clips and one-time completion"),
         ("smalltalk-heatstroke", "Main chapter gate, six voiced rows, body clips, achievement and repeat lottery"),
+        ("smalltalk-seven", "Cat-headphone story prerequisite, six voiced rows, hand press and seen replay"),
         ("smalltalk-cicada", "Thirteenth chapter gate, six lines, award and restored cicada ambience"),
         ("smalltalk-penguin", "Tenth chapter gate, timed motion, six voiced rows, completion and repeat lottery"),
     ):

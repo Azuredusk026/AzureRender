@@ -86,16 +86,16 @@ python -B -m unittest tools.npr_room.test_feature_matrix
 [原声回放对账](evidence/2026-11-25/archived-voice-replays/verification.json)关联十组计时语音和五组普通回应。
 [看向企鹅的闲谈](room-voice.md#看向企鹅的闲谈)已核对第十章门槛、单独等待、三段动作及冷启动。
 [普通回应的表情与口型](room-voice.md#普通回应的表情与口型)覆盖全部 23 组普通点击回应。
-[计数收据](evidence/2026-11-25/idle-face/coverage.json)对应本次矩阵生成结果。
+第四组和第七组闲谈、两种窗景及全部 61 组休息独白均已计入。最新分项见[计数收据](evidence/2026-11-25/smalltalk-seven/coverage.json)。[休息独白回放](evidence/2026-11-25/self-talk/remaining.json)
 
 | 范围 | 源条目 | 已登记 Player 证据 | 待关联 Player 证据 |
 | --- | ---: | ---: | ---: |
-| 剧情组 | 610 | 148 | 462 |
-| 窗景 | 29 | 4 | 25 |
-| 环境 | 46 | 8 | 38 |
+| 剧情组 | 610 | 211 | 399 |
+| 窗景 | 29 | 6 | 23 |
+| 环境 | 46 | 11 | 35 |
 | 装饰 | 99 | 2 | 97 |
 | 语言 | 7 | 7 | 0 |
-| 设置 | 27 | 7 | 20 |
+| 设置 | 27 | 8 | 19 |
 | 平台 | 8 | 2 | 6 |
 
 语言条目包含计时界面及局部对白，全文本覆盖按场景核验。

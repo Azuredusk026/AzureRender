@@ -1855,3 +1855,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [第四组闲谈](../acceptance/npr-room/room-voice.md#第四组日常闲谈)的剧情与环境联动已验收。剧情局部覆盖为 168/610，环境为 11/46。
 
 [休息独白逐组回放](../acceptance/npr-room/room-voice.md#休息独白)覆盖 61 组。剧情局部覆盖为 210/610。
+
+[第七组闲谈](../acceptance/npr-room/room-voice.md#第七组闲谈)已在正常房间回放。剧情组局部覆盖为 211/610。

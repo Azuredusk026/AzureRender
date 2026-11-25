@@ -1,0 +1,41 @@
+{
+  "matrixRun": "20261125-213718-room-smalltalk-seven-window-replay-36ce8a",
+  "matrixSHA256": "15d61894c22181623b24ef8d0fa13b52e9e138fafe9f3df8a1b144d2a972e10b",
+  "coverage": {
+    "decoration": {
+      "catalog": 99,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 97
+    },
+    "environment": {
+      "catalog": 46,
+      "withPlayerEvidence": 11,
+      "withoutPlayerEvidence": 35
+    },
+    "language": {
+      "catalog": 7,
+      "withPlayerEvidence": 7,
+      "withoutPlayerEvidence": 0
+    },
+    "platform": {
+      "catalog": 8,
+      "withPlayerEvidence": 2,
+      "withoutPlayerEvidence": 6
+    },
+    "setting": {
+      "catalog": 27,
+      "withPlayerEvidence": 8,
+      "withoutPlayerEvidence": 19
+    },
+    "story": {
+      "catalog": 610,
+      "withPlayerEvidence": 211,
+      "withoutPlayerEvidence": 399
+    },
+    "window": {
+      "catalog": 29,
+      "withPlayerEvidence": 6,
+      "withoutPlayerEvidence": 23
+    }
+  }
+}
