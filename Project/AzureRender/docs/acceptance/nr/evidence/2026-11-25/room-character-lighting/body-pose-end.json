@@ -1,0 +1,358 @@
+{
+  "run": "20261125-193901-quality-body-pose-end-d31cf9",
+  "player": "77a8b51a212037ad7724af855b96492f8e3fb6744bb5e98aea189cdfeb107a8d",
+  "results": {
+    "Cloudy": {
+      "inputs": {
+        "models": {
+          "body": {
+            "mesh": "Body",
+            "source": "a045ca19e433a17ee5098f315e4fc53a8d7d76f39a0c8222fd17a6eee5e93e94",
+            "originalMaterial": "mt_Body",
+            "morphWeights": [],
+            "bones": 40
+          },
+          "bottom": {
+            "mesh": "Bottom1",
+            "source": "1166d5c3be401a6e4dbde96c42cd82728937b859646ab9a71ffaa55fc8db4334",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 43
+          },
+          "face": {
+            "mesh": "Face",
+            "source": "e2ceecef4577f5a3e229258bfe8d90226855da8bc36d3efc70d797b47a0f4096",
+            "originalMaterial": "mt_Face",
+            "morphWeights": [
+              52.3,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              32.5,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              20.9,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              60.0000038,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              27.5,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              27.5,
+              0.0
+            ],
+            "bones": 2
+          },
+          "jacket": {
+            "mesh": "Paka1",
+            "source": "1bde096c4af856e10cd352c1d2631e68fcc91a002821b04ed82db81152a140ce",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 65
+          },
+          "socks": {
+            "mesh": "Socks",
+            "source": "a378728f002773ec655d9c3756aacb917a4fc65bd24a0b5a8730c2c1befd27a1",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 4
+          },
+          "top": {
+            "mesh": "Top1",
+            "source": "2a040f9edb8dc8862802fabf23f4f80b8774336f758fc10ac87c3d5c77cda578",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 6
+          }
+        },
+        "frame": 7249,
+        "simulationTime": 12.358386,
+        "original": "b80d70803da1b0ab61f661c11f76894c10a929a58cfc646db085ad71f2eb900e",
+        "depth": "7e452fc9e94373998c430d95d1601b70cd6a72def58e02cb33c033062aad5234",
+        "ambientSamplesEqual": true
+      },
+      "results": {
+        "ordinary": {
+          "frame": "86cf0641f141966ea56ec77a065b218198aa57d4dfc943d75f61474cefa8e0af",
+          "model": "8f4da056edaa375f6fe0f636b6fd3696324f1913d93b988b7db2f5ec2ef524d8"
+        },
+        "hidden": {
+          "frame": "fabf0e6d9f6f6046e020271fb25075b43a88d4b0d185c6255e6e685889976fb7",
+          "model": "8f4da056edaa375f6fe0f636b6fd3696324f1913d93b988b7db2f5ec2ef524d8"
+        },
+        "soft": {
+          "frame": "4953f8f6234c04f2d4572852a70bc10fb8bc5f646b7faf06729bb5e24b859279",
+          "model": "8edd3d9bbd3308b9459d36152c1bb419eb521c1ddaf977a024d5970b18ac65ad",
+          "regions": {
+            "upper": {
+              "depthPixels": 4985,
+              "confirmedPixels": 4985,
+              "baselineMAD": 38.119558676028085,
+              "candidateMAD": 34.85516549648947,
+              "changedPixels": 4985
+            },
+            "lower": {
+              "depthPixels": 11608,
+              "confirmedPixels": 11608,
+              "baselineMAD": 58.48739375143579,
+              "candidateMAD": 47.79476797610843,
+              "changedPixels": 11608
+            },
+            "all": {
+              "depthPixels": 32219,
+              "confirmedPixels": 32219,
+              "baselineMAD": 73.12575395470581,
+              "candidateMAD": 66.12172941432074,
+              "changedPixels": 32219
+            }
+          }
+        },
+        "rollback": {
+          "frame": "86cf0641f141966ea56ec77a065b218198aa57d4dfc943d75f61474cefa8e0af",
+          "model": "8f4da056edaa375f6fe0f636b6fd3696324f1913d93b988b7db2f5ec2ef524d8",
+          "regions": {
+            "upper": {
+              "depthPixels": 4985,
+              "confirmedPixels": 4985,
+              "baselineMAD": 38.119558676028085,
+              "candidateMAD": 38.119558676028085,
+              "changedPixels": 0
+            },
+            "lower": {
+              "depthPixels": 11608,
+              "confirmedPixels": 11608,
+              "baselineMAD": 58.48739375143579,
+              "candidateMAD": 58.48739375143579,
+              "changedPixels": 0
+            },
+            "all": {
+              "depthPixels": 32219,
+              "confirmedPixels": 32219,
+              "baselineMAD": 73.12575395470581,
+              "candidateMAD": 73.12575395470581,
+              "changedPixels": 0
+            }
+          }
+        }
+      },
+      "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7"
+    },
+    "Night": {
+      "inputs": {
+        "models": {
+          "body": {
+            "mesh": "Body",
+            "source": "a045ca19e433a17ee5098f315e4fc53a8d7d76f39a0c8222fd17a6eee5e93e94",
+            "originalMaterial": "mt_Body",
+            "morphWeights": [],
+            "bones": 40
+          },
+          "bottom": {
+            "mesh": "Bottom1",
+            "source": "1166d5c3be401a6e4dbde96c42cd82728937b859646ab9a71ffaa55fc8db4334",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 43
+          },
+          "face": {
+            "mesh": "Face",
+            "source": "e2ceecef4577f5a3e229258bfe8d90226855da8bc36d3efc70d797b47a0f4096",
+            "originalMaterial": "mt_Face",
+            "morphWeights": [
+              52.3,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              32.5,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              50.0,
+              0.0,
+              20.9,
+              0.0,
+              50.0,
+              -2.85398745e-08,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              60.0000038,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              -5.2039973e-11,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "bones": 2
+          },
+          "jacket": {
+            "mesh": "Paka1",
+            "source": "1bde096c4af856e10cd352c1d2631e68fcc91a002821b04ed82db81152a140ce",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 65
+          },
+          "socks": {
+            "mesh": "Socks",
+            "source": "a378728f002773ec655d9c3756aacb917a4fc65bd24a0b5a8730c2c1befd27a1",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 4
+          },
+          "top": {
+            "mesh": "Top1",
+            "source": "2a040f9edb8dc8862802fabf23f4f80b8774336f758fc10ac87c3d5c77cda578",
+            "originalMaterial": "mt_Outfit",
+            "morphWeights": [],
+            "bones": 6
+          }
+        },
+        "frame": 7112,
+        "simulationTime": 10.0750532,
+        "original": "d59e025eb4d0fd8c6f87ecfadc5be6b20027953250702d6f47c6ad1197d671f8",
+        "depth": "0543ec8081ca7a76a88ae5572abadd779df31b44d5dbd1075ea89326f712a0a1",
+        "ambientSamplesEqual": true
+      },
+      "results": {
+        "ordinary": {
+          "frame": "72ce69950a198a5583237682124e2887435d01fd6f2e56651e7fe4a688e421a6",
+          "model": "dc08bbb76abd577217ab8edf2c15826be009378a0d60ad15c2a9e2baa4bf13c5"
+        },
+        "hidden": {
+          "frame": "86e453f04769a26be28ab8f24e6323f7e987145a70a6476746bc883116835dea",
+          "model": "dc08bbb76abd577217ab8edf2c15826be009378a0d60ad15c2a9e2baa4bf13c5"
+        },
+        "soft": {
+          "frame": "06e5481968931ee16a812bc8796ec3e5e37508d4ca54b8b73200912bf23d8b41",
+          "model": "74ca240d5e3a3948a61c39f5eb9b3b0f5693e09d38c51b160647c6ad05a5ab5b",
+          "regions": {
+            "upper": {
+              "depthPixels": 4959,
+              "confirmedPixels": 4959,
+              "baselineMAD": 21.082072998588426,
+              "candidateMAD": 30.488404920346845,
+              "changedPixels": 4959
+            },
+            "lower": {
+              "depthPixels": 11604,
+              "confirmedPixels": 11604,
+              "baselineMAD": 32.61806273698725,
+              "candidateMAD": 22.885901413305756,
+              "changedPixels": 11604
+            },
+            "all": {
+              "depthPixels": 32186,
+              "confirmedPixels": 32186,
+              "baselineMAD": 24.986184469438058,
+              "candidateMAD": 24.384535719463948,
+              "changedPixels": 32186
+            }
+          }
+        },
+        "rollback": {
+          "frame": "72ce69950a198a5583237682124e2887435d01fd6f2e56651e7fe4a688e421a6",
+          "model": "dc08bbb76abd577217ab8edf2c15826be009378a0d60ad15c2a9e2baa4bf13c5",
+          "regions": {
+            "upper": {
+              "depthPixels": 4959,
+              "confirmedPixels": 4959,
+              "baselineMAD": 21.082072998588426,
+              "candidateMAD": 21.082072998588426,
+              "changedPixels": 0
+            },
+            "lower": {
+              "depthPixels": 11604,
+              "confirmedPixels": 11604,
+              "baselineMAD": 32.61806273698725,
+              "candidateMAD": 32.61806273698725,
+              "changedPixels": 0
+            },
+            "all": {
+              "depthPixels": 32186,
+              "confirmedPixels": 32186,
+              "baselineMAD": 24.986184469438058,
+              "candidateMAD": 24.986184469438058,
+              "changedPixels": 0
+            }
+          }
+        }
+      },
+      "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd"
+    }
+  }
+}

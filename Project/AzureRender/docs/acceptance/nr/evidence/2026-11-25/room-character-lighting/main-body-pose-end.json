@@ -1,0 +1,52 @@
+{
+  "source": "67b3c7b",
+  "sourceBatch": 2722,
+  "sourceReceiptSha256": "b3bafb8ce3cfd3946ab1d7d4ca9ededdf086743ac7df47559e05bd3741fdd2fa",
+  "mode": "frozen source frame and pixel attribution recomputation",
+  "results": {
+    "Cloudy": [
+      {
+        "phase": "ordinary",
+        "frame": "86cf0641f141966ea56ec77a065b218198aa57d4dfc943d75f61474cefa8e0af",
+        "regions": 0
+      },
+      {
+        "phase": "hidden",
+        "frame": "fabf0e6d9f6f6046e020271fb25075b43a88d4b0d185c6255e6e685889976fb7",
+        "regions": 0
+      },
+      {
+        "phase": "soft",
+        "frame": "4953f8f6234c04f2d4572852a70bc10fb8bc5f646b7faf06729bb5e24b859279",
+        "regions": 3
+      },
+      {
+        "phase": "rollback",
+        "frame": "86cf0641f141966ea56ec77a065b218198aa57d4dfc943d75f61474cefa8e0af",
+        "regions": 3
+      }
+    ],
+    "Night": [
+      {
+        "phase": "ordinary",
+        "frame": "72ce69950a198a5583237682124e2887435d01fd6f2e56651e7fe4a688e421a6",
+        "regions": 0
+      },
+      {
+        "phase": "hidden",
+        "frame": "86e453f04769a26be28ab8f24e6323f7e987145a70a6476746bc883116835dea",
+        "regions": 0
+      },
+      {
+        "phase": "soft",
+        "frame": "06e5481968931ee16a812bc8796ec3e5e37508d4ca54b8b73200912bf23d8b41",
+        "regions": 3
+      },
+      {
+        "phase": "rollback",
+        "frame": "72ce69950a198a5583237682124e2887435d01fd6f2e56651e7fe4a688e421a6",
+        "regions": 3
+      }
+    ]
+  }
+}
