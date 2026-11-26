@@ -16,7 +16,10 @@ JPH::RefConst<JPH::Shape> createPhysicsShape(const game::RigidBody& body,const s
     if(body.shape=="sphere")return new JPH::SphereShape(body.radius*std::abs(scale[0]));
     if(body.shape=="capsule")return new JPH::CapsuleShape(body.halfHeight*std::abs(scale[1]),body.radius*std::abs(scale[0]));
     if(!resolve)throw std::invalid_argument("Static mesh collision requires an asset resolver");
-    const auto source=resolve(body.mesh);if(source.empty()||source.size()>1000000)throw std::invalid_argument("Collision mesh triangle count outside budget");
+    return createPhysicsMeshShape(resolve(body.mesh),scale);
+}
+JPH::RefConst<JPH::Shape> createPhysicsMeshShape(const CollisionMesh& source,const std::array<float,3>& scale){
+    if(source.empty()||source.size()>1000000)throw std::invalid_argument("Collision mesh triangle count outside budget");
     JPH::TriangleList triangles;triangles.reserve(source.size());
     for(auto t:source){for(auto& vertex:t)for(unsigned i=0;i<3;++i){vertex[i]*=scale[i];if(!std::isfinite(vertex[i]))throw std::invalid_argument("Collision mesh must be finite");}
         if(scale[0]*scale[1]*scale[2]<0)std::swap(t[1],t[2]);

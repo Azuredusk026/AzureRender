@@ -1,0 +1,399 @@
+{
+  "source": [
+    "ae5621b",
+    "2198cfd"
+  ],
+  "parent": "1a48d9e10bf836fc03f1976793f365ed0ed63eb3",
+  "build": {
+    "parent": "1a48d9e10bf836fc03f1976793f365ed0ed63eb3",
+    "builtSources": {
+      "Project/AzureRender/src/runtime/LevelSession.cpp": "bdb97bbfcaa447889919e4de4593b6729f4d1abef7535ef2bec3a7136f1d24f9",
+      "Project/AzureRender/src/runtime/LevelSession.hpp": "ef2ab1c04e1b82f7a4d7b567608da672b366bbfcbfb41b389305cb1344e9008c",
+      "Project/AzureRender/src/runtime/PhysicsWorld.cpp": "e1182edf5848b4b7d7bdafa8dbffc10c5488d28fe2b5f585979efcd760c9d881",
+      "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.cpp": "6fec26eac5f4db794efca717d49644adff97aba06117ac45f1319c4792ac6f16",
+      "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.hpp": "a367a1089dcbfa4f3922b50e27bcdf389bd1da40565fbfe65959dd23300f5313",
+      "Project/AzureRender/tests/AssetLevelTests.cpp": "ac0f516681b3e931e02e6ba79bee3c5e04f8f3c64f3b73ee78e39f8be8ae7ee3",
+      "Project/AzureRender/tests/PhysicsAuthoringTests.cpp": "00d5a7069a51ea15be8fab57c7bf76b66510b38f4c736c66793baf979630866f"
+    },
+    "editor": "e596305bb1dcc9e85b196661d902515873beab414722a0fb8bcecb17d4ab08e8",
+    "player": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+    "recovery": {
+      "firstBuildBatch": 2984,
+      "cause": "Windows asset cache temporary payload rename returned Access is denied",
+      "originalLogSHA256": "74374cec90ea49f7b59035c4555aeb20078966f7b0aacbf950b30d9681c249b5",
+      "repeat": "remaining test modes used separate managed temp directories"
+    }
+  },
+  "titles": {
+    "center": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\engine\\bin\\AzureRender.exe",
+      "sha256": "e596305bb1dcc9e85b196661d902515873beab414722a0fb8bcecb17d4ab08e8",
+      "arguments": [],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "editor": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\engine\\bin\\AzureRender.exe",
+      "sha256": "e596305bb1dcc9e85b196661d902515873beab414722a0fb8bcecb17d4ab08e8",
+      "arguments": [
+        "--editor-project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\media-package\\game\\project.azureproject",
+        "--editor-close-policy",
+        "discard"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\engine\\bin\\AzurePlayer.exe",
+      "sha256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "packaged-player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\media-package\\bin\\AzurePlayer.exe",
+      "sha256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    }
+  },
+  "batches": [
+    [
+      2984,
+      "main-level-mesh-composite-build",
+      "failed",
+      1
+    ],
+    [
+      2986,
+      "main-level-mesh-composite-replay",
+      "failed",
+      1
+    ],
+    [
+      3002,
+      "main-level-mesh-composite-replay",
+      "failed",
+      1
+    ],
+    [
+      3019,
+      "main-level-mesh-composite-replay",
+      "pending",
+      null
+    ]
+  ],
+  "inputs": {
+    "source": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-collision-shape-reopen-b75ee9\\existing-atrium\\playable.azureproject",
+    "project": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-110231-ef-reopen-profile-b41cdb\\project\\playable.azureproject",
+    "mounted": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\frozen-atrium\\playable.azureproject",
+    "descriptorSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "levelSHA256": "d15691a99c8cc9dd5ad56be156a9abe3337eb25ae31f8871a82d16b86dd7fa6e",
+    "characterMaterialSHA256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+    "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "sourceBatch": 2903,
+    "seed": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-081441-ef-atrium-joint-follow-c16c58\\pipeline-seed",
+    "priorMain": "1a48d9e",
+    "branchEvidence": [
+      {
+        "candidate": "ae5621b",
+        "sourceJob": 2922,
+        "receiptSHA256": "ea9bf5b01cceb2b3ef9ecdf3fc3b64e587e7d453b6225df087efd9acaa6c07a9",
+        "branchBinarySHA256": "907c3268244b1ac471cd54db1d7e843db32e2a1a84450b69b8b8d8a2a42cf202",
+        "scope": [
+          "Project/AzureRender/src/runtime/LevelSession.cpp",
+          "Project/AzureRender/src/runtime/LevelSession.hpp",
+          "Project/AzureRender/tests/AssetLevelTests.cpp"
+        ]
+      },
+      {
+        "candidate": "2198cfd",
+        "sourceJob": 2938,
+        "receiptSHA256": "2fcf21baac89258d41685560cf9bf006a9989cd90b4a5da4907743eba0df7aad",
+        "branchBinarySHA256": "7f7b9b424ad442589aa872f37764ccb4d88ea424cdb26c7546cac34dbfc2d2dc",
+        "scope": [
+          "Project/AzureRender/src/runtime/PhysicsWorld.cpp",
+          "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.cpp",
+          "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.hpp",
+          "Project/AzureRender/tests/PhysicsAuthoringTests.cpp"
+        ]
+      }
+    ],
+    "branchJobs": [
+      [
+        2922,
+        "succeeded",
+        0
+      ],
+      [
+        2938,
+        "succeeded",
+        0
+      ]
+    ],
+    "use": "现有工程挂载和回放引用"
+  },
+  "ctest": {
+    "Debug-all-off-ctest.log": "3a088b6d9f43187e278f164ec07e7b993af4fc8dc1f6a9114206f133e2af6ef1",
+    "Debug-default-ctest.log": "9c64987475e09bb304bddfc5e991e63594d171eadae7880ed704d6db33c73a97",
+    "Debug-mesh-off-ctest.log": "d134e39d67f127d7a04c9895befc63b9b0d8daf825a5c6d7013c819e6cb84c9d",
+    "Release-all-off-ctest.log": "edc0453f37905c77dd3657a4b7c27399366a747ab227c4819996e3bc2f76e0aa",
+    "Release-default-ctest.log": "28904c92f169810b46bfc697dcfa4a2d9f057a66d04e05e3ee2bf0c6fd9f338a",
+    "Release-mesh-off-ctest.log": "9315229482f45f17da83c58a0c8e73d59c450843879b55ac5fcd66b12b58d758"
+  },
+  "releaseArtifact": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\engine",
+  "packageManifest": "a78a2eb0ba3d53a4822639da3221dd78ca273831793b20953d5c4d6e00369ff0",
+  "ctestExecutions": 36,
+  "atrium": {
+    "inputs": {
+      "source": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-collision-shape-reopen-b75ee9\\existing-atrium\\playable.azureproject",
+      "project": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-110231-ef-reopen-profile-b41cdb\\project\\playable.azureproject",
+      "mounted": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\frozen-atrium\\playable.azureproject",
+      "descriptorSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "levelSHA256": "d15691a99c8cc9dd5ad56be156a9abe3337eb25ae31f8871a82d16b86dd7fa6e",
+      "characterMaterialSHA256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+      "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "sourceBatch": 2903,
+      "seed": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-081441-ef-atrium-joint-follow-c16c58\\pipeline-seed",
+      "priorMain": "1a48d9e",
+      "branchEvidence": [
+        {
+          "candidate": "ae5621b",
+          "sourceJob": 2922,
+          "receiptSHA256": "ea9bf5b01cceb2b3ef9ecdf3fc3b64e587e7d453b6225df087efd9acaa6c07a9",
+          "branchBinarySHA256": "907c3268244b1ac471cd54db1d7e843db32e2a1a84450b69b8b8d8a2a42cf202",
+          "scope": [
+            "Project/AzureRender/src/runtime/LevelSession.cpp",
+            "Project/AzureRender/src/runtime/LevelSession.hpp",
+            "Project/AzureRender/tests/AssetLevelTests.cpp"
+          ]
+        },
+        {
+          "candidate": "2198cfd",
+          "sourceJob": 2938,
+          "receiptSHA256": "2fcf21baac89258d41685560cf9bf006a9989cd90b4a5da4907743eba0df7aad",
+          "branchBinarySHA256": "7f7b9b424ad442589aa872f37764ccb4d88ea424cdb26c7546cac34dbfc2d2dc",
+          "scope": [
+            "Project/AzureRender/src/runtime/PhysicsWorld.cpp",
+            "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.cpp",
+            "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.hpp",
+            "Project/AzureRender/tests/PhysicsAuthoringTests.cpp"
+          ]
+        }
+      ],
+      "branchJobs": [
+        [
+          2922,
+          "succeeded",
+          0
+        ],
+        [
+          2938,
+          "succeeded",
+          0
+        ]
+      ],
+      "use": "现有工程挂载和回放引用"
+    },
+    "playerSHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+    "timing": [
+      {
+        "frame": 451,
+        "cpuTotalMs": 92.7718,
+        "cpuWorkMs": 92.6077000000001,
+        "gpuMs": 11.658432,
+        "fixedStepMs": 36.9916,
+        "commitMs": 27.6207,
+        "rawSHA256": "023ae2e156a3f02384595820ff3d7f8765b019d0247c9188c302c05d16ce618b"
+      },
+      {
+        "frame": 451,
+        "cpuTotalMs": 42.1585,
+        "cpuWorkMs": 41.99870000000001,
+        "gpuMs": 11.628768,
+        "fixedStepMs": 11.2013,
+        "commitMs": 16.6794,
+        "rawSHA256": "f16ac6228a33e8c478c02cd3dfb3705d5360bbc4d7b5e7eb0e2fab943b1b0a9f"
+      }
+    ],
+    "reopen": {
+      "grounded": true,
+      "node": "hero",
+      "playbackRate": 1.0,
+      "position": [
+        0.0,
+        1.0324113368988037,
+        9.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "state": "idle",
+      "velocity": [
+        0.0,
+        -0.16350001096725464,
+        0.0
+      ]
+    },
+    "route": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.246490435617535,
+        "forwardCosine": 0.9987478376513353,
+        "renderedBoomMeters": [
+          3.532900529056994,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "statesCompared": {
+      "camera": 0,
+      "target": 0,
+      "levelRevision": 0,
+      "cameraObstructed": 0,
+      "characters": 0,
+      "rigidBodies": 0,
+      "animations": 0,
+      "focused": 0,
+      "tasks": 0,
+      "loadError": 0,
+      "scriptErrors": 0
+    },
+    "baselinePlayerSHA256": "b5886a891639a5ea336a371c50c76d01d4a05f20223098736ff25b8d15411945",
+    "screenshots": {
+      "spawn": [
+        "affc00ce205ef82a46f12db3bd736b4b4853822a346f1d28b807967e134b2a52",
+        "affc00ce205ef82a46f12db3bd736b4b4853822a346f1d28b807967e134b2a52"
+      ],
+      "walk": [
+        "dee13951572837c0da0b1fa1d2bb0bfc91cae31cc14c1654608487d3efd33d9e",
+        "dee13951572837c0da0b1fa1d2bb0bfc91cae31cc14c1654608487d3efd33d9e"
+      ],
+      "sprint": [
+        "aca700b0cc580fe52382ca1f8b2f66cd9d768340a195a437b07d51eb70e4a675",
+        "aca700b0cc580fe52382ca1f8b2f66cd9d768340a195a437b07d51eb70e4a675"
+      ],
+      "orbit": [
+        "db2e74ce227cc7bf0985575103d4c4b172bb00fc64dcdb55db2afa4d5b49e9be",
+        "db2e74ce227cc7bf0985575103d4c4b172bb00fc64dcdb55db2afa4d5b49e9be"
+      ],
+      "before-reopen": [
+        "e73ac34e3649113eb64fe86467d5409425e58bcd193e2f3e103edca5d13047f0",
+        "e73ac34e3649113eb64fe86467d5409425e58bcd193e2f3e103edca5d13047f0"
+      ],
+      "after-reopen": [
+        "681b5bdde8df8c98a5f7cd761e95294bc38b09c319176ae386829dc183ceba7e",
+        "681b5bdde8df8c98a5f7cd761e95294bc38b09c319176ae386829dc183ceba7e"
+      ],
+      "rail": [
+        "f96dc53e313329f970549bb595cd37c60017e705b116508e985d4a18cdef98e3",
+        "f96dc53e313329f970549bb595cd37c60017e705b116508e985d4a18cdef98e3"
+      ]
+    },
+    "logs": [
+      {
+        "logs": "4e3333a12f98fb62dc2b6b21661f76df5a4c75f5ae1e00741c46530917b6bd86",
+        "environment": "f2e7cbd666d7f07e978c59992a5d8d450e10e846b044468652ecd0e4d5701977",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "d3b1fca014ec262ab5233a194fdb6192fd3d9407886ae19e3ea265bcc3925636",
+        "binarySHA256": "b5886a891639a5ea336a371c50c76d01d4a05f20223098736ff25b8d15411945"
+      },
+      {
+        "logs": "72fbcb4aa8ed20ec2eae553436fbc915adbcc4aa37b6fd0dfbce6d5d6a50f881",
+        "environment": "5ae262fd213a468aed39c3005ac24a718ff618c84c365c947ff388cc026eafaa",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "7a590ab42b6e4b37ab925ea2f454c1cabf219da8c0b02cab254c355eefa820b5",
+        "binarySHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2"
+      },
+      {
+        "logs": "ec53b4507b2201591aeff207199d372c2f309150c39a556a3694c1d894a629c5",
+        "environment": "7f971e20b8b9b91e8ed69db9728d5e787098ddb21526b2b0644a7fb938790142",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "a1d5cd766f5e842aa870a10b23ffa36bdeb96d1b3a6c980b9cdf2bb27dca5b34",
+        "binarySHA256": "b5886a891639a5ea336a371c50c76d01d4a05f20223098736ff25b8d15411945"
+      },
+      {
+        "logs": "4829b0b70c3aed1ba763620aa9165c44c3fb3b24beb88b431619ed9be1c5e808",
+        "environment": "87c0d03fe7f37d64574002f83f4824dc028910ca53868bd01bdfc96403bac85e",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "62f9a258ff2caba5e0bb62799392e6fc80b9d8a766a31b88b0591ebc0de77d25",
+        "binarySHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2"
+      }
+    ]
+  },
+  "independent": {
+    "assetLevel": "authored document, failed replacement rollback, revision and spawn reset",
+    "physicsAuthoring": "same-reference geometry changes, changed scale, invalid replacement and retry",
+    "ctestExecutions": 36,
+    "nativeCourtyardReceipt": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\independent.json"
+  },
+  "compositeReplay": {
+    "batch": 3002,
+    "initialLogSHA256": "f1d835f920807c793033be35eb37dec32c20aaa4de558009a716178fa5970149",
+    "queuedIndependentBatch": 3019
+  },
+  "appliedParentPatches": {
+    "level.patch": "7b178a5fb85843b3bd5a11a404b5daa8a6cddc226b9f03d15c48765b3aebb4dd",
+    "mesh.patch": "5b33219ccb593b5079824b2c598ab30d1f6d67956ecfefa3d7c26c1630c7c4d0"
+  }
+}

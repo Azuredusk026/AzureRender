@@ -79,14 +79,24 @@ bool LevelSession::accept(Candidate candidate){
     // The renderer prepares against the candidate without publishing its database.
     commit(std::move(candidate.level),candidate.reference);assets_=std::move(candidate.assets);error_.clear();return true;
 }
+void LevelSession::replaceRuntime(const Level& level) {
+    runtime_.replaceScene(level.scene, [&](auto& runtime) {
+        for (const auto& node : level.components)
+            installComponents(runtime.world(), runtime.entity(node.first), node.second);
+        if (prepare_) prepare_(level);
+    });
+}
 void LevelSession::commit(Level candidate, const std::string& reference) {
     const auto start=std::chrono::steady_clock::now();
-    runtime_.replaceScene(candidate.scene, [&](auto& runtime) {
-        for (const auto& node : candidate.components) installComponents(runtime.world(), runtime.entity(node.first), node.second);
-        if (prepare_) prepare_(candidate);
-    });
+    replaceRuntime(candidate);
     level_ = std::move(candidate); reference_ = reference; ++revision_;
     commitMilliseconds_=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();
+}
+void LevelSession::reopen() {
+    const auto start = std::chrono::steady_clock::now();
+    replaceRuntime(level_);
+    ++revision_;
+    commitMilliseconds_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 bool LevelSession::poll() {
     try {
@@ -129,7 +139,12 @@ bool LevelSession::poll() {
         }
         if(pending_){
             const auto reference=*pending_;
-            if(reference==reference_){pending_.reset();commit(level_,reference);error_.clear();return true;}
+            if (reference == reference_) {
+                pending_.reset();
+                reopen();
+                error_.clear();
+                return true;
+            }
             if(auto found=prepared_.find(reference);found!=prepared_.end() && preloaded(reference)){
                 auto candidate=found->second;pending_.reset();return accept(std::move(candidate));
             }

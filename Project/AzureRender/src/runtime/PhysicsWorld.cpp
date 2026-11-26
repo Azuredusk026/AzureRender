@@ -21,8 +21,10 @@
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/GameComponents.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <set>
 #include <string_view>
@@ -39,6 +41,48 @@ struct JoltRegistration {
     ~JoltRegistration() { JPH::UnregisterTypes(); delete JPH::Factory::sInstance; JPH::Factory::sInstance = nullptr; }
 };
 void initializeJolt() { static JoltRegistration registration; static_cast<void>(registration); }
+
+// Ref-counted immutable shapes are shared by the validation cache and bodies.
+// Retain only meshes validated for the latest scene, within a fixed geometry budget.
+class CollisionShapeCache {
+    struct Entry {
+        std::string mesh;
+        std::array<float,3> scale;
+        std::shared_ptr<const CollisionMesh> source;
+        JPH::RefConst<JPH::Shape> shape;
+    };
+    static constexpr std::size_t kMaxEntries = 32;
+    static constexpr std::size_t kMaxTriangles = 256 * 1024;
+    std::vector<Entry> entries_;
+    std::size_t triangles_ = 0;
+
+    const Entry* find(const std::string& mesh, const std::array<float,3>& scale, const CollisionMesh& source) const {
+        static_assert(sizeof(CollisionTriangle) == sizeof(float)*9);
+        const auto match = std::find_if(entries_.begin(), entries_.end(), [&](const auto& entry) {
+            return entry.mesh == mesh && entry.scale == scale && entry.source->size() == source.size()
+                && std::memcmp(entry.source->data(), source.data(), source.size()*sizeof(CollisionTriangle)) == 0;
+        });
+        return match != entries_.end() ? &*match : nullptr;
+    }
+public:
+    JPH::RefConst<JPH::Shape> validate(const game::RigidBody& body, const std::array<float,3>& scale,
+        const CollisionMeshResolver& resolver, const CollisionShapeCache& previous) {
+        validateRigidBody(body,scale);
+        if (!resolver) throw std::invalid_argument("Static mesh collision requires an asset resolver");
+        // Resolve live geometry on every validation, including external asset dependencies.
+        auto source = resolver(body.mesh);
+        if (const auto* current = find(body.mesh,scale,source)) return current->shape;
+        const auto* cached = previous.find(body.mesh,scale,source);
+        const auto shape = cached ? cached->shape : createPhysicsMeshShape(source,scale);
+        const auto count = cached ? cached->source->capacity() : source.capacity();
+        if (entries_.size() >= kMaxEntries || count > kMaxTriangles-triangles_) return shape;
+
+        auto retained = cached ? cached->source : std::make_shared<const CollisionMesh>(std::move(source));
+        entries_.push_back({body.mesh,scale,std::move(retained),shape});
+        triangles_ += count;
+        return shape;
+    }
+};
 }
 struct PhysicsWorld::Impl {
     JPH::BroadPhaseLayerInterfaceTable broad{2, 2};
@@ -54,6 +98,7 @@ struct PhysicsWorld::Impl {
     struct HingeState {JPH::Ref<JPH::TwoBodyConstraint> value;ecs::Entity a,b;game::Hinge settings;};
     std::map<ecs::Entity,HingeState> hinges;
     std::set<std::pair<ecs::Entity, ecs::Entity>> contacts;
+    CollisionShapeCache meshShapes;
     Impl() {
         broad.MapObjectToBroadPhaseLayer(0, JPH::BroadPhaseLayer(0)); broad.MapObjectToBroadPhaseLayer(1, JPH::BroadPhaseLayer(1));
         pairs.EnableCollision(0, 1); pairs.EnableCollision(1, 1);
@@ -77,11 +122,15 @@ namespace {
 using ValidatedMeshShapes = std::map<ecs::Entity, JPH::RefConst<JPH::Shape>>;
 
 void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver& resolver,
-    ValidatedMeshShapes* meshes) {
+    ValidatedMeshShapes* meshes, const CollisionShapeCache& previous, CollisionShapeCache& next) {
+    const auto* setting = std::getenv("AZURERENDER_REUSE_COLLISION_MESH_SHAPES");
+    const bool reuse = !setting || std::string_view(setting) != "0";
     auto& world=runtime.world();
     world.each<ecs::TransformComponent,game::RigidBody>([&](auto entity,const auto& transform,const auto& settings){
         if(world.has<game::Character>(entity))throw std::invalid_argument("Character and rigid body are mutually exclusive");
-        auto shape = createPhysicsShape(settings, transform.scale, resolver);
+        auto shape = reuse && settings.shape == "mesh"
+            ? next.validate(settings,transform.scale,resolver,previous)
+            : createPhysicsShape(settings, transform.scale, resolver);
         if (meshes && settings.shape == "mesh") meshes->emplace(entity, std::move(shape));
     });
     world.each<game::Hinge>([&](auto,const auto& settings){
@@ -92,18 +141,23 @@ void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver&
 }
 }
 void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
-    validateSceneShapes(runtime, meshResolver_, nullptr);
+    CollisionShapeCache next;
+    validateSceneShapes(runtime, meshResolver_, nullptr, impl_->meshShapes, next);
+    impl_->meshShapes = std::move(next);
 }
 std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
     if (!std::isfinite(dt) || dt <= 0) throw std::invalid_argument("Physics dt must be finite and positive");
     std::optional<ValidatedMeshShapes> validatedMeshes;
     if (sceneRevision_ != runtime.sceneRevision()) {
         const auto* reuse = std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
-        // A shape belongs to this validation and the following body creation only.
-        // Each revision resolves its own geometry and creates a fresh physics world.
+        // Bind this revision's validated shapes to its freshly created bodies.
         if (!reuse || std::string_view(reuse) != "0") validatedMeshes.emplace();
-        validateSceneShapes(runtime, meshResolver_, validatedMeshes ? &*validatedMeshes : nullptr);
-        impl_ = std::make_unique<Impl>(); sceneRevision_ = runtime.sceneRevision();
+        CollisionShapeCache shapes;
+        validateSceneShapes(runtime, meshResolver_, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
+        auto next = std::make_unique<Impl>();
+        next->meshShapes = std::move(shapes);
+        impl_ = std::move(next);
+        sceneRevision_ = runtime.sceneRevision();
     }
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for (auto it = p.characters.begin(); it != p.characters.end();) {

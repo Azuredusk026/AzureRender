@@ -106,3 +106,9 @@ PhysicsInput 覆盖角色、查询、触发器、删除、暂停、单步、焦�
 物理系统在每次关卡修订的首个固定步校验三角网格。刚体装配使用该次校验得到的形状。下次修订重新解析网格并新建物理世界。环境变量 `AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES=0` 可关闭本次固定步内的复用。
 
 [主线回放收据](../acceptance/p6/evidence/2026-11-26/collision-shape-reopen.json)
+
+## 静态网格形状缓存
+
+每次关卡修订校验时读取实时三角网格。引用、缩放和网格数据完全匹配时，共用已校验的不可变形状。缓存保留最近一次校验中最多 32 项，几何容量上限为 262144 个三角形。将环境变量 `AZURERENDER_REUSE_COLLISION_MESH_SHAPES` 设为 `0` 可关闭跨修订复用。
+
+[主线回放收据](../acceptance/p6/evidence/2026-11-26/level-document-and-mesh-cache.json)

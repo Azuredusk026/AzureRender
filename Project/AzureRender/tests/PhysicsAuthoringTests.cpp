@@ -50,10 +50,12 @@ int main(){try{
     reopened.start();
     PhysicsWorld reopenPhysics;
     float height=0;
+    bool brokenMesh=false;
     int resolves=0;
     reopenPhysics.setMeshResolver([&](const std::string& reference){
         require(reference=="fixture-mesh","Mesh binding uses the authored reference");
         ++resolves;
+        if(brokenMesh) return CollisionMesh{{{{0,0,0},{0,0,0},{0,0,0}}}};
         return CollisionMesh{{{{0,height,0},{0,height,2},{2,height,0}}}};
     });
     const auto* reuse=std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
@@ -66,6 +68,28 @@ int main(){try{
     const auto restoredHit=reopenPhysics.raycast({.5F,5,.5F},{0,-10,0});
     require(resolves==2*resolvesPerRevision&&restoredHit&&std::abs(restoredHit->fraction-.3F)<.001F,
         "A new revision reloads collision geometry even when its reference is unchanged");
+    SceneDocument destination=authored;
+    destination.sceneId="destination";
+    reopened.replaceScene(destination,installMesh);
+    brokenMesh=true;
+    bool failedValidation=false;
+    try { reopenPhysics.step(reopened,1.F/60,{}); }
+    catch(const std::invalid_argument&) { failedValidation=true; }
+    const auto afterFailure=reopenPhysics.raycast({.5F,5,.5F},{0,-10,0});
+    require(failedValidation&&afterFailure&&std::abs(afterFailure->fraction-.3F)<.001F,
+        "Invalid replacement geometry must leave the prior physics world queryable");
+    brokenMesh=false;
+    height=3;
+    reopenPhysics.step(reopened,1.F/60,{});
+    const auto afterRetry=reopenPhysics.raycast({.5F,5,.5F},{0,-10,0});
+    require(afterRetry&&std::abs(afterRetry->fraction-.2F)<.001F,
+        "A repaired destination must build its updated collision shape on retry");
+    destination.nodes.front().scale={1,2,1};
+    reopened.replaceScene(destination,installMesh);
+    reopenPhysics.step(reopened,1.F/60,{});
+    const auto scaledHit=reopenPhysics.raycast({.5F,10,.5F},{0,-10,0});
+    require(scaledHit&&std::abs(scaledHit->fraction-.4F)<.001F,
+        "Reopening with the same geometry but a different scale must rebuild its shape");
     auto invalidBody=runtimeComponentRegistry().defaults("azure.rigid-body");invalidBody["data"].update({{"shape","mesh"},{"mesh","fixture-mesh"},{"dynamic",true}});
     bool invalidMesh=false;try{runtimeComponentRegistry().validate("azure.rigid-body",invalidBody);}catch(const std::exception&){invalidMesh=true;}
     require(invalidMesh,"Dynamic triangle meshes are rejected before Jolt");

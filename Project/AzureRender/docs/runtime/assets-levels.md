@@ -149,3 +149,9 @@ AssetLevel 测试覆盖移动、缓存修复、依赖失效、Prefab 覆盖、�
 ## 参考来源
 
 资产数据库、关卡与 Prefab 为项目实现。JSON 使用固定的 nlohmann/json，组件定义使用 G1 反射注册表。外部文件解析沿用 tinygltf 与现行 Render Core。
+
+## 关卡重开
+
+重开当前引用时，关卡会话使用已提交文档建立候选世界并重新安装组件。渲染准备成功后提交世界，关卡修订递增。准备失败时保留当前世界及修订。
+
+[主线回放收据](../acceptance/p6/evidence/2026-11-26/level-document-and-mesh-cache.json)

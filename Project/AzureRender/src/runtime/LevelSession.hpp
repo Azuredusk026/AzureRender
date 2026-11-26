@@ -50,7 +50,9 @@ public:
     std::size_t cachedCandidates() const noexcept { return prepared_.size(); }
     std::uint64_t requestGeneration() const noexcept { return generation_; }
 private:
+    void replaceRuntime(const Level& level);
     void commit(Level candidate, const std::string& reference);
+    void reopen();
     std::function<void(const Level&)> prepare_;
     Project project_;
     RuntimeLifecycle& runtime_;

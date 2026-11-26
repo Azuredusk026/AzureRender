@@ -305,6 +305,23 @@ int main() {
   auto settle=[&]{const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(5);bool committed=false;
     do{committed=session.poll()||committed;std::this_thread::yield();}while(session.loading()&&std::chrono::steady_clock::now()<end);check(!session.loading());return committed;};
   check(settle() && runtime.snapshotScene().nodes[0].translation[0]==7);
+  const auto reopenRevision=session.revision();
+  const auto runtimeRevision=runtime.sceneRevision();
+  const auto& authored=session.current();
+  const auto moved=runtime.entity(authored.scene.nodes.front().id);
+  runtime.world().tryGet<ecs::TransformComponent>(moved)->translation[0]=123;
+  session.setPrepareHandler([](const Level&){throw std::runtime_error("Reopen preparation failed");});
+  session.request(session.currentReference());
+  check(!session.poll() && session.lastError()=="Reopen preparation failed");
+  check(session.revision()==reopenRevision && runtime.sceneRevision()==runtimeRevision);
+  check(runtime.snapshotScene().nodes.front().translation[0]==123);
+  bool borrowed=false;
+  session.setPrepareHandler([&](const Level& prepared){borrowed=&prepared==&authored;});
+  session.request(session.currentReference());
+  check(session.poll() && borrowed && session.lastError().empty());
+  check(session.revision()==reopenRevision+1 && runtime.sceneRevision()==runtimeRevision+1);
+  check(runtime.snapshotScene().nodes.front().translation[0]==7);
+  session.setPrepareHandler({});
   // A file edited after the active database snapshot must not prevent a
   // freshly prepared destination from committing.
   write(root/"assets/moved.txt","edited-before-switch");
