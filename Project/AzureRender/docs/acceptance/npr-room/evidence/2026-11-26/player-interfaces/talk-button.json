@@ -1,0 +1,11 @@
+{
+  "playerSHA256": "71f74cfc696cd732d490dde4b5ddca5500bfb17a1b0223dd52b5d08b91429441",
+  "documentSHA256": "c80b1578abfefbe5dad3ddbe8ad72e417ca991b08a5b5bbf7d75f48169d03cd6",
+  "audioStartsBefore": 1,
+  "audioStartsAfter": 2,
+  "languageCaptureSHA256": [
+    "e68738aa39d72dbe7a5f21d42b45b843f043029b2d5735db6739a71296d71a43",
+    "f6b7cef9d501027fa49a2e422e50a70f3ed6176475dee18383c3337e2357254f"
+  ],
+  "captionSHA256": "be5cee441494495c7ae4981174b35357dfa21aac45048301c0625ad272c7f9fb"
+}

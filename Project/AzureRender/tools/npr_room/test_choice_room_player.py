@@ -1,9 +1,11 @@
 """Record the timed option prompt, cold resume, and branch-specific source voices."""
 
 import argparse
+import errno
 import json
 from pathlib import Path
 import shutil
+import sys
 import time
 
 from test_notes_player import playing
@@ -12,23 +14,30 @@ from test_room_voice_player import opened_voice
 
 def checkpoint(profile, stage, timeout=20):
     deadline = time.monotonic() + timeout
+    read_error = None
     while time.monotonic() < deadline:
         paths = list(profile.glob("project-*/save-work-conversation.json"))
         if paths:
             path, = paths
             try:
-                contents = path.read_bytes()
-            except (FileNotFoundError, PermissionError):
-                # Windows can briefly exclude readers while the Player replaces this checkpoint.
-                time.sleep(.05)
-                continue
-            document = json.loads(contents)
-            assert document["schemaVersion"] == 1
-            row = document["payload"]
-            if row[2] == stage:
-                return row
-        time.sleep(.05)
-    raise AssertionError(f"Work conversation did not reach stage {stage} in {profile}")
+                payload = path.read_bytes()
+            except FileNotFoundError as error:
+                read_error = error
+            except PermissionError as error:
+                code = getattr(error, "winerror", None)
+                if code not in (5, 32, 33) and not (sys.platform == "win32" and code is None and error.errno == errno.EACCES):
+                    raise
+                read_error = error
+            else:
+                read_error = None
+                document = json.loads(payload)
+                assert document["schemaVersion"] == 1
+                row = document["payload"]
+                if row[2] == stage:
+                    return row
+        time.sleep(min(.05, max(0, deadline - time.monotonic())))
+    raise AssertionError(f"Work conversation did not reach stage {stage} in {profile}") from read_error
+
 
 
 def replay(player, project, resources, output):

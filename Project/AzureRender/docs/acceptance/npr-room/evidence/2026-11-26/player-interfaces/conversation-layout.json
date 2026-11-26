@@ -1,0 +1,90 @@
+{
+  "playerSHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+  "documentSHA256": "a0976c2e9adc53f730e239c8071d56876136a5b083b8bd6a5f5fc1a988ceb70f",
+  "baselineSHA256": "2adb17c73e8c8b2ee38a55fb8ff59a55befbcfcb980ded038287283ad3157447",
+  "group": "pomodoroend_07",
+  "routes": [
+    {
+      "language": "zh-Hans",
+      "input": "keyboard",
+      "choice": 2,
+      "optionBands": [
+        [
+          490,
+          527,
+          0
+        ],
+        [
+          534,
+          572,
+          0
+        ],
+        [
+          579,
+          616,
+          0
+        ]
+      ],
+      "introText": {
+        "inkRows": 16,
+        "lineCount": 1
+      },
+      "responseText": {
+        "inkRows": 16,
+        "lineCount": 1
+      },
+      "audio": [
+        "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+        "0269945f-5223-bb74-d831-672802b37aef.ogg"
+      ],
+      "finalCheckpoint": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "noteFieldAcceptedInput": true
+    },
+    {
+      "language": "en",
+      "input": "mouse",
+      "choice": 3,
+      "optionBands": [
+        [
+          490,
+          527,
+          0
+        ],
+        [
+          534,
+          572,
+          0
+        ],
+        [
+          579,
+          616,
+          0
+        ]
+      ],
+      "introText": {
+        "inkRows": 18,
+        "lineCount": 1
+      },
+      "responseText": {
+        "inkRows": 26,
+        "lineCount": 2
+      },
+      "audio": [
+        "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+        "a09354df-156d-4984-4833-db13c30293c7.ogg"
+      ],
+      "finalCheckpoint": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "noteFieldAcceptedInput": true
+    }
+  ]
+}

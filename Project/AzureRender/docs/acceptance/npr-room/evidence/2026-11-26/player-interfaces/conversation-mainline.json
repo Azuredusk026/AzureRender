@@ -1,0 +1,480 @@
+{
+  "sourceCommit": "704224aa28d747e21e41c0c1681719129efa5326",
+  "dependencies": {
+    "talkButton": "7a950c5",
+    "checkpointReader": "d72beed",
+    "receiptUpdateHelper": "794a3bb"
+  },
+  "batches": {
+    "source": [
+      [
+        2964,
+        "room-seventh-work-choice",
+        "succeeded",
+        0
+      ],
+      [
+        3026,
+        "room-conversation-atomic-save",
+        "succeeded",
+        0
+      ]
+    ],
+    "mainReplay": [
+      [
+        3046,
+        "main-conversation-player",
+        "succeeded",
+        0
+      ],
+      [
+        3047,
+        "main-conversation-preview",
+        "failed",
+        1
+      ],
+      [
+        3059,
+        "main-conversation-preview",
+        "failed",
+        1
+      ],
+      [
+        3066,
+        "main-conversation-preview",
+        "failed",
+        1
+      ],
+      [
+        3075,
+        "main-conversation-preview",
+        "failed",
+        1
+      ],
+      [
+        3086,
+        "main-conversation-preview",
+        "succeeded",
+        0
+      ]
+    ]
+  },
+  "inputs": {
+    "editor": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\bin\\AzureRender.exe",
+    "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\bin\\AzurePlayer.exe",
+    "installedCommit": "56972130a28018f734b24c7c5f9cfc3c9731b232",
+    "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-193044-main-conversation-ui-4ed3a9\\room",
+    "sourceRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-150150-room-seventh-work-choice-91f486\\live\\pomodoro\\project",
+    "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-150150-room-seventh-work-choice-91f486\\live\\verification.json",
+    "baselineSHA256": "2adb17c73e8c8b2ee38a55fb8ff59a55befbcfcb980ded038287283ad3157447",
+    "production": {
+      "project.azureproject": "8d2593d35525a751a4a5a1d577f6dc2e682419460709cd368d5f6a9198c75ec0",
+      "assets/room.azurelevel": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+      "assets/timer.rml": "a0976c2e9adc53f730e239c8071d56876136a5b083b8bd6a5f5fc1a988ceb70f",
+      "assets/pomodoro.lua": "d743c06918d3be31edcf12d7275bea5cd3d6e9cf8543d5d1a0b97c8967bdbfe1"
+    },
+    "runtimeResources": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\share\\AzureRender",
+    "editorSHA256": "9c788b9a33ce22c8bf3b5ecf909fffeb879201672e2b33f8d74c5e71876b3323",
+    "playerSHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba"
+  },
+  "sourceRows": {
+    "question": 1433,
+    "answers": [
+      [
+        1437,
+        1438
+      ],
+      [
+        1439,
+        1440
+      ],
+      [
+        1441,
+        1442
+      ]
+    ]
+  },
+  "fixture": {
+    "singleGroupDrawInReplayOnly": true,
+    "replayControllerSHA256": "e2b521753e4df77dec6f86fb240da1c57c4660425c5b5cab285333e8f06284a1"
+  },
+  "player": {
+    "playerSHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba",
+    "documentSHA256": "a0976c2e9adc53f730e239c8071d56876136a5b083b8bd6a5f5fc1a988ceb70f",
+    "baselineSHA256": "2adb17c73e8c8b2ee38a55fb8ff59a55befbcfcb980ded038287283ad3157447",
+    "group": "pomodoroend_07",
+    "routes": [
+      {
+        "language": "zh-Hans",
+        "input": "keyboard",
+        "choice": 2,
+        "optionBands": [
+          [
+            490,
+            527,
+            0
+          ],
+          [
+            534,
+            572,
+            0
+          ],
+          [
+            579,
+            616,
+            0
+          ]
+        ],
+        "introText": {
+          "inkRows": 16,
+          "lineCount": 1
+        },
+        "responseText": {
+          "inkRows": 16,
+          "lineCount": 1
+        },
+        "audio": [
+          "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+          "0269945f-5223-bb74-d831-672802b37aef.ogg"
+        ],
+        "finalCheckpoint": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "noteFieldAcceptedInput": true
+      },
+      {
+        "language": "en",
+        "input": "mouse",
+        "choice": 3,
+        "optionBands": [
+          [
+            490,
+            527,
+            0
+          ],
+          [
+            534,
+            572,
+            0
+          ],
+          [
+            579,
+            616,
+            0
+          ]
+        ],
+        "introText": {
+          "inkRows": 18,
+          "lineCount": 1
+        },
+        "responseText": {
+          "inkRows": 26,
+          "lineCount": 2
+        },
+        "audio": [
+          "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+          "a09354df-156d-4984-4833-db13c30293c7.ogg"
+        ],
+        "finalCheckpoint": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "noteFieldAcceptedInput": true
+      }
+    ]
+  },
+  "editorPreview": {
+    "editorSHA256": "9c788b9a33ce22c8bf3b5ecf909fffeb879201672e2b33f8d74c5e71876b3323",
+    "routes": [
+      {
+        "language": "zh-Hans",
+        "choice": 2,
+        "intro": {
+          "backdrop": 32166,
+          "lines": 1,
+          "sha256": "b958274c3bb57080b9df8324ab4b0ccc464d69aa92b485bba1c2a764954f3dda"
+        },
+        "optionBands": [
+          [
+            450,
+            484,
+            0
+          ],
+          [
+            491,
+            525,
+            0
+          ],
+          [
+            532,
+            566,
+            0
+          ]
+        ],
+        "optionsSHA256": "5822315879befbc1c49e2d4f31322442c9533c7156258ae65424aaded7a5a6dc",
+        "response": {
+          "backdrop": 31985,
+          "lines": 1,
+          "sha256": "4317196aa4c4492a0611c48b7d5e4ca95d0b8a80e43ed02060a99ce28b8609c4"
+        },
+        "audio": [
+          "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+          "0269945f-5223-bb74-d831-672802b37aef.ogg"
+        ],
+        "input": "keyboard",
+        "keyboardFocus": [
+          [
+            [
+              450,
+              484,
+              1
+            ],
+            [
+              491,
+              525,
+              0
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ],
+          [
+            [
+              450,
+              484,
+              0
+            ],
+            [
+              491,
+              525,
+              1
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ],
+          [
+            [
+              450,
+              484,
+              1
+            ],
+            [
+              491,
+              525,
+              0
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ]
+        ],
+        "keyboardNavigation": true,
+        "noteReopenSHA256": "2787f8be0f5ae3db5ec1b7deb0b89efdadfcdc31f91363393aeaa143cc74ed45",
+        "stoppedToEdit": true,
+        "cleanUnload": true,
+        "entry": "editor-project / preview.play",
+        "saveScope": "preview session"
+      },
+      {
+        "language": "en",
+        "choice": 3,
+        "intro": {
+          "backdrop": 32185,
+          "lines": 1,
+          "sha256": "1271125bd90c93fac8db90a48c2420b5e3d75846c4bcc82e9c2a62cf073cc8a9"
+        },
+        "optionBands": [
+          [
+            450,
+            484,
+            0
+          ],
+          [
+            491,
+            525,
+            0
+          ],
+          [
+            532,
+            566,
+            0
+          ]
+        ],
+        "optionsSHA256": "003838f57946e3601733bd1a6086e480e866a10cc9f44ab6606b2cd870c6043c",
+        "response": {
+          "backdrop": 46885,
+          "lines": 2,
+          "sha256": "89e5186a5d52878c36327cd37e6a65af9d65e0fdeda2c71578a9d696ba025b73"
+        },
+        "audio": [
+          "46784b5e-a3ea-5dd4-2b7b-ee394387fa26.ogg",
+          "a09354df-156d-4984-4833-db13c30293c7.ogg"
+        ],
+        "input": "mouse",
+        "keyboardFocus": [
+          [
+            [
+              450,
+              484,
+              1
+            ],
+            [
+              491,
+              525,
+              0
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ],
+          [
+            [
+              450,
+              484,
+              0
+            ],
+            [
+              491,
+              525,
+              1
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ],
+          [
+            [
+              450,
+              484,
+              1
+            ],
+            [
+              491,
+              525,
+              0
+            ],
+            [
+              532,
+              566,
+              0
+            ]
+          ]
+        ],
+        "keyboardNavigation": true,
+        "noteReopenSHA256": "dbab0ee04e89099d7aa4b936d1634ab63502ad1e91fcdfd3a75ca39cc5131461",
+        "stoppedToEdit": true,
+        "cleanUnload": true,
+        "entry": "editor-project / preview.play",
+        "saveScope": "preview session"
+      }
+    ]
+  },
+  "evidenceHashes": {
+    "player/zh-Hans": {
+      "choice-key-first.png": "a36408dd9722e959b1f48e38373580e7480bfc3783980347c55bed914fe0e49b",
+      "choice-key-second.png": "92a8437f47cc0bf1d575c64da45c5084813722fb6ede14f9966397ee7c6353c6",
+      "choice-key-up.png": "d974f43e8aa1cf4e078e72c69a73e8dfe1ac2b889c2165208e17ca35a69f8343",
+      "intro.png": "56af77389f58486486aee1ea80c2f41e59d57c85f6be476e1bcffc739c05404c",
+      "options.png": "7444df51af1eae49e56a62b5e446d429d949463e9c0ac685e512a646ad7b28d3",
+      "response.png": "d0fc8a147ab2b4b2892c9c018d798508c544f0866fcd7d8000e50120b28857c3",
+      "returned.png": "d63da9296cb74333f70e631c4e1d3c9633a37ede4e10a5888bc2436068ac3d7d",
+      "stderr.log": "bc1d7e04104b57165327de9514afbd3200df16c1a528698f8815a2d3170e6020",
+      "stdout.log": "3bab1e9f488c635256ed2e346ab1086bab397bcfff042e45700f678cf7dd91b3"
+    },
+    "player/en": {
+      "choice-key-first.png": "534e821d09026452a9b5e30d11316f57bdb1bd32d96e9ad4207edbbc128f1e84",
+      "choice-key-second.png": "274fc0c7d2786f2584a2c8107f062d3d54a44f41041e2d5133e483b14d7e01dc",
+      "choice-key-up.png": "1950c81651eddc0e9c9046c6c0ca4c64c34e1a0686b7b1b857e88be31a12d560",
+      "choice-mouse-third.png": "9e9d1c6df31693b621e63bf17ded15577b23a0719a4491dbc073d37d9306c63d",
+      "intro.png": "5cc7c62a561b3a0b048c7949fdb93ecfbfecf8d2b343ad9c3e50e3b79f6345ad",
+      "options.png": "00b70138f3e5f562a877bc510b745dae486be7347f42b10ee7b2b079054a3173",
+      "response.png": "0aa7fa89b5a58896038588dcf35cb19f95e10baceee1fd7d10cf87f4ab0d53a4",
+      "returned.png": "8df17c83178326fbfec27685741f27415057e51abfef07d6ea9696f1222e991d",
+      "stderr.log": "53fa294c8a7ebe7e86ee0d825e48bc1e51421a7e88cf9fbe2d74ff23540671cf",
+      "stdout.log": "a30eba04a8b0c1d4435cc592c8c2ecae664ec9d5bf5d54aaed001f0462cf2f3b"
+    },
+    "preview-zh-Hans": {
+      "after-enter.png": "101f6dbaa9316460348bf7a51989a4635a72ac1a02bd783ea8cf9f1a1c2833f2",
+      "closed.png": "ef5cc73ab6373a048041de9673f7def1e502d0dbb6ac61f29fb1b67265d634c8",
+      "conversation-preview-0e319b4ef4d3.png": "c812b2f0df9abbe10d86d5208282dc117e83deab73f812318f06afe4b6bce3e4",
+      "conversation-preview-1e1389dbe3c2.png": "b67e13b5477835e97c22ce67c6a113f9906fa8a797fd1fb8bd5ef3e57b28ecdc",
+      "conversation-preview-27e6a3376307.png": "d0129dbf6ad3b48c39a9a327ee8795d0dfceececedd88cf1962ed39a9bb8512b",
+      "conversation-preview-29fb7c237ed9.png": "d21b3eb26f6e95defdeb95ae6d64d6c0595c9b147a1e44687aec8b4844fc3a82",
+      "conversation-preview-3a4d49dec66d.png": "22d1f0917a0d03590413f43e935d8fb8496e45e478a6231b1c2dfed347ee780e",
+      "conversation-preview-44b1cc0c920a.png": "0aef08ffaaca3b813948fd29f234a1b436f47b4c15bf53f6171f0161667a9df9",
+      "conversation-preview-673546b7ccb8.png": "84627e6771c0a7af1745038b76df6fef929ffe015ece937b433315dbc429f53b",
+      "conversation-preview-92c6eb30b907.png": "7c2d0605dc31fbe6df37f8e7e6be9f8801c51935293176199b9454a87aee46df",
+      "conversation-preview-a182f0e01834.png": "3a1f1cf4c3d003d2d47c194215114ae498142416c3903f0572dabf40ca5ae8f5",
+      "conversation-preview-bd932e3cb25e.png": "94869c6d96df0ab2c81d6613dc290a62a6c49b21caf22c37f1323ec3c015fcb8",
+      "conversation-preview-c1434a47361c.png": "a39206780ad7f6ae2d19b62d86d2b018d76ff8d00a9c0198d11d8c38b2f1b8ee",
+      "conversation-preview-c324fd380b56.png": "e878ac68fbb6323b5bb97a72be46a5c43244c39652126f0fc880a6bcf276c090",
+      "conversation-preview-d3ee27d71884.png": "85a67a9b5f2fcd15c2ccb8f54b061b1c37e4f93bf41a6fd691e8ed4f1a8cff3f",
+      "conversation-preview-dc287af07057.png": "33bd15a684eca7cdf88d2fc2e9506cb2170deccc228a4b90cc75c234085f010e",
+      "conversation-preview-dd697ccaf714.png": "8eb3f20581cea5e63b5bb1e9eb44bc160954b56e3e9c8115f2a821eba39e3609",
+      "conversation-preview-f300e600b054.png": "28c09c4d39e274a4d4c4810fc2e0cd5417d0994b939329f0c2ae6e5d942316a3",
+      "conversation-preview-f5bd45a7d8e7.png": "608ec6de47e25bc6b60ccd8c0c236c7dbb86e25b76242bdf5c41f469dfa9b28c",
+      "first-focus.png": "588271f0ac37599001d64c98d7cbccbfdf94ac6f0f08cda63950fd54261371da",
+      "intro.png": "b958274c3bb57080b9df8324ab4b0ccc464d69aa92b485bba1c2a764954f3dda",
+      "note-edited.png": "40036b9285c0ccf7ace15c2b92fb2e10afb6428ae52bedcf4088bf7144addb8f",
+      "note-empty.png": "a4afdfc423cef4460e09b0b9e867f185bca26b4dfb046ffb1674b6b27c2b7c2d",
+      "note-reopened.png": "2787f8be0f5ae3db5ec1b7deb0b89efdadfcdc31f91363393aeaa143cc74ed45",
+      "options.png": "5822315879befbc1c49e2d4f31322442c9533c7156258ae65424aaded7a5a6dc",
+      "response.png": "4317196aa4c4492a0611c48b7d5e4ca95d0b8a80e43ed02060a99ce28b8609c4",
+      "second-focus.png": "12d988785509ac2f4dbd04c7c4a098b3d6f48ddbba9b92becfc5f56e88e1bdf7",
+      "stderr.log": "f4679a57a1528c8fe7504fedf342da341c870f017a12917b118c49db79eb51d0",
+      "stdout.log": "832723074032ead57b9c90e4f9d989a428c482813c4144bd8f7d1583c29ea4b4",
+      "up-focus.png": "1cd96747b0ee35c0d326224ae874721104e7ea059bcffbfd49087d98d0cb99fa"
+    },
+    "preview-en": {
+      "after-enter.png": "685e9d2795454e4faf319b3816e5e989d52c0ce2fe01fab2da272fd5cd37eeb7",
+      "choice-hover.png": "6c7017a22f25740d54dfe14bca3ad78a6ec9b521ee42b6bfae30fca583016448",
+      "closed.png": "2a3cd9e82f4bd43b3982f0492df7d132fefcd611d584cb0030f5d551453e26c2",
+      "conversation-preview-24c9298556bc.png": "389bc175bb8010779c62376d5673f9188ca58d9c38efccd603bb940ae9d64a09",
+      "conversation-preview-41a36fad4aff.png": "33d497852906c8569942bb478d24285eed4b958a03c03d44144561dffc9bc0c7",
+      "conversation-preview-4405a8c4ab43.png": "6a1efb7f9c3f66bd9fd95023fb02f72aeed14da518fda480a2c59692806ec481",
+      "conversation-preview-46b757c5c5ff.png": "2ec42765b72b894ce9bd6f80433f0cf140fac3a970f4a53c358c6cabca97b460",
+      "conversation-preview-799f94a77ed8.png": "66d79f6d7c149846dc20fdc0bb09fa94f2868384b1f1ddd379d5961bdae9c756",
+      "conversation-preview-7a2195b7ebea.png": "3f9be4e0b5d22e6972d729e11bd98f1a2b057b83aa93637bc6c5878c99533aed",
+      "conversation-preview-7f4218fc17fc.png": "a2872b1076c16def8421664c37ad4e21c7a829c7c318d276f941cf69d6593004",
+      "conversation-preview-84ba50e64816.png": "df1018c29530fe915512dcc6f8a4afb5927deb6d3d4995fb429e23e4b3d460e6",
+      "conversation-preview-a1e528f80a6d.png": "5f708b2eefc1426690a187767a7bcba2e014f76e85862f902e00af45616d62d0",
+      "conversation-preview-b055482113ed.png": "ddc39647dc1fb7edb87c1d1a5a06a5d39572adc44ec367e0216e6662e2cfd145",
+      "conversation-preview-ba00bf3959b6.png": "8ec6dc9ab63dd2e556929cde63fc0937771f0524b0bc7d568e4400c589fa26d7",
+      "conversation-preview-ba953535f63f.png": "c2d93be635d87d6c8ce3c70056af195970dc8ed709b9e7528a8856055687fda2",
+      "conversation-preview-c2f97126500e.png": "3a4ee18ab9d9e014c3b63681640a561cf13ee3483af97726393f6357a70ae0d2",
+      "conversation-preview-d027133b16ca.png": "82ec580766e3bf7e7adc9b042cdbe8b434aeb8264822f1c0f1083dc27a50cfda",
+      "conversation-preview-e682558ef477.png": "37a87c1924e212ef214e94c544c8028b52feaf6ad8f5355bfadb7df5b86d6133",
+      "conversation-preview-eafe15778ac7.png": "f4bea6fe3b5441982bf972f079e3584d4bdf0c92660442982eaacb6c7578175c",
+      "conversation-preview-ee7da23b1e4d.png": "8df4cdb24f8f2030b25a04322fcb92d9d799dfadc546c5517813a0b8c2b7e583",
+      "conversation-preview-f9443a68f457.png": "3446f183bc5304475c183695c833b425697929810313be29e55bb4f6d5c0fe47",
+      "conversation-preview-fbe943859add.png": "df977035e977ef521bd8938dffbeac8ff7299b6f7e6b28a5c615143cf3486aa5",
+      "first-focus.png": "5f30333070f4e97bede5047e16c12b63bad7227500cb0b7783084b858c1aa008",
+      "intro.png": "1271125bd90c93fac8db90a48c2420b5e3d75846c4bcc82e9c2a62cf073cc8a9",
+      "note-edited.png": "a945f47763758b1fd9de4a10aa92f58c4af645642c714162b1532aee72e6e1bb",
+      "note-empty.png": "85e09519ba795a3f1e94ec7d10e72fbafbd3303c099ac21bcc58b766989acfc8",
+      "note-reopened.png": "dbab0ee04e89099d7aa4b936d1634ab63502ad1e91fcdfd3a75ca39cc5131461",
+      "options.png": "003838f57946e3601733bd1a6086e480e866a10cc9f44ab6606b2cd870c6043c",
+      "response.png": "89e5186a5d52878c36327cd37e6a65af9d65e0fdeda2c71578a9d696ba025b73",
+      "second-focus.png": "2e5c37a0242de2e14a82e76a3ba1b4b389aeecd53f437ed370f7241ea7a8d162",
+      "stderr.log": "71e05543ee3120bdd849b0a877cc5638ad7813d42f5b62eb9edee440dbc9e9e4",
+      "stdout.log": "5fc00577f954d79e02fa3e6bfc3350fa55b2f7b55c72d164f4211f146dc4d807",
+      "up-focus.png": "7f2ffb9c85c247e49b8b681347b2ea257bbfbd2fce860ade1e4de8f66569457e"
+    }
+  }
+}

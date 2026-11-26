@@ -1,0 +1,12 @@
+{
+  "batch": 3015,
+  "expectedStage": 2,
+  "stableCheckpoint": [
+    1,
+    7,
+    2,
+    0
+  ],
+  "readError": "PermissionError [Errno 13]",
+  "introCaptureSHA256": "6dc2e691462f2053a1c1427c656d05e7b8c9318a923dd113aabf924b395cdbe2"
+}

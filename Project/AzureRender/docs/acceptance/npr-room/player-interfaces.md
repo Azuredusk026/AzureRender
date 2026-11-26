@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 启动并进入房间 | `Boot`、`RoomScene` | 教学和主线回放均从项目启动关卡进入房间。启动页单独核对各阶段的图像与时间。 |
 | 教学和主线对白 | `StorySystemUI/MessageWindow`、`TransparentButton`、`SelectionButtonsUI`、`AutoButton`、`SkipButton` | [剧情对白](dialogue-interface.md)登记点击推进、选项、自动播放和返回。跳过、字幕离场和同一源行的发行版画面待验。 |
+| 房间交谈 | `room-voice-talk`、`room-choice-options` | [交谈字幕与回答](conversation-interface.md)登记休息阶段的三项回答、方向键焦点、语音字幕和返回笔记。 |
 | 笔记、待办 | `TopIcons/IconNote_Button`、`IconTodo_Button`、`UI_FacilityNote`、`UI_FacilityTodo` | [入口对照](tool-entry-icons.md)登记常态与打开状态。[笔记面板](notebook-interface.md)登记纸面位置、选页、编辑与关闭。Recovery 独立程序还保存了待办面板的示例存档画面。 |
 | 日历、习惯 | `IconCalender_Button`、`IconHabit_Button`、`UI_FacilityCalendar`、`UI_FacilityHabitTracker` | 三档房间常态参照含这两个入口。面板的月视图、日期及长列表分别核验。 |
 | 剧情记录、位置、特殊功能 | `LeftIcons/IconStory_Button`、`IconLocation_Button`、`IconSpecial_Button` | 房间常态提供入口图，剧情记录有可执行的重播路径。锁定、解锁和列表离场需分别核对。 |
