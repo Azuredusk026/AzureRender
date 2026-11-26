@@ -1,6 +1,7 @@
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/GameComponents.hpp"
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
@@ -36,6 +37,35 @@ int main(){try{
     physics.setMeshResolver([](const std::string& reference){require(reference=="fixture-mesh","Mesh resolver receives a content reference");return CollisionMesh{{{{0,0,0},{0,0,2},{2,0,0}}}};});
     physics.step(runtime,1.F/60,{});const auto meshHit=physics.raycast({19.5F,5,.5F},{0,-10,0});
     require(meshHit&&meshHit->entity==runtime.entity("ground")&&std::abs(meshHit->fraction-.5F)<.001F,"Reflected static mesh uses actual triangles with corrected winding");
+    RuntimeLifecycle reopened;
+    SceneDocument authored;
+    SceneNode staticMesh;
+    staticMesh.id="mesh";
+    authored.nodes.push_back(staticMesh);
+    const auto installMesh=[](RuntimeLifecycle& level){
+        install(level,"mesh","azure.rigid-body",{{"shape","mesh"},{"mesh","fixture-mesh"}});
+    };
+    reopened.loadScene(authored);
+    installMesh(reopened);
+    reopened.start();
+    PhysicsWorld reopenPhysics;
+    float height=0;
+    int resolves=0;
+    reopenPhysics.setMeshResolver([&](const std::string& reference){
+        require(reference=="fixture-mesh","Mesh binding uses the authored reference");
+        ++resolves;
+        return CollisionMesh{{{{0,height,0},{0,height,2},{2,height,0}}}};
+    });
+    const auto* reuse=std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
+    const auto resolvesPerRevision=reuse&&std::string_view(reuse)=="0"?2:1;
+    reopenPhysics.step(reopened,1.F/60,{});
+    require(resolves==resolvesPerRevision,"Physics validation should resolve each mesh once per revision when reuse is enabled");
+    height=2;
+    reopened.replaceScene(authored,installMesh);
+    reopenPhysics.step(reopened,1.F/60,{});
+    const auto restoredHit=reopenPhysics.raycast({.5F,5,.5F},{0,-10,0});
+    require(resolves==2*resolvesPerRevision&&restoredHit&&std::abs(restoredHit->fraction-.3F)<.001F,
+        "A new revision reloads collision geometry even when its reference is unchanged");
     auto invalidBody=runtimeComponentRegistry().defaults("azure.rigid-body");invalidBody["data"].update({{"shape","mesh"},{"mesh","fixture-mesh"},{"dynamic",true}});
     bool invalidMesh=false;try{runtimeComponentRegistry().validate("azure.rigid-body",invalidBody);}catch(const std::exception&){invalidMesh=true;}
     require(invalidMesh,"Dynamic triangle meshes are rejected before Jolt");

@@ -22,8 +22,10 @@
 #include "runtime/GameComponents.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
 #include <cmath>
+#include <cstdlib>
 #include <mutex>
 #include <set>
+#include <string_view>
 namespace azurerender {
 namespace {
 JPH::Vec3 vec(const std::array<float, 3>& value) { return {value[0], value[1], value[2]}; }
@@ -71,11 +73,16 @@ std::optional<float> PhysicsWorld::hingeAngle(ecs::Entity entity) const{
     const auto found=impl_->hinges.find(entity);if(found==impl_->hinges.end())return {};
     return JPH::RadiansToDegrees(static_cast<const JPH::HingeConstraint*>(found->second.value.GetPtr())->GetCurrentAngle());
 }
-void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
+namespace {
+using ValidatedMeshShapes = std::map<ecs::Entity, JPH::RefConst<JPH::Shape>>;
+
+void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver& resolver,
+    ValidatedMeshShapes* meshes) {
     auto& world=runtime.world();
     world.each<ecs::TransformComponent,game::RigidBody>([&](auto entity,const auto& transform,const auto& settings){
         if(world.has<game::Character>(entity))throw std::invalid_argument("Character and rigid body are mutually exclusive");
-        static_cast<void>(createPhysicsShape(settings,transform.scale,meshResolver_));
+        auto shape = createPhysicsShape(settings, transform.scale, resolver);
+        if (meshes && settings.shape == "mesh") meshes->emplace(entity, std::move(shape));
     });
     world.each<game::Hinge>([&](auto,const auto& settings){
         validateHinge(settings);const auto a=runtime.entity(settings.bodyA),b=runtime.entity(settings.bodyB);
@@ -83,10 +90,19 @@ void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
         if(!first||!second||(!first->dynamic&&!second->dynamic)||first->trigger||second->trigger)throw std::invalid_argument("Hinge requires two rigid bodies, one dynamic, without sensors");
     });
 }
+}
+void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
+    validateSceneShapes(runtime, meshResolver_, nullptr);
+}
 std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
     if (!std::isfinite(dt) || dt <= 0) throw std::invalid_argument("Physics dt must be finite and positive");
+    std::optional<ValidatedMeshShapes> validatedMeshes;
     if (sceneRevision_ != runtime.sceneRevision()) {
-        validateScene(runtime);
+        const auto* reuse = std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
+        // A shape belongs to this validation and the following body creation only.
+        // Each revision resolves its own geometry and creates a fresh physics world.
+        if (!reuse || std::string_view(reuse) != "0") validatedMeshes.emplace();
+        validateSceneShapes(runtime, meshResolver_, validatedMeshes ? &*validatedMeshes : nullptr);
         impl_ = std::make_unique<Impl>(); sceneRevision_ = runtime.sceneRevision();
     }
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
@@ -106,7 +122,12 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
             p.removeBody(entity); existing = p.bodies.end();
         }
         if (existing == p.bodies.end()) {
-            const auto shape=createPhysicsShape(settings,transform.scale,meshResolver_);
+            JPH::RefConst<JPH::Shape> shape;
+            if (validatedMeshes) {
+                const auto mesh = validatedMeshes->find(entity);
+                if (mesh != validatedMeshes->end()) shape = mesh->second;
+            }
+            if (!shape.GetPtr()) shape = createPhysicsShape(settings, transform.scale, meshResolver_);
             JPH::BodyCreationSettings create(shape, JPH::RVec3(vec(transform.translation)), rotation(transform.rotation),
                 settings.dynamic ? JPH::EMotionType::Dynamic : settings.kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static, settings.dynamic || settings.kinematic || settings.trigger ? 1 : 0);
             create.mIsSensor = settings.trigger;

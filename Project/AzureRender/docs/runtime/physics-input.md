@@ -100,3 +100,9 @@ PhysicsInput 覆盖角色、查询、触发器、删除、暂停、单步、焦�
 [Jolt Physics 5.6.0](https://github.com/jrouwe/JoltPhysics/tree/v5.6.0) 通过 vcpkg 固定基线安装，协议为 MIT。适配使用公开的 PhysicsSystem、CharacterVirtual、过滤表和窄相位查询 API。
 
 调用顺序参考 `HelloWorld/HelloWorld.cpp` 与 `Samples/Tests/Character/CharacterVirtualTest.cpp`，本地代码为接口封装。
+
+## 碰撞形状装配
+
+物理系统在每次关卡修订的首个固定步校验三角网格。刚体装配使用该次校验得到的形状。下次修订重新解析网格并新建物理世界。环境变量 `AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES=0` 可关闭本次固定步内的复用。
+
+[主线回放收据](../acceptance/p6/evidence/2026-11-26/collision-shape-reopen.json)
