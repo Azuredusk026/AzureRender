@@ -1,0 +1,190 @@
+{
+  "batches": [
+    2839,
+    2858
+  ],
+  "release": {
+    "commit": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+    "install": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "title": "AzureRender",
+    "verification": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\titles.json",
+    "manifestSHA256": "60e6161acd01f5a964975b339a363aa572820d59c0426b2fbe93ba4b19c97ee8",
+    "sameShaders": 984,
+    "differentShaders": [],
+    "addedShaders": [],
+    "removedShaders": []
+  },
+  "captures": {
+    "playable/base": {
+      "face": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+      "level": "5e28cbff72f4b51a2ff0f56e9440d6e4460061a76417ec6da3c9c9123ea10d60",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "e4f59344dc16f66a977c7ee1fbd94ef168d65cadc1cbbdad124a7a332ce94a7d",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 107
+    },
+    "playable/candidate": {
+      "face": "7b45fcecf61b38625df162f3cc3b00b312a3dafab79da39df703470dccaabd4d",
+      "level": "5e28cbff72f4b51a2ff0f56e9440d6e4460061a76417ec6da3c9c9123ea10d60",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "23181fe2d43dc056a9b1640788494ea8aa9edc24dcdc21e80d1891519d91c2f0",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 107
+    },
+    "playable/rollback": {
+      "face": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+      "level": "5e28cbff72f4b51a2ff0f56e9440d6e4460061a76417ec6da3c9c9123ea10d60",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "e4f59344dc16f66a977c7ee1fbd94ef168d65cadc1cbbdad124a7a332ce94a7d",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 107
+    },
+    "Night/candidate": {
+      "face": "204ea9b28f8c1c6f4c9480b12dd4fa1952873341f523799a339cf7b7d9b3cc5f",
+      "level": "e46a6410a1fab0c7451b7e3a07417be2e76e741076bf9d3af7e346300d3650df",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "d14126372898c178bc34f325430cbe5f995a74b8a56bd98935ccae77041c207b",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 0,
+      "steps": 0,
+      "ui": 0
+    },
+    "Cloudy/candidate": {
+      "face": "97757e957e4711eb00bac3ffe7a806a4e43c39d397acf4c260633de22c6b45d8",
+      "level": "6dcd22d39165cef99334376d3e4fc77970f4e17f6f6815140e1a9bc6e7ef36a4",
+      "env": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+      "png": "5ebd64e82b7202b059f4748eee5cb8cc297dd5a5863f6328739387042345f558",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 0,
+      "steps": 0,
+      "ui": 0
+    }
+  },
+  "animation": {
+    "blend": 1.0,
+    "clip": 0,
+    "morph": [
+      0.0,
+      0.0
+    ],
+    "node": "heroine-face",
+    "previousClip": 0,
+    "samples": [],
+    "time": 0.05
+  },
+  "animationFrames": 36,
+  "matchingAnimators": 9,
+  "laterRoomInput": {
+    "batch": 2837,
+    "inputLevel": "4a40f14f7586db13c004ee50be75337dfb907eae940e3bc5043a8726e272b7fa",
+    "inputFace": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+    "nodeCount": 404,
+    "sourceRoom": "20261126-010127-main-notebook-shared-room-54a270"
+  },
+  "materialSlots": {
+    "validator": "6d1c7b7787a8bba39dcf9a8f85c2b34ea6694e170e7eb8080b6fdbaac1d9fde0",
+    "baseSlots": [
+      "name:unity-slot-0",
+      "name:FallbackMaterial"
+    ],
+    "candidateSlots": [
+      "name:unity-slot-0",
+      "name:captured-accessory-6713667a-4362-5756-8d1a-eb259a23588d",
+      "name:FallbackMaterial"
+    ],
+    "candidate": "7b45fcecf61b38625df162f3cc3b00b312a3dafab79da39df703470dccaabd4d"
+  },
+  "measurements": {
+    "Night": {
+      "confirmed": 18105,
+      "mae": 34.221117555003225,
+      "changedVsRigid": 12,
+      "maxDifference": 2
+    },
+    "Cloudy": {
+      "confirmed": 18271,
+      "mae": 21.10194661850291,
+      "changedVsRigid": 88,
+      "maxDifference": 16
+    },
+    "bind": {
+      "assetSkeletonSHA256": "c69720246156e3c9f78cc448b6b07972fbc5db1a9949b3cffbf686014ea7a36d",
+      "originalNodes": 10,
+      "clips": 43,
+      "originalBytes": 4243432,
+      "vertices": 1450,
+      "triangles": 1740,
+      "jointPaletteIndex": 1,
+      "jointSpaceMaxAbsoluteMetres": 5.960464477539063e-08
+    },
+    "playable": {
+      "first": {
+        "time": 0,
+        "projected": 19441,
+        "changedAbove4": 11525,
+        "changedInProjection": 11414
+      },
+      "fourth": {
+        "time": 0.05,
+        "projected": 19439,
+        "changedAbove4": 11542,
+        "changedInProjection": 11427
+      }
+    }
+  },
+  "files": {
+    "bound/Cloudy/candidate.log": "cc16f040c00eb50f10c9079eb4a58c4e2d70d1aef33df2875fd1332bc1a83fb6",
+    "bound/Cloudy/candidate.png": "5ebd64e82b7202b059f4748eee5cb8cc297dd5a5863f6328739387042345f558",
+    "bound/Night/candidate.log": "21327483fe86385e022c0122a2acc0de49223da0de9b1d967fad599c1dde4570",
+    "bound/Night/candidate.png": "d14126372898c178bc34f325430cbe5f995a74b8a56bd98935ccae77041c207b",
+    "bound/playable/base-first.png": "bb51bcac59959ca2bf2f4ad926f48ac9da0adcb344c4925c00919bdaf44ee557",
+    "bound/playable/base.log": "6bb47aed92a208835e792468203d02d6e4739db0f977a5b84e80b92c64bfb9ac",
+    "bound/playable/base.png": "e4f59344dc16f66a977c7ee1fbd94ef168d65cadc1cbbdad124a7a332ce94a7d",
+    "bound/playable/candidate-first.png": "15a85b234c78b77e1662acc75d75be333a45fc46f9b29854ce1a7689c6caec22",
+    "bound/playable/candidate.log": "17211c069d6965379aee1344b2517a69eb505a9c973c1f404bfa9a31d8d97971",
+    "bound/playable/candidate.png": "23181fe2d43dc056a9b1640788494ea8aa9edc24dcdc21e80d1891519d91c2f0",
+    "bound/playable/captured-accessories/ac925fbe6f37279469cc235b14e6262f.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "bound/playable/captured-accessories/ac925fbe6f37279469cc235b14e6262f.glb.azmeta": "3b45a7f173d168d61800d196c15a74339bb0f0ea120aa09c0bdf5065a35aeed7",
+    "bound/playable/diagnostic-child.log": "ac5e1ea94fe0d764cd2ae6a169b306f08109a7ec7f34367965f4cd441e0208b4",
+    "bound/playable/face.glb": "7b45fcecf61b38625df162f3cc3b00b312a3dafab79da39df703470dccaabd4d",
+    "bound/playable/input.glb": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27",
+    "bound/playable/mount.json": "4b5dafb3422715af69179095bb2aa01d8d54313ee91223a15a7845bc122fb566",
+    "bound/playable/rollback.log": "4fd619dbbce30a28e5a933b0229612cc5a024d95c56e278f470ab69f17761f69",
+    "bound/playable/rollback.png": "e4f59344dc16f66a977c7ee1fbd94ef168d65cadc1cbbdad124a7a332ce94a7d",
+    "bound/playable/runtime.json": "b6a8f8a2351f88449a5e44fb4c6612766862b3cf19a3f3e89fba2cb94f78da91",
+    "Cloudy/accessory.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "Cloudy/camera.json": "100798b5ea4ae9243f3e9690ff25c74be20d0ec925d99e77c6b44a7314ab6e97",
+    "Cloudy/depth.f32": "e8d45737c7ee0b9d34485decde7fa34f0147fea649d851ab9f0a31b656aca15a",
+    "Cloudy/local.json": "ecd9fd5d409fdb6cdaa4591eac6bb0a1cf6ceb02d3c4d3afa951ae6bd8ae6174",
+    "Cloudy/mounted.png": "bc0916287badb721cba9e123d117ef9c0b23afa11bcb752c29373ab618a3a981",
+    "Cloudy/original.png": "e9347e3b6cb61a38c73735449f2a85bcec6f903d89ed40fd0c50fbf52357853e",
+    "Night/accessory.glb": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+    "Night/camera.json": "b3eaa58f292dd45b24372bf780730909b3e26e3a4ba4a84f24b6afcd8e9787e3",
+    "Night/depth.f32": "0a24e691fee53779acf8e2398f67f72c025ce8b4b4212f3d963d8a2a59b885af",
+    "Night/local.json": "ecd9fd5d409fdb6cdaa4591eac6bb0a1cf6ceb02d3c4d3afa951ae6bd8ae6174",
+    "Night/mounted.png": "171202d4b5c2071a2fb65911b0eafb6e6a6e01b5a6b12de199415490c4ed476a",
+    "Night/original.png": "bf041d5158df052714156c7ce70f434fe0dd2de51e21f6b8033eba2c7bfe1469"
+  }
+}

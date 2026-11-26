@@ -7,7 +7,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def stage(engine, catalogs, frame, character, destination):
+def stage(engine, catalogs, frame, character, destination, preserve_skeleton=False):
     if destination.exists():
         raise FileExistsError(destination)
     sys.path.insert(0, str(engine.resolve()))
@@ -28,6 +28,14 @@ def stage(engine, catalogs, frame, character, destination):
         for attachment in proof["attachments"]:
             if document["nodes"][attachment["node"]]["name"] in existing:
                 raise ValueError(f"Accessory already present: {attachment['path']}")
+        if preserve_skeleton:
+            if proof["count"] != 1:
+                raise ValueError("Expected one newly staged accessory for the registered character")
+            sys.path.insert(0, str(Path(__file__).resolve().parents[6] / "tools"))
+            from bind_attachment_to_joint import bind
+            name = proof["attachments"][0]["path"].rsplit("/", 1)[-1]
+            document, binary = bind(document, binary, project, name)
+            proof["carrierNode"] = proof["attachments"][0]["parent"]
         output = project / character.name
         write_glb(output, document, binary)
         proof["characterSHA256"] = hashlib.sha256(character.read_bytes()).hexdigest()
@@ -42,5 +50,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("engine", "catalogs", "frame", "character", "destination"):
         parser.add_argument(arg, type=Path)
+    parser.add_argument("--preserve-skeleton", action="store_true")
     args = parser.parse_args()
-    stage(args.engine, args.catalogs, args.frame, args.character, args.destination)
+    stage(args.engine, args.catalogs, args.frame, args.character, args.destination, args.preserve_skeleton)

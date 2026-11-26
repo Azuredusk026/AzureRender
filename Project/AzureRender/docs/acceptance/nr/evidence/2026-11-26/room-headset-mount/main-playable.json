@@ -1,0 +1,86 @@
+{
+  "cases": {
+    "base": {
+      "face": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466",
+      "level": "afe2552e16f6f51428d2b4928ef16511ea40f71d19bb3af4fa3755ae45a25341",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "a800c7fa38c2f493e84cf51a7095bf890683f4dadee82ee44ffc1530e5d638a3",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 115
+    },
+    "palette": {
+      "face": "d3115b21005830528c49d7395e83ddd0255fbc4b1e47eb870b243a4c1ccd1e5a",
+      "level": "afe2552e16f6f51428d2b4928ef16511ea40f71d19bb3af4fa3755ae45a25341",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "5208f73e524f1b8a80dbfd630722098d43db9a24c6af8128f80c5971ffbd0cb1",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 115
+    },
+    "rollback": {
+      "face": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466",
+      "level": "afe2552e16f6f51428d2b4928ef16511ea40f71d19bb3af4fa3755ae45a25341",
+      "env": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+      "png": "a800c7fa38c2f493e84cf51a7095bf890683f4dadee82ee44ffc1530e5d638a3",
+      "title": [
+        "AzureRender"
+      ],
+      "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+      "scripts": 5,
+      "steps": 3,
+      "ui": 115
+    }
+  },
+  "sourceBatches": [
+    2839,
+    2858
+  ],
+  "archive": "bf9bca040b09ac5b288037655020e46cbb3bae5ea7e991806fa74d0b73da2963",
+  "joint": {
+    "mount": {
+      "count": 1,
+      "frameSHA256": "33dde95c248c97b49c9d6a3aa9c691cd7757fcb74b3ee40e855492be88b01734",
+      "attachments": [
+        {
+          "path": "Character/Character/Character/Character_Hips/Character_Spine/Character_Spine1/Character_Spine2/Character_Neck/Character_Head/m_Headphone_cat",
+          "node": 10,
+          "parent": 8,
+          "meshGUID": "ac925fbe6f37279469cc235b14e6262f",
+          "meshSHA256": "f448a7772d9d52b74ad4bff48f5fa1db535aea3e50fc4fda1b26007afa8bdbd3",
+          "sourceMeshSHA256": "289045abd0c1a25241cdf6ee83df7b6028df330a2cd9313d4f7f326327563cee"
+        }
+      ],
+      "scope": "captured static attachment pose, base texture and first emission layer",
+      "carrierNode": 8,
+      "characterSHA256": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466",
+      "outputSHA256": "d3115b21005830528c49d7395e83ddd0255fbc4b1e47eb870b243a4c1ccd1e5a",
+      "clips": 45
+    },
+    "geometry": {
+      "assetSkeletonSHA256": "c69720246156e3c9f78cc448b6b07972fbc5db1a9949b3cffbf686014ea7a36d",
+      "originalNodes": 10,
+      "clips": 45,
+      "originalBytes": 4439536,
+      "vertices": 1450,
+      "triangles": 1740,
+      "jointPaletteIndex": 1,
+      "jointSpaceMaxAbsoluteMetres": 5.960464477539063e-08
+    },
+    "original": "bc73bb596ffc3a1a1d2c6e379cfb813a7d3c4194766e5e51c7583af166946466"
+  },
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-081322-main-headset-expression-binding-f68797\\room",
+  "sourceRef": "3a928daa5025b20e847dccda9a0d8d48c9866945ce5fec302b7f8518486dfc2e",
+  "mainBatch": 2879,
+  "source": "4d64512",
+  "frameRoot": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-081322-main-headset-expression-binding-f68797\\room",
+  "coverage": "使用含窗边动作的 45 段剪辑模型，实际回放夜晚前四帧。两种冻结天气及来源分支的表情回放按原档复算。"
+}
