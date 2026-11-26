@@ -1,0 +1,110 @@
+# 帝江号中庭第三人称操控
+
+## 工程入口
+
+可玩工程使用莱万汀的蒙皮、运动混合图和中庭碰撞网格。
+工程包含 1,680 个节点、374 份关卡资源和 14 个角色材质槽。
+私有输入取自保留目录中的 `skin-warm-playable`。
+
+在引擎目录运行以下 PowerShell 命令。
+将 `$run` 指向本工作树的受管任务目录。
+生成器在新目录中复制项目入口和全部挂载资源。
+
+```powershell
+$inputs = 'D:/Projects/FYP/Project/AzureRender/build/runs'
+$source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-playable/playable.azureproject"
+$run = 'build/runs/20261126-011511-ef-atrium-controls-d78d0a'
+$project = "$run/follow-project/playable.azureproject"
+if (!(Test-Path $project)) {
+    python tools/endfield_native/prepare_atrium_controls.py $source "$run/follow-project"
+}
+$player = python D:/Projects/FYP-coordination/tools/active_release.py player
+& $player --project $project
+```
+
+点击游戏窗口捕获鼠标，移动鼠标环绕角色。
+WASD 按镜头水平朝向移动，左 Shift 加速。
+Esc 释放鼠标，R 重新进入中庭并恢复出生点。
+
+## 角色与镜头参数
+
+| 参数 | 取值 | 来源 |
+| --- | --- | --- |
+| 出生位置 | (0, 1.035, 9) 米 | 角色变换 |
+| 步行、跑步速度 | 1.2、3 米/秒 | 角色速度与冲刺倍率 |
+| 加速、制动 | 24、32 米/秒² | 角色组件缺省值 |
+| 转身速度上限 | 540 度/秒 | 角色组件缺省值 |
+| 胶囊半径、半高、中心偏移 | 0.3、0.6、0.9 米 | 角色碰撞组件 |
+| 待机、步行、跑步片段 | 9、7、8 | 项目运动混合图 |
+| 权重平滑时间 | 0.12 秒 | 项目运动混合图 |
+| 跟随距离、肩位、目标高度 | 4、0.2、1.1 米 | 第三人称相机组件 |
+| 环绕灵敏度 | 每输入单位 0.15 度 | 第三人称相机缺省值 |
+| 镜头探测半径 | 0.2 米 | 第三人称相机缺省值 |
+
+可玩关卡将参考镜头的 `azure.camera.enabled` 设为 `false`。
+跟随组件以 `hero` 为目标，物理球扫决定实际镜距。
+运行时插值得出渲染镜头的位置和目标。
+源工程的参考镜头可继续用于同机位画面对照。
+
+## 固定路线
+
+路线使用 60 Hz 固定步长和 960×540 采集分辨率。
+前 540 帧沿用联合路线的 13 项操作。
+末段从出生点冲向正前方的栏杆，再后退停稳。
+
+| 帧 | 输入与观察 |
+| --- | --- |
+| 0–249 | D 向右走，左 Shift 加速，松开后减速 |
+| 250–359 | 停止、按 A 折返、失焦、恢复焦点 |
+| 360–449 | 鼠标环绕，按 W 前进后停步 |
+| 450–540 | R 重开，恢复原生待机 |
+| 541–700 | W 与左 Shift 冲向栏杆，松开后观察接地 |
+| 701–780 | S 后退，松开后停稳 |
+
+实际采集通过共享 GPU 队列执行以下 Player 参数。
+`$capture` 指向本次采集的新目录。
+
+```powershell
+$route = (Resolve-Path tools/endfield_native/atrium-control-route.json).Path
+$capture = "$run/replay"
+New-Item -Type Directory -Path $capture
+& $player --project $project --width 960 --height 540 --fixed-frame-step `
+    --capture-fps 60 --game-actions $route --runtime-report "$capture/runtime.json" `
+    --capture-frames 780 --capture-dir "$capture/frames"
+python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
+```
+
+
+## 回放验收
+
+共用 Release 在中庭执行了 780 帧及 19 项输入。
+出生点落稳后的坐标为 (0, 1.0324, 9) 米。
+稳定步行和跑步速度分别为 1.2000 和 3.0000 米/秒。
+
+步行段的镜头目标移动了 1.490 米。
+环绕段镜头位置移动了 4.246 米。
+转镜后，前进方向与镜头水平视线的余弦为 0.99875。
+碰撞使镜距缩至 3.533 米，第 440 帧恢复至 3.975 米。
+
+第 451 帧重新进入中庭，角色恢复片段 9 的接地待机。
+正面冲栏时，角色停在 Z = 6.363 米，并持续接地。
+后退停稳时，Z = 7.474 米。
+前 540 帧的角色、动作、失焦和重开状态与历史记录逐帧一致。
+
+公共庭院在同一 Player 中完成 540 帧和 12 项输入。
+角色经过台阶和墙体，跳起 1.233 米后落地。
+两个中庭进程退出时的缓冲和图像分配计数均为零。
+实体键鼠的现场手感由操作者在普通入口复核。
+
+[完整路线短片](../acceptance/nr/evidence/2026-11-26/atrium-controls/route.mp4) · [程序、项目、路线和运行收据](../acceptance/nr/evidence/2026-11-26/atrium-controls/results.json)
+
+## 联合可玩入口
+
+使用含完整中庭资产的工程作为输入，运行下列命令生成带校准物流箱的第三人称项目。
+
+```powershell
+python tools/endfield_native/prepare_atrium_controls.py $source $output --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
+& $player --project (Join-Path $output playable.azureproject)
+```
+
+主线共用 Release 在同一中庭项目完整回放 780 帧，核对跟随、环绕、冲栏、后退和物流动画重开相位。[主线回放](../acceptance/nr/evidence/2026-11-26/atrium-controls/main-joint.json)记录工程、原路线录像、实际输入及角色与场景逐帧核对结果。

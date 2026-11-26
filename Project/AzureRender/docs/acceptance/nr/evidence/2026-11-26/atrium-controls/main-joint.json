@@ -1,0 +1,237 @@
+{
+  "source": [
+    "dbe84ea",
+    "1243238"
+  ],
+  "mainBatch": 2868,
+  "actual": {
+    "inputs": {
+      "project": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\build\\runs\\20261126-011502-ef-scene-camera-b2b35c\\project\\playable.azureproject",
+      "mountedFiles": 1658,
+      "mountedBytes": 3359840393,
+      "filesHash": "88dd8d9adee32132180215366ffc234ac8664524b5f613ef1cf5dff3cb348b15",
+      "sceneManifest": "6d1af1421fc32dc9b8855de534ec982f7fd814bfb648b34c440440aaeb14cbb4",
+      "controls": "D:\\Projects\\FYP-worktrees\\ef-3c\\Project\\AzureRender\\build\\runs\\20261126-011511-ef-atrium-controls-d78d0a",
+      "sourceVideo": "D:\\Projects\\FYP-worktrees\\ef-3c\\Project\\AzureRender\\docs\\acceptance\\nr\\evidence\\2026-11-26\\atrium-controls\\route.mp4",
+      "sourceVideoSHA256": "673310f48b3c82408cf0fcecaee019879ec1c868fb33fb6acf223016052c449b",
+      "sceneVerified": "269b0153ec4041a225bcd5dfb5b11c79e1a414ff9143ea60dfb35bf5e7f359c5",
+      "validatedPatch": "10abf105fb032f7663a1144becbe82fb97ce8bbc4eeb654a61e78c09cf484649"
+    },
+    "entry": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\project\\playable.azureproject",
+    "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "levelSHA256": "6af5fade798de2e7f50a85c906f068fc79eb591128bbf23a74e93f66dab51985",
+    "actionsSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "command": [
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+      "--project",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\project\\playable.azureproject",
+      "--width",
+      "960",
+      "--height",
+      "540",
+      "--capture-fps",
+      "60",
+      "--fixed-frame-step",
+      "--runtime-report",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\replay\\runtime.json",
+      "--game-actions",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\atrium-control-route.json",
+      "--capture-frames",
+      "780",
+      "--capture-dir",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\replay\\frames",
+      "--resource-root",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\share\\AzureRender",
+      "--save-root",
+      "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\replay\\profile"
+    ],
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "performance": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.246490435617535,
+        "forwardCosine": 0.9987478376513353,
+        "renderedBoomMeters": [
+          3.532900529056994,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "phaseSamples": [
+      {
+        "frame": 1,
+        "time": 0.817254364490509,
+        "controlTime": 0.0,
+        "clip": 0
+      },
+      {
+        "frame": 2,
+        "time": 0.8339210311571758,
+        "controlTime": 0.016666666666666666,
+        "clip": 0
+      },
+      {
+        "frame": 100,
+        "time": 2.4672543644905045,
+        "controlTime": 1.649999999999999,
+        "clip": 0
+      },
+      {
+        "frame": 440,
+        "time": 8.13392103115716,
+        "controlTime": 7.316666666666646,
+        "clip": 0
+      },
+      {
+        "frame": 451,
+        "time": 0.8339210311571758,
+        "controlTime": 0.016666666666666666,
+        "clip": 0
+      },
+      {
+        "frame": 452,
+        "time": 0.8505876978238425,
+        "controlTime": 0.03333333333333333,
+        "clip": 0
+      },
+      {
+        "frame": 680,
+        "time": 4.6505876978238305,
+        "controlTime": 3.8333333333333246,
+        "clip": 0
+      },
+      {
+        "frame": 780,
+        "time": 6.317254364490491,
+        "controlTime": 5.499999999999986,
+        "clip": 0
+      }
+    ],
+    "object": {
+      "id": "moving-logistics-down_b_s04",
+      "translation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "visible": true
+    },
+    "unchangedRouteFrames": 780,
+    "originalClipSHA256": "673310f48b3c82408cf0fcecaee019879ec1c868fb33fb6acf223016052c449b",
+    "releaseLogSHA256": "b3b5092c2c8dad1abae723ef2d92f4fc8c3ec891744e68c0ff1d9d5448fffb5f",
+    "frames": {
+      "0": "7702c3494fd3677ad4c2b8ceb2cc2169d638abc8059b10b7d255fae4a5c90ab9",
+      "99": "34d0a86b82b6c78b9e9262f99beba21ba75325fa7ded3077446baa28f2caaf23",
+      "439": "282f4c07ed2ecf8fa588b59078016ef019eff1a47485ee01a4cc774fcec229bb",
+      "450": "254f15bfb8fb0a62f859dc5bb9a070df97f8be1ffdde9d6c8a9efdfb10577a36",
+      "679": "00952acb0f0c5ae5947eb924f5681b976b8a88ab1c79a1a980c9a3754f182adc",
+      "779": "b894d3d19726ef081a61d8998b92eb7368f609128c6fd99945a42208aa365df6"
+    }
+  },
+  "sourceChecks": {
+    "sourceFixedBatch": 2846,
+    "fixedPairs": 20,
+    "first": {
+      "frame": 0,
+      "regionRgbMAE": [
+        [
+          27.493877551020407,
+          22.08243661100804
+        ],
+        [
+          37.59338280766852,
+          28.70834879406308
+        ],
+        [
+          24.74502567394095,
+          18.734114249037226
+        ],
+        [
+          72.86236406619385,
+          29.80160756501182
+        ],
+        [
+          63.829072315558804,
+          56.46055514974434
+        ]
+      ],
+      "weightedRgbMAE": [
+        44.53264925373134,
+        28.17924129353234
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        52.13833272661085,
+        28.901003114508757
+      ],
+      "changedPixels": 91240
+    },
+    "sourceVideoFrames": 780,
+    "sourceVideoSHA256": "673310f48b3c82408cf0fcecaee019879ec1c868fb33fb6acf223016052c449b",
+    "releasedControlsBatch": 2848,
+    "controls": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.246490435617535,
+        "forwardCosine": 0.9987478376513353,
+        "renderedBoomMeters": [
+          3.532900529056994,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "scope": "场景专线相同机位原生图与成片的独立复算。跟随路线的原录像和逐帧控制按 3C 专线成片复核。"
+  }
+}

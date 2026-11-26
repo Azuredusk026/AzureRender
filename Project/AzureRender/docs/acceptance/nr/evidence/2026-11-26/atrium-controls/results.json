@@ -1,0 +1,127 @@
+{
+  "release": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+  "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+  "source": "skin-warm-playable",
+  "inputFiles": 1613,
+  "mountedInputManifestSHA256": "06952db9e490fcb1529bad557236f203932cc63fb126c156d5f1eb08130ce51f",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "semanticDiff": {
+    "inputFiles": 1613,
+    "changed": [
+      "scene/playable.azurelevel"
+    ],
+    "field": "camera.components.azure.camera.data.enabled",
+    "sourceValue": true,
+    "playableValue": false,
+    "baselineLevelSHA256": "216df28046d2954e285000cfa1b4f1d7d74638a8463e31c416f2374a65e64895",
+    "followLevelSHA256": "7963b870c466c9faf0f207c87a3262e5eded58b724f12ab8777e21fe8c8cf2b9"
+  },
+  "sourceRoute540SHA256": "b0547d75e4426d96d683709aa8f627d5646bff38ed19ff243869cfe563576ad6",
+  "baselineExtendedRouteSHA256": "e769126f01b78ac9455bc02813945aa54177eeaeaaca8f980a26846545b02093",
+  "deliveryRouteSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "baseline": {
+    "queue": 2843,
+    "frames": 780,
+    "renderedCameraPositions": 1,
+    "targetWalkMeters": 0,
+    "runtimeSHA256": "12df9e825cb8239333847a4d5311b292b2fbae18cedd611b9cefa91bd97220d4",
+    "firstExtensionFrame": 540
+  },
+  "candidate": {
+    "queue": 2848,
+    "firstExtensionFrame": 541,
+    "historicalFramesCompared": 540,
+    "identicalHistoricalFields": [
+      "characters",
+      "animations",
+      "cameraObstructed",
+      "levelRevision",
+      "focused"
+    ],
+    "runtimeSHA256": "4a407b590d0a15379985881164f9a764ebaf900b5f3c508bdc9b43342050e4a2",
+    "obstructedFrames": 136,
+    "renderedDistanceAt440": 3.9749593563719636,
+    "frames": 780,
+    "actions": 19,
+    "walkAndRunMps": [
+      1.1999988555908203,
+      3.000011444091797
+    ],
+    "camera": {
+      "targetWalkMeters": 1.4896664601443703,
+      "orbitMeters": 4.246490435617535,
+      "forwardCosine": 0.9987478376513353,
+      "renderedBoomMeters": [
+        3.532900529056994,
+        4.004996365161682
+      ]
+    },
+    "blockedPosition": [
+      -0.001782975741662085,
+      1.2417558431625366,
+      6.362796306610107
+    ],
+    "backedAwayPosition": [
+      -0.001987572992220521,
+      1.0324134826660156,
+      7.460798740386963
+    ],
+    "spawn": [
+      0.0,
+      1.0324134826660156,
+      9.0
+    ],
+    "finalPosition": [
+      -0.001987572992220521,
+      1.0324134826660156,
+      7.474132061004639
+    ]
+  },
+  "publicCourtyard": {
+    "frames": 540,
+    "actions": 12,
+    "fixedSteps": 539,
+    "states": [
+      "idle",
+      "walk"
+    ],
+    "finalPosition": [
+      3.0299999713897705,
+      1.1920928955078125e-07,
+      -4.590451717376709
+    ],
+    "maximumJumpHeight": 1.2328745126724243,
+    "validationErrors": 0
+  },
+  "cpuFixtures": [
+    {
+      "test": "AzureThirdPersonTests",
+      "exit": 0,
+      "output": "Third-person camera, obstruction, camera-relative motion, fixed-step, focus, sweep and migration passed",
+      "sha256": "BEE23698AF9C003D926EE88286AEDD01710E4CF67BEC5DF68E35E28BBFD9030F"
+    },
+    {
+      "test": "AzurePhysicsInputTests",
+      "exit": 0,
+      "output": "Jolt character, raycast, triggers, fixed-step, pause, input focus and deletion passed",
+      "sha256": "91AE9331C534EF14B548C797D97D47A9E6B698E6AC487857719EB6C6A5A9F3B8"
+    },
+    {
+      "test": "AzureLocomotionBlendTests",
+      "exit": 0,
+      "output": "Locomotion blend contracts passed",
+      "sha256": "4C3C385A67BB1FE2C0F69EFA3C01E10599A41514E70DBC83166D5CBB6BFB0E3D"
+    }
+  ],
+  "video": {
+    "file": "route.mp4",
+    "decodedFrames": 780,
+    "width": 960,
+    "height": 540,
+    "fps": 60,
+    "sha256": "673310f48b3c82408cf0fcecaee019879ec1c868fb33fb6acf223016052c449b",
+    "bytes": 4643096
+  },
+  "run": "20261126-011511-ef-atrium-controls-d78d0a",
+  "physicalKeyboardAndMouseReview": "pending"
+}
