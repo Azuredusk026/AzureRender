@@ -234,7 +234,7 @@ std::array<float,3> PhysicsWorld::groundVelocity(ecs::Entity entity) const {
     return found==impl_->characters.end()||!grounded(entity)?std::array<float,3>{}:array(found->second.value->GetGroundVelocity());
 }
 std::optional<RayHit> PhysicsWorld::sphereSweep(const std::array<float,3>& origin,
-    const std::array<float,3>& displacement, float radius, ecs::Entity ignore) const {
+    const std::array<float,3>& displacement, float radius, ecs::Entity ignore, SweepTriangleFaces triangleFaces) const {
     if (!std::isfinite(radius)||radius<=0) throw std::invalid_argument("Sphere radius must be positive");
     struct Filter final : JPH::BodyFilter {
         ecs::Entity ignored;
@@ -244,9 +244,12 @@ std::optional<RayHit> PhysicsWorld::sphereSweep(const std::array<float,3>& origi
         }
     } filter(ignore);
     JPH::Ref<JPH::SphereShape> sphere = new JPH::SphereShape(radius);
+    JPH::ShapeCastSettings settings;
+    if (triangleFaces == SweepTriangleFaces::Both)
+        settings.mBackFaceModeTriangles = JPH::EBackFaceMode::CollideWithBackFaces;
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hits;
     impl_->system.GetNarrowPhaseQuery().CastShape(JPH::RShapeCast(sphere,JPH::Vec3::sReplicate(1),
-        JPH::RMat44::sTranslation(JPH::RVec3(vec(origin))),vec(displacement)), {}, JPH::RVec3::sZero(), hits, {}, {}, filter);
+        JPH::RMat44::sTranslation(JPH::RVec3(vec(origin))),vec(displacement)), settings, JPH::RVec3::sZero(), hits, {}, {}, filter);
     if(!hits.HadHit()) return {};
     return RayHit{static_cast<ecs::Entity>(impl_->system.GetBodyInterface().GetUserData(hits.mHit.mBodyID2)), hits.mHit.mFraction};
 }

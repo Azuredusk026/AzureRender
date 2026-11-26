@@ -8,6 +8,7 @@
 namespace azurerender {
 struct PhysicsEvent { ecs::Entity trigger, other; bool entered; };
 struct RayHit { ecs::Entity entity; float fraction; };
+enum class SweepTriangleFaces { Front, Both };
 struct CharacterMotion { float x = 0, z = 0; bool jump = false; bool velocity = false; };
 class PhysicsWorld {
 public:
@@ -20,7 +21,7 @@ public:
     bool grounded(ecs::Entity entity) const;
     std::optional<RayHit> raycast(const std::array<float, 3>& origin, const std::array<float, 3>& displacement) const;
     std::optional<RayHit> sphereSweep(const std::array<float,3>& origin, const std::array<float,3>& displacement,
-        float radius, ecs::Entity ignore = ecs::kInvalidEntity) const;
+        float radius, ecs::Entity ignore = ecs::kInvalidEntity, SweepTriangleFaces triangleFaces = SweepTriangleFaces::Front) const;
     std::array<float,3> velocity(ecs::Entity entity) const;
     // World-space displacement / dt from the last completed physics step.
     // External transform corrections are excluded; velocity() retains the

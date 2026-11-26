@@ -109,7 +109,7 @@
 
 跳跃使用 100 ms 落地宽限与 100 ms 输入缓冲，一次按下沿消费一次跳跃。角色上升时使用空中规则，坡道与台阶由 Jolt CharacterVirtual 处理。
 
-`azure.third-person-camera` 配置跟随目标、距离范围、肩偏移、目标高度、俯仰、灵敏度、碰撞半径与响应速度。组件存档校验距离与俯仰的交叉范围。相机球体扫掠排除角色自身和触发器。
+`azure.third-person-camera` 配置跟随目标、距离范围、肩偏移、目标高度、俯仰、灵敏度、碰撞半径与响应速度。组件存档校验距离与俯仰的交叉范围。相机球体扫掠排除角色自身和触发器。静态碰撞网格的正面和背面均可缩短镜距。交互视线使用正面扫掠。
 
 遮挡立即收缩距离，释放后平滑恢复。目标删除时释放跟随状态，关卡提交时重建目标与插值。
 
@@ -129,3 +129,5 @@ ctest --test-dir build/ninja-msvc-debug -R "ThirdPerson|AnimationPose|AnimationR
 ```
 
 `--game-actions` 读取按帧排序的按键、焦点与相机输入，交给生产控制器执行。`--runtime-report` 保存角色位置、动画、相机、固定步和回放结果。GPU 验收比较多实例、不同资源、时钟偏移、Morph、轮廓以及 CPU 和 Compute 输出，并检查 Validation 与退出释放。
+
+[双面球扫回归](../acceptance/p6/evidence/2026-11-26/camera-backface-main.json)记录合成网格、公共庭院和实际安装程序。

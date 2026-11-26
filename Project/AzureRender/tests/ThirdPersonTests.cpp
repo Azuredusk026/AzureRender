@@ -52,6 +52,23 @@ int main() { try {
     const auto old=position(second);b.advance(1.0/60);check(std::abs(position(second)[0]-old[0])<.001F,"Braking must stop movement");
     auto hit=b.physics().sphereSweep({0,2,0},{0,-4,0},.25F,second.entity("hero"));
     check(hit&&hit->entity==second.entity("ground")&&hit->fraction<.5F,"Sphere sweep must hit the floor and ignore character");
+    const auto panel=second.world().createEntity();
+    second.world().addComponent(panel,ecs::TransformComponent{{0,0,4},{},{1,1,1}});
+    game::RigidBody panelBody;panelBody.shape="mesh";panelBody.mesh="test-panel";
+    second.world().addComponent(panel,panelBody);
+    b.physics().setMeshResolver([](const std::string&){
+        return CollisionMesh{CollisionTriangle{{{-2,0,0},{2,0,0},{0,4,0}}}};
+    });
+    b.advance(1.0/60);
+    const auto frontHit=b.physics().sphereSweep({0,2,6},{0,0,-4},.25F,second.entity("hero"),SweepTriangleFaces::Both);
+    const auto backHit=b.physics().sphereSweep({0,2,2},{0,0,4},.25F,second.entity("hero"),SweepTriangleFaces::Both);
+    const auto defaultBackHit=b.physics().sphereSweep({0,2,2},{0,0,4},.25F,second.entity("hero"));
+    check(!defaultBackHit,"Default sphere sweeps must remain front-face only");
+    check(frontHit&&frontHit->entity==panel&&std::abs(frontHit->fraction-.4375F)<.001F,
+        "Camera sweep must meet the front face of a collision triangle");
+    check(backHit&&backHit->entity==panel&&std::abs(backHit->fraction-.4375F)<.001F,
+        "Camera sweep must meet the back face of a collision triangle");
+
     auto registry=reflection::makeRuntimeRegistry();game::Character migrated;
     registry.decode("azure.character",&migrated,nlohmann::json::parse(R"({"type":"azure.character","version":1,"data":{"speed":3}})"));
     check(migrated.speed==3&&migrated.acceleration>0,"Version one components must gain controller defaults");

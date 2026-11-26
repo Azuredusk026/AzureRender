@@ -1,0 +1,258 @@
+{
+  "parent": "9839a327809a304f453c04a97a3f2df752e55d08",
+  "source": {
+    "candidate": "6ba2990",
+    "candidateReceipt": "316f8ad",
+    "sourcePlayerSHA256": "9350573ff5cc3fcfc7ec791efb9316c301ffc28d075d5f83d3ddd6953bf50b4c",
+    "reportedFrames": {
+      "slope": 1640,
+      "atrium": 780,
+      "courtyard": 540
+    },
+    "nearPlane": {
+      "baseline": [
+        1086
+      ],
+      "fixed": []
+    },
+    "identicalCharacterFrames": true,
+    "sourceReceiptSHA256": "4cce1899faa427bcc917c6a9bf5c0cb7e35ad5168088f1ce097ba1cd5284f634",
+    "sourceBatches": [
+      [
+        2875,
+        "succeeded",
+        0
+      ],
+      [
+        2888,
+        "succeeded",
+        0
+      ],
+      [
+        2889,
+        "succeeded",
+        0
+      ]
+    ]
+  },
+  "buildBatches": [
+    [
+      2895,
+      "succeeded",
+      0
+    ],
+    [
+      2897,
+      "succeeded",
+      0
+    ]
+  ],
+  "playerReplayBatch": 2898,
+  "builtSources": {
+    "src/runtime/GameRuntime.cpp": "1b99456da6e6f0e1024868f8f6f05bf3881ade96dfe67c17f76107429c03c9f7",
+    "src/runtime/PhysicsWorld.cpp": "5114126dcb78749b9f9bbe25fcc9535a5d3397e9bc80a9ba42295afcf7979f2a",
+    "src/runtime/PhysicsWorld.hpp": "84c0a98d1b096377311b623d0e5b67ee43bd12a2850e37c12f6be423b8ff5b50",
+    "tests/ThirdPersonTests.cpp": "56dd5834fd3330b7225da4b10f34a9df6d0552b0eb37ac0d90f21bc51377fc16"
+  },
+  "playerSHA256": "de93ac66978e9a7ed3b6e358550f446d8c4cb7509377cf0ecaa0d30a91221855",
+  "editorSHA256": "9488929acb75ed90ca2b4de9e5fae1db32fc68482bcc74153d28d453ae24c565",
+  "ctestLogs": {
+    "red.log": "d5efcc596a2e89a69d24517a6772f6da53a2016efcd1071f62c612ccf092914a",
+    "Release-ctest.log": "f0df017dda6f39a418b4acfef70f37ba114823733c3c79a9259fdf750de5894c",
+    "Debug-ctest.log": "1a0ed33728a7151f908ac6ca92ef293f2516bf5b02b943c54d21a2bce4f3c87f"
+  },
+  "courtyard": {
+    "frames": 540,
+    "actions": 12,
+    "fixedSteps": 539,
+    "states": [
+      "idle",
+      "walk"
+    ],
+    "finalPosition": [
+      3.0299999713897705,
+      1.1920928955078125e-07,
+      -4.590451717376709
+    ],
+    "maximumJumpHeight": 1.2328745126724243,
+    "validationErrors": 0
+  },
+  "trianglePlayer": {
+    "baseline-positive": {
+      "obstructed": false,
+      "boomMetres": 5.4736151370091815,
+      "frames": 24,
+      "command": [
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-positive\\game\\project.azureproject",
+        "--width",
+        "512",
+        "--height",
+        "288",
+        "--fixed-frame-step",
+        "--smoke-frames",
+        "24",
+        "--runtime-report",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-positive\\runtime.json",
+        "--game-actions",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-positive\\actions.json"
+      ]
+    },
+    "baseline-negative": {
+      "obstructed": true,
+      "boomMetres": 2.8703934452527724,
+      "frames": 24,
+      "command": [
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-negative\\game\\project.azureproject",
+        "--width",
+        "512",
+        "--height",
+        "288",
+        "--fixed-frame-step",
+        "--smoke-frames",
+        "24",
+        "--runtime-report",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-negative\\runtime.json",
+        "--game-actions",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\baseline-negative\\actions.json"
+      ]
+    },
+    "candidate-positive": {
+      "obstructed": true,
+      "boomMetres": 2.8703934452527724,
+      "frames": 24,
+      "command": [
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\engine\\bin\\AzurePlayer.exe",
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-positive\\game\\project.azureproject",
+        "--width",
+        "512",
+        "--height",
+        "288",
+        "--fixed-frame-step",
+        "--smoke-frames",
+        "24",
+        "--runtime-report",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-positive\\runtime.json",
+        "--game-actions",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-positive\\actions.json"
+      ]
+    },
+    "candidate-negative": {
+      "obstructed": true,
+      "boomMetres": 2.8703934452527724,
+      "frames": 24,
+      "command": [
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\engine\\bin\\AzurePlayer.exe",
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-negative\\game\\project.azureproject",
+        "--width",
+        "512",
+        "--height",
+        "288",
+        "--fixed-frame-step",
+        "--smoke-frames",
+        "24",
+        "--runtime-report",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-negative\\runtime.json",
+        "--game-actions",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\binary-sweep\\candidate-negative\\actions.json"
+      ]
+    }
+  },
+  "audioControls": {
+    "music": {
+      "proof": {
+        "playerSHA256": "de93ac66978e9a7ed3b6e358550f446d8c4cb7509377cf0ecaa0d30a91221855",
+        "controllerSHA256": "2e01339e18997ea0d6a647ed5e487f96a7c7bfb586e1697f2e17eb49c7574c2f",
+        "shaderSHA256": {},
+        "resourceRoot": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-105732-main-camera-two-sided-sweep-0d940a\\engine\\share\\AzureRender",
+        "fixtureSHA256": {
+          "music.lua": "f925d9ba24c8a20ef7f772369d84d17e8c74a1eaad4f6383b2f2d080263b20aa",
+          "music.lua.azmeta": "f0dd5ed908d2c069ac05f46c72dac801a5a2c1780bef77f96a74982e67037032",
+          "music.rml": "1ada7e8104aef6c2cfd13c8c4314f345d43546e3717201fc3d45ad5cfbfeca53",
+          "music.rml.azmeta": "bb8f1287433a5111d9524e991c8d17a1a00b7d72d49468620f0219c754929179",
+          "room.azurelevel": "5e0f7917bd806a3b1d116ec57fa280b71ec900d0960d7eeb74d19caed1a48b17",
+          "room.azurelevel.azmeta": "fafb94527a9928fdeb085466339b28947c01912773fdc9bebc7601e9d95f7d79",
+          "tone-1.wav": "330b36d5cc19a2dae1142561ce5f2bda6e893ef2525db827a03ca76b838fca7d",
+          "tone-1.wav.azmeta": "2aa6eff54c6e1bd85e19eaa77eaed900364ee24681010b7206ab6ab176fed703",
+          "tone-2.wav": "81245a073b0c8a6c86a80da39a4451a5a343a245436241448286f871bbd76f38",
+          "tone-2.wav.azmeta": "47d55a96eb2fd05d9e333e992eeaa4b85363076a4eb07e59ab21ff09fcda9559"
+        },
+        "decodedSources": {
+          "write": [
+            "tone-1.wav"
+          ],
+          "reopen-repeat": [
+            "tone-1.wav"
+          ],
+          "reopen-sequence": [
+            "tone-1.wav",
+            "tone-2.wav",
+            "tone-1.wav"
+          ]
+        },
+        "preferences": [
+          1,
+          true,
+          45,
+          true,
+          false,
+          false
+        ],
+        "independentPlayers": 3,
+        "protectedFutureSaveAndRetried": true,
+        "validationPassed": true,
+        "liveAllocationsAfterExit": 0,
+        "deviceScope": "Current Windows default device; physical no-device case requires controlled device access"
+      },
+      "closed": [
+        "write",
+        "reopen-repeat",
+        "reopen-sequence"
+      ]
+    },
+    "ambient": {
+      "proof": {
+        "playerSHA256": "de93ac66978e9a7ed3b6e358550f446d8c4cb7509377cf0ecaa0d30a91221855",
+        "controllerSHA256": "2cef9ef8bcc66d93721232eb1280fded0d9b4bd84fbf5ac8fd9e23bb089b26f7",
+        "originalToneSHA256": "330b36d5cc19a2dae1142561ce5f2bda6e893ef2525db827a03ca76b838fca7d",
+        "independentPlayers": 2,
+        "expectedDiagnostic": "Truncated WAV container",
+        "scriptErrors": [],
+        "liveAllocationsAfterExit": 0,
+        "unaffectedSecondSource": true,
+        "protectedFutureSaveAndRetried": true,
+        "preferences": [
+          1,
+          [
+            [
+              1,
+              50,
+              true
+            ],
+            [
+              2,
+              30,
+              false
+            ]
+          ]
+        ]
+      },
+      "closed": [
+        "recover",
+        "reopen"
+      ]
+    }
+  },
+  "mediaPackage": {
+    "manifestSHA256": "76b06feb6611b25e8ca5de8566140107871e0f10d6b9c4695eaea886ea7398dc",
+    "playerSHA256": "de93ac66978e9a7ed3b6e358550f446d8c4cb7509377cf0ecaa0d30a91221855",
+    "independentPlayers": 3,
+    "nativeDialogs": 1
+  },
+  "scope": "项目自有的公共庭院、单三角形和生成测试音覆盖实际 Player。来源路线以分支收据核对。"
+}
