@@ -118,3 +118,9 @@ python tools/test_editor_playable.py --executable build/ninja-msvc-release/Azure
 [RmlUi 6.3](https://github.com/mikke89/RmlUi/tree/6.3) 使用 MIT 许可。[miniaudio 0.11.25](https://github.com/mackron/miniaudio/tree/0.11.25) 采用 MIT-0 许可。字体来自 RmlUi 6.3 示例，LatoLatin 使用 SIL OFL 1.1。
 
 本地 Vulkan 适配依据公开 RenderInterface 实现。资源由宿主分配器和在途帧管理。公开音效由项目生成，模型与动画由项目公开测试资产派生。许可证进入安装清单。
+
+## 原生滚轮
+
+Player 将原生滚轮交给指针下的游戏界面。滚动容器在上下边界继续持有滚轮，面板关闭后由宿主处理。编辑器播放预览的可见指针由视口派发滚轮，捕获指针由游戏相机处理。
+
+[主线回放收据](../acceptance/p6/evidence/2026-11-26/native-game-ui-wheel.json)

@@ -123,6 +123,14 @@ bool GameUi::wantsPointer(int x,int y)const{
     return false;
 }
 bool GameUi::pointer(int x,int y,bool down){impl_->context->ProcessMouseMove(x,y,0);if(down!=impl_->down){if(down)impl_->context->ProcessMouseButtonDown(0,0);else impl_->context->ProcessMouseButtonUp(0,0);impl_->down=down;}return wantsPointer(x,y);}
+bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
+    if (!std::isfinite(horizontal) || !std::isfinite(vertical) || (horizontal == 0 && vertical == 0))
+        return false;
+
+    impl_->context->ProcessMouseMove(x, y, 0);
+    // Window input uses up for a positive vertical delta; RmlUi uses down.
+    return !impl_->context->ProcessMouseWheel({horizontal, -vertical}, 0);
+}
 void GameUi::update(double delta){if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");systemInterface.time+=delta;impl_->context->Update();}
 void GameUi::render(){impl_->context->Render();}
 bool GameUi::wantsKeyboard()const{auto* element=impl_->context->GetFocusElement();return element&&(element->GetTagName()=="input"||element->GetTagName()=="textarea"||element->GetTagName()=="select");}

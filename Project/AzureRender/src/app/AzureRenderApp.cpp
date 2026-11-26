@@ -1803,11 +1803,28 @@ void AzureRenderApp::createTimestampQueryPools() {
 }
 
 void AzureRenderApp::scrollCallback(GLFWwindow* window, double x, double y) {
-    (void)x;auto* app=static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
+    auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
+    if (!app) return;
+
+    const bool cursorCaptured = glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
 #if AZURE_WITH_EDITOR
-    if(app && app->editorLayer_ && (!app->editorLayer_->acceptsGameInput() || !app->gameViewportFocus_))return;
+    if (app->editorLayer_) {
+        // ImGui delivers uncaptured editor input through the preview viewport.
+        if (!cursorCaptured || !app->editorLayer_->acceptsGameInput() || !app->gameViewportFocus_) return;
+    }
 #endif
-    if(app)if(auto* game=app->activeGame())game->cameraInput(0,0,static_cast<float>(y));
+    if (app->gameUi_ && !cursorCaptured) {
+        double cursorX = 0, cursorY = 0;
+        int width = 0, height = 0;
+        glfwGetCursorPos(window, &cursorX, &cursorY);
+        glfwGetWindowSize(window, &width, &height);
+        if (width > 0 && height > 0) {
+            const auto pixelX = static_cast<int>(cursorX * app->renderExtent_.width / width);
+            const auto pixelY = static_cast<int>(cursorY * app->renderExtent_.height / height);
+            if (app->gameUi_->wheel(pixelX, pixelY, static_cast<float>(x), static_cast<float>(y))) return;
+        }
+    }
+    if (auto* game = app->activeGame()) game->cameraInput(0, 0, static_cast<float>(y));
 }
 
 void AzureRenderApp::keyCallback(

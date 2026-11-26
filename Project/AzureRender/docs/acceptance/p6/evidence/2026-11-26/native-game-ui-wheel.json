@@ -1,0 +1,264 @@
+{
+  "source": "c8a6610",
+  "parent": "4faccfe179a682f685fd4abc1d31338da7023534",
+  "build": {
+    "parent": "4faccfe179a682f685fd4abc1d31338da7023534",
+    "builtSources": {
+      "Project/AzureRender/src/app/AzureRenderApp.cpp": "f6c545260c6cd58fc74a9fb7d2683d906248b44049b760bb72fda57cb79a6932",
+      "Project/AzureRender/src/editor/panels/ViewportPanel.cpp": "6cc386ad1d9c1a5567759cfa8050f2c50b93a48942c7146de85610563f7fa8ad",
+      "Project/AzureRender/src/runtime/GameUi.cpp": "7c2db21d866b659bdfed0dbc043e72012ebf73cb1bc866bffb19a7531b7135ca",
+      "Project/AzureRender/src/runtime/GameUi.hpp": "562ded743ce332fdc4aaf6ef8fde94c6d742e9f944db909539bda9f01981ae31",
+      "Project/AzureRender/tests/GameUiTests.cpp": "0323292a05c834ec3775284d7022c3896b4772fde77efc19ccf7fa5317bd6e28"
+    },
+    "editor": "15fa6a961f78a0e5a40df095526c94ad82d4856f3bc620d550e3d0cb3eec3005",
+    "player": "71f74cfc696cd732d490dde4b5ddca5500bfb17a1b0223dd52b5d08b91429441"
+  },
+  "titles": {
+    "center": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\engine\\bin\\AzureRender.exe",
+      "sha256": "15fa6a961f78a0e5a40df095526c94ad82d4856f3bc620d550e3d0cb3eec3005",
+      "arguments": [],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "editor": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\engine\\bin\\AzureRender.exe",
+      "sha256": "15fa6a961f78a0e5a40df095526c94ad82d4856f3bc620d550e3d0cb3eec3005",
+      "arguments": [
+        "--editor-project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\media-package\\game\\project.azureproject",
+        "--editor-close-policy",
+        "discard"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\engine\\bin\\AzurePlayer.exe",
+      "sha256": "71f74cfc696cd732d490dde4b5ddca5500bfb17a1b0223dd52b5d08b91429441",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "packaged-player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\media-package\\bin\\AzurePlayer.exe",
+      "sha256": "71f74cfc696cd732d490dde4b5ddca5500bfb17a1b0223dd52b5d08b91429441",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    }
+  },
+  "batches": [
+    [
+      2933,
+      "main-ui-wheel-build",
+      "succeeded",
+      0
+    ],
+    [
+      2936,
+      "main-ui-wheel-native",
+      "failed",
+      1
+    ],
+    [
+      2948,
+      "main-ui-wheel-native",
+      "pending",
+      null
+    ]
+  ],
+  "inputs": {
+    "source": "c8a6610",
+    "project": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\assets_private\\npr-room-ui\\room-environment-workspace-final\\project.azureproject",
+    "mounted": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\existing-room\\project.azureproject",
+    "descriptorSHA256": "fffee13d67b0ca7eeb75cb93c66ce760341096248f96a43f7291095d810916c8",
+    "documentSHA256": "7681dfb1c167cfbeb06804a7f9958a1cb550d5d2d317279bc5b08b54fdd1e4fd",
+    "failureBatch": 2921,
+    "failureLogSHA256": "0bbb5d68c1d077a5395dee9a2bb0aad50c4c5441ec883920981a0ac7b99a0012",
+    "baselineTop": [
+      [
+        86,
+        386
+      ],
+      [
+        178,
+        386
+      ],
+      [
+        269,
+        386
+      ],
+      [
+        361,
+        386
+      ]
+    ]
+  },
+  "ctest": {
+    "Debug-default-ctest.log": "bb8dfd33b95847f6e5b2c49c30f4bff7d6d87c530cc9420c61eb888cdfd3eef6",
+    "Release-default-ctest.log": "2ccff0269fa52c297a9da19f16c51834cfa4d42c329ce0e672359c6e1b37997a"
+  },
+  "releaseArtifact": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\engine",
+  "packageManifest": "dbc96f3bbd43b8bffc496fc46109fff2c60afa83a3a6c635cbfe7256f36419a4",
+  "room": {
+    "playerSHA256": "71f74cfc696cd732d490dde4b5ddca5500bfb17a1b0223dd52b5d08b91429441",
+    "documentSHA256": "7681dfb1c167cfbeb06804a7f9958a1cb550d5d2d317279bc5b08b54fdd1e4fd",
+    "physicalClient": [
+      853,
+      480
+    ],
+    "topCentres": [
+      [
+        86,
+        386
+      ],
+      [
+        178,
+        386
+      ],
+      [
+        269,
+        386
+      ],
+      [
+        361,
+        386
+      ]
+    ],
+    "scrolledCentres": [
+      [
+        86,
+        321
+      ],
+      [
+        178,
+        321
+      ],
+      [
+        269,
+        321
+      ],
+      [
+        361,
+        321
+      ]
+    ],
+    "restoredCentres": [
+      [
+        86,
+        386
+      ],
+      [
+        178,
+        386
+      ],
+      [
+        269,
+        386
+      ],
+      [
+        361,
+        386
+      ]
+    ],
+    "scrollFractions": [
+      0.0,
+      0.5454545454545454,
+      0.0
+    ],
+    "referenceEstimatedScrollFraction": 0.54421768707483,
+    "ambientSave": [
+      1,
+      [
+        [
+          2,
+          45,
+          true
+        ]
+      ]
+    ],
+    "wheel": {
+      "point": [
+        240,
+        267
+      ],
+      "afterOneDetent": [
+        [
+          86,
+          266
+        ],
+        [
+          178,
+          266
+        ],
+        [
+          269,
+          266
+        ],
+        [
+          361,
+          266
+        ]
+      ],
+      "bottom": [
+        [
+          86,
+          266
+        ],
+        [
+          178,
+          266
+        ],
+        [
+          269,
+          266
+        ],
+        [
+          361,
+          266
+        ]
+      ],
+      "restored": [
+        [
+          86,
+          386
+        ],
+        [
+          178,
+          386
+        ],
+        [
+          269,
+          386
+        ],
+        [
+          361,
+          386
+        ]
+      ]
+    },
+    "volumeFeedback": false
+  },
+  "hostReplay": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\camera-owner.json",
+  "editorReplay": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-132943-main-native-ui-wheel-dac00c\\preview-wheel.json",
+  "coverage": "现成房间项目的原生轮滚及存档回放。宿主接管和编辑器玩法预览使用自有公共场景。"
+}

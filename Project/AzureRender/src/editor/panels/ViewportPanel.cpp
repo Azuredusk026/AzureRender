@@ -206,15 +206,25 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
         }
         const bool hovered=ImGui::IsItemHovered();
         const bool play=session_->playing()&&!session_->simulating();
+        const bool viewportPointer = hovered && imageSize.x > 0 && imageSize.y > 0
+            && glfwGetInputMode(window_, GLFW_CURSOR) != GLFW_CURSOR_DISABLED;
+        const auto& io = ImGui::GetIO();
         bool gameUiPointer=false;
+        bool gameUiWheel=false;
         if(session_->playing() && gameUi_ && imageSize.x>0 && imageSize.y>0){
-            if(hovered&&glfwGetInputMode(window_,GLFW_CURSOR)!=GLFW_CURSOR_DISABLED){
-                const auto mouse=ImGui::GetMousePos();
-                gameUiPointer=gameUi_->pointer(static_cast<int>((mouse.x-itemMin.x)*viewportWidth_/imageSize.x),
-                    static_cast<int>((mouse.y-itemMin.y)*viewportHeight_/imageSize.y),ImGui::IsMouseDown(ImGuiMouseButton_Left));
+            if (viewportPointer) {
+                const auto mouse = ImGui::GetMousePos();
+                const auto x = static_cast<int>((mouse.x-itemMin.x)*viewportWidth_/imageSize.x);
+                const auto y = static_cast<int>((mouse.y-itemMin.y)*viewportHeight_/imageSize.y);
+                gameUiPointer = gameUi_->pointer(x, y, ImGui::IsMouseDown(ImGuiMouseButton_Left));
+                if (play) gameUiWheel = gameUi_->wheel(x, y, io.MouseWheelH, io.MouseWheel);
             }else gameUi_->pointer(-1,-1,false);
             gameUiTyping=play&&gameUi_->wantsKeyboard();
-            if(viewportFocused_){for(auto character:ImGui::GetIO().InputQueueCharacters)gameUi_->character(character);}
+            if(viewportFocused_){for(auto character:io.InputQueueCharacters)gameUi_->character(character);}
+        }
+        if (play && viewportPointer && viewportFocused_ && !gameUiTyping && !gameUiWheel
+            && !io.WantTextInput && !io.AppFocusLost && io.MouseWheel != 0) {
+            if (auto* game = session_->game()) game->cameraInput(0, 0, io.MouseWheel);
         }
         if(play && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !gameUiPointer && !gameUiTyping){
             ImGui::SetWindowFocus();
@@ -259,7 +269,6 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             ImGui::EndDisabled();ImGui::EndPopup();
         }
         if (hovered || navigationButton_>=0 || viewportGizmoDragActive_) {
-            const ImGuiIO& io = ImGui::GetIO();
             if(navigationAllowed && navigationButton_==ImGuiMouseButton_Right){
                 if(io.MouseWheel!=0){
                     navigationUsed_=true;

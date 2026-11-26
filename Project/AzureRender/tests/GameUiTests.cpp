@@ -67,6 +67,23 @@ int main(int argc,char** argv){
    bool wrongElement=false;try{notes.formValue("note");}catch(const std::invalid_argument&){wrongElement=true;}
    if(!wrongElement)throw std::runtime_error("UI form binding must reject ordinary elements");
   }
+  const auto scrollDocument=folder/"wheel.rml";
+  std::ofstream(scrollDocument)<<R"(<rml><head><style>
+      #scroll { position:absolute;left:20px;top:20px;width:160px;height:100px;overflow-y:scroll; }
+      .card { display:inline-block;width:25px;height:40px; }
+      #tail { height:440px; }
+      </style></head><body><div id="scroll"><span class="card" id="a">A</span><span class="card" id="b">B</span><span class="card" id="c">C</span><span class="card" id="d">D</span><div id="tail"></div></div></body></rml>)";
+  {
+   azurerender::GameUi scroll(scrollDocument,font,renderer);scroll.resize(640,360,1);scroll.update(.016);
+   const auto start=scroll.bounds("a");
+   if(!scroll.wheel(40,40,0,1)||scroll.bounds("a")!=start)throw std::runtime_error("Scroll container must own up at the top");
+   if(scroll.wheel(560,310,0,-1))throw std::runtime_error("Outside wheel must be available to the host");
+   if(!scroll.wheel(40,40,0,-1))throw std::runtime_error("Scroll container did not consume the wheel");
+   for(int frame=0;frame<24;++frame)scroll.update(.016);
+   if(scroll.bounds("a")[1]>=start[1])throw std::runtime_error("Wheel must move the card up");
+   scroll.setVisible("scroll",false);scroll.update(.016);
+   if(scroll.wheel(40,40,0,-1))throw std::runtime_error("Hidden scroll container consumed the wheel");
+  }
   std::filesystem::remove_all(folder);
   if(renderer.imageLoads!=2)throw std::runtime_error("Relative and dynamic Unicode images must both reach the renderer");
   std::cout<<"RmlUi document, text binding, button action, DPI resize and invalid element handling passed\n";
