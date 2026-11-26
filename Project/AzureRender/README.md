@@ -13,7 +13,7 @@
 [房间游戏移植](docs/plans/2026-11-16-npr-room-reproduction.md)登记五场景、原资产及独立运行验收。
 [移植基线](docs/acceptance/npr-room/baseline.md)记录 Recovery 参考身份与核验范围。
 [功能矩阵](docs/acceptance/npr-room/feature-matrix.md)登记源条目与对应的运行证据。
-[玩家界面清单](docs/acceptance/npr-room/player-interfaces.md)登记房间入口、原版截屏及共用 Player 的交互回放。
+[玩家界面清单](docs/acceptance/npr-room/player-interfaces.md)登记房间入口、原版截屏及共用 Player 的交互回放。[房间设置](docs/acceptance/npr-room/graphics-interface.md)说明 Windows 齿轮入口、显示选项和装配条件。
 [二阶环境光资源](docs/runtime/irradiance-volumes.md)提供版本化网格与共享 GPU 求值。
 原版夜晚和多云的方向响应通过双设备契约检查。
 房间雾体积按原版相机的投影与裁剪范围生成。

@@ -13,7 +13,7 @@
 | 剧情记录、位置、特殊功能 | `LeftIcons/IconStory_Button`、`IconLocation_Button`、`IconSpecial_Button` | 房间常态提供入口图，剧情记录有可执行的重播路径。锁定、解锁和列表离场需分别核对。 |
 | 计时、预设及统计 | `UI_FacilityPomodoro`、`UI_FacilityPomodoroPreset`、`UI_FacilityStatistics` | Recovery 独立程序有正计时画面，计时操作和回声提示按房间现有动作对照。 |
 | 音乐、播放列表及环境 | `UI_FacilityMusic`、`MusicPlayList`、`UI_FacilityEnviroment` | 发行版与 Recovery 常态画面含播放条。播放中、静音、列表选中及环境切换分别核验。 |
-| 设置与计时提示音 | `UI_FacilitySetting`、`UI_TimerSoundSettingWindow` | 发行版保存了图像设置画面，Recovery 保存了分辨率页。通用设置、音频、显示和返回路径按实际入口核验。 |
+| 设置与计时提示音 | `UI_FacilitySetting`、`UI_TimerSoundSettingWindow` | [房间设置](graphics-interface.md)登记齿轮、常规与图形页、窗口模式、分辨率、帧率及返回。发行版和 Recovery 分别提供图形与分辨率画面。计时提示音及其余页签按各自入口核验。 |
 | 隐藏界面、退出及确认 | `RightIcons/IconHide_Button`、`IconExit_Button`、`ExitUI`、`CommonDialogParent` | 常态参照含按钮。退出确认、取消、隐藏后恢复和焦点转移另需实际输入及同状态帧。 |
 | 个人信息、等级、点数及布置 | `UI_FacilityProfile`、`UI_FacilityPlayerLevel`、`UI_FacilityPlayerPoint`、`UI_FacilityDecoration` | 房间线提供等级、解锁、剧情触发及书本布置菜单。界面接入使用同一组场景和存档操作。 |
 

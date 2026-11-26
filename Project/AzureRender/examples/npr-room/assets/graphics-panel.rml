@@ -1,0 +1,38 @@
+<button id="display-toggle" data-action="display-toggle" aria-label="Settings" style="display: none;">
+<img class="settings-face" src="settings-back.png"/><img class="settings-face" src="settings-gear.png"/>
+<span class="settings-hover"><img class="settings-face" src="settings-back-active.png"/><img class="settings-face" src="settings-gear-active.png"/></span>
+<span id="settings-in-use" style="display: none;"><img class="settings-face" src="settings-back-active.png"/><img class="settings-face" src="settings-gear-active.png"/></span>
+</button>
+<div id="display-panel" style="display: none;">
+<span id="settings-title"></span>
+<button id="settings-close" aria-label="Close" data-action="display-toggle"></button>
+<button class="settings-tab" id="settings-tab-general" data-action="settings-tab-general"><img class="settings-tab-mark" id="settings-general-active" src="settings-tab-active.png"/><span class="settings-tab-text" id="settings-general-label"></span></button>
+<button class="settings-tab" id="settings-tab-graphics" data-action="settings-tab-graphics"><img class="settings-tab-mark" id="settings-graphics-active" src="settings-tab-active.png"/><span class="settings-tab-text" id="settings-graphics-label"></span></button>
+<div class="settings-rule"></div>
+<div id="settings-general">
+<span class="settings-heading" id="settings-general-heading"></span>
+<div class="settings-row settings-mode"><span id="display-topmost-label"></span><button id="display-topmost" data-action="display-topmost"></button></div>
+</div>
+<div id="settings-graphics" style="display: none;">
+<span class="settings-heading" id="settings-graphics-heading"></span>
+<div class="settings-row settings-mode"><span id="display-mode-label"></span><span id="display-mode" style="display: none;"></span><div class="settings-pair">
+<button class="settings-choice settings-side-0" id="settings-mode-full" data-action="settings-mode-full"><img class="settings-choice-mark" id="settings-mode-full-mark" src="settings-choice-active.png"/><span class="settings-tab-text" id="settings-mode-full-label"></span></button>
+<button class="settings-choice settings-side-1" id="settings-mode-windowed" data-action="settings-mode-windowed"><img class="settings-choice-mark" id="settings-mode-windowed-mark" src="settings-choice-active.png"/><span class="settings-tab-text" id="settings-mode-windowed-label"></span></button>
+</div></div>
+<div class="settings-row" id="display-resolution-row"><span id="display-resolution-label"></span><button id="display-resolution" data-action="settings-resolution-menu"></button><img class="settings-arrow" src="settings-arrow.png"/>
+<div id="settings-resolution-menu" style="display: none;">
+<button id="settings-resolution-0" data-action="settings-resolution-0">1280×720</button>
+<button id="settings-resolution-1" data-action="settings-resolution-1">1600×900</button>
+<button id="settings-resolution-2" data-action="settings-resolution-2">1920×1080</button>
+<button id="settings-resolution-3" data-action="settings-resolution-3"></button>
+</div></div>
+<div class="settings-row" id="settings-sync"><span id="display-vsync-label"></span><span id="display-vsync" style="display: none;"></span><div class="settings-pair">
+<button class="settings-choice settings-side-0" id="settings-vsync-on" data-action="settings-vsync-on"><img class="settings-choice-mark" id="settings-vsync-on-mark" src="settings-choice-active.png"/><span class="settings-tab-text" id="settings-vsync-on-label"></span></button>
+<button class="settings-choice settings-side-1" id="settings-vsync-off" data-action="settings-vsync-off"><img class="settings-choice-mark" id="settings-vsync-off-mark" src="settings-choice-active.png"/><span class="settings-tab-text" id="settings-vsync-off-label"></span></button>
+</div></div>
+<span id="settings-rate-title"></span>
+<div class="settings-row settings-frame" id="settings-inactive"><span id="display-frame-inactive-label"></span><input id="display-frame-inactive" type="text" maxlength="6" data-action-on-blur="display-frame-inactive"/></div>
+<div class="settings-row settings-frame" id="settings-active"><span id="display-frame-active-label"></span><input id="display-frame-active" type="text" maxlength="6" data-action-on-blur="display-frame-active"/></div>
+</div>
+<span id="display-status"></span>
+</div>

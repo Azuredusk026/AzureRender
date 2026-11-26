@@ -1,0 +1,282 @@
+{
+  "source": "88350ad",
+  "mainBatch": 2859,
+  "sourceBatch": 2840,
+  "inputs": {
+    "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\room",
+    "displayDependencies": [
+      "window_settings_room.install",
+      "window_settings_room.bind_display_language"
+    ],
+    "installed": {
+      "schemaVersion": 1,
+      "inputDocumentSHA256": "d32c2882bb10998fc0d057e7200641b317ff0696ac803ccaba75af571a43c862",
+      "documentSHA256": "568ef69ba678160127c8f4ccd8f6e06b434ba9c82be6072e41a11a830b8c8018",
+      "projectSHA256": "35563c5a86ef8a1cbba0fd7aba1c1c7092ac7591999d97576a8572727efcfcc3",
+      "scriptSHA256": "e9136a7da7ab772fe317f64bf510e2a4d9c165d6de43858bb518ad391d8fae34",
+      "images": {
+        "settings-back.png": {
+          "sprite": "fc35f64ce6613f24b9395347ff1164fb",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "8a6c8932d58af71ed64ad30bf62aed889b5844a53553df2149f162eafd0c9a0b"
+        },
+        "settings-gear.png": {
+          "sprite": "9ff5fe60e2554b848979601ffd314006",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "3e29b2263e8de9609862dbe9d130a76f6eae621baecfd5b071b86dd5744c0ea8"
+        },
+        "settings-back-active.png": {
+          "sprite": "5aba37c82970810479907774a3bb6a0c",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "5e04d44df2ad1b04e1a742b45895e930b77532e639849c48ea61f2af28ebb64e"
+        },
+        "settings-gear-active.png": {
+          "sprite": "842d4222519925b4ba8cd4bb53a637cd",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "f988be97428ad1eeaefb35e738c3d04446194d7a341b9a883ce7bd9991249dd1"
+        },
+        "settings-close.png": {
+          "sprite": "ee74a86ec6b0a5f4f8c3366856c2cc57",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b7a2d26960d351de8aa721299b6fc464a6a989f1f81ebac89e59ff1a0e2f7477"
+        },
+        "settings-close-hover.png": {
+          "sprite": "3eb486829753c85488834f38aeee6dcb",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "02c165d9932afa9714b5103466ecff860780e2d321168ffe03414fc9166c890d"
+        },
+        "settings-panel.png": {
+          "sprite": "c0a9a2fb3b546c540b4b7d39d9ea1af4",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "03711660d1929e2a6fd8eed560c7fba8848c26f2a781c2aabc930afbc8b84f21"
+        },
+        "settings-tab.png": {
+          "sprite": "60dba738a60dafe4e82554e388eebc56",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "203dfe689a7f6ae85a52d4d520f80b2ecb3b71570e28420544224d26e6382518"
+        },
+        "settings-tab-hover.png": {
+          "sprite": "7c5169b8d5f35854bbe234d4eb81c8ea",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "31864292bc8c351ffee5484104266e42643297a1f18734c23b58127eb00ab13b"
+        },
+        "settings-tab-active.png": {
+          "sprite": "fac983fd436f0f547b0872413d28c40e",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "a73751cf41c59b0d62c07d509acf40e8cee194517f7414132db333f852e05e7d"
+        },
+        "settings-choice.png": {
+          "sprite": "5048cc908f0e03c42952aa4d0341d4b6",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "b36a8049e1d60098f9d9fba6fe1b0e42ba227d8defdb7cddfbe5533c8262fd0d"
+        },
+        "settings-choice-active.png": {
+          "sprite": "c47c0afe8abf2de4e87ef3f30c9035e6",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "fb26ab19d4de9ff9bcf1f86c67ec773f8a5268ff42376e9f69229b711b80f114"
+        },
+        "settings-heading.png": {
+          "sprite": "e9a6713b6ee9c27419d673aaea49de27",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "2f105e241251a26333037cb70fd3133a13eabcc77e0e955abb265a62452ddf7c"
+        },
+        "settings-arrow.png": {
+          "sprite": "7929fda0072be114a9699ec8d3a09999",
+          "atlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+          "sha256": "12b73bf9367b57b5d5c15a973f24633db8e603e3c75e5cc39d93f260e3f8f283"
+        },
+        "settings-panel-tiled.png": {
+          "source": "settings-panel.png",
+          "sha256": "d8fc3241bb26b159b25ff1bf8bf4283bb56033f2a67a6f1b4323ec81ccd42b79"
+        }
+      }
+    },
+    "preserved": {
+      "notes.lua": "a0536c0d518933fa25abffb147eaaa9042c918ebc922acb28a80bc491f20bfde",
+      "todo.lua": "113a7e6198138542c8b6ce23722700651331d2472e7c677b8884470a5b58be35",
+      "story-bottom-tiled.png": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17",
+      "heroine/face.glb": "b247cc834ca6326940597dbbd91b723f7bdf878d211d96d6ecfdb060ed71ff27"
+    },
+    "issued": "7c156bae5110d546bd99707489dbf7388365fa1f6feefc9b4939ee0d8245562b",
+    "retail": {
+      "original-day-room-1280.png": "967c78f2d7bfbd0c46e5aa7cf4813d1af8c60870acbc5b0dab17b843b9e4bd94",
+      "original-graphics-settings.png": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+    },
+    "regeneratedStoryTile": {
+      "width": 1920,
+      "height": 308,
+      "sha256": "fed69c2a4ec3283488466f0eaedfc887b445a368d874c46390d8e11f1c05db17",
+      "pixelDifferences": 0
+    }
+  },
+  "graphics": {
+    "gear": {
+      "normal": {
+        "correlation": 0.7602,
+        "offsetPixels": [
+          0,
+          1
+        ],
+        "referenceSHA256": "967c78f2d7bfbd0c46e5aa7cf4813d1af8c60870acbc5b0dab17b843b9e4bd94"
+      },
+      "active": {
+        "correlation": 0.8155,
+        "offsetPixels": [
+          0,
+          1
+        ],
+        "referenceSHA256": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+      }
+    },
+    "documentSHA256": "568ef69ba678160127c8f4ccd8f6e06b434ba9c82be6072e41a11a830b8c8018",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "inactiveFPS": 25,
+    "open": "205e763d4027538e7473133b04fcfb59f18e97ad01517d1137eeff2e5b5f3fb5",
+    "closed": "9f6223f76a7dd2a9784fd571ba2a377b02d807b56be6cb30266599fa331d1b68",
+    "panelControls": {
+      "close": {
+        "correlation": 0.8337,
+        "offsetPixels": [
+          0,
+          1
+        ],
+        "referenceSHA256": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+      },
+      "graphicsTab": {
+        "correlation": 0.7767,
+        "offsetPixels": [
+          2,
+          1
+        ],
+        "referenceSHA256": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+      },
+      "settingsTitle": {
+        "correlation": 0.7693,
+        "offsetPixels": [
+          0,
+          -2
+        ],
+        "referenceSHA256": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+      },
+      "windowed": {
+        "correlation": 0.8688,
+        "offsetPixels": [
+          -2,
+          2
+        ],
+        "referenceSHA256": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087"
+      }
+    },
+    "clientPixels": [
+      [
+        1280,
+        720
+      ],
+      [
+        1600,
+        900
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "largerFrameSHA256": "c88a4c0a4b3e9e0a46ad6afd35af39732969d248dd70f51ee7a456aad2daa0ae",
+    "windowPreference": [
+      1,
+      0,
+      0,
+      false
+    ],
+    "finalVsync": [
+      1,
+      false
+    ]
+  },
+  "restored": {
+    "notes": [
+      1,
+      4,
+      [
+        [
+          2,
+          "New Page",
+          "Second entry restored 主线"
+        ],
+        [
+          3,
+          "新页面",
+          "重新打开保留的笔记"
+        ]
+      ]
+    ],
+    "todo": [
+      1,
+      3,
+      [
+        [
+          1,
+          "",
+          [
+            [
+              2,
+              "设置回放",
+              "",
+              ""
+            ]
+          ]
+        ]
+      ]
+    ],
+    "priorProfile": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\legacy-profile",
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "slots": {
+      "save-room-frame-rates.json": [
+        1,
+        60,
+        25
+      ],
+      "save-room-vsync.json": [
+        1,
+        false
+      ],
+      "save-room-window-settings.json": [
+        1,
+        0,
+        0,
+        false
+      ]
+    },
+    "logs": [
+      {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-015820-main-graphics-room-controls-627cee\\graphics\\window",
+        "logs": {
+          "stdout.log": "9ff9f22c91ff109814b89ade3c6f42c9c035d7eacaa9e8f52cb4ad23560769e9",
+          "stderr.log": "f4acfd79259a0fb08ec9f8ad2f1c141a8dc0cd8f8b5c868d50d619a8ffc4c354"
+        },
+        "validation": true
+      },
+      {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-015820-main-graphics-room-controls-627cee\\cold",
+        "logs": {
+          "stdout.log": "e833e6741e722e5d5e88f67cc2a71013bae9da617db06a8273deecf0728926de",
+          "stderr.log": "be57d919ee77d1f910a190723f3d846527b268531c4700982b189fed8ddf0c94"
+        },
+        "validation": true
+      }
+    ]
+  },
+  "screenshots": {
+    "graphics/window/1600x900.png": "c88a4c0a4b3e9e0a46ad6afd35af39732969d248dd70f51ee7a456aad2daa0ae",
+    "graphics/window/closed.png": "9f6223f76a7dd2a9784fd571ba2a377b02d807b56be6cb30266599fa331d1b68",
+    "graphics/window/graphics.png": "205e763d4027538e7473133b04fcfb59f18e97ad01517d1137eeff2e5b5f3fb5",
+    "graphics/window/notes-after-settings.png": "52e6f0063c141353133248b3c29b1d593710d28adee95b16069ea6aebdebcfad",
+    "graphics/window/resolution-options.png": "9eb3a6d7823fc16f2c4922f59bc667c3e08bd8ec885285a645071a6937020511",
+    "graphics/window/room-after-tools.png": "f7e9f2345a0c6baec6b7123d29c5d50ef90cf06107418dcbf5034ec61868441c",
+    "graphics/window/room.png": "0a60439da588313d0f5a804910b5b4bbb77237a6ce94d868c16d05e24271a439",
+    "cold/notes-reopened.png": "2cd313673e47139e6f8f6ae4c5b7341a1a918b81d9f35337597512d996b1a6bd",
+    "cold/todo-reopened.png": "c30f5b6b7353d1a4f5a79f9cb5c435f067ce70a36c7245428b567d5cfaf181ce"
+  },
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-015820-main-graphics-room-controls-627cee\\room",
+  "scope": "普通房间原生 Player，从齿轮进入图形页，分辨率往返、工具关闭、旧档冷重开。"
+}

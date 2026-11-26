@@ -1,0 +1,55 @@
+#display-toggle {
+    position: absolute; left: auto; top: auto; bottom: 9.44444vh; right: 0.92593vh;
+    width: 10.37037vh; height: 10.37037vh; padding: 0; background-color: transparent; z-index: 3;
+}
+.settings-face { position: absolute; top: 1.48148vh; left: 1.48148vh; width: 7.40741vh; height: 7.40741vh; pointer-events: none; }
+.settings-hover { opacity: 0; transition: opacity 0.1s; }
+#display-toggle:hover .settings-hover { opacity: 1; }
+#display-panel {
+    position: absolute; left: 50%; top: 0; bottom: auto; margin-left: -56.01852vh;
+    width: 112.03704vh; height: 82.5vh; padding: 0; background-color: transparent;
+    decorator: image(settings-panel-tiled.png); z-index: 14; color: white; font-family: "Room UI Fallback";
+    animation: 0.2s ease-out settings-appear;
+}
+@keyframes settings-appear { from { opacity: 0; transform: translateY(0.74vh); } to { opacity: 1; transform: translateY(0); } }
+#settings-title { position: absolute; top: 1vh; left: 3.9vh; font-size: 3.35vh; }
+#settings-close { position: absolute; top: 0.92593vh; right: 0.92593vh; width: 2.59259vh; height: 2.59259vh; padding: 0; background-color: transparent; decorator: image(settings-close.png); }
+#settings-close:hover { decorator: image(settings-close-hover.png); }
+.settings-tab { position: absolute; top: 6.57vh; padding: 0; width: 18.15vh; height: 5.0vh; text-align: center; line-height: 5.0vh; color: white; font-size: 2.0vh; background-color: transparent; decorator: image(settings-tab.png); }
+#settings-tab-general { left: 0.95vh; }
+#settings-tab-graphics { left: 19.75vh; }
+.settings-rule { position: absolute; top: 11.53vh; left: 0; width: 100%; height: 0.17vh; background-color: #9999bf99; }
+.settings-heading { position: absolute; top: 12.36vh; left: 19.3vh; width: 72vh; font-size: 3.33vh; border-bottom: 0.15vh #9999bf99; }
+.settings-row { position: absolute; left: 22.65vh; width: 70vh; height: 4.8vh; font-size: 2.3vh; line-height: 3.6vh; }
+.settings-row button, .settings-row input {
+    position: absolute; left: 32.3vh; top: 0; width: 36.6vh; height: 3.25vh; padding: 0;
+    text-align: center; line-height: 3.25vh; color: white; font-family: "Room UI Fallback";
+    font-size: 2.22vh; border: 0.12vh #76768c; background-color: #171729;
+}
+.settings-row button:hover, .settings-row input:focus { border-color: #6fc6e1; }
+.settings-mode { top: 19.7vh; }
+#display-resolution-row { top: 25.0vh; }
+#settings-sync { top: 42.45vh; }
+#settings-inactive { top: 51.9vh; }
+#settings-active { top: 57.65vh; }
+#display-status { position: absolute; left: 22.65vh; bottom: 4.8vh; color: #f0c58e; }
+.settings-tab:hover { decorator: image(settings-tab-hover.png); }
+.settings-tab-mark { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.settings-tab-text { position: relative; pointer-events: none; }
+
+.settings-heading { decorator: image(settings-heading.png); }
+.settings-pair { position: absolute; left: 32.3vh; top: 0; width: 37.2vh; height: 3.6vh; }
+.settings-pair .settings-choice {
+    position: absolute; top: 0; width: 18.52vh; height: 3.6vh; padding: 0; border-width: 0;
+    background-color: transparent; decorator: image(settings-choice.png); line-height: 3.6vh;
+}
+.settings-pair .settings-side-0 { left: 0; }
+.settings-pair .settings-side-1 { left: 18.8vh; }
+.settings-choice-mark { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+.settings-choice:hover { image-color: #e9e8ff; }
+#display-resolution-row { z-index: 1; }
+.settings-arrow { position: absolute; top: 0.5vh; left: 66.6vh; width: 2.4vh; height: 2.4vh; pointer-events: none; }
+#settings-resolution-menu { position: absolute; top: 3.5vh; left: 32.3vh; width: 36.8vh; background-color: #191829; border: 0.1vh #79778d; }
+#settings-resolution-menu button { position: static; display: block; width: 100%; height: 3.4vh; padding: 0; border-width: 0; }
+#settings-resolution-menu button:hover { background-color: #44415b; }
+#settings-rate-title { position: absolute; left: 22.65vh; top: 47.9vh; font-size: 2.3vh; }
