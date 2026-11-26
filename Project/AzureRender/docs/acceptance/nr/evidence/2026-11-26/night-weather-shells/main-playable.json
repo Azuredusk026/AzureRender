@@ -1,0 +1,579 @@
+{
+  "player": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261125-214214-main-preview-level-ui-c1eadd\\engine\\bin\\AzurePlayer.exe",
+  "room": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-010127-main-notebook-shared-room-54a270\\room",
+  "weather": {
+    "Night": {
+      "captures": {
+        "base": {
+          "frame": "5e66d64036e532bd0b4e5ce3d8181e1647d089b298d44cb0b2ad95e7017107e0",
+          "level": "13ba3ffddeee7bf7014f552131af313300ef3a0a07bf716eace14a6562c04e40",
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": true,
+            "unity-batch-7292": true,
+            "unity-8316": true
+          }
+        },
+        "source": {
+          "frame": "5a0bd974929c70905198637e53b23995b0430953054f7a245d43ede233d14e14",
+          "level": "5e28cbff72f4b51a2ff0f56e9440d6e4460061a76417ec6da3c9c9123ea10d60",
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": false,
+            "unity-batch-7292": false,
+            "unity-8316": false
+          }
+        },
+        "white": {
+          "frame": "ef62539faea1ee36b91f9104f02b4065c8aec0b028655afb7a9063b36874689a",
+          "level": "a57e43a92398d42a157a47ede65f43812b3157a99ffcb734adef0c47a5b37326",
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": false,
+            "unity-batch-7292": false,
+            "unity-8316": false
+          }
+        },
+        "rollback": {
+          "frame": "5e66d64036e532bd0b4e5ce3d8181e1647d089b298d44cb0b2ad95e7017107e0",
+          "level": "13ba3ffddeee7bf7014f552131af313300ef3a0a07bf716eace14a6562c04e40",
+          "environment": "2ab43f01f478c56d766f7ff06c9e02b730d0aebca2d99baffc9c787ba68863fd",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": true,
+            "unity-batch-7292": true,
+            "unity-8316": true
+          }
+        }
+      },
+      "regions": {
+        "fixedSky": {
+          "pixels": 68245,
+          "sourceSkyPeaks": 170,
+          "cases": {
+            "base": {
+              "mae": 30.402564290424205,
+              "changed": 0,
+              "strong": 2917,
+              "nearSourcePeak": 6
+            },
+            "source": {
+              "mae": 29.16377756612206,
+              "changed": 15582,
+              "strong": 2908,
+              "nearSourcePeak": 6
+            },
+            "white": {
+              "mae": 61.937846484479934,
+              "changed": 15618,
+              "strong": 2965,
+              "nearSourcePeak": 6
+            },
+            "rollback": {
+              "mae": 30.402564290424205,
+              "changed": 0,
+              "strong": 2917,
+              "nearSourcePeak": 6
+            }
+          }
+        },
+        "slidingSky": {
+          "pixels": 81822,
+          "sourceSkyPeaks": 2788,
+          "cases": {
+            "base": {
+              "mae": 12.381348129679873,
+              "changed": 0,
+              "strong": 471,
+              "nearSourcePeak": 44
+            },
+            "source": {
+              "mae": 7.71282377192768,
+              "changed": 77923,
+              "strong": 500,
+              "nearSourcePeak": 47
+            },
+            "white": {
+              "mae": 120.98358224764326,
+              "changed": 77933,
+              "strong": 545,
+              "nearSourcePeak": 51
+            },
+            "rollback": {
+              "mae": 12.381348129679873,
+              "changed": 0,
+              "strong": 471,
+              "nearSourcePeak": 44
+            }
+          }
+        },
+        "background": {
+          "pixels": 150067,
+          "sourceSkyPeaks": 2958,
+          "cases": {
+            "base": {
+              "mae": 20.576740167169774,
+              "changed": 0,
+              "strong": 3388,
+              "nearSourcePeak": 50
+            },
+            "source": {
+              "mae": 17.467935433284246,
+              "changed": 93505,
+              "strong": 3408,
+              "nearSourcePeak": 53
+            },
+            "white": {
+              "mae": 94.13173449192693,
+              "changed": 93551,
+              "strong": 3510,
+              "nearSourcePeak": 57
+            },
+            "rollback": {
+              "mae": 20.576740167169774,
+              "changed": 0,
+              "strong": 3388,
+              "nearSourcePeak": 50
+            }
+          }
+        },
+        "nativePeaks": {
+          "pixels": 2958,
+          "sourceSkyPeaks": 2958,
+          "cases": {
+            "base": {
+              "mae": 27.268762677484787,
+              "changed": 0,
+              "strong": 7,
+              "nearSourcePeak": 7
+            },
+            "source": {
+              "mae": 26.677597475771915,
+              "changed": 2778,
+              "strong": 7,
+              "nearSourcePeak": 7
+            },
+            "white": {
+              "mae": 103.16846968672527,
+              "changed": 2779,
+              "strong": 10,
+              "nearSourcePeak": 10
+            },
+            "rollback": {
+              "mae": 27.268762677484787,
+              "changed": 0,
+              "strong": 7,
+              "nearSourcePeak": 7
+            }
+          }
+        },
+        "inspection": {
+          "pixels": 4546,
+          "sourceSkyPeaks": 265,
+          "cases": {
+            "base": {
+              "mae": 8.180818301803784,
+              "changed": 0,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "source": {
+              "mae": 5.122231998826807,
+              "changed": 4546,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "white": {
+              "mae": 129.29227159407537,
+              "changed": 4546,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "rollback": {
+              "mae": 8.180818301803784,
+              "changed": 0,
+              "strong": 0,
+              "nearSourcePeak": 0
+            }
+          }
+        },
+        "confirmedSky": {
+          "pixels": 93520,
+          "sourceSkyPeaks": 2778,
+          "cases": {
+            "base": {
+              "mae": 11.623485172512117,
+              "changed": 0,
+              "strong": 42,
+              "nearSourcePeak": 10
+            },
+            "source": {
+              "mae": 6.634481037924153,
+              "changed": 93476,
+              "strong": 63,
+              "nearSourcePeak": 13
+            },
+            "white": {
+              "mae": 129.65309737667522,
+              "changed": 93519,
+              "strong": 164,
+              "nearSourcePeak": 17
+            },
+            "rollback": {
+              "mae": 11.623485172512117,
+              "changed": 0,
+              "strong": 42,
+              "nearSourcePeak": 10
+            }
+          }
+        },
+        "whole": {
+          "pixels": 921600,
+          "sourceSkyPeaks": 2958,
+          "cases": {
+            "base": {
+              "mae": 33.30353443287037,
+              "changed": 0,
+              "strong": 13987,
+              "nearSourcePeak": 55
+            },
+            "source": {
+              "mae": 32.71855613425926,
+              "changed": 140948,
+              "strong": 14057,
+              "nearSourcePeak": 58
+            },
+            "white": {
+              "mae": 48.07925708912037,
+              "changed": 141257,
+              "strong": 14321,
+              "nearSourcePeak": 65
+            },
+            "rollback": {
+              "mae": 33.30353443287037,
+              "changed": 0,
+              "strong": 13987,
+              "nearSourcePeak": 55
+            }
+          }
+        }
+      }
+    },
+    "Cloudy": {
+      "captures": {
+        "base": {
+          "frame": "f10f3133523d9081af1a786189256545a1816bcd4141619216e92aca9d3c996a",
+          "level": "a7ee69a711e8d56045948eb24725f5fe7d2ce296124d7bdb1ac78a23c93e0404",
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": true,
+            "unity-batch-7292": true,
+            "unity-8316": true
+          }
+        },
+        "source": {
+          "frame": "9d06b4ee40db07644fa092bba09695c1fedb7e9d28e98117d7ac31a19d8f0816",
+          "level": "2c211b8dfe0e9b4cffd1c4092933eed09f4d757ad50afd8c2b529954c5d8ba49",
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": false,
+            "unity-batch-7292": false,
+            "unity-8316": true
+          }
+        },
+        "white": {
+          "frame": "aec570ae8ab6dfa394eac2cb95988453dc7eac2bf6563b1c840a417a612584ff",
+          "level": "cba6f90da7228c7fcfa6aefe5142f7044ec3b85dbd9426a45dd37d6958025890",
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": false,
+            "unity-batch-7292": false,
+            "unity-8316": true
+          }
+        },
+        "rollback": {
+          "frame": "f10f3133523d9081af1a786189256545a1816bcd4141619216e92aca9d3c996a",
+          "level": "a7ee69a711e8d56045948eb24725f5fe7d2ce296124d7bdb1ac78a23c93e0404",
+          "environment": "5a98800e5f8a202c479cdcfa80f4f81a958e3c4b8eea1e2fb5545e5e0e8135c7",
+          "player": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+          "titles": [
+            "AzureRender"
+          ],
+          "scripts": 5,
+          "fixedSteps": 3,
+          "uiDrawCalls": 115,
+          "states": {
+            "unity-batch-7866": true,
+            "unity-batch-7292": true,
+            "unity-8316": true
+          }
+        }
+      },
+      "regions": {
+        "fixedSky": {
+          "pixels": 73941,
+          "sourceSkyPeaks": 41,
+          "cases": {
+            "base": {
+              "mae": 75.090856223205,
+              "changed": 0,
+              "strong": 2975,
+              "nearSourcePeak": 0
+            },
+            "source": {
+              "mae": 75.0908201584146,
+              "changed": 113,
+              "strong": 2975,
+              "nearSourcePeak": 0
+            },
+            "white": {
+              "mae": 75.0908201584146,
+              "changed": 113,
+              "strong": 2975,
+              "nearSourcePeak": 0
+            },
+            "rollback": {
+              "mae": 75.090856223205,
+              "changed": 0,
+              "strong": 2975,
+              "nearSourcePeak": 0
+            }
+          }
+        },
+        "slidingSky": {
+          "pixels": 75225,
+          "sourceSkyPeaks": 70,
+          "cases": {
+            "base": {
+              "mae": 12.225146781876592,
+              "changed": 0,
+              "strong": 461,
+              "nearSourcePeak": 51
+            },
+            "source": {
+              "mae": 12.24196299988922,
+              "changed": 43265,
+              "strong": 464,
+              "nearSourcePeak": 51
+            },
+            "white": {
+              "mae": 21.34070676858314,
+              "changed": 55104,
+              "strong": 477,
+              "nearSourcePeak": 51
+            },
+            "rollback": {
+              "mae": 12.225146781876592,
+              "changed": 0,
+              "strong": 461,
+              "nearSourcePeak": 51
+            }
+          }
+        },
+        "background": {
+          "pixels": 149166,
+          "sourceSkyPeaks": 111,
+          "cases": {
+            "base": {
+              "mae": 43.38743189913698,
+              "changed": 0,
+              "strong": 3436,
+              "nearSourcePeak": 51
+            },
+            "source": {
+              "mae": 43.395894506791095,
+              "changed": 43378,
+              "strong": 3439,
+              "nearSourcePeak": 51
+            },
+            "white": {
+              "mae": 47.98442674604132,
+              "changed": 55217,
+              "strong": 3452,
+              "nearSourcePeak": 51
+            },
+            "rollback": {
+              "mae": 43.38743189913698,
+              "changed": 0,
+              "strong": 3436,
+              "nearSourcePeak": 51
+            }
+          }
+        },
+        "nativePeaks": {
+          "pixels": 111,
+          "sourceSkyPeaks": 111,
+          "cases": {
+            "base": {
+              "mae": 39.3963963963964,
+              "changed": 0,
+              "strong": 37,
+              "nearSourcePeak": 37
+            },
+            "source": {
+              "mae": 39.387387387387385,
+              "changed": 36,
+              "strong": 37,
+              "nearSourcePeak": 37
+            },
+            "white": {
+              "mae": 41.80780780780781,
+              "changed": 45,
+              "strong": 37,
+              "nearSourcePeak": 37
+            },
+            "rollback": {
+              "mae": 39.3963963963964,
+              "changed": 0,
+              "strong": 37,
+              "nearSourcePeak": 37
+            }
+          }
+        },
+        "inspection": {
+          "pixels": 1069,
+          "sourceSkyPeaks": 0,
+          "cases": {
+            "base": {
+              "mae": 3.1421889616463985,
+              "changed": 0,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "source": {
+              "mae": 3.1038353601496724,
+              "changed": 885,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "white": {
+              "mae": 3.1038353601496724,
+              "changed": 885,
+              "strong": 0,
+              "nearSourcePeak": 0
+            },
+            "rollback": {
+              "mae": 3.1421889616463985,
+              "changed": 0,
+              "strong": 0,
+              "nearSourcePeak": 0
+            }
+          }
+        },
+        "confirmedSky": {
+          "pixels": 34967,
+          "sourceSkyPeaks": 35,
+          "cases": {
+            "base": {
+              "mae": 9.082534961535162,
+              "changed": 0,
+              "strong": 81,
+              "nearSourcePeak": 44
+            },
+            "source": {
+              "mae": 9.002440396183069,
+              "changed": 23174,
+              "strong": 84,
+              "nearSourcePeak": 44
+            },
+            "white": {
+              "mae": 28.579184183182242,
+              "changed": 34967,
+              "strong": 97,
+              "nearSourcePeak": 44
+            },
+            "rollback": {
+              "mae": 9.082534961535162,
+              "changed": 0,
+              "strong": 81,
+              "nearSourcePeak": 44
+            }
+          }
+        },
+        "whole": {
+          "pixels": 921600,
+          "sourceSkyPeaks": 111,
+          "cases": {
+            "base": {
+              "mae": 33.672553891782414,
+              "changed": 0,
+              "strong": 14053,
+              "nearSourcePeak": 57
+            },
+            "source": {
+              "mae": 33.676674623842594,
+              "changed": 50648,
+              "strong": 14056,
+              "nearSourcePeak": 57
+            },
+            "white": {
+              "mae": 34.41881944444445,
+              "changed": 62634,
+              "strong": 14069,
+              "nearSourcePeak": 57
+            },
+            "rollback": {
+              "mae": 33.672553891782414,
+              "changed": 0,
+              "strong": 14053,
+              "nearSourcePeak": 57
+            }
+          }
+        }
+      }
+    }
+  },
+  "source": "5486d64",
+  "mainBatch": 2852,
+  "sourceArchiveSHA256": "d79c8f2faef2bc72dbc2c6e92ad1854fb283e84e5e1e0ed2fcbef11ddad1afb0",
+  "sourceArchiveLog": "7f9d2b10a0c120e908a727a3dd052ec47365b24ba260f6774529e9d2b69c0464",
+  "frameRoot": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-013910-main-weather-room-visibility-9d65fe\\scores"
+}
