@@ -5,6 +5,7 @@
 #include "runtime/ProjectSaveStore.hpp"
 #include "app/LocalMediaService.hpp"
 #include "foundation/FramePacing.hpp"
+#include "platform/FramePacingTimer.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
@@ -49,7 +50,6 @@
 #include <stdexcept>
 #include <utility>
 #include <unordered_map>
-#include <thread>
 
 using namespace azurerender::internal;
 
@@ -423,6 +423,7 @@ void AzureRenderApp::initEditorUi() {
 
 void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     std::uint64_t renderedFrames = 0;
+    const azurerender::FramePacingTimer pacingTimer;
     while (true) {
         if(frontend_->shouldClose()) {
 #if AZURE_WITH_EDITOR
@@ -450,7 +451,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         const double waitSeconds = azurerender::framePacingWaitSeconds(elapsed, maximumRate);
         if (waitSeconds > 0) {
             const auto waitStart = std::chrono::steady_clock::now();
-            std::this_thread::sleep_for(std::chrono::duration<double>(waitSeconds));
+            pacingTimer.waitFor(std::chrono::duration<double>(waitSeconds));
             framePacingWaitMilliseconds_ += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
             ++framePacingWaitFrames_;
         }

@@ -1,0 +1,448 @@
+{
+  "source": "b962a47",
+  "parent": "f74ae151b63b94c24fc1d4237f482bd2d3c41c0c",
+  "build": {
+    "parent": "f74ae151b63b94c24fc1d4237f482bd2d3c41c0c",
+    "builtSources": {
+      "Project/AzureRender/src/app/AzureRenderApp.cpp": "6e6c2d87227b271c7dd2bfac1fa56a4fa6c5f10145fd5ce5b8e309c86f222119",
+      "Project/AzureRender/src/platform/FramePacingTimer.hpp": "e1c2cf45abbe554fbef7f7e347587f4cbbc927274cbf60db1f9b6989df663189"
+    },
+    "editor": "9c788b9a33ce22c8bf3b5ecf909fffeb879201672e2b33f8d74c5e71876b3323",
+    "player": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba"
+  },
+  "titles": {
+    "center": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\bin\\AzureRender.exe",
+      "sha256": "9c788b9a33ce22c8bf3b5ecf909fffeb879201672e2b33f8d74c5e71876b3323",
+      "arguments": [],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "editor": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\bin\\AzureRender.exe",
+      "sha256": "9c788b9a33ce22c8bf3b5ecf909fffeb879201672e2b33f8d74c5e71876b3323",
+      "arguments": [
+        "--editor-project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\media-package\\game\\project.azureproject",
+        "--editor-close-policy",
+        "discard"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine\\bin\\AzurePlayer.exe",
+      "sha256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    },
+    "packaged-player": {
+      "executable": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\media-package\\bin\\AzurePlayer.exe",
+      "sha256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba",
+      "arguments": [
+        "--project",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\media-package\\game\\project.azureproject"
+      ],
+      "titles": [
+        "AzureRender",
+        "AzureRender"
+      ],
+      "exitCode": 0
+    }
+  },
+  "batches": [
+    [
+      3022,
+      "main-frame-timer-build",
+      "succeeded",
+      0
+    ],
+    [
+      3024,
+      "main-frame-timer-replay",
+      "failed",
+      1
+    ],
+    [
+      3032,
+      "main-frame-timer-replay",
+      "succeeded",
+      0
+    ]
+  ],
+  "inputs": {
+    "source": "b962a47",
+    "project": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-110231-ef-reopen-profile-b41cdb\\project\\playable.azureproject",
+    "mounted": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\frozen-atrium\\playable.azureproject",
+    "descriptorSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "levelSHA256": "d15691a99c8cc9dd5ad56be156a9abe3337eb25ae31f8871a82d16b86dd7fa6e",
+    "characterMaterialSHA256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+    "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "sourceBatch": 2973,
+    "seed": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-081441-ef-atrium-joint-follow-c16c58\\pipeline-seed",
+    "priorMain": "1a48d9e",
+    "branchEvidence": [
+      {
+        "candidate": "ae5621b",
+        "sourceJob": 2922,
+        "receiptSHA256": "ea9bf5b01cceb2b3ef9ecdf3fc3b64e587e7d453b6225df087efd9acaa6c07a9",
+        "branchBinarySHA256": "907c3268244b1ac471cd54db1d7e843db32e2a1a84450b69b8b8d8a2a42cf202",
+        "scope": [
+          "Project/AzureRender/src/runtime/LevelSession.cpp",
+          "Project/AzureRender/src/runtime/LevelSession.hpp",
+          "Project/AzureRender/tests/AssetLevelTests.cpp"
+        ]
+      },
+      {
+        "candidate": "2198cfd",
+        "sourceJob": 2938,
+        "receiptSHA256": "2fcf21baac89258d41685560cf9bf006a9989cd90b4a5da4907743eba0df7aad",
+        "branchBinarySHA256": "7f7b9b424ad442589aa872f37764ccb4d88ea424cdb26c7546cac34dbfc2d2dc",
+        "scope": [
+          "Project/AzureRender/src/runtime/PhysicsWorld.cpp",
+          "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.cpp",
+          "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.hpp",
+          "Project/AzureRender/tests/PhysicsAuthoringTests.cpp"
+        ]
+      }
+    ],
+    "branchJobs": [
+      [
+        2922,
+        "succeeded",
+        0
+      ],
+      [
+        2938,
+        "succeeded",
+        0
+      ]
+    ],
+    "use": "现有工程挂载和回放引用",
+    "sourceRun": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\frozen-atrium\\playable.azureproject",
+    "sourceReceiptSHA256": "7a6942c99dca09b5d4f7e24a3c5d3fb27f2d1be89f7c5648701aa1cd7a05e531",
+    "sourceProgramSHA256": "81999e5203d22b40febb86363e3910978d7b7c9c7b9bad8bb8a508d7884907e6"
+  },
+  "ctest": {
+    "Debug-default-ctest.log": "b695df41231391749b4d1d1a6f695f5bcbb2afd0e7ee3fd3e01369ab367f0f1e",
+    "Release-default-ctest.log": "1ed66a6e23bedf75bb0217cb157475243ac7747e6472cf77d821d49fc737d712"
+  },
+  "releaseArtifact": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\engine",
+  "packageManifest": "1804b7121b82e9430bd70f3debc129697d113de5abb58fc7c7e8844c60f1f295",
+  "pacing": {
+    "inputs": {
+      "source": "b962a47",
+      "project": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-110231-ef-reopen-profile-b41cdb\\project\\playable.azureproject",
+      "mounted": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-174552-main-frame-pacing-timer-53812a\\frozen-atrium\\playable.azureproject",
+      "descriptorSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "levelSHA256": "d15691a99c8cc9dd5ad56be156a9abe3337eb25ae31f8871a82d16b86dd7fa6e",
+      "characterMaterialSHA256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+      "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "sourceBatch": 2973,
+      "seed": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-081441-ef-atrium-joint-follow-c16c58\\pipeline-seed",
+      "priorMain": "1a48d9e",
+      "branchEvidence": [
+        {
+          "candidate": "ae5621b",
+          "sourceJob": 2922,
+          "receiptSHA256": "ea9bf5b01cceb2b3ef9ecdf3fc3b64e587e7d453b6225df087efd9acaa6c07a9",
+          "branchBinarySHA256": "907c3268244b1ac471cd54db1d7e843db32e2a1a84450b69b8b8d8a2a42cf202",
+          "scope": [
+            "Project/AzureRender/src/runtime/LevelSession.cpp",
+            "Project/AzureRender/src/runtime/LevelSession.hpp",
+            "Project/AzureRender/tests/AssetLevelTests.cpp"
+          ]
+        },
+        {
+          "candidate": "2198cfd",
+          "sourceJob": 2938,
+          "receiptSHA256": "2fcf21baac89258d41685560cf9bf006a9989cd90b4a5da4907743eba0df7aad",
+          "branchBinarySHA256": "7f7b9b424ad442589aa872f37764ccb4d88ea424cdb26c7546cac34dbfc2d2dc",
+          "scope": [
+            "Project/AzureRender/src/runtime/PhysicsWorld.cpp",
+            "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.cpp",
+            "Project/AzureRender/src/runtime/physics/PhysicsShapeFactory.hpp",
+            "Project/AzureRender/tests/PhysicsAuthoringTests.cpp"
+          ]
+        }
+      ],
+      "branchJobs": [
+        [
+          2922,
+          "succeeded",
+          0
+        ],
+        [
+          2938,
+          "succeeded",
+          0
+        ]
+      ],
+      "use": "现有工程挂载和回放引用",
+      "sourceRun": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-160427-main-level-document-and-collision-cache-463472\\frozen-atrium\\playable.azureproject",
+      "sourceReceiptSHA256": "7a6942c99dca09b5d4f7e24a3c5d3fb27f2d1be89f7c5648701aa1cd7a05e531",
+      "sourceProgramSHA256": "81999e5203d22b40febb86363e3910978d7b7c9c7b9bad8bb8a508d7884907e6"
+    },
+    "playerSHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba",
+    "reopenFrameTiming": [
+      {
+        "frame": 451,
+        "cpuTotalMs": 40.9148,
+        "cpuWorkMs": 40.752199999999974,
+        "gpuMs": 11.587264,
+        "fixedStepMs": 10.4672,
+        "commitMs": 16.7153,
+        "rawSHA256": "8d04f89dc9d8639401883d6299609d7350aa09c51e962e9692fa5b3b4c92db1d"
+      },
+      {
+        "frame": 451,
+        "cpuTotalMs": 42.7089,
+        "cpuWorkMs": 42.5522,
+        "gpuMs": 11.660736,
+        "fixedStepMs": 11.6112,
+        "commitMs": 16.9997,
+        "rawSHA256": "248b2139df2c7e6fc8f00767fae3eea3a2e35755dbcea6a0be97cd59f1a3c46a"
+      }
+    ],
+    "regularFrameTimes": [
+      {
+        "regularFrames": 749,
+        "cpu": {
+          "medianMs": 5.416,
+          "p95Ms": 6.90916,
+          "p99Ms": 8.682019999999994
+        },
+        "gpu": {
+          "medianMs": 11.831264,
+          "p95Ms": 15.0188672,
+          "p99Ms": 15.99791872
+        },
+        "framePacing": {
+          "maximumRate": 60,
+          "presentMode": "FIFO",
+          "vsync": true,
+          "waitFrames": 776,
+          "waitMilliseconds": 9536.704499999994
+        },
+        "meanWaitMs": 12.289567654639168
+      },
+      {
+        "regularFrames": 749,
+        "cpu": {
+          "medianMs": 5.0652,
+          "p95Ms": 6.2133,
+          "p99Ms": 7.377695999999993
+        },
+        "gpu": {
+          "medianMs": 11.836128,
+          "p95Ms": 14.9958336,
+          "p99Ms": 15.94894848
+        },
+        "framePacing": {
+          "maximumRate": 60,
+          "presentMode": "FIFO",
+          "vsync": true,
+          "waitFrames": 774,
+          "waitMilliseconds": 9202.397600000006
+        },
+        "meanWaitMs": 11.889402583979335
+      }
+    ],
+    "uncapped": {
+      "framePacing": {
+        "maximumRate": 0,
+        "presentMode": "FIFO",
+        "vsync": true,
+        "waitFrames": 0,
+        "waitMilliseconds": 0.0
+      },
+      "scope": "功能与状态验证",
+      "environmentNotes": [
+        "run observation 29: driver relative thermal headroom is insufficient",
+        "run observation 29: software thermal slowdown is active"
+      ],
+      "rawTimingSHA256": "17694dadd29c351620bdab4683630a534348a789cb584ed96b0963d1afc8daba"
+    },
+    "reopen": {
+      "grounded": true,
+      "node": "hero",
+      "playbackRate": 1.0,
+      "position": [
+        0.0,
+        1.0324113368988037,
+        9.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "state": "idle",
+      "velocity": [
+        0.0,
+        -0.16350001096725464,
+        0.0
+      ]
+    },
+    "route": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.246490435617535,
+        "forwardCosine": 0.9987478376513353,
+        "renderedBoomMeters": [
+          3.532900529056994,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "statesCompared": {
+      "camera": 0,
+      "target": 0,
+      "levelRevision": 0,
+      "cameraObstructed": 0,
+      "characters": 0,
+      "rigidBodies": 0,
+      "animations": 0,
+      "focused": 0,
+      "tasks": 0,
+      "loadError": 0,
+      "scriptErrors": 0
+    },
+    "baselinePlayerSHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+    "screenshots": {
+      "spawn": [
+        "affc00ce205ef82a46f12db3bd736b4b4853822a346f1d28b807967e134b2a52",
+        "affc00ce205ef82a46f12db3bd736b4b4853822a346f1d28b807967e134b2a52"
+      ],
+      "walk": [
+        "dee13951572837c0da0b1fa1d2bb0bfc91cae31cc14c1654608487d3efd33d9e",
+        "dee13951572837c0da0b1fa1d2bb0bfc91cae31cc14c1654608487d3efd33d9e"
+      ],
+      "sprint": [
+        "aca700b0cc580fe52382ca1f8b2f66cd9d768340a195a437b07d51eb70e4a675",
+        "aca700b0cc580fe52382ca1f8b2f66cd9d768340a195a437b07d51eb70e4a675"
+      ],
+      "orbit": [
+        "db2e74ce227cc7bf0985575103d4c4b172bb00fc64dcdb55db2afa4d5b49e9be",
+        "db2e74ce227cc7bf0985575103d4c4b172bb00fc64dcdb55db2afa4d5b49e9be"
+      ],
+      "before-reopen": [
+        "e73ac34e3649113eb64fe86467d5409425e58bcd193e2f3e103edca5d13047f0",
+        "e73ac34e3649113eb64fe86467d5409425e58bcd193e2f3e103edca5d13047f0"
+      ],
+      "after-reopen": [
+        "681b5bdde8df8c98a5f7cd761e95294bc38b09c319176ae386829dc183ceba7e",
+        "681b5bdde8df8c98a5f7cd761e95294bc38b09c319176ae386829dc183ceba7e"
+      ],
+      "rail": [
+        "f96dc53e313329f970549bb595cd37c60017e705b116508e985d4a18cdef98e3",
+        "f96dc53e313329f970549bb595cd37c60017e705b116508e985d4a18cdef98e3"
+      ]
+    },
+    "logs": [
+      {
+        "logs": "fe2e14e208e1bab893a6456a25cfec75eb6e1c805e3111e14ca4d9b824dfea6b",
+        "environment": "ec24fef1b08b45c881df5863669a883fd8b5bad2c322cbb56e2dbf4f7f4a4747",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "707fb210b95b46343f603e96c3efc6eba783da3ed4027521c98e6b5b8f1e0740",
+        "binarySHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2"
+      },
+      {
+        "logs": "8c558446b01e1bc1b3d391433bbce7f205af42094533fffaa25818b5cf3fdc91",
+        "environment": "ae476903b3ce388afafda8a9c5eceb100b9fc5d2b9088ba2d770c89e597c3f4b",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "4788666641a8018d3e13cd246125ed645114d3b6a46d772681ada9a5535951a4",
+        "binarySHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba"
+      },
+      {
+        "logs": "84c2855deb7d07b38d3fe1bee8e3b29a1c315e7736edf1cc0dd5aa5f3c905284",
+        "environment": "88983933f3015ab2839e80723fe646f064bae40b85c93bb4f44b8a09b503a787",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "bbd0d11231f62e38557c3d04c775701660a5abd97980dc6959b1664bb33fc06e",
+        "binarySHA256": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2"
+      },
+      {
+        "logs": "cd7ff28e9c80a233b9b239b8a7e13934dc3aa0f8c83891b73e76374afd58ebcb",
+        "environment": "484cfa004dd175727f2a67ab1dcb62532fd87f8bbcbfb1c77dcb00e30cda1886",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "0160b8167f5f9453b466841bba081b04e369f07d0018b84bde3bd21f09512af7",
+        "binarySHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba"
+      },
+      {
+        "logs": "9ea1a91629b89faba9503f0bd1839c72b048406159be161085ee801d45d18f60",
+        "environment": "01509e8032f142c20a6fe34ac618b927595fc1174e43eb4d25b151f26035026c",
+        "pipeline": {
+          "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+        },
+        "power": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+        "command": "a930fcafc8ebd0a6043f6475dc0dab6d778473473dc266ce9895fa22c28df6e9",
+        "binarySHA256": "9fa44c5662b50ecb684ee65444cd514afee9b56ec25da00276cfb6cff49e9eba"
+      }
+    ]
+  },
+  "timerFixtures": {
+    "native": {
+      "logSHA256": "60beaf47ad1f2a2e264a258ba4fbd930c8525f246f2dc2f65031a9801f0190d1",
+      "outcome": "native optional timer deadline and uncapped policy passed",
+      "windowsHighResolutionAvailable": true
+    },
+    "fallback": {
+      "logSHA256": "4f0a2dee0f157b8a6dd39161e67f9e5f3f83f09d95a4ad7bcef7d4efad472e42",
+      "outcome": "standard fallback deadline and uncapped policy passed"
+    }
+  },
+  "batchSource": 2973,
+  "sourcePatchSHA256": "4e9286d43c72e45668923e9adf49999ddc07554a498b89b8eaea2710ca71a952",
+  "statistics": "CPU/GPU 帧耗时取第 31 至 780 帧，排除重开帧 451。等待帧数及等待总耗时取自完成 780 帧的 Player 计数器。"
+}
