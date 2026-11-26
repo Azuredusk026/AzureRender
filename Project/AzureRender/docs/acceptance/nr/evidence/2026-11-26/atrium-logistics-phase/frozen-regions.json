@@ -1,0 +1,47 @@
+[
+  {
+    "template": "captured-template-2",
+    "xyxy": [
+      1425,
+      875,
+      1502,
+      945
+    ]
+  },
+  {
+    "template": "captured-template-3",
+    "xyxy": [
+      1423,
+      635,
+      1500,
+      705
+    ]
+  },
+  {
+    "template": "captured-template-4",
+    "xyxy": [
+      1422,
+      393,
+      1498,
+      475
+    ]
+  },
+  {
+    "template": "captured-template-5",
+    "xyxy": [
+      1420,
+      156,
+      1495,
+      250
+    ]
+  },
+  {
+    "template": "captured-template-6",
+    "xyxy": [
+      1419,
+      0,
+      1493,
+      37
+    ]
+  }
+]

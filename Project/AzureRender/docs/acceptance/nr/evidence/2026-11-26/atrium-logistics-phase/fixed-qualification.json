@@ -1,0 +1,319 @@
+{
+  "regions": [
+    {
+      "template": "captured-template-2",
+      "xyxy": [
+        1425,
+        875,
+        1502,
+        945
+      ]
+    },
+    {
+      "template": "captured-template-3",
+      "xyxy": [
+        1423,
+        635,
+        1500,
+        705
+      ]
+    },
+    {
+      "template": "captured-template-4",
+      "xyxy": [
+        1422,
+        393,
+        1498,
+        475
+      ]
+    },
+    {
+      "template": "captured-template-5",
+      "xyxy": [
+        1420,
+        156,
+        1495,
+        250
+      ]
+    },
+    {
+      "template": "captured-template-6",
+      "xyxy": [
+        1419,
+        0,
+        1493,
+        37
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "regionRgbMAE": [
+        [
+          27.493877551020407,
+          22.08243661100804
+        ],
+        [
+          37.59338280766852,
+          28.70834879406308
+        ],
+        [
+          24.74502567394095,
+          18.734114249037226
+        ],
+        [
+          72.86236406619385,
+          29.80160756501182
+        ],
+        [
+          63.829072315558804,
+          56.46055514974434
+        ]
+      ],
+      "weightedRgbMAE": [
+        44.53264925373134,
+        28.17924129353234
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        52.13833272661085,
+        28.901003114508757
+      ],
+      "changedPixels": 91240
+    },
+    {
+      "frame": 1,
+      "regionRgbMAE": [
+        [
+          27.453865182436612,
+          22.939208410636983
+        ],
+        [
+          38.43636363636364,
+          29.54774273345702
+        ],
+        [
+          25.40479246897732,
+          20.249304664099274
+        ],
+        [
+          72.23465721040189,
+          30.225815602836878
+        ],
+        [
+          64.18663257852447,
+          57.37983929875822
+        ]
+      ],
+      "weightedRgbMAE": [
+        44.71896766169154,
+        29.078221393034827
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        51.707499089916276,
+        29.6288476317599
+      ],
+      "changedPixels": 91592
+    },
+    {
+      "frame": 2,
+      "regionRgbMAE": [
+        [
+          27.48701298701299,
+          23.905751391465678
+        ],
+        [
+          39.405936920222636,
+          30.57687074829932
+        ],
+        [
+          25.55428968763372,
+          20.601144629867353
+        ],
+        [
+          72.49796690307329,
+          32.00193853427896
+        ],
+        [
+          64.37959581202824,
+          59.363282201120036
+        ]
+      ],
+      "weightedRgbMAE": [
+        45.04437810945274,
+        30.231268656716416
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        51.53076082999636,
+        31.19953080127816
+      ],
+      "changedPixels": 90915
+    },
+    {
+      "frame": 3,
+      "regionRgbMAE": [
+        [
+          27.580766852195424,
+          24.177365491651205
+        ],
+        [
+          41.058627087198516,
+          31.658812615955473
+        ],
+        [
+          25.584349593495936,
+          21.546801454856652
+        ],
+        [
+          72.48761229314421,
+          33.81281323877069
+        ],
+        [
+          64.73131239347455,
+          60.60689067445824
+        ]
+      ],
+      "weightedRgbMAE": [
+        45.43582089552239,
+        31.32681592039801
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        51.22610524612709,
+        32.19910609553857
+      ],
+      "changedPixels": 90790
+    }
+  ],
+  "release": "6a8703d35031be1cd9291661ae76c08daa1b0b54",
+  "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+  "dispatch": 2846,
+  "referenceSHA256": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "captures": {
+    "baseline": {
+      "camera": "scene",
+      "position": [
+        -0.266043,
+        2.26206,
+        -24.9053
+      ],
+      "target": [
+        -0.261116,
+        2.32175,
+        -23.9071
+      ],
+      "images": [
+        "a0dc10be7142647190144fd7f5b43cc3a00d408e26bcdf50ef752f28eab670bf",
+        "a943e7d63c50b710b4dbb119b2d718541e4c77cda16e89e3844dd5bd6d85bbf2",
+        "4a9340ef2dfc3b17105731c0ddce60e84f891a16c5e5de8b35169f2d96926b83",
+        "d5d9c422f4be597b4d1ac41e6b3dc0e7e06905605f3167f9ddd61d4ec7bdfe96"
+      ]
+    },
+    "candidate": {
+      "camera": "scene",
+      "position": [
+        -0.266043,
+        2.26206,
+        -24.9053
+      ],
+      "target": [
+        -0.261116,
+        2.32175,
+        -23.9071
+      ],
+      "images": [
+        "53ed01e3b59e90fbccb98d4a25123fc66a57c4f824aa7d638e963186cf1bc12c",
+        "0d0c0b402ebb4ca724f3a3605710230604d8b6fffcb5ee45c1bcf1d201055c98",
+        "5781c4c75658205bc64853fdee11ceeff2cd69f4f1bc8c15091dc9e1ea8b20b8",
+        "6e1269edf1f7d8e2e4e31e2f7f46f6799c0ecdeb7369ebd015130770444c4626"
+      ]
+    },
+    "near-base": {
+      "camera": "full-body-front",
+      "position": [
+        -15.5418,
+        2.80689,
+        23.5224
+      ],
+      "target": [
+        -15.5418,
+        1.74689,
+        19.9724
+      ],
+      "images": [
+        "451e24d887e65227a82f93ff41a630a3c99707e2175853ea76ae978d93d2f1e0",
+        "5888ba0d12e3078c5dad004a547e7d5099aa7488289128129539b0030c9f6ff7",
+        "c03e5d6e6f997b898a3dc2fa11b20d916575de8e98e6bfd3c166fc6de005c4d3",
+        "270d74373c77e735ec501d3d214c13a3a0414b38462c99e821bf404e0c3db5e6",
+        "93f62b3a2a0394fc2828b6a8914c1557b296121f92ccff5d2a4c9957b1572642",
+        "39351f7d7e66b570c95db84b27aa010ec2750c7808dc80d30701e5eae8fbd67e",
+        "8510b16f262523e127b864166b4758c648d20409d902fa9ad006ad768b00bfff",
+        "08ae6cd999dd1d5fc9a98c741924710b60cae4104d7d9084d8b6925caca753c1",
+        "baa5c8ffe383ec0afeaa1d5d849e2e72a6fc1561299317eb061d0f8ae980563a",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "a210a8ba5b40abae20c96e1d114dc7b6b6ddc3fce2162f0f9f54ae791c05e55e",
+        "a210a8ba5b40abae20c96e1d114dc7b6b6ddc3fce2162f0f9f54ae791c05e55e",
+        "36039560dedad0c667dd6b6061a610c0ce59b06bd811db538fcf74de7a354e2c",
+        "5c1121f3e6595c2d96b138b2c2c5bd2220d979b4e7f89ac5de20f619995abeb1",
+        "5c1121f3e6595c2d96b138b2c2c5bd2220d979b4e7f89ac5de20f619995abeb1",
+        "77c4c15d5d7cf2ff11908232aefdef68195d5bdbefad132604156f79ce68d012",
+        "56fb8ddcb23d5f80e756b0e5ff0767b3e421261b800c856e66dd98dfc102136c",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "66cc9caf976faadb678a13fc7f6677a182189dfe2d2c5052d964484022047e30"
+      ]
+    },
+    "near-candidate": {
+      "camera": "full-body-front",
+      "position": [
+        -15.5418,
+        2.80689,
+        23.5224
+      ],
+      "target": [
+        -15.5418,
+        1.74689,
+        19.9724
+      ],
+      "images": [
+        "451e24d887e65227a82f93ff41a630a3c99707e2175853ea76ae978d93d2f1e0",
+        "5888ba0d12e3078c5dad004a547e7d5099aa7488289128129539b0030c9f6ff7",
+        "c03e5d6e6f997b898a3dc2fa11b20d916575de8e98e6bfd3c166fc6de005c4d3",
+        "270d74373c77e735ec501d3d214c13a3a0414b38462c99e821bf404e0c3db5e6",
+        "93f62b3a2a0394fc2828b6a8914c1557b296121f92ccff5d2a4c9957b1572642",
+        "39351f7d7e66b570c95db84b27aa010ec2750c7808dc80d30701e5eae8fbd67e",
+        "8510b16f262523e127b864166b4758c648d20409d902fa9ad006ad768b00bfff",
+        "08ae6cd999dd1d5fc9a98c741924710b60cae4104d7d9084d8b6925caca753c1",
+        "baa5c8ffe383ec0afeaa1d5d849e2e72a6fc1561299317eb061d0f8ae980563a",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "d7574950b66ec5652356f88789947af084be6b040118a505a31d8bd9361184b4",
+        "a210a8ba5b40abae20c96e1d114dc7b6b6ddc3fce2162f0f9f54ae791c05e55e",
+        "a210a8ba5b40abae20c96e1d114dc7b6b6ddc3fce2162f0f9f54ae791c05e55e",
+        "36039560dedad0c667dd6b6061a610c0ce59b06bd811db538fcf74de7a354e2c",
+        "5c1121f3e6595c2d96b138b2c2c5bd2220d979b4e7f89ac5de20f619995abeb1",
+        "5c1121f3e6595c2d96b138b2c2c5bd2220d979b4e7f89ac5de20f619995abeb1",
+        "77c4c15d5d7cf2ff11908232aefdef68195d5bdbefad132604156f79ce68d012",
+        "56fb8ddcb23d5f80e756b0e5ff0767b3e421261b800c856e66dd98dfc102136c",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "f27884758e797c9e7bcbbacb1fedb4f1a6a0d5a96c191c8e0a34451a22267b58",
+        "66cc9caf976faadb678a13fc7f6677a182189dfe2d2c5052d964484022047e30"
+      ]
+    }
+  },
+  "fixedCameraControl": {
+    "frames": 24,
+    "horizontalDisplacement": 0.35333335399627686,
+    "cameraMode": "full-body-front",
+    "followVerified": false
+  }
+}

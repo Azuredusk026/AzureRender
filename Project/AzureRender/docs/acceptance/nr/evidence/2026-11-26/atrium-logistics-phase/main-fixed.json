@@ -1,0 +1,138 @@
+{
+  "source": [
+    "b0ef8ab",
+    "1243238"
+  ],
+  "mainBatch": 2868,
+  "sourceRecomputation": {
+    "sourceFixedBatch": 2846,
+    "fixedPairs": 20,
+    "first": {
+      "frame": 0,
+      "regionRgbMAE": [
+        [
+          27.493877551020407,
+          22.08243661100804
+        ],
+        [
+          37.59338280766852,
+          28.70834879406308
+        ],
+        [
+          24.74502567394095,
+          18.734114249037226
+        ],
+        [
+          72.86236406619385,
+          29.80160756501182
+        ],
+        [
+          63.829072315558804,
+          56.46055514974434
+        ]
+      ],
+      "weightedRgbMAE": [
+        44.53264925373134,
+        28.17924129353234
+      ],
+      "drawMaskPixels": 16482,
+      "drawMaskRgbMAE": [
+        52.13833272661085,
+        28.901003114508757
+      ],
+      "changedPixels": 91240
+    },
+    "sourceVideoFrames": 780,
+    "sourceVideoSHA256": "673310f48b3c82408cf0fcecaee019879ec1c868fb33fb6acf223016052c449b",
+    "releasedControlsBatch": 2848,
+    "controls": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.246490435617535,
+        "forwardCosine": 0.9987478376513353,
+        "renderedBoomMeters": [
+          3.532900529056994,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "scope": "场景专线相同机位原生图与成片的独立复算。跟随路线的原录像和逐帧控制按 3C 专线成片复核。"
+  },
+  "followSamples": [
+    {
+      "frame": 1,
+      "time": 0.817254364490509,
+      "controlTime": 0.0,
+      "clip": 0
+    },
+    {
+      "frame": 2,
+      "time": 0.8339210311571758,
+      "controlTime": 0.016666666666666666,
+      "clip": 0
+    },
+    {
+      "frame": 100,
+      "time": 2.4672543644905045,
+      "controlTime": 1.649999999999999,
+      "clip": 0
+    },
+    {
+      "frame": 440,
+      "time": 8.13392103115716,
+      "controlTime": 7.316666666666646,
+      "clip": 0
+    },
+    {
+      "frame": 451,
+      "time": 0.8339210311571758,
+      "controlTime": 0.016666666666666666,
+      "clip": 0
+    },
+    {
+      "frame": 452,
+      "time": 0.8505876978238425,
+      "controlTime": 0.03333333333333333,
+      "clip": 0
+    },
+    {
+      "frame": 680,
+      "time": 4.6505876978238305,
+      "controlTime": 3.8333333333333246,
+      "clip": 0
+    },
+    {
+      "frame": 780,
+      "time": 6.317254364490491,
+      "controlTime": 5.499999999999986,
+      "clip": 0
+    }
+  ],
+  "jointProject": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-023807-main-atrium-joined-route-c33a2d\\project\\playable.azureproject"
+}

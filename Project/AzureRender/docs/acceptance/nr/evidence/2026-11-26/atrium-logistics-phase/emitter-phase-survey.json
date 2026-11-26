@@ -1,0 +1,210 @@
+[
+  {
+    "emitter": "up_b_s04",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6587
+    ],
+    "intervalSeconds": 5.208333333333333,
+    "phaseSeconds": 0.7698659378662671,
+    "maxResidualSeconds": 0.004820850455590442,
+    "sourceInstanceIds": [
+      [
+        6587,
+        0
+      ],
+      [
+        6587,
+        1
+      ]
+    ]
+  },
+  {
+    "emitter": "down_b_s04",
+    "instanceCount": 5,
+    "sourceEvents": [
+      6587
+    ],
+    "intervalSeconds": 2.7777777777777777,
+    "phaseSeconds": 0.8172543933990468,
+    "maxResidualSeconds": 0.009904930757293151,
+    "sourceInstanceIds": [
+      [
+        6587,
+        2
+      ],
+      [
+        6587,
+        3
+      ],
+      [
+        6587,
+        4
+      ],
+      [
+        6587,
+        5
+      ],
+      [
+        6587,
+        6
+      ]
+    ]
+  },
+  {
+    "emitter": "up_b_s03",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6600
+    ],
+    "intervalSeconds": 3.846153846153846,
+    "phaseSeconds": 0.2385054052060105,
+    "maxResidualSeconds": 0.059019937506174625,
+    "sourceInstanceIds": [
+      [
+        6600,
+        0
+      ],
+      [
+        6600,
+        1
+      ]
+    ]
+  },
+  {
+    "emitter": "down_b_s03",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6600
+    ],
+    "intervalSeconds": 9.09090909090909,
+    "phaseSeconds": 6.111764157098559,
+    "maxResidualSeconds": 0.013328719297710734,
+    "sourceInstanceIds": [
+      [
+        6600,
+        2
+      ],
+      [
+        6600,
+        3
+      ]
+    ]
+  },
+  {
+    "emitter": "down_b_s01",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6613
+    ],
+    "intervalSeconds": 3.5714285714285716,
+    "phaseSeconds": 3.232462536034781,
+    "maxResidualSeconds": 0.07477580372084436,
+    "sourceInstanceIds": [
+      [
+        6613,
+        0
+      ],
+      [
+        6613,
+        1
+      ]
+    ]
+  },
+  {
+    "emitter": "up_b_s01",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6613
+    ],
+    "intervalSeconds": 5.952380952380953,
+    "phaseSeconds": 0.9041068317189578,
+    "maxResidualSeconds": 0.03275695076177376,
+    "sourceInstanceIds": [
+      [
+        6613,
+        2
+      ],
+      [
+        6613,
+        3
+      ]
+    ]
+  },
+  {
+    "emitter": "up_q_01",
+    "instanceCount": 1,
+    "sourceEvents": [
+      6626
+    ],
+    "intervalSeconds": 16.666666666666668,
+    "phaseSeconds": 9.242529721333224,
+    "maxResidualSeconds": 0.0,
+    "sourceInstanceIds": [
+      [
+        6626,
+        0
+      ]
+    ]
+  },
+  {
+    "emitter": "up_q_02",
+    "instanceCount": 1,
+    "sourceEvents": [
+      6626
+    ],
+    "intervalSeconds": 12.5,
+    "phaseSeconds": 5.075149922201831,
+    "maxResidualSeconds": 0.0,
+    "sourceInstanceIds": [
+      [
+        6626,
+        1
+      ]
+    ]
+  },
+  {
+    "emitter": "down_b_s02",
+    "instanceCount": 2,
+    "sourceEvents": [
+      6652
+    ],
+    "intervalSeconds": 5.128205128205128,
+    "phaseSeconds": 1.5034021232687156,
+    "maxResidualSeconds": 0.08765637335651455,
+    "sourceInstanceIds": [
+      [
+        6652,
+        0
+      ],
+      [
+        6652,
+        4
+      ]
+    ]
+  },
+  {
+    "emitter": "up_b_s02",
+    "instanceCount": 3,
+    "sourceEvents": [
+      6652
+    ],
+    "intervalSeconds": 4.545454545454545,
+    "phaseSeconds": 1.6490948672016579,
+    "maxResidualSeconds": 0.11247813371129034,
+    "sourceInstanceIds": [
+      [
+        6652,
+        1
+      ],
+      [
+        6652,
+        2
+      ],
+      [
+        6652,
+        3
+      ]
+    ]
+  }
+]

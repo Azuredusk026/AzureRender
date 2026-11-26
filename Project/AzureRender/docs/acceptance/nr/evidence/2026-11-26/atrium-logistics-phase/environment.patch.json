@@ -1,0 +1,35 @@
+[
+  {
+    "op": "test",
+    "path": "/nodes/1670/id",
+    "value": "moving-logistics-down_b_s04"
+  },
+  {
+    "op": "test",
+    "path": "/nodes/1670/resourceId",
+    "value": "moving-logistics-down_b_s04"
+  },
+  {
+    "op": "test",
+    "path": "/resources/365",
+    "value": {
+      "id": "moving-logistics-down_b_s04",
+      "asset": "dynamics:/down_b_s04.glb"
+    }
+  },
+  {
+    "op": "test",
+    "path": "/nodes/1670/components/azure.animator/data",
+    "value": {
+      "asset": "dynamics:/down_b_s04.json",
+      "state": "flow",
+      "crossfade": 0,
+      "locomotion": false
+    }
+  },
+  {
+    "op": "add",
+    "path": "/nodes/1670/components/azure.animator/data/startTime",
+    "value": 0.8172543933990468
+  }
+]
