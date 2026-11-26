@@ -1066,3 +1066,7 @@ Player 宿主装配媒体服务并注册受控引用解析。
 房间基线为 `31822e1`，界面交付为 `14ae98c`。批次 2829 核对两个正常 Player 的教学选项、手动翻页、存档解锁和剧情记录。原版同语言同分辨率的两张对白帧待界面线采集。[回放与入口](../acceptance/npr-room/dialogue-interface.md#可玩房间的对白与选项)
 
 [房间设置](../acceptance/npr-room/graphics-interface.md)使用房间线的窗口控制器。批次 2824 核对常态及选中齿轮与帧率输入。批次 2834 在设置候选上复核两章剧情、编辑器剧情预览及三档工具图标。
+
+## 计时语音跨轮抽取
+
+Release Lua 在第六次抽取复现空项。按原 `RandomList.InitList` 的移除与追加顺序修正后，批次 2836 使用三个 Player 核对 65 组原声和正计时模式恢复，新增 60 组剧情的 Player 证据。[逐次回放](../acceptance/npr-room/timer-voice-sources.md#跨轮抽取)

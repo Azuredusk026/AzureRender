@@ -1,0 +1,695 @@
+{
+  "source": "b235d02",
+  "mainBatch": 2860,
+  "inputs": {
+    "sharedRoom": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-015820-main-graphics-room-controls-627cee\\room",
+    "audioCount": 113,
+    "catalog": "e1383d4cd4603a46472874542038dda34ed9aaac287cfa21cdb31006cadbf73f",
+    "input": "7f61b29a72bdc78e99038cd578e27f761d1bdf85eb057f107d39de5b6dd3e83f",
+    "candidate": "984fefef2ea3ccaa59b6f90a8da718d34cde7a56ee054d329fd0349681ea5525",
+    "selectionFixture": "2099852d41c7de03c2571aa835e761469a6ad349ba731d4ec77a4c050ea55af6",
+    "lua": "6f8240c01d093de47d0ecbaaefaa9466a0e111e7bd7fb1d4f8f8df42620453c0"
+  },
+  "actual": {
+    "playerSHA256": "d18ae12cefcb22451d3aa4a2d03f8d7c2bbd31498bb989d85d2ace278c4ad678",
+    "controllerSHA256": "984fefef2ea3ccaa59b6f90a8da718d34cde7a56ee054d329fd0349681ea5525",
+    "replayControllerSHA256": "76342667bf0eebc25be37dcf97a45cc60f0e2641a158f34acf471fb04d866000",
+    "sourceInventorySHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "catalogSHA256": "e1383d4cd4603a46472874542038dda34ed9aaac287cfa21cdb31006cadbf73f",
+    "coldCountupGroup": "countupstart_word_006",
+    "processes": 3,
+    "observed": [
+      {
+        "mode": "pomodoro",
+        "draws": [
+          [
+            "pomodorostart_word_001",
+            "pomodorofinish_word_015"
+          ],
+          [
+            "pomodorostart_word_002",
+            "pomodorofinish_word_002"
+          ],
+          [
+            "pomodorostart_word_003",
+            "pomodorofinish_word_003"
+          ],
+          [
+            "pomodorostart_word_004",
+            "pomodorofinish_word_004"
+          ],
+          [
+            "pomodorostart_word_005",
+            "pomodorofinish_word_005"
+          ],
+          [
+            "pomodorostart_word_006",
+            "pomodorofinish_word_006"
+          ],
+          [
+            "pomodorostart_word_007",
+            "pomodorofinish_word_007"
+          ],
+          [
+            "pomodorostart_word_008",
+            "pomodorofinish_word_008"
+          ],
+          [
+            "pomodorostart_word_009",
+            "pomodorofinish_word_009"
+          ],
+          [
+            "pomodorostart_word_010",
+            "pomodorofinish_word_010"
+          ],
+          [
+            "pomodorostart_word_011",
+            "pomodorofinish_word_011"
+          ],
+          [
+            "pomodorostart_word_012",
+            "pomodorofinish_word_012"
+          ],
+          [
+            "pomodorostart_word_013",
+            "pomodorofinish_word_013"
+          ],
+          [
+            "pomodorostart_word_014",
+            "pomodorofinish_word_014"
+          ],
+          [
+            "pomodorostart_word_015",
+            "pomodorofinish_word_001"
+          ],
+          [
+            "pomodorostart_word_002",
+            "pomodorofinish_word_016"
+          ],
+          [
+            "pomodorostart_word_003",
+            "pomodorofinish_word_017"
+          ],
+          [
+            "pomodorostart_word_004",
+            "pomodorofinish_word_018"
+          ],
+          [
+            "pomodorostart_word_005",
+            "pomodorofinish_word_019"
+          ],
+          [
+            "pomodorostart_word_006",
+            "pomodorofinish_word_020"
+          ],
+          [
+            "pomodorostart_word_007",
+            "pomodorofinish_word_015"
+          ],
+          [
+            "pomodorostart_word_008",
+            "pomodorofinish_word_002"
+          ],
+          [
+            "pomodorostart_word_009",
+            "pomodorofinish_word_003"
+          ],
+          [
+            "pomodorostart_word_010",
+            "pomodorofinish_word_004"
+          ],
+          [
+            "pomodorostart_word_011",
+            "pomodorofinish_word_005"
+          ],
+          [
+            "pomodorostart_word_012",
+            "pomodorofinish_word_006"
+          ],
+          [
+            "pomodorostart_word_013",
+            "pomodorofinish_word_007"
+          ],
+          [
+            "pomodorostart_word_014",
+            "pomodorofinish_word_008"
+          ],
+          [
+            "pomodorostart_word_001",
+            "pomodorofinish_word_009"
+          ],
+          [
+            "pomodorostart_word_015",
+            "pomodorofinish_word_010"
+          ]
+        ],
+        "groups": [
+          {
+            "group": "pomodorostart_word_001",
+            "row": 1260,
+            "audioGuid": "a339b452b59873e438ac55ef81478a78",
+            "audioSHA256": "0b14c4ac9cbc6a788895869dd0748590caaf0cb3943c70bbc01e5d13c9b94a3d"
+          },
+          {
+            "group": "pomodorofinish_word_015",
+            "row": 1340,
+            "audioGuid": "fd684cbb77cda7142aeea5682091feb1",
+            "audioSHA256": "7860f910739f7b02d5c7b63826f6eae16058e179cd8d9b848851e03d2577c7e7"
+          },
+          {
+            "group": "pomodorostart_word_002",
+            "row": 1261,
+            "audioGuid": "fcabe0501da44fb41b1873cc9b3cb9f7",
+            "audioSHA256": "a287f541e0a216177197fe48901c42210eb25c435dcd22abe56f3cd631c841dd"
+          },
+          {
+            "group": "pomodorofinish_word_002",
+            "row": 1327,
+            "audioGuid": "fa9da32bba72bf2469ce8be5c86dd9e3",
+            "audioSHA256": "b8d165817cd1e6a8b3f3699bd4578065eb80a5f7effca2b4c2f6e73c07c7b196"
+          },
+          {
+            "group": "pomodorostart_word_003",
+            "row": 1262,
+            "audioGuid": "0277cd3999b359143a18d7825d0239e2",
+            "audioSHA256": "3ea695bab2b0edb8dd41a4b9cffaad8626d572d83cf7a1c3cbbea300773c7fc1"
+          },
+          {
+            "group": "pomodorofinish_word_003",
+            "row": 1328,
+            "audioGuid": "5f726b65ba145544f8cfa1165b23ce5d",
+            "audioSHA256": "627474310da61bea10d92a1fa2bcb90e7427ab64243b1916ea2a6f852d73e56d"
+          },
+          {
+            "group": "pomodorostart_word_004",
+            "row": 1263,
+            "audioGuid": "59afc030d9e9abf4dba1496db4e4a84a",
+            "audioSHA256": "8a886d63696a894ed56a7436ed894a101f3437c5dfd056c6be7a93e6c3afc9d4"
+          },
+          {
+            "group": "pomodorofinish_word_004",
+            "row": 1329,
+            "audioGuid": "6120155414cdff04b803e7ce65a67105",
+            "audioSHA256": "0f3776159f9bc0a26f7d167696eb59ddb89c82739e9ff08e2601c6176b4aefb0"
+          },
+          {
+            "group": "pomodorostart_word_005",
+            "row": 1264,
+            "audioGuid": "544d48e1741af554bb653296b7a6094e",
+            "audioSHA256": "76b699a05bb9540ba5cc7d4bb98ab8bab4ad16a11655f8522eb78833c954b772"
+          },
+          {
+            "group": "pomodorofinish_word_005",
+            "row": 1330,
+            "audioGuid": "d2e0f9c2522e80943992e407761e2731",
+            "audioSHA256": "7eaf0128911bc998e6fed6e7272a6e5a3c21fa96ee71c609b849aa10d0bd11e0"
+          },
+          {
+            "group": "pomodorostart_word_006",
+            "row": 1265,
+            "audioGuid": "f1d906d58d950654baad0a9aa69ea8d6",
+            "audioSHA256": "9fe3a569561e5e7b70f70ffb63e63000f445c6a57d1286fe8a9933f03f93173c"
+          },
+          {
+            "group": "pomodorofinish_word_006",
+            "row": 1331,
+            "audioGuid": "d59684edf306424449721361fc200d15",
+            "audioSHA256": "1f2cf0612aeaae42887370a3d42d6882a36b8a49fcb9a5a987365d1c76259b9e"
+          },
+          {
+            "group": "pomodorostart_word_007",
+            "row": 1266,
+            "audioGuid": "09f17df862b526b4b92602b5ffa6fbfe",
+            "audioSHA256": "cc7db7d8883e6de074468b700c4fba5e86c90dc15d868036ff8c9711c690f310"
+          },
+          {
+            "group": "pomodorofinish_word_007",
+            "row": 1332,
+            "audioGuid": "43c30f38dcd5cfc408936bb46811c61c",
+            "audioSHA256": "02f45940741c3e4142ba4dfbd3a08a7a410129c5ca96e77033efcbdfa698c97f"
+          },
+          {
+            "group": "pomodorostart_word_008",
+            "row": 1267,
+            "audioGuid": "3e1ed8e4fedb5854c90311bfeb7ee767",
+            "audioSHA256": "b262a0fd0c68f732b27b4534e57d3758975997e12894639bfa9c517f73ca5247"
+          },
+          {
+            "group": "pomodorofinish_word_008",
+            "row": 1333,
+            "audioGuid": "a4fe2cbb7ff93eb44bb5f6197ff6b7d3",
+            "audioSHA256": "bd6aca31309430506f16c747bce9cad39f551774025da2db89230a0258c8f9f3"
+          },
+          {
+            "group": "pomodorostart_word_009",
+            "row": 1268,
+            "audioGuid": "f6e9455a66600ee4f83045b9947665c9",
+            "audioSHA256": "c6d27917e75c6ac906897b5b9c6593a880c640f1dabfd5e097e853383955be3f"
+          },
+          {
+            "group": "pomodorofinish_word_009",
+            "row": 1334,
+            "audioGuid": "eae89ff3521e3da4da349c604f308bdb",
+            "audioSHA256": "59f060c79622fa362dcdde0cc1d90310b00e742411508b1d8f3bbd1dcf39b66b"
+          },
+          {
+            "group": "pomodorostart_word_010",
+            "row": 1269,
+            "audioGuid": "773dd9a1bd04462408545d3e9ab7b699",
+            "audioSHA256": "5e5506465b1a8f2d210bf19908410dd243d3f35fa958aa44544f6daee84f3684"
+          },
+          {
+            "group": "pomodorofinish_word_010",
+            "row": 1335,
+            "audioGuid": "bed67448667aeb14bb57ff88db2cc285",
+            "audioSHA256": "edc048fe7fb33c2157d1fddffc8db370e5dc9ec9596578d0e1844d68cd149591"
+          },
+          {
+            "group": "pomodorostart_word_011",
+            "row": 1270,
+            "audioGuid": "c2d556ece8365b6429653c864c8a05b7",
+            "audioSHA256": "a5805f506c62ccddd5f431c0f32ffbe2f514913ad09737512427b3416215e35b"
+          },
+          {
+            "group": "pomodorofinish_word_011",
+            "row": 1336,
+            "audioGuid": "0a4d3f5a33f2c4f4dbcea2bcdb64a2c7",
+            "audioSHA256": "8c1e0f233e5ece599dbe5cf461a362c8156ab259e79dfcbb0b5afad2b4256682"
+          },
+          {
+            "group": "pomodorostart_word_012",
+            "row": 1271,
+            "audioGuid": "6529e26c41c2cea4f9fd16b29bd0bca4",
+            "audioSHA256": "ce72a8f09ff2f92da66b7437958ea325709a13c53f5eb031485b79299ae468c9"
+          },
+          {
+            "group": "pomodorofinish_word_012",
+            "row": 1337,
+            "audioGuid": "4e60b76d33bae2a4fa207dbfeaab521d",
+            "audioSHA256": "f6294c22cbbbcb6c6fee0668023151ecf65cfdfc37f05326ad2b6744a5bcc0db"
+          },
+          {
+            "group": "pomodorostart_word_013",
+            "row": 1272,
+            "audioGuid": "edae788945709164d81c1f1027a5ce9f",
+            "audioSHA256": "8190f10a6448d351443bf76a872a3106a2359df9a2d79905f6c381c1e879f344"
+          },
+          {
+            "group": "pomodorofinish_word_013",
+            "row": 1338,
+            "audioGuid": "09eaa91e4d6d1c048aa736bde96235d5",
+            "audioSHA256": "fec41490a611867dc27e6cd49afb5e77880965165b1007cc43cc719dd9b56e87"
+          },
+          {
+            "group": "pomodorostart_word_014",
+            "row": 1273,
+            "audioGuid": "e193845ca130c0a468ef041f3249f4b0",
+            "audioSHA256": "26b15db17b5b39e9220f9dbcbcf5b365d2e27a6866e59a139f3984b5666bc105"
+          },
+          {
+            "group": "pomodorofinish_word_014",
+            "row": 1339,
+            "audioGuid": "4be15f1498e590f4b8b086bdd06a8399",
+            "audioSHA256": "3f4a37ba8f3eabb65b404782f8a1bf5c15092b76dcc7d5e8b2eab2cc49532771"
+          },
+          {
+            "group": "pomodorostart_word_015",
+            "row": 1274,
+            "audioGuid": "b89d0388dcac3ff419c556cec8c17f88",
+            "audioSHA256": "95da74341a732fe02120883b5a39aebeacbab00c4cfb29ebf1928f967690ab29"
+          },
+          {
+            "group": "pomodorofinish_word_001",
+            "row": 1326,
+            "audioGuid": "e36af3d8adb1f7f42a8763393ba42ad4",
+            "audioSHA256": "0151e75a883cc3b2bd0bfa2c3229aef056cc0f28672a34be6d506ca38ce9e357"
+          },
+          {
+            "group": "pomodorofinish_word_016",
+            "row": 1341,
+            "audioGuid": "1e4487bddb76a6744bcd7987f089496c",
+            "audioSHA256": "95240aab50ce92f85723996b1245df26b13180cadcc90349228030a1a0662a05"
+          },
+          {
+            "group": "pomodorofinish_word_017",
+            "row": 1342,
+            "audioGuid": "5184ccb3f7921c342b3020626deb684e",
+            "audioSHA256": "de715f459478b3e58f710ded83baccccb3e242a856bc61244f4a76f2ce57da08"
+          },
+          {
+            "group": "pomodorofinish_word_018",
+            "row": 1343,
+            "audioGuid": "b38f09b5daef0dd4fa647a75efe62b55",
+            "audioSHA256": "0781ae5359918470fca0d84bdfb2f8ac46daf4ea0687315b09fbf1abb07c7aa6"
+          },
+          {
+            "group": "pomodorofinish_word_019",
+            "row": 1344,
+            "audioGuid": "8b7f8a0ce07684146a70fc1754e4d663",
+            "audioSHA256": "0b35d75cfdfbfd859e8368f50f695f2657ac08ed582d09bb40b21ae32590accc"
+          },
+          {
+            "group": "pomodorofinish_word_020",
+            "row": 1345,
+            "audioGuid": "7183f35ed0877e44fadecdb1d54a7bd6",
+            "audioSHA256": "69fe050deeaab0c299e610a154c832bbdde898c75670158ff37a7b1170538cb0"
+          }
+        ]
+      },
+      {
+        "mode": "countup",
+        "draws": [
+          [
+            "countupstart_word_001",
+            "countupfinish_word_015"
+          ],
+          [
+            "countupstart_word_002",
+            "countupfinish_word_002"
+          ],
+          [
+            "countupstart_word_003",
+            "countupfinish_word_003"
+          ],
+          [
+            "countupstart_word_004",
+            "countupfinish_word_004"
+          ],
+          [
+            "countupstart_word_005",
+            "countupfinish_word_005"
+          ],
+          [
+            "countupstart_word_006",
+            "countupfinish_word_006"
+          ],
+          [
+            "countupstart_word_007",
+            "countupfinish_word_007"
+          ],
+          [
+            "countupstart_word_008",
+            "countupfinish_word_008"
+          ],
+          [
+            "countupstart_word_009",
+            "countupfinish_word_009"
+          ],
+          [
+            "countupstart_word_010",
+            "countupfinish_word_010"
+          ],
+          [
+            "countupstart_word_011",
+            "countupfinish_word_011"
+          ],
+          [
+            "countupstart_word_012",
+            "countupfinish_word_012"
+          ],
+          [
+            "countupstart_word_013",
+            "countupfinish_word_013"
+          ],
+          [
+            "countupstart_word_014",
+            "countupfinish_word_014"
+          ],
+          [
+            "countupstart_word_015",
+            "countupfinish_word_001"
+          ],
+          [
+            "countupstart_word_002",
+            "countupfinish_word_015"
+          ],
+          [
+            "countupstart_word_003",
+            "countupfinish_word_002"
+          ],
+          [
+            "countupstart_word_004",
+            "countupfinish_word_003"
+          ],
+          [
+            "countupstart_word_005",
+            "countupfinish_word_004"
+          ],
+          [
+            "countupstart_word_006",
+            "countupfinish_word_005"
+          ],
+          [
+            "countupstart_word_007",
+            "countupfinish_word_006"
+          ],
+          [
+            "countupstart_word_008",
+            "countupfinish_word_007"
+          ],
+          [
+            "countupstart_word_009",
+            "countupfinish_word_008"
+          ],
+          [
+            "countupstart_word_010",
+            "countupfinish_word_009"
+          ],
+          [
+            "countupstart_word_011",
+            "countupfinish_word_010"
+          ],
+          [
+            "countupstart_word_012",
+            "countupfinish_word_011"
+          ],
+          [
+            "countupstart_word_013",
+            "countupfinish_word_012"
+          ],
+          [
+            "countupstart_word_014",
+            "countupfinish_word_013"
+          ],
+          [
+            "countupstart_word_001",
+            "countupfinish_word_014"
+          ],
+          [
+            "countupstart_word_015",
+            "countupfinish_word_001"
+          ]
+        ],
+        "groups": [
+          {
+            "group": "countupstart_word_001",
+            "row": 1573,
+            "audioGuid": "a339b452b59873e438ac55ef81478a78",
+            "audioSHA256": "0b14c4ac9cbc6a788895869dd0748590caaf0cb3943c70bbc01e5d13c9b94a3d"
+          },
+          {
+            "group": "countupfinish_word_015",
+            "row": 1636,
+            "audioGuid": "7183f35ed0877e44fadecdb1d54a7bd6",
+            "audioSHA256": "69fe050deeaab0c299e610a154c832bbdde898c75670158ff37a7b1170538cb0"
+          },
+          {
+            "group": "countupstart_word_002",
+            "row": 1574,
+            "audioGuid": "fcabe0501da44fb41b1873cc9b3cb9f7",
+            "audioSHA256": "a287f541e0a216177197fe48901c42210eb25c435dcd22abe56f3cd631c841dd"
+          },
+          {
+            "group": "countupfinish_word_002",
+            "row": 1623,
+            "audioGuid": "d2e0f9c2522e80943992e407761e2731",
+            "audioSHA256": "7eaf0128911bc998e6fed6e7272a6e5a3c21fa96ee71c609b849aa10d0bd11e0"
+          },
+          {
+            "group": "countupstart_word_003",
+            "row": 1575,
+            "audioGuid": "0277cd3999b359143a18d7825d0239e2",
+            "audioSHA256": "3ea695bab2b0edb8dd41a4b9cffaad8626d572d83cf7a1c3cbbea300773c7fc1"
+          },
+          {
+            "group": "countupfinish_word_003",
+            "row": 1624,
+            "audioGuid": "d59684edf306424449721361fc200d15",
+            "audioSHA256": "1f2cf0612aeaae42887370a3d42d6882a36b8a49fcb9a5a987365d1c76259b9e"
+          },
+          {
+            "group": "countupstart_word_004",
+            "row": 1576,
+            "audioGuid": "59afc030d9e9abf4dba1496db4e4a84a",
+            "audioSHA256": "8a886d63696a894ed56a7436ed894a101f3437c5dfd056c6be7a93e6c3afc9d4"
+          },
+          {
+            "group": "countupfinish_word_004",
+            "row": 1625,
+            "audioGuid": "43c30f38dcd5cfc408936bb46811c61c",
+            "audioSHA256": "02f45940741c3e4142ba4dfbd3a08a7a410129c5ca96e77033efcbdfa698c97f"
+          },
+          {
+            "group": "countupstart_word_005",
+            "row": 1577,
+            "audioGuid": "544d48e1741af554bb653296b7a6094e",
+            "audioSHA256": "76b699a05bb9540ba5cc7d4bb98ab8bab4ad16a11655f8522eb78833c954b772"
+          },
+          {
+            "group": "countupfinish_word_005",
+            "row": 1626,
+            "audioGuid": "a4fe2cbb7ff93eb44bb5f6197ff6b7d3",
+            "audioSHA256": "bd6aca31309430506f16c747bce9cad39f551774025da2db89230a0258c8f9f3"
+          },
+          {
+            "group": "countupstart_word_006",
+            "row": 1578,
+            "audioGuid": "f1d906d58d950654baad0a9aa69ea8d6",
+            "audioSHA256": "9fe3a569561e5e7b70f70ffb63e63000f445c6a57d1286fe8a9933f03f93173c"
+          },
+          {
+            "group": "countupfinish_word_006",
+            "row": 1627,
+            "audioGuid": "eae89ff3521e3da4da349c604f308bdb",
+            "audioSHA256": "59f060c79622fa362dcdde0cc1d90310b00e742411508b1d8f3bbd1dcf39b66b"
+          },
+          {
+            "group": "countupstart_word_007",
+            "row": 1579,
+            "audioGuid": "09f17df862b526b4b92602b5ffa6fbfe",
+            "audioSHA256": "cc7db7d8883e6de074468b700c4fba5e86c90dc15d868036ff8c9711c690f310"
+          },
+          {
+            "group": "countupfinish_word_007",
+            "row": 1628,
+            "audioGuid": "bed67448667aeb14bb57ff88db2cc285",
+            "audioSHA256": "edc048fe7fb33c2157d1fddffc8db370e5dc9ec9596578d0e1844d68cd149591"
+          },
+          {
+            "group": "countupstart_word_008",
+            "row": 1580,
+            "audioGuid": "3e1ed8e4fedb5854c90311bfeb7ee767",
+            "audioSHA256": "b262a0fd0c68f732b27b4534e57d3758975997e12894639bfa9c517f73ca5247"
+          },
+          {
+            "group": "countupfinish_word_008",
+            "row": 1629,
+            "audioGuid": "0a4d3f5a33f2c4f4dbcea2bcdb64a2c7",
+            "audioSHA256": "8c1e0f233e5ece599dbe5cf461a362c8156ab259e79dfcbb0b5afad2b4256682"
+          },
+          {
+            "group": "countupstart_word_009",
+            "row": 1581,
+            "audioGuid": "f6e9455a66600ee4f83045b9947665c9",
+            "audioSHA256": "c6d27917e75c6ac906897b5b9c6593a880c640f1dabfd5e097e853383955be3f"
+          },
+          {
+            "group": "countupfinish_word_009",
+            "row": 1630,
+            "audioGuid": "4e60b76d33bae2a4fa207dbfeaab521d",
+            "audioSHA256": "f6294c22cbbbcb6c6fee0668023151ecf65cfdfc37f05326ad2b6744a5bcc0db"
+          },
+          {
+            "group": "countupstart_word_010",
+            "row": 1582,
+            "audioGuid": "773dd9a1bd04462408545d3e9ab7b699",
+            "audioSHA256": "5e5506465b1a8f2d210bf19908410dd243d3f35fa958aa44544f6daee84f3684"
+          },
+          {
+            "group": "countupfinish_word_010",
+            "row": 1631,
+            "audioGuid": "09eaa91e4d6d1c048aa736bde96235d5",
+            "audioSHA256": "fec41490a611867dc27e6cd49afb5e77880965165b1007cc43cc719dd9b56e87"
+          },
+          {
+            "group": "countupstart_word_011",
+            "row": 1583,
+            "audioGuid": "c2d556ece8365b6429653c864c8a05b7",
+            "audioSHA256": "a5805f506c62ccddd5f431c0f32ffbe2f514913ad09737512427b3416215e35b"
+          },
+          {
+            "group": "countupfinish_word_011",
+            "row": 1632,
+            "audioGuid": "4be15f1498e590f4b8b086bdd06a8399",
+            "audioSHA256": "3f4a37ba8f3eabb65b404782f8a1bf5c15092b76dcc7d5e8b2eab2cc49532771"
+          },
+          {
+            "group": "countupstart_word_012",
+            "row": 1584,
+            "audioGuid": "6529e26c41c2cea4f9fd16b29bd0bca4",
+            "audioSHA256": "ce72a8f09ff2f92da66b7437958ea325709a13c53f5eb031485b79299ae468c9"
+          },
+          {
+            "group": "countupfinish_word_012",
+            "row": 1633,
+            "audioGuid": "fd684cbb77cda7142aeea5682091feb1",
+            "audioSHA256": "7860f910739f7b02d5c7b63826f6eae16058e179cd8d9b848851e03d2577c7e7"
+          },
+          {
+            "group": "countupstart_word_013",
+            "row": 1585,
+            "audioGuid": "edae788945709164d81c1f1027a5ce9f",
+            "audioSHA256": "8190f10a6448d351443bf76a872a3106a2359df9a2d79905f6c381c1e879f344"
+          },
+          {
+            "group": "countupfinish_word_013",
+            "row": 1634,
+            "audioGuid": "b38f09b5daef0dd4fa647a75efe62b55",
+            "audioSHA256": "0781ae5359918470fca0d84bdfb2f8ac46daf4ea0687315b09fbf1abb07c7aa6"
+          },
+          {
+            "group": "countupstart_word_014",
+            "row": 1586,
+            "audioGuid": "e193845ca130c0a468ef041f3249f4b0",
+            "audioSHA256": "26b15db17b5b39e9220f9dbcbcf5b365d2e27a6866e59a139f3984b5666bc105"
+          },
+          {
+            "group": "countupfinish_word_014",
+            "row": 1635,
+            "audioGuid": "8b7f8a0ce07684146a70fc1754e4d663",
+            "audioSHA256": "0b35d75cfdfbfd859e8368f50f695f2657ac08ed582d09bb40b21ae32590accc"
+          },
+          {
+            "group": "countupstart_word_015",
+            "row": 1587,
+            "audioGuid": "b89d0388dcac3ff419c556cec8c17f88",
+            "audioSHA256": "95da74341a732fe02120883b5a39aebeacbab00c4cfb29ebf1928f967690ab29"
+          },
+          {
+            "group": "countupfinish_word_001",
+            "row": 1622,
+            "audioGuid": "e36af3d8adb1f7f42a8763393ba42ad4",
+            "audioSHA256": "0151e75a883cc3b2bd0bfa2c3229aef056cc0f28672a34be6d506ca38ce9e357"
+          }
+        ]
+      }
+    ]
+  },
+  "sourceObservedEqual": true,
+  "logs": [
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-020221-main-timer-voice-rounds-746823\\replay\\cold",
+      "logs": {
+        "stdout.log": "d3b248a0fa7a08127f64370255cf86fd9664c94bf7e55d2a5af49cf4107b5906",
+        "stderr.log": "56a56c66d8ce805f6307bef59962f6f0134caa1d32c0451f2253c1a5c0a94900"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-020221-main-timer-voice-rounds-746823\\replay\\countup",
+      "logs": {
+        "stdout.log": "5ca59a3732786da883c24ab72c8abedd00211678bc2757c0290a67c4a09f7cb9",
+        "stderr.log": "fd07991e3bc150e150184e23cbcfead2bd894bc3c3ea2001ee42ceac0fc0e153"
+      },
+      "validation": true
+    },
+    {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261126-020221-main-timer-voice-rounds-746823\\replay\\pomodoro",
+      "logs": {
+        "stdout.log": "6d90de1aa6f8841a433ea51f562f8a1677f350cbb4e52e5f4690c76e98f2b501",
+        "stderr.log": "0a114aa80bec0ea1e155e30c547cab678360a9288a6b6ca6ea2f3b898c8fabf9"
+      },
+      "validation": true
+    }
+  ]
+}

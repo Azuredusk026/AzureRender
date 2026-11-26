@@ -58,6 +58,19 @@ assert(bank:take(3000).localization == "countup")
 assert(bank:take(4).localization == "work")
 assert(bank:take(4).localization == "shared")
 
+-- On a refill, move a repeated boundary episode to the end of the same dense list.
+local draws = 0
+local function repeatBoundary(limit)
+    draws = draws + 1
+    if draws == 3 then return 1 end
+    return limit
+end
+local rotating = new_timer_voice_bank({[1001] = {{id = 1}, {id = 2}, {id = 3}}}, repeatBoundary)
+for draw, expected in ipairs({1, 2, 3, 2, 1, 3}) do
+    local selected = rotating:take(1001)
+    assert(selected and selected.id == expected, "Missing original timer voice at draw " .. draw)
+end
+
 local voice = {asset = "assets:/same-source.ogg", localization = "source", text = "original", seconds = 2,
                bodyMotion = 55, animationCue = 1, speakBeforeMotion = false}
 local motion = {state = "banzai", seconds = 4, cues = {1}}

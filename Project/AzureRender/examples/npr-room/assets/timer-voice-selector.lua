@@ -50,7 +50,8 @@ function new_timer_voice_bank(groups, random)
             pending[index], pending[other] = pending[other], pending[index]
         end
         if #pending > 1 and pending[1] == previousLast[scenario] then
-            pending[#pending + 1] = table.remove(pending, 1)
+            local repeated = table.remove(pending, 1)
+            pending[#pending + 1] = repeated
         end
         previousLast[scenario] = pending[#pending]
         stacks[scenario] = pending

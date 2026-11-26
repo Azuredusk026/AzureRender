@@ -1865,3 +1865,5 @@ M4A、AAC 与中文深目录图片路径通过定向修复及复测。
 [第五组闲谈的角色动画](../acceptance/npr-room/room-voice.md#企鹅闲谈的角色动画)已接入房间的交谈入口，六句原声均有部件与表情采样。
 
 [剧情对白与选项](../acceptance/npr-room/dialogue-interface.md#可玩房间的对白与选项)已接入十三章可玩房间，首次教学与第一章的 32 段原声通过实际回放。
+
+[计时语音跨轮抽取](../acceptance/npr-room/timer-voice-sources.md#跨轮抽取)已核对 65 组常规开始与结束语音。剧情组局部覆盖为 272/610。

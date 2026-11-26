@@ -266,6 +266,9 @@ def assemble(source, locks):
     archive = "evidence/2026-11-25/archived-voice-replays/verification.json"
     attach_click_replay(story, json.loads((acceptance / archive).read_bytes()), identities["story-inventory"],
                         archive, "Recorded timer actions or idle interaction and matching original voice")
+    timer_rounds = "evidence/2026-11-26/timer-voice-rounds/verification.json"
+    attach_click_replay(story, json.loads((acceptance / timer_rounds).read_bytes()), identities["story-inventory"],
+                        timer_rounds, "Timer start and finish controls over complete voice rounds in each mode")
     for batch in ("break-choices", "work-talk-achievement", "second-work-choice"):
         choices_record = f"evidence/2026-11-25/{batch}/verification.json"
         attach_choice_replay(story, json.loads((acceptance / choices_record).read_bytes()),
