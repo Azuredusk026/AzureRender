@@ -22,6 +22,7 @@ public:
     std::optional<RayHit> raycast(const std::array<float, 3>& origin, const std::array<float, 3>& displacement) const;
     std::optional<RayHit> sphereSweep(const std::array<float,3>& origin, const std::array<float,3>& displacement,
         float radius, ecs::Entity ignore = ecs::kInvalidEntity, SweepTriangleFaces triangleFaces = SweepTriangleFaces::Front) const;
+    std::optional<float> staticFloorHeight(const std::array<float,3>& point, float ceilingY, float minimumNormalY) const;
     std::array<float,3> velocity(ecs::Entity entity) const;
     // World-space displacement / dt from the last completed physics step.
     // External transform corrections are excluded; velocity() retains the

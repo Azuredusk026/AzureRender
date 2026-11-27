@@ -5,6 +5,7 @@
 #include <Jolt/Core/JobSystemSingleThreaded.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
@@ -295,6 +296,29 @@ std::optional<RayHit> PhysicsWorld::raycast(const std::array<float, 3>& origin, 
     JPH::RayCastResult result;
     if (!impl_->system.GetNarrowPhaseQuery().CastRay(JPH::RRayCast(JPH::RVec3(vec(origin)), vec(displacement)), result)) return {};
     return RayHit{static_cast<ecs::Entity>(impl_->system.GetBodyInterface().GetUserData(result.mBodyID)), result.mFraction};
+}
+std::optional<float> PhysicsWorld::staticFloorHeight(
+    const std::array<float,3>& point, float ceilingY, float minimumNormalY) const {
+    if (ceilingY <= point[1]) return {};
+    const struct StaticObjects final : JPH::BodyFilter {
+        bool ShouldCollideLocked(const JPH::Body& body) const override {
+            return !body.IsSensor() && body.GetMotionType()==JPH::EMotionType::Static;
+        }
+    } filter;
+    const JPH::RRayCast ray(JPH::RVec3(point[0],ceilingY,point[2]),JPH::Vec3(0,point[1]-ceilingY,0));
+    JPH::RayCastSettings settings;
+    settings.mTreatConvexAsSolid = false;
+    JPH::AllHitCollisionCollector<JPH::CastRayCollector> hits;
+    impl_->system.GetNarrowPhaseQuery().CastRay(ray,settings,hits,{},{},filter);
+    hits.Sort();
+    for (const auto& hit : hits.mHits) {
+        const JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(),hit.mBodyID);
+        if (!lock.Succeeded()) continue;
+        const auto position = ray.GetPointOnRay(hit.mFraction);
+        if (lock.GetBody().GetWorldSpaceSurfaceNormal(hit.mSubShapeID2,position).GetY() >= minimumNormalY)
+            return static_cast<float>(position.GetY());
+    }
+    return {};
 }
 std::array<float,3> PhysicsWorld::velocity(ecs::Entity entity) const {
     const auto found=impl_->characters.find(entity);

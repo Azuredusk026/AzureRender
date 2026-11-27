@@ -834,7 +834,11 @@ void AzureRenderApp::buildSceneFrameData(
         autoRotate_ = false;
         rotationAngle_ = 0;
     }
-    if(auto* presentation=activePresentation())frame.animations=presentation->animations();
+    if(auto* presentation=activePresentation()) {
+        if (game && gameDescription) presentation->updateFootPlants(
+            *gameDescription,game->physics(),elapsed,!runOptions_.runtimeReportPath.empty());
+        frame.animations=presentation->animations();
+    }
 #if AZURE_WITH_EDITOR
     if(runOptions_.editorSession && runOptions_.editorSession->editCameraActive()){
         const auto previews=runOptions_.editorSession->animationFrames();
@@ -2067,8 +2071,12 @@ nlohmann::json AzureRenderApp::observeGameState() {
     nlohmann::json state;
     state["frame"]=gameplayFrame_;state["camera"]=cameraPosition_;state["target"]=cameraTarget_;state["focused"]=game->input().focused();
     state["animations"]=nlohmann::json::array();
-    if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
-        state["animations"].push_back(animationObservation(animation));
+    if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations()) {
+        auto record=animationObservation(animation);
+        auto feet=presentation->footPlantObservation(animation.node);
+        if (!feet.is_null()) record["footPlant"]=std::move(feet);
+        state["animations"].push_back(std::move(record));
+    }
     state["characters"]=nlohmann::json::array();
     activeRuntime()->world().each<azurerender::game::Character>([&](auto entity,const auto&){
         const auto* transform=activeRuntime()->world().tryGet<azurerender::ecs::TransformComponent>(entity);

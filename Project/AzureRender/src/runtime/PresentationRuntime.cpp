@@ -1,8 +1,195 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "animation/ExpressionPose.hpp"
+#include "animation/FootPlant.hpp"
+#include "animation/FootSole.hpp"
+#include "animation/PresentedPose.hpp"
+#include "runtime/PhysicsWorld.hpp"
+#include "scene/SceneDescription.hpp"
 #include <fstream>
 namespace azurerender {
+struct RuntimeFootPlant {
+    struct Leg {
+        std::array<std::string, 3> names;
+        Vector3 sole;
+        std::optional<Vector3> heel;
+        std::string toe;
+        std::array<std::size_t, 3> joints{};
+        std::optional<std::size_t> toeJoint;
+        std::vector<std::size_t> soleVertices;
+        std::optional<float> soleAnkleFloor;
+        std::optional<Vector3> previousSwingAnkle;
+        float soleLift = 0;
+        FootPlantState state;
+        std::array<Vector3, 2> axes{};
+        foot_plant::Rotation toeRotation{};
+        float heightAtContact = 0;
+        float timeInContact = 0;
+    };
+    FootPlantSettings settings;
+    std::array<Leg, 2> legs;
+    struct ClipContact {
+        std::array<std::array<float, 2>, 2> ranges;
+        float overreachReleaseSeconds;
+    };
+    std::map<std::uint32_t, ClipContact> phases;
+    float probeDistance = .15F;
+    struct Footprint {
+        float minimumWeight, bindBand, maximumLift;
+        std::optional<SwingSoleSettings> swing;
+    };
+    std::optional<Footprint> footprint;
+    std::string meshPath;
+    std::shared_ptr<const LoadedAsset> mesh;
+    std::shared_ptr<const PreparedAssetAnimations> samples;
+    std::optional<Vector3> previousRoot;
+    nlohmann::json observation;
+    bool failed = false;
+};
+
+namespace {
+std::shared_ptr<RuntimeFootPlant> readFootPlant(const nlohmann::json& config) {
+    if (!config.is_object() || config.at("schemaVersion") != 1)
+        throw std::invalid_argument("footPlant.schemaVersion must be one");
+    auto result = std::make_shared<RuntimeFootPlant>();
+    auto& limits = result->settings;
+    limits.acquire = config.value("acquire", limits.acquire);
+    limits.release = config.value("release", limits.release);
+    limits.releaseSeconds = config.value("releaseSeconds", limits.releaseSeconds);
+    limits.maximumCorrection = config.value("maximumCorrection", limits.maximumCorrection);
+    result->probeDistance = config.value("probeDistance", result->probeDistance);
+    if (config.contains("soleFootprint")) {
+        const auto& source = config.at("soleFootprint");
+        RuntimeFootPlant::Footprint values{source.at("minimumWeight"),source.at("bindBand"),source.at("maximumLift"),{}};
+        if (!(values.minimumWeight > .5F && values.minimumWeight <= 1.F &&
+              values.bindBand > 0 && values.bindBand <= .20F &&
+              values.maximumLift > 0 && values.maximumLift <= .20F))
+            throw std::invalid_argument("Invalid footPlant sole footprint limits");
+        if (source.contains("swingClearance")) {
+            const auto& swing = source.at("swingClearance");
+            SwingSoleSettings swingLimits{swing.at("maximumLift"),swing.at("probeRadius"),swing.at("maximumGrade"),
+                                          swing.value("stepAware",false)};
+            if (!(swingLimits.maximumLift > 0 && swingLimits.maximumLift <= .20F &&
+                  swingLimits.probeRadius >= .05F && swingLimits.probeRadius <= .20F &&
+                  swingLimits.maximumGrade > 0 && swingLimits.maximumGrade <= .10F))
+                throw std::invalid_argument("Invalid footPlant.soleFootprint.swingClearance limits");
+            values.swing = swingLimits;
+        }
+        result->footprint = values;
+    }
+    if (!(limits.release >= 0 && limits.acquire > limits.release && limits.acquire <= 1 &&
+          limits.releaseSeconds > 0 && limits.releaseSeconds <= .5F &&
+          limits.maximumCorrection > 0 && limits.maximumCorrection <= .6F &&
+          result->probeDistance > 0 && result->probeDistance <= .4F))
+        throw std::invalid_argument("footPlant has invalid phase or distance settings");
+    const auto& legs = config.at("legs");
+    if (!legs.is_array() || legs.size() != result->legs.size())
+        throw std::invalid_argument("footPlant requires two leg bindings");
+    std::set<std::string> names;
+    for (std::size_t index = 0; index < legs.size(); ++index) {
+        const auto& source = legs[index];
+        auto& leg = result->legs[index];
+        if (!source.at("joints").is_array() || source.at("joints").size() != 3)
+            throw std::invalid_argument("footPlant requires thigh, calf, ankle and a local sole point");
+        const auto point = [](const nlohmann::json& value) {
+            if (!value.is_array() || value.size() != 3)
+                throw std::invalid_argument("A footPlant sole point requires three coordinates");
+            const auto result = value.get<Vector3>();
+            if (!std::all_of(result.begin(), result.end(), [](float x){return std::isfinite(x);}))
+                throw std::invalid_argument("A footPlant sole point must be finite");
+            return result;
+        };
+        leg.names = source.at("joints").get<decltype(leg.names)>();
+        leg.sole = point(source.at("sole"));
+        if (source.contains("heel")) leg.heel = point(source.at("heel"));
+        leg.toe = source.value("toe", std::string{});
+        for (const auto& name : leg.names)
+            if (name.empty() || !names.insert(name).second) throw std::invalid_argument("Duplicate footPlant bone");
+        if (!leg.toe.empty() && !names.insert(leg.toe).second)
+            throw std::invalid_argument("Duplicate footPlant toe bone");
+    }
+    const auto& phases = config.at("contacts");
+    if (!phases.is_array() || phases.empty() || phases.size() > 8)
+        throw std::invalid_argument("footPlant contacts require one to eight clips");
+    for (const auto& contact : phases) {
+        const auto& clip = contact.at("clip");
+        if (!clip.is_number_integer() || clip.get<std::int64_t>() < 0 || clip.get<std::uint64_t>() > UINT32_MAX)
+            throw std::invalid_argument("Invalid footPlant contact clip");
+        const auto range = [](const nlohmann::json& value) {
+            if (!value.is_array() || value.size() != 2) throw std::invalid_argument("A footPlant phase needs two endpoints");
+            const auto out = value.get<std::array<float, 2>>();
+            if (!(out[0] >= 0 && out[0] < 1 && out[1] >= 0 && out[1] <= 1 && out[0] != out[1]))
+                throw std::invalid_argument("Invalid footPlant contact interval");
+            return out;
+        };
+        const float fade = contact.value("overreachReleaseSeconds", 0.F);
+        if (!(fade >= 0 && fade <= .5F)) throw std::invalid_argument("Invalid footPlant overreach release duration");
+        if (!result->phases.emplace(clip.get<std::uint32_t>(), RuntimeFootPlant::ClipContact{
+            {range(contact.at("left")),range(contact.at("right"))}, fade}).second)
+            throw std::invalid_argument("Duplicate footPlant clip");
+    }
+    return result;
+}
+
+void bindFootPlant(RuntimeFootPlant& feet) {
+    const auto& asset = *feet.mesh;
+    const auto find = [&asset](const std::string& name) {
+        const auto test = [&name](const auto& node){return node.name == name;};
+        const auto i = std::find_if(asset.nodes.begin(), asset.nodes.end(), test);
+        if (i == asset.nodes.end() || i->usesMatrix || std::find_if(i+1, asset.nodes.end(), test) != asset.nodes.end())
+            throw std::invalid_argument("Missing or ambiguous footPlant TRS bone: " + name);
+        return static_cast<std::size_t>(i-asset.nodes.begin());
+    };
+    const auto bind = feet.footprint ? std::optional{bindAnimationPose(asset)} : std::nullopt;
+    for (auto& leg : feet.legs) {
+        std::transform(leg.names.begin(), leg.names.end(), leg.joints.begin(), find);
+        if (asset.nodes[leg.joints[1]].parent != static_cast<int>(leg.joints[0]) ||
+            asset.nodes[leg.joints[2]].parent != static_cast<int>(leg.joints[1]))
+            throw std::invalid_argument("footPlant bones must form a direct chain");
+        if (!leg.toe.empty()) {
+            leg.toeJoint = find(leg.toe);
+            if (asset.nodes[*leg.toeJoint].parent != static_cast<int>(leg.joints[2]))
+                throw std::invalid_argument("footPlant toe must be a child of the ankle");
+        }
+        if (feet.footprint) {
+            const auto& footprint = *feet.footprint;
+            leg.soleVertices = bindFootSole(asset,*bind,leg.joints.back(),leg.toeJoint,
+                footprint.minimumWeight,footprint.bindBand).sole;
+            if (leg.soleVertices.size()<4) throw std::invalid_argument("footPlant sole footprint requires four vertices");
+        }
+    }
+    for (const auto& entry : feet.phases)
+        if (entry.first >= asset.animations.size()) throw std::invalid_argument("Unknown footPlant clip");
+}
+
+float contactWeight(const RuntimeFootPlant& feet, const NodeAnimationFrame& frame, std::size_t leg) {
+    float confidence = 0;
+    for (const auto& sample : frame.samples) {
+        const auto found = feet.phases.find(sample.clip);
+        if (found == feet.phases.end()) continue;
+        const auto& range = found->second.ranges[leg];
+        const double phase = std::fmod(sample.time / sample.duration, 1.);
+        const bool supports = range[0] < range[1] ? phase >= range[0] && phase < range[1]
+                                                 : phase >= range[0] || phase < range[1];
+        if (supports) confidence += sample.weight;
+    }
+    return confidence;
+}
+
+foot_plant::Rotation blendRotation(const foot_plant::Rotation& authored, foot_plant::Rotation target, float weight) {
+    float dot = 0;
+    for (std::size_t axis = 0; axis < target.size(); ++axis) dot += authored[axis] * target[axis];
+    float length = 0;
+    const float signedWeight = dot < 0 ? -weight : weight;
+    for (std::size_t axis = 0; axis < target.size(); ++axis) {
+        target[axis] = (1-weight) * authored[axis] + signedWeight * target[axis];
+        length += target[axis] * target[axis];
+    }
+    for (auto& component : target) component /= std::sqrt(length);
+    return target;
+}
+}
+
 PresentationRuntime::PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device):runtime_(runtime),assets_(assets),audio_(device){}
 PresentationRuntime::~PresentationRuntime()=default;
 void PresentationRuntime::synchronize(){
@@ -36,7 +223,9 @@ void PresentationRuntime::synchronize(){
             if(machine.advance(value.startTime))value.state=machine.state();
             LocomotionBlendState locomotion;
             if(machine.locomotionProfile())evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
-            animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),std::move(machine),std::move(locomotion)});
+            auto feet = graph.contains("footPlant") ? readFootPlant(graph.at("footPlant")) : nullptr;
+            if (feet && !machine.locomotionProfile()) throw std::invalid_argument("footPlant requires a locomotion graph");
+            animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),std::move(machine),std::move(locomotion),std::move(feet)});
         }catch(const std::exception& error){failure(key,error);}
     });
     runtime_.world().each<game::AudioSource>([&](auto entity,const auto& value){
@@ -109,4 +298,228 @@ void PresentationRuntime::update(double delta){
     if(!audio_.hasDevice()&&delta>0){const auto samples=audio_.mix(static_cast<std::uint32_t>(std::min(delta,0.25)*48000));for(float sample:samples)energy_+=sample*sample;}
 }
 std::string PresentationRuntime::uiDocument(){std::string result;runtime_.world().each<game::GameUiDocument>([&](auto,const auto& value){if(value.enabled&&result.empty())result=value.asset;});return result;}
+
+nlohmann::json PresentationRuntime::footPlantObservation(const std::string& node) const {
+    for (const auto& [entity, animation] : animations_)
+        if (animation.feet && animation.node == node) return animation.feet->observation;
+    return {};
+}
+
+void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene, const PhysicsWorld& physics,
+    double delta, bool observe) {
+    std::vector<Matrix4> transforms;
+    for (auto& [entity, animation] : animations_) {
+        if (!animation.feet || animation.feet->failed) continue;
+        auto& feet = *animation.feet;
+        feet.observation = {};
+        const auto frame = std::find_if(frames_.begin(), frames_.end(),
+            [&](const auto& value){return value.node == animation.node;});
+        if (frame == frames_.end() || frame->samples.empty()) {
+            for (auto& leg : feet.legs) leg.state = {};
+            continue;
+        }
+        try {
+            const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(),
+                [&](const auto& value){return value.id == animation.node;});
+            if (node == scene.nodes.end()) continue;
+            const auto resource = std::find_if(scene.resources.begin(), scene.resources.end(),
+                [&](const auto& value){return value.id == node->resourceId;});
+            if (resource == scene.resources.end()) throw std::invalid_argument("footPlant requires a mesh on the animated node");
+            if (feet.meshPath != resource->path) {
+                feet.meshPath = resource->path;
+                feet.mesh.reset();
+                feet.samples.reset();
+                feet.previousRoot.reset();
+                for (auto& leg : feet.legs) {
+                    leg.state = {};
+                    leg.previousSwingAnkle.reset();
+                }
+                for (const auto& other : animations_) {
+                    const auto& source = other.second.feet;
+                    if (source && source.get() != &feet && source->meshPath == feet.meshPath && source->mesh && !source->failed) {
+                        feet.mesh = source->mesh;
+                        feet.samples = source->samples;
+                        break;
+                    }
+                }
+                if (!feet.mesh) {
+                    feet.mesh = std::make_shared<const LoadedAsset>(loadGltfAsset(feet.meshPath));
+                    feet.samples = std::make_shared<const PreparedAssetAnimations>(*feet.mesh);
+                }
+                bindFootPlant(feet);
+            }
+            if (transforms.empty()) transforms = scene::resolveNodeWorldTransforms(scene);
+            const auto& model = transforms[static_cast<std::size_t>(node - scene.nodes.begin())];
+            const auto root = foot_plant::origin(model);
+            if (feet.previousRoot && internal::vectorLength(internal::subtract(root,*feet.previousRoot)) > .40F) {
+                for (auto& leg : feet.legs) {
+                    leg.state = {};
+                    leg.previousSwingAnkle.reset();
+                }
+            }
+            feet.previousRoot = root;
+            const auto* character = runtime_.world().tryGet<game::Character>(entity);
+            const auto* transform = runtime_.world().tryGet<ecs::TransformComponent>(entity);
+            const bool supported = character && transform && physics.grounded(entity) &&
+                internal::vectorLength(physics.groundVelocity(entity)) < .02F;
+            const float capsuleBase = supported ? transform->translation[1] +
+                character->centerOffset - character->radius - character->halfHeight : 0.F;
+            const auto idle = animation.machine.locomotionProfile()->samples.front().clip;
+            const auto* animator = runtime_.world().tryGet<game::Animator>(entity);
+            const bool settled = animator->locomotionSpeed < .05F && std::any_of(frame->samples.begin(),
+                frame->samples.end(), [idle](const auto& sample){return sample.clip == idle && sample.weight > .85F;});
+            auto settings = feet.settings;
+            settings.overreachReleaseSeconds = settings.releaseSeconds;
+            for (const auto& sample : frame->samples) {
+                const auto found = feet.phases.find(sample.clip);
+                if (found != feet.phases.end())
+                    settings.overreachReleaseSeconds += sample.weight *
+                        std::max(0.F, found->second.overreachReleaseSeconds - settings.releaseSeconds);
+            }
+            const auto surfaceHeight = [&](const Vector3& point) -> std::optional<float> {
+                const float extent = feet.probeDistance;
+                const Vector3 start{point[0],point[1]+extent,point[2]};
+                constexpr float radius = .005F;
+                if (const auto hit = physics.sphereSweep(start,{0,-2*extent,0},radius,entity)) {
+                    const auto* ground = runtime_.world().tryGet<game::RigidBody>(hit->entity);
+                    const float floor = start[1] - 2*extent*hit->fraction - radius;
+                    if (ground && !ground->trigger && !ground->dynamic && !ground->kinematic &&
+                        std::abs(floor - capsuleBase) < .09F) return floor;
+                }
+                return {};
+            };
+            const auto& asset = *feet.mesh;
+            auto pose = samplePresentedAnimationPose(asset,*frame,feet.samples.get());
+            if (frame->expression) pose = applyExpressionPose(asset,pose,*frame->expression,frame->expressionWeight);
+            auto layer = std::make_shared<RuntimeBoneLayer>();
+            layer->authored = frame->expression;
+            layer->authoredWeight = frame->expressionWeight;
+            auto& diagnostics = feet.observation;
+            if (observe) {
+                diagnostics["model"] = model;
+                diagnostics["feet"] = nlohmann::json::array();
+                diagnostics["bones"] = nlohmann::json::array();
+            }
+            for (std::size_t index = 0; index < feet.legs.size(); ++index) {
+                auto& leg = feet.legs[index];
+                const auto ankle = leg.joints.back();
+                const auto world = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
+                const auto animated = foot_plant::origin(world);
+                const auto sole = internal::transformPosition(world,leg.sole);
+                const float confidence = contactWeight(feet,*frame,index);
+                const bool wasPlanted = leg.state.planted;
+                std::optional<Vector3> floorTarget;
+                std::optional<float> ankleFloor;
+                if (supported && !wasPlanted && (!leg.state.requireSwing || settled) &&
+                    leg.state.weight == 0 && confidence >= feet.settings.acquire) {
+                    if (const auto floor = surfaceHeight(sole)) {
+                        float lift = *floor - sole[1];
+                        if (leg.heel) {
+                            const auto heel = internal::transformPosition(world,*leg.heel);
+                            if (const auto heelFloor = surfaceHeight(heel)) lift = std::max(lift,*heelFloor-heel[1]);
+                        }
+                        floorTarget = animated;
+                        (*floorTarget)[1] += std::clamp(lift,-.07F,.07F);
+                        if (feet.footprint) {
+                            const auto lowest = lowestFootSole(asset,pose,model,frame->morph,leg.soleVertices);
+                            if (const auto below = surfaceHeight(lowest.position)) {
+                                if (std::abs(*below-*floor)<.006F)
+                                    ankleFloor = animated[1]+*below-lowest.position[1]+.0005F;
+                            }
+                        }
+                    }
+                }
+                auto target = advanceFootPlant(leg.state,animated,floorTarget,confidence,supported,delta,settings,settled);
+                bool corrected = false;
+                float swingLift = 0;
+                float swingLead = 0;
+                if (leg.state.planted && !wasPlanted) {
+                    leg.axes = {internal::normalize(foot_plant::basis(world,0)),
+                                internal::normalize(foot_plant::basis(world,1))};
+                    if (leg.toeJoint) leg.toeRotation = pose.local[*leg.toeJoint].rotation;
+                    leg.heightAtContact = animated[1];
+                    leg.timeInContact = 0;
+                    leg.soleAnkleFloor = ankleFloor;
+                    leg.soleLift = 0;
+                }
+                if (target) {
+                    leg.timeInContact += static_cast<float>(delta);
+                    target->position[1] = footContactHeight(
+                        leg.heightAtContact,target->position[1],leg.timeInContact,leg.heel.has_value());
+                    if (leg.state.planted && leg.soleAnkleFloor)
+                        leg.soleLift = supportSoleLift(*leg.soleAnkleFloor,target->position[1],feet.footprint->maximumLift);
+                    target->position[1] += leg.soleLift;
+                    corrected = foot_plant::constrainLeg(asset,pose,leg.joints,model,*target,leg.axes);
+                    if (corrected && leg.toeJoint) {
+                        auto& rotation = pose.local[*leg.toeJoint].rotation;
+                        rotation = blendRotation(rotation,leg.toeRotation,target->weight);
+                        resolveAssetPose(asset,pose);
+                    }
+                }
+                if (supported && !leg.state.planted && feet.footprint && feet.footprint->swing) {
+                    const auto& swing = *feet.footprint->swing;
+                    float lift = 0;
+                    if (swing.stepAware) {
+                        const auto patch = swingSolePatch(asset,pose,model,frame->morph,leg.soleVertices);
+                        const float ceiling = capsuleBase+std::max(.09F,character->stepHeight);
+                        const float normalY = 1.F/std::sqrt(1.F+swing.maximumGrade*swing.maximumGrade);
+                        const auto groundBelow = [&](const Vector3& p) {
+                            return physics.staticFloorHeight(p,ceiling,normalY);
+                        };
+                        const auto freeAnkle = foot_plant::origin(internal::multiply(model,pose.nodeWorldMatrices[ankle]));
+                        lift = swingPatchLift(patch,swing,groundBelow);
+                        if (lift == 0 && leg.previousSwingAnkle) {
+                            swingLead = swingStepLead(patch,internal::subtract(freeAnkle,*leg.previousSwingAnkle),
+                                swing,groundBelow);
+                            lift = swingLead;
+                        }
+                        leg.previousSwingAnkle = freeAnkle;
+                    } else {
+                        const auto lowest = lowestFootSole(asset,pose,model,frame->morph,leg.soleVertices);
+                        if (lowest.position[1] < capsuleBase+.09F)
+                            lift = swingSoleLift(lowest.position,swing,surfaceHeight);
+                    }
+                    if (lift > 0) {
+                        const auto freeAnkle = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
+                        const std::array<Vector3,2> axes{internal::normalize(foot_plant::basis(freeAnkle,0)),
+                                                        internal::normalize(foot_plant::basis(freeAnkle,1))};
+                        auto lifted = foot_plant::origin(freeAnkle);
+                        lifted[1] += lift;
+                        if (foot_plant::constrainLeg(asset,pose,leg.joints,model,{lifted,1},axes)) {
+                            swingLift = lift;
+                            corrected = true;
+                        }
+                    }
+                } else {
+                    leg.previousSwingAnkle.reset();
+                }
+                if (corrected) {
+                    const auto addBone = [&](std::size_t joint) {
+                        layer->bones.push_back({joint,asset.nodes[joint].name,pose.local[joint].rotation});
+                        if (observe) diagnostics["bones"].push_back({{"index",joint},{"rotation",pose.local[joint].rotation}});
+                    };
+                    for (const auto joint : leg.joints) addBone(joint);
+                    if (leg.toeJoint) addBone(*leg.toeJoint);
+                }
+                if (observe) diagnostics["feet"].push_back({{"confidence",confidence},{"planted",leg.state.planted},
+                    {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},
+                    {"soleLift",leg.soleLift*leg.state.weight},
+                    {"swingLift",swingLift},
+                    {"swingLead",swingLift>0 ? swingLead : 0.F},
+                    {"anchor",leg.state.anchor},{"animatedSole",sole},
+                    {"sole",internal::transformPosition(internal::multiply(model,pose.nodeWorldMatrices[ankle]),leg.sole)}});
+            }
+            if (!layer->bones.empty()) {
+                auto overlay = std::make_shared<ExpressionPose>();
+                overlay->runtimeBones = std::move(layer);
+                frame->expression = std::move(overlay);
+                frame->expressionWeight = 1;
+            }
+        } catch (const std::exception& error) {
+            feet.failed = true;
+            errors_.push_back(error.what());
+            RuntimeDiagnostics::instance().warning("presentation",error.what());
+        }
+    }
+}
 }

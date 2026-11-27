@@ -144,6 +144,18 @@ std::vector<float> morphOverridesFromJson(const std::string& text){
     for(float v:values)if(!std::isfinite(v))throw std::invalid_argument("Nonfinite morph override");return values;
 }
 AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,const ExpressionPose& preset,float weight){
+    if (const auto& layer = preset.runtimeBones) {
+        auto result = layer->authored ? applyExpressionPose(asset, base, *layer->authored, layer->authoredWeight) : base;
+        for (const auto& bone : layer->bones) {
+            if (bone.index >= result.local.size() || bone.index >= asset.nodes.size() ||
+                asset.nodes[bone.index].name != bone.name || asset.nodes[bone.index].usesMatrix) {
+                throw std::invalid_argument("Runtime bone layer does not match the rendered skeleton");
+            }
+            result.local[bone.index].rotation = bone.rotation;
+        }
+        resolveAssetPose(asset, result);
+        return result;
+    }
     validate(preset);if(!std::isfinite(weight)||weight<0||weight>1)throw std::invalid_argument("Expression blend must be in [0,1]");
     if(preset.skeletonFingerprint!=expressionSkeletonFingerprint(asset))throw std::invalid_argument("Expression skeleton fingerprint mismatch");
     if(base.local.size()!=asset.nodes.size())throw std::invalid_argument("Expression base pose size mismatch");

@@ -1,0 +1,140 @@
+#pragma once
+
+#include "assets/AssetDeformation.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <optional>
+
+namespace azurerender {
+struct BoundFootSole {
+    std::vector<std::size_t> shoe;
+    std::vector<std::size_t> sole;
+    float forwardMidpoint = 0;
+};
+
+inline BoundFootSole bindFootSole(const LoadedAsset& asset, const AssetPose& bind,
+    std::size_t ankle, std::optional<std::size_t> toe, float minimumWeight, float soleBand) {
+    BoundFootSole result;
+    std::vector<float> heights;
+    float bottom = std::numeric_limits<float>::infinity();
+    float near = bottom, far = -bottom;
+    for (std::size_t i=0; i<asset.vertices.size(); ++i) {
+        const auto& vertex = asset.vertices[i];
+        float weight = 0;
+        for (std::size_t influence=0; influence<vertex.weights.size(); ++influence) {
+            if (vertex.weights[influence] <= 0) continue;
+            const auto joint = asset.jointNodes.at(vertex.joints[influence]);
+            if (joint==ankle || (toe && joint==*toe)) weight += vertex.weights[influence];
+        }
+        if (weight < minimumWeight) continue;
+        const auto p = deformedVertexPosition(asset,i,&bind,{});
+        result.shoe.push_back(i);
+        heights.push_back(p[1]);
+        bottom = std::min(bottom,p[1]);
+        near = std::min(near,p[2]);
+        far = std::max(far,p[2]);
+    }
+    if (result.shoe.empty()) return result;
+    result.forwardMidpoint = .5F*(near+far);
+    for (std::size_t i=0; i<heights.size(); ++i)
+        if (heights[i] <= bottom+soleBand) result.sole.push_back(result.shoe[i]);
+    return result;
+}
+
+struct FootSolePoint {
+    std::size_t index = 0;
+    internal::Vector3 position{0, std::numeric_limits<float>::infinity(), 0};
+};
+
+inline FootSolePoint lowestFootSole(const LoadedAsset& asset, const AssetPose& pose,
+    const internal::Matrix4& model, const std::array<float,2>& morph, const std::vector<std::size_t>& vertices) {
+    FootSolePoint result;
+    for (const auto index : vertices) {
+        const auto position = internal::transformPosition(model,deformedVertexPosition(asset,index,&pose,morph));
+        if (position[1] < result.position[1]) result = {index, position};
+    }
+    return result;
+}
+
+inline float supportSoleLift(float plane, float lowest, float maximumLift) {
+    return std::clamp(plane-lowest,0.F,maximumLift);
+}
+
+struct SwingSoleSettings {
+    float maximumLift, probeRadius, maximumGrade;
+    bool stepAware = false;
+};
+
+inline std::array<internal::Vector3,5> swingSolePatch(const LoadedAsset& asset, const AssetPose& pose,
+    const internal::Matrix4& model, const std::array<float,2>& morph, const std::vector<std::size_t>& indices) {
+    std::array<internal::Vector3,5> samples{};
+    constexpr std::array<std::array<float,2>,4> diagonals{{{1,1},{1,-1},{-1,1},{-1,-1}}};
+    std::array<float,4> extreme;
+    extreme.fill(-std::numeric_limits<float>::infinity());
+    samples[0][1] = std::numeric_limits<float>::infinity();
+    for (const auto index : indices) {
+        const auto p = internal::transformPosition(model,deformedVertexPosition(asset,index,&pose,morph));
+        if (p[1] < samples[0][1]) samples[0] = p;
+        for (std::size_t corner=0; corner<diagonals.size(); ++corner) {
+            const float extent = p[0]*diagonals[corner][0]+p[2]*diagonals[corner][1];
+            auto& sample = samples[corner+1];
+            if (extent > extreme[corner] || (extent==extreme[corner] && p[1]<sample[1])) {
+                extreme[corner] = extent;
+                sample = p;
+            }
+        }
+    }
+    return samples;
+}
+
+template<std::size_t N, class SurfaceHeight>
+float swingPatchLift(const std::array<internal::Vector3,N>& points, const SwingSoleSettings& settings,
+    SurfaceHeight surfaceHeight) {
+    float depth = 0;
+    for (auto point=points.begin(); point!=points.end(); ++point) {
+        if (std::find(points.begin(),point,*point)!=point) continue;
+        if (const auto floor=surfaceHeight(*point)) depth=std::max(depth,*floor-(*point)[1]);
+    }
+    return std::min(depth+std::min(depth,.0005F),settings.maximumLift);
+}
+
+template<class SurfaceHeight>
+float swingStepLead(const std::array<internal::Vector3,5>& patch, internal::Vector3 motion,
+    const SwingSoleSettings& settings, SurfaceHeight surfaceHeight) {
+    const float horizontal = std::hypot(motion[0],motion[2]);
+    if (horizontal < .005F || horizontal > settings.probeRadius*2) return 0;
+    motion = internal::scaleVector(motion,std::min(1.F,settings.probeRadius/horizontal));
+    float depth = 0;
+    for (const auto& point : patch) {
+        const auto ahead = internal::addVectors(point,motion);
+        const auto upper = surfaceHeight(ahead);
+        if (!upper || *upper < point[1]-.01F) continue;
+        // A surface already under the shoe is ordinary swing, not an approaching step.
+        auto existing = point;
+        existing[1] = *upper-.02F;
+        if (!surfaceHeight(existing))
+            depth=std::max(depth,*upper-std::min(point[1],ahead[1]));
+    }
+    return std::min({depth,.012F,settings.maximumLift});
+}
+
+template<class SurfaceHeight>
+float swingSoleLift(const internal::Vector3& lowest, const SwingSoleSettings& settings, SurfaceHeight surfaceHeight) {
+    const auto center = surfaceHeight(lowest);
+    if (!center || *center <= lowest[1]) return 0;
+    std::array<float,2> rise{};
+    for (std::size_t axis=0; axis<rise.size(); ++axis) {
+        for (const float sign : {-1.F,1.F}) {
+            auto sample = lowest;
+            sample[2*axis] += sign*settings.probeRadius;
+            const auto surface = surfaceHeight(sample);
+            if (!surface) return 0;
+            rise[axis] = std::max(rise[axis],std::abs(*surface-*center));
+        }
+    }
+    if (std::hypot(rise[0],rise[1]) > settings.probeRadius*settings.maximumGrade) return 0;
+    const float depth = *center-lowest[1];
+    return std::min(depth+std::min(depth,.0005F),settings.maximumLift);
+}
+}

@@ -7,11 +7,16 @@
 #include "render/RenderContext.hpp"
 #include <set>
 namespace azurerender {
+class PhysicsWorld;
+struct RuntimeFootPlant;
 class PresentationRuntime {
 public:
     PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device=true);
     ~PresentationRuntime();
     void update(double delta);
+    void updateFootPlants(const scene::SceneDescription& scene, const PhysicsWorld& physics, double delta,
+                          bool observe = false);
+    nlohmann::json footPlantObservation(const std::string& node) const;
     void play(ecs::Entity entity);
     void stop(ecs::Entity entity);
     void pause(ecs::Entity entity, bool paused);
@@ -30,7 +35,8 @@ private:
     RuntimeLifecycle& runtime_;
     AssetDatabase& assets_;
     AudioRuntime audio_;
-    struct Animation { std::string asset,state,node;AnimationStateMachine machine;LocomotionBlendState locomotion; };
+    struct Animation { std::string asset,state,node;AnimationStateMachine machine;LocomotionBlendState locomotion;
+        std::shared_ptr<RuntimeFootPlant> feet; };
     struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };
     const Sound* activeAudioSource(ecs::Entity entity) const;
     std::map<ecs::Entity,Animation> animations_;

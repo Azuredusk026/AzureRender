@@ -91,6 +91,7 @@ int main(){try{
  require(morphed.triangles[0].p0[2]==2&&morphed.triangles[0].n0[2]>.99F,"Unskinned third target position and normal reach tracing");
  {
   auto animated=mesh;auto& asset=animated.asset;asset.hasSkin=true;asset.nodes.resize(1);asset.jointNodes={0};
+  asset.nodes[0].name="ankle";
   const std::array<float,16> identity{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
   asset.inverseBindMatrices={identity};asset.nodeWorldMatrices={identity};
   for(auto& vertex:asset.vertices){vertex.weights={1,0,0,0};vertex.joints={0,0,0,0};}
@@ -102,6 +103,19 @@ int main(){try{
   weightedFrame.samples={{0,0,.25F,false,2},{0,2,.75F,false,2}};
   const auto weightedGeometry=tracing::buildGeometry(weightedScene,weightedMeshes,{weightedFrame});
   require(std::abs(weightedGeometry.triangles[0].p0[0]-3)<1e-6F,"Weighted skin pose reaches tracing geometry");
+  auto plantedFrame=weightedFrame;
+  auto overlay=std::make_shared<ExpressionPose>();
+  auto runtimeBones=std::make_shared<RuntimeBoneLayer>();
+  runtimeBones->bones.push_back({0,"ankle",{0,0,0,1}});
+  overlay->runtimeBones=runtimeBones;
+  plantedFrame.expression=overlay;
+  const auto plantedFingerprint=tracing::sceneFingerprint(weightedScene,{plantedFrame});
+  runtimeBones->bones[0].rotation={0,0,std::sqrt(.5F),std::sqrt(.5F)};
+  require(tracing::sceneFingerprint(weightedScene,{plantedFrame})!=plantedFingerprint,
+      "Runtime bone motion invalidates tracing even when the animation sample is unchanged");
+  const auto plantedGeometry=tracing::buildGeometry(weightedScene,weightedMeshes,{plantedFrame});
+  require(std::abs(plantedGeometry.triangles[0].e1[0])<1e-6F && plantedGeometry.triangles[0].e1[1]>.999F,
+      "Tracing geometry consumes the runtime bone layer");
   for(int field=0;field<5;++field){auto changed=weightedFrame;auto& sample=changed.samples[0];
    if(field==0)sample.clip=1;if(field==1)sample.time=.1;if(field==2)sample.weight=.3F;
    if(field==3)sample.loop=true;if(field==4)sample.duration=1;

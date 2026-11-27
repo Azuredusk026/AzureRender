@@ -1,0 +1,1972 @@
+{
+  "schemaVersion": 1,
+  "sourceCommits": [
+    "68b1e72e1bdf5c39feb4f17a9c50faa9f90c0883",
+    "a2155b5ebb51c0ae94a39896ebff0a1f6eb3ee5e"
+  ],
+  "sharedPrerequisites": [
+    "fa657295903c46a67a1dadd2edb2726083ec0089",
+    "2b375202bb6fcd33f29492af8db763b7cb1d763c",
+    "66bd4c6cd6e9dbf154b75df46cf7937e549f433d"
+  ],
+  "approvedPatchSHA256": "b02671cf457b25ac27e21cbea59039bc304e632ad01d1d7ee6bec9872a62e78e",
+  "appliedPatchSHA256": "6ff69d69c2e95ea52db0ba38111ad0b0edbcdc47efa3b5c0ee6f728392fa3817",
+  "sourceEvidence": {
+    "68b1e72": {
+      "batch": 3129,
+      "resultSHA256": "dd5e9375084846801e83b1d327898e430ee87d5f5d1ac957c60eb4371cc2bbf1"
+    },
+    "a2155b5": {
+      "batch": 3192,
+      "resultSHA256": "7cd31bc1292969ab97310ed5502142206e745e594a095498dd90b88dcdd2cd26"
+    }
+  },
+  "originalAssets": {
+    "hero.gltf": "dcf625ab773c35aa6d1b9d833606dfe3e4314ba63f1b60951f6d6911bc321301",
+    "guide.gltf": "0817b2c40bc7211be56c6f3fcd7f540c0093a6f517b255b1a9f03f9d8ba19fe8",
+    "cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651"
+  },
+  "inputs": {
+    "fixtures": {
+      "ramp": {
+        "verifiedSceneAndRoute": true,
+        "sceneSHA256": "619de8cb90303e2c65c9caf4705c8c017a77383c5024d0ad56e2b20c2305e011",
+        "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+        "swing": {
+          "maximumLift": 0.12,
+          "probeRadius": 0.1,
+          "maximumGrade": 0.05,
+          "stepAware": true
+        }
+      },
+      "platform": {
+        "verifiedSceneAndRoute": true,
+        "sceneSHA256": "0f2537c3be0aabd3a57739a67a32ff4074d1cdfc1e60cb17990f4a5c188d5bb3",
+        "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+        "swing": {
+          "maximumLift": 0.12,
+          "probeRadius": 0.1,
+          "maximumGrade": 0.05,
+          "stepAware": true
+        }
+      }
+    },
+    "residual": {
+      "mode": "on",
+      "frame": "364",
+      "foot": "right",
+      "grounded": "True",
+      "terrain": "transition",
+      "phase": "swing",
+      "minimumGapM": "-0.017383399999999993",
+      "swingLiftM": "0.11999999731779099",
+      "swingLeadM": "0.0",
+      "maxVertexStepM": "0.06851616681275816",
+      "rootX": "0.0",
+      "rootY": "0.0",
+      "rootZ": "-0.6321418285369873",
+      "cameraBoomM": "5.473613970470747"
+    },
+    "assetHashes": {
+      "hero.gltf": "dcf625ab773c35aa6d1b9d833606dfe3e4314ba63f1b60951f6d6911bc321301",
+      "guide.gltf": "0817b2c40bc7211be56c6f3fcd7f540c0093a6f517b255b1a9f03f9d8ba19fe8",
+      "cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651"
+    }
+  },
+  "runtimeBuild": {
+    "parent": "7303506319d63b7bc76c18b236e38a067c001331",
+    "builtSources": {
+      "Project/AzureRender/CMakeLists.txt": "a3acd9511ea48906cfdd3460cb534c357ebc4d535e8a9d584ac4c12224ef22ed",
+      "Project/AzureRender/src/animation/ExpressionPose.cpp": "75605e089f7912ffc3a15f0f88fe593737909d25b719594534071f8e3370cbbe",
+      "Project/AzureRender/src/animation/ExpressionPose.hpp": "4c47ce07a405a53eb68bff7b90875c568855f04003004b1f8a63c041bd927486",
+      "Project/AzureRender/src/animation/FootPlant.hpp": "e9486730d940f0145b54470c19df241fd7e525035d77732fdeb808284148216c",
+      "Project/AzureRender/src/animation/FootSole.hpp": "e3571b600dabe98ead7a6a58426bd780103275c9140ef064a72ee1560ab763e0",
+      "Project/AzureRender/src/app/AzureRenderApp.cpp": "ac6a6a10d9f4ab5328d96ea42bff19664037015c19a585a61ef810fc2b7c23c9",
+      "Project/AzureRender/src/render/pathtracing/TraceScene.cpp": "55a5d87dda75f7829b982515cbb2ac675978a197c5d490da6146ce2c4ffcf366",
+      "Project/AzureRender/src/runtime/PhysicsWorld.cpp": "b5fbf6d2e70b550331cb251f37d07956abc4efc6233d45548f31f4e16060756b",
+      "Project/AzureRender/src/runtime/PhysicsWorld.hpp": "87c0ceea08e338659c575469a8d641ae394f1b8777ac90751ec17ea9508d415b",
+      "Project/AzureRender/src/runtime/PresentationRuntime.cpp": "761fc53cb375f1884f36feb469de171e5c3c3b53acb43dbdbcf49d8837e4eb4b",
+      "Project/AzureRender/src/runtime/PresentationRuntime.hpp": "ccbf2d61c399d636929c4a47f5c08fc7baf63e4c64da6a70eab886fa1255da8f",
+      "Project/AzureRender/src/scenes/pathtracing/PathTracingSceneRenderer.cpp": "fd42140a92b79170bd6668c1ce74cefd49fdefbea1c99f8ef689163122e31ed4",
+      "Project/AzureRender/tests/AnimationPoseTests.cpp": "156f2d4d1d3ca4fb85ec0d8cacec03fb7ba2a21c1569a8781aa265b91a91c93d",
+      "Project/AzureRender/tests/PathTracingTests.cpp": "f94c42b4393b98e9b7efa3595d0f7b716ba5cb85496ccf7b9830a82581babeb6",
+      "Project/AzureRender/tools/measure_third_person_grounding.cpp": "a9ad9158c86591fe215d7b2e5147bfd405315a38a809ff1925233b625dcc36b4",
+      "Project/AzureRender/tools/test_third_person_grounding.py": "18cba645816c085c84c08be94b3abd8a969568ec5fd402d90b55ab9e078881b2",
+      "Project/AzureRender/tools/verify_third_person_grounding.py": "90b81ea677d6fa6e6d1aeb5dd5ae19c0f63a3483e09ed4b2cc12cf265580ac72"
+    },
+    "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "editor": "d6eee5d3207948206c10dfa67edeb716644312f49e2e68b0b42863d2104aea61",
+    "player": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+    "probe": {
+      "path": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard\\AzureThirdPersonGroundingProbe.exe",
+      "sha256": "430480012c5ba3cdc93725da8b3f76c44a389fb578f124ed2ea9f4c8abbcfd27"
+    }
+  },
+  "capacity": {
+    "allowed": true,
+    "reasons": [],
+    "totalBytes": 1024208138240,
+    "freeBytes": 72695226368,
+    "usedBytes": 0,
+    "plannedBytes": 5100000000,
+    "quotaBytes": null,
+    "reserveBytes": 0,
+    "diagnostic": false,
+    "pressure": {
+      "active": true,
+      "actionable": false,
+      "phase": "waiting",
+      "requestId": "456085bfd4fa4cbcbcd5291c6a630b9b",
+      "reason": "queued-work",
+      "sharedBuild": "D:\\Projects\\FYP\\Project\\AzureRender\\build",
+      "volumeFreeBytes": 72695226368,
+      "triggerBelowBytes": 161061273600,
+      "releaseAboveBytes": 214748364800
+    },
+    "managedPool": {
+      "allowed": true,
+      "reasons": [],
+      "reservedBytes": 131956638393,
+      "projectedBytes": 137056638393,
+      "limitBytes": null
+    },
+    "managedIndexVersion": 1
+  },
+  "ctest": {
+    "Release-ctest.log": "c5ab8f28a3768d5f8a037cf6ab79f07d64b77f45924850137d71e82f487f85c9",
+    "Debug-ctest.log": "d6d5bccd205261baff2568ef50012b08d2e48760355ec10304c001743e145814"
+  },
+  "dispatch": [
+    [
+      3226,
+      "main-optional-foot-grounding-build",
+      "succeeded",
+      0
+    ],
+    [
+      3227,
+      "main-optional-foot-grounding-native",
+      "failed",
+      1
+    ],
+    [
+      3228,
+      "main-optional-foot-grounding-regression",
+      "succeeded",
+      0
+    ],
+    [
+      3229,
+      "main-optional-foot-grounding-hosts",
+      "succeeded",
+      0
+    ],
+    [
+      3230,
+      "main-optional-foot-grounding-shared-media",
+      "succeeded",
+      0
+    ],
+    [
+      3239,
+      "main-optional-foot-grounding-native-resume",
+      "succeeded",
+      0
+    ]
+  ],
+  "validationRecovery": {
+    "firstBatch": 3227,
+    "resumeBatch": 3239,
+    "cause": "验收包装缺少采集清单。坡面的两组 430 帧与几何测量已完成。",
+    "reuse": "补齐采集清单后使用原坡面数据复算。"
+  },
+  "grounding": {
+    "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+    "probeSHA256": "430480012c5ba3cdc93725da8b3f76c44a389fb578f124ed2ea9f4c8abbcfd27",
+    "terrains": {
+      "ramp": {
+        "passed": true,
+        "framesEach": 430,
+        "terrain": "ramp",
+        "sameControlAndAnimation": true,
+        "clearSwingSamples": 229,
+        "stepAware": true,
+        "edge": {
+          "frame": 261,
+          "minimumGapM": 0.0005006924008920666,
+          "frameStepM": 0.10629845113600132,
+          "windowFrames": [
+            257,
+            266
+          ],
+          "peakWindowStepM": 0.12849170066501647,
+          "sourceFrame261GapM": -0.07327897095636053,
+          "sourceWindowPeakStepM": 0.1279946808208976,
+          "witness": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\ramp-frame261.png",
+            "sha256": "38137042d909cc5ee4bb075a580674c101121dd9b1ef036c058864facdd5d18b"
+          }
+        },
+        "leadingSamples": 2,
+        "maximumLeadM": 0.012000000104308128,
+        "leadingFrames": [
+          {
+            "frame": 260,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.042810852926945836
+          },
+          {
+            "frame": 264,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.016908525389072893
+          }
+        ],
+        "groundedFrames": 427,
+        "support": [
+          {
+            "side": 0,
+            "frames": [
+              2,
+              23
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              85,
+              95
+            ],
+            "driftM": 6.000000007944095e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              150,
+              155
+            ],
+            "driftM": 0.005155325000000488
+          },
+          {
+            "side": 0,
+            "frames": [
+              170,
+              244
+            ],
+            "driftM": 3.460000000399255e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              258,
+              268
+            ],
+            "driftM": 1.2005818849485782e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              319,
+              328
+            ],
+            "driftM": 7.52854740195815e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 7.812499999487396e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              2,
+              26
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              55,
+              65
+            ],
+            "driftM": 8.999999945302761e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              115,
+              125
+            ],
+            "driftM": 1.200000006029711e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              180,
+              244
+            ],
+            "driftM": 2.716249994372255e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              289,
+              298
+            ],
+            "driftM": 1.2001464770222393e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              349,
+              358
+            ],
+            "driftM": 6.128597919335842e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 1.117249999738057e-07
+          }
+        ],
+        "phaseGeometry": {
+          "off": {
+            "flat": {
+              "swing": {
+                "samples": 86,
+                "lowestM": -0.0529929399,
+                "highestM": 0.451741457,
+                "lowestFrame": 254,
+                "side": 1,
+                "maxVertexStepM": 0.13023067095066185,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 19,
+                "lowestM": -0.0285034552,
+                "highestM": 0.164468423,
+                "lowestFrame": 250,
+                "side": 1,
+                "maxVertexStepM": 0.262771437606355,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 242,
+                "lowestM": 0.000499831513,
+                "highestM": 0.0196191724,
+                "lowestFrame": 26,
+                "side": 1,
+                "maxVertexStepM": 0.058884617413089674,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 280,
+                "lowestM": -0.06462310939237274,
+                "highestM": 0.3359305066672855,
+                "lowestFrame": 346,
+                "side": 0,
+                "maxVertexStepM": 0.1437284417449164,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 38,
+                "lowestM": -0.012383238522773697,
+                "highestM": 0.09497144076052627,
+                "lowestFrame": 32,
+                "side": 1,
+                "maxVertexStepM": 0.12912921374193226,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 74,
+                "lowestM": 4.618159556393775e-06,
+                "highestM": 0.0013831682480346386,
+                "lowestFrame": 65,
+                "side": 1,
+                "maxVertexStepM": 0.11172438639876367,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 51,
+                "lowestM": -0.07327897095636053,
+                "highestM": 0.25215934005508295,
+                "lowestFrame": 261,
+                "side": 1,
+                "maxVertexStepM": 0.15449662173691267,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 15,
+                "lowestM": -0.0354845597944716,
+                "highestM": 0.184035063,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.1987252133564163,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 49,
+                "lowestM": 0.000499889255,
+                "highestM": 0.000500150025,
+                "lowestFrame": 408,
+                "side": 1,
+                "maxVertexStepM": 0.054285442559850045,
+                "liftedSamples": 0
+              }
+            }
+          },
+          "on": {
+            "flat": {
+              "swing": {
+                "samples": 86,
+                "lowestM": 0.000195875764,
+                "highestM": 0.451741457,
+                "lowestFrame": 256,
+                "side": 1,
+                "maxVertexStepM": 0.12660723584206543,
+                "liftedSamples": 28
+              },
+              "release": {
+                "samples": 19,
+                "lowestM": 0.000499976799,
+                "highestM": 0.164468423,
+                "lowestFrame": 27,
+                "side": 1,
+                "maxVertexStepM": 0.262771437606355,
+                "liftedSamples": 4
+              },
+              "support": {
+                "samples": 242,
+                "lowestM": 0.000499831513,
+                "highestM": 0.0196191724,
+                "lowestFrame": 26,
+                "side": 1,
+                "maxVertexStepM": 0.04027670086377549,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 280,
+                "lowestM": 0.0002649340725767446,
+                "highestM": 0.3359305066672855,
+                "lowestFrame": 105,
+                "side": 0,
+                "maxVertexStepM": 0.1437284417449164,
+                "liftedSamples": 130
+              },
+              "release": {
+                "samples": 38,
+                "lowestM": 0.0005000451372263038,
+                "highestM": 0.09497144076052627,
+                "lowestFrame": 32,
+                "side": 1,
+                "maxVertexStepM": 0.12873997205143786,
+                "liftedSamples": 1
+              },
+              "support": {
+                "samples": 74,
+                "lowestM": 4.618159556393775e-06,
+                "highestM": 0.0013831682480346386,
+                "lowestFrame": 65,
+                "side": 1,
+                "maxVertexStepM": 0.11331006593749554,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 51,
+                "lowestM": 0.00010230250951017393,
+                "highestM": 0.25215934005508295,
+                "lowestFrame": 41,
+                "side": 0,
+                "maxVertexStepM": 0.15449662173691267,
+                "liftedSamples": 34
+              },
+              "release": {
+                "samples": 15,
+                "lowestM": 0.0004999917855284027,
+                "highestM": 0.184035063,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.1987252133564163,
+                "liftedSamples": 9
+              },
+              "support": {
+                "samples": 49,
+                "lowestM": 0.000499889255,
+                "highestM": 0.000500150025,
+                "lowestFrame": 408,
+                "side": 1,
+                "maxVertexStepM": 0.021793931715082288,
+                "liftedSamples": 0
+              }
+            }
+          }
+        },
+        "continuousRampSwingM": {
+          "off": -0.06462310939237274,
+          "on": 0.0002649340725767446
+        },
+        "walking": {
+          "maxElevationM": 0.15940892696380615,
+          "wallStopZM": -4.730000019073486,
+          "finalZM": -0.24861487746238708
+        },
+        "camera": {
+          "obstructedMinimumM": 0.09429526980153412,
+          "recoveredFrame231M": 5.392949741335261,
+          "settledM": 5.473614344452397
+        },
+        "configuration": {
+          "maximumLift": 0.12,
+          "probeRadius": 0.1,
+          "maximumGrade": 0.05,
+          "stepAware": true
+        },
+        "inputs": {
+          "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+          "sceneSHA256": "619de8cb90303e2c65c9caf4705c8c017a77383c5024d0ad56e2b20c2305e011"
+        },
+        "captures": {
+          "off": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\ramp\\off",
+            "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "444de4901b6737fc8f807f4797873c6ce152a6ecfd8514c7c7a29da9cf989670",
+            "logSHA256": "f55d359c16c33ee83bcf8231bcb0d01a3db5360c88123d9dae7fbf8cda8a545f",
+            "commandSHA256": "6db498c9a293cdbaa9c30e0355678c5d398d0da52b0428fcdc084768e5f62b72",
+            "capture": true,
+            "geometrySHA256": "5d64dc570e4940ce95c80c09e53e64abf0974b2fc722dafa059363d8b78418a4"
+          },
+          "on": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\ramp\\on",
+            "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "51b3e8d20f31f5071577691ecd521a14e5bd8de1486324283cbeb0e63e3b7b12",
+            "logSHA256": "bdb94038f95008ead5f702d642dddce9356874cd3db51052c520f2f2ec7c8d96",
+            "commandSHA256": "e0f4c8d258868f41f56d9249ad205abf2ee90d1e625db93305ed404cbcca25c2",
+            "capture": true,
+            "geometrySHA256": "631c93a16977e545bb5efc141eac3e830d63e9055f88ed371ac0def03cdd4d84"
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\ramp-trajectory.csv",
+          "sha256": "cc57f07dfad2eb44fe1f596b0aaaa563be1dfd002b6b13d105a29646d2fb99ca"
+        },
+        "maximumSupportDriftM": 0.005155325000000488
+      },
+      "platform": {
+        "passed": true,
+        "framesEach": 430,
+        "terrain": "platform",
+        "sameControlAndAnimation": true,
+        "clearSwingSamples": 244,
+        "stepAware": true,
+        "edge": {},
+        "leadingSamples": 4,
+        "maximumLeadM": 0.012000000104308128,
+        "leadingFrames": [
+          {
+            "frame": 33,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.000779662281
+          },
+          {
+            "frame": 36,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.0874341428
+          },
+          {
+            "frame": 52,
+            "side": 0,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.100422561
+          },
+          {
+            "frame": 285,
+            "side": 0,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.069474321
+          }
+        ],
+        "groundedFrames": 427,
+        "support": [
+          {
+            "side": 0,
+            "frames": [
+              2,
+              23
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              86,
+              95
+            ],
+            "driftM": 1.7750000047556114e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              146,
+              155
+            ],
+            "driftM": 1.1999999927070348e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              171,
+              244
+            ],
+            "driftM": 2.3720427753459363e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              258,
+              267
+            ],
+            "driftM": 8.778055126344471e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              317,
+              327
+            ],
+            "driftM": 4.661139898675403e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              378,
+              430
+            ],
+            "driftM": 0.0018356480750000737
+          },
+          {
+            "side": 1,
+            "frames": [
+              2,
+              26
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              56,
+              65
+            ],
+            "driftM": 3.000000026176508e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              182,
+              244
+            ],
+            "driftM": 1.2020691640050563e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              288,
+              297
+            ],
+            "driftM": 3.272545778745563e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              354,
+              357
+            ],
+            "driftM": 5.36631928783617e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 2.3820000000229768e-07
+          }
+        ],
+        "phaseGeometry": {
+          "off": {
+            "flat": {
+              "swing": {
+                "samples": 165,
+                "lowestM": -0.0627010912,
+                "highestM": 0.36024791,
+                "lowestFrame": 143,
+                "side": 1,
+                "maxVertexStepM": 0.14910947161530108,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 36,
+                "lowestM": -0.0355881825,
+                "highestM": 0.162675589,
+                "lowestFrame": 250,
+                "side": 1,
+                "maxVertexStepM": 0.25489102877001074,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 306,
+                "lowestM": 0.000499621034,
+                "highestM": 0.00587332994,
+                "lowestFrame": 382,
+                "side": 1,
+                "maxVertexStepM": 0.114381711602777,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 182,
+                "lowestM": -0.06273094180000001,
+                "highestM": 0.30562135199999996,
+                "lowestFrame": 345,
+                "side": 0,
+                "maxVertexStepM": 0.12696637729158586,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 24,
+                "lowestM": 0.007286649000000006,
+                "highestM": 0.09009721499999998,
+                "lowestFrame": 328,
+                "side": 0,
+                "maxVertexStepM": 0.07065010021577402,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 41,
+                "lowestM": 0.000499900999999997,
+                "highestM": 0.0030019550000000006,
+                "lowestFrame": 292,
+                "side": 1,
+                "maxVertexStepM": 0.06343821020106484,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 91,
+                "lowestM": -0.1373833565,
+                "highestM": 0.346653428,
+                "lowestFrame": 364,
+                "side": 1,
+                "maxVertexStepM": 0.12601648138279423,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 5,
+                "lowestM": -0.05711168400000001,
+                "highestM": -0.00024328000000001238,
+                "lowestFrame": 362,
+                "side": 1,
+                "maxVertexStepM": 0.04490722522609816,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 4,
+                "lowestM": 0.06298990199999999,
+                "highestM": 0.06298994699999999,
+                "lowestFrame": 356,
+                "side": 1,
+                "maxVertexStepM": 0.05077974970109756,
+                "liftedSamples": 0
+              }
+            }
+          },
+          "on": {
+            "flat": {
+              "swing": {
+                "samples": 165,
+                "lowestM": 0.000497154891,
+                "highestM": 0.36024791,
+                "lowestFrame": 261,
+                "side": 1,
+                "maxVertexStepM": 0.14910947161530108,
+                "liftedSamples": 71
+              },
+              "release": {
+                "samples": 36,
+                "lowestM": 0.000499926507,
+                "highestM": 0.162675589,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.25489102877001074,
+                "liftedSamples": 14
+              },
+              "support": {
+                "samples": 306,
+                "lowestM": 0.000499621034,
+                "highestM": 0.00587332994,
+                "lowestFrame": 382,
+                "side": 1,
+                "maxVertexStepM": 0.114381711602777,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 182,
+                "lowestM": 0.00021388799999999542,
+                "highestM": 0.30562135199999996,
+                "lowestFrame": 294,
+                "side": 0,
+                "maxVertexStepM": 0.12698951425932298,
+                "liftedSamples": 80
+              },
+              "release": {
+                "samples": 24,
+                "lowestM": 0.007286649000000006,
+                "highestM": 0.09009721499999998,
+                "lowestFrame": 328,
+                "side": 0,
+                "maxVertexStepM": 0.07065010021577402,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 41,
+                "lowestM": 0.000499900999999997,
+                "highestM": 0.0030019550000000006,
+                "lowestFrame": 292,
+                "side": 1,
+                "maxVertexStepM": 0.06343821020106484,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 91,
+                "lowestM": -0.017383399999999993,
+                "highestM": 0.346653428,
+                "lowestFrame": 364,
+                "side": 1,
+                "maxVertexStepM": 0.14500312146315625,
+                "liftedSamples": 45
+              },
+              "release": {
+                "samples": 5,
+                "lowestM": 0.0002432729999999883,
+                "highestM": 0.0005004369999999925,
+                "lowestFrame": 359,
+                "side": 1,
+                "maxVertexStepM": 0.025646973722474806,
+                "liftedSamples": 5
+              },
+              "support": {
+                "samples": 4,
+                "lowestM": 0.06298990199999999,
+                "highestM": 0.06298994699999999,
+                "lowestFrame": 356,
+                "side": 1,
+                "maxVertexStepM": 0.05077974970109756,
+                "liftedSamples": 0
+              }
+            }
+          }
+        },
+        "continuousRampSwingM": {
+          "off": -0.06273094180000001,
+          "on": 0.00021388799999999542
+        },
+        "walking": {
+          "maxElevationM": 0.16131436824798584,
+          "wallStopZM": -4.730000019073486,
+          "finalZM": -0.2521417737007141
+        },
+        "camera": {
+          "obstructedMinimumM": 0.0943066736437215,
+          "recoveredFrame231M": 5.392949741335261,
+          "settledM": 5.473614114309843
+        },
+        "remainingLandingTransfer": {
+          "mode": "on",
+          "frame": "364",
+          "foot": "right",
+          "grounded": "True",
+          "terrain": "transition",
+          "phase": "swing",
+          "minimumGapM": "-0.017383399999999993",
+          "swingLiftM": "0.11999999731779099",
+          "swingLeadM": "0.0",
+          "maxVertexStepM": "0.06851616681275816",
+          "rootX": "0.0",
+          "rootY": "0.0",
+          "rootZ": "-0.6321418285369873",
+          "cameraBoomM": "5.473613970470747",
+          "sourceGapM": -0.017383399999999993,
+          "owner": "ef-3c",
+          "witness": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\platform-frame364.png",
+            "sha256": "9466187e3e7eda0f273331761595e6c66fa75c42f7add09e2814c1351ceae3ac"
+          }
+        },
+        "configuration": {
+          "maximumLift": 0.12,
+          "probeRadius": 0.1,
+          "maximumGrade": 0.05,
+          "stepAware": true
+        },
+        "inputs": {
+          "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+          "sceneSHA256": "0f2537c3be0aabd3a57739a67a32ff4074d1cdfc1e60cb17990f4a5c188d5bb3"
+        },
+        "captures": {
+          "off": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\platform\\off",
+            "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "bc5c8d0b2b112f3fc4082a5f568475bebfa82e19b94a142f33ba66acd8f803f8",
+            "logSHA256": "521636e378bb18d34676702133cd966e129a8fc77537bee172e4dcfccba5b2f1",
+            "commandSHA256": "1e8f9cb4b1294bcc35d957864d3a42eb2583113f9495a653cb4fb3224349412f",
+            "capture": true,
+            "geometrySHA256": "0fcadca0552c4125ed3a5725b805421f0103bda08568b827e55618e0ca40eb88"
+          },
+          "on": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\platform\\on",
+            "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "aeaab8b0acf758962ecd03ad431cc78916bd1aa3d271f6d97acd823829f03341",
+            "logSHA256": "a35d165fc74c1c6b92a986f24f811adbad87a6c4935ac845a7a81f2bb6ffe76e",
+            "commandSHA256": "b9d0f5dacdfe5e0de8e6612ec308e41c1921ab70898930b3b9d6f9d89ab33abf",
+            "capture": true,
+            "geometrySHA256": "c388de36c95a34eef4a305fbf36368ef0145696ca1a343790a035a6ae7594573"
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\platform-trajectory.csv",
+          "sha256": "5404b5bcf19aba899f21d06c322c561b9f1e0aaf7c663e01a64bb9ee2301ca99"
+        },
+        "maximumSupportDriftM": 0.0018356480750000737
+      }
+    },
+    "defaults": {
+      "stepAwareDefault": false,
+      "identicalToExplicitFalse": true,
+      "frames": 430,
+      "continuousGapM": -0.007164880936087751,
+      "matchesSourceReference": true,
+      "inputs": {
+        "legacy-default": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\defaults\\legacy-default",
+          "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+          "runtimeSHA256": "c8939cdd4bfd52cc3484dc40a556f5a7259edd8456fe90c1b2066303a792af60",
+          "logSHA256": "a222fdb6ed05dea5e4c7d05712cef190bb09b2e21e866a6c9821e9b3c44aee65",
+          "commandSHA256": "84db1e12c4fc5c8a623a3f725e44c8d6a01cbdd605de3594aafff27a4aecbc49",
+          "capture": false,
+          "geometrySHA256": "3d4991e7c9e6a9c0d11eeb826c140957013de581a7bdc464b484e273da4b5957"
+        },
+        "legacy-false": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\defaults\\legacy-false",
+          "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+          "runtimeSHA256": "97f86bfb8d56f01f32745a7b104e413101c6b8480320d5bf594b8ad1b53797b0",
+          "logSHA256": "618c140406f5a03151d24ddeb62c3cefc58fa26e974f4ef628c7527d4c5216a9",
+          "commandSHA256": "12dadf1ca500b9926661c8bdb0f8e821026c4489ca94766fad86950cf98cf733",
+          "capture": false
+        }
+      },
+      "implicitSettingFrames": 430,
+      "settingsIdentical": true,
+      "settingRuns": {
+        "settings-default": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\defaults\\settings-default",
+          "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+          "runtimeSHA256": "7971fae36f3e499aea08ed2794ab4b909e78b76272358b9417d99340f4d436bc",
+          "logSHA256": "6cba03a0654de6eeb50b95390b445c53791a5ef238fa5ebcc3a0562a3edd2a84",
+          "commandSHA256": "ca4bad50a50b15d4c464775ac394e7cac7fb68194fc00a6184176244530e8f88",
+          "capture": false
+        },
+        "settings-explicit": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\defaults\\settings-explicit",
+          "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+          "runtimeSHA256": "1aaa8de909c7a39aa42c3517cd6ded15d9e02c4233cc43439d2cf787d0fd8afd",
+          "logSHA256": "211082471ee6799256d1b759e44432c8f9304955241975a8acd2d4f82f7bc9d3",
+          "commandSHA256": "3fc7b9fc677a47c19791bf911459a6c0d2edf6f7cc0ed88f1c53a637ae05b172",
+          "capture": false
+        }
+      }
+    }
+  },
+  "existingCourtyard": {
+    "stock": {
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\courtyard-regression",
+      "frames": 48,
+      "movementMeters": 0.8000002503395103,
+      "matchedState": true,
+      "matchedFixedPixels": true,
+      "releaseLogSHA256": "a31b91b033f3778bb236cdcda1388f25f2aa1011c08d7b410e8bd534cb474f4a",
+      "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-210838-main-public-asset-loading-a0f1af\\courtyard-candidate",
+      "fixedSHA256": "5b3486c98acae8b43b15b23ced4aa460dc83c5bf946f47baa54d0103928389ff",
+      "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e"
+    },
+    "lightGridBaselines": {
+      "shaderCount": 984,
+      "scenes": {
+        "ordinary": {
+          "lights": 4,
+          "frames": 240,
+          "screenshotPairs": 5,
+          "stateIdentical": true,
+          "loadingFrames": [
+            9,
+            9
+          ],
+          "baseline": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-ordinary-candidate",
+            "entrySHA256": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79",
+            "runtimeSHA256": "26b666e527f82b86e61c0cb400fecf76ffd303c64fd56cb0629f7430d1479689",
+            "captures": {
+              "idle": "b04e1dd95270cffbebab76a952d8bc832dbc5ea1be99ed1223895601fd3bbb88",
+              "walk": "04e6dda13469784d289474431820646f0413653628d1eb91569f3e2ad7b432e2",
+              "turn": "6eaa8b3a587b04583e5f58a6ae17fb98af2d09f563588abd4af4789cc8ffc291",
+              "side": "eb6af2eb90151e2e6579999ef89941f0e63864e7116969998eaceb69d3104480",
+              "end": "2b4cec4e10d222a2e1f10fb6ebb2f616abe041b3ab95e1841c9d227424434bdc"
+            },
+            "releaseLogSHA256": "5d124c072e9346698aa510e7dc3223c38c8c4edac929880a8c54fdb46bd9b896",
+            "gpu": [
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 36.0,
+                "driver": "595.79",
+                "temperature": 54.0
+              },
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 30.0,
+                "driver": "595.79",
+                "temperature": 54.0
+              }
+            ],
+            "clusterLog": [
+              "Clustered lighting: 4 lights, 285 cluster references, 570 receiver references"
+            ]
+          },
+          "candidate": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\visual-ordinary-candidate",
+            "entrySHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "3a150673e108f0aec540abeed90d5a1849ae25ad33374ee5ca6fc6e8a4ab0466",
+            "captures": {
+              "idle": "b04e1dd95270cffbebab76a952d8bc832dbc5ea1be99ed1223895601fd3bbb88",
+              "walk": "04e6dda13469784d289474431820646f0413653628d1eb91569f3e2ad7b432e2",
+              "turn": "6eaa8b3a587b04583e5f58a6ae17fb98af2d09f563588abd4af4789cc8ffc291",
+              "side": "eb6af2eb90151e2e6579999ef89941f0e63864e7116969998eaceb69d3104480",
+              "end": "2b4cec4e10d222a2e1f10fb6ebb2f616abe041b3ab95e1841c9d227424434bdc"
+            },
+            "releaseLogSHA256": "2e64b9803072da0231111b5894487c4d04b06af85a3f2e6178c2278c2ad331ad",
+            "gpu": [
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 0.0,
+                "driver": "595.79",
+                "temperature": 53.0
+              },
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 16.0,
+                "driver": "595.79",
+                "temperature": 53.0
+              }
+            ],
+            "clusterLog": [
+              "Clustered lighting: 4 lights, 285 cluster references, 570 receiver references"
+            ]
+          },
+          "levelSHA256": "0b0759c6eb31465cba451ed5bfbf437291482b73589b91fa77c66d6c1cadee8e",
+          "defaultFootPlantAbsent": true
+        },
+        "dense": {
+          "lights": 48,
+          "frames": 240,
+          "screenshotPairs": 5,
+          "stateIdentical": true,
+          "loadingFrames": [
+            9,
+            11
+          ],
+          "baseline": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-dense-candidate",
+            "entrySHA256": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79",
+            "runtimeSHA256": "08db525168c76e109cfe01e59d54fac2693d1d16395ca2917175750ccfb2550f",
+            "captures": {
+              "idle": "6683435e8acba66a94288e2e6c2e4147c2669561b0c5bb1afa4df51a7d9dcf1f",
+              "walk": "bdeb642078052c4b60470ebb56c53734a8eb73559c10393941cde352972e99e9",
+              "turn": "54be4065cd2535a7ddd5f888520b94384bebe26faef1260ec1e26fd143befe54",
+              "side": "eec66a12bff7e2a8a5761605b7b1de2416829b9a6d0cd4b1e99b9df178a0fd50",
+              "end": "069fa9071c2805950b0587d235ecc5d4b391ef6e4e3beff82521742032996986"
+            },
+            "releaseLogSHA256": "1d5bbe91f8544e0cb4195368b914c7cb399c6a95762c5f47a133a58ebebf6f83",
+            "gpu": [
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 29.0,
+                "driver": "595.79",
+                "temperature": 54.0
+              },
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 12.0,
+                "driver": "595.79",
+                "temperature": 56.0
+              }
+            ],
+            "clusterLog": [
+              "Clustered lighting: 48 lights, 3334 cluster references, 6668 receiver references"
+            ]
+          },
+          "candidate": {
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\visual-dense-candidate",
+            "entrySHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+            "runtimeSHA256": "f8bfdeee4c426db97a99c5fa5b1ee620d2b9061c72d7d0c99777435fd4f45f12",
+            "captures": {
+              "idle": "6683435e8acba66a94288e2e6c2e4147c2669561b0c5bb1afa4df51a7d9dcf1f",
+              "walk": "bdeb642078052c4b60470ebb56c53734a8eb73559c10393941cde352972e99e9",
+              "turn": "54be4065cd2535a7ddd5f888520b94384bebe26faef1260ec1e26fd143befe54",
+              "side": "eec66a12bff7e2a8a5761605b7b1de2416829b9a6d0cd4b1e99b9df178a0fd50",
+              "end": "069fa9071c2805950b0587d235ecc5d4b391ef6e4e3beff82521742032996986"
+            },
+            "releaseLogSHA256": "fd76612099ee67831b5650772a3c43262a99e0023c9e77be8524588736c05700",
+            "gpu": [
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 0.0,
+                "driver": "595.79",
+                "temperature": 53.0
+              },
+              {
+                "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+                "gpuUtilization": 6.0,
+                "driver": "595.79",
+                "temperature": 54.0
+              }
+            ],
+            "clusterLog": [
+              "Clustered lighting: 48 lights, 3334 cluster references, 6668 receiver references"
+            ]
+          },
+          "levelSHA256": "d38c3bb4ac3c7ba2e8d3a3254dff95829de0bddad53cd367f73f3c00eb9a517a",
+          "defaultFootPlantAbsent": true
+        }
+      }
+    }
+  },
+  "nativeHosts": {
+    "package": {
+      "package": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\grounding-package\\package",
+      "nativeEntry": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\grounding-package\\package\\第三人称庭院.exe",
+      "playerSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+      "frames": 430,
+      "identicalPoseAndControl": true,
+      "logSHA256": "9904d228c7080bb9e29296b3216d45bb433de72ced38cc8c9a91e6b0dce41825",
+      "manifestSHA256": "a74f1791e245c28bb726148cc6a8afeaba2d2874750e1e7df1c3987c5b95f2a5"
+    },
+    "editor": {
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\grounding-preview",
+      "editorSHA256": "d6eee5d3207948206c10dfa67edeb716644312f49e2e68b0b42863d2104aea61",
+      "pairedAssetSHA256": "3424760510b94426195e8313f41ec4b9bf8a518d8e1f5e2d2ff3df3fbe58f04c",
+      "previewMovementMeters": 2.1581105756185197,
+      "stoppedToEdit": true,
+      "samples": [
+        {
+          "frame": 26,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.9999998807907104,
+            "position": [
+              0.0,
+              0.0,
+              -0.13333334028720856
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.15308764576911926,
+                -0.6297460794448853
+              ],
+              "confidence": 0.5277913808822632,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.0036790668964385986,
+                -0.3964042663574219
+              ],
+              "soleLift": 0.00034848038922064006,
+              "swingLead": 0.0,
+              "swingLift": 0.008850621990859509,
+              "weight": 0.696969747543335
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                -0.05219244956970215,
+                -0.17753645777702332
+              ],
+              "confidence": 0.5277913808822632,
+              "planted": true,
+              "releaseDuration": 0.0,
+              "sole": [
+                -0.12999999523162842,
+                0.0007694438099861145,
+                -0.26051634550094604
+              ],
+              "soleLift": 0.0004999935626983643,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "frame": 32,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.9990459084510803,
+            "position": [
+              0.0,
+              0.0007288455963134766,
+              -0.3333015441894531
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                -0.01822284609079361,
+                -0.5261799097061157
+              ],
+              "confidence": 1.0,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.009344048798084259,
+                -0.5261795520782471
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.027567988261580467,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.015497595071792603,
+                -0.617041826248169
+              ],
+              "confidence": 0.19431011378765106,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.038981422781944275,
+                -0.6097049713134766
+              ],
+              "soleLift": 0.0001212105926242657,
+              "swingLead": 0.0,
+              "swingLift": 0.015528959222137928,
+              "weight": 0.24242430925369263
+            }
+          ]
+        },
+        {
+          "frame": 39,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.010860681533813477,
+              -0.5653595924377441
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                -0.012880682945251465,
+                -0.4031887948513031
+              ],
+              "confidence": 0.06427237391471863,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.0039752572774887085,
+                -0.4031888246536255
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.016855914145708084,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.4593241810798645,
+                -1.2454595565795898
+              ],
+              "confidence": 0.06427237391471863,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.4593241810798645,
+                -1.2454595565795898
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "frame": 45,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.01954519748687744,
+              -0.7642664909362793
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.0070927441120147705,
+                -0.477350115776062
+              ],
+              "confidence": 0.027099382132291794,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.0070927441120147705,
+                -0.477350115776062
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.6464661359786987,
+                -1.492018699645996
+              ],
+              "confidence": 0.027099382132291794,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.6464661359786987,
+                -1.492018699645996
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "frame": 52,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.02967703342437744,
+              -0.9963245391845703
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.1300000101327896,
+                -0.026773303747177124,
+                -0.8293402791023254
+              ],
+              "confidence": 0.01220240630209446,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.1300000101327896,
+                0.022581472992897034,
+                -0.829340398311615
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.049354732036590576,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                -0.1300000101327896,
+                0.4516265392303467,
+                -1.679114818572998
+              ],
+              "confidence": 0.01220240630209446,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.1300000101327896,
+                0.4516265392303467,
+                -1.679114818572998
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "frame": 59,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.03980886936187744,
+              -1.2283825874328613
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.1300000101327896,
+                0.00969056785106659,
+                -1.3979753255844116
+              ],
+              "confidence": 0.007563440594822168,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.1300000101327896,
+                0.04740925133228302,
+                -1.3979755640029907
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.03771801292896271,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.17273002862930298,
+                -1.3901503086090088
+              ],
+              "animatedSole": [
+                -0.1300000101327896,
+                0.06654490530490875,
+                -1.5468111038208008
+              ],
+              "confidence": 1.0,
+              "planted": true,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.2249736338853836,
+                -1.6602810621261597
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "frame": 66,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.04994070529937744,
+              -1.4604406356811523
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.3817874789237976,
+                -2.081737995147705
+              ],
+              "confidence": 0.006118851248174906,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.3817874789237976,
+                -2.081737995147705
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.17273002862930298,
+                -1.3901503086090088
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.019394680857658386,
+                -1.3794251680374146
+              ],
+              "confidence": 1.0,
+              "planted": true,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.2249736189842224,
+                -1.6602810621261597
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 1.0
+            }
+          ]
+        },
+        {
+          "frame": 73,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.06007266044616699,
+              -1.6924986839294434
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.6920852661132812,
+                -2.4201133251190186
+              ],
+              "confidence": 0.005669001489877701,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.6920852661132812,
+                -2.4201133251190186
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.17273002862930298,
+                -1.3901503086090088
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.05387863516807556,
+                -1.4065498113632202
+              ],
+              "confidence": 0.005669001489877701,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.05387863516807556,
+                -1.4065498113632202
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "frame": 80,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.07020443677902222,
+              -1.9245567321777344
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.09007482975721359,
+                -0.0004490892169997096
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.5950205326080322,
+                -2.6380536556243896
+              ],
+              "confidence": 0.005528917070478201,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.5950205326080322,
+                -2.6380536556243896
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 0.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.17273002862930298,
+                -1.3901503086090088
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.027900665998458862,
+                -1.6921242475509644
+              ],
+              "confidence": 0.005528917070478201,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.06025134027004242,
+                -1.6921242475509644
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.032350748777389526,
+              "weight": 0.0
+            }
+          ]
+        },
+        {
+          "frame": 87,
+          "character": {
+            "grounded": true,
+            "node": "hero",
+            "playbackRate": 0.994534432888031,
+            "position": [
+              0.0,
+              0.08033645153045654,
+              -2.1566147804260254
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "state": "walk",
+            "velocity": [
+              0.0,
+              -0.16350001096725464,
+              -2.0
+            ]
+          },
+          "feet": [
+            {
+              "anchor": [
+                0.12999999523162842,
+                0.21613255143165588,
+                -2.3845386505126953
+              ],
+              "animatedSole": [
+                0.12999999523162842,
+                0.2040078043937683,
+                -2.624830722808838
+              ],
+              "confidence": 1.0,
+              "planted": true,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                0.12999999523162842,
+                0.2682993412017822,
+                -2.65468430519104
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.0,
+              "weight": 1.0
+            },
+            {
+              "anchor": [
+                -0.12999999523162842,
+                0.17273002862930298,
+                -1.3901503086090088
+              ],
+              "animatedSole": [
+                -0.12999999523162842,
+                0.02622881531715393,
+                -2.2196319103240967
+              ],
+              "confidence": 0.005485294386744499,
+              "planted": false,
+              "releaseDuration": 0.10999999940395355,
+              "sole": [
+                -0.12999999523162842,
+                0.08328251540660858,
+                -2.2196316719055176
+              ],
+              "soleLift": 0.0,
+              "swingLead": 0.0,
+              "swingLift": 0.057054053992033005,
+              "weight": 0.0
+            }
+          ]
+        }
+      ],
+      "logSHA256": "fcab47b5d92368d95f159788d8f22b1cafd03a798d3b1f9874c75c2abebb7742"
+    }
+  },
+  "reproducibility": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\build.py",
+      "sha256": "99de52b7ac08be20b94b7a0981d757b2dfa81fef7bd53aababa654cfce114cf9"
+    },
+    "grounding.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\grounding.py",
+      "sha256": "3ec50a6d9a3846cd1d529fc886cd27e3437112d8c47913f8a501a0e4f5e87768"
+    },
+    "stock_courtyard.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\stock_courtyard.py",
+      "sha256": "bc1c9545fb0a762bd2bfb9275c0e1509030bb8d1fc7e97565ce8cfa15af74cdb"
+    },
+    "legacy_courtyard.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\legacy_courtyard.py",
+      "sha256": "7501fa0a452082716f999baae166dd93210fac7e16570db96cbdd6023dd1706a"
+    },
+    "regression.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\regression.py",
+      "sha256": "a25c92f698f3f0ad4185b9015af6d79482b2b4bb22d9b6a1f5c01ae27b8f5701"
+    },
+    "hosts.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\hosts.py",
+      "sha256": "d3ba2b99e346dc18441688affccde66f5099bc201de783e89b0a6bbef9247776"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\package.py",
+      "sha256": "c9eeb7f8a7902fe5a74236495503c68e7a89d8f54e5343402a18ab77fbf498a1"
+    }
+  },
+  "sharedMedia": {
+    "result": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\media-replay\\verification.json",
+    "manifestSHA256": "33d4750c30d69494b0b531f2e7d4c7ca0f26c9c9d495f41c20d5537a0a33a5f7",
+    "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\published-titles.json"
+  }
+}

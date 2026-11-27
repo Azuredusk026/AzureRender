@@ -1,6 +1,10 @@
 #include "assets/GltfLoader.hpp"
 #include "render/DeformedBounds.hpp"
 #include "animation/AnimationClipSample.hpp"
+#include "animation/ExpressionPose.hpp"
+#include "animation/FootPlant.hpp"
+#include "animation/FootSole.hpp"
+#include "scene/TransformMath.hpp"
 #include <cstring>
 #include <nlohmann/json.hpp>
 #include <cmath>
@@ -51,6 +55,116 @@ std::string rigidFixture(bool mixedSkin=false, int quantizedDifference=0,
 }
 int main() {
     try {
+        using namespace azurerender;
+        using namespace azurerender::internal;
+        FootPlantState foot;
+        const auto lock = advanceFootPlant(foot, {0, .15F, 0}, Vector3{0, .15F, 0}, .85F, true, .016);
+        check(lock && lock->weight == 1 && foot.planted, "Support acquires a world-space anchor");
+        const auto movingSupport = advanceFootPlant(foot, {.1F, .15F, 0}, {}, .85F, true, .016);
+        check(movingSupport && movingSupport->position == lock->position, "A planted foot retains its anchor during root motion");
+        const auto release = advanceFootPlant(foot, {.15F, .16F, 0}, {}, .15F, true, .02);
+        check(release && !foot.planted && release->weight < 1, "Swing releases the lock with a fade");
+        const auto nextSwing = advanceFootPlant(foot, {.20F, .16F, 0}, {}, .15F, true, .01);
+        check(nextSwing && std::abs(nextSwing->position[0]-.05F)<1e-6F,
+              "Swing fades the last support correction while continuing the sampled movement");
+        check(!advanceFootPlant(foot, {.15F, .20F, 0}, {}, 0, true, .1), "Swing returns to the authored pose");
+        check(!advanceFootPlant(foot, {0, 0, 0}, Vector3{0, 0, 0}, 1, false, .016), "Airborne feet cannot acquire an anchor");
+        static_cast<void>(advanceFootPlant(foot, {0, 0, 0}, Vector3{0, 0, 0}, 1, true, .016));
+        check(!advanceFootPlant(foot, {.4F, 0, 0}, Vector3{.4F, 0, 0}, 1, true, .1),
+              "An overextended leg refuses to re-anchor during the same moving contact phase");
+        check(advanceFootPlant(foot, {.4F, 0, 0}, Vector3{.4F, 0, 0}, 1, true, .016, {}, true).has_value(),
+              "After stopping the foot can plant again without waiting for a new walking phase");
+        FootPlantSettings releaseSettings;
+        releaseSettings.overreachReleaseSeconds = .25F;
+        FootPlantState overreach;
+        static_cast<void>(advanceFootPlant(overreach, {}, Vector3{}, 1, true, .016, releaseSettings));
+        const auto extended = advanceFootPlant(overreach, {.32F,0,0}, {}, 1, true, .05, releaseSettings);
+        check(extended && !overreach.planted && std::abs(extended->weight-.8F)<1e-6F,
+              "Overreach uses its own fade while a sampled stance is still active");
+        FootPlantState phaseEnd;
+        static_cast<void>(advanceFootPlant(phaseEnd, {}, Vector3{}, 1, true, .016, releaseSettings));
+        const auto normal = advanceFootPlant(phaseEnd, {.1F,0,0}, {}, 0, true, .015, releaseSettings);
+        check(normal && std::abs(normal->weight-.8F)<1e-6F, "Phase release keeps the ordinary fade");
+        const auto lifted = footContactHeight(.2F,.24F,.01F,true);
+        const auto lowered = footContactHeight(.24F,.2F,.01F,true);
+        check(lifted == .24F && lowered > .2F && lowered < .24F,
+              "A profiled touchdown clears a buried sole immediately and lowers smoothly");
+        const auto knee = solveTwoBoneKnee({0, 1, 0}, {0, .55F, .2F}, {0, .1F, 0}, {.18F, .18F, .2F});
+        check(knee && std::abs(vectorLength(subtract(knee->knee, {0, 1, 0})) - std::hypot(.45F,.2F)) < 1e-4F
+                   && std::abs(vectorLength(subtract(knee->ankle, knee->knee)) - std::hypot(.45F,.2F)) < 1e-4F,
+              "Two-bone solve reaches a different support without stretching the segments");
+        LoadedAsset legFixture;
+        legFixture.nodes.resize(4);
+        legFixture.nodes[0].name = "upper";
+        legFixture.nodes[0].translation = {0, .9F, 0};
+        legFixture.nodes[1].name = "lower";
+        legFixture.nodes[1].parent = 0;
+        legFixture.nodes[1].translation = {0, -.42F, .12F};
+        legFixture.nodes[2].name = "ankle";
+        legFixture.nodes[2].parent = 1;
+        legFixture.nodes[2].translation = {0, -.42F, -.12F};
+        legFixture.nodes[3].name = "toe";
+        legFixture.nodes[3].parent = 2;
+        legFixture.nodes[3].translation = {0, -.06F, .13F};
+        const auto authored = bindAnimationPose(legFixture);
+        auto corrected = authored;
+        const auto model = scene::composeTrs({.14F, 0, -.12F}, {0, 24, 0}, {1, 1, 1});
+        const std::array<Vector3,2> contactAxes{{{1,0,0},{0,1,0}}};
+        const Vector3 target{0, .09F, 0};
+        check(foot_plant::constrainLeg(legFixture, corrected, {0,1,2}, model, {target,1}, contactAxes),
+              "A rotated actor with a different rig can resolve a planted leg");
+        auto bones = std::make_shared<RuntimeBoneLayer>();
+        for (std::size_t index = 0; index < 3; ++index)
+            bones->bones.push_back({index,legFixture.nodes[index].name,corrected.local[index].rotation});
+        ExpressionPose layer;
+        layer.runtimeBones = bones;
+        const auto presented = applyExpressionPose(legFixture,authored,layer);
+        const auto toe = transformPosition(model,foot_plant::origin(presented.nodeWorldMatrices[3]));
+        check(vectorLength(subtract(toe,{0,.03F,.13F})) < 1e-4F,
+              "The displayed toe remains fixed in world space across actor yaw and translation");
+        check(authored.local[0].rotation == std::array<float,4>{0,0,0,1},
+              "Support changes leave the shared animation sample immutable");
+        LoadedAsset outsole;
+        outsole.hasSkin = true;
+        outsole.nodes.resize(2);
+        outsole.jointNodes = {0,1};
+        outsole.inverseBindMatrices = {scene::identityMatrix(),scene::identityMatrix()};
+        outsole.vertices.resize(4);
+        for (std::size_t i=0;i<outsole.vertices.size();++i) {
+            outsole.vertices[i].position = {0, i==0 ? 0.F : i==1 ? .015F : .04F, static_cast<float>(i)};
+            outsole.vertices[i].weights = {1,0,0,0};
+            if (i==3) outsole.vertices[i].joints[0]=1;
+        }
+        const auto outsolePose = bindAnimationPose(outsole);
+        const auto footprint = bindFootSole(outsole,outsolePose,0,{},.75F,.021F);
+        check(footprint.sole == std::vector<std::size_t>{0,1}, "The sole band excludes the upper and the other foot");
+        const auto lowest = lowestFootSole(outsole,outsolePose,model,{},footprint.sole);
+        check(lowest.index==0 && std::abs(lowest.position[1])<1e-6F,
+              "The transformed outsole uses deformed vertices instead of a centroid");
+        check(std::abs(supportSoleLift(1.03F,.99F,.06F)-.04F)<1e-6F &&
+              supportSoleLift(1.03F,1.04F,.06F)==0,
+              "Sole clearance lifts only a penetrating foot toward its sampled surface");
+        const SwingSoleSettings swing{.12F,.10F,.05F};
+        const auto floor = [](const Vector3& p)->std::optional<float>{return 1.03F+.02F*p[0];};
+        const auto ramp = [](const Vector3& p)->std::optional<float>{return 1.03F+.20F*p[0];};
+        const auto ledge = [](const Vector3& p)->std::optional<float>{return p[2]<0 ? std::nullopt : std::optional{1.03F};};
+        check(std::abs(swingSoleLift({0,.938F,0},swing,floor)-.0925F)<1e-6F,
+              "Dynamic sole clearance covers the observed release depth");
+        check(swingSoleLift({0,1.031F,0},swing,floor)==0 &&
+              swingSoleLift({0,.938F,0},swing,ramp)==0 &&
+              swingSoleLift({0,.938F,0},swing,ledge)==0,
+              "A clear sole, ramp or incomplete contact patch preserves the incoming pose");
+        const std::array<Vector3,2> straddling{{{0,.085F,-.04F},{0,.087F,.04F}}};
+        const auto upperEdge = [](const Vector3& point) -> std::optional<float> {
+            return point[2]>0 ? std::optional{.16F} : std::nullopt;
+        };
+        check(std::abs(swingPatchLift(straddling,swing,upperEdge)-.0735F)<1e-6F,
+              "The actual overlapping sole corner clears a ledge even when the lowest corner is beyond it");
+        std::array<Vector3,5> approaching;
+        approaching.fill({0,.14F,-.03F});
+        check(swingStepLead(approaching,{0,0,.05F},swing,upperEdge)>.009F &&
+              swingStepLead(approaching,{0,0,-.05F},swing,upperEdge)==0,
+              "Step lead is limited to approaching the new surface within the sole probe distance");
         const auto rigid=loadEmbeddedGltfAsset(rigidFixture(),true);
         const auto weighted=sampleAnimationBlend(rigid,{{0,0,.25F,false,2},{0,2,.75F,false,2}});
         check(std::abs(weighted.local[0].translation[0]-3.5F)<1e-6F,"Weighted clips blend in local space");

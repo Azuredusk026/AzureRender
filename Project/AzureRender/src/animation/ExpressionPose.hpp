@@ -1,5 +1,6 @@
 #pragma once
 #include "assets/GltfLoader.hpp"
+#include <memory>
 #include <nlohmann/json.hpp>
 
 struct ExpressionBoneDelta {
@@ -19,12 +20,24 @@ struct ExpressionMorphValue {
     float weight=0;
     bool additive=false;
 };
+struct RuntimeBoneLayer;
 struct ExpressionPose {
     std::uint32_t schemaVersion=1;
     std::string id,skeletonFingerprint;
     std::vector<ExpressionBoneDelta> bones;
     std::vector<ExpressionMorphValue> morphs;
     std::vector<ExpressionHumanoidRotation> humanoidRotations;
+    std::shared_ptr<const RuntimeBoneLayer> runtimeBones;
+};
+struct RuntimeBoneLayer {
+    struct Bone {
+        std::size_t index;
+        std::string name;
+        std::array<float, 4> rotation;
+    };
+    std::shared_ptr<const ExpressionPose> authored;
+    float authoredWeight = 1;
+    std::vector<Bone> bones;
 };
 [[nodiscard]] std::string expressionSkeletonFingerprint(const LoadedAsset&);
 [[nodiscard]] ExpressionPose expressionPoseFromJson(const nlohmann::json&);

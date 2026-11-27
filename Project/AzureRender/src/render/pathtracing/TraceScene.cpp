@@ -124,7 +124,20 @@ std::uint64_t sceneFingerprint(const scene::SceneDescription& scene,const std::v
         for(const auto& sample:a.samples){bytes(sample.clip);bytes(sample.time);bytes(sample.weight);bytes(sample.loop);bytes(sample.duration);}bytes(a.samples.size());
         for(float w:a.morphOverrides)bytes(w);
         bytes(a.morphOverrides.size());
-        if(a.expression)text(expressionPoseToJson(*a.expression).dump());
+        if (a.expression) {
+            if (const auto& runtime = a.expression->runtimeBones) {
+                bytes(runtime->bones.size());
+                for (const auto& bone : runtime->bones) {
+                    bytes(bone.index);
+                    text(bone.name);
+                    bytes(bone.rotation);
+                }
+                if (runtime->authored) {
+                    bytes(runtime->authoredWeight);
+                    text(expressionPoseToJson(*runtime->authored).dump());
+                }
+            } else text(expressionPoseToJson(*a.expression).dump());
+        }
     }
     return hash;
 }
