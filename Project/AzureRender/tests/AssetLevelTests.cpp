@@ -28,8 +28,49 @@ int main() {
      root=std::filesystem::temp_directory_path()/("azure_asset_level_tests-"+token+"-"+std::to_string(attempt));
  try {
   Project::create(root,"Assets");auto project=Project::load(root/"project.azureproject");
+  {
+      const auto indexRoot = root / "cold-index";
+      Project::create(indexRoot, "Cold index");
+      const auto indexProject = Project::load(indexRoot / "project.azureproject");
+      for (unsigned i = 0; i < 70; ++i)
+          write(indexRoot / "assets" / ("sample-" + std::to_string(i) + ".bin"), std::to_string(i));
+
+      AssetDatabase serial(indexProject);
+      serial.refresh(false, [] {});
+      AssetDatabase cold(indexProject);
+      const auto verifyIndex = [&](const AssetDatabase& candidate) {
+          check(candidate.records().size() == serial.records().size());
+          for (const auto& [assetId, reference] : serial.records()) {
+              const auto& seen = candidate.records().at(assetId);
+              check(seen.virtualPath == reference.virtualPath && seen.contentHash == reference.contentHash
+                  && seen.fingerprint == reference.fingerprint && seen.dependencies == reference.dependencies);
+          }
+      };
+      cold.refresh();
+      verifyIndex(cold);
+      check(cold.refreshStatistics().filesRead == serial.refreshStatistics().filesRead);
+      check(cold.refreshStatistics().sourceBytesRead == serial.refreshStatistics().sourceBytesRead);
+
+      const auto sidecar = indexRoot / "assets/sample-33.bin.azmeta";
+      const auto metaText = [&] {
+          std::ifstream stream(sidecar);
+          return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+      }();
+      write(sidecar, "{ malformed");
+      AssetDatabase retry(indexProject);
+      bool failed = false;
+      try { retry.refresh(); } catch (const std::exception&) { failed = true; }
+      check(failed && retry.records().empty() && retry.version() == 0);
+      write(sidecar, metaText);
+      retry.refresh();
+      verifyIndex(retry);
+      check(retry.refresh().empty() && retry.refreshStatistics().sourceBytesRead == 0);
+  }
   write(root/"assets/data.txt","first");AssetDatabase db(project);db.refresh();
   const auto id=db.idForPath("assets:/data.txt");check(!id.empty() && db.readSource(id)=="first");
+  // Existing importer-v1 cache keys for "first", empty settings and no dependencies.
+  check(db.records().at(id).contentHash == 9932668635479743809ULL);
+  check(db.records().at(id).fingerprint == 18445104858649635902ULL);
   check(db.refresh().empty() && db.refreshStatistics().sourceBytesRead==0);
   const auto stamp=std::filesystem::last_write_time(root/"assets/data.txt");
   write(root/"assets/data.txt","other");std::filesystem::last_write_time(root/"assets/data.txt",stamp);

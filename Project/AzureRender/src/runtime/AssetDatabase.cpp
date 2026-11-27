@@ -16,6 +16,8 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <string_view>
+#include <system_error>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -73,8 +75,7 @@ std::string cacheBytes(const std::filesystem::path& path) {
     return bytes(path);
 #endif
 }
-std::uint64_t hash(const std::string& data) {
-    std::uint64_t result = 14695981039346656037ULL;
+std::uint64_t hash(std::string_view data, std::uint64_t result = 14695981039346656037ULL) {
     for (const unsigned char c : data) { result ^= c; result *= 1099511628211ULL; }
     return result;
 }
@@ -240,7 +241,47 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         std::filesystem::path path, sidecar;
         std::optional<Json> metadata;
     };
-    const auto process = [&](Entry& entry) {
+    struct PreparedSource {
+        std::filesystem::file_time_type sourceTime, metadataTime;
+        std::uintmax_t size;
+        Json metadata;
+        std::string id, documentBytes;
+        std::uint64_t contentHash, fingerprint, bytesRead;
+    };
+    const auto readsDocument = [](std::string_view extension) {
+        return extension == ".gltf" || extension == ".azurelevel" || extension == ".azureprefab"
+            || extension == ".azscript" || extension == ".azurematerial" || extension == ".azure2d";
+    };
+    const auto prepare = [&](const Entry& entry, const std::string& extension,
+                             std::filesystem::file_time_type sourceTime, std::uintmax_t size,
+                             bool speculative) -> std::optional<PreparedSource> {
+        const auto& sidecar = entry.sidecar;
+        const auto observedMetadataTime = speculative ? std::filesystem::last_write_time(sidecar)
+                                                      : std::filesystem::file_time_type{};
+        Json meta;
+        if (entry.metadata) meta = *entry.metadata;
+        else if (speculative || std::filesystem::exists(sidecar)) meta = Json::parse(bytes(sidecar));
+        else meta = createAssetMetadata(sidecar);
+        if (!meta.at("schemaVersion").is_number_integer() || meta.at("schemaVersion") != 1) throw std::runtime_error("Unsupported asset metadata version");
+        const auto id = meta.at("id").get<std::string>();
+        if (!std::regex_match(id, uuidPattern))
+            throw std::runtime_error("Invalid asset UUID: " + sidecar.u8string());
+        if(meta.value("settings",Json::object()).contains("texture")) {
+            const auto settings=TextureImportSettings::parse(meta.at("settings").at("texture"));
+            meta["settings"]["texture"]=settings.describe();
+        }
+        // Snapshot publication independently rechecks the source identity.
+        if (speculative && !retainSourceSnapshot(meta)) return std::nullopt;
+        const auto metadataTime = speculative ? observedMetadataTime : std::filesystem::last_write_time(sidecar);
+        auto source = bytes(entry.path,check);
+        const auto contentHash = hash(source);
+        const auto settingsHash = hash(meta.value("settings", Json::object()).dump(), contentHash);
+        const auto fingerprint = hash("importer-v1", settingsHash);
+        const auto bytesRead = source.size();
+        return PreparedSource{sourceTime, metadataTime, size, std::move(meta), id,
+            readsDocument(extension) ? std::move(source) : std::string{}, contentHash, fingerprint, bytesRead};
+    };
+    const auto process = [&](Entry& entry, PreparedSource* prepared = nullptr) {
         const auto& virtualPath = entry.virtualPath;
         const auto& path = entry.path;
         const auto& sidecar = entry.sidecar;
@@ -256,27 +297,26 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             paths[virtualPath]=state.id;
             sources[path]=state;++statistics_.filesReused;return;
         }
-        Json meta;
-        if (entry.metadata) meta = std::move(*entry.metadata);
-        else if (std::filesystem::exists(sidecar)) meta = Json::parse(bytes(sidecar));
-        else meta = createAssetMetadata(sidecar);
-        if (!meta.at("schemaVersion").is_number_integer() || meta.at("schemaVersion") != 1) throw std::runtime_error("Unsupported asset metadata version");
-        const auto id = meta.at("id").get<std::string>();
-        if (!std::regex_match(id, uuidPattern))
-            throw std::runtime_error("Invalid asset UUID: " + sidecar.u8string());
-        if(meta.value("settings",Json::object()).contains("texture")) {
-            const auto settings=TextureImportSettings::parse(meta.at("settings").at("texture"));
-            meta["settings"]["texture"]=settings.describe();
+        const auto extension=assetExtension(path);
+        const bool unchanged = prepared && prepared->sourceTime == time && prepared->size == size
+            && prepared->bytesRead == size
+            && std::filesystem::exists(sidecar) && prepared->metadataTime == std::filesystem::last_write_time(sidecar);
+        if (prepared) {
+            statistics_.sourceBytesRead += prepared->bytesRead;
+            ++statistics_.filesRead;
         }
-        const auto source = bytes(path,check);
-        statistics_.sourceBytesRead+=source.size();++statistics_.filesRead;
-        if (!candidate.emplace(id, AssetRecord{id, virtualPath, path, hash(source + meta.value("settings", Json::object()).dump() + "importer-v1"), hash(source), {}}).second)
+        auto fresh = unchanged ? std::move(*prepared) : prepare(entry,extension,time,size,false).value();
+        const auto& id = fresh.id;
+        if (!unchanged) {
+            statistics_.sourceBytesRead += fresh.bytesRead;
+            ++statistics_.filesRead;
+        }
+        if (!candidate.emplace(id, AssetRecord{id,virtualPath,path,fresh.fingerprint,fresh.contentHash,{}}).second)
             throw std::runtime_error("Duplicate asset UUID: " + id);
-        const auto extension=assetExtension(path);Json document;
-        if (extension == ".gltf" || extension == ".azurelevel" || extension == ".azureprefab" ||
-            extension == ".azscript" || extension == ".azurematerial" || extension == ".azure2d") {
+        Json document;
+        if (readsDocument(extension)) {
             try {
-                document = Json::parse(source);
+                document = Json::parse(fresh.documentBytes);
             } catch (const Json::parse_error& error) {
                 throw std::runtime_error("Cannot parse asset " + virtualPath + ": " + error.what());
             }
@@ -294,7 +334,7 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         }
         const auto& record=candidate.at(id);
         auto references=discoverAssetReferences(document,extension,virtualPath,project_);
-        sources[path]={time,std::filesystem::last_write_time(sidecar),size,id,std::move(meta),std::move(references),record.contentHash,record.fingerprint};
+        sources[path]={time,fresh.metadataTime,size,id,std::move(fresh.metadata),std::move(references),record.contentHash,record.fingerprint};
         paths[virtualPath] = id;
     };
     // A cold synchronous scan can publish independent sidecars together.
@@ -345,7 +385,39 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             publishers.push_back(std::async(std::launch::async, publish));
         for (auto& publisher : publishers) publisher.get();
     }
-    for (auto& entry : entries) process(entry);
+    if (entries.size() >= 64) {
+        std::vector<std::optional<PreparedSource>> prepared(entries.size());
+        std::atomic<std::size_t> next{0};
+        const auto prepareNext = [&] {
+            for (;;) {
+                const auto index = next.fetch_add(1, std::memory_order_relaxed);
+                if (index >= entries.size()) return;
+                const auto& entry = entries[index];
+                try {
+                    const auto extension = assetExtension(entry.path);
+                    // Retain only small metadata and fingerprints between preparation and publication.
+                    if (!entry.metadata && !readsDocument(extension)) {
+                        prepared[index] = prepare(entry, extension,
+                            std::filesystem::last_write_time(entry.path),std::filesystem::file_size(entry.path),true);
+                    }
+                } catch (...) {
+                    // The owner retries in enumeration order with the normal error handling.
+                }
+            }
+        };
+        std::vector<std::future<void>> readers;
+        readers.reserve(3);
+        for (unsigned worker = 0; worker < 3; ++worker) {
+            try { readers.push_back(std::async(std::launch::async, prepareNext)); }
+            catch (const std::system_error&) { break; }
+        }
+        prepareNext();
+        for (auto& reader : readers) reader.get();
+        for (std::size_t index = 0; index < entries.size(); ++index)
+            process(entries[index], prepared[index] ? &*prepared[index] : nullptr);
+    } else {
+        for (auto& entry : entries) process(entry);
+    }
     for (auto& entry : candidate) {
         if(check)check();
         auto& record = entry.second;

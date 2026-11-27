@@ -128,3 +128,9 @@ python tools/test_level_cycles.py `
 主循环按已用时间计算剩余帧预算。Windows 优先使用一次性高精度计时器，计时器不可用时使用标准阻塞等待。帧率上限设为零时，应用层等待计数为零。垂直同步由呈现设置控制。
 
 [主线回放收据](../acceptance/p6/evidence/2026-11-26/frame-pacing-timer.json)
+
+## 初始关卡网格准备
+
+阻塞式首次场景准备在工作线程预读最多一个后继网格，调用线程按照资源顺序绑定材质并建立边界。后台解码失败时，调用线程重新读取该网格。已有预备网格或需要分帧准备时，按现有资源调度路径执行。
+
+[公开庭院回放收据](../acceptance/nr/evidence/2026-11-27/public-asset-loading-mainline.json)

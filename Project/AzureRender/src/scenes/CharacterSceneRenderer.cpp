@@ -22,6 +22,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include "render/StableDepthOrder.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/SceneMeshPreparation.hpp"
 #include <string_view>
 #include "render/MaterialSampling.hpp"
 #include "render/MaterialUvGradients.hpp"
@@ -331,7 +332,7 @@ SceneRendererCapabilities CharacterSceneRenderer::capabilities() const {
     return caps;
 }
 
-void CharacterSceneRenderer::initializeLoad(const RenderContext& context) {
+void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool blocking) {
     sceneTransforms_.clear();
     const auto prepareStart=std::chrono::steady_clock::now();
     loadTimings_={};decodedMaterialPixelBytes_=0;
@@ -490,10 +491,19 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context) {
     enqueue("shared textures",loadTimings_.sharedTexturesMs,[this]{createTexture(false);},true);
     std::uint32_t textureBase=kSharedTextureSlots+kMaterialTextureSlots*static_cast<std::uint32_t>(asset_.materials.size());
     std::size_t materialBase=asset_.materials.size();
-    for(std::size_t key=1;key<layout.paths.size();++key){
-        auto resource=std::make_unique<AdditionalResource>();resource->path=layout.paths[key];
-        resource->asset=context.preparedMeshes && context.preparedMeshes->count(resource->path)
-            ? *context.preparedMeshes->at(resource->path):loadGltfAsset(resource->path);
+    const auto loadAdditional = [&](std::size_t index) -> LoadedAsset {
+        const auto& path = layout.paths.at(index + 1);
+        if (context.preparedMeshes) {
+            const auto prepared = context.preparedMeshes->find(path);
+            if (prepared != context.preparedMeshes->end()) return *prepared->second;
+        }
+        return loadGltfAsset(path);
+    };
+    const auto prepareAdditional = [&](std::size_t index, LoadedAsset mesh) {
+        const auto key = index + 1;
+        auto resource = std::make_unique<AdditionalResource>();
+        resource->path = layout.paths.at(key);
+        resource->asset = std::move(mesh);
         applyMaterialBindings(resource->asset,layout.materials.at(key));
         resource->textureBase=textureBase;resource->globalMaterialBase=materialBase;
         textureBase+=kMaterialTextureSlots*static_cast<std::uint32_t>(resource->asset.materials.size());materialBase+=resource->asset.materials.size();
@@ -508,7 +518,11 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context) {
                 +", mipMs="+std::to_string(stats.mipMs)+", uploadMs="+std::to_string(stats.uploadMs)
                 +", transferredBytes="+std::to_string(stats.transferredPixelBytes)+", discardedBytes="+std::to_string(stats.discardedPixelBytes));
         });
-    }
+    };
+    const bool readAhead = blocking && !context.backgroundPipelinePreparation
+        && (!context.preparedMeshes || context.preparedMeshes->empty());
+    prepareSceneMeshes(layout.paths.size() - 1, readAhead ? preparationWorkers_ : nullptr,
+                       loadAdditional, prepareAdditional);
     const auto hasProjection=[](const LoadedAsset& mesh) {
         return std::any_of(mesh.materials.begin(),mesh.materials.end(),[](const AssetMaterial& material){return material.outlineSurface.present;});
     };
@@ -637,7 +651,11 @@ void CharacterSceneRenderer::onLoad(const RenderContext& context){
 }
 bool CharacterSceneRenderer::prepareLoad(const RenderContext& context,double budgetMs){
     const auto start=std::chrono::steady_clock::now();
-    if(!loadInitialized_){loadInitialized_=true;preparationWorkers_=context.preparationWorkers;initializeLoad(context);}
+    if (!loadInitialized_) {
+        loadInitialized_ = true;
+        preparationWorkers_ = context.preparationWorkers;
+        initializeLoad(context, budgetMs == std::numeric_limits<double>::max());
+    }
     do{
         if(loadJobs_.empty())break;
         auto job=std::move(loadJobs_.front());loadJobs_.pop_front();job();

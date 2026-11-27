@@ -206,7 +206,7 @@ private:
     bool faceSdfPrepared_=false,platformPrepared_=false;
     std::uint32_t faceSdfTextureCount_=0;
     struct GpuMaterial;
-    void initializeLoad(const RenderContext& context);
+    void initializeLoad(const RenderContext& context, bool blocking);
     std::deque<std::function<void()>> loadJobs_;
     std::optional<RenderContext> graphicsPreparationContext_;
     std::future<void> graphicsPreparation_;
