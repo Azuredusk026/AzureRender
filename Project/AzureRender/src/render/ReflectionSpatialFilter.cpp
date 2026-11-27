@@ -26,6 +26,8 @@ ReflectionFilterFrame ReflectionFilterParameters::frame(unsigned width,unsigned 
         throw std::invalid_argument("Reflection filter depth decoding is invalid");
     if(encoding!=ReflectionColorEncoding::Linear&&encoding!=ReflectionColorEncoding::MaxComponent)
         throw std::invalid_argument("Reflection filter color encoding is invalid");
+    if(!std::isfinite(maxReceiverRoughness)||maxReceiverRoughness<0||maxReceiverRoughness>1)
+        throw std::invalid_argument("Reflection filter receiver roughness limit is invalid");
     return {{{1.F/width,1.F/height,maxLod,sharpLod},
         {depthDecode[0],depthDecode[1],reciprocalDepth?1.F:0.F,depthFalloff},
         {minimumWeight,encoding==ReflectionColorEncoding::MaxComponent?1.F:0.F,float(width),float(height)}}};
@@ -116,7 +118,7 @@ void ReflectionSpatialFilterGpu::record(rhi::ICommandRecorder& commands,unsigned
         throw std::invalid_argument("Reflection confidence pyramid has insufficient levels");
     std::array<std::array<float,4>,4> dispatch{};
     std::copy(frame.begin(),frame.end(),dispatch.begin());
-    dispatch[3]={inputs.confidence?1.F:0.F,float(inputs.roughnessChannel),inputs.quantizeConfidence?1.F:0.F,0};
+    dispatch[3]={inputs.confidence?1.F:0.F,float(inputs.roughnessChannel),inputs.quantizeConfidence?1.F:0.F,parameters.maxReceiverRoughness};
     std::memcpy(slot.parameters.mapped,&dispatch,sizeof(dispatch));backend_.allocator().flush(slot.parameters,0,sizeof(dispatch));
     backend_.writeDescriptorImage({slot.set,6,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
         inputs.confidence?inputs.confidence:inputs.surface,linear_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});

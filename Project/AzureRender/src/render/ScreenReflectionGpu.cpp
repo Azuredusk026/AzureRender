@@ -92,6 +92,7 @@ void ScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsigned slot,c
     ReflectionFilterInputViews filtered{depth.view,inputs.surface,signal.color,extent_.width,extent_.height,levels_,levels_};
     filtered.confidence=signal.confidence;filtered.confidenceLevels=levels_;filtered.roughnessChannel=3;
     ReflectionFilterParameters parameters;parameters.maxLod=float(levels_-1);
+    parameters.maxReceiverRoughness=settings.maxRoughness;
     filter_->record(commands,slot,filtered,parameters);
     }catch(...){signals_->abandonBaseWrite(slot);if(current_)current_->abandonBaseWrite(slot);throw;}
 }

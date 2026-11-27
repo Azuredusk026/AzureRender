@@ -1,0 +1,1013 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "867fe8f8a43413817d30975c626b16c4c376be59",
+  "sourceDiagnostic": "e7329e4eb5f92031762326835ef60ab576fa9152",
+  "sourceQualificationSHA256": "95a60a07d86e2c70c192de8667267115b862b8e7d6841b70b959390cd1b1b434",
+  "sourceQualification": {
+    "schemaVersion": 1,
+    "dispatch": [
+      {
+        "id": 3141,
+        "task": "linear-ssr-cutoff-build",
+        "state": "succeeded",
+        "exit_code": 0,
+        "log_path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\build\\runs\\20261127-221802-ef-linear-ssr-roughness-cutoff-6c9b9a\\process.log"
+      },
+      {
+        "id": 3146,
+        "task": "linear-ssr-cutoff-player",
+        "state": "succeeded",
+        "exit_code": 0,
+        "log_path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\build\\runs\\20261127-224000-ef-linear-ssr-cutoff-player-d43aee\\process.log"
+      },
+      {
+        "id": 3147,
+        "task": "linear-ssr-cutoff-attachments",
+        "state": "failed",
+        "exit_code": 1,
+        "log_path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\build\\runs\\20261127-224952-ef-linear-ssr-cutoff-attachments-578ed6\\process.log"
+      }
+    ],
+    "identity": {
+      "playerSha256": "640740d28015f12f498c15b648c802c8821dc199ffede4c2f973e0c0c1448d4b",
+      "testedShader": "reflection_spatial_filter.comp.spv",
+      "baseline": "7e305dcfc3227ad7f98d8a8832c976b378a4f62007b2044943e29fc98e1d76bc",
+      "candidate": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465",
+      "unchangedShaders": 983
+    },
+    "playerPngs": 1600,
+    "archivedPlayerPngs": 1088,
+    "stageCaptures": 16,
+    "stageReplayExactPngs": 144,
+    "timingRuns": 16,
+    "stageOfflineRecovery": {
+      "exitCode": 0,
+      "scope": "re-score original captures; exact cutoff preserved",
+      "maximumObservedDepthUlp": 5
+    },
+    "files": {
+      "comparison.json": "a52e9e91f0801008625862f828995f985062b3d5f93bd83025119e57895b0dd4",
+      "player-pairs.png": "89c06574888d10e1e9df7bc0dd847b311b662f69c55a72b1e229c47c9052a1af",
+      "translation-stages.json": "4e93d5ee396fbb5d770e597f1e85190275de66c6998ad042352aa2b5a2fc7859",
+      "rotation-stages.json": "b022c25d96df0425d57c42238b2cbf77d44bdc4698bf4175a28406689df95b09",
+      "validation.zip": "c99f61bb3b3d63098ff2a51071c2e8faaadfc7fd6bec496f96823b859363739e"
+    }
+  },
+  "inputs": {
+    "groundAndWall": "原创矩形发光体、地面和竖墙模型由测试脚本生成。",
+    "reflectionPair": "同一 Release Player。着色器资源组仅空间过滤程序不同。",
+    "courtyardBaseline": "1fca8c7",
+    "ventBaseline": "9f268c7"
+  },
+  "runtimeBuild": {
+    "parent": "9f268c7b8a397bc22d3beeeccf349e3210768d8d",
+    "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "builtSources": {
+      "Project/AzureRender/shaders/reflection_spatial_filter.comp": "431a8cd24ebf644afa8aa7e506230e628654282921fe4969572a612400d39ad6",
+      "Project/AzureRender/src/render/ReflectionSpatialFilter.cpp": "f95932738118f93a7bfd5c652bfd6de80b24346a2d4c3e49d09c9116143547a6",
+      "Project/AzureRender/src/render/ReflectionSpatialFilter.hpp": "644492e421bab9e3eeb4e5d960ca2b1407ade010f577e2177e7b06334237f64c",
+      "Project/AzureRender/src/render/ScreenReflectionGpu.cpp": "88207b6cbb679e9c146efd5fd400d057d460761cfcf49fc44fb15c6e5307adb2",
+      "Project/AzureRender/tests/ReflectionSpatialFilterGpuTests.cpp": "82756fa9a75b3e955241e30910d007eba1e8beb77533ec6d47cbcab2e533ba4b",
+      "Project/AzureRender/tools/native_render/read_reflection_camera_stages.py": "451b688b9f33406d237b661e7d30d3a83a3a9923a869d5ddfb157d89190ea2ff",
+      "Project/AzureRender/tools/native_render/score_reflection_camera_stages.py": "bf3bdd3fc8b7bed78ce085214a9ef1c9fc93126a4484969e7ad80ec0d6e7e8ea",
+      "Project/AzureRender/tools/native_render/verify_linear_reflection_cutoff.py": "6d8538f17e0a6c50fd0e4000f669ec79089858015cfab4f842f3045a794a6a3b",
+      "Project/AzureRender/tools/test_reflection_camera_motion_gpu.py": "c8fb7f2b12be5176af12c883b5bd79138a92dbdaca980ad6f9b716a09c4d882c"
+    },
+    "editor": "40c71d5177372f36157549504570ea0f8ff9e69742c767e5d0f57483155a26db",
+    "player": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+    "shader": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465",
+    "baselineShader": "7e305dcfc3227ad7f98d8a8832c976b378a4f62007b2044943e29fc98e1d76bc",
+    "reflectionTests": {
+      "AzureReflectionSpatialFilterGpuTests": "270206d961e9f2297ba442836bdb62b7aec11592c8fd4c0be35c85ca1b06f24a",
+      "AzureReflectionRayGpuTests": "361bea91d1d8779ac1e80908083679e8fcd51fac2d17f6ccb9495a0f036e245e",
+      "AzureReflectionSignalPyramidGpuTests": "7b92052705cec77bee96fd6e11c8a137bf4cca50d43963b632775f1aea7ab434"
+    }
+  },
+  "ctest": {
+    "Release-ctest.log": "9cfd482ff8e680f8ae48c78d04f90eb1df30e495e301e3fc37591caa2b6d2c03",
+    "Debug-ctest.log": "0061d1e9e1648d27735ced6eb848f77fbf5efbf0474d3698ed035282df2b16e9",
+    "gpu-ctest.log": "c8c135a3b1588e6df50cbd01afec8b1898662ca12a7fa96e22e0502911d7dc05"
+  },
+  "dispatch": [
+    [
+      3176,
+      "main-linear-reflection-build",
+      "succeeded",
+      0
+    ],
+    [
+      3180,
+      "main-linear-reflection-scenes",
+      "succeeded",
+      0
+    ],
+    [
+      3183,
+      "main-linear-reflection-regression",
+      "succeeded",
+      0
+    ],
+    [
+      3184,
+      "main-linear-reflection-stages",
+      "succeeded",
+      0
+    ],
+    [
+      3186,
+      "main-linear-reflection-shared-media",
+      "succeeded",
+      0
+    ]
+  ],
+  "reflection": {
+    "schemaVersion": 1,
+    "identity": {
+      "playerSha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+      "testedShader": "reflection_spatial_filter.comp.spv",
+      "baseline": "7e305dcfc3227ad7f98d8a8832c976b378a4f62007b2044943e29fc98e1d76bc",
+      "candidate": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465",
+      "unchangedShaders": 983,
+      "controlRoot": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\control",
+      "candidateRoot": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\share\\AzureRender",
+      "releaseBuild": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard"
+    },
+    "gpu": {
+      "redExitCode": 1,
+      "redReason": "Receiver roughness cutoff must preserve eligible RGBA and clear excluded receivers",
+      "redLogSHA256": "8aac6861c94bdeb561a75357702c8ab8a3a4a2397aae2b5a810710f6c23c1a5f",
+      "ctestPassed": 3,
+      "ctestLogSHA256": "c8c135a3b1588e6df50cbd01afec8b1898662ca12a7fa96e22e0502911d7dc05"
+    },
+    "scenes": {
+      "translation": {
+        "floor": {
+          "controlIdenticalFrames": 120,
+          "eligibleMaximumByteDifference": 0,
+          "ineligibleProbeFallbackMaximumByteDifference": 0,
+          "rotationDegrees": 0.0,
+          "ineligibleBandCenterTravelPixels": 63.529713050788004,
+          "motionEligibleHits": 3471,
+          "motionEligibleBefore": 3471,
+          "motionHighRoughnessSignalBefore": 10,
+          "motionHighRoughnessSignalAfter": 0,
+          "fixedEligibleHits": 3471,
+          "fixedEligibleBefore": 3471,
+          "fixedHighRoughnessSignalBefore": 0,
+          "fixedHighRoughnessSignalAfter": 0,
+          "probeMaximumLodError": 0.04403759655157913,
+          "probeMotionFixedLodDelta": 0.0
+        },
+        "wall": {
+          "controlIdenticalFrames": 120,
+          "eligibleMaximumByteDifference": 2,
+          "ineligibleProbeFallbackMaximumByteDifference": 0,
+          "rotationDegrees": 6.156649318399953e-06,
+          "ineligibleBandCenterTravelPixels": 74.68418757514242,
+          "motionEligibleHits": 4036,
+          "motionEligibleBefore": 4036,
+          "motionHighRoughnessSignalBefore": 1027,
+          "motionHighRoughnessSignalAfter": 0,
+          "fixedEligibleHits": 4036,
+          "fixedEligibleBefore": 4036,
+          "fixedHighRoughnessSignalBefore": 984,
+          "fixedHighRoughnessSignalAfter": 0,
+          "probeMaximumLodError": 0.04403759655157913,
+          "probeMotionFixedLodDelta": 0.0
+        }
+      },
+      "rotation": {
+        "floor": {
+          "controlIdenticalFrames": 120,
+          "eligibleMaximumByteDifference": 2,
+          "ineligibleProbeFallbackMaximumByteDifference": 0,
+          "rotationDegrees": 11.000002701564801,
+          "ineligibleBandCenterTravelPixels": 45.27792099932772,
+          "motionEligibleHits": 4081,
+          "motionEligibleBefore": 4081,
+          "motionHighRoughnessSignalBefore": 0,
+          "motionHighRoughnessSignalAfter": 0,
+          "fixedEligibleHits": 4081,
+          "fixedEligibleBefore": 4081,
+          "fixedHighRoughnessSignalBefore": 0,
+          "fixedHighRoughnessSignalAfter": 0,
+          "probeMaximumLodError": 0.02935112528526629,
+          "probeMotionFixedLodDelta": 0.0
+        },
+        "wall": {
+          "controlIdenticalFrames": 120,
+          "eligibleMaximumByteDifference": 3,
+          "ineligibleProbeFallbackMaximumByteDifference": 0,
+          "rotationDegrees": 9.00001344967999,
+          "ineligibleBandCenterTravelPixels": 39.575997916431234,
+          "motionEligibleHits": 5411,
+          "motionEligibleBefore": 5411,
+          "motionHighRoughnessSignalBefore": 734,
+          "motionHighRoughnessSignalAfter": 0,
+          "fixedEligibleHits": 5411,
+          "fixedEligibleBefore": 5411,
+          "fixedHighRoughnessSignalBefore": 734,
+          "fixedHighRoughnessSignalAfter": 0,
+          "probeMaximumLodError": 0.04403759655157913,
+          "probeMotionFixedLodDelta": 0.0
+        }
+      }
+    },
+    "sampleFrames": [
+      0,
+      5,
+      8,
+      11
+    ],
+    "fixtures": [
+      "floor",
+      "wall"
+    ],
+    "fps": 24,
+    "resolution": [
+      320,
+      240
+    ]
+  },
+  "attachments": {
+    "translation": {
+      "floor": {
+        "motion": {
+          "camera": [
+            -0.13399997353553772,
+            2.1487998962402344,
+            4.840000152587891
+          ],
+          "forward": [
+            0.0,
+            -0.4027385711669922,
+            -0.9153151512145996
+          ],
+          "samples": 91,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\translation\\floor\\linear\\motion",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        },
+        "fixed-5": {
+          "camera": [
+            -0.13399997353553772,
+            2.1487998962402344,
+            4.840000152587891
+          ],
+          "forward": [
+            0.0,
+            -0.4027385711669922,
+            -0.9153151512145996
+          ],
+          "samples": 91,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\translation\\floor\\linear\\fixed-5",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        }
+      },
+      "wall": {
+        "motion": {
+          "camera": [
+            2.369999885559082,
+            0.119999960064888,
+            5.169600009918213
+          ],
+          "forward": [
+            -0.4131675958633423,
+            0.0,
+            -0.9106550216674805
+          ],
+          "samples": 96,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\translation\\wall\\linear\\motion",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        },
+        "fixed-5": {
+          "camera": [
+            2.369999885559082,
+            0.119999960064888,
+            5.169600009918213
+          ],
+          "forward": [
+            -0.4131675958633423,
+            0.0,
+            -0.9106550216674805
+          ],
+          "samples": 96,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\translation\\wall\\linear\\fixed-5",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        }
+      }
+    },
+    "rotation": {
+      "floor": {
+        "motion": {
+          "camera": [
+            -0.550000011920929,
+            2.200000047683716,
+            5.0
+          ],
+          "forward": [
+            0.0,
+            -0.4581764340400696,
+            -0.8888612985610962
+          ],
+          "samples": 55,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\rotation\\floor\\linear\\motion",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        },
+        "fixed-5": {
+          "camera": [
+            -0.550000011920929,
+            2.200000047683716,
+            5.0
+          ],
+          "forward": [
+            0.0,
+            -0.45817652344703674,
+            -0.8888612389564514
+          ],
+          "samples": 55,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\rotation\\floor\\linear\\fixed-5",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        }
+      },
+      "wall": {
+        "motion": {
+          "camera": [
+            2.450000047683716,
+            0.6000000238418579,
+            5.400000095367432
+          ],
+          "forward": [
+            -0.36689049005508423,
+            0.0,
+            -0.9302641749382019
+          ],
+          "samples": 42,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\rotation\\wall\\linear\\motion",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        },
+        "fixed-5": {
+          "camera": [
+            2.450000047683716,
+            0.6000000238418579,
+            5.400000095367432
+          ],
+          "forward": [
+            -0.36689049005508423,
+            0.0,
+            -0.9302641749382019
+          ],
+          "samples": 42,
+          "roughnessRange": [
+            0.8196078538894653,
+            0.8196078538894653
+          ],
+          "traceRoughnessLimit": 0.699999988079071,
+          "filterRoughnessLimit": 0.699999988079071,
+          "rawTraceConfidence": 0,
+          "rawTraceSignal": 0,
+          "afterTemporalConfidence": 0,
+          "afterTemporalSignal": 0,
+          "spatialConfidence": 0,
+          "spatialSignal": 0,
+          "spatialMaximumAbsRgba": 0.0,
+          "filterLod": [
+            4.917647361755371,
+            4.917647361755371
+          ],
+          "captureFrame": 5,
+          "captureOutput": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\stages\\rotation\\wall\\linear\\fixed-5",
+          "player": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\engine\\bin\\AzurePlayer.exe",
+            "bytes": 7163904,
+            "sha256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+          }
+        }
+      }
+    }
+  },
+  "regressions": {
+    "player": {
+      "frames": 164,
+      "simulationHz": 60,
+      "inputs": [
+        [
+          8,
+          70
+        ],
+        [
+          27,
+          71
+        ],
+        [
+          42,
+          70
+        ],
+        [
+          55,
+          70
+        ],
+        [
+          105,
+          71
+        ]
+      ],
+      "actorEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          41,
+          1
+        ],
+        [
+          88,
+          0
+        ],
+        [
+          104,
+          2
+        ],
+        [
+          142,
+          0
+        ]
+      ],
+      "hingeEdges": [
+        {
+          "frame": 13,
+          "degrees": 1.666667722306345,
+          "direction": 1
+        },
+        {
+          "frame": 32,
+          "degrees": 30.00000044529205,
+          "direction": -1
+        },
+        {
+          "frame": 47,
+          "degrees": 8.333337233702107,
+          "direction": 1
+        },
+        {
+          "frame": 110,
+          "degrees": 62.33332341818109,
+          "direction": -1
+        }
+      ],
+      "maxHingeDegreesPerFrame": 1.6666722021801945,
+      "delayedCueEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          67,
+          1
+        ],
+        [
+          93,
+          0
+        ],
+        [
+          130,
+          2
+        ],
+        [
+          150,
+          0
+        ]
+      ],
+      "layerNames": {
+        "3": "upper",
+        "4": "head",
+        "5": "leftEye",
+        "6": "rightEye"
+      },
+      "maxLayerWeightError": 7.28478632971985e-08,
+      "layerStepOffset": 0,
+      "traceSHA256": "20b9ce5099556e003e2d06a24c5d34037e16072c07648444601ce304fc63f77d",
+      "observationsSHA256": "40532bafb27fda77ceef4f99df655a3d11ef3aad5d25034bbd0d81c3e11648b0",
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\vent-player",
+      "playerSHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+      "releaseLogSHA256": "96443b9d9f6bcf542b652cb8dd72b25cc66fe77f1f1ad9c020e1350e568200de",
+      "captures": {
+        "7": "9b3b397d1ee436efbd7e80211fceee98556ecddbb89f61990d5ff7d2b706aa5f",
+        "16": "aa555d8a59264ee6ccaa31126ca78432933498d5a21f7aac5f61b188b141ce49",
+        "34": "291133fa71529a5504153e4569090f9067be899724dac0514e5b17fa70affb7c",
+        "49": "a1a4ee90da76fd89e87d523ae8831e232915bbad55a23e29d81ddd7fd3b2dad5",
+        "94": "8220bd67e02f54c4d4c0bd3c83323006412830ac9670c19834e112b483647625",
+        "118": "bfa09c435da6b098402a33592be7460bdc353b7f4e45aa54fdc501cd9fca652b",
+        "163": "a6d50907b2a9bff32aee823a00bb3dc0531d9eb3d4799b0890e9f241753ef710"
+      },
+      "canceledDelayedEvents": [
+        {
+          "action": "open",
+          "triggerFrame": 8,
+          "interruptedFrame": 27
+        },
+        {
+          "action": "close",
+          "triggerFrame": 27,
+          "interruptedFrame": 42
+        }
+      ],
+      "assetHashes": {
+        "assets/action-driver.lua": "fa429e150b18b22fcc358112722952dbefad112b5393252674ee6710f59095c9",
+        "assets/ASSET-LICENSE.txt": "f8ef53b792ffe57a10dff212f6fc131d5a2280a56cb275741d45de705967e5d3",
+        "assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+        "assets/inspect.lua": "65cd3f51247e1d70013f16b5a0514202c17e634f192625fdbf9c558ed2a01ce8",
+        "assets/inspection.azurelevel": "b88a44ec391d072dde4ddb0c9b9e7b09439f1e57c6c6e00d47fe80bce9dfc842",
+        "assets/operator.gltf": "936050c1fed1e8dd5881f6df8e0c71a12be384f8d2bd70a1a9de6cc4277b7cf0",
+        "assets/operator.json": "86a7cc21c4050268179e8ca848026adec0cd10cd08f1a5bc435f3ba7756a8319",
+        "assets/prop-event-track.lua": "04acdf39cb5f2d81da7a06c70dbfac219ce680af61e97982f2bb65f2b80dbf22",
+        "assets/sash.gltf": "00858efaf2e970ab1d174ef5d12172e66a76d539eb2d0230847915aeaa9c65ff",
+        "assets/swivel.gltf": "fe903fd2a73698a9ab5e1c73fc3752da67756fd272a8827f621e170184040494",
+        "assets/swivel.json": "d21c59858214248735a37f353bce5212f03c4a4248e43b1db2f33ab4b18ebe1a",
+        "assets/vent.azurelevel": "979c2802235f92c3ee0bb6dbb55ee70bb26bf8e3245e486c786e4cd2d8ffa674",
+        "assets/vent.gltf": "361bb213ec3468c5d68edf01f4b6ddafd9831cf876a609fb30b3f9bd84f13008",
+        "assets/vent.json": "323073e2708c7050026c68bd35d2978d8a5859e4b526fe8d42b6aa1df3147975"
+      },
+      "projectSHA256": "a1bed12f008925b1e05fccb538f061c90582806223165f2dbf048dd7a9f8e6be",
+      "matchedBaselinePose": true,
+      "matchedBaselineFrames": 7
+    },
+    "package": {
+      "frames": 164,
+      "simulationHz": 60,
+      "inputs": [
+        [
+          8,
+          70
+        ],
+        [
+          27,
+          71
+        ],
+        [
+          42,
+          70
+        ],
+        [
+          55,
+          70
+        ],
+        [
+          105,
+          71
+        ]
+      ],
+      "actorEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          41,
+          1
+        ],
+        [
+          88,
+          0
+        ],
+        [
+          104,
+          2
+        ],
+        [
+          142,
+          0
+        ]
+      ],
+      "hingeEdges": [
+        {
+          "frame": 13,
+          "degrees": 1.666667722306345,
+          "direction": 1
+        },
+        {
+          "frame": 32,
+          "degrees": 30.00000044529205,
+          "direction": -1
+        },
+        {
+          "frame": 47,
+          "degrees": 8.333337233702107,
+          "direction": 1
+        },
+        {
+          "frame": 110,
+          "degrees": 62.33332341818109,
+          "direction": -1
+        }
+      ],
+      "maxHingeDegreesPerFrame": 1.6666722021801945,
+      "delayedCueEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          67,
+          1
+        ],
+        [
+          93,
+          0
+        ],
+        [
+          130,
+          2
+        ],
+        [
+          150,
+          0
+        ]
+      ],
+      "layerNames": {
+        "3": "upper",
+        "4": "head",
+        "5": "leftEye",
+        "6": "rightEye"
+      },
+      "maxLayerWeightError": 7.28478632971985e-08,
+      "layerStepOffset": 0,
+      "traceSHA256": "20b9ce5099556e003e2d06a24c5d34037e16072c07648444601ce304fc63f77d",
+      "observationsSHA256": "40532bafb27fda77ceef4f99df655a3d11ef3aad5d25034bbd0d81c3e11648b0",
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\vent-native-package",
+      "playerSHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+      "releaseLogSHA256": "32afb9e71238b7a5f79b3c0b7141ad45bc4861c6b6efad474ac8f200310cf470",
+      "captures": {
+        "7": "9b3b397d1ee436efbd7e80211fceee98556ecddbb89f61990d5ff7d2b706aa5f",
+        "16": "aa555d8a59264ee6ccaa31126ca78432933498d5a21f7aac5f61b188b141ce49",
+        "34": "291133fa71529a5504153e4569090f9067be899724dac0514e5b17fa70affb7c",
+        "49": "a1a4ee90da76fd89e87d523ae8831e232915bbad55a23e29d81ddd7fd3b2dad5",
+        "94": "8220bd67e02f54c4d4c0bd3c83323006412830ac9670c19834e112b483647625",
+        "118": "bfa09c435da6b098402a33592be7460bdc353b7f4e45aa54fdc501cd9fca652b",
+        "163": "a6d50907b2a9bff32aee823a00bb3dc0531d9eb3d4799b0890e9f241753ef710"
+      },
+      "canceledDelayedEvents": [
+        {
+          "action": "open",
+          "triggerFrame": 8,
+          "interruptedFrame": 27
+        },
+        {
+          "action": "close",
+          "triggerFrame": 27,
+          "interruptedFrame": 42
+        }
+      ],
+      "nativeEntry": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\vent-native-package\\package\\Vent Operator.exe",
+      "launcherSHA256": "dfc2c3148d9125c9594ac40a7a65846da000f8cfb7cd4bdf19c8c89f3437e881",
+      "manifestSHA256": "d0e1a946ce972ec9ec825b146f9b0607ef7c292596fbe27094d05ad497cdae42",
+      "samePoseTrace": true,
+      "matchingCaptureFrames": 7
+    },
+    "preview": {
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\vent-editor-preview",
+      "editorSHA256": "40c71d5177372f36157549504570ea0f8ff9e69742c767e5d0f57483155a26db",
+      "frames": 164,
+      "stoppedToEdit": true,
+      "actorEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          26,
+          2
+        ],
+        [
+          41,
+          1
+        ],
+        [
+          88,
+          0
+        ],
+        [
+          104,
+          2
+        ],
+        [
+          142,
+          0
+        ]
+      ],
+      "delayedCueEdges": [
+        [
+          0,
+          0
+        ],
+        [
+          67,
+          1
+        ],
+        [
+          93,
+          0
+        ],
+        [
+          130,
+          2
+        ],
+        [
+          150,
+          0
+        ]
+      ],
+      "hingeDifferenceDegrees": 1.22375937756658e-05,
+      "maxLayerWeightError": 7.28478632971985e-08,
+      "canceledDelayedEvents": [
+        {
+          "action": "open",
+          "triggerFrame": 8,
+          "interruptedFrame": 27
+        },
+        {
+          "action": "close",
+          "triggerFrame": 27,
+          "interruptedFrame": 42
+        }
+      ],
+      "levelReference": "assets:/vent.azurelevel",
+      "traceSHA256": "0cce93a8ee2b710e46d1cde2b102e00db8196c2856e14440ae6c4b96e22a53d7",
+      "releaseLogSHA256": "85575b4016fcebad4b6c7f029c6350070dc533026b0d97db67458f565247cf3a",
+      "previewLoadedAtFrame": 16
+    },
+    "courtyard": {
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\courtyard-regression",
+      "frames": 48,
+      "movementMeters": 0.8000002503395103,
+      "matchedState": true,
+      "matchedFixedPixels": true,
+      "releaseLogSHA256": "4a309e753dbbb511a45947f4d22faa453643a9aae497ca3db596343701cf04d7",
+      "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-210838-main-public-asset-loading-a0f1af\\courtyard-candidate",
+      "fixedSHA256": "5b3486c98acae8b43b15b23ced4aa460dc83c5bf946f47baa54d0103928389ff",
+      "playerSHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b"
+    }
+  },
+  "reproducibility": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\build.py",
+      "sha256": "b86884096d28de0e6fcd886c836d9ee34beae7bb6e11999f96fef04228ec969f",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\build.py"
+      ]
+    },
+    "reflection.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\reflection.py",
+      "sha256": "f2d22a3b0b38617c9258955c66542ba50e2460c6a59e740f533709b98fb687f3",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\reflection.py"
+      ]
+    },
+    "replay_stages.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\replay_stages.py",
+      "sha256": "0acc9f264cc32b9b5113249f3f24313a3d0aefa1496abd6856f7f8ec7c46f425",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\replay_stages.py"
+      ]
+    },
+    "capture_stages_qrd.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\capture_stages_qrd.py",
+      "sha256": "0f3ac121405e25db707b457876c30d73052d4ca1c269e8ae3aeafb5d5caf8841",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\capture_stages_qrd.py"
+      ]
+    },
+    "regression.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\regression.py",
+      "sha256": "8ebb626b6e1f2505d42930f4707041010c7383929f45b28c7b41e6c432b16e11",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\regression.py"
+      ]
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\package.py",
+      "sha256": "9dda32231a396d284c7e4a59d19f58236df677b47880d004173d748b5a2488a9",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\package.py"
+      ]
+    },
+    "make_contact.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\make_contact.py",
+      "sha256": "4d217a7c615c436a48a404088aacfbf1f7b2d27a927ad8722e7456f2b3184af1",
+      "command": [
+        "python",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\make_contact.py"
+      ]
+    }
+  },
+  "comparisonImage": {
+    "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\player-pairs.png",
+    "sha256": "94cad596e9e9005069d1b0316e71bcc2a87e582b29e085df9b6112d98a9e2243"
+  },
+  "sharedMedia": {
+    "result": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\media-replay\\verification.json",
+    "manifestSHA256": "66fc1fd5955ce64937d55f113ec60e5b2d478e1066ded3612724335ac65be721",
+    "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-000918-main-linear-reflection-cutoff-16dbdb\\published-titles.json"
+  }
+}

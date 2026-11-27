@@ -161,6 +161,16 @@ void confidenceFixture(test::VulkanComputeFixture& host,const std::vector<char>&
     inputs.quantizeConfidence=false;const auto wide=capture(host,filter,1,inputs,p);
     for(unsigned i=0;i<width*height;++i)require(std::abs(wide[i*4+3]-std::floor(surface[i*4+2]*3)/7)<1e-6F,"Floating confidence must preserve unquantized values");
     require(std::abs(wide[3*4+3]-result[3*4+3])>1e-4F,"Quantization control must affect confidence");
+    p.maxReceiverRoughness=.66F;
+    const auto limited=capture(host,filter,0,inputs,p);
+    for(unsigned i=0;i<width*height;++i){
+        const bool eligible=surface[i*4+2]<p.maxReceiverRoughness;
+        for(unsigned channel=0;channel<4;++channel){
+            const auto offset=i*4+channel;
+            require(limited[offset]==(eligible?wide[offset]:0.F),
+                "Receiver roughness cutoff must preserve eligible RGBA and clear excluded receivers");
+        }
+    }
     std::cout<<"Confidence mip selection, quantization and surface channel passed\n";
 }
 void fullSurfaceFixture(test::VulkanComputeFixture& host,const std::vector<char>& shader){

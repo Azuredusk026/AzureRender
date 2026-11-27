@@ -34,6 +34,12 @@ void main(){
     ivec2 materialPixel=(ivec2(pixel)*2+1)*textureSize(surfaceData,0)/(imageSize(resultImage)*2);
     vec4 material=texelFetch(surfaceData,materialPixel,0);
     vec2 surface=vec2(material[int(parameters.rows[3].y)],material.g);
+    // Keep an excluded linear-ray receiver out of the coarse color and confidence pyramids.
+    float maxReceiverRoughness=parameters.rows[3].w;
+    if(maxReceiverRoughness>0.0&&!(surface.r<maxReceiverRoughness)){
+        imageStore(resultImage,ivec2(pixel),vec4(0));
+        return;
+    }
     float lod=clamp(surface.r,0,1)*parameters.rows[0].z;
     vec3 color;
     if(lod<parameters.rows[0].w)color=textureLod(pointColor,uv,0).rgb;

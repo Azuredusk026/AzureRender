@@ -11,6 +11,8 @@ struct ReflectionFilterParameters {
     std::array<float,2> depthDecode{1,0};
     bool reciprocalDepth=false;
     ReflectionColorEncoding encoding=ReflectionColorEncoding::MaxComponent;
+    // Positive when the input channel contains receiver roughness with a trace limit.
+    float maxReceiverRoughness=0;
     ReflectionFilterFrame frame(unsigned width,unsigned height,unsigned depthLevels,unsigned colorLevels) const;
 };
 std::array<float,3> encodeReflectionRadiance(const std::array<float,3>& color);
