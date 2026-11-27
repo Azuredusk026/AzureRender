@@ -194,3 +194,16 @@ python tools/run_playable_long_run.py `
 游戏表现遵循 [项目编辑与游戏界面](editor-game-ui.md)的动画和界面能力边界。模板使用公开测试模型展示玩法链路。Android 状态为 Deferred。
 
 发布工具由项目自行实现，复用 AssetDatabase、Level、安装许可和 Player。Python 标准库承担文件复制、进程调用和 SHA-256 计算。
+
+## Windows 资源路径
+
+安装和发布使用文件系统原生路径定位资源。
+运行时内部使用 UTF-8 字符串传递资源路径。
+着色器读取和文件名识别均按 UTF-8 解码。
+移动发布目录后，启动器从包内定位 Player、项目及着色器。
+
+公开方块检查编辑器和 Player 的中文与表情符号路径。
+《观测桌》1.0.0 检查中文和普通目录的两个启动入口。
+验收覆盖旧档加载、着色器初始化与退出资源释放。
+
+[主线路径验收收据](../acceptance/nr/evidence/2026-11-28/shader-utf8-mainline.json)

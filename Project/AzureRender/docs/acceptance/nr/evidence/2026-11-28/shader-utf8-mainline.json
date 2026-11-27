@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "2cb37fe9d5933ecf6bf4f7f873ee87d3fcf15ec8",
+  "sourceReceiptSHA256": "342ff9376cef68f4f88c7a9946cb07285283eeffbbe148f40bbcecadcdd08a58",
+  "sourceFailure": {
+    "batch": 3175,
+    "windowsError": 1113,
+    "narrowPathProbe": [
+      "1 narrow-error=1113 UTF-8=mesh.vert.spv",
+      "2 narrow-error=0 UTF-8=mesh.vert.spv",
+      "3 narrow-error=0 UTF-8=mesh.vert.spv"
+    ]
+  },
+  "pathContract": "着色器资源路径以 UTF-8 传递。文件名提取与二进制读取均通过文件系统路径显式解码。",
+  "built": {
+    "parent": "fb97e0f8df36e9fd227b97c4552a13a0540d47d9",
+    "builtSources": {
+      "Project/AzureRender/src/scenes/CharacterMaterialUv.inc": "e75e92042d620af008cec96ee39abeceb90f2166ef544e33ab8fa596544d52a2",
+      "Project/AzureRender/tools/test_unicode_outputs.py": "88abdfc78b23567f24b34fef738c77bf16a129fbe4cbea3dbadf51721de4b22e"
+    },
+    "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "editor": "65881c5545e9067f71b9d6b0b830146496b802c385cb8fdae7970fcff2ba6f80",
+    "player": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2"
+  },
+  "ctest": {
+    "Release-ctest.log": "adcf52d46a90831855bcfc697dd77f149294db756495b61aa5fce8f320c5662b",
+    "Debug-ctest.log": "4a5877ec4fa6b953cd8f46dc99188b87723d453d5d4bc92bc8243d825f1913e5"
+  },
+  "dispatch": [
+    [
+      3250,
+      "main-utf8-shader-path-build",
+      "succeeded",
+      0
+    ],
+    [
+      3251,
+      "main-utf8-shader-path-desk",
+      "succeeded",
+      0
+    ],
+    [
+      3252,
+      "main-utf8-shader-path-regression",
+      "succeeded",
+      0
+    ],
+    [
+      3254,
+      "main-utf8-shader-path-shared-media",
+      "succeeded",
+      0
+    ]
+  ],
+  "inputAudit": {
+    "version": "1.0.0",
+    "manifestFiles": 18,
+    "legacySlots": 7,
+    "publicCubeSHA256": "cea4ff4c1aeadf9d63fd18d514e38bbcc31444e0c4a9e439ef7500eee732f931",
+    "cubeDocument": {
+      "version": "2.0",
+      "generator": "AzureRender public smoke-test asset",
+      "extras": {
+        "license": "CC0-1.0"
+      }
+    },
+    "cubeNodes": [
+      "unit-cube"
+    ]
+  },
+  "desk": {
+    "sampleVersion": "1.0.0",
+    "contentCommit": "b9b31f6",
+    "sourceManifestSHA256": "d18118800fd920918790be475945d2b73803077821d876c441a79a8b136cedb8",
+    "manifestSHA256": "e4987b207454016c79ade136decd182743a2a50f35221ddcdf0912e87f00754a",
+    "playerSHA256": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2",
+    "publicCubeSHA256": "cea4ff4c1aeadf9d63fd18d514e38bbcc31444e0c4a9e439ef7500eee732f931",
+    "contentFiles": {
+      "game/assets/character.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+      "game/assets/character.gltf.azmeta": "865cf6a3bb5ec004063512c1d608ca2de1d4368b18863ca78635bea8882a7162",
+      "game/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+      "game/assets/cube.gltf.azmeta": "5be439d37ed35632efaffb4988eed563b673d6db7fa88755c3117b8603afbd2a",
+      "game/assets/desk-brass.gltf": "3644e8262203c8762b99e2722cdfa791d4c9f0745e1fae0fee502076370ce5a2",
+      "game/assets/desk-brass.gltf.azmeta": "e5c876617310aee76d21275ec5f62a81877cb4737d441b0e7a80734d6c4a20ad",
+      "game/assets/desk-paper.gltf": "251d7e603e624809e81ccd95fd99432dc8d7853a5bbce418a97f78bf4ae8db9b",
+      "game/assets/desk-paper.gltf.azmeta": "21a01d5a9030b740f4e4c9cb9229779e4a875d122e409f31cbe273f161232b06",
+      "game/assets/observation-desk-content.json": "14e22bb3c53fecce808d9f3f170d2db36b6c3afcc1fcbfe31f09781277019e92",
+      "game/assets/observation-desk-content.json.azmeta": "c2d2dfde75ec04b82e3ebf1bd71c34652cba32c11943fffb87eaa4b98e89a101",
+      "game/assets/pomodoro.lua": "e6120ff091179dda924c78f2e61c10603e86075e12a663d1770681bf81c1b0b2",
+      "game/assets/pomodoro.lua.azmeta": "2c140d572d2acc8278e81b13a85a8de44cf1fee44571089fdfc9f8da983c8d94",
+      "game/assets/room.azurelevel": "e658bd894385c4c7a86f0c3676132f4b1d95b37a77151d0cb8d8021ab2d61ac0",
+      "game/assets/room.azurelevel.azmeta": "e3e6ab56352aa8c1cd4b09022dbeeca2d0d796e9ec661d28e766823c7c3b6eb9",
+      "game/assets/timer.rml": "b9537fc14f182e20386fa5f54a56e30af8bb1900f29ae41592b7ec1f29c48e1d",
+      "game/assets/timer.rml.azmeta": "d85447245c6a29c4abb047c0b35c6adcf82ce4357ae3f10ec4de7de33d393b64",
+      "game/project.azureproject": "9066e4f3102a01b7a136b40c715d98057cf47d39c3dff9b2a8d400fb5cf2e401",
+      "GAME-GUIDE.md": "61a31c5b883d2b0caac694d729a7b7ca60764251a0e89abaf65fcb60fef4e514"
+    },
+    "legacySaveSHA256": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-room-event-local-desk-calibration.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+      "save-room-story-checkpoint-local-desk-calibration.json": "d9ce09e1e247ba8f52d4625b7723d361b52955f161dc5afa9d94219f61606551",
+      "save-room-story-checkpoint.json": "921cde63b2da58d6fef5a22a19ee910a205a1db9cc08f29dc740692c4438ea1d",
+      "save-room-unlocks.json": "b7dcdc84fec7589f51553743bc97af6a1817879872c44a54f5c843b2456ae329",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-work-calendar.json": "e8116783dd601d3c064d9cf70c22f04cd4255eb07c1b21462fb51f84fb84c42f"
+    }
+  },
+  "matrix": {
+    "cases": [
+      {
+        "path": "搬移验证/观测桌 可玩目录",
+        "entry": "Observation Desk.exe",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "27de851fa089027c369ad509b18725dd10eaa328fda0de8a29691f0a06acf077",
+        "reportSHA256": "4d5fcb5e31f129266bb47589026c51b9a6b7fc7430f1ed7fad910559544b68bf"
+      },
+      {
+        "path": "搬移验证/观测桌 可玩目录",
+        "entry": "start-game.cmd",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "6889b178dd9f2533121a7839f8710082b45e92a72ee6b4a2afe3df2b625fc92d",
+        "reportSHA256": "ea5323decb361bc51c129bd7c4708b9ec06718009dfe74cadf9778bc95e8b3bc"
+      },
+      {
+        "path": "中文/房间 样例",
+        "entry": "Observation Desk.exe",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "3bf750326214e4cba7f4ed60afe54438fe30710587a2c6d4e8dab46509dc9485",
+        "reportSHA256": "af8cdec33fe233b3fc90c9d29644aedf3058ead00975c4d8150f3d2f11843052"
+      },
+      {
+        "path": "中文/房间 样例",
+        "entry": "start-game.cmd",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "1286c0f7ab67d94c61085eeb53fef96b632c475310ada6930be63cf6c3eba42c",
+        "reportSHA256": "b51d528db73ab5099e767e4a35f334e967d8c327f4eb802fae0a87e593dc4c0f"
+      },
+      {
+        "path": "ordinary/Observation Desk",
+        "entry": "Observation Desk.exe",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "f03cfc7662af13fb1ef0afa37fcd7982b62970892939a3b404d947ca7136e2db",
+        "reportSHA256": "5026f727775d7bd273675466fde2739e3609207728dfee6a3f25e5cc0312e423"
+      },
+      {
+        "path": "ordinary/Observation Desk",
+        "entry": "start-game.cmd",
+        "title": "AzureRender",
+        "legacyReplay": true,
+        "shaderPipelines": true,
+        "exit": 0,
+        "buffersAfterExit": 0,
+        "imagesAfterExit": 0,
+        "logSHA256": "8cd901078ed3f2bded00ddfc11213bf635ce8e015e32b0d97236b85f7fe2139a",
+        "reportSHA256": "2df39866017447a8f39249caed1fd534526297fc1e79dbface427819428cd876"
+      }
+    ],
+    "legacyBatch": 3159,
+    "legacySaveSHA256": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-room-event-local-desk-calibration.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+      "save-room-story-checkpoint-local-desk-calibration.json": "d9ce09e1e247ba8f52d4625b7723d361b52955f161dc5afa9d94219f61606551",
+      "save-room-story-checkpoint.json": "921cde63b2da58d6fef5a22a19ee910a205a1db9cc08f29dc740692c4438ea1d",
+      "save-room-unlocks.json": "b7dcdc84fec7589f51553743bc97af6a1817879872c44a54f5c843b2456ae329",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-work-calendar.json": "e8116783dd601d3c064d9cf70c22f04cd4255eb07c1b21462fb51f84fb84c42f"
+    },
+    "sourceProjectUnavailable": true,
+    "sourceInstallUnavailable": true,
+    "retainedPackage": "matrix/ordinary/Observation Desk",
+    "packageManifestSHA256": "e4987b207454016c79ade136decd182743a2a50f35221ddcdf0912e87f00754a",
+    "verifiedPackage": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\matrix\\ordinary\\Observation Desk"
+  },
+  "publicCube": [
+    {
+      "label": "baseline-player",
+      "expectedPass": false,
+      "exitCode": 1,
+      "command": [
+        "D:\\Tools\\Python311\\python.exe",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\tools\\test_unicode_outputs.py",
+        "--executable",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\engine\\bin\\AzurePlayer.exe",
+        "--source",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\public-cube.glb",
+        "--resource-root",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\narrow-path-probe\\搬移验证\\观测桌 可玩目录\\share\\AzureRender",
+        "--output",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\baseline-player"
+      ],
+      "programSHA256": "a2c97da862f917d18b96d442fa2fd769f3e867f507bb302518589c5514a0943e",
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\baseline-player",
+      "testLogSHA256": "c1adf976f5ea4424758afb4d292861352442e68ce6dfee0d452a48fb5420067f"
+    },
+    {
+      "label": "candidate-player",
+      "expectedPass": true,
+      "exitCode": 0,
+      "command": [
+        "D:\\Tools\\Python311\\python.exe",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\tools\\test_unicode_outputs.py",
+        "--executable",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\narrow-path-probe\\搬移验证\\观测桌 可玩目录\\bin\\AzurePlayer.exe",
+        "--source",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\public-cube.glb",
+        "--resource-root",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\narrow-path-probe\\搬移验证\\观测桌 可玩目录\\share\\AzureRender",
+        "--output",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\candidate-player"
+      ],
+      "programSHA256": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2",
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\candidate-player",
+      "testLogSHA256": "037294f270d328627bf6a7d4f992430bbdb80f0a93ca93c19322e269da867073"
+    },
+    {
+      "label": "candidate-editor",
+      "expectedPass": true,
+      "exitCode": 0,
+      "command": [
+        "D:\\Tools\\Python311\\python.exe",
+        "-B",
+        "-X",
+        "utf8",
+        "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\tools\\test_unicode_outputs.py",
+        "--executable",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\engine\\bin\\AzureRender.exe",
+        "--source",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\public-cube.glb",
+        "--resource-root",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\narrow-path-probe\\搬移验证\\观测桌 可玩目录\\share\\AzureRender",
+        "--output",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\candidate-editor"
+      ],
+      "programSHA256": "65881c5545e9067f71b9d6b0b830146496b802c385cb8fdae7970fcff2ba6f80",
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\candidate-editor",
+      "testLogSHA256": "6fe497df7c76ff0a371a4411d6edafe1f1975b6773a35f2e98aaa0eb73f3224e"
+    }
+  ],
+  "regressions": {
+    "courtyard": {
+      "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\courtyard-regression",
+      "frames": 48,
+      "movementMeters": 0.8000002503395103,
+      "matchedState": true,
+      "matchedFixedPixels": true,
+      "releaseLogSHA256": "60e2cfcb75c8fa8c400369ef8e018bc5e828658a84b217eb7eba2094552fb52b",
+      "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-020257-main-optional-foot-grounding-d1af0d\\courtyard-regression",
+      "fixedSHA256": "5b3486c98acae8b43b15b23ced4aa460dc83c5bf946f47baa54d0103928389ff",
+      "playerSHA256": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2"
+    },
+    "footPlantDefaults": {
+      "legacy-default": {
+        "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\legacy-default",
+        "frames": 430,
+        "playerSHA256": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2",
+        "runtimeSHA256": "ea259a3ba76df6b359be9ae48edf4a597cd215a5fdf3af6ccee15b6e4964cc74",
+        "releaseLogSHA256": "a75d352199acfb360a8a045eaba272cd05169858de2f8583ae46883b48b8eb5b",
+        "identicalToPreviousImplicitAndExplicit": true
+      },
+      "settings-default": {
+        "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\settings-default",
+        "frames": 430,
+        "playerSHA256": "21399017e699cc1f7344706d8fb86461021d7d72dc1e3802b1c3b7cb3056aca2",
+        "runtimeSHA256": "1b965c3b40fb386f0749a6172af87799a96c102d7cbcd7499a8f19c17f7a071f",
+        "releaseLogSHA256": "029f5f272ea8d202f7119f7a88b7a8c8579af08bb2066c665f194290465a4a5e",
+        "identicalToPreviousImplicitAndExplicit": true
+      }
+    }
+  },
+  "reproducibility": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\build.py",
+      "sha256": "e8825811a7eaa6a422b9c87a7387ce4a8f8d65e8ab9e8e6e656e0c486c2683d6"
+    },
+    "desk.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\desk.py",
+      "sha256": "8820dcff2f31ab97f7ff9a51f87b0a9bdb829c856597792bfb50b1ce3fdcaf3d"
+    },
+    "verify_package_matrix.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\verify_package_matrix.py",
+      "sha256": "95c7f2fbf3678914e3b4c55575234057122f31c5191c6d6f670283347be24d6a"
+    },
+    "regress.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\regress.py",
+      "sha256": "2c9bd6ae65f64fc03dacb3ac6720b07228f0e1394be2cea7cac24a0d7e2a3448"
+    },
+    "stock_courtyard.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\stock_courtyard.py",
+      "sha256": "0f6904153dcd003da2e98738aa4c5ae372b940c3b147119b91939b38bf888843"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\package.py",
+      "sha256": "42b7a393f7964847cfefc5da244874f5d98e29c236306c42dff652cbc1a45553"
+    }
+  },
+  "sharedMedia": {
+    "result": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\media-replay\\verification.json",
+    "manifestSHA256": "40a2dab3fa941d8cb7d574e8c7ca81efff4a448898d1b0a68b94a65e0d1e40a8",
+    "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-031038-main-utf8-shader-path-9a5c44\\published-titles.json"
+  }
+}

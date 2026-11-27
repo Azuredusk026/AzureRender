@@ -7,7 +7,7 @@ from pathlib import Path
 import tempfile
 
 
-def run(executable, source, root):
+def run(executable, source, root, resource_root=None):
     root.mkdir(parents=True, exist_ok=True)
     model = root / '图 🎨 模型.GLB'
     shutil.copy2(source, model)
@@ -27,9 +27,13 @@ def run(executable, source, root):
         assert generated.returncode == 0 and scene.is_file(), generated.stdout + generated.stderr
     capture = root / '截图 🎨'
     report = root / '运行 🎨.json'
+    resource_args = []
+    if resource_root is not None:
+        assert (resource_root / "shaders/mesh.vert.spv").is_file(), resource_root
+        resource_args = ["--resource-root", str(resource_root)]
     result = subprocess.run([str(executable), '--editor-project' if executable.stem == 'AzureRender' else '--project', str(project / 'project.azureproject'), '--asset', str(model), '--capture-dir',
                              str(capture), '--capture-frames', '2', '--capture-fps', '4',
-                             '--runtime-report', str(report)], cwd=root, capture_output=True,
+                             '--runtime-report', str(report), *resource_args], cwd=root, capture_output=True,
                             encoding='utf-8', errors='replace', timeout=90)
     (root / 'stdout.log').write_text(result.stdout, encoding='utf-8')
     (root / 'stderr.log').write_text(result.stderr, encoding='utf-8')
@@ -50,6 +54,8 @@ if __name__ == '__main__':
     parser.add_argument('--executable', type=Path, required=True)
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--resource-root', type=Path, help='Runtime resources, including shaders, under the path being tested')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='azure-unicode-') as temporary:
-        run(args.executable.resolve(), args.source.resolve(), args.output.resolve() if args.output else Path(temporary))
+        run(args.executable.resolve(), args.source.resolve(), args.output.resolve() if args.output else Path(temporary),
+            args.resource_root.resolve(strict=True) if args.resource_root else None)

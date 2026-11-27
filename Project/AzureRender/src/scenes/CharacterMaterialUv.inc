@@ -1,6 +1,6 @@
 // The renderer owns reference variants beside its existing material pipelines.
 std::vector<char> CharacterSceneRenderer::readReferenceVertexProgram(const std::string& path) const{
-    const auto name=std::filesystem::path(path).filename().string();
+    const auto name=std::filesystem::u8path(path).filename().u8string();
     const bool geometry=name.size()>9&&name.compare(name.size()-9,9,".vert.spv")==0
         &&(name.rfind("mesh",0)==0||name.rfind("outline",0)==0||name.rfind("character_snapshot_depth",0)==0);
     if(!referenceCameraPrepared_||!geometry)return readBinaryFile(path);
