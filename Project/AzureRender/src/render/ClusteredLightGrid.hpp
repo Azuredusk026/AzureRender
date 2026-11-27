@@ -7,7 +7,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 namespace azurerender {
@@ -53,6 +55,7 @@ public:
             clusters_.swap(replacement);
         }else for(auto& cluster:clusters_)cluster.clear();
         desc_=desc;
+        clipBounds_.reset();
         assignmentCached_=false;receiverPacked_=false;
     }
 
@@ -139,20 +142,12 @@ public:
                 && light.shape.receivers.surfaces && !light.shape.receivers.characters
                 && std::isfinite(desc_.projectionScaleX) && std::abs(desc_.projectionScaleX)>1e-12F
                 && std::isfinite(desc_.projectionScaleY) && std::abs(desc_.projectionScaleY)>1e-12F;
-            const auto interval=[&](unsigned cell,unsigned count,double scale,double offset){
-                const double a=((2.0*cell/count-1)-offset-1e-5)/scale;
-                const double b=((2.0*(cell+1)/count-1)-offset+1e-5)/scale;
-                return std::array<double,2>{std::min(a,b),std::max(a,b)};
-            };
+            const auto* bounds = clipBox ? &clipBounds() : nullptr;
             for (std::uint32_t z = firstZ; z <= lastZ; ++z) {
-                const auto depthBounds=clipBox?std::array<double,2>{
-                    desc_.nearPlane*std::pow(double(desc_.farPlane)/desc_.nearPlane,double(z)/desc_.z)*(1-1e-4),
-                    desc_.nearPlane*std::pow(double(desc_.farPlane)/desc_.nearPlane,double(z+1)/desc_.z)*(1+1e-4)}:std::array<double,2>{};
                 for (std::uint32_t y = firstY; y <= lastY; ++y) {
-                    const auto yBounds=clipBox?interval(y,desc_.y,desc_.projectionScaleY,desc_.projectionOffsetY):std::array<double,2>{};
                     for (std::uint32_t x = firstX; x <= lastX; ++x) {
-                        if(clipBox&&!clusterIntersectsInfluenceBox(*light.clusterBox,
-                            interval(x,desc_.x,desc_.projectionScaleX,desc_.projectionOffsetX),yBounds,depthBounds,desc_.orthographic))continue;
+                        if (bounds && !clusterIntersectsInfluenceBox(*light.clusterBox,
+                            bounds->x[x], bounds->y[y], bounds->depth[z], desc_.orthographic)) continue;
                         clusters_[linearIndex(x, y, z)].push_back(
                             static_cast<std::uint32_t>(index));
                     }
@@ -219,6 +214,40 @@ public:
     [[nodiscard]] const ClusterGridDesc& desc() const noexcept { return desc_; }
 
 private:
+    using Interval = std::array<double, 2>;
+    struct ClipBounds {
+        std::vector<Interval> x, y, depth;
+    };
+    const ClipBounds& clipBounds() {
+        if (!clipBounds_) {
+            // The outward-padded frustum intervals depend only on the grid projection.
+            const auto axisBounds = [](unsigned count, double scale, double offset) {
+                std::vector<Interval> ranges(count);
+                for (unsigned i = 0; i < count; ++i) {
+                    const double low = ((2.0*i/count-1)-offset-1e-5)/scale;
+                    const double high = ((2.0*(i+1)/count-1)-offset+1e-5)/scale;
+                    ranges[i] = {std::min(low, high), std::max(low, high)};
+                }
+                return ranges;
+            };
+            ClipBounds bounds{axisBounds(desc_.x, desc_.projectionScaleX, desc_.projectionOffsetX),
+                              axisBounds(desc_.y, desc_.projectionScaleY, desc_.projectionOffsetY),
+                              std::vector<Interval>(desc_.z)};
+            const double depthRatio = double(desc_.farPlane)/desc_.nearPlane;
+            const auto slice = [&](unsigned edge) {
+                return desc_.nearPlane*std::pow(depthRatio, double(edge)/desc_.z);
+            };
+            double previous = slice(0);
+            for (unsigned z = 0; z < desc_.z; ++z) {
+                const double next = slice(z+1);
+                bounds.depth[z] = {previous*(1-1e-4), next*(1+1e-4)};
+                previous = next;
+            }
+            clipBounds_ = std::move(bounds);
+        }
+        return *clipBounds_;
+    }
+
     struct AssignmentKey {
         std::array<float,3> clusterPosition{},viewPosition{};
         float radius=0;
@@ -246,6 +275,7 @@ private:
         return (static_cast<std::size_t>(z) * desc_.y + y) * desc_.x + x;
     }
     ClusterGridDesc desc_;
+    std::optional<ClipBounds> clipBounds_;
     std::vector<std::vector<std::uint32_t>> clusters_;
 };
 

@@ -1,0 +1,878 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "1b86c868282d52f94c66bdadc48ffd555a6d6856",
+  "commonGridPrerequisite": "7ce992be90c91e12d599a240dc5532e713cf7359",
+  "productionPath": "Project/AzureRender/src/render/ClusteredLightGrid.hpp",
+  "sourceEvidenceSHA256": "5ca3f47fed941d6581e21f66660e9b8e2dd0b1fe19642c766c258fe23aebaf8d",
+  "sourceEvidenceRelPath": "Project/AzureRender/docs/acceptance/evidence/2026-11-27/light-influence-original.json",
+  "scope": {
+    "shaders": "基线与候选使用同一着色器集合。",
+    "cpu": "在共用网格模块内分开量测光源分配和接收者打包。输入来自两档庭院实际回放的 240 个相机姿态。",
+    "exact": "逐帧串行记录全部网格头与索引。额外覆盖非对称透视及正交重配置。",
+    "visual": "4 灯及 48 灯庭院和原创探索，各核对 240 帧运行状态与五对同机位画面。",
+    "release": "运行时计时探针与整帧尾延迟候选由独立工作线维护。"
+  },
+  "routeSHA256": "2d51853893f6b0332d2a48e4b5aef2a5d63ca33c3c999caf125bbc376ba220dd",
+  "assetHashes": {
+    "dark/assets/courtyard.azurelevel": "790726b5c04ea5afb639bcddfa85d2af461281ca7b9895a0862479f4af643a7e",
+    "dark/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+    "dark/assets/guide.gltf": "728038e1e60d9f6b518372d76bcd7e0b3ab7522840ccb66b80edbcc575ca0696",
+    "dark/assets/hero.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+    "dark/assets/locomotion.json": "fc2aa99243b2816d1b5c2ff2ce63a42deca6282f1e842db659e29123e84c8088",
+    "dark/project.azureproject": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+    "exploration/assets/CHARACTER-LICENSE.txt": "5c053d23e1c7ded34c7eb4736205666cfd7cbaf2117ece0ff732394688db1d05",
+    "exploration/assets/CHARACTER-LICENSE.txt.azmeta": "112dbce77d9d54bed3205321d10197e90e0285608fa99645a624853a2d466465",
+    "exploration/assets/checkpoint.lua": "3a146f46ab18262f1b824758dcd2932a3c885a6798040ccf70e4e508faddc2e4",
+    "exploration/assets/checkpoint.lua.azmeta": "6eb1b2c410a6057986ebf7c061bf014fe2b6085b23c630641935b8425532bebb",
+    "exploration/assets/collectible.lua": "8892efc88fdec38fce1897673f2bfcb0418ace9a20c49b616b1a69bf3983cc6b",
+    "exploration/assets/collectible.lua.azmeta": "2ff1dc508edb078db10fc762f918d06e1f1152cdd11e6af8ada5ce2f7fb38a74",
+    "exploration/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+    "exploration/assets/cube.gltf.azmeta": "fcca2e6ad79c25bc7bf39ba82cd85519f8206f0b229efbaf3e8803f31d1f947d",
+    "exploration/assets/door.lua": "a721e54b988955bdf6bb80cfb2b8df23103bcdc26e2cb42b27d1694e5a1b6b50",
+    "exploration/assets/door.lua.azmeta": "2ffcaefdf14a1c61865118e7db26bdd2d89c5fcdc67a931ddfb1aaf36eb1c619",
+    "exploration/assets/environment/arch.glb": "7633ede1c17880a63b59306cec9778adecc0abf897236ef8594c7f437e6dd025",
+    "exploration/assets/environment/arch.glb.azmeta": "30e627aa2570bfa6e8379d1585817bcebbdc116f56b0741239c54d5f04393e88",
+    "exploration/assets/environment/blender-version.txt": "f99607f24ed356f458cdad9f1b5ecb0771fc1570dc4ccdb400e09734a410cea5",
+    "exploration/assets/environment/blender-version.txt.azmeta": "b678d6d1575adb2027ffd112fa377d9f5759725771948fed344b4db84690d446",
+    "exploration/assets/environment/branch.glb": "e4316ec4a0d0e7ac94c515d1ca65d935643e1d7da983768edc583c8dbc23a14c",
+    "exploration/assets/environment/branch.glb.azmeta": "d8849367624e4d8ac8924d6cd88fd6f1cbad3406d126566cac35dc9125ddf893",
+    "exploration/assets/environment/ground.glb": "01bfaafa194c25e5396f3be2d0ea54b5724369f58e343988fe97cce564cdec9f",
+    "exploration/assets/environment/ground.glb.azmeta": "dea25cce9fc6a352de58162a9f21be58c0d89b58db09d9d05a24d8748525d210",
+    "exploration/assets/environment/leaf-albedo.png": "2ce484c20ca03613409659933fd24d66ff258575f0f1ac9bed39feb0b9fb492e",
+    "exploration/assets/environment/leaf-albedo.png.azmeta": "4beb44743cf35d00c2c7f63e5eaa39ec1e8e2927c09d0587068a306be7f0afc4",
+    "exploration/assets/environment/leaf-normal.png": "da9e6b7b440547bb8f87cec0289911f0da3820c1412f507d03d73e5c79ef7ccb",
+    "exploration/assets/environment/leaf-normal.png.azmeta": "310b0670eb07b751b0c1842a71bb3e411b64f6b0b5300abda175d12dda95eb5a",
+    "exploration/assets/environment/leaf-orm.png": "fe67c1b3818365d80d80c4e91716f4241df0b4b11e4ca2bad1766126ae36ca4e",
+    "exploration/assets/environment/leaf-orm.png.azmeta": "ffd538fe247a7accad39d0b648ee86d5c761d5f2a121ed477929c2ff8db3190e",
+    "exploration/assets/environment/relic-albedo.png": "bc81559cfd8344feeac5c60bbda7c9243256e661f0c776dbd2035c92508bb1b6",
+    "exploration/assets/environment/relic-albedo.png.azmeta": "ee27fc1cc5c80461bfb1830e6aa58af56cf66bc323cc838f2a61ab50c3b6396d",
+    "exploration/assets/environment/relic-normal.png": "ce0c4bd5e36902e760cc647c099d1d5febd8278bf65c7e82fb0c3a6e4c782272",
+    "exploration/assets/environment/relic-normal.png.azmeta": "7c0691e3b73b90d6ee34ec15694ddafac71fe6749192e07f80c146de64b0f700",
+    "exploration/assets/environment/relic-orm.png": "8917840dba8f44cd989f83b4a8a351dd41d624744f8fd4b29d02d52ab512be5b",
+    "exploration/assets/environment/relic-orm.png.azmeta": "b71a051d8076a7430d1ee6bdb04efb39a00fbef5e6fd13e4f103fa979f16b0b9",
+    "exploration/assets/environment/relic.glb": "fac1908292b7287a9d1b3d3664592a20d0bb09634a80ccab5252c34c93fdc5de",
+    "exploration/assets/environment/relic.glb.azmeta": "eda2c01c8c29e84f067e1332c061a97073fc9f530e0071aa42e26371f9e4a12c",
+    "exploration/assets/environment/rock.glb": "242973dfef235a51873fa3dd58159c8b6c3974aed4dcda8595d932abe6d96f6f",
+    "exploration/assets/environment/rock.glb.azmeta": "0f4905d789504f03e61f714e261136e44f7e39221ebd2f08a36f3a3b3ce5ff6a",
+    "exploration/assets/environment/ruin.glb": "aa4c41d748d0b545a221a93748a83d5be5d6a8213b73d908d3825b0e3711cbbc",
+    "exploration/assets/environment/ruin.glb.azmeta": "ab05887731571f2dd466a8999fe9e9b6ca668c2d3fda845047ffd463b174902e",
+    "exploration/assets/environment/sand-albedo.png": "2c785bf9aca137dc951e970255c16969fc366bcd4224b76d58d12aeefebad955",
+    "exploration/assets/environment/sand-albedo.png.azmeta": "655a7cbd203b7253ac8af2a11affcba21c8fd1183e4f4e0bba34e1e6f47714ee",
+    "exploration/assets/environment/sand-normal.png": "8f625e97bcbd68aac8d823dc4e8e780fc26e6beabe81aca90b268698af9d435c",
+    "exploration/assets/environment/sand-normal.png.azmeta": "82b1b631158d3a60af946c3572e18cbd6a6b7d01c84fed6995c08504718d0294",
+    "exploration/assets/environment/sand-orm.png": "91df709dcf0a5253b32dd8e29b734f2b3a8642ccd2a092d6054fff8ebe75daea",
+    "exploration/assets/environment/sand-orm.png.azmeta": "e1be89124effea759a6ea504c184a3f11000da0c9f5697c5edea9a39cecee298",
+    "exploration/assets/environment/shrub.glb": "9e694b66a2b2b7e06c686707be15aac081b26719e2ac65332af812bd35d16a89",
+    "exploration/assets/environment/shrub.glb.azmeta": "c7c3a8e30f8ed28e504b8e92b0677d475037e55f125b91d833950d120a695d3e",
+    "exploration/assets/environment/stone-albedo.png": "01f581c65304fe10e5bd52282f40c4ac4bb7783236cbdd38b5ddde4a23e3b308",
+    "exploration/assets/environment/stone-albedo.png.azmeta": "8784a8cbe31c8bf151cb434bdc1d9f7bf7641c55c27cc62dfd7711c06a0cac92",
+    "exploration/assets/environment/stone-normal.png": "f3afd237f207d4f2f5e12af44ea0887aefd7a6f7075d64ffb070c83bbdf00803",
+    "exploration/assets/environment/stone-normal.png.azmeta": "2d13a16526b52dcd685f34cbfd4c0dce0071d4d9b7b1b788ef12c0739160ddff",
+    "exploration/assets/environment/stone-orm.png": "a97e73beb30c683ffc3270ac9306cbba77e12da69d4b17b5f343058856ae4f7a",
+    "exploration/assets/environment/stone-orm.png.azmeta": "61d5e4b285eea58989088fce313eb1e0c0932c48683e6debb63bf8566479067a",
+    "exploration/assets/environment/trail.glb": "c973efcf8e175e2b1b7858d201713739d73bd1bd69cbe9378ca6c03f77a0c3d9",
+    "exploration/assets/environment/trail.glb.azmeta": "0187656843c63ba4c302114d551f11e3787abc2d8e32bee8a6e4e90c23d5dedb",
+    "exploration/assets/exploration.azurelevel": "fca9991c7d7cdcd12610760ddc4a8410e4cfe870e9354a4d961fb0b7546f33fa",
+    "exploration/assets/exploration.azurelevel.azmeta": "c28917e7d5a6484261204eae42157571242422f04b21d441afec57ceb7e883be",
+    "exploration/assets/goal.lua": "43b2722d2ba9f6b44847b51fb8757d341e65428e9e345f20c98a1a048e1b4342",
+    "exploration/assets/goal.lua.azmeta": "7a16c8dcf6ec2067f3d6b691b358cb8b3505a616608f16f7a8a1c2b77b5a11d4",
+    "exploration/assets/guide.gltf": "728038e1e60d9f6b518372d76bcd7e0b3ab7522840ccb66b80edbcc575ca0696",
+    "exploration/assets/guide.gltf.azmeta": "315faa93f4a65fc8f8c9c8835b1038d3f89a38904259d95c1df7b16c38e51edc",
+    "exploration/assets/guide.lua": "bfc24c190f057684346941ff1e8d871b37e6aec707641a1d79c784287091aa15",
+    "exploration/assets/guide.lua.azmeta": "08e936977bb33f11517073e2c998d5f352d5f15ce1781a1855b3bf167077c609",
+    "exploration/assets/hero.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+    "exploration/assets/hero.gltf.azmeta": "5136f4b891b78ee0460364170bee9929b65a43465eb28bdfaa22df625d6fd50a",
+    "exploration/assets/hero.lua": "084674eb291c36b734616fd7db984d8613b4b9a57af04f809773fc6de2768acc",
+    "exploration/assets/hero.lua.azmeta": "179b360d8aec829b3f5c6a55b7c5685a2ab2a8bdf6a6e63e94b4ca16858bf040",
+    "exploration/assets/hud.rml": "cdc3eb24985bf79c2cd60c6a38faad55e389d0b997eaa786de718e20242c61c1",
+    "exploration/assets/hud.rml.azmeta": "eb9ad655f779009b4b30806b23029e15aab19661ae0ceea85795330254f5a014",
+    "exploration/assets/locomotion.json": "fc2aa99243b2816d1b5c2ff2ce63a42deca6282f1e842db659e29123e84c8088",
+    "exploration/assets/locomotion.json.azmeta": "607ce03e1d191e0842dcda10373c612e614b1724221a002126dea15845a99ab3",
+    "exploration/assets/platformer/audio/coin.wav": "8d8e51709a430aaa5da65c6f29cb8e4321282139533e3f3e4968c1755ff4f039",
+    "exploration/assets/platformer/audio/coin.wav.azmeta": "140b33fb63a645f990736bea04d068430b14ed5100f513cfefddea9c9f196afe",
+    "exploration/assets/platformer/audio/finish.wav": "66152f6d4f12740447251f4de9adce9284de6a32b7e25710f481c4f129292014",
+    "exploration/assets/platformer/audio/finish.wav.azmeta": "c05ce4ec411e087765e54415ef2eff70b0ceee2866b71eb6ef6935862c8cdcd4",
+    "exploration/assets/platformer/audio/jump.wav": "8baa929fe677c5d8024db4bdf322c80d067008a18dbcbd8782b86c86c6cb7d20",
+    "exploration/assets/platformer/audio/jump.wav.azmeta": "fab7bd8c9837eebb591de731d61e85d37a4949438219555a9cc1836eb8c4ce82",
+    "exploration/assets/platformer/audio/land.wav": "ee2c850f7c5b114e113b8ebbed1f76bc80390913633937ebefb4bb4911db7e1b",
+    "exploration/assets/platformer/audio/land.wav.azmeta": "f3cad7188225c3ed0dc87c5836691042417aba55e23143406d7218db878430f5",
+    "exploration/assets/platformer/audio/respawn.wav": "158b7ffbe6ad00b997210b7fc48efd001baace9daa6bfacdbc16dacaa07e9e26",
+    "exploration/assets/platformer/audio/respawn.wav.azmeta": "abc87b9308c747b4f0451081eb0222145386b67665a87ba37b04debb6bacc126",
+    "exploration/assets/platformer/CHARACTER-LICENSE.txt": "5c053d23e1c7ded34c7eb4736205666cfd7cbaf2117ece0ff732394688db1d05",
+    "exploration/assets/platformer/CHARACTER-LICENSE.txt.azmeta": "2c0ebcd5a5a0209fa11972029166d6f980385720682a00926598353e51ee0a8e",
+    "exploration/assets/platformer/checkpoint.lua": "4250ee84da0b8572d6817ce73ab1043184a13c245cc7d2af359146b759b96499",
+    "exploration/assets/platformer/checkpoint.lua.azmeta": "4372b7a8cd528d291f341b141dc261d79ac56bc2a4832af7da139d6c4dc910f6",
+    "exploration/assets/platformer/coin.lua": "2783f25aed07b80406baa01c69ae2456cd67c027d5cb61adc0cdd3eac03e928f",
+    "exploration/assets/platformer/coin.lua.azmeta": "398763313cc3cc9754aa251156c9f9cf07317142ef50be1ba3f7833985013eb9",
+    "exploration/assets/platformer/environment/arch.glb": "7633ede1c17880a63b59306cec9778adecc0abf897236ef8594c7f437e6dd025",
+    "exploration/assets/platformer/environment/arch.glb.azmeta": "2c6d3a42452a93e4dcd964be1277e80be3117a80a959e6d57629a312ea0db3df",
+    "exploration/assets/platformer/environment/blender-version.txt": "f99607f24ed356f458cdad9f1b5ecb0771fc1570dc4ccdb400e09734a410cea5",
+    "exploration/assets/platformer/environment/blender-version.txt.azmeta": "c14936fb46c1f8de2ab90ba680f15f5c34c4f85304431025b7c1e874ac4a5905",
+    "exploration/assets/platformer/environment/challenge.glb": "539b8bcdab055300cd8e6787fe9cb371dce5f860fe4231a10e55dc3356ab4667",
+    "exploration/assets/platformer/environment/challenge.glb.azmeta": "6dd10502918c976fb1937e1cdef014cc8f197f3e7fd8dec9e52699f7cb28bcb2",
+    "exploration/assets/platformer/environment/coin.glb": "ed2ab982ba2fbd5d2b8df289c9def0de094be9c6fd7c310d78ef9204f621c698",
+    "exploration/assets/platformer/environment/coin.glb.azmeta": "653807dfb60fb12fa1819379ded323959df412941d359363b154446a0c8ab3b7",
+    "exploration/assets/platformer/environment/moving.glb": "408ea2b89e5f2a207935edad6dfbc2e21a15b70232607bcb1d7fd90e0eb80160",
+    "exploration/assets/platformer/environment/moving.glb.azmeta": "2567ef9138bd69a6bce625995edb2b0762fc34885bedefa09f2404449c139630",
+    "exploration/assets/platformer/environment/platform.glb": "ff7a9a3f517a63ffe366e77c6a87680aea57f79476557da932eea1e6cedd45ba",
+    "exploration/assets/platformer/environment/platform.glb.azmeta": "058a988bbda60c5d72480851ae9d889b24927dfee6e2ec00d890966f730c79e6",
+    "exploration/assets/platformer/environment/practice.glb": "089482821cfa275d3b527ab3520a577dae77715b1a1de15ffcf9316014ddbf94",
+    "exploration/assets/platformer/environment/practice.glb.azmeta": "60e3136fbe8086d3a4b015c5fc3e675be9496a338fd453f7b5e47fb450491151",
+    "exploration/assets/platformer/environment/rock.glb": "242973dfef235a51873fa3dd58159c8b6c3974aed4dcda8595d932abe6d96f6f",
+    "exploration/assets/platformer/environment/rock.glb.azmeta": "88500cb93f44bb155c00457d3d650b03c7b12f3eb52b30c4321373e776c85920",
+    "exploration/assets/platformer/environment/stone-albedo.png": "01f581c65304fe10e5bd52282f40c4ac4bb7783236cbdd38b5ddde4a23e3b308",
+    "exploration/assets/platformer/environment/stone-albedo.png.azmeta": "145baf18e2c08db6dce09da34a1def5721e4bd5d3142ddc7a24924b6c813b866",
+    "exploration/assets/platformer/environment/stone-normal.png": "f3afd237f207d4f2f5e12af44ea0887aefd7a6f7075d64ffb070c83bbdf00803",
+    "exploration/assets/platformer/environment/stone-normal.png.azmeta": "6d4d754a2d160a21ef51d33635ba96c5d3016e185d9019fdc6ada9ba3f7f76f1",
+    "exploration/assets/platformer/environment/stone-orm.png": "a97e73beb30c683ffc3270ac9306cbba77e12da69d4b17b5f343058856ae4f7a",
+    "exploration/assets/platformer/environment/stone-orm.png.azmeta": "c01c333cc6be200f3a1566c55d796c2b7bc2154e37261953ae9be32ceae9cd2e",
+    "exploration/assets/platformer/goal.lua": "66cf0dc54455d29ad387ede76043895036c75b1189e67658ae971ab6ff5f2adb",
+    "exploration/assets/platformer/goal.lua.azmeta": "13828f370c520589dcf4a2d462365b7a9a454032ccda4850b6ec393e7cd9c9b0",
+    "exploration/assets/platformer/hero.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+    "exploration/assets/platformer/hero.gltf.azmeta": "3d3319122702c9ea39245f6557615deb97d020eb0b6d625163cfe2be756262f6",
+    "exploration/assets/platformer/hero.lua": "00631e7f12c63b57b7b2d481787e63a3e5edba20e8711ba14bba6f0007c9ec1f",
+    "exploration/assets/platformer/hero.lua.azmeta": "c8c0d91f195b86738d197d0a135fa08eea5a77267dca1e9b788f084244eb8c47",
+    "exploration/assets/platformer/hud.rml": "ea88c93965b83bc15fd90cd5d8c166aaad616d57e22f7551fb15c7b4c7fda22e",
+    "exploration/assets/platformer/hud.rml.azmeta": "d269e78d18bacadb83ff67c4ed44a1deffb6b31e15f4b60a356d1b0800573d27",
+    "exploration/assets/platformer/locomotion.json": "fc2aa99243b2816d1b5c2ff2ce63a42deca6282f1e842db659e29123e84c8088",
+    "exploration/assets/platformer/locomotion.json.azmeta": "bc69d9d77e2a8c576f432b061823184666adb0ab1e7c030a937974c992eb21e3",
+    "exploration/assets/platformer/motion.lua": "700e30c91efa141da52c9c14b7537f3fc9582718585d49c38e786566877621a7",
+    "exploration/assets/platformer/motion.lua.azmeta": "fd55baf7f281564a0790f28d2e59f1d8e107869f5407137219d1c8f4fb76898c",
+    "exploration/assets/platformer/platformer.azurelevel": "3315570885f001a7b2f353d5abe90909a306a306bb7ebffef8999c3665bb6617",
+    "exploration/assets/platformer/platformer.azurelevel.azmeta": "fdd735a470c922f101c576b08f6658fccd419af4ff050bf74db14f575d687fa6",
+    "exploration/assets/prefabs/checkpoint.azureprefab": "c9726afef81de6ea3f075c23644c57eb175fed267e7fd9a2a0158322154d7813",
+    "exploration/assets/prefabs/checkpoint.azureprefab.azmeta": "576c4b548b31162dd6b8a9b1cedb8776b68b9cdff9602fae5c19f295e8e239e0",
+    "exploration/assets/prefabs/collectible.azureprefab": "d3875c8dcff4556ca7f21a34fe69c4e959195a163d3732d6de304f69c10fa93e",
+    "exploration/assets/prefabs/collectible.azureprefab.azmeta": "d39610aa91d469f3aa20bb980228135697484fabe3b2b2e9b1c51340200a7908",
+    "exploration/assets/prefabs/door.azureprefab": "b0b2f35036b655d39496c7278358f6d0e2be1981ccd4402961db5f45bb6eba27",
+    "exploration/assets/prefabs/door.azureprefab.azmeta": "b45fea4c0ec7fab6011f8e1428850f12ad989363d0836584c2a66e922098850f",
+    "exploration/assets/prefabs/guide.azureprefab": "fea8f99bffe882ddd83f8ea1ce9ef8e7c256bd5a5ebb613a9016ade603e73cd4",
+    "exploration/assets/prefabs/guide.azureprefab.azmeta": "32145007fce1d343ec7e13164a825b8d45108209bb78a9f1897a7690057d2235",
+    "exploration/assets/prefabs/hero.azureprefab": "ab2520a516fe2f63f3d475caef2fa19512530a78aa5eff1ced055610d01089e7",
+    "exploration/assets/prefabs/hero.azureprefab.azmeta": "f69668ed98ceb8a045c8d906a5cd812b1350a0b1e4117548896988134ce9ff51",
+    "exploration/BLENDER-GENERATION.log": "8b5c133511dc2f6033672cc76dc544eda3581127b6cbeb347410ebbb3f892d6e",
+    "exploration/ENVIRONMENT-GENERATION.json": "21f90ef5fb619f89c8f0d5c2628ce7ea214c146410726a97015e98196723cdc0",
+    "exploration/EXPLORATION-DESIGN.json": "7a7e6d98d80bd4c97c53459d86fb4ba532713cd4ad69dfea965f65cad03123d0",
+    "exploration/GAME-GUIDE.md": "3ca6bb2fd2d6ce8dcf803e1947cabe8a12117fa8f3facf9ef70129186cdcf591",
+    "exploration/PLATFORMER-LINK.json": "a6447ad97e2d7b2e0af93e84add26ea4727a5573be4f4fc85dd9c40868dd844b",
+    "exploration/project.azureproject": "9a08677c134a508812554d85477364925a75a76048856c8de8afceffd796f259",
+    "exploration/QUALITY.json": "29bb4a4cbc19e7b46212d7f4576491c1b64d1683bf48cb83f3f9e323af9f7169",
+    "lit/assets/courtyard.azurelevel": "d38c3bb4ac3c7ba2e8d3a3254dff95829de0bddad53cd367f73f3c00eb9a517a",
+    "lit/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+    "lit/assets/guide.gltf": "728038e1e60d9f6b518372d76bcd7e0b3ab7522840ccb66b80edbcc575ca0696",
+    "lit/assets/hero.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+    "lit/assets/locomotion.json": "fc2aa99243b2816d1b5c2ff2ce63a42deca6282f1e842db659e29123e84c8088",
+    "lit/project.azureproject": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+    "ordinary/assets/courtyard.azurelevel": "0b0759c6eb31465cba451ed5bfbf437291482b73589b91fa77c66d6c1cadee8e",
+    "ordinary/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+    "ordinary/assets/guide.gltf": "728038e1e60d9f6b518372d76bcd7e0b3ab7522840ccb66b80edbcc575ca0696",
+    "ordinary/assets/hero.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+    "ordinary/assets/locomotion.json": "fc2aa99243b2816d1b5c2ff2ce63a42deca6282f1e842db659e29123e84c8088",
+    "ordinary/project.azureproject": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+    "route.json": "2d51853893f6b0332d2a48e4b5aef2a5d63ca33c3c999caf125bbc376ba220dd",
+    "shots.json": "edd66f8273b8c2fd42bdf2ffe0e89f3dabea878fbea881861aebc2828d6f3631"
+  },
+  "runtimeBuild": {
+    "parent": "9395a758a3638d2c851f47d99acd6772b3470cdf",
+    "source": "1b86c868282d52f94c66bdadc48ffd555a6d6856",
+    "path": "Project/AzureRender/src/render/ClusteredLightGrid.hpp",
+    "builtSources": {
+      "Project/AzureRender/src/render/ClusteredLightGrid.hpp": "f2b24c71d8977e832f9ab5eca7a88616611ad62f1f29f90104bdd2d1d903ded2"
+    },
+    "baselineHeader": "cb6f2c6d753e88f0a6f7755f0e45679b3b214ac9044b9cfb505191141183d7cd",
+    "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "editor": "db910c74bd6eb07f8b8bd8ca8fbcf23d1b09f132b1231f6515101506724660d4",
+    "player": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79"
+  },
+  "ctest": {
+    "Release-ctest.log": "0a1acd1f6c1f202b8d7cbaec126149216ced43806a0d94c9a805fdc744eb3882",
+    "Debug-ctest.log": "1a94cdda458d1e91586d6015a23364aa9252386b1dca832fe50166d90db84860"
+  },
+  "dispatch": [
+    [
+      3201,
+      "main-light-grid-build",
+      "succeeded",
+      0
+    ],
+    [
+      3203,
+      "main-light-grid-visual",
+      "succeeded",
+      0
+    ],
+    [
+      3205,
+      "main-light-grid-cpu",
+      "succeeded",
+      0
+    ],
+    [
+      3207,
+      "main-light-grid-gpu-optional",
+      "succeeded",
+      0
+    ],
+    [
+      3208,
+      "main-light-grid-shared-media",
+      "succeeded",
+      0
+    ]
+  ],
+  "visual": {
+    "shaderCount": 984,
+    "scenes": {
+      "ordinary": {
+        "lights": 4,
+        "frames": 240,
+        "screenshotPairs": 5,
+        "stateIdentical": true,
+        "loadingFrames": [
+          9,
+          9
+        ],
+        "baseline": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-ordinary-baseline",
+          "entrySHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+          "runtimeSHA256": "b51d3a17e7ac04600d7b1f11194580f5991e39b6ed70822ce312c71b98718121",
+          "captures": {
+            "idle": "b04e1dd95270cffbebab76a952d8bc832dbc5ea1be99ed1223895601fd3bbb88",
+            "walk": "04e6dda13469784d289474431820646f0413653628d1eb91569f3e2ad7b432e2",
+            "turn": "6eaa8b3a587b04583e5f58a6ae17fb98af2d09f563588abd4af4789cc8ffc291",
+            "side": "eb6af2eb90151e2e6579999ef89941f0e63864e7116969998eaceb69d3104480",
+            "end": "2b4cec4e10d222a2e1f10fb6ebb2f616abe041b3ab95e1841c9d227424434bdc"
+          },
+          "releaseLogSHA256": "089718f8ea90ab80551567be5a91f11d93b305a8972a9072b73ab68cc317106a",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 29.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 30.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 4 lights, 285 cluster references, 570 receiver references"
+          ]
+        },
+        "candidate": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-ordinary-candidate",
+          "entrySHA256": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79",
+          "runtimeSHA256": "26b666e527f82b86e61c0cb400fecf76ffd303c64fd56cb0629f7430d1479689",
+          "captures": {
+            "idle": "b04e1dd95270cffbebab76a952d8bc832dbc5ea1be99ed1223895601fd3bbb88",
+            "walk": "04e6dda13469784d289474431820646f0413653628d1eb91569f3e2ad7b432e2",
+            "turn": "6eaa8b3a587b04583e5f58a6ae17fb98af2d09f563588abd4af4789cc8ffc291",
+            "side": "eb6af2eb90151e2e6579999ef89941f0e63864e7116969998eaceb69d3104480",
+            "end": "2b4cec4e10d222a2e1f10fb6ebb2f616abe041b3ab95e1841c9d227424434bdc"
+          },
+          "releaseLogSHA256": "5d124c072e9346698aa510e7dc3223c38c8c4edac929880a8c54fdb46bd9b896",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 36.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 30.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 4 lights, 285 cluster references, 570 receiver references"
+          ]
+        },
+        "levelSHA256": "0b0759c6eb31465cba451ed5bfbf437291482b73589b91fa77c66d6c1cadee8e"
+      },
+      "dense": {
+        "lights": 48,
+        "frames": 240,
+        "screenshotPairs": 5,
+        "stateIdentical": true,
+        "loadingFrames": [
+          9,
+          9
+        ],
+        "baseline": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-dense-baseline",
+          "entrySHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+          "runtimeSHA256": "14617969403d01c497462109b6c98c8e24eed5eab045d6abfe6486323cd715f8",
+          "captures": {
+            "idle": "6683435e8acba66a94288e2e6c2e4147c2669561b0c5bb1afa4df51a7d9dcf1f",
+            "walk": "bdeb642078052c4b60470ebb56c53734a8eb73559c10393941cde352972e99e9",
+            "turn": "54be4065cd2535a7ddd5f888520b94384bebe26faef1260ec1e26fd143befe54",
+            "side": "eec66a12bff7e2a8a5761605b7b1de2416829b9a6d0cd4b1e99b9df178a0fd50",
+            "end": "069fa9071c2805950b0587d235ecc5d4b391ef6e4e3beff82521742032996986"
+          },
+          "releaseLogSHA256": "55e358bd2cf9e0ef3b645af97221c8386efb1c6512c15371aae5322609941914",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 27.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 38.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 48 lights, 3334 cluster references, 6668 receiver references"
+          ]
+        },
+        "candidate": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-dense-candidate",
+          "entrySHA256": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79",
+          "runtimeSHA256": "08db525168c76e109cfe01e59d54fac2693d1d16395ca2917175750ccfb2550f",
+          "captures": {
+            "idle": "6683435e8acba66a94288e2e6c2e4147c2669561b0c5bb1afa4df51a7d9dcf1f",
+            "walk": "bdeb642078052c4b60470ebb56c53734a8eb73559c10393941cde352972e99e9",
+            "turn": "54be4065cd2535a7ddd5f888520b94384bebe26faef1260ec1e26fd143befe54",
+            "side": "eec66a12bff7e2a8a5761605b7b1de2416829b9a6d0cd4b1e99b9df178a0fd50",
+            "end": "069fa9071c2805950b0587d235ecc5d4b391ef6e4e3beff82521742032996986"
+          },
+          "releaseLogSHA256": "1d5bbe91f8544e0cb4195368b914c7cb399c6a95762c5f47a133a58ebebf6f83",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 29.0,
+              "driver": "595.79",
+              "temperature": 54.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 12.0,
+              "driver": "595.79",
+              "temperature": 56.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 48 lights, 3334 cluster references, 6668 receiver references"
+          ]
+        },
+        "levelSHA256": "d38c3bb4ac3c7ba2e8d3a3254dff95829de0bddad53cd367f73f3c00eb9a517a"
+      },
+      "exploration": {
+        "lights": 4,
+        "frames": 240,
+        "screenshotPairs": 5,
+        "stateIdentical": true,
+        "loadingFrames": [
+          18,
+          18
+        ],
+        "baseline": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-exploration-baseline",
+          "entrySHA256": "825f06cbc4674580a655984ac722fa8b550b342f1b1f778ae1f11169798a2a9b",
+          "runtimeSHA256": "8b5fcb52e85af07bf8bbd4ffec79a74555e4db0fee5c4d1a8b5d97978ce535db",
+          "captures": {
+            "idle": "98d96daac6f1de3be50cf496fd607abb727403c4e856c693ce6e7ca11c67aa16",
+            "walk": "04478d043d3df30467a434d3814fe88f75d00e7ffe0b4eebe8a0966356e257cf",
+            "turn": "48a03097dc9f0a1acfd82c22d4b40b0674dd666f03f0cc269bcc7cf45958ccac",
+            "side": "2bef8244117857df9ece6265313c41c4d9e533d6d50108ac598eca1f7e2bc1fe",
+            "end": "ad32af4d4c70b842db7d21fde7f0494ec11634e23e7a7078609996561f14e491"
+          },
+          "releaseLogSHA256": "764ea5bdd5d0e5ae74ad7c5794fddaf8f505cb8fb684b5e1c3eda380a1139886",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 25.0,
+              "driver": "595.79",
+              "temperature": 55.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 14.0,
+              "driver": "595.79",
+              "temperature": 58.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 4 lights, 186 cluster references, 558 receiver references"
+          ]
+        },
+        "candidate": {
+          "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual-exploration-candidate",
+          "entrySHA256": "1117b5c535413cc06d20c37e96ef96933ff62d790787eb67f0a75de0b7c96d79",
+          "runtimeSHA256": "6d4948343e80ea17277b9e139e9b706e7e1d634e100aafa43df1445575e0d967",
+          "captures": {
+            "idle": "98d96daac6f1de3be50cf496fd607abb727403c4e856c693ce6e7ca11c67aa16",
+            "walk": "04478d043d3df30467a434d3814fe88f75d00e7ffe0b4eebe8a0966356e257cf",
+            "turn": "48a03097dc9f0a1acfd82c22d4b40b0674dd666f03f0cc269bcc7cf45958ccac",
+            "side": "2bef8244117857df9ece6265313c41c4d9e533d6d50108ac598eca1f7e2bc1fe",
+            "end": "ad32af4d4c70b842db7d21fde7f0494ec11634e23e7a7078609996561f14e491"
+          },
+          "releaseLogSHA256": "4e8e69779212c1267d0e36b3a51895d854a52a82a0cdbf67a52f66716b38c73a",
+          "gpu": [
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 7.0,
+              "driver": "595.79",
+              "temperature": 56.0
+            },
+            {
+              "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+              "gpuUtilization": 19.0,
+              "driver": "595.79",
+              "temperature": 57.0
+            }
+          ],
+          "clusterLog": [
+            "Clustered lighting: 4 lights, 186 cluster references, 558 receiver references"
+          ]
+        },
+        "levelSHA256": "fca9991c7d7cdcd12610760ddc4a8410e4cfe870e9354a4d961fb0b7546f33fa"
+      }
+    }
+  },
+  "cpu": {
+    "sourceSHA256": "9d00b216cb6789db936075fbcd877251606b7c1466a4b775e1c0f03f7534f522",
+    "programs": {
+      "baseline": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\baseline.exe",
+        "sha256": "06974d2a615f5f88a9585de5d9b08fadab6635078818ea543a4ad93ffc7f9256"
+      },
+      "candidate": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\candidate.exe",
+        "sha256": "b094ce665c2fac4b5c564b66ade6f1dc32a9543ef926d46eee947e33196b203c"
+      }
+    },
+    "frameCount": 240,
+    "warmupFrames": 30,
+    "cases": {
+      "ordinary": {
+        "input": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-input.txt",
+        "inputSHA256": "82dbfdda190c99364dbbba69dc42d29af52c89f2d6dfd67656d1aa32215f78fd",
+        "exact": {
+          "exact": {
+            "frames": 240,
+            "bytes": 27312680,
+            "headerCount": 13824,
+            "referenceRange": [
+              570,
+              1108
+            ],
+            "sha256": "bd3980dae6d20b969182cd00a615f3cc5f0cca07cc37332d14b1daded3c4d670",
+            "paths": {
+              "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-exact-baseline.bin",
+              "candidate": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-exact-candidate.bin"
+            }
+          }
+        },
+        "trials": {
+          "a1": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 0.1602,
+                "p95": 0.18472999999999995,
+                "p99": 0.201038
+              },
+              "packMs": {
+                "median": 0.0881,
+                "p95": 0.10495499999999999,
+                "p99": 0.11922299999999998
+              },
+              "totalMs": {
+                "median": 0.25044999999999995,
+                "p95": 0.287765,
+                "p99": 0.3169579999999999
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-a1.csv",
+            "sha256": "052b52b0f0f8b415b60cdda680575053e6c48236a28795c1b3995911fee2cb6a"
+          },
+          "b1": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 0.10164999999999999,
+                "p95": 0.12682,
+                "p99": 0.14719699999999997
+              },
+              "packMs": {
+                "median": 0.082,
+                "p95": 0.1028,
+                "p99": 0.10881999999999999
+              },
+              "totalMs": {
+                "median": 0.1827,
+                "p95": 0.23000999999999996,
+                "p99": 0.24981499999999993
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-b1.csv",
+            "sha256": "e350134297fe90d9e04ba765a27d575a08f2bb4fbfc85f9bb94c551792bb5a1b"
+          },
+          "b2": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 0.10605,
+                "p95": 0.13844,
+                "p99": 0.19272399999999995
+              },
+              "packMs": {
+                "median": 0.08815,
+                "p95": 0.1392849999999997,
+                "p99": 0.21777399999999986
+              },
+              "totalMs": {
+                "median": 0.1938,
+                "p95": 0.27668999999999994,
+                "p99": 0.351201
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-b2.csv",
+            "sha256": "1a453fa7a7dcbc60d5d61052db7217a976bb534ec69714e3913319d3fe4769f9"
+          },
+          "a2": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 0.1515,
+                "p95": 0.170165,
+                "p99": 0.26335199999999975
+              },
+              "packMs": {
+                "median": 0.0866,
+                "p95": 0.09359499999999998,
+                "p99": 0.14537499999999995
+              },
+              "totalMs": {
+                "median": 0.23835,
+                "p95": 0.26461499999999993,
+                "p99": 0.39469099999999974
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\ordinary-a2.csv",
+            "sha256": "30ace38a9c8dde38974158046185a5f3987a75bf210b1f4ec1ffe96e2d0322c4"
+          }
+        },
+        "order": [
+          [
+            "a1",
+            "baseline"
+          ],
+          [
+            "b1",
+            "candidate"
+          ],
+          [
+            "b2",
+            "candidate"
+          ],
+          [
+            "a2",
+            "baseline"
+          ]
+        ],
+        "pairFrameMedianDeltaMs": [
+          {
+            "assignMs": -0.05805,
+            "packMs": -0.005699999999999997,
+            "totalMs": -0.06480000000000002
+          },
+          {
+            "assignMs": -0.045799999999999993,
+            "packMs": 0.00180000000000001,
+            "totalMs": -0.044199999999999975
+          }
+        ],
+        "totalMedianNoiseFloorMs": 0.02,
+        "checks": {
+          "pairMedianAssignGain": true,
+          "pairMedianTotalBeyondNoise": true,
+          "pairP99TotalGain": true,
+          "noMedianTotalRegression": true
+        }
+      },
+      "dense": {
+        "input": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-input.txt",
+        "inputSHA256": "c18b0a919794513980269a4ebea9d2a4840a1e0b2dc3457e05d4a0f173cc1480",
+        "exact": {
+          "exact": {
+            "frames": 240,
+            "bytes": 34306280,
+            "headerCount": 13824,
+            "referenceRange": [
+              6668,
+              10100
+            ],
+            "sha256": "fff476803cded25baccf6e273ca8f5f5a35a05562af93e60a2177482f1076054",
+            "paths": {
+              "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-exact-baseline.bin",
+              "candidate": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-exact-candidate.bin"
+            }
+          },
+          "reconfigured": {
+            "frames": 240,
+            "bytes": 34167112,
+            "headerCount": 13824,
+            "referenceRange": [
+              6668,
+              10066
+            ],
+            "sha256": "d5356290c05efeee4145dc5c91c24804c0225ec04bdc4baa7b550e63b35cd56b",
+            "paths": {
+              "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-reconfigured-baseline.bin",
+              "candidate": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-reconfigured-candidate.bin"
+            }
+          }
+        },
+        "trials": {
+          "a1": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 1.9099,
+                "p95": 3.0017949999999978,
+                "p99": 3.3717989999999998
+              },
+              "packMs": {
+                "median": 0.11524999999999999,
+                "p95": 0.17492,
+                "p99": 0.2817959999999999
+              },
+              "totalMs": {
+                "median": 2.0253500000000004,
+                "p95": 3.2051049999999996,
+                "p99": 3.538502
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-a1.csv",
+            "sha256": "c38d92c5c749e7f04c294e58f0ec8210067b12667921ad4decc1b890cc8db1b1"
+          },
+          "b1": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 1.33115,
+                "p95": 1.6058249999999998,
+                "p99": 1.8485829999999999
+              },
+              "packMs": {
+                "median": 0.1145,
+                "p95": 0.14536999999999997,
+                "p99": 0.18461799999999995
+              },
+              "totalMs": {
+                "median": 1.4500000000000002,
+                "p95": 1.7434749999999999,
+                "p99": 1.9843
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-b1.csv",
+            "sha256": "38459788dd66b624fad7771e36e0d22eee1a2895e9f5fda32a8c52427c99e2d1"
+          },
+          "b2": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 1.3069000000000002,
+                "p95": 1.541945,
+                "p99": 1.595995
+              },
+              "packMs": {
+                "median": 0.1129,
+                "p95": 0.14497,
+                "p99": 0.17779999999999993
+              },
+              "totalMs": {
+                "median": 1.4256000000000002,
+                "p95": 1.6746299999999998,
+                "p99": 1.746312
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-b2.csv",
+            "sha256": "52c52c08b1b26f7ad95d5440b3a7efc83bcc9b972ebc51a7de775207e88fba0a"
+          },
+          "a2": {
+            "samples": 210,
+            "metrics": {
+              "assignMs": {
+                "median": 1.84965,
+                "p95": 2.0192200000000002,
+                "p99": 2.2280399999999996
+              },
+              "packMs": {
+                "median": 0.1135,
+                "p95": 0.1388149999999999,
+                "p99": 0.22488499999999992
+              },
+              "totalMs": {
+                "median": 1.96375,
+                "p95": 2.14521,
+                "p99": 2.386729
+              }
+            },
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu\\trial-1\\dense-a2.csv",
+            "sha256": "8072ea8251729bafc5c1afdf98ed8d2beca5e88769fd8a1a498ea09fcac31588"
+          }
+        },
+        "order": [
+          [
+            "a1",
+            "baseline"
+          ],
+          [
+            "b1",
+            "candidate"
+          ],
+          [
+            "b2",
+            "candidate"
+          ],
+          [
+            "a2",
+            "baseline"
+          ]
+        ],
+        "pairFrameMedianDeltaMs": [
+          {
+            "assignMs": -0.5364500000000001,
+            "packMs": -0.0004000000000000002,
+            "totalMs": -0.5374
+          },
+          {
+            "assignMs": -0.53845,
+            "packMs": -0.0005999999999999964,
+            "totalMs": -0.53815
+          }
+        ],
+        "totalMedianNoiseFloorMs": 0.06160000000000032,
+        "checks": {
+          "pairMedianAssignGain": true,
+          "pairMedianTotalBeyondNoise": true,
+          "pairP99TotalGain": true,
+          "noMedianTotalRegression": true
+        }
+      }
+    }
+  },
+  "gpu": {
+    "status": "measured",
+    "scenes": {
+      "ordinary": {
+        "a1": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\a1\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\a1\\timing.json",
+          "rawSHA256": "6ec934892db53922e125577aae8e50a9eb311fdbecdcbf8a903f514aadaa43f7",
+          "gpuP50Ms": 0.328112,
+          "gpuP95Ms": 0.899275
+        },
+        "b1": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\b1\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\b1\\timing.json",
+          "rawSHA256": "465f195e4b2339e732e54470f5e3be6c0956e48baa2e1b73505db2ee11375e63",
+          "gpuP50Ms": 0.3296,
+          "gpuP95Ms": 0.341608
+        },
+        "b2": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\b2\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\b2\\timing.json",
+          "rawSHA256": "ea871f6b802b4500073d6296d57f98e6752bab3643e27e732a6ead9354fbe20a",
+          "gpuP50Ms": 0.329152,
+          "gpuP95Ms": 0.335899
+        },
+        "a2": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\a2\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\ordinary\\a2\\timing.json",
+          "rawSHA256": "4a666a044869a803b008d3ca6832ccdba1b9edfe2a871fd4db1af3b10891c95c",
+          "gpuP50Ms": 0.329296,
+          "gpuP95Ms": 0.337288
+        }
+      },
+      "dense": {
+        "a1": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\a1\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\a1\\timing.json",
+          "rawSHA256": "f4121f13432755e74f3fdd897388ccd9ead6e33b29fa7cee693a0990bae1e35d",
+          "gpuP50Ms": 0.410272,
+          "gpuP95Ms": 0.438496
+        },
+        "b1": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\b1\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\b1\\timing.json",
+          "rawSHA256": "c457c9c0dd662ba8697de99330827da41003d31a6498e2c85428efdcf04fbe59",
+          "gpuP50Ms": 0.410416,
+          "gpuP95Ms": 0.439909
+        },
+        "b2": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\b2\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\b2\\timing.json",
+          "rawSHA256": "e6eb74bd8afdbe641a74e58ce1ed3ab3f06ddd08d900914ac32c2f43faad9d62",
+          "gpuP50Ms": 0.412736,
+          "gpuP95Ms": 0.44093
+        },
+        "a2": {
+          "status": "measured",
+          "environment": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\a2\\environment.json",
+          "raw": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu-timing\\dense\\a2\\timing.json",
+          "rawSHA256": "6db7dbe24355800e9f924112c2a39fa069d0e0cd0c88b66c2d08f8fd02598796",
+          "gpuP50Ms": 0.41256,
+          "gpuP95Ms": 0.679214
+        }
+      }
+    }
+  },
+  "reproducibility": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\build.py",
+      "sha256": "606c0cea30da4972821848a085afdfab1985d8e7c4b0d244a420445f107a75fe"
+    },
+    "visual.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\visual.py",
+      "sha256": "a84b6dbefced3d8a7549fe25aaea07cfe22ae0db808ff1934696fda55c73791a"
+    },
+    "source_fixture.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\source_fixture.py",
+      "sha256": "35f1b5c5f98462a26737e8f4189151768ca75bc0791b51ed99c2a35f132ab405"
+    },
+    "prepare_inputs.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\prepare_inputs.py",
+      "sha256": "18310e8026ea6526ae68f5da85cd1ad12d0b74a954970e865b4d91b9dc2e85e5"
+    },
+    "cpu.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\cpu.py",
+      "sha256": "be65ed1a8e3d03ecbbbb4a6ce49dfbf66a6d2ec4b570b76a24a62e3128c75906"
+    },
+    "grid_probe.cpp": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\grid_probe.cpp",
+      "sha256": "9d00b216cb6789db936075fbcd877251606b7c1466a4b775e1c0f03f7534f522"
+    },
+    "gpu_optional.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\gpu_optional.py",
+      "sha256": "3e2bf9dd286319ea43fe9c4d082713cd8f355c41ba7a08c1954a843d816dfdf3"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\package.py",
+      "sha256": "4aad75fda290ebc563e5b8731a41c20f7ba9daf9a02790df0034c873debbff5c"
+    }
+  },
+  "sharedMedia": {
+    "result": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\media-replay\\verification.json",
+    "manifestSHA256": "4188ac150fcc0deca5cb0cdfee73908c54822390023fc95d442cd8da313d1d08",
+    "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-012304-main-light-grid-bounds-6b6e16\\published-titles.json"
+  }
+}
