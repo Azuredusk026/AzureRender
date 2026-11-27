@@ -2222,6 +2222,11 @@ if(BUILD_TESTING)
     endif()
     target_link_libraries(AzureScriptRuntimeTests PRIVATE AzureProjectRuntime)
     add_test(NAME AzureEngine.ScriptRuntime COMMAND AzureScriptRuntimeTests)
+    add_executable(AzurePropEventTrackTests tests/PropEventTrackTests.cpp)
+    target_link_libraries(AzurePropEventTrackTests PRIVATE AzureProjectRuntime)
+    add_test(NAME AzureEngine.PropEventTrack COMMAND AzurePropEventTrackTests
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector/assets/prop-event-track.lua"
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/scene_inspector/assets/cube.gltf")
     add_executable(AzurePhysicsInputTests tests/PhysicsInputTests.cpp)
     add_executable(AzureThirdPersonTests tests/ThirdPersonTests.cpp)
     target_link_libraries(AzureThirdPersonTests PRIVATE AzureProjectRuntime)

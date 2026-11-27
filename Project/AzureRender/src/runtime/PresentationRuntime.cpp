@@ -28,12 +28,12 @@ void PresentationRuntime::synchronize(){
     for(auto it=animations_.begin();it!=animations_.end();){auto* value=runtime_.world().tryGet<game::Animator>(it->first);
         if(!value||!value->enabled||value->asset!=it->second.asset||runtime_.nodeId(it->first)!=it->second.node)it=animations_.erase(it);else ++it;}
     auto failure=[this](const std::string& key,const std::exception& error){if(failed_.insert(key).second){errors_.push_back(error.what());RuntimeDiagnostics::instance().warning("presentation",error.what());}};
-    runtime_.world().each<game::Animator>([&](auto entity,const auto& value){
+    runtime_.world().each<game::Animator>([&](auto entity,auto& value){
         const auto key="anim:"+runtime_.nodeId(entity)+value.asset;
         if(!value.enabled||value.asset.empty()||animations_.count(entity)||failed_.count(key))return;
         try{std::ifstream file(assets_.resolveReference(value.asset));nlohmann::json graph;file>>graph;
             auto machine=AnimationStateMachine::parse(graph);machine.select(value.state);
-            machine.advance(value.startTime);
+            if(machine.advance(value.startTime))value.state=machine.state();
             LocomotionBlendState locomotion;
             if(machine.locomotionProfile())evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
             animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),std::move(machine),std::move(locomotion)});
@@ -90,7 +90,8 @@ void PresentationRuntime::update(double delta){
     if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid presentation delta");
     synchronize();audio_.pauseAll(runtime_.state()==RuntimeLifecycle::State::Paused);frames_.clear();
     for(auto& item:animations_){auto& value=*runtime_.world().tryGet<game::Animator>(item.first);auto& animation=item.second;
-        try{if(value.state!=animation.state){animation.machine.select(value.state,value.locomotion?value.crossfade:0);animation.state=value.state;}animation.machine.advance(delta,value.playbackRate);
+        try{if(value.state!=animation.state){animation.machine.select(value.state,value.locomotion?value.crossfade:0);animation.state=value.state;}
+            if(animation.machine.advance(delta,value.playbackRate))value.state=animation.state=animation.machine.state();
             frames_.push_back({animation.node,animation.machine.clip(),animation.machine.time(),animation.machine.loop(),
                 animation.machine.previousClip(),animation.machine.previousTime(),animation.machine.blend(),animation.machine.previousLoop(),{value.morph0,value.morph1}});
             auto& frame=frames_.back();frame.morphOverrides=morphOverridesFromJson(value.morphOverrides);

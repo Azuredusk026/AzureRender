@@ -1,0 +1,522 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "6adc470ccd0ba6641d19846bb5469e069f545a80",
+  "supportingCommits": [
+    "3beed29",
+    "233101b",
+    "be4e1c8",
+    "ae6145d"
+  ],
+  "sourceReplay": {
+    "batch": 3123,
+    "exitCode": 1,
+    "offlineReverification": {
+      "exitCode": 0,
+      "repeatStable": true
+    },
+    "reason": "The initial verifier used the inverse rotation sign from the renderer matrix."
+  },
+  "assetOrigin": "AzureRender 公开立方体及工具生成的原创窗扇、骨架、片段和姿态层。",
+  "build": {
+    "parent": "1fca8c707861f906e46b02abc3f5d2173f57171c",
+    "builtSources": {
+      "Project/AzureRender/CMakeLists.txt": "fe500a406c1a8947d26befaa59feb1537f00698b86e855a9908d3b0e305f1136",
+      "Project/AzureRender/assets_public/scene_inspector/assets/prop-event-track.lua": "04acdf39cb5f2d81da7a06c70dbfac219ce680af61e97982f2bb65f2b80dbf22",
+      "Project/AzureRender/src/runtime/AnimationStateMachine.cpp": "e42b717a7e308a906cad8903ef752bf51a56986408b7c016698174c663cba353",
+      "Project/AzureRender/src/runtime/AnimationStateMachine.hpp": "ba4f311921ed03f74b5f8c0baf8a1dd69b237e8c4c91740500505147e73e38f7",
+      "Project/AzureRender/src/runtime/PresentationRuntime.cpp": "5161a60d52299cfc3f60d560be7724a6bd8a5c308d65128deddfc77028d61197",
+      "Project/AzureRender/src/scenes/CharacterSceneRenderer.cpp": "27c6d25addc7b32040bad1114607afbbd0d4581a80ae0c88e5553a0a62d6e115",
+      "Project/AzureRender/src/scenes/RasterPoseTrace.hpp": "0fb6c5845fff7eedd330235de3b546aaef0778273d51e4fcf22cc57ae0dbf94e",
+      "Project/AzureRender/tests/GameplayPresentationTests.cpp": "203318d1f8da4f14e04265fad8d7ad4e45569e5153e9bee4cdaf8519d9d75415",
+      "Project/AzureRender/tests/PropEventTrackTests.cpp": "5c2c9523041f5e134c1d5cf7cc52f16026b4790fa98426fb3bad5f3ef23b527a",
+      "Project/AzureRender/tools/bind_animation_actions.py": "5fa008d1afd39cbddc32f0d3ddc53f7ba850bf25e9f6f5ebeacc5e0b8514f774",
+      "Project/AzureRender/tools/fixtures/vent-action-bindings.json": "ca8d8a21f0a2683e6f1bdf9daf3c78022d8e38bbe2ae3d58712cbfaada6e8941",
+      "Project/AzureRender/tools/fixtures/vent-independent-layers.lua": "36810fe112b748e593a8870b2126a09d2a7c94dcedf2a47b3d3bd55d2a820ff4",
+      "Project/AzureRender/tools/test_bound_animation_player.py": "be10de515f9ecfefe4c505d321ce2ac428dd27719f1cd8c72e091a2f58e0000a",
+      "Project/AzureRender/tools/test_prop_hinge_player.py": "9689e74644c9237b5a1734cfc38b0cfe235b50d9a2e85989d2fa8f37818df1b2",
+      "Project/AzureRender/tools/test_reversible_prop_layers_player.py": "9991cde57c1dad133140702229c40407e1072cae74f6a0ae6298e691ac53516e"
+    },
+    "editor": "161b5ce29bcbbd7226a10260e05fc92f64e92452c39dfe54b4f42869007804a8",
+    "player": "23fbe8a4efed01034c6ce71d60dfa3ed84fca83b9bf7b49275fe9b63ff91d025",
+    "inspector": "23c8c7aa3aa6ddbb2c8ecc18b8fa6a1eb5f58e1183c6d0fc71b54d01deb3898c"
+  },
+  "install": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\engine",
+  "dispatch": [
+    [
+      3152,
+      "main-reversible-prop-build",
+      "succeeded",
+      0
+    ],
+    [
+      3156,
+      "main-reversible-prop-native",
+      "failed",
+      1
+    ],
+    [
+      3158,
+      "main-reversible-prop-shared-media",
+      "succeeded",
+      0
+    ],
+    [
+      3163,
+      "main-reversible-prop-native-preview-retry",
+      "succeeded",
+      0
+    ]
+  ],
+  "ctest": {
+    "Debug-ctest.log": "af56a3af42e5a7a773bd6cdeeb78bddc01c557cdf8e3b5103270182c40b783cc",
+    "Release-ctest.log": "fee27a29dd37878e14a23773fe76a3f64a7b1a678d5be550adc5be61fd08be15"
+  },
+  "binding": {
+    "cases": [
+      {
+        "case": "self",
+        "diagnostic": "Invalid interruptible actions for open"
+      },
+      {
+        "case": "duplicate",
+        "diagnostic": "Invalid interruptible actions for open"
+      },
+      {
+        "case": "unknown",
+        "diagnostic": "Unknown interruptible action for open"
+      },
+      {
+        "case": "empty",
+        "diagnostic": "Expected a list of interruptible actions for open"
+      },
+      {
+        "case": "scalar",
+        "diagnostic": "Expected a list of interruptible actions for open"
+      },
+      {
+        "case": "mountRoot",
+        "diagnostic": "Asset path leaves the project: assets:/../outside.gltf"
+      }
+    ],
+    "sourceCubeSHA256": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+    "clipNames": [
+      "rest",
+      "open",
+      "close"
+    ],
+    "runtimePublishes": [
+      {
+        "from": "open",
+        "to": "idle",
+        "afterSeconds": 0.8,
+        "blendSeconds": 0.1,
+        "publishState": true
+      },
+      {
+        "from": "close",
+        "to": "idle",
+        "afterSeconds": 0.65,
+        "blendSeconds": 0.1,
+        "publishState": true
+      }
+    ]
+  },
+  "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+  "sharedRuntimeTargets": [
+    "AzureProjectRuntime",
+    "AzureRuntime",
+    "AzureRenderCore"
+  ],
+  "previewRetry": {
+    "firstBatch": 3156,
+    "retryBatch": 3163,
+    "initialTimeoutSeconds": 45,
+    "retryTimeoutSeconds": 150,
+    "initialEditorStartupSeconds": 73,
+    "cache": "复用同一编辑器首次启动生成的项目 Vulkan 管线缓存。"
+  },
+  "player": {
+    "frames": 164,
+    "simulationHz": 60,
+    "inputs": [
+      [
+        8,
+        70
+      ],
+      [
+        27,
+        71
+      ],
+      [
+        42,
+        70
+      ],
+      [
+        55,
+        70
+      ],
+      [
+        105,
+        71
+      ]
+    ],
+    "actorEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        26,
+        2
+      ],
+      [
+        41,
+        1
+      ],
+      [
+        88,
+        0
+      ],
+      [
+        104,
+        2
+      ],
+      [
+        142,
+        0
+      ]
+    ],
+    "hingeEdges": [
+      {
+        "frame": 13,
+        "degrees": 1.666667722306345,
+        "direction": 1
+      },
+      {
+        "frame": 32,
+        "degrees": 30.00000044529205,
+        "direction": -1
+      },
+      {
+        "frame": 47,
+        "degrees": 8.333337233702107,
+        "direction": 1
+      },
+      {
+        "frame": 110,
+        "degrees": 62.33332341818109,
+        "direction": -1
+      }
+    ],
+    "maxHingeDegreesPerFrame": 1.6666722021801945,
+    "delayedCueEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        67,
+        1
+      ],
+      [
+        93,
+        0
+      ],
+      [
+        130,
+        2
+      ],
+      [
+        150,
+        0
+      ]
+    ],
+    "layerNames": {
+      "3": "upper",
+      "4": "head",
+      "5": "leftEye",
+      "6": "rightEye"
+    },
+    "maxLayerWeightError": 7.28478632971985e-08,
+    "layerStepOffset": 0,
+    "traceSHA256": "20b9ce5099556e003e2d06a24c5d34037e16072c07648444601ce304fc63f77d",
+    "observationsSHA256": "40532bafb27fda77ceef4f99df655a3d11ef3aad5d25034bbd0d81c3e11648b0",
+    "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\vent-player",
+    "playerSHA256": "23fbe8a4efed01034c6ce71d60dfa3ed84fca83b9bf7b49275fe9b63ff91d025",
+    "releaseLogSHA256": "dc2f5e346e5e03ec4223fd026256759c173a7e6f7c529015d2c9376a2b504765",
+    "captures": {
+      "7": "9b3b397d1ee436efbd7e80211fceee98556ecddbb89f61990d5ff7d2b706aa5f",
+      "16": "aa555d8a59264ee6ccaa31126ca78432933498d5a21f7aac5f61b188b141ce49",
+      "34": "291133fa71529a5504153e4569090f9067be899724dac0514e5b17fa70affb7c",
+      "49": "a1a4ee90da76fd89e87d523ae8831e232915bbad55a23e29d81ddd7fd3b2dad5",
+      "94": "8220bd67e02f54c4d4c0bd3c83323006412830ac9670c19834e112b483647625",
+      "118": "bfa09c435da6b098402a33592be7460bdc353b7f4e45aa54fdc501cd9fca652b",
+      "163": "a6d50907b2a9bff32aee823a00bb3dc0531d9eb3d4799b0890e9f241753ef710"
+    },
+    "canceledDelayedEvents": [
+      {
+        "action": "open",
+        "triggerFrame": 8,
+        "interruptedFrame": 27
+      },
+      {
+        "action": "close",
+        "triggerFrame": 27,
+        "interruptedFrame": 42
+      }
+    ],
+    "assetHashes": {
+      "assets/action-driver.lua": "fa429e150b18b22fcc358112722952dbefad112b5393252674ee6710f59095c9",
+      "assets/ASSET-LICENSE.txt": "f8ef53b792ffe57a10dff212f6fc131d5a2280a56cb275741d45de705967e5d3",
+      "assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+      "assets/inspect.lua": "65cd3f51247e1d70013f16b5a0514202c17e634f192625fdbf9c558ed2a01ce8",
+      "assets/inspection.azurelevel": "b88a44ec391d072dde4ddb0c9b9e7b09439f1e57c6c6e00d47fe80bce9dfc842",
+      "assets/operator.gltf": "936050c1fed1e8dd5881f6df8e0c71a12be384f8d2bd70a1a9de6cc4277b7cf0",
+      "assets/operator.json": "86a7cc21c4050268179e8ca848026adec0cd10cd08f1a5bc435f3ba7756a8319",
+      "assets/prop-event-track.lua": "04acdf39cb5f2d81da7a06c70dbfac219ce680af61e97982f2bb65f2b80dbf22",
+      "assets/sash.gltf": "00858efaf2e970ab1d174ef5d12172e66a76d539eb2d0230847915aeaa9c65ff",
+      "assets/swivel.gltf": "fe903fd2a73698a9ab5e1c73fc3752da67756fd272a8827f621e170184040494",
+      "assets/swivel.json": "d21c59858214248735a37f353bce5212f03c4a4248e43b1db2f33ab4b18ebe1a",
+      "assets/vent.azurelevel": "979c2802235f92c3ee0bb6dbb55ee70bb26bf8e3245e486c786e4cd2d8ffa674",
+      "assets/vent.gltf": "361bb213ec3468c5d68edf01f4b6ddafd9831cf876a609fb30b3f9bd84f13008",
+      "assets/vent.json": "323073e2708c7050026c68bd35d2978d8a5859e4b526fe8d42b6aa1df3147975"
+    },
+    "projectSHA256": "a1bed12f008925b1e05fccb538f061c90582806223165f2dbf048dd7a9f8e6be"
+  },
+  "package": {
+    "frames": 164,
+    "simulationHz": 60,
+    "inputs": [
+      [
+        8,
+        70
+      ],
+      [
+        27,
+        71
+      ],
+      [
+        42,
+        70
+      ],
+      [
+        55,
+        70
+      ],
+      [
+        105,
+        71
+      ]
+    ],
+    "actorEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        26,
+        2
+      ],
+      [
+        41,
+        1
+      ],
+      [
+        88,
+        0
+      ],
+      [
+        104,
+        2
+      ],
+      [
+        142,
+        0
+      ]
+    ],
+    "hingeEdges": [
+      {
+        "frame": 13,
+        "degrees": 1.666667722306345,
+        "direction": 1
+      },
+      {
+        "frame": 32,
+        "degrees": 30.00000044529205,
+        "direction": -1
+      },
+      {
+        "frame": 47,
+        "degrees": 8.333337233702107,
+        "direction": 1
+      },
+      {
+        "frame": 110,
+        "degrees": 62.33332341818109,
+        "direction": -1
+      }
+    ],
+    "maxHingeDegreesPerFrame": 1.6666722021801945,
+    "delayedCueEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        67,
+        1
+      ],
+      [
+        93,
+        0
+      ],
+      [
+        130,
+        2
+      ],
+      [
+        150,
+        0
+      ]
+    ],
+    "layerNames": {
+      "3": "upper",
+      "4": "head",
+      "5": "leftEye",
+      "6": "rightEye"
+    },
+    "maxLayerWeightError": 7.28478632971985e-08,
+    "layerStepOffset": 0,
+    "traceSHA256": "20b9ce5099556e003e2d06a24c5d34037e16072c07648444601ce304fc63f77d",
+    "observationsSHA256": "40532bafb27fda77ceef4f99df655a3d11ef3aad5d25034bbd0d81c3e11648b0",
+    "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\vent-native-package",
+    "playerSHA256": "23fbe8a4efed01034c6ce71d60dfa3ed84fca83b9bf7b49275fe9b63ff91d025",
+    "releaseLogSHA256": "47ac7eeef081a53b34b0cb039c21f1725bf367f63b58ec6f94c29a05df524389",
+    "captures": {
+      "7": "9b3b397d1ee436efbd7e80211fceee98556ecddbb89f61990d5ff7d2b706aa5f",
+      "16": "aa555d8a59264ee6ccaa31126ca78432933498d5a21f7aac5f61b188b141ce49",
+      "34": "291133fa71529a5504153e4569090f9067be899724dac0514e5b17fa70affb7c",
+      "49": "a1a4ee90da76fd89e87d523ae8831e232915bbad55a23e29d81ddd7fd3b2dad5",
+      "94": "8220bd67e02f54c4d4c0bd3c83323006412830ac9670c19834e112b483647625",
+      "118": "bfa09c435da6b098402a33592be7460bdc353b7f4e45aa54fdc501cd9fca652b",
+      "163": "a6d50907b2a9bff32aee823a00bb3dc0531d9eb3d4799b0890e9f241753ef710"
+    },
+    "canceledDelayedEvents": [
+      {
+        "action": "open",
+        "triggerFrame": 8,
+        "interruptedFrame": 27
+      },
+      {
+        "action": "close",
+        "triggerFrame": 27,
+        "interruptedFrame": 42
+      }
+    ],
+    "nativeEntry": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\vent-native-package\\package\\Vent Operator.exe",
+    "launcherSHA256": "dfc2c3148d9125c9594ac40a7a65846da000f8cfb7cd4bdf19c8c89f3437e881",
+    "manifestSHA256": "b3994c5ba133d32a620bc5eeb6875636f1f0b0073f68f81795f977baf02e8630",
+    "samePoseTrace": true,
+    "matchingCaptureFrames": 7
+  },
+  "courtyard": {
+    "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\courtyard-regression",
+    "frames": 48,
+    "movementMeters": 0.8000002503395103,
+    "matchedState": true,
+    "matchedFixedPixels": true,
+    "releaseLogSHA256": "848531cf19d5ba330a8e1840b69e862d41d1c76a85afba12c32c7b2128394897",
+    "baseline": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-210838-main-public-asset-loading-a0f1af\\courtyard-candidate",
+    "fixedSHA256": "5b3486c98acae8b43b15b23ced4aa460dc83c5bf946f47baa54d0103928389ff",
+    "playerSHA256": "23fbe8a4efed01034c6ce71d60dfa3ed84fca83b9bf7b49275fe9b63ff91d025"
+  },
+  "preview": {
+    "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\vent-editor-preview-1",
+    "editorSHA256": "161b5ce29bcbbd7226a10260e05fc92f64e92452c39dfe54b4f42869007804a8",
+    "frames": 164,
+    "stoppedToEdit": true,
+    "actorEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        7,
+        1
+      ],
+      [
+        26,
+        2
+      ],
+      [
+        41,
+        1
+      ],
+      [
+        88,
+        0
+      ],
+      [
+        104,
+        2
+      ],
+      [
+        142,
+        0
+      ]
+    ],
+    "delayedCueEdges": [
+      [
+        0,
+        0
+      ],
+      [
+        67,
+        1
+      ],
+      [
+        93,
+        0
+      ],
+      [
+        130,
+        2
+      ],
+      [
+        150,
+        0
+      ]
+    ],
+    "hingeDifferenceDegrees": 1.22375937756658e-05,
+    "maxLayerWeightError": 7.28478632971985e-08,
+    "canceledDelayedEvents": [
+      {
+        "action": "open",
+        "triggerFrame": 8,
+        "interruptedFrame": 27
+      },
+      {
+        "action": "close",
+        "triggerFrame": 27,
+        "interruptedFrame": 42
+      }
+    ],
+    "levelReference": "assets:/vent.azurelevel",
+    "traceSHA256": "0cce93a8ee2b710e46d1cde2b102e00db8196c2856e14440ae6c4b96e22a53d7",
+    "releaseLogSHA256": "a909b52d198c14f7ceea4e4503dfb79884d770463abff10595cecc30c72accac",
+    "previewLoadedAtFrame": 16
+  },
+  "sharedMedia": {
+    "verification": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\media-replay\\verification.json",
+    "manifestSHA256": "300d9a272e888a87e2f30be891ecc41d4f7cfe09c2af0e142dd2b4dd165464cc",
+    "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261127-225300-main-reversible-prop-layers-c16f46\\published-titles.json"
+  }
+}

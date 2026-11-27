@@ -12,7 +12,8 @@ public:
     static AnimationStateMachine parse(const nlohmann::json& document);
     void set(const std::string& parameter, bool value) { parameters_[parameter] = value; }
     void select(const std::string& state, double blendSeconds = 0);
-    void advance(double delta, double playbackRate = 1);
+    // Returns whether the last timed transition publishes its resolved state.
+    bool advance(double delta, double playbackRate = 1);
     const std::string& state() const noexcept { return state_; }
     std::uint32_t clip() const { return states_.at(state_).clip; }
     double time() const noexcept { return time_; }
@@ -36,7 +37,7 @@ private:
     std::string pending_;
     double pendingDuration_ = 0;
     double previousTime_ = 0, duration_ = 0, elapsed_ = 0;
-    struct TimedTransition { std::string to; double afterSeconds, blendSeconds, startSeconds; };
+    struct TimedTransition { std::string to; double afterSeconds, blendSeconds, startSeconds; bool publishState; };
     std::map<std::string, TimedTransition> timeline_;
     struct Branch { TimedTransition transition; bool once; };
     std::set<std::string> signals_;

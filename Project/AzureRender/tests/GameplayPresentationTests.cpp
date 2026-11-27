@@ -22,6 +22,31 @@ int main(int argc,char** argv){
   check(blended.state()=="idle"&&std::abs(blended.blend()-.25)<1e-6,"Interrupted fades must preserve the current mixed pose");
   blended.advance(.15,2);
   check(blended.state()=="walk"&&blended.previousClip()==0&&blended.blend()==0,"Queued transition must begin from the completed outgoing pose");
+  const auto oneShotGraph=nlohmann::json::parse(R"({"schemaVersion":3,"initial":"idle",
+      "states":[{"name":"idle","clip":0},{"name":"action","clip":1,"loop":false}],
+      "transitions":[],"timeline":[{"from":"action","to":"idle","afterSeconds":0.5,"blendSeconds":0.2,
+                                   "publishState":true}]})");
+  auto oneShot=AnimationStateMachine::parse(oneShotGraph);
+  oneShot.select("action");oneShot.advance(.20);oneShot.select("action");oneShot.advance(.10,0);
+  check(oneShot.state()=="action" && std::abs(oneShot.time()-.20)<1e-9,"Repeated selection and pause must preserve the active action clock");
+  check(!oneShot.advance(.10,2),"A state must publish only when it completes");
+  check(oneShot.state()=="action" && std::abs(oneShot.time()-.40)<1e-9,"Playback rate must advance the completion clock");
+  check(oneShot.advance(.10,2),"An opted-in completion must publish the resolved state");
+  check(oneShot.state()=="idle" && std::abs(oneShot.time()-.10)<1e-9 && oneShot.previousClip()==1
+      && std::abs(oneShot.blend()-.25)<1e-6,"Completion must retain the outgoing pose and consume only the remaining frame time in idle");
+  oneShot.advance(.2);oneShot.select("action");oneShot.advance(.5);
+  check(oneShot.state()=="idle" && std::abs(oneShot.time())<1e-9,"The same one-shot must complete again at its exact boundary");
+  auto invalidOneShot=oneShotGraph;
+  invalidOneShot["states"][1]["loop"]=true;
+  bool loopRejected=false;
+  try{(void)AnimationStateMachine::parse(invalidOneShot);}catch(const std::exception&){loopRejected=true;}
+  check(loopRejected,"A timed completion must belong to a non-looping state");
+  auto privateGraph=oneShotGraph;
+  privateGraph["timeline"][0].erase("publishState");
+  auto privateOneShot=AnimationStateMachine::parse(privateGraph);
+  privateOneShot.select("action");
+  check(!privateOneShot.advance(.51) && privateOneShot.state()=="idle",
+        "Existing timeline transitions must keep their resolved state private");
   const auto timeline=nlohmann::json::parse(R"({
     "schemaVersion":3,"initial":"enter","states":[{"name":"enter","clip":0},{"name":"turn","clip":1},{"name":"settled","clip":2}],
     "transitions":[],"timeline":[{"from":"enter","to":"turn","afterSeconds":0.8,"blendSeconds":0.25,"startSeconds":0.2},

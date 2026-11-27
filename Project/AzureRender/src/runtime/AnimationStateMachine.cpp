@@ -34,7 +34,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
     }
     const auto checkedEdge = [&](const nlohmann::json& transition, const std::string& from, double after) {
         TimedTransition next{transition.at("to").get<std::string>(), after,
-            transition.value("blendSeconds", 0.0), transition.value("startSeconds", 0.0)};
+            transition.value("blendSeconds", 0.0), transition.value("startSeconds", 0.0), false};
         if (!machine.states_.count(from) || !machine.states_.count(next.to) ||
             !std::isfinite(next.afterSeconds) || next.afterSeconds < 0 ||
             !std::isfinite(next.startSeconds) || next.startSeconds < 0 ||
@@ -48,6 +48,9 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         for (const auto& transition : timeline) {
             const auto from = transition.at("from").get<std::string>();
             auto next = checkedEdge(transition, from, transition.at("afterSeconds").get<double>());
+            next.publishState = transition.value("publishState", false);
+            if (next.publishState && (next.afterSeconds == 0 || machine.states_.at(from).loop))
+                throw std::invalid_argument("Published animation completion requires a non-looping state and a positive duration");
             if (!machine.timeline_.emplace(from, std::move(next)).second)
                 throw std::invalid_argument("Duplicate timed animation transition");
         }
@@ -106,7 +109,7 @@ void AnimationStateMachine::selectState(const std::string& state, double blendSe
     if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }
     if (state_ != state) { previous_ = state_; previousTime_ = time_; duration_ = blendSeconds; elapsed_ = 0; state_ = state; time_ = 0; }
 }
-void AnimationStateMachine::advance(double delta, double playbackRate) {
+bool AnimationStateMachine::advance(double delta, double playbackRate) {
     if (!std::isfinite(delta) || delta < 0) throw std::invalid_argument("Invalid animation time delta");
     if (!std::isfinite(playbackRate)||playbackRate<0)throw std::invalid_argument("Invalid animation playback rate");
     for (const auto& transition : transitions_)
@@ -122,6 +125,7 @@ void AnimationStateMachine::advance(double delta, double playbackRate) {
     // Traverse the authored boundaries within this frame. Blend durations use wall time;
     // thresholds and start offsets use the source clip clock.
     std::size_t traversed = 0;
+    bool publishState = false;
     while (pending_.empty()) {
         const TimedTransition* transition = nullptr;
         double wait = std::numeric_limits<double>::infinity();
@@ -147,17 +151,21 @@ void AnimationStateMachine::advance(double delta, double playbackRate) {
                     consider(edge->second.transition, edge->second.once);
             }
         }
-        if (!transition || wait > delta) break;
+        const auto tolerance = transition && transition->publishState ? 1e-9 : 0.0;
+        if (!transition || wait > delta + tolerance) break;
         if (++traversed > 2 * states_.size())
             throw std::runtime_error("Animation branch limit exceeded in one frame");
-        tick(wait);
+        const auto step = std::min(wait, delta);
+        tick(step);
         elapsed_ = std::max(elapsed_, duration_);
         if (consume) freshSignal_ = false;
         selectState(transition->to, transition->blendSeconds);
         time_ = transition->startSeconds;
-        delta -= wait;
+        delta -= step;
+        publishState = transition->publishState;
     }
     tick(delta);
     if(blend()==1&&!pending_.empty()){const auto state=pending_;pending_.clear();selectState(state,pendingDuration_);}
+    return publishState;
 }
 }

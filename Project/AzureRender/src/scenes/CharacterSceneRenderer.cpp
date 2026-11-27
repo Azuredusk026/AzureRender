@@ -22,6 +22,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include "render/StableDepthOrder.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/RasterPoseTrace.hpp"
 #include "scenes/SceneMeshPreparation.hpp"
 #include <string_view>
 #include "render/MaterialSampling.hpp"
@@ -852,6 +853,8 @@ void CharacterSceneRenderer::ensureInstanceCapacity() {
 }
 void CharacterSceneRenderer::prepareInstancePoses() {
     ensureInstanceCapacity();
+    auto& poseTrace = RasterPoseTrace::instance();
+    const bool recordPose = poseTrace.begin();
     constexpr float kPi = 3.14159265358979323846F;
     instancePoses_.clear();
     bindPoseCachedCopies_=0;bindPoseSharedInstances_=0;
@@ -908,6 +911,10 @@ void CharacterSceneRenderer::prepareInstancePoses() {
             bounds = includeTransformedBounds(bounds, gizmo);
         }
         instance.worldBounds = scene::transformBounds(bounds, instance.model);
+        if (recordPose) {
+            poseTrace.record(instance.nodeId, mesh, pose, instance.model, instance.worldBounds.minimum,
+                instance.worldBounds.maximum, morph, animation == animationFrames_.end() ? nullptr : &*animation);
+        }
         instancePoses_.push_back({std::move(preparedPose), instance.meshKey, jointBase, vertexBase, morph,morphWeightBase});
         // Preserve stable pose slices for every instance. Only views that
         // consume deformed geometry require writing the GPU vertex slice.
@@ -940,6 +947,7 @@ void CharacterSceneRenderer::prepareInstancePoses() {
     }
     allocator_->flush(jointBuffers_[currentFrame_],0,jointBuffers_[currentFrame_].size);
     allocator_->flush(morphWeightBuffers_[currentFrame_],0,morphWeightBuffers_[currentFrame_].size);
+    if (recordPose) poseTrace.finish();
 }
 std::array<float,4> CharacterSceneRenderer::instanceFaceLight(
     const LoadedAsset& mesh, const AssetPose& pose, const Matrix4& model) const {

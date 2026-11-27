@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "actors": ["operator"],
+  "actorModels": {"operator": "assets:/operator.gltf"},
+  "idle": "idle",
+  "actions": [
+    {
+      "input": "open-vent",
+      "state": "open",
+      "clip": 1,
+      "clipName": "open",
+      "afterSeconds": 0.8,
+      "blendSeconds": 0.1,
+      "requires": {"node": "vent", "states": ["idle", "close"]},
+      "events": [
+        {"time": 0.1, "node": "swivel", "state": "open"},
+        {"time": 0.2, "node": "vent", "state": "open"}
+      ]
+    },
+    {
+      "input": "close-vent",
+      "state": "close",
+      "clip": 2,
+      "clipName": "close",
+      "afterSeconds": 0.65,
+      "blendSeconds": 0.1,
+      "requires": {"node": "vent", "states": ["open"]},
+      "events": [
+        {"time": 0.1, "node": "swivel", "state": "close"},
+        {"time": 0.15, "node": "vent", "state": "close"}
+      ]
+    }
+  ]
+}
