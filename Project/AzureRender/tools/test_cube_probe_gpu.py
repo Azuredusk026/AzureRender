@@ -6,6 +6,7 @@ center errors and output byte differences remain available as diagnostics.
 import argparse
 import base64
 import hashlib
+import io
 import json
 from pathlib import Path
 import re
@@ -47,7 +48,7 @@ def shaded_normal(face):
     normal=np.asarray(NORMALS[face],float);normal/=np.linalg.norm(normal)
     tangent=np.cross([0,1,0],normal);tangent/=np.linalg.norm(tangent)
     bitangent=np.cross(normal,tangent)
-    # The loader's standard flat RGBA8 normal is (128,128,255,255).
+    # The authored RGBA8 texel decodes to a small positive X and Y offset.
     result=normal+(tangent+bitangent)/255
     return result/np.linalg.norm(result),tangent
 
@@ -121,6 +122,28 @@ def fixture(root,face,roughness):
         level['reflectionProbe'].update(version=2,boxProjection=True,projectionOrigin=[0,0,8])
         path.write_text(json.dumps(level))
     return project
+
+
+def author_flat_normal(root):
+    asset=root/'assets/surface.gltf'
+    model=json.loads(asset.read_text())
+    # Supply UVs as well as the tangent frame, so this is a textured glTF primitive.
+    buffer=model['buffers'][0]
+    binary=base64.b64decode(buffer['uri'].split(',')[1])
+    uv=struct.pack('<8f',0,0,1,0,1,1,0,1)
+    uv_view=len(model['bufferViews'])
+    model['bufferViews'].append({'buffer':0,'byteOffset':len(binary),'byteLength':len(uv)})
+    primitive=model['meshes'][0]['primitives'][0]
+    primitive['attributes']['TEXCOORD_0']=len(model['accessors'])
+    model['accessors'].append({'bufferView':uv_view,'componentType':5126,'count':4,'type':'VEC2'})
+    buffer['byteLength']=len(binary)+len(uv)
+    buffer['uri']='data:application/octet-stream;base64,'+base64.b64encode(binary+uv).decode()
+    image=io.BytesIO()
+    Image.new('RGBA',(1,1),(128,128,255,255)).save(image,format='PNG')
+    model['images']=[{'uri':'data:image/png;base64,'+base64.b64encode(image.getvalue()).decode()}]
+    model['textures']=[{'source':0}]
+    model['materials'][0]['normalTexture']={'index':0}
+    asset.write_text(json.dumps(model))
 
 
 def case_definitions():
@@ -220,6 +243,7 @@ def case_expectation(root,case):
         wanted=expected_pixels(case['face'],case['roughness'])
         sampling={'pixels':[[x,y] for y in range(62,66) for x in range(62,66)],
                   'lod':case['roughness']*2,'rotationDegrees':[0,0,0]}
+    sampling['normalSource']='RGBA8(128,128,255,255)'
     record={'schemaVersion':1,'case':case,'linearBudget':BUDGET,
         'reference':'software-cube-ray-bilinear-trilinear/1',
         'measurementModel':'sRGB8-quantization-preimage-linear-distance/1',
@@ -255,6 +279,7 @@ def run(player,output,expected_validation='any',smoke=False):
                     project=gradient_fixture(root,case['face'],case.get('rotationDegrees',0))
                 else:
                     project=fixture(root,case['face'],case['roughness'])
+                author_flat_normal(root)
                 expected=case_expectation(root,case)
                 command=[str(player.resolve()),'--project',str(project.resolve()),
                     '--width','128','--height','128','--capture-dir',str(root/'frames'),
