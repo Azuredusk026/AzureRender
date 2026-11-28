@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "releaseCommit": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+  "batches": {
+    "3317": {
+      "exitCode": 1,
+      "fourSampleFixtureRejection": "Render settings schema version 19 required",
+      "singleSampleSucceeded": true,
+      "exitStatus": {
+        "path": "20261128-132511-quality-engine-fog-reopen-645125/gate-exit.json",
+        "sha256": "fdabd5ff8ee95fcd9c2cc9f1e2e7008dd44a0a1f244c69d28a988d67a56757fa"
+      }
+    },
+    "3324": {
+      "exitCode": 0,
+      "jointReceipt": {
+        "path": "20261128-133524-quality-engine-fog-four-sample-454a5b/capture/report.json",
+        "sha256": "bf31e217561385a5713483c6bd6cdb5770a2c6eea09d4f61471c9030cf64f538"
+      }
+    }
+  },
+  "combined": {
+    "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+    "shaderSHA256": {
+      "view_fog_generate.comp.spv": "f0aaab41487dceb2c19b226595b0797457d9f5259bd8f2fe01a8a3d7f987fee0",
+      "view_fog_surface.frag.spv": "a8dce780097900635ec3c1baa35c3bad06909d1052e6a042b20901bdf2f02dd2",
+      "view_fog_surface_samples.frag.spv": "5d5a37212b6c179c0da51c82bdbc914650e9124956eb2cf58196191f04e95695"
+    },
+    "budget": 0.008,
+    "transmittance": 0.46766642700990924,
+    "cases": {
+      "1x-clear": {
+        "match": "disabled",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "9f48fe40172f1c1a2103cb84f9e763bd715f0982fac9ce9be66c221491712a99",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "faf93421e1da71ba903964cf672f6e2fb137d1026b353892c3fbab786cc4dce1",
+        "stableFrames": 4,
+        "coldStarts": 1,
+        "liveBuffers": 0,
+        "liveImages": 0
+      },
+      "1x-analytic": {
+        "match": "analytic-only",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "6285b3ced763526f8e41c8cc1bde9c2476e1f52d476ee2e94b5ce61b7d645960",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "989148e7b3031a6653094c8eb7c566772ea08c71723ad09e2743a9956c1b8a40",
+        "stableFrames": 4,
+        "coldStarts": 1,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "maximumLinearError": 0.002273586683010198
+      },
+      "1x-generated": {
+        "match": "generated-height",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "6542509f0858654aab55e2c405a0c22c3dff2b520a961e7cf7f43d59f17cdde8",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "989148e7b3031a6653094c8eb7c566772ea08c71723ad09e2743a9956c1b8a40",
+        "stableFrames": 8,
+        "coldStarts": 2,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "maximumLinearError": 0.002273586683010198,
+        "analyticMaximumDelta": 0.0
+      },
+      "4x-clear": {
+        "match": "disabled",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "7173db8888b08182908d5819dce32c7de18c069587a73a90c4cad70327ae1f01",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "c204319508511adaa1044fbd66063d0eb683896e03f70b9536a85297ad71f705",
+        "stableFrames": 4,
+        "coldStarts": 1,
+        "liveBuffers": 0,
+        "liveImages": 0
+      },
+      "4x-analytic": {
+        "match": "analytic-only",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "406837c1420d02ec34679e369604c59081d2cc0479c972e7f47323b133005aa7",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "4d08110cde5e07083fec256e9de7b877511cf849b552ae0b97d97a04fccb233d",
+        "stableFrames": 4,
+        "coldStarts": 1,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "maximumLinearError": 0.002273586683010198
+      },
+      "4x-generated": {
+        "match": "generated-height",
+        "inputs": {
+          "lab.azureproject": "fabadebfc78ccfcd83765bd2ab631acb93bbc031ee8ea8fd587c23a444bfd7d5",
+          "level.azurelevel": "374b7430a599c57cb7099a9cdf3ef790fe1f80a779d146fc9a15a079cae6e5d8",
+          "plane.gltf": "9b7b7ffa845e4c0f7177d4cf7ec5dc3d1fcb39151813c3715cd7d9025b6507c7"
+        },
+        "frameSHA256": "4d08110cde5e07083fec256e9de7b877511cf849b552ae0b97d97a04fccb233d",
+        "stableFrames": 8,
+        "coldStarts": 2,
+        "liveBuffers": 0,
+        "liveImages": 0,
+        "maximumLinearError": 0.002273586683010198,
+        "analyticMaximumDelta": 0.0
+      }
+    },
+    "singleVsFourInteriorMaximumDelta": {
+      "clear": 0.004292097296925368,
+      "analytic": 0.0031372056880231425,
+      "generated": 0.0031372056880231425
+    }
+  },
+  "fourSampleArtifacts": {
+    "4x-generated": {
+      "manifest": {
+        "path": "20261128-133524-quality-engine-fog-four-sample-454a5b/capture/4x-generated/frames/capture_manifest.json",
+        "sha256": "1186e67c2765aae240f71c5a3b98b910bf4536af24cb5c2489b20bef23c34cd0"
+      },
+      "firstFrame": {
+        "path": "20261128-133524-quality-engine-fog-four-sample-454a5b/capture/4x-generated/frames/frame_000000.png",
+        "sha256": "4d08110cde5e07083fec256e9de7b877511cf849b552ae0b97d97a04fccb233d"
+      }
+    },
+    "4x-generated-reopen": {
+      "manifest": {
+        "path": "20261128-133524-quality-engine-fog-four-sample-454a5b/capture/4x-generated-reopen/frames/capture_manifest.json",
+        "sha256": "9e5244cc6c46ff7ae785c3036ccf10435e2eff50ca96f52a1384925429f8217d"
+      },
+      "firstFrame": {
+        "path": "20261128-133524-quality-engine-fog-four-sample-454a5b/capture/4x-generated-reopen/frames/frame_000000.png",
+        "sha256": "4d08110cde5e07083fec256e9de7b877511cf849b552ae0b97d97a04fccb233d"
+      }
+    }
+  },
+  "existingRegressions": {
+    "view-fog": {
+      "cases": [
+        {
+          "case": "indexed-msaa",
+          "maximumLinearError": 0.0011642442498602246,
+          "viewMatch": "matched"
+        },
+        {
+          "case": "indexed-document",
+          "maximumLinearError": 0.0011642442498602246,
+          "viewMatch": "matched"
+        },
+        {
+          "case": "fixed-msaa",
+          "maximumLinearError": 0.0011642442498602246,
+          "viewMatch": "matched"
+        },
+        {
+          "case": "fixed-document",
+          "maximumLinearError": 0.0011642442498602246,
+          "viewMatch": "matched"
+        }
+      ],
+      "maximumLinearError": 0.0011642442498602246,
+      "budget": 0.008,
+      "descriptorExact": true,
+      "evidence": {
+        "path": "20261128-132511-quality-engine-fog-reopen-645125/view-fog/report.json",
+        "sha256": "5420a52a4f2fe0b2b27cbd02087f4099ca78ff18bd0164b6b7bc6f8a3565c275"
+      }
+    },
+    "multisample": {
+      "cases": [
+        {
+          "case": "depth-step",
+          "fixed": false,
+          "size": 128,
+          "maximumLinearError": 0.0032676699860716973,
+          "baselineMaximumLinearError": 0.0022506575296962206,
+          "coverageCounts": {
+            "0": 14642,
+            "1": 53,
+            "2": 20,
+            "3": 53,
+            "4": 1616
+          },
+          "ambiguousRasterizationPixels": 20
+        },
+        {
+          "case": "single-sample",
+          "fixed": false,
+          "size": 128,
+          "maximumLinearError": 0.00153259950043938,
+          "baselineMaximumLinearError": 0.0007857828382234477,
+          "coverageCounts": {
+            "0": 14705,
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 1679
+          },
+          "ambiguousRasterizationPixels": 5
+        },
+        {
+          "case": "depth-step",
+          "fixed": true,
+          "size": 128,
+          "maximumLinearError": 0.0032676699860716973,
+          "baselineMaximumLinearError": 0.0022506575296962206,
+          "coverageCounts": {
+            "0": 14642,
+            "1": 53,
+            "2": 20,
+            "3": 53,
+            "4": 1616
+          },
+          "ambiguousRasterizationPixels": 20
+        },
+        {
+          "case": "single-sample",
+          "fixed": true,
+          "size": 128,
+          "maximumLinearError": 0.00153259950043938,
+          "baselineMaximumLinearError": 0.0007857828382234477,
+          "coverageCounts": {
+            "0": 14705,
+            "1": 0,
+            "2": 0,
+            "3": 0,
+            "4": 1679
+          },
+          "ambiguousRasterizationPixels": 5
+        }
+      ],
+      "maximumLinearError": 0.0032676699860716973,
+      "budget": 0.008,
+      "descriptorExact": true,
+      "evidence": {
+        "path": "20261128-132511-quality-engine-fog-reopen-645125/multisample/report.json",
+        "sha256": "67c6df6c61ab2f33a9e97555ad107ba1d7c87a7eff5ff2172c04337bd4b55dc3"
+      }
+    },
+    "scene-fog": {
+      "cases": [
+        {
+          "case": "indexed-height-only",
+          "maximumLinearError": 0.0020876632767191095,
+          "viewMatch": "analytic-only"
+        },
+        {
+          "case": "indexed-far-background-msaa",
+          "maximumLinearError": 0.0014832250957863558,
+          "viewMatch": "matched"
+        },
+        {
+          "case": "fixed-height-only",
+          "maximumLinearError": 0.0020876632767191095,
+          "viewMatch": "analytic-only"
+        },
+        {
+          "case": "fixed-far-background-msaa",
+          "maximumLinearError": 0.0014832250957863558,
+          "viewMatch": "matched"
+        }
+      ],
+      "maximumLinearError": 0.0020876632767191095,
+      "budget": 0.008,
+      "descriptorExact": true,
+      "evidence": {
+        "path": "20261128-132511-quality-engine-fog-reopen-645125/scene-fog/report.json",
+        "sha256": "fd3be421f5a3a6f7ef780758c6a22d4a4d67ca55b05e413ce10a35f98a41d0ca"
+      }
+    }
+  },
+  "frozenGeneratedHeight": {
+    "samples": 188,
+    "batch": 2302,
+    "maximumError": 0.0004844069481,
+    "errorBudget": 0.0006,
+    "liveAllocations": 0,
+    "receipt": {
+      "path": "20261120-002631-realtime-fog-same-source-player-e8d3cf/evidence/verification-summary.json",
+      "sha256": "0d4f83a14d5316cc387db1ccbb1b2558263b58e555c25d73860345ab3b923a7e"
+    },
+    "twoDeviceReceipt": {
+      "path": "20261119-142326-realtime-height-fog-647ebb/verification.json",
+      "sha256": "65f42cdb798e788347f5abddf8c2acfe9c1c94114a262f9f11b66d1ddac835cc"
+    }
+  },
+  "manual": "pending-user-request"
+}
