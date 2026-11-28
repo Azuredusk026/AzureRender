@@ -17,6 +17,7 @@ public:
     std::string formValue(const std::string& id) const;
     void setFormValue(const std::string& id, const std::string& value);
     void setVisible(const std::string& id, bool visible);
+    void focus(const std::string& id);
     std::array<float,4> bounds(const std::string& id) const;
     void setActionHandler(std::function<void(std::string)> handler);
     bool pointer(int x, int y, bool down);
@@ -25,7 +26,8 @@ public:
     void update(double delta);
     void render();
     bool wantsKeyboard() const;
-    void key(int key, bool down);
+    bool wantsNavigationKey(int key) const;
+    bool key(int key, bool down, bool repeated = false);
     void character(char32_t value);
 private:
     struct Impl;

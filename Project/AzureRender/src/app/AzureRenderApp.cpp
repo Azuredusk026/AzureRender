@@ -20,6 +20,9 @@
 #endif
 #if AZURE_WITH_EDITOR
 #include "editor/ImGuiEditorLayer.hpp"
+#if defined(AZURERENDER_HAS_IMGUI)
+#include <imgui_impl_glfw.h>
+#endif
 #endif
 #include "diagnostics/GpuCapabilityReport.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -412,6 +415,23 @@ void AzureRenderApp::initEditorUi() {
         graphicsQueue_,
         editorUiRenderPass_,
         static_cast<std::uint32_t>(swapchainImages_.size()),swapchainFormat_);
+#if defined(AZURERENDER_HAS_IMGUI)
+    // The backend normally forwards each key to both the game and ImGui.
+    // Give focused game navigation one recipient while preserving editor key releases.
+    glfwSetKeyCallback(frontend_->nativeHandle(), [](GLFWwindow* window, int key, int scan, int action, int mods) {
+        const auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
+        constexpr int editorShortcutModifiers = GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER;
+        if (app && app->editorLayer_ && app->gameUi_
+            && (app->editorLayer_->acceptsGameInput()
+                || (app->editorLayer_->acceptsViewportShortcuts() && app->gameUi_->wantsKeyboard()))
+            && (mods & editorShortcutModifiers) == 0 && action != GLFW_RELEASE
+            && app->gameUi_->wantsNavigationKey(key)) {
+            keyCallback(window, key, scan, action, mods);
+            return;
+        }
+        ImGui_ImplGlfw_KeyCallback(window, key, scan, action, mods);
+    });
+#endif
     editorLayer_->setViewportImages(
         editorViewportSampler_,
         editorViewportImageViews_,
@@ -1857,8 +1877,13 @@ void AzureRenderApp::keyCallback(
     }
 #endif
 
-    if(application->gameUi_){application->gameUi_->key(key,action!=GLFW_RELEASE);if(application->gameUi_->wantsKeyboard())return;}
+    bool uiHandled=false;
+    if(application->gameUi_){
+        uiHandled=application->gameUi_->key(key,action!=GLFW_RELEASE,action==GLFW_REPEAT);
+        if(application->gameUi_->wantsKeyboard())return;
+    }
     if(game&&escape){application->gameViewportFocus_=false;application->gameCursorPrimed_=false;game->input().setFocused(false);glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_NORMAL);return;}
+    if(uiHandled)return;
     if(game && game->input().bound(key)){
 #if AZURE_WITH_EDITOR
         if(application->editorLayer_&&!application->gameViewportFocus_)return;

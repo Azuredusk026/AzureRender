@@ -226,10 +226,10 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             && !io.WantTextInput && !io.AppFocusLost && io.MouseWheel != 0) {
             if (auto* game = session_->game()) game->cameraInput(0, 0, io.MouseWheel);
         }
-        if(play && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !gameUiPointer && !gameUiTyping){
+        if(play && hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)){
             ImGui::SetWindowFocus();
             viewportFocused_=true;
-            gameCaptureRequested_=true;
+            gameCaptureRequested_=!gameUiPointer&&!gameUiTyping;
         }
         if(!session_->editCameraActive()&&session_->game()){
             const auto selected=session_->game()->renderCamera();

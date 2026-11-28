@@ -280,6 +280,10 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
     } else if(method=="ui_text") {
         if(!ui_)throw std::runtime_error("UI handler unavailable");
         const auto id=args[0].get<std::string>(),text=args[1].get<std::string>();effect([handler=ui_,id,text]{handler(id,text);});
+    } else if(method=="ui_focus") {
+        if(!uiDocument_)throw std::runtime_error("Game UI provider unavailable");
+        const auto id=args[0].get<std::string>();
+        effect([provider=uiDocument_,id]{if(auto* document=provider())document->focus(id);});
     } else if(method=="ui_set_value" || method=="ui_visible") {
         if(!uiDocument_)throw std::runtime_error("Game UI provider unavailable");
         const auto id=args[0].get<std::string>();

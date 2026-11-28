@@ -67,6 +67,47 @@ int main(int argc,char** argv){
    bool wrongElement=false;try{notes.formValue("note");}catch(const std::invalid_argument&){wrongElement=true;}
    if(!wrongElement)throw std::runtime_error("UI form binding must reject ordinary elements");
   }
+  const auto navigation=folder/"navigation.rml";
+  std::ofstream(navigation)<<"<rml><head><style>body { font-family: LatoLatin; } button { tab-index: auto; } #room { nav-right: #menu; } #menu { nav-left: #room; }</style></head>"
+      "<body data-action-on-escape='back'><button id='room' data-action='open'>Room</button>"
+      "<div id='panel' style='display: none'><button id='menu' data-action='menu'>Menu</button></div></body></rml>";
+  {
+   azurerender::GameUi study(navigation,font,renderer);study.update(.016);
+   study.setActionHandler([&](std::string value){action=value;});
+   if(!study.wantsNavigationKey(258)||!study.wantsNavigationKey(257)||!study.wantsNavigationKey(256)
+       ||study.wantsNavigationKey('F')||ui.wantsNavigationKey(256))
+       throw std::runtime_error("Focused game documents own navigation keys and their configured Escape action");
+   study.focus("room");
+   study.key(257,true);study.key(257,false);
+   if(action!="open")throw std::runtime_error("Focused room control must receive Enter");
+   study.focus("menu");
+   study.key(257,true);study.key(257,false);
+   if(action!="open")throw std::runtime_error("A hidden descendant must not receive focus");
+   study.setVisible("panel",true);
+   study.focus("room");
+   if(!study.wantsNavigationKey(262)||study.wantsNavigationKey(264))
+       throw std::runtime_error("Only configured directions belong to the focused game control");
+   study.key(262,true);study.key(262,false);
+   study.key(257,true);study.key(257,false);
+   if(action!="menu")throw std::runtime_error("Right must transfer focus to the configured target");
+   study.key(263,true);study.key(263,false);
+   study.key(257,true);study.key(257,false);
+   if(action!="open")throw std::runtime_error("Left must return focus to the source");
+   study.key(258,true);study.key(258,false);
+   study.key(257,true);study.key(257,false);
+   if(action!="menu")throw std::runtime_error("Tab must move focus to the next visible button");
+   study.focus("menu");
+   study.key(257,true);study.key(257,false);
+   if(action!="menu")throw std::runtime_error("Focus must follow visibility changes in the same update");
+   if(!study.key(256,true)||action!="back")throw std::runtime_error("Document Escape action missing");
+   action.clear();
+   study.key(256,true,true);study.key(256,false);
+   if(!action.empty())throw std::runtime_error("Escape must dispatch once per key press");
+   study.setVisible("panel",false);
+   study.focus("room");
+   study.key(257,true);study.key(257,false);
+   if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
+  }
   const auto scrollDocument=folder/"wheel.rml";
   std::ofstream(scrollDocument)<<R"(<rml><head><style>
       #scroll { position:absolute;left:20px;top:20px;width:160px;height:100px;overflow-y:scroll; }

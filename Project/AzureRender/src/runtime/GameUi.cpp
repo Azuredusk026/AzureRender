@@ -114,6 +114,12 @@ void GameUi::setVisible(const std::string& id, bool visible) {
     if (visible) element->RemoveProperty("display");
     else element->SetProperty("display", "none");
 }
+void GameUi::focus(const std::string& id) {
+    auto* element = impl_->element(id);
+    // Apply visibility changes before testing the target and its ancestors.
+    impl_->context->Update();
+    if (element->IsVisible(true)) element->Focus(true);
+}
 std::array<float,4> GameUi::bounds(const std::string& id)const{auto* element=impl_->element(id);const auto offset=element->GetAbsoluteOffset(Rml::BoxArea::Border);const auto size=element->GetBox().GetSize(Rml::BoxArea::Border);return {offset.x,offset.y,size.x,size.y};}
 void GameUi::setActionHandler(std::function<void(std::string)> handler){impl_->action=std::move(handler);}
 bool GameUi::wantsPointer(int x,int y)const{
@@ -134,8 +140,39 @@ bool GameUi::wheel(int x, int y, float horizontal, float vertical) {
 void GameUi::update(double delta){if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Invalid game UI delta");systemInterface.time+=delta;impl_->context->Update();}
 void GameUi::render(){impl_->context->Render();}
 bool GameUi::wantsKeyboard()const{auto* element=impl_->context->GetFocusElement();return element&&(element->GetTagName()=="input"||element->GetTagName()=="textarea"||element->GetTagName()=="select");}
-void GameUi::key(int key, bool down) {
+bool GameUi::wantsNavigationKey(int key) const {
+    Rml::PropertyId direction;
+    switch (key) {
+    case 256:
+        return !impl_->document->GetAttribute<Rml::String>("data-action-on-escape", "").empty();
+    case 32:
+    case 257:
+    case 258:
+    case 335:
+        return true;
+    case 262: direction = Rml::PropertyId::NavRight; break;
+    case 263: direction = Rml::PropertyId::NavLeft; break;
+    case 264: direction = Rml::PropertyId::NavDown; break;
+    case 265: direction = Rml::PropertyId::NavUp; break;
+    default:
+        return false;
+    }
+
+    auto* focus = impl_->context->GetFocusElement();
+    if (!focus || !focus->IsVisible(true)) return false;
+    if (wantsKeyboard()) return true;
+    const auto* navigation = focus->GetLocalProperty(direction);
+    return navigation && (navigation->unit != Rml::Unit::KEYWORD
+        || navigation->Get<Rml::Style::Nav>() != Rml::Style::Nav::None);
+}
+bool GameUi::key(int key, bool down, bool repeated) {
     using namespace Rml::Input;
+    if (key == 256) {
+        const auto command = impl_->document->GetAttribute<Rml::String>("data-action-on-escape", "");
+        if (command.empty() || !impl_->action) return false;
+        if (down && !repeated) impl_->action(command);
+        return true;
+    }
     KeyIdentifier code = KI_UNKNOWN;
     switch (key) {
     case 32: code = KI_SPACE; break;
@@ -156,17 +193,17 @@ void GameUi::key(int key, bool down) {
             const auto command = element->GetAttribute<Rml::String>("data-action-on-blur", "");
             if (!command.empty()) {
                 if (down && impl_->action) impl_->action(command);
-                return;
+                return true;
             }
         }
     }
     if (down) {
-        impl_->context->ProcessKeyDown(code, 0);
+        const bool consumed = !impl_->context->ProcessKeyDown(code, 0);
         // GLFW does not produce a character event for Enter.
         if (code == KI_RETURN || code == KI_NUMPADENTER) character(U'\n');
-    } else {
-        impl_->context->ProcessKeyUp(code, 0);
+        return consumed;
     }
+    return !impl_->context->ProcessKeyUp(code, 0);
 }
 void GameUi::character(char32_t value){impl_->context->ProcessTextInput(static_cast<Rml::Character>(value));}
 } // namespace azurerender

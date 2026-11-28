@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "candidate": "a69de85476640fc2487b185d300c9d818349adf5",
+  "mainParent": "9d85f771c331db689b7521eea62057a15b9d2009",
+  "releaseBase": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+  "sourceBatches": [
+    [
+      3322,
+      "editor-animation-interruption-red",
+      "succeeded",
+      0,
+      "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261128-132617-editor-animation-interruption-7bd483a-574127"
+    ],
+    [
+      3325,
+      "game-ui-product-7bd483a-release",
+      "succeeded",
+      0,
+      "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-132501-game-ui-product-7bd483a-24f77e"
+    ],
+    [
+      3330,
+      "editor-animation-interruption-registered",
+      "succeeded",
+      0,
+      "D:\\Projects\\FYP-worktrees\\editor-interaction\\Project\\AzureRender\\build\\runs\\20261128-132617-editor-animation-interruption-7bd483a-574127"
+    ],
+    [
+      3332,
+      "game-ui-product-7bd483a-input-replay",
+      "succeeded",
+      0,
+      "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-133733-game-ui-product-native-d34705"
+    ]
+  ],
+  "integratedBatches": [
+    [
+      3336,
+      "main-animation-ui-build",
+      "error",
+      null
+    ],
+    [
+      3337,
+      "main-animation-ui-build",
+      "succeeded",
+      0
+    ],
+    [
+      3338,
+      "main-animation-ui-native",
+      "failed",
+      1
+    ],
+    [
+      3339,
+      "main-animation-ui-native-courtyard",
+      "succeeded",
+      0
+    ]
+  ],
+  "build": {
+    "parent": "9d85f771c331db689b7521eea62057a15b9d2009",
+    "releaseBase": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+    "builtSources": {
+      "Project/AzureRender/docs/acceptance/nr/evidence/2026-11-28/reversible-action-clock-7bd483a.json": "df92db82e2008662fda4a4875478f7bd8ab0002b976d8cabb3f1daa37739f6f4",
+      "Project/AzureRender/docs/runtime/prop-event-track.md": "27cd054ed884684a65c3d32ef3fef1a2a1752c05b079b627790e568228c789e1",
+      "Project/AzureRender/src/runtime/AnimationStateMachine.cpp": "2d750cdb701afb4d11113f224c38b30a3ba59237182c04bc1166fb39358a1b70",
+      "Project/AzureRender/tests/GameplayPresentationTests.cpp": "13eff2631f69f95e0b2622d04b11f0e9707c13054dffa663a476928c8120d133",
+      "Project/AzureRender/tests/PropEventTrackTests.cpp": "a900d6bea0edf860343e209756697ed0715924b3ef094eb8034d1cbdb9d9fc80",
+      "Project/AzureRender/docs/runtime/editor-game-ui.md": "d0fe98cabee71e83fee1ce89f5527e0d427fea5eedb6d4fc3b5a4a7e1c83d2ed",
+      "Project/AzureRender/managed/EngineBindings/AzureObject.g.cs": "114503bd6179686b4397f51c2d644488c80ee5324ef97a53ef17587af9105a30",
+      "Project/AzureRender/managed/EngineBindings/BindingContract.g.cs": "58350431953212dab18f2309fa65cdfd68b9b98552e26b2d90804961cd2fa71a",
+      "Project/AzureRender/schemas/script_bindings.json": "b3dd07f5b0ed03fd470094aa3208da089cfd071f4f7120ff70f78b1f02d38ce6",
+      "Project/AzureRender/src/app/AzureRenderApp.cpp": "645d5c490b2a14dc8f4085a8f19538c3e3e6365323f43b0e7792e0630f8169d4",
+      "Project/AzureRender/src/editor/panels/ViewportPanel.cpp": "18a927266df144ac882839e1d13e20d122f24eb91c10df89fdeba71fcf84160b",
+      "Project/AzureRender/src/runtime/GameUi.cpp": "694f4d1fa487e94dcd8322aec0d82ce7a55c92352cfd133abcdb90c0f2194882",
+      "Project/AzureRender/src/runtime/GameUi.hpp": "21deebd8e9e89331ac7111b122f4766f23d05f716eb5c11543bb765902081f17",
+      "Project/AzureRender/src/scripting/GeneratedBindings.hpp": "b6e5d82332f1bae9802a78728c1b07e8c5557e514aa471466ab1f8cc4bf8acc2",
+      "Project/AzureRender/src/scripting/ScriptBindingHost.cpp": "c2e6d9b414b229bfe29c5429abadf175bc1634c29483d42209ca0e725c5b91ba",
+      "Project/AzureRender/tests/GameUiTests.cpp": "31c3602c6f29758217f563c5dff9148d9ff828c6f30bed1d1f397583a555cf27"
+    },
+    "editor": "cf8f0095dc1a3c5fe4bdea8f2b0bce69508ff4f7a9d56c3882f5afbe932fc21b",
+    "player": "c46cedf46fcc07dd10921bcf2a1368bcacb228698b15f0ea2d6c14d65e513249",
+    "inspector": "23b32f38a4cf9e391cfe4be39d24ad851865fb15da6782b0f7ee75accc032e95",
+    "schema": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\engine\\share\\AzureRender\\schemas\\script_bindings.json",
+      "sha256": "a3ee6cade786b7a40b3b2bf806c033050874205129fd1673a224810d8321e85d"
+    },
+    "reports": {
+      "Release": {
+        "registered": 11,
+        "ctest": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\Release-ctest.xml",
+          "sha256": "38d5cc51beede2a4c25c3b2bfa31da34a96fe4867d80e2602f570a06cd047fa0"
+        },
+        "propTrace": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\Release-prop-event-trace.json",
+          "sha256": "d2f4f2e24342a374fd384fc7794136810a779602a22464a35da30d4e7dfac79a"
+        },
+        "testBinaries": {
+          "AzureEngine.GameplayPresentation": "24077af9f9c4b813b0182fd7c0e79fd6759029c7af79e094fdd101f62e22edc5",
+          "AzureEngine.PropEventTrack": "b959fa92283c7e2246f78bced2cdb97be2c214cf651a31e523115186fb23f77e",
+          "AzureEngine.ScriptRuntime": "c85cdb4617e837ead18274bef042ba8749fd560620004ed3c76ec86a3d3639ec",
+          "AzureEngine.Locomotion": "17c2633f8c01575d7ffa2566d621c513611c5bfeba86fc7fe07702ce358f41c2",
+          "AzureEngine.ThirdPerson": "8458f8f41d986627835cb7213619b12193476c194a5ea3a45919e7025fdb5a13",
+          "AzureRender.AnimationPose": "35536f01073e31b4957041de3a803d550a1e5e5e758b5a7aaf2bffe758f2bda2",
+          "AzureRender.ExpressionPose": "23b32f38a4cf9e391cfe4be39d24ad851865fb15da6782b0f7ee75accc032e95",
+          "AzureEngine.GameUi": "bc3aad58ad42bc6e4acf2bd100775e8efd4f0c93f9f36028a9bd8a62b2682e7e",
+          "AzureEngine.ScriptBackendContract": "8dbe2fbdbf9a48dec4a8986ef0d6ee42d5823c53f8cb22285c143f29fd9984c5",
+          "AzureEngine.ScriptInterop": "f898fdd0b54fcc7d1c8809185431d6fa27b6c8cafa44aa5e40f474674f41cb1b",
+          "AzureEditor.PreviewSimulation": "ba5b5efbb0c5bc75cf6c18f5e39194487bb501eebfbb8a06d00638a4b1f23954"
+        }
+      },
+      "Debug": {
+        "registered": 11,
+        "ctest": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\Debug-ctest.xml",
+          "sha256": "9162b6a83b13ae6fa378c6bcefa0cb1d0327ea5901019198bc1fe2761a50d029"
+        },
+        "propTrace": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\Debug-prop-event-trace.json",
+          "sha256": "d2f4f2e24342a374fd384fc7794136810a779602a22464a35da30d4e7dfac79a"
+        },
+        "testBinaries": {
+          "AzureEngine.GameplayPresentation": "3cd01801a5f0d0bab81ae28ba284e62f14b3171752897a5651142b87ab0baaa9",
+          "AzureEngine.PropEventTrack": "dfb3e8b76f7b9c74362f81f8892666ed6cc95254a6cc3234a3935c790f095ea0",
+          "AzureEngine.ScriptRuntime": "31aa07e38f3a0fb60401acc887bb52d5823bf2a1035a60f5c128709941632a35",
+          "AzureEngine.Locomotion": "bdc3b3ba45e08338efb697d679e03676eb4f23a300f5fdbc424af75760ced73b",
+          "AzureEngine.ThirdPerson": "3da6a0a1404692becbce4f547d5c0b7ca7fa32b082b9c56801e18f97e5e7985f",
+          "AzureRender.AnimationPose": "70bc649f23fa43fcfa0a16168999e66f67edd7c710cc57e5959a59ce1f1d998d",
+          "AzureRender.ExpressionPose": "aa05d325caf818a942a1f3eb24509de45ea95e5bab6796bf558ab9a787d74f4c",
+          "AzureEngine.GameUi": "d962a3ea884ba9750f3555a40278b36e79d9b5185121db7d845c2e834e7fab58",
+          "AzureEngine.ScriptBackendContract": "b11522bf066644f95b8f235eb180feed8c627e143bff0e71d9f7b1b3749de14a",
+          "AzureEngine.ScriptInterop": "636f5df146454f7d1342d1c3ba97b6a95504ab2a3d4a796b74ab7151c7fd525d",
+          "AzureEditor.PreviewSimulation": "81ba5c73c33455b95e098487e51b64d12e62e7c26d008813bb7cf70e4f0c3196"
+        }
+      }
+    },
+    "releaseBuild": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "managedPrototype": false,
+    "configuration": "Release"
+  },
+  "hosts": {
+    "editor": "cf8f0095dc1a3c5fe4bdea8f2b0bce69508ff4f7a9d56c3882f5afbe932fc21b",
+    "player": "c46cedf46fcc07dd10921bcf2a1368bcacb228698b15f0ea2d6c14d65e513249",
+    "install": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\engine",
+    "portable": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\media-package\\game_manifest.json",
+      "sha256": "01948f512b21607794dcd1e50e64794ebdd8c4fe5d87c954e4c0f186bd7a923f"
+    }
+  },
+  "upstream": {
+    "focus": {
+      "path": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-133733-game-ui-product-native-d34705\\input-replay\\focus.json",
+      "sha256": "1b556dfb2a4f34008431012157ee97d14958acb08545acdd949bbe4c45ec8442"
+    },
+    "legacy": {
+      "path": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-133733-game-ui-product-native-d34705\\input-replay\\native-editor-legacy\\summary.json",
+      "sha256": "39fb8a6c84ede1b28099e950b05a2d194132c3815bd3fd61ff9308a99d6bdcc1"
+    },
+    "scripts": [
+      {
+        "path": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-133733-game-ui-product-native-d34705\\verify-native.py",
+        "sha256": "03c68ab0c1befcfa0aa05531e57e638feb350bf6f70714b68331aad83cc96525"
+      },
+      {
+        "path": "D:\\Projects\\FYP-worktrees\\original-ui-ux\\Project\\AzureRender\\build\\runs\\20261128-133733-game-ui-product-native-d34705\\verify-legacy-viewport.py",
+        "sha256": "bf3a06abe57fc603dc24f88aaf6ee1b8cfada9945725722ed882ac9f1ca155e7"
+      }
+    ]
+  },
+  "replay": {
+    "focus": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\focus.json",
+      "sha256": "e9f6e09075fc38ea804d9d58913925043e6436d95122b9284803d25489c01e05"
+    },
+    "shortcuts": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\legacy\\summary.json",
+      "sha256": "39fb8a6c84ede1b28099e950b05a2d194132c3815bd3fd61ff9308a99d6bdcc1"
+    },
+    "states": {
+      "player": [
+        [
+          "pointer-opens",
+          "first",
+          null
+        ],
+        [
+          "right-focus",
+          "second",
+          null
+        ],
+        [
+          "second-action",
+          "second",
+          "second"
+        ],
+        [
+          "left-first-action",
+          "first",
+          "first"
+        ],
+        [
+          "tab-focus",
+          "second",
+          null
+        ],
+        [
+          "focus-regain",
+          "second",
+          "second"
+        ],
+        [
+          "escape-returns",
+          "open",
+          "back"
+        ],
+        [
+          "enter-reopens",
+          "first",
+          null
+        ],
+        [
+          "returned",
+          "open",
+          "back"
+        ]
+      ],
+      "editor": [
+        [
+          "pointer-opens",
+          "first",
+          null
+        ],
+        [
+          "right-focus",
+          "second",
+          null
+        ],
+        [
+          "second-action",
+          "second",
+          "second"
+        ],
+        [
+          "left-first-action",
+          "first",
+          "first"
+        ],
+        [
+          "tab-focus",
+          "second",
+          null
+        ],
+        [
+          "focus-regain",
+          "second",
+          "second"
+        ],
+        [
+          "escape-returns",
+          "open",
+          "back"
+        ],
+        [
+          "enter-reopens",
+          "first",
+          null
+        ],
+        [
+          "returned",
+          "open",
+          "back"
+        ]
+      ]
+    },
+    "matchingUpstreamFocusStates": true,
+    "logs": {
+      "player": [
+        {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\player-focus\\stderr.log",
+          "sha256": "600c2f0ce7be0913d829d60d913e5b431b1a1c3fe269f50c47b921789579464d"
+        },
+        {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\player-focus\\stdout.log",
+          "sha256": "fb2e1b765f19e4580fd3faa206d5438e3e4c7e214dfde4a8e960da5464133632"
+        }
+      ],
+      "editor": [
+        {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\editor-focus\\stderr.log",
+          "sha256": "2717987b14194722885db68e46fa66dcde53804876df9072033748c5c9b2dd65"
+        },
+        {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\ui-native\\editor-focus\\stdout.log",
+          "sha256": "b858eeeaf15c80b53715f74fac026a845029d31bb483b58dfd0347b2d2518ad2"
+        }
+      ]
+    }
+  },
+  "failures": {
+    "dispatch-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\dispatch-first-failure.txt",
+      "sha256": "206ea4d2d4853ba0a2f8e1c276879afdca5d4d96f5f3105bcec4323763a440ce"
+    },
+    "doc-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\doc-first-failure.txt",
+      "sha256": "f3f9396a1e016707d302d3d42612c39c1036c7a50fcb70dc62a163158c5e7917"
+    },
+    "native-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\native-first-failure.txt",
+      "sha256": "7bb6970d701921400c92f80b68b1984959822fca8a9404ad68844bb51a273ca9"
+    },
+    "prepare-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\prepare-first-failure.txt",
+      "sha256": "e4b7889af9d7aec7f0a5de26bbe3ef87ea14552240b2b52dde77cae1b9dd6441"
+    }
+  },
+  "reproduction": {
+    "source-audit.json": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\source-audit.json",
+      "sha256": "2faf3a3c973838a4b716f4b9ae3c3295a28bf9218d4d87818493a5a4bb3c3feb"
+    },
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\build.py",
+      "sha256": "f28dba5205c10a9ab63d777a96ce3471c453a2a24edcf5eef6451ef59b5e541c"
+    },
+    "native.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\native.py",
+      "sha256": "a1150fdfc12319304e5116a925c9a1c09c19175bcd0d6457d2e0a1463c8719db"
+    },
+    "native-animation.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\native-animation.py",
+      "sha256": "bbf874adb5bc17e28dc3bbf6d0fc738383f5a0f990c54be07c0cf6b42fa36dce"
+    },
+    "verify-native-ui.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\verify-native-ui.py",
+      "sha256": "32b26d1f580a044955ed85ee687803b453ab13846597ed6010ef4b26cac25e9d"
+    },
+    "verify-legacy-viewport.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\verify-legacy-viewport.py",
+      "sha256": "bf3a06abe57fc603dc24f88aaf6ee1b8cfada9945725722ed882ac9f1ca155e7"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-144042-main-animation-ui-runtime-d29099\\package.py",
+      "sha256": "42b7a393f7964847cfefc5da244874f5d98e29c236306c42dff652cbc1a45553"
+    }
+  },
+  "documentSHA256": "b60462266aca029aace26375767bf0875f32a7990b78d5dbae5c970b9be2206d",
+  "manualReview": {
+    "status": "pending-user-request"
+  }
+}

@@ -75,6 +75,12 @@ RmlUi 负责文档布局、字体、文本与事件。GameUiRenderer 通过项�
 只由界面触发的动作在项目输入表中使用空按键数组。
 
 Lua 使用 `ui_value(id)` 和 `ui_set_value(id, value)` 读写表单值，使用 `ui_visible(id, visible)` 切换元素显示状态。托管脚本使用同一组宿主操作 `UiValue`、`UiSetValue` 和 `UiVisible`。
+RML 的 `body` 可通过 `data-action-on-escape` 指定项目动作。每次按下 Escape 产生一次动作，长按的重复事件被忽略。文档在项目输入表中登记该动作，脚本用 `self:pressed` 处理逐层返回。
+
+Lua 使用 `self:ui_focus(id)` 将焦点交给当前文档内可见的控件，托管脚本使用 `UiFocus`。脚本可以在同一次回调中先切换容器显示状态，再将焦点交给目标。目标标识必须存在，且目标及其上层容器须可见。
+
+编辑器播放时，点击游戏界面可将键盘输入交给播放视口。视口接收输入期间，Tab、Enter、空格及文档登记的 Escape 动作由游戏界面处理。表单和显式配置了方向导航的控件接收对应的方向键。
+
 单行和多行文本使用 UTF-8。RML 加载期间，行内字体路径可相对于文档目录解析。
 
 适配层支持纹理、字体、预乘透明、矩形裁剪和矩阵变换。文档使用这些能力构建界面。窗口尺寸与显示密度传给 RmlUi，编辑器将鼠标坐标转换到视口像素。
@@ -124,3 +130,5 @@ python tools/test_editor_playable.py --executable build/ninja-msvc-release/Azure
 Player 将原生滚轮交给指针下的游戏界面。滚动容器在上下边界继续持有滚轮，面板关闭后由宿主处理。编辑器播放预览的可见指针由视口派发滚轮，捕获指针由游戏相机处理。
 
 [主线回放收据](../acceptance/p6/evidence/2026-11-26/native-game-ui-wheel.json)
+
+[主线界面输入验收](../acceptance/p6/evidence/2026-11-28/game-ui-focus-mainline.json)记录独立 Player 和编辑器视口的按键回放。
