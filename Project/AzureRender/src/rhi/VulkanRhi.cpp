@@ -375,7 +375,7 @@ void VulkanRhi::destroySampler(const VkSampler sampler) {
 void VulkanRhi::executeOneShot(
     const std::function<void(ICommandRecorder&)>& record) {
     runOneShot("executeOneShot", [&](VkCommandBuffer commandBuffer) {
-        VulkanCommandRecorder recorder(commandBuffer);
+        VulkanCommandRecorder recorder(commandBuffer, false, dynamicRenderingEnabled_);
         record(recorder);
     });
 }
@@ -892,6 +892,16 @@ void VulkanCommandRecorder::beginRenderPass(const RenderPassBeginDesc& desc) {
     beginInfo.pClearValues = desc.clearValues.data();
     vkCmdBeginRenderPass(
         commandBuffer_, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
+}
+
+void VulkanCommandRecorder::beginDynamicRendering(const VkRenderingInfo& info) {
+    if (!dynamicRenderingEnabled_) throw std::logic_error("Dynamic rendering requires an enabled device feature");
+    vkCmdBeginRendering(commandBuffer_, &info);
+}
+
+void VulkanCommandRecorder::endDynamicRendering() {
+    if (!dynamicRenderingEnabled_) throw std::logic_error("Dynamic rendering requires an enabled device feature");
+    vkCmdEndRendering(commandBuffer_);
 }
 
 void VulkanCommandRecorder::endRenderPass() {

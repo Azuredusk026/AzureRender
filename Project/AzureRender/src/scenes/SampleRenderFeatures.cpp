@@ -62,6 +62,39 @@ private:
 
 void recordSampleShadow(const RenderContext& context, rhi::ICommandRecorder& recorder) {
     if (!hasShadowTarget(context)) return;
+    if (recorder.supportsDynamicRendering() && context.shadowFormat == VK_FORMAT_D32_SFLOAT &&
+        context.shadowImage != VK_NULL_HANDLE && context.shadowImageView != VK_NULL_HANDLE) {
+        rhi::ImageBarrierDesc barrier{};
+        barrier.image = context.shadowImage;
+        barrier.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        barrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+        barrier.srcStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        barrier.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+        barrier.dstStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+        barrier.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        recorder.imageBarrier(barrier);
+        VkRenderingAttachmentInfo depth{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+        depth.imageView = context.shadowImageView;
+        depth.imageLayout = barrier.newLayout;
+        depth.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        depth.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        depth.clearValue.depthStencil = {1.0F, 0};
+        VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+        rendering.renderArea.extent = {context.shadowMapSize, context.shadowMapSize};
+        rendering.layerCount = 1;
+        rendering.pDepthAttachment = &depth;
+        recorder.beginDynamicRendering(rendering);
+        recorder.endDynamicRendering();
+        barrier.oldLayout = depth.imageLayout;
+        barrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        barrier.srcStageMask = barrier.dstStageMask;
+        barrier.srcAccessMask = barrier.dstAccessMask;
+        barrier.dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+        recorder.imageBarrier(barrier);
+        return;
+    }
     recorder.beginRenderPass(shadowClearPass(context));
     recorder.endRenderPass();
 }

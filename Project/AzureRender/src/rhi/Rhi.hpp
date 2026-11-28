@@ -319,6 +319,13 @@ class ICommandRecorder {
 public:
     virtual ~ICommandRecorder() = default;
 
+    virtual bool supportsDynamicRendering() const noexcept { return false; }
+    virtual void beginDynamicRendering(const VkRenderingInfo&) {
+        throw std::logic_error("Dynamic rendering is unavailable on this recorder");
+    }
+    virtual void endDynamicRendering() {
+        throw std::logic_error("Dynamic rendering is unavailable on this recorder");
+    }
     virtual void beginRenderPass(const RenderPassBeginDesc& desc) = 0;
     virtual void endRenderPass() = 0;
     virtual void setViewport(

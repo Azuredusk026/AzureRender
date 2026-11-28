@@ -24,14 +24,14 @@ public:
         VkCommandPool commandPool,
         GpuAllocator& allocator, bool samplerAnisotropyEnabled=false,
         PipelineInspection* pipelineInspection=nullptr,bool sampleShadingEnabled=false,bool exactDepthBiasEnabled=false,
-        VkPipelineCache pipelineCache=VK_NULL_HANDLE, bool shaderFloatControls2Enabled=false)
+        VkPipelineCache pipelineCache=VK_NULL_HANDLE, bool shaderFloatControls2Enabled=false, bool dynamicRenderingEnabled=false)
         : device_(device),
           physicalDevice_(physicalDevice),
           graphicsQueue_(graphicsQueue),
           commandPool_(commandPool),
           samplerAnisotropyEnabled_(samplerAnisotropyEnabled),allocator_(&allocator),
           pipelineInspection_(pipelineInspection),sampleShadingEnabled_(sampleShadingEnabled),exactDepthBiasEnabled_(exactDepthBiasEnabled),pipelineCache_(pipelineCache),
-          shaderFloatControls2Enabled_(shaderFloatControls2Enabled) {
+          shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRenderingEnabled_(dynamicRenderingEnabled) {
         if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
     }
 
@@ -141,6 +141,7 @@ private:
     VkPipelineCache pipelineCache_=VK_NULL_HANDLE;
     bool cacheFeedbackEnabled_=false;
     bool shaderFloatControls2Enabled_ = false;
+    bool dynamicRenderingEnabled_ = false;
     std::atomic<std::uint64_t> cacheRequests_{0},cacheHits_{0},cacheFeedback_{0};
     void notePipelineCache(const VkPipelineCreationFeedback& feedback)noexcept{
         if(!pipelineCache_)return;
@@ -153,8 +154,13 @@ private:
 // Records onto a live VkCommandBuffer. Created per frame by the engine.
 class VulkanCommandRecorder final : public ICommandRecorder {
 public:
-    explicit VulkanCommandRecorder(VkCommandBuffer commandBuffer, bool exclusiveRecording = false)
-        : commandBuffer_(commandBuffer), exclusiveRecording_(exclusiveRecording) {}
+    explicit VulkanCommandRecorder(VkCommandBuffer commandBuffer, bool exclusiveRecording = false,
+                                   bool dynamicRenderingEnabled = false)
+        : commandBuffer_(commandBuffer), exclusiveRecording_(exclusiveRecording),
+          dynamicRenderingEnabled_(dynamicRenderingEnabled) {}
+    bool supportsDynamicRendering() const noexcept override { return dynamicRenderingEnabled_; }
+    void beginDynamicRendering(const VkRenderingInfo& info) override;
+    void endDynamicRendering() override;
     void invalidatePipelineBindings() noexcept {
         boundGraphicsPipeline_ = VK_NULL_HANDLE;
         boundComputePipeline_ = VK_NULL_HANDLE;
@@ -217,6 +223,7 @@ public:
 private:
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     bool exclusiveRecording_ = false;
+    bool dynamicRenderingEnabled_ = false;
     VkPipeline boundGraphicsPipeline_ = VK_NULL_HANDLE;
     VkPipeline boundComputePipeline_ = VK_NULL_HANDLE;
     VkDescriptorSet boundGraphicsSet_ = VK_NULL_HANDLE;

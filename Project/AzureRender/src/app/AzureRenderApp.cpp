@@ -364,7 +364,7 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     }catch(const std::exception&){pipelineCache_.reset();azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache unavailable; using normal pipeline creation");}
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
         device_, physicalDevice_, graphicsQueue_, commandPool_,
-        gpuAllocator_, [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(physicalDevice_), pipelineInspection_.get(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(physicalDevice_),exactDepthBiasEnabled_,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, shaderFloatControls2Enabled_);
+        gpuAllocator_, [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(physicalDevice_), pipelineInspection_.get(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(physicalDevice_),exactDepthBiasEnabled_,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, shaderFloatControls2Enabled_,dynamicRenderingEnabled_);
     createPostProcessDescriptorSetLayout();
     resolvedAssetPath_ = resourceLocator_.resolveAsset(std::filesystem::u8path(assetPath)).u8string();
     phase("shadow resources", [this] { createShadowResources(); });
@@ -1677,7 +1677,21 @@ void AzureRenderApp::createLogicalDevice() {
         floatControls.pNext = vulkan12Features.pNext;
         vulkan12Features.pNext = &floatControls;
     }
+    VkPhysicalDeviceDynamicRenderingFeatures dynamicRendering{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES};
+    VkPhysicalDeviceProperties dynamicProperties{};
+    vkGetPhysicalDeviceProperties(physicalDevice_, &dynamicProperties);
+    if (dynamicProperties.apiVersion >= VK_API_VERSION_1_3) {
+        VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        query.pNext = &dynamicRendering;
+        vkGetPhysicalDeviceFeatures2(physicalDevice_, &query);
+    }
+    dynamicRenderingEnabled_ = dynamicRendering.dynamicRendering == VK_TRUE;
     createInfo.pNext = &vulkan12Features;
+    if (dynamicRenderingEnabled_) {
+        dynamicRendering.pNext = &vulkan12Features;
+        createInfo.pNext = &dynamicRendering;
+    }
     createInfo.queueCreateInfoCount = static_cast<std::uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
     createInfo.pEnabledFeatures = &deviceFeatures;

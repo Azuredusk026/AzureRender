@@ -1015,7 +1015,7 @@ void AzureRenderApp::recordCommandBuffer(
     sceneContext.currentFrame = static_cast<std::uint32_t>(currentFrame_);
     sceneContext.imageIndex = imageIndex;
     sceneContext.commandBuffer = commandBuffer;
-    azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer);
+    azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer, false, dynamicRenderingEnabled_);
     sceneContext.commands = &commandRecorder;
     sceneContext.sceneFramebuffer = sceneMultisampling_?sceneMultisampling_->framebuffer(sceneContext.currentFrame):swapchainFramebuffers_[imageIndex];
     if(!sceneMultisampling_){
@@ -1054,7 +1054,7 @@ void AzureRenderApp::recordCommandBuffer(
     outputState.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     outputState.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     const auto output = graph.importImage("output", outputState);
-    azurerender::rhi::VulkanCommandRecorder serialSceneRecorder(commandBuffer, true);
+    azurerender::rhi::VulkanCommandRecorder serialSceneRecorder(commandBuffer, true, dynamicRenderingEnabled_);
     if (runOptions_.parallelRecordingDisabled) sceneContext.commands = &serialSceneRecorder;
     bool temporalReady=false;std::array<azurerender::RenderGraph::ResourceId,2> temporalMotion{};
     if(temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors){

@@ -17,6 +17,7 @@ struct VulkanDevice {
     VkDevice device{};
     VkQueue queue{};
     VkCommandPool commands{};
+    bool dynamicRendering = false;
 
     ~VulkanDevice() {
         if (device) {
@@ -29,7 +30,9 @@ struct VulkanDevice {
 
     void open() {
         VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
-        app.apiVersion = VK_API_VERSION_1_1;
+        std::uint32_t loaderVersion{};
+        check(vkEnumerateInstanceVersion(&loaderVersion) == VK_SUCCESS, "Read loader version");
+        app.apiVersion = std::min(loaderVersion, VK_API_VERSION_1_3);
         VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         instanceInfo.pApplicationInfo = &app;
         check(vkCreateInstance(&instanceInfo, nullptr, &instance) == VK_SUCCESS, "Create instance");
@@ -63,6 +66,14 @@ struct VulkanDevice {
         queueInfo.queueCount = 1;
         queueInfo.pQueuePriorities = &priority;
         VkDeviceCreateInfo deviceInfo{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
+        VkPhysicalDeviceDynamicRenderingFeatures feature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES};
+        if (std::min(app.apiVersion, properties.apiVersion) >= VK_API_VERSION_1_3) {
+            VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+            query.pNext = &feature;
+            vkGetPhysicalDeviceFeatures2(physical, &query);
+            dynamicRendering = feature.dynamicRendering == VK_TRUE;
+            if (dynamicRendering) deviceInfo.pNext = &feature;
+        }
         deviceInfo.queueCreateInfoCount = 1;
         deviceInfo.pQueueCreateInfos = &queueInfo;
         check(vkCreateDevice(physical, &deviceInfo, nullptr, &device) == VK_SUCCESS, "Create device");
@@ -145,13 +156,74 @@ static void verifyImageAliases(rhi::VulkanRhi& backend, VkImageCreateInfo info) 
     check(pool.liveCount() == 0, "Release aliased and independent allocations");
 }
 
+static void verifyDynamicClear(rhi::VulkanRhi& backend, bool enabled) {
+    rhi::VulkanCommandRecorder legacy(VK_NULL_HANDLE);
+    check(!legacy.supportsDynamicRendering(), "Legacy recorder must select render passes");
+    bool rejected = false;
+    try { legacy.beginDynamicRendering(VkRenderingInfo{VK_STRUCTURE_TYPE_RENDERING_INFO}); }
+    catch (const std::logic_error&) { rejected = true; }
+    check(rejected, "Legacy recorder must reject a dynamic scope");
+    if (!enabled) return;
+    auto& allocator = backend.allocator();
+    TransientResourcePool pool(allocator);
+    const VkExtent2D extent{8, 8};
+    const auto color = pool.acquireImage({"dynamic-clear", 8, 8, VK_FORMAT_R8G8B8A8_UNORM,
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT}, 1);
+    const auto pixels = pool.acquireBuffer(8 * 8 * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, 1);
+    auto view = backend.createImageView(color.image.image, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+    try {
+        backend.executeOneShot([&](rhi::ICommandRecorder& rec) {
+            check(rec.supportsDynamicRendering(), "Native recorder must expose the enabled feature");
+            rhi::ImageBarrierDesc barrier{};
+            barrier.image = color.image.image;
+            barrier.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+            barrier.srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+            barrier.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+            barrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+            rec.imageBarrier(barrier);
+            VkRenderingAttachmentInfo attachment{VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO};
+            attachment.imageView = view;
+            attachment.imageLayout = barrier.newLayout;
+            attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+            attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+            attachment.clearValue.color = {{1.F, 0.F, 0.F, 1.F}};
+            VkRenderingInfo rendering{VK_STRUCTURE_TYPE_RENDERING_INFO};
+            rendering.renderArea.extent = extent;
+            rendering.layerCount = 1;
+            rendering.colorAttachmentCount = 1;
+            rendering.pColorAttachments = &attachment;
+            rec.beginDynamicRendering(rendering);
+            rec.endDynamicRendering();
+            barrier.oldLayout = attachment.imageLayout;
+            barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+            barrier.srcStageMask = barrier.dstStageMask;
+            barrier.srcAccessMask = barrier.dstAccessMask;
+            barrier.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
+            barrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+            rec.imageBarrier(barrier);
+            rec.copyImageToBuffer(barrier.image, pixels.buffer.buffer, extent);
+        });
+        allocator.invalidate(pixels.buffer, 0, 256);
+        const auto* data = static_cast<const unsigned char*>(pixels.buffer.mapped);
+        for (std::size_t i = 0; i < 256; i += 4)
+            check(data[i] == 255 && data[i + 1] == 0 && data[i + 2] == 0 && data[i + 3] == 255,
+                  "Dynamic clear must survive submission and readback");
+    } catch (...) {
+        backend.destroyImageView(view);
+        throw;
+    }
+    backend.destroyImageView(view);
+    std::cout << "dynamic-rendering=64 pixels verified\n";
+}
+
 int main() {
     try {
         VulkanDevice native;
         native.open();
         rhi::GpuAllocator allocator;
         allocator.initialize(native.instance, native.physical, native.device, VK_API_VERSION_1_1);
-        rhi::VulkanRhi backend(native.device, native.physical, native.queue, native.commands, allocator);
+        rhi::VulkanRhi backend(native.device, native.physical, native.queue, native.commands, allocator, false, nullptr, false, false,
+                               VK_NULL_HANDLE, false, native.dynamicRendering);
         VkImageCreateInfo volume{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
         volume.imageType = VK_IMAGE_TYPE_3D;
         volume.extent = {8, 8, 4};
@@ -174,6 +246,7 @@ int main() {
         check(backend.supportsImage(array), "Use single-layer fallback");
         verify(backend, array, VK_IMAGE_VIEW_TYPE_2D);
         verifyImageAliases(backend, array);
+        verifyDynamicClear(backend, native.dynamicRendering);
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return 1;
