@@ -3,18 +3,15 @@ import json
 from pathlib import Path
 import subprocess
 import sys
-import tempfile
 import unittest
+from git_test_fixture import temporary_git_checkout
 
 TOOL = Path(__file__).with_name('audit_repository.py')
 
 
 class RepositoryAuditTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
+        self.root = self.enterContext(temporary_git_checkout())
         (self.root / '.gitignore').write_text('**/build/\n/.codemaker/\n.env\n', encoding='utf-8')
         (self.root / 'README.md').write_text('[Guide](Project/AzureRender/docs/index.md)\n', encoding='utf-8')
         guide = self.root / 'Project/AzureRender/docs/index.md'

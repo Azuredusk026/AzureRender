@@ -2,10 +2,9 @@
 import copy
 import hashlib
 import json
-from pathlib import Path
 import subprocess
-import tempfile
 import unittest
+from git_test_fixture import temporary_git_checkout
 from verify_evolution_coverage import verify, matches_source
 
 ITEMS=[*(f'A{i}' for i in range(1,7)),*(f'B{i}' for i in range(1,9)),*(f'C{i}' for i in range(1,5))]
@@ -17,9 +16,10 @@ class CoverageTests(unittest.TestCase):
             self.assertTrue(matches_source(raw.replace(b'\r\n',b'\n'),expected,name))
         self.assertFalse(matches_source(raw.replace(b'\r\n',b'\n'),expected,'asset.png'))
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
-        self.root=Path(self.temp.name);self.source=self.root/'Project/Engine';self.source.mkdir(parents=True)
-        self.git('init','-q');self.git('config','user.name','Coverage fixture');self.git('config','user.email','coverage@example.invalid')
+        self.root = self.enterContext(temporary_git_checkout())
+        self.source = self.root / 'Project/Engine'
+        self.source.mkdir(parents=True)
+        self.git('config','user.name','Coverage fixture');self.git('config','user.email','coverage@example.invalid')
         header=self.source/'src/Contract.hpp';header.parent.mkdir();header.write_bytes(b'struct Contract {};\n')
         self.git('add','.');self.git('commit','-qm','base');parent=self.git('rev-parse','HEAD').strip()
         self.archive=self.source/'docs/acceptance/f4/evidence';self.archive.mkdir(parents=True)

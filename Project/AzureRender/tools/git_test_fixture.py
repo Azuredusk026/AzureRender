@@ -1,0 +1,18 @@
+"""Create disposable Git history without nesting a repository in managed test files."""
+from contextlib import contextmanager
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from unittest.mock import patch
+
+
+@contextmanager
+def temporary_git_checkout():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        checkout = root / "checkout"
+        checkout.mkdir()
+        with patch.dict(os.environ, GIT_DIR=str(root / "history"), GIT_WORK_TREE=str(checkout)):
+            subprocess.run(["git", "-C", str(checkout), "init", "-q"], check=True)
+            yield checkout

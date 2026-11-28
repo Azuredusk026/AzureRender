@@ -11,3 +11,11 @@
 `cmake/AzureShaderPrograms.cmake` 使用同一项程序声明生成 GLSL 的编译命令和热重载清单。程序声明包括源码、输出名、变体宏和编译目标环境。编译器生成的依赖文件记录该变体实际使用的包含文件。修改包含文件后，增量构建只重编译受影响的程序。HLSL 程序沿用其 DXC 参数和清单项。
 
 `AzureRender.ShaderCatalogCompilation` 使用热重载清单重新编译全部程序并逐项比较字节。`AzureRender.ShaderCompilerContract`、`AzureRender.HotReload` 和 `AzureEditor.ShaderReloadHost` 覆盖编译器、运行时切换及编辑器入口。
+
+## 历史证据校验
+
+`AzureEngine.EvolutionCoverage` 读取阶段清单，逐文件校验归档摘要，并从 Git 历史验证当时的实现输入。F4 归档的布局和脚本保留原始换行。R8 与 G11 清单列出的设备能力报告按原始字节随仓库分发。
+
+`AzureTools.EvolutionCoverage` 在受管临时目录中创建测试文件和独立的 Git 对象库，写入真实提交，验证篡改、历史换行和证据路径检查。
+
+完整历史清单包含 Slang 模块、CoreCLR 和 NativeAOT 的可选用例。Windows 集成构建先从同一源码配置一个启用 `AZURE_ENABLE_SHADER_MODULE_PROTOTYPE` 与 `AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE` 的 Release 构建目录。发布配置可通过 `AZURE_EVOLUTION_COVERAGE_BUILD_DIR` 指向该目录供 CTest 枚举完整注册项。两个配置分别执行实际启用的测试。该路径省略时，覆盖检查读取当前构建目录。

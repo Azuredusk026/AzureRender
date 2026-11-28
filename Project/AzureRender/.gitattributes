@@ -22,3 +22,7 @@ docs/acceptance/nr/evidence/2026-11-05/outline-snapshot-order/** -text -whitespa
 /docs/acceptance/nr/evidence/2026-11-05/current-joint-irradiance/** -text -whitespace
 
 docs/acceptance/recovery/evidence/2026-11-05/acceptance-preflight/** -text -whitespace
+
+# Exact archived inputs listed by the F4 evidence manifest.
+docs/acceptance/f4/evidence/2026-10-06/*.py -text
+docs/acceptance/f4/evidence/2026-10-06/layout.ini -text -whitespace
