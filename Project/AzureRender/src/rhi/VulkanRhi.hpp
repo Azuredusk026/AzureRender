@@ -197,6 +197,7 @@ public:
         std::uint32_t groupCountY,
         std::uint32_t groupCountZ) override;
     void imageBarrier(const ImageBarrierDesc& barrier) override;
+    void imageBarriers(const ImageBarrierDesc* barriers, std::size_t count) override;
     void bufferBarrier(const BufferBarrierDesc& barrier) override;
     void bufferBarriers(const BufferBarrierDesc* barriers, std::size_t count) override;
     void clearColorImage(

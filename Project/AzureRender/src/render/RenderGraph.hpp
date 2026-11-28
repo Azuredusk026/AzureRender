@@ -111,11 +111,18 @@ public:
     }
 private:
     struct TransientDescription {
+        bool compatible(const TransientDescription& other) const;
         VkImageCreateInfo image{};
         VkDeviceSize bufferSize = 0;
         VkBufferUsageFlags bufferUsage = 0;
         bool hostVisible = false;
     };
+    struct TransientPlan {
+        std::vector<ResourceId> owners;
+        std::vector<std::size_t> slots;
+        std::vector<PassId> handoffs;
+    };
+    TransientPlan planTransientSlots() const;
     ResourceId addTransient(std::string name, const TransientDescription& description);
     bool isBuffer(ResourceId resource) const;
     bool compiled_ = false;
@@ -126,7 +133,7 @@ private:
     std::vector<PassId> executionOrder_;
     std::vector<RenderGraphBarrier> barriers_;
     std::vector<RenderGraphBufferBarrier> bufferBarriers_;
-    std::vector<std::vector<std::size_t>> imageBarrierIndices_;
+    std::vector<std::vector<rhi::ImageBarrierDesc>> passImageBarriers_;
     std::vector<std::vector<rhi::BufferBarrierDesc>> passBufferBarriers_;
     std::vector<TransientDescription> transient_;
     std::vector<ResourceId> outputs_;

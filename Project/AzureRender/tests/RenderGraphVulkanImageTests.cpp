@@ -102,6 +102,49 @@ static void verify(rhi::VulkanRhi& backend, const VkImageCreateInfo& info, VkIma
               << " released\n";
 }
 
+static void verifyImageAliases(rhi::VulkanRhi& backend, VkImageCreateInfo info) {
+    TransientResourcePool pool(backend.allocator());
+    RenderGraph graph;
+    const auto first = graph.createTransientImage("first", info);
+    const auto kept = graph.createTransientImage("keep", info);
+    const auto next = graph.createTransientImage("replacement", info);
+    const auto produce = graph.addPass("initialize two images");
+    graph.use(produce, first, RenderGraphUsage::TransferDst, true);
+    graph.use(produce, kept, RenderGraphUsage::TransferDst, true);
+    const auto consume = graph.addPass("read two images");
+    graph.use(consume, first, RenderGraphUsage::Sampled, false);
+    graph.use(consume, kept, RenderGraphUsage::Sampled, false);
+    const auto replace = graph.addPass("reuse first slot");
+    graph.dependsOn(replace, consume);
+    graph.use(replace, next, RenderGraphUsage::TransferDst, true);
+    graph.use(replace, kept, RenderGraphUsage::Sampled, false);
+    std::string error;
+    check(graph.compile(error), "Compile batched alias test");
+    graph.realizeResources(pool, 3);
+    check(graph.image(first) == graph.image(next) && graph.image(first) != graph.image(kept),
+          "Distinct live images and reused retired image");
+    backend.executeOneShot([&](rhi::ICommandRecorder& recorder) {
+        graph.execute(&recorder);
+        // Repeated transitions of one subresource require ordered scalar barriers.
+        rhi::ImageBarrierDesc steps[2]{};
+        steps[0].image = graph.image(next);
+        steps[0].oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        steps[0].newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        steps[0].srcStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
+        steps[0].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        steps[0].srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        steps[0].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        steps[1] = steps[0];
+        std::swap(steps[1].oldLayout, steps[1].newLayout);
+        std::swap(steps[1].srcStageMask, steps[1].dstStageMask);
+        std::swap(steps[1].srcAccessMask, steps[1].dstAccessMask);
+        recorder.imageBarriers(steps, 2);
+    });
+    pool.retireFrame(3);
+    pool.trim();
+    check(pool.liveCount() == 0, "Release aliased and independent allocations");
+}
+
 int main() {
     try {
         VulkanDevice native;
@@ -130,6 +173,7 @@ int main() {
         array.arrayLayers = 1;
         check(backend.supportsImage(array), "Use single-layer fallback");
         verify(backend, array, VK_IMAGE_VIEW_TYPE_2D);
+        verifyImageAliases(backend, array);
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return 1;

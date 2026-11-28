@@ -985,7 +985,9 @@ void VulkanCommandRecorder::drawIndexed(
         firstInstance);
 }
 
-void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
+namespace {
+VkImageMemoryBarrier makeImageBarrier(const ImageBarrierDesc& barrier,
+    VkPipelineStageFlags& sourceStage, VkPipelineStageFlags& destinationStage) {
     validateImageBarrier(barrier);
     VkImageMemoryBarrier imageBarrier{
         VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
@@ -1000,8 +1002,8 @@ void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
     imageBarrier.subresourceRange.layerCount = barrier.layerCount;
     imageBarrier.subresourceRange.baseArrayLayer = barrier.baseArrayLayer;
 
-    VkPipelineStageFlags sourceStage = barrier.srcStageMask;
-    VkPipelineStageFlags destinationStage = barrier.dstStageMask;
+    sourceStage = barrier.srcStageMask;
+    destinationStage = barrier.dstStageMask;
     imageBarrier.srcAccessMask = barrier.srcAccessMask;
     imageBarrier.dstAccessMask = barrier.dstAccessMask;
     if (sourceStage == 0 && destinationStage == 0) {
@@ -1025,6 +1027,13 @@ void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
             sourceStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         }
     }
+    return imageBarrier;
+}
+}
+
+void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
+    VkPipelineStageFlags sourceStage{}, destinationStage{};
+    const auto imageBarrier = makeImageBarrier(barrier, sourceStage, destinationStage);
     vkCmdPipelineBarrier(
         commandBuffer_,
         sourceStage,
@@ -1036,6 +1045,37 @@ void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
         nullptr,
         1,
         &imageBarrier);
+}
+
+void VulkanCommandRecorder::imageBarriers(const ImageBarrierDesc* barriers, std::size_t count) {
+    if (!count) return;
+    if (!barriers) throw std::invalid_argument("Missing image barrier storage");
+    if (count > UINT32_MAX) throw std::length_error("Too many image barriers");
+    if (count == 1) {
+        imageBarrier(*barriers);
+        return;
+    }
+    // Successive transitions of the same image must preserve their order.
+    for (std::size_t i = 1; i < count; ++i) {
+        const auto* found = std::find_if(barriers, barriers + i,
+            [&](const ImageBarrierDesc& prior) { return prior.image == barriers[i].image; });
+        if (found != barriers + i) {
+            ICommandRecorder::imageBarriers(barriers, count);
+            return;
+        }
+    }
+    VkPipelineStageFlags sources = 0;
+    VkPipelineStageFlags destinations = 0;
+    std::vector<VkImageMemoryBarrier> images;
+    images.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        VkPipelineStageFlags source{}, destination{};
+        images.push_back(makeImageBarrier(barriers[i], source, destination));
+        sources |= source;
+        destinations |= destination;
+    }
+    vkCmdPipelineBarrier(commandBuffer_, sources, destinations, 0, 0, nullptr,
+         0, nullptr, static_cast<std::uint32_t>(images.size()), images.data());
 }
 
 void VulkanCommandRecorder::drawIndexedIndirect(

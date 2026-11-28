@@ -82,14 +82,81 @@ void RenderGraph::markSideEffect(PassId pass) {
     compiled_ = false;
 }
 
+bool RenderGraph::TransientDescription::compatible(const TransientDescription& other) const {
+    if (bufferSize || other.bufferSize)
+        return bufferSize == other.bufferSize && bufferUsage == other.bufferUsage &&
+               !hostVisible && !other.hostVisible;
+    return image.flags == other.image.flags && image.imageType == other.image.imageType &&
+           image.format == other.image.format && image.tiling == other.image.tiling &&
+           image.usage == other.image.usage && image.samples == other.image.samples &&
+           image.mipLevels == other.image.mipLevels && image.arrayLayers == other.image.arrayLayers &&
+           image.extent.width == other.image.extent.width && image.extent.height == other.image.extent.height &&
+           image.extent.depth == other.image.extent.depth;
+}
+
+RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
+    struct Lifetime {
+        std::size_t first = SIZE_MAX;
+        std::size_t last = 0;
+        bool canDiscard = false;
+    };
+    std::vector<Lifetime> lifetimes(resources_.size());
+    for (std::size_t pos = 0; pos < executionOrder_.size(); ++pos) {
+        const auto& pass = passes_[executionOrder_[pos]];
+        const auto touch = [&](ResourceId id) {
+            auto& life = lifetimes[id];
+            life.first = std::min(life.first, pos);
+            life.last = pos;
+        };
+        for (const auto id : pass.reads) touch(id);
+        for (const auto id : pass.writes) touch(id);
+        for (const auto& use : pass.uses) {
+            auto& life = lifetimes[use.resource];
+            if (life.first == pos && use.write && use.attachmentFinalLayout == VK_IMAGE_LAYOUT_UNDEFINED)
+                life.canDiscard = true;
+        }
+    }
+    for (const auto id : outputs_) lifetimes[id].last = executionOrder_.size();
+    auto ordered = liveTransient_;
+    std::stable_sort(ordered.begin(), ordered.end(), [&](ResourceId left, ResourceId right) {
+        return lifetimes[left].first < lifetimes[right].first;
+    });
+    TransientPlan plan;
+    plan.slots.resize(resources_.size());
+    plan.handoffs.resize(resources_.size(), UINT32_MAX);
+    std::vector<std::size_t> ends;
+    for (const auto id : ordered) {
+        const auto& life = lifetimes[id];
+        const auto& desc = transient_[resources_[id].transient];
+        std::size_t slot = 0;
+        for (; slot < ends.size(); ++slot) {
+            const auto& previous = resources_[plan.owners[slot]];
+            if (life.canDiscard && ends[slot] < life.first &&
+                previous.initial.aspectMask == resources_[id].initial.aspectMask &&
+                desc.compatible(transient_[previous.transient])) break;
+        }
+        if (slot == ends.size()) {
+            plan.owners.push_back(id);
+            ends.push_back(life.last);
+        } else {
+            plan.handoffs[id] = executionOrder_[life.first];
+            ends[slot] = life.last;
+        }
+        plan.slots[id] = slot;
+    }
+    return plan;
+}
+
 void RenderGraph::realizeResources(TransientResourcePool& pool, std::uint64_t submission) {
     if (!compiled_ || realized_) throw std::logic_error("Transient realization requires a fresh compiled graph");
     if (liveTransient_.empty()) return;
+    std::vector<std::size_t> imageSlots(passes_.size(), 0);
     std::vector<std::size_t> bufferSlots(passes_.size(), 0);
     std::vector<TransientResourceLease> staged;
-    staged.reserve(liveTransient_.size());
+    const auto plan = planTransientSlots();
+    staged.reserve(plan.owners.size());
     try {
-        for (const auto id : liveTransient_) {
+        for (const auto id : plan.owners) {
             const auto& description = transient_[resources_[id].transient];
             staged.push_back(description.bufferSize
                 ? pool.acquireBuffer(description.bufferSize, description.bufferUsage, description.hostVisible, submission)
@@ -99,15 +166,29 @@ void RenderGraph::realizeResources(TransientResourcePool& pool, std::uint64_t su
         for (const auto& lease : staged) pool.cancelUnsubmitted(lease);
         throw;
     }
-    for (std::size_t i = 0; i < staged.size(); ++i) {
-        auto& resource = resources_[liveTransient_[i]];
-        resource.initial.image = staged[i].image.image;
-        resource.initialBuffer.buffer = staged[i].buffer.buffer;
+    for (const auto id : liveTransient_) {
+        auto& resource = resources_[id];
+        const auto& lease = staged[plan.slots[id]];
+        resource.initial.image = lease.image.image;
+        resource.initialBuffer.buffer = lease.buffer.buffer;
     }
-    for (auto& barrier : barriers_) barrier.image.image = image(barrier.resource);
+    // A new logical resource may discard the contents of its physical slot,
+    // but its first write must still wait for every previous user of the slot.
+    const auto synchronizeAlias = [&](auto& barrier, PassId pass, ResourceId id) {
+        if (plan.handoffs[id] != pass) return;
+        barrier.srcStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        barrier.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+    };
+    for (auto& barrier : barriers_) {
+        synchronizeAlias(barrier.image, barrier.pass, barrier.resource);
+        barrier.image.image = image(barrier.resource);
+        if (barrier.image.image != VK_NULL_HANDLE)
+            passImageBarriers_[barrier.pass][imageSlots[barrier.pass]++] = barrier.image;
+    }
     for (auto& barrier : bufferBarriers_) {
+        synchronizeAlias(barrier.buffer, barrier.pass, barrier.resource);
         barrier.buffer.buffer = buffer(barrier.resource);
-        passBufferBarriers_[barrier.pass][bufferSlots[barrier.pass]++].buffer = barrier.buffer.buffer;
+        passBufferBarriers_[barrier.pass][bufferSlots[barrier.pass]++] = barrier.buffer;
     }
     realized_ = true;
 }
@@ -225,8 +306,8 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
         if(passBoundary)passBoundary(pass,true);
         const auto& buffers = passBufferBarriers_[pass];
         if (!buffers.empty()) recorder->bufferBarriers(buffers.data(), buffers.size());
-        for (const auto index : imageBarrierIndices_[pass])
-            recorder->imageBarrier(barriers_[index].image);
+        const auto& images = passImageBarriers_[pass];
+        if (!images.empty()) recorder->imageBarriers(images.data(), images.size());
         if (passes_[pass].record) passes_[pass].record();
         if (passes_[pass].recordCommands) {
             if (!(executeRecorded && executeRecorded(pass))) {
@@ -517,11 +598,11 @@ bool RenderGraph::compile(std::string& error) {
             if(use.attachmentFinalLayout!=VK_IMAGE_LAYOUT_UNDEFINED)states[use.resource].layout=use.attachmentFinalLayout;
         }
     }
-    imageBarrierIndices_.assign(passes_.size(), {});
+    passImageBarriers_.assign(passes_.size(), {});
     passBufferBarriers_.assign(passes_.size(), {});
-    for (std::size_t i = 0; i < barriers_.size(); ++i)
-        if (barriers_[i].image.image != VK_NULL_HANDLE || resources_[barriers_[i].resource].transient != UINT32_MAX)
-            imageBarrierIndices_[barriers_[i].pass].push_back(i);
+    for (const auto& barrier : barriers_)
+        if (barrier.image.image != VK_NULL_HANDLE || resources_[barrier.resource].transient != UINT32_MAX)
+            passImageBarriers_[barrier.pass].push_back(barrier.image);
     for (const auto& barrier : bufferBarriers_)
         passBufferBarriers_[barrier.pass].push_back(barrier.buffer);
     compiled_ = true;

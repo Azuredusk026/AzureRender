@@ -363,6 +363,11 @@ public:
         std::uint32_t groupCountZ) = 0;
 
     virtual void imageBarrier(const ImageBarrierDesc& barrier) = 0;
+    virtual void imageBarriers(const ImageBarrierDesc* barriers, std::size_t count) {
+        if (count && !barriers) throw std::invalid_argument("Missing image barrier storage");
+        if (count > UINT32_MAX) throw std::length_error("Too many image barriers");
+        for (std::size_t i = 0; i < count; ++i) imageBarrier(barriers[i]);
+    }
     virtual void bufferBarrier(const BufferBarrierDesc& barrier) = 0;
     // Caller-owned storage remains valid through this call. All entries are
     // dependencies at the same command position; fallback preserves order.

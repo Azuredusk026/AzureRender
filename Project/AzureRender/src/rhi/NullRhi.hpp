@@ -206,6 +206,11 @@ public:
         std::uint32_t groupCountY,
         std::uint32_t groupCountZ) override;
     void imageBarrier(const ImageBarrierDesc& barrier) override;
+    void imageBarriers(const ImageBarrierDesc* barriers, std::size_t count) override {
+        ICommandRecorder::imageBarriers(barriers, count);
+        if (count) ++imageBarrierBatches;
+    }
+    std::size_t imageBarrierBatches = 0;
     void bufferBarrier(const BufferBarrierDesc& barrier) override;
     void clearColorImage(
         VkImage image,
