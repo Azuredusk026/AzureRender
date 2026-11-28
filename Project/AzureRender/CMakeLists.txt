@@ -1055,8 +1055,8 @@ target_link_libraries(AzureValidation PUBLIC AzureRuntime)
 if(WIN32)
     target_link_libraries(AzureValidation PRIVATE ws2_32)
 endif()
-add_library(AzureProjectRuntime STATIC src/app/ProjectRuntimeAssembly.cpp src/app/LocalMediaService.cpp)
-target_link_libraries(AzureProjectRuntime PUBLIC AzureGameplay AzureLuaScripting AzurePlatform)
+add_library(AzureProjectRuntime STATIC src/app/ProjectRuntimeAssembly.cpp)
+target_link_libraries(AzureProjectRuntime PUBLIC AzureGameplay AzureLuaScripting)
 if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
     target_link_libraries(AzureProjectRuntime PUBLIC AzureManagedScripting)
     target_compile_definitions(AzureProjectRuntime PRIVATE AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE=1)
@@ -1151,6 +1151,7 @@ add_library(AzureEditor STATIC
     src/editor/ImGuiEditorLayer.cpp
 )
 set(AZURE_HOST_SOURCES
+    src/app/LocalMediaService.cpp
     src/app/AzureRenderDevtools.cpp
     src/app/AzureRenderSettings.cpp
     src/app/AzureRenderValidation.cpp
@@ -2472,7 +2473,7 @@ if(BUILD_TESTING)
     add_executable(AzureProjectSaveStoreTests tests/ProjectSaveStoreTests.cpp)
     add_executable(AzureMediaLibraryTests tests/MediaLibraryTests.cpp)
     add_executable(AzureLocalMediaServiceTests tests/LocalMediaServiceTests.cpp)
-    target_link_libraries(AzureLocalMediaServiceTests PRIVATE AzureProjectRuntime)
+    target_link_libraries(AzureLocalMediaServiceTests PRIVATE AzurePlayerHost)
     add_test(NAME AzureEngine.LocalMediaService COMMAND AzureLocalMediaServiceTests "${CMAKE_CURRENT_BINARY_DIR}/local-media-service-tests")
     set_tests_properties(AzureEngine.LocalMediaService PROPERTIES TIMEOUT 45)
     target_link_libraries(AzureMediaLibraryTests PRIVATE AzureRuntime AzurePlatform)

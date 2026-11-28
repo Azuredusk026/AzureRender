@@ -9,7 +9,8 @@ import unittest
 CHECKER = Path(__file__).with_name('check_module_boundaries.py')
 
 class BoundaryTests(unittest.TestCase):
-    def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None):
+    def run_case(self, runtime_include='', editor_include='', dependency='', host_include=None, ui_include=None,
+                 graph_dependency=None):
         with tempfile.TemporaryDirectory(prefix='azure-boundary-') as temporary:
             root = Path(temporary)
             for module in ['runtime', 'editor', 'gameplay']:
@@ -28,6 +29,9 @@ class BoundaryTests(unittest.TestCase):
                 {'name':'AzureEditor', 'id':'editor', 'sources':[{'path':'src/editor/Panel.cpp'}], 'dependencies':[{'id':'runtime'}]},
                 {'name':'AzureGameplay', 'id':'gameplay', 'sources':[{'path':'src/gameplay/Mechanism.cpp'}], 'dependencies':[{'id':'runtime'}]},
             ]
+            if graph_dependency is not None:
+                targets.append({'name':'AzureGraph', 'id':'graph', 'sources':[],
+                                'dependencies':[{'id':graph_dependency}]})
             if ui_include is not None:
                 (root/'src/ui').mkdir()
                 (root/'src/ui/Widgets.cpp').write_text(ui_include,encoding='utf-8')
@@ -93,6 +97,11 @@ class BoundaryTests(unittest.TestCase):
         result = self.run_case(host_include='#include "editor/Panel.hpp"\n')
         self.assertNotEqual(result.returncode,0)
         self.assertIn('AzurePlayerHost',result.stdout)
+
+    def test_graph_object_cannot_link_the_editor(self):
+        result = self.run_case(graph_dependency='editor')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('AzureGraph', result.stdout)
 
 if __name__ == '__main__':
     unittest.main()

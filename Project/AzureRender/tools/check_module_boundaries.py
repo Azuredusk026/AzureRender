@@ -25,6 +25,17 @@ ALLOWED = {
     'AzureRenderHost': {'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureEditor', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation', 'AzureAI', 'AzureDevtools', 'AzureProcedural'},
 }
 
+# These object targets are shipped as part of the same SDK library.
+RENDER_CORE_OBJECTS = {'AzureRhi', 'AzureGraph', 'AzureRenderFeatures'}
+CHECKED_TARGETS = ALLOWED.keys() | RENDER_CORE_OBJECTS
+
+
+def allowed_edge(source, destination):
+    source_module = 'AzureRenderCore' if source in RENDER_CORE_OBJECTS else source
+    destination_module = 'AzureRenderCore' if destination in RENDER_CORE_OBJECTS else destination
+    return source_module == destination_module or destination_module in ALLOWED[source_module]
+
+
 # CMake's codemodel includes the script libraries linked through project assembly.
 # Header ownership still prevents runtime core from consuming backend headers.
 for script_consumer in ('AzureEditor','AzurePlayerHost','AzureRenderHost'):
@@ -117,7 +128,7 @@ def check(source, build):
             targets[reference['id']] = data
             definitions[data['name']] = {record['define'].split('=',1)[0]:record['define'].split('=',1)[1] if '=' in record['define'] else '1'
                                          for group in data.get('compileGroups',[]) for record in group.get('defines',[])}
-            if data['name'] in ALLOWED:
+            if data['name'] in CHECKED_TARGETS:
                 for record in data.get('sources', []):
                     path = Path(record['path'])
                     if not path.is_absolute():
@@ -126,11 +137,11 @@ def check(source, build):
                         source_targets.setdefault(path.resolve(), set()).add(data['name'])
     for data in targets.values():
         name = data['name']
-        if name not in ALLOWED:
+        if name not in CHECKED_TARGETS:
             continue
         for dependency in data.get('dependencies', []):
             dest = targets.get(dependency['id'], {}).get('name')
-            if dest in ALLOWED and dest != name and dest not in ALLOWED[name]:
+            if dest in CHECKED_TARGETS and not allowed_edge(name, dest):
                 violations.append({'kind':'dependency','from':name,'to':dest})
     files = set(source_targets)
     for path in (source/'src').rglob('*'):
@@ -156,12 +167,12 @@ def check(source, build):
                     include_count += 1
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
                     for dest in owners:
-                        if dest in ALLOWED and dest != user and dest not in ALLOWED[user]:
+                        if dest in CHECKED_TARGETS and not allowed_edge(user, dest):
                             violations.append({'kind':'include','from':user,'to':dest,'entry':str(entry.relative_to(source)) if entry.is_relative_to(source) else str(entry),
                                                'file':str(current),'include':include})
                     pending.append(target)
     unique = {json.dumps(v, sort_keys=True):v for v in violations}
-    return {'status':'failed' if unique else 'passed', 'targets':len([t for t in targets.values() if t['name'] in ALLOWED]),
+    return {'status':'failed' if unique else 'passed', 'targets':len([t for t in targets.values() if t['name'] in CHECKED_TARGETS]),
             'includes':include_count, 'violations':list(unique.values())}
 
 def main():
