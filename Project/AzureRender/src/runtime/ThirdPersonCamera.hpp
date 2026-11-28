@@ -1,4 +1,5 @@
 #pragma once
+#include "render/LinearMath.hpp"
 #include "runtime/GameComponents.hpp"
 #include <algorithm>
 #include <cmath>
@@ -23,8 +24,11 @@ public:
         validate(settings); distance_ = std::clamp(distance_-amount*.5F,settings.minimumDistance,settings.maximumDistance);
     }
     void update(Vector target, const game::ThirdPersonCamera& settings, float dt, const Sweep& sweep) {
+        using namespace internal;
         validate(settings); if (!std::isfinite(dt)||dt<0) throw std::invalid_argument("Invalid camera delta");
         if (!ready_) reset(target,settings);
+        const auto previousEye=position_;
+        const float previousDistance=actual_;
         const float response=1-std::exp(-settings.response*dt); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
         const auto offset=direction(settings);
@@ -32,6 +36,29 @@ public:
         const float allowed=std::max(.05F,distance_*fraction-.03F);
         actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*response;
         place(settings);
+        const auto clear = [&](const Vector& from,const Vector& to) {
+            const auto travel=subtract(to,from);
+            return dot(travel,travel)<1e-8F || sweep(from,travel,settings.collisionRadius)>=.9999F;
+        };
+        // Once the tracked sight line is occluded, the radial cast must provide immediate clearance.
+        if (!clear(target_,previousEye)) return;
+        const auto boundedTravel = [&](const Vector& goal,float speed) {
+            const auto travel=subtract(goal,previousEye);
+            const float length=vectorLength(travel);
+            const float maximum=speed*dt;
+            return length<=maximum ? goal : addVectors(previousEye,scaleVector(travel,maximum/length));
+        };
+        constexpr float contactSpeed=36.F;
+        const bool occluded=allowed<distance_-.1F;
+        if (previousDistance<distance_-.1F || occluded) {
+            const float speed=occluded ? contactSpeed : std::clamp(.85F*settings.response*distance_,contactSpeed,54.F);
+            position_=boundedTravel(position_,speed);
+        }
+        if (!clear(previousEye,position_) || !clear(target_,position_)) {
+            const auto retreat=boundedTravel(target_,contactSpeed);
+            position_=clear(previousEye,retreat) ? retreat : previousEye;
+        }
+        actual_=distance_*vectorLength(subtract(position_,target_))/vectorLength(offset);
     }
     float yaw() const { return yaw_; } float pitch() const { return pitch_; }
     float distance() const { return distance_; } float actualDistance() const { return actual_; }

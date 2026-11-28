@@ -1,0 +1,1801 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "mainBefore": "ef9b5590209dcf56d0bd7605a1aff16375e16677",
+    "source": "07990c10c164d64a12712f025b3dad3e2e825ab1",
+    "sourceParent": "fe982ecf96d4807ef789334ac3b78ef8f4fb7b5f",
+    "reference": {
+      "owner": "ef-3c",
+      "branch": "codex/ef-3c",
+      "baseline": "fe982ec",
+      "files": [
+        "src/runtime/ThirdPersonCamera.hpp",
+        "tests/ThirdPersonTests.cpp"
+      ],
+      "readDependencies": [
+        "src/runtime/GameRuntime.cpp",
+        "src/runtime/PhysicsWorld.cpp",
+        "src/app/AzureRenderApp.cpp"
+      ],
+      "mainlineOwner": "performance",
+      "run": "D:/Projects/FYP-worktrees/ef-3c/Project/AzureRender/build/runs/20261128-024217-public-third-person-camera-occlusion-0cafb5",
+      "scope": "原创庭院和狭窄通道的镜头遮挡恢复。足底和共用物理接入沿现有归属推进。",
+      "state": "3245 消除七帧眼点移动穿越。3258 复验长镜臂恢复以及原两地形 430 帧脚底回归。",
+      "baselineJob": 3237,
+      "diagnosticJob": 3245,
+      "candidateJob": 3258,
+      "candidateRun": "D:/Projects/FYP-worktrees/ef-3c/Project/AzureRender/build/runs/20261128-031711-public-third-person-camera-recovery-c25254",
+      "playerSHA256": "1c2fa856584e4b4987f4bfc1ba4af5cac1ca72d8f3930b8d5bfe37079c6e4f51"
+    },
+    "patchSHA256": "f176556cf6e63b773a2c5c73265d850283d278153ccc1c0c6741a2af540ca568",
+    "mainTestPreimageDifferenceSHA256": "2fe563c0c3bc91c69f0ebe232ac412cb59fb9d5bc6d2d2b05fe861d3d3de65f4",
+    "mainReadDependencies": {
+      "src/runtime/GameRuntime.cpp": "fb4d0ff36aefa3f3bd8ae067d666b0152ab408ce",
+      "src/runtime/PhysicsWorld.cpp": "7cdf308994079b752bac156cd7a1a5420dae69ee",
+      "src/app/AzureRenderApp.cpp": "6e61416555cad029285a2c7ce4e5013bec1c0c9b"
+    },
+    "evidenceSHA256": "b12187a43bb4fa5a9976f188c33e1b8639d3b52209a0191dfffd4dbac3eb9cab",
+    "sourceMetricsSHA256": "2614211e53fe03b95beeeb159aca33021aa08bb547c4e15daec8543b7806e738",
+    "sourceReplays": {
+      "courtyard": {
+        "input": "dd9d764724a7140cce41b8aa700886fa38c22aeac5e4c55d2e52bf737d4b35a1",
+        "level": "bcfae393c239fcdf3a8c1b2d370fe48b3743bc3ab9f67b23a02cf8992600710b",
+        "route": "baaf6209e5642d1a957bb0f693c55daa8223f1d19ff5daa212318f249fb1c32e"
+      },
+      "passage": {
+        "input": "7e13c8e076c30b1c05db863dbc0104b7ea79d907f13735fef40b6916ea5f2f84",
+        "level": "7300369a771045133452852e035085da88d37314742a267f0971cee72b4a32ee",
+        "route": "ac5bf13a8645c93c1dd2afed716df7e59e5aa5d89859b66f31a92cc818ac69e4"
+      }
+    }
+  },
+  "built": {
+    "parent": "ef9b5590209dcf56d0bd7605a1aff16375e16677",
+    "builtSources": {
+      "Project/AzureRender/src/runtime/ThirdPersonCamera.hpp": "12acbb49eeb7e0fdec5209a4393991d52309cf539518302d3e395b5a1defb625",
+      "Project/AzureRender/tests/ThirdPersonTests.cpp": "e7052bbcbeed009f029084e4e460465294a6ddd079a6a743c6b4512db2a2d19d",
+      "Project/AzureRender/tools/test_third_person_camera_occlusion.py": "485fc9086fabae937e28de192ab485d418272800ed314f805ff2d37b8d2bf6e6",
+      "Project/AzureRender/tools/verify_third_person_camera_occlusion.py": "ded5ae422c8aa841f2f6d2bb3706577063e3d3315edb6325b6bcb80bf59e6194"
+    },
+    "releaseBuildDirectory": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "editor": "b336b19da83cb3ff0ef5345243737f8913144725e16f055e6c56ff8a9d26dbda",
+    "player": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+    "probe": {
+      "path": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard\\AzureThirdPersonGroundingProbe.exe",
+      "sha256": "a358ab89296b4aaadc08cd63a32c273c14ec54f89fe98447b34669f323f97bb5"
+    }
+  },
+  "ctest": {
+    "Release-ctest.log": "a46a70d8f0fb8be1b3945a507309791cc31ac8377299858107d8ac0a94243e6a",
+    "Debug-ctest.log": "b3875586b04ed95335bcb593fc3c838a8880d24074e71041a694b66be1f0ab9d"
+  },
+  "dispatch": [
+    [
+      3279,
+      "main-camera-occlusion-build",
+      "succeeded",
+      0
+    ],
+    [
+      3282,
+      "main-camera-occlusion-replay",
+      "succeeded",
+      0
+    ],
+    [
+      3286,
+      "main-camera-occlusion-hosts",
+      "succeeded",
+      0
+    ],
+    [
+      3287,
+      "main-camera-occlusion-desk",
+      "succeeded",
+      0
+    ],
+    [
+      3288,
+      "main-camera-occlusion-shared-media",
+      "succeeded",
+      0
+    ]
+  ],
+  "mainPlayerReplay": {
+    "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+    "scenes": {
+      "courtyard": {
+        "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\courtyard",
+        "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+        "runtimeSHA256": "a35a8342cd1ca4e6b43cb1c89b3ea4306f08c9cc2f99a575aab158dc90014135",
+        "logSHA256": "d511e9b40f0b603032ae76275adf26cf72cb5779e0d8f79ea4287f50b1ec5922",
+        "commandSHA256": "a245e130e52f41f6d3d24dd3f09077e7aad3955ad09954ea10a0c73d058dced2",
+        "metrics": {
+          "frames": 360,
+          "walkingMps": 1.9999980926513672,
+          "maximumSpeedMps": 5.218527317047119,
+          "positionBounds": [
+            [
+              -3.7725089718776417e-10,
+              -1.1920928955078125e-07,
+              -4.730000019073486
+            ],
+            [
+              8.292645681251543e-09,
+              0.20704758167266846,
+              0.0
+            ]
+          ],
+          "blockedFrames": 49,
+          "shortestArmM": 0.177419951809583,
+          "lowestEyeGap": {
+            "frame": 189,
+            "x": -0.011456502601504326,
+            "y": 1.045825481414795,
+            "z": -4.901021480560303,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.028978519439697453,
+            "chordGapM": 0.028978519439697453,
+            "sightGapM": 0.028978519439697453,
+            "nominalGapM": -0.11999999999999997,
+            "cameraStepM": 0.5319068509268554,
+            "armDeltaM": -0.2079689289315546,
+            "armM": 0.17742567691484395,
+            "desiredM": 3.4071102124821264
+          },
+          "lowestSightGap": {
+            "frame": 189,
+            "x": -0.011456502601504326,
+            "y": 1.045825481414795,
+            "z": -4.901021480560303,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.028978519439697453,
+            "chordGapM": 0.028978519439697453,
+            "sightGapM": 0.028978519439697453,
+            "nominalGapM": -0.11999999999999997,
+            "cameraStepM": 0.5319068509268554,
+            "armDeltaM": -0.2079689289315546,
+            "armM": 0.17742567691484395,
+            "desiredM": 3.4071102124821264
+          },
+          "lowestChordGap": {
+            "frame": 189,
+            "x": -0.011456502601504326,
+            "y": 1.045825481414795,
+            "z": -4.901021480560303,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.028978519439697453,
+            "chordGapM": 0.028978519439697453,
+            "sightGapM": 0.028978519439697453,
+            "nominalGapM": -0.11999999999999997,
+            "cameraStepM": 0.5319068509268554,
+            "armDeltaM": -0.2079689289315546,
+            "armM": 0.17742567691484395,
+            "desiredM": 3.4071102124821264
+          },
+          "cameraInsideFrames": [],
+          "chordCrossingFrames": [],
+          "maximumStep": {
+            "frame": 307,
+            "x": -3.0284664630889893,
+            "y": 1.8722201585769653,
+            "z": -1.7309796810150146,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 1.1920928955078125e-07,
+            "actorZ": -2.91666841506958,
+            "speedMps": 0.0,
+            "obstructed": false,
+            "collider": "ramp",
+            "chordCollider": "ramp",
+            "eyeGapM": 1.2853958819033457,
+            "chordGapM": 1.2853958819033457,
+            "sightGapM": 0.8800001192092896,
+            "nominalGapM": 0.8800001192092896,
+            "cameraStepM": 3.8319466649991876,
+            "armDeltaM": 3.5081805708880864e-05,
+            "armM": 3.3770471073751405,
+            "desiredM": 3.4071102124821264
+          },
+          "maximumShrinkStep": {
+            "frame": 184,
+            "x": 0.179068461060524,
+            "y": 1.731831431388855,
+            "z": -2.056874990463257,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "step",
+            "chordCollider": "step",
+            "eyeGapM": 1.4118314313888547,
+            "chordGapM": 1.4118314313888547,
+            "sightGapM": 0.20000093460083024,
+            "nominalGapM": 0.20000093460083024,
+            "cameraStepM": 0.6000001218669844,
+            "armDeltaM": -0.5997708274906941,
+            "armM": 2.7772710938712004,
+            "desiredM": 3.4071102124821264
+          },
+          "maximumReleaseStep": {
+            "frame": 205,
+            "x": 0.028106506913900375,
+            "y": 1.144006371498108,
+            "z": -4.310426712036133,
+            "actorX": -2.783040464748865e-10,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.6195732879638673,
+            "chordGapM": 0.028984718322754094,
+            "sightGapM": 0.20000093460083024,
+            "nominalGapM": 0.20000093460083024,
+            "cameraStepM": 0.5999994447137965,
+            "armDeltaM": 0.2670670579192297,
+            "armM": 0.4444870097288127,
+            "desiredM": 3.4071102124821264
+          },
+          "recoveries": [
+            {
+              "starts": 205,
+              "end": 224,
+              "seconds": 0.31666666666666665
+            }
+          ]
+        },
+        "sceneSHA256": "bcfae393c239fcdf3a8c1b2d370fe48b3743bc3ab9f67b23a02cf8992600710b",
+        "inputSHA256": "dd9d764724a7140cce41b8aa700886fa38c22aeac5e4c55d2e52bf737d4b35a1",
+        "originalSourceComparison": true,
+        "screenshots": {
+          "189": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\courtyard\\frames\\frame_000188.png",
+            "sha256": "5ea31b99d76d749cb37812e9a77839d6484407702f7c0af9eba25502e402277b"
+          },
+          "224": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\courtyard\\frames\\frame_000223.png",
+            "sha256": "ab642d09b0a59e47d1367eda0cb88dd100761555eb45c40e7a587f519ae6a2a9"
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\courtyard-camera.csv",
+          "sha256": "328ed3d75be166396dd047a8e1a3e705a9dd1d886909c18bf5195812b2e5015b"
+        },
+        "sourceBatch": 3258,
+        "sourceBaselineCrossings": []
+      },
+      "passage": {
+        "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\passage",
+        "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+        "runtimeSHA256": "b1fb276cb6441f43b021fd6ba2eea3458c2c49512966a68824d128058e3e4f71",
+        "logSHA256": "4955c5063d36eb681514f515491286cbc43afe79a07a9bda91ddcb37e83c8d62",
+        "commandSHA256": "76b91676ea2d5ed394be86ef5fcbdf593a45dac2cc56c4aba9cfec81575d7793",
+        "metrics": {
+          "frames": 615,
+          "walkingMps": 1.9999980926513672,
+          "maximumSpeedMps": 5.000009536743164,
+          "positionBounds": [
+            [
+              0.0,
+              -1.1920928955078125e-07,
+              -8.890000343322754
+            ],
+            [
+              5.050000190734863,
+              2.384185791015625e-07,
+              0.0
+            ]
+          ],
+          "blockedFrames": 450,
+          "shortestArmM": 0.013019076380323288,
+          "lowestEyeGap": {
+            "frame": 522,
+            "x": 5.248058795928955,
+            "y": 1.7922236919403076,
+            "z": -5.754804611206055,
+            "actorX": 5.050000190734863,
+            "actorY": 0.0,
+            "actorZ": -8.890000343322754,
+            "speedMps": 1.6810798645019531,
+            "obstructed": true,
+            "collider": "outer-elbow",
+            "chordCollider": "outer-elbow",
+            "eyeGapM": 0.0019412040710449219,
+            "chordGapM": 0.0019412040710449219,
+            "sightGapM": 0.0019412040710449219,
+            "nominalGapM": -0.019999449739164454,
+            "cameraStepM": 0.03333282471129457,
+            "armDeltaM": 1.0116245396929457e-06,
+            "armM": 3.0673186061235396,
+            "desiredM": 3.4071102124821264
+          },
+          "lowestSightGap": {
+            "frame": 522,
+            "x": 5.248058795928955,
+            "y": 1.7922236919403076,
+            "z": -5.754804611206055,
+            "actorX": 5.050000190734863,
+            "actorY": 0.0,
+            "actorZ": -8.890000343322754,
+            "speedMps": 1.6810798645019531,
+            "obstructed": true,
+            "collider": "outer-elbow",
+            "chordCollider": "outer-elbow",
+            "eyeGapM": 0.0019412040710449219,
+            "chordGapM": 0.0019412040710449219,
+            "sightGapM": 0.0019412040710449219,
+            "nominalGapM": -0.019999449739164454,
+            "cameraStepM": 0.03333282471129457,
+            "armDeltaM": 1.0116245396929457e-06,
+            "armM": 3.0673186061235396,
+            "desiredM": 3.4071102124821264
+          },
+          "lowestChordGap": {
+            "frame": 522,
+            "x": 5.248058795928955,
+            "y": 1.7922236919403076,
+            "z": -5.754804611206055,
+            "actorX": 5.050000190734863,
+            "actorY": 0.0,
+            "actorZ": -8.890000343322754,
+            "speedMps": 1.6810798645019531,
+            "obstructed": true,
+            "collider": "outer-elbow",
+            "chordCollider": "outer-elbow",
+            "eyeGapM": 0.0019412040710449219,
+            "chordGapM": 0.0019412040710449219,
+            "sightGapM": 0.0019412040710449219,
+            "nominalGapM": -0.019999449739164454,
+            "cameraStepM": 0.03333282471129457,
+            "armDeltaM": 1.0116245396929457e-06,
+            "armM": 3.0673186061235396,
+            "desiredM": 3.4071102124821264
+          },
+          "cameraInsideFrames": [],
+          "chordCrossingFrames": [],
+          "maximumStep": {
+            "frame": 542,
+            "x": 5.092146873474121,
+            "y": 1.2382391691207886,
+            "z": -8.256093978881836,
+            "actorX": 5.050000190734863,
+            "actorY": 0.0,
+            "actorZ": -8.890000343322754,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "outer-elbow",
+            "chordCollider": "outer-elbow",
+            "eyeGapM": 0.1578531265258789,
+            "chordGapM": 0.11890506744384766,
+            "sightGapM": 0.1578531265258789,
+            "nominalGapM": -0.012600104644345578,
+            "cameraStepM": 0.6000003896801965,
+            "armDeltaM": -0.5967345285993946,
+            "armM": 0.6754518177122224,
+            "desiredM": 3.4071102124821264
+          },
+          "maximumShrinkStep": {
+            "frame": 542,
+            "x": 5.092146873474121,
+            "y": 1.2382391691207886,
+            "z": -8.256093978881836,
+            "actorX": 5.050000190734863,
+            "actorY": 0.0,
+            "actorZ": -8.890000343322754,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "outer-elbow",
+            "chordCollider": "outer-elbow",
+            "eyeGapM": 0.1578531265258789,
+            "chordGapM": 0.11890506744384766,
+            "sightGapM": 0.1578531265258789,
+            "nominalGapM": -0.012600104644345578,
+            "cameraStepM": 0.6000003896801965,
+            "armDeltaM": -0.5967345285993946,
+            "armM": 0.6754518177122224,
+            "desiredM": 3.4071102124821264
+          },
+          "maximumReleaseStep": {
+            "frame": 110,
+            "x": 0.048792582005262375,
+            "y": 1.3197681903839111,
+            "z": -1.8515671491622925,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -2.5799999237060547,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "door-right",
+            "chordCollider": "door-right",
+            "eyeGapM": 0.4393994612334753,
+            "chordGapM": 0.39669225535710884,
+            "sightGapM": 0.39669129671553915,
+            "nominalGapM": 0.39669129671553915,
+            "cameraStepM": 0.5999992401514088,
+            "armDeltaM": 0.3128610401543796,
+            "armM": 0.7969800826749504,
+            "desiredM": 3.4071102124821264
+          },
+          "recoveries": [
+            {
+              "starts": 108,
+              "end": null,
+              "seconds": null
+            },
+            {
+              "starts": 110,
+              "end": 129,
+              "seconds": 0.31666666666666665
+            },
+            {
+              "starts": 543,
+              "end": null,
+              "seconds": null
+            },
+            {
+              "starts": 562,
+              "end": null,
+              "seconds": null
+            }
+          ]
+        },
+        "sceneSHA256": "7300369a771045133452852e035085da88d37314742a267f0971cee72b4a32ee",
+        "inputSHA256": "7e13c8e076c30b1c05db863dbc0104b7ea79d907f13735fef40b6916ea5f2f84",
+        "originalSourceComparison": true,
+        "screenshots": {
+          "78": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\passage\\frames\\frame_000077.png",
+            "sha256": "4600a122761319f8d0214eeab623d461e752d4f392af9047c8e34f89f2e2eb4a"
+          },
+          "289": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\passage\\frames\\frame_000288.png",
+            "sha256": "3aede11baac0ae2de7b77122cd8c54bb05fd78bb369980e6498af072f12fb48f"
+          },
+          "522": {
+            "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera\\passage\\frames\\frame_000521.png",
+            "sha256": "42d58e5ef740818176445291637fb36f12544c552146f3b4cc25fa48449bbb03"
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\passage-camera.csv",
+          "sha256": "1bf42f621ee931e865802dc50412f0c74baa8c5af7c1cb948ee0089317a4ff05"
+        },
+        "sourceBatch": 3258,
+        "sourceBaselineCrossings": [
+          78,
+          218,
+          219,
+          234,
+          262,
+          289,
+          301
+        ]
+      }
+    },
+    "terrains": {
+      "ramp": {
+        "passed": true,
+        "framesEach": 430,
+        "terrain": "ramp",
+        "sameControlAndAnimation": true,
+        "clearSwingSamples": 229,
+        "stepAware": true,
+        "edge": {
+          "frame": 261,
+          "minimumGapM": 0.0005006924008920666,
+          "frameStepM": 0.10629845113600132,
+          "windowFrames": [
+            257,
+            266
+          ],
+          "peakWindowStepM": 0.12849170066501647
+        },
+        "leadingSamples": 2,
+        "maximumLeadM": 0.012000000104308128,
+        "landingTransfer": true,
+        "landing": {},
+        "leadingFrames": [
+          {
+            "frame": 260,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.042810852926945836
+          },
+          {
+            "frame": 264,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.016908525389072893
+          }
+        ],
+        "groundedFrames": 427,
+        "support": [
+          {
+            "side": 0,
+            "frames": [
+              2,
+              23
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              85,
+              95
+            ],
+            "driftM": 6.000000007944095e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              150,
+              155
+            ],
+            "driftM": 0.005155325000000488
+          },
+          {
+            "side": 0,
+            "frames": [
+              170,
+              244
+            ],
+            "driftM": 3.460000000399255e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              258,
+              268
+            ],
+            "driftM": 1.2005818849485782e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              319,
+              328
+            ],
+            "driftM": 7.52854740195815e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 7.812499999487396e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              2,
+              26
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              55,
+              65
+            ],
+            "driftM": 8.999999945302761e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              115,
+              125
+            ],
+            "driftM": 1.200000006029711e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              180,
+              244
+            ],
+            "driftM": 2.716249994372255e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              289,
+              298
+            ],
+            "driftM": 1.2001464770222393e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              349,
+              358
+            ],
+            "driftM": 6.128597919335842e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 1.117249999738057e-07
+          }
+        ],
+        "phaseGeometry": {
+          "off": {
+            "flat": {
+              "swing": {
+                "samples": 86,
+                "lowestM": -0.0529929399,
+                "highestM": 0.451741457,
+                "lowestFrame": 254,
+                "side": 1,
+                "maxVertexStepM": 0.13023067095066185,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 19,
+                "lowestM": -0.0285034552,
+                "highestM": 0.164468423,
+                "lowestFrame": 250,
+                "side": 1,
+                "maxVertexStepM": 0.262771437606355,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 242,
+                "lowestM": 0.000499831513,
+                "highestM": 0.0196191724,
+                "lowestFrame": 26,
+                "side": 1,
+                "maxVertexStepM": 0.058884617413089674,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 280,
+                "lowestM": -0.06462310939237274,
+                "highestM": 0.3359305066672855,
+                "lowestFrame": 346,
+                "side": 0,
+                "maxVertexStepM": 0.1437284417449164,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 38,
+                "lowestM": -0.012383238522773697,
+                "highestM": 0.09497144076052627,
+                "lowestFrame": 32,
+                "side": 1,
+                "maxVertexStepM": 0.12912921374193226,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 74,
+                "lowestM": 4.618159556393775e-06,
+                "highestM": 0.0013831682480346386,
+                "lowestFrame": 65,
+                "side": 1,
+                "maxVertexStepM": 0.11172438639876367,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 51,
+                "lowestM": -0.07327897095636053,
+                "highestM": 0.25215934005508295,
+                "lowestFrame": 261,
+                "side": 1,
+                "maxVertexStepM": 0.15449662173691267,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 15,
+                "lowestM": -0.0354845597944716,
+                "highestM": 0.184035063,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.1987252133564163,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 49,
+                "lowestM": 0.000499889255,
+                "highestM": 0.000500150025,
+                "lowestFrame": 408,
+                "side": 1,
+                "maxVertexStepM": 0.054285442559850045,
+                "liftedSamples": 0
+              }
+            }
+          },
+          "on": {
+            "flat": {
+              "swing": {
+                "samples": 86,
+                "lowestM": 0.000195875764,
+                "highestM": 0.451741457,
+                "lowestFrame": 256,
+                "side": 1,
+                "maxVertexStepM": 0.12660723584206543,
+                "liftedSamples": 28
+              },
+              "release": {
+                "samples": 19,
+                "lowestM": 0.000499976799,
+                "highestM": 0.164468423,
+                "lowestFrame": 27,
+                "side": 1,
+                "maxVertexStepM": 0.262771437606355,
+                "liftedSamples": 4
+              },
+              "support": {
+                "samples": 242,
+                "lowestM": 0.000499831513,
+                "highestM": 0.0196191724,
+                "lowestFrame": 26,
+                "side": 1,
+                "maxVertexStepM": 0.04027670086377549,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 280,
+                "lowestM": 0.0002649340725767446,
+                "highestM": 0.3359305066672855,
+                "lowestFrame": 105,
+                "side": 0,
+                "maxVertexStepM": 0.1437284417449164,
+                "liftedSamples": 130
+              },
+              "release": {
+                "samples": 38,
+                "lowestM": 0.0005000451372263038,
+                "highestM": 0.09497144076052627,
+                "lowestFrame": 32,
+                "side": 1,
+                "maxVertexStepM": 0.12873997205143786,
+                "liftedSamples": 1
+              },
+              "support": {
+                "samples": 74,
+                "lowestM": 4.618159556393775e-06,
+                "highestM": 0.0013831682480346386,
+                "lowestFrame": 65,
+                "side": 1,
+                "maxVertexStepM": 0.11331006593749554,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 51,
+                "lowestM": 0.00010230250951017393,
+                "highestM": 0.25215934005508295,
+                "lowestFrame": 41,
+                "side": 0,
+                "maxVertexStepM": 0.15449662173691267,
+                "liftedSamples": 34
+              },
+              "release": {
+                "samples": 15,
+                "lowestM": 0.0004999917855284027,
+                "highestM": 0.184035063,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.1987252133564163,
+                "liftedSamples": 9
+              },
+              "support": {
+                "samples": 49,
+                "lowestM": 0.000499889255,
+                "highestM": 0.000500150025,
+                "lowestFrame": 408,
+                "side": 1,
+                "maxVertexStepM": 0.021793931715082288,
+                "liftedSamples": 0
+              }
+            }
+          }
+        },
+        "continuousRampSwingM": {
+          "off": -0.06462310939237274,
+          "on": 0.0002649340725767446
+        },
+        "walking": {
+          "maxElevationM": 0.15940892696380615,
+          "wallStopZM": -4.730000019073486,
+          "finalZM": -0.24861487746238708
+        },
+        "camera": {
+          "obstructedMinimumM": 0.08753029357827094,
+          "recoveredFrame231M": 5.388349253470482,
+          "settledM": 5.473614344452397
+        },
+        "replays": {
+          "off": {
+            "frames": 430,
+            "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+            "runtimeSHA256": "49fede302edf207769a35e1c3af55db22f4aa96c4c07517354925cc2b40c5320",
+            "geometrySHA256": "5d64dc570e4940ce95c80c09e53e64abf0974b2fc722dafa059363d8b78418a4",
+            "releaseLogSHA256": "08abbbba3501649c8b5540a35b9204cf4e3938f9fe1ace82404d1e2c4ae08870",
+            "profileSHA256": "ae0d9b8fddfa7a4fd4ac232f8675a5fc699f6cca720999a1a38407a20b7252b1",
+            "sceneSHA256": "619de8cb90303e2c65c9caf4705c8c017a77383c5024d0ad56e2b20c2305e011",
+            "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\ramp\\off",
+            "identicalRootAnimationShoeVertices": true
+          },
+          "on": {
+            "frames": 430,
+            "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+            "runtimeSHA256": "d75bf56c343a33b0aa6a3e2967b4b089d683a7044a6a75f5f4bf6439f1ff44d0",
+            "geometrySHA256": "631c93a16977e545bb5efc141eac3e830d63e9055f88ed371ac0def03cdd4d84",
+            "releaseLogSHA256": "d2a790b71d1e498ad2e4ee16403fa5c67d8506aa552cd4193a985647dc6ec280",
+            "profileSHA256": "c6feab39133084142afbe1a05e4eca2f0575373c77eecaee00a2f5b20854ccfc",
+            "sceneSHA256": "619de8cb90303e2c65c9caf4705c8c017a77383c5024d0ad56e2b20c2305e011",
+            "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\ramp\\on",
+            "identicalRootAnimationShoeVertices": true
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\ramp-grounding.csv",
+          "sha256": "3a26e1bc77ab6e892f9a85a01ae4b7e97a2c509b5fd12a721979aea3413dca9e"
+        },
+        "cameraTrace": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\ramp-camera.csv",
+          "sha256": "0722d07e3e22551e1f05a266e9b329a7da3ed60563e76725db7020999bbf91ba"
+        },
+        "cameraMetrics": {
+          "frames": 430,
+          "walkingMps": 1.9999980926513672,
+          "maximumSpeedMps": 2.0607948303222656,
+          "positionBounds": [
+            [
+              0.0,
+              -5.960464477539063e-08,
+              -4.730000019073486
+            ],
+            [
+              0.0,
+              0.15940892696380615,
+              0.0
+            ]
+          ],
+          "blockedFrames": 41,
+          "shortestArmM": 0.08753029357827094,
+          "lowestEyeGap": {
+            "frame": 210,
+            "x": -0.003400020068511367,
+            "y": 1.0242050886154175,
+            "z": -4.820298194885254,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029701805114746266,
+            "chordGapM": 0.029701805114746266,
+            "sightGapM": 0.029701805114746266,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.00015752524748331864,
+            "armDeltaM": 0.0001538378158447984,
+            "armM": 0.0935638416122456,
+            "desiredM": 5.503635162326805
+          },
+          "lowestSightGap": {
+            "frame": 210,
+            "x": -0.003400020068511367,
+            "y": 1.0242050886154175,
+            "z": -4.820298194885254,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029701805114746266,
+            "chordGapM": 0.029701805114746266,
+            "sightGapM": 0.029701805114746266,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.00015752524748331864,
+            "armDeltaM": 0.0001538378158447984,
+            "armM": 0.0935638416122456,
+            "desiredM": 5.503635162326805
+          },
+          "lowestChordGap": {
+            "frame": 210,
+            "x": -0.003400020068511367,
+            "y": 1.0242050886154175,
+            "z": -4.820298194885254,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029701805114746266,
+            "chordGapM": 0.029701805114746266,
+            "sightGapM": 0.029701805114746266,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.00015752524748331864,
+            "armDeltaM": 0.0001538378158447984,
+            "armM": 0.0935638416122456,
+            "desiredM": 5.503635162326805
+          },
+          "cameraInsideFrames": [],
+          "chordCrossingFrames": [],
+          "maximumStep": {
+            "frame": 211,
+            "x": 0.029634494334459305,
+            "y": 1.2214739322662354,
+            "z": -3.942805767059326,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "ramp",
+            "chordCollider": "wall",
+            "eyeGapM": 0.8624434750638852,
+            "chordGapM": 0.029701805114746266,
+            "sightGapM": 0.1200138092041017,
+            "nominalGapM": 0.1200138092041017,
+            "cameraStepM": 0.8999995759493511,
+            "armDeltaM": 0.7247158869819827,
+            "armM": 0.8182797285942284,
+            "desiredM": 5.503635162326805
+          },
+          "maximumShrinkStep": {
+            "frame": 198,
+            "x": 0.02410837449133396,
+            "y": 1.2138406038284302,
+            "z": -4.089263916015625,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.7607360839843751,
+            "chordGapM": 0.7607360839843751,
+            "sightGapM": 0.12018642425537124,
+            "nominalGapM": 0.12018642425537124,
+            "cameraStepM": 0.6000002164885372,
+            "armDeltaM": -0.5992069863102996,
+            "armM": 0.67572937042563,
+            "desiredM": 5.503635162326805
+          },
+          "maximumReleaseStep": {
+            "frame": 211,
+            "x": 0.029634494334459305,
+            "y": 1.2214739322662354,
+            "z": -3.942805767059326,
+            "actorX": 0.0,
+            "actorY": 0.0,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "ramp",
+            "chordCollider": "wall",
+            "eyeGapM": 0.8624434750638852,
+            "chordGapM": 0.029701805114746266,
+            "sightGapM": 0.1200138092041017,
+            "nominalGapM": 0.1200138092041017,
+            "cameraStepM": 0.8999995759493511,
+            "armDeltaM": 0.7247158869819827,
+            "armM": 0.8182797285942284,
+            "desiredM": 5.503635162326805
+          },
+          "recoveries": [
+            {
+              "starts": 211,
+              "end": 232,
+              "seconds": 0.35
+            }
+          ]
+        },
+        "boom": {
+          "configuredM": 5.5,
+          "frame231M": 5.388349253470482,
+          "obstructed": false,
+          "minimumM": 5.35,
+          "previousM": 5.392949741335261,
+          "sourceM": 5.388349253470482
+        }
+      },
+      "platform": {
+        "passed": true,
+        "framesEach": 430,
+        "terrain": "platform",
+        "sameControlAndAnimation": true,
+        "clearSwingSamples": 243,
+        "stepAware": true,
+        "edge": {},
+        "leadingSamples": 4,
+        "maximumLeadM": 0.012000000104308128,
+        "landingTransfer": true,
+        "landing": {
+          "frames": [
+            362,
+            366
+          ],
+          "clearance364M": 0.0982184112,
+          "peakWindowStepM": 0.08260975777314875,
+          "offset364M": 0.029999999329447746,
+          "lift364M": 0.07560177147388458,
+          "trace": [
+            {
+              "frame": 362,
+              "gapM": 0.0005004369999999925,
+              "stepM": 0.025646973722474806,
+              "grounded": true,
+              "liftM": 0.05761169642210007,
+              "offsetM": 0.0
+            },
+            {
+              "frame": 363,
+              "gapM": 0.0005000500000000019,
+              "stepM": 0.04765726874308704,
+              "grounded": false,
+              "liftM": 0.07800362259149551,
+              "offsetM": 0.0
+            },
+            {
+              "frame": 364,
+              "gapM": 0.0982184112,
+              "stepM": 0.08260975777314875,
+              "grounded": true,
+              "liftM": 0.07560177147388458,
+              "offsetM": 0.029999999329447746
+            },
+            {
+              "frame": 365,
+              "gapM": 0.0360713303,
+              "stepM": 0.06368337987709773,
+              "grounded": true,
+              "liftM": 0.040118589997291565,
+              "offsetM": 0.014999998733401299
+            },
+            {
+              "frame": 366,
+              "gapM": 0.00050008297,
+              "stepM": 0.039848657315471714,
+              "grounded": true,
+              "liftM": 0.008113703690469265,
+              "offsetM": 0.0
+            }
+          ]
+        },
+        "leadingFrames": [
+          {
+            "frame": 33,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.000779662281
+          },
+          {
+            "frame": 36,
+            "side": 1,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.0874341428
+          },
+          {
+            "frame": 52,
+            "side": 0,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.100422561
+          },
+          {
+            "frame": 285,
+            "side": 0,
+            "liftM": 0.012000000104308128,
+            "baseGapM": 0.069474321
+          }
+        ],
+        "groundedFrames": 427,
+        "support": [
+          {
+            "side": 0,
+            "frames": [
+              2,
+              23
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              86,
+              95
+            ],
+            "driftM": 1.7750000047556114e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              146,
+              155
+            ],
+            "driftM": 1.1999999927070348e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              171,
+              244
+            ],
+            "driftM": 2.3720427753459363e-07
+          },
+          {
+            "side": 0,
+            "frames": [
+              258,
+              267
+            ],
+            "driftM": 8.778055126344471e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              317,
+              327
+            ],
+            "driftM": 4.661139898675403e-08
+          },
+          {
+            "side": 0,
+            "frames": [
+              378,
+              430
+            ],
+            "driftM": 0.0018356480750000737
+          },
+          {
+            "side": 1,
+            "frames": [
+              2,
+              26
+            ],
+            "driftM": 1.8262499998367154e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              56,
+              65
+            ],
+            "driftM": 3.000000026176508e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              182,
+              244
+            ],
+            "driftM": 1.2020691640050563e-07
+          },
+          {
+            "side": 1,
+            "frames": [
+              288,
+              297
+            ],
+            "driftM": 3.272545778745563e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              354,
+              357
+            ],
+            "driftM": 5.36631928783617e-08
+          },
+          {
+            "side": 1,
+            "frames": [
+              382,
+              430
+            ],
+            "driftM": 2.3820000000229768e-07
+          }
+        ],
+        "phaseGeometry": {
+          "off": {
+            "flat": {
+              "swing": {
+                "samples": 165,
+                "lowestM": -0.0627010912,
+                "highestM": 0.36024791,
+                "lowestFrame": 143,
+                "side": 1,
+                "maxVertexStepM": 0.14910947161530108,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 36,
+                "lowestM": -0.0355881825,
+                "highestM": 0.162675589,
+                "lowestFrame": 250,
+                "side": 1,
+                "maxVertexStepM": 0.25489102877001074,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 306,
+                "lowestM": 0.000499621034,
+                "highestM": 0.00587332994,
+                "lowestFrame": 382,
+                "side": 1,
+                "maxVertexStepM": 0.114381711602777,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 182,
+                "lowestM": -0.06273094180000001,
+                "highestM": 0.30562135199999996,
+                "lowestFrame": 345,
+                "side": 0,
+                "maxVertexStepM": 0.12696637729158586,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 24,
+                "lowestM": 0.007286649000000006,
+                "highestM": 0.09009721499999998,
+                "lowestFrame": 328,
+                "side": 0,
+                "maxVertexStepM": 0.07065010021577402,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 41,
+                "lowestM": 0.000499900999999997,
+                "highestM": 0.0030019550000000006,
+                "lowestFrame": 292,
+                "side": 1,
+                "maxVertexStepM": 0.06343821020106484,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 91,
+                "lowestM": -0.1373833565,
+                "highestM": 0.346653428,
+                "lowestFrame": 364,
+                "side": 1,
+                "maxVertexStepM": 0.12601648138279423,
+                "liftedSamples": 0
+              },
+              "release": {
+                "samples": 5,
+                "lowestM": -0.05711168400000001,
+                "highestM": -0.00024328000000001238,
+                "lowestFrame": 362,
+                "side": 1,
+                "maxVertexStepM": 0.04490722522609816,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 4,
+                "lowestM": 0.06298990199999999,
+                "highestM": 0.06298994699999999,
+                "lowestFrame": 356,
+                "side": 1,
+                "maxVertexStepM": 0.05077974970109756,
+                "liftedSamples": 0
+              }
+            }
+          },
+          "on": {
+            "flat": {
+              "swing": {
+                "samples": 165,
+                "lowestM": 0.000497154891,
+                "highestM": 0.36024791,
+                "lowestFrame": 261,
+                "side": 1,
+                "maxVertexStepM": 0.14910947161530108,
+                "liftedSamples": 71
+              },
+              "release": {
+                "samples": 36,
+                "lowestM": 0.000499926507,
+                "highestM": 0.162675589,
+                "lowestFrame": 30,
+                "side": 1,
+                "maxVertexStepM": 0.25489102877001074,
+                "liftedSamples": 14
+              },
+              "support": {
+                "samples": 306,
+                "lowestM": 0.000499621034,
+                "highestM": 0.00587332994,
+                "lowestFrame": 382,
+                "side": 1,
+                "maxVertexStepM": 0.114381711602777,
+                "liftedSamples": 0
+              }
+            },
+            "ramp": {
+              "swing": {
+                "samples": 182,
+                "lowestM": 0.00021388799999999542,
+                "highestM": 0.30562135199999996,
+                "lowestFrame": 294,
+                "side": 0,
+                "maxVertexStepM": 0.12698951425932298,
+                "liftedSamples": 80
+              },
+              "release": {
+                "samples": 24,
+                "lowestM": 0.007286649000000006,
+                "highestM": 0.09009721499999998,
+                "lowestFrame": 328,
+                "side": 0,
+                "maxVertexStepM": 0.07065010021577402,
+                "liftedSamples": 0
+              },
+              "support": {
+                "samples": 41,
+                "lowestM": 0.000499900999999997,
+                "highestM": 0.0030019550000000006,
+                "lowestFrame": 292,
+                "side": 1,
+                "maxVertexStepM": 0.06343821020106484,
+                "liftedSamples": 0
+              }
+            },
+            "transition": {
+              "swing": {
+                "samples": 91,
+                "lowestM": 0.0004776979999999986,
+                "highestM": 0.346653428,
+                "lowestFrame": 120,
+                "side": 1,
+                "maxVertexStepM": 0.12744998057307244,
+                "liftedSamples": 46
+              },
+              "release": {
+                "samples": 5,
+                "lowestM": 0.0002432729999999883,
+                "highestM": 0.0005004369999999925,
+                "lowestFrame": 359,
+                "side": 1,
+                "maxVertexStepM": 0.025646973722474806,
+                "liftedSamples": 5
+              },
+              "support": {
+                "samples": 4,
+                "lowestM": 0.06298990199999999,
+                "highestM": 0.06298994699999999,
+                "lowestFrame": 356,
+                "side": 1,
+                "maxVertexStepM": 0.05077974970109756,
+                "liftedSamples": 0
+              }
+            }
+          }
+        },
+        "continuousRampSwingM": {
+          "off": -0.06273094180000001,
+          "on": 0.00021388799999999542
+        },
+        "walking": {
+          "maxElevationM": 0.16131436824798584,
+          "wallStopZM": -4.730000019073486,
+          "finalZM": -0.2521417737007141
+        },
+        "camera": {
+          "obstructedMinimumM": 0.08777629290812898,
+          "recoveredFrame231M": 5.388347747116132,
+          "settledM": 5.473614114309843
+        },
+        "replays": {
+          "off": {
+            "frames": 430,
+            "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+            "runtimeSHA256": "14a89cb2d1f7156bc9f954e7a8479bafd16836b3528c2729a2498771ff35d46d",
+            "geometrySHA256": "0fcadca0552c4125ed3a5725b805421f0103bda08568b827e55618e0ca40eb88",
+            "releaseLogSHA256": "4602d45a05ddd5a8dd9ca19800a93459581661db955779aa1bf8be6323d86af9",
+            "profileSHA256": "ae0d9b8fddfa7a4fd4ac232f8675a5fc699f6cca720999a1a38407a20b7252b1",
+            "sceneSHA256": "0f2537c3be0aabd3a57739a67a32ff4074d1cdfc1e60cb17990f4a5c188d5bb3",
+            "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\platform\\off",
+            "identicalRootAnimationShoeVertices": true
+          },
+          "on": {
+            "frames": 430,
+            "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+            "runtimeSHA256": "6f3eee670a9c951b8a0a0d08773f158fdcedee05f3a87c2f4b16c6ef32a45fb4",
+            "geometrySHA256": "a8fddf444fba4275db8bf7f55bfb7c25203923896e7c336baafbe9a602a8b23d",
+            "releaseLogSHA256": "3e37d96540f7dcee175d7465d2ba701e4c7d84629f16cb36ab3c8c279b5b1dbe",
+            "profileSHA256": "c6feab39133084142afbe1a05e4eca2f0575373c77eecaee00a2f5b20854ccfc",
+            "sceneSHA256": "0f2537c3be0aabd3a57739a67a32ff4074d1cdfc1e60cb17990f4a5c188d5bb3",
+            "routeSHA256": "7ddeaa73d184782b6ab8db33766064c46683a6729fffbb7d5b6c8b3e52858498",
+            "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\platform\\on",
+            "identicalRootAnimationShoeVertices": true
+          }
+        },
+        "trajectory": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\platform-grounding.csv",
+          "sha256": "420d8ee0580c598693a555d08af2b5130dd32e6cd52b28096290f5f3a1ecfe2a"
+        },
+        "cameraTrace": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\platform-camera.csv",
+          "sha256": "79606464563516719a8b66b11ba3c1066ed89955ce6814f6667279a058dd0d79"
+        },
+        "cameraMetrics": {
+          "frames": 430,
+          "walkingMps": 1.9999980926513672,
+          "maximumSpeedMps": 2.0028018951416016,
+          "positionBounds": [
+            [
+              0.0,
+              -1.1920928955078125e-07,
+              -4.730000019073486
+            ],
+            [
+              0.0,
+              0.16131436824798584,
+              0.0
+            ]
+          ],
+          "blockedFrames": 41,
+          "shortestArmM": 0.08777629290812898,
+          "lowestEyeGap": {
+            "frame": 210,
+            "x": -0.0034017430152744055,
+            "y": 1.0242170095443726,
+            "z": -4.820337772369385,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029662227630615406,
+            "chordGapM": 0.029662227630615406,
+            "sightGapM": 0.029662227630615406,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.0001510678621153097,
+            "armDeltaM": 0.00014596982867140507,
+            "armM": 0.09361126741950648,
+            "desiredM": 5.503635162326805
+          },
+          "lowestSightGap": {
+            "frame": 210,
+            "x": -0.0034017430152744055,
+            "y": 1.0242170095443726,
+            "z": -4.820337772369385,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029662227630615406,
+            "chordGapM": 0.029662227630615406,
+            "sightGapM": 0.029662227630615406,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.0001510678621153097,
+            "armDeltaM": 0.00014596982867140507,
+            "armM": 0.09361126741950648,
+            "desiredM": 5.503635162326805
+          },
+          "lowestChordGap": {
+            "frame": 210,
+            "x": -0.0034017430152744055,
+            "y": 1.0242170095443726,
+            "z": -4.820337772369385,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.029662227630615406,
+            "chordGapM": 0.029662227630615406,
+            "sightGapM": 0.029662227630615406,
+            "nominalGapM": -0.19999999999999998,
+            "cameraStepM": 0.0001510678621153097,
+            "armDeltaM": 0.00014596982867140507,
+            "armM": 0.09361126741950648,
+            "desiredM": 5.503635162326805
+          },
+          "cameraInsideFrames": [],
+          "chordCrossingFrames": [],
+          "maximumStep": {
+            "frame": 211,
+            "x": 0.0296329353004694,
+            "y": 1.2214704751968384,
+            "z": -3.9428420066833496,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.9071579933166507,
+            "chordGapM": 0.029662227630615406,
+            "sightGapM": 0.12001857757568374,
+            "nominalGapM": 0.12001857757568374,
+            "cameraStepM": 0.899999465822205,
+            "armDeltaM": 0.7246280841434518,
+            "armM": 0.8182393515629584,
+            "desiredM": 5.503635162326805
+          },
+          "maximumShrinkStep": {
+            "frame": 198,
+            "x": 0.02411501295864582,
+            "y": 1.213936686515808,
+            "z": -4.088961601257324,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.7610383987426759,
+            "chordGapM": 0.7610383987426759,
+            "sightGapM": 0.12025413513183608,
+            "nominalGapM": 0.12025413513183608,
+            "cameraStepM": 0.6000004168893055,
+            "armDeltaM": -0.5991917358878541,
+            "armM": 0.6759843268639741,
+            "desiredM": 5.503635162326805
+          },
+          "maximumReleaseStep": {
+            "frame": 211,
+            "x": 0.0296329353004694,
+            "y": 1.2214704751968384,
+            "z": -3.9428420066833496,
+            "actorX": 0.0,
+            "actorY": 5.960464477539063e-08,
+            "actorZ": -4.730000019073486,
+            "speedMps": 0.0,
+            "obstructed": true,
+            "collider": "wall",
+            "chordCollider": "wall",
+            "eyeGapM": 0.9071579933166507,
+            "chordGapM": 0.029662227630615406,
+            "sightGapM": 0.12001857757568374,
+            "nominalGapM": 0.12001857757568374,
+            "cameraStepM": 0.899999465822205,
+            "armDeltaM": 0.7246280841434518,
+            "armM": 0.8182393515629584,
+            "desiredM": 5.503635162326805
+          },
+          "recoveries": [
+            {
+              "starts": 211,
+              "end": 232,
+              "seconds": 0.35
+            }
+          ]
+        },
+        "boom": {
+          "configuredM": 5.5,
+          "frame231M": 5.388347747116132,
+          "obstructed": false,
+          "minimumM": 5.35,
+          "previousM": 5.392949741335261,
+          "sourceM": 5.388347747116132
+        }
+      }
+    }
+  },
+  "publication": {
+    "hosts": {
+      "portable": {
+        "package": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera-package\\package",
+        "nativeEntry": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera-package\\package\\第三人称庭院.exe",
+        "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+        "frames": 615,
+        "cameraAndActorsIdentical": true,
+        "resourcesAfterExit": "buffers=0 images=0",
+        "runtimeSHA256": "d6bc76ad19789a8dd0ae68d90877728c6a0c2e0a26d7ed9a07886768411362af",
+        "logSHA256": "6a98d990f47d86777cb0d2ec646e8a8883999eca39d72f8629b2d868a4078ad9",
+        "manifestSHA256": "58b74527b2190f98ef95ccbab1692a12f1d3437a11324189897dafb90f88ba60",
+        "sceneSHA256": "7300369a771045133452852e035085da88d37314742a267f0971cee72b4a32ee"
+      },
+      "editor": {
+        "output": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera-preview",
+        "editorSHA256": "b336b19da83cb3ff0ef5345243737f8913144725e16f055e6c56ff8a9d26dbda",
+        "movementM": 4.730000019073486,
+        "compressedM": 0.09455753641696789,
+        "recoveredM": 5.452584369880228,
+        "stoppedToEdit": true,
+        "resourcesAfterExit": "buffers=0 images=0",
+        "evidenceSHA256": "0f871508240d85339613bcb4848dff3f0d141827f83a0fe1084aad27e003c55b",
+        "logSHA256": "b1711dcd309e20e47f0137382bf2f318998e17c28a400bd42992adb477e52fbc",
+        "sceneSHA256": "0f2537c3be0aabd3a57739a67a32ff4074d1cdfc1e60cb17990f4a5c188d5bb3"
+      }
+    },
+    "observationDesk": {
+      "staging": {
+        "sampleVersion": "1.0.0",
+        "contentCommit": "b9b31f6",
+        "sourceManifestSHA256": "d18118800fd920918790be475945d2b73803077821d876c441a79a8b136cedb8",
+        "manifestSHA256": "10432c3c0c15b9ca090c87ca5a4aa5d260e61e93a27bd752b9665519141a2675",
+        "playerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+        "publicCubeSHA256": "cea4ff4c1aeadf9d63fd18d514e38bbcc31444e0c4a9e439ef7500eee732f931",
+        "contentFiles": {
+          "game/assets/character.gltf": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+          "game/assets/character.gltf.azmeta": "865cf6a3bb5ec004063512c1d608ca2de1d4368b18863ca78635bea8882a7162",
+          "game/assets/cube.gltf": "46c61f6336131bd8417018f3818c25c4201006ef97db88b0ad8e8ec83d85f651",
+          "game/assets/cube.gltf.azmeta": "5be439d37ed35632efaffb4988eed563b673d6db7fa88755c3117b8603afbd2a",
+          "game/assets/desk-brass.gltf": "3644e8262203c8762b99e2722cdfa791d4c9f0745e1fae0fee502076370ce5a2",
+          "game/assets/desk-brass.gltf.azmeta": "e5c876617310aee76d21275ec5f62a81877cb4737d441b0e7a80734d6c4a20ad",
+          "game/assets/desk-paper.gltf": "251d7e603e624809e81ccd95fd99432dc8d7853a5bbce418a97f78bf4ae8db9b",
+          "game/assets/desk-paper.gltf.azmeta": "21a01d5a9030b740f4e4c9cb9229779e4a875d122e409f31cbe273f161232b06",
+          "game/assets/observation-desk-content.json": "14e22bb3c53fecce808d9f3f170d2db36b6c3afcc1fcbfe31f09781277019e92",
+          "game/assets/observation-desk-content.json.azmeta": "c2d2dfde75ec04b82e3ebf1bd71c34652cba32c11943fffb87eaa4b98e89a101",
+          "game/assets/pomodoro.lua": "e6120ff091179dda924c78f2e61c10603e86075e12a663d1770681bf81c1b0b2",
+          "game/assets/pomodoro.lua.azmeta": "2c140d572d2acc8278e81b13a85a8de44cf1fee44571089fdfc9f8da983c8d94",
+          "game/assets/room.azurelevel": "e658bd894385c4c7a86f0c3676132f4b1d95b37a77151d0cb8d8021ab2d61ac0",
+          "game/assets/room.azurelevel.azmeta": "e3e6ab56352aa8c1cd4b09022dbeeca2d0d796e9ec661d28e766823c7c3b6eb9",
+          "game/assets/timer.rml": "b9537fc14f182e20386fa5f54a56e30af8bb1900f29ae41592b7ec1f29c48e1d",
+          "game/assets/timer.rml.azmeta": "d85447245c6a29c4abb047c0b35c6adcf82ce4357ae3f10ec4de7de33d393b64",
+          "game/project.azureproject": "9066e4f3102a01b7a136b40c715d98057cf47d39c3dff9b2a8d400fb5cf2e401",
+          "GAME-GUIDE.md": "61a31c5b883d2b0caac694d729a7b7ca60764251a0e89abaf65fcb60fef4e514"
+        },
+        "legacySaveSHA256": {
+          "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+          "save-room-event-local-desk-calibration.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+          "save-room-story-checkpoint-local-desk-calibration.json": "d9ce09e1e247ba8f52d4625b7723d361b52955f161dc5afa9d94219f61606551",
+          "save-room-story-checkpoint.json": "921cde63b2da58d6fef5a22a19ee910a205a1db9cc08f29dc740692c4438ea1d",
+          "save-room-unlocks.json": "b7dcdc84fec7589f51553743bc97af6a1817879872c44a54f5c843b2456ae329",
+          "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+          "save-work-calendar.json": "e8116783dd601d3c064d9cf70c22f04cd4255eb07c1b21462fb51f84fb84c42f"
+        }
+      },
+      "matrix": {
+        "cases": [
+          {
+            "path": "搬移验证/观测桌 可玩目录",
+            "entry": "Observation Desk.exe",
+            "title": "AzureRender",
+            "legacyReplay": true,
+            "shaderPipelines": true,
+            "exit": 0,
+            "buffersAfterExit": 0,
+            "imagesAfterExit": 0,
+            "logSHA256": "70a2df4878d702648db4ecd8c9dbec93946a6b787e24df8b6a34f4d14384c3b1",
+            "reportSHA256": "f309b9f2dd4a4d8871e0e015a51a861864cce9ea4f4fd6215bec5fca2454bf4a"
+          },
+          {
+            "path": "搬移验证/观测桌 可玩目录",
+            "entry": "start-game.cmd",
+            "title": "AzureRender",
+            "legacyReplay": true,
+            "shaderPipelines": true,
+            "exit": 0,
+            "buffersAfterExit": 0,
+            "imagesAfterExit": 0,
+            "logSHA256": "07820dbd3308b0af8536a6f036dea001cf442877619e71582b215db458536de3",
+            "reportSHA256": "d3aa85c71b8380c7eb73630847454d1a3a6fa2f5d2cc38ab51a0d76a07986270"
+          },
+          {
+            "path": "ordinary/Observation Desk",
+            "entry": "Observation Desk.exe",
+            "title": "AzureRender",
+            "legacyReplay": true,
+            "shaderPipelines": true,
+            "exit": 0,
+            "buffersAfterExit": 0,
+            "imagesAfterExit": 0,
+            "logSHA256": "a58f3f141b5a5ec24424b83292ecba57777d0a11f97957985992fe8f49d0281f",
+            "reportSHA256": "3676f534333bd31f9ecdd2fd75bd2cdb1ec6c9f7ce55480534c98d9fae7e39b1"
+          },
+          {
+            "path": "ordinary/Observation Desk",
+            "entry": "start-game.cmd",
+            "title": "AzureRender",
+            "legacyReplay": true,
+            "shaderPipelines": true,
+            "exit": 0,
+            "buffersAfterExit": 0,
+            "imagesAfterExit": 0,
+            "logSHA256": "4635cd52573ebb2544ec7cff860e7ac6f542d885d2b5a868085ad2171598a660",
+            "reportSHA256": "bb66dc41a3d65ef382773caf158f98cb2f9a8103a439a2b95c08de941c794ee8"
+          }
+        ],
+        "legacyBatch": 3159,
+        "legacySaveSHA256": {
+          "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+          "save-room-event-local-desk-calibration.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+          "save-room-story-checkpoint-local-desk-calibration.json": "d9ce09e1e247ba8f52d4625b7723d361b52955f161dc5afa9d94219f61606551",
+          "save-room-story-checkpoint.json": "921cde63b2da58d6fef5a22a19ee910a205a1db9cc08f29dc740692c4438ea1d",
+          "save-room-unlocks.json": "b7dcdc84fec7589f51553743bc97af6a1817879872c44a54f5c843b2456ae329",
+          "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+          "save-work-calendar.json": "e8116783dd601d3c064d9cf70c22f04cd4255eb07c1b21462fb51f84fb84c42f"
+        },
+        "sourceProjectUnavailable": true,
+        "sourceInstallUnavailable": true,
+        "retainedPackage": "matrix/ordinary/Observation Desk",
+        "packageManifestSHA256": "10432c3c0c15b9ca090c87ca5a4aa5d260e61e93a27bd752b9665519141a2675"
+      },
+      "retainedPackage": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\matrix\\ordinary\\Observation Desk"
+    },
+    "sharedMedia": {
+      "package": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\media-package",
+      "verification": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\media-replay\\verification.json",
+      "titles": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\published-titles.json"
+    }
+  },
+  "failures": {
+    "doc-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\doc-first-failure.txt",
+      "sha256": "3fb16524440b6780af8b1232908b4451ca82a9f396a4319298fbb5625738220b"
+    },
+    "prepare-first-failure.txt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\prepare-first-failure.txt",
+      "sha256": "af81a4eb3fc922ca32cc0df68760562846d802d893f7eddd6ba1df1283fa9b06"
+    }
+  },
+  "reproducibility": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\build.py",
+      "sha256": "6cac99d4555b98c5182e443d3494b748b5a83361bcea64062ef039c9051ae4da"
+    },
+    "camera.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\camera.py",
+      "sha256": "74b0561b530167e12e4ada9de5d46ef7d3536cdf2362303c8236963bdf45a8be"
+    },
+    "hosts.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\hosts.py",
+      "sha256": "a0f660f5030cf76939cff71e843601921a331c08820d46c31521b10ac2aa1ff4"
+    },
+    "desk.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\desk.py",
+      "sha256": "2a18f2d8216c3bb964cd2dd5597168503f476189e03b87a60228c2bcad9f2ce8"
+    },
+    "verify_package_matrix.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\verify_package_matrix.py",
+      "sha256": "1c4b67b178c97349d32e2c06c67f3f750de4d4444a79fa525fa7c3d9f2d596c5"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-115315-main-camera-occlusion-recovery-782e6d\\package.py",
+      "sha256": "42b7a393f7964847cfefc5da244874f5d98e29c236306c42dff652cbc1a45553"
+    }
+  }
+}

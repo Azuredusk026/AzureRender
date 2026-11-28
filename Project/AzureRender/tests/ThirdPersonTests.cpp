@@ -26,6 +26,30 @@ int main() { try {
     check(compressed < settings.distance*.4F,"Sphere obstruction must shrink camera");
     camera.update({0,1,0},settings,1.0F/60,[](auto,auto,float){return 1.0F;});
     check(camera.actualDistance()>compressed && camera.actualDistance()<settings.distance,"Released camera must recover smoothly");
+    ThirdPersonCamera turnAtWall;
+    settings.distance=5.5F;
+    settings.shoulder=.2F;
+    const auto wallSweep=[](auto origin,auto travel,float radius) {
+        const auto boundary=-5.05F+radius;
+        if (travel[2]<0 && origin[2]>=boundary && origin[2]+travel[2]<boundary)
+            return (boundary-origin[2])/travel[2];
+        return 1.F;
+    };
+    turnAtWall.reset({0,0,-4.73F},settings);
+    turnAtWall.update({0,0,-4.73F},settings,1.F/60.F,wallSweep);
+    const auto beforeTurn=turnAtWall.position();
+    turnAtWall.orbit(180.F/settings.sensitivity,0,settings);
+    turnAtWall.update({0,0,-4.73F},settings,1.F/60.F,wallSweep);
+    const auto afterTurn=turnAtWall.position();
+    check(std::hypot(afterTurn[0]-beforeTurn[0],afterTurn[1]-beforeTurn[1],
+                     afterTurn[2]-beforeTurn[2])<=.601F,
+          "An abrupt occluded orbit must not jump across the full boom");
+    for (int i=0;i<20;++i) turnAtWall.update({0,0,-4.73F},settings,1.F/60.F,wallSweep);
+    check(turnAtWall.actualDistance()<.2F && turnAtWall.position()[2]>-4.85F,
+          "The bounded orbit must still settle against the wall clearance");
+    turnAtWall.orbit(-180.F/settings.sensitivity,0,settings);
+    for (int i=0;i<22;++i) turnAtWall.update({0,0,-4.73F},settings,1.F/60.F,wallSweep);
+    check(turnAtWall.actualDistance()>=5.4F,"The original long boom must recover before its obstruction flag deadline");
     RuntimeLifecycle first,second,third;setup(first);setup(second);setup(third);
     GameRuntime a(first,application::systems(),application::explorationConfiguration()),b(second,application::systems(),application::explorationConfiguration()),c(third,application::systems(),application::explorationConfiguration());
     for(auto* game:{&a,&b,&c}){game->setCameraYaw(90);game->input().key(87,true);}
