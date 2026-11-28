@@ -1,4 +1,5 @@
 #include "editor/SceneModel.hpp"
+#include "runtime/LevelRenderSettings.hpp"
 
 #include <cassert>
 #ifdef _MSC_VER
@@ -110,6 +111,26 @@ int main() {
     _CrtSetReportMode(_CRT_ASSERT,_CRTDBG_MODE_FILE);
     _CrtSetReportFile(_CRT_ASSERT,_CRTDBG_FILE_STDERR);
 #endif
+    {
+        using namespace azurerender;
+        RenderSettings value;
+        const auto defaults = encodeLevelRenderSettings(value);
+        assert(defaults.at("schemaVersion") == 20);
+        decodeLevelRenderSettings(value, nlohmann::json::object());
+        assert(encodeLevelRenderSettings(value) == defaults);
+        decodeLevelRenderSettings(value, {{"schemaVersion",7}});
+        assert(encodeLevelRenderSettings(value) == defaults);
+        decodeLevelRenderSettings(value, {{"schemaVersion",20},{"skyMode",2},{"skyColor",{.125,.25,.5}},
+                                           {"skyIntensity",32},{"skyRotation",-360},{"exposure",8}});
+        const auto saved = encodeLevelRenderSettings(value);
+        RenderSettings reopened;
+        decodeLevelRenderSettings(reopened, saved);
+        assert(encodeLevelRenderSettings(reopened) == saved);
+        bool rejected = false;
+        try { decodeLevelRenderSettings(reopened, {{"schemaVersion",20},{"skyMode",1.5},{"exposure",0}}); }
+        catch (const std::exception&) { rejected = true; }
+        assert(rejected && encodeLevelRenderSettings(reopened) == saved);
+    }
     // The data-driven look catalog rejects incompatible schemas before any
     // renderer state is changed.
     {

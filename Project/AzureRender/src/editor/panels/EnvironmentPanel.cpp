@@ -1,5 +1,6 @@
 #include "ui/localization/Localization.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
+#include "runtime/RenderEnvironmentConfiguration.hpp"
 #include "ui/Widgets.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 namespace azurerender {
@@ -30,11 +31,15 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
             session_->edit("render.settings",{{"values",{{"skyColor",color}}}},"sky-color");
     }
     float intensity=settings.sky.intensity;
-    if(ImGui::SliderFloat(ui::tr("天空亮度###sky-intensity"),&intensity,0.F,8.F))
+    const auto& intensityField = renderEnvironmentProperty("skyIntensity");
+    if(ImGui::SliderFloat(ui::tr("天空亮度###sky-intensity"),&intensity,
+                          static_cast<float>(intensityField.minimum),static_cast<float>(intensityField.maximum)))
         session_->edit("render.settings",{{"values",{{"skyIntensity",intensity}}}},"sky-intensity");
     if(settings.sky.mode!=SkyMode::Solid){
         float rotation=settings.sky.rotationDegrees;
-        if(ImGui::SliderFloat(ui::tr("天空朝向###sky-rotation"),&rotation,-180.F,180.F,"%.0f"))
+        const auto& rotationField = renderEnvironmentProperty("skyRotation");
+        if(ImGui::SliderFloat(ui::tr("天空朝向###sky-rotation"),&rotation,
+                              static_cast<float>(rotationField.minimum),static_cast<float>(rotationField.maximum),"%.0f"))
             session_->edit("render.settings",{{"values",{{"skyRotation",rotation}}}},"sky-rotation");
     }
     float outline = settings.outline.strength;
@@ -50,7 +55,9 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
     if(ui::combo(ui::tr("Anti-aliasing"),&aa,"Off\0Edge adaptive\0Supersampling 2x\0Temporal\0Multisampling 4x\0"))
         session_->edit("render.settings",{{"values",{{"antiAliasing",aa}}}},"render-aa");
     float exposure = settings.grade.exposureEv;
-    if (ImGui::SliderFloat(ui::tr("Exposure EV"), &exposure, -8.0F, 8.0F)) {
+    const auto& exposureField = renderEnvironmentProperty("exposure");
+    if (ImGui::SliderFloat(ui::tr("Exposure EV"), &exposure,
+                           static_cast<float>(exposureField.minimum),static_cast<float>(exposureField.maximum))) {
         session_->edit("render.settings",{{"values",{{"exposure",exposure}}}},"render-exposure");
     }
     ImGui::EndDisabled();ImGui::End();

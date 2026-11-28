@@ -1,5 +1,6 @@
 #pragma once
 #include "render/RenderSettings.hpp"
+#include "runtime/RenderEnvironmentConfiguration.hpp"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <limits>
@@ -93,10 +94,10 @@ inline void decodeScreenSpaceReflection(ScreenSpaceReflectionSettings& target,co
     validateScreenSpaceReflection(value);target=value;
 }
 inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
-    return {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"skyMode",settings.sky.mode},{"skyColor",settings.sky.color},{"skyIntensity",settings.sky.intensity},{"skyRotation",settings.sky.rotationDegrees},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
+    nlohmann::json result = {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
         {"showcasePreset",settings.showcasePreset},{"background",settings.characterPresentation.backgroundEnabled},{"platform",settings.characterPresentation.platformEnabled},
         {"faceSdf",settings.faceSdf.enabled},{"faceThreshold",settings.faceSdf.threshold},{"faceSoftness",settings.faceSdf.softness},{"outline",settings.outline.strength},
-        {"shadowRadius",settings.shadow.maximumFilterRadiusTexels},{"exposure",settings.grade.exposureEv},
+        {"shadowRadius",settings.shadow.maximumFilterRadiusTexels},
         {"saturation",settings.grade.saturation},{"contrast",settings.grade.contrast},{"tint",settings.grade.tint},{"toneMapping",settings.grade.toneMappingEnabled},
         {"gradeLut",{{"schemaVersion",ColorGradingLutSettings::kSchemaVersion},{"asset",settings.grade.lut.asset},{"exposureMultiplier",settings.grade.lut.exposureMultiplier}}},
         {"bloomEnabled",settings.bloom.enabled},{"bloomThreshold",settings.bloom.threshold},{"bloomStrength",settings.bloom.strength},
@@ -104,6 +105,8 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"outlineDepth",settings.outline.depthThreshold},{"outlineNormal",settings.outline.normalThreshold},{"outlineColor",settings.outline.color},
         {"stylized",settings.stylizedLightingEnabled},{"sceneLighting",settings.sceneLightingEnabled},{"environmentSpecularModel",std::string(environmentSpecularModelName(settings.environmentSpecularModel))},{"innerOutline",settings.innerOutlineEnabled},{"silhouetteOutline",settings.silhouetteOutlineEnabled},
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
+    result.update(encodeRenderEnvironment(settings));
+    return result;
 }
 inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::json& data){
     if(!data.is_object())throw std::invalid_argument("Level renderSettings must be an object");
@@ -132,14 +135,10 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.pathTraceBounces=data.value("pathTraceBounces",settings.pathTraceBounces);
     settings.pathTraceDenoise=data.value("pathTraceDenoise",settings.pathTraceDenoise);
     settings.pathTraceSeed=data.value("pathTraceSeed",settings.pathTraceSeed);
-    settings.sky.mode=data.value("skyMode",settings.sky.mode);
-    if(data.contains("skyColor")&&(!data.at("skyColor").is_array()||data.at("skyColor").size()!=3))throw std::invalid_argument("Sky color requires three channels");
-    settings.sky.color=data.value("skyColor",settings.sky.color);
-    settings.sky.intensity=data.value("skyIntensity",settings.sky.intensity);
+    decodeRenderEnvironment(settings,data);
     settings.sceneLightingEnabled=data.value("sceneLighting",settings.sceneLightingEnabled);
     if(data.contains("environmentSpecularModel"))
         settings.environmentSpecularModel=environmentSpecularModelFromString(data.at("environmentSpecularModel").get<std::string>());
-    settings.sky.rotationDegrees=data.value("skyRotation",settings.sky.rotationDegrees);
     settings.outline.silhouetteWidthPixels=data.value("outlinePixels",settings.outline.silhouetteWidthPixels);
     settings.antiAliasing=data.value("antiAliasing",settings.antiAliasing);
     settings.cameraNear=data.value("cameraNear",settings.cameraNear);
@@ -149,7 +148,7 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.characterPresentation.backgroundEnabled=data.value("background",settings.characterPresentation.backgroundEnabled);
     settings.characterPresentation.platformEnabled=data.value("platform",settings.characterPresentation.platformEnabled);
     settings.faceSdf.enabled=data.value("faceSdf",settings.faceSdf.enabled);settings.faceSdf.threshold=data.value("faceThreshold",settings.faceSdf.threshold);settings.faceSdf.softness=data.value("faceSoftness",settings.faceSdf.softness);
-    settings.outline.strength=data.value("outline",settings.outline.strength);settings.shadow.maximumFilterRadiusTexels=data.value("shadowRadius",settings.shadow.maximumFilterRadiusTexels);settings.grade.exposureEv=data.value("exposure",settings.grade.exposureEv);
+    settings.outline.strength=data.value("outline",settings.outline.strength);settings.shadow.maximumFilterRadiusTexels=data.value("shadowRadius",settings.shadow.maximumFilterRadiusTexels);
     settings.grade.saturation=data.value("saturation",settings.grade.saturation);settings.grade.contrast=data.value("contrast",settings.grade.contrast);settings.grade.tint=data.value("tint",settings.grade.tint);settings.grade.toneMappingEnabled=data.value("toneMapping",settings.grade.toneMappingEnabled);
     if(data.contains("gradeLut")){
         const auto& lut=data.at("gradeLut");

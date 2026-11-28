@@ -248,6 +248,8 @@ EditRegistry editorOperations(EditorSession& session) {
         if(fields.contains("gradeLut"))resolveColorGradingLutSettings(settings.grade.lut,c.isProject()?&c.assets():nullptr,c.scenePath().parent_path());
         c.beginEdit();c.renderSettings()=settings;
     });
+    registry.add({"render.environment.describe",1,schema(),false,false,false},
+        [](EditorContext&,const Json&) { return describeRenderEnvironment(); });
     document("render.preset",schema({{"value",integer}},{"value"}),[](auto& c,const auto& a) {
         const auto value=a.at("value").template get<unsigned>();if(value>4)throw std::invalid_argument("Unknown showcase preset");
         c.beginEdit();applyShowcasePresetLook(c.renderSettings(),value);

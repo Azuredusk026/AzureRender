@@ -331,10 +331,11 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
         throw std::runtime_error("Missing .azscene antiAliasing");
     if(renderSettingsVersion>=10){
         unsigned mode=0;
-        auto& sky=document.renderSettings.sky;
+        SkySettings sky;
         if(!(input>>key>>mode>>sky.color[0]>>sky.color[1]>>sky.color[2]>>sky.intensity>>sky.rotationDegrees)||key!="sky"||mode>2)
             throw std::runtime_error("Invalid .azscene sky");
-        sky.mode=static_cast<SkyMode>(mode);
+        decodeRenderEnvironment(document.renderSettings, {{"skyMode",mode},{"skyColor",sky.color},
+                                {"skyIntensity",sky.intensity},{"skyRotation",sky.rotationDegrees}});
     }
     if(renderSettingsVersion>=11 && (!(input>>key>>document.renderSettings.pathTraceSamples>>document.renderSettings.pathTraceBounces)||key!="pathTracing"))
         throw std::runtime_error("Invalid .azscene pathTracing");
@@ -368,10 +369,12 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
         || key != "outlineStrength") {
         throw std::runtime_error("Missing .azscene outlineStrength");
     }
-    if (!(input >> key >> document.renderSettings.grade.exposureEv)
+    float exposure = 0.F;
+    if (!(input >> key >> exposure)
         || key != "gradeExposureEv") {
         throw std::runtime_error("Missing .azscene gradeExposureEv");
     }
+    decodeRenderEnvironment(document.renderSettings, {{"exposure",exposure}});
     // Blackhole settings and sceneRenderer are optional for backward
     if(renderSettingsVersion>=14){
         std::string serialized;

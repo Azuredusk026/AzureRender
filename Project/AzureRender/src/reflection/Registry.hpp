@@ -52,13 +52,13 @@ Property property(std::string name, std::string label, F T::* member, double min
                 if (!v.is_number()) throw std::invalid_argument("Expected numeric property");
                 const double n = v.get<double>();
                 // Persisted float endpoints retain their storage precision.
-                constexpr bool floatStorage = vector || std::is_same_v<F,float>;
+                constexpr bool floatStorage = std::is_same_v<F,std::array<float,3>> || std::is_same_v<F,float>;
                 const double lower = floatStorage ? static_cast<double>(static_cast<float>(minimum)) : minimum;
                 const double upper = floatStorage ? static_cast<double>(static_cast<float>(maximum)) : maximum;
                 if (!std::isfinite(n) || n < lower || n > upper)
                     throw std::out_of_range("Property outside declared range");
             };
-            if constexpr (vector) {
+            if constexpr (std::is_same_v<F,std::array<float,3>>) {
                 if (!value.is_array() || value.size() != 3) throw std::invalid_argument("Expected vector3");
                 for (const auto& v : value) number(v);
             } else if constexpr (std::is_same_v<F, bool>) {
@@ -67,12 +67,24 @@ Property property(std::string name, std::string label, F T::* member, double min
                 if (!value.is_string()) throw std::invalid_argument("Expected string property");
             } else {
                 number(value);
-                if constexpr (std::is_integral_v<F>)
+                if constexpr (std::is_integral_v<F> || std::is_enum_v<F>)
                     if (!value.is_number_integer()) throw std::invalid_argument("Expected integer property");
             }
             static_cast<T*>(object)->*member = value.get<F>();
         }, {}, {}, false, true, {}, {}, {}, {}, {}, 3, true};
     result.validate = [write = result.write](const Json& value) { T candidate{}; write(&candidate, value); };
+    return result;
+}
+template<class T, class Record, class F>
+Property property(std::string name, std::string label, Record T::* record,
+                  F Record::* member, double minimum, double maximum) {
+    auto result = property(std::move(name), std::move(label), member, minimum, maximum);
+    result.read = [read = std::move(result.read), record](const void* object) {
+        return read(&(static_cast<const T*>(object)->*record));
+    };
+    result.write = [write = std::move(result.write), record](void* object, const Json& value) {
+        write(&(static_cast<T*>(object)->*record), value);
+    };
     return result;
 }
 template<class T>

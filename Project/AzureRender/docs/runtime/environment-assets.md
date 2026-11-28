@@ -8,4 +8,18 @@ OpenEXR 支持任意数据窗口原点，输出像素按数据窗口从左到右
 
 发布包包含 OpenEXR、Imath、libdeflate 和 OpenJPH 的运行库及许可证文本。Android 环境资源路径仍由平台适配阶段处理。
 
-关联实现：`src/render/EnvironmentAsset.cpp`、`src/render/EnvironmentAsset.hpp`。关联测试：`tests/EnvironmentAssetTests.cpp`。
+资源实现位于 `src/render/EnvironmentAsset.cpp` 与 `src/render/EnvironmentAsset.hpp`。资源测试位于 `tests/EnvironmentAssetTests.cpp`。
+
+## 场景参数
+
+天空模式、背景色、亮度、朝向和曝光使用 RenderSettings v20 字段。环境面板和编辑自动化通过 `render.settings` 提交字段。用 `render.environment.describe` 查询类型、默认值、范围和单位。
+
+| 字段 | 类型与范围 |
+| --- | --- |
+| `skyMode` | 整数。0 为程序天空，1 为环境贴图，2 为纯色。 |
+| `skyColor` | 三个线性颜色通道，各为 0 至 1。 |
+| `skyIntensity` | 亮度倍率，0 至 32。 |
+| `skyRotation` | 角度，−360 至 360 度。 |
+| `exposure` | 曝光值，−8 至 8 EV。 |
+
+编辑请求省略的字段保留当前值。非法字段值拒绝整次编辑。场景和关卡从已保存的字段恢复参数，旧版本按文档迁移规则确定缺省值。

@@ -97,6 +97,57 @@ void cancelContinuousEdit(EditorSession& session) {
     require(edits.current("history.cancel-edit").status==EditStatus::Rejected,"Reject cancellation after an external selection change");
     require(context.documentContent()==staleContent&&context.selectedNodes()==staleSelection,"Stale cancellation preserves current state");
 }
+
+void environmentRoundTrip(EditorSession& session) {
+    auto& edits = session.edits();
+    auto& context = session.context();
+    const auto before = context.documentContent();
+    const nlohmann::json values = {{"skyMode",2},{"skyColor",{.125,.25,.5}},
+                                  {"skyIntensity",18.5},{"skyRotation",270},{"exposure",-1.25}};
+    const nlohmann::json parameters = {{"values",values}};
+    require(static_cast<bool>(session.edit("render.settings",parameters)),
+            "The production editor operation must accept the reflected environment");
+    const auto edited = context.documentContent();
+    require(edits.undo().status == EditStatus::Applied && context.documentContent() == before,
+            "Environment undo must restore all fields");
+    require(edits.redo().status == EditStatus::Applied && context.documentContent() == edited,
+            "Environment redo must restore all fields");
+    require(edits.undo().status == EditStatus::Applied &&
+            edits.execute(request(edits,"render.settings",parameters)).status == EditStatus::Applied &&
+            context.documentContent() == edited,
+            "Versioned automation must use the same environment transaction");
+    const auto metadata = edits.current("render.environment.describe");
+    require(metadata.status == EditStatus::Applied && metadata.value.at("renderSettingsVersion") == 20 &&
+            metadata.value.at("properties").size() == 5,
+            "Five reflected environment fields must be discoverable for RenderSettings v20");
+    for (const auto& property : metadata.value.at("properties")) {
+        if (property.at("name") == "exposure")
+            require(property.at("unit") == "EV" && property.at("minimum") == -8 && property.at("maximum") == 8 &&
+                    property.at("default") == 0,"Automation must see exposure units, bounds and defaults");
+    }
+    const auto version = edits.version();
+    const auto undo = context.undoCount();
+    for (const auto& invalid : std::vector<nlohmann::json>{
+            {{"skyMode",1.5}},{{"skyColor",{0,1}}},{{"skyIntensity",33}},
+            {{"skyRotation",-361}},{{"exposure",false}},{{"exposure",8.01}}}) {
+        require(!edits.execute(request(edits,"render.settings",{{"values",invalid}})),
+                "Invalid reflected environment input must be rejected");
+        require(edits.version() == version && context.undoCount() == undo && context.documentContent() == edited,
+                "Rejected input must preserve environment state, version and history");
+    }
+    require(static_cast<bool>(session.edit("document.save")), "Environment save must use the registered command");
+    if (context.isProject()) {
+        auto reopened = EditorContext::openProject(context.project().file,context.scenePath());
+        require(reopened->documentContent() == context.documentContent(),
+                "A reopened level must preserve all edited environment fields");
+    } else {
+        const auto reopened = SceneDocument::load(context.scenePath());
+        require(reopened.renderSettings.sky.intensity == 18.5F && reopened.renderSettings.grade.exposureEv == -1.25F &&
+                reopened.renderSettings.sky.rotationDegrees == 270.F && reopened.renderSettings.sky.mode == SkyMode::Solid &&
+                reopened.renderSettings.sky.color == std::array<float,3>{.125F,.25F,.5F},
+                "A reopened scene must preserve environment configuration and exposure");
+    }
+}
 }
 int main(int argc,char** argv) {
     if(argc!=2)return 2;
@@ -106,10 +157,12 @@ int main(int argc,char** argv) {
         auto document=SceneDocument::fromAsset("test.gltf");
         auto context=std::make_shared<EditorContext>(document,path);EditorSession session(context);
         rollbackAndHistory(session);mergeAndStale(session);cancelContinuousEdit(session);
+        environmentRoundTrip(session);
         std::filesystem::remove_all(projectPath);
         std::filesystem::copy(argv[1],projectPath,std::filesystem::copy_options::recursive);
         {
         auto project=EditorContext::openProject(projectPath/"project.azureproject");EditorSession preview(project);
+        environmentRoundTrip(preview);
         require(static_cast<bool>(preview.edit("node.select",{{"id","hero"}})),"A project node must be selectable");
         require(static_cast<bool>(preview.edit("animation.preview",{{"state","idle"},{"time",.1}}))&&project->animationPreview(),
                 "The registered animation preview must produce a pose");
