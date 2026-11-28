@@ -28,7 +28,7 @@ public:
     void detach(const RenderContext&) noexcept override {}
 
     void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
-                       const RenderContext& context) override {
+                       const RenderContext& context, RenderGraphBlackboard&) override {
         if (!hasShadowTarget(context)) return;
         const auto pass = graph.addCommandPass(kSampleShadowClear, [context](rhi::ICommandRecorder& recorder) {
             recordSampleShadow(context, recorder);
@@ -47,7 +47,7 @@ public:
     void detach(const RenderContext&) noexcept override { sky_.release(); }
 
     void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
-                       const RenderContext& context) override {
+                       const RenderContext& context, RenderGraphBlackboard&) override {
         const auto pass = graph.addCommandPass(kSampleWorldSky, [this, context](rhi::ICommandRecorder& commands) {
             recordSampleColor(context, commands, &sky_);
         });

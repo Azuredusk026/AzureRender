@@ -41,3 +41,9 @@ include(src/extensions/RenderPipelineTargets.cmake)
 ## 示例功能
 
 `sample.features` 在注册表中提供 `sample.shadow-clear` 和 `sample.world-sky`。前者向深度附件写入清除值，后者向场景颜色附件绘制天空。两项均通过通道回调录制。缺省组合的绘制命令序列与 `sample` 相同。显式选择使用 `BuiltinRendererCatalog::createPipeline`，空列表保留颜色清除。
+
+## 功能间的逐视图数据
+
+一次视图通道声明共享一个 `RenderGraphBlackboard`。生产功能用带类型的键发布本次声明的数据，消费功能在同一视图中读取。命令回调按值保存执行所需的数据，资源及通道顺序通过渲染图声明。下一视图或下一帧从空黑板开始。
+
+`AzureRenderFeatures` 编译管线装配和示例功能，其对象纳入 SDK 的 `AzureRenderCore` 库。`AzureRender.ViewReflectionHistory` 验证两个视图的反射输出、提交及放弃帧后的历史归属。

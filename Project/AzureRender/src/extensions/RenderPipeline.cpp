@@ -58,12 +58,13 @@ public:
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override {
         requireFeatureReadiness();
+        RenderGraphBlackboard viewResources;
         for (auto& feature : features_) {
-            if (feature->stage() == RenderFeatureStage::BeforeScene) feature->declarePasses(graph, resources, context);
+            if (feature->stage() == RenderFeatureStage::BeforeScene) feature->declarePasses(graph, resources, context, viewResources);
         }
         renderer_->registerPasses(graph, resources, context);
         for (auto& feature : features_) {
-            if (feature->stage() == RenderFeatureStage::AfterScene) feature->declarePasses(graph, resources, context);
+            if (feature->stage() == RenderFeatureStage::AfterScene) feature->declarePasses(graph, resources, context, viewResources);
         }
     }
 

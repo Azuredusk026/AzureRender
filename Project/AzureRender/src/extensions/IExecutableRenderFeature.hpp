@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/IRenderFeature.hpp"
+#include "render/RenderGraphBlackboard.hpp"
 
 namespace azurerender {
 
@@ -26,7 +27,7 @@ public:
     // Stages determine declaration order. The graph determines execution
     // order from resource uses and explicitly declared pass dependencies.
     virtual void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
-                               const RenderContext& context) = 0;
+                               const RenderContext& context, RenderGraphBlackboard& viewResources) = 0;
 
     // Also runs after a partially completed attach. Resources acquired before
     // an attach failure must be releasable here.
