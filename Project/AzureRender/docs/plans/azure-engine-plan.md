@@ -1426,6 +1426,14 @@ P8 状态为 Ready，机器批次已收尾。
 正式性能和持续运行结果见本轮 P8 收尾记录。
 人工体验与历史归因按集中复核条件推进。
 
+## 通用渲染架构验收
+
+管线与可执行功能通过注册表按视图装配。渲染图声明虚拟资源和输出，宿主按提交围栏回收租约。编辑器与 Player 共用视图录制，Player 支持窗口与离屏运行。环境属性沿用组件反射和编辑事务，着色器编译与热重载使用同一程序清单。
+
+[架构验证与产品接续](../acceptance/architecture/2026-11-28-render-runtime.md)记录运行入口、画质与产品线检查点。
+
+[功能配置](../architecture/render-pipeline.md) · [图与设备资源](../architecture/render-view-resources.md) · [宿主执行](../architecture/host-view-execution.md) · [构建边界](../architecture/build-targets.md)
+
 ## 已完成的工作
 
 | 工作组 | 实现结果 | 详细来源 |

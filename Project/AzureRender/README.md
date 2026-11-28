@@ -1,5 +1,9 @@
 # AzureRender 工程
 
+[渲染管线与功能配置](docs/architecture/render-pipeline.md)提供管线标识、缺省功能和预览描述示例。[渲染图与视图资源](docs/architecture/render-view-resources.md)说明用途声明、队列所有权与在途释放。[宿主与视图执行](docs/architecture/host-view-execution.md)列出窗口和离屏 Player 的回放入口。[构建目标与着色器](docs/architecture/build-targets.md)说明构建边界、热重载清单及增量依赖。
+
+[架构验证与产品接续](docs/acceptance/architecture/2026-11-28-render-runtime.md)记录冻结版画质对照、设备读回与独立包回放。[环境属性](docs/runtime/environment-assets.md)列出反射字段与编辑入口。
+
 [属性编辑与搜索集成](docs/acceptance/p0/2026-11-24-editor-property-search-integration.md)记录组合构建、双项目回放与待人工复验范围。
 
 [不可变像素载荷准备成本](docs/acceptance/nr/prepared-pixel-intern-cost.md)记录联合场景的配对计时。
