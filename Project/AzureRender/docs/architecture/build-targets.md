@@ -5,3 +5,9 @@
 资源格式测试由 `cmake/AzureAssetFormatTests.cmake` 注册。`BUILD_TESTING` 开启时，CTest 提供格式注册、模型、图像、纹理容器和编辑器纹理导出五项检查。编辑器检查通过真实界面导出 DDS 与 KTX2，并使用含中文和表情符号的目录。
 
 `AzureStbImageWriter` 编译第三方 PNG 写入器。Windows 的 MSVC Debug 构建对这个对象启用优化，维持逐帧截图和交互回放的时间预算。调用者及资产加载器使用各自构建配置的调试选项。
+
+## 着色器编译与热重载
+
+`cmake/AzureShaderPrograms.cmake` 使用同一项程序声明生成 GLSL 的编译命令和热重载清单。程序声明包括源码、输出名、变体宏和编译目标环境。编译器生成的依赖文件记录该变体实际使用的包含文件。修改包含文件后，增量构建只重编译受影响的程序。HLSL 程序沿用其 DXC 参数和清单项。
+
+`AzureRender.ShaderCatalogCompilation` 使用热重载清单重新编译全部程序并逐项比较字节。`AzureRender.ShaderCompilerContract`、`AzureRender.HotReload` 和 `AzureEditor.ShaderReloadHost` 覆盖编译器、运行时切换及编辑器入口。
