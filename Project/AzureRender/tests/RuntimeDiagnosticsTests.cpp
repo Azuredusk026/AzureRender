@@ -52,15 +52,14 @@ int main() {
     diagnostics.warning("test", "soft warning");
     diagnostics.error("test", DiagnosticCode::Asset, "missing asset");
     diagnostics.print("test", "user-facing line");
-    assert(!diagnostics.messages().empty());
-    // print() is recorded in the same in-memory event stream.
-    bool sawPrint = false;
-    for (const std::string& line : diagnostics.messages()) {
-        if (line.find("user-facing line") != std::string::npos) {
-            sawPrint = true;
+    diagnostics.visitMessages([](const auto& messages) {
+        assert(!messages.empty());
+        bool sawPrint = false;
+        for (const std::string& line : messages) {
+            if (line.find("user-facing line") != std::string::npos) sawPrint = true;
         }
-    }
-    assert(sawPrint);
+        assert(sawPrint);
+    });
     assert(diagnosticExitCode("Usage: AzureRender") == 2);
     assert(diagnosticExitCode("Unable to open scene") == 3);
     assert(diagnosticExitCode("vkCreateInstance failed") == 4);

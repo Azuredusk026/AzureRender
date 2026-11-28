@@ -1661,7 +1661,7 @@ if(BUILD_TESTING)
     target_link_libraries(AzureCameraSystemTests PRIVATE AzureRuntime)
     add_test(NAME AzureRuntime.CameraSystem COMMAND AzureCameraSystemTests)
     add_executable(AzurePathTracingTests tests/PathTracingTests.cpp)
-    target_link_libraries(AzurePathTracingTests PRIVATE AzureRenderCore)
+    target_link_libraries(AzurePathTracingTests PRIVATE AzureRuntime)
     add_test(NAME AzureRender.PathTracing COMMAND AzurePathTracingTests)
     add_executable(AzureEngineSettingsTests tests/EngineSettingsTests.cpp)
     add_executable(AzureColorGradingLutTests tests/ColorGradingLutTests.cpp)
@@ -1876,7 +1876,7 @@ if(BUILD_TESTING)
     endif()
     target_link_libraries(AzureMotionVectorTargetTests PRIVATE AzureRenderCore)
     add_test(NAME AzureRender.MotionVectorTarget COMMAND AzureMotionVectorTargetTests)
-    target_link_libraries(AzureTemporalSettingsTests PRIVATE AzureRenderCore)
+    target_link_libraries(AzureTemporalSettingsTests PRIVATE AzureRuntime)
     add_test(NAME AzureRender.TemporalSettings COMMAND AzureTemporalSettingsTests)
     add_executable(AzureReadOnlyDepthContractTests tests/ReadOnlyDepthContractTests.cpp)
     target_link_libraries(AzureReadOnlyDepthContractTests PRIVATE AzureRenderCore)
@@ -2763,6 +2763,9 @@ if(BUILD_TESTING)
     )
     target_include_directories(
         AzureRenderRuntimeDiagnosticsTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+    target_compile_options(AzureRenderRuntimeDiagnosticsTests PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:/UNDEBUG>
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-UNDEBUG>)
     add_test(
         NAME AzureRender.RuntimeDiagnostics
         COMMAND AzureRenderRuntimeDiagnosticsTests)
@@ -3218,6 +3221,8 @@ set(AZURE_DOCUMENTATION_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/compute-passes.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/character-finish.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/environment-assets.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/editor-game-ui.md"
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/prop-event-track.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/clustered-lighting.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/render-graph.md"
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/rhi-synchronization.md"
