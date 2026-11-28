@@ -5,9 +5,70 @@
 #include <stdexcept>
 using namespace azurerender;
 void check(bool value,const char* reason){if(!value)throw std::runtime_error(reason);}
+
+namespace {
+void checkReversibleClock() {
+    const auto graph = nlohmann::json::parse(R"({
+        "schemaVersion":1,"initial":"rest","transitions":[],
+        "states":[{"name":"rest","clip":0},{"name":"extend","clip":1,"loop":false},
+                  {"name":"retract","clip":2,"loop":false}]
+    })");
+    auto machine = AnimationStateMachine::parse(graph);
+    machine.select("extend", .25);
+    machine.advance(.0625, 2);
+    machine.select("retract", .125);
+    machine.select("extend", .25);
+    auto cancelled = machine;
+    cancelled.advance(.25, 2);
+    check(cancelled.state() == "extend" && cancelled.time() == .625 && cancelled.blend() == 1,
+          "Selecting the current state must discard a queued reversal without resetting time");
+    machine.select("retract", .125);
+    auto split = machine;
+
+    machine.advance(.21875, 2);
+    split.advance(.1875, 2);
+    check(split.state() == "retract" && split.time() == 0 && split.blend() == 0,
+          "The reversal must begin at the previous fade boundary");
+    split.advance(.03125, 2);
+    check(machine.state() == split.state() && machine.time() == split.time() &&
+          machine.previousTime() == split.previousTime() && machine.blend() == split.blend() &&
+          machine.clip() == 2 && machine.previousClip() == 1 &&
+          machine.time() == .0625 && machine.previousTime() == .5625 && machine.blend() == .25F,
+          "Queued reversal must consume the residual frame time");
+    std::cout << "Reversal 2x: source=" << machine.previousTime()
+              << " target=" << machine.time() << " blend=" << machine.blend() << '\n';
+
+    machine.select("extend", .25);
+    machine.select("retract", .125);
+    machine.select("extend", .25);
+    split = machine;
+    machine.advance(.125, 0);
+    split.advance(.09375, 0);
+    split.advance(.03125, 0);
+    check(machine.state() == split.state() && machine.time() == split.time() &&
+          machine.previousTime() == split.previousTime() && machine.blend() == split.blend() &&
+          machine.clip() == 1 && machine.previousClip() == 2 &&
+          machine.time() == 0 && machine.previousTime() == .0625 && machine.blend() == .125F,
+          "Repeated reversal must preserve paused clip clocks and advance the new fade");
+    std::cout << "Reversal 0x: source=" << machine.previousTime()
+              << " target=" << machine.time() << " blend=" << machine.blend() << '\n';
+
+    auto unblended = AnimationStateMachine::parse(graph);
+    unblended.select("extend", .25);
+    unblended.advance(.125);
+    unblended.select("retract");
+    unblended.advance(.1875);
+    check(unblended.clip() == 2 && unblended.time() == .0625 &&
+          unblended.previousTime() == .3125 && unblended.blend() == 1,
+          "An unblended reversal must start at the active fade boundary");
+    std::cout << "Unblended reversal: source=" << unblended.previousTime()
+              << " target=" << unblended.time() << " blend=" << unblended.blend() << '\n';
+}
+}
 int main(int argc,char** argv){
  if(argc!=2)return 2;
  try{
+  checkReversibleClock();
   auto machine=AnimationStateMachine::parse(nlohmann::json::parse(R"({"schemaVersion":1,"initial":"idle","states":[{"name":"idle","clip":0},{"name":"run","clip":1}],"transitions":[{"from":"idle","to":"run","parameter":"moving","value":true},{"from":"run","to":"idle","parameter":"moving","value":false}]})"));
   machine.advance(0.25);check(machine.state()=="idle" && machine.time()==0.25,"Idle time must advance");
   machine.set("moving",true);machine.advance(0.125);

@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "productBase": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+  "propBindingBase": "9f268c7b8a397bc22d3beeeccf349e3210768d8d",
+  "runs": {
+    "baseline": {
+      "id": 3322,
+      "wrapperExitCode": 0,
+      "seconds": 39.78099999995902,
+      "testExitCode": 1,
+      "log": "D:/Projects/FYP-worktrees/editor-interaction/Project/AzureRender/build/runs/20261128-132617-editor-animation-interruption-7bd483a-574127/red/clock-check.log",
+      "logSHA256": "8768fb54e00f20d526150fb6c35296366f3d0c3c572a40f7f49bdb49d9af28b8"
+    },
+    "candidate": {
+      "id": 3330,
+      "wrapperExitCode": 0,
+      "seconds": 259.60900000005495,
+      "testCount": 7,
+      "ctest": "D:/Projects/FYP-worktrees/editor-interaction/Project/AzureRender/build/runs/20261128-132617-editor-animation-interruption-7bd483a-574127/registered-tests.xml",
+      "ctestSHA256": "cdccaeb472517a1376dc9a21f0a06fac8424331ecc85222ade884ceadd583fac"
+    }
+  },
+  "clocks": {
+    "Reversal 2x": {
+      "sourceSeconds": 0.5625,
+      "targetSeconds": 0.0625,
+      "blend": 0.25
+    },
+    "Reversal 0x": {
+      "sourceSeconds": 0.0625,
+      "targetSeconds": 0.0,
+      "blend": 0.125
+    },
+    "Unblended reversal": {
+      "sourceSeconds": 0.3125,
+      "targetSeconds": 0.0625,
+      "blend": 1.0
+    }
+  },
+  "propEventTrack": {
+    "activeFrames": 81,
+    "totalRecords": 86,
+    "overlayMaximumError": 1.986821490662649e-08,
+    "restartGenerations": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "stopped": {
+      "animationCount": 0,
+      "phase": "stopped"
+    },
+    "reopened": [
+      {
+        "clip": 0,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.016666666666666666,
+        "sourceSeconds": 0.0
+      },
+      {
+        "clip": 0,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.03333333333333333,
+        "sourceSeconds": 0.08333333333333333
+      },
+      {
+        "clip": 1,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.016666666666666666,
+        "sourceSeconds": 0.1
+      },
+      {
+        "clip": 1,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.03333333333333333,
+        "sourceSeconds": 0.1
+      }
+    ],
+    "trace": "D:/Projects/FYP-worktrees/editor-interaction/Project/AzureRender/build/runs/20261128-132617-editor-animation-interruption-7bd483a-574127/prop-event-trace.json",
+    "traceSHA256": "d2f4f2e24342a374fd384fc7794136810a779602a22464a35da30d4e7dfac79a"
+  },
+  "tests": {
+    "AzureEngine.GameplayPresentation": {
+      "status": "passed",
+      "seconds": 12.199,
+      "executableSHA256": "8d6e2b13d6543f12aeb607ed6496c374000263c57cbb5c99de92b13ca34a3503"
+    },
+    "AzureEngine.PropEventTrack": {
+      "status": "passed",
+      "seconds": 3.29246,
+      "executableSHA256": "8aedfdf81604e3adcdac52da63e55cedbef474ab23b7e24779641d663557097f"
+    },
+    "AzureEngine.ScriptRuntime": {
+      "status": "passed",
+      "seconds": 5.99882,
+      "executableSHA256": "3835636fc502daa019df7f28ba9eff56d207df060418b48230a3e8551b72139a"
+    },
+    "AzureEngine.Locomotion": {
+      "status": "passed",
+      "seconds": 2.51036,
+      "executableSHA256": "c25aeb764df6d00b7e0e75bffa0f414a40721b89daac09577582b307ec65c0ea"
+    },
+    "AzureEngine.ThirdPerson": {
+      "status": "passed",
+      "seconds": 3.66043,
+      "executableSHA256": "aea5c4924fae39a9bb453060f24d183185530e5ca2f60603766afc61b5d30c96"
+    },
+    "AzureRender.AnimationPose": {
+      "status": "passed",
+      "seconds": 2.51291,
+      "executableSHA256": "e5419bacf35694b6cb45a6894b18093c50e1051c4f5c21ed9c97073ff4ddbcfa"
+    },
+    "AzureRender.ExpressionPose": {
+      "status": "passed",
+      "seconds": 3.01833,
+      "executableSHA256": "d60a5ef8dc489fe77c572459ef14f291561cd86c1eea62c2f519f2d19e7f5f57"
+    }
+  },
+  "testedSources": {
+    "src/runtime/AnimationStateMachine.cpp": "d04b12a6d93d0de2643dfa551888eb2d1b860cf72b6cb0315573d10914ad28b8",
+    "tests/GameplayPresentationTests.cpp": "30ebc4adc881a98a986a170bf6468c7523f2c400cae6d01322cdfea6063e08be",
+    "tests/PropEventTrackTests.cpp": "a2d0e5a309f909c8f5a4df36996d34a63bf4262ecd94823ea4224af29debbee1"
+  },
+  "editorWorkingTree": {
+    "preservedEntries": 161,
+    "statusSHA256": "9cbccd9aa67eb2d79cde3c9499387b1a72a7f76a8a1a44221d97f4b483233a63"
+  },
+  "manualReview": {
+    "status": "pending-user-request",
+    "scope": [
+      "production visual interruption",
+      "physical input"
+    ]
+  }
+}

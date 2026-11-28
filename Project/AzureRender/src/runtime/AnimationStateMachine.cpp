@@ -122,6 +122,15 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
         previousTime_ += step * playbackRate;
         elapsed_ += step;
     };
+    if (!pending_.empty() && elapsed_ + delta >= duration_) {
+        const auto step = std::min(delta, std::max(0.0, duration_ - elapsed_));
+        tick(step);
+        elapsed_ = std::max(elapsed_, duration_);
+        delta -= step;
+        const auto state = pending_;
+        pending_.clear();
+        selectState(state, pendingDuration_);
+    }
     // Traverse the authored boundaries within this frame. Blend durations use wall time;
     // thresholds and start offsets use the source clip clock.
     std::size_t traversed = 0;
@@ -165,7 +174,6 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
         publishState = transition->publishState;
     }
     tick(delta);
-    if(blend()==1&&!pending_.empty()){const auto state=pending_;pending_.clear();selectState(state,pendingDuration_);}
     return publishState;
 }
 }

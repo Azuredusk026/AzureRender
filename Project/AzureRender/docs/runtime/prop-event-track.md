@@ -10,8 +10,14 @@
 
 生成的动作完成边使用 `publishState` 将过渡后的状态发布到实体动画器，供脚本读取。需要发布的完成边使用正时长和非循环源状态。角色姿态与物件变换均由各自节点持有。角色的上身、头和眼睛姿态可由项目按帧更新。
 
+混合期间排队的动作在当前混合结束时启动。本帧剩余时间继续推进新动作。片段时钟按播放速率推进，混合按墙钟推进。选择当前状态会清除排队请求，并保留当前片段时钟。
+
 ## 本地回放
 
 `tools/test_reversible_prop_layers_player.py` 从公开立方体生成原创角色、提示物件和窗扇。固定输入回放开、反向关闭、重开、重复开和最终关闭，检查提示时钟、窗扇角度和渲染器实际使用的关节旋转。姿态采集由 `AZURE_RENDER_POSE_TRACE` 指定请求文件。请求声明帧上限及节点和关节范围，输出写入请求所在目录的 `pose-frames.jsonl`。
 
 [主线三入口与公开庭院收据](../acceptance/nr/evidence/2026-11-27/reversible-prop-layers-mainline.json)
+
+[动画中断与重开收据](../acceptance/nr/evidence/2026-11-28/reversible-action-clock-7bd483a.json)
+
+[主线动画回归](../acceptance/nr/evidence/2026-11-28/reversible-action-clock-mainline.json)记录帧时钟、Lua 轨迹与三入口回放。

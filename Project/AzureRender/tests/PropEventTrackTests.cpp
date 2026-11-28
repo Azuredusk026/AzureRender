@@ -1,4 +1,5 @@
 #include "app/ProjectRuntimeAssembly.hpp"
+#include "animation/ExpressionPose.hpp"
 #include "animation/PresentedPose.hpp"
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/ScriptRuntime.hpp"
@@ -110,16 +111,29 @@ end
             "A missing binding must identify the target in the load error");
     }
     runtime.world().removeComponent<game::Script>(owner);
-    runtime.world().addComponent(owner, game::Script{"assets:/driver.lua",true});
-    runtime.world().addComponent(prop,game::Animator{"assets:/prop-graph.json","idle",true});
-    runtime.world().addComponent(runtime.entity("other-arm"),game::Animator{"assets:/prop-graph.json","idle",true});
+    const auto attach = [](RuntimeLifecycle& session) {
+        session.world().addComponent(session.entity("driver"),game::Script{"assets:/driver.lua",true});
+        for (const char* name : {"signal-arm","other-arm"})
+            session.world().addComponent(session.entity(name),game::Animator{"assets:/prop-graph.json","idle",true});
+    };
+    attach(runtime);
     ScriptRuntime scripts(runtime,game,assets);
     PresentationRuntime presentation(runtime,assets,false);
     const auto model = testModel(cube);
+    ExpressionPose overlay;
+    overlay.id = "independent-marker";
+    overlay.skeletonFingerprint = expressionSkeletonFingerprint(model);
+    overlay.bones.push_back({model.nodes[0].name.empty() ? "@node:0/marker" : model.nodes[0].name + "/marker"});
+    constexpr float layerWeight = .5F;
     Json rows = Json::array();
     const auto tick = [&](int sourceStep, int generation, bool cancel=false) {
         auto* input = runtime.world().tryGet<ecs::TransformComponent>(owner);
         input->translation = {static_cast<float>(sourceStep),static_cast<float>(generation),cancel?1.F:0.F};
+        const double layerSeconds = static_cast<double>(rows.size()) * step;
+        overlay.bones[0].translation[1] = static_cast<float>(layerSeconds * .125);
+        auto* animator = runtime.world().tryGet<game::Animator>(prop);
+        animator->expression = expressionPoseToJson(overlay).dump();
+        animator->expressionWeight = layerWeight;
         scripts.update(step);
         presentation.update(step);
         require(scripts.errors().empty() && presentation.errors().empty(), "Prop event fixture error");
@@ -130,7 +144,9 @@ end
             if (frame.node=="other-arm") require(frame.clip==0,"Events must affect only the bound prop");
         }
         require(found,"Missing target animator frame");
-        const auto pose = samplePresentedAnimationPose(model,value);
+        require(value.expression && value.expressionWeight == layerWeight, "The overlay must remain active through prop events");
+        const auto pose = applyExpressionPose(model,samplePresentedAnimationPose(model,value),
+                                              *value.expression,value.expressionWeight);
         const auto local = pose.local[0].translation[0];
         const auto child = pose.nodeWorldMatrices[1][12];
         const auto progress = std::min(value.time / .2, 1.0);
@@ -138,8 +154,12 @@ end
         const std::array<double,4> locations{0, .3*progress, .3+.14*(1-std::abs(2*period-1)), .3*(1-progress)};
         require(std::abs(local-locations.at(value.clip))<1e-5,"The prop must match the authored local trajectory");
         require(std::abs(child-locations.at(value.clip)-.4)<1e-5,"Child world transform must include the parent stroke");
+        const auto layerY = pose.nodeWorldMatrices[1][13];
+        require(std::abs(layerY - (.2 + layerSeconds * .125 * layerWeight)) < 1e-5,
+                "The independent layer must follow its own clock across cancellation and retrigger");
         rows.push_back({{"sourceSeconds",sourceStep*step},{"generation",generation},{"clip",value.clip},
-                        {"propSeconds",value.time},{"loop",value.loop},{"localX",local},{"markerWorldX",child}});
+                        {"propSeconds",value.time},{"loop",value.loop},{"localX",local},{"markerWorldX",child},
+                        {"overlaySeconds",layerSeconds},{"overlayWeight",value.expressionWeight},{"markerWorldY",layerY}});
         return value;
     };
     for (int i=0;i<=72;++i) {
@@ -157,6 +177,40 @@ end
         "Retrigger while already in the same stroke must reset its native clip clock");
     require(tick(12,3,true).clip==1,"Cancel must stop forwarding events");
     require(tick(54,3).clip==1,"A stale advance must not send a cancelled return event");
+    require(std::abs(tick(6,4).time-step)<1e-10 && std::abs(tick(6,5).time-step)<1e-10,
+            "Repeated cue generations must each restart the target clock");
+    require(tick(0,6).clip==1,"A pending cue must preserve the current clip until its trigger");
+    runtime.stop();
+    presentation.update(0);
+    require(presentation.animations().empty(),"Stopping must clear presented animation frames");
+    rows.push_back({{"phase","stopped"},{"animationCount",presentation.animations().size()}});
+
+    RuntimeLifecycle reopened;
+    reopened.loadScene(scene);
+    reopened.start();
+    attach(reopened);
+    GameRuntime newGame(reopened);
+    ScriptRuntime newScripts(reopened,newGame,assets);
+    PresentationRuntime newPresentation(reopened,assets,false);
+    for (int i : {0,5,6,6}) {
+        auto* input = reopened.world().tryGet<ecs::TransformComponent>(reopened.entity("driver"));
+        input->translation = {static_cast<float>(i),1,0};
+        newScripts.update(step);
+        newPresentation.update(step);
+        require(newScripts.errors().empty() && newPresentation.errors().empty(),"Reopened fixture error");
+        const NodeAnimationFrame* frame = nullptr;
+        for (const auto& candidate : newPresentation.animations())
+            if (candidate.node == "signal-arm") frame = &candidate;
+        require(frame && frame->clip == (i<6 ? 0U : 1U) && !frame->expression,
+                "Reopened scene must start at idle and apply only the new cue and overlay state");
+        if (i == 6) {
+            const bool firstCue = rows.back().at("clip") == 0;
+            require(std::abs(frame->time - (firstCue ? step : 2*step)) < 1e-10,
+                    "Reopened cue must start once at the authored boundary");
+        }
+        rows.push_back({{"phase","reopened"},{"sourceSeconds",i*step},{"clip",frame->clip},
+                        {"propSeconds",frame->time},{"overlayActive",static_cast<bool>(frame->expression)}});
+    }
     return rows;
 }
 }
