@@ -48,6 +48,9 @@ def measure(folder):
     phase = np.array([[2 if v["planted"] else int(v["weight"]>0) for v in pair] for pair in foot])
     lift = np.array([[v["swingLift"] for v in pair] for pair in foot])
     lead = np.array([[v.get("swingLead",0) for v in pair] for pair in foot])
+    prepared = np.array([[v.get("landingPrepared",False) for v in pair] for pair in foot])
+    recovery = np.array([[v.get("landingRecovery",False) for v in pair] for pair in foot])
+    transfer = np.array([[v.get("landingOffset",0) for v in pair] for pair in foot])
     grounded = np.array([value["grounded"] for value in characters])
     position = np.array([value["position"] for value in characters])
     lowest = y.argmin(axis=2)[:,:,None]
@@ -67,7 +70,8 @@ def measure(folder):
             drift = float(np.linalg.norm(centers[first:last,side]-centers[first,side],axis=1).max())
             support.append({"side":side,"frames":[int(first+1),int(last)],"driftM":drift})
     return dict(frames=frames,characters=characters,position=position,grounded=grounded,phase=phase,points=points,
-                lift=lift,lead=lead,terrain=terrain,clearance=clearance,step=step,boom=boom,support=support,
+                lift=lift,lead=lead,prepared=prepared,recovery=recovery,transfer=transfer,terrain=terrain,
+                clearance=clearance,step=step,boom=boom,support=support,
                 continuousRampSwing=float(clearance[continuous_swing].min()))
 
 
@@ -90,24 +94,32 @@ def phase_stats(sample):
     return output
 
 
-def verify(root, trajectory, reference=None):
+def verify(root, trajectory, reference=None, landing_reference=None):
     off, on = (measure(root / mode) for mode in ("off","on"))
     stats = {name:phase_stats(sample) for name,sample in (("off",off),("on",on))}
     capture = read(root/"capture.json")
     terrain = capture.get("terrain","ramp")
     profile = read(root/"on/game/assets/grounding.json")
-    step_aware = profile["footPlant"]["soleFootprint"]["swingClearance"].get("stepAware",False)
+    settings = profile["footPlant"]["soleFootprint"]["swingClearance"]
+    step_aware = settings.get("stepAware",False)
+    landing_enabled = settings.get("landingTransfer",False)
     for a,b in zip(off["frames"],on["frames"],strict=True):
         assert all(a[key]==b[key] for key in ("frame","camera","target","cameraObstructed","characters"))
         assert {k:v for k,v in hero(a["animations"]).items() if k!="footPlant"} == {
             k:v for k,v in hero(b["animations"]).items() if k!="footPlant"}
     assert np.array_equal(off["phase"],on["phase"])
     active=on["lift"]>0
-    assert not (active & ((on["phase"]==2) | ~on["grounded"][:,None])).any()
+    assert not (active & (on["phase"]==2)).any()
+    assert not (active & ~on["grounded"][:,None] & ~on["prepared"]).any()
+    assert not (on["prepared"] & (on["grounded"][:,None] | (off["clearance"]>=0))).any()
+    assert on["lift"].max() <= settings["maximumLift"]+1e-6
+    assert on["transfer"].max() <= .060001
+    assert not ((on["transfer"]>0) & (~on["grounded"][:,None] | (on["phase"]==2))).any()
+    assert not (on["prepared"][165:237] | on["recovery"][165:237]).any()
     leading = on["lead"]>0
     assert on["lead"].max() <= .012001 and (on["lead"] <= on["lift"]).all()
-    assert (off["clearance"][active & ~leading] < .0001).all()
-    clear = (off["clearance"] >= .0001) & (on["phase"] == 0) & ~leading
+    assert (off["clearance"][active & ~leading & ~on["recovery"]] < .0001).all()
+    clear = (off["clearance"] >= .0001) & (on["phase"] == 0) & ~leading & ~on["recovery"]
     assert np.array_equal(off["points"][clear],on["points"][clear])
     assert np.array_equal(off["points"][on["phase"]==2],on["points"][on["phase"]==2])
     support_drift = max(p["driftM"] for p in on["support"])
@@ -149,9 +161,33 @@ def verify(root, trajectory, reference=None):
             edge["referencePeakWindowStepM"] = float(recorded["step"][256:266,1].max())
             assert edge["peakWindowStepM"] <= edge["referencePeakWindowStepM"] + .002
 
+    landing = {}
+    if landing_enabled and terrain == "platform":
+        assert on["prepared"][362,1] and on["recovery"][363,1] and on["transfer"][363,1]>0
+        assert on["clearance"][362:365,1].min() >= -.001
+        landing = {"frames":[362,366],"clearance364M":float(on["clearance"][363,1]),
+                   "peakWindowStepM":float(on["step"][361:366,1].max()),
+                   "offset364M":float(on["transfer"][363,1]),"lift364M":float(on["lift"][363,1]),
+                   "trace":[{"frame":f,"gapM":float(on["clearance"][f-1,1]),"stepM":float(on["step"][f-1,1]),
+                             "grounded":bool(on["grounded"][f-1]),"liftM":float(on["lift"][f-1,1]),
+                             "offsetM":float(on["transfer"][f-1,1])} for f in range(362,367)]}
+    if landing_reference:
+        recorded = measure(landing_reference/"on")
+        for before,after in zip(recorded["frames"],on["frames"],strict=True):
+            assert all(before[k]==after[k] for k in ("characters","camera","target","cameraObstructed"))
+        assert support_drift <= max(p["driftM"] for p in recorded["support"])+1e-7
+        assert np.array_equal(on["points"][on["phase"]==2],recorded["points"][on["phase"]==2])
+        if terrain=="platform" and landing_enabled:
+            landing["referenceClearance364M"] = float(recorded["clearance"][363,1])
+            landing["referencePeakWindowStepM"] = float(recorded["step"][361:366,1].max())
+            assert landing["peakWindowStepM"] < landing["referencePeakWindowStepM"]
+        elif terrain=="ramp":
+            assert on["clearance"][260,1] >= recorded["clearance"][260,1] - 1e-5
+
     with trajectory.open("w",newline="",encoding="utf-8") as stream:
         writer=csv.writer(stream)
         writer.writerow(("mode","frame","foot","grounded","terrain","phase","minimumGapM","swingLiftM","swingLeadM",
+                         "landingPrepared","landingRecovery","landingOffsetM",
                          "maxVertexStepM","rootX","rootY","rootZ","cameraBoomM"))
         for mode,value in (("off",off),("on",on)):
             for frame in range(FRAMES):
@@ -159,12 +195,14 @@ def verify(root, trajectory, reference=None):
                     k=frame,side
                     writer.writerow((mode,frame+1,name,value["grounded"][frame],
                         ("flat","ramp","transition")[value["terrain"][k]],("swing","release","support")[value["phase"][k]],
-                        value["clearance"][k],value["lift"][k],value["lead"][k],value["step"][k],
-                        *value["position"][frame],value["boom"][frame]))
+                        value["clearance"][k],value["lift"][k],value["lead"][k],
+                        value["prepared"][k],value["recovery"][k],value["transfer"][k],
+                        value["step"][k],*value["position"][frame],value["boom"][frame]))
     return {
         "passed":True,"framesEach":FRAMES,"terrain":terrain,"sameControlAndAnimation":True,
         "clearSwingSamples":int(clear.sum()),"stepAware":step_aware,"edge":edge,
         "leadingSamples":int(leading.sum()),"maximumLeadM":float(on["lead"].max()),
+        "landingTransfer":landing_enabled,"landing":landing,
         "leadingFrames":[{"frame":int(frame+1),"side":int(side),"liftM":float(on["lead"][frame,side]),
                           "baseGapM":float(off["clearance"][frame,side])}
                          for frame,side in zip(*np.where(leading),strict=True)],
@@ -181,5 +219,6 @@ if __name__=="__main__":
     parser.add_argument("replays",type=Path)
     parser.add_argument("trajectory",type=Path)
     parser.add_argument("--reference",type=Path)
+    parser.add_argument("--landing-reference",type=Path)
     args=parser.parse_args()
-    print(json.dumps(verify(args.replays,args.trajectory,args.reference),indent=2))
+    print(json.dumps(verify(args.replays,args.trajectory,args.reference,args.landing_reference),indent=2))

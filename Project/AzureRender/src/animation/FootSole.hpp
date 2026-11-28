@@ -64,6 +64,7 @@ inline float supportSoleLift(float plane, float lowest, float maximumLift) {
 struct SwingSoleSettings {
     float maximumLift, probeRadius, maximumGrade;
     bool stepAware = false;
+    bool landingTransfer = false;
 };
 
 inline std::array<internal::Vector3,5> swingSolePatch(const LoadedAsset& asset, const AssetPose& pose,
@@ -89,14 +90,49 @@ inline std::array<internal::Vector3,5> swingSolePatch(const LoadedAsset& asset, 
 }
 
 template<std::size_t N, class SurfaceHeight>
-float swingPatchLift(const std::array<internal::Vector3,N>& points, const SwingSoleSettings& settings,
-    SurfaceHeight surfaceHeight) {
+float swingPatchDepth(const std::array<internal::Vector3,N>& points, SurfaceHeight surfaceHeight) {
     float depth = 0;
     for (auto point=points.begin(); point!=points.end(); ++point) {
         if (std::find(points.begin(),point,*point)!=point) continue;
         if (const auto floor=surfaceHeight(*point)) depth=std::max(depth,*floor-(*point)[1]);
     }
-    return std::min(depth+std::min(depth,.0005F),settings.maximumLift);
+    return depth+std::min(depth,.0005F);
+}
+
+template<std::size_t N, class SurfaceHeight>
+float swingPatchLift(const std::array<internal::Vector3,N>& points, const SwingSoleSettings& settings,
+    SurfaceHeight surfaceHeight) {
+    return std::min(swingPatchDepth(points,surfaceHeight),settings.maximumLift);
+}
+
+struct SwingLandingCorrection {
+    float forward;
+    float lift;
+};
+
+template<class SurfaceHeight>
+SwingLandingCorrection swingLandingCorrection(const std::array<internal::Vector3,5>& patch,
+    const internal::Vector3& forward, float previousOffset, float releaseLift, float elapsed,
+    const SwingSoleSettings& settings, SurfaceHeight surfaceHeight) {
+    const auto depthAt = [&](float distance) {
+        const auto shift = internal::scaleVector(forward,distance);
+        return swingPatchDepth(patch,[&](const internal::Vector3& point) -> std::optional<float> {
+            return surfaceHeight(internal::addVectors(point,shift));
+        });
+    };
+    float offset = std::max(0.F,previousOffset-.9F*elapsed);
+    float depth = depthAt(offset);
+    if (depth > settings.maximumLift) {
+        for (float candidate=offset+.01F; candidate<=std::min(.06F,settings.probeRadius)+1e-6F; candidate+=.01F) {
+            const float candidateDepth = depthAt(candidate);
+            if (candidateDepth <= settings.maximumLift) {
+                offset = candidate;
+                depth = candidateDepth;
+                break;
+            }
+        }
+    }
+    return {offset,std::min(std::max(depth,releaseLift),settings.maximumLift)};
 }
 
 template<class SurfaceHeight>

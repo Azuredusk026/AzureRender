@@ -56,7 +56,8 @@ def prepare(root, swing, terrain):
     footprint = {"minimumWeight": .75, "bindBand": .021, "maximumLift": .065}
     if swing:
         footprint["swingClearance"] = {
-            "maximumLift": .12, "probeRadius": .10, "maximumGrade": .05, "stepAware": True,
+            "maximumLift": .12, "probeRadius": .10, "maximumGrade": .05,
+            "stepAware": True, "landingTransfer": True,
         }
     graph["footPlant"] = {
         "schemaVersion": 1, "acquire": .62, "release": .43, "releaseSeconds": .11,

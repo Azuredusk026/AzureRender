@@ -19,6 +19,11 @@ struct RuntimeFootPlant {
         std::vector<std::size_t> soleVertices;
         std::optional<float> soleAnkleFloor;
         std::optional<Vector3> previousSwingAnkle;
+        struct Landing {
+            Vector3 forward;
+            float ankleY, offset, timeLeft;
+        };
+        std::optional<Landing> landing;
         float soleLift = 0;
         FootPlantState state;
         std::array<Vector3, 2> axes{};
@@ -43,6 +48,7 @@ struct RuntimeFootPlant {
     std::shared_ptr<const LoadedAsset> mesh;
     std::shared_ptr<const PreparedAssetAnimations> samples;
     std::optional<Vector3> previousRoot;
+    bool previouslySupported = false;
     nlohmann::json observation;
     bool failed = false;
 };
@@ -68,10 +74,11 @@ std::shared_ptr<RuntimeFootPlant> readFootPlant(const nlohmann::json& config) {
         if (source.contains("swingClearance")) {
             const auto& swing = source.at("swingClearance");
             SwingSoleSettings swingLimits{swing.at("maximumLift"),swing.at("probeRadius"),swing.at("maximumGrade"),
-                                          swing.value("stepAware",false)};
+                                          swing.value("stepAware",false),swing.value("landingTransfer",false)};
             if (!(swingLimits.maximumLift > 0 && swingLimits.maximumLift <= .20F &&
                   swingLimits.probeRadius >= .05F && swingLimits.probeRadius <= .20F &&
-                  swingLimits.maximumGrade > 0 && swingLimits.maximumGrade <= .10F))
+                  swingLimits.maximumGrade > 0 && swingLimits.maximumGrade <= .10F &&
+                  (!swingLimits.landingTransfer || swingLimits.stepAware)))
                 throw std::invalid_argument("Invalid footPlant.soleFootprint.swingClearance limits");
             values.swing = swingLimits;
         }
@@ -330,9 +337,11 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                 feet.mesh.reset();
                 feet.samples.reset();
                 feet.previousRoot.reset();
+                feet.previouslySupported = false;
                 for (auto& leg : feet.legs) {
                     leg.state = {};
                     leg.previousSwingAnkle.reset();
+                    leg.landing.reset();
                 }
                 for (const auto& other : animations_) {
                     const auto& source = other.second.feet;
@@ -352,18 +361,37 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
             const auto& model = transforms[static_cast<std::size_t>(node - scene.nodes.begin())];
             const auto root = foot_plant::origin(model);
             if (feet.previousRoot && internal::vectorLength(internal::subtract(root,*feet.previousRoot)) > .40F) {
+                feet.previouslySupported = false;
                 for (auto& leg : feet.legs) {
                     leg.state = {};
                     leg.previousSwingAnkle.reset();
+                    leg.landing.reset();
                 }
             }
             feet.previousRoot = root;
             const auto* character = runtime_.world().tryGet<game::Character>(entity);
             const auto* transform = runtime_.world().tryGet<ecs::TransformComponent>(entity);
-            const bool supported = character && transform && physics.grounded(entity) &&
+            const bool grounded = character && transform && physics.grounded(entity);
+            const bool supported = grounded &&
                 internal::vectorLength(physics.groundVelocity(entity)) < .02F;
-            const float capsuleBase = supported ? transform->translation[1] +
+            const float capsuleBase = character && transform ? transform->translation[1] +
                 character->centerOffset - character->radius - character->halfHeight : 0.F;
+            std::optional<float> landingFloor;
+            Vector3 landingForward{};
+            const auto* terrainSwing = feet.footprint && feet.footprint->swing ? &*feet.footprint->swing : nullptr;
+            if (terrainSwing && terrainSwing->landingTransfer && transform && feet.previouslySupported && !grounded &&
+                delta > 0 && delta <= .035) {
+                const auto motion = physics.actualVelocity(entity);
+                const float speed = std::hypot(motion[0],motion[2]);
+                if (motion[1]<-.25F && speed>.3F) {
+                    const float reach = std::min(.06F,std::max(.03F,-motion[1]*static_cast<float>(delta)));
+                    const float normalY = 1.F/std::sqrt(1.F+terrainSwing->maximumGrade*terrainSwing->maximumGrade);
+                    landingFloor = physics.staticFloorHeight(
+                        {transform->translation[0],capsuleBase-reach,transform->translation[2]},capsuleBase,normalY);
+                    landingForward = {motion[0]/speed,0,motion[2]/speed};
+                }
+            }
+            feet.previouslySupported = supported;
             const auto idle = animation.machine.locomotionProfile()->samples.front().clip;
             const auto* animator = runtime_.world().tryGet<game::Animator>(entity);
             const bool settled = animator->locomotionSpeed < .05F && std::any_of(frame->samples.begin(),
@@ -433,6 +461,9 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                 bool corrected = false;
                 float swingLift = 0;
                 float swingLead = 0;
+                bool landingPrepared = false;
+                float landingOffset = 0;
+                bool landingRecovery = false;
                 if (leg.state.planted && !wasPlanted) {
                     leg.axes = {internal::normalize(foot_plant::basis(world,0)),
                                 internal::normalize(foot_plant::basis(world,1))};
@@ -456,9 +487,10 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         resolveAssetPose(asset,pose);
                     }
                 }
-                if (supported && !leg.state.planted && feet.footprint && feet.footprint->swing) {
-                    const auto& swing = *feet.footprint->swing;
+                if ((supported || landingFloor) && !leg.state.planted && terrainSwing) {
+                    const auto& swing = *terrainSwing;
                     float lift = 0;
+                    Vector3 extraOffset{};
                     if (swing.stepAware) {
                         const auto patch = swingSolePatch(asset,pose,model,frame->morph,leg.soleVertices);
                         const float ceiling = capsuleBase+std::max(.09F,character->stepHeight);
@@ -467,31 +499,68 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                             return physics.staticFloorHeight(p,ceiling,normalY);
                         };
                         const auto freeAnkle = foot_plant::origin(internal::multiply(model,pose.nodeWorldMatrices[ankle]));
-                        lift = swingPatchLift(patch,swing,groundBelow);
-                        if (lift == 0 && leg.previousSwingAnkle) {
+                        if (landingFloor) {
+                            lift = swingPatchLift(patch,swing,[&](const Vector3& point) -> std::optional<float> {
+                                const auto surface = groundBelow(point);
+                                return surface && *surface > *landingFloor+.04F ? surface : std::nullopt;
+                            });
+                            if (lift > 0) {
+                                leg.landing = RuntimeFootPlant::Leg::Landing{landingForward,freeAnkle[1],0,.085F};
+                                landingPrepared = true;
+                            }
+                        } else {
+                            lift = swingPatchLift(patch,swing,groundBelow);
+                        }
+                        if (supported && leg.landing) {
+                            auto& landing = *leg.landing;
+                            landing.timeLeft -= static_cast<float>(delta);
+                            if (landing.timeLeft > 0) {
+                                const float elapsed = static_cast<float>(delta);
+                                const float release = landing.ankleY-freeAnkle[1]-3.6F*elapsed;
+                                const auto correction = swingLandingCorrection(patch,landing.forward,landing.offset,
+                                    release,elapsed,swing,groundBelow);
+                                const auto shift = internal::scaleVector(landing.forward,correction.forward);
+                                auto raised = freeAnkle;
+                                raised[1] += correction.lift;
+                                if (correction.forward == 0 || !physics.sphereSweep(raised,shift,.015F,entity)) {
+                                    landing.offset = correction.forward;
+                                    lift = correction.lift;
+                                    extraOffset = shift;
+                                    landingRecovery = true;
+                                    landingOffset = correction.forward;
+                                }
+                            } else {
+                                leg.landing.reset();
+                            }
+                        }
+                        if (supported && !landingRecovery && lift == 0 && leg.previousSwingAnkle) {
                             swingLead = swingStepLead(patch,internal::subtract(freeAnkle,*leg.previousSwingAnkle),
                                 swing,groundBelow);
                             lift = swingLead;
                         }
-                        leg.previousSwingAnkle = freeAnkle;
+                        if (supported) leg.previousSwingAnkle = freeAnkle;
+                        else leg.previousSwingAnkle.reset();
                     } else {
                         const auto lowest = lowestFootSole(asset,pose,model,frame->morph,leg.soleVertices);
                         if (lowest.position[1] < capsuleBase+.09F)
                             lift = swingSoleLift(lowest.position,swing,surfaceHeight);
                     }
-                    if (lift > 0) {
+                    if (lift > 0 || landingOffset > 0) {
                         const auto freeAnkle = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
                         const std::array<Vector3,2> axes{internal::normalize(foot_plant::basis(freeAnkle,0)),
                                                         internal::normalize(foot_plant::basis(freeAnkle,1))};
-                        auto lifted = foot_plant::origin(freeAnkle);
+                        auto lifted = internal::addVectors(foot_plant::origin(freeAnkle),extraOffset);
                         lifted[1] += lift;
                         if (foot_plant::constrainLeg(asset,pose,leg.joints,model,{lifted,1},axes)) {
                             swingLift = lift;
                             corrected = true;
+                            if (leg.landing)
+                                leg.landing->ankleY = foot_plant::origin(internal::multiply(model,pose.nodeWorldMatrices[ankle]))[1];
                         }
                     }
                 } else {
                     leg.previousSwingAnkle.reset();
+                    leg.landing.reset();
                 }
                 if (corrected) {
                     const auto addBone = [&](std::size_t joint) {
@@ -506,6 +575,8 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     {"soleLift",leg.soleLift*leg.state.weight},
                     {"swingLift",swingLift},
                     {"swingLead",swingLift>0 ? swingLead : 0.F},
+                    {"landingPrepared",landingPrepared},{"landingRecovery",landingRecovery},
+                    {"landingOffset",landingOffset},
                     {"anchor",leg.state.anchor},{"animatedSole",sole},
                     {"sole",internal::transformPosition(internal::multiply(model,pose.nodeWorldMatrices[ankle]),leg.sole)}});
             }

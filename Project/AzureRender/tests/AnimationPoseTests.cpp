@@ -165,6 +165,15 @@ int main() {
         check(swingStepLead(approaching,{0,0,.05F},swing,upperEdge)>.009F &&
               swingStepLead(approaching,{0,0,-.05F},swing,upperEdge)==0,
               "Step lead is limited to approaching the new surface within the sole probe distance");
+        std::array<Vector3,5> leaving;
+        leaving.fill({0,.023F,-.021F});
+        const auto lowerAfterEdge = [](const Vector3& point) -> std::optional<float> {
+            const float y = point[2]<0 ? .16F : 0.F;
+            return y>point[1] ? std::optional{y} : std::nullopt;
+        };
+        const auto transfer = swingLandingCorrection(leaving,{0,0,1},0,.08F,1.F/60.F,swing,lowerAfterEdge);
+        check(std::abs(transfer.forward-.03F)<1e-6F && std::abs(transfer.lift-.08F)<1e-6F,
+              "A landing foot clears the trailing edge without increasing the vertical limit");
         const auto rigid=loadEmbeddedGltfAsset(rigidFixture(),true);
         const auto weighted=sampleAnimationBlend(rigid,{{0,0,.25F,false,2},{0,2,.75F,false,2}});
         check(std::abs(weighted.local[0].translation[0]-3.5F)<1e-6F,"Weighted clips blend in local space");

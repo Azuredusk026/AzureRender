@@ -12,7 +12,21 @@
 
 `stepAware` 缺省为 `false`。启用后，从鞋底最低点及四个轮廓极点向下查询静态地面。法线和角色跨步高度共同限制命中。前向探测范围受探测半径限制，单帧预抬上限为 12 毫米。
 
-角色腾空、锁脚或瞬移时清除前帧探测数据。
+角色腾空、锁脚或瞬移时清除摆动前向探测数据。
+
+## 下台阶落地
+
+在 `swingClearance` 中启用 `landingTransfer` 需要同时启用 `stepAware`。
+`landingTransfer` 缺省为 `false`。
+角色刚离开静态支撑时，依据实际速度和胶囊下方的近处地面准备落地。
+仍穿入上层台面的摆动脚可继续抬升。
+
+重新接地后的恢复窗口最长为 85 毫秒。
+抬升超过设定上限时，沿角色移动方向寻找可达的鞋底位置。
+前移受探测半径限制，最远为 60 毫米，通路由球扫掠检查。
+鞋底换面由腿部解算执行。
+
+锁脚、角色根和镜头各自使用原有系统。
 
 | 可选设置 | 缺省值 |
 | --- | ---: |
@@ -25,8 +39,10 @@
 
 ## 本地回放
 
-`tools/test_third_person_grounding.py` 生成两种原创庭院地形。参数 `--terrain ramp` 选择坡面，`--terrain platform` 选择平顶台阶。每种地形使用同一 Player 生成摆动清除开关组，各 430 帧。
+`tools/test_third_person_grounding.py` 生成两种原创庭院地形。参数 `--terrain ramp` 选择坡面，`--terrain platform` 选择平顶台阶。每种地形使用同一 Player 生成摆动清除开关组，各 430 帧。平顶台阶和坡面支持换面参数的单独开关回放。
 
-`AzureThirdPersonGroundingProbe` 根据原始模型、动画图与运行报告重建鞋底顶点。将输出保存为每组的 `geometry.csv`，再运行 `tools/verify_third_person_grounding.py`。收据保存运行命令、配对轨迹及关键帧。平顶台阶第 364 帧的下降接地由操控线跟踪。
+`AzureThirdPersonGroundingProbe` 根据原始模型、动画图与运行报告重建鞋底顶点。将输出保存为每组的 `geometry.csv`，再运行 `tools/verify_third_person_grounding.py`。收据保存运行命令、配对轨迹及关键帧。
 
 [主线验收收据](../acceptance/p6/evidence/2026-11-28/optional-foot-grounding-mainline.json)
+
+[下台阶落地验收收据](../acceptance/p6/evidence/2026-11-28/landing-transfer-mainline.json)
