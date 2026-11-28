@@ -5,6 +5,7 @@
 #include "editor/preview/ThumbnailProviderRegistry.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
+#include "extensions/RenderPipeline.hpp"
 #include "assets/GeneratorRegistry.hpp"
 #include "AzureRenderInternal.hpp"
 #include <algorithm>
@@ -15,6 +16,9 @@
 using namespace azurerender;
 using namespace azurerender::internal;
 namespace {
+std::unique_ptr<ISceneRenderer> createPreviewPipeline(const std::string& renderer, const std::vector<std::string>& features) {
+    return BuiltinRendererCatalog::createPipeline({renderer, features});
+}
 const char* reloadStateName(ShaderReloadState state){
     switch(state){case ShaderReloadState::Idle:return "Idle";case ShaderReloadState::Compiling:return "Compiling";
     case ShaderReloadState::Ready:return "Ready";case ShaderReloadState::Error:return "Error";case ShaderReloadState::Cancelled:return "Cancelled";}
@@ -25,6 +29,8 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
     RenderContext base;buildRenderContext(base);RenderViewDescriptor descriptor;
     descriptor.rendererId=parameters.value("renderer",std::string(sceneTypeName(renderSettings_.sceneType)));
     if(base.scene.resources.empty() && !parameters.contains("renderer"))descriptor.rendererId="sample";
+    if (parameters.contains("features"))
+        descriptor.featureIds = parameters.at("features").get<std::vector<std::string>>();
     descriptor.scene=base.scene;descriptor.settings=effectiveRenderSettings_;
     if(auto session=runOptions_.editorSession;session && session->viewportDiagnosticMode()){
         const auto source=engineSettings_->source("render.diagnosticView");
@@ -61,7 +67,7 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
 void AzureRenderApp::initializeDevtools(){
     RenderContext base;buildRenderContext(base);
     renderViews_=std::make_unique<RenderViewService>(base,[](const std::string& id){return BuiltinRendererCatalog::createRegistry().create(id);},
-        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>());
+        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
     if(!runOptions_.shaderReloadConfig.empty())shaderReloader_=std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(std::filesystem::u8path(runOptions_.shaderReloadConfig)));
     if(!runOptions_.previewViews.empty()){
         const auto path=std::filesystem::u8path(runOptions_.previewViews);
@@ -203,7 +209,7 @@ void AzureRenderApp::pollDevtools(){
         replacement=BuiltinRendererCatalog::createRegistry().create(id);validateSceneRendererCapabilities(replacement->capabilities());
         replacement->onLoad(context);
         nextViews=std::make_unique<RenderViewService>(context,[](const auto& renderer){return BuiltinRendererCatalog::createRegistry().create(renderer);},
-            [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>());
+            [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
         if(runOptions_.editorSession)nextThumbnails=std::make_unique<AssetThumbnailService>(*nextViews);
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(shader candidate)");graphicsCompleted_=graphicsSubmission_;
         invalidatePreviews();if(renderViews_)renderViews_->complete(graphicsCompleted_);

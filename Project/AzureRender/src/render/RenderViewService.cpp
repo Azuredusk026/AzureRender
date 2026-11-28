@@ -64,6 +64,7 @@ struct RenderViewService::State {
     struct Slot{std::uint32_t generation=1;std::shared_ptr<View> view;};
     RenderContext base;
     Factory factory;
+    PipelineFactory pipelineFactory;
     std::function<void()> waitIdle;
     std::vector<Slot> slots;
     std::vector<std::shared_ptr<View>> retired;
@@ -121,7 +122,12 @@ struct RenderViewService::State {
         context.shadowRenderPass=view->shadowPass;context.shadowFramebuffer=view->shadowFramebuffer;
         context.shadowImage=view->images[3].image;
         context.shadowImageView=view->views[3];context.shadowSampler=view->sampler;
-        view->renderer=factory(descriptor.rendererId);
+        if (descriptor.featureIds) {
+            if (!pipelineFactory) throw std::invalid_argument("Render view has no executable pipeline factory");
+            view->renderer = pipelineFactory(descriptor.rendererId, *descriptor.featureIds);
+        } else {
+            view->renderer = factory(descriptor.rendererId);
+        }
         if(!view->renderer)throw std::invalid_argument("Render view factory returned no renderer");
         validateSceneRendererCapabilities(view->renderer->capabilities());
         if(descriptor.settings.antiAliasing==3){
@@ -152,11 +158,12 @@ struct RenderViewService::State {
         return view;
     }
 };
-RenderViewService::RenderViewService(RenderContext base,Factory factory,std::function<void()> waitIdle,std::size_t capacity)
+RenderViewService::RenderViewService(RenderContext base,Factory factory,std::function<void()> waitIdle,std::size_t capacity, PipelineFactory pipelineFactory)
     :state_(std::make_unique<State>()){
     if(!base.rhi || !base.allocator || !factory || !waitIdle || capacity==0 || capacity>3)
         throw std::invalid_argument("Render view service requires allocation, lifecycle and 1..3 slots");
     state_->base=std::move(base);state_->factory=std::move(factory);state_->waitIdle=std::move(waitIdle);state_->slots.resize(capacity);
+    state_->pipelineFactory = std::move(pipelineFactory);
     state_->pending.reserve(capacity);
 }
 RenderViewService::~RenderViewService(){
@@ -330,7 +337,8 @@ void RenderViewService::release(RenderViewHandle handle){
     slot.view.reset();++slot.generation;
 }
 nlohmann::json RenderViewService::describe(RenderViewHandle handle) const{
-    const auto& view=*state_->slot(handle).view;return {{"schemaVersion",1},{"extent",{view.descriptor.extent.width,view.descriptor.extent.height}},
+    const auto& view=*state_->slot(handle).view;return {{"schemaVersion",1},
+        {"features",view.descriptor.featureIds ? nlohmann::json(*view.descriptor.featureIds) : nlohmann::json(nullptr)},{"extent",{view.descriptor.extent.width,view.descriptor.extent.height}},
         {"sceneExtent",{view.context.renderExtent.width,view.context.renderExtent.height}},{"antiAliasing",view.descriptor.settings.antiAliasing},
         {"frameExtent",{view.frame.swapchainWidth,view.frame.swapchainHeight}},
         {"renderCameraPosition",view.frame.camera.view.position},{"renderCameraTarget",view.frame.camera.view.target},{"cameraPosition",view.descriptor.cameraPosition},{"cameraTarget",view.descriptor.cameraTarget},

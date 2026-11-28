@@ -47,3 +47,11 @@ include(src/extensions/RenderPipelineTargets.cmake)
 一次视图通道声明共享一个 `RenderGraphBlackboard`。生产功能用带类型的键发布本次声明的数据，消费功能在同一视图中读取。命令回调按值保存执行所需的数据，资源及通道顺序通过渲染图声明。下一视图或下一帧从空黑板开始。
 
 `AzureRenderFeatures` 编译管线装配和示例功能，其对象纳入 SDK 的 `AzureRenderCore` 库。`AzureRender.ViewReflectionHistory` 验证两个视图的反射输出、提交及放弃帧后的历史归属。
+
+## 预览视图配置
+
+编辑器预览描述的 `renderer` 指定注册的管线标识。`sample.features` 默认启用阴影清除与世界天空。`features` 可显式列出两项标识的任意组合，空数组仅保留场景清屏。视图描述报告保存显式选择，编辑器在重建视图和切换着色器时沿用同一工厂。
+
+```json
+{"renderer":"sample.features","features":["sample.world-sky"],"extent":[192,128]}
+```

@@ -4,6 +4,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <nlohmann/json.hpp>
 #include <thread>
 namespace azurerender {
@@ -18,6 +19,7 @@ struct RenderViewDescriptor {
     bool sceneWorldCoordinates=false;
     ViewColorTransfer transfer=ViewColorTransfer::Linear;
     bool useFrameScene=false;
+    std::optional<std::vector<std::string>> featureIds;
 };
 struct RenderViewSample {
     VkImageView view;
@@ -26,7 +28,9 @@ struct RenderViewSample {
 class RenderViewService final {
 public:
     using Factory=std::function<std::unique_ptr<ISceneRenderer>(const std::string&)>;
-    RenderViewService(RenderContext,Factory,std::function<void()> waitIdle,std::size_t capacity=3);
+    using PipelineFactory = std::function<std::unique_ptr<ISceneRenderer>(const std::string&, const std::vector<std::string>&)>;
+    RenderViewService(RenderContext, Factory, std::function<void()> waitIdle, std::size_t capacity=3,
+                      PipelineFactory pipelineFactory={});
     ~RenderViewService();
     RenderViewHandle create(const RenderViewDescriptor&);
     RenderViewHandle createDeferred(const RenderViewDescriptor&);
