@@ -28,6 +28,8 @@ public:
     TransientResourcePool(const TransientResourcePool&) = delete;
     TransientResourcePool& operator=(const TransientResourcePool&) = delete;
     TransientResourceLease acquireImage(const TransientResourceKey& key, std::uint64_t frame);
+    TransientResourceLease acquireImage(const VkImageCreateInfo& image, bool hostVisible,
+                                        std::uint64_t frame);
     TransientResourceLease acquireBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
                                          bool hostVisible, std::uint64_t frame);
     void retireFrame(std::uint64_t completedFrame);
@@ -35,7 +37,15 @@ public:
     void clear() noexcept;
     std::size_t liveCount() const noexcept { return images_.size() + buffers_.size(); }
 private:
-    struct ImageEntry { TransientResourceKey key; TransientResourceLease lease; bool inUse = true; };
+    friend class RenderGraph;
+    static void validateImage(const VkImageCreateInfo& image);
+    void cancelUnsubmitted(const TransientResourceLease& lease) noexcept;
+    struct ImageEntry {
+        VkImageCreateInfo description;
+        bool hostVisible;
+        TransientResourceLease lease;
+        bool inUse = true;
+    };
     struct BufferEntry {
         VkDeviceSize size; VkBufferUsageFlags usage; bool hostVisible;
         TransientResourceLease lease; bool inUse = true;

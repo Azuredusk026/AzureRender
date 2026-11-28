@@ -1,4 +1,5 @@
 #include "render/RenderGraph.hpp"
+#include "render/TransientResourcePool.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -28,6 +29,87 @@ RenderGraph::ResourceId RenderGraph::importImage(
     const auto id = addResource(std::move(name));
     resources_[id].initial = initial;
     return id;
+}
+
+RenderGraph::ResourceId RenderGraph::addTransient(
+    std::string name, const TransientDescription& description) {
+    transient_.push_back(description);
+    try {
+        const auto id = addResource(std::move(name));
+        resources_[id].transient = static_cast<std::uint32_t>(transient_.size() - 1);
+        return id;
+    } catch (...) {
+        transient_.pop_back();
+        throw;
+    }
+}
+
+RenderGraph::ResourceId RenderGraph::createTransientImage(
+    std::string name, const VkImageCreateInfo& description, VkImageAspectFlags aspect) {
+    TransientResourcePool::validateImage(description);
+    if (!aspect) throw std::invalid_argument("Transient image requires an aspect");
+    const auto id = addTransient(std::move(name), {description});
+    auto& initial = resources_[id].initial;
+    initial.aspectMask = aspect;
+    initial.mipLevels = description.mipLevels;
+    initial.layerCount = description.arrayLayers;
+    return id;
+}
+
+RenderGraph::ResourceId RenderGraph::createTransientBuffer(
+    std::string name, VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible) {
+    if (!size || !usage) throw std::invalid_argument("Invalid transient buffer description");
+    const auto id = addTransient(std::move(name), {{}, size, usage, hostVisible});
+    resources_[id].initialBuffer.size = size;
+    return id;
+}
+
+bool RenderGraph::isBuffer(ResourceId id) const {
+    const auto& resource = resources_[id];
+    return resource.initialBuffer.buffer != VK_NULL_HANDLE
+        || (resource.transient != UINT32_MAX && transient_[resource.transient].bufferSize);
+}
+
+void RenderGraph::markOutput(ResourceId resource) {
+    if (resource >= resources_.size()) throw std::out_of_range("Invalid render graph output");
+    outputs_.push_back(resource);
+    compiled_ = false;
+}
+
+void RenderGraph::markSideEffect(PassId pass) {
+    if (pass >= passes_.size()) throw std::out_of_range("Invalid render graph side effect");
+    sideEffects_.push_back(pass);
+    compiled_ = false;
+}
+
+void RenderGraph::realizeResources(TransientResourcePool& pool, std::uint64_t submission) {
+    if (!compiled_ || realized_) throw std::logic_error("Transient realization requires a fresh compiled graph");
+    if (liveTransient_.empty()) return;
+    std::vector<std::size_t> bufferSlots(passes_.size(), 0);
+    std::vector<TransientResourceLease> staged;
+    staged.reserve(liveTransient_.size());
+    try {
+        for (const auto id : liveTransient_) {
+            const auto& description = transient_[resources_[id].transient];
+            staged.push_back(description.bufferSize
+                ? pool.acquireBuffer(description.bufferSize, description.bufferUsage, description.hostVisible, submission)
+                : pool.acquireImage(description.image, false, submission));
+        }
+    } catch (...) {
+        for (const auto& lease : staged) pool.cancelUnsubmitted(lease);
+        throw;
+    }
+    for (std::size_t i = 0; i < staged.size(); ++i) {
+        auto& resource = resources_[liveTransient_[i]];
+        resource.initial.image = staged[i].image.image;
+        resource.initialBuffer.buffer = staged[i].buffer.buffer;
+    }
+    for (auto& barrier : barriers_) barrier.image.image = image(barrier.resource);
+    for (auto& barrier : bufferBarriers_) {
+        barrier.buffer.buffer = buffer(barrier.resource);
+        passBufferBarriers_[barrier.pass][bufferSlots[barrier.pass]++].buffer = barrier.buffer.buffer;
+    }
+    realized_ = true;
 }
 
 RenderGraph::PassId RenderGraph::addPass(std::string name, std::function<void()> record) {
@@ -129,13 +211,15 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
     const std::function<bool(PassId)>& executeRecorded, bool useFullInlineCallback,
     const std::function<void(PassId, bool)>& passBoundary) const {
     if (!compiled_) throw std::logic_error("Render graph must compile before execution");
+    if (!liveTransient_.empty() && !realized_)
+        throw std::logic_error("Render graph transient resources must be realized before execution");
     for (const auto& barrier : barriers_)
         if (barrier.image.image != VK_NULL_HANDLE && recorder == nullptr)
             throw std::logic_error("Bound image requires command recorder");
     if (!bufferBarriers_.empty() && recorder == nullptr)
         throw std::logic_error("Bound buffer requires command recorder");
-    for (const auto& pass : passes_)
-        if (pass.recordCommands && recorder == nullptr)
+    for (const auto pass : executionOrder_)
+        if (passes_[pass].recordCommands && recorder == nullptr)
             throw std::logic_error("Command pass requires command recorder");
     for (const auto pass : executionOrder_) {
         if(passBoundary)passBoundary(pass,true);
@@ -159,10 +243,15 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
 }
 
 bool RenderGraph::compile(std::string& error) {
+    if (realized_) {
+        error = "A realized render graph belongs to one submission";
+        return false;
+    }
     compiled_ = false;
     executionOrder_.clear();
     barriers_.clear();
     bufferBarriers_.clear();
+    liveTransient_.clear();
     error.clear();
     const std::size_t count = passes_.size();
     executionOrder_.reserve(count);
@@ -174,7 +263,7 @@ bool RenderGraph::compile(std::string& error) {
                 error = "Render graph resource ID out of range";
                 return false;
             }
-            if (resources_[use.resource].initialBuffer.buffer != VK_NULL_HANDLE) ++bufferUses;
+            if (isBuffer(use.resource)) ++bufferUses;
             else ++imageUses;
         }
     barriers_.reserve(imageUses);
@@ -191,11 +280,14 @@ bool RenderGraph::compile(std::string& error) {
     };
     std::vector<PassId> writers(resources_.size(), static_cast<PassId>(count));
     std::vector<std::vector<PassId>> readers(resources_.size());
+    const bool hasRoots = !outputs_.empty() || !sideEffects_.empty();
+    std::vector<std::vector<PassId>> required(hasRoots ? count : 0);
     std::vector<bool> declared(resources_.size(), false);
     for (PassId pass = 0; pass < count; ++pass) {
         for (const auto prerequisite : passes_[pass].dependencies) {
             if (prerequisite == pass) { error = "Self dependency: " + passes_[pass].name; return false; }
             edge(prerequisite, pass);
+            if (hasRoots) required[pass].push_back(prerequisite);
         }
         std::fill(declared.begin(), declared.end(), false);
         for (const auto& use : passes_[pass].uses) {
@@ -207,11 +299,21 @@ bool RenderGraph::compile(std::string& error) {
             declared[use.resource] = true;
         }
         for (const ResourceId resource : passes_[pass].reads) {
-            if (writers[resource] != count) edge(writers[resource], pass);
+            if (writers[resource] != count) {
+                edge(writers[resource], pass);
+                if (hasRoots) required[pass].push_back(writers[resource]);
+            } else if (resources_[resource].transient != UINT32_MAX) {
+                error = "Read before first write: " + resources_[resource].name + " in " + passes_[pass].name;
+                return false;
+            }
             readers[resource].push_back(pass);
         }
         for (const ResourceId resource : passes_[pass].writes) {
-            if (writers[resource] != count) edge(writers[resource], pass);
+            if (writers[resource] != count) {
+                edge(writers[resource], pass);
+                // A write may preserve some of the previous contents.
+                if (hasRoots) required[pass].push_back(writers[resource]);
+            }
             for (const PassId reader : readers[resource]) edge(reader, pass);
             readers[resource].clear();
             writers[resource] = pass;
@@ -232,6 +334,36 @@ bool RenderGraph::compile(std::string& error) {
         error = "render graph contains a dependency cycle";
         return false;
     }
+    if (hasRoots) {
+        std::vector<PassId> roots = sideEffects_;
+        for (const auto output : outputs_) {
+            if (writers[output] != count) roots.push_back(writers[output]);
+            else if (resources_[output].transient != UINT32_MAX) {
+                executionOrder_.clear();
+                error = "Missing writer for output: " + resources_[output].name;
+                return false;
+            }
+        }
+        std::vector<bool> live(count, false);
+        while (!roots.empty()) {
+            const auto pass = roots.back();
+            roots.pop_back();
+            if (live[pass]) continue;
+            live[pass] = true;
+            roots.insert(roots.end(), required[pass].begin(), required[pass].end());
+        }
+        executionOrder_.erase(std::remove_if(executionOrder_.begin(), executionOrder_.end(),
+            [&](PassId pass) { return !live[pass]; }), executionOrder_.end());
+    }
+    if (!transient_.empty()) {
+        std::vector<bool> live(resources_.size(), false);
+        for (const auto pass : executionOrder_) {
+            for (const auto id : passes_[pass].reads) live[id] = true;
+            for (const auto id : passes_[pass].writes) live[id] = true;
+        }
+        for (ResourceId id = 0; id < resources_.size(); ++id)
+            if (live[id] && resources_[id].transient != UINT32_MAX) liveTransient_.push_back(id);
+    }
 
     struct ResourceState {
         VkPipelineStageFlags stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
@@ -244,7 +376,7 @@ bool RenderGraph::compile(std::string& error) {
     for (std::size_t i = 0; i < resources_.size(); ++i) {
         const auto& initial = resources_[i].initial;
         const auto& buffer = resources_[i].initialBuffer;
-        if (buffer.buffer != VK_NULL_HANDLE) {
+        if (isBuffer(static_cast<ResourceId>(i))) {
             states[i] = {buffer.dstStageMask ? buffer.dstStageMask : VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
                 buffer.dstAccessMask, VK_IMAGE_LAYOUT_UNDEFINED};
             continue;
@@ -346,7 +478,7 @@ bool RenderGraph::compile(std::string& error) {
                 && (resources_[use.resource].initial.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT))
                 next.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
             const ResourceState previous = states[use.resource];
-            if (resources_[use.resource].initialBuffer.buffer != VK_NULL_HANDLE) {
+            if (isBuffer(use.resource)) {
                 auto& scope=bufferReadScopes[use.resource];
                 if(!use.write&&scope!=noReadScope){
                     // Publish the producer's writes to every consumer stage
@@ -388,7 +520,7 @@ bool RenderGraph::compile(std::string& error) {
     imageBarrierIndices_.assign(passes_.size(), {});
     passBufferBarriers_.assign(passes_.size(), {});
     for (std::size_t i = 0; i < barriers_.size(); ++i)
-        if (barriers_[i].image.image != VK_NULL_HANDLE)
+        if (barriers_[i].image.image != VK_NULL_HANDLE || resources_[barriers_[i].resource].transient != UINT32_MAX)
             imageBarrierIndices_[barriers_[i].pass].push_back(i);
     for (const auto& barrier : bufferBarriers_)
         passBufferBarriers_[barrier.pass].push_back(barrier.buffer);

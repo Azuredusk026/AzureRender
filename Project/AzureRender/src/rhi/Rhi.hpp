@@ -288,6 +288,8 @@ struct ImageBarrierDesc {
     VkAccessFlags dstAccessMask = 0;
     VkImageAspectFlags aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     std::uint32_t baseMipLevel = 0;
+    std::uint32_t layerCount = 1;
+    std::uint32_t baseArrayLayer = 0;
 };
 
 struct BufferBarrierDesc {
@@ -303,7 +305,7 @@ struct BufferBarrierDesc {
 inline void validateImageBarrier(const ImageBarrierDesc& barrier) {
     if ((barrier.srcStageMask == 0) != (barrier.dstStageMask == 0))
         throw std::invalid_argument("Image barrier requires both pipeline stages");
-    if (barrier.mipLevels == 0 || barrier.aspectMask == 0)
+    if (barrier.mipLevels == 0 || barrier.layerCount == 0 || barrier.aspectMask == 0)
         throw std::invalid_argument("Image barrier requires a nonempty subresource range");
     if (barrier.srcStageMask == 0
         && (barrier.srcAccessMask != 0 || barrier.dstAccessMask != 0))
@@ -395,6 +397,7 @@ public:
     virtual IGpuAllocator& allocator() = 0;
     virtual bool supportsSampledImage(VkFormat format,bool linearFilter) const = 0;
     virtual bool supportsStorageImage(VkFormat) const {return false;}
+    virtual bool supportsImage(const VkImageCreateInfo&) const { return false; }
     virtual bool supportsSampledImageViewMapping() const noexcept {return false;}
     virtual VkImageView createMappedSampledImageView(VkImage image,VkFormat format,
             std::uint32_t mipLevels,const VkComponentMapping& mapping) {

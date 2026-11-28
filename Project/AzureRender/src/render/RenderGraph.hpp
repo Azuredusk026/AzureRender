@@ -8,12 +8,14 @@
 
 namespace azurerender {
 
+class TransientResourcePool;
 inline constexpr const char* kCameraOpaqueColorResource = "character-opaque-color";
 
 struct RenderGraphResource {
     std::string name;
     rhi::ImageBarrierDesc initial{};
     rhi::BufferBarrierDesc initialBuffer{};
+    std::uint32_t transient = UINT32_MAX;
 };
 
 enum class RenderGraphUsage { Sampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
@@ -60,6 +62,17 @@ public:
     ResourceId addResource(std::string name);
     ResourceId importBuffer(std::string name, const rhi::BufferBarrierDesc& initial);
     ResourceId importImage(std::string name, const rhi::ImageBarrierDesc& initial);
+    ResourceId createTransientImage(std::string name, const VkImageCreateInfo& description,
+                                   VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT);
+    ResourceId createTransientBuffer(std::string name, VkDeviceSize size,
+                                    VkBufferUsageFlags usage, bool hostVisible = false);
+    void markOutput(ResourceId resource);
+    void markSideEffect(PassId pass);
+    // Construct one graph per submission. The pool owns the leases until the
+    // submission fence has completed. Imported resources stay caller-owned.
+    void realizeResources(TransientResourcePool& pool, std::uint64_t submission);
+    [[nodiscard]] VkImage image(ResourceId resource) const { return resources_.at(resource).initial.image; }
+    [[nodiscard]] VkBuffer buffer(ResourceId resource) const { return resources_.at(resource).initialBuffer.buffer; }
     PassId addPass(std::string name, std::function<void()> record = {});
     PassId addCommandPass(std::string name,
         std::function<void(rhi::ICommandRecorder&)> record,
@@ -97,7 +110,16 @@ public:
         return bufferBarriers_;
     }
 private:
+    struct TransientDescription {
+        VkImageCreateInfo image{};
+        VkDeviceSize bufferSize = 0;
+        VkBufferUsageFlags bufferUsage = 0;
+        bool hostVisible = false;
+    };
+    ResourceId addTransient(std::string name, const TransientDescription& description);
+    bool isBuffer(ResourceId resource) const;
     bool compiled_ = false;
+    bool realized_ = false;
     bool valid(PassId pass, ResourceId resource, std::string& error) const;
     std::vector<RenderGraphResource> resources_;
     std::vector<RenderGraphPass> passes_;
@@ -106,6 +128,10 @@ private:
     std::vector<RenderGraphBufferBarrier> bufferBarriers_;
     std::vector<std::vector<std::size_t>> imageBarrierIndices_;
     std::vector<std::vector<rhi::BufferBarrierDesc>> passBufferBarriers_;
+    std::vector<TransientDescription> transient_;
+    std::vector<ResourceId> outputs_;
+    std::vector<PassId> sideEffects_;
+    std::vector<ResourceId> liveTransient_;
 };
 
 }  // namespace azurerender

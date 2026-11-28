@@ -38,6 +38,7 @@ public:
     GpuAllocator& allocator() override { return *allocator_; }
     bool supportsSampledImage(VkFormat format,bool linearFilter) const override;
     bool supportsStorageImage(VkFormat format) const override;
+    bool supportsImage(const VkImageCreateInfo& image) const override;
     bool supportsFragmentStorageBuffers(VkDeviceSize bytes,std::uint32_t count=1) const override {
         if(!physicalDevice_||!bytes||!count)return false;
         VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);

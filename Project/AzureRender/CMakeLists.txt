@@ -969,7 +969,31 @@ target_link_libraries(AzureMaterialValidator PRIVATE AzureRenderCore)
 target_link_libraries(AzureGeometryCompiler PRIVATE AzureProcedural)
 add_library(AzureAI STATIC src/ai/ModelClient.cpp src/ai/ModelProcess.cpp)
 target_link_libraries(AzureAI PUBLIC AzureFoundation)
+add_library(AzureGraph OBJECT
+    src/render/RenderGraph.cpp
+    src/render/TransientResourcePool.cpp
+)
+target_include_directories(AzureGraph PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(AzureGraph PUBLIC Vulkan::Vulkan)
+
+add_library(AzureRhi OBJECT
+    src/rhi/GpuAllocator.cpp
+    src/rhi/NullRhi.cpp
+    src/rhi/PipelineInspection.cpp
+    src/rhi/PipelineCacheStore.cpp
+    src/rhi/VulkanPipelineCache.cpp
+    src/rhi/UploadRingBuffer.cpp
+    src/rhi/VulkanRhi.cpp
+    src/rhi/VulkanDepthReadback.cpp
+    src/rhi/VulkanImageViews.cpp
+    src/rhi/VulkanMemoryAllocatorImpl.cpp
+)
+target_include_directories(AzureRhi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(AzureRhi PUBLIC Vulkan::Vulkan GPUOpen::VulkanMemoryAllocator nlohmann_json::nlohmann_json)
+
 add_library(AzureRenderCore STATIC
+    $<TARGET_OBJECTS:AzureRhi>
+    $<TARGET_OBJECTS:AzureGraph>
     src/render/GpuStableKeySort.cpp
     src/render/GpuConservativeOcclusion.cpp
     src/render/GpuPredicateDrawSelection.cpp
@@ -1025,11 +1049,9 @@ add_library(AzureRenderCore STATIC
     src/render/RendererCore.cpp
     src/render/GameUiRenderer.cpp
     src/render/Renderer2D.cpp
-    src/render/RenderGraph.cpp
     src/render/RenderViewService.cpp
     src/render/RenderViewOutput.cpp
     src/render/SpatialAntiAliasing.cpp
-    src/render/TransientResourcePool.cpp
     src/render/RenderSettings.cpp
     src/render/EnvironmentAsset.cpp
     src/render/FogTransport.cpp
@@ -1044,8 +1066,6 @@ add_library(AzureRenderCore STATIC
     src/render/ViewFogGpu.cpp
     src/render/EnvironmentCubeTexture.cpp
     src/render/ComputePass.cpp
-    src/rhi/GpuAllocator.cpp
-    src/rhi/NullRhi.cpp
     src/render/SampledTextureCache.cpp
     src/assets/MaterialPixelStorage.cpp
     src/render/OutlineProjectionResources.cpp
@@ -1056,14 +1076,6 @@ add_library(AzureRenderCore STATIC
     src/render/SceneMultisampling.cpp
     src/render/TemporalReconstruction.cpp
     src/render/MotionVectorTarget.cpp
-    src/rhi/PipelineInspection.cpp
-    src/rhi/PipelineCacheStore.cpp
-    src/rhi/VulkanPipelineCache.cpp
-    src/rhi/UploadRingBuffer.cpp
-    src/rhi/VulkanRhi.cpp
-    src/rhi/VulkanDepthReadback.cpp
-    src/rhi/VulkanImageViews.cpp
-    src/rhi/VulkanMemoryAllocatorImpl.cpp
     src/scenes/CharacterSceneRenderer.cpp
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/render/pathtracing/TraceScene.cpp
@@ -2604,10 +2616,16 @@ if(BUILD_TESTING)
     add_executable(AzureRenderGraphBlackboardTests tests/RenderGraphBlackboardTests.cpp)
     target_include_directories(AzureRenderGraphBlackboardTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     add_test(NAME AzureRender.RenderGraphBlackboard COMMAND AzureRenderGraphBlackboardTests)
-    add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp src/render/RenderGraph.cpp src/rhi/NullRhi.cpp)
+    add_executable(AzureRenderRenderGraphTests tests/RenderGraphTests.cpp src/rhi/NullRhi.cpp)
     target_include_directories(AzureRenderRenderGraphTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    target_link_libraries(AzureRenderRenderGraphTests PRIVATE Vulkan::Vulkan)
+    target_link_libraries(AzureRenderRenderGraphTests PRIVATE AzureGraph)
     add_test(NAME AzureRender.RenderGraph COMMAND AzureRenderRenderGraphTests)
+    add_executable(AzureGraphResourceTests tests/RenderGraphResourceTests.cpp src/rhi/NullRhi.cpp)
+    target_link_libraries(AzureGraphResourceTests PRIVATE AzureGraph)
+    add_test(NAME AzureRender.GraphResources COMMAND AzureGraphResourceTests)
+    add_executable(AzureGraphVulkanImageTests tests/RenderGraphVulkanImageTests.cpp)
+    target_link_libraries(AzureGraphVulkanImageTests PRIVATE AzureGraph AzureRhi)
+    add_test(NAME AzureRender.GraphVulkanImages COMMAND AzureGraphVulkanImageTests)
     add_executable(AzureRenderTransientResourcePoolTests tests/TransientResourcePoolTests.cpp src/render/TransientResourcePool.cpp src/rhi/NullRhi.cpp)
     target_include_directories(AzureRenderTransientResourcePoolTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(AzureRenderTransientResourcePoolTests PRIVATE Vulkan::Vulkan)
@@ -2895,12 +2913,11 @@ if(BUILD_TESTING)
     add_executable(
         AzureRenderExtensionRegistryTests
         tests/ExtensionRegistryTests.cpp
-        src/render/RenderGraph.cpp
     )
     target_include_directories(
         AzureRenderExtensionRegistryTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(
-        AzureRenderExtensionRegistryTests PRIVATE Vulkan::Vulkan nlohmann_json::nlohmann_json)
+        AzureRenderExtensionRegistryTests PRIVATE AzureGraph nlohmann_json::nlohmann_json)
     add_test(
         NAME AzureRender.ExtensionRegistry
         COMMAND AzureRenderExtensionRegistryTests)

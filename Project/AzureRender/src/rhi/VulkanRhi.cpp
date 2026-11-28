@@ -290,6 +290,27 @@ void VulkanRhi::generateMipmaps(
     });
 }
 
+bool VulkanRhi::supportsImage(const VkImageCreateInfo& image) const {
+    const auto& extent = image.extent;
+    if (!physicalDevice_ || image.sType != VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO || image.pNext
+        || !image.usage || image.format == VK_FORMAT_UNDEFINED || !image.mipLevels
+        || !image.arrayLayers || !image.samples || !extent.width || !extent.height || !extent.depth)
+        return false;
+    switch (image.imageType) {
+    case VK_IMAGE_TYPE_1D: if (extent.height != 1 || extent.depth != 1) return false; break;
+    case VK_IMAGE_TYPE_2D: if (extent.depth != 1) return false; break;
+    case VK_IMAGE_TYPE_3D: if (image.arrayLayers != 1) return false; break;
+    default: return false;
+    }
+    VkImageFormatProperties limits{};
+    if (vkGetPhysicalDeviceImageFormatProperties(physicalDevice_, image.format, image.imageType,
+          image.tiling, image.usage, image.flags, &limits) != VK_SUCCESS)
+        return false;
+    return extent.width <= limits.maxExtent.width && extent.height <= limits.maxExtent.height
+        && extent.depth <= limits.maxExtent.depth && image.mipLevels <= limits.maxMipLevels
+        && image.arrayLayers <= limits.maxArrayLayers && (limits.sampleCounts & image.samples) != 0;
+}
+
 VkImageView VulkanRhi::createImageView(
     const VkImage image,
     const VkFormat format,
@@ -976,7 +997,8 @@ void VulkanCommandRecorder::imageBarrier(const ImageBarrierDesc& barrier) {
     imageBarrier.subresourceRange.aspectMask = barrier.aspectMask;
     imageBarrier.subresourceRange.baseMipLevel = barrier.baseMipLevel;
     imageBarrier.subresourceRange.levelCount = barrier.mipLevels;
-    imageBarrier.subresourceRange.layerCount = 1;
+    imageBarrier.subresourceRange.layerCount = barrier.layerCount;
+    imageBarrier.subresourceRange.baseArrayLayer = barrier.baseArrayLayer;
 
     VkPipelineStageFlags sourceStage = barrier.srcStageMask;
     VkPipelineStageFlags destinationStage = barrier.dstStageMask;
