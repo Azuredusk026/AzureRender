@@ -1,0 +1,364 @@
+#include "extensions/RenderPipeline.hpp"
+#include "render/RenderViewService.hpp"
+#include "rhi/NullRhi.hpp"
+#include "scenes/BuiltinRendererCatalog.hpp"
+
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+
+using namespace azurerender;
+
+namespace {
+using Events = std::vector<std::string>;
+
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+template<class Action>
+void rejected(Action action, std::string_view diagnostic) {
+    try {
+        action();
+    } catch (const std::exception& error) {
+        require(std::string_view(error.what()).find(diagnostic) != std::string_view::npos,
+                "Unexpected failure diagnostic");
+        return;
+    }
+    throw std::runtime_error("Expected rejection");
+}
+
+class Legacy final : public ISceneRenderer {
+public:
+    explicit Legacy(Events& events) : events_(events) {}
+    std::string_view name() const noexcept override { return "legacy"; }
+    SceneRendererCapabilities capabilities() const override {
+        SceneRendererCapabilities result;
+        result.diagnosticViewNames = {"Beauty", "Legacy"};
+        result.supportsProjectionOffset = true;
+        return result;
+    }
+    void onLoad(const RenderContext&) override {
+        loadStep_ = 2;
+        events_.push_back("legacy.load");
+    }
+    bool prepareLoad(const RenderContext&, double budgetMs) override {
+        require(budgetMs == 4, "Load budget was altered");
+        events_.push_back("legacy.load-step");
+        return ++loadStep_ == 2;
+    }
+    bool reuseScene(const RenderContext&) override { return true; }
+    void onSwapchainRecreate(const RenderContext&) override { events_.push_back("legacy.resize"); }
+    void updateFrame(const SceneFrameData&) override { events_.push_back("legacy.update"); }
+    void recordScene(const RenderContext& context) override { context.commands->draw(3); }
+    void onUnload(const RenderContext&) override {
+        require(loadStep_ > 0, "Legacy collector called twice");
+        loadStep_ = 0;
+        events_.push_back("legacy.unload");
+    }
+    void appendCaptureManifestFields(std::ostream& output) const override { output << "legacy-identity"; }
+    void onFrameSubmitted(std::uint64_t serial) noexcept override {
+        events_.push_back("legacy.submit." + std::to_string(serial));
+    }
+    void onFrameAbandoned() noexcept override { events_.push_back("legacy.abandoned"); }
+
+private:
+    Events& events_;
+    unsigned loadStep_ = 0;
+};
+
+class Feature final : public IExecutableRenderFeature {
+public:
+    Feature(Events& events, std::string id, bool& failAttach)
+        : events_(events), id_(std::move(id)), failAttach_(failAttach) {}
+    std::string_view name() const noexcept override { return id_; }
+    RenderFeatureStage stage() const noexcept override {
+        return id_ == "first" ? RenderFeatureStage::BeforeScene : RenderFeatureStage::AfterScene;
+    }
+    void attach(const RenderContext& context) override {
+        require(buffer_.buffer == VK_NULL_HANDLE, "Feature attached twice");
+        buffer_ = context.allocator->createBuffer(16, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+        events_.push_back(id_ + ".attach");
+        if (id_ == "second" && failAttach_) throw std::runtime_error("partial feature attach");
+    }
+    void resize(const RenderContext&) override { events_.push_back(id_ + ".resize"); }
+    void prepare(const SceneFrameData& frame) override {
+        prepareCount_ += 1;
+        frameWidth_ = frame.swapchainWidth;
+        events_.push_back(id_ + ".prepare");
+    }
+    void declarePasses(RenderGraph& graph, const SceneGraphResources&, const RenderContext&) override {
+        graph.addCommandPass(id_, [count = prepareCount_, width = frameWidth_](rhi::ICommandRecorder& recorder) {
+            recorder.draw(width + count);
+        });
+    }
+    void detach(const RenderContext& context) noexcept override {
+        context.allocator->destroyBuffer(buffer_);
+        prepareCount_ = 0;
+        events_.push_back(id_ + ".detach");
+    }
+
+private:
+    Events& events_;
+    std::string id_;
+    bool& failAttach_;
+    rhi::GpuBuffer buffer_;
+    unsigned prepareCount_ = 0;
+    unsigned frameWidth_ = 0;
+};
+
+struct Fixture {
+    Events events;
+    bool failAttach = false;
+    rhi::NullRhi backend;
+    RenderContext context;
+    SceneRendererRegistry renderers;
+    ExecutableRenderFeatureRegistry features;
+
+    Fixture() {
+        events.reserve(64);
+        context.rhi = &backend;
+        context.allocator = &backend.allocator();
+        renderers.registerFactory({"legacy", SceneRendererRegistry::kApiVersion, {}, {}},
+                                  [&] { return std::make_unique<Legacy>(events); });
+        features.registerFactory({"first", 1, {}, {}},
+                                 [&] { return std::make_unique<Feature>(events, "first", failAttach); });
+        features.registerFactory({"second", 1, {}, {"first"}},
+                                 [&] { return std::make_unique<Feature>(events, "second", failAttach); });
+    }
+
+    std::unique_ptr<ISceneRenderer> make(std::vector<std::string> selection) {
+        return createRenderPipeline(renderers, features, {"legacy", std::move(selection)});
+    }
+};
+
+Events record(ISceneRenderer& renderer, const RenderContext& context, unsigned width) {
+    SceneFrameData frame;
+    frame.swapchainWidth = width;
+    renderer.updateFrame(frame);
+    RenderGraph graph;
+    SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                  graph.addResource("normal"), graph.addResource("shadow")};
+    renderer.registerPasses(graph, resources, context);
+    std::string error;
+    if (!graph.compile(error)) throw std::runtime_error(error);
+    rhi::NullCommandRecorder recorder;
+    graph.execute(&recorder);
+    Events result;
+    for (auto pass : graph.executionOrder()) result.push_back(graph.passes()[pass].name);
+    for (const auto& call : recorder.calls) {
+        if (call.name == "draw") result.push_back(call.detail);
+    }
+    return result;
+}
+
+void registryAndRollback() {
+    Fixture f;
+    rejected([&] { f.features.registerFactory({"first", 1, {}, {}}, [] { return std::unique_ptr<Feature>{}; }); },
+             "Duplicate extension ID");
+    rejected([&] { f.make({"first", "first"}); }, "Duplicate selected render feature");
+    rejected([&] { f.make({"second"}); }, "missing selected dependency");
+    rejected([&] { f.make({"unknown"}); }, "Unknown render feature");
+    rejected([&] { (void)createRenderPipeline(f.renderers, f.features, {"unknown", {}}); }, "Unknown extension ID");
+    require(f.events.empty(), "Rejected selections must not start a view");
+    auto cancelled = f.make({"first"});
+    require(!cancelled->prepareLoad(f.context, 4), "First step unexpectedly opened the view");
+    rejected([&] { cancelled->updateFrame({}); }, "Render pipeline is not ready");
+    cancelled->onUnload(f.context);
+    cancelled->onUnload(f.context);
+    require(f.events == Events{"legacy.load-step", "legacy.unload"}, "Cancelled load must close once");
+    f.events.clear();
+
+    f.failAttach = true;
+    auto renderer = f.make({"second", "first"});
+    require(!renderer->prepareLoad(f.context, 4), "Legacy incremental state was lost");
+    require(f.events == Events{"legacy.load-step"}, "Features attached before legacy readiness");
+    rejected([&] { renderer->prepareLoad(f.context, 4); }, "partial feature attach");
+    require(f.events == Events{"legacy.load-step", "legacy.load-step", "first.attach", "second.attach",
+                              "second.detach", "first.detach", "legacy.unload"}, "Partial attach rollback order");
+    require(f.context.allocator->statistics().liveBuffers == 0, "Partial attach leaked an allocation");
+    renderer->onUnload(f.context);
+    f.failAttach = false;
+    renderer->onLoad(f.context);
+    renderer->onUnload(f.context);
+    require(f.context.allocator->statistics().liveBuffers == 0, "Retry leaked an allocation");
+    std::cout << "registry rejection, incremental readiness, reverse rollback, retry\n";
+}
+
+void legacyAndIndependentViews() {
+    Fixture f;
+    auto legacy = f.make({});
+    require(legacy->name() == "legacy" && legacy->diagnosticViewName(1) == "Legacy"
+            && legacy->capabilities().supportsProjectionOffset, "Legacy identity or capabilities changed");
+    std::ostringstream manifest;
+    legacy->appendCaptureManifestFields(manifest);
+    require(manifest.str() == "legacy-identity", "Legacy capture metadata was dropped");
+    legacy->onLoad(f.context);
+    require(legacy->reuseScene(f.context), "Legacy reuse was dropped");
+    const auto baseline = record(*legacy, f.context, 160);
+    legacy->onFrameSubmitted(7);
+    legacy->onFrameAbandoned();
+    require(f.events.end()[-2] == "legacy.submit.7" && f.events.back() == "legacy.abandoned",
+            "Legacy frame history callbacks were dropped");
+    legacy->onUnload(f.context);
+    require(baseline.size() == 2 && baseline.front() == "legacy", "Legacy graph path changed");
+
+    auto first = f.make({"first"});
+    auto second = f.make({"second", "first"});
+    first->onLoad(f.context);
+    second->onLoad(f.context);
+    const auto firstPass = record(*first, f.context, 160);
+    const auto secondPass = record(*second, f.context, 320);
+    require(firstPass.size() == 4 && firstPass[0] == "first" && firstPass[1] == "legacy",
+            "First feature graph order changed");
+    require(secondPass.size() == 6 && secondPass[0] == "first" && secondPass[1] == "legacy"
+            && secondPass[2] == "second", "Second feature graph order changed");
+    require(secondPass[3] == secondPass[5] && firstPass[2] != secondPass[3],
+            "Prepared recording does not carry isolated view dimensions");
+    first->onSwapchainRecreate(f.context);
+    require(f.events.end()[-2] == "legacy.resize" && f.events.back() == "first.resize",
+            "Feature resize was dropped");
+    first->onUnload(f.context);
+    require(f.context.allocator->statistics().liveBuffers == 2, "Unloading one view retired another");
+    first->onLoad(f.context);
+    require(record(*first, f.context, 160) == firstPass, "Reopening reused stale view frame state");
+    require(record(*second, f.context, 320) != secondPass, "Other view stopped advancing");
+    first->onUnload(f.context);
+    second->onUnload(f.context);
+    require(f.context.allocator->statistics().liveBuffers == 0, "Closing views leaked allocations");
+    std::cout << "legacy forwarding, NullRhi order, two independent views and reopen\n";
+}
+
+void builtinIds() {
+    static_assert(static_cast<unsigned>(SceneType::Character) == 0);
+    static_assert(static_cast<unsigned>(SceneType::Blackhole) == 1);
+    static_assert(static_cast<unsigned>(SceneType::Sample) == 2);
+    static_assert(static_cast<unsigned>(SceneType::PathTracing) == 3);
+    const auto registry = BuiltinRendererCatalog::createRegistry();
+    for (const auto id : {"character", "blackhole", "sample", "pathtracing"}) {
+        require(registry.create(id)->name() == id, "Builtin pipeline ID changed");
+        require(std::string_view(sceneTypeName(sceneTypeFromString(id))) == id, "Old CLI ID changed");
+    }
+    require(BuiltinRendererCatalog::documentRendererId(SceneType::Character, false) == "sample",
+            "Empty document fallback changed");
+    require(BuiltinRendererCatalog::documentRendererId(SceneType::Sample, true) == "character",
+            "Mesh document fallback changed");
+    std::cout << "four builtin IDs and legacy document mappings\n";
+}
+
+struct SampleRecording {
+    Events passes;
+    Events commands;
+    unsigned draws = 0;
+    unsigned renderPasses = 0;
+};
+
+SampleRecording captureView(const RenderContext& context, RenderViewService::Factory factory,
+                            const std::string& id) {
+    RenderViewService views(context, std::move(factory), [] {});
+    RenderViewDescriptor descriptor;
+    descriptor.rendererId = id;
+    descriptor.extent = {64, 48};
+    descriptor.settings.antiAliasing = 0;
+    const auto handle = views.create(descriptor);
+    const auto capture = [&](std::uint64_t serial) {
+        RenderGraph graph;
+        views.request(handle);
+        views.schedule(graph, {}, context, serial);
+        std::string error;
+        if (!graph.compile(error)) throw std::runtime_error(error);
+        rhi::NullCommandRecorder recorder;
+        graph.execute(&recorder);
+        require(views.submitted(serial), "Sample view submission did not commit");
+        views.complete(serial);
+        SampleRecording result;
+        for (const auto pass : graph.executionOrder()) result.passes.push_back(graph.passes()[pass].name);
+        for (const auto& call : recorder.calls) {
+            if (call.name == "imageBarrier" || call.name == "bufferBarrier") continue;
+            result.commands.push_back(call.name);
+            if (call.name == "draw") ++result.draws;
+            if (call.name == "beginRenderPass") ++result.renderPasses;
+        }
+        return result;
+    };
+    auto result = capture(1);
+    views.resize(handle, {80, 48});
+    require(capture(2).draws == result.draws, "Sample features were lost on resize");
+    views.release(handle);
+    views.complete(2);
+    require(context.allocator->statistics().liveBuffers == 0
+            && context.allocator->statistics().liveImages == 0, "Sample view leaked an allocation");
+    return result;
+}
+
+void existingSampleFeatures(const std::string& shaders) {
+    rhi::NullRhi backend;
+    RenderContext context;
+    context.device = reinterpret_cast<VkDevice>(1);
+    context.rhi = &backend;
+    context.allocator = &backend.allocator();
+    context.shaderDirectory = shaders;
+    context.sceneColorFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
+    context.normalFormat = VK_FORMAT_R8G8B8A8_UNORM;
+    context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
+    context.shadowMapSize = 32;
+    context.maxFramesInFlight = 1;
+
+    const auto catalog = BuiltinRendererCatalog::createRegistry();
+    const auto standard = [&catalog](const std::string& id) { return catalog.create(id); };
+    const auto legacy = captureView(context, standard, "sample");
+    const auto composed = captureView(context, standard, "sample.features");
+    require(composed.commands == legacy.commands, "The composed sample changed old draw commands");
+    const auto hasPass = [](const SampleRecording& recording, const char* name) {
+        return std::find(recording.passes.begin(), recording.passes.end(), name) != recording.passes.end();
+    };
+    require(hasPass(composed, "sample.shadow-clear") && hasPass(composed, "sample.world-sky"),
+            "Sample pipeline did not register both production passes");
+
+    const auto selected = [&context](std::vector<std::string> features) {
+        return captureView(context, [features = std::move(features)](const std::string& id) {
+            return BuiltinRendererCatalog::createPipeline({id, features});
+        }, "sample.features");
+    };
+    const auto skyOnly = selected({"sample.world-sky"});
+    const auto shadowOnly = selected({"sample.shadow-clear"});
+    const auto empty = selected({});
+    require(!hasPass(skyOnly, "sample.shadow-clear") && skyOnly.draws == composed.draws
+            && skyOnly.renderPasses + 1 == composed.renderPasses, "Shadow was not independently disabled");
+    require(!hasPass(shadowOnly, "sample.world-sky") && shadowOnly.draws + 1 == composed.draws
+            && shadowOnly.renderPasses == composed.renderPasses, "Sky was not independently disabled");
+    require(empty.draws == shadowOnly.draws && empty.renderPasses == skyOnly.renderPasses,
+            "The base color clear must remain when features are disabled");
+    rejected([] { (void)BuiltinRendererCatalog::createPipeline({"sample.features", {"sample.world-sky",
+                  "sample.world-sky"}}); }, "Duplicate selected render feature");
+
+    auto invalid = context;
+    invalid.shaderDirectory += "/missing-sky-shaders";
+    invalid.sceneRenderPass = reinterpret_cast<VkRenderPass>(2);
+    auto view = BuiltinRendererCatalog::createPipeline({"sample.features", {"sample.shadow-clear", "sample.world-sky"}});
+    bool failed = false;
+    try {
+        view->onLoad(invalid);
+    } catch (const std::runtime_error&) {
+        failed = true;
+    }
+    require(failed, "Bad shader path did not fail mount");
+    view->onUnload(invalid);
+    require(context.allocator->statistics().liveBuffers == 0
+            && context.allocator->statistics().liveImages == 0, "Failed real sky mount leaked an allocation");
+    std::cout << "existing Sample route, both passes, independent toggles, resize and shader-failure rollback\n";
+}
+}  // namespace
+
+int main(int argc, char** argv) try {
+    require(argc == 2, "Shader directory required");
+    registryAndRollback();
+    legacyAndIndependentViews();
+    builtinIds();
+    existingSampleFeatures(argv[1]);
+    return 0;
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}

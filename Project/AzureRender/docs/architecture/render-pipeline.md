@@ -1,0 +1,43 @@
+# 渲染管线与可执行功能
+
+## 选择和实例
+
+`RenderPipelineSelection` 使用字符串选择渲染管线和功能。
+`createRenderPipeline` 为每个打开的视图独立创建实例。
+渲染器和功能沿用 `ExtensionRegistry` 的版本与依赖检查。
+功能选择应显式包含所需依赖，实例按注册依赖顺序挂载。
+
+内置入口由 `BuiltinRendererCatalog::createRegistry` 提供。
+旧场景类型、字符串标识和文档选择沿用当前映射。
+旧渲染器的声明、资源释放和逐帧提交通知由适配层转发。
+
+## 视图生命周期
+
+管线在渲染器就绪后挂载所选功能。
+增量加载沿用渲染器的预算和就绪结果。
+挂载失败时，管线先清理当前功能，再逆序释放已挂载项。
+功能应支持在部分挂载完成时执行 `detach`。
+
+每帧先更新渲染器，再调用已挂载功能的 `prepare`。
+功能通过 `declarePasses` 声明资源用途和命令回调。
+`RenderFeatureStage` 决定声明位于场景之前或之后。
+执行顺序由资源用途和显式通道依赖决定。
+
+视图尺寸变化由 `resize` 通知。
+宿主应在命令录制结束和设备提交退休以后关闭视图。
+带功能的管线通过重新加载应用场景级资源变化。
+空功能选择沿用渲染器现有的场景复用判断。
+
+## 局部验收
+
+`AzureRender.Pipeline` 验证字符串选择、视图隔离和逆序回滚。
+测试执行现有渲染图并记录 NullRhi 指令。
+根构建在目标 `AzureRenderCore` 定义后纳入注册片段。
+
+```cmake
+include(src/extensions/RenderPipelineTargets.cmake)
+```
+
+## 示例功能
+
+`sample.features` 在注册表中提供 `sample.shadow-clear` 和 `sample.world-sky`。前者向深度附件写入清除值，后者向场景颜色附件绘制天空。两项均通过通道回调录制。缺省组合的绘制命令序列与 `sample` 相同。显式选择使用 `BuiltinRendererCatalog::createPipeline`，空列表保留颜色清除。

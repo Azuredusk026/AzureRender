@@ -33,6 +33,20 @@ struct SceneGraphResources {
     RenderGraph::ResourceId displayMask=UINT32_MAX;
 };
 
+inline void declareSceneAttachments(RenderGraph& graph, RenderGraph::PassId pass,
+                                    const SceneGraphResources& resources) {
+    graph.attachment(pass, resources.color, RenderGraphUsage::ColorAttachment,
+                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    graph.attachment(pass, resources.depth, RenderGraphUsage::DepthAttachment,
+                     VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    graph.attachment(pass, resources.normal, RenderGraphUsage::ColorAttachment,
+                     VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if (resources.displayMask != UINT32_MAX) {
+        graph.attachment(pass, resources.displayMask, RenderGraphUsage::ColorAttachment,
+                         VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    }
+}
+
 // A pluggable scene renderer: the unit that draws a scene into the engine's
 // HDR Scene Color attachment. The engine owns the swapchain, HDR composite,
 // capture, timing and HUD; a scene renderer owns the scene passes, the shaders
@@ -89,14 +103,7 @@ public:
             recordingContext.commands = &commands;
             recordScene(recordingContext);
         });
-        graph.attachment(pass, resources.color, RenderGraphUsage::ColorAttachment,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        graph.attachment(pass, resources.depth, RenderGraphUsage::DepthAttachment,
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-        graph.attachment(pass, resources.normal, RenderGraphUsage::ColorAttachment,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        if(resources.displayMask!=UINT32_MAX)
-            graph.attachment(pass,resources.displayMask,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        declareSceneAttachments(graph, pass, resources);
     }
 
     // Destroys every resource created in onLoad. The context remains valid.
