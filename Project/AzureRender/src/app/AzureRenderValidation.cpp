@@ -1,6 +1,5 @@
 #include "AzureRenderApp.hpp"
 #include "extensions/ISceneRenderer.hpp"
-#include "platform/GlfwFrontend.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #if AZURE_WITH_EDITOR
 #include "editor/ImGuiEditorLayer.hpp"
@@ -16,10 +15,10 @@ void AzureRenderApp::initializeValidation() {
 #endif
     if(runOptions_.validationScript.empty()&&runOptions_.validationTokenEnvironment.empty()&&!editorQueries)return;
     using namespace azurerender;
-    observations_=std::make_unique<ObservationRegistry>();
-    observations_->add("engine.status",[]{return ObservationValue(std::string("ready"));});
-    observations_->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
-    observations_->add("render.residency",[this]{
+    auto observations = std::make_unique<ObservationRegistry>();
+    observations->add("engine.status",[]{return ObservationValue(std::string("ready"));});
+    observations->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
+    observations->add("render.residency",[this]{
         const auto& allocation=gpuAllocator_.statistics();
         const auto ui=gameUiRenderer_?gameUiRenderer_->statistics():GameUiGeometryStatistics{};
         return ObservationValue(nlohmann::json{
@@ -32,22 +31,23 @@ void AzureRenderApp::initializeValidation() {
             {"uiActiveGeometry",ui.activeGeometry},{"uiRetiredGeometry",ui.retiredGeometry},
             {"uiBuffers",ui.buffers},{"uiBufferBytes",ui.bufferBytes}}.dump());
     });
-    observations_->add("engine.frameCount",[this]{return ObservationValue(static_cast<std::int64_t>(gameplayFrame_));});
-    observations_->add("engine.framePacing",[this]{
+    observations->add("engine.frameCount",[this]{return ObservationValue(static_cast<std::int64_t>(gameplayFrame_));});
+    observations->add("engine.framePacing",[this]{
         return ObservationValue(nlohmann::json{
             {"maximumRate",effectiveFrameRateLimit()},
             {"focused",frontend_->isForeground()},
             {"waitFrames",framePacingWaitFrames_}}.dump());
     });
-    observations_->add("engine.screenshots",[this]{return ObservationValue(static_cast<std::int64_t>(validationScreenshots_));});
-    observations_->add("window.displayWakeRequested",[this]{return ObservationValue(frontend_->displayWakeRequested());});
-    observations_->add("window.surfacePresentation",[this]{
+    observations->add("engine.screenshots",[this]{return ObservationValue(static_cast<std::int64_t>(validationScreenshots_));});
+    observations->add("window.displayWakeRequested",[this]{return ObservationValue(frontend_->displayWakeRequested());});
+    observations->add("window.surfacePresentation",[this]{
         return ObservationValue(nlohmann::json{
-            {"vsync",effectiveVsync()},
-            {"mode",selectedPresentMode_==VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO"}}.dump());
+            {"vsync", usesWindowSurface() && effectiveVsync()},
+            {"mode", !usesWindowSurface() ? "OFFSCREEN" :
+                (selectedPresentMode_ == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")}}.dump());
     });
-    observations_->add("engine.gameInputSource",[this]{return ObservationValue(std::string(gameInputReplay_?"replay":"window"));});
-    observations_->add("scene.nodeCount",[this]{
+    observations->add("engine.gameInputSource",[this]{return ObservationValue(std::string(gameInputReplay_?"replay":"window"));});
+    observations->add("scene.nodeCount",[this]{
 #if AZURE_WITH_EDITOR
         if(runOptions_.editorSession)return ObservationValue(static_cast<std::int64_t>(runOptions_.editorSession->viewScene().nodes.size()));
 #endif
@@ -56,41 +56,41 @@ void AzureRenderApp::initializeValidation() {
     const auto settingDescriptors=engineSettings_->describe();
     for(const auto& field:settingDescriptors.items()) {
         const auto name=field.key();
-        observations_->add("setting."+name,[this,name]{
+        observations->add("setting."+name,[this,name]{
             const auto value=engineSettings_->get(name);
             if(value.is_boolean())return ObservationValue(value.get<bool>());
             if(value.is_number_integer())return ObservationValue(value.get<std::int64_t>());
             if(value.is_number())return ObservationValue(value.get<double>());
             return ObservationValue(value.get<std::string>());
         });
-        observations_->add("setting.source."+name,[this,name]{return ObservationValue(std::string(settingSourceName(engineSettings_->source(name))));});
+        observations->add("setting.source."+name,[this,name]{return ObservationValue(std::string(settingSourceName(engineSettings_->source(name))));});
     }
-    observations_->add("render.exposure",[this]{return ObservationValue(static_cast<double>(effectiveRenderSettings_.grade.exposureEv));});
-    observations_->add("render.diagnosticView",[this]{return ObservationValue(static_cast<std::int64_t>(effectiveRenderSettings_.diagnosticView));});
-    observations_->add("render.sampling",[this]{return ObservationValue(nlohmann::json{
+    observations->add("render.exposure",[this]{return ObservationValue(static_cast<double>(effectiveRenderSettings_.grade.exposureEv));});
+    observations->add("render.diagnosticView",[this]{return ObservationValue(static_cast<std::int64_t>(effectiveRenderSettings_.diagnosticView));});
+    observations->add("render.sampling",[this]{return ObservationValue(nlohmann::json{
         {"quality",effectiveRenderSettings_.antiAliasing},
         {"outputExtent",{renderExtent_.width,renderExtent_.height}},
         {"sceneExtent",{sceneRenderExtent_.width,sceneRenderExtent_.height}}}.dump());});
 #if AZURE_WITH_EDITOR
-    observations_->add("developer.status",[this]{return ObservationValue(previewOperation("developer.describe",{}).dump());});
-    observations_->add("developer.shaderState",[this]{return ObservationValue(previewOperation("developer.describe",{}).at("shaderState").get<std::string>());});
-    observations_->add("developer.shaderGeneration",[this]{return ObservationValue(static_cast<std::int64_t>(previewOperation("developer.describe",{}).at("shaderGeneration").get<std::uint64_t>()));});
+    observations->add("developer.status",[this]{return ObservationValue(previewOperation("developer.describe",{}).dump());});
+    observations->add("developer.shaderState",[this]{return ObservationValue(previewOperation("developer.describe",{}).at("shaderState").get<std::string>());});
+    observations->add("developer.shaderGeneration",[this]{return ObservationValue(static_cast<std::int64_t>(previewOperation("developer.describe",{}).at("shaderGeneration").get<std::uint64_t>()));});
 #endif
     ValidationCallbacks callbacks;
 #if AZURE_WITH_EDITOR
     if(auto session=runOptions_.editorSession) {
-        observations_->add("document.id",[session]{return ObservationValue(session->edits().version().documentId);});
-        observations_->add("document.revision",[session]{return ObservationValue(static_cast<std::int64_t>(session->edits().version().revision));});
-        observations_->add("document.contentHash",[session]{return ObservationValue(session->edits().version().contentHash);});
-        observations_->add("document.version",[session]{return ObservationValue(session->edits().version().describe().dump());});
-        observations_->add("selection.id",[session]{const auto* node=session->context().selectedNode();return ObservationValue(node?node->id:std::string());});
-        observations_->add("editor.workspace",[this]{return ObservationValue(editorLayer_?editorLayer_->workspaceSnapshot(false).dump():std::string("{}"));});
-        observations_->add("editor.dirty",[session]{return ObservationValue(session->context().dirty());});
-        observations_->add("editor.playing",[session]{return ObservationValue(session->playing());});
-        observations_->add("editor.building",[session]{return ObservationValue(session->building());});
-        observations_->add("ai.state",[session]{return ObservationValue(session->proposalReport().at("state").get<std::string>());});
-        observations_->add("ai.available",[session]{return ObservationValue(session->modelAvailable());});
-        observations_->add("ai.proposal",[session]{return ObservationValue(session->proposalReport().dump());});
+        observations->add("document.id",[session]{return ObservationValue(session->edits().version().documentId);});
+        observations->add("document.revision",[session]{return ObservationValue(static_cast<std::int64_t>(session->edits().version().revision));});
+        observations->add("document.contentHash",[session]{return ObservationValue(session->edits().version().contentHash);});
+        observations->add("document.version",[session]{return ObservationValue(session->edits().version().describe().dump());});
+        observations->add("selection.id",[session]{const auto* node=session->context().selectedNode();return ObservationValue(node?node->id:std::string());});
+        observations->add("editor.workspace",[this]{return ObservationValue(editorLayer_?editorLayer_->workspaceSnapshot(false).dump():std::string("{}"));});
+        observations->add("editor.dirty",[session]{return ObservationValue(session->context().dirty());});
+        observations->add("editor.playing",[session]{return ObservationValue(session->playing());});
+        observations->add("editor.building",[session]{return ObservationValue(session->building());});
+        observations->add("ai.state",[session]{return ObservationValue(session->proposalReport().at("state").get<std::string>());});
+        observations->add("ai.available",[session]{return ObservationValue(session->modelAvailable());});
+        observations->add("ai.proposal",[session]{return ObservationValue(session->proposalReport().dump());});
         callbacks.describe=[session](const auto&){return session->edits().describe();};
         callbacks.edit=[session](const nlohmann::json& request) {
             const auto& version=request.at("baseVersion");
@@ -161,17 +161,21 @@ void AzureRenderApp::initializeValidation() {
             throw std::invalid_argument("Screenshot label requires a portable basename");
         pendingScreenshotLabel_=label;screenshotRequested_=true;return nlohmann::json{{"label",label},{"scheduled",true}};
     };
-    validation_=std::make_unique<ValidationService>(*observations_,std::move(callbacks));
+    validation_ = std::make_unique<HostValidationSession>(std::move(observations), std::move(callbacks));
 #if AZURE_WITH_EDITOR
-    if(editorAutomation_)editorAutomation_->setObservations([this](const auto& name){return observations_->query(name);});
+    if (editorAutomation_) {
+        editorAutomation_->setObservations([this](const auto& name) {
+            return validation_->observations().query(name);
+        });
+    }
 #endif
-    if(!runOptions_.validationScript.empty()) { std::ifstream file(runOptions_.validationScript);nlohmann::json script;file>>script;validation_->loadScript(script); }
-    if(!runOptions_.validationTokenEnvironment.empty()) {
-        const auto* token=std::getenv(runOptions_.validationTokenEnvironment.c_str());
-        validationTransport_=std::make_unique<ValidationTransport>(*validation_,ValidationEndpoint{runOptions_.validationAddress,token?token:"",runOptions_.validationPort});
-        std::ofstream endpoint(runOptions_.validationEndpoint);
-        endpoint<<nlohmann::json{{"schemaVersion",1},{"address","127.0.0.1"},{"port",validationTransport_->port()}}.dump(2);
-        if(!endpoint)throw std::runtime_error("Cannot write validation endpoint");
+    if (!runOptions_.validationScript.empty())
+        validation_->loadScript(std::filesystem::u8path(runOptions_.validationScript));
+    if (!runOptions_.validationTokenEnvironment.empty()) {
+        const auto* token = std::getenv(runOptions_.validationTokenEnvironment.c_str());
+        validation_->listen(
+            ValidationEndpoint{runOptions_.validationAddress, token ? token : "", runOptions_.validationPort},
+            std::filesystem::u8path(runOptions_.validationEndpoint));
     }
 }
 void AzureRenderApp::finishValidation() {
@@ -184,6 +188,6 @@ void AzureRenderApp::finishValidation() {
         report["viewport"]={{"width",renderExtent_.width},{"height",renderExtent_.height}};
         std::ofstream file(runOptions_.validationReport);file<<report.dump(2);if(!file)throw std::runtime_error("Cannot write validation report");
     }
-    if(validationTransport_)validationTransport_->stop();else validation_->stop();
+    validation_->stop();
     if(!validation_->report().at("passed").get<bool>())throw std::runtime_error("Validation script failed");
 }

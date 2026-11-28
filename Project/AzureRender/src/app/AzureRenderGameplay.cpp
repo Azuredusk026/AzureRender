@@ -4,7 +4,6 @@
 #include "runtime/EngineSettings.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
-#include "platform/GlfwFrontend.hpp"
 #include <algorithm>
 #include <utility>
 #if AZURE_WITH_EDITOR
@@ -293,7 +292,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         if(session.playing() && !editorWasPlaying_){savedEditorCamera_=cameraPosition_;savedEditorTarget_=cameraTarget_;}
         if(!session.playing() && editorWasPlaying_){cameraPosition_=savedEditorCamera_;cameraTarget_=savedEditorTarget_;}
         editorWasPlaying_=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
-        glfwSetInputMode(frontend_->nativeHandle(),GLFW_CURSOR,GLFW_CURSOR_NORMAL);
+        frontend_->setCursorCaptured(false);
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
         invalidatePreviews();graphicsCompleted_=graphicsSubmission_;renderViews_->complete(graphicsCompleted_);
         releasePreparedRenderer();
@@ -402,14 +401,17 @@ void AzureRenderApp::updateGameUi(double delta){
     }
     if(!gameUi_)return;
     gameUiRenderer_->beginFrame(++uiSerial_,renderExtent_);
-    float densityX=1,densityY=1;glfwGetWindowContentScale(frontend_->nativeHandle(),&densityX,&densityY);
-    gameUi_->resize(static_cast<int>(renderExtent_.width),static_cast<int>(renderExtent_.height),densityX);
+    gameUi_->resize(static_cast<int>(renderExtent_.width), static_cast<int>(renderExtent_.height),
+                    runOptions_.gameUiScale.value_or(frontend_->contentScale()));
 #if AZURE_WITH_EDITOR
     if(!runOptions_.editorSession)
 #endif
     {
-        double x=0,y=0;int width=1,height=1;glfwGetCursorPos(frontend_->nativeHandle(),&x,&y);glfwGetWindowSize(frontend_->nativeHandle(),&width,&height);
-        gameUi_->pointer(static_cast<int>(x*renderExtent_.width/std::max(width,1)),static_cast<int>(y*renderExtent_.height/std::max(height,1)),glfwGetMouseButton(frontend_->nativeHandle(),GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS);
+        const auto pointer = frontend_->pointerState();
+        gameUi_->pointer(
+            static_cast<int>(pointer.x * renderExtent_.width / std::max(pointer.width, 1)),
+            static_cast<int>(pointer.y * renderExtent_.height / std::max(pointer.height, 1)),
+            pointer.leftDown);
     }
     gameUi_->update(delta);gameUi_->render();
 }

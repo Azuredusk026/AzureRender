@@ -21,7 +21,7 @@ constexpr const char* kUsage =
     "[--environment <hdr/png/jpg path or cubemap directory>] "
     "[--scene <azscene path>] [--create-scene <azscene path>] "
     "[--editor <azscene path>] [--smoke-frames <positive integer>] "
-    "[--portfolio] [--width <pixels>] [--height <pixels>] "
+    "[--portfolio] [--headless] [--width <pixels>] [--height <pixels>] "
     "[--anti-aliasing <off|edge|supersample|temporal|multisample>] "
     "[--gpu-timing] [--gpu-pass-timing] [--gpu-timing-output <json path>] "
     "[--diagnostic-view <beauty|normal|outline|shadow>] "
@@ -86,6 +86,8 @@ constexpr const char* kHelp =
     "  --disable-bindless                Force legacy per-material descriptors\n"
     "  --disable-culling                 Submit all instances without culling\n"
     "  --disable-compute-skinning        Use vertex-shader skinning and morph\n"
+    "  --game-ui-scale <ratio>           Override the game UI pixel density (0.25 to 4)\n"
+    "  --headless                        Render without a window in AzurePlayer\n"
     "  --disable-parallel-recording      Record every pass on the main thread\n"
     "  --disable-pipeline-inspection     Skip supported pipeline executable queries\n"
     "  --pipeline-statistics             Capture optional shader compile statistics\n"
@@ -495,6 +497,13 @@ ParsedCommandLine parseCommandLine(
             parsed.options.qaDisableDepthTest = true;
         } else if (argument == "--disable-compute-skinning") {
             parsed.options.computeSkinningDisabled = true;
+        } else if (argument == "--game-ui-scale") {
+            const float scale = parseFiniteFloat(requireValue(arguments, index, argument), argument);
+            if (scale < 0.25F || scale > 4.0F)
+                fail(CommandLineErrorCode::InvalidValue, argument, "Game UI scale must be between 0.25 and 4");
+            parsed.options.gameUiScale = scale;
+        } else if (argument == "--headless") {
+            parsed.options.headless = true;
         } else if (argument == "--disable-parallel-recording") {
             parsed.options.parallelRecordingDisabled = true;
         } else if (argument == "--disable-pipeline-inspection") {

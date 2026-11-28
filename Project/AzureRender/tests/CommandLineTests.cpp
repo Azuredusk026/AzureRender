@@ -36,6 +36,9 @@ void expectError(
 }  // namespace
 
 int main() try {
+    require(azurerender::parseCommandLine({"--headless", "--game-ui-scale", "1.5"}).options.gameUiScale == 1.5F,
+            "Offscreen replay retains explicit UI density");
+    expectError(CommandLineErrorCode::InvalidValue, "--game-ui-scale", {"--game-ui-scale", "0"});
     require(!azurerender::parseCommandLine({}).options.gpuPassTimingEnabled,"Pass timing defaults off");
     const auto passTiming=azurerender::parseCommandLine({"--gpu-pass-timing"});
     require(passTiming.options.gpuPassTimingEnabled&&passTiming.options.gpuTimingEnabled,"Pass timing implies core timing");

@@ -48,7 +48,12 @@ AzureRenderApp::QueueFamilyIndices AzureRenderApp::findQueueFamilies(
     for (std::uint32_t index = 0; index < queueFamilyCount; ++index) {
         if ((queueFamilies[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0U) {
             indices.graphics = index;
+            if (!usesWindowSurface()) {
+                indices.present = index;
+                break;
+            }
         }
+        if (!usesWindowSurface()) continue;
         VkBool32 presentSupport = VK_FALSE;
         vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface_, &presentSupport);
         if (presentSupport == VK_TRUE) {
@@ -86,6 +91,12 @@ AzureRenderApp::SwapchainSupport AzureRenderApp::querySwapchainSupport(
 
 bool AzureRenderApp::isDeviceSuitable(const VkPhysicalDevice device) const {
     const QueueFamilyIndices indices = findQueueFamilies(device);
+    if (!usesWindowSurface()) {
+        VkFormatProperties format{};
+        vkGetPhysicalDeviceFormatProperties(device, VK_FORMAT_B8G8R8A8_SRGB, &format);
+        constexpr auto outputFeatures = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_TRANSFER_SRC_BIT;
+        return indices.complete() && (format.optimalTilingFeatures & outputFeatures) == outputFeatures;
+    }
     const bool extensionsSupported = checkDeviceExtensionSupport(device);
     bool swapchainAdequate = false;
     if (extensionsSupported) {
@@ -377,6 +388,8 @@ void AzureRenderApp::cleanupSwapchain() {
     }
     swapchainImageViews_.clear();
     swapchainImages_.clear();
+    for (auto& image : offscreenOutputImages_) gpuAllocator_.destroyImage(image);
+    offscreenOutputImages_.clear();
 
     if (swapchain_ != VK_NULL_HANDLE) {
         vkDestroySwapchainKHR(device_, swapchain_, nullptr);

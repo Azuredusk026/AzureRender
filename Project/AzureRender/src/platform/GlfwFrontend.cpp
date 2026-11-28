@@ -68,7 +68,11 @@ GLFWmonitor* displayFor(GLFWwindow* window) {
 
 } // namespace
 
-GlfwFrontend::GlfwFrontend(const GlfwFrontendConfig& config) {
+std::unique_ptr<HostFrontend> makeGlfwHostFrontend(const HostFrontendConfig& config) {
+    return std::make_unique<GlfwFrontend>(config);
+}
+
+GlfwFrontend::GlfwFrontend(const HostFrontendConfig& config) {
     if (glfwInit() != GLFW_TRUE) {
         throw std::runtime_error("GLFW initialization failed");
     }
@@ -100,6 +104,34 @@ GlfwFrontend::~GlfwFrontend() {
         glfwDestroyWindow(window_);
     }
     glfwTerminate();
+}
+
+HostPointerState GlfwFrontend::pointerState() const {
+    HostPointerState pointer;
+    glfwGetCursorPos(window_, &pointer.x, &pointer.y);
+    glfwGetWindowSize(window_, &pointer.width, &pointer.height);
+    pointer.focused = glfwGetWindowAttrib(window_, GLFW_FOCUSED) == GLFW_TRUE;
+    pointer.leftDown = glfwGetMouseButton(window_, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS;
+    pointer.captured = glfwGetInputMode(window_, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+    return pointer;
+}
+
+float GlfwFrontend::contentScale() const {
+    float x = 1;
+    glfwGetWindowContentScale(window_, &x, nullptr);
+    return x;
+}
+
+bool GlfwFrontend::keyDown(int key) const {
+    return glfwGetKey(window_, key) == GLFW_PRESS;
+}
+
+void GlfwFrontend::setCursorCaptured(bool captured) const {
+    glfwSetInputMode(window_, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+}
+
+void GlfwFrontend::cancelCloseRequest() const {
+    glfwSetWindowShouldClose(window_, GLFW_FALSE);
 }
 
 bool GlfwFrontend::shouldClose() const {

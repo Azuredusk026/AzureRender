@@ -1323,6 +1323,7 @@ foreach(AZURE_HOST_TARGET AzureRenderHost AzurePlayerHost)
 endforeach()
 add_executable(AzureRender src/main.cpp)
 target_link_libraries(AzureRender PRIVATE AzureRenderHost)
+include(src/app/cmake/HostViewTargets.cmake)
 include(src/extensions/RenderPipelineTargets.cmake)
 
 add_executable(AzurePlayer src/player/main.cpp)

@@ -97,7 +97,12 @@ void destroyDebugUtilsMessenger(
 
 }  // namespace
 
-AzureRenderApp::AzureRenderApp() = default;
+AzureRenderApp::AzureRenderApp() : AzureRenderApp(azurerender::makeGlfwHostFrontend) {}
+
+AzureRenderApp::AzureRenderApp(azurerender::HostFrontendFactory frontendFactory)
+    : frontendFactory_(std::move(frontendFactory)) {
+    if (!frontendFactory_) throw std::invalid_argument("A host frontend factory is required");
+}
 
 AzureRenderApp::~AzureRenderApp() {
     cleanup();
@@ -202,7 +207,12 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     initWindow();
     initVulkan(runOptions_.assetPath);
 #if !AZURE_WITH_EDITOR
-    glfwSetCharCallback(frontend_->nativeHandle(),[](GLFWwindow* window,unsigned int character){auto* app=static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));if(app && app->gameUi_)app->gameUi_->character(character);});
+    if (auto* window = frontend_->nativeHandle()) {
+        glfwSetCharCallback(window, [](GLFWwindow* source, unsigned int character) {
+            auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(source));
+            if (app && app->gameUi_) app->gameUi_->character(character);
+        });
+    }
 #endif
     renderSettings_ = runOptions_.renderSettings;
     if(levelSession_){
@@ -270,8 +280,13 @@ void AzureRenderApp::fileDropCallback(GLFWwindow* window,int count,const char** 
     auto* app=static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
     if(app&&app->frontend_)app->frontend_->recordFileDrop(count,paths);
 }
+void AzureRenderApp::createFrontend(const azurerender::HostFrontendConfig& config) {
+    frontend_ = frontendFactory_(config);
+    if (!frontend_) throw std::runtime_error("Host frontend factory returned no frontend");
+}
+
 void AzureRenderApp::initWindow() {
-    azurerender::GlfwFrontendConfig config;
+    azurerender::HostFrontendConfig config;
     config.width = runOptions_.width;
     config.height = runOptions_.height;
     config.resizable = !fixedSimulation_;
@@ -284,7 +299,7 @@ void AzureRenderApp::initWindow() {
     config.keyCallback = keyCallback;
     config.scrollCallback = scrollCallback;
     config.dropCallback = fileDropCallback;
-    frontend_ = std::make_unique<azurerender::GlfwFrontend>(config);
+    createFrontend(config);
     if (!fixedSimulation_) {
         frontend_->applyWindowPresentation(
             static_cast<azurerender::WindowMode>(engineSettings_->get("runtime.windowMode").get<int>()),
@@ -451,7 +466,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
                 auto& session=*runOptions_.editorSession;
                 session.edit("document.close");
                 if(session.closeReady())break;
-                glfwSetWindowShouldClose(frontend_->nativeHandle(),GLFW_FALSE);
+                frontend_->cancelCloseRequest();
             }else
 #endif
             break;
@@ -778,8 +793,9 @@ void AzureRenderApp::buildSceneFrameData(
     if(runOptions_.editorSession)runtimeOwnsInput=!runOptions_.editorSession->simulating();
 #endif
     if (game&&!gameInputReplay_&&runtimeOwnsInput) {
-        bool focused = glfwGetWindowAttrib(frontend_->nativeHandle(), GLFW_FOCUSED) != 0;
-        bool captureRequested=glfwGetMouseButton(frontend_->nativeHandle(),GLFW_MOUSE_BUTTON_LEFT)==GLFW_PRESS;
+        const auto pointer = frontend_->pointerState();
+        bool focused = pointer.focused;
+        bool captureRequested = pointer.leftDown;
 #if AZURE_WITH_EDITOR
         if (editorLayer_) {
             focused=focused&&editorLayer_->acceptsGameInput()&&activeRuntime()->state()==azurerender::RuntimeLifecycle::State::Running;
@@ -787,26 +803,28 @@ void AzureRenderApp::buildSceneFrameData(
             if(!focused)gameViewportFocus_=false;
         }
 #endif
-        double x=0,y=0;glfwGetCursorPos(frontend_->nativeHandle(),&x,&y);
+
         bool uiPointer=false;
 #if AZURE_WITH_EDITOR
         if(!editorLayer_)
 #endif
-        if(gameUi_&&glfwGetInputMode(frontend_->nativeHandle(),GLFW_CURSOR)!=GLFW_CURSOR_DISABLED){
-            int width=1,height=1;glfwGetWindowSize(frontend_->nativeHandle(),&width,&height);
-            uiPointer=gameUi_->wantsPointer(static_cast<int>(x*renderExtent_.width/std::max(width,1)),static_cast<int>(y*renderExtent_.height/std::max(height,1)));
+        if (gameUi_ && !pointer.captured) {
+            uiPointer = gameUi_->wantsPointer(
+                static_cast<int>(pointer.x * renderExtent_.width / std::max(pointer.width, 1)),
+                static_cast<int>(pointer.y * renderExtent_.height / std::max(pointer.height, 1)));
         }
         if(focused&&captureRequested&&!uiPointer) gameViewportFocus_=true;
         focused=focused&&gameViewportFocus_&&!(gameUi_&&gameUi_->wantsKeyboard())&&!uiPointer;
         game->input().setFocused(focused);
         if(focused&&game->hasCamera()&&activeRuntime()->state()==azurerender::RuntimeLifecycle::State::Running){
-            if(gameCursorPrimed_)game->cameraInput(static_cast<float>(x-gameCursorX_)*azurerender::cameraSensitivity(*engineSettings_),static_cast<float>(y-gameCursorY_)*azurerender::cameraSensitivity(*engineSettings_),0);
+            if(gameCursorPrimed_)game->cameraInput(static_cast<float>(pointer.x-gameCursorX_)*azurerender::cameraSensitivity(*engineSettings_),static_cast<float>(pointer.y-gameCursorY_)*azurerender::cameraSensitivity(*engineSettings_),0);
             gameCursorPrimed_=true;
-            glfwSetInputMode(frontend_->nativeHandle(),GLFW_CURSOR,GLFW_CURSOR_DISABLED);
-        }else{gameCursorPrimed_=false;glfwSetInputMode(frontend_->nativeHandle(),GLFW_CURSOR,GLFW_CURSOR_NORMAL);}
-        gameCursorX_=x;gameCursorY_=y;
+            frontend_->setCursorCaptured(true);
+        }else{gameCursorPrimed_=false;frontend_->setCursorCaptured(false);}
+        gameCursorX_ = pointer.x;
+        gameCursorY_ = pointer.y;
         for (int key : game->input().keys())
-            game->input().key(key, glfwGetKey(frontend_->nativeHandle(), key) == GLFW_PRESS);
+            game->input().key(key, frontend_->keyDown(key));
     }
     double elapsed=0;
 #if AZURE_WITH_EDITOR
@@ -1280,7 +1298,6 @@ void AzureRenderApp::updateTechnicalSequenceState(
 }
 
 void AzureRenderApp::cleanup() {
-    if(validationTransport_)validationTransport_->stop();
     if(validation_)validation_->stop();
 #if AZURE_WITH_EDITOR
     if(runOptions_.editorSession)runOptions_.editorSession->setPlacementRaycast({});
@@ -1466,7 +1483,9 @@ void AzureRenderApp::pickPhysicalDevice() {
         }
     }
     if (physicalDevice_ == VK_NULL_HANDLE) {
-        throw std::runtime_error("No GPU supports the required graphics/present queues and swapchain");
+        throw std::runtime_error(usesWindowSurface()
+            ? "No GPU supports the required graphics/present queues and swapchain"
+            : "No GPU supports the required graphics queue");
     }
 
     VkPhysicalDeviceProperties properties{};
@@ -1604,7 +1623,8 @@ void AzureRenderApp::createLogicalDevice() {
     }
     const bool inspectionSupported = inspectionExtension && inspectionFeatures.pipelineExecutableInfo == VK_TRUE;
     const bool inspectionEnabled = inspectionSupported && !runOptions_.pipelineInspectionDisabled;
-    std::vector<const char*> enabledExtensions(kDeviceExtensions.begin(), kDeviceExtensions.end());
+    std::vector<const char*> enabledExtensions;
+    if (usesWindowSurface()) enabledExtensions.assign(kDeviceExtensions.begin(), kDeviceExtensions.end());
     if (inspectionEnabled) {
         enabledExtensions.push_back(VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
         vulkan12Features.pNext = &inspectionFeatures;
@@ -1682,7 +1702,31 @@ void AzureRenderApp::createLogicalDevice() {
         {bindlessTexturesSupported_ && !runOptions_.bindlessDisabled, false, false, false}));
 }
 
+VkImageLayout AzureRenderApp::presentationOutputLayout() const {
+    return usesWindowSurface() ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+}
+
+void AzureRenderApp::createOffscreenOutput() {
+    const auto [width, height] = frontend_->framebufferSize();
+    swapchainExtent_ = {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
+    swapchainFormat_ = VK_FORMAT_B8G8R8A8_SRGB;
+    offscreenOutputImages_.resize(kMaxFramesInFlight);
+    swapchainImages_.resize(kMaxFramesInFlight);
+    for (std::size_t frame = 0; frame < kMaxFramesInFlight; ++frame) {
+        auto& image = offscreenOutputImages_[frame];
+        image = gpuAllocator_.createImage2D(swapchainExtent_.width, swapchainExtent_.height,
+            swapchainFormat_, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+        swapchainImages_[frame] = image.image;
+    }
+    renderExtent_ = swapchainExtent_;
+    updateSceneRenderExtent();
+}
+
 void AzureRenderApp::createSwapchain() {
+    if (!usesWindowSurface()) {
+        createOffscreenOutput();
+        return;
+    }
     const SwapchainSupport support = querySwapchainSupport(physicalDevice_);
     const VkSurfaceFormatKHR surfaceFormat = chooseSurfaceFormat(support.formats);
     const bool synchronized = effectiveVsync();
@@ -1762,6 +1806,7 @@ void AzureRenderApp::createSwapchain() {
 }
 
 void AzureRenderApp::createSwapchainSemaphores() {
+    if (!usesWindowSurface()) return;
     renderFinishedSemaphores_.resize(swapchainImages_.size());
     VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
     for (auto& semaphore : renderFinishedSemaphores_) {
@@ -1794,7 +1839,7 @@ void AzureRenderApp::createCommandBuffers() {
 }
 
 void AzureRenderApp::createSyncObjects() {
-    imageAvailableSemaphores_.resize(kMaxFramesInFlight);
+    if (usesWindowSurface()) imageAvailableSemaphores_.resize(kMaxFramesInFlight);
     inFlightFences_.resize(kMaxFramesInFlight);
 
     VkSemaphoreCreateInfo semaphoreInfo{VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
@@ -1802,9 +1847,10 @@ void AzureRenderApp::createSyncObjects() {
     fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
     for (std::size_t index = 0; index < kMaxFramesInFlight; ++index) {
-        vkCheck(
-            vkCreateSemaphore(device_, &semaphoreInfo, nullptr, &imageAvailableSemaphores_[index]),
-            "vkCreateSemaphore");
+        if (usesWindowSurface()) {
+            vkCheck(vkCreateSemaphore(device_, &semaphoreInfo, nullptr, &imageAvailableSemaphores_[index]),
+                    "vkCreateSemaphore");
+        }
         vkCheck(
             vkCreateFence(device_, &fenceInfo, nullptr, &inFlightFences_[index]),
             "vkCreateFence");
@@ -1831,21 +1877,17 @@ void AzureRenderApp::scrollCallback(GLFWwindow* window, double x, double y) {
     auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
     if (!app) return;
 
-    const bool cursorCaptured = glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_DISABLED;
+    const auto pointer = app->frontend_->pointerState();
 #if AZURE_WITH_EDITOR
     if (app->editorLayer_) {
         // ImGui delivers uncaptured editor input through the preview viewport.
-        if (!cursorCaptured || !app->editorLayer_->acceptsGameInput() || !app->gameViewportFocus_) return;
+        if (!pointer.captured || !app->editorLayer_->acceptsGameInput() || !app->gameViewportFocus_) return;
     }
 #endif
-    if (app->gameUi_ && !cursorCaptured) {
-        double cursorX = 0, cursorY = 0;
-        int width = 0, height = 0;
-        glfwGetCursorPos(window, &cursorX, &cursorY);
-        glfwGetWindowSize(window, &width, &height);
-        if (width > 0 && height > 0) {
-            const auto pixelX = static_cast<int>(cursorX * app->renderExtent_.width / width);
-            const auto pixelY = static_cast<int>(cursorY * app->renderExtent_.height / height);
+    if (app->gameUi_ && !pointer.captured) {
+        if (pointer.width > 0 && pointer.height > 0) {
+            const auto pixelX = static_cast<int>(pointer.x * app->renderExtent_.width / pointer.width);
+            const auto pixelY = static_cast<int>(pointer.y * app->renderExtent_.height / pointer.height);
             if (app->gameUi_->wheel(pixelX, pixelY, static_cast<float>(x), static_cast<float>(y))) return;
         }
     }
@@ -1882,7 +1924,7 @@ void AzureRenderApp::keyCallback(
         uiHandled=application->gameUi_->key(key,action!=GLFW_RELEASE,action==GLFW_REPEAT);
         if(application->gameUi_->wantsKeyboard())return;
     }
-    if(game&&escape){application->gameViewportFocus_=false;application->gameCursorPrimed_=false;game->input().setFocused(false);glfwSetInputMode(window,GLFW_CURSOR,GLFW_CURSOR_NORMAL);return;}
+    if(game&&escape){application->gameViewportFocus_=false;application->gameCursorPrimed_=false;game->input().setFocused(false);application->frontend_->setCursorCaptured(false);return;}
     if(uiHandled)return;
     if(game && game->input().bound(key)){
 #if AZURE_WITH_EDITOR

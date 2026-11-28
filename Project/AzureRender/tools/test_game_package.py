@@ -6,6 +6,7 @@ import pathlib
 import shutil
 import subprocess
 import tempfile
+import time
 import build_game
 
 
@@ -16,9 +17,26 @@ def run(command, cwd, env=None, success=True, timeout=180):
     return result.stdout + result.stderr
 
 
+def move_after_process_exit(source, destination):
+    # Windows may briefly retain an executable image or a scanner handle after
+    # the editor and its build child have exited. The move must still succeed.
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            source.rename(destination)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in (5, 32) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--build-dir", required=True, type=pathlib.Path)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--build-dir", type=pathlib.Path)
+    source.add_argument("--installed-engine", type=pathlib.Path,
+                        help="Verify a completed installation in a disposable copy")
     parser.add_argument("--editor", required=True, type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
     parser.add_argument("--evidence", required=True, type=pathlib.Path)
@@ -28,7 +46,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="azure_game_publish_") as temporary:
         root = pathlib.Path(temporary)
         engine, project = root / "Release engine", root / "New game"
-        run(["cmake", "--install", args.build_dir.resolve(), "--config", "Release", "--prefix", engine], root)
+        if args.installed_engine:
+            shutil.copytree(args.installed_engine.resolve(), engine)
+        else:
+            run(["cmake", "--install", args.build_dir.resolve(), "--config", "Release", "--prefix", engine], root)
         player = engine / "bin/AzurePlayer.exe"
         run([player, "--create-game", project], root)
         script = project / "assets/player.lua"
@@ -63,12 +84,13 @@ def main():
         env["PATH"] = str(pathlib.Path(env["SYSTEMROOT"]) / "System32")
         moved = root / "Moved game with spaces"
         shutil.move(output, moved)
-        project.rename(root / "Source unavailable")
-        engine.rename(root / "Engine unavailable")
+        move_after_process_exit(project, root / "Source unavailable")
+        move_after_process_exit(engine, root / "Engine unavailable")
         try:
             report = evidence / "player-report.json"
             log = run([env["COMSPEC"], "/d", "/c", "start-game.cmd", "--smoke-frames", "180", "--fixed-frame-step",
                        "--runtime-report", report], moved, env)
+            log += (moved / "captures/game-startup.log").read_text(encoding="utf-8")
             (evidence / "player.log").write_text(log, encoding="utf-8")
             data = json.loads(report.read_text(encoding="utf-8"))
             hero = next(node for node in data["nodes"] if node["id"] == "hero")

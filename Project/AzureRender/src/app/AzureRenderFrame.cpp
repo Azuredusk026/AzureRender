@@ -1,6 +1,7 @@
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
 #include "AzureRenderInternal.hpp"
+#include "app/ViewExecution.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "ecs/GameComponents.hpp"
 #include "render/CameraProjection.hpp"
@@ -113,25 +114,28 @@ void AzureRenderApp::drawFrame() {
         azurerender::RuntimeDiagnostics::instance().info("runtime", "Level committed: " + runOptions_.sceneDocument->sceneId);
     }
 
-    std::uint32_t imageIndex = 0;
-    const auto acquireStart = std::chrono::steady_clock::now();
-    const VkResult acquireResult = vkAcquireNextImageKHR(
-        device_,
-        swapchain_,
-        UINT64_MAX,
-        imageAvailableSemaphores_[currentFrame_],
-        VK_NULL_HANDLE,
-        &imageIndex);
+    const bool windowed = usesWindowSurface();
+    std::uint32_t imageIndex = static_cast<std::uint32_t>(currentFrame_);
+    if (windowed) {
+        const auto acquireStart = std::chrono::steady_clock::now();
+        const VkResult acquireResult = vkAcquireNextImageKHR(
+            device_,
+            swapchain_,
+            UINT64_MAX,
+            imageAvailableSemaphores_[currentFrame_],
+            VK_NULL_HANDLE,
+            &imageIndex);
 
-    if (runOptions_.gpuTimingEnabled)
-        submissionCounters_.acquireMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
-    if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
-        framebufferResized_ = false;
-        recreateSwapchain();
-        return;
-    }
-    if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-        vkCheck(acquireResult, "vkAcquireNextImageKHR");
+        if (runOptions_.gpuTimingEnabled)
+            submissionCounters_.acquireMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
+        if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
+            framebufferResized_ = false;
+            recreateSwapchain();
+            return;
+        }
+        if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
+            vkCheck(acquireResult, "vkAcquireNextImageKHR");
+        }
     }
 
     const bool captureSequenceFrame =
@@ -270,18 +274,17 @@ void AzureRenderApp::drawFrame() {
         throw;
     }
 
-    const VkSemaphore waitSemaphores[] = {imageAvailableSemaphores_[currentFrame_]};
-    const VkPipelineStageFlags waitStages[] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
-    const VkSemaphore signalSemaphores[] = {renderFinishedSemaphores_[imageIndex]};
-
+    const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.waitSemaphoreCount = 1;
-    submitInfo.pWaitSemaphores = waitSemaphores;
-    submitInfo.pWaitDstStageMask = waitStages;
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffers_[currentFrame_];
-    submitInfo.signalSemaphoreCount = 1;
-    submitInfo.pSignalSemaphores = signalSemaphores;
+    if (windowed) {
+        submitInfo.waitSemaphoreCount = 1;
+        submitInfo.pWaitSemaphores = &imageAvailableSemaphores_[currentFrame_];
+        submitInfo.pWaitDstStageMask = &waitStage;
+        submitInfo.signalSemaphoreCount = 1;
+        submitInfo.pSignalSemaphores = &renderFinishedSemaphores_[imageIndex];
+    }
     const auto submitStart = std::chrono::steady_clock::now();
     const auto submitResult=vkQueueSubmit(graphicsQueue_,1,&submitInfo,inFlightFences_[currentFrame_]);
     if(submitResult!=VK_SUCCESS)abandonRecording();
@@ -350,24 +353,26 @@ void AzureRenderApp::drawFrame() {
         }
     }
 
-    VkPresentInfoKHR presentInfo{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
-    presentInfo.waitSemaphoreCount = 1;
-    presentInfo.pWaitSemaphores = signalSemaphores;
-    presentInfo.swapchainCount = 1;
-    presentInfo.pSwapchains = &swapchain_;
-    presentInfo.pImageIndices = &imageIndex;
+    if (windowed) {
+        VkPresentInfoKHR presentInfo{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+        presentInfo.waitSemaphoreCount = 1;
+        presentInfo.pWaitSemaphores = &renderFinishedSemaphores_[imageIndex];
+        presentInfo.swapchainCount = 1;
+        presentInfo.pSwapchains = &swapchain_;
+        presentInfo.pImageIndices = &imageIndex;
 
-    const auto presentStart = std::chrono::steady_clock::now();
-    const VkResult presentResult = vkQueuePresentKHR(presentQueue_, &presentInfo);
-    if (runOptions_.gpuTimingEnabled)
-        submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - presentStart).count();
-    if (presentResult == VK_ERROR_OUT_OF_DATE_KHR
-        || presentResult == VK_SUBOPTIMAL_KHR
-        || framebufferResized_) {
-        framebufferResized_ = false;
-        recreateSwapchain();
-    } else if (presentResult != VK_SUCCESS) {
-        vkCheck(presentResult, "vkQueuePresentKHR");
+        const auto presentStart = std::chrono::steady_clock::now();
+        const VkResult presentResult = vkQueuePresentKHR(presentQueue_, &presentInfo);
+        if (runOptions_.gpuTimingEnabled)
+            submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - presentStart).count();
+        if (presentResult == VK_ERROR_OUT_OF_DATE_KHR
+            || presentResult == VK_SUBOPTIMAL_KHR
+            || framebufferResized_) {
+            framebufferResized_ = false;
+            recreateSwapchain();
+        } else if (presentResult != VK_SUCCESS) {
+            vkCheck(presentResult, "vkQueuePresentKHR");
+        }
     }
     if (editorViewportResizeRequested_
 #if AZURE_WITH_EDITOR
@@ -1044,8 +1049,8 @@ void AzureRenderApp::recordCommandBuffer(
     resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};
     outputState.image = swapchainImages_[imageIndex];
-    // The attachment passes finish in PRESENT before graph capture starts.
-    outputState.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    // Match the attachment's final layout before a capture transitions the output.
+    outputState.newLayout = presentationOutputLayout();
     outputState.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     outputState.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     const auto output = graph.importImage("output", outputState);
@@ -1293,7 +1298,7 @@ void AzureRenderApp::recordCommandBuffer(
         else gradeInputs(pass);
     };
     auto displayTarget = output;
-    const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : presentationOutputLayout();
     std::optional<azurerender::RenderGraph::ResourceId> chromaticInput;
     std::optional<azurerender::RenderGraph::ResourceId> movementInput;
     const float seconds = static_cast<float>(frame.timeSeconds);
@@ -1493,141 +1498,44 @@ void AzureRenderApp::recordCommandBuffer(
     });
     if (screenshotBuffer != VK_NULL_HANDLE) {
         graph.use(capture, output, azurerender::RenderGraphUsage::TransferSrc, false);
-        const auto present = graph.addPass("present");
-        graph.use(present, output, azurerender::RenderGraphUsage::Present, false);
-        graph.dependsOn(present, capture);
+        if (usesWindowSurface()) {
+            const auto present = graph.addPass("present");
+            graph.use(present, output, azurerender::RenderGraphUsage::Present, false);
+            graph.dependsOn(present, capture);
+        }
     } else {
         graph.read(capture, output);
     }
-    std::string graphError;
-    if (!graph.compile(graphError)) throw std::runtime_error(graphError);
-    VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), "vkBeginCommandBuffer");
+    azurerender::ViewRecordingRequest request{};
+    request.commandBuffer = commandBuffer;
+    request.frameIndex = currentFrame_;
+    request.scenePassCount = scenePassCount;
+    request.parallelRecordingDisabled = runOptions_.parallelRecordingDisabled;
+    request.recordingStart = recordingStart;
     if (runOptions_.gpuTimingEnabled) {
-        vkCmdResetQueryPool(
-            commandBuffer,
-            timestampQueryPools_[currentFrame_],
-            0,
-            kTimestampQueryCount+(runOptions_.gpuPassTimingEnabled?2*kMaximumTimedPasses:0));
-        vkCmdWriteTimestamp(
-            commandBuffer,
-            VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-            timestampQueryPools_[currentFrame_],
-            0);
+        request.timestamps.pool = timestampQueryPools_[currentFrame_];
+        request.timestamps.frameQueryCount = kTimestampQueryCount;
     }
-
-    std::vector<std::vector<VkCommandBuffer>> recordedPasses(graph.passes().size());
-    std::vector<azurerender::RecordingWorkerPool::Task> recordingTasks;
-    std::size_t recordingTaskCount = 0;
-    if (!runOptions_.parallelRecordingDisabled) {
-        for (const auto& pass : graph.passes())
-            if (pass.parallelRecording)
-                recordingTaskCount += std::max<std::size_t>(1, pass.recordingChunks.size());
+    if (runOptions_.gpuPassTimingEnabled) {
+        request.timestamps.maximumTimedPasses = kMaximumTimedPasses;
+        request.timestamps.passNames = &timestampPassNames_[currentFrame_];
     }
-    recordingTasks.reserve(recordingTaskCount);
-    std::vector<azurerender::RenderGraph::PassId> recordingOrder;
-    if (!runOptions_.parallelRecordingDisabled) {
-        recordingOrder.reserve(graph.executionOrder().size());
-        for (const auto pass : graph.executionOrder())
-            if (graph.passes()[pass].parallelRecording)
-                recordingOrder.push_back(pass);
-    }
-    for (const auto pass : recordingOrder) {
-        if (runOptions_.parallelRecordingDisabled
-            || !graph.passes()[pass].parallelRecording) continue;
-        const auto chunkCount = std::max<std::size_t>(1, graph.passes()[pass].recordingChunks.size());
-        recordedPasses[pass].resize(chunkCount, VK_NULL_HANDLE);
-        for (std::size_t chunk = 0; chunk < chunkCount; ++chunk) {
-        recordingTasks.push_back([&, pass, chunk](std::size_t worker) {
-            const auto secondary = workerCommandPools_->allocate(currentFrame_, worker);
-            VkCommandBufferInheritanceInfo inheritance{
-                VK_STRUCTURE_TYPE_COMMAND_BUFFER_INHERITANCE_INFO};
-            inheritance.renderPass = graph.passes()[pass].renderPass.renderPass;
-            inheritance.framebuffer = graph.passes()[pass].renderPass.framebuffer;
-            VkCommandBufferBeginInfo secondaryBegin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-            secondaryBegin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-            if (inheritance.renderPass != VK_NULL_HANDLE)
-                secondaryBegin.flags |= VK_COMMAND_BUFFER_USAGE_RENDER_PASS_CONTINUE_BIT;
-            secondaryBegin.pInheritanceInfo = &inheritance;
-            vkCheck(vkBeginCommandBuffer(secondary, &secondaryBegin), "vkBeginCommandBuffer(worker)");
-            azurerender::rhi::VulkanCommandRecorder workerRecorder(secondary, true);
-            if (graph.passes()[pass].recordingChunks.empty()) graph.passes()[pass].recordCommands(workerRecorder);
-            else graph.passes()[pass].recordingChunks[chunk](workerRecorder);
-            vkCheck(vkEndCommandBuffer(secondary), "vkEndCommandBuffer(worker)");
-            recordedPasses[pass][chunk] = secondary;
-        });
-        }
-    }
-    const auto workerStart = std::chrono::steady_clock::now();
-    recordingWorkers_.runAdaptive(std::move(recordingTasks));
-    std::function<void(azurerender::RenderGraph::PassId,bool)> passTiming;
-    std::vector<int> passSlots;
-    if(runOptions_.gpuPassTimingEnabled){
-        auto& names=timestampPassNames_[currentFrame_];names.clear();passSlots.assign(graph.passes().size(),-1);
-        for(const auto pass:graph.executionOrder()){
-            if(names.size()==kMaximumTimedPasses)break;
-            passSlots[pass]=static_cast<int>(names.size());names.push_back(graph.passes()[pass].name);
-        }
-        passTiming=[&](azurerender::RenderGraph::PassId pass,bool begin){
-            const int slot=passSlots[pass];if(slot<0)return;
-            commandRecorder.writeTimestamp(timestampQueryPools_[currentFrame_],kTimestampQueryCount+2*static_cast<unsigned>(slot)+(begin?0:1),VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-        };
-    }
-    const auto executionStart = std::chrono::steady_clock::now();
-    graph.execute(&commandRecorder, [&](azurerender::RenderGraph::PassId pass) {
-        if (recordedPasses[pass].empty()) {
-            if (runOptions_.parallelRecordingDisabled && pass < scenePassCount
-                && graph.passes()[pass].recordCommands) {
-                const auto& scenePass = graph.passes()[pass];
-                if (scenePass.graphicsPass) serialSceneRecorder.beginRenderPass(scenePass.renderPass);
-                scenePass.recordCommands(serialSceneRecorder);
-                if (scenePass.graphicsPass) serialSceneRecorder.endRenderPass();
-                return true;
-            }
-            return false;
-        }
-        const auto& graphics = graph.passes()[pass].renderPass;
-        if (graphics.renderPass != VK_NULL_HANDLE) {
-            VkRenderPassBeginInfo renderBegin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
-            renderBegin.renderPass = graphics.renderPass;
-            renderBegin.framebuffer = graphics.framebuffer;
-            renderBegin.renderArea.extent = graphics.extent;
-            renderBegin.clearValueCount = static_cast<std::uint32_t>(graphics.clearValues.size());
-            renderBegin.pClearValues = graphics.clearValues.data();
-            vkCmdBeginRenderPass(commandBuffer, &renderBegin, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
-        }
-        vkCmdExecuteCommands(commandBuffer, static_cast<std::uint32_t>(recordedPasses[pass].size()), recordedPasses[pass].data());
-        serialSceneRecorder.invalidatePipelineBindings();
-        if (graphics.renderPass != VK_NULL_HANDLE) vkCmdEndRenderPass(commandBuffer);
-        return true;
-    }, runOptions_.parallelRecordingDisabled,passTiming);
+    const auto metrics = azurerender::recordView(
+        graph, commandRecorder, serialSceneRecorder, *workerCommandPools_, recordingWorkers_, request);
     if (runOptions_.gpuTimingEnabled) {
-        const auto executionEnd = std::chrono::steady_clock::now();
-        submissionCounters_.graphPreparationMilliseconds +=
-            std::chrono::duration<double, std::milli>(workerStart - recordingStart).count();
-        submissionCounters_.workerWaitMilliseconds +=
-            std::chrono::duration<double, std::milli>(executionStart - workerStart).count();
-        submissionCounters_.graphExecutionMilliseconds +=
-            std::chrono::duration<double, std::milli>(executionEnd - executionStart).count();
+        submissionCounters_.graphPreparationMilliseconds += metrics.preparationMilliseconds;
+        submissionCounters_.workerWaitMilliseconds += metrics.workerMilliseconds;
+        submissionCounters_.graphExecutionMilliseconds += metrics.executionMilliseconds;
         ++submissionCounters_.frames;
         submissionCounters_.instances += frameCounters.instances;
         submissionCounters_.indirectDrawCalls += frameCounters.indirectDrawCalls;
         submissionCounters_.visibleInstances += frameCounters.visibleInstances;
-        submissionCounters_.recordingMilliseconds +=
-            std::chrono::duration<double, std::milli>(
-                std::chrono::steady_clock::now() - recordingStart).count();
-        submissionCounters_.workerRecordedPasses += static_cast<std::uint64_t>(
-            std::count_if(recordedPasses.begin(), recordedPasses.end(),
-                [](const auto& buffers) { return !buffers.empty(); }));
-        for (const auto& buffers : recordedPasses)
-            submissionCounters_.workerRecordedChunks += buffers.size();
+        submissionCounters_.recordingMilliseconds += metrics.recordingMilliseconds;
+        submissionCounters_.workerRecordedPasses += metrics.workerPasses;
+        submissionCounters_.workerRecordedChunks += metrics.workerChunks;
         submissionCounters_.drawCalls += frameCounters.drawCalls;
-        submissionCounters_.descriptorSetBinds +=
-            frameCounters.descriptorSetBinds;
+        submissionCounters_.descriptorSetBinds += frameCounters.descriptorSetBinds;
         submissionCounters_.pipelineBinds += frameCounters.pipelineBinds;
-        submissionCounters_.pushConstantUpdates +=
-            frameCounters.pushConstantUpdates;
+        submissionCounters_.pushConstantUpdates += frameCounters.pushConstantUpdates;
     }
-
-    vkCheck(vkEndCommandBuffer(commandBuffer), "vkEndCommandBuffer");
 }

@@ -6,6 +6,8 @@
 
 #include "app/AzureRenderApp.hpp"
 #include "app/CommandLine.hpp"
+#include "platform/GlfwFrontend.hpp"
+#include "platform/HeadlessFrontend.hpp"
 #include "platform/NativeArguments.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/ResourceLocator.hpp"
@@ -130,7 +132,8 @@ int main(int argc, char** argv) {
         if (projectPath.empty() && cli.scenePath.empty())
             throw std::runtime_error("Player requires --project or --scene");
         azurerender::RuntimeDiagnostics::instance().configure("captures/azureplayer.log.jsonl");
-        AzureRenderApp app;
+        AzureRenderApp app(cli.options.headless ? azurerender::makeHeadlessHostFrontend
+                                                 : azurerender::makeGlfwHostFrontend);
         app.run(cli.options, std::filesystem::u8path(saveRoot));
         return EXIT_SUCCESS;
     } catch (const std::exception& error) {

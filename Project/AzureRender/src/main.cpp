@@ -6,6 +6,7 @@
 #endif
 #include "app/AzureRenderApp.hpp"
 #include "app/CommandLine.hpp"
+#include "platform/GlfwFrontend.hpp"
 #include "platform/NativeArguments.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/EditorSession.hpp"
@@ -64,6 +65,10 @@ int main(const int argumentCount, char** argumentValues) {
                 "cli", "AzureRender " AZURERENDER_VERSION);
             return EXIT_SUCCESS;
         }
+        if (options.headless) {
+            throw azurerender::CommandLineError(azurerender::CommandLineErrorCode::InvalidCombination,
+                "--headless", "Headless rendering is available in AzurePlayer");
+        }
         if (commandLine.checkResources) {
             const azurerender::ResourceLocator locator(std::filesystem::u8path(options.resourceRoot));
             azurerender::RuntimeDiagnostics::instance().print(
@@ -91,7 +96,7 @@ int main(const int argumentCount, char** argumentValues) {
         }
         if(projectCenter) {
             std::shared_ptr<azurerender::EditorContext> context;
-            { AzureRenderApp startup;context=startup.showProjectCenter(options); }
+            { AzureRenderApp startup(azurerender::makeGlfwHostFrontend);context=startup.showProjectCenter(options); }
             if(!context)return EXIT_SUCCESS;
             options.editorMode=true;options.projectFile=context->project().file.u8string();
             options.sceneDocument=context->scene();options.renderSettings=context->renderSettings();
@@ -133,7 +138,7 @@ int main(const int argumentCount, char** argumentValues) {
             catch(const std::exception& error) {
                 azurerender::RuntimeDiagnostics::instance().warning(
                     "project", std::string("Project opening failed: ") + error.what());
-                AzureRenderApp startup;
+                AzureRenderApp startup(azurerender::makeGlfwHostFrontend);
                 context=startup.showProjectCenter(options,options.projectFile);
             }
             if(!context)return EXIT_SUCCESS;options.projectFile=context->project().file.u8string();
@@ -161,7 +166,7 @@ int main(const int argumentCount, char** argumentValues) {
                 std::make_shared<azurerender::GeometryProcessCompiler>(*compiler/name,std::filesystem::temp_directory_path()/"AzureRender-procedural"));
             else options.editorSession->log("Procedural compiler service is unavailable");
         }
-        AzureRenderApp application;
+        AzureRenderApp application(azurerender::makeGlfwHostFrontend);
         application.run(options);
     } catch (const azurerender::CommandLineError& exception) {
         constexpr auto code = azurerender::DiagnosticCode::InvalidArguments;

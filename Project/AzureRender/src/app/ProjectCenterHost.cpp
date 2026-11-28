@@ -2,7 +2,6 @@
 #include "ui/BrandMark.hpp"
 #include "platform/WindowIcon.hpp"
 #include "AzureRenderApp.hpp"
-#include "platform/GlfwFrontend.hpp"
 #include "editor/EditorWorkspace.hpp"
 #include "editor/EditorTheme.hpp"
 #include "editor/projects/ProjectCenterController.hpp"
@@ -27,8 +26,10 @@ std::shared_ptr<azurerender::EditorContext> AzureRenderApp::showProjectCenter(co
             if(language==1)azurerender::ui::setLanguage(azurerender::ui::Language::English);}
     }catch(const std::exception&){/* The editor settings loader reports malformed preferences. */}
     runOptions_=options; runOptions_.captureDirectory=(azurerender::EditorWorkspace::configDirectory()/"logs").u8string();
-    azurerender::GlfwFrontendConfig config;config.width=options.width;config.height=options.height;
-    frontend_=std::make_unique<azurerender::GlfwFrontend>(config);
+    azurerender::HostFrontendConfig config;
+    config.width = options.width;
+    config.height = options.height;
+    createFrontend(config);
     azurerender::setWindowIcon(frontend_->nativeHandle(),64,azurerender::ui::brandPixels(64));
     createInstance();setupDebugMessenger();createSurface();pickPhysicalDevice();createLogicalDevice();
     if(findQueueFamilies(physicalDevice_).present!=findQueueFamilies(physicalDevice_).graphics)
@@ -68,8 +69,8 @@ std::shared_ptr<azurerender::EditorContext> AzureRenderApp::showProjectCenter(co
         while(!frontend_->shouldClose() || controller.busy()) {
             frontend_->pollEvents();controller.poll();if(frontend_->shouldClose()&&!controller.busy())break;
             if(auto ready=controller.takeReady()){release();return ready;}
-            if(frontend_->shouldClose()){glfwWaitEventsTimeout(.01);continue;}
-            const auto [w,h]=frontend_->framebufferSize();if(w<=0||h<=0){glfwWaitEventsTimeout(.05);continue;}
+            if(frontend_->shouldClose()){frontend_->waitEventsTimeout(.01);continue;}
+            const auto [w,h]=frontend_->framebufferSize();if(w<=0||h<=0){frontend_->waitEventsTimeout(.05);continue;}
             if(w!=window.Width||h!=window.Height) {vkDeviceWaitIdle(device_);ImGui_ImplVulkanH_CreateOrResizeWindow(instance_,physicalDevice_,device_,&window,graphicsQueueFamily_,nullptr,w,h,2,0);}
             float dpi=1,dy=1;glfwGetWindowContentScale(frontend_->nativeHandle(),&dpi,&dy);if(std::abs(dpi-scale)>.01F){scale=dpi;azurerender::EditorTheme::apply(scale);}
             ImGui_ImplVulkan_NewFrame();ImGui_ImplGlfw_NewFrame();playback.beginFrame(frames,widgets);ImGui::NewFrame();

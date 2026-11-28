@@ -59,6 +59,8 @@ struct AzureRenderOptions {
     bool visibilityPrototype = false;
     bool multiDrawIndirectDisabled = false;
     bool fixedFrameStep = false;
+    bool headless = false;
+    std::optional<float> gameUiScale;
     // QA stress knob: clone the default asset entity N times onto a grid to
     // measure submission cost scaling with instance count.
     std::uint32_t instanceCount = 1;

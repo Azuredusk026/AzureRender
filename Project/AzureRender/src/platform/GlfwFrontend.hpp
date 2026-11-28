@@ -1,5 +1,7 @@
 #pragma once
 
+#include "platform/HostFrontend.hpp"
+
 #include <GLFW/glfw3.h>
 
 #include <cstdint>
@@ -8,61 +10,46 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#include "platform/FileDropEvent.hpp"
 
 namespace azurerender {
 
-enum class WindowMode { Windowed, Borderless };
-enum class WindowResolution { HD, HDPlus, FullHD, Custom };
-
-struct WindowPresentation {
-    WindowMode mode;
-    WindowResolution resolution;
-    bool alwaysOnTop;
-};
-
-struct GlfwFrontendConfig {
-    std::uint32_t width = 1280;
-    std::uint32_t height = 720;
-    std::string title = "AzureRender";
-    bool resizable = true;
-    bool visible = true;
-    bool decorated = true;
-    void* userPointer = nullptr;
-    GLFWframebuffersizefun framebufferSizeCallback = nullptr;
-    GLFWkeyfun keyCallback = nullptr;
-    GLFWscrollfun scrollCallback = nullptr;
-    GLFWdropfun dropCallback = nullptr;
-};
-
-class GlfwFrontend final {
+class GlfwFrontend final : public HostFrontend {
 public:
-    explicit GlfwFrontend(const GlfwFrontendConfig& config);
+    explicit GlfwFrontend(const HostFrontendConfig& config);
     GlfwFrontend(const GlfwFrontend&) = delete;
     GlfwFrontend& operator=(const GlfwFrontend&) = delete;
-    ~GlfwFrontend();
+    ~GlfwFrontend() override;
 
-    [[nodiscard]] GLFWwindow* nativeHandle() const { return window_; }
-    [[nodiscard]] bool shouldClose() const;
-    [[nodiscard]] bool isForeground() const;
-    [[nodiscard]] double timeSeconds() const;
-    [[nodiscard]] std::pair<int, int> framebufferSize() const;
-    [[nodiscard]] std::vector<const char*> requiredVulkanExtensions() const;
-    void applyWindowPresentation(WindowMode mode, WindowResolution resolution, bool alwaysOnTop);
-    [[nodiscard]] WindowPresentation windowPresentation();
-    void setTopmostMenu(bool enabled, std::string_view caption = {});
-    [[nodiscard]] bool consumeTopmostMenuToggle();
-    void setDisplayAwake(bool enabled);
-    [[nodiscard]] bool displayWakeRequested() const { return displayPowerRequest_ != nullptr; }
-    bool updatePresentationSync(bool synchronized);
+    [[nodiscard]] GLFWwindow* nativeHandle() const override { return window_; }
+    [[nodiscard]] HostPointerState pointerState() const override;
+    [[nodiscard]] float contentScale() const override;
+    [[nodiscard]] bool keyDown(int key) const override;
+    void setCursorCaptured(bool captured) const override;
+    [[nodiscard]] bool shouldClose() const override;
+    void cancelCloseRequest() const override;
+    [[nodiscard]] bool isForeground() const override;
+    [[nodiscard]] double timeSeconds() const override;
+    [[nodiscard]] std::pair<int, int> framebufferSize() const override;
+    [[nodiscard]] std::vector<const char*> requiredVulkanExtensions() const override;
+    void applyWindowPresentation(WindowMode mode, WindowResolution resolution, bool alwaysOnTop) override;
+    [[nodiscard]] WindowPresentation windowPresentation() override;
+    void setTopmostMenu(bool enabled, std::string_view caption = {}) override;
+    [[nodiscard]] bool consumeTopmostMenuToggle() override;
+    void setDisplayAwake(bool enabled) override;
+    [[nodiscard]] bool displayWakeRequested() const override { return displayPowerRequest_ != nullptr; }
+    bool updatePresentationSync(bool synchronized) override;
 
-    void pollEvents() const;
-    void recordFileDrop(int count,const char** paths);
-    std::vector<FileDropEvent> consumeFileDrops(){auto result=std::move(fileDrops_);fileDrops_.clear();return result;}
-    void waitEvents() const;
-    void waitEventsTimeout(double timeoutSeconds) const;
-    void requestClose() const;
-    VkSurfaceKHR createSurface(VkInstance instance) const;
+    void pollEvents() const override;
+    void recordFileDrop(int count, const char** paths) override;
+    std::vector<FileDropEvent> consumeFileDrops() override {
+        auto result = std::move(fileDrops_);
+        fileDrops_.clear();
+        return result;
+    }
+    void waitEvents() const override;
+    void waitEventsTimeout(double timeoutSeconds) const override;
+    void requestClose() const override;
+    VkSurfaceKHR createSurface(VkInstance instance) const override;
 
 private:
     GLFWwindow* window_ = nullptr;
@@ -81,5 +68,7 @@ private:
     void* displayPowerRequest_ = nullptr;
     bool synchronizedPresentation_ = true;
 };
+
+std::unique_ptr<HostFrontend> makeGlfwHostFrontend(const HostFrontendConfig& config);
 
 }  // namespace azurerender

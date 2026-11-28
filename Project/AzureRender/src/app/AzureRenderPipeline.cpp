@@ -124,7 +124,7 @@ void AzureRenderApp::createPostProcessRenderPass() {
     colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     colorAttachment.finalLayout = editorUiEnabled_
         ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        : VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+        : presentationOutputLayout();
 
     VkAttachmentReference colorReference{};
     colorReference.attachment = 0;

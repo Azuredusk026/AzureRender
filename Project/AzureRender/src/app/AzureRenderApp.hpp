@@ -10,7 +10,8 @@
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
 #include "runtime/ModuleAssembly.hpp"
-#include "validation/ValidationTransport.hpp"
+#include "app/HostValidationSession.hpp"
+#include "platform/HostFrontend.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/EngineSettings.hpp"
@@ -56,7 +57,6 @@ namespace azurerender {
 class EditorSession;
 class EditorContext;
 class EditorAutomation;
-class GlfwFrontend;
 class ImGuiEditorLayer;
 class ISceneRenderer;
 struct RenderContext;
@@ -70,6 +70,7 @@ namespace azurerender::rhi { class VulkanPipelineCache;struct RenderPassDesc; }
 class AzureRenderApp final {
 public:
     AzureRenderApp();
+    explicit AzureRenderApp(azurerender::HostFrontendFactory frontendFactory);
     AzureRenderApp(const AzureRenderApp&) = delete;
     AzureRenderApp& operator=(const AzureRenderApp&) = delete;
     ~AzureRenderApp();
@@ -116,9 +117,7 @@ private:
     azurerender::RenderSettings effectiveRenderSettings_;
     void initializeSettings();
     std::uint64_t settingsRevision_=0;
-    std::unique_ptr<azurerender::ObservationRegistry> observations_;
-    std::unique_ptr<azurerender::ValidationService> validation_;
-    std::unique_ptr<azurerender::ValidationTransport> validationTransport_;
+    std::unique_ptr<azurerender::HostValidationSession> validation_;
     std::uint64_t validationScreenshots_=0;
     void initializeValidation();
     void finishValidation();
@@ -223,7 +222,8 @@ private:
     };
     static_assert(sizeof(HudVertex) == 12);
 
-    std::unique_ptr<azurerender::GlfwFrontend> frontend_;
+    azurerender::HostFrontendFactory frontendFactory_;
+    std::unique_ptr<azurerender::HostFrontend> frontend_;
 #if AZURE_WITH_EDITOR
     std::unique_ptr<azurerender::ImGuiEditorLayer> editorLayer_;
     std::array<float,3> savedEditorCamera_{},savedEditorTarget_{};
@@ -312,6 +312,10 @@ private:
     bool shaderFloatControls2Enabled_ = false;
 
     VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
+    std::vector<azurerender::rhi::GpuImage> offscreenOutputImages_;
+    [[nodiscard]] bool usesWindowSurface() const { return surface_ != VK_NULL_HANDLE; }
+    [[nodiscard]] VkImageLayout presentationOutputLayout() const;
+    void createOffscreenOutput();
     VkFormat swapchainFormat_ = VK_FORMAT_UNDEFINED;
     VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
     VkExtent2D swapchainExtent_{};
@@ -434,6 +438,7 @@ private:
     std::vector<VkFence> inFlightFences_;
     std::size_t currentFrame_ = 0;
 
+    void createFrontend(const azurerender::HostFrontendConfig& config);
     void initWindow();
     void initVulkan(const std::string& assetPath);
     void initEditorUi();
