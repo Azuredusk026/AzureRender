@@ -767,6 +767,10 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  \"pipelineInspection\": " << (pipelineInspection_ ? pipelineInspection_->jsonReport() : "null") << ",\n"
         << "  \"runtimeTraceFrames\": " << gameRouteFrames_.size() << ",\n"
         << "  \"gpuPassTimings\": " << passTimings.dump() << ",\n"
+        << "  \"deviceExecution\": " << nlohmann::json{
+            {"graphicsFamily", graphicsQueueFamily_},
+            {"computeFamily", computeQueue_ ? nlohmann::json(computeQueueFamily_) : nlohmann::json(nullptr)},
+            {"dynamicRendering", dynamicRenderingEnabled_}}.dump() << ",\n"
         << "  \"timestampPeriodNanoseconds\": "
         << timestampPeriodNanoseconds_ << ",\n"
         << "  \"shadowAverageMs\": " << shadowAverage << ",\n"

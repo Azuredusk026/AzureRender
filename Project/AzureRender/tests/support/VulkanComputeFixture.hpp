@@ -2,6 +2,7 @@
 #include "rhi/GpuAllocator.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/VulkanDepthBias.hpp"
+#include "rhi/QueueOwnership.hpp"
 #include <atomic>
 #include <functional>
 #include <iostream>
@@ -27,11 +28,13 @@ public:
     VkCommandPool pool=VK_NULL_HANDLE;
     VkPhysicalDeviceProperties properties{};
     std::uint32_t family=0,timestampBits=0;
+    std::uint32_t computeFamily=VK_QUEUE_FAMILY_IGNORED;
+    VkQueue computeQueue=VK_NULL_HANDLE;
     std::atomic<unsigned> errors{0};
     rhi::GpuAllocator allocator;
     std::unique_ptr<rhi::VulkanRhi> backend;
 
-    explicit VulkanComputeFixture(bool graphics=false,bool sampleShading=false,bool exactDepthBias=false,bool primitiveIdentity=false,bool quadControl=false,bool fragmentAtomics=false,bool captureWarnings=false,bool anisotropy=false,bool bindless=false,const std::string& requestedDevice={}) {
+    explicit VulkanComputeFixture(bool graphics=false,bool sampleShading=false,bool exactDepthBias=false,bool primitiveIdentity=false,bool quadControl=false,bool fragmentAtomics=false,bool captureWarnings=false,bool anisotropy=false,bool bindless=false,const std::string& requestedDevice={},bool separateCompute=false) {
         try {
             VkApplicationInfo application{VK_STRUCTURE_TYPE_APPLICATION_INFO};
             application.pApplicationName="AzureRender Compute Contract";application.apiVersion=VK_API_VERSION_1_3;
@@ -76,6 +79,14 @@ public:
             const float priority=1;
             VkDeviceQueueCreateInfo queueInfo{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
             queueInfo.queueFamilyIndex=family;queueInfo.queueCount=1;queueInfo.pQueuePriorities=&priority;
+            std::vector<VkDeviceQueueCreateInfo> queueInfos{queueInfo};
+            if(separateCompute) {
+                computeFamily=rhi::dedicatedComputeFamily(families,family);
+                if(computeFamily!=VK_QUEUE_FAMILY_IGNORED) {
+                    queueInfos.push_back(queueInfo);
+                    queueInfos.back().queueFamilyIndex=computeFamily;
+                }
+            }
             VkPhysicalDeviceFeatures features{};vkGetPhysicalDeviceFeatures(physical,&features);
             VkPhysicalDeviceFeatures used{};used.shaderStorageImageExtendedFormats=features.shaderStorageImageExtendedFormats;
             if(anisotropy&&!features.samplerAnisotropy)throw VulkanFeatureUnavailable("Sampler anisotropy is unavailable");
@@ -90,7 +101,7 @@ public:
                 used.independentBlend=VK_TRUE;used.samplerAnisotropy=features.samplerAnisotropy;
             }
             VkDeviceCreateInfo deviceInfo{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
-            deviceInfo.queueCreateInfoCount=1;deviceInfo.pQueueCreateInfos=&queueInfo;deviceInfo.pEnabledFeatures=&used;
+            deviceInfo.queueCreateInfoCount=static_cast<std::uint32_t>(queueInfos.size());deviceInfo.pQueueCreateInfos=queueInfos.data();deviceInfo.pEnabledFeatures=&used;
             VkPhysicalDeviceDepthBiasControlFeaturesEXT biasFeatures{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT};
             const char* biasExtension=VK_EXT_DEPTH_BIAS_CONTROL_EXTENSION_NAME;
             if(exactDepthBias){
@@ -124,6 +135,7 @@ public:
             }
             vkRequire(vkCreateDevice(physical,&deviceInfo,nullptr,&device),"vkCreateDevice");
             vkGetDeviceQueue(device,family,0,&queue);
+            if(computeFamily!=VK_QUEUE_FAMILY_IGNORED)vkGetDeviceQueue(device,computeFamily,0,&computeQueue);
             VkCommandPoolCreateInfo commandInfo{VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};commandInfo.queueFamilyIndex=family;
             vkRequire(vkCreateCommandPool(device,&commandInfo,nullptr,&pool),"vkCreateCommandPool");
             allocator.initialize(instance,physical,device,VK_API_VERSION_1_3);

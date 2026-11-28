@@ -555,6 +555,7 @@ void NullCommandRecorder::dispatch(
 }
 
 void NullCommandRecorder::bufferBarrier(const BufferBarrierDesc& barrier) {
+    barrier.ownership.validate();
     calls.push_back(
         {"bufferBarrier",
          hexHandle(barrier.buffer) + " offset="

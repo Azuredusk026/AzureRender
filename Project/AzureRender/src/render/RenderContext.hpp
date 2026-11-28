@@ -168,6 +168,10 @@ struct RenderContext {
     const std::map<std::string,std::shared_ptr<const LoadedAsset>>* preparedMeshes=nullptr;
     VkDevice device = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+    // Dedicated queue for owner-synchronized, independent work. The recording owner
+    // submits its semaphores and retires its resources before closing the view.
+    VkQueue computeQueue = VK_NULL_HANDLE;
+    std::uint32_t computeQueueFamily = VK_QUEUE_FAMILY_IGNORED;
     VkQueue graphicsQueue = VK_NULL_HANDLE;
     std::uint32_t graphicsQueueFamily = 0;
     VkCommandPool commandPool = VK_NULL_HANDLE;

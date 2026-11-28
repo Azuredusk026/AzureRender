@@ -277,6 +277,16 @@ struct RenderPassBeginDesc {
     std::vector<VkClearValue> clearValues;
 };
 
+struct QueueFamilyTransfer {
+    std::uint32_t source = VK_QUEUE_FAMILY_IGNORED;
+    std::uint32_t destination = VK_QUEUE_FAMILY_IGNORED;
+
+    void validate() const {
+        if ((source == VK_QUEUE_FAMILY_IGNORED) != (destination == VK_QUEUE_FAMILY_IGNORED))
+            throw std::invalid_argument("Queue ownership requires a source and a destination family");
+    }
+};
+
 struct ImageBarrierDesc {
     VkImage image = VK_NULL_HANDLE;
     VkImageLayout oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -290,6 +300,7 @@ struct ImageBarrierDesc {
     std::uint32_t baseMipLevel = 0;
     std::uint32_t layerCount = 1;
     std::uint32_t baseArrayLayer = 0;
+    QueueFamilyTransfer ownership{};
 };
 
 struct BufferBarrierDesc {
@@ -300,9 +311,11 @@ struct BufferBarrierDesc {
     VkPipelineStageFlags dstStageMask = 0;
     VkAccessFlags srcAccessMask = 0;
     VkAccessFlags dstAccessMask = 0;
+    QueueFamilyTransfer ownership{};
 };
 
 inline void validateImageBarrier(const ImageBarrierDesc& barrier) {
+    barrier.ownership.validate();
     if ((barrier.srcStageMask == 0) != (barrier.dstStageMask == 0))
         throw std::invalid_argument("Image barrier requires both pipeline stages");
     if (barrier.mipLevels == 0 || barrier.layerCount == 0 || barrier.aspectMask == 0)

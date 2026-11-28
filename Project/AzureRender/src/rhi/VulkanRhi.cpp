@@ -1003,8 +1003,8 @@ VkImageMemoryBarrier makeImageBarrier(const ImageBarrierDesc& barrier,
         VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
     imageBarrier.oldLayout = barrier.oldLayout;
     imageBarrier.newLayout = barrier.newLayout;
-    imageBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    imageBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    imageBarrier.srcQueueFamilyIndex = barrier.ownership.source;
+    imageBarrier.dstQueueFamilyIndex = barrier.ownership.destination;
     imageBarrier.image = barrier.image;
     imageBarrier.subresourceRange.aspectMask = barrier.aspectMask;
     imageBarrier.subresourceRange.baseMipLevel = barrier.baseMipLevel;
@@ -1107,12 +1107,13 @@ void VulkanCommandRecorder::dispatch(
 }
 
 void VulkanCommandRecorder::bufferBarrier(const BufferBarrierDesc& barrier) {
+    barrier.ownership.validate();
     VkBufferMemoryBarrier bufferBarrier{
         VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER};
     bufferBarrier.srcAccessMask = barrier.srcAccessMask;
     bufferBarrier.dstAccessMask = barrier.dstAccessMask;
-    bufferBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    bufferBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    bufferBarrier.srcQueueFamilyIndex = barrier.ownership.source;
+    bufferBarrier.dstQueueFamilyIndex = barrier.ownership.destination;
     bufferBarrier.buffer = barrier.buffer;
     bufferBarrier.offset = barrier.offset;
     bufferBarrier.size = barrier.size;
@@ -1147,7 +1148,8 @@ void VulkanCommandRecorder::bufferBarriers(const BufferBarrierDesc* barriers,std
         auto batch=std::find_if(batches.begin(),batches.end(),[&](const auto& value){return value.source==source&&value.destination==destination;});
         if(batch==batches.end()){batches.push_back({source,destination,{}});batch=std::prev(batches.end());}
         VkBufferMemoryBarrier entry{VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER};entry.srcAccessMask=barrier.srcAccessMask;entry.dstAccessMask=barrier.dstAccessMask;
-        entry.srcQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;entry.dstQueueFamilyIndex=VK_QUEUE_FAMILY_IGNORED;
+        barrier.ownership.validate();
+        entry.srcQueueFamilyIndex=barrier.ownership.source;entry.dstQueueFamilyIndex=barrier.ownership.destination;
         entry.buffer=barrier.buffer;entry.offset=barrier.offset;entry.size=barrier.size;batch->buffers.push_back(entry);
     }
     flush();

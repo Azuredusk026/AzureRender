@@ -272,6 +272,8 @@ private:
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
     VkDevice device_ = VK_NULL_HANDLE;
     VkQueue graphicsQueue_ = VK_NULL_HANDLE;
+    VkQueue computeQueue_ = VK_NULL_HANDLE;
+    std::uint32_t computeQueueFamily_ = VK_QUEUE_FAMILY_IGNORED;
     VkQueue presentQueue_ = VK_NULL_HANDLE;
     std::uint32_t graphicsQueueFamily_ = 0;
     double timestampPeriodNanoseconds_ = 0.0;

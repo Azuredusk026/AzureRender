@@ -1,4 +1,5 @@
 #include "rhi/VulkanDepthBias.hpp"
+#include "rhi/QueueOwnership.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
@@ -673,6 +674,8 @@ void AzureRenderApp::buildRenderContext(
     context.physicalDevice = physicalDevice_;
     context.graphicsQueue = graphicsQueue_;
     context.graphicsQueueFamily = graphicsQueueFamily_;
+    context.computeQueue = computeQueue_;
+    context.computeQueueFamily = computeQueueFamily_;
     context.commandPool = commandPool_;
     context.allocator = &gpuAllocator_;
     context.rhi = rhi_.get();
@@ -1572,7 +1575,14 @@ void AzureRenderApp::pickPhysicalDevice() {
 void AzureRenderApp::createLogicalDevice() {
     const QueueFamilyIndices indices = findQueueFamilies(physicalDevice_);
     graphicsQueueFamily_ = *indices.graphics;
-    const std::set uniqueFamilies = {*indices.graphics, *indices.present};
+    std::uint32_t familyCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice_, &familyCount, nullptr);
+    std::vector<VkQueueFamilyProperties> families(familyCount);
+    vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice_, &familyCount, families.data());
+    families.resize(familyCount);
+    computeQueueFamily_ = azurerender::rhi::dedicatedComputeFamily(families, graphicsQueueFamily_);
+    std::set uniqueFamilies = {*indices.graphics, *indices.present};
+    if (computeQueueFamily_ != VK_QUEUE_FAMILY_IGNORED) uniqueFamilies.insert(computeQueueFamily_);
     const float priority = 1.0F;
     std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
     queueCreateInfos.reserve(uniqueFamilies.size());
@@ -1710,6 +1720,8 @@ void AzureRenderApp::createLogicalDevice() {
         azurerender::rhi::PipelineStatisticsOptions{runOptions_.pipelineStatistics,statisticsQuery});
     vkGetDeviceQueue(device_, *indices.graphics, 0, &graphicsQueue_);
     vkGetDeviceQueue(device_, *indices.present, 0, &presentQueue_);
+    if (computeQueueFamily_ != VK_QUEUE_FAMILY_IGNORED)
+        vkGetDeviceQueue(device_, computeQueueFamily_, 0, &computeQueue_);
     const std::filesystem::path capabilityDirectory = runOptions_.captureDirectory.empty()
         ? std::filesystem::path("captures") : std::filesystem::u8path(runOptions_.captureDirectory);
     static_cast<void>(azurerender::writeGpuCapabilityReport(physicalDevice_,
