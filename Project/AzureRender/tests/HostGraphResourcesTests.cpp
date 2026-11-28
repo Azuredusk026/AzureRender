@@ -1,0 +1,100 @@
+#include "app/ViewExecution.hpp"
+#include "render/RenderGraph.hpp"
+#include "render/RecordingWorkerPool.hpp"
+#include "render/TransientResourcePool.hpp"
+#include "rhi/WorkerCommandPools.hpp"
+#include "support/VulkanComputeFixture.hpp"
+
+#include <array>
+
+using namespace azurerender;
+using test::vkRequire;
+
+namespace {
+void check(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+void exercise(test::VulkanComputeFixture& host) {
+    TransientResourcePool pool(host.allocator);
+    RecordingWorkerPool workers(1);
+    rhi::WorkerCommandPools workerPools(host.device, host.family, 1, 1);
+    std::array<VkCommandBuffer, 3> commands{};
+    VkCommandBufferAllocateInfo allocate{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+    allocate.commandPool = host.pool;
+    allocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    allocate.commandBufferCount = static_cast<std::uint32_t>(commands.size());
+    vkRequire(vkAllocateCommandBuffers(host.device, &allocate, commands.data()), "allocate view commands");
+    auto readback = host.allocator.createBuffer(256, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+    auto release = std::unique_ptr<void, std::function<void(void*)>>(&host, [&](void*) {
+        vkDeviceWaitIdle(host.device);
+        host.allocator.destroyBuffer(readback);
+    });
+    const auto record = [&](unsigned frame) {
+        const auto command = commands[frame - 1];
+        RenderGraph graph;
+        const auto scratch = graph.createTransientBuffer("view-stage", 256,
+            VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+        const auto fill = graph.addCommandPass("write", [&](auto&) {
+            vkCmdFillBuffer(command, graph.buffer(scratch), 0, 256, frame);
+        });
+        graph.use(fill, scratch, RenderGraphUsage::TransferDst, true);
+        const auto copy = graph.addCommandPass("readback", [&](auto& rec) {
+            const VkBufferCopy range{0, 0, 256};
+            vkCmdCopyBuffer(command, graph.buffer(scratch), readback.buffer, 1, &range);
+            rec.bufferBarrier({readback.buffer, 0, 256, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT,
+                               VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_HOST_READ_BIT});
+        });
+        graph.use(copy, scratch, RenderGraphUsage::TransferSrc, false);
+        graph.markSideEffect(copy);
+        rhi::VulkanCommandRecorder primary(command), serial(command, true);
+        ViewRecordingRequest request{};
+        request.commandBuffer = command;
+        request.recordingStart = std::chrono::steady_clock::now();
+        request.transientResources = &pool;
+        request.submission = frame;
+        recordView(graph, primary, serial, workerPools, workers, request);
+        return graph.buffer(scratch);
+    };
+    const auto submitAndRead = [&](unsigned frame) {
+        VkFence fence{};
+        VkFenceCreateInfo create{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+        vkRequire(vkCreateFence(host.device, &create, nullptr, &fence), "create view fence");
+        auto close = std::unique_ptr<void, std::function<void(void*)>>(&fence, [&](void*) {
+            vkDeviceWaitIdle(host.device);
+            vkDestroyFence(host.device, fence, nullptr);
+        });
+        VkSubmitInfo submission{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+        submission.commandBufferCount = 1;
+        submission.pCommandBuffers = &commands[frame - 1];
+        vkRequire(vkQueueSubmit(host.queue, 1, &submission, fence), "submit view");
+        vkRequire(vkWaitForFences(host.device, 1, &fence, VK_TRUE, 10000000000ULL), "retire view");
+        host.allocator.invalidate(readback, 0, 256);
+        const auto* pixels = static_cast<const std::uint32_t*>(readback.mapped);
+        for (unsigned i = 0; i < 64; ++i) check(pixels[i] == frame, "Wrong virtual buffer payload");
+        pool.retireFrame(frame);
+    };
+    const auto first = record(1);
+    const auto abandoned = record(2);
+    check(first && first != abandoned, "Outstanding submissions shared a lease");
+    pool.abandonFrame(2);
+    pool.trim();
+    check(pool.liveCount() == 1, "An abandoned frame retired another submission");
+    submitAndRead(1);
+    check(record(3) == first, "A completed lease was not reused");
+    submitAndRead(3);
+    pool.trim();
+    check(pool.liveCount() == 0, "Completed allocations remain live");
+}
+}
+
+int main() try {
+    test::VulkanComputeFixture host(true);
+    exercise(host);
+    check(host.errors.load() == 0, "Validation error during host graph execution");
+    check(host.allocator.statistics().liveBuffers == 0, "Host graph leaked a buffer");
+    std::cout << "Three host graph recordings, two completed readbacks, one abandoned submission\n";
+} catch (const std::exception& error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+}

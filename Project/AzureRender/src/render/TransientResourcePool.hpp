@@ -33,6 +33,7 @@ public:
     TransientResourceLease acquireBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
                                          bool hostVisible, std::uint64_t frame);
     void retireFrame(std::uint64_t completedFrame);
+    void abandonFrame(std::uint64_t unsubmittedFrame) noexcept;
     void trim();
     void clear() noexcept;
     std::size_t liveCount() const noexcept { return images_.size() + buffers_.size(); }

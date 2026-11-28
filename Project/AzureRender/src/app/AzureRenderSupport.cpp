@@ -162,6 +162,10 @@ bool AzureRenderApp::recreateSwapchain() {
     discardEditorSceneReload(true);
 #endif
     vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(swapchain recreate)");
+    if (viewGraphPool_) {
+        viewGraphPool_->retireFrame(graphicsSubmission_);
+        viewGraphPool_->trim();
+    }
     graphicsCompleted_=graphicsSubmission_;
     releasePreparedRenderer();
 #if AZURE_WITH_EDITOR

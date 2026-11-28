@@ -10,6 +10,7 @@
 
 namespace azurerender {
 
+class TransientResourcePool;
 class RecordingWorkerPool;
 class RenderGraph;
 
@@ -32,6 +33,8 @@ struct ViewRecordingRequest {
     bool parallelRecordingDisabled;
     std::chrono::steady_clock::time_point recordingStart;
     ViewRecordingTimestamps timestamps;
+    TransientResourcePool* transientResources = nullptr;
+    std::uint64_t submission = 0;
 };
 
 struct ViewRecordingMetrics {

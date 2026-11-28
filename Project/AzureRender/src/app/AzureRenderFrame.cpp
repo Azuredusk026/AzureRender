@@ -55,6 +55,7 @@ void AzureRenderApp::drawFrame() {
         vkWaitForFences(device_, 1, &inFlightFences_[currentFrame_], VK_TRUE, UINT64_MAX),
         "vkWaitForFences");
     graphicsCompleted_=std::max(graphicsCompleted_,graphicsFrameSubmissions_[currentFrame_]);
+    if (viewGraphPool_) viewGraphPool_->retireFrame(graphicsCompleted_);
 #if AZURE_WITH_EDITOR
     pollDevtools();
     if(editorLayer_)editorLayer_->completePreviewTextures(graphicsCompleted_);
@@ -254,6 +255,7 @@ void AzureRenderApp::drawFrame() {
     vkCheck(vkResetFences(device_, 1, &inFlightFences_[currentFrame_]), "vkResetFences");
     vkCheck(vkResetCommandBuffer(commandBuffers_[currentFrame_], 0), "vkResetCommandBuffer");
     const auto abandonRecording=[this]{
+        if (viewGraphPool_) viewGraphPool_->abandonFrame(graphicsSubmission_ + 1);
         if(roomGlitchViews_)roomGlitchViews_->cancel(graphicsSubmission_+1);
 #if AZURE_WITH_EDITOR
         if(renderViews_)renderViews_->cancel(graphicsSubmission_+1);
@@ -1506,7 +1508,10 @@ void AzureRenderApp::recordCommandBuffer(
     } else {
         graph.read(capture, output);
     }
+    if (!viewGraphPool_) viewGraphPool_ = std::make_unique<azurerender::TransientResourcePool>(gpuAllocator_);
     azurerender::ViewRecordingRequest request{};
+    request.transientResources = viewGraphPool_.get();
+    request.submission = graphicsSubmission_ + 1;
     request.commandBuffer = commandBuffer;
     request.frameIndex = currentFrame_;
     request.scenePassCount = scenePassCount;

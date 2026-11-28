@@ -83,6 +83,10 @@ void TransientResourcePool::retireFrame(std::uint64_t completedFrame) {
     for (auto& entry : images_) if (entry.lease.frame <= completedFrame) entry.inUse = false;
     for (auto& entry : buffers_) if (entry.lease.frame <= completedFrame) entry.inUse = false;
 }
+void TransientResourcePool::abandonFrame(std::uint64_t unsubmittedFrame) noexcept {
+    for (auto& entry : images_) if (entry.lease.frame == unsubmittedFrame) entry.inUse = false;
+    for (auto& entry : buffers_) if (entry.lease.frame == unsubmittedFrame) entry.inUse = false;
+}
 void TransientResourcePool::trim() {
     images_.erase(std::remove_if(images_.begin(), images_.end(), [&](auto& entry) {
         if (entry.inUse) return false;

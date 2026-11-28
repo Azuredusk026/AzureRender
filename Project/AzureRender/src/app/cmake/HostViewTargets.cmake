@@ -13,6 +13,11 @@ target_link_libraries(AzureRenderHost PUBLIC AzureHostView)
 target_link_libraries(AzurePlayerHost PUBLIC AzureHostView)
 
 if(BUILD_TESTING)
+    add_executable(AzureHostGraphResourcesTests tests/HostGraphResourcesTests.cpp)
+    target_link_libraries(AzureHostGraphResourcesTests PRIVATE AzureHostView)
+    add_test(NAME AzureHost.GraphResources COMMAND AzureHostGraphResourcesTests)
+    set_tests_properties(AzureHost.GraphResources PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+
     add_test(NAME AzurePlayer.HeadlessReplay
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_headless_player.py"
             $<TARGET_FILE:AzurePlayer> "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay"

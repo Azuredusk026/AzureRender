@@ -26,6 +26,11 @@ ViewRecordingMetrics recordView(
 
     std::string graphError;
     if (!graph.compile(graphError)) throw std::runtime_error(graphError);
+    if (graph.needsResourceRealization()) {
+        if (!request.transientResources || request.submission == 0)
+            throw std::logic_error("Virtual view resources require a pool and a submission");
+        graph.realizeResources(*request.transientResources, request.submission);
+    }
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), "vkBeginCommandBuffer");
     if (request.timestamps.pool != VK_NULL_HANDLE) {

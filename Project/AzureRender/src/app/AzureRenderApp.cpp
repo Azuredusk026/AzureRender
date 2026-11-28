@@ -1351,6 +1351,7 @@ void AzureRenderApp::cleanup() {
                 postProcessDescriptorSetLayout_,
                 nullptr);
         }
+        viewGraphPool_.reset();
         capturePool_.reset();
         uploadRing_.shutdown();
         if (shadowFramebuffer_ != VK_NULL_HANDLE) {

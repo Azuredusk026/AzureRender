@@ -388,6 +388,7 @@ private:
     std::array<VkDeviceSize, kMaxFramesInFlight> hudVertexOffsets_{};
     std::vector<HudVertex> hudScratch_;
     std::unique_ptr<azurerender::TransientResourcePool> capturePool_;
+    std::unique_ptr<azurerender::TransientResourcePool> viewGraphPool_;
     std::uint64_t captureSerial_ = 0;
     VkDeviceSize readbackBufferSize_ = 0;
     std::array<std::uint32_t, kMaxFramesInFlight> hudVertexCounts_{};

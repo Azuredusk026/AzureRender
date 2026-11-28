@@ -66,6 +66,7 @@ public:
                                    VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT);
     ResourceId createTransientBuffer(std::string name, VkDeviceSize size,
                                     VkBufferUsageFlags usage, bool hostVisible = false);
+    [[nodiscard]] bool needsResourceRealization() const noexcept { return !liveTransient_.empty() && !realized_; }
     void markOutput(ResourceId resource);
     void markSideEffect(PassId pass);
     // Construct one graph per submission. The pool owns the leases until the
