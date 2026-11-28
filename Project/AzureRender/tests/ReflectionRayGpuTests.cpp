@@ -118,27 +118,37 @@ void fixture(test::VulkanComputeFixture& host,const ReflectionTraceShaders& rayS
             history.parameters.minimumColor=0;history.parameters.historyValid=true;history.parameters.varianceScale=10;
             history.previousColor=combined->history(1).color;history.previousConfidence=combined->history(1).confidence;
             ScreenSpaceReflectionSettings settings;settings.enabled=true;settings.maxDistance=12;settings.maxSteps=128;
+            const auto capture=[&](unsigned slot){
+                host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer){
+                    combined->record(commands,slot,{surface.view,color.view,width,height},view,settings,&history);
+                    const auto output=combined->output(slot);
+                    commands.imageBarrier({output.image,output.layout,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,1,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_TRANSFER_READ_BIT});
+                    commands.copyImageToBuffer(output.image,buffers[1].buffer,{outputWidth,outputHeight});
+                    commands.imageBarrier({output.image,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,output.layout,1,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_ACCESS_TRANSFER_READ_BIT,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT});
+                    commands.bufferBarrier({buffers[1].buffer,0,buffers[1].size,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,VK_ACCESS_TRANSFER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
+                });
+                host.allocator.invalidate(buffers[1],0,buffers[1].size);
+            };
+            capture(0);
+            require(std::memcmp(buffers[0].mapped,buffers[1].mapped,outputWidth*outputHeight*16)==0,
+                    "A source miss must recover the exact current-only composed output");
+
+            // Keep the mirror and source intersections fixed while changing source intensity.
+            auto dimmedColors=colors;
+            for(std::size_t i=0;i<dimmedColors.size();i+=4)
+                for(unsigned channel=0;channel<3;++channel)dimmedColors[i+channel]*=.5F;
+            test::ComputeTexture dimmedColor(*host.backend,width,height,1,4,VK_FORMAT_R32G32B32A32_SFLOAT,dimmedColors);
             host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer){
-                combined->record(commands,0,{surface.view,color.view,width,height},view,settings,&history);
-                const auto output=combined->output(0);
-                commands.imageBarrier({output.image,output.layout,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,1,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_TRANSFER_READ_BIT});
-                commands.copyImageToBuffer(output.image,buffers[1].buffer,{outputWidth,outputHeight});
-                commands.bufferBarrier({buffers[1].buffer,0,buffers[1].size,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,VK_ACCESS_TRANSFER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
+                combined->record(commands,1,{surface.view,dimmedColor.view,width,height},view,settings);
             });
-            host.allocator.invalidate(buffers[1],0,buffers[1].size);
+            history.previousColor=combined->history(1).color;history.previousConfidence=combined->history(1).confidence;
+            capture(0);
             const auto* first=static_cast<const float*>(buffers[0].mapped);const auto* next=static_cast<const float*>(buffers[1].mapped);
             unsigned changed=0;for(unsigned i=0;i<outputWidth*outputHeight*4;++i){require(std::isfinite(next[i]),"Nonfinite composed temporal output");if(std::abs(first[i]-next[i])>1e-6F)++changed;}
             require(changed>0,"Accepted reflection history must change the composed output near signal boundaries");
             std::cout<<"Temporal composed reduced="<<reduced<<" packed="<<packed<<" changed="<<changed<<'\n';
             history.previousColor=combined->history(0).color;history.previousConfidence=combined->history(0).confidence;history.acceptance=rejection->view;
-            host.submit([&](rhi::ICommandRecorder& commands,VkCommandBuffer){
-                combined->record(commands,1,{surface.view,color.view,width,height},view,settings,&history);
-                const auto output=combined->output(1);
-                commands.imageBarrier({output.image,output.layout,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,1,VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_TRANSFER_READ_BIT});
-                commands.copyImageToBuffer(output.image,buffers[1].buffer,{outputWidth,outputHeight});
-                commands.bufferBarrier({buffers[1].buffer,0,buffers[1].size,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,VK_ACCESS_TRANSFER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
-            });
-            host.allocator.invalidate(buffers[1],0,buffers[1].size);
+            capture(1);
             require(std::memcmp(buffers[0].mapped,buffers[1].mapped,outputWidth*outputHeight*16)==0,"Zero acceptance must recover the exact current-only composed output");
         }
         for(auto& buffer:buffers)host.allocator.destroyBuffer(buffer);
@@ -155,5 +165,5 @@ int main(int argc,char** argv)try{
     for(bool composed:{false,true})for(bool packed:{false,true})for(unsigned mode=0;mode<5;++mode)fixture(host,rays,pyramids,filter,depth,packed,mode,composed,true);
     for(bool reduced:{false,true})for(bool packed:{false,true})fixture(host,rays,pyramids,filter,depth,packed,0,true,reduced,&temporal);
     require(host.errors==0&&!host.allocator.statistics().liveImages&&!host.allocator.statistics().liveBuffers,"Reflection ray validation or retirement failed");
-    std::cout<<"PASS: 80 full/half outputs plus 16 temporal outputs, perspective/orthographic/rolled/offset/motion, validation=0 resources=0\n";return 0;
+    std::cout<<"PASS: 80 full/half outputs plus 20 temporal readbacks, perspective/orthographic/rolled/offset/motion, validation=0 resources=0\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

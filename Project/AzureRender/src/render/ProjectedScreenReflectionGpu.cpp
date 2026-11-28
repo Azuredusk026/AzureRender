@@ -74,6 +74,7 @@ void ProjectedScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsign
         prepare_->record(commands,slot,inputs.surface,{base.confidenceImage,base.confidence,extent_},view.depthReciprocal,surface);
         ProjectedReflectionInputs sampled;sampled.previousColor=history?history->color:inputs.color;sampled.currentDepth=p.depth;
         sampled.previousColorLayer=history?history->colorLayer:VK_NULL_HANDLE;
+        sampled.currentColor=history?inputs.color:VK_NULL_HANDLE;
         sampled.previousDepth=history?prepare_->output(history->slot).depth:p.depth;sampled.motion=inputs.motion?inputs.motion:neutralView_;
         sampled.surfaceMask=p.mask;sampled.normalRoughness=p.normalRoughness;sampled.sourceExtent=source_;sampled.traceExtent=extent_;sampled.tiles=p.tiles;sampled.tileBytes=p.tileBytes;sampled.tileCount=p.tileCount;
         ray_->record(commands,slot,sampled,{base.color,p.footprint,base.confidence,extent_},view,ray);

@@ -16,6 +16,7 @@ Texture2D<float4> motionInput:register(t4);
 Texture2D<float4> surfaceMask:register(t5);
 Texture2D<float4> normalRoughness:register(t6);
 Texture2D<float4> previousColorLayer:register(t11); // Vulkan binding 12.
+Texture2D<float4> currentColor:register(t12);
 SamplerState pointSampler:register(s0);
 [[vk::image_format("r11g11b10f")]] RWTexture2D<float4> outputColor:register(u0);
 [[vk::image_format("rg16")]] RWTexture2D<unorm float4> outputFootprint:register(u1);
@@ -277,6 +278,29 @@ if(historyConfig.w>.5&&historyConfig.z<1){
             &&length(expected-v183.xyz)<=priorTolerance)r1.x=r0.w;
     }
     r1.x=asuint(asfloat(r1.x)*acceptance);
+}
+// Confirm opaque color continuity at the reflected hit independently of receiver motion.
+if(historyConfig.y>.5&&historyConfig.z==0&&asfloat(r0.w)>0){
+    bool rejected=r1.x==0u;
+    float2 hitUv=asfloat(r8.xy);
+    float3 color=max(currentColor.SampleLevel(pointSampler,hitUv,0).rgb,0);
+    float3 history=max(previousColor.SampleLevel(pointSampler,asfloat(r2.xy),0).rgb,0);
+    float3 channels=float3(1,1,1);
+    float3 chromaDelta=color/max(dot(color,channels),1e-6)
+                      -history/max(dot(history,channels),1e-6);
+    if(rejected||dot(chromaDelta,chromaDelta)>.0625){
+        float hitDepth=currentDepth.SampleLevel(pointSampler,hitUv,0).x;
+        float3 surface=reflectionHistoryWorld(hitUv,hitDepth,clipToWorld);
+        bool valid=hitDepth>0&&length(surface-v184.xyz)<=max(.25,.01*v182.y*v182.y);
+        // A fresh hit uses its own color and starts with no historical filter footprint.
+        if(valid||rejected){
+            color=valid?color/(1+max(color.r,max(color.g,color.b))):float3(0,0,0);
+            outputColor[outputPixel]=float4(color,1);
+            outputFootprint[outputPixel]=0;
+            outputConfidence[outputPixel]=valid?asfloat(r0.wwww):0;
+            return;
+        }
+    }
 }
 }else{
 uint4 v195=uint4(0x00000000u,0x00000000u,0x00000000u,0x00000000u);r2.zw=v195.zw;

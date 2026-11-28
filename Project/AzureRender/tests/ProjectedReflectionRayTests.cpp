@@ -61,6 +61,7 @@ int main()try{
         ProjectedReflectionOutputs outputs{reinterpret_cast<VkImageView>(2001),reinterpret_cast<VkImageView>(2002),reinterpret_cast<VkImageView>(2003),{17,9}};
         rhi::NullCommandRecorder commands;const auto writes=backend.descriptorImageWrites.size();
         auto bad=inputs;bad.previousColor=outputs.color;rejects([&]{ray.record(commands,0,bad,outputs,view,settings);});
+        bad=inputs;bad.currentColor=outputs.color;rejects([&]{ray.record(commands,0,bad,outputs,view,settings);});
         bad=inputs;bad.tileCount=2;rejects([&]{ray.record(commands,0,bad,outputs,view,settings);});
         bad=inputs;bad.normalRoughness=VK_NULL_HANDLE;rejects([&]{ray.record(commands,0,bad,outputs,view,settings);});
         auto badOutput=outputs;badOutput.footprint=outputs.confidence;rejects([&]{ray.record(commands,0,inputs,badOutput,view,settings);});
@@ -72,8 +73,16 @@ int main()try{
         require(commands.calls.empty()&&backend.descriptorImageWrites.size()==writes,"Zero dispatch changed recording state");
         ray.record(commands,0,inputs,outputs,view,settings);require(!commands.calls.empty(),"Valid ray dispatch missing");
         const auto firstSet=backend.descriptorImageWrites.back().set;commands.calls.clear();
+        inputs.currentColor=reinterpret_cast<VkImageView>(1008);
         ray.record(commands,1,inputs,outputs,view,settings);
         require(!commands.calls.empty()&&backend.descriptorImageWrites.back().set!=firstSet,"Frame slots share descriptor state");
+        bool defaultColor=false,currentColor=false;
+        for(const auto& entry:backend.descriptorImageWrites){
+            if(entry.binding!=13||entry.layout!=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)continue;
+            defaultColor|=entry.set==firstSet&&entry.view==inputs.previousColor;
+            currentColor|=entry.set!=firstSet&&entry.view==inputs.currentColor;
+        }
+        require(defaultColor&&currentColor,"Current color binding must select the supplied view or the valid default");
     }
     require(!backend.allocator().statistics().liveBuffers&&!backend.allocator().statistics().liveImages,"Projected ray leaked resources");
     std::cout<<"PASS: projected ray parameters, borrowed views, rejection and frame ownership\n";return 0;

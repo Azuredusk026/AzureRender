@@ -35,6 +35,17 @@ void main(){
     if(!(weight>0)){storeSignal(p,current,confidence);return;}
     vec3 history=textureLod(previousColor,previousUv,0).rgb;float historyMask=textureLod(previousConfidence,previousUv,0).r;
     if(any(isnan(history))||any(isinf(history))||isnan(historyMask)||isinf(historyMask)){storeSignal(p,current,confidence);return;}
+    // Receiver motion only establishes the previous receiver. Both source rays must also hit.
+    if(!(confidence>0&&historyMask>0)){storeSignal(p,current,confidence);return;}
+    if(confidence>.5&&historyMask>.5){
+        vec3 channels=vec3(1);
+        // Separate a reflected-source color change from a change in intensity.
+        vec3 chromaDelta=current/max(dot(current,channels),1e-6)
+                       -history/max(dot(history,channels),1e-6);
+        if(dot(chromaDelta,chromaDelta)>.0625){
+            storeSignal(p,current,confidence);return;
+        }
+    }
     const ivec2 offsets[9]=ivec2[9](ivec2(0,-1),ivec2(-1,-1),ivec2(1,-1),ivec2(-1,0),ivec2(0),ivec2(1,0),ivec2(-1,1),ivec2(0,1),ivec2(1,1));
     precise vec4 n[9];
     for(int i=0;i<9;++i){ivec2 q=clamp(p+offsets[i],ivec2(0),extent-1);

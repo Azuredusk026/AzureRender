@@ -1,0 +1,401 @@
+{
+  "schemaVersion": 1,
+  "source": "3aba66ce383e008d19713e87bb74ce8089c1e2d7",
+  "mainParent": "9f2e01778c16c0536384dce55a360de8d31a74db",
+  "sourceEvidence": {
+    "candidate": "3aba66ce383e008d19713e87bb74ce8089c1e2d7",
+    "previousFixture": "9f548fa779d6ae4c7a6bc0caad4cce8095e7dc73",
+    "evidenceCommit": "baddf8de417b5e4a395f687758bab36a3b770e76",
+    "receipt": {
+      "path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\docs\\acceptance\\nr\\evidence\\2026-11-28\\reflection-history-main-7bd\\receipt.json",
+      "sha256": "08e12bb11fec94504e5b1ce4bc2923fce6a7bf23d3024677d2994923d0ebff57"
+    },
+    "officialPatch": {
+      "path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\docs\\acceptance\\nr\\evidence\\2026-11-28\\reflection-history-main-7bd\\reflection-history.patch",
+      "sha256": "c76755c1e7e3fc9424d5ef57c5186c5e99dd80b5f1c5d0a010c0c4ab0248765a"
+    },
+    "sourceArchive": {
+      "path": "D:\\Projects\\FYP-worktrees\\ef-scene\\Project\\AzureRender\\docs\\acceptance\\nr\\evidence\\2026-11-28\\reflection-history-main-7bd\\validation.zip",
+      "sha256": "922b197374727a7c8c470544f1cff26db6318cbf39978459d48a3cd1b11361b6"
+    },
+    "product": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+    "scope": [
+      "Project/AzureRender/shaders/projected_reflection_trace.hlsl",
+      "Project/AzureRender/shaders/reflection_temporal.comp",
+      "Project/AzureRender/src/render/ProjectedReflectionRay.cpp",
+      "Project/AzureRender/src/render/ProjectedReflectionRay.hpp",
+      "Project/AzureRender/src/render/ProjectedScreenReflectionGpu.cpp",
+      "Project/AzureRender/tests/ProjectedReflectionRayTests.cpp",
+      "Project/AzureRender/tests/ReflectionRayGpuTests.cpp"
+    ],
+    "sourceBatch": 3335,
+    "dynamicSamples": 12967,
+    "baselineFalseSignalsRemoved": true,
+    "ready": "qualified-source-awaiting-mainline-turn"
+  },
+  "batches": [
+    [
+      3340,
+      "main-reflection-history-build",
+      "succeeded",
+      0
+    ],
+    [
+      3341,
+      "main-reflection-history-native",
+      "succeeded",
+      0
+    ]
+  ],
+  "build": {
+    "parent": "9f2e01778c16c0536384dce55a360de8d31a74db",
+    "source": "3aba66ce383e008d19713e87bb74ce8089c1e2d7",
+    "releaseBuild": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+    "tests": {
+      "Release": {
+        "registered": 7,
+        "receipt": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\Release-cpu-ctest.xml",
+          "sha256": "503ed85265b92597e40602367e884879b2b9629807c3d2be715e24f187c1ad87"
+        }
+      },
+      "Debug": {
+        "registered": 7,
+        "receipt": {
+          "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\Debug-cpu-ctest.xml",
+          "sha256": "8903dfe23aa85dbab297c7c32ffcf28152c74e777b9560879ee1d23f38332964"
+        }
+      }
+    },
+    "editor": "724f6c0985d83b355e03c26c87172a6eb3cb17ad5f06b2ecea8fba96ba7b3a6b",
+    "player": "93656cef7aadd43374f1f7a890b7954d251cfe6a468bd88fc8c421f4114a4132",
+    "shaders": {
+      "reflection_temporal_packed.comp.spv": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\engine\\share\\AzureRender\\shaders\\reflection_temporal_packed.comp.spv",
+        "sha256": "eba4189a0b334931e73f107cc96ef3556efb40c413085e85517d99990840d2e7"
+      },
+      "reflection_temporal_float.comp.spv": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\engine\\share\\AzureRender\\shaders\\reflection_temporal_float.comp.spv",
+        "sha256": "522e90042c41927aa04c29c844f902cd964d779bf008a4c0eef3fc3647c80cb0"
+      },
+      "reflection_spatial_filter.comp.spv": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\engine\\share\\AzureRender\\shaders\\reflection_spatial_filter.comp.spv",
+        "sha256": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465"
+      },
+      "projected_reflection_trace.comp.spv": {
+        "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\engine\\share\\AzureRender\\shaders\\projected_reflection_trace.comp.spv",
+        "sha256": "e4a673702eb85f0a7907f3d29966ba27ad5ce8fecaf9d31c03af8cfde05f1dfc"
+      }
+    },
+    "builtSources": {
+      "Project/AzureRender/shaders/projected_reflection_trace.hlsl": "c8cab0118b30b21bfbcbf24419074f40f2ffdd78",
+      "Project/AzureRender/shaders/reflection_temporal.comp": "21ae19bd5786d5ea5e98c3400bc89c7f9ffaf222",
+      "Project/AzureRender/src/render/ProjectedReflectionRay.cpp": "4ae09adacf2c4871a5c124a227d20cd53c51da49",
+      "Project/AzureRender/src/render/ProjectedReflectionRay.hpp": "87a60b153d64fc206a97430f7b731144fed1ade2",
+      "Project/AzureRender/src/render/ProjectedScreenReflectionGpu.cpp": "2b644d84e4a32ed56a13fb1a99ebaaa5dbcfd6b8",
+      "Project/AzureRender/tests/ProjectedReflectionRayTests.cpp": "4d9765b06861fec50921e7f27464e216a692583a",
+      "Project/AzureRender/tests/ReflectionRayGpuTests.cpp": "abaee6b26f56e22456573f84c21bb7d44ae34d91"
+    }
+  },
+  "gpu": {
+    "registered": 6,
+    "receipt": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\Release-gpu-ctest.xml",
+      "sha256": "92f23f8a1b61675b3967c9683566e077b6f23140a2bef9750b3d64f1cdd1f155"
+    }
+  },
+  "sourceMissNegativeControl": {
+    "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\baseline-ray-oracle.log",
+    "sha256": "bb97046f0a35743670b35fac106c24e1ecb653b29ab53b98be2d10904f046e81"
+  },
+  "dynamic": {
+    "eligibleSamples": 12967,
+    "threshold": 0.005,
+    "results": {
+      "fixed": {
+        "floor": {
+          "linear": {
+            "baseline": {
+              "bluePixels": 35,
+              "lastRevealAge": 1,
+              "missingRedPixels": 0
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          },
+          "projected": {
+            "baseline": {
+              "bluePixels": 127,
+              "lastRevealAge": 2,
+              "missingRedPixels": 340
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          }
+        },
+        "wall": {
+          "linear": {
+            "baseline": {
+              "bluePixels": 61,
+              "lastRevealAge": 1,
+              "missingRedPixels": 2
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          },
+          "projected": {
+            "baseline": {
+              "bluePixels": 141,
+              "lastRevealAge": 1,
+              "missingRedPixels": 222
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          }
+        }
+      },
+      "rotation": {
+        "floor": {
+          "linear": {
+            "baseline": {
+              "bluePixels": 26,
+              "lastRevealAge": 1,
+              "missingRedPixels": 0
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          },
+          "projected": {
+            "baseline": {
+              "bluePixels": 108,
+              "lastRevealAge": 2,
+              "missingRedPixels": 311
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          }
+        },
+        "wall": {
+          "linear": {
+            "baseline": {
+              "bluePixels": 67,
+              "lastRevealAge": 1,
+              "missingRedPixels": 1
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          },
+          "projected": {
+            "baseline": {
+              "bluePixels": 162,
+              "lastRevealAge": 2,
+              "missingRedPixels": 292
+            },
+            "candidate": {
+              "bluePixels": 0,
+              "lastRevealAge": 0,
+              "missingRedPixels": 0
+            }
+          }
+        }
+      }
+    },
+    "baseline": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\baseline\\summary.json",
+      "sha256": "f67adad336a80ec177990f45b9b62f526367df4abdf496379ed9b3089788271b"
+    },
+    "candidate": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\candidate\\summary.json",
+      "sha256": "ffad5caa45f9f498fa0da9ac8a431e0a5ef2c89f6904389fa9e8523f393eb7ec"
+    }
+  },
+  "static": {
+    "translation": {
+      "floor": {
+        "probeMaximumLodError": 0.04403759655157913,
+        "algorithms": {
+          "linear": {
+            "motion": 3471,
+            "fixed": 3471,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          },
+          "projected": {
+            "motion": 3501,
+            "fixed": 3501,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          }
+        }
+      },
+      "wall": {
+        "probeMaximumLodError": 0.04403759655157913,
+        "algorithms": {
+          "linear": {
+            "motion": 4036,
+            "fixed": 4036,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          },
+          "projected": {
+            "motion": 4036,
+            "fixed": 4036,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          }
+        }
+      }
+    },
+    "rotation": {
+      "floor": {
+        "probeMaximumLodError": 0.02935112528526629,
+        "algorithms": {
+          "linear": {
+            "motion": 4081,
+            "fixed": 4081,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          },
+          "projected": {
+            "motion": 4111,
+            "fixed": 4111,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          }
+        }
+      },
+      "wall": {
+        "probeMaximumLodError": 0.04403759655157913,
+        "algorithms": {
+          "linear": {
+            "motion": 5411,
+            "fixed": 5411,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          },
+          "projected": {
+            "motion": 5411,
+            "fixed": 5411,
+            "motionDifference": 0,
+            "fixedDifference": 0
+          }
+        }
+      }
+    }
+  },
+  "pixels": {
+    "linear": {
+      "fixed": {
+        "frames": 16,
+        "byteIdentical": 16,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      },
+      "motion": {
+        "frames": 16,
+        "byteIdentical": 4,
+        "maximumEligibleByteDifference": 110,
+        "eligiblePixelsOverEight": 1586
+      }
+    },
+    "off": {
+      "fixed": {
+        "frames": 112,
+        "byteIdentical": 112,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      },
+      "motion": {
+        "frames": 48,
+        "byteIdentical": 48,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      }
+    },
+    "probe": {
+      "fixed": {
+        "frames": 112,
+        "byteIdentical": 112,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      },
+      "motion": {
+        "frames": 48,
+        "byteIdentical": 48,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      }
+    },
+    "projected": {
+      "fixed": {
+        "frames": 112,
+        "byteIdentical": 27,
+        "maximumEligibleByteDifference": 0,
+        "eligiblePixelsOverEight": 0
+      },
+      "motion": {
+        "frames": 48,
+        "byteIdentical": 18,
+        "maximumEligibleByteDifference": 24,
+        "eligiblePixelsOverEight": 158
+      }
+    }
+  },
+  "package": {
+    "manifest": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\media-package\\game_manifest.json",
+      "sha256": "044da5941ef08e656b29841310e249e1c978cbc73d6b6c4bade8462322e03b66"
+    },
+    "media": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\media-replay\\verification.json",
+      "sha256": "7c48f06bb50467d207f9c7393428e4f0b51aaf33b6f340cf716cf927ca0e9191"
+    },
+    "nativeTitles": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\published-titles.json",
+      "sha256": "229d72c8aac3e583a1346bd8b91c3907e8208b64cc0b4c7ffa324e5195100981"
+    }
+  },
+  "testScripts": {
+    "build.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\build.py",
+      "sha256": "3af18393dc9aa2adc1630fa4c9a32eeb6d02018be543831027666ce1e8a442c0"
+    },
+    "native.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\native.py",
+      "sha256": "d4774621f20a3532349b9751f17c3be26f7ef47a9b3ba71cf4bb9b68463a653a"
+    },
+    "static_bytes.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\static_bytes.py",
+      "sha256": "0829f655358fbe62f584c65616b2cb939978b6dc6d912689a90e9263d673d48a"
+    },
+    "package.py": {
+      "path": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261128-150239-main-reflection-history-2add0e\\package.py",
+      "sha256": "42b7a393f7964847cfefc5da244874f5d98e29c236306c42dff652cbc1a45553"
+    }
+  },
+  "failedAttempts": {},
+  "manualReview": {
+    "status": "pending-user-request"
+  }
+}

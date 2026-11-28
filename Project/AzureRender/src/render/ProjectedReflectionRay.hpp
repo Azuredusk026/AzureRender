@@ -42,6 +42,8 @@ struct ProjectedReflectionInputs {
     VkBuffer tiles{};VkDeviceSize tileBytes=0;unsigned tileCount=0;
     // Optional source-sized premultiplied RGBA layer from the same submission as previousColor.
     VkImageView previousColorLayer{};
+    // Optional current opaque snapshot for depth-checked recovery when history is invalid.
+    VkImageView currentColor{};
 };
 struct ProjectedReflectionOutputs {
     // Borrowed GENERAL views use R11G11B10_FLOAT, R16G16_UNORM and R8_UNORM.
