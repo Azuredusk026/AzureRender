@@ -54,8 +54,18 @@ def collision_boxes(project):
 
 
 def case(folder, trajectory=None):
+    # Render samples can skip the intermediate eye of a collision-safe turn.
+    command_path = folder/"command.json"
+    if not command_path.is_file():
+        raise ValueError("Camera clearance requires command.json from the replay")
+    command = read(command_path)
+    capture_rates = [value for flag, value in zip(command, [*command[1:], None]) if flag == "--capture-fps"]
+    if "--fixed-frame-step" not in command or capture_rates != ["60"]:
+        raise ValueError("Camera clearance requires a fixed-step 60 Hz replay with --capture-fps 60")
     report = read(folder/"runtime.json")
     frames=report["routeFrames"]
+    if report.get("fixedSteps") not in (len(frames) - 1, len(frames)):
+        raise ValueError("Camera clearance requires one simulation step per replay sample")
     events=read(folder/"input.json")["actions"]
     assert len(events)==report["replayedActions"]
     boxes=collision_boxes(folder/"game")
@@ -128,4 +138,8 @@ if __name__=="__main__":
     parser.add_argument("replay",type=Path)
     parser.add_argument("trajectory",type=Path)
     args=parser.parse_args()
-    print(json.dumps(case(args.replay,args.trajectory),indent=2))
+    try:
+        metrics = case(args.replay,args.trajectory)
+    except ValueError as exc:
+        parser.error(str(exc))
+    print(json.dumps(metrics,indent=2))

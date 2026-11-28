@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "candidate": "3a34817e28d2ac7c85bfe21a15a58ef9b6b65e01",
+  "base": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+  "productPlayerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+  "upstream": {
+    "batch-summary.json": "64c7fed58021e86c5d5adc81d86030dda3d0620d84a8e7c8c43f80982017ee46",
+    "verification.json": "5cbc7f85c8838d9f8d7779f57ad13b28bab278cb7f671fc5e62256bb7b493b5e",
+    "frame413.json": "b4f7564eba1a4b2ba6c812a0daff71357dcaea67bad00729c9adc643f1a96cdb"
+  },
+  "dispatch": [
+    [
+      3331,
+      "main-camera-sweep-cadence-build",
+      "succeeded",
+      0
+    ]
+  ],
+  "tests": {
+    "Release": {
+      "programSHA256": "019a270330afb826b10cfa8f71588b0163c5901584c36a203d88cd03f719abe2",
+      "ctestSHA256": "2b23c8d2170c78be27ae6f4b55305a3bf0359aba40efb0db05bd312b1f6ae34d"
+    },
+    "Debug": {
+      "programSHA256": "024c5ad7255a06a153ff610141d9f74f20353f67246c6144fb6959f8db175291",
+      "ctestSHA256": "15b4190ab1c01cdd4b0be79582b839897ab38a9ddcaa99a05cc4fd6b0d5cf6f4"
+    }
+  },
+  "samples": {
+    "base": "7bd483a15af82523fd8c4a210f9144c645d100c3",
+    "referenceBatch": 3282,
+    "sourcePlayerSHA256": "be9844a8da2fef44d290a8a25998cd9e18c9ddc3f34af5d6e778d39e36ef8a5d",
+    "genericNegativeCases": {
+      "missing-command": "Camera clearance requires command.json from the replay",
+      "explicit-30": "Camera clearance requires a fixed-step 60 Hz replay with --capture-fps 60",
+      "wrong-fixed-step-count": "Camera clearance requires one simulation step per replay sample",
+      "duplicate-cadence": "Camera clearance requires a fixed-step 60 Hz replay with --capture-fps 60"
+    },
+    "trajectories": {
+      "courtyard": {
+        "frames": 360,
+        "minGapsM": {
+          "eye": 0.028978519439697453,
+          "chord": 0.028978519439697453,
+          "sight": 0.028978519439697453
+        },
+        "sourceRuntimeSHA256": "a35a8342cd1ca4e6b43cb1c89b3ea4306f08c9cc2f99a575aab158dc90014135",
+        "frozenCommandSHA256": "a245e130e52f41f6d3d24dd3f09077e7aad3955ad09954ea10a0c73d058dced2",
+        "trajectorySHA256": "328ed3d75be166396dd047a8e1a3e705a9dd1d886909c18bf5195812b2e5015b"
+      },
+      "passage": {
+        "frames": 615,
+        "minGapsM": {
+          "eye": 0.0019412040710449219,
+          "chord": 0.0019412040710449219,
+          "sight": 0.0019412040710449219
+        },
+        "sourceRuntimeSHA256": "b1fb276cb6441f43b021fd6ba2eea3458c2c49512966a68824d128058e3e4f71",
+        "frozenCommandSHA256": "76b91676ea2d5ed394be86ef5fcbdf593a45dac2cc56c4aba9cfec81575d7793",
+        "trajectorySHA256": "1bf42f621ee931e865802dc50412f0c74baa8c5af7c1cb948ee0089317a4ff05"
+      },
+      "ramp": {
+        "off": {
+          "frames": 430,
+          "minGapsM": {
+            "eye": 0.029701805114746266,
+            "chord": 0.029701805114746266,
+            "sight": 0.029701805114746266
+          },
+          "sourceRuntimeSHA256": "49fede302edf207769a35e1c3af55db22f4aa96c4c07517354925cc2b40c5320",
+          "frozenCommandSHA256": "9b4c2477facdc612c1a944303785315d8a61da0abe158ee12f57a78c5e4e2212",
+          "trajectorySHA256": "0722d07e3e22551e1f05a266e9b329a7da3ed60563e76725db7020999bbf91ba",
+          "geometrySHA256": "5d64dc570e4940ce95c80c09e53e64abf0974b2fc722dafa059363d8b78418a4"
+        },
+        "on": {
+          "frames": 430,
+          "minGapsM": {
+            "eye": 0.029701805114746266,
+            "chord": 0.029701805114746266,
+            "sight": 0.029701805114746266
+          },
+          "sourceRuntimeSHA256": "d75bf56c343a33b0aa6a3e2967b4b089d683a7044a6a75f5f4bf6439f1ff44d0",
+          "frozenCommandSHA256": "a81168a6449bf5d3a582c16f61e1243c7c8a76ccdae56772dc795317c16cd9e6",
+          "trajectorySHA256": "0722d07e3e22551e1f05a266e9b329a7da3ed60563e76725db7020999bbf91ba",
+          "geometrySHA256": "631c93a16977e545bb5efc141eac3e830d63e9055f88ed371ac0def03cdd4d84"
+        },
+        "frame231ArmM": 5.388349253470482,
+        "lockSegments": 14,
+        "geometryTrajectorySHA256": "3a26e1bc77ab6e892f9a85a01ae4b7e97a2c509b5fd12a721979aea3413dca9e",
+        "edge": {
+          "frame": 261,
+          "minimumGapM": 0.0005006924008920666,
+          "frameStepM": 0.10629845113600132,
+          "windowFrames": [
+            257,
+            266
+          ],
+          "peakWindowStepM": 0.12849170066501647
+        },
+        "landing": {}
+      },
+      "platform": {
+        "off": {
+          "frames": 430,
+          "minGapsM": {
+            "eye": 0.029662227630615406,
+            "chord": 0.029662227630615406,
+            "sight": 0.029662227630615406
+          },
+          "sourceRuntimeSHA256": "14a89cb2d1f7156bc9f954e7a8479bafd16836b3528c2729a2498771ff35d46d",
+          "frozenCommandSHA256": "7c75f1ac47ecdd990269718f4f120101714d90d36c311e0de58b1dd2a27874a9",
+          "trajectorySHA256": "79606464563516719a8b66b11ba3c1066ed89955ce6814f6667279a058dd0d79",
+          "geometrySHA256": "0fcadca0552c4125ed3a5725b805421f0103bda08568b827e55618e0ca40eb88"
+        },
+        "on": {
+          "frames": 430,
+          "minGapsM": {
+            "eye": 0.029662227630615406,
+            "chord": 0.029662227630615406,
+            "sight": 0.029662227630615406
+          },
+          "sourceRuntimeSHA256": "6f3eee670a9c951b8a0a0d08773f158fdcedee05f3a87c2f4b16c6ef32a45fb4",
+          "frozenCommandSHA256": "e33526acd79ebb6bab8bfdec9d3d0b4e7dabc547fe4c55ab54bcbe1fe1232a16",
+          "trajectorySHA256": "79606464563516719a8b66b11ba3c1066ed89955ce6814f6667279a058dd0d79",
+          "geometrySHA256": "a8fddf444fba4275db8bf7f55bfb7c25203923896e7c336baafbe9a602a8b23d"
+        },
+        "frame231ArmM": 5.388347747116132,
+        "lockSegments": 13,
+        "geometryTrajectorySHA256": "420d8ee0580c598693a555d08af2b5130dd32e6cd52b28096290f5f3a1ecfe2a",
+        "edge": {},
+        "landing": {
+          "frames": [
+            362,
+            366
+          ],
+          "clearance364M": 0.0982184112,
+          "peakWindowStepM": 0.08260975777314875,
+          "offset364M": 0.029999999329447746,
+          "lift364M": 0.07560177147388458,
+          "trace": [
+            {
+              "frame": 362,
+              "gapM": 0.0005004369999999925,
+              "stepM": 0.025646973722474806,
+              "grounded": true,
+              "liftM": 0.05761169642210007,
+              "offsetM": 0.0
+            },
+            {
+              "frame": 363,
+              "gapM": 0.0005000500000000019,
+              "stepM": 0.04765726874308704,
+              "grounded": false,
+              "liftM": 0.07800362259149551,
+              "offsetM": 0.0
+            },
+            {
+              "frame": 364,
+              "gapM": 0.0982184112,
+              "stepM": 0.08260975777314875,
+              "grounded": true,
+              "liftM": 0.07560177147388458,
+              "offsetM": 0.029999999329447746
+            },
+            {
+              "frame": 365,
+              "gapM": 0.0360713303,
+              "stepM": 0.06368337987709773,
+              "grounded": true,
+              "liftM": 0.040118589997291565,
+              "offsetM": 0.014999998733401299
+            },
+            {
+              "frame": 366,
+              "gapM": 0.00050008297,
+              "stepM": 0.039848657315471714,
+              "grounded": true,
+              "liftM": 0.008113703690469265,
+              "offsetM": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "trajectoryCount": 6,
+    "upstreamDiagnostic": {
+      "archivedOnly": true,
+      "sha256": "b4f7564eba1a4b2ba6c812a0daff71357dcaea67bad00729c9adc643f1a96cdb"
+    }
+  },
+  "verificationScripts": {
+    "build.py": "6bd1d27435f7557f4772a74296c9e05538f1db1769bc98bee9a424fe812017be",
+    "recheck.py": "19e7421d57e1eb61370964ca3e12ec50ccd716e2b0b17e7ec559f98372956110"
+  },
+  "humanReview": {
+    "status": "deferred",
+    "trigger": "用户提出人工复验",
+    "scope": "实体键鼠绕镜观感"
+  }
+}

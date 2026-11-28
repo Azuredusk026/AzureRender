@@ -16,7 +16,62 @@ void setup(RuntimeLifecycle& runtime) {
     game::RigidBody floor; floor.halfExtent={30,1,30}; runtime.world().addComponent(runtime.entity("ground"),floor);
     runtime.world().addComponent(runtime.entity("hero"),game::Character{}); runtime.start();
 }
+
+void checkCameraSweepsAcrossFixedSteps() {
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    SceneNode wall;
+    wall.id = "wall";
+    wall.translation = {-1.8F, 1.48F, 1.6F};
+    scene.nodes.push_back(wall);
+    runtime.loadScene(scene);
+    game::RigidBody body;
+    body.halfExtent = {.94F, 1.48F, .07F};
+    runtime.world().addComponent(runtime.entity("wall"), body);
+    runtime.start();
+    PhysicsWorld physics;
+    constexpr float dt = 1.F / 60.F;
+    physics.step(runtime, dt, {});
+
+    using Vector = ThirdPersonCamera::Vector;
+    const auto hit = [&](const Vector& from, const Vector& travel, float radius) {
+        return physics.sphereSweep(from, travel, radius);
+    };
+    const auto sweep = [&](const Vector& from, const Vector& travel, float radius) {
+        const auto result = hit(from, travel, radius);
+        return result ? result->fraction : 1.F;
+    };
+    const auto between = [&](const Vector& from, const Vector& to) {
+        return hit(from, {to[0] - from[0], to[1] - from[1], to[2] - from[2]}, .2F);
+    };
+    game::ThirdPersonCamera settings;
+    settings.distance = 2.22F;
+    settings.shoulder = 0;
+    settings.targetHeight = 0;
+    constexpr Vector target{0, 1.29F, 0};
+    ThirdPersonCamera camera;
+    camera.reset(target, settings);
+    camera.orbit(17.F / settings.sensitivity, 9.7F / settings.sensitivity, settings);
+    camera.update(target, settings, dt, sweep);
+    const auto first = camera.position();
+    camera.zoom(-3.56F, settings);
+    camera.orbit(20.F / settings.sensitivity, -.4F / settings.sensitivity, settings);
+    camera.update(target, settings, dt, sweep);
+    const auto middle = camera.position();
+    camera.update(target, settings, dt, sweep);
+    const auto last = camera.position();
+
+    check(!between(first, middle) && !between(middle, last),
+          "Each adjacent fixed-step camera sweep must clear the corner");
+    check(!between(target, middle) && !between(target, last),
+          "Both fixed-step camera poses must keep the target in sight");
+    const auto skippedStep = between(first, last);
+    check(skippedStep && skippedStep->entity == runtime.entity("wall"),
+          "A chord that skips the intermediate fixed step crosses the corner");
+}
+
 int main() { try {
+    checkCameraSweepsAcrossFixedSteps();
     ThirdPersonCamera camera; game::ThirdPersonCamera settings;
     camera.orbit(90, 200, settings);
     check(camera.pitch()<=settings.maximumPitch && camera.pitch()>=settings.minimumPitch,"Camera pitch must clamp");
