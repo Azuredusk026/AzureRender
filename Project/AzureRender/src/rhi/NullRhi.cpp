@@ -290,6 +290,7 @@ void NullCommandRecorder::bindComputeDescriptorSet(VkPipelineLayout layout, VkDe
 }
 
 VkPipeline NullRhi::createGraphicsPipeline(const GraphicsPipelineDesc& desc) {
+    validateDynamicAttachments(desc, dynamicRenderingSupported);
     const auto vertexBindings=resolveGraphicsVertexBindings(desc);
     validateShaderSpecialization(desc.vertexSpecialization);
     validateShaderSpecialization(desc.fragmentSpecialization);

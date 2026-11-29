@@ -11,6 +11,12 @@
 
 namespace azurerender::rhi {
 
+struct DynamicRenderingCommands {
+    PFN_vkCmdBeginRendering begin = nullptr;
+    PFN_vkCmdEndRendering end = nullptr;
+    static DynamicRenderingCommands load(VkDevice device, bool enabled);
+};
+
 // Production backend. Owns nothing beyond what its create calls return;
 // callers destroy through the matching destroy methods.
 class VulkanRhi final : public IRhi {
@@ -31,11 +37,12 @@ public:
           commandPool_(commandPool),
           samplerAnisotropyEnabled_(samplerAnisotropyEnabled),allocator_(&allocator),
           pipelineInspection_(pipelineInspection),sampleShadingEnabled_(sampleShadingEnabled),exactDepthBiasEnabled_(exactDepthBiasEnabled),pipelineCache_(pipelineCache),
-          shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRenderingEnabled_(dynamicRenderingEnabled) {
+          shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRendering_(DynamicRenderingCommands::load(device, dynamicRenderingEnabled)) {
         if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
     }
 
     GpuAllocator& allocator() override { return *allocator_; }
+    DynamicRenderingCommands dynamicRenderingCommands() const noexcept { return dynamicRendering_; }
     bool supportsSampledImage(VkFormat format,bool linearFilter) const override;
     bool supportsStorageImage(VkFormat format) const override;
     bool supportsImage(const VkImageCreateInfo& image) const override;
@@ -141,7 +148,7 @@ private:
     VkPipelineCache pipelineCache_=VK_NULL_HANDLE;
     bool cacheFeedbackEnabled_=false;
     bool shaderFloatControls2Enabled_ = false;
-    bool dynamicRenderingEnabled_ = false;
+    DynamicRenderingCommands dynamicRendering_;
     std::atomic<std::uint64_t> cacheRequests_{0},cacheHits_{0},cacheFeedback_{0};
     void notePipelineCache(const VkPipelineCreationFeedback& feedback)noexcept{
         if(!pipelineCache_)return;
@@ -157,8 +164,10 @@ public:
     explicit VulkanCommandRecorder(VkCommandBuffer commandBuffer, bool exclusiveRecording = false,
                                    bool dynamicRenderingEnabled = false)
         : commandBuffer_(commandBuffer), exclusiveRecording_(exclusiveRecording),
-          dynamicRenderingEnabled_(dynamicRenderingEnabled) {}
-    bool supportsDynamicRendering() const noexcept override { return dynamicRenderingEnabled_; }
+          dynamicRendering_(dynamicRenderingEnabled ? DynamicRenderingCommands{vkCmdBeginRendering, vkCmdEndRendering} : DynamicRenderingCommands{}) {}
+    VulkanCommandRecorder(VkCommandBuffer commandBuffer, bool exclusiveRecording, DynamicRenderingCommands commands)
+        : commandBuffer_(commandBuffer), exclusiveRecording_(exclusiveRecording), dynamicRendering_(commands) {}
+    bool supportsDynamicRendering() const noexcept override { return dynamicRendering_.begin && dynamicRendering_.end; }
     void beginDynamicRendering(const VkRenderingInfo& info) override;
     void endDynamicRendering() override;
     void invalidatePipelineBindings() noexcept {
@@ -223,7 +232,7 @@ public:
 private:
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     bool exclusiveRecording_ = false;
-    bool dynamicRenderingEnabled_ = false;
+    DynamicRenderingCommands dynamicRendering_;
     VkPipeline boundGraphicsPipeline_ = VK_NULL_HANDLE;
     VkPipeline boundComputePipeline_ = VK_NULL_HANDLE;
     VkDescriptorSet boundGraphicsSet_ = VK_NULL_HANDLE;

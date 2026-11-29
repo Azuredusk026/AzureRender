@@ -12,6 +12,19 @@
 #include <iterator>
 
 namespace azurerender::rhi {
+
+DynamicRenderingCommands DynamicRenderingCommands::load(VkDevice device, bool enabled) {
+    if (!enabled) return {};
+    DynamicRenderingCommands commands;
+    commands.begin = reinterpret_cast<PFN_vkCmdBeginRendering>(vkGetDeviceProcAddr(device, "vkCmdBeginRenderingKHR"));
+    commands.end = reinterpret_cast<PFN_vkCmdEndRendering>(vkGetDeviceProcAddr(device, "vkCmdEndRenderingKHR"));
+    if (!commands.begin || !commands.end) {
+        commands.begin = reinterpret_cast<PFN_vkCmdBeginRendering>(vkGetDeviceProcAddr(device, "vkCmdBeginRendering"));
+        commands.end = reinterpret_cast<PFN_vkCmdEndRendering>(vkGetDeviceProcAddr(device, "vkCmdEndRendering"));
+    }
+    if (!commands.begin || !commands.end) throw std::runtime_error("Enabled dynamic rendering commands unavailable");
+    return commands;
+}
 namespace {
 std::mutex& pipelineInspectionMutex() {
     static std::mutex mutex;
@@ -375,7 +388,7 @@ void VulkanRhi::destroySampler(const VkSampler sampler) {
 void VulkanRhi::executeOneShot(
     const std::function<void(ICommandRecorder&)>& record) {
     runOneShot("executeOneShot", [&](VkCommandBuffer commandBuffer) {
-        VulkanCommandRecorder recorder(commandBuffer, false, dynamicRenderingEnabled_);
+        VulkanCommandRecorder recorder(commandBuffer, false, dynamicRendering_);
         record(recorder);
     });
 }
@@ -459,6 +472,7 @@ void VulkanCommandRecorder::bindComputeDescriptorSet(VkPipelineLayout layout, Vk
 
 VkPipeline VulkanRhi::createGraphicsPipeline(
     const GraphicsPipelineDesc& desc) {
+    validateDynamicAttachments(desc, dynamicRendering_.begin != nullptr);
     const auto vertexBindings=resolveGraphicsVertexBindings(desc);
     for(const auto& attribute:desc.vertexAttributes) {
         VkFormatProperties properties{};vkGetPhysicalDeviceFormatProperties(physicalDevice_,attribute.format,&properties);
@@ -624,8 +638,20 @@ VkPipeline VulkanRhi::createGraphicsPipeline(
     pipelineInfo.renderPass = desc.renderPass;
     pipelineInfo.subpass = 0;
     pipelineInfo.flags=pipelineInspection_?pipelineInspection_->creationFlags():0;
+    VkPipelineRenderingCreateInfo rendering{VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO};
+    if (desc.dynamicAttachments) {
+        const auto& formats = *desc.dynamicAttachments;
+        rendering.colorAttachmentCount = desc.colorAttachmentCount;
+        rendering.pColorAttachmentFormats = formats.colorFormats.data();
+        rendering.depthAttachmentFormat = formats.depthFormat;
+        rendering.stencilAttachmentFormat = formats.stencilFormat;
+        pipelineInfo.pNext = &rendering;
+    }
     VkPipelineCreationFeedback feedback{};VkPipelineCreationFeedbackCreateInfo cacheFeedback{VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO};cacheFeedback.pPipelineCreationFeedback=&feedback;
-    if(cacheFeedbackEnabled_)pipelineInfo.pNext=&cacheFeedback;
+    if (cacheFeedbackEnabled_) {
+        cacheFeedback.pNext = const_cast<void*>(pipelineInfo.pNext);
+        pipelineInfo.pNext = &cacheFeedback;
+    }
 
     VkPipeline pipeline = VK_NULL_HANDLE;
     vkCheck(
@@ -895,13 +921,13 @@ void VulkanCommandRecorder::beginRenderPass(const RenderPassBeginDesc& desc) {
 }
 
 void VulkanCommandRecorder::beginDynamicRendering(const VkRenderingInfo& info) {
-    if (!dynamicRenderingEnabled_) throw std::logic_error("Dynamic rendering requires an enabled device feature");
-    vkCmdBeginRendering(commandBuffer_, &info);
+    if (!supportsDynamicRendering()) throw std::logic_error("Dynamic rendering requires an enabled device feature");
+    dynamicRendering_.begin(commandBuffer_, &info);
 }
 
 void VulkanCommandRecorder::endDynamicRendering() {
-    if (!dynamicRenderingEnabled_) throw std::logic_error("Dynamic rendering requires an enabled device feature");
-    vkCmdEndRendering(commandBuffer_);
+    if (!supportsDynamicRendering()) throw std::logic_error("Dynamic rendering requires an enabled device feature");
+    dynamicRendering_.end(commandBuffer_);
 }
 
 void VulkanCommandRecorder::endRenderPass() {

@@ -1,6 +1,7 @@
 #include "render/RenderGraph.hpp"
 #include "render/TransientResourcePool.hpp"
 #include "rhi/VulkanRhi.hpp"
+#include "resources/BinaryFile.hpp"
 #include <algorithm>
 #include <iostream>
 #include <stdexcept>
@@ -28,11 +29,11 @@ struct VulkanDevice {
         if (instance) vkDestroyInstance(instance, nullptr);
     }
 
-    void open() {
+    void open(bool useExtension) {
         VkApplicationInfo app{VK_STRUCTURE_TYPE_APPLICATION_INFO};
         std::uint32_t loaderVersion{};
         check(vkEnumerateInstanceVersion(&loaderVersion) == VK_SUCCESS, "Read loader version");
-        app.apiVersion = std::min(loaderVersion, VK_API_VERSION_1_3);
+        app.apiVersion = std::min(loaderVersion, useExtension ? VK_API_VERSION_1_2 : VK_API_VERSION_1_3);
         VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
         instanceInfo.pApplicationInfo = &app;
         check(vkCreateInstance(&instanceInfo, nullptr, &instance) == VK_SUCCESS, "Create instance");
@@ -67,12 +68,29 @@ struct VulkanDevice {
         queueInfo.pQueuePriorities = &priority;
         VkDeviceCreateInfo deviceInfo{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
         VkPhysicalDeviceDynamicRenderingFeatures feature{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES};
-        if (std::min(app.apiVersion, properties.apiVersion) >= VK_API_VERSION_1_3) {
+        const char* extension = VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME;
+        bool extensionAvailable = false;
+        if (useExtension) {
+            std::uint32_t count = 0;
+            check(vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, nullptr) == VK_SUCCESS, "List extensions");
+            std::vector<VkExtensionProperties> extensions(count);
+            check(vkEnumerateDeviceExtensionProperties(physical, nullptr, &count, extensions.data()) == VK_SUCCESS, "Read extensions");
+            extensionAvailable = std::any_of(extensions.begin(), extensions.end(), [&](const auto& entry) {
+                return std::string(entry.extensionName) == extension;
+            });
+        }
+        if (std::min(app.apiVersion, properties.apiVersion) >= VK_API_VERSION_1_3 || extensionAvailable) {
             VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
             query.pNext = &feature;
             vkGetPhysicalDeviceFeatures2(physical, &query);
             dynamicRendering = feature.dynamicRendering == VK_TRUE;
-            if (dynamicRendering) deviceInfo.pNext = &feature;
+            if (dynamicRendering) {
+                deviceInfo.pNext = &feature;
+                if (extensionAvailable) {
+                    deviceInfo.enabledExtensionCount = 1;
+                    deviceInfo.ppEnabledExtensionNames = &extension;
+                }
+            }
         }
         deviceInfo.queueCreateInfoCount = 1;
         deviceInfo.pQueueCreateInfos = &queueInfo;
@@ -156,7 +174,7 @@ static void verifyImageAliases(rhi::VulkanRhi& backend, VkImageCreateInfo info) 
     check(pool.liveCount() == 0, "Release aliased and independent allocations");
 }
 
-static void verifyDynamicClear(rhi::VulkanRhi& backend, bool enabled) {
+static void verifyDynamicDraw(rhi::VulkanRhi& backend, bool enabled, const std::string& shaders) {
     rhi::VulkanCommandRecorder legacy(VK_NULL_HANDLE);
     check(!legacy.supportsDynamicRendering(), "Legacy recorder must select render passes");
     bool rejected = false;
@@ -171,7 +189,38 @@ static void verifyDynamicClear(rhi::VulkanRhi& backend, bool enabled) {
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT}, 1);
     const auto pixels = pool.acquireBuffer(8 * 8 * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, 1);
     auto view = backend.createImageView(color.image.image, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_ASPECT_COLOR_BIT, 1);
+    struct DrawResources {
+        rhi::VulkanRhi& backend;
+        VkDescriptorSetLayout set{};
+        VkPipelineLayout layout{};
+        VkShaderModule vertex{}, fragment{};
+        VkPipeline pipeline{};
+        ~DrawResources() {
+            backend.destroyPipeline(pipeline);
+            backend.destroyShaderModule(fragment);
+            backend.destroyShaderModule(vertex);
+            backend.destroyPipelineLayout(layout);
+            backend.destroyDescriptorSetLayout(set);
+        }
+    } draw{backend};
     try {
+        draw.set = backend.createDescriptorSetLayout({});
+        draw.layout = backend.createPipelineLayout(draw.set, nullptr);
+        draw.vertex = backend.createShaderModule(readBinaryFile(shaders + "/specialization_test.vert.spv"));
+        draw.fragment = backend.createShaderModule(readBinaryFile(shaders + "/specialization_test.frag.spv"));
+        rhi::GraphicsPipelineDesc pipeline;
+        pipeline.layout = draw.layout;
+        pipeline.vertexShader = draw.vertex;
+        pipeline.fragmentShader = draw.fragment;
+        // Use endpoints exactly representable in UNORM8 on both Vulkan entry paths.
+        pipeline.fragmentSpecialization = {{15, 0x3f800000u}};
+        pipeline.vertexSpecialization = {{0, 0x3f800000u}};
+        pipeline.cullMode = VK_CULL_MODE_NONE;
+        pipeline.depthTest = pipeline.depthWrite = false;
+        pipeline.colorAttachmentCount = 1;
+        pipeline.dynamicAttachments.emplace();
+        pipeline.dynamicAttachments->colorFormats = {VK_FORMAT_R8G8B8A8_UNORM};
+        draw.pipeline = backend.createGraphicsPipeline(pipeline);
         backend.executeOneShot([&](rhi::ICommandRecorder& rec) {
             check(rec.supportsDynamicRendering(), "Native recorder must expose the enabled feature");
             rhi::ImageBarrierDesc barrier{};
@@ -193,6 +242,10 @@ static void verifyDynamicClear(rhi::VulkanRhi& backend, bool enabled) {
             rendering.colorAttachmentCount = 1;
             rendering.pColorAttachments = &attachment;
             rec.beginDynamicRendering(rendering);
+            rec.setViewport(8, 8);
+            rec.setScissor({4, 4}, {2, 2});
+            rec.bindPipeline(draw.pipeline);
+            rec.draw(3);
             rec.endDynamicRendering();
             barrier.oldLayout = attachment.imageLayout;
             barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -205,21 +258,32 @@ static void verifyDynamicClear(rhi::VulkanRhi& backend, bool enabled) {
         });
         allocator.invalidate(pixels.buffer, 0, 256);
         const auto* data = static_cast<const unsigned char*>(pixels.buffer.mapped);
-        for (std::size_t i = 0; i < 256; i += 4)
-            check(data[i] == 255 && data[i + 1] == 0 && data[i + 2] == 0 && data[i + 3] == 255,
-                  "Dynamic clear must survive submission and readback");
+        const auto* center = data + (8 * 4 + 4) * 4;
+        std::cout << "dynamic center RGBA=" << +center[0] << ',' << +center[1] << ','
+                  << +center[2] << ',' << +center[3] << '\n';
+        for (unsigned y = 0; y < 8; ++y) for (unsigned x = 0; x < 8; ++x) {
+            const auto* pixel = data + (8 * y + x) * 4;
+            const bool inside = x >= 2 && x < 6 && y >= 2 && y < 6;
+            if (inside) check(pixel[0] == 0 && pixel[1] == 255 && pixel[2] == 255 && pixel[3] == 255,
+                              "Dynamic pipeline did not draw the expected fragment");
+            else check(pixel[0] == 255 && pixel[1] == 0 && pixel[2] == 0 && pixel[3] == 255,
+                       "Dynamic clear outside scissor changed");
+        }
     } catch (...) {
         backend.destroyImageView(view);
         throw;
     }
     backend.destroyImageView(view);
-    std::cout << "dynamic-rendering=64 pixels verified\n";
+    std::cout << "dynamic-rendering=16 drawn pixels and 48 clear pixels verified\n";
 }
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        const bool useExtension = argc == 3 && std::string(argv[2]) == "--khr";
+        check(argc == 2 || useExtension, "Expected shader directory and optional --khr");
         VulkanDevice native;
-        native.open();
+        native.open(useExtension);
+        if (useExtension && !native.dynamicRendering) return 77;
         rhi::GpuAllocator allocator;
         allocator.initialize(native.instance, native.physical, native.device, VK_API_VERSION_1_1);
         rhi::VulkanRhi backend(native.device, native.physical, native.queue, native.commands, allocator, false, nullptr, false, false,
@@ -246,7 +310,14 @@ int main() {
         check(backend.supportsImage(array), "Use single-layer fallback");
         verify(backend, array, VK_IMAGE_VIEW_TYPE_2D);
         verifyImageAliases(backend, array);
-        verifyDynamicClear(backend, native.dynamicRendering);
+        auto cloud = allocator.createImage3D({8, 8, 4}, volume.format, volume.usage, 2);
+        auto waves = allocator.createImage2DArray({8, 8}, 4, volume.format, volume.usage, 2);
+        const bool shapesMatch = cloud.depth == 4 && cloud.arrayLayers == 1 && cloud.mipLevels == 2
+            && waves.depth == 1 && waves.arrayLayers == 4 && waves.mipLevels == 2;
+        allocator.destroyImage(waves);
+        allocator.destroyImage(cloud);
+        check(shapesMatch, "Typed volume and array allocations must preserve their shapes");
+        verifyDynamicDraw(backend, native.dynamicRendering, argv[1]);
     } catch (const std::exception& failure) {
         std::cerr << failure.what() << '\n';
         return 1;

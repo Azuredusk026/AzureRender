@@ -34,4 +34,12 @@ Vulkan 后端合并同一通道中不同图像的屏障。同一图像的连续�
 
 ## 描述符布局
 
+### 动态渲染附件
+
+图形管线通过 `GraphicsPipelineDesc::dynamicAttachments` 声明颜色、深度和模板格式。颜色格式按位置与混合状态一一对应。传统管线填写 `renderPass`。动态路径需要设备启用 Vulkan 1.3 动态渲染或 Vulkan 1.2 的 `VK_KHR_dynamic_rendering` 扩展。录制时使用与管线格式匹配的附件视图。
+
+分配器的 `createImage3D` 以三维尺寸创建体纹理，`createImage2DArray` 以平面尺寸和层数创建数组。两个入口都接受像素格式、用途和 mip 层数，通过同一分配器释放。
+
+### 角色描述符
+
 角色渲染器通过 `ResourceAccessProfile` 校验设备已启用的描述符索引功能和各着色阶段的容量。满足条件的布局使用索引访问，常规设备可使用每材质固定描述符。请求绑定后更新时，还需满足对应功能及设备上限。命令行参数 `--disable-bindless` 可在支持索引的设备上验证固定布局。

@@ -232,6 +232,32 @@ int main() {
         try {rhi.createGraphicsPipeline(selective);}catch(const std::invalid_argument&){rejected=true;}
         if(!rejected||countCalls(rhi.calls,"createGraphicsPipeline")!=0)return 95;
     }
+    {
+        azurerender::rhi::NullRhi dynamic;
+        azurerender::rhi::GraphicsPipelineDesc desc;
+        desc.dynamicAttachments.emplace();
+        desc.dynamicAttachments->colorFormats = {VK_FORMAT_R8G8B8A8_UNORM};
+        desc.dynamicAttachments->depthFormat = VK_FORMAT_D32_SFLOAT;
+        desc.colorAttachmentCount = 1;
+        auto rejected = [&] {
+            try { dynamic.createGraphicsPipeline(desc); }
+            catch (const std::exception&) { return true; }
+            return false;
+        };
+        if (!rejected()) return 101;
+        dynamic.dynamicRenderingSupported = true;
+        const auto handle = dynamic.createGraphicsPipeline(desc);
+        if (!handle) return 102;
+        dynamic.destroyPipeline(handle);
+        desc.colorAttachmentCount = 2;
+        if (!rejected()) return 103;
+        desc.colorAttachmentCount = 1;
+        desc.renderPass = reinterpret_cast<VkRenderPass>(1);
+        if (!rejected()) return 104;
+        desc.renderPass = VK_NULL_HANDLE;
+        desc.dynamicAttachments->stencilFormat = VK_FORMAT_S8_UINT;
+        if (!rejected()) return 105;
+    }
     const VkPipeline first =
         rhi.createGraphicsPipeline(azurerender::rhi::GraphicsPipelineDesc{});
     const VkPipeline second =

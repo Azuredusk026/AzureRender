@@ -113,6 +113,12 @@ struct VertexBindingDesc {
 
 enum class PrimaryColorBlend { Alpha, Multiply, Additive };
 
+struct DynamicPipelineAttachments {
+    std::vector<VkFormat> colorFormats;
+    VkFormat depthFormat = VK_FORMAT_UNDEFINED;
+    VkFormat stencilFormat = VK_FORMAT_UNDEFINED;
+};
+
 struct GraphicsPipelineDesc {
     VkShaderModule vertexShader = VK_NULL_HANDLE;
     VkShaderModule fragmentShader = VK_NULL_HANDLE;
@@ -155,7 +161,32 @@ struct GraphicsPipelineDesc {
     ShaderSpecialization fragmentSpecialization;
     // A fixed state shared by front and back faces.
     std::optional<VkStencilOpState> stencil;
+    std::optional<DynamicPipelineAttachments> dynamicAttachments;
 };
+
+inline void validateDynamicAttachments(const GraphicsPipelineDesc& desc, bool supported) {
+    if (!desc.dynamicAttachments) return;
+    if (!supported) throw std::runtime_error("Dynamic rendering is unavailable");
+    const auto& attachments = *desc.dynamicAttachments;
+    if (desc.renderPass || attachments.colorFormats.size() != desc.colorAttachmentCount)
+        throw std::invalid_argument("Dynamic attachment layout conflicts with the pipeline render target");
+    const auto depth = attachments.depthFormat;
+    const auto stencil = attachments.stencilFormat;
+    const auto combined = [](VkFormat format) {
+        return format == VK_FORMAT_D16_UNORM_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT
+            || format == VK_FORMAT_D32_SFLOAT_S8_UINT;
+    };
+    const auto depthOnly = [](VkFormat format) {
+        return format == VK_FORMAT_D16_UNORM || format == VK_FORMAT_X8_D24_UNORM_PACK32 || format == VK_FORMAT_D32_SFLOAT;
+    };
+    if ((depth != VK_FORMAT_UNDEFINED && !depthOnly(depth) && !combined(depth))
+        || (stencil != VK_FORMAT_UNDEFINED && stencil != VK_FORMAT_S8_UINT && !combined(stencil))
+        || (depth != VK_FORMAT_UNDEFINED && stencil != VK_FORMAT_UNDEFINED && depth != stencil))
+        throw std::invalid_argument("Invalid dynamic depth/stencil attachment formats");
+    for (const auto format : attachments.colorFormats)
+        if (depthOnly(format) || combined(format) || format == VK_FORMAT_S8_UINT)
+            throw std::invalid_argument("Depth/stencil format used as a dynamic color attachment");
+}
 
 inline constexpr std::uint32_t kMaximumVertexBindings=16;
 inline std::vector<VertexBindingDesc> resolveGraphicsVertexBindings(const GraphicsPipelineDesc& desc) {

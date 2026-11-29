@@ -73,6 +73,7 @@ public:
     std::vector<DescriptorImageWrite> descriptorImageWrites;
     VkSampleCountFlags supportedSamples=VK_SAMPLE_COUNT_1_BIT;
     bool sampleShadingSupported=false;
+    bool dynamicRenderingSupported=false;
     bool exactDepthBiasSupported=true;
     std::uint32_t fragmentStorageBufferCount=8;
     VkDeviceSize fragmentStorageBufferBytes=128ULL*1024*1024;

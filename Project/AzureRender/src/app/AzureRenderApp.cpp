@@ -1692,7 +1692,11 @@ void AzureRenderApp::createLogicalDevice() {
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES};
     VkPhysicalDeviceProperties dynamicProperties{};
     vkGetPhysicalDeviceProperties(physicalDevice_, &dynamicProperties);
-    if (dynamicProperties.apiVersion >= VK_API_VERSION_1_3) {
+    const bool dynamicCore = dynamicProperties.apiVersion >= VK_API_VERSION_1_3;
+    const bool dynamicExtension = std::any_of(availableExtensions.begin(), availableExtensions.end(), [](const auto& ext) {
+        return std::strcmp(ext.extensionName, VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME) == 0;
+    });
+    if (dynamicCore || (dynamicProperties.apiVersion >= VK_API_VERSION_1_2 && dynamicExtension)) {
         VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
         query.pNext = &dynamicRendering;
         vkGetPhysicalDeviceFeatures2(physicalDevice_, &query);
@@ -1700,6 +1704,7 @@ void AzureRenderApp::createLogicalDevice() {
     dynamicRenderingEnabled_ = dynamicRendering.dynamicRendering == VK_TRUE;
     createInfo.pNext = &vulkan12Features;
     if (dynamicRenderingEnabled_) {
+        if (!dynamicCore) enabledExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
         dynamicRendering.pNext = &vulkan12Features;
         createInfo.pNext = &dynamicRendering;
     }
