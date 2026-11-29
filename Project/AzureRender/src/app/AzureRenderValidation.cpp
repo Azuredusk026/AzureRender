@@ -1,19 +1,10 @@
 #include "AzureRenderApp.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "runtime/LevelRenderSettings.hpp"
-#if AZURE_WITH_EDITOR
-#include "app/EditorHostState.hpp"
-#include "editor/ImGuiEditorLayer.hpp"
-#include "editor/EditorSession.hpp"
-#include "editor/EditorAutomation.hpp"
-#endif
 #include <cstdlib>
 #include <fstream>
 void AzureRenderApp::initializeValidation() {
-    bool editorQueries=false;
-#if AZURE_WITH_EDITOR
-    editorQueries=editorState_->editorAutomation&&editorState_->editorAutomation->needsObservations();
-#endif
+    const bool editorQueries=applicationFrontend_->needsObservations();
     if(runOptions_.validationScript.empty()&&runOptions_.validationTokenEnvironment.empty()&&!editorQueries)return;
     using namespace azurerender;
     auto observations = std::make_unique<ObservationRegistry>();
@@ -49,10 +40,8 @@ void AzureRenderApp::initializeValidation() {
     });
     observations->add("engine.gameInputSource",[this]{return ObservationValue(std::string(gameInputReplay_?"replay":"window"));});
     observations->add("scene.nodeCount",[this]{
-#if AZURE_WITH_EDITOR
-        if(runOptions_.editorSession)return ObservationValue(static_cast<std::int64_t>(runOptions_.editorSession->viewScene().nodes.size()));
-#endif
-        return ObservationValue(static_cast<std::int64_t>(runtime_.snapshotScene().nodes.size()));
+        if(auto count=applicationFrontend_->observedNodeCount())return ObservationValue(static_cast<std::int64_t>(*count));
+        return ObservationValue(static_cast<std::int64_t>(kernel_.runtime.snapshotScene().nodes.size()));
     });
     const auto settingDescriptors=engineSettings_->describe();
     for(const auto& field:settingDescriptors.items()) {
@@ -72,49 +61,14 @@ void AzureRenderApp::initializeValidation() {
         {"quality",effectiveRenderSettings_.antiAliasing},
         {"outputExtent",{renderExtent_.width,renderExtent_.height}},
         {"sceneExtent",{sceneRenderExtent_.width,sceneRenderExtent_.height}}}.dump());});
-#if AZURE_WITH_EDITOR
-    observations->add("developer.status",[this]{return ObservationValue(previewOperation("developer.describe",{}).dump());});
-    observations->add("developer.shaderState",[this]{return ObservationValue(previewOperation("developer.describe",{}).at("shaderState").get<std::string>());});
-    observations->add("developer.shaderGeneration",[this]{return ObservationValue(static_cast<std::int64_t>(previewOperation("developer.describe",{}).at("shaderGeneration").get<std::uint64_t>()));});
-#endif
     ValidationCallbacks callbacks;
-#if AZURE_WITH_EDITOR
-    if(auto session=runOptions_.editorSession) {
-        observations->add("document.id",[session]{return ObservationValue(session->edits().version().documentId);});
-        observations->add("document.revision",[session]{return ObservationValue(static_cast<std::int64_t>(session->edits().version().revision));});
-        observations->add("document.contentHash",[session]{return ObservationValue(session->edits().version().contentHash);});
-        observations->add("document.version",[session]{return ObservationValue(session->edits().version().describe().dump());});
-        observations->add("selection.id",[session]{const auto* node=session->context().selectedNode();return ObservationValue(node?node->id:std::string());});
-        observations->add("editor.workspace",[this]{return ObservationValue(editorState_->editorLayer?editorState_->editorLayer->workspaceSnapshot(false).dump():std::string("{}"));});
-        observations->add("editor.dirty",[session]{return ObservationValue(session->context().dirty());});
-        observations->add("editor.playing",[session]{return ObservationValue(session->playing());});
-        observations->add("editor.building",[session]{return ObservationValue(session->building());});
-        observations->add("ai.state",[session]{return ObservationValue(session->proposalReport().at("state").get<std::string>());});
-        observations->add("ai.available",[session]{return ObservationValue(session->modelAvailable());});
-        observations->add("ai.proposal",[session]{return ObservationValue(session->proposalReport().dump());});
-        callbacks.describe=[session](const auto&){return session->edits().describe();};
-        callbacks.edit=[session](const nlohmann::json& request) {
-            const auto& version=request.at("baseVersion");
-            EditRequest edit{request.at("requestId").get<std::string>(),request.at("commandId").get<std::string>(),request.value("parameters",nlohmann::json::object()),
-                {version.at("documentId").get<std::string>(),version.at("revision").get<std::uint64_t>(),version.at("contentHash").get<std::string>()},request.value("mergeKey",std::string())};
-            const auto result=session->editRequest(edit);
-            if(!result)throw std::runtime_error(result.diagnostics.dump());
-            return nlohmann::json{{"version",result.version.describe()},{"diff",result.diff},{"value",result.value}};
-        };
-    }
-#endif
+    applicationFrontend_->registerObservations(*observations,callbacks);
     callbacks.input=[this](const nlohmann::json& request) {
         const auto& event=request.at("event");
-        std::string defaultDomain="game";
-#if AZURE_WITH_EDITOR
-        if(editorState_->editorLayer)defaultDomain="editor";
-#endif
-        const auto domain=request.value("domain",defaultDomain);
-        if(domain=="editor") {
-#if AZURE_WITH_EDITOR
-            if(editorState_->editorLayer){editorState_->editorLayer->queueInputEvent(event);return nlohmann::json{{"queued",true},{"domain",domain}};}
-#endif
-            throw std::logic_error("Editor input requires an editor host");
+        const auto domain=request.value("domain",std::string(applicationFrontend_->acceptsEditorEvents()?"editor":"game"));
+        if(domain=="editor"){
+            applicationFrontend_->queueEditorEvent(event);
+            return nlohmann::json{{"queued",true},{"domain",domain}};
         }
         if(domain=="game-ui"){
             if(!gameUi_)throw std::logic_error("Game UI input requires an active document");
@@ -163,13 +117,7 @@ void AzureRenderApp::initializeValidation() {
         pendingScreenshotLabel_=label;screenshotRequested_=true;return nlohmann::json{{"label",label},{"scheduled",true}};
     };
     validation_ = std::make_unique<HostValidationSession>(std::move(observations), std::move(callbacks));
-#if AZURE_WITH_EDITOR
-    if (editorState_->editorAutomation) {
-        editorState_->editorAutomation->setObservations([this](const auto& name) {
-            return validation_->observations().query(name);
-        });
-    }
-#endif
+    applicationFrontend_->validationReady();
     if (!runOptions_.validationScript.empty())
         validation_->loadScript(std::filesystem::u8path(runOptions_.validationScript));
     if (!runOptions_.validationTokenEnvironment.empty()) {

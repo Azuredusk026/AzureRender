@@ -1041,8 +1041,6 @@ add_library(AzureEditor STATIC
 )
 set(AZURE_HOST_SOURCES
     src/app/AzureRenderDevtools.cpp
-    src/app/AzureRenderSettings.cpp
-    src/app/AzureRenderValidation.cpp
     src/app/AzureRenderApp.cpp
     src/app/AzureRenderGameplay.cpp
     src/app/AzureRenderFrame.cpp
@@ -1084,6 +1082,8 @@ if(TARGET imgui::imgui)
     target_compile_definitions(AzureEditor PRIVATE AZURERENDER_HAS_IMGUI=1)
 endif()
 add_library(AzureRenderEngine OBJECT
+    src/app/AzureRenderValidation.cpp
+    src/app/AzureRenderSettings.cpp
     src/app/LocalMediaService.cpp
     src/app/AzureRenderDevice.cpp
     src/app/AzureRenderCapture.cpp

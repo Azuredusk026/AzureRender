@@ -26,36 +26,12 @@ bool hasGlitchCamera(const azurerender::Level& level) {
     });
 }
 }
-azurerender::RuntimeLifecycle* AzureRenderApp::activeRuntime(){
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)return runOptions_.editorSession->runtime();
-#endif
-    return &runtime_;
-}
-azurerender::GameRuntime* AzureRenderApp::activeGame(){
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)return runOptions_.editorSession->game();
-#endif
-    return gameRuntime_.get();
-}
-azurerender::IScriptRuntime* AzureRenderApp::activeScripts(){
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)return runOptions_.editorSession->scripts();
-#endif
-    return scriptRuntime_.get();
-}
-azurerender::PresentationRuntime* AzureRenderApp::activePresentation(){
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)return runOptions_.editorSession->presentation();
-#endif
-    return presentationRuntime_.get();
-}
-azurerender::AssetDatabase* AzureRenderApp::activeAssets(){
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession){auto* levels=runOptions_.editorSession->levels();return levels?&levels->assets():nullptr;}
-#endif
-    return levelSession_?&levelSession_->assets():nullptr;
-}
+azurerender::RuntimeServices AzureRenderApp::activeServices(){return applicationFrontend_->runtimeServices(kernel_);}
+azurerender::RuntimeLifecycle* AzureRenderApp::activeRuntime(){return activeServices().runtime;}
+azurerender::GameRuntime* AzureRenderApp::activeGame(){return activeServices().game;}
+azurerender::IScriptRuntime* AzureRenderApp::activeScripts(){return activeServices().scripts;}
+azurerender::PresentationRuntime* AzureRenderApp::activePresentation(){return activeServices().presentation;}
+azurerender::AssetDatabase* AzureRenderApp::activeAssets(){return activeServices().assets;}
 std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitchView(
     const azurerender::RenderContext& context,const std::string& rendererId,
     azurerender::RenderViewHandle& handle,bool deferLoad) {
@@ -375,7 +351,7 @@ void AzureRenderApp::synchronizeGameUi(){
                     if(runtime->state()==azurerender::RuntimeLifecycle::State::Running)runtime->pause();
                     else if(runtime->state()==azurerender::RuntimeLifecycle::State::Paused)runtime->resume();
                 }else if(action=="restart"){
-                    auto* levels=levelSession_.get();
+                    auto* levels=kernel_.levels.get();
 #if AZURE_WITH_EDITOR
                     if(runOptions_.editorSession)levels=runOptions_.editorSession->levels();
 #endif

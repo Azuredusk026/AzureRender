@@ -4,18 +4,12 @@
 
 #include "AzureRenderOptions.hpp"
 #include "app/ApplicationFrontend.hpp"
-#include "runtime/RuntimeLifecycle.hpp"
+#include "app/EngineKernel.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
-#include "runtime/ModuleAssembly.hpp"
 #include "app/HostValidationSession.hpp"
 #include "platform/HostFrontend.hpp"
-#include "runtime/LevelSession.hpp"
-#include "runtime/GameRuntime.hpp"
-#include "runtime/EngineSettings.hpp"
 #include "runtime/GameInputReplay.hpp"
-#include "runtime/IScriptRuntime.hpp"
-#include "runtime/PresentationRuntime.hpp"
 #include "runtime/GameUi.hpp"
 #include "render/GameUiRenderer.hpp"
 #include "assets/GltfLoader.hpp"
@@ -95,7 +89,8 @@ private:
     azurerender::RenderViewDescriptor previewDescriptor(const nlohmann::json&);
     std::uint64_t graphicsSubmission_=0,graphicsCompleted_=0;
     std::array<std::uint64_t,2> graphicsFrameSubmissions_{};
-    azurerender::SettingRegistry playerSettings_;
+    azurerender::EngineKernel kernel_;
+    azurerender::RuntimeServices activeServices();
     azurerender::SettingRegistry* engineSettings_=nullptr;
     double framePacingWaitMilliseconds_=0;
     std::uint64_t framePacingWaitFrames_=0;
@@ -212,17 +207,11 @@ private:
     azurerender::EditorHostState* editorState_=nullptr; // Owned by the editor frontend.
     std::unique_ptr<azurerender::ApplicationFrontend> applicationFrontend_;
     std::unique_ptr<azurerender::HostFrontend> frontend_;
-    azurerender::RuntimeLifecycle runtime_;
     azurerender::SceneDocument playerSceneScratch_;
-    azurerender::ModuleAssembly runtimeModules_;
-    std::unique_ptr<azurerender::LevelSession> levelSession_;
-    std::unique_ptr<azurerender::GameRuntime> gameRuntime_;
     std::optional<azurerender::GameInputReplay> gameInputReplay_;
     azurerender::ResourceFrameTrace resourceFrameSamples_;
     std::uint64_t sampledLevelRevision_=0;
     nlohmann::json gameRouteFrames_=nlohmann::json::array();
-    std::unique_ptr<azurerender::IScriptRuntime> scriptRuntime_;
-    std::unique_ptr<azurerender::PresentationRuntime> presentationRuntime_;
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
     std::string gameUiPath_;

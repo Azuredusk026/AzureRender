@@ -111,8 +111,8 @@ void AzureRenderApp::drawFrame() {
     }
 #endif
 
-    if (levelSession_ && levelSession_->poll()) {
-        runOptions_.sceneDocument = runtime_.snapshotScene();
+    if (kernel_.levels && kernel_.levels->poll()) {
+        runOptions_.sceneDocument = kernel_.runtime.snapshotScene();
         azurerender::RuntimeDiagnostics::instance().info("runtime", "Level committed: " + runOptions_.sceneDocument->sceneId);
     }
 
@@ -413,11 +413,11 @@ void AzureRenderApp::drawFrame() {
             sample.workMs=std::max(0.0,total-wait);sample.waitMs=wait;
             sample.physicsMaxMs=game && !game->lastStepSamples().empty()?*std::max_element(game->lastStepSamples().begin(),game->lastStepSamples().end()):0;
             sample.committed=revision!=sampledLevelRevision_;
-            sample.commitMs=levelSession_?levelSession_->lastCommitMilliseconds():0;
-            sample.loading=levelSession_ && levelSession_->loading();
-            sample.cachedCandidates=levelSession_?levelSession_->cachedCandidates():0;
-            sample.requestGeneration=levelSession_?levelSession_->requestGeneration():0;
-            sample.loadError=levelSession_?levelSession_->lastError():std::string();
+            sample.commitMs=kernel_.levels?kernel_.levels->lastCommitMilliseconds():0;
+            sample.loading=kernel_.levels && kernel_.levels->loading();
+            sample.cachedCandidates=kernel_.levels?kernel_.levels->cachedCandidates():0;
+            sample.requestGeneration=kernel_.levels?kernel_.levels->requestGeneration():0;
+            sample.loadError=kernel_.levels?kernel_.levels->lastError():std::string();
             sample.buffers=allocation.liveBuffers;sample.images=allocation.liveImages;
             sample.bufferBytes=allocation.liveBufferBytes;sample.imageBytes=allocation.liveImageBytes;
             if(gameUiRenderer_){

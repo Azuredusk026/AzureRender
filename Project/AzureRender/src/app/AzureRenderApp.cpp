@@ -109,42 +109,42 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     if(!options.shaderReloadConfig.empty() || !options.previewViews.empty())throw std::invalid_argument("Developer rendering tools require the AzureRender host");
 #endif
     azurerender::runtimeComponentRegistry().seal();
-    runtimeModules_.add({"runtime.world",1,{},{}}, [this,&options](auto&) {
-    if (options.sceneDocument.has_value() && !options.editorMode) runtime_.loadScene(*options.sceneDocument);
-    runtime_.start();
-    }, [this] { runtime_.stop(); });
+    kernel_.modules.add({"runtime.world",1,{},{}}, [this,&options](auto&) {
+    if (options.sceneDocument.has_value() && !options.editorMode) kernel_.runtime.loadScene(*options.sceneDocument);
+    kernel_.runtime.start();
+    }, [this] { kernel_.runtime.stop(); });
     if(!options.projectFile.empty() && !options.editorMode)
-    runtimeModules_.add({"runtime.project",1,{}, {"runtime.world"}}, [this,&options,&saveRoot,views=std::move(referenceConfiguration.views)](auto&) {
+    kernel_.modules.add({"runtime.project",1,{}, {"runtime.world"}}, [this,&options,&saveRoot,views=std::move(referenceConfiguration.views)](auto&) {
     if (options.projectStartup) {
         if (std::filesystem::weakly_canonical(std::filesystem::u8path(options.projectFile)) != options.projectStartup->project().file)
             throw std::invalid_argument("Prepared startup does not match the project entry");
-        levelSession_ = std::make_unique<azurerender::LevelSession>(*options.projectStartup, runtime_);
+        kernel_.levels = std::make_unique<azurerender::LevelSession>(*options.projectStartup, kernel_.runtime);
     } else {
-        levelSession_ = std::make_unique<azurerender::LevelSession>(azurerender::Project::load(std::filesystem::u8path(options.projectFile)), runtime_);
+        kernel_.levels = std::make_unique<azurerender::LevelSession>(azurerender::Project::load(std::filesystem::u8path(options.projectFile)), kernel_.runtime);
     }
-    if (levelSession_) gameRuntime_ = std::make_unique<azurerender::GameRuntime>(runtime_,azurerender::application::systems(),azurerender::application::configuration(levelSession_->project()));
-    if (gameRuntime_) {
-        gameRuntime_->setReferenceViews(views);
-        gameRuntime_->physics().setMeshResolver(azurerender::collisionMeshAssets(levelSession_->assets()));
-        gameRuntime_->physics().validateScene(runtime_);
-        scriptRuntime_ = azurerender::application::scripts(levelSession_->project(),runtime_,*gameRuntime_,levelSession_->assets());
+    if (kernel_.levels) kernel_.game = std::make_unique<azurerender::GameRuntime>(kernel_.runtime,azurerender::application::systems(),azurerender::application::configuration(kernel_.levels->project()));
+    if (kernel_.game) {
+        kernel_.game->setReferenceViews(views);
+        kernel_.game->physics().setMeshResolver(azurerender::collisionMeshAssets(kernel_.levels->assets()));
+        kernel_.game->physics().validateScene(kernel_.runtime);
+        kernel_.scripts = azurerender::application::scripts(kernel_.levels->project(),kernel_.runtime,*kernel_.game,kernel_.levels->assets());
         if (!saveRoot.empty()) {
-            auto store=std::make_shared<azurerender::ProjectSaveStore>(saveRoot, levelSession_->project().id);
+            auto store=std::make_shared<azurerender::ProjectSaveStore>(saveRoot, kernel_.levels->project().id);
             auto media=std::make_shared<azurerender::LocalMediaService>(store);
-            scriptRuntime_->setSaveStore(std::move(store));
-            scriptRuntime_->setMediaService(media);
-            levelSession_->assets().setReferenceResolver([media](const std::string& reference){return media->resolve(reference);});
+            kernel_.scripts->setSaveStore(std::move(store));
+            kernel_.scripts->setMediaService(media);
+            kernel_.levels->assets().setReferenceResolver([media](const std::string& reference){return media->resolve(reference);});
         }
-        scriptRuntime_->setLevelSession(*levelSession_);
-        gameRuntime_->setBeforeStep([this](double delta) { scriptRuntime_->fixedStep(delta); });
-        gameRuntime_->setEventHandler([this](const auto& event) { scriptRuntime_->dispatch(event); });
-        gameRuntime_->setInteractionHandler([this](const auto& event){scriptRuntime_->dispatchInteraction(event);});
+        kernel_.scripts->setLevelSession(*kernel_.levels);
+        kernel_.game->setBeforeStep([this](double delta) { kernel_.scripts->fixedStep(delta); });
+        kernel_.game->setEventHandler([this](const auto& event) { kernel_.scripts->dispatch(event); });
+        kernel_.game->setInteractionHandler([this](const auto& event){kernel_.scripts->dispatchInteraction(event);});
     }
-    if(levelSession_){presentationRuntime_=std::make_unique<azurerender::PresentationRuntime>(runtime_,levelSession_->assets());scriptRuntime_->setAudioTransport(*presentationRuntime_);}
+    if(kernel_.levels){kernel_.presentation=std::make_unique<azurerender::PresentationRuntime>(kernel_.runtime,kernel_.levels->assets());kernel_.scripts->setAudioTransport(*kernel_.presentation);}
     }, [this] {
-        scriptRuntime_.reset(); gameRuntime_.reset(); presentationRuntime_.reset(); levelSession_.reset();
+        kernel_.scripts.reset(); kernel_.game.reset(); kernel_.presentation.reset(); kernel_.levels.reset();
     });
-    runtimeModules_.start(runtime_);
+    kernel_.modules.start(kernel_.runtime);
     applicationFrontend_->configureAutomation();
     resourceLocator_ = azurerender::ResourceLocator(std::filesystem::u8path(options.resourceRoot));
     sceneResourcePaths_.reset();
@@ -176,7 +176,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     initializeSettings();
     if (runOptions_.qaShowcasePresentation) {
         const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
-        if (runOptions_.editorMode || levelSession_
+        if (runOptions_.editorMode || kernel_.levels
             || settings.sceneType != azurerender::SceneType::Character || settings.antiAliasing > 2) {
             throw std::invalid_argument("Showcase presentation requires standalone character capture with spatial anti-aliasing");
         }
@@ -192,11 +192,11 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     }
 #endif
     renderSettings_ = runOptions_.renderSettings;
-    if(levelSession_){
-        rendererResourceKey_=levelSession_->current().resourceKey;
-        levelSession_->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
-        levelSession_->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
-        levelSession_->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
+    if(kernel_.levels){
+        rendererResourceKey_=kernel_.levels->current().resourceKey;
+        kernel_.levels->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
+        kernel_.levels->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
+        kernel_.levels->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
     }
     if(!runOptions_.projectFile.empty())autoRotate_=false;
     if (runOptions_.portfolioMode) {
@@ -406,13 +406,13 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
 #endif
     if (!runOptions_.runtimeReportPath.empty()) {
         nlohmann::json nodes = nlohmann::json::array();
-        auto scene = runtime_.snapshotScene();
+        auto scene = kernel_.runtime.snapshotScene();
 #if AZURE_WITH_EDITOR
         if(runOptions_.editorSession)scene=runOptions_.editorSession->viewScene();
 #endif
         for (const auto& node : scene.nodes) nodes.push_back({{"id", node.id}, {"translation", node.translation}, {"visible", node.visible}});
         std::ofstream report(std::filesystem::u8path(runOptions_.runtimeReportPath));
-        report << nlohmann::json{{"scene", scene.sceneId}, {"nodes", nodes}, {"levelRevision", levelSession_ ? levelSession_->revision() : 0}, {"fixedSteps", gameRuntime_ ? gameRuntime_->steps() : 0}, {"simulationMilliseconds", gameRuntime_ ? gameRuntime_->simulationMilliseconds() : 0.0}, {"activeScripts", scriptRuntime_ ? scriptRuntime_->activeCount() : 0}, {"scriptErrors", scriptRuntime_ ? scriptRuntime_->errors() : std::vector<std::string>{}}}.dump(2);
+        report << nlohmann::json{{"scene", scene.sceneId}, {"nodes", nodes}, {"levelRevision", kernel_.levels ? kernel_.levels->revision() : 0}, {"fixedSteps", kernel_.game ? kernel_.game->steps() : 0}, {"simulationMilliseconds", kernel_.game ? kernel_.game->simulationMilliseconds() : 0.0}, {"activeScripts", kernel_.scripts ? kernel_.scripts->activeCount() : 0}, {"scriptErrors", kernel_.scripts ? kernel_.scripts->errors() : std::vector<std::string>{}}}.dump(2);
         report.close();
         std::ifstream saved(std::filesystem::u8path(runOptions_.runtimeReportPath));nlohmann::json data;saved>>data;saved.close();
         if(sceneRenderer_){data["renderer"]=std::string(sceneRenderer_->name());if(const auto* state=sceneRenderer_->sceneState())data["renderProgress"]={{"samples",state->accumulatedSamples},{"target",state->targetSamples}};}
@@ -436,7 +436,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
         if (!extended) throw std::runtime_error("Cannot write runtime report");
     }
-    runtimeModules_.stop();
+    kernel_.modules.stop();
     azurerender::RuntimeDiagnostics::instance().print(
         "render", "Rendered frames: " + std::to_string(renderedFrames));
     if (fixedSimulation_) {
@@ -665,7 +665,7 @@ void AzureRenderApp::buildSceneFrameData(
     if(game&&(gameInputReplay_||!runOptions_.gameActionsPath.empty())) {
         if(!gameInputReplay_){std::ifstream input(runOptions_.gameActionsPath);nlohmann::json document;input>>document;
             gameInputReplay_=azurerender::GameInputReplay::parse(document);}
-        auto* levels=levelSession_.get();
+        auto* levels=kernel_.levels.get();
 #if AZURE_WITH_EDITOR
         if(runOptions_.editorSession)levels=runOptions_.editorSession->levels();
 #endif
@@ -716,7 +716,7 @@ void AzureRenderApp::buildSceneFrameData(
         elapsed = runOptions_.editorSession->advance(rawDeltaSeconds, [this] { synchronizeGameUi(); });
     } else
 #endif
-    {elapsed=game?game->advance(rawDeltaSeconds):runtime_.beginFrame(rawDeltaSeconds);if(presentationRuntime_)presentationRuntime_->update(elapsed);}
+    {elapsed=game?game->advance(rawDeltaSeconds):kernel_.runtime.beginFrame(rawDeltaSeconds);if(kernel_.presentation)kernel_.presentation->update(elapsed);}
     const float deltaSeconds=static_cast<float>(elapsed);
     std::optional<azurerender::SceneDocument> ownedGameScene;
     azurerender::SceneDocument* gameScene = nullptr;
@@ -783,7 +783,7 @@ void AzureRenderApp::buildSceneFrameData(
     if (runOptions_.sceneDocument.has_value() && !runOptions_.editorMode) {
         if(gameScene)playerSceneSnapshots_.exchange(*runOptions_.sceneDocument,*gameScene);
         else {
-            runtime_.snapshotScene(playerSceneScratch_,playerSceneSnapshots_);
+            kernel_.runtime.snapshotScene(playerSceneScratch_,playerSceneSnapshots_);
             playerSceneSnapshots_.exchange(*runOptions_.sceneDocument,playerSceneScratch_);
         }
     }
@@ -1189,7 +1189,7 @@ void AzureRenderApp::cleanup() {
     if(editorState_->shaderReloader)editorState_->shaderReloader->cancel();
     discardEditorSceneReload();
 #endif
-    runtimeModules_.stop();
+    kernel_.modules.stop();
     if (device_ != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(device_);
         clearRoomGlitch();
@@ -1591,7 +1591,7 @@ nlohmann::json AzureRenderApp::observeGameState() {
     state["interactionTarget"]=game->interactionTarget()?game->interactionTarget()->node:std::string();
     state["cameraObstructed"]=game->hasCamera()&&game->camera().actualDistance()<game->camera().distance()-.1F;
 
-    auto* levels=levelSession_.get();
+    auto* levels=kernel_.levels.get();
 #if AZURE_WITH_EDITOR
     if(runOptions_.editorSession)levels=runOptions_.editorSession->levels();
 #endif
