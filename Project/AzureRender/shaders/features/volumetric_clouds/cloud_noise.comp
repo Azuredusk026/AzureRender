@@ -4,7 +4,7 @@ layout(constant_id=0) const int detail=0;
 layout(rgba16f,binding=0) uniform writeonly image3D volume;
 // Wrap lattice indices before hashing so both noise fields tile at the volume edges.
 vec3 hash3(ivec3 cell,int period) {
-    uvec3 q=uvec3((cell%period+period)%period);
+    uvec3 q=uvec3(mod(vec3(cell),float(period)));
     uint h=q.x*1664525u+q.y*1013904223u+q.z*2246822519u+32771u;
     uvec3 v=h*uvec3(1597334677u,3812015801u,2798796415u);
     v^=v>>16; v*=2246822519u; v^=v>>13;
@@ -35,9 +35,11 @@ void main(){
     ivec3 id=ivec3(gl_GlobalInvocationID),size=imageSize(volume);
     if(any(greaterThanEqual(id,size)))return;
     vec3 uv=(vec3(id)+.5)/vec3(size);
+    vec3 warp=vec3(perlin(uv+.19,5),perlin(uv+.43,5),perlin(uv+.67,5))-.5;
+    uv+=warp*(detail!=0?.051:.097);
     float a=worley(uv,3),b=worley(uv,6),c=worley(uv,12),d=worley(uv,24);
     vec3 bands=vec3(.65*a+.25*b+.10*c,.70*b+.30*c,.74*c+.26*d);
     float gradient=.68*perlin(uv,3)+.32*perlin(uv,6);
-    float shape=clamp(.18+.78*bands.x+.30*gradient,0.,1.);
+    float shape=clamp(.16+.65*bands.x+.16*bands.y+.32*gradient,0.,1.);
     imageStore(volume,id,detail!=0?vec4(bands,1.):vec4(shape,bands));
 }

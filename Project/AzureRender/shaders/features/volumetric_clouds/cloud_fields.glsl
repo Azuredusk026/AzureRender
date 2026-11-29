@@ -24,16 +24,16 @@ float densityAt(vec3 world) {
     if(height<=0.||height>=1.||cloud.layer.z<=0.)return 0.;
     vec3 point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
-    vec3 weather=textureLod(weatherMap,point.xz/32000.+.37,0.).rgb;
+    vec3 weather=textureLod(weatherMap,point.xz/32000.+vec2(.29,.42),0.).rgb;
     float top=(.50+.50*weather.g)*(.22+.78*weather.b);
     float envelope=smoothstep(0.,.10,height)*(1.-smoothstep(top*.55,top,height));
     vec4 shape=textureLod(shapeNoise,point*vec3(1.,.68,1.)/5100.,0.);
-    float body=shape.r*envelope*mix(.52,1.12,weather.b);
+    float body=(shape.r+.16*(shape.b-.48))*envelope*mix(.55,1.12,weather.b);
     float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
     float base=clamp((body-threshold)/(1.-threshold),0.,1.);
     if(base<=0.)return 0.;
     vec3 detail=textureLod(detailNoise,point/710.,0.).rgb;
-    float erosion=(1.-dot(detail,vec3(.55,.30,.15)))*(.22+.13*height);
+    float erosion=(1.-dot(detail,vec3(.55,.30,.15)))*(.34+.19*height);
     return clamp((base-erosion)/(1.-erosion)*cloud.curvature.z*2.8,0.,1.);
 }
 vec2 slab(vec3 eye,vec3 ray,float limit){

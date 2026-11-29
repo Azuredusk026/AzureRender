@@ -2,7 +2,7 @@
 layout(local_size_x=8, local_size_y=8) in;
 layout(rgba16f,binding=0) uniform writeonly image2D weather;
 float hashCell(ivec2 cell,int period) {
-    uvec2 p=uvec2((cell%period+period)%period);
+    uvec2 p=uvec2(mod(vec2(cell),float(period)));
     uint h=(p.x*1597334677u)^(p.y*3812015801u);
     h=(h^(h>>16))*2246822519u;
     return float((h^(h>>13))>>8)*(1./16777216.);
@@ -19,7 +19,7 @@ void main() {
     float front=.55*noise(uv+.27,3)+.30*noise(uv+.19,7)+.15*noise(uv,15);
     float top=.70*noise(uv+.46,5)+.30*noise(uv,11);
     vec2 warp=vec2(noise(uv+.13,11),noise(uv-.21,9))-.5;
-    vec2 cell=(uv+.035*warp)*9.;
+    vec2 cell=(uv+.080*warp)*9.;
     ivec2 base=ivec2(floor(cell));
     float nearest=2.;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){

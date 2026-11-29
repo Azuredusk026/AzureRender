@@ -24,6 +24,26 @@ float noise(const std::uint16_t* volume,int n,std::array<double,3> p,int channel
     }
     return static_cast<float>(result);
 }
+// A wrapped voxel step must be as smooth as an interior step in every tiled direction.
+void checkTileEdges(const std::uint16_t* values,int size,int depth,int channels) {
+    const std::array<int,3> dimensions{size,size,depth};
+    const std::array<int,3> strides{1,size,size*size};
+    for(int axis=0;axis<3;++axis){
+        const int width=dimensions[axis];
+        if(width==1)continue;
+        for(int channel=0;channel<channels;++channel){
+            double interior=0.,edge=0.;
+            for(int index=0;index<size*size*depth;++index){
+                const bool wrapped=(index/strides[axis])%width==0;
+                const int prior=index+(wrapped?width-1:-1)*strides[axis];
+                const double difference=std::abs(halfValue(values[4*index+channel])-halfValue(values[4*prior+channel]));
+                (wrapped?edge:interior)+=difference;
+            }
+            if(edge*(width-1)>2.5*interior)
+                throw std::runtime_error("Cloud field shows a discontinuity across its periodic boundary");
+        }
+    }
+}
 double smooth(double a,double b,double x){double t=std::clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 }
 int main(int argc,char** argv) try {
@@ -60,6 +80,9 @@ int main(int argc,char** argv) try {
     host.submit([&](auto& cmd,VkCommandBuffer h){active=h;graph.execute(&cmd);});
     for(auto& buf:outputs)host.allocator.invalidate(buf,0,buf.size);
     auto values=[&](unsigned i){return static_cast<const std::uint16_t*>(outputs[i].mapped);};
+    checkTileEdges(values(0),128,128,4);
+    checkTileEdges(values(1),64,64,3);
+    checkTileEdges(values(3),256,1,3);
     VolumetricCloudComponent c;double worst=0,minT=1,maxT=0;unsigned rays=0;
     for(int y=3;y<128;y+=8)for(int x=3;x<128;x+=8){
         const double X=((x+.5)/128-.5)*shadow->spanMeters,Z=((y+.5)/128-.5)*shadow->spanMeters;
@@ -71,17 +94,18 @@ int main(int argc,char** argv) try {
             double Y=begin+(end-begin)*i/48.;
             double h=(std::hypot(r+Y,std::hypot(X,Z))-r-c.baseAltitudeMeters)/c.layerThicknessMeters;
             const double px=X-c.windSpeedMetersPerSecond*h*c.altitudeDistortion*80.;
-            std::array<double,3> weatherUV{px/32000.+.37,Z/32000.+.37,0.};
+            std::array<double,3> weatherUV{px/32000.+.29,Z/32000.+.42,0.};
             const double cover=noise(values(3),256,weatherUV,0,true);
             const double dome=noise(values(3),256,weatherUV,2,true);
             const double top=(.50+.50*noise(values(3),256,weatherUV,1,true))*(.22+.78*dome);
             const double envelope=smooth(0.,.10,h)*(1.-smooth(top*.55,top,h));
-            const double shape=noise(values(0),128,{px/5100.,Y*.68/5100.,Z/5100.});
+            const std::array<double,3> shapeUV{px/5100.,Y*.68/5100.,Z/5100.};
+            const double shape=noise(values(0),128,shapeUV)+.16*(noise(values(0),128,shapeUV,2)-.48);
             const double threshold=std::clamp(.84-.40*c.coverage+.68*(.53-cover),.08,.91);
-            const double base=std::clamp((shape*envelope*(.52+.60*dome)-threshold)/(1.-threshold),0.,1.);
+            const double base=std::clamp((shape*envelope*(.55+.57*dome)-threshold)/(1.-threshold),0.,1.);
             const std::array<double,3> uv{px/710.,Y/710.,Z/710.};
             const double detail=.55*noise(values(1),64,uv,0)+.30*noise(values(1),64,uv,1)+.15*noise(values(1),64,uv,2);
-            const double erosion=(1.-detail)*(.22+.13*h);
+            const double erosion=(1.-detail)*(.34+.19*h);
             samples[i]=float(std::clamp((base-erosion)/(1.-erosion)*c.densityMultiplier*2.8,0.,1.));
         }
         clouds::MarchSettings settings;settings.extinction=c.extinctionPerMeter;settings.maxSteps=24;settings.stepLength=1;
