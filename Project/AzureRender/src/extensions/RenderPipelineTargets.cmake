@@ -17,7 +17,7 @@ if(BUILD_TESTING)
     add_subdirectory(tests/arch_reflection_history)
     add_executable(AzureRenderPipelineTests
         "${CMAKE_CURRENT_LIST_DIR}/../../tests/RenderPipelineTests.cpp")
-    target_link_libraries(AzureRenderPipelineTests PRIVATE AzureRenderCore)
+    target_link_libraries(AzureRenderPipelineTests PRIVATE AzureRuntime)
     add_dependencies(AzureRenderPipelineTests AzureRenderShaders)
     add_test(NAME AzureRender.Pipeline COMMAND AzureRenderPipelineTests "${SHADER_BINARY_DIR}")
 endif()

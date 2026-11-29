@@ -17,27 +17,64 @@ std::string BuiltinRendererCatalog::documentRendererId(SceneType requested, bool
     return sceneTypeName(requested);
 }
 
-SceneRendererRegistry BuiltinRendererCatalog::createRegistry() {
-    SceneRendererRegistry registry;
-    registry.registerFactory({"pathtracing",SceneRendererRegistry::kApiVersion,{"geometry","progressive","capture"},{}},[]{return adaptLegacyRenderer(std::make_unique<PathTracingSceneRenderer>());});
-    registry.registerFactory(
-        {"character", SceneRendererRegistry::kApiVersion, {"geometry", "editor", "capture"}, {}},
-        [] { return adaptLegacyRenderer(std::make_unique<CharacterSceneRenderer>()); });
-    registry.registerFactory(
-        {"blackhole", SceneRendererRegistry::kApiVersion, {"fullscreen", "temporal", "capture"}, {}},
-        [] { return adaptLegacyRenderer(std::make_unique<BlackholeSceneRenderer>()); });
-    registry.registerFactory(
-        {"sample", SceneRendererRegistry::kApiVersion, {"sdk-example", "capture"}, {}},
-        [] { return adaptLegacyRenderer(std::make_unique<SampleSceneRenderer>()); });
-    registry.registerFactory(
-        {kSampleFeaturePipeline, SceneRendererRegistry::kApiVersion, {"sdk-example", "capture"}, {}},
-        [] { return createSampleFeaturePipeline({kSampleShadowClear, kSampleWorldSky}); });
+std::string BuiltinRendererCatalog::documentRendererId(const RenderSettings& settings, bool hasResources) {
+    return settings.pipeline ? settings.pipeline->pipelineId : documentRendererId(settings.sceneType, hasResources);
+}
+
+std::unique_ptr<ISceneRenderer> BuiltinRendererCatalog::createDocumentPipeline(
+    const RenderSettings& settings, const std::string& fallbackId) {
+    return settings.pipeline ? createPipeline(*settings.pipeline) : createRegistry().create(fallbackId);
+}
+
+ExecutableRenderFeatureRegistry BuiltinRendererCatalog::createFeatureRegistry() {
+    ExecutableRenderFeatureRegistry registry;
+    registerSampleRenderFeatures(registry);
     return registry;
 }
 
+namespace {
+SceneRendererRegistry pipelineCatalog(const std::vector<std::string>* requestedFeatures,
+                                      std::vector<RenderPipelineSelection>* options = nullptr) {
+    SceneRendererRegistry registry;
+    auto add = [&](ExtensionDescriptor descriptor, std::vector<std::string> defaults, auto createBase,
+                   std::function<std::unique_ptr<ISceneRenderer>()> legacy = {}) {
+        if (options) options->push_back({descriptor.id, defaults});
+        RenderPipelineSelection selection{descriptor.id, requestedFeatures ? *requestedFeatures : std::move(defaults)};
+        registry.registerFactory(std::move(descriptor), [selection = std::move(selection), createBase,
+                                                         legacy = requestedFeatures ? nullptr : std::move(legacy)] {
+            if (legacy) return adaptLegacyRenderer(legacy());
+            return composeRenderPipeline([&] { return createBase(selection.featureIds); },
+                                         BuiltinRendererCatalog::createFeatureRegistry(), selection);
+        });
+    };
+    add({"pathtracing", SceneRendererRegistry::kApiVersion, {"geometry", "progressive", "capture"}, {}}, {},
+        [](const auto&) { return std::make_unique<PathTracingSceneRenderer>(); });
+    add({"character", SceneRendererRegistry::kApiVersion, {"geometry", "editor", "capture"}, {}}, {},
+        [](const auto&) { return std::make_unique<CharacterSceneRenderer>(); });
+    add({"blackhole", SceneRendererRegistry::kApiVersion, {"fullscreen", "temporal", "capture"}, {}}, {},
+        [](const auto&) { return std::make_unique<BlackholeSceneRenderer>(); });
+    const auto sampleBase = [](const std::vector<std::string>& features) {
+        const bool sky = std::find(features.begin(), features.end(), kSampleWorldSky) != features.end();
+        return std::make_unique<SampleSceneRenderer>(sky ? SampleSceneMode::FeatureColor : SampleSceneMode::ClearColor);
+    };
+    add({"sample", SceneRendererRegistry::kApiVersion, {"sdk-example", "capture"}, {}},
+        {kSampleShadowClear, kSampleWorldSky}, sampleBase, [] { return std::make_unique<SampleSceneRenderer>(); });
+    add({kSampleFeaturePipeline, SceneRendererRegistry::kApiVersion, {"sdk-example", "capture"}, {}},
+        {kSampleShadowClear, kSampleWorldSky}, sampleBase);
+    return registry;
+}
+}  // namespace
+
+std::vector<RenderPipelineSelection> BuiltinRendererCatalog::pipelineDefaults() {
+    std::vector<RenderPipelineSelection> options;
+    pipelineCatalog(nullptr, &options);
+    return options;
+}
+
+SceneRendererRegistry BuiltinRendererCatalog::createRegistry() { return pipelineCatalog(nullptr); }
+
 std::unique_ptr<ISceneRenderer> BuiltinRendererCatalog::createPipeline(const RenderPipelineSelection& selection) {
-    if (selection.pipelineId == kSampleFeaturePipeline) return createSampleFeaturePipeline(selection.featureIds);
-    return createRenderPipeline(createRegistry(), {}, selection);
+    return pipelineCatalog(&selection.featureIds).create(selection.pipelineId);
 }
 
 const std::vector<ShaderFeatureDescriptor>&

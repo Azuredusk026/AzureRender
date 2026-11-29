@@ -1,7 +1,14 @@
 #include "extensions/RenderPipeline.hpp"
 #include "render/RenderViewService.hpp"
 #include "rhi/NullRhi.hpp"
+#include "runtime/SceneDocument.hpp"
+#include "runtime/ComponentRegistry.hpp"
+#include "runtime/EnvironmentComponents.hpp"
+#include "scene/SceneDescription.hpp"
+#include "runtime/LevelRenderSettings.hpp"
+#include <chrono>
 #include "scenes/BuiltinRendererCatalog.hpp"
+#include "scenes/SampleSceneRenderer.hpp"
 
 #include <algorithm>
 #include <iostream>
@@ -244,6 +251,35 @@ void builtinIds() {
     static_assert(static_cast<unsigned>(SceneType::Blackhole) == 1);
     static_assert(static_cast<unsigned>(SceneType::Sample) == 2);
     static_assert(static_cast<unsigned>(SceneType::PathTracing) == 3);
+    RenderSettings settings;
+    const RenderPipelineSelection selected{"blackhole", {"sample.shadow-clear"}};
+    settings.pipeline = selected;
+    auto level = encodeLevelRenderSettings(settings);
+    RenderSettings loaded;
+    decodeLevelRenderSettings(loaded, level);
+    require(loaded.pipeline == settings.pipeline && BuiltinRendererCatalog::documentRendererId(loaded, false) == "blackhole",
+            "Explicit level selection did not survive round trip");
+    require(BuiltinRendererCatalog::createDocumentPipeline(loaded, "sample")->name() == "blackhole",
+            "Explicit base pipeline did not override the mesh fallback");
+    rejected([&]{ auto invalid = level; invalid["featureIds"] = {"x","x"}; decodeLevelRenderSettings(loaded, invalid); },
+             "duplicate render feature");
+    const auto file = std::filesystem::temp_directory_path() /
+        ("azure-pipeline-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".azscene");
+    SceneDocument scene;
+    scene.renderSettings = settings;
+    SceneNode environment;
+    environment.id = "ocean";
+    auto ocean = runtimeComponentRegistry().defaults(OceanSurfaceComponent::kTypeId);
+    ocean["data"]["waveHeightMeters"] = 2.5;
+    environment.renderComponents = runtimeComponentRegistry().projectRenderComponents({{OceanSurfaceComponent::kTypeId, ocean}});
+    scene.nodes.push_back(environment);
+    scene.save(file);
+    auto reopened = SceneDocument::load(file);
+    std::filesystem::remove(file);
+    const auto projected = reopened.renderDescription().nodes.at(0).renderComponents;
+    require(projected && projected->get<OceanSurfaceComponent>() && projected->get<OceanSurfaceComponent>()->waveHeightMeters == 2.5F,
+            "Authored ocean component did not reach the reopened render scene");
+    require(reopened.renderSettings.pipeline == settings.pipeline, "Scene document lost its selected features");
     const auto registry = BuiltinRendererCatalog::createRegistry();
     for (const auto id : {"character", "blackhole", "sample", "pathtracing"}) {
         require(registry.create(id)->name() == id, "Builtin pipeline ID changed");
@@ -316,7 +352,11 @@ void existingSampleFeatures(const std::string& shaders) {
 
     const auto catalog = BuiltinRendererCatalog::createRegistry();
     const auto standard = [&catalog](const std::string& id) { return catalog.create(id); };
-    const auto legacy = captureView(context, standard, "sample");
+    const auto legacy = captureView(context, [](const std::string&) {
+        return adaptLegacyRenderer(std::make_unique<SampleSceneRenderer>());
+    }, "sample");
+    const auto sample = captureView(context, standard, "sample");
+    require(sample.commands == legacy.commands, "Default sample changed legacy draw commands");
     const auto composed = captureView(context, standard, "sample.features");
     require(composed.commands == legacy.commands, "The composed sample changed old draw commands");
     const auto hasPass = [](const SampleRecording& recording, const char* name) {

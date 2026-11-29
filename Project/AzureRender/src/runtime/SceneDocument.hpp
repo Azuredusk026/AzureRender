@@ -7,6 +7,8 @@
 #include "render/IrradianceVolumeJson.hpp"
 #include "render/ViewFogBindingJson.hpp"
 #include "ecs/ObjectShadow.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include <memory>
 #include <optional>
 
 #include <cstdint>
@@ -39,6 +41,7 @@ struct SceneNode {
     std::map<std::string,std::string> materialSlots;
     std::map<std::string,MaterialBinding> resolvedMaterials;
     std::optional<ecs::ObjectShadowComponent> objectShadow;
+    std::shared_ptr<const scene::RenderComponentSet> renderComponents;
 };
 
 // Local light attached to a scene node. The node supplies world placement;
@@ -63,7 +66,7 @@ struct SceneDocument {
     ReflectionProbe reflectionProbe;
     IrradianceVolumeBinding irradianceVolume;
     ViewFogBinding viewFog;
-    // Scene renderer selector persisted through renderSettings.sceneType.
+    // Authored frame settings and optional renderer/feature selection.
     RenderSettings renderSettings;
 
     static SceneDocument fromAsset(

@@ -93,6 +93,16 @@ inline void decodeScreenSpaceReflection(ScreenSpaceReflectionSettings& target,co
     }
     validateScreenSpaceReflection(value);target=value;
 }
+inline nlohmann::json encodeRenderPipeline(const RenderPipelineSelection& selection) {
+    selection.validate();
+    return {{"pipelineId", selection.pipelineId}, {"featureIds", selection.featureIds}};
+}
+inline RenderPipelineSelection decodeRenderPipeline(const nlohmann::json& data) {
+    RenderPipelineSelection selection{data.at("pipelineId").get<std::string>(),
+                                      data.at("featureIds").get<std::vector<std::string>>()};
+    selection.validate();
+    return selection;
+}
 inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     nlohmann::json result = {{"schemaVersion",RenderSettings::kSchemaVersion},{"nprLighting",encodeNprLighting(settings.nprLighting)},{"screenSpaceReflection",encodeScreenSpaceReflection(settings.screenSpaceReflection)},{"renderer",sceneTypeName(settings.sceneType)},{"pathTraceSamples",settings.pathTraceSamples},{"pathTraceBounces",settings.pathTraceBounces},{"pathTraceDenoise",settings.pathTraceDenoise},{"pathTraceSeed",settings.pathTraceSeed},{"outlinePixels",settings.outline.silhouetteWidthPixels},{"antiAliasing",settings.antiAliasing},{"cameraNear",settings.cameraNear},{"cameraFar",settings.cameraFar},{"shadowDistance",settings.shadowDistance},
         {"showcasePreset",settings.showcasePreset},{"background",settings.characterPresentation.backgroundEnabled},{"platform",settings.characterPresentation.platformEnabled},
@@ -105,6 +115,7 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"outlineDepth",settings.outline.depthThreshold},{"outlineNormal",settings.outline.normalThreshold},{"outlineColor",settings.outline.color},
         {"stylized",settings.stylizedLightingEnabled},{"sceneLighting",settings.sceneLightingEnabled},{"environmentSpecularModel",std::string(environmentSpecularModelName(settings.environmentSpecularModel))},{"innerOutline",settings.innerOutlineEnabled},{"silhouetteOutline",settings.silhouetteOutlineEnabled},
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
+    if (settings.pipeline) result.update(encodeRenderPipeline(*settings.pipeline));
     result.update(encodeRenderEnvironment(settings));
     return result;
 }
@@ -130,6 +141,8 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     }
     if(data.contains("nprLighting"))decodeNprLighting(settings.nprLighting,data.at("nprLighting"));
     if(data.contains("screenSpaceReflection"))decodeScreenSpaceReflection(settings.screenSpaceReflection,data.at("screenSpaceReflection"));
+    if (data.contains("pipelineId") || data.contains("featureIds")) settings.pipeline = decodeRenderPipeline(data);
+    else if (data.contains("renderer")) settings.pipeline.reset();
     settings.sceneType=sceneTypeFromString(data.value("renderer",std::string(sceneTypeName(settings.sceneType))));
     settings.pathTraceSamples=data.value("pathTraceSamples",settings.pathTraceSamples);
     settings.pathTraceBounces=data.value("pathTraceBounces",settings.pathTraceBounces);

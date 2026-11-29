@@ -243,7 +243,7 @@ EditRegistry editorOperations(EditorSession& session) {
     document("render.settings",schema({{"values",Json::object()}},{"values"}),[](auto& c,const auto& a) {
         auto settings=c.renderSettings();const auto& fields=a.at("values");const auto known=encodeLevelRenderSettings(settings);
         if(!fields.is_object())throw std::invalid_argument("Render settings require an object");
-        for(const auto& field:fields.items())if(!known.contains(field.key()))throw std::invalid_argument("Unknown render setting: "+field.key());
+        for(const auto& field:fields.items())if(!known.contains(field.key()) && field.key()!="pipelineId" && field.key()!="featureIds")throw std::invalid_argument("Unknown render setting: "+field.key());
         decodeLevelRenderSettings(settings,fields);
         if(fields.contains("gradeLut"))resolveColorGradingLutSettings(settings.grade.lut,c.isProject()?&c.assets():nullptr,c.scenePath().parent_path());
         c.beginEdit();c.renderSettings()=settings;

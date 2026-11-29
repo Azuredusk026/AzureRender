@@ -172,6 +172,7 @@ void applyShowcasePresetLook(
 }
 
 void validateRenderSettings(const RenderSettings& settings) {
+    if (settings.pipeline) settings.pipeline->validate();
     validateScreenSpaceReflection(settings.screenSpaceReflection);
     validateNprLighting(settings.nprLighting);
     const auto requireRange = [](

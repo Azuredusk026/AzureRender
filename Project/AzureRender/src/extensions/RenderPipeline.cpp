@@ -6,12 +6,12 @@ namespace {
 class RenderPipeline final : public ISceneRenderer {
 public:
     RenderPipeline(std::unique_ptr<ISceneRenderer> renderer,
-                   std::vector<std::unique_ptr<IExecutableRenderFeature>> features)
-        : renderer_(std::move(renderer)), features_(std::move(features)) {
+                   std::vector<std::unique_ptr<IExecutableRenderFeature>> features, std::string id = {})
+        : id_(std::move(id)), renderer_(std::move(renderer)), features_(std::move(features)) {
         if (!renderer_) throw std::invalid_argument("Render pipeline requires a scene renderer");
     }
 
-    std::string_view name() const noexcept override { return renderer_->name(); }
+    std::string_view name() const noexcept override { return id_.empty() ? renderer_->name() : std::string_view(id_); }
     SceneRendererCapabilities capabilities() const override { return renderer_->capabilities(); }
 
     void onLoad(const RenderContext& context) override {
@@ -58,13 +58,27 @@ public:
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override {
         requireFeatureReadiness();
-        RenderGraphBlackboard viewResources;
-        for (auto& feature : features_) {
-            if (feature->stage() == RenderFeatureStage::BeforeScene) feature->declarePasses(graph, resources, context, viewResources);
+        if (features_.empty()) {
+            renderer_->registerPasses(graph, resources, context);
+            return;
         }
-        renderer_->registerPasses(graph, resources, context);
-        for (auto& feature : features_) {
-            if (feature->stage() == RenderFeatureStage::AfterScene) feature->declarePasses(graph, resources, context, viewResources);
+        RenderGraphBlackboard viewResources;
+        std::size_t previousBegin = graph.passes().size();
+        std::size_t previousEnd = previousBegin;
+        for (const auto stage : {RenderFeatureStage::ComputePrepass, RenderFeatureStage::Shadow,
+                 RenderFeatureStage::SkyAtmosphere, RenderFeatureStage::OpaqueScene, RenderFeatureStage::WaterSurface,
+                 RenderFeatureStage::Volumetric, RenderFeatureStage::Transparent, RenderFeatureStage::PostProcess}) {
+            const auto begin = graph.passes().size();
+            if (stage == RenderFeatureStage::OpaqueScene) renderer_->registerPasses(graph, resources, context);
+            for (auto& feature : features_)
+                if (feature->participatesIn(stage)) feature->declareStagePasses(stage, graph, resources, context, viewResources);
+            const auto end = graph.passes().size();
+            if (begin == end) continue;
+            for (auto pass = begin; pass < end; ++pass)
+                for (auto prior = previousBegin; prior < previousEnd; ++prior)
+                    graph.dependsOn(static_cast<RenderGraph::PassId>(pass), static_cast<RenderGraph::PassId>(prior));
+            previousBegin = begin;
+            previousEnd = end;
         }
     }
 
@@ -117,6 +131,7 @@ private:
         }
     }
 
+    std::string id_;
     std::unique_ptr<ISceneRenderer> renderer_;
     std::vector<std::unique_ptr<IExecutableRenderFeature>> features_;
     std::size_t attached_ = 0;
@@ -126,6 +141,11 @@ private:
 }  // namespace
 
 std::unique_ptr<ISceneRenderer> createRenderPipeline(const SceneRendererRegistry& renderers,
+    const ExecutableRenderFeatureRegistry& features, const RenderPipelineSelection& selection) {
+    return composeRenderPipeline([&] { return renderers.create(selection.pipelineId); }, features, selection);
+}
+
+std::unique_ptr<ISceneRenderer> composeRenderPipeline(const std::function<std::unique_ptr<ISceneRenderer>()>& createRenderer,
     const ExecutableRenderFeatureRegistry& features, const RenderPipelineSelection& selection) {
     std::unordered_set<std::string> selected;
     for (const auto& id : selection.featureIds) {
@@ -142,13 +162,13 @@ std::unique_ptr<ISceneRenderer> createRenderPipeline(const SceneRendererRegistry
             }
         }
     }
-    auto renderer = renderers.create(selection.pipelineId);
+    auto renderer = createRenderer();
     std::vector<std::unique_ptr<IExecutableRenderFeature>> chain;
     chain.reserve(selected.size());
     for (const auto& descriptor : descriptors) {
         if (selected.count(descriptor.id)) chain.push_back(features.create(descriptor.id));
     }
-    return std::make_unique<RenderPipeline>(std::move(renderer), std::move(chain));
+    return std::make_unique<RenderPipeline>(std::move(renderer), std::move(chain), selection.pipelineId);
 }
 
 std::unique_ptr<ISceneRenderer> adaptLegacyRenderer(std::unique_ptr<ISceneRenderer> renderer) {

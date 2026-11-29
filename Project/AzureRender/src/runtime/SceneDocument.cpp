@@ -124,6 +124,11 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
            << blackholeCameraName(document.renderSettings.blackhole.camera) << '\n'
            << "sceneRenderer "
            << sceneTypeName(document.renderSettings.sceneType) << '\n';
+    if (document.renderSettings.pipeline)
+        output << "renderPipeline " << encodeRenderPipeline(*document.renderSettings.pipeline).dump() << '\n';
+    for (const auto& node : document.nodes)
+        if (node.renderComponents)
+            output << "renderComponents " << std::quoted(node.id) << ' ' << node.renderComponents->envelopes.dump() << '\n';
 }
 
 }  // namespace
@@ -453,6 +458,24 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
             throw std::runtime_error(
                 "Unsupported .azscene sceneRenderer: " + sceneTypeValue);
         }
+    }
+    while (input >> key) {
+        std::string json;
+        if (key == "renderPipeline" && !document.renderSettings.pipeline) {
+            std::getline(input, json);
+            document.renderSettings.pipeline = decodeRenderPipeline(nlohmann::json::parse(json));
+        } else if (key == "renderComponents") {
+            std::string id;
+            if (!(input >> std::quoted(id))) throw std::runtime_error("Missing .azscene render component owner");
+            auto node = std::find_if(document.nodes.begin(), document.nodes.end(), [&](const auto& n) { return n.id == id; });
+            if (node == document.nodes.end() || node->renderComponents)
+                throw std::runtime_error("Unknown or duplicate .azscene render component owner: " + id);
+            std::getline(input, json);
+            auto fields = nlohmann::json::parse(json);
+            node->renderComponents = runtimeComponentRegistry().projectRenderComponents(fields);
+            if (!fields.is_object() || !node->renderComponents || node->renderComponents->values.size() != fields.size())
+                throw std::runtime_error("Invalid .azscene render component list");
+        } else throw std::runtime_error("Unexpected .azscene trailing field: " + key);
     }
     document.renderSettings = migrateRenderSettings(
         document.renderSettings, renderSettingsVersion);

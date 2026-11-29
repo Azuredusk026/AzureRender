@@ -16,6 +16,8 @@
 #include "render/IrradianceVolumeBinding.hpp"
 #include "render/ViewFogBinding.hpp"
 #include "ecs/ObjectShadow.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include <memory>
 #include <optional>
 
 namespace azurerender::scene {
@@ -40,6 +42,7 @@ struct SceneNodeDesc {
     std::array<float, 3> scale{1.0F, 1.0F, 1.0F};
     bool visible = true;
     std::optional<ecs::ObjectShadowComponent> objectShadow;
+    std::shared_ptr<const scene::RenderComponentSet> renderComponents;
 };
 
 struct SceneLightDesc {

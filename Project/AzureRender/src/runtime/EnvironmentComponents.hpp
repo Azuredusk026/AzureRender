@@ -28,4 +28,33 @@ struct AtmosphereComponent {
     std::array<float, 3> groundAlbedo{.25F, .25F, .25F};
 };
 
+struct OceanSurfaceComponent {
+    static constexpr const char* kTypeId = "azure.ocean-surface";
+    static constexpr std::uint32_t kVersion = 1;
+
+    bool enabled = true;
+    float waterLevelMeters = 0.F;
+    float windSpeedMetersPerSecond = 12.F;
+    float windDirectionDegrees = 0.F;
+    float waveHeightMeters = 1.F;
+    float patchLengthMeters = 128.F;
+    std::uint32_t cascadeCount = 3;
+    std::uint32_t seed = 1;
+};
+
+struct VolumetricCloudComponent {
+    static constexpr const char* kTypeId = "azure.volumetric-cloud";
+    static constexpr std::uint32_t kVersion = 1;
+
+    bool enabled = true;
+    float baseAltitudeMeters = 1500.F;
+    float layerThicknessMeters = 2500.F;
+    float coverage = .45F;
+    float extinctionPerMeter = .001F;
+    float windSpeedMetersPerSecond = 10.F;
+    float windDirectionDegrees = 0.F;
+    float historyWeight = .9F;
+    std::uint32_t maxSteps = 64;
+};
+
 }  // namespace azurerender

@@ -220,7 +220,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         rendererResourceKey_=levelSession_->current().resourceKey;
         levelSession_->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
         levelSession_->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
-        levelSession_->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedResourceKey_==level.resourceKey);});
+        levelSession_->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
     }
     if(!runOptions_.projectFile.empty())autoRotate_=false;
     if (runOptions_.portfolioMode) {
@@ -419,8 +419,11 @@ void AzureRenderApp::initEditorUi() {
                 runOptions_.editorSession->edit("viewport.frame-selection");break;
             }
         }
-        editorLayer_ = std::make_unique<azurerender::ImGuiEditorLayer>(
-            runOptions_.editorSession);
+        editorLayer_ = std::make_unique<azurerender::ImGuiEditorLayer>(runOptions_.editorSession);
+        std::vector<std::string> features;
+        for (const auto& entry : azurerender::BuiltinRendererCatalog::createFeatureRegistry().descriptors())
+            features.push_back(entry.id);
+        editorLayer_->setRenderCatalog(azurerender::BuiltinRendererCatalog::pipelineDefaults(), std::move(features));
     }
     editorLayer_->initialize(
         frontend_->nativeHandle(),
@@ -612,9 +615,7 @@ void AzureRenderApp::createSceneRenderer() {
     if(context.sceneWorldCoordinates)
         rendererId=azurerender::BuiltinRendererCatalog::documentRendererId(
             renderSettings_.sceneType,!context.scene.resources.empty());
-    azurerender::SceneRendererRegistry registry =
-        azurerender::BuiltinRendererCatalog::createRegistry();
-    sceneRenderer_ = registry.create(rendererId);
+    sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(renderSettings_, rendererId);
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
     createMultisampleResources();context.rasterizationSamples=sceneMultisampling_?azurerender::SceneMultisampling::kSamples:VK_SAMPLE_COUNT_1_BIT;

@@ -29,6 +29,10 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
     RenderContext base;buildRenderContext(base);RenderViewDescriptor descriptor;
     descriptor.rendererId=parameters.value("renderer",std::string(sceneTypeName(renderSettings_.sceneType)));
     if(base.scene.resources.empty() && !parameters.contains("renderer"))descriptor.rendererId="sample";
+    if (!parameters.contains("renderer") && renderSettings_.pipeline) {
+        descriptor.rendererId = renderSettings_.pipeline->pipelineId;
+        descriptor.featureIds = renderSettings_.pipeline->featureIds;
+    }
     if (parameters.contains("features"))
         descriptor.featureIds = parameters.at("features").get<std::vector<std::string>>();
     descriptor.scene=base.scene;descriptor.settings=effectiveRenderSettings_;
@@ -206,7 +210,7 @@ void AzureRenderApp::pollDevtools(){
     auto nextDirectory=candidate->directory.u8string();
     try{
         const auto id=sceneRenderer_?std::string(sceneRenderer_->name()):std::string("sample");
-        replacement=BuiltinRendererCatalog::createRegistry().create(id);validateSceneRendererCapabilities(replacement->capabilities());
+        replacement=BuiltinRendererCatalog::createDocumentPipeline(renderSettings_,id);validateSceneRendererCapabilities(replacement->capabilities());
         replacement->onLoad(context);
         nextViews=std::make_unique<RenderViewService>(context,[](const auto& renderer){return BuiltinRendererCatalog::createRegistry().create(renderer);},
             [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);

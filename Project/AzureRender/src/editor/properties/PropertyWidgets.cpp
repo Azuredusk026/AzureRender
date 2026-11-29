@@ -19,7 +19,21 @@ PropertyEditEvent propertyEditor(const reflection::Property& field,const nlohman
         }
     };
     const auto format="%."+std::to_string(field.precision)+"f";
-    if(field.kind==reflection::Kind::Vector3) {
+    if (field.directionAngles) {
+        constexpr float radians = .01745329252F;
+        const auto v = result.value.get<std::array<float,3>>();
+        float elevation = std::asin(std::clamp(v[1], -1.F, 1.F)) / radians;
+        float azimuth = std::atan2(v[2], v[0]) / radians;
+        result.changed = ImGui::SliderFloat(ui::tr("仰角"), &elevation, -90.F, 90.F, "%.1f°");
+        sample();
+        if (ImGui::SliderFloat(ui::tr("方位角"), &azimuth, -180.F, 180.F, "%.1f°")) result.changed = true;
+        sample();
+        if (result.changed) {
+            const float horizontal = std::cos(elevation * radians);
+            result.value = {horizontal * std::cos(azimuth * radians), std::sin(elevation * radians),
+                            horizontal * std::sin(azimuth * radians)};
+        }
+    } else if(field.kind==reflection::Kind::Vector3) {
         auto values=result.value.get<std::array<float,3>>();
         const char* axes[]={"X","Y","Z"};
         const auto available=ImGui::GetContentRegionAvail().x;

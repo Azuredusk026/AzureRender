@@ -29,6 +29,10 @@ namespace azurerender {
 class OutlinerPanel; class InspectorPanel; class AssetBrowserPanel;
 class ImGuiEditorLayer final {
 public:
+    void setRenderCatalog(std::vector<RenderPipelineSelection> pipelines, std::vector<std::string> features) {
+        pipelines_ = std::move(pipelines);
+        features_ = std::move(features);
+    }
     void setRenderProgress(unsigned samples,unsigned target){renderSamples_=samples;renderTargetSamples_=target;}
 
     explicit ImGuiEditorLayer(std::shared_ptr<EditorSession> session);
@@ -76,6 +80,8 @@ public:
     [[nodiscard]] bool acceptsGameInput() const noexcept { return gameInputAllowed_; }
 
 private:
+    std::vector<RenderPipelineSelection> pipelines_;
+    std::vector<std::string> features_;
     unsigned renderSamples_=0,renderTargetSamples_=0;
     bool sceneResourcesPending_=false;
 

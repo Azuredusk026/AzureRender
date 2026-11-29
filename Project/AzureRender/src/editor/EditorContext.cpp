@@ -29,6 +29,8 @@ EditorContext::EditorContext(
         throw std::invalid_argument("Editor scene path cannot be empty");
     }
     log("Opened scene: " + scene_.sceneId);
+    for (const auto& node : scene_.nodes)
+        if (node.renderComponents) components_[node.id] = node.renderComponents->envelopes;
     for(const auto& node:scene_.nodes)if(node.objectShadow)
         components_[node.id]["azure.object-shadow"]=encodeObjectShadowComponent(node.objectShadow);
     if(scene_.nodes.empty())selectedNodes_.clear();
@@ -191,6 +193,7 @@ void EditorContext::syncComponents() {
         }
         SceneNode& node = scene_.nodes[index];
         const auto components=components_.find(node.id);
+        node.renderComponents=components==components_.end()?nullptr:runtimeComponentRegistry().projectRenderComponents(components->second);
         node.objectShadow=components==components_.end()?std::optional<ecs::ObjectShadowComponent>{}:objectShadowFromComponents(components->second);
         if(node.objectShadow)ecsWorld_.addComponent(entity,*node.objectShadow);
         else ecsWorld_.removeComponent<ecs::ObjectShadowComponent>(entity);

@@ -1,4 +1,5 @@
 #pragma once
+#include "extensions/RenderPipeline.hpp"
 
 #include <memory>
 #include <string>
@@ -15,7 +16,7 @@ inline constexpr char kSampleFeaturePipeline[] = "sample.features";
 inline constexpr char kSampleWorldSky[] = "sample.world-sky";
 inline constexpr char kSampleShadowClear[] = "sample.shadow-clear";
 
-std::unique_ptr<ISceneRenderer> createSampleFeaturePipeline(const std::vector<std::string>& features);
+void registerSampleRenderFeatures(ExecutableRenderFeatureRegistry& registry);
 void recordSampleShadow(const RenderContext& context, rhi::ICommandRecorder& recorder);
 void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& recorder, SkyPass* sky);
 

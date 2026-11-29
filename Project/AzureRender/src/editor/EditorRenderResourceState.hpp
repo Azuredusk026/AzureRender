@@ -52,6 +52,12 @@ private:
             result += std::to_string(field.size()) + ":" + field;
         };
         append(sceneTypeName(document.renderSettings.sceneType));
+        if (const auto& pipeline = document.renderSettings.pipeline) {
+            append("pipeline");
+            append(pipeline->pipelineId);
+            append(std::to_string(pipeline->featureIds.size()));
+            for (const auto& feature : pipeline->featureIds) append(feature);
+        }
         const auto referenced = referencedResources(document.nodes);
         const auto isReferenced = [&](const SceneResource& resource) { return referenced.count(resource.id) != 0; };
         append(std::to_string(std::count_if(document.resources.begin(), document.resources.end(), isReferenced)));

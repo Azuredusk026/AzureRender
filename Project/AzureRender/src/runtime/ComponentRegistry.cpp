@@ -1,9 +1,22 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/GeneratedComponents.hpp"
+#include "runtime/EnvironmentComponentRegistration.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "render/ReferenceCameraCalibration.hpp"
 namespace azurerender {
+std::shared_ptr<const scene::RenderComponentSet> ComponentRegistry::projectRenderComponents(const Json& components) const {
+    std::shared_ptr<scene::RenderComponentSet> snapshot;
+    for (const auto& item : components.items()) {
+        const auto project = projections_.find(item.key());
+        if (project == projections_.end()) continue;
+        if (!snapshot) snapshot = std::make_shared<scene::RenderComponentSet>();
+        snapshot->values.emplace(item.key(), project->second(item.value()));
+        snapshot->envelopes[item.key()] = item.value();
+    }
+    return snapshot;
+}
+
 void ComponentRegistry::add(ComponentBinding value) {
     if(sealed_)throw std::logic_error("Component registration is sealed");
     metadata_->type(value.type);
@@ -53,7 +66,7 @@ Json ComponentRegistry::describe(const std::string& type) const {
         properties.push_back({{"name", property.name}, {"label", property.label}, {"kind", static_cast<int>(property.kind)},
             {"minimum", property.minimum}, {"maximum", property.maximum}, {"category", property.category},
             {"tooltip", property.tooltip}, {"readOnly", property.readOnly}, {"toolVisible", property.toolVisible},
-            {"unit",property.unit},{"precision",property.precision},{"batchEditable",property.batchEditable},
+            {"unit",property.unit},{"directionAngles",property.directionAngles},{"precision",property.precision},{"batchEditable",property.batchEditable},
             {"reference",property.reference},{"assetTypes",property.assetTypes},{"referenceDefault",property.referenceDefault}});
     const auto found=presentations_.find(type);
     const auto info=found==presentations_.end()?ComponentPresentation{type,"扩展"}:found->second;
@@ -84,6 +97,7 @@ void ComponentRegistry::validateComposition(const Json& components) const {
 }
 ComponentRegistry makeRuntimeComponentRegistry() {
     ComponentRegistry result(reflection::makeRuntimeRegistry()); registerGeneratedComponents(result);
+    registerEnvironmentComponents(result);
     result.setPresentation("azure.transform",{"变换","场景",{},{},false});
     result.setPresentation("azure.renderable",{"渲染可见性","场景",{},{},false});
     result.setPresentation("azure.object-shadow",{"对象阴影","呈现"});

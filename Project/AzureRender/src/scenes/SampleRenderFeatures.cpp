@@ -22,7 +22,7 @@ rhi::RenderPassBeginDesc shadowClearPass(const RenderContext& context) {
 class ShadowClearFeature final : public IExecutableRenderFeature {
 public:
     std::string_view name() const noexcept override { return kSampleShadowClear; }
-    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::BeforeScene; }
+    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::Shadow; }
     void attach(const RenderContext&) override {}
     void prepare(const SceneFrameData&) override {}
     void detach(const RenderContext&) noexcept override {}
@@ -40,6 +40,7 @@ public:
 
 class WorldSkyFeature final : public IExecutableRenderFeature {
 public:
+    RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::SkyAtmosphere; }
     std::string_view name() const noexcept override { return kSampleWorldSky; }
     void attach(const RenderContext& context) override { sky_.load(context); }
     void resize(const RenderContext& context) override { sky_.resize(context); }
@@ -119,19 +120,11 @@ void recordSampleColor(const RenderContext& context, rhi::ICommandRecorder& reco
     if (timing) recorder.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
 }
 
-std::unique_ptr<ISceneRenderer> createSampleFeaturePipeline(const std::vector<std::string>& featureIds) {
-    const bool worldSky = std::find(featureIds.begin(), featureIds.end(), kSampleWorldSky) != featureIds.end();
-    SceneRendererRegistry renderers;
-    renderers.registerFactory({kSampleFeaturePipeline, SceneRendererRegistry::kApiVersion,
-                               {"sdk-example", "capture"}, {}}, [worldSky] {
-        return std::make_unique<SampleSceneRenderer>(worldSky ? SampleSceneMode::FeatureColor : SampleSceneMode::ClearColor);
-    });
-    ExecutableRenderFeatureRegistry features;
+void registerSampleRenderFeatures(ExecutableRenderFeatureRegistry& features) {
     features.registerFactory({kSampleShadowClear, 1, {"shadow.clear"}, {}},
                              [] { return std::make_unique<ShadowClearFeature>(); });
     features.registerFactory({kSampleWorldSky, 1, {"sky.background"}, {}},
                              [] { return std::make_unique<WorldSkyFeature>(); });
-    return createRenderPipeline(renderers, features, {kSampleFeaturePipeline, featureIds});
 }
 
 }  // namespace azurerender

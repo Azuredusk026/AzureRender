@@ -47,7 +47,7 @@ std::shared_ptr<const scene::SceneDescription> RuntimeRenderSnapshotCache::prepa
     for(std::size_t i=0;i<document.nodes.size();++i){const auto& node=document.nodes[i];auto& result=frame->nodes[i];
         if(node.objectShadow)node.objectShadow->validate();
         result.translation=node.translation;result.rotation=node.rotation;result.scale=node.scale;
-        result.visible=node.visible;result.objectShadow=node.objectShadow;
+        result.visible=node.visible;result.objectShadow=node.objectShadow;result.renderComponents=node.renderComponents;
     }
     matrices_.resize(document.nodes.size());states_.assign(document.nodes.size(),0);
     const auto resolve=[&](std::size_t index,auto&& self)->const internal::Matrix4&{

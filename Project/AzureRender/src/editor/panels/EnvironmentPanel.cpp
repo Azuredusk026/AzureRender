@@ -2,6 +2,8 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "runtime/RenderEnvironmentConfiguration.hpp"
 #include "ui/Widgets.hpp"
+#include "editor/properties/PropertyWidgets.hpp"
+#include "runtime/ComponentRegistry.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 namespace azurerender {
 void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
@@ -10,10 +12,29 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
     ImGui::TextUnformatted(ui::tr("Scene rendering and presentation"));
     ImGui::BeginDisabled(session_->playing()||session_->building());
     const RenderSettings& settings = view.renderSettings();
-    int renderer=settings.sceneType==SceneType::PathTracing?1:0;
-    if(ui::combo(ui::tr("渲染模式###renderer"),&renderer,"实时渲染\0路径追踪\0"))
-        session_->edit("render.settings",{{"values",{{"renderer",renderer?"pathtracing":"character"}}}},"renderer");
-    if(renderer){
+    const auto activeId = settings.pipeline ? settings.pipeline->pipelineId : std::string(sceneTypeName(settings.sceneType));
+    const auto defaults = std::find_if(pipelines_.begin(), pipelines_.end(),
+        [&](const auto& option) { return option.pipelineId == activeId; });
+    auto selection = settings.pipeline.value_or(defaults == pipelines_.end()
+        ? RenderPipelineSelection{activeId, {}} : *defaults);
+    const auto select = [&](const RenderPipelineSelection& option) {
+        session_->edit("render.settings", {{"values", {{"pipelineId", option.pipelineId}, {"featureIds", option.featureIds}}}}, "pipeline");
+    };
+    if (ImGui::BeginCombo(ui::tr("渲染管线###renderer"), activeId.c_str())) {
+        for (const auto& option : pipelines_)
+            if (ImGui::Selectable(option.pipelineId.c_str(), option.pipelineId == activeId)) select(option);
+        ImGui::EndCombo();
+    }
+    for (const auto& id : features_) {
+        auto it = std::find(selection.featureIds.begin(), selection.featureIds.end(), id);
+        bool enabled = it != selection.featureIds.end();
+        if (ImGui::Checkbox(id.c_str(), &enabled)) {
+            if (enabled) selection.featureIds.push_back(id);
+            else selection.featureIds.erase(it);
+            select(selection);
+        }
+    }
+    if (activeId == "pathtracing") {
         ImGui::Text(ui::tr("已累积 %u / %u 个采样"),renderSamples_,renderTargetSamples_);
         bool denoise=settings.pathTraceDenoise;
         if(ImGui::Checkbox(ui::tr("预览降噪###pt-denoise"),&denoise))session_->edit("render.settings",{{"values",{{"pathTraceDenoise",denoise}}}},"pt-denoise");
@@ -21,6 +42,37 @@ void ImGuiEditorLayer::drawEnvironmentPanel(PanelContext& context) {
         if(ImGui::SliderInt(ui::tr("目标采样数###pt-samples"),&samples,1,4096))session_->edit("render.settings",{{"values",{{"pathTraceSamples",samples}}}},"pt-samples");
         if(ImGui::SliderInt(ui::tr("散射次数###pt-bounces"),&bounces,1,16))session_->edit("render.settings",{{"values",{{"pathTraceBounces",bounces}}}},"pt-bounces");
         ImGui::TextWrapped("%s",ui::tr("静止时累积采样，移动相机或修改场景后重新开始。"));
+    }
+    const auto owners = context.selection().selected();
+    if (view.isProject() && !owners.empty()) {
+        const auto& registry = runtimeComponentRegistry();
+        for (const auto& [type, descriptor] : registry.metadata().types()) {
+            if (registry.describe(type).at("category") != "环境渲染") continue;
+            const auto fields = PropertyEditorRegistry::selection(view, owners, type);
+            if (fields.empty()) continue;
+            const auto label = registry.describe(type).at("label").get<std::string>();
+            ImGui::PushID(type.c_str());
+            if (ImGui::CollapsingHeader(label.c_str())) {
+                const auto defaults = registry.defaults(type).at("data");
+                for (const auto& field : descriptor.properties) {
+                    if (!field.toolVisible) continue;
+                    ImGui::PushID(field.name.c_str());
+                    const auto& state = fields.at(field.name);
+                    ImGui::BeginDisabled(!state.at("editable").get<bool>());
+                    const auto event = ui::propertyEditor(field, state, defaults.at(field.name), dpi_, [](const auto&) {});
+                    ImGui::EndDisabled();
+                    if (event.cancelled) session_->edit("history.cancel-edit");
+                    else if (event.changed) {
+                        nlohmann::json args = {{"nodes", owners}, {"type", type}, {"field", field.name}, {"value", event.value}};
+                        if (event.axis) args["axis"] = *event.axis;
+                        session_->edit("component.batch-field", args, "property:" + type + ":" + field.name);
+                    }
+                    if (event.ended && !event.cancelled) session_->edit("history.end-edit");
+                    ImGui::PopID();
+                }
+            }
+            ImGui::PopID();
+        }
     }
     int skyMode=static_cast<int>(settings.sky.mode);
     if(ui::combo(ui::tr("天空背景###sky-mode"),&skyMode,"程序天空\0环境贴图\0纯色\0"))

@@ -1,5 +1,6 @@
 #pragma once
 #include "ecs/World.hpp"
+#include "scene/RenderComponentSet.hpp"
 #include "reflection/Registry.hpp"
 #include <memory>
 #include <utility>
@@ -55,6 +56,16 @@ public:
         if (bindings_.count(name)) throw std::invalid_argument("Duplicate component binding: " + name);
         metadata_->addType(std::move(type)); bind<T>(name);
     }
+    template<class T> void registerRenderComponent(reflection::Type type) {
+        const auto name = type.name;
+        registerComponent<T>(std::move(type));
+        projections_.emplace(name, [metadata = metadata_, name](const Json& envelope) -> std::any {
+            T value{};
+            metadata->decode(name, &value, envelope);
+            return value;
+        });
+    }
+    std::shared_ptr<const scene::RenderComponentSet> projectRenderComponents(const Json& components) const;
     void addMigration(const std::string& name, unsigned version, std::function<Json(Json)> migration) {
         if(sealed_)throw std::logic_error("Component registration is sealed");
         metadata_->addMigration(name, version, std::move(migration));
@@ -81,6 +92,7 @@ private:
     const ComponentBinding& binding(const std::string& type) const;
     std::shared_ptr<reflection::Registry> metadata_;
     std::map<std::string, ComponentBinding> bindings_;
+    std::map<std::string, std::function<std::any(const Json&)>> projections_;
     std::map<std::string, ComponentPresentation> presentations_;
     bool sealed_=false;
 };

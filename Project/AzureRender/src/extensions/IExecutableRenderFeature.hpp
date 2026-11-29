@@ -10,7 +10,10 @@ struct RenderContext;
 struct SceneFrameData;
 struct SceneGraphResources;
 
-enum class RenderFeatureStage { BeforeScene, AfterScene };
+enum class RenderFeatureStage {
+    ComputePrepass, Shadow, SkyAtmosphere, OpaqueScene, WaterSurface, Volumetric, Transparent, PostProcess,
+    BeforeScene = ComputePrepass, AfterScene = PostProcess
+};
 
 // One instance belongs to one open view. The owner serializes lifecycle and
 // preparation with recording and keeps resources alive until submissions retire.
@@ -20,6 +23,8 @@ public:
         return RenderFeatureStage::AfterScene;
     }
 
+    [[nodiscard]] virtual bool participatesIn(RenderFeatureStage phase) const noexcept { return phase == stage(); }
+
     virtual void attach(const RenderContext& context) = 0;
     virtual void resize(const RenderContext&) {}
     virtual void prepare(const SceneFrameData& frame) = 0;
@@ -28,6 +33,11 @@ public:
     // order from resource uses and explicitly declared pass dependencies.
     virtual void declarePasses(RenderGraph& graph, const SceneGraphResources& resources,
                                const RenderContext& context, RenderGraphBlackboard& viewResources) = 0;
+
+    virtual void declareStagePasses(RenderFeatureStage, RenderGraph& graph, const SceneGraphResources& resources,
+                                    const RenderContext& context, RenderGraphBlackboard& viewResources) {
+        declarePasses(graph, resources, context, viewResources);
+    }
 
     // Also runs after a partially completed attach. Resources acquired before
     // an attach failure must be releasable here.

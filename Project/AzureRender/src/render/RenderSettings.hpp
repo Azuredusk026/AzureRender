@@ -6,6 +6,7 @@
 #include "render/NprLighting.hpp"
 #include "assets/UnlitTextureLayers.hpp"
 #include "render/CameraViewDescriptor.hpp"
+#include "render/RenderPipelineSelection.hpp"
 #include <optional>
 
 #include <array>
@@ -127,11 +128,9 @@ struct RenderSettings {
     std::optional<CameraViewDescriptor> cameraView;
     float shadowDistance = 100.0F;
 
-    // Selects the pluggable scene renderer that draws the current frame.
-    // Character is the default stylized character pipeline; Blackhole is the
-    // Schwarzschild geodesic-tracing renderer. New scene types register an
-    // ISceneRenderer and extend SceneType.
+    // The string selection overrides the legacy renderer selector when authored.
     SceneType sceneType = SceneType::Character;
+    std::optional<RenderPipelineSelection> pipeline;
 
     // FYP benchmark: render path under evaluation. Traditional = separate
     // render passes; Subpasses / DynamicRendering select the alternative

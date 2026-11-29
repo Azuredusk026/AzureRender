@@ -27,6 +27,7 @@ struct Property {
     std::string unit;
     unsigned precision=3;
     bool batchEditable=true;
+    bool directionAngles=false;
 };
 struct Type {
     std::string name;

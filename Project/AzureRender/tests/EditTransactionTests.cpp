@@ -11,6 +11,20 @@ EditRequest request(EditService& edits,const std::string& command,nlohmann::json
     static unsigned sequence=0;
     return {"test-"+std::to_string(++sequence),command,std::move(parameters),edits.version(),std::move(merge)};
 }
+void pipelineHistory(EditorSession& session) {
+    auto& edits = session.edits();
+    const auto original = session.context().renderSettings().pipeline;
+    RenderPipelineSelection selected{"blackhole", {"sample.shadow-clear"}};
+    const auto result = session.edit("render.settings", {{"values", {
+        {"pipelineId", selected.pipelineId}, {"featureIds", selected.featureIds}}}});
+    require(result.status == EditStatus::Applied && session.context().renderSettings().pipeline == selected,
+            "Editing a document pipeline failed");
+    require(edits.undo().status == EditStatus::Applied && session.context().renderSettings().pipeline == original,
+            "Undo did not restore the original pipeline");
+    require(edits.redo().status == EditStatus::Applied && session.context().renderSettings().pipeline == selected,
+            "Redo lost the feature selection");
+    require(edits.undo().status == EditStatus::Applied, "Pipeline cleanup failed");
+}
 void rollbackAndHistory(EditorSession& session) {
     auto& edits=session.edits();auto& context=session.context();
     const auto before=context.documentContent();const auto selected=context.selectedNodes();
@@ -156,7 +170,7 @@ int main(int argc,char** argv) {
     try {
         auto document=SceneDocument::fromAsset("test.gltf");
         auto context=std::make_shared<EditorContext>(document,path);EditorSession session(context);
-        rollbackAndHistory(session);mergeAndStale(session);cancelContinuousEdit(session);
+        pipelineHistory(session);rollbackAndHistory(session);mergeAndStale(session);cancelContinuousEdit(session);
         environmentRoundTrip(session);
         std::filesystem::remove_all(projectPath);
         std::filesystem::copy(argv[1],projectPath,std::filesystem::copy_options::recursive);

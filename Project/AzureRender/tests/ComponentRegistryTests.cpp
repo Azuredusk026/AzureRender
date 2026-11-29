@@ -30,6 +30,19 @@ int main() {
         registry.addMigration("tool.counter", 1, [](auto data) { data["value"] = data.at("count"); data.erase("count"); return data; });
         ecs::World world;
         auto entity = world.createEntity();
+        for (const auto* type : {"azure.atmosphere", "azure.ocean-surface", "azure.volumetric-cloud"}) {
+            const auto defaults = registry.defaults(type);
+            registry.install(type, world, entity, defaults);
+            require(registry.encode(type, world, entity) == defaults, "Environment component round trip failed");
+            require(defaults.at("version") == 1, "Wrong environment component version");
+            registry.remove(type, world, entity);
+        }
+        rejects([&] { registry.validateWrite("azure.volumetric-cloud", "coverage", 1.1); });
+        rejects([&] { registry.validateWrite("azure.ocean-surface", "cascadeCount", 2); });
+        auto invalidSun = registry.defaults("azure.atmosphere");
+        invalidSun["data"]["sunDirection"] = {0,0,0};
+        rejects([&] { registry.install("azure.atmosphere", world, entity, invalidSun); });
+        require(!registry.contains("azure.atmosphere", world, entity), "Invalid component was installed");
         constexpr auto noiseType = "azure.screen-noise";
         auto noise = registry.defaults(noiseType);
         require(noise["data"]["opacity"] == 0, "Screen noise must be inactive by default");

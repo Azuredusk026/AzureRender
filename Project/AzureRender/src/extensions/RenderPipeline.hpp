@@ -2,15 +2,15 @@
 
 #include "extensions/ExtensionRegistry.hpp"
 #include "extensions/IExecutableRenderFeature.hpp"
+#include "render/RenderPipelineSelection.hpp"
 
 namespace azurerender {
 
 using ExecutableRenderFeatureRegistry = ExtensionRegistry<IExecutableRenderFeature>;
 
-struct RenderPipelineSelection {
-    std::string pipelineId;
-    std::vector<std::string> featureIds;
-};
+[[nodiscard]] std::unique_ptr<ISceneRenderer> composeRenderPipeline(
+    const std::function<std::unique_ptr<ISceneRenderer>()>& createRenderer,
+    const ExecutableRenderFeatureRegistry& features, const RenderPipelineSelection& selection);
 
 // The selected features are attached per view in registry dependency order.
 // Selection must include every registered dependency of an enabled feature.

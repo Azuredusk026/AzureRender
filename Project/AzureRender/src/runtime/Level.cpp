@@ -79,6 +79,7 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         node.visible = !node.resourceId.empty();
         auto data = source.value("components", nlohmann::json::object()); validateComponents(data);
         node.objectShadow=objectShadowFromComponents(data);
+        node.renderComponents=runtimeComponentRegistry().projectRenderComponents(data);
         if (data.contains("azure.transform")) {
             ecs::TransformComponent transform; registry.decode("azure.transform", &transform, data.at("azure.transform"));
             node.translation = transform.translation; node.rotation = transform.rotation; node.scale = transform.scale;

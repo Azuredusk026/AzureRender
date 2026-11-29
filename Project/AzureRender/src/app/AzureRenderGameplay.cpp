@@ -65,6 +65,7 @@ std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitch
     descriptor.sceneWorldCoordinates=context.sceneWorldCoordinates;
     descriptor.useFrameScene=true;
     descriptor.settings=*context.renderSettings;
+    if (descriptor.settings.pipeline) descriptor.featureIds=descriptor.settings.pipeline->featureIds;
     descriptor.settings.antiAliasing=1;
     descriptor.transfer=azurerender::ViewColorTransfer::Linear;
     VkPhysicalDeviceProperties properties{};
@@ -73,7 +74,8 @@ std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitch
     auto base=context;base.preparedMeshes=nullptr;base.renderSettings=nullptr;base.scene={};
     auto views=std::make_unique<azurerender::RenderViewService>(std::move(base),
         [](const auto& id){return azurerender::BuiltinRendererCatalog::createRegistry().create(id);},
-        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(room glitch camera)");},1);
+        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(room glitch camera)");},1,
+        [](const auto& id,const auto& features){return azurerender::BuiltinRendererCatalog::createPipeline({id,features});});
     handle=deferLoad?views->createDeferred(descriptor):views->create(descriptor);
     return views;
 }
@@ -88,7 +90,7 @@ bool AzureRenderApp::preloadRoomGlitchView(const azurerender::Level& level,doubl
             const auto settings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);
             context.renderSettings=&settings;
             preparedGlitchViews_=createRoomGlitchView(context,
-                azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!context.scene.resources.empty()),
+                azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()),
                 preparedGlitchView_,true);
             preparedGlitchKey_=key;
         }
@@ -96,14 +98,13 @@ bool AzureRenderApp::preloadRoomGlitchView(const azurerender::Level& level,doubl
     }catch(...){releasePreparedGlitchView();throw;}
 }
 bool AzureRenderApp::preloadLevelRenderer(const azurerender::Level& level,bool allowActiveReuse){
-    if(allowActiveReuse && rendererResourceKey_==level.resourceKey && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!level.scene.resources.empty())){
+    if(allowActiveReuse && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty())){
         return preloadRoomGlitchView(level,4.0);
     }
     azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();context.preparedMeshes=&level.preparedMeshes;
-    if(!preparedRenderer_ || preparedResourceKey_!=level.resourceKey || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
+    if(!preparedRenderer_ || preparedResourceKey_!=level.resourceKey || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline){
         releasePreparedRenderer();
-        auto registry=azurerender::BuiltinRendererCatalog::createRegistry();
-        preparedRenderer_=registry.create(azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!context.scene.resources.empty()));
+        preparedRenderer_=azurerender::BuiltinRendererCatalog::createDocumentPipeline(level.scene.renderSettings,azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()));
         preparedRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);preparedResourceKey_=level.resourceKey;preparedRendererReady_=false;
     }
     if(!preparedRendererReady_){
@@ -129,11 +130,11 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
 #endif
     azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();
     auto targetSettings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);context.renderSettings=&targetSettings;
-    if(rendererResourceKey_==level.resourceKey && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
+    if(rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
         publishGlitch();
         renderSettings_=level.scene.renderSettings;return;
     }
-    if(preparedResourceKey_!=level.resourceKey || !preparedRendererReady_){
+    if(preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
         // A rejected active instance cannot satisfy the fallback preparation.
         while(!preloadLevelRenderer(level,false)){}
     }
@@ -224,8 +225,8 @@ void AzureRenderApp::advanceEditorSceneReload() {
             sceneResourcePaths_.reset();
             buildRenderContext(next->context,&next->settings);
             const auto id=azurerender::BuiltinRendererCatalog::documentRendererId(
-                next->settings.sceneType,!next->context.scene.resources.empty());
-            next->renderer=azurerender::BuiltinRendererCatalog::createRegistry().create(id);
+                next->settings,!next->context.scene.resources.empty());
+            next->renderer=azurerender::BuiltinRendererCatalog::createDocumentPipeline(next->settings,id);
             azurerender::validateSceneRendererCapabilities(next->renderer->capabilities());
         } catch (const std::exception& error) {
             rejectedEditorResources_=std::move(next->resources);
@@ -304,7 +305,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
                 rendererResourceKey_=session.levels()->current().resourceKey;
                 session.levels()->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
                 session.levels()->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
-                session.levels()->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings.sceneType,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedResourceKey_==level.resourceKey);});
+                session.levels()->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
             }}
         else session.context().attachRenderSettings(renderSettings_);
     }
