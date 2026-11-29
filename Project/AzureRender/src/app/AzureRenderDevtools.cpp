@@ -1,5 +1,4 @@
 #include "AzureRenderApp.hpp"
-#if AZURE_WITH_EDITOR
 #include "app/EditorHostState.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
@@ -246,4 +245,3 @@ void AzureRenderApp::finishDevtools(){
         editorState_->devtoolsReport["captures"]=editorState_->toolViews.size();
     }
 }
-#endif

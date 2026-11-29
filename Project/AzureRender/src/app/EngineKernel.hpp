@@ -13,7 +13,7 @@ struct RuntimeServices {
     GameRuntime* game;
     IScriptRuntime* scripts;
     PresentationRuntime* presentation;
-    AssetDatabase* assets;
+    LevelSession* levels;
 };
 
 struct EngineKernel {
@@ -26,7 +26,7 @@ struct EngineKernel {
     SettingRegistry settings;
 
     RuntimeServices services() {
-        return {&runtime,game.get(),scripts.get(),presentation.get(),levels?&levels->assets():nullptr};
+        return {&runtime,game.get(),scripts.get(),presentation.get(),levels.get()};
     }
 };
 }

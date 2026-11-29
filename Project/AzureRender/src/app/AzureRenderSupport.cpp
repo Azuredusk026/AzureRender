@@ -2,11 +2,6 @@
 #include "rhi/PresentationPolicy.hpp"
 #include "AzureRenderApp.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
-#if AZURE_WITH_EDITOR
-#include "app/EditorHostState.hpp"
-#include "editor/ImGuiEditorLayer.hpp"
-#include "editor/EditorSession.hpp"
-#endif
 #include "extensions/ISceneRenderer.hpp"
 #include "platform/GlfwFrontend.hpp"
 #include "platform/SurfaceLifecycle.hpp"
@@ -144,13 +139,7 @@ bool AzureRenderApp::recreateSwapchain() {
     const auto drawable=azurerender::waitForDrawableSurface(*frontend_,[this,&suspended] {
         suspended=true;
         if(validation_)validation_->pump(gameplayFrame_);
-#if AZURE_WITH_EDITOR
-        if(runOptions_.editorSession) {
-            runOptions_.editorSession->pollTasks();
-            if(runOptions_.editorSession->closeReady())return false;
-        }
-#endif
-        return true;
+        return applicationFrontend_->pollSuspended();
     });
     if(suspended) {
         const auto pausedSeconds=std::max(0.0,frontend_->timeSeconds()-waitStart);
@@ -159,9 +148,7 @@ bool AzureRenderApp::recreateSwapchain() {
     }
     if(!drawable)return false;
 
-#if AZURE_WITH_EDITOR
-    discardEditorSceneReload(true);
-#endif
+    applicationFrontend_->beforeSurfaceWait();
     vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(swapchain recreate)");
     if (viewGraphPool_) {
         viewGraphPool_->retireFrame(graphicsSubmission_);
@@ -169,13 +156,7 @@ bool AzureRenderApp::recreateSwapchain() {
     }
     graphicsCompleted_=graphicsSubmission_;
     releasePreparedRenderer();
-#if AZURE_WITH_EDITOR
-    invalidatePreviews();graphicsCompleted_=graphicsSubmission_;
-    if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
-    if (editorState_->editorLayer != nullptr) {
-        editorState_->editorLayer->shutdownVulkan();
-    }
-#endif
+    applicationFrontend_->releaseSurfaceViews();
     const auto previousFormat = swapchainFormat_;
     cleanupSwapchain();
     createSwapchain();
@@ -242,11 +223,7 @@ void AzureRenderApp::recreateEditorViewportResources() {
         "vkWaitForFences(editor viewport resize)");
     graphicsCompleted_=graphicsSubmission_;
     releasePreparedRenderer();
-#if AZURE_WITH_EDITOR
-    if (editorState_->editorLayer != nullptr) {
-        editorState_->editorLayer->clearViewportImages();
-    }
-#endif
+    applicationFrontend_->clearViewportTextures();
     cleanupEditorViewportResources(false);
     renderExtent_ = newExtent;
     updateSceneRenderExtent();
@@ -260,13 +237,7 @@ void AzureRenderApp::recreateEditorViewportResources() {
     createTemporalResources();
     createMultisampleResources();
     if(sceneRenderer_){azurerender::RenderContext context;buildRenderContext(context);sceneRenderer_->onSwapchainRecreate(context);}
-#if AZURE_WITH_EDITOR
-    editorState_->editorLayer->setViewportImages(
-        editorViewportSampler_,
-        editorViewportImageViews_,
-        renderExtent_.width,
-        renderExtent_.height);
-#endif
+    applicationFrontend_->bindViewportTextures();
     azurerender::RuntimeDiagnostics::instance().print(
         "editor", "Editor viewport resources rebuilt: "
             + std::to_string(renderExtent_.width) + 'x'

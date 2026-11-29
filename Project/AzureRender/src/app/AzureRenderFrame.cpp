@@ -64,7 +64,7 @@ void AzureRenderApp::drawFrame() {
     const auto fenceEnd = std::chrono::steady_clock::now();
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.frameSlotWaitMilliseconds += std::chrono::duration<double, std::milli>(fenceEnd - frameStart).count();
-    synchronizeEditorRuntime();
+    applicationFrontend_->synchronizeRuntime();
     synchronizeGameUi();
     engineSettings_->applyPending();effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
     if(settingsRevision_!=engineSettings_->revision()) {
@@ -226,7 +226,7 @@ void AzureRenderApp::drawFrame() {
         }
     }
 #endif
-    synchronizeEditorRuntime();synchronizeGameUi();
+    applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
     azurerender::SceneFrameData frameData;
     buildSceneFrameData(frameData);
     // UI commands and Play/Stop may replace settings while building this frame.

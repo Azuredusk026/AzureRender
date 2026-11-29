@@ -1,5 +1,4 @@
-#include "app/EditorHostState.hpp"
-#include "app/ApplicationFrontend.hpp"
+#include "app/EditorFrontend.hpp"
 #include "app/AzureRenderApp.hpp"
 #include "app/AzureRenderInternal.hpp"
 #include "assets/AssetDeformation.hpp"
@@ -14,49 +13,45 @@
 #endif
 namespace azurerender {
 using namespace internal;
-class EditorFrontend final : public ApplicationFrontend {
-public:
-    explicit EditorFrontend(AzureRenderApp& app):app_(app){app_.editorState_=&state_;}
-    RuntimeServices runtimeServices(EngineKernel& kernel) override {
+EditorFrontend::EditorFrontend(AzureRenderApp& app):app_(app) {app_.editorState_=&state_;}
+RuntimeServices EditorFrontend::runtimeServices(EngineKernel& kernel) {
         auto* session=app_.runOptions_.editorSession.get();
         if(!session)return kernel.services();
         auto* levels=session->levels();
-        return {session->runtime(),session->game(),session->scripts(),session->presentation(),levels?&levels->assets():nullptr};
+        return {session->runtime(),session->game(),session->scripts(),session->presentation(),levels};
     }
-    SettingRegistry* settingsRegistry() override {
+SettingRegistry* EditorFrontend::settingsRegistry() {
         auto* session=app_.runOptions_.editorSession.get();
         return session?&session->settings():nullptr;
     }
-    std::string userSettingsPath(std::string path) override {
+std::string EditorFrontend::userSettingsPath(std::string path) {
         if(auto* session=app_.runOptions_.editorSession.get()){
             if(path.empty())path=(EditorWorkspace::configDirectory()/"settings.json").u8string();
             session->setUserSettingsPath(std::filesystem::u8path(path));
         }
         return path;
     }
-    void settingsStarted() override;
-    bool needsObservations() const override {return state_.editorAutomation && state_.editorAutomation->needsObservations();}
-    std::optional<std::size_t> observedNodeCount() const override {
+bool EditorFrontend::needsObservations() const {return state_.editorAutomation && state_.editorAutomation->needsObservations();}
+std::optional<std::size_t> EditorFrontend::observedNodeCount() const {
         if(auto* session=app_.runOptions_.editorSession.get())return session->viewScene().nodes.size();
         return std::nullopt;
     }
-    bool acceptsEditorEvents() const override {return bool(state_.editorLayer);}
-    void queueEditorEvent(const nlohmann::json& event) override {
+bool EditorFrontend::acceptsEditorEvents() const {return bool(state_.editorLayer);}
+void EditorFrontend::queueEditorEvent(const nlohmann::json& event) {
         if(!state_.editorLayer)throw std::logic_error("Editor input requires an editor host");
         state_.editorLayer->queueInputEvent(event);
     }
-    void registerObservations(ObservationRegistry&,ValidationCallbacks&) override;
-    void validationReady() override {
+void EditorFrontend::validationReady() {
         if(state_.editorAutomation)state_.editorAutomation->setObservations([this](const auto& name){
             return app_.validation_->observations().query(name);
         });
     }
-    void configureAutomation() override {
+void EditorFrontend::configureAutomation() {
         const auto& path=app_.runOptions_.editorActionsPath;
         if(!path.empty())state_.editorAutomation=std::make_unique<EditorAutomation>(path);
     }
-    bool automationComplete() const override {return !state_.editorAutomation||state_.editorAutomation->complete();}
-    bool shouldClose() override {
+bool EditorFrontend::automationComplete() const {return !state_.editorAutomation||state_.editorAutomation->complete();}
+bool EditorFrontend::shouldClose() {
         auto* session=app_.runOptions_.editorSession.get();
         if(app_.frontend_->shouldClose()){
             if(!session)return true;
@@ -65,20 +60,14 @@ public:
         }
         return session&&session->closeReady();
     }
-    void pollEvents() override {
+void EditorFrontend::pollEvents() {
         app_.frontend_->pollEvents();
         for(auto& drop:app_.frontend_->consumeFileDrops())if(state_.editorLayer)state_.editorLayer->queueFileDrop(std::move(drop));
     }
-    void attachSession() override;
-    void detachSession() override {
+void EditorFrontend::detachSession() {
         if(auto* session=app_.runOptions_.editorSession.get())session->context().detachRenderSettings();
     }
-    void initializeInterface() override;
-    void initializeDeveloperViews() override {app_.initializeDevtools();}
-private:
-    EditorHostState state_;
-    AzureRenderApp& app_;
-};
+void EditorFrontend::initializeDeveloperViews() {app_.initializeDevtools();}
 void EditorFrontend::registerObservations(ObservationRegistry& observations,ValidationCallbacks& callbacks){
     observations.add("developer.status",[this]{return ObservationValue(app_.previewOperation("developer.describe",{}).dump());});
     observations.add("developer.shaderState",[this]{return ObservationValue(app_.previewOperation("developer.describe",{}).at("shaderState").get<std::string>());});

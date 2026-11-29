@@ -7,11 +7,21 @@
 class AzureRenderApp;
 
 namespace azurerender {
+class GameUi;
 class ObservationRegistry;
 struct ValidationCallbacks;
 class ApplicationFrontend {
 public:
     virtual ~ApplicationFrontend()=default;
+    virtual bool hasDocumentSession() const {return false;}
+    virtual void synchronizeRuntime() {}
+    virtual void invalidateAssetPreviews() {}
+    virtual void bindGameUi(GameUi*) {}
+    virtual bool pollSuspended() {return true;}
+    virtual void beforeSurfaceWait() {}
+    virtual void releaseSurfaceViews() {}
+    virtual void clearViewportTextures() {}
+    virtual void bindViewportTextures() {}
     virtual bool shouldClose()=0;
     virtual void pollEvents()=0;
     virtual RuntimeServices runtimeServices(EngineKernel& kernel) {return kernel.services();}

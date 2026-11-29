@@ -1,0 +1,170 @@
+#include "app/EditorFrontend.hpp"
+#include "app/AzureRenderApp.hpp"
+#include "app/AzureRenderInternal.hpp"
+#include "editor/EditorSession.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "extensions/ISceneRenderer.hpp"
+#include "scenes/BuiltinRendererCatalog.hpp"
+using namespace azurerender::internal;
+
+void AzureRenderApp::requestEditorSceneReload(bool retainCompatiblePreviews) {
+    // Refresh the views against the changed assets now. Publishing the pending
+    // renderer leaves views created during preparation available.
+    editorState_->editorReloadQueued=true;
+    editorState_->preservingEditorScene=true;
+    invalidatePreviews(retainCompatiblePreviews);
+}
+void AzureRenderApp::discardEditorSceneReload(bool restart) {
+    if (editorState_->editorSceneReload) {
+        auto& pending=*editorState_->editorSceneReload;
+        if (pending.renderer)pending.renderer->onUnload(pending.context);
+        editorState_->editorSceneReload.reset();
+        editorState_->editorReloadQueued=restart;
+    }
+    if (!restart)editorState_->editorReloadQueued=false;
+    if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
+}
+void AzureRenderApp::rebuildEditorSceneRenderer() {
+    vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(asset reload)");
+    graphicsCompleted_=graphicsSubmission_;
+    releasePreparedRenderer();
+    if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+    screenBlackout_.reset();
+    if (sceneRenderer_) {
+        azurerender::RenderContext old;
+        buildRenderContext(old,nullptr,nullptr,false);
+        sceneRenderer_->onUnload(old);
+        sceneRenderer_.reset();
+    }
+    createSceneRenderer();
+    azurerender::RuntimeDiagnostics::instance().info("editor","Renderer resources reloaded");
+}
+void AzureRenderApp::advanceEditorSceneReload() {
+    auto& session=*runOptions_.editorSession;
+    if (session.playing())return;
+    if (!editorState_->editorSceneReload && editorState_->editorReloadQueued) {
+        editorState_->editorReloadQueued=false;
+        // These targets have renderer-dependent ownership or history. Their
+        // replacement still uses the render-target rebuilding transaction.
+        if (temporalRequested_ || multisampleRequested_) {
+            rebuildEditorSceneRenderer();
+            return;
+        }
+        auto next=std::make_unique<azurerender::EditorSceneReload>();
+        next->settings=effectiveRenderSettings_;
+        const auto document=session.viewScene();
+        // Explicit asset refreshes can change an on-disk target for the same reference.
+        next->resources.load(document,[]{});
+        try {
+            sceneResourcePaths_.reset();
+            buildRenderContext(next->context,&next->settings);
+            const auto id=azurerender::BuiltinRendererCatalog::documentRendererId(
+                next->settings,!next->context.scene.resources.empty());
+            next->renderer=azurerender::BuiltinRendererCatalog::createDocumentPipeline(next->settings,id);
+            azurerender::validateSceneRendererCapabilities(next->renderer->capabilities());
+        } catch (const std::exception& error) {
+            editorState_->rejectedEditorResources=std::move(next->resources);
+            session.context().log(std::string("Renderer resource preparation failed: ")+error.what());
+            return;
+        }
+        next->context.backgroundPipelinePreparation=true;
+        editorState_->preservingEditorScene=true;
+        editorState_->editorSceneReload=std::move(next);
+        if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(true);
+        azurerender::RuntimeDiagnostics::instance().info("editor","Preparing renderer resources");
+        return; // Publish the first busy frame before beginning preparation.
+    }
+    if (!editorState_->editorSceneReload)return;
+    auto& pending=*editorState_->editorSceneReload;
+    try {
+        if (!pending.renderer->prepareLoad(pending.context,3.0))return;
+        if (editorState_->editorReloadQueued || pending.resources.needsReload(session.viewScene())) {
+            discardEditorSceneReload(true);
+            return;
+        }
+        const auto capabilities=pending.renderer->capabilities();
+        session.setViewportDiagnosticModes(capabilities.diagnosticViewNames);
+        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor resource publication)");
+        graphicsCompleted_=graphicsSubmission_;
+        releasePreparedRenderer();
+        if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+        clearRoomGlitch();
+        screenBlackout_.reset();
+        if (sceneRenderer_)sceneRenderer_->onUnload(pending.context);
+        sceneRenderer_=std::move(pending.renderer);
+        editorState_->editorRenderResources=std::move(pending.resources);
+        editorState_->rejectedEditorResources={};
+        editorState_->editorSceneReload.reset();
+        editorState_->preservingEditorScene=false;
+    } catch (const std::exception& error) {
+        editorState_->rejectedEditorResources=std::move(pending.resources);
+        const bool restart=editorState_->editorReloadQueued || editorState_->rejectedEditorResources.needsReload(session.viewScene());
+        discardEditorSceneReload(restart);
+        const std::string reason=error.what();
+        session.context().log("Renderer resource preparation failed: "+reason);
+        azurerender::RuntimeDiagnostics::instance().warning("editor","Renderer resource preparation failed: "+reason);
+        return;
+    }
+    if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
+    azurerender::RuntimeDiagnostics::instance().info("editor","Renderer resources reloaded");
+}
+void AzureRenderApp::synchronizeEditorRuntime(){
+    if(!runOptions_.editorSession)return;
+    auto& session=*runOptions_.editorSession;
+    session.pollTasks();
+    if(editorState_->editorAutomation)editorState_->editorAutomation->advance(gameplayFrame_,session);
+    if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
+        const auto document=session.viewScene();
+        if (editorState_->editorRenderResources.needsReload(document) && editorState_->rejectedEditorResources.needsReload(document))
+            static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
+    }
+    if(session.consumeRuntimeReset()){
+        discardEditorSceneReload();
+        editorState_->editorDisplayedScene.reset();
+        editorState_->preservingEditorScene=false;
+        if(session.playing() && !editorState_->editorWasPlaying){editorState_->savedEditorCamera=cameraPosition_;editorState_->savedEditorTarget=cameraTarget_;}
+        if(!session.playing() && editorState_->editorWasPlaying){cameraPosition_=editorState_->savedEditorCamera;cameraTarget_=editorState_->savedEditorTarget;}
+        editorState_->editorWasPlaying=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
+        frontend_->setCursorCaptured(false);
+        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
+        invalidatePreviews();graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+        releasePreparedRenderer();
+        screenBlackout_.reset();
+        azurerender::RenderContext context;buildRenderContext(context);if(sceneRenderer_){sceneRenderer_->onUnload(context);sceneRenderer_.reset();}
+        applyProjectReferenceViews(session.referenceViews());
+        renderSettings_=session.viewScene().renderSettings;createSceneRenderer();
+        if(session.playing()){if(session.levels()){
+                rendererResourceKey_=session.levels()->current().resourceKey;
+                session.levels()->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
+                session.levels()->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
+                session.levels()->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
+            }}
+        else session.context().attachRenderSettings(renderSettings_);
+    }
+    if(!session.playing())session.context().attachRenderSettings(renderSettings_);
+}
+
+namespace azurerender {
+bool EditorFrontend::hasDocumentSession() const {return bool(app_.runOptions_.editorSession);}
+void EditorFrontend::synchronizeRuntime(){app_.synchronizeEditorRuntime();}
+void EditorFrontend::invalidateAssetPreviews(){app_.invalidatePreviews();}
+void EditorFrontend::bindGameUi(GameUi* ui){if(state_.editorLayer)state_.editorLayer->setGameUi(ui);}
+bool EditorFrontend::pollSuspended(){
+    if(auto* session=app_.runOptions_.editorSession.get()){
+        session->pollTasks();
+        return !session->closeReady();
+    }
+    return true;
+}
+void EditorFrontend::beforeSurfaceWait(){app_.discardEditorSceneReload(true);}
+void EditorFrontend::releaseSurfaceViews(){
+    app_.invalidatePreviews();
+    if(state_.renderViews)state_.renderViews->complete(app_.graphicsCompleted_);
+    if(state_.editorLayer)state_.editorLayer->shutdownVulkan();
+}
+void EditorFrontend::clearViewportTextures(){if(state_.editorLayer)state_.editorLayer->clearViewportImages();}
+void EditorFrontend::bindViewportTextures(){
+    if(state_.editorLayer)state_.editorLayer->setViewportImages(app_.editorViewportSampler_,app_.editorViewportImageViews_,
+        app_.renderExtent_.width,app_.renderExtent_.height);
+}
+}

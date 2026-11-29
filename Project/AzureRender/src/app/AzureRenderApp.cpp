@@ -665,10 +665,7 @@ void AzureRenderApp::buildSceneFrameData(
     if(game&&(gameInputReplay_||!runOptions_.gameActionsPath.empty())) {
         if(!gameInputReplay_){std::ifstream input(runOptions_.gameActionsPath);nlohmann::json document;input>>document;
             gameInputReplay_=azurerender::GameInputReplay::parse(document);}
-        auto* levels=kernel_.levels.get();
-#if AZURE_WITH_EDITOR
-        if(runOptions_.editorSession)levels=runOptions_.editorSession->levels();
-#endif
+        auto* levels=activeServices().levels;
         gameInputReplay_->apply(gameplayFrame_,*game,levels);
     }
     bool runtimeOwnsInput=true;
@@ -1591,10 +1588,7 @@ nlohmann::json AzureRenderApp::observeGameState() {
     state["interactionTarget"]=game->interactionTarget()?game->interactionTarget()->node:std::string();
     state["cameraObstructed"]=game->hasCamera()&&game->camera().actualDistance()<game->camera().distance()-.1F;
 
-    auto* levels=kernel_.levels.get();
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)levels=runOptions_.editorSession->levels();
-#endif
+    auto* levels=activeServices().levels;
     state["levelReference"]=levels?levels->currentReference():std::string();
     state["loading"]=levels&&levels->loading();
     state["loadError"]=levels?levels->lastError():std::string();

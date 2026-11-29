@@ -1040,11 +1040,8 @@ add_library(AzureEditor STATIC
     src/editor/ImGuiEditorLayer.cpp
 )
 set(AZURE_HOST_SOURCES
-    src/app/AzureRenderDevtools.cpp
     src/app/AzureRenderApp.cpp
-    src/app/AzureRenderGameplay.cpp
     src/app/AzureRenderFrame.cpp
-    src/app/AzureRenderSupport.cpp
 )
 
 target_link_libraries(AzureFoundation PUBLIC AzureBuildOptions nlohmann_json::nlohmann_json)
@@ -1082,6 +1079,8 @@ if(TARGET imgui::imgui)
     target_compile_definitions(AzureEditor PRIVATE AZURERENDER_HAS_IMGUI=1)
 endif()
 add_library(AzureRenderEngine OBJECT
+    src/app/AzureRenderGameplay.cpp
+    src/app/AzureRenderSupport.cpp
     src/app/AzureRenderValidation.cpp
     src/app/AzureRenderSettings.cpp
     src/app/LocalMediaService.cpp
@@ -1094,7 +1093,8 @@ add_library(AzureRenderEngine OBJECT
 target_link_libraries(AzureRenderEngine PRIVATE AzureRuntime AzurePlatform AzureProjectRuntime AzureValidation)
 target_include_directories(AzureRenderEngine PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
 
-add_library(AzureRenderHost STATIC ${AZURE_HOST_SOURCES} $<TARGET_OBJECTS:AzureRenderEngine> src/app/EditorFrontend.cpp)
+add_library(AzureRenderHost STATIC ${AZURE_HOST_SOURCES} $<TARGET_OBJECTS:AzureRenderEngine> src/app/EditorFrontend.cpp
+    src/app/EditorFrontendRuntime.cpp src/app/AzureRenderDevtools.cpp)
 target_link_libraries(AzureRenderHost PUBLIC AzureRuntime AzurePlatform AzureEditor AzureValidation AzureDevtools)
 target_compile_definitions(AzureRenderHost PUBLIC AZURE_WITH_EDITOR=1)
 if(TARGET imgui::imgui)
