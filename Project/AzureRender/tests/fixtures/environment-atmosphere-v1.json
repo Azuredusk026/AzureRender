@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "components": {
+    "azure.atmosphere": {
+      "type": "azure.atmosphere",
+      "version": 1,
+      "data": {
+        "enabled": true,
+        "planetRadiusMeters": 6360000,
+        "atmosphereHeightMeters": 100000,
+        "rayleighScaleHeightMeters": 8000,
+        "mieScaleHeightMeters": 1200,
+        "rayleighScatteringPerMeter": [0.000005802, 0.000013558, 0.0000331],
+        "mieScatteringPerMeter": 0.000003996,
+        "mieAbsorptionPerMeter": 0.000000444,
+        "mieAnisotropy": 0.8,
+        "ozoneAbsorptionPerMeter": [0.00000065, 0.000001881, 0.000000085],
+        "ozoneCenterMeters": 25000,
+        "ozoneHalfWidthMeters": 15000,
+        "sunDirection": [0.8, 0.6, 0.0],
+        "solarIrradiance": [1.0, 1.0, 1.0],
+        "groundAlbedo": [0.25, 0.25, 0.25]
+      }
+    }
+  }
+}

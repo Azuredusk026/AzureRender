@@ -1,0 +1,31 @@
+#pragma once
+
+#include <array>
+#include <complex>
+#include <cstdint>
+#include <vector>
+
+namespace azurerender::ocean {
+struct SpectrumConfig {
+    std::uint32_t size = 64;
+    double patchLength = 128.0;
+    std::array<double, 2> wind{12.0, 0.0};  // World X and Z, metres per second.
+    double amplitude = 0.002;
+    std::uint32_t seed = 1;
+};
+
+// Row-major unshifted Fourier coefficients. World Z indexes the rows.
+using FrequencySample = std::array<std::complex<double>, 3>;
+enum Axis : std::size_t { HorizontalX, Height, HorizontalZ };
+
+class OceanSpectrum {
+public:
+    explicit OceanSpectrum(const SpectrumConfig& config);
+    const SpectrumConfig& config() const noexcept { return config_; }
+    std::vector<FrequencySample> evolve(double seconds) const;
+
+private:
+    SpectrumConfig config_;
+    std::vector<std::complex<double>> initial_;
+};
+}
