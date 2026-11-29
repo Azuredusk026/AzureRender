@@ -148,11 +148,7 @@ private:
         std::array<float,4> colorGradingLut{0,1,0,0};
     };
     static_assert(sizeof(PostProcessPushConstants) == 112);
-    struct GroundGridUniform {
-        std::array<float,16> viewProjection{};
-        std::array<float,4> minor{},major{},xAxis{},zAxis{},options{};
-    };
-    static_assert(sizeof(GroundGridUniform)==144);
+    using GroundGridUniform=azurerender::GroundGridUniform;
 
     struct GpuTimingAccumulator {
         std::uint64_t samples = 0;
@@ -478,7 +474,6 @@ private:
 
     void drawFrame();
     void pickPrimitive(float viewportX, float viewportY);
-    void updateGizmoScreenData();
     void updateHudBuffer(std::size_t frameIndex);
     void recordCommandBuffer(
         VkCommandBuffer commandBuffer,

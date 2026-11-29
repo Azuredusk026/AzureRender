@@ -1,0 +1,360 @@
+#include "app/EditorFrontend.hpp"
+#include "app/AzureRenderApp.hpp"
+#include "app/AzureRenderInternal.hpp"
+#include "assets/AssetDeformation.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "editor/EditorSession.hpp"
+#include "editor/EditorCameraController.hpp"
+#include "editor/viewport/EditorCameraService.hpp"
+#include "editor/ui/ViewportDesignTokens.hpp"
+#include "extensions/ISceneRenderer.hpp"
+#include "render/CameraProjection.hpp"
+#include <ostream>
+
+namespace azurerender {
+using namespace internal;
+void EditorFrontend::retireFrameViews() {
+    app_.pollDevtools();
+    if(state_.editorLayer)state_.editorLayer->completePreviewTextures(app_.graphicsCompleted_);
+}
+void EditorFrontend::synchronizeViewportCamera() {
+    if(app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
+        auto& session=*app_.runOptions_.editorSession;session.synchronizeViewportCamera(app_.cameraPosition_,app_.cameraTarget_);
+        if(session.consumeViewportViewChange()){app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;app_.autoRotate_=false;}
+        if(state_.editorCameraFar>0){session.viewportView().nearPlane=state_.editorCameraNear;session.viewportView().farPlane=state_.editorCameraFar;}
+        app_.effectiveRenderSettings_.cameraView=session.viewportView();app_.effectiveRenderSettings_.cameraNear=session.viewportView().nearPlane;app_.effectiveRenderSettings_.cameraFar=session.viewportView().farPlane;
+    }
+}
+void EditorFrontend::refreshSceneAssets() {
+    if (app_.runOptions_.editorSession != nullptr) {
+        auto& session=*app_.runOptions_.editorSession;
+        const auto revisionBeforeAssetScan=session.context().revision();
+        const auto changedAssets=session.playing()?0:session.context().reloadChangedAssets();
+        const bool fullReload=session.consumeAssetReloadRequest();
+        if (!session.playing()) {
+            if (fullReload || changedAssets)
+                app_.requestEditorSceneReload(!fullReload && state_.previewDocumentRevision==revisionBeforeAssetScan);
+            app_.advanceEditorSceneReload();
+        } else if (fullReload || changedAssets) {
+            if(changedAssets)session.context().log("Asset reload requested; changed files: "+std::to_string(changedAssets));
+            app_.invalidatePreviews(!fullReload && state_.previewDocumentRevision==revisionBeforeAssetScan);
+            app_.rebuildEditorSceneRenderer();
+        }
+        std::string captureLabel;
+        if (!state_.editorSceneReload && !state_.editorReloadQueued && session.consumeCaptureRequest(captureLabel)) {
+            app_.pendingScreenshotLabel_ = std::move(captureLabel);
+            app_.screenshotRequested_ = true;
+        }
+    }
+}
+void EditorFrontend::drawPanels(unsigned imageIndex) {
+    if (state_.editorLayer != nullptr) {
+        state_.editorLayer->setViewportImageIndex(imageIndex);
+        state_.editorLayer->setPreviewSubmission(app_.graphicsSubmission_+1);
+        state_.editorLayer->setCameraState(app_.cameraPosition_,app_.cameraTarget_);
+        const auto view=azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_);
+        const auto projection=azurerender::characterProjection(app_.effectiveRenderSettings_,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height);
+        app_.runOptions_.editorSession->context().setViewportCameraMatrices(view,projection);
+        app_.runOptions_.editorSession->context().setDebugProjection(multiply(projection,view));
+        state_.editorLayer->newFrame((app_.fixedSimulation_||app_.runOptions_.fixedFrameStep)?app_.fixedDeltaSeconds_:0.F);
+        const auto* renderState=app_.sceneRenderer_?app_.sceneRenderer_->sceneState():nullptr;
+        state_.editorLayer->setRenderProgress(renderState?renderState->accumulatedSamples:0,renderState?renderState->targetSamples:0);
+        state_.editorLayer->drawPanels();
+        azurerender::EditorViewportInput viewportInput =
+            state_.editorLayer->consumeViewportInput();
+        auto& session=*app_.runOptions_.editorSession;
+        if(session.editCameraActive() && session.consumeViewportViewChange()){app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;app_.autoRotate_=false;}
+        if(session.consumeFrameSelection() && session.editCameraActive()) {
+            const auto description=session.context().scene().renderDescription();
+            const auto* rendererState=app_.sceneRenderer_?app_.sceneRenderer_->sceneState():nullptr;
+            const auto bounds=azurerender::SelectionBounds::resolve(description,session.selection().selected(),[&](const std::string& resource)->std::optional<azurerender::scene::AxisAlignedBounds>{
+                if(rendererState)for(const auto& entry:rendererState->pickables) {
+                    const auto node=std::find_if(description.nodes.begin(),description.nodes.end(),[&](const auto& n){return n.id==entry.node;});
+                    if(node!=description.nodes.end() && node->resourceId==resource && entry.asset)return azurerender::scene::AxisAlignedBounds{entry.asset->boundsMin,entry.asset->boundsMax};
+                }
+                return {};
+            });
+            if(bounds.valid){
+                const float radius=.5F*vectorLength(subtract(bounds.bounds.maximum,bounds.bounds.minimum));
+                state_.editorCameraNear=std::max(.00001F,std::min(app_.effectiveRenderSettings_.cameraNear,radius*.001F));
+                state_.editorCameraFar=std::max(app_.effectiveRenderSettings_.cameraFar,radius*100.F);
+                app_.effectiveRenderSettings_.cameraNear=state_.editorCameraNear;app_.effectiveRenderSettings_.cameraFar=state_.editorCameraFar;
+            }
+            auto& editorView=session.viewportView();editorView.nearPlane=app_.effectiveRenderSettings_.cameraNear;editorView.farPlane=app_.effectiveRenderSettings_.cameraFar;
+            const auto framed=azurerender::EditorCameraService::frameSelection(editorView,bounds,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height);
+            if(framed.passed){app_.cameraPosition_=framed.position;app_.cameraTarget_=framed.target;app_.autoRotate_=false;}
+            else session.log("ERROR: "+framed.diagnostic);
+        }
+        if (session.editCameraActive() && azurerender::EditorCameraController::apply(viewportInput,session.viewportView())) {
+            app_.cameraPosition_=session.viewportView().position;app_.cameraTarget_=session.viewportView().target;
+            app_.autoRotate_ = false;
+        }
+        if(session.editCameraActive()){session.synchronizeViewportCamera(app_.cameraPosition_,app_.cameraTarget_);app_.effectiveRenderSettings_.cameraView=session.viewportView();}
+        state_.editorLayer->setCameraState(app_.cameraPosition_,app_.cameraTarget_);
+        if (viewportInput.pickRequested) {
+            app_.pendingPickRequested_ = true;
+            app_.pendingPickAdditive_ = viewportInput.pickAdditive;
+            app_.pendingPickX_ = viewportInput.pickX;
+            app_.pendingPickY_ = viewportInput.pickY;
+        }
+        std::uint32_t viewportWidth = 0;
+        std::uint32_t viewportHeight = 0;
+        if (state_.editorLayer->consumeViewportResizeRequest(
+                viewportWidth, viewportHeight)) {
+            app_.requestedEditorViewportExtent_ = {
+                viewportWidth,
+                viewportHeight,
+            };
+            app_.editorViewportResizeRequested_ = true;
+        }
+    }
+}
+void EditorFrontend::applyViewportDiagnostic() {
+    if(auto* session=app_.runOptions_.editorSession.get();session && !session->playing()){
+        if(const auto mode=session->viewportDiagnosticMode()){
+            app_.effectiveRenderSettings_.diagnosticView=*mode;
+        }
+    }
+}
+void EditorFrontend::cancelFrameViews() {
+        if(state_.renderViews)state_.renderViews->cancel(app_.graphicsSubmission_+1);
+}
+void EditorFrontend::submitFrameViews() {
+    if(state_.renderViews)state_.renderViews->submitted(app_.graphicsSubmission_);
+}
+bool EditorFrontend::readyForViewportResize() const {
+    return !state_.editorSceneReload;
+}
+void EditorFrontend::updateGizmoScreenData() {
+
+    if (app_.runOptions_.editorSession == nullptr) {
+        return;
+    }
+    auto& editorContext = app_.runOptions_.editorSession->context();
+    editorContext.setDebugProjection(multiply(azurerender::characterProjection(app_.effectiveRenderSettings_,
+        static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height),azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_)));
+    editorContext.setViewportCameraMatrices(azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_),
+        azurerender::characterProjection(app_.effectiveRenderSettings_,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height));
+    editorContext.syncComponents();
+    if (!app_.ecsRenderableLogged_) {
+        azurerender::RuntimeDiagnostics::instance().print(
+            "ecs",
+            "ECS visible renderables: "
+                + std::to_string(editorContext.visibleRenderableCount()));
+        app_.ecsRenderableLogged_ = true;
+    }
+    editorContext.setGizmoScreen({});
+    editorContext.setPickTargets({});
+    const azurerender::RendererSceneState* sceneState =
+        app_.sceneRenderer_ != nullptr ? app_.sceneRenderer_->sceneState() : nullptr;
+    if (sceneState == nullptr || sceneState->asset == nullptr
+        || sceneState->modelMatrix == nullptr) {
+        return;
+    }
+    const LoadedAsset& asset = *sceneState->asset;
+    std::map<std::string,azurerender::scene::AxisAlignedBounds> assetBounds;
+    std::map<std::string,std::array<float,3>> pickTargets;
+    for(const auto& entry:sceneState->pickables)if(entry.asset) {
+        const auto& mesh=*entry.asset;
+        const auto node=std::find_if(editorContext.scene().nodes.begin(),editorContext.scene().nodes.end(),[&](const auto& value){return value.id==entry.node;});
+        if(node!=editorContext.scene().nodes.end())assetBounds[node->resourceId]={mesh.boundsMin,mesh.boundsMax};
+        const Vector3 center={(mesh.boundsMin[0]+mesh.boundsMax[0])*.5F,(mesh.boundsMin[1]+mesh.boundsMax[1])*.5F,(mesh.boundsMin[2]+mesh.boundsMax[2])*.5F};
+        pickTargets[entry.node]=transformPosition(entry.model,center);
+    }
+    editorContext.setPickTargets(std::move(pickTargets));
+    editorContext.setSelectionAssetBounds(std::move(assetBounds));
+    if (!editorContext.isProject() && (app_.selectedPrimitiveIndex_ < 0
+        || static_cast<std::size_t>(app_.selectedPrimitiveIndex_)
+            >= asset.primitives.size())) {
+        return;
+    }
+    Matrix4 currentModel{};
+    std::memcpy(currentModel.data(), sceneState->modelMatrix, sizeof(Matrix4));
+    const float aspect =
+        static_cast<float>(app_.renderExtent_.width)
+        / static_cast<float>(app_.renderExtent_.height);
+    const Matrix4 view = azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_);
+    const Matrix4 projection =
+        azurerender::characterProjection(app_.effectiveRenderSettings_,aspect);
+    const Matrix4 viewProj = multiply(projection, view);
+    const std::array<float, 3>& translation =
+        editorContext.gizmoTranslation();
+    Vector3 gizmoCenter=translation;
+    if(editorContext.isProject()) {
+        if(!editorContext.selectedNode())return;
+        const auto description=editorContext.scene().renderDescription();
+        const auto transforms=azurerender::scene::resolveNodeWorldTransforms(description);
+        gizmoCenter=transformPosition(transforms.at(editorContext.selectedNodeIndex()),{0,0,0});
+    } else {
+        const auto center=transformPosition(currentModel,asset.primitives[app_.selectedPrimitiveIndex_].center);
+        for(unsigned axis=0;axis<3;++axis)gizmoCenter[axis]+=center[axis];
+    }
+    const auto projectToScreen = [&viewProj](const Vector3& world) {
+        const float clipX = viewProj[0] * world[0]
+            + viewProj[4] * world[1]
+            + viewProj[8] * world[2]
+            + viewProj[12];
+        const float clipY = viewProj[1] * world[0]
+            + viewProj[5] * world[1]
+            + viewProj[9] * world[2]
+            + viewProj[13];
+        const float clipW = viewProj[3] * world[0]
+            + viewProj[7] * world[1]
+            + viewProj[11] * world[2]
+            + viewProj[15];
+        if (std::abs(clipW) < 1.0e-6F) {
+            return std::array<float, 2>{0.0F, 0.0F};
+        }
+        return std::array<float, 2>{clipX / clipW, clipY / clipW};
+    };
+    const std::array<float, 2> centerNdc = projectToScreen(gizmoCenter);
+    if (centerNdc[0] < -1.2F || centerNdc[0] > 1.2F
+        || centerNdc[1] < -1.2F || centerNdc[1] > 1.2F) {
+        return;
+    }
+    constexpr float kAxisLen = 0.3F;
+    const std::array<float, 2> endX =
+        projectToScreen({gizmoCenter[0] + kAxisLen, gizmoCenter[1], gizmoCenter[2]});
+    const std::array<float, 2> endY =
+        projectToScreen({gizmoCenter[0], gizmoCenter[1] + kAxisLen, gizmoCenter[2]});
+    const std::array<float, 2> endZ =
+        projectToScreen({gizmoCenter[0], gizmoCenter[1], gizmoCenter[2] + kAxisLen});
+    azurerender::EditorContext::GizmoScreenData data{};
+    data.valid = true;
+    const auto screen=azurerender::EditorWorkspace::ndcToScreen(centerNdc[0],centerNdc[1]);
+    data.centerX=screen[0];data.centerY=screen[1];
+    const auto projectedAxis=[](float x,float y){return std::array<float,2>{x,y};};
+    const std::array<float, 2> axisXScreen = projectedAxis(
+        (endX[0] - centerNdc[0]) * 0.5F,
+        (endX[1] - centerNdc[1]) * 0.5F);
+    const std::array<float, 2> axisYScreen = projectedAxis(
+        (endY[0] - centerNdc[0]) * 0.5F,
+        (endY[1] - centerNdc[1]) * 0.5F);
+    const std::array<float, 2> axisZScreen = projectedAxis(
+        (endZ[0] - centerNdc[0]) * 0.5F,
+        (endZ[1] - centerNdc[1]) * 0.5F);
+    data.axisXScreenX = axisXScreen[0];
+    data.axisXScreenY = axisXScreen[1];
+    data.axisYScreenX = axisYScreen[0];
+    data.axisYScreenY = axisYScreen[1];
+    data.axisZScreenX = axisZScreen[0];
+    data.axisZScreenY = axisZScreen[1];
+    data.pixelToWorld = 0.005F;
+    editorContext.setGizmoScreen(data);
+
+}
+bool EditorFrontend::pickProjectNode(const RendererSceneState* sceneState,const CameraPickRay& ray) {
+    if (auto* session = app_.runOptions_.editorSession.get(); session && session->context().isProject()) {
+        std::string selected;
+        if (sceneState && !sceneState->pickables.empty()) {
+            float bestDistance = std::numeric_limits<float>::max();
+            for (const auto& entry : sceneState->pickables) {
+                const auto& mesh = *entry.asset;
+                for (std::size_t index = 0; index + 2 < mesh.indices.size(); index += 3) {
+                    const auto a = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index], entry.pose, entry.morph));
+                    const auto b = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index + 1], entry.pose, entry.morph));
+                    const auto c = transformPosition(entry.model, azurerender::deformedVertexPosition(mesh, mesh.indices[index + 2], entry.pose, entry.morph));
+                    const float distance = rayTriangleDistance(ray.origin, ray.direction, a, b, c);
+                    if (distance > 0 && distance < bestDistance) {
+                        bestDistance = distance;
+                        selected = entry.node;
+                    }
+                }
+            }
+        }
+        if (session->references().active()) {
+            if (!selected.empty()) {
+                session->edit("reference.deliver", {{"kind", "node"}, {"id", selected}});
+            }
+        } else {
+            session->edit("selection.click", {{"id", selected}, {"ctrl", app_.pendingPickAdditive_}});
+        }
+        return true;
+    }
+    return false;
+}
+void EditorFrontend::appendHud(std::ostream& text) const {
+    if (app_.runOptions_.editorMode) {
+        const azurerender::EditorContext& editorContext =
+            app_.runOptions_.editorSession->context();
+        const azurerender::SceneDocument& editorScene = editorContext.scene();
+        text << "EDITOR PREVIEW V1 | VIEWPORT: LIVE VULKAN\n"
+             << "SCENE OUTLINER: ";
+        if (editorScene.nodes.empty()) {
+            text << "<EMPTY>";
+        } else {
+            for (std::size_t index = 0;
+                 index < editorScene.nodes.size(); ++index) {
+                if (index > 0) text << " | ";
+                text << (index == editorContext.selectedNodeIndex()
+                             ? "*" : " ")
+                     << azurerender::printableHudText(editorScene.nodes[index].name, 20);
+            }
+        }
+        text << "\nINSPECTOR: OUTLINE " << app_.effectiveRenderSettings_.outline.strength
+             << "  EXPOSURE " << app_.effectiveRenderSettings_.grade.exposureEv
+             << "  PRESET " << app_.effectiveRenderSettings_.showcasePreset << '\n'
+             << "ASSET BROWSER: ";
+        if (editorScene.resources.empty()) {
+            text << "<EMPTY>";
+        } else {
+            for (std::size_t index = 0;
+                 index < editorScene.resources.size(); ++index) {
+                if (index > 0) text << " | ";
+                text << azurerender::printableHudText(
+                    editorScene.resources[index].path.u8string(), 38);
+            }
+        }
+        text << "\nCONSOLE: [/] OUTLINE  -/= EXPOSURE  F1-F3 LIGHT  CLOSE=SAVES\n";
+    }
+}
+void EditorFrontend::configureGrid(GroundGridUniform& grid) const {
+    if(app_.editorUiEnabled_ && app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
+        auto& session=*app_.runOptions_.editorSession;
+        const auto policy=session.viewportOverlayPolicies().find("grid");
+        if(policy!=session.viewportOverlayPolicies().end() && policy->second=="all"){
+            const auto& view=session.viewportView();
+            grid.viewProjection=azurerender::internal::multiply(azurerender::cameraProjectionMatrix(view,
+                static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height),azurerender::cameraViewMatrix(view));
+            grid.minor=azurerender::ui::ViewportDesignTokens::minorGrid;grid.major=azurerender::ui::ViewportDesignTokens::majorGrid;
+            grid.xAxis=azurerender::ui::ViewportDesignTokens::xAxis;grid.zAxis=azurerender::ui::ViewportDesignTokens::zAxis;
+            grid.options={1,1,20,0};
+        }
+    }
+}
+void EditorFrontend::scheduleFrameViews(RenderGraph& graph,const SceneFrameData& frame,const RenderContext& sceneContext) {
+    // All views consume the same snapshot after the host advances simulation.
+    if(state_.renderViews)state_.renderViews->schedule(graph,frame,sceneContext,app_.graphicsSubmission_+1);
+}
+void EditorFrontend::recordInterface(VkCommandBuffer commandBuffer,unsigned imageIndex) {
+    if (app_.editorUiEnabled_ && state_.editorLayer != nullptr) {
+        VkClearValue editorClear{};
+        editorClear.color.float32[0] = 0.035F;
+        editorClear.color.float32[1] = 0.040F;
+        editorClear.color.float32[2] = 0.050F;
+        editorClear.color.float32[3] = 1.0F;
+        VkRenderPassBeginInfo editorPassInfo{
+            VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+        editorPassInfo.renderPass = app_.editorUiRenderPass_;
+        editorPassInfo.framebuffer = app_.editorUiFramebuffers_[imageIndex];
+        editorPassInfo.renderArea.extent = app_.swapchainExtent_;
+        editorPassInfo.clearValueCount = 1;
+        editorPassInfo.pClearValues = &editorClear;
+        vkCmdBeginRenderPass(
+            commandBuffer, &editorPassInfo, VK_SUBPASS_CONTENTS_INLINE);
+        VkViewport editorViewport{};
+        editorViewport.width = static_cast<float>(app_.swapchainExtent_.width);
+        editorViewport.height = static_cast<float>(app_.swapchainExtent_.height);
+        editorViewport.maxDepth = 1.0F;
+        VkRect2D editorScissor{};
+        editorScissor.extent = app_.swapchainExtent_;
+        vkCmdSetViewport(commandBuffer, 0, 1, &editorViewport);
+        vkCmdSetScissor(commandBuffer, 0, 1, &editorScissor);
+        state_.editorLayer->render(commandBuffer);
+        vkCmdEndRenderPass(commandBuffer);
+    }
+}
+void EditorFrontend::setViewCommandBuffer(VkCommandBuffer next) {
+            if (state_.renderViews) state_.renderViews->setScheduledCommandBuffer(next);
+}
+}
