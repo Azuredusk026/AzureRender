@@ -33,9 +33,7 @@ void expectError(
     }
 }
 
-}  // namespace
-
-int main() try {
+void checkTimingAndExposure() {
     require(azurerender::parseCommandLine({"--headless", "--game-ui-scale", "1.5"}).options.gameUiScale == 1.5F,
             "Offscreen replay retains explicit UI density");
     expectError(CommandLineErrorCode::InvalidValue, "--game-ui-scale", {"--game-ui-scale", "0"});
@@ -79,6 +77,9 @@ int main() try {
     expectError(CommandLineErrorCode::InvalidCombination,"--qa-exposure",{"--qa-isolation","beauty","--qa-exposure","-4"});
     expectError(CommandLineErrorCode::InvalidCombination,"--qa-exposure",{"--qa-isolation","world-normal","--qa-exposure","-4"});
     expectError(CommandLineErrorCode::InvalidCombination,"--qa-exposure",{"--qa-isolation","hair-kk","--qa-effect","rim","--qa-effect-state","isolation","--qa-exposure","-4"});
+}
+
+void checkProjectOptions() {
     require(azurerender::parseCommandLine({"--anti-aliasing","multisample"}).options.renderSettings.antiAliasing==4,
         "Four-sample quality uses the production command line");
     require(azurerender::parseCommandLine({"--anti-aliasing","temporal"}).options.renderSettings.antiAliasing==3,
@@ -100,7 +101,9 @@ int main() try {
     require(settings.options.settingsFile=="user settings.json","Setting path preserved");
     expectError(CommandLineErrorCode::InvalidValue,"--set",{"--set","missing-equals"});
     expectError(CommandLineErrorCode::InvalidValue,"--set",{"--set","render.exposure=nan"});
+}
 
+void checkCameraDiagnostics() {
     const auto diagnostics=azurerender::parseCommandLine({"--qa-disable-face-culling", "--qa-disable-depth-test"});
     require(diagnostics.options.qaDisableFaceCulling && diagnostics.options.qaDisableDepthTest,
         "Independent material face and depth diagnostics must be accepted");
@@ -113,7 +116,6 @@ int main() try {
         require(azurerender::parseCommandLine({"--qa-camera", camera}).options.qaCamera == camera,
                 "Character inspection camera must be accepted");
     }
-    const auto defaults = azurerender::parseCommandLine({});
     const auto sceneDiagnostic=azurerender::parseCommandLine({"--qa-camera","scene","--qa-light","scene","--qa-isolation","beauty"});
     require(sceneDiagnostic.options.qaCamera=="scene" && sceneDiagnostic.options.qaLight=="scene",
             "Authored scene diagnostics must preserve camera and light selection");
@@ -136,6 +138,10 @@ int main() try {
     for(const char* view:{"roughness","metallic","direct-specular","reflection","shaded-normal","object-shadow-visibility"})
         require(azurerender::parseCommandLine({"--qa-isolation",view}).options.qaIsolation==view,
                 "Surface and lighting components must be selectable independently");
+}
+
+void checkRendererDefaults() {
+    const auto defaults = azurerender::parseCommandLine({});
     require(!defaults.options.pipelineInspectionDisabled,
             "Supported pipeline inspection must default to enabled");
     require(!azurerender::parseCommandLine({}).options.pipelineStatistics,
@@ -170,7 +176,9 @@ int main() try {
         std::string(azurerender::commandLineHelp()).find("Scenes:")
             != std::string::npos,
         "Detailed help is missing scene options");
+}
 
+void checkCaptureAndCulling() {
     const auto valid = azurerender::parseCommandLine({
         "--asset", "demo.gltf",
         "--create-scene", "demo.azscene",
@@ -229,8 +237,9 @@ int main() try {
     require(
         noCulling.options.cullingDisabled,
         "--disable-culling was not parsed");
+}
 
-    // 2. Scene type defaults to Character and rejects unknown values.
+void checkSceneSelection() {
     const auto characterDefault = azurerender::parseCommandLine({});
     require(
         characterDefault.options.renderSettings.sceneType
@@ -268,7 +277,9 @@ int main() try {
         CommandLineErrorCode::InvalidValue,
         "--scene-type",
         {"--scene-type", "galaxy"});
+}
 
+void checkInvalidArguments() {
     expectError(
         CommandLineErrorCode::UnknownOption,
         "--unknown",
@@ -341,6 +352,18 @@ int main() try {
     require(
         std::string(azurerender::commandLineUsage()).find("Usage:") == 0,
         "Usage contract is missing");
+}
+
+}  // namespace
+
+int main() try {
+    checkTimingAndExposure();
+    checkProjectOptions();
+    checkCameraDiagnostics();
+    checkRendererDefaults();
+    checkCaptureAndCulling();
+    checkSceneSelection();
+    checkInvalidArguments();
     return 0;
 } catch (const std::exception& error) {
     std::fprintf(stderr, "%s\n", error.what());
