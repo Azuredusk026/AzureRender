@@ -27,6 +27,7 @@
 #include "render/ReflectionReprojection.hpp"
 
 #include "extensions/ISceneRenderer.hpp"
+#include "scenes/CharacterGraphFeatures.hpp"
 #include "assets/GltfLoader.hpp"
 #include "rhi/IGpuAllocator.hpp"
 #include "rhi/Rhi.hpp"
@@ -92,6 +93,7 @@ public:
     void recordScene(const RenderContext& context) override;
     void registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                         const RenderContext& context) override;
+    void registerStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void onUnload(const RenderContext& context) override;
     void appendHudText(std::ostringstream& text) const override;
     [[nodiscard]] const RendererSceneState* sceneState() const noexcept override;
@@ -101,6 +103,15 @@ public:
     void appendCaptureManifestFields(std::ostream& json) const override;
 
 private:
+    void declareGeometryInputs(RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&);
+    void declareOpaquePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&);
+    friend class CharacterShadowFeature;
+    CharacterShadowFeature shadowFeature_{*this};
+    friend class CharacterOutlineFeature;
+    CharacterOutlineFeature outlineFeature_{*this};
+    friend class CharacterReflectionFeature;
+    CharacterReflectionFeature reflectionFeature_{*this};
+    void declareMotionInputs(RenderGraph&,RenderGraph::PassId,const RenderContext&,const CharacterGeometryBindings&,std::optional<CharacterResource>) const;
     TemporalViewState temporalView_;
     MotionPoseHistory motionPoses_;
     std::vector<MotionPoseState> motionPoseScratch_;
@@ -598,8 +609,8 @@ private:
     rhi::GpuBuffer probeFieldBuffer_;
     bool probeFieldActive_=false;
     IrradianceVolume irradianceVolume_;
-    struct ViewFogState;
-    std::unique_ptr<ViewFogState> viewFog_;
+    struct ViewFogFeature;
+    std::unique_ptr<ViewFogFeature> viewFog_;
     std::unique_ptr<IrradianceClipmapGpu> irradianceClipmap_;
     bool irradianceClipmapActive_=false;
     std::array<std::uint32_t,3> irradianceClipmapDimensions_{1,1,1};

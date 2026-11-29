@@ -22,6 +22,8 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include "render/StableDepthOrder.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "scenes/CharacterRecordingTransform.hpp"
+#include "scenes/CharacterViewFogFeature.hpp"
 #include "scenes/RasterPoseTrace.hpp"
 #include "scenes/SceneMeshPreparation.hpp"
 #include <string_view>
@@ -78,7 +80,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 using namespace azurerender::internal;
 
 namespace azurerender {
-#include "CharacterViewFog.inc"
+
 #include "CharacterMaterialUv.inc"
 #include "CharacterComputedMaterialView.inc"
 #include "CharacterReferenceSceneDepth.inc"
@@ -105,21 +107,6 @@ std::uint64_t stableSceneLightId(std::string_view id){
 }
 
 static_assert(sizeof(AssetVertex) == 27 * sizeof(std::uint32_t));
-
-Matrix4 primitiveGizmoTransform(const RecordingGizmoState& state,std::size_t primitive) {
-    if(!state.active||state.selectedPrimitive!=static_cast<std::int32_t>(primitive))
-        return scale(1.F,1.F,1.F);
-    constexpr float radians=3.14159265358979323846F/180.F;
-    return multiply(translation(state.translation[0],state.translation[1],state.translation[2]),
-        multiply(multiply(rotationX(state.rotation[0]*radians),rotationY(state.rotation[1]*radians)),
-            multiply(rotationZ(state.rotation[2]*radians),scale(state.scale[0],state.scale[1],state.scale[2]))));
-}
-
-bool primitiveMirroredTransform(const Matrix4& model,const RecordingGizmoState& gizmo,std::size_t primitive) {
-    const bool gizmoMirrored=gizmo.active&&gizmo.selectedPrimitive==static_cast<std::int32_t>(primitive)
-        &&gizmo.scale[0]*gizmo.scale[1]*gizmo.scale[2]<0;
-    return scene::mirroredTransform(model)!=gizmoMirrored;
-}
 
 std::uint64_t materialSourcePixelBytes(const LoadedAsset& asset) {
     std::uint64_t bytes=0;
@@ -632,7 +619,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
         loadedAnimations_.emplace_back(asset_);
         for(const auto& resource:additionalResources_)loadedAnimations_.emplace_back(resource->asset);
         createUniformBuffers(referenceObjectRaster,maximumSamplerLodBias);createJointBuffers();
-        if(scene_.viewFog.enabled)viewFog_=std::make_unique<ViewFogState>(*rhi_,scene_.viewFog,static_cast<unsigned>(kMaxFramesInFlight),shaderDirectory_);
+        if(scene_.viewFog.enabled)viewFog_=std::make_unique<ViewFogFeature>(*rhi_,scene_.viewFog,static_cast<unsigned>(kMaxFramesInFlight),shaderDirectory_);
     },true);
     enqueue("skinning",loadTimings_.skinningMs,[this]{createComputeSkinningResources();createOitIndexBuffers();},true);
     enqueue("descriptors",loadTimings_.descriptorsMs,[this,context]{createOverlayDepth(context);if(objectShadowPrepared_){objectShadowAtlas_=std::make_unique<ObjectShadowAtlas>(*rhi_);objectShadowAtlas_->initialize();}for(auto& bounds:shadowBounds_){bounds=std::make_unique<ShadowTileBounds>(*rhi_);bounds->initialize(readBinaryFile(shaderDirectory_+(kShadowBoundsTilesPerGroup==8?"/shadow_bounds_batch.comp.spv":"/shadow_bounds.comp.spv")),shadowImageView_,shadowSampler_,context.shadowMapSize,objectShadowPrepared_?kObjectShadowCapacity:0,kShadowBoundsTilesPerGroup);}createDescriptorSetLayout();createDescriptorPool();createDescriptorSets();},true);
@@ -1287,13 +1274,47 @@ const rhi::GpuBuffer& CharacterSceneRenderer::renderIndexBuffer(
         : additionalResources_[meshKey - 1]->indexBuffer;
 }
 
-void CharacterSceneRenderer::registerPasses(
-    RenderGraph& graph, const SceneGraphResources& resources, const RenderContext& context) {
+namespace {
+struct CharacterSceneBuffers {
+    CharacterResource lights, clusterHeaders, clusterIndices;
+    std::optional<CharacterResource> transparentIndices;
+};
+constexpr RenderGraphKey<CharacterSceneBuffers> sceneBuffers{"character.scene-buffers"};
+
+CharacterResource importHostStorage(RenderGraph& graph, const std::string& name, const rhi::GpuBuffer& buffer) {
+    rhi::BufferBarrierDesc initial{};
+    initial.buffer = buffer.buffer;
+    initial.size = buffer.size;
+    initial.dstStageMask = VK_PIPELINE_STAGE_HOST_BIT;
+    initial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
+    return graph.importBuffer(name, initial);
+}
+}
+
+void CharacterSceneRenderer::registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
+                                           const RenderContext& context) {
+    RenderGraphBlackboard board;
+    for (auto stage : {RenderFeatureStage::ComputePrepass, RenderFeatureStage::Shadow, RenderFeatureStage::OpaqueScene})
+        registerStagePasses(stage, graph, resources, context, board);
+}
+
+void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,
+    const SceneGraphResources& resources,const RenderContext& context,RenderGraphBlackboard& board) {
+    switch(stage) {
+        case RenderFeatureStage::ComputePrepass: declareGeometryInputs(graph,resources,context,board); break;
+        case RenderFeatureStage::Shadow: shadowFeature_.declarePasses(graph,resources,context,board); break;
+        case RenderFeatureStage::OpaqueScene: declareOpaquePasses(graph,resources,context,board); break;
+        default: break;
+    }
+}
+
+void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const SceneGraphResources& resources,
+                                                   const RenderContext& context, RenderGraphBlackboard& board) {
     auto commandContext = context;
     commandContext.scene = {};
     const auto frozenContext = std::make_shared<const RenderContext>(std::move(commandContext));
-    std::vector<RenderGraph::ResourceId> vertexResources(meshResourceCount_);
-    std::vector<RenderGraph::ResourceId> indexResources(meshResourceCount_);
+    std::vector<RenderGraph::ResourceId> vertexInputs(meshResourceCount_);
+    std::vector<RenderGraph::ResourceId> indexInputs(meshResourceCount_);
     const auto sourceVertexBuffer = [this](const std::uint32_t meshKey)
         -> const rhi::GpuBuffer& {
         return meshKey == 0
@@ -1314,31 +1335,17 @@ void CharacterSceneRenderer::registerPasses(
     jointInitial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
     const auto jointResource = graph.importBuffer(
         "character-joints", jointInitial);
-    const auto importHostStorage = [&graph](
-        const std::string& name,
-        const rhi::GpuBuffer& buffer) {
-        rhi::BufferBarrierDesc initial{};
-        initial.buffer = buffer.buffer;
-        initial.size = buffer.size;
-        initial.dstStageMask = VK_PIPELINE_STAGE_HOST_BIT;
-        initial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
-        return graph.importBuffer(name, initial);
-    };
-    const auto lightResource = importHostStorage(
+    const auto lightResource = importHostStorage(graph,
         "character-lights", lightBuffers_[context.currentFrame]);
-    const auto morphTargetResource=importHostStorage("character-morph-targets-v1",morphTargetBuffer_);
-    const auto morphWeightResource=importHostStorage("character-morph-weights",morphWeightBuffers_[context.currentFrame]);
-    const auto instanceResource=importHostStorage("character-instances-v2",instanceBuffers_[context.currentFrame]);
-    std::optional<RenderGraph::ResourceId> fogResource;
-    std::optional<RenderGraph::ResourceId> generatedFog;
-    if(viewFog_){
-        fogResource=importHostStorage("character-view-fog-v1",viewFog_->gpu.parameters(context.currentFrame));
-        generatedFog=viewFog_->gpu.addGenerationPass(graph,context.currentFrame,*fogResource);
-    }
-    const auto clusterHeaderResource = importHostStorage(
+    const auto morphTargetResource=importHostStorage(graph,"character-morph-targets-v1",morphTargetBuffer_);
+    const auto morphWeightResource=importHostStorage(graph,"character-morph-weights",morphWeightBuffers_[context.currentFrame]);
+    const auto instanceResource=importHostStorage(graph,"character-instances-v2",instanceBuffers_[context.currentFrame]);
+    if (viewFog_) viewFog_->declarePasses(graph,resources,context,board);
+    else board.publish(characterFog,CharacterFogOutputs{});
+    const auto clusterHeaderResource = importHostStorage(graph,
         "character-cluster-headers",
         clusterHeaderBuffers_[context.currentFrame]);
-    const auto clusterIndexResource = importHostStorage(
+    const auto clusterIndexResource = importHostStorage(graph,
         "character-cluster-indices",
         clusterIndexBuffers_[context.currentFrame]);
 
@@ -1394,7 +1401,7 @@ void CharacterSceneRenderer::registerPasses(
             "character-vertex-source-" + std::to_string(meshKey),
             vertexInitial);
 
-        vertexResources[meshKey] = inputResource;
+        vertexInputs[meshKey] = inputResource;
 
         const rhi::GpuBuffer& indices = meshIndexBuffer(meshKey);
         rhi::BufferBarrierDesc indexInitial{};
@@ -1402,7 +1409,7 @@ void CharacterSceneRenderer::registerPasses(
         indexInitial.size = indices.size;
         indexInitial.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
         indexInitial.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-        indexResources[meshKey] = graph.importBuffer(
+        indexInputs[meshKey] = graph.importBuffer(
             "character-index-" + std::to_string(meshKey), indexInitial);
 
         if (skinningPass) {
@@ -1410,13 +1417,6 @@ void CharacterSceneRenderer::registerPasses(
         }
     }
 
-    rhi::RenderPassBeginDesc shadowBegin{};
-    shadowBegin.renderPass = context.shadowRenderPass;
-    shadowBegin.framebuffer = context.shadowFramebuffer;
-    shadowBegin.extent = {context.shadowMapSize, context.shadowMapSize};
-    VkClearValue shadowClear{};
-    shadowClear.depthStencil = {1.0F, 0};
-    shadowBegin.clearValues = {shadowClear};
     const auto frozenInstances = instanceSnapshot_;
     if (!frozenInstances) throw std::logic_error("Scene passes require a prepared instance snapshot");
     frozenInstances->validateForRecording();
@@ -1428,53 +1428,24 @@ void CharacterSceneRenderer::registerPasses(
             if (index >= mesh.primitives.size())
                 throw std::out_of_range("Snapshot transparent primitive mapping");
     }
-    const auto shadow = graph.addGraphicsPass("character-shadow", shadowBegin, [this, frozenContext, frozenInstances](rhi::ICommandRecorder& commands) {
-        const auto& context = *frozenContext;
-        recordShadowDraws(context, 0, kShadowCascadeCount, frozenInstances.get(), &commands);
-    }, [frozenContext](rhi::ICommandRecorder& commands) {
-        const auto& context = *frozenContext;
-        if (context.gpuTimingEnabled)
-            commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-    });
-    for (std::uint32_t meshKey = 0; meshKey < meshResourceCount_; ++meshKey) {
-        graph.use(shadow, vertexResources[meshKey], RenderGraphUsage::VertexBuffer, false);
-        graph.use(shadow, indexResources[meshKey], RenderGraphUsage::IndexBuffer, false);
-    }
-    graph.use(shadow, jointResource, RenderGraphUsage::VertexStorage, false);
-    graph.use(shadow,instanceResource,RenderGraphUsage::VertexStorage,false);
-    graph.use(shadow,morphTargetResource,RenderGraphUsage::VertexStorage,false);
-    graph.use(shadow,morphWeightResource,RenderGraphUsage::VertexStorage,false);
-    if (skinnedResource) graph.use(shadow, *skinnedResource, RenderGraphUsage::VertexStorage, false);
-    graph.attachment(shadow, resources.shadow, RenderGraphUsage::DepthAttachment,
-        VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    auto* bounds=shadowBounds_[context.currentFrame].get();
-    rhi::BufferBarrierDesc boundsInitial{};boundsInitial.buffer=bounds->buffer().buffer;boundsInitial.size=bounds->depthBoundsBytes();
-    boundsInitial.dstStageMask=VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;boundsInitial.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;
-    const auto boundsResource=graph.importBuffer("shadow-tile-bounds",boundsInitial);
-    const auto boundsPass=graph.addCommandPass("shadow-tile-bounds",[this,bounds,slot=static_cast<unsigned>(context.currentFrame)](rhi::ICommandRecorder& commands){recordShadowHistoryReady(commands,slot);bounds->record(commands);});
-    graph.use(boundsPass,resources.shadow,RenderGraphUsage::ComputeSampled,false);
-    graph.use(boundsPass,boundsResource,RenderGraphUsage::Storage,true);
-    std::optional<RenderGraph::ResourceId> objectRecordsResource,objectAtlasResource;
-    if(objectShadowPrepared_){
-        auto initial=boundsInitial;initial.offset=bounds->objectRecordsOffset();initial.size=bounds->buffer().size-initial.offset;
-        initial.dstStageMask=VK_PIPELINE_STAGE_HOST_BIT;initial.dstAccessMask=VK_ACCESS_HOST_WRITE_BIT;
-        objectRecordsResource=graph.importBuffer("object-shadow-records-v1",initial);
-    }
-    if(!frozenInstances->objectShadowPages.empty()){
-        rhi::ImageBarrierDesc initial{};initial.image=objectShadowAtlas_->image().image;
-        initial.newLayout=VK_IMAGE_LAYOUT_UNDEFINED;initial.aspectMask=VK_IMAGE_ASPECT_DEPTH_BIT;
-        objectAtlasResource=graph.importImage("object-shadow-atlas",initial);
-        const auto objectPass=graph.addGraphicsPass("object-shadow-atlas",objectShadowAtlas_->beginDescription(),
-            [this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){recordObjectShadows(*frozenContext,*frozenInstances,commands);});
-        for(std::uint32_t key=0;key<meshResourceCount_;++key){
-            graph.use(objectPass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);
-            graph.use(objectPass,indexResources[key],RenderGraphUsage::IndexBuffer,false);
-        }
-        for(const auto resource:{jointResource,instanceResource,morphTargetResource,morphWeightResource})
-            graph.use(objectPass,resource,RenderGraphUsage::VertexStorage,false);
-        if(skinnedResource)graph.use(objectPass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
-        graph.attachment(objectPass,*objectAtlasResource,RenderGraphUsage::DepthAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    }
+    board.publish(characterGeometry, CharacterGeometryBindings{frozenContext,frozenInstances,std::move(vertexInputs),std::move(indexInputs),
+        jointResource,instanceResource,morphTargetResource,morphWeightResource,skinnedResource});
+    board.publish(sceneBuffers, CharacterSceneBuffers{lightResource, clusterHeaderResource, clusterIndexResource, gpuTransparentResource});
+}
+
+void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneGraphResources& resources,
+                                                 const RenderContext& context, RenderGraphBlackboard& board) {
+    const auto& geometry=board.require(characterGeometry);
+    const auto& frozenContext=geometry.context;
+    const auto& frozenInstances=geometry.instances;
+    const auto& vertexResources=geometry.vertices;
+    const auto& indexResources=geometry.indices;
+    const auto jointResource=geometry.joints,instanceResource=geometry.instanceData;
+    const auto morphTargetResource=geometry.morphTargets,morphWeightResource=geometry.morphWeights;
+    const auto skinnedResource=geometry.skinned;
+    const auto& [lightResource,clusterHeaderResource,clusterIndexResource,gpuTransparentResource]=board.require(sceneBuffers);
+    const auto& [fogResource,generatedFog]=board.require(characterFog);
+    const auto& [boundsResource,objectRecordsResource,objectAtlasResource]=board.require(characterShadow);
     const auto mainCounters = std::make_shared<SceneSubmissionCounters>();
     mainCounters->instances = frozenInstances->instances.size();
     mainCounters->visibleInstances = frozenInstances->visibleIndices.size();
@@ -1620,102 +1591,11 @@ void CharacterSceneRenderer::registerPasses(
     graph.use(prepass,clusterIndexResource,RenderGraphUsage::FragmentStorage,false);
     if(skinnedResource)graph.use(prepass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
     for(std::uint32_t key=0;key<meshResourceCount_;++key){graph.use(prepass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);graph.use(prepass,indexResources[key],RenderGraphUsage::IndexBuffer,false);}
-    std::optional<RenderGraph::ResourceId> outlineMaskResource;
-    if(frozenInstances->buffers.outlineMaskImage){
-        rhi::ImageBarrierDesc maskInitial{};maskInitial.image=frozenInstances->buffers.outlineMaskImage;
-        outlineMaskResource=graph.importImage("character-outline-mask",maskInitial);
-        rhi::RenderPassBeginDesc maskBegin{};maskBegin.renderPass=outlineMaskPass_;
-        maskBegin.framebuffer=frozenInstances->buffers.outlineMaskFramebuffer;maskBegin.extent=frozenInstances->buffers.outlineMaskExtent;
-        maskBegin.clearValues={VkClearValue{}};
-        const auto maskPass=graph.addGraphicsPass("character-outline-mask",maskBegin,[this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){
-            recordOutlineMask(*frozenContext,*frozenInstances,commands);
-        });
-        graph.attachment(maskPass,*outlineMaskResource,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        graph.use(maskPass,jointResource,RenderGraphUsage::VertexStorage,false);
-        graph.use(maskPass,morphTargetResource,RenderGraphUsage::VertexStorage,false);
-        graph.use(maskPass,morphWeightResource,RenderGraphUsage::VertexStorage,false);
-        if(skinnedResource)graph.use(maskPass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
-        for(std::uint32_t key=0;key<meshResourceCount_;++key){
-            graph.use(maskPass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);
-            graph.use(maskPass,indexResources[key],RenderGraphUsage::IndexBuffer,false);
-        }
-    }
-    const auto addMotionUses=[&](auto pass){
-        graph.use(pass,instanceResource,RenderGraphUsage::VertexStorage,false);
-        graph.use(pass,jointResource,RenderGraphUsage::VertexStorage,false);
-        graph.use(pass,morphTargetResource,RenderGraphUsage::VertexStorage,false);
-        graph.use(pass,morphWeightResource,RenderGraphUsage::VertexStorage,false);
-        if(outlineMaskResource)graph.use(pass,*outlineMaskResource,RenderGraphUsage::Sampled,false);
-        if(outlineProjectionEnabled_)graph.use(pass,importHostStorage("character-motion-outline",outlineProjection_->buffer()),RenderGraphUsage::VertexStorage,false);
-        graph.use(pass,importHostStorage("character-previous-poses",motionPass_->previous(context.currentFrame)),RenderGraphUsage::VertexStorage,false);
-        for(std::uint32_t key=0;key<meshResourceCount_;++key){
-            graph.use(pass,indexResources[key],RenderGraphUsage::IndexBuffer,false);
-            if(!computeSkinningEnabled_)graph.use(pass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);
-            else {rhi::BufferBarrierDesc initial;const auto& source=sourceVertexBuffer(key);initial.buffer=source.buffer;initial.size=source.size;
-                initial.dstStageMask=VK_PIPELINE_STAGE_TRANSFER_BIT;initial.dstAccessMask=VK_ACCESS_TRANSFER_WRITE_BIT;
-                graph.use(pass,graph.importBuffer("character-motion-base-"+std::to_string(key),initial),RenderGraphUsage::VertexBuffer,false);}
-        }
-    };
-    std::array<RenderGraph::ResourceId,2> reflectionMotionResources{};
-    if(screenReflectionTemporalPrepared()&&reflectionActive_[context.currentFrame]){
-        if(context.motionOutput){
-            if(resources.motion==UINT32_MAX||resources.motionSurfaceDepth==UINT32_MAX)throw std::invalid_argument("Shared reflection motion requires imported view outputs");
-            reflectionMotionResources={resources.motion,resources.motionSurfaceDepth};
-        }else{
-            rhi::ImageBarrierDesc initial;initial.image=motionTarget_->image().image;
-            reflectionMotionResources[0]=graph.importImage("character-reflection-motion",initial);
-            initial.image=motionTarget_->surfaceDepthImage().image;reflectionMotionResources[1]=graph.importImage("character-reflection-surface-depth",initial);
-        }
-        const auto motion=graph.addCommandPass("character-reflection-motion",[this,frozenContext,draws=reflectionMotionDraws_](rhi::ICommandRecorder& commands){
-            motionPass_->recordToFramebuffer(commands,frozenContext->currentFrame,reflectionMotionFramebuffer(frozenContext->currentFrame),frozenContext->renderExtent,draws);
-        });
-        addMotionUses(motion);
-        graph.attachment(motion,snapshotDepth,RenderGraphUsage::DepthReadAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-        for(auto resource:reflectionMotionResources)graph.attachment(motion,resource,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    }
-    std::optional<RenderGraph::ResourceId> reflectionResource;
-    if(screenReflectionPrepared()&&reflectionActive_[context.currentFrame]){
-        const auto slot=context.currentFrame;publishScreenReflectionOutput(slot);
-        if(projectedHistoryLayerPass_){
-            rhi::ImageBarrierDesc layerInitial{};layerInitial.image=projectedHistoryLayer_[slot].image.image;
-            const auto layer=graph.importImage("character-projected-history-layer",layerInitial);
-            const auto pass=graph.addGraphicsPass("character-projected-history-layer",projectedHistoryLayerBegin(context),
-                [this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){
-                    recordMainDraws(*frozenContext,3,frozenInstances.get(),0,static_cast<std::size_t>(-1),&commands,nullptr,true);
-                });
-            graph.attachment(pass,layer,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-            graph.attachment(pass,snapshotDepth,RenderGraphUsage::DepthReadAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-            graph.use(pass,overlayDepth,RenderGraphUsage::Sampled,false);
-            for(auto resource:{instanceResource,jointResource,morphTargetResource,morphWeightResource})
-                graph.use(pass,resource,RenderGraphUsage::VertexStorage,false);
-            if(skinnedResource)graph.use(pass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
-            if(gpuTransparentResource)graph.use(pass,*gpuTransparentResource,RenderGraphUsage::IndexBuffer,false);
-            for(std::uint32_t key=0;key<meshResourceCount_;++key){
-                graph.use(pass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);
-                graph.use(pass,indexResources[key],RenderGraphUsage::IndexBuffer,false);
-            }
-        }
-        const auto output=screenReflectionOutput(slot);rhi::ImageBarrierDesc initial{};initial.image=output.image;
-        reflectionResource=graph.importImage("character-filtered-reflection",initial);
-        const auto view=reflectionViews_[slot];const auto settings=reflectionSettings_[slot];
-        const ReflectionTraceInputs inputs{overlaySceneDepth_[slot].view,opaqueSceneColor_[slot].view,context.renderExtent.width,context.renderExtent.height};
-        const auto producer=graph.addCommandPass("character-compute-reflection",[this,slot,view,settings,inputs](rhi::ICommandRecorder& commands){
-            recordScreenReflection(commands,slot,inputs,view,settings);
-        },true);
-        graph.use(producer,overlayDepth,RenderGraphUsage::ComputeSampled,false);graph.use(producer,snapshotColor,RenderGraphUsage::ComputeSampled,false);
-        if(screenReflectionTemporalPrepared())graph.use(producer,reflectionMotionResources[0],RenderGraphUsage::ComputeSampled,false);
-        if(projectedReflectionHistoryPrepared_&&reflectionHistoryAvailable(slot)){
-            rhi::ImageBarrierDesc previous;previous.image=opaqueSceneColor_[reflectionHistorySlot_].image.image;
-            previous.newLayout=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;previous.dstStageMask=VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-            previous.dstAccessMask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-            graph.use(producer,graph.importImage("character-reflection-previous-color",previous),RenderGraphUsage::ComputeSampled,false);
-            if(projectedHistoryLayerPass_){
-                previous.image=projectedHistoryLayer_[reflectionHistorySlot_].image.image;
-                graph.use(producer,graph.importImage("character-reflection-previous-layer",previous),RenderGraphUsage::ComputeSampled,false);
-            }
-        }
-        graph.write(producer,*reflectionResource);
-    }
+    outlineFeature_.declarePasses(graph,resources,context,board);
+    const auto& outlineMaskResource=board.require(characterOutline);
+    board.publish(characterReflectionInputs, CharacterReflectionInputs{snapshotDepth,overlayDepth,snapshotColor,gpuTransparentResource});
+    reflectionFeature_.declarePasses(graph,resources,context,board);
+    const auto& reflectionResource=board.require(characterReflection);
     std::optional<RenderGraph::ResourceId> conservativeIndirectResource,conservativeReady;
     if(mainDepthSplitActive(context)){
         mainDepthSplitRecorded_[context.currentFrame]=true;
@@ -1735,7 +1615,7 @@ void CharacterSceneRenderer::registerPasses(
         const auto hierarchy=graph.addResource("character-conservative-hierarchy");
         const auto reduce=graph.addCommandPass("character-depth-hierarchy",[this,frozenContext](rhi::ICommandRecorder& commands){recordConservativeHierarchy(commands,*frozenContext);});
         graph.use(reduce,resources.depth,RenderGraphUsage::ComputeSampled,false);graph.write(reduce,hierarchy);
-        const auto input=importHostStorage("character-occlusion-source",frame.source);
+        const auto input=importHostStorage(graph,"character-occlusion-source",frame.source);
         const auto& output=frame.commands->output(0);rhi::BufferBarrierDesc result{};result.buffer=output.buffer;result.size=output.size;
         result.dstStageMask=VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT;result.dstAccessMask=VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
         conservativeIndirectResource=graph.importBuffer("character-occlusion-output",result);
@@ -1756,7 +1636,7 @@ void CharacterSceneRenderer::registerPasses(
     std::optional<RenderGraph::ResourceId> radianceSelectedResource;
     if(radianceSelectionActive(context)){
         const auto& predicate=surfaceRadiance_->selectionBuffer(static_cast<unsigned>(context.currentFrame));
-        const auto flag=importHostStorage("character-radiance-predicate",predicate);
+        const auto flag=importHostStorage(graph,"character-radiance-predicate",predicate);
         (void)radianceValidationDescription(context);
         rhi::ImageBarrierDesc depthInitial{};depthInitial.image=radianceValidationDepth_.at(context.currentFrame).image.image;
         depthInitial.aspectMask=VK_IMAGE_ASPECT_DEPTH_BIT;
@@ -1870,7 +1750,7 @@ void CharacterSceneRenderer::registerPasses(
         const auto pass=graph.addCommandPass("character-motion",[this,frozenContext,draws=motionDraws_](rhi::ICommandRecorder& commands){
             motionPass_->record(commands,frozenContext->currentFrame,frozenContext->imageIndex,frozenContext->renderExtent,draws);
         });
-        addMotionUses(pass);
+        declareMotionInputs(graph,pass,context,geometry,outlineMaskResource);
         graph.attachment(pass,resources.depth,RenderGraphUsage::DepthReadAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
         graph.attachment(pass,resources.motion,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         graph.attachment(pass,resources.motionSurfaceDepth,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -1881,11 +1761,11 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     if (!instanceSnapshot_) throw std::logic_error("Direct recording requires a prepared snapshot");
     instanceSnapshot_->validateForRecording();
     if(viewFog_){
-        const auto& buffer=viewFog_->gpu.parameters(context.currentFrame);
-        const rhi::BufferBarrierDesc before{buffer.buffer,0,buffer.size,0,VK_PIPELINE_STAGE_HOST_BIT,0,VK_ACCESS_HOST_WRITE_BIT};
         RenderGraph fogGraph;
-        const auto parameters=fogGraph.importBuffer("character-view-fog-v1",before);
-        const auto generated=viewFog_->gpu.addGenerationPass(fogGraph,context.currentFrame,parameters);
+        RenderGraphBlackboard board;
+        viewFog_->declarePasses(fogGraph,{},context,board);
+        const auto& [parameterResource,generated]=board.require(characterFog);
+        const auto parameters=parameterResource.value();
         const auto surface=fogGraph.addPass("character-view-fog-ready");
         fogGraph.use(surface,parameters,RenderGraphUsage::FragmentStorage,false);
         if(generated)fogGraph.use(surface,*generated,RenderGraphUsage::Sampled,false);
@@ -3210,108 +3090,6 @@ void CharacterSceneRenderer::destroyOverlayDepth(){
     if(overlayDepthPass_)rhi_->destroyRenderPass(overlayDepthPass_);overlayDepthPass_=VK_NULL_HANDLE;
     if(outlineMaskPass_)rhi_->destroyRenderPass(outlineMaskPass_);outlineMaskPass_=VK_NULL_HANDLE;
 }
-void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities,RecordingBufferSet& buffers) {
-    std::vector<std::uint32_t> masked;
-    std::vector<bool> visible(sceneInstances_.size(),false);
-    for(const auto& span:visibleSpansByMeshKey_)
-        for(std::uint32_t index=span[1];index<span[1]+span[2];++index)visible[index]=true;
-    for(const auto& instance:sceneInstances_){
-        if(!visible[instance.sourceIndex])continue;
-        const auto& mesh=instance.meshKey==0?asset_:additionalResources_[instance.meshKey-1]->asset;
-        bool needed=false;
-        for(const auto& primitive:mesh.primitives){
-            const auto& material=mesh.materials[primitive.materialIndex];
-            if(material.alphaMode==AssetAlphaMode::Blend||material.materialClass==AssetMaterialClass::Overlay||material.showcasePlatform>.5F)continue;
-            if(!material.outlineSurface.maskInstanceInterior)continue;
-            const bool explicitOutline=(material.materialFeatures&MaterialFeatureSilhouetteOutline)!=0;
-            if((renderSettings_->sceneLightingEnabled||!renderSettings_->silhouetteOutlineEnabled)
-                &&!explicitOutline)continue;
-            forEachPrimitiveOpacityRun(opacities,primitive.nodeIndex,instance.sourceIndex,1,[&](const PrimitiveOpacityRun& run){
-                needed|=run.opacity>0&&(explicitOutline||run.opacity<1);
-            });
-        }
-        if(needed)masked.push_back(instance.sourceIndex);
-    }
-    auto layout=makeOutlineMaskLayout(sceneInstances_.size(),masked,
-        outlineMaskViewExtent_.width,outlineMaskViewExtent_.height,outlineMaskMaxDimension_,128ULL*1024*1024/rasterizationSamples_);
-    // Multisample shader descriptors always receive a matching image type.
-    if(!layout.width&&rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT)layout.width=layout.height=1;
-    auto& mask=outlineMasks_[currentFrame_];
-    if(mask.image.width!=layout.width||mask.image.height!=layout.height){
-        // updateFrame runs only after this frame slot's fence has retired.
-        if(motionPass_)motionPass_->invalidateBindings(static_cast<std::uint32_t>(currentFrame_));
-        if(outlineMaskFramebuffers_[currentFrame_])rhi_->destroyFramebuffer(outlineMaskFramebuffers_[currentFrame_]);
-        outlineMaskFramebuffers_[currentFrame_]=VK_NULL_HANDLE;
-        if(mask.view)rhi_->destroyImageView(mask.view);
-        allocator_->destroyImage(mask.image);mask={};
-        if(layout.width){
-            VkImageCreateInfo image{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};image.imageType=VK_IMAGE_TYPE_2D;
-            image.extent={layout.width,layout.height,1};image.format=VK_FORMAT_R8_UNORM;image.mipLevels=image.arrayLayers=1;
-            image.samples=rasterizationSamples_;image.tiling=VK_IMAGE_TILING_OPTIMAL;
-            image.usage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT;
-            mask.image=allocator_->createImage(image,false);
-            mask.view=rhi_->createImageView(mask.image.image,VK_FORMAT_R8_UNORM,VK_IMAGE_ASPECT_COLOR_BIT,1);
-            outlineMaskFramebuffers_[currentFrame_]=rhi_->createFramebuffer({outlineMaskPass_,{mask.view},layout.width,layout.height});
-            RuntimeDiagnostics::instance().info("render","Outline mask allocated: frame="+std::to_string(currentFrame_)
-                +", instances="+std::to_string(masked.size())+", bytes="+std::to_string(std::uint64_t{layout.width}*layout.height*rasterizationSamples_));
-        }
-    }
-    const auto& fallback=gpuMaterials_[0].baseColor;
-    const auto view=mask.view?mask.view:fallback.view;
-    const auto sampler=mask.view?overlaySceneDepth_[currentFrame_].sampler:fallback.sampler;
-    const auto first=bindlessTextures_?currentFrame_:currentFrame_*totalMaterialCount();
-    const auto count=bindlessTextures_?1:totalMaterialCount();
-    for(std::size_t index=0;index<count;++index)
-        rhi_->writeDescriptorImage({descriptorSets_[first+index],26,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,view,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-    buffers.outlineMaskImage=mask.image.image;
-    buffers.outlineMaskFramebuffer=outlineMaskFramebuffers_[currentFrame_];
-    buffers.outlineMaskExtent={layout.width,layout.height};
-    buffers.outlineMaskTiles=layout.instanceTiles;
-}
-
-void CharacterSceneRenderer::recordOutlineMask(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands) {
-    if(bindlessTextures_)commands.bindDescriptorSet(pipelineLayout_,descriptorSets_[context.currentFrame]);
-    const auto columns=snapshot.buffers.outlineMaskExtent.width/context.renderExtent.width;
-    for(const auto& span:snapshot.visibleSpans){
-        const auto key=span[0];
-        const auto& mesh=key==0?asset_:additionalResources_[key-1]->asset;
-        const auto textureBase=key==0?kSharedTextureSlots:additionalResources_[key-1]->textureBase;
-        const auto materialBase=key==0?0:additionalResources_[key-1]->globalMaterialBase;
-        commands.bindVertexBuffer(snapshot.buffers.vertices.at(key),0);commands.bindIndexBuffer(snapshot.buffers.indices.at(key),0);
-        for(std::uint32_t instance=span[1];instance<span[1]+span[2];++instance){
-            const auto tile=snapshot.buffers.outlineMaskTiles.at(instance);
-            if(tile==std::numeric_limits<std::uint32_t>::max())continue;
-            const VkOffset2D offset{static_cast<std::int32_t>((tile%columns)*context.renderExtent.width),static_cast<std::int32_t>((tile/columns)*context.renderExtent.height)};
-            commands.setViewport(static_cast<float>(context.renderExtent.width),static_cast<float>(context.renderExtent.height),static_cast<float>(offset.x),static_cast<float>(offset.y));
-            commands.setScissor(context.renderExtent,offset);
-            for(const auto& primitive:mesh.primitives){
-                const auto& m=mesh.materials[primitive.materialIndex];
-                if(m.alphaMode==AssetAlphaMode::Blend||m.materialClass==AssetMaterialClass::Overlay||m.showcasePlatform>.5F)continue;
-                forEachPrimitiveOpacityRun(snapshot.nodeWorldOpacities,primitive.nodeIndex,instance,1,[&](const PrimitiveOpacityRun& run){
-                    if(run.opacity==0)return;
-                    const bool mirrored=primitiveMirroredTransform(snapshot.instances.at(instance).model,
-                        snapshot.gizmo,&primitive-mesh.primitives.data());
-                    commands.bindPipeline(materialUvPipeline(m,m.coverageTexture.present?outlineMaskCoveragePipelines_[m.doubleSided?2:mirrored?1:0]
-                        :m.doubleSided?outlineMaskDoubleSidedPipeline_
-                        :mirrored?outlineMaskMirroredPipeline_:outlineMaskPipeline_));
-                    const auto set=bindlessTextures_?context.currentFrame:context.currentFrame*totalMaterialCount()+materialBase+primitive.materialIndex;
-                    if(!bindlessTextures_)commands.bindDescriptorSet(pipelineLayout_,descriptorSets_[set]);
-                    MaterialPushConstants material{m.alphaCutoff,static_cast<std::uint32_t>(m.alphaMode),m.emissiveStrength,m.showcasePlatform,
-                        m.aoColor,m.lamShadowColor,m.materialClass==AssetMaterialClass::Hair?m.hairViewParameters:m.matcapColor,
-                        m.hairParameters,m.styleParameters,m.featureParameters,static_cast<unsigned>(m.materialClass),materialFeaturesForFrame(m),m.materialProfileVersion,
-                        static_cast<std::uint32_t>((materialBase+primitive.materialIndex)<<1U)};
-                    MorphPushConstants morph{};morph.weights=snapshot.settings.morphWeights;
-                    morph.gizmoTransform=primitiveGizmoTransform(snapshot.gizmo,&primitive-mesh.primitives.data());
-                    morph.textureBaseIndex=textureBase+primitive.materialIndex*kMaterialTextureSlots;
-                    commands.pushConstants(pipelineLayout_,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,0,&material,sizeof(material));
-                    commands.pushConstants(pipelineLayout_,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(material),&morph,sizeof(morph));
-                    commands.drawIndexed(primitive.indexCount,primitive.firstIndex,1,instance);
-                });
-            }
-        }
-    }
-}
-
 void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands){
     bool depthShell=false;
     bool compositeReceiver=false;
@@ -3485,10 +3263,10 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,co
 #include "CharacterMotionPass.inc"
 #include "CharacterOcclusionPass.inc"
 #include "CharacterRadianceSelection.inc"
-#include "CharacterShadowHistory.inc"
+
 #include "CharacterMaterialSampling.inc"
 #include "CharacterSurfaceOverlays.inc"
-#include "CharacterScreenReflection.inc"
+
 
 void CharacterSceneRenderer::createDescriptorPool() {
     rhi::DescriptorPoolDesc poolDesc{};
@@ -5063,185 +4841,6 @@ void CharacterSceneRenderer::updateClusteredLighting(
             indexBuffer.mapped,
             packedClusterIndices_.data(),
             packedClusterIndices_.size() * sizeof(std::uint32_t));
-    }
-}
-
-void CharacterSceneRenderer::recordObjectShadows(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands){
-    for(const auto& page:snapshot.objectShadowPages)recordShadowDraws(context,4,1,&snapshot,&commands,&page);
-}
-
-void CharacterSceneRenderer::recordShadowPass(const RenderContext& context) {
-    rhi::ICommandRecorder& commands = *context.commands;
-    rhi::RenderPassBeginDesc shadowPass{};
-    shadowPass.renderPass = context.shadowRenderPass;
-    shadowPass.framebuffer = context.shadowFramebuffer;
-    shadowPass.extent = {context.shadowMapSize, context.shadowMapSize};
-    VkClearValue shadowClear{};
-    shadowClear.depthStencil = {1.0F, 0};
-    shadowPass.clearValues = {shadowClear};
-    commands.beginRenderPass(shadowPass);
-    recordShadowDraws(context, 0, kShadowCascadeCount, instanceSnapshot_.get());
-    commands.endRenderPass();
-    if (context.gpuTimingEnabled) {
-        commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-    }
-}
-
-void CharacterSceneRenderer::recordShadowDraws(const RenderContext& context,
-    std::uint32_t firstCascade, std::uint32_t cascadeCount,
-    const SceneInstanceSnapshot* snapshot, rhi::ICommandRecorder* recordingCommands,const ObjectShadowPage* objectPage) {
-    if (snapshot == nullptr) throw std::logic_error("Shadow recording requires an instance snapshot");
-    rhi::ICommandRecorder& commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
-
-    const std::uint32_t cascadeResolution = objectPage?kObjectShadowTileSize:context.shadowMapSize/2;
-    VkPipeline boundPipeline=objectPage?objectShadowPipeline_:shadowPipeline_;
-    commands.bindPipeline(boundPipeline);
-    if (context.submissionCounters != nullptr) {
-        ++context.submissionCounters->pipelineBinds;
-    }
-    if (bindlessTextures_) {
-        commands.bindDescriptorSet(
-            pipelineLayout_, descriptorSets_[context.currentFrame]);
-        if (context.submissionCounters != nullptr) {
-            ++context.submissionCounters->descriptorSetBinds;
-        }
-    }
-    for (std::uint32_t cascade = firstCascade;
-         cascade < firstCascade + cascadeCount;
-         ++cascade) {
-        const VkOffset2D cascadeOffset{
-            static_cast<std::int32_t>((objectPage?objectPage->page%kObjectShadowColumns:cascade%2)*cascadeResolution),
-            static_cast<std::int32_t>((objectPage?objectPage->page/kObjectShadowColumns:cascade/2)*cascadeResolution),
-        };
-        const float resolution = static_cast<float>(cascadeResolution);
-        commands.setViewport(
-            resolution, resolution,
-            static_cast<float>(cascadeOffset.x),
-            static_cast<float>(cascadeOffset.y));
-        if(objectPage)commands.setScissor({cascadeResolution-2,cascadeResolution-2},{cascadeOffset.x+1,cascadeOffset.y+1});
-        else commands.setScissor({cascadeResolution,cascadeResolution},cascadeOffset);
-        const std::uint32_t shadowLayer=objectPage&&objectPage->referenceRaster?5+objectPage->page:cascade;
-        commands.pushConstants(
-            pipelineLayout_,
-            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-            sizeof(MaterialPushConstants) + sizeof(MorphPushConstants),
-            &shadowLayer,
-            sizeof(shadowLayer));
-        if (context.submissionCounters != nullptr) {
-            ++context.submissionCounters->pushConstantUpdates;
-        }
-        std::vector<std::array<std::uint32_t,3>> objectSpans;
-        if(objectPage)objectSpans.push_back({snapshot->instances.at(objectPage->instanceIndex).meshKey,objectPage->instanceIndex,1});
-        const auto& cascadeSpans=objectPage?objectSpans:snapshot->shadowViewSpans.empty()
-            ? snapshot->shadowSpans : snapshot->shadowViewSpans.at(cascade);
-        for (const std::array<std::uint32_t, 3>& span : cascadeSpans) {
-        const std::uint32_t meshKey = span[0];
-        const std::uint32_t firstInstance = span[1];
-        const std::uint32_t instanceCount = span[2];
-        const auto recordShadowPrimitives = [&](
-            const LoadedAsset& mesh,
-            const std::uint32_t textureBase,
-            const std::size_t globalMaterialBase) {
-            for (const AssetPrimitive& primitive : mesh.primitives) {
-                const AssetMaterial& material =
-                    mesh.materials[primitive.materialIndex];
-                if(opaqueSurfaceOverlay(material))continue;
-                const bool explicitCoverage=(material.materialFeatures&MaterialFeatureShadowCoverageMask)!=0;
-                if (material.showcasePlatform > 0.5F
-                    || (!explicitCoverage&&(material.materialClass == AssetMaterialClass::Overlay
-                        || (material.materialFeatures&MaterialFeatureMultiplyComposite)))) {
-                    continue;
-                }
-                if (!bindlessTextures_) {
-                    const std::size_t descriptorIndex =
-                        context.currentFrame * totalMaterialCount()
-                        + globalMaterialBase + primitive.materialIndex;
-                    commands.bindDescriptorSet(
-                        pipelineLayout_, descriptorSets_[descriptorIndex]);
-                    if (context.submissionCounters != nullptr) {
-                        ++context.submissionCounters->descriptorSetBinds;
-                    }
-                }
-                const MaterialPushConstants materialConstants{
-                    material.alphaCutoff,
-                    static_cast<std::uint32_t>(material.alphaMode),
-                    material.emissiveStrength,
-                    material.showcasePlatform,
-                    material.aoColor,
-                    material.lamShadowColor,
-                    material.materialClass==AssetMaterialClass::Hair?material.hairViewParameters:material.matcapColor,
-                    material.hairParameters,
-                    material.styleParameters,
-                    material.featureParameters,
-                    static_cast<std::uint32_t>(material.materialClass),
-                    material.materialFeatures,
-                    material.materialProfileVersion,
-                    static_cast<std::uint32_t>((globalMaterialBase+primitive.materialIndex)<<1U),
-                };
-                commands.pushConstants(
-                    pipelineLayout_,
-                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                    0,
-                    &materialConstants,
-                    sizeof(materialConstants));
-                MorphPushConstants morphConstants{};
-                morphConstants.weights = snapshot->settings.morphWeights;
-                morphConstants.gizmoTransform=primitiveGizmoTransform(snapshot->gizmo,&primitive-mesh.primitives.data());
-                if(objectPage){
-                    const auto world=internal::multiply(snapshot->instances.at(objectPage->instanceIndex).model,morphConstants.gizmoTransform);
-                    morphConstants.gizmoTransform=objectPage->referenceRaster?world:internal::multiply(objectPage->worldToClip,world);
-                }
-                if (bindlessTextures_) {
-                    morphConstants.textureBaseIndex =
-                        textureBase
-                        + primitive.materialIndex * kMaterialTextureSlots;
-                }
-                forEachPrimitiveOpacityRun(snapshot->nodeWorldOpacities,primitive.nodeIndex,firstInstance,instanceCount,[&](const PrimitiveOpacityRun& run) {
-                if (run.opacity == 0) return;
-                const VkPipeline pipeline=materialUvPipeline(material,fullyCoveredShadow(material,run.opacity)
-                    ?(objectPage?objectShadowDepthOnlyPipeline_:shadowDepthOnlyPipeline_)
-                    :independentCoverageNeeded_&&material.coverageTexture.present
-                        ?(objectPage?objectShadowCoveragePipeline_:shadowCoveragePipeline_)
-                        :(objectPage?objectShadowPipeline_:shadowPipeline_));
-                if(pipeline!=boundPipeline){commands.bindPipeline(pipeline);boundPipeline=pipeline;
-                    if(context.submissionCounters)++context.submissionCounters->pipelineBinds;
-                }
-                morphConstants.nodeOpacity=run.opacity;
-                commands.pushConstants(
-                    pipelineLayout_,
-                    VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                    sizeof(MaterialPushConstants),
-                    &morphConstants,
-                    sizeof(morphConstants));
-                commands.drawIndexed(
-                    primitive.indexCount,
-                    primitive.firstIndex,
-                    run.instanceCount,
-                    run.firstInstance);
-                if (context.submissionCounters != nullptr) {
-                    ++context.submissionCounters->drawCalls;
-                    context.submissionCounters->pushConstantUpdates += 2;
-                }
-                });
-            }
-        };
-        if (meshKey == 0) {
-            commands.bindVertexBuffer(
-                snapshot->buffers.vertices.at(meshKey), 0);
-            commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
-            recordShadowPrimitives(asset_, kSharedTextureSlots, 0);
-        } else {
-            const AdditionalResource& resource =
-                *additionalResources_[meshKey - 1];
-            commands.bindVertexBuffer(
-                snapshot->buffers.vertices.at(meshKey), 0);
-            commands.bindIndexBuffer(snapshot->buffers.indices.at(meshKey), 0);
-            recordShadowPrimitives(
-                resource.asset,
-                resource.textureBase,
-                resource.globalMaterialBase);
-        }
-        }
     }
 }
 

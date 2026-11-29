@@ -1,5 +1,6 @@
 #pragma once
 
+#include "extensions/RenderFeatureStage.hpp"
 #include "render/RenderContext.hpp"
 #include "render/RenderGraph.hpp"
 
@@ -10,6 +11,8 @@
 #include <string_view>
 
 namespace azurerender {
+
+class RenderGraphBlackboard;
 
 struct SceneReferenceDepthCapture {
     VkExtent2D extent{};
@@ -104,6 +107,12 @@ public:
             recordScene(recordingContext);
         });
         declareSceneAttachments(graph, pass, resources);
+    }
+
+    // A stage-aware renderer publishes geometry and shadow inputs before later features declare their passes.
+    virtual void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
+                                     const RenderContext& context,RenderGraphBlackboard&) {
+        if (stage == RenderFeatureStage::OpaqueScene) registerPasses(graph, resources, context);
     }
 
     // Destroys every resource created in onLoad. The context remains valid.

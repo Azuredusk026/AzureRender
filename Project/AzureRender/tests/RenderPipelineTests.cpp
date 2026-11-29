@@ -19,6 +19,7 @@ using namespace azurerender;
 
 namespace {
 using Events = std::vector<std::string>;
+constexpr RenderGraphKey<RenderGraph::ResourceId> sceneColorKey{"test.scene-color"};
 
 void require(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
@@ -59,6 +60,15 @@ public:
     void onSwapchainRecreate(const RenderContext&) override { events_.push_back("legacy.resize"); }
     void updateFrame(const SceneFrameData&) override { events_.push_back("legacy.update"); }
     void recordScene(const RenderContext& context) override { context.commands->draw(3); }
+    void registerStagePasses(RenderFeatureStage stage, RenderGraph& graph, const SceneGraphResources& resources,
+                             const RenderContext& context, RenderGraphBlackboard& board) override {
+        if (stage == RenderFeatureStage::ComputePrepass)
+            board.publish(RenderGraphKey<bool>{"test.geometry-ready"}, true);
+        if (stage == RenderFeatureStage::OpaqueScene) {
+            registerPasses(graph, resources, context);
+            board.publish(sceneColorKey, resources.color);
+        }
+    }
     void onUnload(const RenderContext&) override {
         require(loadStep_ > 0, "Legacy collector called twice");
         loadStep_ = 0;
@@ -99,11 +109,13 @@ public:
                        RenderGraphBlackboard& viewResources) override {
         constexpr RenderGraphKey<unsigned> widthKey{"frame.test.width"};
         if (id_ == "first") {
+            require(viewResources.find(RenderGraphKey<bool>{"test.geometry-ready"}), "Geometry producer must run before compute consumers");
             require(!viewResources.find(widthKey), "View inherited a previous frame declaration");
             viewResources.publish(widthKey, frameWidth_);
         } else {
             const auto* width = viewResources.find(widthKey);
             require(width && *width == frameWidth_, "Feature consumed another view's dimensions");
+            require(viewResources.find(sceneColorKey), "Scene producer and features must share the view blackboard");
         }
         graph.addCommandPass(id_, [count = prepareCount_, width = frameWidth_](rhi::ICommandRecorder& recorder) {
             recorder.draw(width + count);

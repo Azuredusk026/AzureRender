@@ -39,6 +39,12 @@ public:
         return value;
     }
 
+    template<class Value>
+    [[nodiscard]] const Value& require(RenderGraphKey<Value> key) const {
+        if (const auto* value = find(key)) return *value;
+        throw std::logic_error("Missing render graph input: " + std::string(key.name));
+    }
+
 private:
     std::map<std::string, std::any, std::less<>> values_;
 };

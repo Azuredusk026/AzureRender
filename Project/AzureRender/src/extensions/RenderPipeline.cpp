@@ -74,9 +74,7 @@ public:
                  RenderFeatureStage::SkyAtmosphere, RenderFeatureStage::OpaqueScene, RenderFeatureStage::WaterSurface,
                  RenderFeatureStage::Volumetric, RenderFeatureStage::Transparent, RenderFeatureStage::PostProcess}) {
             const auto begin = graph.passes().size();
-            if (stage == RenderFeatureStage::OpaqueScene) renderer_->registerPasses(graph, resources, context);
-            for (auto& feature : features_)
-                if (feature->participatesIn(stage)) feature->declareStagePasses(stage, graph, resources, context, viewResources);
+            registerStagePasses(stage, graph, resources, context, viewResources);
             const auto end = graph.passes().size();
             if (begin == end) continue;
             for (auto pass = begin; pass < end; ++pass)
@@ -84,6 +82,15 @@ public:
                     graph.dependsOn(static_cast<RenderGraph::PassId>(pass), static_cast<RenderGraph::PassId>(prior));
             previousBegin = begin;
             previousEnd = end;
+        }
+    }
+
+    void registerStagePasses(RenderFeatureStage stage,RenderGraph& graph,const SceneGraphResources& resources,
+                             const RenderContext& context,RenderGraphBlackboard& board) override {
+        requireFeatureReadiness();
+        renderer_->registerStagePasses(stage,graph,resources,context,board);
+        for (auto& feature : features_) {
+            if (feature->participatesIn(stage)) feature->declareStagePasses(stage,graph,resources,context,board);
         }
     }
 

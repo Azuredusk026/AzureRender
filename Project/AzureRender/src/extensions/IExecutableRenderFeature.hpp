@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/IRenderFeature.hpp"
+#include "extensions/RenderFeatureStage.hpp"
 #include "render/RenderGraphBlackboard.hpp"
 
 namespace azurerender {
@@ -9,11 +10,6 @@ class RenderGraph;
 struct RenderContext;
 struct SceneFrameData;
 struct SceneGraphResources;
-
-enum class RenderFeatureStage {
-    ComputePrepass, Shadow, SkyAtmosphere, OpaqueScene, WaterSurface, Volumetric, Transparent, PostProcess,
-    BeforeScene = ComputePrepass, AfterScene = PostProcess
-};
 
 // One instance belongs to one open view. The owner serializes lifecycle and
 // preparation with recording and keeps resources alive until submissions retire.
