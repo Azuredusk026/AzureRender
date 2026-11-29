@@ -289,6 +289,14 @@ void EditorSession::pollModel(){if(proposals_)proposals_->poll();}
 nlohmann::json EditorSession::proposalReport() const{return proposals_?proposals_->report():nlohmann::json{{"state","Disabled"},{"available",false}};}
 ProposalController& EditorSession::proposals(){if(!proposals_)throw EditRejection("Optional content assistance is disabled");return *proposals_;}
 
+std::uint64_t EditorSession::assetThumbnail(const std::string& id) {
+    if (!developerServices_.thumbnail) return 0;
+    try {
+        return developerServices_.thumbnail(id);
+    } catch (const std::exception&) {
+        return 0;
+    }
+}
 EditResult EditorSession::edit(const std::string& command,nlohmann::json parameters,std::string mergeKey) {
     if(command=="node.select"||command=="selection.click"||command.rfind("preview.",0)==0||command=="document.reload")references_.cancel();
     auto result=edits_->current(command,parameters,std::move(mergeKey));

@@ -85,6 +85,7 @@ private:
     void initializeDevtools();
     void pollDevtools();
     void finishDevtools();
+    std::pair<std::uint64_t, std::filesystem::path> requestAssetThumbnail(std::string id, bool deferred);
     void invalidatePreviews(bool keepCurrentThumbnails=false);
     nlohmann::json previewOperation(const std::string&,const nlohmann::json&);
     azurerender::RenderViewDescriptor previewDescriptor(const nlohmann::json&);

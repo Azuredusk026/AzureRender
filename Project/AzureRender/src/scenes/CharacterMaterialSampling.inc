@@ -277,11 +277,11 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
         // opaque variants can be created directly on independent workers.
         RecordingWorkerPool* workers = nullptr;
 #if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
-        if (!context.backgroundPipelinePreparation && dynamic_cast<rhi::VulkanRhi*>(rhi_)
+        if (dynamic_cast<rhi::VulkanRhi*>(rhi_)
             && !materialUvNeeded_ && !independentCoverageNeeded_ && !lightingOrdinaryNeeded_
             && std::none_of(lightingClassesNeeded_.begin(), lightingClassesNeeded_.end(),
                             [](bool needed) { return needed; })) {
-            workers = preparationWorkers_;
+            workers = context.preparationWorkers;
         }
 #endif
         std::vector<RecordingWorkerPool::Task> pending;

@@ -37,14 +37,16 @@ void ImGuiEditorLayer::drawCapturePanel(PanelContext&) {
     ImGui::SameLine();
     ImGui::TextUnformatted(ui::tr("PNG + semantic label"));
     if(session_->developerServices().image){
-        if(ImGui::Checkbox(ui::tr("Camera preview"),&cameraPreviewEnabled_))session_->edit("preview.camera",{{"enabled",cameraPreviewEnabled_}});
+        if (ImGui::Checkbox(ui::tr("Camera preview"), &cameraPreviewEnabled_) && !cameraPreviewEnabled_)
+            session_->edit("preview.camera", {{"enabled", false}});
         observeWidget("preview.camera");
-        if(cameraPreviewEnabled_){
-            const auto result=session_->edit("preview.camera",{{"enabled",true}});
-            if(result && result.value.contains("handle"))try{
-                if(const auto texture=previewTexture(result.value.at("handle").get<std::uint64_t>()))
+        if(cameraPreviewEnabled_ && session_->developerServices().operation){
+            try {
+                const auto result = session_->developerServices().operation("preview.camera", {{"enabled", true}});
+                const auto handle = result.at("handle").get<std::uint64_t>();
+                if(const auto texture=previewTexture(handle))
                     ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{240*dpi_,135*dpi_});
-                if(ui::button(ui::tr("Capture Camera")))session_->edit("preview.capture",{{"handle",result.value.at("handle")},{"label",session_->captureLabel()}});
+                if(ui::button(ui::tr("Capture Camera")))session_->edit("preview.capture",{{"handle",handle},{"label",session_->captureLabel()}});
                 observeWidget("preview.capture");
             }catch(const std::exception& error){session_->log(error.what());}
         }

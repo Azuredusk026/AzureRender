@@ -334,8 +334,9 @@ void AssetBrowserPanel::draw(PanelContext& panelContext) {
             if(renderGrid)ImGui::TableNextColumn();else{ImGui::TableNextRow();ImGui::TableSetColumnIndex(0);}
             bool thumbnailDrawn=false;
             if(renderGrid&&(type=="model"||type=="material"||type=="image")&&requestedPreviews<2&&ImGui::IsRectVisible({thumbnailSize,thumbnailSize})&&services_.session.developerServices().image){
-                ++requestedPreviews;const auto result=services_.session.edit("preview.asset",{{"asset",id}});
-                if(result&&result.value.contains("handle"))if(const auto texture=services_.previewTexture(result.value.at("handle").get<std::uint64_t>())){ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{thumbnailSize,thumbnailSize});thumbnailDrawn=true;}
+                ++requestedPreviews;
+                const auto handle = services_.session.assetThumbnail(id);
+                if(handle)if(const auto texture=services_.previewTexture(handle)){ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{thumbnailSize,thumbnailSize});thumbnailDrawn=true;}
             }
             if(renderGrid&&!thumbnailDrawn)ui::previewPlaceholder(type.c_str(),{thumbnailSize,thumbnailSize});
             const auto registered=types.find(type);const bool placeable=registered!=types.end()&&registered->second.placeable;

@@ -152,6 +152,7 @@ public:
     SelectionService& selection() noexcept { return *selection_; }
     GeneratorRegistry& generators() noexcept { return generators_; }
     void setDeveloperServices(DeveloperServices services){developerServices_=std::move(services);}
+    std::uint64_t assetThumbnail(const std::string& id);
     const DeveloperServices& developerServices() const{return developerServices_;}
     void configureModel(std::shared_ptr<IModelTransport> transport);
     bool modelAvailable() const noexcept {return model_&&model_->available();}

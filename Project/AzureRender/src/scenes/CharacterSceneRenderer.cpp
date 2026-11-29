@@ -655,8 +655,16 @@ bool CharacterSceneRenderer::prepareLoad(const RenderContext& context,double bud
 bool CharacterSceneRenderer::finishPreparedGraphics() {
     if (!graphicsPreparationContext_)return true;
     if (!graphicsPreparation_.valid()) {
-        graphicsPreparation_ = std::async(std::launch::async, [this, context=*graphicsPreparationContext_] {
+        graphicsPreparation_ = std::async(std::launch::async, [this, context=*graphicsPreparationContext_]() mutable {
             const auto start=std::chrono::steady_clock::now();
+            // A background loader owns its dispatch pool. Render-thread workers
+            // may be recording the main view while this view prepares pipelines.
+            std::optional<RecordingWorkerPool> workers;
+            if (context.preparationWorkers && dynamic_cast<rhi::VulkanRhi*>(rhi_)) {
+                const auto available = context.preparationWorkers->recordingThreadCount() - 1;
+                workers.emplace(std::min<std::size_t>(available, 2));
+            }
+            context.preparationWorkers = workers ? &*workers : nullptr;
             createGraphicsPipeline(context);
             loadTimings_.pipelinesMs=std::chrono::duration<double,std::milli>(
                 std::chrono::steady_clock::now()-start).count();
@@ -3947,7 +3955,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         const auto createFacingFamilies = [&](std::initializer_list<FacingFamily> families) {
             bool parallel = false;
 #if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
-            parallel = !context.backgroundPipelinePreparation && preparationWorkers_
+            parallel = context.preparationWorkers != nullptr
                 && dynamic_cast<rhi::VulkanRhi*>(rhi_) && !materialUvNeeded_
                 && !independentCoverageNeeded_ && !lightingBlendNeeded_ && !lightingFallbackNeeded_
                 && !materialDepthPoliciesNeeded_[1] && !materialDepthPoliciesNeeded_[2] && !materialDepthPoliciesNeeded_[3];
@@ -3969,7 +3977,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                     }
                 }
             }
-            if (!tasks.empty()) preparationWorkers_->runWithCaller(std::move(tasks));
+            if (!tasks.empty()) context.preparationWorkers->runWithCaller(std::move(tasks));
         };
         const auto createFacingPipelines = [&](std::array<VkPipeline, 4>& pipelines, const rhi::GraphicsPipelineDesc& base) {
             createFacingFamilies({{&pipelines, &base}});

@@ -69,7 +69,7 @@ void ImGuiEditorLayer::drawMaterialAssetPanel(){
         const bool graphOpen=ImGui::CollapsingHeader(ui::tr("材质节点图"));observeWidget("material.graph.toggle");
         if(graphOpen)materialGraphCanvas(*session_,assetPanel_->presentation.materialAsset_,assetPanel_->presentation.materialSnapshot_.at("document"),dpi_);
         ImGui::TextUnformatted(assetPanel_->presentation.materialSnapshot_.at("document").at("typeId").get<std::string>().c_str());
-        if(session_->developerServices().image){const auto preview=session_->edit("preview.asset",{{"asset",assetPanel_->presentation.materialAsset_}});if(preview)if(const auto texture=previewTexture(preview.value.at("handle").get<std::uint64_t>()))ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{160*dpi_,160*dpi_});}
+        if(session_->developerServices().image){const auto handle=session_->assetThumbnail(assetPanel_->presentation.materialAsset_);if(handle)if(const auto texture=previewTexture(handle))ImGui::Image(static_cast<ImTextureID>(reinterpret_cast<std::uintptr_t>(texture)),{160*dpi_,160*dpi_});}
         const auto& materialDocument=assetPanel_->presentation.materialSnapshot_.at("document");
         if(materialDocument.at("typeId")=="azure.profile"){
             auto& state=assetPanel_->presentation;

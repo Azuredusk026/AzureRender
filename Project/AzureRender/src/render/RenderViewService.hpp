@@ -36,7 +36,7 @@ public:
     RenderViewHandle create(const RenderViewDescriptor&);
     RenderViewHandle createDeferred(const RenderViewDescriptor&);
     // The caller's prepared meshes are borrowed for this preparation step.
-    bool prepare(RenderViewHandle, decltype(RenderContext::preparedMeshes), double budgetMs);
+    bool prepare(RenderViewHandle, decltype(RenderContext::preparedMeshes), double budgetMs, bool backgroundPipelines = false);
     void request(RenderViewHandle);
     void resize(RenderViewHandle,VkExtent2D);
     void setCamera(RenderViewHandle,const std::array<float,3>&,const std::array<float,3>&);

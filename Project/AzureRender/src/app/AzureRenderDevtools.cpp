@@ -90,8 +90,32 @@ void AzureRenderApp::initializeDevtools(){
             image.handle=value;image.image=editorState_->renderViews->sample(value,graphicsSubmission_+1);image.sampler=screenAttachmentSampler_;
             image.width=description.at("extent").at(0).get<std::uint32_t>();image.height=description.at("extent").at(1).get<std::uint32_t>();return image;
         },[this]{return previewOperation("developer.describe",nlohmann::json::object());},
-            [this](const std::string& name,const nlohmann::json& parameters){return previewOperation(name,parameters);}});
+            [this](const std::string& name,const nlohmann::json& parameters){return previewOperation(name,parameters);},
+            [this](const std::string& id) -> std::uint64_t {
+                return requestAssetThumbnail(id, true).first;
+            }});
     }
+}
+std::pair<std::uint64_t, std::filesystem::path> AzureRenderApp::requestAssetThumbnail(std::string id, bool deferred) {
+    if(!editorState_->thumbnails || !runOptions_.editorSession->context().isProject())throw EditRejection("Asset thumbnails require a project database");
+    auto& assets=runOptions_.editorSession->context().assets();
+    if(!assets.records().count(id)){
+        const auto resources=runOptions_.editorSession->context().resourceStatuses();
+        const auto reference=std::find_if(resources.begin(),resources.end(),[&](const auto& value){return value.id==id;});
+        if(reference==resources.end())throw EditRejection("Unknown model asset reference");
+        const auto record=std::find_if(assets.records().begin(),assets.records().end(),[&](const auto& entry){
+            std::error_code error;return std::filesystem::equivalent(entry.second.path,reference->path,error) && !error;});
+        if(record==assets.records().end())throw EditRejection("Model reference has no registered asset");
+        id=record->first;
+    }
+    const auto& record=assets.records().at(id);
+    const ThumbnailSourceRevision source{assets.project().file, assets.version()};
+    if (deferred) {
+        if (auto handle = editorState_->thumbnails->findCurrent(id, source)) return {handle, record.path};
+    }
+    const auto provided=ThumbnailProviderRegistry::builtins().describe(record,assets,runOptions_.editorSession->context().project().file.parent_path()/".azure/previews",previewDescriptor(nlohmann::json::object()));
+    const auto handle=editorState_->thumbnails->request(provided.key,provided.view,source, deferred);
+    return {handle, record.path};
 }
 nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,const nlohmann::json& parameters){
     if(operation=="developer.describe"){
@@ -150,21 +174,8 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
         editorState_->renderViews->request(editorState_->cameraPreview);return {{"handle",editorState_->cameraPreview}};
     }
     if(operation=="preview.asset"){
-        if(!editorState_->thumbnails || !runOptions_.editorSession->context().isProject())throw EditRejection("Asset thumbnails require a project database");
-        auto& assets=runOptions_.editorSession->context().assets();auto id=parameters.at("asset").get<std::string>();
-        if(!assets.records().count(id)){
-            const auto resources=runOptions_.editorSession->context().resourceStatuses();
-            const auto reference=std::find_if(resources.begin(),resources.end(),[&](const auto& value){return value.id==id;});
-            if(reference==resources.end())throw EditRejection("Unknown model asset reference");
-            const auto record=std::find_if(assets.records().begin(),assets.records().end(),[&](const auto& entry){
-                std::error_code error;return std::filesystem::equivalent(entry.second.path,reference->path,error) && !error;});
-            if(record==assets.records().end())throw EditRejection("Model reference has no registered asset");
-            id=record->first;
-        }
-        const auto& record=assets.records().at(id);
-        const auto provided=ThumbnailProviderRegistry::builtins().describe(record,assets,runOptions_.editorSession->context().project().file.parent_path()/".azure/previews",previewDescriptor(nlohmann::json::object()));
-        const auto handle=editorState_->thumbnails->request(provided.key,provided.view);
-        return {{"handle",handle},{"path",record.path.u8string()},{"view",editorState_->renderViews->describe(handle)}};
+        const auto [handle, path] = requestAssetThumbnail(parameters.at("asset").get<std::string>(), false);
+        return {{"handle",handle},{"path",path.u8string()},{"view",editorState_->renderViews->describe(handle)}};
     }
     if(operation=="preview.clear"){invalidatePreviews();return true;}
     throw EditRejection("Unknown development operation");
@@ -201,6 +212,7 @@ void AzureRenderApp::pollDevtools(){
     if(auto session=runOptions_.editorSession;session && editorState_->previewDocumentRevision!=session->context().revision()){
         invalidatePreviews();
     }
+    if (editorState_->thumbnails) editorState_->thumbnails->preparePending();
     if(!editorState_->shaderReloader || editorState_->editorSceneReload)return;
     editorState_->shaderReloader->poll();const auto candidate=editorState_->shaderReloader->candidate();if(!candidate)return;
     RenderContext context;buildRenderContext(context);context.shaderDirectory=candidate->directory.u8string();

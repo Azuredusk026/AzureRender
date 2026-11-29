@@ -12,10 +12,15 @@ int main(int argc,char** argv){try{
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shaderDirectory=argv[1];
     RenderViewService views(base,[](const auto&){return std::make_unique<SampleSceneRenderer>();},[]{});
     AssetThumbnailService thumbnails(views);RenderViewDescriptor descriptor;descriptor.rendererId="sample";
-    const auto a=thumbnails.request({"mesh","fingerprint-a","settings-a"},descriptor);
+    const ThumbnailSourceRevision source{"project.azureproject", 7};
+    const auto a=thumbnails.request({"mesh","fingerprint-a","settings-a"},descriptor,source,true);
+    require(thumbnails.findCurrent("mesh",source)==a,"Current source returns the displayed handle");
+    require(!thumbnails.findCurrent("mesh",{source.project,8}),"A refreshed database needs provider validation");
+    require(!thumbnails.findCurrent("mesh",{"other.azureproject",7}),"Projects have independent database versions");
     require(a!=0,"A content request creates a render view");
     require(thumbnails.request({"mesh","fingerprint-a","settings-a"},descriptor)==a,"Same fingerprint reuses its cache");
     RenderGraph graph;rhi::NullCommandRecorder recorder;base.commands=&recorder;
+    thumbnails.preparePending();
     views.schedule(graph,{},base,1);std::string error;require(graph.compile(error),"Thumbnail graph compiles");graph.execute(&recorder);require(views.submitted(1),"Thumbnail commits after queue submission");views.complete(1);
     thumbnails.request({"mesh","fingerprint-a","settings-a"},descriptor);
     RenderGraph dormant;views.schedule(dormant,{},base,2);require(dormant.passes().empty(),"Cached thumbnails stop rendering");

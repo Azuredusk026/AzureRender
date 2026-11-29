@@ -16,6 +16,7 @@ struct DeveloperServices {
     std::function<PreviewImage(std::uint64_t)> image;
     std::function<nlohmann::json()> report;
     std::function<nlohmann::json(const std::string&,const nlohmann::json&)> operation;
+    std::function<std::uint64_t(const std::string&)> thumbnail;
 };
 void registerDeveloperOperations(EditRegistry&,EditorSession&);
 }
