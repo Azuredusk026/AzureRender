@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/GaussianNoise.hpp"
 #include <cstring>

@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 #include <cstring>

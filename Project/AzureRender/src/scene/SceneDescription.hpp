@@ -16,11 +16,12 @@
 #include "render/IrradianceVolumeBinding.hpp"
 #include "render/ViewFogBinding.hpp"
 #include "ecs/ObjectShadow.hpp"
-#include "scene/RenderComponentSet.hpp"
+#include <map>
 #include <memory>
 #include <optional>
 
 namespace azurerender::scene {
+struct RenderComponentSet;
 
 // One gltf asset a scene references. The first resource is the hero asset:
 // its skinning and animation features stay fully active. Later resources

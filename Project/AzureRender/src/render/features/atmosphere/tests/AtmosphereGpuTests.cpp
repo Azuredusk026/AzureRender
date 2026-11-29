@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 #include "render/features/atmosphere/Transmittance.hpp"
 #include "extensions/ISceneRenderer.hpp"

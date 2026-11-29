@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 namespace {
 struct VisibilityComponent {
     bool visible = true;

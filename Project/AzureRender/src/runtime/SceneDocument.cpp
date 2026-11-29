@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "SceneDocument.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"

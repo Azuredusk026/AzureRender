@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/EnvironmentComponentRegistration.hpp"

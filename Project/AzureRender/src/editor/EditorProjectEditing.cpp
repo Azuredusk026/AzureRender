@@ -1,3 +1,4 @@
+#include "scene/RenderComponentSet.hpp"
 #include "editor/EditorContext.hpp"
 #include "editor/content/SceneNaming.hpp"
 #include "editor/AssetImportJob.hpp"
