@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "sky_coordinates.glsl"
 layout(local_size_x=8,local_size_y=8,local_size_z=1) in;
 layout(constant_id=0) const int table=0;
 layout(rgba32f,binding=0) uniform image2D transmittance;
@@ -79,10 +81,6 @@ void integrate(float h,vec3 dir,vec3 sunDir,float d,bool multiple,out vec3 L,out
         L+=source*weight;returned+=(ray+mie)*weight;Tr*=T;
     }
 }
-vec3 direction(vec2 uv) {
-    float azimuth=(uv.x-.5)*2.*pi,elevation=(uv.y-.5)*pi;
-    return vec3(cos(elevation)*cos(azimuth),sin(elevation),cos(elevation)*sin(azimuth));
-}
 void main() {
     ivec3 id=ivec3(gl_GlobalInvocationID);
     if(table==0) {
@@ -110,7 +108,7 @@ void main() {
         bool volume=table==3;
         ivec3 size=volume?imageSize(aerial):ivec3(imageSize(skyView),1);
         if(any(greaterThanEqual(id,size)))return;
-        vec3 dir=direction((vec2(id.xy)+.5)/vec2(size.xy));
+        vec3 dir=skyDirection((vec2(id.xy)+.5)/vec2(size.xy));
         float h=clamp(a.solar.w,0.,a.sphere.y),d=boundary(h,dir.y);
         if(volume)d=min(d,exp2(float(id.z+1)/float(size.z)*16.)-1.);
         vec3 L,T,F; integrate(h,dir,a.sun.xyz,d,true,L,T,F);

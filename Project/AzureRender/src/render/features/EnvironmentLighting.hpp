@@ -11,6 +11,11 @@ struct EnvironmentSun {
 inline constexpr RenderGraphKey<EnvironmentSun> environmentSun{"environment.sun"};
 struct CloudNoiseVolumes { FeatureImageBinding shape, detail, weather; };
 inline constexpr RenderGraphKey<CloudNoiseVolumes> cloudNoiseVolumes{"environment.cloud-noise"};
+struct CloudReflection {
+    FeatureImageBinding radiance;
+    internal::Matrix4 viewProjection;
+};
+inline constexpr RenderGraphKey<CloudReflection> cloudReflection{"environment.cloud-reflection"};
 struct CloudShadowBinding : FeatureImageBinding { float spanMeters,heightMeters; };
 inline constexpr RenderGraphKey<CloudShadowBinding> cloudGroundShadow{"environment.cloud-shadow"};
 }

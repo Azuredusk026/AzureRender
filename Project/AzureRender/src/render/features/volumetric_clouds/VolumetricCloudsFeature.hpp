@@ -31,7 +31,7 @@ private:
     struct Medium {FeatureImageBinding shape,detail,weather;RenderGraph::ResourceId parameters;};
     inline static constexpr RenderGraphKey<Medium> medium{"environment.cloud-medium"};
     void receiver(RenderGraph&,const SceneGraphResources&,const RenderContext&,const FeatureImageBinding&);
-    void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const FeatureImageBinding*);
+    void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const FeatureImageBinding*,const CloudReflection*);
     std::array<std::unique_ptr<FeatureTexture>,2> noise_,color_,distance_;
     std::unique_ptr<FeatureTexture> shadow_,weather_,rawColor_;
     std::vector<std::unique_ptr<FeatureBuffer>> parameters_;

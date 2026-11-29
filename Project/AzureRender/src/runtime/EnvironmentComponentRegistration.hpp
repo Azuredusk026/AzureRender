@@ -16,6 +16,7 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         sun.directionAngles = true;
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(T::kTypeId, T::kVersion, {
             field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+            field("driveDirectionalLight", "同步节点方向光", &T::driveDirectionalLight, 0, 1, "", 0),
             field("planetRadiusMeters", "行星半径", &T::planetRadiusMeters, 1, 1e+09, "m", 0),
             field("rayleighMaximumAltitudeMeters", "瑞利散射上限", &T::rayleighMaximumAltitudeMeters, 1, 1000000, "m", 0),
             field("mieMaximumAltitudeMeters", "气溶胶上限", &T::mieMaximumAltitudeMeters, 1, 1000000, "m", 0),

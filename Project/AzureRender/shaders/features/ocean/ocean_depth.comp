@@ -1,0 +1,13 @@
+#version 450
+layout(local_size_x=8,local_size_y=8) in;
+layout(binding=0) uniform sampler2D sceneDepth;
+layout(r32f,binding=1) uniform writeonly image2D snapshot;
+void main(){
+    ivec2 pixel=ivec2(gl_GlobalInvocationID.xy);
+    if(any(greaterThanEqual(pixel,imageSize(snapshot))))return;
+    ivec2 limit=textureSize(sceneDepth,0)-1;
+    float depth=1.;
+    for(int y=0;y<2;y++)for(int x=0;x<2;x++)
+        depth=min(depth,texelFetch(sceneDepth,min(pixel*2+ivec2(x,y),limit),0).r);
+    imageStore(snapshot,pixel,vec4(depth));
+}

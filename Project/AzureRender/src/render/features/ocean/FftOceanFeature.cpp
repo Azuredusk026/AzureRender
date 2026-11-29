@@ -104,20 +104,45 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     const auto* waves=board.find(oceanWaves);if(!waves)return;
     const auto* light=board.find(atmosphereLighting);
     const auto* shadow=board.find(cloudGroundShadow);
+    const auto* reflection=board.find(cloudReflection);
     if(!drawBindings_){
         const auto both=VkShaderStageFlags(VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT);
         const std::vector<rhi::DescriptorBindingDesc> fields{{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT},
             {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,both},{5,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+            {4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,both},{5,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {6,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
         drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
     }
+    if(!depthBindings_){
+        const std::vector<rhi::DescriptorBindingDesc> bindings{
+            {0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},
+            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}};
+        depthBindings_=std::make_unique<FeatureBindings>(*context.rhi,bindings,context.maxFramesInFlight,
+            rhi::PushConstantRangeDesc{VK_SHADER_STAGE_COMPUTE_BIT,sizeof(unsigned)});
+        nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
+        depthKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_depth.comp.spv",depthBindings_->layout(),1);
+    }
+    const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
+    if(!depthSnapshot_)depthSnapshot_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32_SFLOAT);
     if(!fallbackVolume_)fallbackVolume_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_3D,VkExtent3D{1,1,1},VK_FORMAT_R16G16B16A16_SFLOAT);
     if(!surface_)surface_=std::make_unique<FeatureColorPass>(context,"ocean_surface.vert","ocean_surface.frag",drawBindings_->layout(),true);
     const unsigned slot=context.currentFrame;
+    const auto opaque=depthSnapshot_->import(graph,"ocean.opaque-depth");
+    depthBindings_->image(slot,0,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    depthBindings_->image(slot,1,opaque.view);
+    auto copy=graph.addCommandPass("ocean.depth-snapshot",[this,half,slot](auto& cmd){
+        depthKernel_->dispatch(cmd,0,depthBindings_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+    });
+    graph.use(copy,res.depth,RenderGraphUsage::ComputeSampled,false);
+    graph.use(copy,opaque.resource,RenderGraphUsage::Storage,true);
+    drawBindings_->image(slot,6,opaque.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    drawBindings_->image(slot,7,reflection?reflection->radiance.view:fallback_->view(),clamp_->get(),
+        reflection?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
     drawBindings_->image(slot,0,waves->displacement.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,1,waves->normalsFoam.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     // A regular 2D fallback is required by the descriptor type even when sky lighting is disabled.
@@ -126,12 +151,15 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
     const auto& matrices=featureViewMatrices(board,camera_,aspect);
     const auto& rc=settings_.refractionColor;const auto& sc=settings_.scatteringColor;
+    const float angle=settings_.windDirectionDegrees*.01745329252F;
     SurfaceParameters parameters{matrices.inverseViewProjection,ocean::makeGerstnerWaves(settings_),
         {settings_.absorptionDistance,settings_.waterDepthMeters,settings_.waveHeightMeters,seconds_},
         {rc[0],rc[1],rc[2],0},{sc[0],sc[1],sc[2],0},
         {settings_.heightScattering,settings_.displacementScattering,settings_.directLightTipScattering,settings_.directLightBodyScattering},
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
-        {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths};
+        {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,
+        {std::cos(angle),std::sin(angle),float(context.renderExtent.width),float(context.renderExtent.height)},
+        {reflection?1.F:0.F,0,0,0},reflection?reflection->viewProjection:matrices.viewProjection};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->buffer(slot,4,buffer);
@@ -144,6 +172,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],shadow?shadow->spanMeters:0.F}};
     const auto pass=surface_->schedule(graph,res,context.renderExtent,"ocean.projected-grid",drawBindings_->set(slot),push,cells*cells*6);
     graph.use(pass,surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true),RenderGraphUsage::GraphicsStorage,false);
+    graph.use(pass,opaque.resource,RenderGraphUsage::Sampled,false);
+    if(reflection)graph.use(pass,reflection->radiance.resource,RenderGraphUsage::Sampled,false);
     if(light)graph.use(pass,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
     graph.use(pass,waves->displacement.resource,RenderGraphUsage::VertexSampled,false);
     graph.use(pass,waves->normalsFoam.resource,RenderGraphUsage::Sampled,false);
@@ -156,6 +186,7 @@ void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
     previousTime_=seconds_;previousSeed_=settings_.seed;
 }
 void FftOceanFeature::detach(const RenderContext&) noexcept {
+    depthKernel_.reset();depthBindings_.reset();depthSnapshot_.reset();nearest_.reset();
     surface_.reset();drawBindings_.reset();repeat_.reset();clamp_.reset();fft_.reset();computeBindings_.reset();
     pendingKey_.reset();submittedKey_.reset();previousFoam_=0;
     roots_.reset();coefficients_.reset();otherNormals_.reset();

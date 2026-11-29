@@ -1,5 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
+#include "../atmosphere/sky_coordinates.glsl"
 #define WEATHER_BINDING 9
 #include "cloud_fields.glsl"
 layout(local_size_x=8,local_size_y=8) in;
@@ -32,8 +33,8 @@ void main(){
     vec2 hit=slab(cloud.eyeTime.xyz,ray,min(limit,42000.));
     float T=1.,weightedDistance=0.;vec3 radiance=vec3(0);
     vec3 ambient=cloud.temporal.w>.5?textureLod(skyView,vec2(.5,.85),0.).rgb:vec3(.28,.35,.46);
-    vec2 skyUV=vec2(atan(ray.z,ray.x)/6.2831853+.5,asin(clamp(ray.y,-1.,1.))/3.14159265+.5);
-    vec3 airlight=cloud.temporal.w>.5?textureLod(skyView,skyUV,0.).rgb:ambient;
+    vec2 skyCoord=skyUV(ray);
+    vec3 airlight=cloud.temporal.w>.5?textureLod(skyView,skyCoord,0.).rgb:ambient;
     if(hit.y>hit.x){
         int count=int(cloud.wind.z);
         float fine=clamp((hit.y-hit.x)/float(count),18.,155.);
@@ -58,7 +59,10 @@ void main(){
                 direct*=1.+cloud.scattering.x*powder*(1.-max(mu,0.));
                 float h=clamp((altitude(p)-cloud.layer.x)/cloud.layer.y,0.,1.);
                 vec3 skylight=mix(vec3(.032,.052,.092),ambient*.75+vec3(.12,.16,.21),smoothstep(.08,.80,h));
-                vec3 light=skylight*cloud.tint.rgb+cloud.irradiance.rgb*direct*.82;
+                float skyDepth=cloud.layer.w*(165.*densityAt(p+vec3(0.,82.5,0.))+460.*densityAt(p+vec3(0.,395.,0.)));
+                vec3 sunTint=mix(vec3(1.,.77,.57),vec3(1.),smoothstep(.1,.76,cloud.sun.y));
+                vec3 light=skylight*cloud.tint.rgb*(.26+.74*exp(-1.5*skyDepth))
+                          +cloud.irradiance.rgb*sunTint*direct*.82;
                 float haze=1.-exp(-travel/38000.);
                 light=mix(light,airlight,haze);
                 float weight=T*(1.-delta);

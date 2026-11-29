@@ -99,13 +99,14 @@ int main(int argc,char** argv) try {
             const double dome=noise(values(3),256,weatherUV,2,true);
             const double top=(.50+.50*noise(values(3),256,weatherUV,1,true))*(.22+.78*dome);
             const double envelope=smooth(0.,.10,h)*(1.-smooth(top*.55,top,h));
-            const std::array<double,3> shapeUV{px/5100.,Y*.68/5100.,Z/5100.};
+            const std::array<double,3> warpUV{px/3100.+.23,Y/3100.+.23,Z/3100.+.23};
+            std::array<double,3> shapeUV{px/5100.,Y*.68/5100.,Z/5100.};
+            for(int axis=0;axis<3;++axis)shapeUV[axis]+=.16*(noise(values(1),64,warpUV,axis)-.48);
             const double shape=noise(values(0),128,shapeUV)+.16*(noise(values(0),128,shapeUV,2)-.48);
             const double threshold=std::clamp(.84-.40*c.coverage+.68*(.53-cover),.08,.91);
             const double base=std::clamp((shape*envelope*(.55+.57*dome)-threshold)/(1.-threshold),0.,1.);
             const std::array<double,3> uv{px/710.,Y/710.,Z/710.};
-            const double detail=.55*noise(values(1),64,uv,0)+.30*noise(values(1),64,uv,1)+.15*noise(values(1),64,uv,2);
-            const double erosion=(1.-detail)*(.34+.19*h);
+            const double erosion=(.24+.17*h)*(1.-noise(values(1),64,uv,0))+(.19+.09*h)*(1.-smooth(.24,.68,noise(values(1),64,uv,2)));
             samples[i]=float(std::clamp((base-erosion)/(1.-erosion)*c.densityMultiplier*2.8,0.,1.));
         }
         clouds::MarchSettings settings;settings.extinction=c.extinctionPerMeter;settings.maxSteps=24;settings.stepLength=1;

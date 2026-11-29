@@ -271,12 +271,23 @@ void builtinIds() {
     environment.id = "ocean";
     auto ocean = runtimeComponentRegistry().defaults(OceanSurfaceComponent::kTypeId);
     ocean["data"]["waveHeightMeters"] = 2.5;
-    environment.renderComponents = runtimeComponentRegistry().projectRenderComponents({{OceanSurfaceComponent::kTypeId, ocean}});
+    auto atmosphere=runtimeComponentRegistry().defaults(AtmosphereComponent::kTypeId);
+    atmosphere["data"]["enabled"]=true;
+    atmosphere["data"]["driveDirectionalLight"]=true;
+    atmosphere["data"]["sunDirection"]={0.,.6,-.8};
+    environment.renderComponents=runtimeComponentRegistry().projectRenderComponents({
+        {OceanSurfaceComponent::kTypeId,ocean},{AtmosphereComponent::kTypeId,atmosphere}});
     scene.nodes.push_back(environment);
+    SceneLight sun;sun.id="sun";sun.nodeId=environment.id;sun.shape.type=LightKind::Directional;
+    scene.lights.push_back(sun);
     scene.save(file);
     auto reopened = SceneDocument::load(file);
     std::filesystem::remove(file);
-    const auto projected = reopened.renderDescription().nodes.at(0).renderComponents;
+    const auto snapshot=reopened.renderDescription();
+    const auto direction=snapshot.lights.at(0).shape.direction;
+    require(std::abs(direction[1]+.6F)<1e-5F && std::abs(direction[2]-.8F)<1e-5F,
+            "Directional mesh lighting did not follow the authored world-space sun");
+    const auto projected = snapshot.nodes.at(0).renderComponents;
     require(projected && projected->get<OceanSurfaceComponent>() && projected->get<OceanSurfaceComponent>()->waveHeightMeters == 2.5F,
             "Authored ocean component did not reach the reopened render scene");
     require(reopened.renderSettings.pipeline == settings.pipeline, "Scene document lost its selected features");

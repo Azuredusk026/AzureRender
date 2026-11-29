@@ -10,6 +10,7 @@ struct AtmosphereComponent {
     static constexpr std::uint32_t kVersion = 1;
 
     bool enabled = false;
+    bool driveDirectionalLight = false;
     float rayleighMaximumAltitudeMeters = 55262.F;
     float mieMaximumAltitudeMeters = 8289.F;
     float fogBaseMeters = 26.F;

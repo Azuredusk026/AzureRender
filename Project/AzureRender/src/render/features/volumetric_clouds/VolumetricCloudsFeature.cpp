@@ -114,6 +114,8 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
     for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})graph.use(pass,input,RenderGraphUsage::ComputeSampled,false);
     graph.use(pass,fields.parameters,RenderGraphUsage::Storage,false);
     graph.use(pass,shadow.resource,RenderGraphUsage::Storage,true);
+    if(reuse && color_[last_])
+        board.publish(cloudReflection,CloudReflection{color_[last_]->import(graph,"clouds.prior-color"),previous_.vp});
     board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail,fields.weather});
     board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters});
 }
@@ -125,7 +127,7 @@ void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResour
     auto pass=receiverPass_->schedule(graph,res,context.renderExtent,"clouds.scene-shadow",receiverSets_->set(slot),ViewPush{frame_.inverseVP,asVector(camera_.position,settings_.shadowSpanMeters)});
     graph.use(pass,shadow.resource,RenderGraphUsage::Sampled,false);graph.use(pass,res.depth,RenderGraphUsage::Sampled,false);
 }
-void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const FeatureImageBinding* sky){
+void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const FeatureImageBinding* sky,const CloudReflection* reflection){
     const unsigned slot=context.currentFrame,next=1-last_;
     const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
     if(!color_[0])for(unsigned i=0;i<2;++i){
@@ -134,7 +136,8 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     }
     if(!rawColor_)rawColor_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
     const auto raw=rawColor_->import(graph,"clouds.fresh-radiance");
-    const auto prior=color_[last_]->import(graph,"clouds.prior-color"),priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
+    const auto prior=reflection?reflection->radiance:color_[last_]->import(graph,"clouds.prior-color");
+    const auto priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
     const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
     const auto depth=graph.imageView(res.depth);
     frame_.temporal[3]=sky?1.F:0.F;
@@ -181,7 +184,7 @@ void VolumetricCloudsFeature::declareStagePasses(RenderFeatureStage phase,Render
     if(phase==RenderFeatureStage::OpaqueScene){if(auto shadow=board.find(cloudGroundShadow))receiver(graph,res,context,*shadow);return;}
     if(auto fields=board.find(medium)){
         auto sky=board.find(atmosphereLighting);
-        integrate(graph,res,context,*fields,sky?&sky->skyView:nullptr);
+        integrate(graph,res,context,*fields,sky?&sky->skyView:nullptr,board.find(cloudReflection));
     }
 }
 void VolumetricCloudsFeature::onFrameSubmitted(std::uint64_t) noexcept {

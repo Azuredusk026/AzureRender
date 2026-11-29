@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "sky_coordinates.glsl"
 layout(location=0) in vec2 uv;
 layout(location=0) out vec4 color;
 layout(binding=0) uniform sampler2D skyView;
@@ -11,7 +13,7 @@ void main() {
     vec4 world=p.inverseViewProjection*vec4(uv*2.-1.,depth,1.);
     vec3 offset=world.xyz/world.w-p.observer.xyz;
     vec3 dir=normalize(offset);
-    vec2 sky=vec2(atan(dir.z,dir.x)/(2.*pi)+.5,asin(clamp(dir.y,-1.,1.))/pi+.5);
+    vec2 sky=skyUV(dir);
     if(depth>=.999999){
         vec3 sun=normalize(p.sun.xyz);
         float angle=atan(length(cross(dir,sun)),dot(dir,sun));

@@ -23,7 +23,7 @@ public:
     }
     bool supportsMultisampleShading() const noexcept override { return false; }
     void attach(const RenderContext&) override;
-    void resize(const RenderContext&) override { surface_.reset(); }
+    void resize(const RenderContext&) override { surface_.reset(); depthSnapshot_.reset(); }
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void declareStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
@@ -36,7 +36,8 @@ private:
     struct SurfaceParameters {
         internal::Matrix4 inverseVP;
         ocean::WaveTrain waves;
-        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths;
+        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths,wind,history;
+        internal::Matrix4 cloudVP;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     unsigned size_;
@@ -52,7 +53,10 @@ private:
     std::unique_ptr<FeatureBuffer> coefficients_,roots_;
     std::unique_ptr<FeatureTexture> frequencies_,rows_,otherNormals_;
     std::unique_ptr<FeatureTexture> displacement_, normals_, fallback_,fallbackVolume_;
-    std::unique_ptr<FeatureBindings> computeBindings_,drawBindings_;
+    std::unique_ptr<FeatureBindings> computeBindings_,drawBindings_,depthBindings_;
+    std::unique_ptr<FeatureTexture> depthSnapshot_;
+    std::unique_ptr<FeatureComputeKernel> depthKernel_;
+    std::unique_ptr<FeatureSampler> nearest_;
     std::unique_ptr<FeatureComputeKernel> fft_;
     std::unique_ptr<FeatureColorPass> surface_;
     std::unique_ptr<FeatureSampler> repeat_,clamp_;

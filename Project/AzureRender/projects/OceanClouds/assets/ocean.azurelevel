@@ -24,9 +24,9 @@
           "data": {
             "enabled": true,
             "sunDirection": [
-              -0.4199790015748688,
-              0.2899855010874094,
-              -0.8599570032247313
+              -0.141923,
+              0.275637,
+              -0.950729
             ],
             "solarIrradiance": [
               4.3,
@@ -47,7 +47,9 @@
           "version": 1,
           "data": {
             "waveHeightMeters": 1.2,
-            "patchLengthMeters": 16,
+            "patchLengthMeters": 4.7,
+            "shortWaveFadeMeters": 0.020,
+            "choppiness": 1.4,
             "swellStrength": 1.0,
             "swellSteepness": 0.65,
             "foamPersistence": 0.5

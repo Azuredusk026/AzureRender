@@ -1,5 +1,6 @@
 #include "runtime/SceneDocument.hpp"
 #include "scene/SceneDescription.hpp"
+#include "scene/EnvironmentComponents.hpp"
 
 #include <stdexcept>
 #include <unordered_set>
@@ -117,6 +118,13 @@ scene::SceneDescription SceneDocument::renderDescription() const {
         }
         if (!(lengthSquared > 1e-12F)) throw std::runtime_error("Degenerate light node transform");
         for (auto& value : shape.direction) value /= std::sqrt(lengthSquared);
+        const auto& components=nodes[node->second].renderComponents;
+        if(shape.type==LightKind::Directional && components){
+            const auto* atmosphere=components->get<AtmosphereComponent>();
+            if(atmosphere && atmosphere->enabled && atmosphere->driveDirectionalLight){
+                for(unsigned axis=0;axis<3;++axis)shape.direction[axis]=-atmosphere->sunDirection[axis];
+            }
+        }
     }
     return result;
 }
