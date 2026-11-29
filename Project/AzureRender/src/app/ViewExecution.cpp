@@ -5,6 +5,7 @@
 #include "render/RenderMath.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/WorkerCommandPools.hpp"
+#include "rhi/GraphQueueSubmission.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -22,14 +23,18 @@ ViewRecordingMetrics recordView(
     const ViewRecordingRequest& request) {
     using internal::vkCheck;
     using Clock = std::chrono::steady_clock;
-    const auto commandBuffer = request.commandBuffer;
+    auto commandBuffer = request.commandBuffer;
 
     std::string graphError;
-    if (!graph.compile(graphError)) throw std::runtime_error(graphError);
+    if (!graph.compile(graphError, request.graphicsFamily, request.computeFamily)) throw std::runtime_error(graphError);
     if (graph.needsResourceRealization()) {
         if (!request.transientResources || request.submission == 0)
             throw std::logic_error("Virtual view resources require a pool and a submission");
         graph.realizeResources(*request.transientResources, request.submission);
+    }
+    if (graph.usesComputeQueue()) {
+        if (!request.queues || !request.setCommandBuffer) throw std::logic_error("Missing view queue recorder");
+        request.queues->begin(commandBuffer);
     }
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), "vkBeginCommandBuffer");
@@ -59,7 +64,7 @@ ViewRecordingMetrics recordView(
     if (!request.parallelRecordingDisabled) {
         recordingOrder.reserve(graph.executionOrder().size());
         for (const auto pass : graph.executionOrder())
-            if (graph.passes()[pass].parallelRecording)
+            if (graph.passes()[pass].parallelRecording && (!graph.usesComputeQueue() || graph.passes()[pass].queue == RenderGraphQueue::Graphics))
                 recordingOrder.push_back(pass);
     }
     for (const auto pass : recordingOrder) {
@@ -133,7 +138,16 @@ ViewRecordingMetrics recordView(
         serialSceneRecorder.invalidatePipelineBindings();
         if (graphics.renderPass != VK_NULL_HANDLE) vkCmdEndRenderPass(commandBuffer);
         return true;
-    }, request.parallelRecordingDisabled, passTiming);
+    }, request.parallelRecordingDisabled, passTiming, [&](RenderGraphQueue queue) -> rhi::ICommandRecorder& {
+        const auto next = request.queues->select(queue == RenderGraphQueue::AsyncCompute);
+        if (commandBuffer != next) {
+            commandBuffer = next;
+            commandRecorder.setCommandBuffer(next);
+            serialSceneRecorder.setCommandBuffer(next);
+            request.setCommandBuffer(next);
+        }
+        return commandRecorder;
+    });
 
     ViewRecordingMetrics metrics;
     if (request.timestamps.pool != VK_NULL_HANDLE) {

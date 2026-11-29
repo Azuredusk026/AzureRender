@@ -2,10 +2,13 @@
 #include "render/GpuStableKeySort.hpp"
 #include "resources/BinaryFile.hpp"
 #include "rhi/QueueOwnership.hpp"
+#include "rhi/GraphQueueSubmission.hpp"
+#include "render/RenderGraph.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstring>
 #include <iomanip>
 #include <vector>
 
@@ -99,6 +102,66 @@ struct DeviceIdleGuard {
 double median(std::vector<double> values) {
     std::sort(values.begin(), values.end());
     return values.at(values.size() / 2);
+}
+
+void graphTransfer(test::VulkanComputeFixture& host, bool dedicated) {
+    const auto computeFamily = dedicated ? host.computeFamily : host.family;
+    Resources resources(host);
+    constexpr VkDeviceSize bytes = 4096;
+    const auto source = resources.buffer(bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true);
+    const auto temp = resources.buffer(bytes, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, false);
+    const auto destination = resources.buffer(bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true);
+    auto* words = static_cast<std::uint32_t*>(source.mapped);
+    for (unsigned i = 0; i < bytes / sizeof(*words); ++i) words[i] = 3127u * i;
+    host.allocator.flush(source, 0, bytes);
+    VkCommandBuffer current{};
+    const VkBufferCopy region{0, 0, bytes};
+    RenderGraph graph;
+    const auto src = graph.importBuffer("upload", {source.buffer, 0, bytes, VK_PIPELINE_STAGE_HOST_BIT,
+        VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_WRITE_BIT, VK_ACCESS_HOST_WRITE_BIT});
+    const auto buffer = graph.importBuffer("gpu", {temp.buffer, 0, bytes});
+    const auto dst = graph.importBuffer("readback", {destination.buffer, 0, bytes});
+    const auto upload = graph.addCommandPass("upload", [&](auto&) { vkCmdCopyBuffer(current, source.buffer, temp.buffer, 1, &region); });
+    graph.use(upload, src, RenderGraphUsage::TransferSrc, false);
+    graph.use(upload, buffer, RenderGraphUsage::TransferDst, true);
+    const auto read = graph.addCommandPass("async-copy", [&](auto&) { vkCmdCopyBuffer(current, temp.buffer, destination.buffer, 1, &region); });
+    graph.setQueue(read, RenderGraphQueue::AsyncCompute);
+    graph.use(read, buffer, RenderGraphUsage::TransferSrc, false);
+    graph.use(read, dst, RenderGraphUsage::TransferDst, true);
+    std::string error;
+    require(graph.compile(error, host.family, computeFamily), error.c_str());
+    require(graph.usesComputeQueue() == dedicated, "Unexpected queue routing");
+    VkCommandBufferAllocateInfo allocate{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+    allocate.commandPool = host.pool;
+    allocate.commandBufferCount = 1;
+    allocate.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    VkCommandBuffer first{};
+    vkRequire(vkAllocateCommandBuffers(host.device, &allocate, &first), "allocate graph primary");
+    VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+    vkRequire(vkBeginCommandBuffer(first, &begin), "begin graph primary");
+    current = first;
+    rhi::VulkanCommandRecorder recorder(current);
+    rhi::GraphQueueSubmission chain(host.device, host.family, computeFamily);
+    if (dedicated) chain.begin(first);
+    graph.execute(&recorder, {}, false, {}, [&](RenderGraphQueue queue) -> rhi::ICommandRecorder& {
+        current = chain.select(queue == RenderGraphQueue::AsyncCompute);
+        recorder.setCommandBuffer(current);
+        return recorder;
+    });
+    recorder.bufferBarrier({destination.buffer, 0, bytes, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+        VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_MEMORY_WRITE_BIT, VK_ACCESS_HOST_READ_BIT});
+    vkRequire(vkEndCommandBuffer(current), "end graph");
+    VkSubmitInfo info{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+    info.pCommandBuffers = &first;
+    info.commandBufferCount = 1;
+    const auto result = dedicated ? chain.submit(host.queue, host.computeQueue, info, VK_NULL_HANDLE)
+                                  : vkQueueSubmit(host.queue, 1, &info, VK_NULL_HANDLE);
+    vkRequire(result, "submit render graph");
+    vkRequire(vkQueueWaitIdle(host.queue), "join render graph");
+    host.allocator.invalidate(destination, 0, bytes);
+    require(std::memcmp(source.mapped, destination.mapped, bytes) == 0, "Render graph readback mismatch");
+    vkFreeCommandBuffers(host.device, host.pool, 1, &first);
+    std::cout << "Render graph queue data verified (" << (dedicated ? "dedicated" : "unified") << ")\n";
 }
 
 void run(test::VulkanComputeFixture& host, const std::vector<char>& shader) {
@@ -208,6 +271,8 @@ int main(int argc, char** argv) try {
             "A unified device must keep its single-queue route");
     require(argc == 2, "Expected the existing stable sort shader");
     test::VulkanComputeFixture host(true, false, false, false, false, false, false, false, false, {}, true);
+    graphTransfer(host, false);
+    if (host.computeQueue) graphTransfer(host, true);
     run(host, readBinaryFile(argv[1]));
     require(host.errors.load() == 0, "Queue ownership validation reported an error");
     require(host.allocator.statistics().liveBuffers == 0, "Queue workload leaked buffers");

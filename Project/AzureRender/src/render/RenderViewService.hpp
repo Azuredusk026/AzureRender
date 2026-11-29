@@ -32,6 +32,7 @@ public:
     RenderViewService(RenderContext, Factory, std::function<void()> waitIdle, std::size_t capacity=3,
                       PipelineFactory pipelineFactory={});
     ~RenderViewService();
+    void setScheduledCommandBuffer(VkCommandBuffer command);
     RenderViewHandle create(const RenderViewDescriptor&);
     RenderViewHandle createDeferred(const RenderViewDescriptor&);
     // The caller's prepared meshes are borrowed for this preparation step.

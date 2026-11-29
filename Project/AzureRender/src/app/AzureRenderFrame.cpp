@@ -288,7 +288,10 @@ void AzureRenderApp::drawFrame() {
         submitInfo.pSignalSemaphores = &renderFinishedSemaphores_[imageIndex];
     }
     const auto submitStart = std::chrono::steady_clock::now();
-    const auto submitResult=vkQueueSubmit(graphicsQueue_,1,&submitInfo,inFlightFences_[currentFrame_]);
+    auto& queues = graphQueues_[currentFrame_];
+    const auto submitResult = queues && queues->pending()
+        ? queues->submit(graphicsQueue_, computeQueue_, submitInfo, inFlightFences_[currentFrame_])
+        : vkQueueSubmit(graphicsQueue_,1,&submitInfo,inFlightFences_[currentFrame_]);
     if(submitResult!=VK_SUCCESS)abandonRecording();
     vkCheck(submitResult,"vkQueueSubmit");
     graphicsFrameSubmissions_[currentFrame_]=++graphicsSubmission_;
@@ -990,7 +993,7 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
 
 
 void AzureRenderApp::recordCommandBuffer(
-    const VkCommandBuffer commandBuffer,
+    VkCommandBuffer commandBuffer,
     const std::uint32_t imageIndex,
     const VkBuffer screenshotBuffer,
     [[maybe_unused]] const azurerender::SceneFrameData& frame) {
@@ -1513,6 +1516,21 @@ void AzureRenderApp::recordCommandBuffer(
     request.transientResources = viewGraphPool_.get();
     request.submission = graphicsSubmission_ + 1;
     request.commandBuffer = commandBuffer;
+    if (computeQueue_ && computeQueueFamily_ != graphicsQueueFamily_) {
+        auto& queues = graphQueues_[currentFrame_];
+        if (!queues) queues = std::make_unique<azurerender::rhi::GraphQueueSubmission>(device_, graphicsQueueFamily_, computeQueueFamily_);
+        request.queues = queues.get();
+        request.graphicsFamily = graphicsQueueFamily_;
+        request.computeFamily = computeQueueFamily_;
+        request.setCommandBuffer = [&](VkCommandBuffer next) {
+            commandBuffer = next;
+            sceneContext.commandBuffer = next;
+            if (roomGlitchViews_) roomGlitchViews_->setScheduledCommandBuffer(next);
+#if AZURE_WITH_EDITOR
+            if (renderViews_) renderViews_->setScheduledCommandBuffer(next);
+#endif
+        };
+    }
     request.frameIndex = currentFrame_;
     request.scenePassCount = scenePassCount;
     request.parallelRecordingDisabled = runOptions_.parallelRecordingDisabled;

@@ -1,4 +1,5 @@
 #include "render/RenderGraph.hpp"
+#include "rhi/QueueOwnership.hpp"
 #include "render/TransientResourcePool.hpp"
 
 #include <algorithm>
@@ -131,7 +132,7 @@ RenderGraph::TransientPlan RenderGraph::planTransientSlots() const {
         std::size_t slot = 0;
         for (; slot < ends.size(); ++slot) {
             const auto& previous = resources_[plan.owners[slot]];
-            if (life.canDiscard && ends[slot] < life.first &&
+            if (!splitQueues_ && life.canDiscard && ends[slot] < life.first &&
                 previous.initial.aspectMask == resources_[id].initial.aspectMask &&
                 desc.compatible(transient_[previous.transient])) break;
         }
@@ -288,9 +289,31 @@ void RenderGraph::setRecordingChunks(PassId pass,
     passes_[pass].recordingChunks = std::move(chunks);
 }
 
+void RenderGraph::setQueue(PassId pass, RenderGraphQueue queue) {
+    auto& target = passes_.at(pass);
+    if (queue == RenderGraphQueue::AsyncCompute && (target.graphicsPass || !target.recordCommands))
+        throw std::invalid_argument("An async compute pass requires a command recorder");
+    target.queue = queue;
+    compiled_ = false;
+}
+
+void RenderGraph::recordOwnership(const OwnershipBatch& batch, rhi::ICommandRecorder& recorder) const {
+    for (const auto& entry : batch.images) {
+        auto barrier = entry.image;
+        barrier.image = image(entry.resource);
+        if (barrier.image) recorder.imageBarrier(barrier);
+    }
+    for (const auto& entry : batch.buffers) {
+        auto barrier = entry.buffer;
+        barrier.buffer = buffer(entry.resource);
+        if (barrier.buffer) recorder.bufferBarrier(barrier);
+    }
+}
+
 void RenderGraph::execute(rhi::ICommandRecorder* recorder,
     const std::function<bool(PassId)>& executeRecorded, bool useFullInlineCallback,
-    const std::function<void(PassId, bool)>& passBoundary) const {
+    const std::function<void(PassId, bool)>& passBoundary,
+    const std::function<rhi::ICommandRecorder&(RenderGraphQueue)>& selectQueue) const {
     if (!compiled_) throw std::logic_error("Render graph must compile before execution");
     if (!liveTransient_.empty() && !realized_)
         throw std::logic_error("Render graph transient resources must be realized before execution");
@@ -302,7 +325,12 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
     for (const auto pass : executionOrder_)
         if (passes_[pass].recordCommands && recorder == nullptr)
             throw std::logic_error("Command pass requires command recorder");
+    if (splitQueues_) {
+        if (!selectQueue) throw std::logic_error("A split render graph requires a queue submission recorder");
+        recordOwnership(initialRelease_, selectQueue(RenderGraphQueue::Graphics));
+    }
     for (const auto pass : executionOrder_) {
+        if (splitQueues_) recorder = &selectQueue(passes_[pass].queue);
         if(passBoundary)passBoundary(pass,true);
         const auto& buffers = passBufferBarriers_[pass];
         if (!buffers.empty()) recorder->bufferBarriers(buffers.data(), buffers.size());
@@ -319,11 +347,13 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
             }
             if (passes_[pass].afterRenderPass) passes_[pass].afterRenderPass(*recorder);
         }
+        if (splitQueues_) recordOwnership(releases_[pass], *recorder);
         if(passBoundary)passBoundary(pass,false);
     }
+    if (splitQueues_) recordOwnership(finalAcquire_, selectQueue(RenderGraphQueue::Graphics));
 }
 
-bool RenderGraph::compile(std::string& error) {
+bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std::uint32_t computeFamily) {
     if (realized_) {
         error = "A realized render graph belongs to one submission";
         return false;
@@ -446,6 +476,17 @@ bool RenderGraph::compile(std::string& error) {
             if (live[id] && resources_[id].transient != UINT32_MAX) liveTransient_.push_back(id);
     }
 
+    splitQueues_ = graphicsFamily != computeFamily && graphicsFamily != VK_QUEUE_FAMILY_IGNORED
+        && computeFamily != VK_QUEUE_FAMILY_IGNORED && std::any_of(executionOrder_.begin(), executionOrder_.end(),
+            [&](PassId p) { return passes_[p].queue == RenderGraphQueue::AsyncCompute; });
+    initialRelease_ = {};
+    finalAcquire_ = {};
+    releases_.clear();
+    if (splitQueues_) releases_.resize(passes_.size());
+    std::vector<PassId> lastUse(splitQueues_ ? resources_.size() : 0, UINT32_MAX);
+    const auto family = [&](PassId pass) {
+        return pass != UINT32_MAX && passes_[pass].queue == RenderGraphQueue::AsyncCompute ? computeFamily : graphicsFamily;
+    };
     struct ResourceState {
         VkPipelineStageFlags stage = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
         VkAccessFlags access = 0;
@@ -549,7 +590,16 @@ bool RenderGraph::compile(std::string& error) {
     for (const PassId pass : executionOrder_) {
         for (const RenderGraphUse& use : passes_[pass].uses) {
             ResourceState next = stateFor(use.usage, use.write);
-            if (use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED&&use.usage!=RenderGraphUsage::DepthReadAttachment) {
+            const auto priorPass = splitQueues_ ? lastUse[use.resource] : UINT32_MAX;
+            const bool transfer = splitQueues_ && family(priorPass) != family(pass);
+            if (splitQueues_) lastUse[use.resource] = pass;
+            if (passes_[pass].queue == RenderGraphQueue::AsyncCompute && use.usage != RenderGraphUsage::Storage
+                && use.usage != RenderGraphUsage::ComputeSampled && use.usage != RenderGraphUsage::TransferSrc
+                && use.usage != RenderGraphUsage::TransferDst && use.usage != RenderGraphUsage::IndirectBuffer) {
+                error = "Graphics usage in async compute pass: " + passes_[pass].name;
+                return false;
+            }
+            if (!transfer && use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED&&use.usage!=RenderGraphUsage::DepthReadAttachment) {
                 next.layout = use.attachmentFinalLayout;
                 states[use.resource] = next;
                 continue;
@@ -561,7 +611,7 @@ bool RenderGraph::compile(std::string& error) {
             const ResourceState previous = states[use.resource];
             if (isBuffer(use.resource)) {
                 auto& scope=bufferReadScopes[use.resource];
-                if(!use.write&&scope!=noReadScope){
+                if(!transfer&&!use.write&&scope!=noReadScope){
                     // Publish the producer's writes to every consumer stage
                     // at the barrier preceding this complete read streak.
                     auto& first=bufferBarriers_[scope].buffer;
@@ -579,6 +629,12 @@ bool RenderGraph::compile(std::string& error) {
                 barrier.buffer.dstStageMask = next.stage;
                 barrier.buffer.dstAccessMask = next.access;
                 scope=use.write?noReadScope:bufferBarriers_.size();
+                if (transfer) {
+                    const auto pair = rhi::splitQueueOwnership(barrier.buffer, {family(priorPass), family(pass)});
+                    auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
+                    release.buffers.push_back({pass, use.resource, pair.release});
+                    barrier.buffer = pair.acquire;
+                }
                 bufferBarriers_.push_back(barrier);
                 states[use.resource] = next;
                 continue;
@@ -593,9 +649,40 @@ bool RenderGraph::compile(std::string& error) {
             barrier.image.srcAccessMask = previous.access;
             barrier.image.dstStageMask = next.stage;
             barrier.image.dstAccessMask = next.access;
+            if (transfer) {
+                const auto pair = rhi::splitQueueOwnership(barrier.image, {family(priorPass), family(pass)});
+                auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
+                release.images.push_back({pass, use.resource, pair.release});
+                barrier.image = pair.acquire;
+            }
             barriers_.push_back(barrier);
             states[use.resource] = next;
             if(use.attachmentFinalLayout!=VK_IMAGE_LAYOUT_UNDEFINED)states[use.resource].layout=use.attachmentFinalLayout;
+        }
+    }
+    // The frame fence joins both queues. Return persistent imports and reusable pool
+    // allocations to the graphics family before the next frame borrows them.
+    for (ResourceId id = 0; id < lastUse.size(); ++id) {
+        const auto pass = lastUse[id];
+        if (family(pass) != computeFamily) continue;
+        const auto& state = states[id];
+        const auto complete = [&](auto barrier) {
+            barrier.srcStageMask = state.stage;
+            barrier.srcAccessMask = state.access;
+            barrier.dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+            barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+            return rhi::splitQueueOwnership(barrier, {computeFamily, graphicsFamily});
+        };
+        if (isBuffer(id)) {
+            const auto pair = complete(resources_[id].initialBuffer);
+            releases_[pass].buffers.push_back({pass, id, pair.release});
+            finalAcquire_.buffers.push_back({pass, id, pair.acquire});
+        } else {
+            auto barrier = resources_[id].initial;
+            barrier.oldLayout = barrier.newLayout = state.layout;
+            const auto pair = complete(barrier);
+            releases_[pass].images.push_back({pass, id, pair.release});
+            finalAcquire_.images.push_back({pass, id, pair.acquire});
         }
     }
     passImageBarriers_.assign(passes_.size(), {});

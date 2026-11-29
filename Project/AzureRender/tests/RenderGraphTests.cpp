@@ -13,6 +13,32 @@ int main() {
     try {
         using namespace azurerender;
         {
+            RenderGraph graph;
+            rhi::ImageBarrierDesc initial{};
+            initial.image = reinterpret_cast<VkImage>(static_cast<std::uintptr_t>(45));
+            const auto image = graph.importImage("lut", initial);
+            const auto compute = graph.addCommandPass("build", [](auto&) {});
+            graph.setQueue(compute, RenderGraphQueue::AsyncCompute);
+            graph.use(compute, image, RenderGraphUsage::Storage, true);
+            const auto sample = graph.addCommandPass("sample", [](auto&) {});
+            graph.use(sample, image, RenderGraphUsage::Sampled, false);
+            std::string error;
+            check(graph.compile(error, 3, 5), "Image ownership plan failed");
+            check(graph.barriers().size() == 2 && graph.barriers()[0].image.ownership.source == 3
+                  && graph.barriers()[0].image.ownership.destination == 5
+                  && graph.barriers()[1].image.ownership.source == 5 && graph.barriers()[1].image.ownership.destination == 3,
+                  "Image queue families did not follow graph consumers");
+            rhi::NullCommandRecorder graphics, asynchronous;
+            graph.execute(&graphics, {}, false, {}, [&](RenderGraphQueue queue) -> rhi::ICommandRecorder& {
+                return queue == RenderGraphQueue::Graphics ? graphics : asynchronous;
+            });
+            check(graphics.calls.size() == 2 && asynchronous.calls.size() == 2,
+                  "Each image transfer requires a release and an acquire");
+            check(graph.compile(error, 3, 3) && !graph.usesComputeQueue()
+                  && graph.barriers()[0].image.ownership.source == VK_QUEUE_FAMILY_IGNORED,
+                  "Single-family fallback retained an ownership transfer");
+        }
+        {
             RenderGraph timed;std::vector<int> events;
             timed.addPass("host",[&]{events.push_back(2);});
             const auto graphics=timed.addGraphicsPass("graphics",{},[&](rhi::ICommandRecorder&){events.push_back(99);},[&](rhi::ICommandRecorder&){events.push_back(4);});

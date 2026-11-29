@@ -36,6 +36,7 @@
 #include "rhi/UploadRingBuffer.hpp"
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/WorkerCommandPools.hpp"
+#include "rhi/GraphQueueSubmission.hpp"
 #include "render/RecordingWorkerPool.hpp"
 #if AZURE_WITH_EDITOR
 #include "devtools/ShaderHotReloader.hpp"
@@ -391,6 +392,7 @@ private:
     std::vector<HudVertex> hudScratch_;
     std::unique_ptr<azurerender::TransientResourcePool> capturePool_;
     std::unique_ptr<azurerender::TransientResourcePool> viewGraphPool_;
+    std::array<std::unique_ptr<azurerender::rhi::GraphQueueSubmission>, kMaxFramesInFlight> graphQueues_;
     std::uint64_t captureSerial_ = 0;
     VkDeviceSize readbackBufferSize_ = 0;
     std::array<std::uint32_t, kMaxFramesInFlight> hudVertexCounts_{};

@@ -170,6 +170,10 @@ public:
     bool supportsDynamicRendering() const noexcept override { return dynamicRendering_.begin && dynamicRendering_.end; }
     void beginDynamicRendering(const VkRenderingInfo& info) override;
     void endDynamicRendering() override;
+    void setCommandBuffer(VkCommandBuffer command) noexcept {
+        commandBuffer_ = command;
+        invalidatePipelineBindings();
+    }
     void invalidatePipelineBindings() noexcept {
         boundGraphicsPipeline_ = VK_NULL_HANDLE;
         boundComputePipeline_ = VK_NULL_HANDLE;

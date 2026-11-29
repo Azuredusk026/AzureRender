@@ -1354,6 +1354,7 @@ void AzureRenderApp::cleanup() {
                 postProcessDescriptorSetLayout_,
                 nullptr);
         }
+        for (auto& queues : graphQueues_) queues.reset();
         viewGraphPool_.reset();
         capturePool_.reset();
         uploadRing_.shutdown();

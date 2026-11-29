@@ -27,6 +27,8 @@ struct RenderGraphUse {
     VkImageLayout attachmentFinalLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 };
 
+enum class RenderGraphQueue { Graphics, AsyncCompute };
+
 struct RenderGraphPass {
     std::string name;
     std::vector<std::uint32_t> reads;
@@ -38,6 +40,7 @@ struct RenderGraphPass {
     bool parallelRecording = false;
     rhi::RenderPassBeginDesc renderPass;
     bool graphicsPass = false;
+    RenderGraphQueue queue = RenderGraphQueue::Graphics;
     std::vector<std::function<void(rhi::ICommandRecorder&)>> recordingChunks;
     std::function<void(rhi::ICommandRecorder&)> afterRenderPass;
 };
@@ -81,19 +84,23 @@ public:
     PassId addGraphicsPass(std::string name, rhi::RenderPassBeginDesc renderPass,
         std::function<void(rhi::ICommandRecorder&)> draws,
         std::function<void(rhi::ICommandRecorder&)> after = {});
+    void setQueue(PassId pass, RenderGraphQueue queue);
+    [[nodiscard]] bool usesComputeQueue() const noexcept { return splitQueues_; }
     void setRecordingChunks(PassId pass,
         std::vector<std::function<void(rhi::ICommandRecorder&)>> chunks);
     void dependsOn(PassId pass, PassId prerequisite);
     void execute(rhi::ICommandRecorder* recorder = nullptr,
         const std::function<bool(PassId)>& executeRecorded = {},
         bool useFullInlineCallback = false,
-        const std::function<void(PassId, bool)>& passBoundary = {}) const;
+        const std::function<void(PassId, bool)>& passBoundary = {},
+        const std::function<rhi::ICommandRecorder&(RenderGraphQueue)>& selectQueue = {}) const;
     void read(PassId pass, ResourceId resource);
     void write(PassId pass, ResourceId resource);
     void attachment(PassId pass, ResourceId resource, RenderGraphUsage usage, VkImageLayout finalLayout);
     void use(PassId pass, ResourceId resource, RenderGraphUsage usage, bool write);
 
-    [[nodiscard]] bool compile(std::string& error);
+    [[nodiscard]] bool compile(std::string& error, std::uint32_t graphicsFamily = VK_QUEUE_FAMILY_IGNORED,
+                               std::uint32_t computeFamily = VK_QUEUE_FAMILY_IGNORED);
     [[nodiscard]] const std::vector<PassId>& executionOrder() const noexcept {
         return executionOrder_;
     }
@@ -126,6 +133,14 @@ private:
     TransientPlan planTransientSlots() const;
     ResourceId addTransient(std::string name, const TransientDescription& description);
     bool isBuffer(ResourceId resource) const;
+    struct OwnershipBatch {
+        std::vector<RenderGraphBarrier> images;
+        std::vector<RenderGraphBufferBarrier> buffers;
+    };
+    void recordOwnership(const OwnershipBatch&, rhi::ICommandRecorder&) const;
+    bool splitQueues_ = false;
+    OwnershipBatch initialRelease_, finalAcquire_;
+    std::vector<OwnershipBatch> releases_;
     bool compiled_ = false;
     bool realized_ = false;
     bool valid(PassId pass, ResourceId resource, std::string& error) const;

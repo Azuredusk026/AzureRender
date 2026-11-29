@@ -3,6 +3,7 @@
 #include <vulkan/vulkan.h>
 
 #include <chrono>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -17,6 +18,7 @@ class RenderGraph;
 namespace rhi {
 class VulkanCommandRecorder;
 class WorkerCommandPools;
+class GraphQueueSubmission;
 }
 
 struct ViewRecordingTimestamps {
@@ -35,6 +37,10 @@ struct ViewRecordingRequest {
     ViewRecordingTimestamps timestamps;
     TransientResourcePool* transientResources = nullptr;
     std::uint64_t submission = 0;
+    std::uint32_t graphicsFamily = VK_QUEUE_FAMILY_IGNORED;
+    std::uint32_t computeFamily = VK_QUEUE_FAMILY_IGNORED;
+    rhi::GraphQueueSubmission* queues = nullptr;
+    std::function<void(VkCommandBuffer)> setCommandBuffer;
 };
 
 struct ViewRecordingMetrics {

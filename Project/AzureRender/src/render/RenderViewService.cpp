@@ -166,6 +166,10 @@ RenderViewService::RenderViewService(RenderContext base,Factory factory,std::fun
     state_->pipelineFactory = std::move(pipelineFactory);
     state_->pending.reserve(capacity);
 }
+void RenderViewService::setScheduledCommandBuffer(VkCommandBuffer command) {
+    for (auto& pending : state_->pending) pending.view->context.commandBuffer = command;
+}
+
 RenderViewService::~RenderViewService(){
     if(state_){try{state_->waitIdle();state_->retired.clear();for(auto& slot:state_->slots)slot.view.reset();}catch(...){std::terminate();}}
 }
