@@ -2,9 +2,6 @@
 #include <deque>
 #include <filesystem>
 
-#ifndef AZURE_WITH_EDITOR
-#define AZURE_WITH_EDITOR 1
-#endif
 #include "AzureRenderOptions.hpp"
 #include "app/ApplicationFrontend.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
@@ -39,11 +36,6 @@
 #include "rhi/WorkerCommandPools.hpp"
 #include "rhi/GraphQueueSubmission.hpp"
 #include "render/RecordingWorkerPool.hpp"
-#if AZURE_WITH_EDITOR
-#include "devtools/ShaderHotReloader.hpp"
-#include "editor/preview/AssetThumbnailService.hpp"
-#include "editor/EditorRenderResourceState.hpp"
-#endif
 
 #include <GLFW/glfw3.h>
 
@@ -56,6 +48,7 @@
 #include <vector>
 
 namespace azurerender {
+struct EditorHostState;
 class EditorFrontend;
 class PlayerFrontend;
 class EditorSession;
@@ -83,9 +76,7 @@ public:
 
     void run(const AzureRenderOptions& options = {});
     void run(const AzureRenderOptions& options, const std::filesystem::path& saveRoot);
-#if AZURE_WITH_EDITOR
     std::shared_ptr<azurerender::EditorContext> showProjectCenter(const AzureRenderOptions& options, const std::string& initialProject = {});
-#endif
     [[nodiscard]] const azurerender::RenderSettings& currentRenderSettings()
         const { return effectiveRenderSettings_; }
 
@@ -96,23 +87,12 @@ private:
     bool referenceSceneObjectVisibilityPrograms_=false;
     std::shared_ptr<const azurerender::ScreenObjectVisibilityNumerics> referenceObjectVisibilityNumerics_;
     void applyProjectReferenceViews(const azurerender::ProjectReferenceViews&);
-#if AZURE_WITH_EDITOR
-    std::unique_ptr<azurerender::ShaderHotReloader> shaderReloader_;
-    std::unique_ptr<azurerender::RenderViewService> renderViews_;
-    std::unique_ptr<azurerender::AssetThumbnailService> thumbnails_;
-    std::vector<azurerender::RenderViewHandle> toolViews_;
-    std::uint64_t cameraPreview_=0;
-    std::string activeShaderDirectory_,previewDiagnostic_;
-    std::uint64_t shaderReplacements_=0;
-    std::uint64_t previewDocumentRevision_=0;
-    nlohmann::json toolViewDescriptors_,devtoolsReport_=nlohmann::json::object();
     void initializeDevtools();
     void pollDevtools();
     void finishDevtools();
     void invalidatePreviews(bool keepCurrentThumbnails=false);
     nlohmann::json previewOperation(const std::string&,const nlohmann::json&);
     azurerender::RenderViewDescriptor previewDescriptor(const nlohmann::json&);
-#endif
     std::uint64_t graphicsSubmission_=0,graphicsCompleted_=0;
     std::array<std::uint64_t,2> graphicsFrameSubmissions_{};
     azurerender::SettingRegistry playerSettings_;
@@ -229,14 +209,9 @@ private:
     static_assert(sizeof(HudVertex) == 12);
 
     azurerender::HostFrontendFactory frontendFactory_;
+    azurerender::EditorHostState* editorState_=nullptr; // Owned by the editor frontend.
     std::unique_ptr<azurerender::ApplicationFrontend> applicationFrontend_;
     std::unique_ptr<azurerender::HostFrontend> frontend_;
-#if AZURE_WITH_EDITOR
-    std::unique_ptr<azurerender::ImGuiEditorLayer> editorLayer_;
-    std::array<float,3> savedEditorCamera_{},savedEditorTarget_{};
-    bool editorWasPlaying_=false;
-    float editorCameraNear_=0,editorCameraFar_=0;
-#endif
     azurerender::RuntimeLifecycle runtime_;
     azurerender::SceneDocument playerSceneScratch_;
     azurerender::ModuleAssembly runtimeModules_;
@@ -250,23 +225,11 @@ private:
     std::unique_ptr<azurerender::PresentationRuntime> presentationRuntime_;
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
-#if AZURE_WITH_EDITOR
-    std::unique_ptr<azurerender::EditorAutomation> editorAutomation_;
-#endif
     std::string gameUiPath_;
-#if AZURE_WITH_EDITOR
-    azurerender::EditorRenderResourceState editorRenderResources_;
-    azurerender::EditorRenderResourceState rejectedEditorResources_;
-    struct EditorSceneReload;
-    std::unique_ptr<EditorSceneReload> editorSceneReload_;
-    std::shared_ptr<const azurerender::scene::SceneDescription> editorDisplayedScene_;
-    bool editorReloadQueued_=false;
-    bool preservingEditorScene_=false;
     void requestEditorSceneReload(bool retainCompatiblePreviews);
     void rebuildEditorSceneRenderer();
     void advanceEditorSceneReload();
     void discardEditorSceneReload(bool restart=false);
-#endif
     std::uint64_t gameplayFrame_=0,uiSerial_=0,uiDrawCalls_=0,animationFrames_=0,audioStarts_=0;
     std::uint64_t editorPreviewFrames_=0;
     std::vector<std::string> presentationErrors_;

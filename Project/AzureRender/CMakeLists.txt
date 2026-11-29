@@ -1040,18 +1040,12 @@ add_library(AzureEditor STATIC
     src/editor/ImGuiEditorLayer.cpp
 )
 set(AZURE_HOST_SOURCES
-    src/app/LocalMediaService.cpp
     src/app/AzureRenderDevtools.cpp
     src/app/AzureRenderSettings.cpp
     src/app/AzureRenderValidation.cpp
     src/app/AzureRenderApp.cpp
-    src/app/AzureRenderDevice.cpp
     src/app/AzureRenderGameplay.cpp
-    src/app/AzureRenderCapture.cpp
-    src/app/AzureRenderDescriptors.cpp
     src/app/AzureRenderFrame.cpp
-    src/app/AzureRenderPipeline.cpp
-    src/app/AzureRenderResources.cpp
     src/app/AzureRenderSupport.cpp
 )
 
@@ -1089,13 +1083,24 @@ if(TARGET imgui::imgui)
     target_link_libraries(AzureEditor PUBLIC imgui::imgui)
     target_compile_definitions(AzureEditor PRIVATE AZURERENDER_HAS_IMGUI=1)
 endif()
-add_library(AzureRenderHost STATIC ${AZURE_HOST_SOURCES} src/app/EditorFrontend.cpp)
+add_library(AzureRenderEngine OBJECT
+    src/app/LocalMediaService.cpp
+    src/app/AzureRenderDevice.cpp
+    src/app/AzureRenderCapture.cpp
+    src/app/AzureRenderDescriptors.cpp
+    src/app/AzureRenderPipeline.cpp
+    src/app/AzureRenderResources.cpp
+)
+target_link_libraries(AzureRenderEngine PRIVATE AzureRuntime AzurePlatform AzureProjectRuntime AzureValidation)
+target_include_directories(AzureRenderEngine PRIVATE "${TINYGLTF_INCLUDE_DIR}" "${STB_INCLUDE_DIR}")
+
+add_library(AzureRenderHost STATIC ${AZURE_HOST_SOURCES} $<TARGET_OBJECTS:AzureRenderEngine> src/app/EditorFrontend.cpp)
 target_link_libraries(AzureRenderHost PUBLIC AzureRuntime AzurePlatform AzureEditor AzureValidation AzureDevtools)
 target_compile_definitions(AzureRenderHost PUBLIC AZURE_WITH_EDITOR=1)
 if(TARGET imgui::imgui)
     target_compile_definitions(AzureRenderHost PRIVATE AZURERENDER_HAS_IMGUI=1)
 endif()
-add_library(AzurePlayerHost STATIC ${AZURE_HOST_SOURCES} src/app/PlayerFrontend.cpp)
+add_library(AzurePlayerHost STATIC ${AZURE_HOST_SOURCES} $<TARGET_OBJECTS:AzureRenderEngine> src/app/PlayerFrontend.cpp)
 target_link_libraries(AzurePlayerHost PUBLIC AzureRuntime AzurePlatform AzureProjectRuntime AzureValidation)
 target_compile_definitions(AzurePlayerHost PUBLIC AZURE_WITH_EDITOR=0)
 foreach(AZURE_HOST_TARGET AzureRenderHost AzurePlayerHost)

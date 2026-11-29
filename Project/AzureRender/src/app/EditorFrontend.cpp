@@ -1,3 +1,4 @@
+#include "app/EditorHostState.hpp"
 #include "app/ApplicationFrontend.hpp"
 #include "app/AzureRenderApp.hpp"
 #include "app/AzureRenderInternal.hpp"
@@ -14,12 +15,12 @@ namespace azurerender {
 using namespace internal;
 class EditorFrontend final : public ApplicationFrontend {
 public:
-    explicit EditorFrontend(AzureRenderApp& app):app_(app){}
+    explicit EditorFrontend(AzureRenderApp& app):app_(app){app_.editorState_=&state_;}
     void configureAutomation() override {
         const auto& path=app_.runOptions_.editorActionsPath;
-        if(!path.empty())app_.editorAutomation_=std::make_unique<EditorAutomation>(path);
+        if(!path.empty())state_.editorAutomation=std::make_unique<EditorAutomation>(path);
     }
-    bool automationComplete() const override {return !app_.editorAutomation_||app_.editorAutomation_->complete();}
+    bool automationComplete() const override {return !state_.editorAutomation||state_.editorAutomation->complete();}
     bool shouldClose() override {
         auto* session=app_.runOptions_.editorSession.get();
         if(app_.frontend_->shouldClose()){
@@ -31,7 +32,7 @@ public:
     }
     void pollEvents() override {
         app_.frontend_->pollEvents();
-        for(auto& drop:app_.frontend_->consumeFileDrops())if(app_.editorLayer_)app_.editorLayer_->queueFileDrop(std::move(drop));
+        for(auto& drop:app_.frontend_->consumeFileDrops())if(state_.editorLayer)state_.editorLayer->queueFileDrop(std::move(drop));
     }
     void attachSession() override;
     void detachSession() override {
@@ -40,6 +41,7 @@ public:
     void initializeInterface() override;
     void initializeDeveloperViews() override {app_.initializeDevtools();}
 private:
+    EditorHostState state_;
     AzureRenderApp& app_;
 };
 void EditorFrontend::attachSession() {
@@ -67,7 +69,7 @@ void EditorFrontend::initializeInterface() {
     if (!app_.editorUiEnabled_) {
         return;
     }
-    if (app_.editorLayer_ == nullptr) {
+    if (state_.editorLayer == nullptr) {
         auto& context=app_.runOptions_.editorSession->context();
         if(context.isProject())for(std::size_t i=0;i<context.scene().nodes.size();++i) {
             const auto data=context.componentData(context.scene().nodes[i].id,"azure.character");
@@ -76,13 +78,13 @@ void EditorFrontend::initializeInterface() {
                 app_.runOptions_.editorSession->edit("viewport.frame-selection");break;
             }
         }
-        app_.editorLayer_ = std::make_unique<azurerender::ImGuiEditorLayer>(app_.runOptions_.editorSession);
+        state_.editorLayer = std::make_unique<azurerender::ImGuiEditorLayer>(app_.runOptions_.editorSession);
         std::vector<std::string> features;
         for (const auto& entry : azurerender::BuiltinRendererCatalog::createFeatureRegistry().descriptors())
             features.push_back(entry.id);
-        app_.editorLayer_->setRenderCatalog(azurerender::BuiltinRendererCatalog::pipelineDefaults(), std::move(features));
+        state_.editorLayer->setRenderCatalog(azurerender::BuiltinRendererCatalog::pipelineDefaults(), std::move(features));
     }
-    app_.editorLayer_->initialize(
+    state_.editorLayer->initialize(
         app_.frontend_->nativeHandle(),
         app_.instance_,
         app_.physicalDevice_,
@@ -97,9 +99,9 @@ void EditorFrontend::initializeInterface() {
     glfwSetKeyCallback(app_.frontend_->nativeHandle(), [](GLFWwindow* window, int key, int scan, int action, int mods) {
         const auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(window));
         constexpr int editorShortcutModifiers = GLFW_MOD_CONTROL | GLFW_MOD_ALT | GLFW_MOD_SUPER;
-        if (app && app->editorLayer_ && app->gameUi_
-            && (app->editorLayer_->acceptsGameInput()
-                || (app->editorLayer_->acceptsViewportShortcuts() && app->gameUi_->wantsKeyboard()))
+        if (app && app->editorState_->editorLayer && app->gameUi_
+            && (app->editorState_->editorLayer->acceptsGameInput()
+                || (app->editorState_->editorLayer->acceptsViewportShortcuts() && app->gameUi_->wantsKeyboard()))
             && (mods & editorShortcutModifiers) == 0 && action != GLFW_RELEASE
             && app->gameUi_->wantsNavigationKey(key)) {
             AzureRenderApp::keyCallback(window, key, scan, action, mods);
@@ -108,7 +110,7 @@ void EditorFrontend::initializeInterface() {
         ImGui_ImplGlfw_KeyCallback(window, key, scan, action, mods);
     });
 #endif
-    app_.editorLayer_->setViewportImages(
+    state_.editorLayer->setViewportImages(
         app_.editorViewportSampler_,
         app_.editorViewportImageViews_,
         app_.renderExtent_.width,

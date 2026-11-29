@@ -6,6 +6,7 @@
 #include "ecs/GameComponents.hpp"
 #include "render/CameraProjection.hpp"
 #if AZURE_WITH_EDITOR
+#include "app/EditorHostState.hpp"
 #include "editor/EditorCameraController.hpp"
 #include "editor/viewport/EditorCameraService.hpp"
 #endif
@@ -58,7 +59,7 @@ void AzureRenderApp::drawFrame() {
     if (viewGraphPool_) viewGraphPool_->retireFrame(graphicsCompleted_);
 #if AZURE_WITH_EDITOR
     pollDevtools();
-    if(editorLayer_)editorLayer_->completePreviewTextures(graphicsCompleted_);
+    if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(graphicsCompleted_);
 #endif
     const auto fenceEnd = std::chrono::steady_clock::now();
     if (runOptions_.gpuTimingEnabled)
@@ -75,7 +76,7 @@ void AzureRenderApp::drawFrame() {
     if(runOptions_.editorSession && runOptions_.editorSession->editCameraActive()){
         auto& session=*runOptions_.editorSession;session.synchronizeViewportCamera(cameraPosition_,cameraTarget_);
         if(session.consumeViewportViewChange()){cameraPosition_=session.viewportView().position;cameraTarget_=session.viewportView().target;autoRotate_=false;}
-        if(editorCameraFar_>0){session.viewportView().nearPlane=editorCameraNear_;session.viewportView().farPlane=editorCameraFar_;}
+        if(editorState_->editorCameraFar>0){session.viewportView().nearPlane=editorState_->editorCameraNear;session.viewportView().farPlane=editorState_->editorCameraFar;}
         effectiveRenderSettings_.cameraView=session.viewportView();effectiveRenderSettings_.cameraNear=session.viewportView().nearPlane;effectiveRenderSettings_.cameraFar=session.viewportView().farPlane;
     }
 #endif
@@ -95,15 +96,15 @@ void AzureRenderApp::drawFrame() {
         const bool fullReload=session.consumeAssetReloadRequest();
         if (!session.playing()) {
             if (fullReload || changedAssets)
-                requestEditorSceneReload(!fullReload && previewDocumentRevision_==revisionBeforeAssetScan);
+                requestEditorSceneReload(!fullReload && editorState_->previewDocumentRevision==revisionBeforeAssetScan);
             advanceEditorSceneReload();
         } else if (fullReload || changedAssets) {
             if(changedAssets)session.context().log("Asset reload requested; changed files: "+std::to_string(changedAssets));
-            invalidatePreviews(!fullReload && previewDocumentRevision_==revisionBeforeAssetScan);
+            invalidatePreviews(!fullReload && editorState_->previewDocumentRevision==revisionBeforeAssetScan);
             rebuildEditorSceneRenderer();
         }
         std::string captureLabel;
-        if (!editorSceneReload_ && !editorReloadQueued_ && session.consumeCaptureRequest(captureLabel)) {
+        if (!editorState_->editorSceneReload && !editorState_->editorReloadQueued && session.consumeCaptureRequest(captureLabel)) {
             pendingScreenshotLabel_ = std::move(captureLabel);
             screenshotRequested_ = true;
         }
@@ -164,20 +165,20 @@ void AzureRenderApp::drawFrame() {
         updateTechnicalSequenceState(capturedFrames_);
     }
 #if AZURE_WITH_EDITOR
-    if (editorLayer_ != nullptr) {
-        editorLayer_->setViewportImageIndex(imageIndex);
-        editorLayer_->setPreviewSubmission(graphicsSubmission_+1);
-        editorLayer_->setCameraState(cameraPosition_,cameraTarget_);
+    if (editorState_->editorLayer != nullptr) {
+        editorState_->editorLayer->setViewportImageIndex(imageIndex);
+        editorState_->editorLayer->setPreviewSubmission(graphicsSubmission_+1);
+        editorState_->editorLayer->setCameraState(cameraPosition_,cameraTarget_);
         const auto view=azurerender::characterView(effectiveRenderSettings_,cameraPosition_,cameraTarget_);
         const auto projection=azurerender::characterProjection(effectiveRenderSettings_,static_cast<float>(renderExtent_.width)/renderExtent_.height);
         runOptions_.editorSession->context().setViewportCameraMatrices(view,projection);
         runOptions_.editorSession->context().setDebugProjection(multiply(projection,view));
-        editorLayer_->newFrame((fixedSimulation_||runOptions_.fixedFrameStep)?fixedDeltaSeconds_:0.F);
+        editorState_->editorLayer->newFrame((fixedSimulation_||runOptions_.fixedFrameStep)?fixedDeltaSeconds_:0.F);
         const auto* renderState=sceneRenderer_?sceneRenderer_->sceneState():nullptr;
-        editorLayer_->setRenderProgress(renderState?renderState->accumulatedSamples:0,renderState?renderState->targetSamples:0);
-        editorLayer_->drawPanels();
+        editorState_->editorLayer->setRenderProgress(renderState?renderState->accumulatedSamples:0,renderState?renderState->targetSamples:0);
+        editorState_->editorLayer->drawPanels();
         azurerender::EditorViewportInput viewportInput =
-            editorLayer_->consumeViewportInput();
+            editorState_->editorLayer->consumeViewportInput();
         auto& session=*runOptions_.editorSession;
         if(session.editCameraActive() && session.consumeViewportViewChange()){cameraPosition_=session.viewportView().position;cameraTarget_=session.viewportView().target;autoRotate_=false;}
         if(session.consumeFrameSelection() && session.editCameraActive()) {
@@ -192,9 +193,9 @@ void AzureRenderApp::drawFrame() {
             });
             if(bounds.valid){
                 const float radius=.5F*vectorLength(subtract(bounds.bounds.maximum,bounds.bounds.minimum));
-                editorCameraNear_=std::max(.00001F,std::min(effectiveRenderSettings_.cameraNear,radius*.001F));
-                editorCameraFar_=std::max(effectiveRenderSettings_.cameraFar,radius*100.F);
-                effectiveRenderSettings_.cameraNear=editorCameraNear_;effectiveRenderSettings_.cameraFar=editorCameraFar_;
+                editorState_->editorCameraNear=std::max(.00001F,std::min(effectiveRenderSettings_.cameraNear,radius*.001F));
+                editorState_->editorCameraFar=std::max(effectiveRenderSettings_.cameraFar,radius*100.F);
+                effectiveRenderSettings_.cameraNear=editorState_->editorCameraNear;effectiveRenderSettings_.cameraFar=editorState_->editorCameraFar;
             }
             auto& editorView=session.viewportView();editorView.nearPlane=effectiveRenderSettings_.cameraNear;editorView.farPlane=effectiveRenderSettings_.cameraFar;
             const auto framed=azurerender::EditorCameraService::frameSelection(editorView,bounds,static_cast<float>(renderExtent_.width)/renderExtent_.height);
@@ -206,7 +207,7 @@ void AzureRenderApp::drawFrame() {
             autoRotate_ = false;
         }
         if(session.editCameraActive()){session.synchronizeViewportCamera(cameraPosition_,cameraTarget_);effectiveRenderSettings_.cameraView=session.viewportView();}
-        editorLayer_->setCameraState(cameraPosition_,cameraTarget_);
+        editorState_->editorLayer->setCameraState(cameraPosition_,cameraTarget_);
         if (viewportInput.pickRequested) {
             pendingPickRequested_ = true;
             pendingPickAdditive_ = viewportInput.pickAdditive;
@@ -215,7 +216,7 @@ void AzureRenderApp::drawFrame() {
         }
         std::uint32_t viewportWidth = 0;
         std::uint32_t viewportHeight = 0;
-        if (editorLayer_->consumeViewportResizeRequest(
+        if (editorState_->editorLayer->consumeViewportResizeRequest(
                 viewportWidth, viewportHeight)) {
             requestedEditorViewportExtent_ = {
                 viewportWidth,
@@ -258,7 +259,7 @@ void AzureRenderApp::drawFrame() {
         if (viewGraphPool_) viewGraphPool_->abandonFrame(graphicsSubmission_ + 1);
         if(roomGlitchViews_)roomGlitchViews_->cancel(graphicsSubmission_+1);
 #if AZURE_WITH_EDITOR
-        if(renderViews_)renderViews_->cancel(graphicsSubmission_+1);
+        if(editorState_->renderViews)editorState_->renderViews->cancel(graphicsSubmission_+1);
 #endif
         if(sceneRenderer_)sceneRenderer_->onFrameAbandoned();
         if(temporalReconstruction_)temporalReconstruction_->cancel();
@@ -299,7 +300,7 @@ void AzureRenderApp::drawFrame() {
     if(sceneRenderer_)sceneRenderer_->onFrameSubmitted(graphicsSubmission_);
     if(temporalReconstruction_)temporalReconstruction_->commit(graphicsSubmission_);
 #if AZURE_WITH_EDITOR
-    if(renderViews_)renderViews_->submitted(graphicsSubmission_);
+    if(editorState_->renderViews)editorState_->renderViews->submitted(graphicsSubmission_);
 #endif
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();
@@ -381,7 +382,7 @@ void AzureRenderApp::drawFrame() {
     }
     if (editorViewportResizeRequested_
 #if AZURE_WITH_EDITOR
-        && !editorSceneReload_
+        && !editorState_->editorSceneReload
 #endif
     ) {
         editorViewportResizeRequested_ = false;
@@ -1135,7 +1136,7 @@ void AzureRenderApp::recordCommandBuffer(
     }
 #if AZURE_WITH_EDITOR
     // All views consume the same snapshot after the host advances simulation.
-    if(renderViews_)renderViews_->schedule(graph,frame,sceneContext,graphicsSubmission_+1);
+    if(editorState_->renderViews)editorState_->renderViews->schedule(graph,frame,sceneContext,graphicsSubmission_+1);
 #endif
     std::optional<azurerender::RenderViewSample> glitchInput;
     if (glitch && glitch->cameraActive) {
@@ -1457,7 +1458,7 @@ void AzureRenderApp::recordCommandBuffer(
     if (glitchInput) graph.use(composite,glitchInput->resource,azurerender::RenderGraphUsage::Sampled,false);
     const auto editor = graph.addPass("editor-ui", [&] {
 #if AZURE_WITH_EDITOR
-    if (editorUiEnabled_ && editorLayer_ != nullptr) {
+    if (editorUiEnabled_ && editorState_->editorLayer != nullptr) {
         VkClearValue editorClear{};
         editorClear.color.float32[0] = 0.035F;
         editorClear.color.float32[1] = 0.040F;
@@ -1480,7 +1481,7 @@ void AzureRenderApp::recordCommandBuffer(
         editorScissor.extent = swapchainExtent_;
         vkCmdSetViewport(commandBuffer, 0, 1, &editorViewport);
         vkCmdSetScissor(commandBuffer, 0, 1, &editorScissor);
-        editorLayer_->render(commandBuffer);
+        editorState_->editorLayer->render(commandBuffer);
         vkCmdEndRenderPass(commandBuffer);
     }
 #endif
@@ -1527,7 +1528,7 @@ void AzureRenderApp::recordCommandBuffer(
             sceneContext.commandBuffer = next;
             if (roomGlitchViews_) roomGlitchViews_->setScheduledCommandBuffer(next);
 #if AZURE_WITH_EDITOR
-            if (renderViews_) renderViews_->setScheduledCommandBuffer(next);
+            if (editorState_->renderViews) editorState_->renderViews->setScheduledCommandBuffer(next);
 #endif
         };
     }

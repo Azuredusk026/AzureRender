@@ -3,6 +3,7 @@
 #include "AzureRenderApp.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #if AZURE_WITH_EDITOR
+#include "app/EditorHostState.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/EditorSession.hpp"
 #endif
@@ -170,9 +171,9 @@ bool AzureRenderApp::recreateSwapchain() {
     releasePreparedRenderer();
 #if AZURE_WITH_EDITOR
     invalidatePreviews();graphicsCompleted_=graphicsSubmission_;
-    if(renderViews_)renderViews_->complete(graphicsCompleted_);
-    if (editorLayer_ != nullptr) {
-        editorLayer_->shutdownVulkan();
+    if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+    if (editorState_->editorLayer != nullptr) {
+        editorState_->editorLayer->shutdownVulkan();
     }
 #endif
     const auto previousFormat = swapchainFormat_;
@@ -242,8 +243,8 @@ void AzureRenderApp::recreateEditorViewportResources() {
     graphicsCompleted_=graphicsSubmission_;
     releasePreparedRenderer();
 #if AZURE_WITH_EDITOR
-    if (editorLayer_ != nullptr) {
-        editorLayer_->clearViewportImages();
+    if (editorState_->editorLayer != nullptr) {
+        editorState_->editorLayer->clearViewportImages();
     }
 #endif
     cleanupEditorViewportResources(false);
@@ -260,7 +261,7 @@ void AzureRenderApp::recreateEditorViewportResources() {
     createMultisampleResources();
     if(sceneRenderer_){azurerender::RenderContext context;buildRenderContext(context);sceneRenderer_->onSwapchainRecreate(context);}
 #if AZURE_WITH_EDITOR
-    editorLayer_->setViewportImages(
+    editorState_->editorLayer->setViewportImages(
         editorViewportSampler_,
         editorViewportImageViews_,
         renderExtent_.width,

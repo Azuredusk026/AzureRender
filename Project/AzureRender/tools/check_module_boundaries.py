@@ -23,8 +23,9 @@ ALLOWED = {
     'AzureGameplay': {'AzureFoundation', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime'},
     'AzureProjectRuntime': {'AzureFoundation', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting', 'AzureScriptingHost'},
     'AzureEditor': {'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureAI'},
-    'AzurePlayerHost': {'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation'},
-    'AzureRenderHost': {'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureEditor', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation', 'AzureAI', 'AzureDevtools', 'AzureProcedural'},
+    'AzureRenderEngine': {'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation'},
+    'AzurePlayerHost': {'AzureRenderEngine', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation'},
+    'AzureRenderHost': {'AzureRenderEngine', 'AzureUi', 'AzureFoundation', 'AzurePlatform', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime', 'AzureEditor', 'AzureGameplay', 'AzureProjectRuntime', 'AzureValidation', 'AzureAI', 'AzureDevtools', 'AzureProcedural'},
 }
 
 # These object targets are shipped as part of the same SDK library.
@@ -44,7 +45,7 @@ def allowed_edge(source, destination):
 
 # CMake's codemodel includes the script libraries linked through project assembly.
 # Header ownership still prevents runtime core from consuming backend headers.
-for script_consumer in ('AzureEditor','AzurePlayerHost','AzureRenderHost'):
+for script_consumer in ('AzureEditor','AzurePlayerHost','AzureRenderHost','AzureRenderEngine'):
     ALLOWED[script_consumer].update({'AzureScriptingHost','AzureLuaScripting','AzureManagedScripting'})
 
 def effective_includes(text, definitions):

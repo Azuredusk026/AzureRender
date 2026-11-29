@@ -2,6 +2,7 @@
 #include "extensions/ISceneRenderer.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #if AZURE_WITH_EDITOR
+#include "app/EditorHostState.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorAutomation.hpp"
@@ -11,7 +12,7 @@
 void AzureRenderApp::initializeValidation() {
     bool editorQueries=false;
 #if AZURE_WITH_EDITOR
-    editorQueries=editorAutomation_&&editorAutomation_->needsObservations();
+    editorQueries=editorState_->editorAutomation&&editorState_->editorAutomation->needsObservations();
 #endif
     if(runOptions_.validationScript.empty()&&runOptions_.validationTokenEnvironment.empty()&&!editorQueries)return;
     using namespace azurerender;
@@ -84,7 +85,7 @@ void AzureRenderApp::initializeValidation() {
         observations->add("document.contentHash",[session]{return ObservationValue(session->edits().version().contentHash);});
         observations->add("document.version",[session]{return ObservationValue(session->edits().version().describe().dump());});
         observations->add("selection.id",[session]{const auto* node=session->context().selectedNode();return ObservationValue(node?node->id:std::string());});
-        observations->add("editor.workspace",[this]{return ObservationValue(editorLayer_?editorLayer_->workspaceSnapshot(false).dump():std::string("{}"));});
+        observations->add("editor.workspace",[this]{return ObservationValue(editorState_->editorLayer?editorState_->editorLayer->workspaceSnapshot(false).dump():std::string("{}"));});
         observations->add("editor.dirty",[session]{return ObservationValue(session->context().dirty());});
         observations->add("editor.playing",[session]{return ObservationValue(session->playing());});
         observations->add("editor.building",[session]{return ObservationValue(session->building());});
@@ -106,12 +107,12 @@ void AzureRenderApp::initializeValidation() {
         const auto& event=request.at("event");
         std::string defaultDomain="game";
 #if AZURE_WITH_EDITOR
-        if(editorLayer_)defaultDomain="editor";
+        if(editorState_->editorLayer)defaultDomain="editor";
 #endif
         const auto domain=request.value("domain",defaultDomain);
         if(domain=="editor") {
 #if AZURE_WITH_EDITOR
-            if(editorLayer_){editorLayer_->queueInputEvent(event);return nlohmann::json{{"queued",true},{"domain",domain}};}
+            if(editorState_->editorLayer){editorState_->editorLayer->queueInputEvent(event);return nlohmann::json{{"queued",true},{"domain",domain}};}
 #endif
             throw std::logic_error("Editor input requires an editor host");
         }
@@ -163,8 +164,8 @@ void AzureRenderApp::initializeValidation() {
     };
     validation_ = std::make_unique<HostValidationSession>(std::move(observations), std::move(callbacks));
 #if AZURE_WITH_EDITOR
-    if (editorAutomation_) {
-        editorAutomation_->setObservations([this](const auto& name) {
+    if (editorState_->editorAutomation) {
+        editorState_->editorAutomation->setObservations([this](const auto& name) {
             return validation_->observations().query(name);
         });
     }

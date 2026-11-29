@@ -1,5 +1,6 @@
 #include "AzureRenderApp.hpp"
 #if AZURE_WITH_EDITOR
+#include "app/EditorHostState.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/ImGuiEditorLayer.hpp"
 #include "editor/preview/ThumbnailProviderRegistry.hpp"
@@ -70,24 +71,24 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
 }
 void AzureRenderApp::initializeDevtools(){
     RenderContext base;buildRenderContext(base);
-    renderViews_=std::make_unique<RenderViewService>(base,[](const std::string& id){return BuiltinRendererCatalog::createRegistry().create(id);},
+    editorState_->renderViews=std::make_unique<RenderViewService>(base,[](const std::string& id){return BuiltinRendererCatalog::createRegistry().create(id);},
         [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
-    if(!runOptions_.shaderReloadConfig.empty())shaderReloader_=std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(std::filesystem::u8path(runOptions_.shaderReloadConfig)));
+    if(!runOptions_.shaderReloadConfig.empty())editorState_->shaderReloader=std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(std::filesystem::u8path(runOptions_.shaderReloadConfig)));
     if(!runOptions_.previewViews.empty()){
         const auto path=std::filesystem::u8path(runOptions_.previewViews);
         if(std::filesystem::file_size(path)>2097152)throw std::invalid_argument("Preview descriptors exceed source budget");
-        std::ifstream input(path);input>>toolViewDescriptors_;
-        if(toolViewDescriptors_.at("schemaVersion")!=1 || !toolViewDescriptors_.at("views").is_array() || toolViewDescriptors_.at("views").size()>3)
+        std::ifstream input(path);input>>editorState_->toolViewDescriptors;
+        if(editorState_->toolViewDescriptors.at("schemaVersion")!=1 || !editorState_->toolViewDescriptors.at("views").is_array() || editorState_->toolViewDescriptors.at("views").size()>3)
             throw std::invalid_argument("Preview descriptors require version 1 and at most three views");
-        for(const auto& descriptor:toolViewDescriptors_.at("views")){const auto handle=renderViews_->create(previewDescriptor(descriptor));toolViews_.push_back(handle);renderViews_->request(handle);}
+        for(const auto& descriptor:editorState_->toolViewDescriptors.at("views")){const auto handle=editorState_->renderViews->create(previewDescriptor(descriptor));editorState_->toolViews.push_back(handle);editorState_->renderViews->request(handle);}
     }
     if(auto session=runOptions_.editorSession){
-        previewDocumentRevision_=session->context().revision();
-        thumbnails_=std::make_unique<AssetThumbnailService>(*renderViews_);
+        editorState_->previewDocumentRevision=session->context().revision();
+        editorState_->thumbnails=std::make_unique<AssetThumbnailService>(*editorState_->renderViews);
         session->setDeveloperServices({[this](std::uint64_t value){
-            PreviewImage image;const auto description=renderViews_->describe(value);
+            PreviewImage image;const auto description=editorState_->renderViews->describe(value);
             if(!description.at("renderCount").get<std::uint64_t>())return image;
-            image.handle=value;image.image=renderViews_->sample(value,graphicsSubmission_+1);image.sampler=screenAttachmentSampler_;
+            image.handle=value;image.image=editorState_->renderViews->sample(value,graphicsSubmission_+1);image.sampler=screenAttachmentSampler_;
             image.width=description.at("extent").at(0).get<std::uint32_t>();image.height=description.at("extent").at(1).get<std::uint32_t>();return image;
         },[this]{return previewOperation("developer.describe",nlohmann::json::object());},
             [this](const std::string& name,const nlohmann::json& parameters){return previewOperation(name,parameters);}});
@@ -95,34 +96,34 @@ void AzureRenderApp::initializeDevtools(){
 }
 nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,const nlohmann::json& parameters){
     if(operation=="developer.describe"){
-        auto views=nlohmann::json::array();for(const auto handle:toolViews_)views.push_back(renderViews_->describe(handle));
-        const auto status=shaderReloader_?shaderReloader_->status():ShaderReloadStatus{};
-        return {{"schemaVersion",1},{"shaderAvailable",static_cast<bool>(shaderReloader_)},{"shaderState",reloadStateName(status.state)},
-            {"shaderGeneration",status.activeGeneration},{"shaderReplacements",shaderReplacements_},{"shaderDiagnostic",status.diagnostic},
-            {"views",views},{"camera",cameraPreview_?renderViews_->describe(cameraPreview_):nlohmann::json(nullptr)},
-            {"thumbnails",thumbnails_?thumbnails_->describe():nlohmann::json::array()},
-            {"completedSubmission",graphicsCompleted_},{"diagnostic",previewDiagnostic_}};
+        auto views=nlohmann::json::array();for(const auto handle:editorState_->toolViews)views.push_back(editorState_->renderViews->describe(handle));
+        const auto status=editorState_->shaderReloader?editorState_->shaderReloader->status():ShaderReloadStatus{};
+        return {{"schemaVersion",1},{"shaderAvailable",static_cast<bool>(editorState_->shaderReloader)},{"shaderState",reloadStateName(status.state)},
+            {"shaderGeneration",status.activeGeneration},{"shaderReplacements",editorState_->shaderReplacements},{"shaderDiagnostic",status.diagnostic},
+            {"views",views},{"camera",editorState_->cameraPreview?editorState_->renderViews->describe(editorState_->cameraPreview):nlohmann::json(nullptr)},
+            {"thumbnails",editorState_->thumbnails?editorState_->thumbnails->describe():nlohmann::json::array()},
+            {"completedSubmission",graphicsCompleted_},{"diagnostic",editorState_->previewDiagnostic}};
     }
     if(operation=="developer.shader-rebuild"){
-        if(!shaderReloader_)throw EditRejection("Shader source service is unavailable");shaderReloader_->requestRebuild();return previewOperation("developer.describe",{});
+        if(!editorState_->shaderReloader)throw EditRejection("Shader source service is unavailable");editorState_->shaderReloader->requestRebuild();return previewOperation("developer.describe",{});
     }
     if(operation=="developer.shader-cancel"){
-        if(!shaderReloader_)throw EditRejection("Shader source service is unavailable");shaderReloader_->cancel();return true;
+        if(!editorState_->shaderReloader)throw EditRejection("Shader source service is unavailable");editorState_->shaderReloader->cancel();return true;
     }
     if(operation=="preview.create"){
-        const auto handle=renderViews_->create(previewDescriptor(parameters));toolViews_.push_back(handle);renderViews_->request(handle);return {{"handle",handle}};
+        const auto handle=editorState_->renderViews->create(previewDescriptor(parameters));editorState_->toolViews.push_back(handle);editorState_->renderViews->request(handle);return {{"handle",handle}};
     }
-    if(operation=="preview.request"){renderViews_->request(parameters.at("handle").get<std::uint64_t>());return true;}
-    if(operation=="preview.inspect")return renderViews_->describe(parameters.at("handle").get<std::uint64_t>());
+    if(operation=="preview.request"){editorState_->renderViews->request(parameters.at("handle").get<std::uint64_t>());return true;}
+    if(operation=="preview.inspect")return editorState_->renderViews->describe(parameters.at("handle").get<std::uint64_t>());
     if(operation=="preview.capture"){
         const auto handle=parameters.at("handle").get<std::uint64_t>();
         const auto label=parameters.at("label").get<std::string>();
         if(label.empty() || label.size()>128 || label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos)
             throw EditRejection("Preview label requires a portable basename");
-        const auto description=renderViews_->describe(handle);
+        const auto description=editorState_->renderViews->describe(handle);
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(view capture)");
-        graphicsCompleted_=graphicsSubmission_;renderViews_->complete(graphicsCompleted_);
-        auto pixels=renderViews_->readPixels(handle);
+        graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+        auto pixels=editorState_->renderViews->readPixels(handle);
         if(description.at("outputFormat")=="rgba8-linear")for(std::size_t i=0;i<pixels.size();++i)if(i%4!=3){
             const auto linear=pixels[i]/255.F;
             const auto encoded=linear<=.0031308F?linear*12.92F:1.055F*std::pow(linear,1.F/2.4F)-.055F;
@@ -134,23 +135,23 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
         return {{"path",output.u8string()},{"view",description}};
     }
     if(operation=="preview.resize"){
-        const auto extent=parameters.at("extent").get<std::array<std::uint32_t,2>>();renderViews_->resize(parameters.at("handle").get<std::uint64_t>(),{extent[0],extent[1]});return true;
+        const auto extent=parameters.at("extent").get<std::array<std::uint32_t,2>>();editorState_->renderViews->resize(parameters.at("handle").get<std::uint64_t>(),{extent[0],extent[1]});return true;
     }
     if(operation=="preview.release"){
         const auto handle=parameters.at("handle").get<std::uint64_t>();
-        if(std::find(toolViews_.begin(),toolViews_.end(),handle)==toolViews_.end())
+        if(std::find(editorState_->toolViews.begin(),editorState_->toolViews.end(),handle)==editorState_->toolViews.end())
             throw EditRejection("Release requires a view owned by preview.create; cached views use their owning service");
-        renderViews_->release(handle);
-        toolViews_.erase(std::remove(toolViews_.begin(),toolViews_.end(),handle),toolViews_.end());return true;
+        editorState_->renderViews->release(handle);
+        editorState_->toolViews.erase(std::remove(editorState_->toolViews.begin(),editorState_->toolViews.end(),handle),editorState_->toolViews.end());return true;
     }
     if(operation=="preview.camera"){
-        if(!parameters.at("enabled").get<bool>()){if(cameraPreview_)renderViews_->release(cameraPreview_);cameraPreview_=0;return nullptr;}
-        if(!cameraPreview_){auto descriptor=previewDescriptor(parameters);descriptor.extent={320,180};cameraPreview_=renderViews_->create(descriptor);}
-        renderViews_->setCamera(cameraPreview_,parameters.value("position",cameraPosition_),parameters.value("target",cameraTarget_));
-        renderViews_->request(cameraPreview_);return {{"handle",cameraPreview_}};
+        if(!parameters.at("enabled").get<bool>()){if(editorState_->cameraPreview)editorState_->renderViews->release(editorState_->cameraPreview);editorState_->cameraPreview=0;return nullptr;}
+        if(!editorState_->cameraPreview){auto descriptor=previewDescriptor(parameters);descriptor.extent={320,180};editorState_->cameraPreview=editorState_->renderViews->create(descriptor);}
+        editorState_->renderViews->setCamera(editorState_->cameraPreview,parameters.value("position",cameraPosition_),parameters.value("target",cameraTarget_));
+        editorState_->renderViews->request(editorState_->cameraPreview);return {{"handle",editorState_->cameraPreview}};
     }
     if(operation=="preview.asset"){
-        if(!thumbnails_ || !runOptions_.editorSession->context().isProject())throw EditRejection("Asset thumbnails require a project database");
+        if(!editorState_->thumbnails || !runOptions_.editorSession->context().isProject())throw EditRejection("Asset thumbnails require a project database");
         auto& assets=runOptions_.editorSession->context().assets();auto id=parameters.at("asset").get<std::string>();
         if(!assets.records().count(id)){
             const auto resources=runOptions_.editorSession->context().resourceStatuses();
@@ -163,20 +164,20 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
         }
         const auto& record=assets.records().at(id);
         const auto provided=ThumbnailProviderRegistry::builtins().describe(record,assets,runOptions_.editorSession->context().project().file.parent_path()/".azure/previews",previewDescriptor(nlohmann::json::object()));
-        const auto handle=thumbnails_->request(provided.key,provided.view);
-        return {{"handle",handle},{"path",record.path.u8string()},{"view",renderViews_->describe(handle)}};
+        const auto handle=editorState_->thumbnails->request(provided.key,provided.view);
+        return {{"handle",handle},{"path",record.path.u8string()},{"view",editorState_->renderViews->describe(handle)}};
     }
     if(operation=="preview.clear"){invalidatePreviews();return true;}
     throw EditRejection("Unknown development operation");
 }
 void AzureRenderApp::invalidatePreviews(bool keepCurrentThumbnails){
     const auto session=runOptions_.editorSession;
-    if(keepCurrentThumbnails && thumbnails_ && session && session->context().isProject()){
+    if(keepCurrentThumbnails && editorState_->thumbnails && session && session->context().isProject()){
         const auto& context=session->context();
         const auto& assets=context.assets();
         const auto cache=context.project().file.parent_path()/".azure/previews";
         const auto settings=previewDescriptor(nlohmann::json::object());
-        thumbnails_->invalidateStale([&](const ThumbnailKey& key){
+        editorState_->thumbnails->invalidateStale([&](const ThumbnailKey& key){
             const auto record=assets.records().find(key.assetId);
             if(record==assets.records().end())return false;
             try{
@@ -185,24 +186,24 @@ void AzureRenderApp::invalidatePreviews(bool keepCurrentThumbnails){
                 return false;
             }
         });
-        for(const auto handle:toolViews_)renderViews_->release(handle);
-        if(cameraPreview_)renderViews_->release(cameraPreview_);
+        for(const auto handle:editorState_->toolViews)editorState_->renderViews->release(handle);
+        if(editorState_->cameraPreview)editorState_->renderViews->release(editorState_->cameraPreview);
     }else{
-        if(thumbnails_)thumbnails_->clear();
-        if(renderViews_)renderViews_->clear();
+        if(editorState_->thumbnails)editorState_->thumbnails->clear();
+        if(editorState_->renderViews)editorState_->renderViews->clear();
     }
-    toolViews_.clear();
-    cameraPreview_=0;
+    editorState_->toolViews.clear();
+    editorState_->cameraPreview=0;
     // A reload can replace views later in the same frame.
-    if(session)previewDocumentRevision_=session->context().revision();
+    if(session)editorState_->previewDocumentRevision=session->context().revision();
 }
 void AzureRenderApp::pollDevtools(){
-    if(renderViews_)renderViews_->complete(graphicsCompleted_);
-    if(auto session=runOptions_.editorSession;session && previewDocumentRevision_!=session->context().revision()){
+    if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+    if(auto session=runOptions_.editorSession;session && editorState_->previewDocumentRevision!=session->context().revision()){
         invalidatePreviews();
     }
-    if(!shaderReloader_ || editorSceneReload_)return;
-    shaderReloader_->poll();const auto candidate=shaderReloader_->candidate();if(!candidate)return;
+    if(!editorState_->shaderReloader || editorState_->editorSceneReload)return;
+    editorState_->shaderReloader->poll();const auto candidate=editorState_->shaderReloader->candidate();if(!candidate)return;
     RenderContext context;buildRenderContext(context);context.shaderDirectory=candidate->directory.u8string();
     std::unique_ptr<ISceneRenderer> replacement;
     std::unique_ptr<RenderViewService> nextViews;
@@ -216,33 +217,33 @@ void AzureRenderApp::pollDevtools(){
             [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
         if(runOptions_.editorSession)nextThumbnails=std::make_unique<AssetThumbnailService>(*nextViews);
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(shader candidate)");graphicsCompleted_=graphicsSubmission_;
-        invalidatePreviews();if(renderViews_)renderViews_->complete(graphicsCompleted_);
-        if(editorLayer_)editorLayer_->completePreviewTextures(graphicsCompleted_);
+        invalidatePreviews();if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+        if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(graphicsCompleted_);
         if(preparedRenderer_){RenderContext previous;buildRenderContext(previous);preparedRenderer_->onUnload(previous);preparedRenderer_.reset();preparedRendererReady_=false;}
         screenBlackout_.reset();
         RenderContext previous;buildRenderContext(previous);sceneRenderer_->onUnload(previous);sceneRenderer_=std::move(replacement);
-        activeShaderDirectory_.swap(nextDirectory);
-        thumbnails_.reset();renderViews_.swap(nextViews);thumbnails_.swap(nextThumbnails);
-        shaderReloader_->finishCandidate(true,{});++shaderReplacements_;
+        editorState_->activeShaderDirectory.swap(nextDirectory);
+        editorState_->thumbnails.reset();editorState_->renderViews.swap(nextViews);editorState_->thumbnails.swap(nextThumbnails);
+        editorState_->shaderReloader->finishCandidate(true,{});++editorState_->shaderReplacements;
     }catch(const std::exception& error){
         if(replacement){try{replacement->onUnload(context);}catch(...){}}
-        shaderReloader_->finishCandidate(false,error.what());RuntimeDiagnostics::instance().info("shader-reload",error.what());
+        editorState_->shaderReloader->finishCandidate(false,error.what());RuntimeDiagnostics::instance().info("shader-reload",error.what());
     }
 }
 void AzureRenderApp::finishDevtools(){
-    if(!renderViews_)return;
-    vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(preview capture)");graphicsCompleted_=graphicsSubmission_;renderViews_->complete(graphicsCompleted_);
-    devtoolsReport_=previewOperation("developer.describe",{});
+    if(!editorState_->renderViews)return;
+    vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(preview capture)");graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+    editorState_->devtoolsReport=previewOperation("developer.describe",{});
     if(!runOptions_.previewViews.empty()){
         const auto output=std::filesystem::u8path(runOptions_.runtimeReportPath).parent_path()/"preview-images";
         std::filesystem::create_directories(output);
-        for(std::size_t i=0;i<toolViews_.size();++i){
-            const auto description=renderViews_->describe(toolViews_[i]);const auto pixels=renderViews_->readPixels(toolViews_[i]);
+        for(std::size_t i=0;i<editorState_->toolViews.size();++i){
+            const auto description=editorState_->renderViews->describe(editorState_->toolViews[i]);const auto pixels=editorState_->renderViews->readPixels(editorState_->toolViews[i]);
             const auto width=description.at("extent").at(0).get<int>(),height=description.at("extent").at(1).get<int>();
             const auto image=output/(std::to_string(i)+".png");
             writeRgba8Png(image,static_cast<unsigned>(width),static_cast<unsigned>(height),pixels.data());
         }
-        devtoolsReport_["captures"]=toolViews_.size();
+        editorState_->devtoolsReport["captures"]=editorState_->toolViews.size();
     }
 }
 #endif

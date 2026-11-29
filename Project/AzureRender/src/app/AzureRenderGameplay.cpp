@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <utility>
 #if AZURE_WITH_EDITOR
+#include "app/EditorHostState.hpp"
 #include "editor/EditorSession.hpp"
 #include "app/EditorSceneReload.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -176,25 +177,25 @@ void AzureRenderApp::releasePreparedGlitchView(){
 void AzureRenderApp::requestEditorSceneReload(bool retainCompatiblePreviews) {
     // Refresh the views against the changed assets now. Publishing the pending
     // renderer leaves views created during preparation available.
-    editorReloadQueued_=true;
-    preservingEditorScene_=true;
+    editorState_->editorReloadQueued=true;
+    editorState_->preservingEditorScene=true;
     invalidatePreviews(retainCompatiblePreviews);
 }
 void AzureRenderApp::discardEditorSceneReload(bool restart) {
-    if (editorSceneReload_) {
-        auto& pending=*editorSceneReload_;
+    if (editorState_->editorSceneReload) {
+        auto& pending=*editorState_->editorSceneReload;
         if (pending.renderer)pending.renderer->onUnload(pending.context);
-        editorSceneReload_.reset();
-        editorReloadQueued_=restart;
+        editorState_->editorSceneReload.reset();
+        editorState_->editorReloadQueued=restart;
     }
-    if (!restart)editorReloadQueued_=false;
-    if (editorLayer_)editorLayer_->setSceneResourcesPending(false);
+    if (!restart)editorState_->editorReloadQueued=false;
+    if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
 }
 void AzureRenderApp::rebuildEditorSceneRenderer() {
     vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(asset reload)");
     graphicsCompleted_=graphicsSubmission_;
     releasePreparedRenderer();
-    if (renderViews_)renderViews_->complete(graphicsCompleted_);
+    if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
     screenBlackout_.reset();
     if (sceneRenderer_) {
         azurerender::RenderContext old;
@@ -208,15 +209,15 @@ void AzureRenderApp::rebuildEditorSceneRenderer() {
 void AzureRenderApp::advanceEditorSceneReload() {
     auto& session=*runOptions_.editorSession;
     if (session.playing())return;
-    if (!editorSceneReload_ && editorReloadQueued_) {
-        editorReloadQueued_=false;
+    if (!editorState_->editorSceneReload && editorState_->editorReloadQueued) {
+        editorState_->editorReloadQueued=false;
         // These targets have renderer-dependent ownership or history. Their
         // replacement still uses the render-target rebuilding transaction.
         if (temporalRequested_ || multisampleRequested_) {
             rebuildEditorSceneRenderer();
             return;
         }
-        auto next=std::make_unique<EditorSceneReload>();
+        auto next=std::make_unique<azurerender::EditorSceneReload>();
         next->settings=effectiveRenderSettings_;
         const auto document=session.viewScene();
         // Explicit asset refreshes can change an on-disk target for the same reference.
@@ -229,22 +230,22 @@ void AzureRenderApp::advanceEditorSceneReload() {
             next->renderer=azurerender::BuiltinRendererCatalog::createDocumentPipeline(next->settings,id);
             azurerender::validateSceneRendererCapabilities(next->renderer->capabilities());
         } catch (const std::exception& error) {
-            rejectedEditorResources_=std::move(next->resources);
+            editorState_->rejectedEditorResources=std::move(next->resources);
             session.context().log(std::string("Renderer resource preparation failed: ")+error.what());
             return;
         }
         next->context.backgroundPipelinePreparation=true;
-        preservingEditorScene_=true;
-        editorSceneReload_=std::move(next);
-        if (editorLayer_)editorLayer_->setSceneResourcesPending(true);
+        editorState_->preservingEditorScene=true;
+        editorState_->editorSceneReload=std::move(next);
+        if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(true);
         azurerender::RuntimeDiagnostics::instance().info("editor","Preparing renderer resources");
         return; // Publish the first busy frame before beginning preparation.
     }
-    if (!editorSceneReload_)return;
-    auto& pending=*editorSceneReload_;
+    if (!editorState_->editorSceneReload)return;
+    auto& pending=*editorState_->editorSceneReload;
     try {
         if (!pending.renderer->prepareLoad(pending.context,3.0))return;
-        if (editorReloadQueued_ || pending.resources.needsReload(session.viewScene())) {
+        if (editorState_->editorReloadQueued || pending.resources.needsReload(session.viewScene())) {
             discardEditorSceneReload(true);
             return;
         }
@@ -253,25 +254,25 @@ void AzureRenderApp::advanceEditorSceneReload() {
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor resource publication)");
         graphicsCompleted_=graphicsSubmission_;
         releasePreparedRenderer();
-        if (renderViews_)renderViews_->complete(graphicsCompleted_);
+        if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
         clearRoomGlitch();
         screenBlackout_.reset();
         if (sceneRenderer_)sceneRenderer_->onUnload(pending.context);
         sceneRenderer_=std::move(pending.renderer);
-        editorRenderResources_=std::move(pending.resources);
-        rejectedEditorResources_={};
-        editorSceneReload_.reset();
-        preservingEditorScene_=false;
+        editorState_->editorRenderResources=std::move(pending.resources);
+        editorState_->rejectedEditorResources={};
+        editorState_->editorSceneReload.reset();
+        editorState_->preservingEditorScene=false;
     } catch (const std::exception& error) {
-        rejectedEditorResources_=std::move(pending.resources);
-        const bool restart=editorReloadQueued_ || rejectedEditorResources_.needsReload(session.viewScene());
+        editorState_->rejectedEditorResources=std::move(pending.resources);
+        const bool restart=editorState_->editorReloadQueued || editorState_->rejectedEditorResources.needsReload(session.viewScene());
         discardEditorSceneReload(restart);
         const std::string reason=error.what();
         session.context().log("Renderer resource preparation failed: "+reason);
         azurerender::RuntimeDiagnostics::instance().warning("editor","Renderer resource preparation failed: "+reason);
         return;
     }
-    if (editorLayer_)editorLayer_->setSceneResourcesPending(false);
+    if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
     azurerender::RuntimeDiagnostics::instance().info("editor","Renderer resources reloaded");
 }
 #endif
@@ -280,22 +281,22 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     if(!runOptions_.editorSession)return;
     auto& session=*runOptions_.editorSession;
     session.pollTasks();
-    if(editorAutomation_)editorAutomation_->advance(gameplayFrame_,session);
-    if (!session.playing() && !editorSceneReload_ && !editorReloadQueued_) {
+    if(editorState_->editorAutomation)editorState_->editorAutomation->advance(gameplayFrame_,session);
+    if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
         const auto document=session.viewScene();
-        if (editorRenderResources_.needsReload(document) && rejectedEditorResources_.needsReload(document))
+        if (editorState_->editorRenderResources.needsReload(document) && editorState_->rejectedEditorResources.needsReload(document))
             static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
     }
     if(session.consumeRuntimeReset()){
         discardEditorSceneReload();
-        editorDisplayedScene_.reset();
-        preservingEditorScene_=false;
-        if(session.playing() && !editorWasPlaying_){savedEditorCamera_=cameraPosition_;savedEditorTarget_=cameraTarget_;}
-        if(!session.playing() && editorWasPlaying_){cameraPosition_=savedEditorCamera_;cameraTarget_=savedEditorTarget_;}
-        editorWasPlaying_=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
+        editorState_->editorDisplayedScene.reset();
+        editorState_->preservingEditorScene=false;
+        if(session.playing() && !editorState_->editorWasPlaying){editorState_->savedEditorCamera=cameraPosition_;editorState_->savedEditorTarget=cameraTarget_;}
+        if(!session.playing() && editorState_->editorWasPlaying){cameraPosition_=editorState_->savedEditorCamera;cameraTarget_=editorState_->savedEditorTarget;}
+        editorState_->editorWasPlaying=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
         frontend_->setCursorCaptured(false);
         vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
-        invalidatePreviews();graphicsCompleted_=graphicsSubmission_;renderViews_->complete(graphicsCompleted_);
+        invalidatePreviews();graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
         releasePreparedRenderer();
         screenBlackout_.reset();
         azurerender::RenderContext context;buildRenderContext(context);if(sceneRenderer_){sceneRenderer_->onUnload(context);sceneRenderer_.reset();}
@@ -391,7 +392,7 @@ void AzureRenderApp::synchronizeGameUi(){
         scripts->setUiProvider([this]{return gameUi_.get();});
     }
 #if AZURE_WITH_EDITOR
-    if(editorLayer_)editorLayer_->setGameUi(gameUi_.get());
+    if(editorState_->editorLayer)editorState_->editorLayer->setGameUi(gameUi_.get());
 #endif
 }
 void AzureRenderApp::updateGameUi(double delta){
