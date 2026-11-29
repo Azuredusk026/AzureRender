@@ -158,16 +158,8 @@ target_sources(AzureRenderSurfaceLifecycleTests PRIVATE src/editor/documents/Edi
 target_include_directories(AzureRenderSurfaceLifecycleTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureRenderSurfaceLifecycleTests PRIVATE AzureValidation)
 add_test(NAME AzureRender.SurfaceLifecycle COMMAND AzureRenderSurfaceLifecycleTests)
-add_executable(
-    AzureRenderCommandLineTests
-    tests/CommandLineTests.cpp
-    src/app/CommandLine.cpp
-    src/app/CommandLine.hpp
-    src/app/AzureRenderOptions.hpp
-)
-target_include_directories(
-    AzureRenderCommandLineTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(AzureRenderCommandLineTests PRIVATE nlohmann_json::nlohmann_json)
+add_executable(AzureRenderCommandLineTests tests/CommandLineTests.cpp)
+target_link_libraries(AzureRenderCommandLineTests PRIVATE AzureRuntime)
 add_test(
     NAME AzureRender.CommandLine
     COMMAND AzureRenderCommandLineTests)

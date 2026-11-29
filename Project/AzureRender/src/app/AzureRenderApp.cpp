@@ -10,19 +10,8 @@
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
-#if AZURE_WITH_EDITOR
-#include "app/EditorHostState.hpp"
-#include "app/EditorSceneReload.hpp"
-#endif
 #include "runtime/GameplayKeys.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
-#if AZURE_WITH_EDITOR
-#include "editor/EditorSession.hpp"
-#include "editor/EditorAutomation.hpp"
-#endif
-#if AZURE_WITH_EDITOR
-#include "editor/ImGuiEditorLayer.hpp"
-#endif
 #include "diagnostics/GpuCapabilityReport.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "extensions/ExtensionRegistry.hpp"
@@ -94,10 +83,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options) {
 void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesystem::path& saveRoot) {
     runOptions_ = options;
     azurerender::ProjectReferenceViews referenceConfiguration;
-#if AZURE_WITH_EDITOR
-    if(options.editorSession)applyProjectReferenceViews(options.editorSession->referenceViews());
-    else
-#endif
+    if(!applicationFrontend_->applyProjectViewConfiguration())
     {
         if(!options.projectFile.empty()){
             const auto project=options.projectStartup?options.projectStartup->project():azurerender::Project::load(std::filesystem::u8path(options.projectFile));
@@ -105,9 +91,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         }
         applyProjectReferenceViews(referenceConfiguration);
     }
-#if !AZURE_WITH_EDITOR
-    if(!options.shaderReloadConfig.empty() || !options.previewViews.empty())throw std::invalid_argument("Developer rendering tools require the AzureRender host");
-#endif
+    applicationFrontend_->validateHostOptions();
     azurerender::runtimeComponentRegistry().seal();
     kernel_.modules.add({"runtime.world",1,{},{}}, [this,&options](auto&) {
     if (options.sceneDocument.has_value() && !options.editorMode) kernel_.runtime.loadScene(*options.sceneDocument);
@@ -156,9 +140,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     azurerender::RendererCoreBoundary::validateSceneView(sceneView);
     azurerender::validateRenderSettings(runOptions_.renderSettings);
     renderSettings_ = runOptions_.renderSettings;
-#if defined(AZURERENDER_HAS_IMGUI)
-    editorUiEnabled_ = runOptions_.editorSession != nullptr;
-#endif
+    editorUiEnabled_=applicationFrontend_->supportsEditorUi() && applicationFrontend_->hasDocumentSession();
     fixedSimulation_ = runOptions_.captureFrameLimit > 0;
     fixedSimulationStarted_ = false;
     fixedSimulationTime_ = 0.0;
@@ -183,14 +165,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     }
     initWindow();
     initVulkan(runOptions_.assetPath);
-#if !AZURE_WITH_EDITOR
-    if (auto* window = frontend_->nativeHandle()) {
-        glfwSetCharCallback(window, [](GLFWwindow* source, unsigned int character) {
-            auto* app = static_cast<AzureRenderApp*>(glfwGetWindowUserPointer(source));
-            if (app && app->gameUi_) app->gameUi_->character(character);
-        });
-    }
-#endif
+    applicationFrontend_->installTextInput();
     renderSettings_ = runOptions_.renderSettings;
     if(kernel_.levels){
         rendererResourceKey_=kernel_.levels->current().resourceKey;
@@ -204,9 +179,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     }
     applicationFrontend_->attachSession();
     hudEnabled_ = runOptions_.hudEnabled;
-#if !defined(AZURERENDER_HAS_IMGUI)
-    hudEnabled_ = hudEnabled_ || runOptions_.editorMode;
-#endif
+    if(!applicationFrontend_->supportsEditorUi())hudEnabled_=hudEnabled_ || runOptions_.editorMode;
     configureQaHarness();
     constexpr std::array<const char*, 5> kDiagnosticNames = {
         "Beauty",
@@ -387,9 +360,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         }
     }
 
-#if AZURE_WITH_EDITOR
-    discardEditorSceneReload();
-#endif
+    applicationFrontend_->endSceneChanges();
     if (device_ != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(device_);
     }
@@ -401,15 +372,11 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         }
         printGpuTimingSummary();
     }
-#if AZURE_WITH_EDITOR
-    finishDevtools();
-#endif
+    applicationFrontend_->finishDeveloperViews();
     if (!runOptions_.runtimeReportPath.empty()) {
         nlohmann::json nodes = nlohmann::json::array();
         auto scene = kernel_.runtime.snapshotScene();
-#if AZURE_WITH_EDITOR
-        if(runOptions_.editorSession)scene=runOptions_.editorSession->viewScene();
-#endif
+        if(auto document=applicationFrontend_->viewDocument())scene=std::move(*document);
         for (const auto& node : scene.nodes) nodes.push_back({{"id", node.id}, {"translation", node.translation}, {"visible", node.visible}});
         std::ofstream report(std::filesystem::u8path(runOptions_.runtimeReportPath));
         report << nlohmann::json{{"scene", scene.sceneId}, {"nodes", nodes}, {"levelRevision", kernel_.levels ? kernel_.levels->revision() : 0}, {"fixedSteps", kernel_.game ? kernel_.game->steps() : 0}, {"simulationMilliseconds", kernel_.game ? kernel_.game->simulationMilliseconds() : 0.0}, {"activeScripts", kernel_.scripts ? kernel_.scripts->activeCount() : 0}, {"scriptErrors", kernel_.scripts ? kernel_.scripts->errors() : std::vector<std::string>{}}}.dump(2);
@@ -417,22 +384,14 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         std::ifstream saved(std::filesystem::u8path(runOptions_.runtimeReportPath));nlohmann::json data;saved>>data;saved.close();
         if(sceneRenderer_){data["renderer"]=std::string(sceneRenderer_->name());if(const auto* state=sceneRenderer_->sceneState())data["renderProgress"]={{"samples",state->accumulatedSamples},{"target",state->targetSamples}};}
         data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
-#if AZURE_WITH_EDITOR
-        data["developer"]=editorState_->devtoolsReport;
-#endif
+
         data["routeFrames"]=gameRouteFrames_;
         data["replayedActions"]=gameInputReplay_?gameInputReplay_->consumed():0;
         data["replayDelayedFrames"]=gameInputReplay_?gameInputReplay_->delayedFrames():0;
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
             data["animations"].push_back(animationObservation(animation));
-#if AZURE_WITH_EDITOR
-        data["editorPlaying"]=runOptions_.editorSession && runOptions_.editorSession->playing();if(editorState_->editorAutomation)data.update(editorState_->editorAutomation->report());
-        data["editorPreviewFrames"]=editorPreviewFrames_;
-        data["editorDebugLines"]=editorState_->editorLayer?editorState_->editorLayer->debugLineCount():0;
-        if(editorState_->editorLayer)data["editorWorkspace"]=editorState_->editorLayer->workspaceSnapshot();
-        if(runOptions_.editorSession) { data["gameBuildPassed"]=runOptions_.editorSession->buildResult().passed; data["gameBuildMilliseconds"]=runOptions_.editorSession->buildResult().milliseconds; }
-#endif
+        applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
         if (!extended) throw std::runtime_error("Cannot write runtime report");
     }
@@ -458,9 +417,7 @@ void AzureRenderApp::createTemporalResources(){
         std::vector<azurerender::TemporalSceneSource> sources;
         for(std::size_t i=0;i<sceneColorImages_.size();++i)sources.push_back({sceneColorImages_[i].image,sceneColorImageViews_[i],depthImages_[i].image,depthImageViews_[i],displayMaskImages_[i].image,displayMaskImageViews_[i]});
         std::string shaders=resourceLocator_.shaderDirectory().u8string();
-#if AZURE_WITH_EDITOR
-        if(!editorState_->activeShaderDirectory.empty())shaders=editorState_->activeShaderDirectory;
-#endif
+        shaders=applicationFrontend_->shaderDirectory(std::move(shaders));
         std::vector<VkImageView> depths;for(const auto& source:sources)depths.push_back(source.depthView);
         sharedMotion_=std::make_unique<azurerender::MotionVectorTarget>(*rhi_,gpuAllocator_,sceneRenderExtent_,depthFormat_,depths);
         temporalReconstruction_=std::make_unique<azurerender::TemporalReconstruction>(*rhi_,gpuAllocator_,sceneRenderExtent_,depthFormat_,std::move(sources),shaders,sharedMotion_.get());
@@ -500,19 +457,9 @@ void AzureRenderApp::createSceneRenderer() {
     createMultisampleResources();context.rasterizationSamples=sceneMultisampling_?azurerender::SceneMultisampling::kSamples:VK_SAMPLE_COUNT_1_BIT;
     context.sceneRenderPass=sceneMultisampling_?sceneMultisampling_->renderPass():renderPass_;
     if(sceneMultisampling_)context.scenePassDescription.reset();
-#if AZURE_WITH_EDITOR
-    if (runOptions_.editorSession) {
-        if(!runOptions_.editorSession->playing()){
-            runOptions_.editorSession->setViewportDiagnosticModes(capabilities.diagnosticViewNames);
-        }
-        const auto loadedScene = runOptions_.editorSession->viewScene();
-        editorState_->rejectedEditorResources={};
-        editorState_->preservingEditorScene=false;
-        editorState_->editorDisplayedScene.reset();
-        editorState_->editorRenderResources.load(loadedScene, [&] { sceneRenderer_->onLoad(context); });
-    } else
-#endif
-    sceneRenderer_->onLoad(context);
+    if (!applicationFrontend_->loadSceneRenderer(capabilities, context)) {
+        sceneRenderer_->onLoad(context);
+    }
     azurerender::RuntimeDiagnostics::instance().print(
         "render",
         "Scene renderer: " + std::string(sceneRenderer_->name())
@@ -522,12 +469,7 @@ void AzureRenderApp::createSceneRenderer() {
 
 azurerender::scene::SceneDescription AzureRenderApp::resolveRenderDescription(
     const azurerender::SceneDocument& document) const {
-#if AZURE_WITH_EDITOR
-    const bool editing = runOptions_.editorSession && !runOptions_.editorSession->playing();
-    auto description = editing ? azurerender::EditorRenderResourceState::describe(document) : document.renderDescription();
-#else
-    auto description = document.renderDescription();
-#endif
+    auto description=applicationFrontend_->describeScene(document);
     if (!sceneResourcePaths_) sceneResourcePaths_.emplace(resourceLocator_);
     std::vector<std::string> requested;
     requested.reserve(description.resources.size());
@@ -614,14 +556,9 @@ void AzureRenderApp::buildRenderContext(
         context.sceneWorldCoordinates = true;
     } else {
         const azurerender::SceneDocument* document = nullptr;
-#if AZURE_WITH_EDITOR
-        azurerender::SceneDocument editorDocument;
-#endif
-#if AZURE_WITH_EDITOR
-        if (runOptions_.editorSession != nullptr) {
-            editorDocument=runOptions_.editorSession->viewScene();document=&editorDocument;
-        } else
-#endif
+        auto editorDocument=applicationFrontend_->viewDocument();
+        if(editorDocument)document=&*editorDocument;
+        else
         if (runOptions_.sceneDocument.has_value()) {
             document = &*runOptions_.sceneDocument;
         }
@@ -641,9 +578,7 @@ void AzureRenderApp::buildRenderContext(
     context.referenceSceneVisibilityPrograms=referenceSceneVisibilityPrograms_;
     context.referenceSceneObjectVisibilityPrograms=referenceSceneObjectVisibilityPrograms_;
     context.referenceObjectVisibilityNumerics=referenceObjectVisibilityNumerics_;
-#if AZURE_WITH_EDITOR
-    if(!editorState_->activeShaderDirectory.empty())context.shaderDirectory=editorState_->activeShaderDirectory;
-#endif
+    context.shaderDirectory=applicationFrontend_->shaderDirectory(std::move(context.shaderDirectory));
     context.environment.path = runOptions_.environmentPath;
     context.rampAtlasPath = resourceLocator_.rampAtlas().u8string();
     if(frameSettings)context.renderSettings=frameSettings;
@@ -668,27 +603,15 @@ void AzureRenderApp::buildSceneFrameData(
         auto* levels=activeServices().levels;
         gameInputReplay_->apply(gameplayFrame_,*game,levels);
     }
-    bool runtimeOwnsInput=true;
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)runtimeOwnsInput=!runOptions_.editorSession->simulating();
-#endif
+    const bool runtimeOwnsInput = applicationFrontend_->ownsGameInput();
     if (game&&!gameInputReplay_&&runtimeOwnsInput) {
         const auto pointer = frontend_->pointerState();
         bool focused = pointer.focused;
         bool captureRequested = pointer.leftDown;
-#if AZURE_WITH_EDITOR
-        if (editorState_->editorLayer) {
-            focused=focused&&editorState_->editorLayer->acceptsGameInput()&&activeRuntime()->state()==azurerender::RuntimeLifecycle::State::Running;
-            captureRequested=editorState_->editorLayer->requestsGameCapture();
-            if(!focused)gameViewportFocus_=false;
-        }
-#endif
+        applicationFrontend_->resolvePointerFocus(focused,captureRequested);
 
         bool uiPointer=false;
-#if AZURE_WITH_EDITOR
-        if(!editorState_->editorLayer)
-#endif
-        if (gameUi_ && !pointer.captured) {
+        if (!applicationFrontend_->acceptsEditorEvents() && gameUi_ && !pointer.captured) {
             uiPointer = gameUi_->wantsPointer(
                 static_cast<int>(pointer.x * renderExtent_.width / std::max(pointer.width, 1)),
                 static_cast<int>(pointer.y * renderExtent_.height / std::max(pointer.height, 1)));
@@ -707,12 +630,8 @@ void AzureRenderApp::buildSceneFrameData(
             game->input().key(key, frontend_->keyDown(key));
     }
     double elapsed=0;
-#if AZURE_WITH_EDITOR
-    if (runOptions_.editorSession) {
-        // A level commit replaces the active UI document before its scripts take their first step.
-        elapsed = runOptions_.editorSession->advance(rawDeltaSeconds, [this] { synchronizeGameUi(); });
-    } else
-#endif
+    if(auto sessionTime=applicationFrontend_->advanceSession(rawDeltaSeconds))elapsed=*sessionTime;
+    else
     {elapsed=game?game->advance(rawDeltaSeconds):kernel_.runtime.beginFrame(rawDeltaSeconds);if(kernel_.presentation)kernel_.presentation->update(elapsed);}
     const float deltaSeconds=static_cast<float>(elapsed);
     std::optional<azurerender::SceneDocument> ownedGameScene;
@@ -728,19 +647,14 @@ void AzureRenderApp::buildSceneFrameData(
     }
     std::shared_ptr<const azurerender::scene::SceneDescription> gameDescription;
     bool needsSceneSnapshot=runOptions_.sceneDocument.has_value()&&!runOptions_.editorMode;
-#if AZURE_WITH_EDITOR
-    needsSceneSnapshot=needsSceneSnapshot||static_cast<bool>(runOptions_.editorSession);
-#endif
+    needsSceneSnapshot=needsSceneSnapshot||applicationFrontend_->hasDocumentSession();
     if(gameScene&&needsSceneSnapshot){
         if(runOptions_.sceneDocument.has_value()&&!runOptions_.editorMode)gameDescription=playerRenderSceneCache_.prepare(*gameScene,
             playerSceneSnapshots_.sourceIdentity(*gameScene),[this](const auto& document){return resolveRenderDescription(document);});
         else gameDescription=std::make_shared<const azurerender::scene::SceneDescription>(resolveRenderDescription(*gameScene));
     }
     std::optional<azurerender::CameraViewDescriptor> gameView;
-    bool sceneViewActive=false;
-#if AZURE_WITH_EDITOR
-    sceneViewActive=runOptions_.editorSession&&runOptions_.editorSession->editCameraActive();
-#endif
+    const bool sceneViewActive = applicationFrontend_->editingCamera();
     if(game&&(!qaHarnessEnabled_||qaCameraName_=="scene")&&!sceneViewActive){
         gameView=(gameDescription?game->renderCamera(*gameDescription):game->renderCamera(*gameScene)).view;
         const auto view=gameView.value_or(azurerender::CameraViewDescriptor{});
@@ -757,25 +671,10 @@ void AzureRenderApp::buildSceneFrameData(
             *gameDescription,game->physics(),elapsed,!runOptions_.runtimeReportPath.empty());
         frame.animations=presentation->animations();
     }
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession && runOptions_.editorSession->editCameraActive()){
-        const auto previews=runOptions_.editorSession->animationFrames();
-        frame.animations.insert(frame.animations.end(),previews.begin(),previews.end());editorPreviewFrames_+=previews.size();
-    }
-#endif
+    applicationFrontend_->appendPreviewAnimations(frame);
     if(game&&gameInputReplay_&&!runOptions_.runtimeReportPath.empty()&&gameRouteFrames_.size()<8192)
         gameRouteFrames_.push_back(observeGameState());
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession){
-        if(gameScene)frame.sceneSnapshot=gameDescription;
-        else if (editorState_->preservingEditorScene && editorState_->editorDisplayedScene) frame.sceneSnapshot=editorState_->editorDisplayedScene;
-        else {
-            frame.sceneSnapshot=std::make_shared<const azurerender::scene::SceneDescription>(
-                resolveRenderDescription(runOptions_.editorSession->viewScene()));
-            editorState_->editorDisplayedScene=frame.sceneSnapshot;
-        }
-    }
-#endif
+    applicationFrontend_->prepareSceneSnapshot(frame,gameScene!=nullptr,gameDescription);
     pausedTimeOffset_ += static_cast<double>(rawDeltaSeconds - deltaSeconds);
     if (runOptions_.sceneDocument.has_value() && !runOptions_.editorMode) {
         if(gameScene)playerSceneSnapshots_.exchange(*runOptions_.sceneDocument,*gameScene);
@@ -810,12 +709,7 @@ void AzureRenderApp::buildSceneFrameData(
         effectiveRenderSettings_.grade.toneMappingEnabled=false;
         effectiveRenderSettings_.bloom.enabled=false;
     }
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession && runOptions_.editorSession->editCameraActive()){
-        auto& session=*runOptions_.editorSession;session.synchronizeViewportCamera(cameraPosition_,cameraTarget_);
-        effectiveRenderSettings_.cameraView=session.viewportView();effectiveRenderSettings_.cameraNear=session.viewportView().nearPlane;effectiveRenderSettings_.cameraFar=session.viewportView().farPlane;
-    }
-#endif
+    applicationFrontend_->applyViewportCamera();
     azurerender::CameraViewDescriptor fallback;
     fallback.position=cameraPosition_;fallback.target=cameraTarget_;
     fallback.nearPlane=effectiveRenderSettings_.cameraNear;fallback.farPlane=effectiveRenderSettings_.cameraFar;
@@ -862,27 +756,7 @@ void AzureRenderApp::buildSceneFrameData(
     frame.gizmoActive =
         selectedPrimitiveIndex_ >= 0
         && runOptions_.editorSession != nullptr;
-#if AZURE_WITH_EDITOR
-    if (runOptions_.editorSession != nullptr) {
-        if(runOptions_.editorSession->playing())frame.gizmoActive=false;
-        const azurerender::EditorContext& editorContext =
-            runOptions_.editorSession->context();
-        const std::array<float, 3> translation =
-            editorContext.gizmoTranslation();
-        const std::array<float, 3> rotation =
-            editorContext.gizmoRotation();
-        const std::array<float, 3> scale = editorContext.gizmoScale();
-        frame.gizmoTranslation[0] = translation[0];
-        frame.gizmoTranslation[1] = translation[1];
-        frame.gizmoTranslation[2] = translation[2];
-        frame.gizmoRotation[0] = rotation[0];
-        frame.gizmoRotation[1] = rotation[1];
-        frame.gizmoRotation[2] = rotation[2];
-        frame.gizmoScale[0] = scale[0];
-        frame.gizmoScale[1] = scale[1];
-        frame.gizmoScale[2] = scale[2];
-    }
-#endif
+    applicationFrontend_->applyGizmoTransform(frame);
     frame.swapchainWidth = sceneRenderExtent_.width;
     frame.swapchainHeight = sceneRenderExtent_.height;
 }
@@ -1180,29 +1054,16 @@ void AzureRenderApp::updateTechnicalSequenceState(
 
 void AzureRenderApp::cleanup() {
     if(validation_)validation_->stop();
-#if AZURE_WITH_EDITOR
-    if(runOptions_.editorSession)runOptions_.editorSession->setPlacementRaycast({});
-    if(runOptions_.editorSession && runOptions_.editorSession->playing())static_cast<void>(runOptions_.editorSession->execute(azurerender::EditorCommand::Stop));
-    if(editorState_->shaderReloader)editorState_->shaderReloader->cancel();
-    discardEditorSceneReload();
-#endif
+    applicationFrontend_->stopSessionOperations();
     kernel_.modules.stop();
     if (device_ != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(device_);
         clearRoomGlitch();
         releasePreparedGlitchView();
-#if AZURE_WITH_EDITOR
-        editorState_->shaderReloader.reset();
-        if(runOptions_.editorSession)runOptions_.editorSession->setDeveloperServices({});
-        editorState_->thumbnails.reset();editorState_->renderViews.reset();
-#endif
+        applicationFrontend_->releaseDeveloperViews();
         gameUi_.reset();gameUiRenderer_.reset();
         workerCommandPools_.reset();
-#if AZURE_WITH_EDITOR
-        if (editorState_->editorLayer != nullptr) {
-            editorState_->editorLayer->shutdownVulkan();
-        }
-#endif
+        applicationFrontend_->shutdownInterface();
         if(preparedRenderer_){azurerender::RenderContext context;buildRenderContext(context);preparedRenderer_->onUnload(context);preparedRenderer_.reset();}
         cleanupSwapchain();
         if (sceneRenderer_ != nullptr) {
@@ -1285,9 +1146,7 @@ void AzureRenderApp::cleanup() {
         instance_ = VK_NULL_HANDLE;
     }
     frontend_.reset();
-#if AZURE_WITH_EDITOR
-    editorState_->editorLayer.reset();
-#endif
+    applicationFrontend_->releaseInterface();
 }
 
 void AzureRenderApp::scrollCallback(GLFWwindow* window, double x, double y) {
@@ -1295,12 +1154,7 @@ void AzureRenderApp::scrollCallback(GLFWwindow* window, double x, double y) {
     if (!app) return;
 
     const auto pointer = app->frontend_->pointerState();
-#if AZURE_WITH_EDITOR
-    if (app->editorState_->editorLayer) {
-        // ImGui delivers uncaptured editor input through the preview viewport.
-        if (!pointer.captured || !app->editorState_->editorLayer->acceptsGameInput() || !app->gameViewportFocus_) return;
-    }
-#endif
+    if(!app->applicationFrontend_->acceptsScroll(pointer.captured))return;
     if (app->gameUi_ && !pointer.captured) {
         if (pointer.width > 0 && pointer.height > 0) {
             const auto pixelX = static_cast<int>(pointer.x * app->renderExtent_.width / pointer.width);
@@ -1326,15 +1180,7 @@ void AzureRenderApp::keyCallback(
     }
     auto* game=application->activeGame();auto* runtime=application->activeRuntime();
     const bool escape=key==GLFW_KEY_ESCAPE&&action==GLFW_PRESS;
-#if AZURE_WITH_EDITOR
-    if (application->editorState_->editorLayer != nullptr) {
-        const bool gameOwnsInput=game&&application->gameViewportFocus_;
-        if (!application->editorState_->editorLayer->acceptsViewportShortcuts() &&
-            !(gameOwnsInput&&(escape||application->editorState_->editorLayer->acceptsGameInput()))) {
-            return;
-        }
-    }
-#endif
+    if(!application->applicationFrontend_->acceptsKey(game && application->gameViewportFocus_,escape))return;
 
     bool uiHandled=false;
     if(application->gameUi_){
@@ -1344,62 +1190,19 @@ void AzureRenderApp::keyCallback(
     if(game&&escape){application->gameViewportFocus_=false;application->gameCursorPrimed_=false;game->input().setFocused(false);application->frontend_->setCursorCaptured(false);return;}
     if(uiHandled)return;
     if(game && game->input().bound(key)){
-#if AZURE_WITH_EDITOR
-        if(application->editorState_->editorLayer&&!application->gameViewportFocus_)return;
-#endif
+        if(application->applicationFrontend_->acceptsEditorEvents() && !application->gameViewportFocus_)return;
         game->input().key(key,action!=GLFW_RELEASE);return;
     }
     if(runtime && game){
-#if AZURE_WITH_EDITOR
-        if(auto session=application->runOptions_.editorSession;session&&session->playing()) {
-            if(action==GLFW_PRESS&&key==GLFW_KEY_P)
-                static_cast<void>(session->execute(runtime->state()==azurerender::RuntimeLifecycle::State::Running?azurerender::EditorCommand::Pause:azurerender::EditorCommand::Resume));
-            if(action==GLFW_PRESS&&key==GLFW_KEY_O&&runtime->state()==azurerender::RuntimeLifecycle::State::Paused)
-                static_cast<void>(session->execute(azurerender::EditorCommand::Step));
-            return;
-        }
-#endif
+        if(application->applicationFrontend_->handleSimulationKey(runtime,key,action))return;
         if(action==GLFW_PRESS&&key==GLFW_KEY_P){if(runtime->state()==azurerender::RuntimeLifecycle::State::Running)runtime->pause();else if(runtime->state()==azurerender::RuntimeLifecycle::State::Paused)runtime->resume();return;}
         if(action==GLFW_PRESS&&key==GLFW_KEY_O){if(runtime->state()==azurerender::RuntimeLifecycle::State::Paused)runtime->step();return;}
-#if AZURE_WITH_EDITOR
-        if(application->runOptions_.editorSession && application->runOptions_.editorSession->playing())return;
-#endif
+
     }
     constexpr float kPi = 3.14159265358979323846F;
     constexpr float kFineStep = kPi / 36.0F;
-#if AZURE_WITH_EDITOR
-    if(auto session=application->runOptions_.editorSession) {
-        const auto& settings=session->context().renderSettings();
-        if(action==GLFW_PRESS&&key==GLFW_KEY_F12) {
-            static_cast<void>(session->execute(azurerender::EditorCommand::Capture));return;
-        }
-        if(action==GLFW_PRESS&&key==GLFW_KEY_TAB&&session->context().selectedNode()) {
-            session->edit("node.select",{{"index",(session->context().selectedNodeIndex()+1)%session->context().scene().nodes.size()}});return;
-        }
-        if(action==GLFW_PRESS&&key>=GLFW_KEY_F1&&key<=GLFW_KEY_F3) {
-            session->edit("render.preset",{{"value",key-GLFW_KEY_F1}});return;
-        }
-        auto values=nlohmann::json::object();
-        if(action==GLFW_PRESS) {
-            if(key==GLFW_KEY_F9)values["stylized"]=!settings.stylizedLightingEnabled;
-            if(key==GLFW_KEY_F10)values["innerOutline"]=!settings.innerOutlineEnabled;
-        }
-        if(action==GLFW_PRESS||action==GLFW_REPEAT) {
-            if(key==GLFW_KEY_F7)values["styleMaskStrength"]=std::max(settings.styleMaskStrength-.1F,0.F);
-            if(key==GLFW_KEY_F8)values["styleMaskStrength"]=std::min(settings.styleMaskStrength+.1F,2.F);
-            if(key==GLFW_KEY_F5)values["diffuseBandThreshold"]=std::max(settings.diffuseBandThreshold-.05F,.05F);
-            if(key==GLFW_KEY_F6)values["diffuseBandThreshold"]=std::min(settings.diffuseBandThreshold+.05F,.95F);
-            if(key==GLFW_KEY_LEFT_BRACKET)values["outline"]=std::max(settings.outline.strength-.05F,0.F);
-            if(key==GLFW_KEY_RIGHT_BRACKET)values["outline"]=std::min(settings.outline.strength+.05F,2.F);
-            if(key==GLFW_KEY_MINUS)values["exposure"]=std::max(settings.grade.exposureEv-.25F,-8.F);
-            if(key==GLFW_KEY_EQUAL)values["exposure"]=std::min(settings.grade.exposureEv+.25F,8.F);
-        }
-        if(!values.empty()) { session->edit("render.settings",{{"values",values}});return; }
-    }
-#endif
-#if AZURE_WITH_EDITOR
-    if(application->editorState_->editorLayer && (key==GLFW_KEY_W||key==GLFW_KEY_E||key==GLFW_KEY_R||key==GLFW_KEY_Q||key==GLFW_KEY_F||key==GLFW_KEY_0))return;
-#endif
+    if(application->applicationFrontend_->handleEditorShortcut(key,action))return;
+
     if (action == GLFW_PRESS) {
         if (key == GLFW_KEY_SPACE) {
             application->autoRotate_ = !application->autoRotate_;

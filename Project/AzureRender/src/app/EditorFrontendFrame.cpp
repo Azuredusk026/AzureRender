@@ -288,7 +288,7 @@ void EditorFrontend::appendHud(std::ostream& text) const {
                 if (index > 0) text << " | ";
                 text << (index == editorContext.selectedNodeIndex()
                              ? "*" : " ")
-                     << azurerender::printableHudText(editorScene.nodes[index].name, 20);
+                     << printableHudText(editorScene.nodes[index].name, 20);
             }
         }
         text << "\nINSPECTOR: OUTLINE " << app_.effectiveRenderSettings_.outline.strength
@@ -301,7 +301,7 @@ void EditorFrontend::appendHud(std::ostream& text) const {
             for (std::size_t index = 0;
                  index < editorScene.resources.size(); ++index) {
                 if (index > 0) text << " | ";
-                text << azurerender::printableHudText(
+                text << printableHudText(
                     editorScene.resources[index].path.u8string(), 38);
             }
         }

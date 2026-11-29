@@ -129,6 +129,7 @@ def check(source, build):
     model = json.loads(models[-1].read_text(encoding='utf-8'))
     violations = []
     source_targets = {}
+    host_sources = {}
     targets = {}
     definitions = {}
     for configuration in model['configurations']:
@@ -137,13 +138,20 @@ def check(source, build):
             targets[reference['id']] = data
             definitions[data['name']] = {record['define'].split('=',1)[0]:record['define'].split('=',1)[1] if '=' in record['define'] else '1'
                                          for group in data.get('compileGroups',[]) for record in group.get('defines',[])}
-            if data['name'] in CHECKED_TARGETS:
-                for record in data.get('sources', []):
-                    path = Path(record['path'])
-                    if not path.is_absolute():
-                        path = (build if record.get('isGenerated') else source) / path
-                    if path.suffix in {'.cpp', '.hpp', '.h'}:
-                        source_targets.setdefault(path.resolve(), set()).add(data['name'])
+            for record in data.get('sources', []):
+                path = Path(record['path'])
+                if not path.is_absolute():
+                    path = (build if record.get('isGenerated') else source) / path
+                if path.suffix not in {'.cpp', '.hpp', '.h'}:
+                    continue
+                path = path.resolve()
+                if data['name'] in CHECKED_TARGETS:
+                    source_targets.setdefault(path, set()).add(data['name'])
+                if path.parent == source/'src/app' and path.suffix == '.cpp' and 'compileGroupIndex' in record:
+                    host_sources.setdefault(path, set()).add(data['name'])
+    for path, owners in host_sources.items():
+        if len(owners) > 1:
+            violations.append({'kind':'duplicate-host-compilation','file':str(path),'targets':sorted(owners)})
     for data in targets.values():
         name = data['name']
         if name not in CHECKED_TARGETS:

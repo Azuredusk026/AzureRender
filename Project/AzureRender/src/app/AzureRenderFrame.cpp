@@ -615,7 +615,7 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
 
     std::ostringstream text;
     text << "AZURERENDER VULKAN RENDERER\n"
-         << "GPU  : " << azurerender::printableHudText(selectedGpuName_, 46) << '\n'
+         << "GPU  : " << printableHudText(selectedGpuName_, 46) << '\n'
          << "FRAME: " << swapchainExtent_.width << 'X'
          << swapchainExtent_.height
          << "  VIEW: " << kDiagnosticNames[effectiveRenderSettings_.diagnosticView]
