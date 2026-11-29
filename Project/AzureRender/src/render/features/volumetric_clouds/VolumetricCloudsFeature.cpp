@@ -1,0 +1,165 @@
+#include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
+#include "render/features/atmosphere/AtmosphereFeature.hpp"
+#include <cstring>
+
+namespace azurerender {
+namespace {
+using Type=VkDescriptorType;
+constexpr Type storageImage=VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,sampled=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+               buffer=VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+auto makeBindings(const RenderContext& context,std::initializer_list<Type> types,unsigned slots,VkShaderStageFlags stage,unsigned pushSize){
+    std::vector<rhi::DescriptorBindingDesc> desc;
+    for(auto type:types)desc.push_back({static_cast<unsigned>(desc.size()),type,1,stage});
+    return std::make_unique<FeatureBindings>(*context.rhi,std::move(desc),slots,rhi::PushConstantRangeDesc{stage,pushSize});
+}
+std::array<float,4> asVector(const std::array<float,3>& v,float w){return {v[0],v[1],v[2],w};}
+}
+void VolumetricCloudsFeature::attach(const RenderContext& context){
+    const auto slots=context.maxFramesInFlight;
+    repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true);
+    linear_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
+    nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
+    noiseSets_=makeBindings(context,{storageImage},2,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    shadowSets_=makeBindings(context,{buffer,sampled,sampled,storageImage},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    compositeSets_=makeBindings(context,{sampled,sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
+    receiverSets_=makeBindings(context,{sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
+    for(unsigned i=0;i<2;++i){
+        unsigned n=64>>i;
+        noise_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_3D,VkExtent3D{n,n,n},VK_FORMAT_R16G16B16A16_SFLOAT);
+        noiseSets_->image(i,0,noise_[i]->view());
+    }
+    shadow_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,VkExtent3D{128,128,1},VK_FORMAT_R16G16B16A16_SFLOAT);
+    for(unsigned i=0;i<slots;++i){
+        parameters_.push_back(std::make_unique<FeatureBuffer>(*context.allocator,sizeof(FrameParameters),true));
+        for(auto* sets:{shadowSets_.get(),marchSets_.get()}){
+            sets->buffer(i,0,parameters_.back()->value());
+            sets->image(i,1,noise_[0]->view(),repeat_->get());
+            sets->image(i,2,noise_[1]->view(),repeat_->get());
+        }
+        shadowSets_->image(i,3,shadow_->view());
+    }
+    noiseKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_noise.comp.spv",noiseSets_->layout(),2);
+    shadowKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_shadow.comp.spv",shadowSets_->layout(),1);
+    marchKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_march.comp.spv",marchSets_->layout(),1);
+}
+void VolumetricCloudsFeature::resize(const RenderContext&){
+    receiverPass_.reset();compositePass_.reset();
+    for(auto& image:color_)image.reset();
+    for(auto& image:distance_)image.reset();
+    hasHistory_=pendingHistory_=false;
+}
+void VolumetricCloudsFeature::prepare(const SceneFrameData& data){
+    settings_={};authoredSun_={};
+    if(data.sceneSnapshot)for(const auto& node:data.sceneSnapshot->nodes){
+        if(!node.renderComponents)continue;
+        if(auto value=node.renderComponents->get<VolumetricCloudComponent>())settings_=*value;
+        if(auto value=node.renderComponents->get<AtmosphereComponent>();value&&value->enabled)
+            authoredSun_={value->sunDirection,value->solarIrradiance};
+    }
+    time_=static_cast<float>(data.timeSeconds);camera_=data.camera.view;
+    if(!settings_.enabled)hasHistory_=false;
+}
+void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphResources&,const RenderContext& context,RenderGraphBlackboard& board){
+    if(!settings_.enabled)return;
+    const unsigned slot=context.currentFrame;
+    const auto* published=board.find(environmentSun);
+    const EnvironmentSun& lighting=published?*published:authoredSun_;
+    const float angle=settings_.windDirectionDegrees*.01745329252F;
+    frame_.vp=internal::multiply(cameraProjectionMatrix(camera_,float(context.renderExtent.width)/context.renderExtent.height),cameraViewMatrix(camera_));
+    frame_.previousVP=previous_.vp;frame_.eyeTime=asVector(camera_.position,time_);
+    frame_.layer={settings_.baseAltitudeMeters,settings_.layerThicknessMeters,settings_.coverage,settings_.extinctionPerMeter};
+    frame_.wind={std::cos(angle)*settings_.windSpeedMetersPerSecond,std::sin(angle)*settings_.windSpeedMetersPerSecond,float(settings_.maxSteps),0};
+    frame_.sun=asVector(lighting.direction,0);frame_.irradiance=asVector(lighting.irradiance,0);
+    frame_.curvature={settings_.earthCurvature?settings_.planetRadiusMeters:0.F,settings_.altitudeDistortion,settings_.densityMultiplier,float(settings_.lightSteps)};
+    frame_.scattering={settings_.powderEffectIntensity,settings_.multiScattering,0,0};
+    frame_.tint=asVector(settings_.scatteringTint,0);
+    frame_.shadow={settings_.shadowSpanMeters,0,0,0};
+    const float dt=time_-previous_.eyeTime[3];
+    const bool reuse=hasHistory_&&dt>=0&&dt<1&&previous_.layer==frame_.layer&&previous_.sun==frame_.sun
+                     &&previous_.curvature==frame_.curvature&&previous_.scattering==frame_.scattering&&previous_.tint==frame_.tint&&previous_.wind==frame_.wind&&previous_.irradiance==frame_.irradiance;
+    frame_.temporal={reuse?settings_.historyWeight:0.F,dt,float(serial_%256),0};
+    const auto& mapped=parameters_.at(slot)->value();
+    std::memcpy(mapped.mapped,&frame_,sizeof(frame_));context.allocator->flush(mapped,0,sizeof(frame_));
+    const Medium fields{noise_[0]->import(graph,"clouds.shape"),noise_[1]->import(graph,"clouds.detail"),
+                        parameters_[slot]->import(graph,"clouds.frame",true)};
+    if(!hasNoise_){
+        for(unsigned i=0;i<2;++i){
+            const auto pass=graph.addCommandPass(i?"clouds.detail-noise":"clouds.shape-noise",[this,i](auto& cmd){
+                unsigned groups=16>>i;noiseKernel_->dispatch(cmd,i,noiseSets_->set(i),0u,groups,groups,groups);
+            });
+            graph.setQueue(pass,RenderGraphQueue::AsyncCompute);
+            graph.use(pass,i?fields.detail.resource:fields.shape.resource,RenderGraphUsage::Storage,true);
+        }
+        pendingNoise_=true;
+    }
+    const auto shadow=shadow_->import(graph,"clouds.ground-shadow");
+    auto pass=graph.addCommandPass("clouds.ground-shadow",[this,slot](auto& cmd){shadowKernel_->dispatch(cmd,0,shadowSets_->set(slot),0u,16,16);});
+    graph.setQueue(pass,RenderGraphQueue::AsyncCompute);
+    for(auto input:{fields.shape.resource,fields.detail.resource,fields.parameters})graph.use(pass,input,RenderGraphUsage::Storage,false);
+    graph.use(pass,shadow.resource,RenderGraphUsage::Storage,true);
+    board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail});
+    board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters});
+}
+void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const FeatureImageBinding& shadow){
+    const unsigned slot=context.currentFrame;
+    if(!receiverPass_)receiverPass_=std::make_unique<FeatureColorPass>(context,"blackhole.vert","cloud_receiver.frag",receiverSets_->layout(),false,rhi::PrimaryColorBlend::Multiply);
+    receiverSets_->image(slot,0,shadow.view,linear_->get());
+    receiverSets_->image(slot,1,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    auto pass=receiverPass_->schedule(graph,res,context.renderExtent,"clouds.scene-shadow",receiverSets_->set(slot),ViewPush{frame_.vp,asVector(camera_.position,settings_.shadowSpanMeters)});
+    graph.use(pass,shadow.resource,RenderGraphUsage::FragmentStorage,false);graph.use(pass,res.depth,RenderGraphUsage::Sampled,false);
+}
+void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const FeatureImageBinding* sky){
+    const unsigned slot=context.currentFrame,next=1-last_;
+    const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
+    if(!color_[0])for(unsigned i=0;i<2;++i){
+        color_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
+        distance_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32G32B32A32_SFLOAT);
+    }
+    const auto prior=color_[last_]->import(graph,"clouds.prior-color"),priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
+    const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
+    const auto depth=graph.imageView(res.depth);
+    frame_.temporal[3]=sky?1.F:0.F;
+    const auto& mapped=parameters_.at(slot)->value();
+    std::memcpy(mapped.mapped,&frame_,sizeof(frame_));context.allocator->flush(mapped,0,sizeof(frame_));
+    marchSets_->image(slot,8,sky?sky->view:shadow_->view(),linear_->get());
+    marchSets_->image(slot,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    marchSets_->image(slot,4,prior.view,linear_->get());marchSets_->image(slot,5,priorDepth.view,nearest_->get());
+    marchSets_->image(slot,6,current.view);marchSets_->image(slot,7,dist.view);
+    auto march=graph.addCommandPass("clouds.ray-march",[this,slot,half](auto& cmd){
+        marchKernel_->dispatch(cmd,0,marchSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+    });
+    graph.setQueue(march,RenderGraphQueue::AsyncCompute);
+    for(auto input:{fields.parameters,fields.shape.resource,fields.detail.resource,prior.resource,priorDepth.resource})
+        graph.use(march,input,RenderGraphUsage::Storage,false);
+    if(sky)graph.use(march,sky->resource,RenderGraphUsage::Storage,false);
+    graph.use(march,res.depth,RenderGraphUsage::ComputeSampled,false);
+    graph.use(march,current.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
+    if(!compositePass_)compositePass_=std::make_unique<FeatureColorPass>(context,"blackhole.vert","cloud_composite.frag",compositeSets_->layout(),false);
+    compositeSets_->image(slot,0,current.view,nearest_->get());compositeSets_->image(slot,1,dist.view,nearest_->get());
+    compositeSets_->image(slot,2,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    auto composite=compositePass_->schedule(graph,res,context.renderExtent,"clouds.bilateral-composite",compositeSets_->set(slot),ViewPush{frame_.vp,frame_.eyeTime});
+    graph.use(composite,current.resource,RenderGraphUsage::FragmentStorage,false);graph.use(composite,dist.resource,RenderGraphUsage::FragmentStorage,false);
+    graph.use(composite,res.depth,RenderGraphUsage::Sampled,false);
+    pendingHistory_=true;
+}
+void VolumetricCloudsFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,RenderGraphBlackboard& board){
+    if(phase==stage()){declarePasses(graph,res,context,board);return;}
+    if(phase==RenderFeatureStage::OpaqueScene){if(auto shadow=board.find(cloudGroundShadow))receiver(graph,res,context,*shadow);return;}
+    if(auto fields=board.find(medium)){
+        auto sky=board.find(atmosphereLighting);
+        integrate(graph,res,context,*fields,sky?&sky->skyView:nullptr);
+    }
+}
+void VolumetricCloudsFeature::onFrameSubmitted(std::uint64_t) noexcept {
+    if(pendingNoise_)hasNoise_=true;
+    if(pendingHistory_){last_=1-last_;previous_=frame_;hasHistory_=true;++serial_;}
+    onFrameAbandoned();
+}
+void VolumetricCloudsFeature::detach(const RenderContext& context) noexcept {
+    resize(context);noiseKernel_.reset();marchKernel_.reset();shadowKernel_.reset();
+    noiseSets_.reset();shadowSets_.reset();marchSets_.reset();receiverSets_.reset();compositeSets_.reset();
+    parameters_.clear();shadow_.reset();for(auto& image:noise_)image.reset();
+    linear_.reset();nearest_.reset();repeat_.reset();hasNoise_=pendingNoise_=false;serial_=last_=0;
+}
+}

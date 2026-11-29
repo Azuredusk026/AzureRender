@@ -1,7 +1,7 @@
 #pragma once
 
 #include "extensions/IExecutableRenderFeature.hpp"
-#include "render/features/FeatureGpuResources.hpp"
+#include "render/features/EnvironmentLighting.hpp"
 #include "scene/EnvironmentComponents.hpp"
 #include "render/features/FeatureColorPass.hpp"
 #include "render/CameraProjection.hpp"
@@ -21,7 +21,7 @@ public:
     void resize(const RenderContext&) override { composite_.reset(); }
     bool supportsMultisampleShading() const noexcept override { return false; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
-        return phase == stage() || phase == RenderFeatureStage::OpaqueScene;
+        return phase == RenderFeatureStage::ComputePrepass || phase == stage() || phase == RenderFeatureStage::OpaqueScene;
     }
     void declareStagePasses(RenderFeatureStage, RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&) override;
     void prepare(const SceneFrameData&) override;

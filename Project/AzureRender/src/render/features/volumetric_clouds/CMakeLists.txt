@@ -6,11 +6,12 @@ endif()
 
 add_library(AzureVolumetricClouds STATIC CloudMedium.cpp)
 add_library(AzureRender::VolumetricClouds ALIAS AzureVolumetricClouds)
-target_compile_features(AzureVolumetricClouds PUBLIC cxx_std_20)
+target_compile_features(AzureVolumetricClouds PUBLIC cxx_std_17 PRIVATE cxx_std_20)
 target_include_directories(AzureVolumetricClouds PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 
 if(BUILD_TESTING)
     add_executable(AzureCloudMediumTests ../../../../tests/volumetric_clouds/CloudMediumTests.cpp)
+    target_compile_features(AzureCloudMediumTests PRIVATE cxx_std_20)
     target_link_libraries(AzureCloudMediumTests PRIVATE AzureRender::VolumetricClouds)
     add_test(NAME AzureRender.CloudMedium COMMAND AzureCloudMediumTests)
 endif()

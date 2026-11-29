@@ -6,6 +6,7 @@
 #include "SampleSceneRenderer.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
+#include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "extensions/RenderPipeline.hpp"
 #include "pathtracing/PathTracingSceneRenderer.hpp"
 
@@ -32,6 +33,7 @@ ExecutableRenderFeatureRegistry BuiltinRendererCatalog::createFeatureRegistry() 
     ExecutableRenderFeatureRegistry registry;
     registerSampleRenderFeatures(registry);
     registry.registerFactory({"environment.atmosphere",1,{"atmosphere.lighting"},{}}, [] { return std::make_unique<AtmosphereFeature>(); });
+    registry.registerFactory({"environment.volumetric-clouds",1,{"clouds.ground-shadow"},{}}, [] { return std::make_unique<VolumetricCloudsFeature>(); });
     registry.registerFactory({"environment.fft-ocean",1,{"ocean.surface"},{}}, [] { return std::make_unique<FftOceanFeature>(); });
     return registry;
 }

@@ -66,3 +66,8 @@ compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_composite.fr
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_fft.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.vert")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_surface.frag")
+compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_noise.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_shadow.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_march.comp")
+compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_composite.frag")
+compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_receiver.frag")

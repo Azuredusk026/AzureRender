@@ -51,6 +51,15 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         using T = VolumetricCloudComponent;
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(T::kTypeId, T::kVersion, {
             field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+            field("earthCurvature", "地球曲率", &T::earthCurvature, 0, 1, "", 0),
+            field("planetRadiusMeters", "云层参考半径", &T::planetRadiusMeters, 10000, 1000000000, "m", 0),
+            field("densityMultiplier", "密度倍率", &T::densityMultiplier, 0, 5, "", 3),
+            field("altitudeDistortion", "高度扭曲", &T::altitudeDistortion, 0, 1, "", 2),
+            field("powderEffectIntensity", "粉末效应强度", &T::powderEffectIntensity, 0, 1, "", 2),
+            field("multiScattering", "多次散射权重", &T::multiScattering, 0, 1, "", 2),
+            field("scatteringTint", "散射色调", &T::scatteringTint, 0, 1, "", 3),
+            field("shadowSpanMeters", "云影覆盖边长", &T::shadowSpanMeters, 100, 100000, "m", 0),
+            field("lightSteps", "光照步数", &T::lightSteps, 1, 16, "", 0),
             field("baseAltitudeMeters", "云底高度", &T::baseAltitudeMeters, 0, 30000, "m", 0),
             field("layerThicknessMeters", "云层厚度", &T::layerThicknessMeters, 1, 20000, "m", 0),
             field("coverage", "云量", &T::coverage, 0, 1, "", 3),

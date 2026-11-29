@@ -9,7 +9,7 @@ namespace azurerender {
 class FeatureColorPass final {
 public:
     FeatureColorPass(const RenderContext& context, const std::string& vertex, const std::string& fragment,
-                     VkPipelineLayout layout, bool depth)
+                     VkPipelineLayout layout, bool depth, rhi::PrimaryColorBlend blend = rhi::PrimaryColorBlend::Alpha)
         : backend_(*context.rhi), layout_(layout), depth_(depth) {
         rhi::RenderPassDesc render;
         render.attachments.push_back({context.sceneColorFormat, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -28,7 +28,7 @@ public:
             desc.vertexShader=vs;desc.fragmentShader=fs;desc.layout=layout;desc.renderPass=pass_;
             desc.colorAttachmentCount=1;desc.cullMode=VK_CULL_MODE_NONE;
             desc.depthTest=desc.depthWrite=depth;
-            desc.alphaBlend=!depth;desc.premultipliedAlpha=!depth;
+            desc.primaryColorBlend=blend;desc.alphaBlend=!depth;desc.premultipliedAlpha=!depth;
             pipeline_=backend_.createGraphicsPipeline(desc);
         } catch (...) {
             if (vs) backend_.destroyShaderModule(vs);

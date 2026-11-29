@@ -5,6 +5,7 @@ add_subdirectory(src/render/features/volumetric_clouds)
 add_library(AzureRenderFeatures OBJECT
     "${CMAKE_CURRENT_LIST_DIR}/RenderPipeline.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/atmosphere/AtmosphereFeature.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/volumetric_clouds/VolumetricCloudsFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/FftOceanFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../scenes/SampleRenderFeatures.cpp")
 
@@ -17,6 +18,12 @@ if(BUILD_TESTING)
     target_include_directories(AzureEnvironmentComponentTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
     add_test(NAME AzureEngine.EnvironmentComponents COMMAND AzureEnvironmentComponentTests)
     add_subdirectory(tests/arch_reflection_history)
+    add_executable(AzureCloudTransportGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/volumetric_clouds/tests/CloudTransportGpuTests.cpp")
+    target_include_directories(AzureCloudTransportGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
+    target_link_libraries(AzureCloudTransportGpuTests PRIVATE AzureRenderCore AzureVolumetricClouds)
+    add_dependencies(AzureCloudTransportGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.CloudTransportGpu COMMAND AzureCloudTransportGpuTests "${SHADER_BINARY_DIR}")
+    set_tests_properties(AzureRender.CloudTransportGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
     add_executable(AzureFftOceanGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/tests/OceanGpuTests.cpp")
     target_include_directories(AzureFftOceanGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
     target_link_libraries(AzureFftOceanGpuTests PRIVATE AzureRenderCore AzureOceanSpectrum)

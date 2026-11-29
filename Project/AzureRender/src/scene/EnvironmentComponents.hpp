@@ -47,8 +47,17 @@ struct VolumetricCloudComponent {
     static constexpr std::uint32_t kVersion = 1;
 
     bool enabled = true;
-    float baseAltitudeMeters = 1500.F;
-    float layerThicknessMeters = 2500.F;
+    bool earthCurvature = true;
+    float planetRadiusMeters = 6378000.F;
+    float densityMultiplier = .588F;
+    float altitudeDistortion = .25F;
+    float powderEffectIntensity = .25F;
+    float multiScattering = .5F;
+    std::array<float,3> scatteringTint = {.74F,.93F,1.F};
+    float shadowSpanMeters = 8000.F;
+    std::uint32_t lightSteps = 6;
+    float baseAltitudeMeters = 1200.F;
+    float layerThicknessMeters = 7000.F;
     float coverage = .45F;
     float extinctionPerMeter = .001F;
     float windSpeedMetersPerSecond = 10.F;

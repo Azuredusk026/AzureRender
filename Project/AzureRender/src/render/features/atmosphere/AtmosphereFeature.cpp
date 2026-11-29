@@ -60,6 +60,10 @@ void AtmosphereFeature::declarePasses(RenderGraph& graph,const SceneGraphResourc
 }
 void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph& graph, const SceneGraphResources& res,
                                          const RenderContext& context, RenderGraphBlackboard& board) {
+    if (phase == RenderFeatureStage::ComputePrepass) {
+        if (settings_.enabled) board.publish(environmentSun,EnvironmentSun{settings_.sunDirection,settings_.solarIrradiance});
+        return;
+    }
     if (phase == stage()) { declarePasses(graph,res,context,board); return; }
     const auto* light = board.find(atmosphereLighting);
     if (!light) return;

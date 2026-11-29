@@ -1,0 +1,15 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "cloud_fields.glsl"
+layout(local_size_x=8,local_size_y=8) in;
+layout(rgba16f,binding=3) uniform writeonly image2D groundShadow;
+void main() {
+    ivec2 id=ivec2(gl_GlobalInvocationID.xy),size=imageSize(groundShadow);
+    if(any(greaterThanEqual(id,size)))return;
+    vec2 world=shadowCenter()+((vec2(id)+.5)/vec2(size)-.5)*cloud.shadow.x;
+    vec3 origin=vec3(world.x,0.,world.y),sun=normalize(cloud.sun.xyz);
+    vec2 hit=slab(origin,sun,100000.);float ds=max(0.,hit.y-hit.x)/24.;
+    float tau=0.;
+    for(int i=0;i<24;i++)tau+=densityAt(origin+sun*(hit.x+(float(i)+.5)*ds))*ds;
+    imageStore(groundShadow,id,vec4(extinction(1.,tau),0.,0.,1.));
+}

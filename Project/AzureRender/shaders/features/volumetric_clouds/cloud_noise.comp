@@ -1,0 +1,42 @@
+#version 450
+layout(local_size_x=4,local_size_y=4,local_size_z=4) in;
+layout(constant_id=0) const int detail=0;
+layout(rgba16f,binding=0) uniform writeonly image3D volume;
+// Wrap lattice indices before hashing so both noise fields tile at the volume edges.
+vec3 hash3(ivec3 cell,int period) {
+    uvec3 q=uvec3((cell%period+period)%period);
+    uint h=q.x*1664525u+q.y*1013904223u+q.z*2246822519u+32771u;
+    uvec3 v=h*uvec3(1597334677u,3812015801u,2798796415u);
+    v^=v>>16; v*=2246822519u; v^=v>>13;
+    return vec3(v>>8)*(1./16777216.);
+}
+float perlin(vec3 uv,int period) {
+    vec3 pos=uv*period,f=fract(pos),u=f*f*f*(f*(f*6.-15.)+10.);
+    ivec3 cell=ivec3(floor(pos));
+    float result=0.;
+    for(int i=0;i<8;i++){
+        ivec3 o=ivec3(i&1,(i>>1)&1,(i>>2)&1);
+        vec3 g=hash3(cell+o,period)*2.-1.;
+        vec3 w=mix(1.-u,u,vec3(o));
+        result+=w.x*w.y*w.z*dot(g*inversesqrt(max(dot(g,g),.001)),f-vec3(o));
+    }
+    return .5+result;
+}
+float worley(vec3 uv,int period) {
+    vec3 pos=uv*period,f=fract(pos);ivec3 cell=ivec3(floor(pos));float closest=3.;
+    for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+        ivec3 o=ivec3(x,y,z);
+        vec3 d=vec3(o)+hash3(cell+o,period)-f;
+        closest=min(closest,dot(d,d));
+    }
+    return clamp(1.-sqrt(closest),0.,1.);
+}
+void main(){
+    ivec3 id=ivec3(gl_GlobalInvocationID),size=imageSize(volume);
+    if(any(greaterThanEqual(id,size)))return;
+    vec3 uv=(vec3(id)+.5)/vec3(size);
+    float w=worley(uv,4),fine=worley(uv,8),small=worley(uv,16);
+    float value=detail!=0 ? dot(vec3(w,fine,small),vec3(.6,.3,.1))
+                          : clamp(.62*perlin(uv,4)+.18*perlin(uv,8)+.2*w,0.,1.);
+    imageStore(volume,id,vec4(value,fine,small,1));
+}

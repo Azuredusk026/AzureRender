@@ -78,11 +78,13 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     if(phase==stage()){declarePasses(graph,res,context,board);return;}
     const auto* waves=board.find(oceanWaves);if(!waves)return;
     const auto* light=board.find(atmosphereLighting);
+    const auto* shadow=board.find(cloudGroundShadow);
     if(!drawBindings_){
         const auto both=VkShaderStageFlags(VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT);
         const std::vector<rhi::DescriptorBindingDesc> fields{{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT},
             {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+            {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
         drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -93,16 +95,18 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     drawBindings_->image(slot,1,waves->normalsFoam.view,repeat_->get());
     // A regular 2D fallback is required by the descriptor type even when sky lighting is disabled.
     drawBindings_->image(slot,2,light?light->skyView.view:fallback_->view(),clamp_->get());
+    drawBindings_->image(slot,3,shadow?shadow->view:fallback_->view(),clamp_->get());
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
     auto sun=light?light->sunDirection:std::array<float,3>{.4F,.8F,.4472F};
     auto irradiance=light?light->solarIrradiance:std::array<float,3>{1,1,1};
     SurfacePush push{internal::multiply(cameraProjectionMatrix(camera_,aspect),cameraViewMatrix(camera_)),
         {camera_.position[0],camera_.position[1],camera_.position[2],settings_.waterLevelMeters},
         {waves->patchLength,float(waves->cascades),float(cells),camera_.farPlane*.92F},
-        {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],0}};
+        {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],shadow?shadow->spanMeters:0.F}};
     const auto pass=surface_->schedule(graph,res,context.renderExtent,"ocean.projected-grid",drawBindings_->set(slot),push,cells*cells*6);
     graph.use(pass,waves->displacement.resource,RenderGraphUsage::VertexStorage,false);
     graph.use(pass,waves->normalsFoam.resource,RenderGraphUsage::FragmentStorage,false);
+    if(shadow)graph.use(pass,shadow->resource,RenderGraphUsage::FragmentStorage,false);
     if(light)graph.use(pass,light->skyView.resource,RenderGraphUsage::FragmentStorage,false);
 }
 void FftOceanFeature::detach(const RenderContext&) noexcept {

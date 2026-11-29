@@ -2,6 +2,7 @@
 layout(location=0) in vec3 position;
 layout(location=0) out vec4 color;
 layout(binding=1) uniform sampler2DArray normalsFoam;
+layout(binding=3) uniform sampler2D cloudShadow;
 layout(binding=2) uniform sampler2D skyView;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 const float pi=3.14159265359;
@@ -21,6 +22,9 @@ void main(){
     vec3 H=normalize(V+L);float NH=max(0.,dot(N,H)),a2=.0025;
     float D=a2/(pi*pow(NH*NH*(a2-1.)+1.,2.));
     float glint=D*.0204*NL/(4.*max(.08,NV)*max(.08,NL));
+    vec2 shadowUV=(position.xz-floor(p.eye.xz/(max(1.,p.light.w)/128.))*(max(1.,p.light.w)/128.))/max(1.,p.light.w)+.5;
+    float visibility=p.light.w>.5?texture(cloudShadow,shadowUV).r:1.;
+    NL*=visibility;glint*=visibility;
     vec3 body=vec3(.005,.072,.083)*(.23+.77*NL);
     color=vec4(mix(body,reflected,F)+min(glint,12.)*p.light.rgb,1.);
     color.rgb=mix(color.rgb,vec3(.75,.83,.84)*(.3+.7*NL),foam);
