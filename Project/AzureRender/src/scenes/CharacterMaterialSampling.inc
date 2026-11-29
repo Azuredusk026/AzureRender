@@ -273,16 +273,37 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                 }}
 
         }
+        // Renderer-side variant maps are owned by the loading thread. Only plain
+        // opaque variants can be created directly on independent workers.
+        RecordingWorkerPool* workers = nullptr;
+#if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
+        if (!context.backgroundPipelinePreparation && dynamic_cast<rhi::VulkanRhi*>(rhi_)
+            && !materialUvNeeded_ && !independentCoverageNeeded_ && !lightingOrdinaryNeeded_
+            && std::none_of(lightingClassesNeeded_.begin(), lightingClassesNeeded_.end(),
+                            [](bool needed) { return needed; })) {
+            workers = preparationWorkers_;
+        }
+#endif
+        std::vector<RecordingWorkerPool::Task> pending;
+        const auto createVariant = [&](VkPipeline& output, const rhi::GraphicsPipelineDesc& desc) {
+            if (workers) {
+                pending.emplace_back([this, slot = &output, desc](std::size_t) {
+                    *slot = rhi_->createGraphicsPipeline(desc);
+                });
+            } else {
+                output = createMaterialGraphicsPipeline(desc);
+            }
+        };
         if(needed)for(unsigned facing=0;facing<4;++facing)if(ordinaryFacings&(1U<<facing)){
             auto desc=color;
             desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
             desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
             desc.fragmentSpecialization={{0,VK_TRUE}};
-            ordinaryOpaquePipelines_[facing]=createMaterialGraphicsPipeline(desc);
+            createVariant(ordinaryOpaquePipelines_[facing], desc);
             if(early){auto covered=desc;covered.fragmentShader=earlyColorModule;
                 if(historyVertex){covered.vertexShader=historyVertex;covered.fragmentShader=historyColor;}
                 if(identityVertex&&!kSurfaceRadianceFrameSelection){covered.vertexShader=identityVertex;covered.fragmentShader=cachedColor;}
-                ordinaryEarlyDepthPipelines_[facing]=createMaterialGraphicsPipeline(covered);
+                createVariant(ordinaryEarlyDepthPipelines_[facing], covered);
                 if(identityVertex&&kSurfaceRadianceFrameSelection){
                     auto fast=covered;fast.vertexShader=identityVertex;fast.fragmentShader=cachedColor;
                     ordinaryRadiancePipelines_[facing]=createMaterialUvGraphicsPipeline(fast);
@@ -295,11 +316,11 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
             desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
             desc.fragmentSpecialization={{0,VK_TRUE}};
-            ordinaryOpaqueSnapshotPipelines_[facing]=createMaterialGraphicsPipeline(desc);
+            createVariant(ordinaryOpaqueSnapshotPipelines_[facing], desc);
             if(early){auto covered=desc;covered.fragmentShader=earlySnapshotModule;
                 if(identityVertex){covered.vertexShader=identityVertex;covered.fragmentShader=cachedSnapshot;
                     for(std::size_t i=2;i<covered.colorWriteMasks.size();++i)covered.colorWriteMasks[i]=0xf;}
-                ordinaryEarlyDepthSnapshotPipelines_[facing]=createMaterialGraphicsPipeline(covered);}
+                createVariant(ordinaryEarlyDepthSnapshotPipelines_[facing], covered);}
         }
         for(unsigned index=0;index<classes.size();++index)if(classes[index]){
             const auto policy=fixedMaterialFeatures(intersections[index],combined[index]);
@@ -309,18 +330,19 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                 desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
-                materialClassPipelines_[index][facing]=createMaterialGraphicsPipeline(desc);
+                createVariant(materialClassPipelines_[index][facing], desc);
                 if(early&&coveredClasses[index]){auto covered=desc;covered.fragmentShader=earlyColorModule;
-                    materialClassEarlyDepthPipelines_[index][facing]=createMaterialGraphicsPipeline(covered);}
+                    createVariant(materialClassEarlyDepthPipelines_[index][facing], covered);}
                 desc=snapshot;
                 desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
-                materialClassSnapshotPipelines_[index][facing]=createMaterialGraphicsPipeline(desc);
+                createVariant(materialClassSnapshotPipelines_[index][facing], desc);
                 if(early&&coveredClasses[index]){auto covered=desc;covered.fragmentShader=earlySnapshotModule;
-                    materialClassEarlyDepthSnapshotPipelines_[index][facing]=createMaterialGraphicsPipeline(covered);}
+                    createVariant(materialClassEarlyDepthSnapshotPipelines_[index][facing], covered);}
             }
         }
+        if (!pending.empty()) workers->runWithCaller(std::move(pending));
     }catch(...){if(historyVertex)rhi_->destroyShaderModule(historyVertex);if(validationModule)destroyUvShaderModule(validationModule);if(identityVertex)destroyUvShaderModule(identityVertex);destroyMaterialClassPipelines();throw;}
     if(historyVertex)rhi_->destroyShaderModule(historyVertex);
     if(validationModule)destroyUvShaderModule(validationModule);
