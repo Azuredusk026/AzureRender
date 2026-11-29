@@ -9,7 +9,7 @@ struct EnvironmentSun {
     std::array<float,3> irradiance{1,1,1};
 };
 inline constexpr RenderGraphKey<EnvironmentSun> environmentSun{"environment.sun"};
-struct CloudNoiseVolumes { FeatureImageBinding shape, detail; };
+struct CloudNoiseVolumes { FeatureImageBinding shape, detail, weather; };
 inline constexpr RenderGraphKey<CloudNoiseVolumes> cloudNoiseVolumes{"environment.cloud-noise"};
 struct CloudShadowBinding : FeatureImageBinding { float spanMeters,heightMeters; };
 inline constexpr RenderGraphKey<CloudShadowBinding> cloudGroundShadow{"environment.cloud-shadow"};

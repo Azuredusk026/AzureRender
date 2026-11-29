@@ -35,8 +35,9 @@ void main(){
     ivec3 id=ivec3(gl_GlobalInvocationID),size=imageSize(volume);
     if(any(greaterThanEqual(id,size)))return;
     vec3 uv=(vec3(id)+.5)/vec3(size);
-    float w=worley(uv,4),fine=worley(uv,8),small=worley(uv,16);
-    float value=detail!=0 ? dot(vec3(w,fine,small),vec3(.6,.3,.1))
-                          : clamp(.62*perlin(uv,4)+.18*perlin(uv,8)+.2*w,0.,1.);
-    imageStore(volume,id,vec4(value,fine,small,1));
+    float a=worley(uv,3),b=worley(uv,6),c=worley(uv,12),d=worley(uv,24);
+    vec3 bands=vec3(.65*a+.25*b+.10*c,.70*b+.30*c,.74*c+.26*d);
+    float gradient=.68*perlin(uv,3)+.32*perlin(uv,6);
+    float shape=clamp(.18+.78*bands.x+.30*gradient,0.,1.);
+    imageStore(volume,id,detail!=0?vec4(bands,1.):vec4(shape,bands));
 }

@@ -69,7 +69,10 @@
           "type": "azure.volumetric-cloud",
           "version": 1,
           "data": {
-            "coverage": 0.31
+            "coverage": 0.51,
+            "baseAltitudeMeters": 1100,
+            "layerThicknessMeters": 2450,
+            "extinctionPerMeter": 0.0019
           }
         }
       }

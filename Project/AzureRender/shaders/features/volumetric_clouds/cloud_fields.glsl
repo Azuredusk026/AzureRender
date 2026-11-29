@@ -1,9 +1,7 @@
-layout(std430,binding=0) readonly buffer CloudFrame {
-    mat4 vp,previousVP,inverseVP;
-    vec4 eyeTime, layer, wind, sun, irradiance, temporal, curvature, scattering, tint, shadow;
-} cloud;
+#include "cloud_frame.glsl"
 layout(binding=1) uniform sampler3D shapeNoise;
 layout(binding=2) uniform sampler3D detailNoise;
+layout(binding=WEATHER_BINDING) uniform sampler2D weatherMap;
 vec2 shadowCenter(){float cell=cloud.shadow.x/128.;return floor(cloud.eyeTime.xz/cell)*cell;}
 float altitude(vec3 world){
     float R=cloud.curvature.x;if(R<=0.)return world.y;
@@ -26,11 +24,17 @@ float densityAt(vec3 world) {
     if(height<=0.||height>=1.||cloud.layer.z<=0.)return 0.;
     vec3 point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
-    float shape=textureLod(shapeNoise,point/18000.,0.).r;
-    if(shape<=.82-.65*cloud.layer.z)return 0.;
-    float erosion=textureLod(detailNoise,point/3200.,0.).r;
-    float envelope=smoothstep(0.,.16,height)*(1.-smoothstep(.58,1.,height));
-    return clamp((shape-(.82-.65*cloud.layer.z))*3.4-.22*(1.-erosion),0.,1.)*envelope*cloud.curvature.z;
+    vec3 weather=textureLod(weatherMap,point.xz/32000.+.37,0.).rgb;
+    float top=(.50+.50*weather.g)*(.22+.78*weather.b);
+    float envelope=smoothstep(0.,.10,height)*(1.-smoothstep(top*.55,top,height));
+    vec4 shape=textureLod(shapeNoise,point*vec3(1.,.68,1.)/5100.,0.);
+    float body=shape.r*envelope*mix(.52,1.12,weather.b);
+    float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
+    float base=clamp((body-threshold)/(1.-threshold),0.,1.);
+    if(base<=0.)return 0.;
+    vec3 detail=textureLod(detailNoise,point/710.,0.).rgb;
+    float erosion=(1.-dot(detail,vec3(.55,.30,.15)))*(.22+.13*height);
+    return clamp((base-erosion)/(1.-erosion)*cloud.curvature.z*2.8,0.,1.);
 }
 vec2 slab(vec3 eye,vec3 ray,float limit){
     if(cloud.curvature.x>0.){

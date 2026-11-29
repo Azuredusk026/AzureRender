@@ -84,7 +84,16 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     drawBindings_->image(slot,1,light->aerialPerspective.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,2,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
-    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,pack(camera_.position,1)};
+    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,pack(camera_.position,1),
+                  pack(settings_.sunDirection,settings_.mieAnisotropy),pack(settings_.solarIrradiance,0)};
+    for (unsigned i=0;i<3;++i) {
+        const float verticalDepth=settings_.rayleighScatteringPerMeter[i]*settings_.rayleighScaleHeightMeters
+            *std::exp(-observerAltitude_/settings_.rayleighScaleHeightMeters)
+            +(settings_.mieScatteringPerMeter+settings_.mieAbsorptionPerMeter)*settings_.mieScaleHeightMeters
+            *std::exp(-observerAltitude_/settings_.mieScaleHeightMeters);
+        push.solar[i]*=std::exp(-verticalDepth/std::max(.035F,push.sun[1]));
+    }
+    push.solar[3]=settings_.mieScatteringPerMeter*settings_.mieScaleHeightMeters;
     const auto draw = composite_->schedule(graph,res,context.renderExtent,"atmosphere.composite",drawBindings_->set(slot),push);
     graph.use(draw,light->skyView.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);

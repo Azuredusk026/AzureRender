@@ -1,0 +1,32 @@
+#version 450
+layout(local_size_x=8, local_size_y=8) in;
+layout(rgba16f,binding=0) uniform writeonly image2D weather;
+float hashCell(ivec2 cell,int period) {
+    uvec2 p=uvec2((cell%period+period)%period);
+    uint h=(p.x*1597334677u)^(p.y*3812015801u);
+    h=(h^(h>>16))*2246822519u;
+    return float((h^(h>>13))>>8)*(1./16777216.);
+}
+float noise(vec2 uv,int period) {
+    vec2 p=uv*period,f=fract(p); f=f*f*(3.-2.*f);
+    ivec2 c=ivec2(floor(p));
+    return mix(mix(hashCell(c,period),hashCell(c+ivec2(1,0),period),f.x),
+               mix(hashCell(c+ivec2(0,1),period),hashCell(c+1,period),f.x),f.y);
+}
+void main() {
+    ivec2 pixel=ivec2(gl_GlobalInvocationID.xy);
+    vec2 uv=(vec2(pixel)+.5)/vec2(imageSize(weather));
+    float front=.55*noise(uv+.27,3)+.30*noise(uv+.19,7)+.15*noise(uv,15);
+    float top=.70*noise(uv+.46,5)+.30*noise(uv,11);
+    vec2 warp=vec2(noise(uv+.13,11),noise(uv-.21,9))-.5;
+    vec2 cell=(uv+.035*warp)*9.;
+    ivec2 base=ivec2(floor(cell));
+    float nearest=2.;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+        ivec2 offset=ivec2(x,y);
+        vec2 center=.18+.64*vec2(hashCell(base+offset,9),hashCell(base+offset+ivec2(3,2),9));
+        nearest=min(nearest,length(vec2(offset)+center-fract(cell)));
+    }
+    float dome=1.-smoothstep(.12,.68,nearest);
+    imageStore(weather,pixel,vec4(front,top,dome,1.));
+}

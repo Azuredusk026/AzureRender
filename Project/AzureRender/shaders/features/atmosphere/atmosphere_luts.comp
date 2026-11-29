@@ -116,8 +116,6 @@ void main() {
         vec3 L,T,F; integrate(h,dir,a.sun.xyz,d,true,L,T,F);
         if(volume)imageStore(aerial,id,vec4(L*a.solar.rgb,dot(T,vec3(.2126,.7152,.0722))));
         else {
-            float disk=smoothstep(cos(.006),cos(.004),dot(dir,a.sun.xyz));
-            L+=disk*T*10.;
             imageStore(skyView,id.xy,vec4(L*a.solar.rgb,1));
         }
     }

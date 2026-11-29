@@ -20,16 +20,19 @@ void VolumetricCloudsFeature::attach(const RenderContext& context){
     repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true);
     linear_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
     nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
-    noiseSets_=makeBindings(context,{storageImage},2,VK_SHADER_STAGE_COMPUTE_BIT,4);
-    shadowSets_=makeBindings(context,{buffer,sampled,sampled,storageImage},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
-    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    noiseSets_=makeBindings(context,{storageImage},3,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    shadowSets_=makeBindings(context,{buffer,sampled,sampled,storageImage,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    temporalSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,storageImage},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
     compositeSets_=makeBindings(context,{sampled,sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
     receiverSets_=makeBindings(context,{sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
     for(unsigned i=0;i<2;++i){
-        unsigned n=64>>i;
+        unsigned n=128>>i;
         noise_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_3D,VkExtent3D{n,n,n},VK_FORMAT_R16G16B16A16_SFLOAT);
         noiseSets_->image(i,0,noise_[i]->view());
     }
+    weather_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,VkExtent3D{256,256,1},VK_FORMAT_R16G16B16A16_SFLOAT);
+    noiseSets_->image(2,0,weather_->view());
     shadow_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,VkExtent3D{128,128,1},VK_FORMAT_R16G16B16A16_SFLOAT);
     for(unsigned i=0;i<slots;++i){
         parameters_.push_back(std::make_unique<FeatureBuffer>(*context.allocator,sizeof(FrameParameters),true));
@@ -38,14 +41,19 @@ void VolumetricCloudsFeature::attach(const RenderContext& context){
             sets->image(i,1,noise_[0]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
             sets->image(i,2,noise_[1]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
+        temporalSets_->buffer(i,0,parameters_.back()->value());
+        shadowSets_->image(i,4,weather_->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        marchSets_->image(i,9,weather_->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         shadowSets_->image(i,3,shadow_->view());
     }
     noiseKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_noise.comp.spv",noiseSets_->layout(),2);
+    weatherKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_weather.comp.spv",noiseSets_->layout(),1);
+    temporalKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_temporal.comp.spv",temporalSets_->layout(),1);
     shadowKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_shadow.comp.spv",shadowSets_->layout(),1);
     marchKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_march.comp.spv",marchSets_->layout(),1);
 }
 void VolumetricCloudsFeature::resize(const RenderContext&){
-    receiverPass_.reset();compositePass_.reset();
+    receiverPass_.reset();compositePass_.reset();rawColor_.reset();
     for(auto& image:color_)image.reset();
     for(auto& image:distance_)image.reset();
     hasHistory_=pendingHistory_=false;
@@ -83,25 +91,30 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
     frame_.temporal={reuse?settings_.historyWeight:0.F,dt,float(serial_%256),0};
     const auto& mapped=parameters_.at(slot)->value();
     std::memcpy(mapped.mapped,&frame_,sizeof(frame_));context.allocator->flush(mapped,0,sizeof(frame_));
-    const Medium fields{noise_[0]->import(graph,"clouds.shape"),noise_[1]->import(graph,"clouds.detail"),
+    const Medium fields{noise_[0]->import(graph,"clouds.shape"),noise_[1]->import(graph,"clouds.detail"),weather_->import(graph,"clouds.weather"),
                         parameters_[slot]->import(graph,"clouds.frame",true)};
     if(!hasNoise_){
         for(unsigned i=0;i<2;++i){
             const auto pass=graph.addCommandPass(i?"clouds.detail-noise":"clouds.shape-noise",[this,i](auto& cmd){
-                unsigned groups=16>>i;noiseKernel_->dispatch(cmd,i,noiseSets_->set(i),0u,groups,groups,groups);
+                unsigned groups=32>>i;noiseKernel_->dispatch(cmd,i,noiseSets_->set(i),0u,groups,groups,groups);
             });
             graph.setQueue(pass,RenderGraphQueue::AsyncCompute);
             graph.use(pass,i?fields.detail.resource:fields.shape.resource,RenderGraphUsage::Storage,true);
         }
+        const auto weatherPass=graph.addCommandPass("clouds.weather-map",[this](auto& cmd){
+            weatherKernel_->dispatch(cmd,0,noiseSets_->set(2),0u,32,32);
+        });
+        graph.setQueue(weatherPass,RenderGraphQueue::AsyncCompute);
+        graph.use(weatherPass,fields.weather.resource,RenderGraphUsage::Storage,true);
         pendingNoise_=true;
     }
     const auto shadow=shadow_->import(graph,"clouds.ground-shadow");
     auto pass=graph.addCommandPass("clouds.ground-shadow",[this,slot](auto& cmd){shadowKernel_->dispatch(cmd,0,shadowSets_->set(slot),0u,16,16);});
     graph.setQueue(pass,RenderGraphQueue::AsyncCompute);
-    for(auto input:{fields.shape.resource,fields.detail.resource})graph.use(pass,input,RenderGraphUsage::ComputeSampled,false);
+    for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})graph.use(pass,input,RenderGraphUsage::ComputeSampled,false);
     graph.use(pass,fields.parameters,RenderGraphUsage::Storage,false);
     graph.use(pass,shadow.resource,RenderGraphUsage::Storage,true);
-    board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail});
+    board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail,fields.weather});
     board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters});
 }
 void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const FeatureImageBinding& shadow){
@@ -119,6 +132,8 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
         color_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
         distance_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32G32B32A32_SFLOAT);
     }
+    if(!rawColor_)rawColor_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
+    const auto raw=rawColor_->import(graph,"clouds.fresh-radiance");
     const auto prior=color_[last_]->import(graph,"clouds.prior-color"),priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
     const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
     const auto depth=graph.imageView(res.depth);
@@ -128,17 +143,31 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     marchSets_->image(slot,8,sky?sky->view:prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,4,prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);marchSets_->image(slot,5,priorDepth.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,6,current.view);marchSets_->image(slot,7,dist.view);
+    marchSets_->image(slot,6,raw.view);marchSets_->image(slot,7,dist.view);
     auto march=graph.addCommandPass("clouds.ray-march",[this,slot,half](auto& cmd){
         marchKernel_->dispatch(cmd,0,marchSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
     });
     graph.setQueue(march,RenderGraphQueue::AsyncCompute);
     graph.use(march,fields.parameters,RenderGraphUsage::Storage,false);
-    for(auto input:{fields.shape.resource,fields.detail.resource,prior.resource,priorDepth.resource})
+    for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})
         graph.use(march,input,RenderGraphUsage::ComputeSampled,false);
-    if(sky)graph.use(march,sky->resource,RenderGraphUsage::ComputeSampled,false);
+    graph.use(march,sky?sky->resource:prior.resource,RenderGraphUsage::ComputeSampled,false);
     graph.use(march,res.depth,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,current.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
+    graph.use(march,raw.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
+    const auto readOnly=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    temporalSets_->image(slot,1,raw.view,nearest_->get(),readOnly);
+    temporalSets_->image(slot,2,dist.view,nearest_->get(),readOnly);
+    temporalSets_->image(slot,3,prior.view,linear_->get(),readOnly);
+    temporalSets_->image(slot,4,priorDepth.view,nearest_->get(),readOnly);
+    temporalSets_->image(slot,5,current.view);
+    auto resolve=graph.addCommandPass("clouds.temporal-resolve",[this,slot,half](auto& cmd){
+        temporalKernel_->dispatch(cmd,0,temporalSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+    });
+    graph.setQueue(resolve,RenderGraphQueue::AsyncCompute);
+    graph.use(resolve,fields.parameters,RenderGraphUsage::Storage,false);
+    for(auto input:{raw.resource,dist.resource,prior.resource,priorDepth.resource})
+        graph.use(resolve,input,RenderGraphUsage::ComputeSampled,false);
+    graph.use(resolve,current.resource,RenderGraphUsage::Storage,true);
     if(!compositePass_)compositePass_=std::make_unique<FeatureColorPass>(context,"blackhole.vert","cloud_composite.frag",compositeSets_->layout(),false);
     compositeSets_->image(slot,0,current.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);compositeSets_->image(slot,1,dist.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     compositeSets_->image(slot,2,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
@@ -161,9 +190,9 @@ void VolumetricCloudsFeature::onFrameSubmitted(std::uint64_t) noexcept {
     onFrameAbandoned();
 }
 void VolumetricCloudsFeature::detach(const RenderContext& context) noexcept {
-    resize(context);noiseKernel_.reset();marchKernel_.reset();shadowKernel_.reset();
-    noiseSets_.reset();shadowSets_.reset();marchSets_.reset();receiverSets_.reset();compositeSets_.reset();
-    parameters_.clear();shadow_.reset();for(auto& image:noise_)image.reset();
+    resize(context);weatherKernel_.reset();temporalKernel_.reset();noiseKernel_.reset();marchKernel_.reset();shadowKernel_.reset();
+    temporalSets_.reset();noiseSets_.reset();shadowSets_.reset();marchSets_.reset();receiverSets_.reset();compositeSets_.reset();
+    parameters_.clear();shadow_.reset();weather_.reset();for(auto& image:noise_)image.reset();
     linear_.reset();nearest_.reset();repeat_.reset();hasNoise_=pendingNoise_=false;serial_=last_=0;
 }
 }
