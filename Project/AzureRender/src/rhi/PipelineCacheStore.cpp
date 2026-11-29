@@ -34,13 +34,20 @@ std::string key(const PipelineCacheIdentity& id){std::ostringstream out;out<<"vk
 bool safePath(const std::filesystem::path& input){
     namespace fs=std::filesystem;
     for(auto path=input;!path.empty();path=path.parent_path()){
-        std::error_code error;const auto status=fs::symlink_status(path,error);
-        if(error&&error!=std::errc::no_such_file_or_directory)return false;
-        if(fs::is_symlink(status))return false;
 #ifdef _WIN32
-        const auto attributes=GetFileAttributesW(path.c_str());
-        if(attributes!=INVALID_FILE_ATTRIBUTES&&(attributes&FILE_ATTRIBUTE_REPARSE_POINT))return false;
+        // A successful attribute query includes every reparse point, including
+        // symlinks and junctions. Retain filesystem error handling for missing paths.
+        const auto attributes = GetFileAttributesW(path.c_str());
+        if (attributes != INVALID_FILE_ATTRIBUTES) {
+            if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) return false;
+        } else
 #endif
+        {
+            std::error_code error;
+            const auto status = fs::symlink_status(path, error);
+            if (error && error != std::errc::no_such_file_or_directory) return false;
+            if (fs::is_symlink(status)) return false;
+        }
         if(path==path.root_path()||path==path.parent_path())break;
     }
     return true;
@@ -81,22 +88,23 @@ bool owned(const std::filesystem::path& path){static const std::regex pattern("v
 std::optional<std::uint64_t> shaderCacheProfile(const std::filesystem::path& directory) noexcept{try{
     namespace fs=std::filesystem;
     if(directory.empty()||!safePath(directory)||!fs::is_directory(directory))return {};
-    std::vector<fs::path> programs;std::size_t inspected=0;
+    std::vector<std::string> programs;std::size_t inspected=0;
     for(const auto& entry:fs::directory_iterator(directory)){
         if(++inspected>2048)return {};
         if(entry.path().extension()!=".spv")continue;
         if(!safePath(entry.path())||!entry.is_regular_file()||programs.size()>=1024)return {};
-        programs.push_back(entry.path());
+        programs.push_back(entry.path().filename().u8string());
     }
     if(programs.empty())return {};
-    std::sort(programs.begin(),programs.end(),[](const auto& a,const auto& b){return a.filename().u8string()<b.filename().u8string();});
+    std::sort(programs.begin(), programs.end());
     std::uint64_t hash=14695981039346656037ULL,total=0;
     const auto feed=[&](const void* data,std::size_t size){const auto* bytes=static_cast<const unsigned char*>(data);for(std::size_t i=0;i<size;++i){hash^=bytes[i];hash*=1099511628211ULL;}};
     const auto number=[&](std::uint64_t value){for(unsigned i=0;i<8;++i){const auto byte=static_cast<unsigned char>(value>>(i*8));feed(&byte,1);}};
     std::array<char,65536> buffer{};number(programs.size());
-    for(const auto& path:programs){
+    for(const auto& name:programs){
+        const auto path = directory / fs::u8path(name);
         const auto size=fs::file_size(path);if(!size||size>16ULL*1024*1024||size>512ULL*1024*1024-total)return {};
-        total+=size;const auto name=path.filename().u8string();number(name.size());feed(name.data(),name.size());number(size);
+        total+=size;number(name.size());feed(name.data(),name.size());number(size);
         std::ifstream input(path,std::ios::binary);std::uint64_t remaining=size;
         while(remaining){const auto count=static_cast<std::streamsize>(std::min<std::uint64_t>(remaining,buffer.size()));if(!input.read(buffer.data(),count))return {};feed(buffer.data(),static_cast<std::size_t>(count));remaining-=count;}
         if(input.peek()!=std::char_traits<char>::eof()||fs::file_size(path)!=size)return {};
