@@ -25,10 +25,11 @@ RenderGraph::ResourceId RenderGraph::importBuffer(
 }
 
 RenderGraph::ResourceId RenderGraph::importImage(
-    std::string name, const rhi::ImageBarrierDesc& initial) {
+    std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view) {
     if (initial.image == VK_NULL_HANDLE) throw std::invalid_argument("Imported image is null");
     const auto id = addResource(std::move(name));
     resources_[id].initial = initial;
+    resources_[id].view = view;
     return id;
 }
 
@@ -248,12 +249,13 @@ void RenderGraph::use(
 }
 
 void RenderGraph::attachment(PassId pass, ResourceId resource,
-                             RenderGraphUsage usage, VkImageLayout finalLayout) {
+                             RenderGraphUsage usage, VkImageLayout finalLayout, bool transitionBeforeLoad) {
     if ((usage != RenderGraphUsage::ColorAttachment && usage != RenderGraphUsage::DepthAttachment&&usage!=RenderGraphUsage::DepthReadAttachment)
         || finalLayout == VK_IMAGE_LAYOUT_UNDEFINED)
         throw std::invalid_argument("Attachment requires valid usage and final layout");
     use(pass, resource, usage, usage!=RenderGraphUsage::DepthReadAttachment);
     passes_[pass].uses.back().attachmentFinalLayout = finalLayout;
+    passes_[pass].uses.back().transitionBeforeLoad = transitionBeforeLoad;
 }
 
 void RenderGraph::dependsOn(PassId pass, PassId prerequisite) {
@@ -590,6 +592,10 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
     for (const PassId pass : executionOrder_) {
         for (const RenderGraphUse& use : passes_[pass].uses) {
             ResourceState next = stateFor(use.usage, use.write);
+            if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::ColorAttachment)
+                next.access |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
+            if (use.transitionBeforeLoad && use.usage == RenderGraphUsage::DepthAttachment)
+                next.access |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
             const auto priorPass = splitQueues_ ? lastUse[use.resource] : UINT32_MAX;
             const bool transfer = splitQueues_ && family(priorPass) != family(pass);
             if (splitQueues_) lastUse[use.resource] = pass;
@@ -599,7 +605,7 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
                 error = "Graphics usage in async compute pass: " + passes_[pass].name;
                 return false;
             }
-            if (!transfer && use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED&&use.usage!=RenderGraphUsage::DepthReadAttachment) {
+            if (!transfer && !use.transitionBeforeLoad && use.attachmentFinalLayout != VK_IMAGE_LAYOUT_UNDEFINED&&use.usage!=RenderGraphUsage::DepthReadAttachment) {
                 next.layout = use.attachmentFinalLayout;
                 states[use.resource] = next;
                 continue;
@@ -630,6 +636,13 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
                 barrier.buffer.dstAccessMask = next.access;
                 scope=use.write?noReadScope:bufferBarriers_.size();
                 if (transfer) {
+                    // Queue submission makes flushed host writes available to the device.
+                    // Vulkan excludes HOST from queue-family ownership barriers.
+                    if (barrier.buffer.srcStageMask & VK_PIPELINE_STAGE_HOST_BIT) {
+                        barrier.buffer.srcStageMask &= ~VK_PIPELINE_STAGE_HOST_BIT;
+                        barrier.buffer.srcAccessMask &= ~(VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_HOST_READ_BIT);
+                        if (!barrier.buffer.srcStageMask) barrier.buffer.srcStageMask = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+                    }
                     const auto pair = rhi::splitQueueOwnership(barrier.buffer, {family(priorPass), family(pass)});
                     auto& release = priorPass == UINT32_MAX ? initialRelease_ : releases_[priorPass];
                     release.buffers.push_back({pass, use.resource, pair.release});

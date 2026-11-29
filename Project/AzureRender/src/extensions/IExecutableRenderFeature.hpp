@@ -23,11 +23,14 @@ public:
         return RenderFeatureStage::AfterScene;
     }
 
+    [[nodiscard]] virtual bool supportsMultisampleShading() const noexcept { return true; }
     [[nodiscard]] virtual bool participatesIn(RenderFeatureStage phase) const noexcept { return phase == stage(); }
 
     virtual void attach(const RenderContext& context) = 0;
     virtual void resize(const RenderContext&) {}
     virtual void prepare(const SceneFrameData& frame) = 0;
+    virtual void onFrameSubmitted(std::uint64_t) noexcept {}
+    virtual void onFrameAbandoned() noexcept {}
 
     // Stages determine declaration order. The graph determines execution
     // order from resource uses and explicitly declared pass dependencies.

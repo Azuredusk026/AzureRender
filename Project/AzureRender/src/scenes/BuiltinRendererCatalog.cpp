@@ -4,6 +4,8 @@
 #include "CharacterSceneRenderer.hpp"
 #include "SampleRenderFeatures.hpp"
 #include "SampleSceneRenderer.hpp"
+#include "render/features/atmosphere/AtmosphereFeature.hpp"
+#include "render/features/ocean/FftOceanFeature.hpp"
 #include "extensions/RenderPipeline.hpp"
 #include "pathtracing/PathTracingSceneRenderer.hpp"
 
@@ -29,6 +31,8 @@ std::unique_ptr<ISceneRenderer> BuiltinRendererCatalog::createDocumentPipeline(
 ExecutableRenderFeatureRegistry BuiltinRendererCatalog::createFeatureRegistry() {
     ExecutableRenderFeatureRegistry registry;
     registerSampleRenderFeatures(registry);
+    registry.registerFactory({"environment.atmosphere",1,{"atmosphere.lighting"},{}}, [] { return std::make_unique<AtmosphereFeature>(); });
+    registry.registerFactory({"environment.fft-ocean",1,{"ocean.surface"},{}}, [] { return std::make_unique<FftOceanFeature>(); });
     return registry;
 }
 

@@ -1,0 +1,72 @@
+#version 450
+layout(local_size_x=128) in;
+layout(constant_id=0) const int operation=0;
+struct Coefficient {vec4 hx; vec4 z;};
+layout(std430,binding=0) readonly buffer Noise {vec2 randomValues[];};
+layout(std430,binding=1) buffer Frequency {Coefficient freq[];};
+layout(std430,binding=2) buffer Horizontal {Coefficient rows[];};
+layout(rgba32f,binding=3) uniform image2DArray displacement;
+layout(rgba16f,binding=4) uniform image2DArray normals;
+layout(push_constant) uniform Params { uint n, cascades; float patchLength, time; vec2 wind; float amplitude, pad; } p;
+shared vec4 heightX[2][128];
+shared vec2 dispZ[2][128];
+const float tau=6.283185307179586;
+vec2 mul(vec2 x,vec2 y){return vec2(x.x*y.x-x.y*y.y,x.x*y.y+x.y*y.x);}
+uint indexOf(uvec2 xy,uint layer){return (layer*p.n+xy.y)*p.n+xy.x;}
+vec2 initial(uvec2 xy,uint layer,float dk) {
+    vec2 wave=vec2(ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n))*dk;
+    float k2=dot(wave,wave),speed=length(p.wind);
+    if(k2==0.||speed<.0001)return vec2(0);
+    float k=sqrt(k2);
+    if((layer+1u<p.cascades && k<4.*dk) || (layer>0u && k>=16.*dk))return vec2(0);
+    float alignment=abs(dot(wave,p.wind)/(k*speed));
+    float cutoff=9.81/(k*speed*speed);
+    return randomValues[indexOf(xy,layer)]*(sqrt(p.amplitude*.5)*dk*float(p.n*p.n)*alignment*exp(-.5*(cutoff*cutoff+.01*k2))/k2);
+}
+void main(){
+    uint lane=gl_LocalInvocationID.x, line=gl_WorkGroupID.y, layer=gl_WorkGroupID.z;
+    float lengthMeters=p.patchLength*exp2(2.*float(layer)),dk=tau/lengthMeters;
+    uvec2 xy=uvec2(lane,line);
+    if(operation==0){
+        if(lane>=p.n)return;
+        vec2 wave=vec2(ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n))*dk;
+        float k=length(wave), angle=sqrt(9.81*k)*p.time;
+        vec2 w=vec2(cos(angle),sin(angle));
+        vec2 h=mul(initial(xy,layer,dk),w)+mul(initial((p.n-xy)%p.n,layer,dk),w)*vec2(1.,-1.);
+        vec2 dx=lane==p.n/2u||k==0.?vec2(0):vec2(h.y,-h.x)*wave.x/k;
+        vec2 dz=line==p.n/2u||k==0.?vec2(0):vec2(h.y,-h.x)*wave.y/k;
+        freq[indexOf(xy,layer)]=Coefficient(vec4(h,dx),vec4(dz,0,0));return;
+    }
+    if(operation==3){
+        if(lane>=p.n)return;
+        ivec2 pt=ivec2(xy), mask=ivec2(p.n-1u);int z=int(layer);
+        vec3 dx=imageLoad(displacement,ivec3((pt+ivec2(1,0))&mask,z)).xyz-imageLoad(displacement,ivec3((pt-ivec2(1,0))&mask,z)).xyz;
+        vec3 dz=imageLoad(displacement,ivec3((pt+ivec2(0,1))&mask,z)).xyz-imageLoad(displacement,ivec3((pt-ivec2(0,1))&mask,z)).xyz;
+        float inv=.5*float(p.n)/lengthMeters;
+        vec3 tx=vec3(1,0,0)+dx*inv,tz=vec3(0,0,1)+dz*inv;
+        float jacobian=tx.x*tz.z-tx.z*tz.x;
+        imageStore(normals,ivec3(pt,z),vec4(normalize(cross(tz,tx)),clamp((.92-jacobian)*3.,0.,1.)));return;
+    }
+    // Each workgroup transforms one row or column. Stockham autosort emits natural-order output.
+    if(operation==2)xy=xy.yx;
+    if(lane<p.n) {
+        Coefficient inputValue=operation==1?freq[indexOf(xy,layer)]:rows[indexOf(xy,layer)];
+        heightX[0][lane]=inputValue.hx;dispZ[0][lane]=inputValue.z.xy;
+    }
+    barrier();uint bank=0u;
+    for(uint m=1u;m<p.n;m*=2u) {
+        if(lane<p.n){
+            uint j=lane%m,src=(lane/(2u*m))*m+j,other=src+p.n/2u;
+            float a=tau*float(j)/float(2u*m);
+            vec2 w=vec2(cos(a),sin(a))*((lane&m)!=0u?-1.:1.);
+            vec4 b=heightX[bank][other];
+            heightX[1u-bank][lane]=heightX[bank][src]+vec4(mul(b.xy,w),mul(b.zw,w));
+            dispZ[1u-bank][lane]=dispZ[bank][src]+mul(dispZ[bank][other],w);
+        }
+        barrier();bank=1u-bank;
+    }
+    if(lane>=p.n)return;
+    vec4 hx=heightX[bank][lane];vec2 dz=dispZ[bank][lane];
+    if(operation==1)rows[indexOf(xy,layer)]=Coefficient(hx,vec4(dz,0,0));
+    else imageStore(displacement,ivec3(xy,layer),vec4(vec3(hx.z,hx.x,dz.x)/float(p.n*p.n),1));
+}

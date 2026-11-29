@@ -16,6 +16,7 @@ struct RenderGraphResource {
     rhi::ImageBarrierDesc initial{};
     rhi::BufferBarrierDesc initialBuffer{};
     std::uint32_t transient = UINT32_MAX;
+    VkImageView view = VK_NULL_HANDLE;
 };
 
 enum class RenderGraphUsage { Sampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
@@ -25,6 +26,7 @@ struct RenderGraphUse {
     RenderGraphUsage usage = RenderGraphUsage::Sampled;
     bool write = false;
     VkImageLayout attachmentFinalLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    bool transitionBeforeLoad = false;
 };
 
 enum class RenderGraphQueue { Graphics, AsyncCompute };
@@ -64,7 +66,8 @@ public:
 
     ResourceId addResource(std::string name);
     ResourceId importBuffer(std::string name, const rhi::BufferBarrierDesc& initial);
-    ResourceId importImage(std::string name, const rhi::ImageBarrierDesc& initial);
+    ResourceId importImage(std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view = VK_NULL_HANDLE);
+    VkImageView imageView(ResourceId id) const { return resources_.at(id).view; }
     ResourceId createTransientImage(std::string name, const VkImageCreateInfo& description,
                                    VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT);
     ResourceId createTransientBuffer(std::string name, VkDeviceSize size,
@@ -96,7 +99,7 @@ public:
         const std::function<rhi::ICommandRecorder&(RenderGraphQueue)>& selectQueue = {}) const;
     void read(PassId pass, ResourceId resource);
     void write(PassId pass, ResourceId resource);
-    void attachment(PassId pass, ResourceId resource, RenderGraphUsage usage, VkImageLayout finalLayout);
+    void attachment(PassId pass, ResourceId resource, RenderGraphUsage usage, VkImageLayout finalLayout, bool transitionBeforeLoad = false);
     void use(PassId pass, ResourceId resource, RenderGraphUsage usage, bool write);
 
     [[nodiscard]] bool compile(std::string& error, std::uint32_t graphicsFamily = VK_QUEUE_FAMILY_IGNORED,

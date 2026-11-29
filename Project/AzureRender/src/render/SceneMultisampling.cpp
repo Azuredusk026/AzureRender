@@ -87,7 +87,7 @@ void SceneMultisampling::reset() noexcept{
 std::array<RenderGraph::ResourceId,3> SceneMultisampling::importSources(RenderGraph& graph,std::uint32_t slot,const std::string& name) const{
     const auto& source=sources_.at(slot);std::array<RenderGraph::ResourceId,3> result{};
     for(unsigned i=0;i<3;++i){rhi::ImageBarrierDesc initial;initial.image=source.images[i].image;initial.aspectMask=i==1?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
-        result[i]=graph.importImage(name+"-"+std::to_string(i),initial);}return result;
+        result[i]=graph.importImage(name+"-"+std::to_string(i),initial,source.views[i]);}return result;
 }
 void SceneMultisampling::recordResolveDraw(rhi::ICommandRecorder& commands,std::uint32_t slot) const{
     commands.setViewport(float(extent_.width),float(extent_.height));commands.setScissor(extent_);commands.bindPipeline(pipeline_);

@@ -1,4 +1,5 @@
 #include "render/features/ocean/OceanSpectrum.hpp"
+#include "render/features/ocean/GaussianNoise.hpp"
 #include <bit>
 #include <cmath>
 #include <numbers>
@@ -14,12 +15,7 @@ double signedMode(std::uint32_t index, std::uint32_t size) {
     return static_cast<int>(index) - (index >= size / 2 ? static_cast<int>(size) : 0);
 }
 
-std::complex<double> gaussian(std::mt19937& random) {
-    constexpr double range = 4294967296.0;
-    const double u = (random() + 0.5) / range;
-    const double v = (random() + 0.5) / range;
-    return std::polar(std::sqrt(-2.0 * std::log(u)), fullTurn * v);
-}
+
 }
 
 OceanSpectrum::OceanSpectrum(const SpectrumConfig& config) : config_(config) {
@@ -46,7 +42,7 @@ OceanSpectrum::OceanSpectrum(const SpectrumConfig& config) : config_(config) {
         const double kz = signedMode(z, n) * dk;
         for (std::uint32_t x = 0; x < n; ++x) {
             const double kx = signedMode(x, n) * dk;
-            const auto noise = gaussian(random);
+            const auto noise = gaussianNoise(random);
             const double kSquared = kx * kx + kz * kz;
             if (kSquared == 0.0) continue;
 

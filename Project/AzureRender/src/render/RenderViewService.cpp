@@ -253,7 +253,7 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         view->renderer->updateFrame(view->frame);
         auto import=[&](std::size_t i){rhi::ImageBarrierDesc initial{};initial.image=view->images[i].image;
             initial.aspectMask=(i==1 || i==3)?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
-            return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial);};
+            return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,view->views[i]);};
         SceneGraphResources resources{import(0),import(1),import(2),import(3)};
         resources.displayMask=import(4);
         bool temporalReady=false;std::array<RenderGraph::ResourceId,2> motion{};

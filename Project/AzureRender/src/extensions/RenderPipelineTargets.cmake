@@ -4,6 +4,8 @@ add_subdirectory(src/render/features/volumetric_clouds)
 
 add_library(AzureRenderFeatures OBJECT
     "${CMAKE_CURRENT_LIST_DIR}/RenderPipeline.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/atmosphere/AtmosphereFeature.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/FftOceanFeature.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../scenes/SampleRenderFeatures.cpp")
 
 target_include_directories(AzureRenderFeatures PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
@@ -15,6 +17,18 @@ if(BUILD_TESTING)
     target_include_directories(AzureEnvironmentComponentTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
     add_test(NAME AzureEngine.EnvironmentComponents COMMAND AzureEnvironmentComponentTests)
     add_subdirectory(tests/arch_reflection_history)
+    add_executable(AzureFftOceanGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/ocean/tests/OceanGpuTests.cpp")
+    target_include_directories(AzureFftOceanGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
+    target_link_libraries(AzureFftOceanGpuTests PRIVATE AzureRenderCore AzureOceanSpectrum)
+    add_dependencies(AzureFftOceanGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.FftOceanGpu COMMAND AzureFftOceanGpuTests "${SHADER_BINARY_DIR}")
+    set_tests_properties(AzureRender.FftOceanGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+    add_executable(AzureAtmosphereGpuTests "${CMAKE_CURRENT_LIST_DIR}/../render/features/atmosphere/tests/AtmosphereGpuTests.cpp")
+    target_include_directories(AzureAtmosphereGpuTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../../tests")
+    target_link_libraries(AzureAtmosphereGpuTests PRIVATE AzureRenderCore AzureAtmosphere)
+    add_dependencies(AzureAtmosphereGpuTests AzureRenderShaders)
+    add_test(NAME AzureRender.AtmosphereGpu COMMAND AzureAtmosphereGpuTests "${SHADER_BINARY_DIR}")
+    set_tests_properties(AzureRender.AtmosphereGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
     add_executable(AzureRenderPipelineTests
         "${CMAKE_CURRENT_LIST_DIR}/../../tests/RenderPipelineTests.cpp")
     target_link_libraries(AzureRenderPipelineTests PRIVATE AzureRuntime)

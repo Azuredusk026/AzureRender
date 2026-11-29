@@ -12,7 +12,12 @@ public:
     }
 
     std::string_view name() const noexcept override { return id_.empty() ? renderer_->name() : std::string_view(id_); }
-    SceneRendererCapabilities capabilities() const override { return renderer_->capabilities(); }
+    SceneRendererCapabilities capabilities() const override {
+        auto result = renderer_->capabilities();
+        for (const auto& feature : features_)
+            result.supportsMultisampleShading = result.supportsMultisampleShading && feature->supportsMultisampleShading();
+        return result;
+    }
 
     void onLoad(const RenderContext& context) override {
         if (state_ != State::Closed) throw std::logic_error("Render pipeline is already opening or open");
@@ -83,8 +88,14 @@ public:
     }
 
     void recordScene(const RenderContext& context) override { renderer_->recordScene(context); }
-    void onFrameSubmitted(std::uint64_t submission) noexcept override { renderer_->onFrameSubmitted(submission); }
-    void onFrameAbandoned() noexcept override { renderer_->onFrameAbandoned(); }
+    void onFrameSubmitted(std::uint64_t submission) noexcept override {
+        renderer_->onFrameSubmitted(submission);
+        for (auto& feature : features_) feature->onFrameSubmitted(submission);
+    }
+    void onFrameAbandoned() noexcept override {
+        renderer_->onFrameAbandoned();
+        for (auto& feature : features_) feature->onFrameAbandoned();
+    }
 
     void onUnload(const RenderContext& context) override {
         if (state_ == State::Closed) return;

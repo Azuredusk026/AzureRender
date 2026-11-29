@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "ce1fbc51-0dd9-4cf0-ac5d-84b900226140",
+  "name": "海洋与云层",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/ocean.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {},
+    "systems": [
+      {
+        "id": "camera",
+        "config": {
+          "mode": "orbit",
+          "target": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    ]
+  }
+}

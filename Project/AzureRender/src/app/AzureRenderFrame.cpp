@@ -1040,16 +1040,16 @@ void AzureRenderApp::recordCommandBuffer(
         sceneContext.submissionCounters = &frameCounters;
     }
     azurerender::RenderGraph graph;
-    const auto importAttachment = [&](const char* name, VkImage image, VkImageAspectFlags aspect) {
+    const auto importAttachment = [&](const char* name, VkImage image, VkImageAspectFlags aspect, VkImageView view=VK_NULL_HANDLE) {
         azurerender::rhi::ImageBarrierDesc state{};
         state.image = image;
         state.aspectMask = aspect;
-        return graph.importImage(name, state);
+        return graph.importImage(name, state, view);
     };
     azurerender::SceneGraphResources resources{
-        importAttachment("scene-color", sceneColorImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT),
-        importAttachment("scene-depth", depthImages_[imageIndex].image, VK_IMAGE_ASPECT_DEPTH_BIT),
-        importAttachment("scene-normal", normalImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT),
+        importAttachment("scene-color", sceneColorImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, sceneColorImageViews_[imageIndex]),
+        importAttachment("scene-depth", depthImages_[imageIndex].image, VK_IMAGE_ASPECT_DEPTH_BIT, depthImageViews_[imageIndex]),
+        importAttachment("scene-normal", normalImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, normalImageViews_[imageIndex]),
         importAttachment("shadow-map", shadowImage_.image, VK_IMAGE_ASPECT_DEPTH_BIT)};
     resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};

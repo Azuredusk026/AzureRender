@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "ocean-clouds",
+  "sceneType": "sample",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "sample",
+    "featureIds": [
+      "environment.atmosphere",
+      "environment.fft-ocean"
+    ],
+    "cameraFar": 5000
+  },
+  "resources": [],
+  "nodes": [
+    {
+      "id": "sky",
+      "name": "大气",
+      "components": {
+        "azure.atmosphere": {
+          "type": "azure.atmosphere",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "sunDirection": [
+              -0.4199790015748688,
+              0.2899855010874094,
+              -0.8599570032247313
+            ],
+            "solarIrradiance": [
+              4.3,
+              4.1,
+              3.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "海面",
+      "components": {
+        "azure.ocean-surface": {
+          "type": "azure.ocean-surface",
+          "version": 1,
+          "data": {
+            "waveHeightMeters": 1.2
+          }
+        }
+      }
+    },
+    {
+      "id": "clouds",
+      "name": "云层",
+      "components": {
+        "azure.volumetric-cloud": {
+          "type": "azure.volumetric-cloud",
+          "version": 1,
+          "data": {
+            "coverage": 0.45
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "海面相机",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              4,
+              18
+            ],
+            "rotation": [
+              -3,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.1,
+            "farPlane": 5000,
+            "fieldOfView": 58
+          }
+        }
+      }
+    }
+  ]
+}
