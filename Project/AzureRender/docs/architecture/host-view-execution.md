@@ -19,3 +19,6 @@
 ## 本地媒体服务
 
 编辑器和 Player 在宿主装配时创建 `LocalMediaService`。宿主负责调用平台文件选择器和收集路径，项目逻辑通过 `IMediaLibraryService` 请求导入、查询进度或取消。项目运行时装配系统、脚本和玩法策略，独立于桌面文件选择器。
+## 编辑器与播放器前端
+
+`AzureRenderHost` 链接 `EditorFrontend`，负责场景编辑会话的绑定、拾取回调、界面初始化、文件拖放、自动操作和关闭确认。`AzurePlayerHost` 链接 `PlayerFrontend`，通过窗口或离屏宿主处理事件和退出。两者共用 `ApplicationFrontend` 接口和帧循环。Vulkan 设备选择、队列创建、交换链、命令池及时间戳查询池的实现位于 `src/app/AzureRenderDevice.cpp`。

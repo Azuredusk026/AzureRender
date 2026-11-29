@@ -6,6 +6,7 @@
 #define AZURE_WITH_EDITOR 1
 #endif
 #include "AzureRenderOptions.hpp"
+#include "app/ApplicationFrontend.hpp"
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
@@ -55,6 +56,8 @@
 #include <vector>
 
 namespace azurerender {
+class EditorFrontend;
+class PlayerFrontend;
 class EditorSession;
 class EditorContext;
 class EditorAutomation;
@@ -69,6 +72,8 @@ struct ProjectReferenceViews;
 namespace azurerender::rhi { class VulkanPipelineCache;struct RenderPassDesc; }
 
 class AzureRenderApp final {
+    friend class azurerender::EditorFrontend;
+    friend class azurerender::PlayerFrontend;
 public:
     AzureRenderApp();
     explicit AzureRenderApp(azurerender::HostFrontendFactory frontendFactory);
@@ -224,6 +229,7 @@ private:
     static_assert(sizeof(HudVertex) == 12);
 
     azurerender::HostFrontendFactory frontendFactory_;
+    std::unique_ptr<azurerender::ApplicationFrontend> applicationFrontend_;
     std::unique_ptr<azurerender::HostFrontend> frontend_;
 #if AZURE_WITH_EDITOR
     std::unique_ptr<azurerender::ImGuiEditorLayer> editorLayer_;
