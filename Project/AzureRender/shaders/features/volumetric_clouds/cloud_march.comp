@@ -1,6 +1,6 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
-#include "../atmosphere/sky_coordinates.glsl"
+#include "features/atmosphere/sky_coordinates.glsl"
 #define WEATHER_BINDING 9
 #include "cloud_fields.glsl"
 layout(local_size_x=8,local_size_y=8) in;

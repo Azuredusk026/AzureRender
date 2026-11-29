@@ -12,7 +12,7 @@ layout(binding=5) uniform sampler3D aerial;
 layout(binding=6) uniform sampler2D opaqueDepth;
 layout(binding=7) uniform sampler2D priorClouds;
 const float pi=3.14159265359;
-#include "../atmosphere/sky_coordinates.glsl"
+#include "features/atmosphere/sky_coordinates.glsl"
 float cloudVisibility(vec2 xz){
     float span=max(1.,p.light.w),texel=span/128.;
     vec2 uv=(xz-floor(p.eye.xz/texel)*texel)/span+.5;
