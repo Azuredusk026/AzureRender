@@ -12,7 +12,10 @@ std::vector<ViewportOverlayLine> ViewportOverlayRegistry::collect(const Viewport
     std::vector<ViewportOverlayLine> result;
     for(const auto& [id,entry]:providers_){const auto found=policies.find(id);const auto policy=found==policies.end()?"hidden":found->second;if(policy=="hidden")continue;
         if(policy!="selected"&&policy!="all")throw std::invalid_argument("Unknown viewport helper visibility policy");
-        for(auto& line:entry.provider(request)){if(policy=="selected"&&(line.node.empty()||std::find(selected.begin(),selected.end(),line.node)==selected.end()))continue;
+        if (policy == "selected" && selected.empty()) continue;
+        auto input = request;
+        input.selectedNodes = policy == "selected" ? &selected : nullptr;
+        for(auto& line:entry.provider(input)){if(!input.includesNode(line.node))continue;
             if(result.size()>=4096)throw std::runtime_error("Viewport helper line budget exceeded");
             for(const auto& vector:{line.from,line.to})for(float value:vector)if(!std::isfinite(value))throw std::invalid_argument("Helper geometry must be finite");
             for(float value:line.color)if(!std::isfinite(value)||value<0||value>1)throw std::invalid_argument("Helper color must be within zero and one");result.push_back(std::move(line));
@@ -37,14 +40,14 @@ ViewportOverlayRegistry ViewportOverlayRegistry::builtins(){
     });
     result.add("light","Light ranges",[](const auto& request){
         std::vector<ViewportOverlayLine> lines;const auto scene=request.context.scene().renderDescription();const auto world=scene::resolveNodeWorldTransforms(scene);
-        for(const auto& light:request.context.scene().lights){const auto node=std::find_if(scene.nodes.begin(),scene.nodes.end(),[&](const auto& n){return n.id==light.nodeId;});if(node==scene.nodes.end()||!light.enabled)continue;
+        for(const auto& light:request.context.scene().lights){if(!request.includesNode(light.nodeId))continue;const auto node=std::find_if(scene.nodes.begin(),scene.nodes.end(),[&](const auto& n){return n.id==light.nodeId;});if(node==scene.nodes.end()||!light.enabled)continue;
             const auto center=internal::transformPosition(world[static_cast<std::size_t>(node-scene.nodes.begin())],{0,0,0});
             for(unsigned plane=0;plane<3;++plane)for(unsigned segment=0;segment<32;++segment){auto point=[&](unsigned index){const float angle=static_cast<float>(index)*6.283185307F/32;auto p=center;p[plane]+=std::cos(angle)*light.radius;p[(plane+1)%3]+=std::sin(angle)*light.radius;return p;};lines.push_back({point(segment),point(segment+1),{1,.78F,.24F,.8F},light.nodeId});}
         }return lines;
     });
     result.add("camera","Camera rigs",[](const auto& request){
         std::vector<ViewportOverlayLine> lines;const auto scene=request.context.scene().renderDescription();const auto world=scene::resolveNodeWorldTransforms(scene);
-        for(std::size_t i=0;i<scene.nodes.size();++i){const auto& node=scene.nodes[i];if(request.context.componentData(node.id,"azure.third-person-camera").is_null())continue;
+        for(std::size_t i=0;i<scene.nodes.size();++i){const auto& node=scene.nodes[i];if(!request.includesNode(node.id)||request.context.componentData(node.id,"azure.third-person-camera").is_null())continue;
             std::array<internal::Vector3,4> corners;for(unsigned c=0;c<4;++c)corners[c]=internal::transformPosition(world[i],{c&1?.5F:-.5F,c&2?.3F:-.3F,-1});
             const auto center=internal::transformPosition(world[i],{0,0,0});for(unsigned c=0;c<4;++c){lines.push_back({center,corners[c],{.25F,.75F,1,.85F},node.id});for(unsigned axis=0;axis<2;++axis)if(!(c&(1U<<axis)))lines.push_back({corners[c],corners[c|(1U<<axis)],{.25F,.75F,1,.85F},node.id});}
         }return lines;

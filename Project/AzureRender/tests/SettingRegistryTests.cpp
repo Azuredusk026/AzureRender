@@ -13,6 +13,16 @@ int main(){try{
     settings.add({"editor.scale","Interface scale",1.0,.75,3.,false,true,false});
     settings.add({"device.name","Selected device",std::string("auto"),{},{},true,false,false});
     settings.add({"runtime.workers","Worker count",2,1.,8.,false,true,true});
+    const auto initial = settings.descriptionSnapshot();
+    check(initial == settings.descriptionSnapshot(), "Unchanged descriptors must share a snapshot");
+    check(settings.set("quality.samples", 6, SettingSource::Console).passed, "Pending setting");
+    const auto pending = settings.descriptionSnapshot();
+    check(pending->at("quality.samples").at("pending") == 6 && initial->at("quality.samples").at("pending") == 4,
+          "A pending edit must publish an independent snapshot");
+    settings.applyPending();
+    check(settings.descriptionSnapshot()->at("quality.samples").at("value") == 6, "Applied value must be published");
+    settings.reset("quality.samples", SettingSource::Console);
+    settings.applyPending();
     for(auto source:{SettingSource::DefaultFile,SettingSource::UserFile,SettingSource::Project,SettingSource::CommandLine,SettingSource::Console}){
         check(settings.set("quality.samples",8,source).passed,"Source write");
         check(settings.get("quality.samples")==4,"Writes wait for frame boundary");

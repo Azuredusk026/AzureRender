@@ -114,7 +114,7 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     session.pollTasks();
     if(editorState_->editorAutomation)editorState_->editorAutomation->advance(gameplayFrame_,session);
     if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
-        const auto document=session.viewScene();
+        const auto& document=session.context().scene();
         if (editorState_->editorRenderResources.needsReload(document) && editorState_->rejectedEditorResources.needsReload(document))
             static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
     }

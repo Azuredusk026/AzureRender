@@ -30,12 +30,12 @@ void ImGuiEditorLayer::drawSettingsPanel(PanelContext&) {
     }
     ui::sectionHeading(categories[workspace_.settingsCategory],workspace_.settingsCategory==1?ui::tr("设置随项目保存。"):workspace_.settingsCategory==2?ui::tr("诊断只影响当前运行会话。"):ui::tr("偏好保存在当前用户配置目录。"));
     ui::searchField("##settings-search",ui::tr("搜索名称或说明"),settingsFilter_);observeWidget("settings.search");
-    auto& registry=session_->settings();const auto descriptors=registry.describe();
+    auto& registry=session_->settings();const auto descriptors=registry.descriptionSnapshot();
     const auto source=workspace_.settingsCategory==1?SettingSource::Project:workspace_.settingsCategory==2?SettingSource::Console:SettingSource::UserFile;
     const bool persistent=workspace_.settingsCategory!=2;
     const auto footerHeight=persistent?ImGui::GetFrameHeightWithSpacing()*2:0.F;
     ImGui::BeginChild("settings-fields",{0,-footerHeight},ImGuiChildFlags_None);
-    for(const auto& field:descriptors.items()) {
+    for(const auto& field:descriptors->items()) {
         if(!field.value().value("editorVisible",true))continue;
         const bool editor=field.key().rfind("editor.",0)==0;
         const bool ai=field.key().rfind("ai.",0)==0;

@@ -9,6 +9,16 @@ int main(){try{
     EditorContext context(document,std::filesystem::temp_directory_path()/"azure-overlay-fixture.azscene");EditorViewDescriptor view;
     auto registry=ViewportOverlayRegistry::builtins();
     const ViewportOverlayRequest request{context,view};
+    unsigned providerCalls = 0;
+    registry.add("selection-probe", "Selection probe", [&](const auto& input) {
+        ++providerCalls;
+        require(input.includesNode("root") && !input.includesNode("other"), "Provider selection mask");
+        return std::vector<ViewportOverlayLine>{};
+    });
+    registry.collect(request, {{"selection-probe", "selected"}}, {});
+    require(providerCalls == 0, "An empty selection must skip selected-only providers");
+    registry.collect(request, {{"selection-probe", "selected"}}, {"root"});
+    require(providerCalls == 1, "Selected providers must receive the active mask");
     require(registry.collect(request,{{"grid","all"}},{}).size()==84,"Grid helpers include two distinct world axes within a bounded budget");
     const auto fixedGrid=registry.collect(request,{{"grid","all"}},{});
     for(const auto projection:{CameraProjectionKind::Perspective,CameraProjectionKind::Orthographic}){

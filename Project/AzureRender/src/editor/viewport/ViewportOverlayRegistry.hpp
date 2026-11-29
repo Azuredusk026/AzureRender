@@ -1,11 +1,22 @@
 #pragma once
 #include "editor/EditorContext.hpp"
 #include "EditorViewDescriptor.hpp"
+#include <algorithm>
 #include <functional>
 #include <map>
 namespace azurerender {
 struct ViewportOverlayLine {std::array<float,3> from,to;std::array<float,4> color;std::string node;};
-struct ViewportOverlayRequest {const EditorContext& context;const EditorViewDescriptor& view;const SceneDocument* scene=nullptr;const std::vector<ViewportOverlayLine>* skeleton=nullptr;};
+struct ViewportOverlayRequest {
+    const EditorContext& context;
+    const EditorViewDescriptor& view;
+    const SceneDocument* scene = nullptr;
+    const std::vector<ViewportOverlayLine>* skeleton = nullptr;
+    const std::vector<std::string>* selectedNodes = nullptr;
+    bool includesNode(const std::string& id) const {
+        return !selectedNodes || (!id.empty() &&
+            std::find(selectedNodes->begin(), selectedNodes->end(), id) != selectedNodes->end());
+    }
+};
 void registerPhysicsOverlayProviders(class ViewportOverlayRegistry&);
 class ViewportOverlayRegistry {
 public:

@@ -97,8 +97,10 @@ void EditorFrontend::prepareSceneSnapshot(
         else if (state_.preservingEditorScene && state_.editorDisplayedScene)
             frame.sceneSnapshot = state_.editorDisplayedScene;
         else {
-            frame.sceneSnapshot = std::make_shared<const azurerender::scene::SceneDescription>(
-                app_.resolveRenderDescription(app_.runOptions_.editorSession->viewScene()));
+            auto& session = *app_.runOptions_.editorSession;
+            frame.sceneSnapshot = std::make_shared<const scene::SceneDescription>(
+                session.playing() ? app_.resolveRenderDescription(session.viewScene())
+                                  : app_.resolveRenderDescription(session.context().scene()));
             state_.editorDisplayedScene = frame.sceneSnapshot;
         }
     }

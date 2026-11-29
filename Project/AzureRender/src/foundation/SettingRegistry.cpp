@@ -33,14 +33,33 @@ void SettingRegistry::add(SettingDescriptor d) {
     if((d.minimum&&!std::isfinite(*d.minimum))||(d.maximum&&!std::isfinite(*d.maximum))||(d.minimum&&d.maximum&&*d.minimum>*d.maximum))throw std::invalid_argument("Invalid setting bounds");
     Entry entry;entry.descriptor=std::move(d);validate(entry,entry.descriptor.defaultValue,SettingSource::Default);
     entry.layers[0]=entry.descriptor.defaultValue;entry.pending=entry.layers;entries_.emplace(entry.descriptor.name,std::move(entry));
+    descriptions_.reset();
 }
 SettingResult SettingRegistry::set(const std::string& name,Json value,SettingSource source) {
-    checkThread();try { if(source==SettingSource::Default)throw std::invalid_argument("Default belongs to declaration");auto& e=entries_.at(name);validate(e,value,source);e.pending[index(source)]=std::move(value);return {true,{}}; }
-    catch(const std::exception& error){return {false,error.what()};}
+    checkThread();
+    try {
+        if (source == SettingSource::Default) throw std::invalid_argument("Default belongs to declaration");
+        auto& entry = entries_.at(name);
+        validate(entry, value, source);
+        entry.pending[index(source)] = std::move(value);
+        descriptions_.reset();
+        return {true, {}};
+    } catch (const std::exception& error) {
+        return {false, error.what()};
+    }
 }
-SettingResult SettingRegistry::reset(const std::string& name,SettingSource source) {
-    checkThread();try {if(source==SettingSource::Default)throw std::invalid_argument("Default belongs to declaration");auto& e=entries_.at(name);validate(e,e.descriptor.defaultValue,source);e.pending[index(source)].reset();return {true,{}};}
-    catch(const std::exception& error){return {false,error.what()};}
+SettingResult SettingRegistry::reset(const std::string& name, SettingSource source) {
+    checkThread();
+    try {
+        if (source == SettingSource::Default) throw std::invalid_argument("Default belongs to declaration");
+        auto& entry = entries_.at(name);
+        validate(entry, entry.descriptor.defaultValue, source);
+        entry.pending[index(source)].reset();
+        descriptions_.reset();
+        return {true, {}};
+    } catch (const std::exception& error) {
+        return {false, error.what()};
+    }
 }
 SettingResult SettingRegistry::replaceLayer(const Json& values,SettingSource source) {
     checkThread();try {
@@ -52,13 +71,33 @@ SettingResult SettingRegistry::replaceLayer(const Json& values,SettingSource sou
             e.pending[index(source)].reset();
         }
         for(const auto& field:values.items())candidate.at(field.key()).pending[index(source)]=field.value();
-        entries_.swap(candidate);return {true,{}};
+        entries_.swap(candidate);
+        descriptions_.reset();
+        return {true,{}};
     }catch(const std::exception& error){return {false,error.what()};}
 }
-void SettingRegistry::applyPending() {checkThread();bool changed=false;for(auto& [name,e]:entries_)if(e.layers!=e.pending){e.layers=e.pending;changed=true;}if(changed)++revision_;}
+void SettingRegistry::applyPending() {
+    checkThread();
+    bool changed = false;
+    for (auto& [name, entry] : entries_) {
+        if (entry.layers != entry.pending) {
+            entry.layers = entry.pending;
+            changed = true;
+        }
+    }
+    if (changed) {
+        ++revision_;
+        descriptions_.reset();
+    }
+}
 void SettingRegistry::start() {checkThread();applyPending();started_=true;}
 SettingRegistry::Json SettingRegistry::get(const std::string& name) const {checkThread();return resolve(entries_.at(name).layers).first;}
 SettingSource SettingRegistry::source(const std::string& name) const {checkThread();return resolve(entries_.at(name).layers).second;}
+std::shared_ptr<const SettingRegistry::Json> SettingRegistry::descriptionSnapshot() const {
+    checkThread();
+    if (!descriptions_) descriptions_ = std::make_shared<const Json>(describe());
+    return descriptions_;
+}
 SettingRegistry::Json SettingRegistry::describe(const std::string& search) const {
     checkThread();Json result=Json::object();for(const auto& [name,e]:entries_) {
         if(name.find(search)==std::string::npos&&e.descriptor.description.find(search)==std::string::npos)continue;

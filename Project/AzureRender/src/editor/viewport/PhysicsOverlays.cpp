@@ -15,6 +15,7 @@ void registerPhysicsOverlayProviders(ViewportOverlayRegistry& registry){
     registry.add("collision","Collision shapes",[bounds](const auto& request){
         std::vector<ViewportOverlayLine> lines;const auto& scene=request.scene?*request.scene:request.context.scene();
         for(const auto& node:scene.nodes){
+            if (!request.includesNode(node.id)) continue;
             const auto fields=request.context.componentData(node.id,"azure.rigid-body"),character=request.context.componentData(node.id,"azure.character");
             auto placement=transform(node);std::vector<DebugLine> shape;
             if(!fields.is_null()){
@@ -33,7 +34,9 @@ void registerPhysicsOverlayProviders(ViewportOverlayRegistry& registry){
     });
     registry.add("hinge","Hinge constraints",[](const auto& request){
         std::vector<ViewportOverlayLine> lines;const auto& scene=request.scene?*request.scene:request.context.scene();
-        for(const auto& node:scene.nodes){const auto fields=request.context.componentData(node.id,"azure.hinge");if(fields.is_null())continue;
+        for(const auto& node:scene.nodes){
+            if (!request.includesNode(node.id)) continue;
+            const auto fields=request.context.componentData(node.id,"azure.hinge");if(fields.is_null())continue;
             const auto hinge=decode<game::Hinge>("azure.hinge",fields);validateHinge(hinge,false);
             auto anchor=[&](const std::string& id,const auto& point)->std::optional<std::array<float,3>>{
                 for(const auto& endpoint:scene.nodes)if(endpoint.id==id){const auto t=transform(endpoint);const auto r=JPH::Quat::sEulerAngles(JPH::Vec3(t.rotation[0],t.rotation[1],t.rotation[2])*.017453292519943295F);const auto p=r*JPH::Vec3(point[0]*t.scale[0],point[1]*t.scale[1],point[2]*t.scale[2]);return std::array<float,3>{t.translation[0]+p.GetX(),t.translation[1]+p.GetY(),t.translation[2]+p.GetZ()};}return {};};

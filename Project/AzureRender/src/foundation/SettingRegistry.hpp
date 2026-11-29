@@ -3,6 +3,7 @@
 #include <array>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <thread>
 namespace azurerender {
@@ -32,6 +33,7 @@ public:
     Json get(const std::string& name) const;
     SettingSource source(const std::string& name) const;
     Json describe(const std::string& search={}) const;
+    std::shared_ptr<const Json> descriptionSnapshot() const;
     void saveUser(const std::filesystem::path& path) const;
     void saveLayer(const std::filesystem::path& path,SettingSource source) const;
     SettingResult load(const std::filesystem::path& path, SettingSource source);
@@ -44,6 +46,7 @@ private:
     std::thread::id owner_=std::this_thread::get_id();
     bool started_=false;
     std::uint64_t revision_=0;
+    mutable std::shared_ptr<const Json> descriptions_;
     void checkThread() const;
     void validate(const Entry& entry,const Json& value,SettingSource source) const;
 };
