@@ -3943,40 +3943,48 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         materialDesc.cullMode = context.faceCullingEnabled ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
         materialDesc.alphaBlend = false;
         materialDesc.depthWrite = true;
-        const auto createFacingPipelines = [&](std::array<VkPipeline,4>& pipelines, const rhi::GraphicsPipelineDesc& base) {
-            const auto facingDescription = [&](unsigned facing) {
-                auto desc = base;
-                desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
-                desc.cullMode = facing >= 2 || !context.faceCullingEnabled ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
-                return desc;
-            };
+        using FacingFamily = std::pair<std::array<VkPipeline, 4>*, const rhi::GraphicsPipelineDesc*>;
+        const auto createFacingFamilies = [&](std::initializer_list<FacingFamily> families) {
+            bool parallel = false;
 #if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
-            // With no additional variants, each creation only consumes this immutable descriptor.
-            if (!context.backgroundPipelinePreparation && preparationWorkers_
+            parallel = !context.backgroundPipelinePreparation && preparationWorkers_
                 && dynamic_cast<rhi::VulkanRhi*>(rhi_) && !materialUvNeeded_
                 && !independentCoverageNeeded_ && !lightingBlendNeeded_ && !lightingFallbackNeeded_
-                && !materialDepthPoliciesNeeded_[1] && !materialDepthPoliciesNeeded_[2] && !materialDepthPoliciesNeeded_[3]) {
-                std::vector<RecordingWorkerPool::Task> tasks;
-                tasks.reserve(pipelines.size());
-                for (unsigned facing = 0; facing < pipelines.size(); ++facing) {
-                    tasks.emplace_back([&, facing](std::size_t) {
-                        pipelines[facing] = rhi_->createGraphicsPipeline(facingDescription(facing));
-                    });
-                }
-                preparationWorkers_->runWithCaller(std::move(tasks));
-                return;
-            }
+                && !materialDepthPoliciesNeeded_[1] && !materialDepthPoliciesNeeded_[2] && !materialDepthPoliciesNeeded_[3];
 #endif
-            for (unsigned facing = 0; facing < pipelines.size(); ++facing)
-                pipelines[facing] = createMaterialGraphicsPipeline(facingDescription(facing));
+            std::vector<RecordingWorkerPool::Task> tasks;
+            // Interleave distinct fragment programs. A driver can serialize
+            // different facing variants while compiling their common shader.
+            for (unsigned facing = 0; facing < 4; ++facing) {
+                for (const auto& [pipelines, base] : families) {
+                    auto desc = *base;
+                    desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                    desc.cullMode = facing >= 2 || !context.faceCullingEnabled ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                    if (parallel) {
+                        tasks.emplace_back([this, output = &(*pipelines)[facing], desc = std::move(desc)](std::size_t) {
+                            *output = rhi_->createGraphicsPipeline(desc);
+                        });
+                    } else {
+                        (*pipelines)[facing] = createMaterialGraphicsPipeline(desc);
+                    }
+                }
+            }
+            if (!tasks.empty()) preparationWorkers_->runWithCaller(std::move(tasks));
+        };
+        const auto createFacingPipelines = [&](std::array<VkPipeline, 4>& pipelines, const rhi::GraphicsPipelineDesc& base) {
+            createFacingFamilies({{&pipelines, &base}});
         };
         const auto integralBase=materialDesc;
-        createFacingPipelines(opaquePipelines_,materialDesc);
         auto depthModule=createMaterialShaderModule(shaderDirectory+sceneFragmentVariant((objectShadowPrepared_?(bindlessTextures_?"/character_snapshot_object_bindless.frag.spv":"/character_snapshot_object.frag.spv"):(bindlessTextures_?"/character_snapshot_bindless.frag.spv":"/character_snapshot.frag.spv")),rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,irradianceClipmapActive_,probeFieldActive_));
         auto depthDesc=materialDesc;depthDesc.fragmentShader=depthModule;depthDesc.renderPass=snapshotPass();
         depthDesc.colorAttachmentCount=surfaceRadiance_?6U:2U;
         depthDesc.colorWriteMasks.assign(depthDesc.colorAttachmentCount,0);depthDesc.colorWriteMasks[0]=0xf;depthDesc.colorWriteMasks[1]=0xf;
-        createFacingPipelines(overlayDepthPipelines_,depthDesc);
+        try {
+            createFacingFamilies({{&opaquePipelines_, &materialDesc}, {&overlayDepthPipelines_, &depthDesc}});
+        } catch (...) {
+            destroyMaterialShaderModule(depthModule);
+            throw;
+        }
         try{initializeMaterialClassPipelines(context,integralBase,depthDesc,meshVertexPath(objectShadowPrepared_?"mesh_object":"mesh"));initializeSurfaceOverlayPipelines(integralBase,depthDesc);}
         catch(...){destroyMaterialShaderModule(depthModule);throw;}
         destroyMaterialShaderModule(depthModule);
