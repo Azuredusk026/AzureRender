@@ -1,6 +1,7 @@
 #pragma once
 #include <deque>
 #include <filesystem>
+#include <future>
 
 #include "AzureRenderOptions.hpp"
 #include "app/ApplicationFrontend.hpp"
@@ -389,6 +390,7 @@ private:
     bool fixedSimulationStarted_ = false;
     float fixedDeltaSeconds_ = 0.0F;
     double fixedSimulationTime_ = 0.0;
+    std::future<void> pendingSequenceWrite_;
     std::uint64_t capturedFrames_ = 0;
     std::uint32_t technicalSequenceChapter_ =
         std::numeric_limits<std::uint32_t>::max();
@@ -484,7 +486,7 @@ private:
         const void* pixelData,
         std::uint32_t width,
         std::uint32_t height,
-        const std::string& outputPath = {}) const;
+        const std::string& outputPath, bool sequenceFrame);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
     void cleanupEditorViewportResources(bool destroySampler);

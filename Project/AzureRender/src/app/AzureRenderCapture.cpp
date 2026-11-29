@@ -886,7 +886,8 @@ void AzureRenderApp::saveScreenshot(
     const void* pixelData,
     const std::uint32_t width,
     const std::uint32_t height,
-    const std::string& requestedOutputPath) const {
+    const std::string& requestedOutputPath, bool sequenceFrame) {
+    if (pendingSequenceWrite_.valid()) pendingSequenceWrite_.get();
     const std::size_t byteCount =
         static_cast<std::size_t>(width) * height * 4;
     std::vector<std::uint8_t> rgba(byteCount);
@@ -921,6 +922,13 @@ void AzureRenderApp::saveScreenshot(
             / ("capture_" + std::to_string(timestamp) + ".png");
     } else {
         outputPath = std::filesystem::u8path(requestedOutputPath);
+    }
+    if (sequenceFrame) {
+        pendingSequenceWrite_ = std::async(std::launch::async,
+            [outputPath, width, height, pixels = std::move(rgba)] {
+                azurerender::writeRgba8Png(outputPath, width, height, pixels.data());
+            });
+        return;
     }
     azurerender::writeRgba8Png(outputPath,width,height,rgba.data());
     if (requestedOutputPath.empty()) {

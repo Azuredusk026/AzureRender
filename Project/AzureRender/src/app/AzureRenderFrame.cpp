@@ -221,7 +221,7 @@ void AzureRenderApp::drawFrame() {
                 readback.buffer.mapped,
                 swapchainExtent_.width,
                 swapchainExtent_.height,
-                outputPath);
+                outputPath, captureSequenceFrame);
             ++validationScreenshots_;
             if (captureSequenceFrame) {
                 ++capturedFrames_;

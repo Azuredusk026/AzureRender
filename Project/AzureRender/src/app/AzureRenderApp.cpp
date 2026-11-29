@@ -360,6 +360,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         }
     }
 
+    if (pendingSequenceWrite_.valid()) pendingSequenceWrite_.get();
     applicationFrontend_->endSceneChanges();
     if (device_ != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(device_);
