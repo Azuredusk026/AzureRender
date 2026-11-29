@@ -39,6 +39,8 @@ struct ShaderHotReloader::State {
     ShaderReloadStatus status;
     std::optional<ShaderReloadCandidate> candidate,active;
     std::future<ShaderCompileResult> job;
+    std::future<ShaderSourceSnapshot> scan;
+    bool supersededScan = false;
     std::atomic<bool> cancelled{false};
     std::uint64_t next=0;
     std::string observed;
@@ -52,6 +54,18 @@ struct ShaderHotReloader::State {
         if(target.parent_path()!=root)throw std::logic_error("Shader candidate retirement leaves scratch root");
         std::error_code error;std::filesystem::remove_all(target,error);
         if(error){retired.push_back(target);status.diagnostic="Shader retirement deferred: "+error.message();}
+    }
+    void compile(ShaderSourceSnapshot snapshot) {
+        reap();
+        if (retired.size() >= 4) throw std::runtime_error("Shader retirement budget awaits file release");
+        observed = snapshot.fingerprint;
+        cancelled = false;
+        const auto generation = ++next;
+        job = std::async(std::launch::async, [this, snapshot = std::move(snapshot), generation] {
+            return compileShaderCandidate(options, snapshot, generation, cancelled);
+        });
+        status.state = ShaderReloadState::Compiling;
+        status.diagnostic.clear();
     }
     void reap(){
         retired.erase(std::remove_if(retired.begin(),retired.end(),[](const auto& path){
@@ -79,11 +93,8 @@ void ShaderHotReloader::requestRebuild(){
     auto& state=*state_;state.check();
     if(state.status.state==ShaderReloadState::Compiling || state.status.state==ShaderReloadState::Ready)return;
     try{
-        state.reap();if(state.retired.size()>=4)throw std::runtime_error("Shader retirement budget awaits file release");
-        const auto snapshot=snapshotShaders(state.options);state.observed=snapshot.fingerprint;
-        state.cancelled=false;state.status.state=ShaderReloadState::Compiling;state.status.diagnostic.clear();
-        const auto generation=++state.next;
-        state.job=std::async(std::launch::async,[&state,snapshot,generation]{return compileShaderCandidate(state.options,snapshot,generation,state.cancelled);});
+        state.supersededScan = state.scan.valid();
+        state.compile(snapshotShaders(state.options));
     }catch(const std::exception& error){state.status.state=ShaderReloadState::Error;state.status.diagnostic=error.what();}
 }
 void ShaderHotReloader::poll(){
@@ -97,11 +108,29 @@ void ShaderHotReloader::poll(){
         return;
     }
     if(state.status.state==ShaderReloadState::Ready)return;
-    const auto now=std::chrono::steady_clock::now();
-    if(now-state.lastPoll<std::chrono::milliseconds(state.options.pollIntervalMs))return;
-    state.lastPoll=now;
-    try{if(snapshotShaders(state.options).fingerprint!=state.observed)requestRebuild();}
-    catch(const std::exception& error){state.status.state=ShaderReloadState::Error;state.status.diagnostic=error.what();}
+    try {
+        if (state.scan.valid()) {
+            if (state.scan.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready) return;
+            if (state.supersededScan) {
+                // An explicit rebuild captured newer input while the previous scan was running.
+                state.scan = {};
+                state.supersededScan = false;
+            } else {
+                auto snapshot = state.scan.get();
+                if (snapshot.fingerprint != state.observed) {
+                    state.compile(std::move(snapshot));
+                    return;
+                }
+            }
+        }
+        const auto now = std::chrono::steady_clock::now();
+        if (now - state.lastPoll < std::chrono::milliseconds(state.options.pollIntervalMs)) return;
+        state.lastPoll = now;
+        state.scan = std::async(std::launch::async, [&state] { return snapshotShaders(state.options); });
+    } catch (const std::exception& error) {
+        state.status.state = ShaderReloadState::Error;
+        state.status.diagnostic = error.what();
+    }
 }
 ShaderReloadStatus ShaderHotReloader::status() const{state_->check();return state_->status;}
 std::optional<ShaderReloadCandidate> ShaderHotReloader::candidate() const{state_->check();return state_->candidate;}
