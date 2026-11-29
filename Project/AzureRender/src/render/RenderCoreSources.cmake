@@ -81,6 +81,7 @@ add_library(AzureRenderCore STATIC
     src/render/SceneMultisampling.cpp
     src/render/TemporalReconstruction.cpp
     src/render/MotionVectorTarget.cpp
+    src/scenes/CharacterSkinning.cpp
     src/scenes/CharacterSceneRenderer.cpp
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/render/pathtracing/TraceScene.cpp
