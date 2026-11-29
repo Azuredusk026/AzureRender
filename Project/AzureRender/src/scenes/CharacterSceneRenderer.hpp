@@ -86,6 +86,7 @@ public:
     bool prepareLoad(const RenderContext& context,double budgetMs) override;
     bool reuseScene(const RenderContext& context) override;
     void onSwapchainRecreate(const RenderContext& context) override;
+    void onViewportResize(const RenderContext& context) override;
     void updateFrame(const SceneFrameData& frame) override;
     void onFrameSubmitted(std::uint64_t submission) noexcept override;
     void onFrameAbandoned() noexcept override;
@@ -345,6 +346,9 @@ private:
     std::uint32_t outlineMaskMaxDimension_=0;
     void prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities,RecordingBufferSet& buffers);
     void recordOutlineMask(const RenderContext& context,const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands);
+    void configureOcclusionExtent(const RenderContext&);
+    void createSnapshotAttachments(const RenderContext&);
+    void releaseSnapshotAttachments();
     void createOverlayDepth(const RenderContext& context);
     void destroyOverlayDepth();
     void recordOverlayDepth(const RenderContext& context, const SceneInstanceSnapshot& snapshot, rhi::ICommandRecorder& commands);

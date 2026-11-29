@@ -81,6 +81,10 @@ public:
     // Rebuilds swapchain-dependent resources after a swapchain recreate.
     virtual void onSwapchainRecreate(const RenderContext& context) = 0;
 
+    // Only the framebuffer dimensions and its attachment views change. The owner
+    // has retired in-flight frames and retains the compatible scene render pass.
+    virtual void onViewportResize(const RenderContext& context) {onSwapchainRecreate(context);}
+
     // CPU-side per-frame update (animation, camera-relative uniforms, ...).
     // The owner completes this before registering/recording passes. No update,
     // unload or recreation may overlap graph recording or execution. Frame

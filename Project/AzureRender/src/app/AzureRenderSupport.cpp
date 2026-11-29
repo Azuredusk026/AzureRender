@@ -236,7 +236,7 @@ void AzureRenderApp::recreateEditorViewportResources() {
     createPostProcessDescriptorSets();
     createTemporalResources();
     createMultisampleResources();
-    if(sceneRenderer_){azurerender::RenderContext context;buildRenderContext(context);sceneRenderer_->onSwapchainRecreate(context);}
+    if(sceneRenderer_){azurerender::RenderContext context;buildRenderContext(context);sceneRenderer_->onViewportResize(context);}
     applicationFrontend_->bindViewportTextures();
     azurerender::RuntimeDiagnostics::instance().print(
         "editor", "Editor viewport resources rebuilt: "

@@ -105,13 +105,21 @@ void ImGuiEditorLayer::drawWorkspace() {
     const auto* vp=ImGui::GetMainViewport();const auto layout=EditorWorkspace::layout(vp->Size.x,vp->Size.y,dpi_,session_->settings().get("editor.compact").get<bool>());
     const auto hostPos=ImVec2(vp->Pos.x,vp->Pos.y+layout.menu+layout.toolbar);
     const auto hostSize=ImVec2(vp->Size.x,vp->Size.y-layout.menu-layout.toolbar-layout.status);
-    ImGui::SetNextWindowPos(hostPos);ImGui::SetNextWindowSize(hostSize);
+    ImGui::SetNextWindowPos(hostPos);
+    ImGui::SetNextWindowSize({std::max(1.F, hostSize.x), std::max(1.F, hostSize.y)});
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{0,0});ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0);
     constexpr auto flags=ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove
         |ImGuiWindowFlags_NoDocking|ImGuiWindowFlags_NoBringToFrontOnFocus|ImGuiWindowFlags_NoSavedSettings;
     ImGui::Begin(ui::tr("Workspace###workspace-host"),nullptr,flags);
 #ifdef IMGUI_HAS_DOCK
     const auto dockspace=ImGui::GetID("AzureWorkspace");
+    if (hostSize.x <= 0.F || hostSize.y <= 0.F) {
+        // A minimized window can report an empty viewport before the first layout.
+        ImGui::DockSpace(dockspace, {}, ImGuiDockNodeFlags_KeepAliveOnly);
+        ImGui::End();
+        ImGui::PopStyleVar(2);
+        return;
+    }
     const auto preset=session_->consumeWorkspacePreset();
     if(!preset.empty()){workspace_.preset(preset);dockingLayoutInitialized_=false;workspaceRebuildRequested_=true;}
     const bool reset=session_->consumeLayoutResetRequest();

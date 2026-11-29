@@ -708,6 +708,38 @@ void CharacterSceneRenderer::onSwapchainRecreate(
     initializeMotion(context);
 }
 
+void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
+    // Optional targets can choose different attachment formats or become available
+    // under a different pixel budget. Re-evaluate their full resource profile.
+    if (context.sceneRenderPass!=defaultIsolationRenderPass_ ||
+        context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT || snapshotMultisampling_ ||
+        surfaceRadianceCapable_ || shadowHistoryCapable_ || referenceSceneDepth_ ||
+        referenceObjectVisibility_ || referenceDepthRequested(context) ||
+        referenceObjectVisibilityRequested(context) || screenReflectionPrepared() ||
+        (context.renderSettings && context.renderSettings->screenSpaceReflection.enabled)) {
+        onSwapchainRecreate(context);
+        return;
+    }
+    temporalView_.clear();
+    motionPoses_.clear();
+    motionPass_.reset();
+    gpuTransparentSort_.reset();
+    gpuTransparentTickets_={};
+    gpuTransparentAttempted_=false;
+    gpuTransparentFallback_.clear();
+    renderSettings_=context.renderSettings;
+    destroyConservativeOcclusion();
+    configureOcclusionExtent(context);
+    outlineMaskViewExtent_=context.renderExtent;
+    releaseSnapshotAttachments();
+    createSnapshotAttachments(context);
+    if(descriptorPool_)rhi_->destroyDescriptorPool(descriptorPool_);
+    descriptorPool_=VK_NULL_HANDLE;
+    createDescriptorPool();
+    createDescriptorSets();
+    initializeMotion(context);
+}
+
 void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     if (frame.sceneSnapshot != nullptr) {
         // GPU resources retain their load-time ordering; runtime nodes and
@@ -2936,7 +2968,7 @@ void CharacterSceneRenderer::createOitIndexBuffers() {
     }
 }
 
-void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
+void CharacterSceneRenderer::configureOcclusionExtent(const RenderContext& context) {
     conservativeExtent_=context.renderExtent;mainPassDescription_=context.scenePassDescription;
     std::uint64_t pyramidPixels=0;for(unsigned w=context.renderExtent.width,h=context.renderExtent.height;;w=std::max(1U,w/2),h=std::max(1U,h/2)){
         pyramidPixels+=std::uint64_t(w)*h;if(w<=1&&h<=1)break;}
@@ -2945,6 +2977,10 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
         &&context.renderExtent.width&&context.renderExtent.height&&context.renderExtent.width<=8192&&context.renderExtent.height<=8192
         &&pyramidPixels*4*kMaxFramesInFlight<=96ULL*1024*1024
         &&rhi_->supportsSampledImage(context.depthFormat,false);
+}
+
+void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
+    configureOcclusionExtent(context);
     rasterizationSamples_=context.rasterizationSamples;
     const auto surfaceUsage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT;
     const auto needsScreenNormal=[](const LoadedAsset& mesh) {
@@ -2980,21 +3016,7 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
         pass.attachments.push_back({SurfaceRadianceCache::format(kind),VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false});
     pass.depthAttachment=2;pass.externalReadDependency=true;overlayDepthPass_=rhi_->createRenderPass(pass);
-    for(std::size_t frame=0;frame<kMaxFramesInFlight;++frame){
-        auto& color=opaqueSceneColor_[frame];
-        color.image=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.sceneColorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-        color.view=rhi_->createImageView(color.image.image,context.sceneColorFormat,VK_IMAGE_ASPECT_COLOR_BIT,1);
-        auto& target=overlaySceneDepth_[frame];
-        target.image=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,reflectionSurfaceFormat_,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
-        target.view=rhi_->createImageView(target.image.image,reflectionSurfaceFormat_,VK_IMAGE_ASPECT_COLOR_BIT,1);
-        rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-        target.sampler=rhi_->createSampler(sampler);
-        auto& depth=overlayDepthAttachments_[frame];depth=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
-        overlayDepthViews_[frame]=rhi_->createImageView(depth.image,context.depthFormat,VK_IMAGE_ASPECT_DEPTH_BIT,1);
-        std::vector<VkImageView> attachments{color.view,target.view,overlayDepthViews_[frame]};
-        if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)attachments.push_back(surfaceRadiance_->texture(static_cast<unsigned>(frame),kind).view);
-        overlayDepthFramebuffers_[frame]=rhi_->createFramebuffer({overlayDepthPass_,attachments,context.renderExtent.width,context.renderExtent.height});
-    }
+    createSnapshotAttachments(context);
     if(context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT){
         std::vector<SceneMultisampleDestination> destinations;
         for(unsigned frame=0;frame<kMaxFramesInFlight;++frame)
@@ -3053,6 +3075,35 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
         referenceObjectVisibilityNumerics_=context.referenceObjectVisibilityNumerics;
     }
 }
+void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& context) {
+    for(std::size_t frame=0;frame<kMaxFramesInFlight;++frame){
+        auto& color=opaqueSceneColor_[frame];
+        color.image=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.sceneColorFormat,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
+        color.view=rhi_->createImageView(color.image.image,context.sceneColorFormat,VK_IMAGE_ASPECT_COLOR_BIT,1);
+        auto& target=overlaySceneDepth_[frame];
+        target.image=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,reflectionSurfaceFormat_,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
+        target.view=rhi_->createImageView(target.image.image,reflectionSurfaceFormat_,VK_IMAGE_ASPECT_COLOR_BIT,1);
+        rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        target.sampler=rhi_->createSampler(sampler);
+        auto& depth=overlayDepthAttachments_[frame];depth=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+        overlayDepthViews_[frame]=rhi_->createImageView(depth.image,context.depthFormat,VK_IMAGE_ASPECT_DEPTH_BIT,1);
+        std::vector<VkImageView> attachments{color.view,target.view,overlayDepthViews_[frame]};
+        if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)attachments.push_back(surfaceRadiance_->texture(static_cast<unsigned>(frame),kind).view);
+        overlayDepthFramebuffers_[frame]=rhi_->createFramebuffer({overlayDepthPass_,attachments,context.renderExtent.width,context.renderExtent.height});
+    }
+}
+
+void CharacterSceneRenderer::releaseSnapshotAttachments() {
+    for(std::size_t i=0;i<kMaxFramesInFlight;++i){
+        if(outlineMaskFramebuffers_[i])rhi_->destroyFramebuffer(outlineMaskFramebuffers_[i]);outlineMaskFramebuffers_[i]=VK_NULL_HANDLE;
+        auto& mask=outlineMasks_[i];if(mask.view)rhi_->destroyImageView(mask.view);allocator_->destroyImage(mask.image);mask={};
+        if(overlayDepthFramebuffers_[i])rhi_->destroyFramebuffer(overlayDepthFramebuffers_[i]);overlayDepthFramebuffers_[i]=VK_NULL_HANDLE;
+        if(overlayDepthViews_[i])rhi_->destroyImageView(overlayDepthViews_[i]);overlayDepthViews_[i]=VK_NULL_HANDLE;
+        allocator_->destroyImage(overlayDepthAttachments_[i]);
+        auto& color=opaqueSceneColor_[i];if(color.view)rhi_->destroyImageView(color.view);allocator_->destroyImage(color.image);color={};
+        auto& t=overlaySceneDepth_[i];if(t.view)rhi_->destroyImageView(t.view);if(t.sampler)rhi_->destroySampler(t.sampler);allocator_->destroyImage(t.image);t={};
+    }
+}
 void CharacterSceneRenderer::destroyOverlayDepth(){
     destroyShadowHistory();
     const auto releasePipelines = [&](auto& groups) {
@@ -3077,15 +3128,7 @@ void CharacterSceneRenderer::destroyOverlayDepth(){
     destroyConservativeOcclusion();
     destroyScreenReflectionResources();
     snapshotMultisampling_.reset();
-    for(std::size_t i=0;i<kMaxFramesInFlight;++i){
-        if(outlineMaskFramebuffers_[i])rhi_->destroyFramebuffer(outlineMaskFramebuffers_[i]);outlineMaskFramebuffers_[i]=VK_NULL_HANDLE;
-        auto& mask=outlineMasks_[i];if(mask.view)rhi_->destroyImageView(mask.view);allocator_->destroyImage(mask.image);mask={};
-        if(overlayDepthFramebuffers_[i])rhi_->destroyFramebuffer(overlayDepthFramebuffers_[i]);overlayDepthFramebuffers_[i]=VK_NULL_HANDLE;
-        if(overlayDepthViews_[i])rhi_->destroyImageView(overlayDepthViews_[i]);overlayDepthViews_[i]=VK_NULL_HANDLE;
-        allocator_->destroyImage(overlayDepthAttachments_[i]);
-        auto& color=opaqueSceneColor_[i];if(color.view)rhi_->destroyImageView(color.view);allocator_->destroyImage(color.image);color={};
-        auto& t=overlaySceneDepth_[i];if(t.view)rhi_->destroyImageView(t.view);if(t.sampler)rhi_->destroySampler(t.sampler);allocator_->destroyImage(t.image);t={};
-    }
+    releaseSnapshotAttachments();
     surfaceRadiance_.reset();
     if(overlayDepthPass_)rhi_->destroyRenderPass(overlayDepthPass_);overlayDepthPass_=VK_NULL_HANDLE;
     if(outlineMaskPass_)rhi_->destroyRenderPass(outlineMaskPass_);outlineMaskPass_=VK_NULL_HANDLE;

@@ -54,6 +54,12 @@ public:
         for (auto& feature : features_) feature->resize(context);
     }
 
+    void onViewportResize(const RenderContext& context) override {
+        requireFeatureReadiness();
+        renderer_->onViewportResize(context);
+        for (auto& feature : features_) feature->resize(context);
+    }
+
     void updateFrame(const SceneFrameData& frame) override {
         requireFeatureReadiness();
         renderer_->updateFrame(frame);

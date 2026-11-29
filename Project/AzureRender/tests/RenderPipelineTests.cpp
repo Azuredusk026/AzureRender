@@ -58,6 +58,7 @@ public:
     }
     bool reuseScene(const RenderContext&) override { return true; }
     void onSwapchainRecreate(const RenderContext&) override { events_.push_back("legacy.resize"); }
+    void onViewportResize(const RenderContext&) override { events_.push_back("legacy.viewport"); }
     void updateFrame(const SceneFrameData&) override { events_.push_back("legacy.update"); }
     void recordScene(const RenderContext& context) override { context.commands->draw(3); }
     void registerStagePasses(RenderFeatureStage stage, RenderGraph& graph, const SceneGraphResources& resources,
@@ -247,6 +248,9 @@ void legacyAndIndependentViews() {
     first->onSwapchainRecreate(f.context);
     require(f.events.end()[-2] == "legacy.resize" && f.events.back() == "first.resize",
             "Feature resize was dropped");
+    first->onViewportResize(f.context);
+    require(f.events.end()[-2] == "legacy.viewport" && f.events.back() == "first.resize",
+            "Resizing a viewport must notify the renderer and attached features");
     first->onUnload(f.context);
     require(f.context.allocator->statistics().liveBuffers == 2, "Unloading one view retired another");
     first->onLoad(f.context);
