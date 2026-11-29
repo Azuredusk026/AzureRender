@@ -304,3 +304,7 @@ Release 门禁的 `AzureEngine.GamePackage` 完成编辑器构建、目录移动
 研究型 Render Path 扩展暂停，等待项目所有者主动恢复。
 当前角色与黑洞视觉使用冻结基线回归。
 动态插件的采用范围由 ABI 与卸载设计明确。
+
+## 运行时安装与验收归档
+
+默认的 `cmake --install` 安装编辑器、Player、工具、运行资源与开发文档。需要历史记录时，对同一构建目录执行 `cmake --install <build> --prefix <archive> --component AcceptanceArchive`。验收、调研、审计及历史资料位于归档中的 `share/AzureRender/docs`。

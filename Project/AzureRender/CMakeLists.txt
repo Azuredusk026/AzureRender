@@ -3265,28 +3265,7 @@ set(AZURE_DOCUMENTATION_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/scripts-gameplay.md")
 install(FILES ${AZURE_DOCUMENTATION_FILES}
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender")
-# Select the installed files before copying so captured evidence does not create
-# thousands of empty directories in a Windows installation.
-if(CMAKE_HOST_WIN32 AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_DATADIR}")
-    set(AZURE_INSTALL_DOCUMENTATION_CODE [=[
-        set(azure_docs_source "@CMAKE_CURRENT_SOURCE_DIR@/docs")
-        set(azure_docs_destination "${CMAKE_INSTALL_PREFIX}/@CMAKE_INSTALL_DATADIR@/AzureRender/docs")
-        file(GLOB_RECURSE azure_docs LIST_DIRECTORIES false RELATIVE "${azure_docs_source}"
-            "${azure_docs_source}/*.md" "${azure_docs_source}/*.json")
-        if(azure_docs)
-            file(INSTALL DESTINATION "${azure_docs_destination}" TYPE FILE
-                FILES_FROM_DIR "${azure_docs_source}" FILES ${azure_docs})
-        endif()
-    ]=])
-    string(CONFIGURE "${AZURE_INSTALL_DOCUMENTATION_CODE}" AZURE_INSTALL_DOCUMENTATION_CODE @ONLY)
-    install(CODE "${AZURE_INSTALL_DOCUMENTATION_CODE}")
-else()
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs"
-        FILES_MATCHING PATTERN "*.md" PATTERN "*.json")
-endif()
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p8/evidence/"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p8/evidence")
+include(cmake/AzureDocumentationInstall.cmake)
 foreach(AZURE_DOCUMENTATION_FILE IN LISTS AZURE_DOCUMENTATION_FILES)
     file(RELATIVE_PATH AZURE_DOCUMENTATION_RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" "${AZURE_DOCUMENTATION_FILE}")
     if(AZURE_DOCUMENTATION_RELATIVE MATCHES "^docs/")
@@ -3295,26 +3274,14 @@ foreach(AZURE_DOCUMENTATION_FILE IN LISTS AZURE_DOCUMENTATION_FILES)
             DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/${AZURE_DOCUMENTATION_DIRECTORY}")
     endif()
 endforeach()
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/r1/2026-09-26.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/r1")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/tutorials/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/tutorials")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/media/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/media" OPTIONAL)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/r2/2026-09-26.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/r2")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/r3/2026-10-03.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/r3")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/r4/2026-10-03.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/r4")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/blackhole-performance.md"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-03-blackhole-optimization.md"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g0/2026-10-03.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/g0")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/blackhole/2026-10-03.md"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/blackhole")
 install(
     FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/LICENSE.txt"
@@ -3386,12 +3353,6 @@ set(CPACK_GENERATOR "ZIP;TGZ")
 set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
 include(CPack)
 
-foreach(AZURE_PHASE f1 r5 g5 g6 u1 f2 p1 f3 r6 g7 u2 p2 f4 g8 u3 f5 u4 g9 r7 g10 r8 r9 g11 p3 u5 u6 g1 g2 g3 g4 u0 p0)
-    file(GLOB AZURE_PHASE_RECORDS "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/${AZURE_PHASE}/*.md")
-    if(AZURE_PHASE_RECORDS)
-        install(FILES ${AZURE_PHASE_RECORDS} DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/${AZURE_PHASE}")
-    endif()
-endforeach()
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/fonts/NotoSansCJK-LICENSE.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/fonts/RmlUi-Sample-Fonts-LICENSE.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "LatoLatin-LICENSE.txt")
@@ -3417,11 +3378,6 @@ install(FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/editor-usability-manifest.json"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/engine-evolution-manifest.json"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-06-gknextengine.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-07-editor-usability.md"
-    "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/gknextengine-source-map.json"
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research")
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/gknextengine/LICENSE.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "gkNextEngine-LICENSE.txt")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/nanosvg/LICENSE.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "NanoSVG-LICENSE.txt")
@@ -3441,8 +3397,6 @@ if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dotnet/THIRD-PARTY-NOTICES.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "dotnet-THIRD-PARTY-NOTICES.txt")
 endif()
 
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/editor-usability-evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research/editor-usability-evidence")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u5/evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u5/evidence")
 
 install(FILES third_party/ImGuizmo/LICENSE.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "ImGuizmo-LICENSE.txt")
 install(FILES third_party/ImGuizmo/source.json DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "ImGuizmo-source.json")
@@ -3450,20 +3404,12 @@ install(FILES third_party/ImViewGuizmo/LICENSE.txt DESTINATION "${CMAKE_INSTALL_
 install(FILES third_party/ImViewGuizmo/source.json DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses" RENAME "ImViewGuizmo-source.json")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/physics-authoring.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
 
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u6/evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u6/evidence" OPTIONAL)
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/content-workflows.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/tutorials/editor-interaction.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/tutorials")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-08-content-workflows.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u7/2026-10-08.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u7")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u7/evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u7/evidence" OPTIONAL)
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p4/2026-10-08.md" "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p4/physical-input.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p4")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p4/evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p4/evidence" OPTIONAL)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-09-character-rendering-repair.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-09-character-rendering-diagnosis.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-09-character-presentation-refinement.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-09-character-presentation-refinement.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/character/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/character")
 
 # Editor productization contracts.
 if(BUILD_TESTING)
@@ -3485,8 +3431,6 @@ endif()
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/project-workspace.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-09-editor-productization.md" "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/hazel-fermion-manifest.json" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-09-hazel-fermion.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u8/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u8")
 
 if(BUILD_TESTING)
     add_executable(AzurePropertyEditingTests tests/PropertyEditingTests.cpp)
@@ -3503,9 +3447,7 @@ if(BUILD_TESTING AND TARGET AzureRender)
     set_tests_properties(AzureEditor.PropertiesGpu PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
 endif()
 
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u9/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u9")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/content-transactions.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/g12/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/g12")
 
 if(BUILD_TESTING)
     add_executable(AzureContentOperationTests tests/ContentOperationTests.cpp)
@@ -3948,26 +3890,16 @@ if(BUILD_TESTING)
     set_tests_properties(AzureEngine.RendererResidency PROPERTIES LABELS "gpu" RUN_SERIAL TRUE TIMEOUT 300)
 endif()
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p5/2026-10-10.md" "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p5/physical-input.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p5")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/runtime/"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/runtime"
     FILES_MATCHING PATTERN "*.md")
-foreach(AZURE_PRODUCT_PHASE u10 u11 u12 g13 u13 g15 g16)
-    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/${AZURE_PRODUCT_PHASE}/"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/${AZURE_PRODUCT_PHASE}")
-endforeach()
 
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p5/evidence/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p5/evidence" OPTIONAL)
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p5/closure/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p5/closure")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/u16/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/u16")
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/acceptance/p6/" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/acceptance/p6")
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-10-p5-closure-and-user-experience.md" "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/authoring-usability-manifest.json" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
 install(FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-11-pipeline-inspection.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/2026-10-11-asset-format-expansion.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/docs/plans/asset-format-manifest.json"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/plans")
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/research/2026-10-10-authoring-usability.md" DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/docs/research")
 
 include(cmake/AzureAssetFormatTests.cmake)
 

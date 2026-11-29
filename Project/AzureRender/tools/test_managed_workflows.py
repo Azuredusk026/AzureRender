@@ -35,7 +35,13 @@ def verify(build,backend,evidence,configuration):
     results=[]
     def run(name,args,cwd=root,env=None):
         result=subprocess.run(list(map(str,args)),cwd=cwd,env=env,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=180)
-        log=result.stdout+result.stderr;(evidence/(name+'.log')).write_text(log,encoding='utf-8')
+        log=result.stdout+result.stderr
+        if name.endswith('-moved'):
+            # The packaged launcher redirects the child process to its game log.
+            startup_log = cwd/'captures/game-startup.log'
+            if startup_log.is_file():
+                log += startup_log.read_text(encoding='utf-8',errors='replace')
+        (evidence/(name+'.log')).write_text(log,encoding='utf-8')
         assert result.returncode==0,log[-8000:]
         if name.endswith(('player','preview','moved')):
             assert 'VUID-' not in log and 'Validation Error' not in log and 'Allocator after unload: buffers=0 images=0' in log,log
