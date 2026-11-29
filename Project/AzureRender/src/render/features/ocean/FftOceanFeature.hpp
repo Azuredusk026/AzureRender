@@ -8,14 +8,14 @@
 namespace azurerender {
 struct OceanWaves {
     FeatureImageBinding displacement, normalsFoam;
-    float patchLength;
+    std::array<float,4> lengths;
     unsigned cascades;
 };
 inline constexpr RenderGraphKey<OceanWaves> oceanWaves{"environment.ocean-waves"};
 
 class FftOceanFeature final : public IExecutableRenderFeature {
 public:
-    explicit FftOceanFeature(unsigned resolution = 128) : size_(resolution) {}
+    explicit FftOceanFeature(unsigned resolution = 256) : size_(resolution) {}
     std::string_view name() const noexcept override { return "environment.fft-ocean"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::ComputePrepass; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
@@ -31,12 +31,12 @@ public:
     void onFrameAbandoned() noexcept override { pendingKey_.reset(); }
     void detach(const RenderContext&) noexcept override;
 private:
-    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid; };
+    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid,lengths; };
     struct SurfacePush { internal::Matrix4 viewProjection; std::array<float,4> eye,levels,sun,light; };
     struct SurfaceParameters {
         internal::Matrix4 inverseVP;
         ocean::WaveTrain waves;
-        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud;
+        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     unsigned size_;

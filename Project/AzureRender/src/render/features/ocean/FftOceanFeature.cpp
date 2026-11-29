@@ -7,10 +7,10 @@
 namespace azurerender {
 namespace {
 constexpr unsigned maxCascades=4;
-constexpr unsigned cells=160;
+constexpr unsigned cells=240;
 }
 void FftOceanFeature::attach(const RenderContext& context) {
-    if (size_<2 || size_>128 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 128");
+    if (size_<2 || size_>256 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 256");
     const auto elements=size_*size_*maxCascades;
     auto& allocator=*context.allocator;
     const auto slots=context.maxFramesInFlight;
@@ -63,10 +63,12 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
         seeds_[slot]=settings_.seed;
     }
     const float azimuth=settings_.windDirectionDegrees*.01745329252F;
+    const float patch=settings_.patchLengthMeters;
+    const std::array<float,4> lengths{patch,patch*(21.3F/4.7F),patch*(97.F/4.7F),patch*(443.F/4.7F)};
     SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,seconds_,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
-        {settings_.swellShortestMeters,settings_.waveHeightMeters,0,0}};
+        {settings_.swellShortestMeters,settings_.waveHeightMeters,0,settings_.choppiness},lengths};
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
                     push.sea[0],push.sea[1],push.sea[2],push.sea[3],push.hybrid[0],push.hybrid[1]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
@@ -94,7 +96,7 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     schedule(4,{root,rows.resource},{freq.resource});
     schedule(5,{freq.resource,old.resource},{displacement.resource,normals.resource});
     pendingKey_=key;
-    board.publish(oceanWaves,OceanWaves{displacement,normals,push.patch,push.cascades});
+    board.publish(oceanWaves,OceanWaves{displacement,normals,push.lengths,push.cascades});
 }
 void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& graph,const SceneGraphResources& res,
                                        const RenderContext& context,RenderGraphBlackboard& board) {
@@ -129,7 +131,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {rc[0],rc[1],rc[2],0},{sc[0],sc[1],sc[2],0},
         {settings_.heightScattering,settings_.displacementScattering,settings_.directLightTipScattering,settings_.directLightBodyScattering},
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
-        {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F}};
+        {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->buffer(slot,4,buffer);
@@ -138,7 +140,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     auto irradiance=light?light->solarIrradiance:std::array<float,3>{1,1,1};
     SurfacePush push{matrices.viewProjection,
         {camera_.position[0],camera_.position[1],camera_.position[2],settings_.waterLevelMeters},
-        {waves->patchLength,float(waves->cascades),float(cells),camera_.farPlane*.92F},
+        {waves->lengths[0],float(waves->cascades),float(cells),camera_.farPlane*.92F},
         {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],shadow?shadow->spanMeters:0.F}};
     const auto pass=surface_->schedule(graph,res,context.renderExtent,"ocean.projected-grid",drawBindings_->set(slot),push,cells*cells*6);
     graph.use(pass,surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true),RenderGraphUsage::GraphicsStorage,false);

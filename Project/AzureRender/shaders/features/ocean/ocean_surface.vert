@@ -20,7 +20,7 @@ void main(){
     swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,1.-J,g.y);
     vec3 shift=vec3(g.x,g.y,g.z);
     for(int i=0;i<int(p.levels.y);i++){
-        float size=p.levels.x*exp2(2.*float(i));
+        float size=water.lengths[i];
         shift+=cascadeWeight(i,d)*textureLod(detailWaves,vec3(domain/size+.5/vec2(textureSize(detailWaves,0).xy),i),0).xyz;
     }
     position=vec3(domain.x,p.eye.w,domain.y)+shift;gl_Position=p.vp*vec4(position,1);

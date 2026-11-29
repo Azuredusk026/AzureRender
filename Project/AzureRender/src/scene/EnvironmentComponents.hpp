@@ -50,11 +50,12 @@ struct OceanSurfaceComponent {
     float peakEnhancement = 3.3F;
     float secondarySwellWeight = .22F;
     float secondaryDirectionDegrees = 32.F;
-    float shortWaveFadeMeters = .12F;
+    float shortWaveFadeMeters = .020F;
+    float choppiness = 1.4F;
     float foamPersistence = .5F;
     float absorptionDistance = 3.6F;
     std::array<float,3> refractionColor = {.20F,.95F,1.F};
-    std::array<float,3> scatteringColor = {.009F,.344F,.357F};
+    std::array<float,3> scatteringColor = {.002F,.022F,.028F};
     float heightScattering = .35F;
     float displacementScattering = .65F;
     float directLightTipScattering = 1.F;
@@ -63,7 +64,7 @@ struct OceanSurfaceComponent {
     float windSpeedMetersPerSecond = 12.F;
     float windDirectionDegrees = 0.F;
     float waveHeightMeters = 1.F;
-    float patchLengthMeters = 16.F;
+    float patchLengthMeters = 4.7F;
     std::uint32_t cascadeCount = 3;
     std::uint32_t seed = 1;
 };

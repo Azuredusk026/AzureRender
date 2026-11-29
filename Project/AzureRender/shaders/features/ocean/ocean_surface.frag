@@ -21,7 +21,7 @@ void main(){
     float distanceMeters=length(p.eye.xyz-position);
     vec2 slope=swellSlope.xy;float foam=0.;
     for(int i=0;i<int(p.levels.y);i++){
-        float size=p.levels.x*exp2(2.*float(i)),weight=cascadeWeight(i,distanceMeters);
+        float size=water.lengths[i],weight=cascadeWeight(i,distanceMeters);
         vec4 nf=texture(normalsFoam,vec3(domain/size+.5/vec2(textureSize(normalsFoam,0).xy),i));
         slope+=weight*nf.xz/max(.08,nf.y);foam=max(foam,weight*nf.w);
     }

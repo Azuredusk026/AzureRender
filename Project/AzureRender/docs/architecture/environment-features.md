@@ -25,7 +25,7 @@
 
 `projects/OceanClouds/project.azureproject` 为纯海天工程。`projects/OceanCloudsMesh/project.azureproject` 使用常规网格管线加载本仓库生成的 glTF 航标。`ocean-buoyancy` 系统按关卡配置绑定海面和浮动物体。物理步使用相同的波列参数与解析偏导，经过三次水平坐标反求得到浮力高度和法线。渲染读取与物体插值姿态对应的模拟时间。浮力只包含主涌，中高频波纹由 GPU 绘制。
 
-`AzureRender.AtmosphereGpu` 将设备透射率与 CPU 光程积分逐点比较。`AzureRender.FftOceanGpu` 读回三层位移，逐纹素比较三个坐标分量与 CPU 直接逆变换结果。
+`AzureRender.AtmosphereGpu` 将设备透射率与 CPU 光程积分逐点比较。`AzureRender.FftOceanGpu` 将三层位移与 CPU 直接二维逆变换比较。16 阶逐纹素核对，256 阶在两半工作组的边界、零频和奈奎斯特邻域组合抽样。每个工作组有 128 条线程，在共享内存中分两批处理 256 个元素。默认三个级联的物理边长依次为 4.7、21.3、97 米，最短波衰减尺度为 0.02 米。水平位移与其偏导均乘以浪峰锐度，默认值为 1.4。
 
 ## 球壳体积云
 

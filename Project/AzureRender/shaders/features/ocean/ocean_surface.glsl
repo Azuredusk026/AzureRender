@@ -2,7 +2,7 @@
 layout(std430,binding=4) readonly buffer SurfaceData {
     mat4 invViewProjection;
     GerstnerWave waves[6];
-    vec4 optics,tint,scattering,subsurface,fog,cloud;
+    vec4 optics,tint,scattering,subsurface,fog,cloud,lengths;
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 float cascadeWeight(int layer,float distanceMeters){

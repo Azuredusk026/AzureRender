@@ -5,11 +5,10 @@
 #include <complex>
 #include <iostream>
 using namespace azurerender;
-int main(int argc,char** argv) try {
-    if(argc!=2)throw std::invalid_argument("Expected shader directory");
+void compareDisplacements(const char* shaders,unsigned n) {
     test::VulkanComputeFixture host;
-    RenderContext context;context.rhi=host.backend.get();context.allocator=&host.allocator;context.shaderDirectory=argv[1];
-    constexpr unsigned n=16,cascades=3;
+    RenderContext context;context.rhi=host.backend.get();context.allocator=&host.allocator;context.shaderDirectory=shaders;
+    constexpr unsigned cascades=3;
     FftOceanFeature feature(n);
     feature.attach(context);
     SceneFrameData frame;frame.timeSeconds=2.25;feature.prepare(frame);
@@ -35,29 +34,43 @@ int main(int argc,char** argv) try {
     const auto* values=static_cast<const std::array<float,4>*>(output.mapped);
     double worst=0,signal=0;
     constexpr double tau=6.2831853071795864769;
+    constexpr std::array<double,3> lengths{4.7,21.3,97.};
+    const OceanSurfaceComponent settings;
+    unsigned measured=0;
     for(unsigned layer=0;layer<cascades;++layer) {
         ocean::SpectrumConfig config;config.size=n;config.seed+=layer;config.model=ocean::SpectrumModel::TmaJonswap;
-        config.patchLength=OceanSurfaceComponent{}.patchLengthMeters*std::pow(4.,layer);
+        config.patchLength=lengths[layer];
+        config.shortWaveFade=settings.shortWaveFadeMeters;
         const auto spectrum=ocean::OceanSpectrum(config).evolve(frame.timeSeconds);
+        // Exhaust the small grid; probe both workgroup halves and Nyquist seams at production resolution.
+        const std::vector<unsigned> probes{0,1,n/2-1,n/2,n/2+1,n-1};
         for(unsigned z=0;z<n;++z)for(unsigned x=0;x<n;++x) {
+            if(n>16 && (std::find(probes.begin(),probes.end(),x)==probes.end() ||
+                         std::find(probes.begin(),probes.end(),z)==probes.end()))continue;
+            ++measured;
             const auto& actual=values[(layer*n+z)*n+x];
             std::array<std::complex<double>,3> expected{};
             for(unsigned kz=0;kz<n;++kz)for(unsigned kx=0;kx<n;++kx){
                 const double mode=std::hypot(int(kx)-(kx>=n/2?int(n):0),int(kz)-(kz>=n/2?int(n):0));
-                if((layer+1<cascades&&mode<4)||(layer>0&&mode>=16))continue;
+                if((layer+1<cascades&&mode<4)||(layer>0&&mode>=4.*lengths[layer]/lengths[layer-1]))continue;
                 const auto rotation=std::polar(1.,tau*(kx*x+kz*z)/n)/double(n*n);
                 for(unsigned c=0;c<3;++c)expected[c]+=rotation*spectrum[kz*n+kx][c];
             }
             for(unsigned c=0;c<3;++c){
                 if(!std::isfinite(actual[c]))throw std::runtime_error("Nonfinite ocean texel");
-                worst=std::max(worst,std::abs(expected[c].real()-actual[c]));
+                worst=std::max(worst,std::abs(expected[c].real()*(c==1?1.:settings.choppiness)-actual[c]));
                 signal=std::max(signal,std::abs(expected[c].real()));
             }
         }
     }
     host.allocator.destroyBuffer(output);feature.detach(context);
-    std::cout<<"3 cascades, "<<n*n*cascades<<" displacement texels, peak="<<signal<<", max absolute DFT error="<<worst<<'\n';
+    std::cout<<"3 cascades, "<<measured<<" displacement texels, peak="<<signal<<", max absolute DFT error="<<worst<<'\n';
     if(signal<.01||worst>3e-4||host.errors.load()||host.allocator.statistics().liveBuffers)
         throw std::runtime_error("Ocean GPU/DFT validation failed");
+}
+int main(int argc,char** argv) try {
+    if(argc!=2)throw std::invalid_argument("Expected shader directory");
+    compareDisplacements(argv[1],16);
+    compareDisplacements(argv[1],256);
     return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

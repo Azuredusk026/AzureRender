@@ -54,6 +54,7 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("peakEnhancement", "峰值增强", &T::peakEnhancement, 1, 8, "", 2),
             field("secondarySwellWeight", "次生涌浪权重", &T::secondarySwellWeight, 0, 1, "", 2),
             field("secondaryDirectionDegrees", "次生谱方向偏差", &T::secondaryDirectionDegrees, -180, 180, "°", 1),
+            field("choppiness", "浪峰锐度", &T::choppiness, 0, 2.5, "", 2),
             field("shortWaveFadeMeters", "短波衰减长度", &T::shortWaveFadeMeters, 0, 5, "m", 2),
             field("foamPersistence", "泡沫持续时间", &T::foamPersistence, 0.02, 10, "s", 2),
             field("absorptionDistance", "海水吸收距离", &T::absorptionDistance, 0.05, 150, "m", 2),
@@ -67,7 +68,7 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("windSpeedMetersPerSecond", "海面风速", &T::windSpeedMetersPerSecond, 0, 100, "m/s", 2),
             field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),
             field("waveHeightMeters", "浪高", &T::waveHeightMeters, 0, 30, "m", 2),
-            field("patchLengthMeters", "基础级联边长", &T::patchLengthMeters, 8, 8192, "m", 1),
+            field("patchLengthMeters", "基础级联边长", &T::patchLengthMeters, 1, 8192, "m", 1),
             field("cascadeCount", "级联数", &T::cascadeCount, 3, 4, "", 0),
             field("seed", "频谱种子", &T::seed, 0, 4294967295, "", 0)
         }));
