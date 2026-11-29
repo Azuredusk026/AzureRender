@@ -40,7 +40,7 @@ public:
     ~FeatureTexture() { release(); }
 
     FeatureImageBinding import(RenderGraph& graph, const char* name) const {
-        return {graph.importImage(name, state()), view_, extent_};
+        return {graph.importImage(name, state(), view_, true), view_, extent_};
     }
     VkImageView view() const { return view_; }
     VkImage image() const { return image_.image; }

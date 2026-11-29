@@ -6,12 +6,16 @@
 #include <vector>
 
 namespace azurerender::ocean {
+enum class SpectrumModel { Phillips, TmaJonswap };
 struct SpectrumConfig {
     std::uint32_t size = 64;
     double patchLength = 128.0;
     std::array<double, 2> wind{12.0, 0.0};  // World X and Z, metres per second.
     double amplitude = 0.002;
     std::uint32_t seed = 1;
+    SpectrumModel model=SpectrumModel::Phillips;
+    double depth=35,fetch=45000,peakEnhancement=3.3,secondaryWeight=.22,secondaryAngleDegrees=32;
+    double shortWaveFade=.12,longestDetailWavelength=40,heightScale=1;
 };
 
 // Row-major unshifted Fourier coefficients. World Z indexes the rows.

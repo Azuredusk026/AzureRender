@@ -124,6 +124,7 @@ struct NodeAnimationFrame {
 struct SceneFrameData {
     float deltaSeconds = 0.0F;
     double timeSeconds = 0.0;
+    std::optional<double> simulationPresentationSeconds;
 
     const RenderSettings* renderSettings = nullptr;
     std::shared_ptr<const scene::SceneDescription> sceneSnapshot;

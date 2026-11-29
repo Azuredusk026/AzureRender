@@ -32,8 +32,8 @@ float altitude(float h,float mu,float s) {
     return max(0.,delta/(sqrt(max(0.,a.sphere.x*a.sphere.x+delta))+a.sphere.x));
 }
 void medium(float h,out vec3 ext,out vec3 ray,out float mie) {
-    ray=a.rayleighMie.xyz*exp(-h/a.sphere.z);
-    float density=exp(-h/a.sphere.w); mie=a.rayleighMie.w*density;
+    ray=a.rayleighMie.xyz*exp(-h/a.sphere.z)*(1.-smoothstep(.9*a.profile.y,a.profile.y,h));
+    float density=exp(-h/a.sphere.w)*(1.-smoothstep(.9*a.profile.z,a.profile.z,h)); mie=a.rayleighMie.w*density;
     float ozone=max(0.,1.-abs(h-a.ground.w)/a.profile.x);
     ext=ray+vec3(mie+a.ozoneMie.w*density)+ozone*a.ozoneMie.xyz;
 }

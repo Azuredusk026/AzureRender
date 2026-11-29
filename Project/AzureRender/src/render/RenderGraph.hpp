@@ -17,9 +17,10 @@ struct RenderGraphResource {
     rhi::BufferBarrierDesc initialBuffer{};
     std::uint32_t transient = UINT32_MAX;
     VkImageView view = VK_NULL_HANDLE;
+    bool restoreImportLayout = false;
 };
 
-enum class RenderGraphUsage { Sampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
+enum class RenderGraphUsage { Sampled, VertexSampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, GraphicsStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
 
 struct RenderGraphUse {
     std::uint32_t resource = 0;
@@ -66,7 +67,7 @@ public:
 
     ResourceId addResource(std::string name);
     ResourceId importBuffer(std::string name, const rhi::BufferBarrierDesc& initial);
-    ResourceId importImage(std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view = VK_NULL_HANDLE);
+    ResourceId importImage(std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view = VK_NULL_HANDLE, bool restoreLayout = false);
     VkImageView imageView(ResourceId id) const { return resources_.at(id).view; }
     ResourceId createTransientImage(std::string name, const VkImageCreateInfo& description,
                                    VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT);
@@ -142,7 +143,7 @@ private:
     };
     void recordOwnership(const OwnershipBatch&, rhi::ICommandRecorder&) const;
     bool splitQueues_ = false;
-    OwnershipBatch initialRelease_, finalAcquire_;
+    OwnershipBatch initialRelease_, finalAcquire_, restoreLayouts_;
     std::vector<OwnershipBatch> releases_;
     bool compiled_ = false;
     bool realized_ = false;

@@ -1,0 +1,12 @@
+#include "gerstner_math.glsl"
+layout(std430,binding=4) readonly buffer SurfaceData {
+    mat4 invViewProjection;
+    GerstnerWave waves[6];
+    vec4 optics,tint,scattering,subsurface,fog,cloud;
+} water;
+layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
+float cascadeWeight(int layer,float distanceMeters){
+    float start=layer==0?65.:(layer==1?300.:1500.);
+    float end=layer==0?280.:(layer==1?1100.:4500.);
+    return 1.-smoothstep(start,end,distanceMeters);
+}

@@ -24,7 +24,7 @@ public:
 private:
     using Vec4=std::array<float,4>;
     struct FrameParameters {
-        internal::Matrix4 vp,previousVP;
+        internal::Matrix4 vp,previousVP,inverseVP;
         Vec4 eyeTime, layer, wind, sun, irradiance, temporal, curvature, scattering, tint, shadow;
     };
     struct ViewPush {internal::Matrix4 vp;Vec4 eye;};

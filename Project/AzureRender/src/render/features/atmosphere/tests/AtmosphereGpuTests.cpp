@@ -44,6 +44,8 @@ int main(int argc, char** argv) try {
     host.submit([&](auto& commands,VkCommandBuffer){graph.execute(&commands);});
     host.allocator.invalidate(readback,0,readback.size);
     atmosphere::Medium reference;
+    reference.rayleighMaximumAltitude=medium.rayleighMaximumAltitudeMeters;
+    reference.mieMaximumAltitude=medium.mieMaximumAltitudeMeters;
     reference.atmosphereHeight=medium.atmosphereHeightMeters;
     const auto* mapped=static_cast<const float*>(readback.mapped);
     double worst=0;

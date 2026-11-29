@@ -25,11 +25,12 @@ RenderGraph::ResourceId RenderGraph::importBuffer(
 }
 
 RenderGraph::ResourceId RenderGraph::importImage(
-    std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view) {
+    std::string name, const rhi::ImageBarrierDesc& initial, VkImageView view, bool restoreLayout) {
     if (initial.image == VK_NULL_HANDLE) throw std::invalid_argument("Imported image is null");
     const auto id = addResource(std::move(name));
     resources_[id].initial = initial;
     resources_[id].view = view;
+    resources_[id].restoreImportLayout = restoreLayout;
     return id;
 }
 
@@ -352,7 +353,11 @@ void RenderGraph::execute(rhi::ICommandRecorder* recorder,
         if (splitQueues_) recordOwnership(releases_[pass], *recorder);
         if(passBoundary)passBoundary(pass,false);
     }
-    if (splitQueues_) recordOwnership(finalAcquire_, selectQueue(RenderGraphQueue::Graphics));
+    if(splitQueues_){
+        recorder=&selectQueue(RenderGraphQueue::Graphics);
+        recordOwnership(finalAcquire_,*recorder);
+    }
+    if(!restoreLayouts_.images.empty())recordOwnership(restoreLayouts_,*recorder);
 }
 
 bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std::uint32_t computeFamily) {
@@ -483,6 +488,7 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
             [&](PassId p) { return passes_[p].queue == RenderGraphQueue::AsyncCompute; });
     initialRelease_ = {};
     finalAcquire_ = {};
+    restoreLayouts_ = {};
     releases_.clear();
     if (splitQueues_) releases_.resize(passes_.size());
     std::vector<PassId> lastUse(splitQueues_ ? resources_.size() : 0, UINT32_MAX);
@@ -561,6 +567,11 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
             state.access = VK_ACCESS_INDIRECT_COMMAND_READ_BIT;
             state.layout = VK_IMAGE_LAYOUT_GENERAL;
             break;
+        case RenderGraphUsage::VertexSampled:
+            state.stage=VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
+            state.access=VK_ACCESS_SHADER_READ_BIT;
+            state.layout=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            break;
         case RenderGraphUsage::Sampled:
             state.stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
             state.access = VK_ACCESS_SHADER_READ_BIT;
@@ -580,6 +591,11 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
             state.stage = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT;
             state.access = write ? VK_ACCESS_SHADER_WRITE_BIT : VK_ACCESS_SHADER_READ_BIT;
             state.layout = VK_IMAGE_LAYOUT_GENERAL;
+            break;
+        case RenderGraphUsage::GraphicsStorage:
+            state.stage=VK_PIPELINE_STAGE_VERTEX_SHADER_BIT|VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+            state.access=write?VK_ACCESS_SHADER_WRITE_BIT:VK_ACCESS_SHADER_READ_BIT;
+            state.layout=VK_IMAGE_LAYOUT_GENERAL;
             break;
         case RenderGraphUsage::FragmentStorage:
             state.stage = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
@@ -697,6 +713,16 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
             releases_[pass].images.push_back({pass, id, pair.release});
             finalAcquire_.images.push_back({pass, id, pair.acquire});
         }
+    }
+    for(ResourceId id=0;id<resources_.size();++id){
+        const auto& resource=resources_[id];
+        if(!resource.restoreImportLayout || states[id].layout==resource.initial.newLayout)continue;
+        auto barrier=resource.initial;
+        barrier.oldLayout=states[id].layout;
+        barrier.newLayout=resource.initial.newLayout;
+        barrier.srcStageMask=barrier.dstStageMask=VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+        barrier.srcAccessMask=barrier.dstAccessMask=VK_ACCESS_MEMORY_READ_BIT|VK_ACCESS_MEMORY_WRITE_BIT;
+        restoreLayouts_.images.push_back({UINT32_MAX,id,barrier});
     }
     passImageBarriers_.assign(passes_.size(), {});
     passBufferBarriers_.assign(passes_.size(), {});

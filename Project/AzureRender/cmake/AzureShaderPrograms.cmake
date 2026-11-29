@@ -71,3 +71,7 @@ compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_shadow.com
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_march.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_composite.frag")
 compile_shader("${SHADER_SOURCE_DIR}/features/volumetric_clouds/cloud_receiver.frag")
+
+if(BUILD_TESTING)
+    compile_shader("${SHADER_SOURCE_DIR}/features/ocean/gerstner_probe.comp")
+endif()

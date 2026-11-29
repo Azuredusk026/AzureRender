@@ -17,6 +17,13 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(T::kTypeId, T::kVersion, {
             field("enabled", "启用", &T::enabled, 0, 1, "", 0),
             field("planetRadiusMeters", "行星半径", &T::planetRadiusMeters, 1, 1e+09, "m", 0),
+            field("rayleighMaximumAltitudeMeters", "瑞利散射上限", &T::rayleighMaximumAltitudeMeters, 1, 1000000, "m", 0),
+            field("mieMaximumAltitudeMeters", "气溶胶上限", &T::mieMaximumAltitudeMeters, 1, 1000000, "m", 0),
+            field("fogBaseMeters", "海雾基准高度", &T::fogBaseMeters, -500, 2000, "m", 1),
+            field("fogTopMeters", "海雾顶部高度", &T::fogTopMeters, 1, 10000, "m", 1),
+            field("fogMeanFreePathMeters", "海雾平均自由程", &T::fogMeanFreePathMeters, 1, 100000, "m", 1),
+            field("fogAnisotropy", "海雾各向异性", &T::fogAnisotropy, -0.9, 0.9, "", 2),
+            field("fogTint", "海雾色调", &T::fogTint, 0, 1, "", 3),
             field("atmosphereHeightMeters", "大气层厚度", &T::atmosphereHeightMeters, 1, 1e+09, "m", 0),
             field("rayleighScaleHeightMeters", "瑞利散射标高", &T::rayleighScaleHeightMeters, 1, 1e+09, "m", 0),
             field("mieScaleHeightMeters", "米氏散射标高", &T::mieScaleHeightMeters, 1, 1e+09, "m", 0),
@@ -37,6 +44,25 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         using T = OceanSurfaceComponent;
         registry.registerRenderComponent<T>(reflection::reflectedType<T>(T::kTypeId, T::kVersion, {
             field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+            field("swellCount", "主涌波列数", &T::swellCount, 4, 6, "", 0),
+            field("swellLongestMeters", "最长主涌波长", &T::swellLongestMeters, 40, 500, "m", 1),
+            field("swellShortestMeters", "最短主涌波长", &T::swellShortestMeters, 12, 180, "m", 1),
+            field("swellStrength", "主涌强度", &T::swellStrength, 0, 3, "", 2),
+            field("swellSteepness", "主涌陡度", &T::swellSteepness, 0, 1.5, "", 2),
+            field("waterDepthMeters", "海床深度", &T::waterDepthMeters, 0.2, 1000, "m", 1),
+            field("fetchMeters", "风区长度", &T::fetchMeters, 100, 1000000, "m", 0),
+            field("peakEnhancement", "峰值增强", &T::peakEnhancement, 1, 8, "", 2),
+            field("secondarySwellWeight", "次生涌浪权重", &T::secondarySwellWeight, 0, 1, "", 2),
+            field("secondaryDirectionDegrees", "次生谱方向偏差", &T::secondaryDirectionDegrees, -180, 180, "°", 1),
+            field("shortWaveFadeMeters", "短波衰减长度", &T::shortWaveFadeMeters, 0, 5, "m", 2),
+            field("foamPersistence", "泡沫持续时间", &T::foamPersistence, 0.02, 10, "s", 2),
+            field("absorptionDistance", "海水吸收距离", &T::absorptionDistance, 0.05, 150, "m", 2),
+            field("refractionColor", "海水透射色", &T::refractionColor, 0.001, 1, "", 3),
+            field("scatteringColor", "海水散射色", &T::scatteringColor, 0, 1, "", 3),
+            field("heightScattering", "波高散射", &T::heightScattering, 0, 2, "", 2),
+            field("displacementScattering", "位移散射", &T::displacementScattering, 0, 2, "", 2),
+            field("directLightTipScattering", "浪尖直射散射", &T::directLightTipScattering, 0, 3, "", 2),
+            field("directLightBodyScattering", "波体直射散射", &T::directLightBodyScattering, 0, 3, "", 2),
             field("waterLevelMeters", "水位", &T::waterLevelMeters, -10000, 10000, "m", 2),
             field("windSpeedMetersPerSecond", "海面风速", &T::windSpeedMetersPerSecond, 0, 100, "m/s", 2),
             field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),
@@ -71,9 +97,15 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         }));
         registry.setPresentation(T::kTypeId, {"体积云", "环境渲染"});
     }
+    registry.addValidation(OceanSurfaceComponent::kTypeId, [](const Json& data) {
+        if(data.at("swellShortestMeters").get<float>()>data.at("swellLongestMeters").get<float>())
+            throw std::invalid_argument("Shortest swell exceeds longest swell wavelength");
+    });
     registry.addValidation(AtmosphereComponent::kTypeId, [](const Json& data) {
         if (data.at("atmosphereHeightMeters").get<float>() > data.at("planetRadiusMeters").get<float>())
             throw std::invalid_argument("Atmosphere thickness exceeds the planet radius");
+        if(data.at("fogTopMeters").get<float>()<=data.at("fogBaseMeters").get<float>())
+            throw std::invalid_argument("Fog top must exceed its base");
         const auto direction = data.at("sunDirection").get<std::array<float,3>>();
         float lengthSquared = 0.F;
         for (const float axis : direction) lengthSquared += axis * axis;

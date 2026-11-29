@@ -1,5 +1,6 @@
 #pragma once
 #include "extensions/IExecutableRenderFeature.hpp"
+#include "render/features/FeatureViewMatrices.hpp"
 #include "render/features/FeatureGpuResources.hpp"
 
 namespace azurerender {
@@ -10,6 +11,6 @@ struct EnvironmentSun {
 inline constexpr RenderGraphKey<EnvironmentSun> environmentSun{"environment.sun"};
 struct CloudNoiseVolumes { FeatureImageBinding shape, detail; };
 inline constexpr RenderGraphKey<CloudNoiseVolumes> cloudNoiseVolumes{"environment.cloud-noise"};
-struct CloudShadowBinding : FeatureImageBinding { float spanMeters; };
+struct CloudShadowBinding : FeatureImageBinding { float spanMeters,heightMeters; };
 inline constexpr RenderGraphKey<CloudShadowBinding> cloudGroundShadow{"environment.cloud-shadow"};
 }

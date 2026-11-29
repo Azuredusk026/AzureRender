@@ -1,72 +1,117 @@
 #version 450
 layout(local_size_x=128) in;
 layout(constant_id=0) const int operation=0;
-struct Coefficient {vec4 hx; vec4 z;};
-layout(std430,binding=0) readonly buffer Noise {vec2 randomValues[];};
-layout(std430,binding=1) buffer Frequency {Coefficient freq[];};
-layout(std430,binding=2) buffer Horizontal {Coefficient rows[];};
-layout(rgba32f,binding=3) uniform image2DArray displacement;
-layout(rgba16f,binding=4) uniform image2DArray normals;
-layout(push_constant) uniform Params { uint n, cascades; float patchLength, time; vec2 wind; float amplitude, pad; } p;
-shared vec4 heightX[2][128];
-shared vec2 dispZ[2][128];
-const float tau=6.283185307179586;
-vec2 mul(vec2 x,vec2 y){return vec2(x.x*y.x-x.y*y.y,x.x*y.y+x.y*y.x);}
+layout(std430,binding=0) readonly buffer Noise {vec2 noise[];};
+layout(std430,binding=1) buffer Spectrum {vec4 base[];};
+layout(std430,binding=2) buffer Roots {vec2 roots[];};
+layout(rg32f,binding=3) uniform image2DArray frequency;
+layout(rg32f,binding=4) uniform image2DArray horizontal;
+layout(rgba32f,binding=5) uniform writeonly image2DArray displacement;
+layout(rgba16f,binding=6) uniform writeonly image2DArray normals;
+layout(rgba16f,binding=7) uniform readonly image2DArray priorNormals;
+layout(push_constant) uniform Parameters {
+    uint n,cascades;float patchLength,time;
+    vec4 wind;      // speed, heading, fetch, peak enhancement
+    vec4 sea;       // depth, secondary spectral weight, directional offset, short wave damping
+    vec4 hybrid;    // longest detail wavelength, equivalent significant wave height, foam retention, unused
+} p;
+const float pi=3.14159265359,g=9.81;
+shared vec4 firstPair[2][128],secondPair[2][128];
+vec2 mul(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 timesI(vec2 a){return vec2(-a.y,a.x);}
 uint indexOf(uvec2 xy,uint layer){return (layer*p.n+xy.y)*p.n+xy.x;}
-vec2 initial(uvec2 xy,uint layer,float dk) {
-    vec2 wave=vec2(ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n))*dk;
-    float k2=dot(wave,wave),speed=length(p.wind);
-    if(k2==0.||speed<.0001)return vec2(0);
-    float k=sqrt(k2);
-    if((layer+1u<p.cascades && k<4.*dk) || (layer>0u && k>=16.*dk))return vec2(0);
-    float alignment=abs(dot(wave,p.wind)/(k*speed));
-    float cutoff=9.81/(k*speed*speed);
-    return randomValues[indexOf(xy,layer)]*(sqrt(p.amplitude*.5)*dk*float(p.n*p.n)*alignment*exp(-.5*(cutoff*cutoff+.01*k2))/k2);
+float directional(float angle,float ratio,float speed,float peak,float swell){
+    float s=ratio<1.?6.97*pow(ratio,4.06):9.77*pow(ratio,-2.33-1.45*(speed*peak/g-1.17));
+    s=clamp(s+12.*swell,1.,80.);
+    float cosine=abs(cos(angle*.5));
+    return .5*sqrt((s+.25)/pi)*pow(cosine,2.*s);
+}
+float density(float omega,float peak,float heading,float theta,float swell){
+    float ratio=omega/peak,sigma=ratio<1.?.07:.09;
+    float peakWeight=exp(-.5*pow((ratio-1.)/sigma,2.));
+    float alpha=.076*pow(g*p.wind.z/(p.wind.x*p.wind.x),-.22);
+    float j=alpha*g*g*pow(omega,-5.)*exp(-1.25*pow(1./ratio,4.))*pow(p.wind.w,peakWeight);
+    return j*directional(theta-heading,ratio,p.wind.x,peak,swell);
+}
+vec4 initial(uvec2 xy,uint layer,vec2 modes,float dk){
+    float m=length(modes),k=m*dk;
+    if(m==0.)return vec4(0);
+    float kd=k*p.sea.x,th=tanh(kd),omega=sqrt(g*k*th);
+    vec4 value=vec4(0,0,omega,k);
+    if(p.wind.x<.05||(layer+1u<p.cascades&&m<4.)||(layer>0u&&m>=16.))return value;
+    float cutoff=smoothstep(2.*pi/p.hybrid.x,2.6*pi/p.hybrid.x,k);
+    if(cutoff==0.)return value;
+    float peak=22.*pow(g*g/(p.wind.x*p.wind.z),1./3.);
+    float theta=atan(modes.y,modes.x);
+    float spectra=density(omega,peak,p.wind.y,theta,0.)+p.sea.y*density(omega,peak*.78,p.wind.y+p.sea.z,theta,1.);
+    float w=omega*sqrt(p.sea.x/g);
+    float tma=w<1.?.5*w*w:(w<2.?1.-.5*(2.-w)*(2.-w):1.);
+    float group=.5*g*(th+kd*(1.-th*th))/omega;
+    float variance=tma*spectra*group/k*cutoff*exp(-k*k*p.sea.w*p.sea.w);
+    value.xy=noise[indexOf(xy,layer)]*(sqrt(max(0.,variance)*.5)*dk*float(p.n*p.n)*p.hybrid.y);
+    return value;
 }
 void main(){
-    uint lane=gl_LocalInvocationID.x, line=gl_WorkGroupID.y, layer=gl_WorkGroupID.z;
-    float lengthMeters=p.patchLength*exp2(2.*float(layer)),dk=tau/lengthMeters;
-    uvec2 xy=uvec2(lane,line);
+    uint lane=gl_LocalInvocationID.x,line=gl_WorkGroupID.y,layer=gl_WorkGroupID.z;
     if(operation==0){
-        if(lane>=p.n)return;
-        vec2 wave=vec2(ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n))*dk;
-        float k=length(wave), angle=sqrt(9.81*k)*p.time;
-        vec2 w=vec2(cos(angle),sin(angle));
-        vec2 h=mul(initial(xy,layer,dk),w)+mul(initial((p.n-xy)%p.n,layer,dk),w)*vec2(1.,-1.);
-        vec2 dx=lane==p.n/2u||k==0.?vec2(0):vec2(h.y,-h.x)*wave.x/k;
-        vec2 dz=line==p.n/2u||k==0.?vec2(0):vec2(h.y,-h.x)*wave.y/k;
-        freq[indexOf(xy,layer)]=Coefficient(vec4(h,dx),vec4(dz,0,0));return;
+        if(lane<p.n/2u){float a=2.*pi*float(lane)/float(p.n);roots[lane]=vec2(cos(a),sin(a));}
+        return;
     }
-    if(operation==3){
-        if(lane>=p.n)return;
-        ivec2 pt=ivec2(xy), mask=ivec2(p.n-1u);int z=int(layer);
-        vec3 dx=imageLoad(displacement,ivec3((pt+ivec2(1,0))&mask,z)).xyz-imageLoad(displacement,ivec3((pt-ivec2(1,0))&mask,z)).xyz;
-        vec3 dz=imageLoad(displacement,ivec3((pt+ivec2(0,1))&mask,z)).xyz-imageLoad(displacement,ivec3((pt-ivec2(0,1))&mask,z)).xyz;
-        float inv=.5*float(p.n)/lengthMeters;
-        vec3 tx=vec3(1,0,0)+dx*inv,tz=vec3(0,0,1)+dz*inv;
-        float jacobian=tx.x*tz.z-tx.z*tz.x;
-        imageStore(normals,ivec3(pt,z),vec4(normalize(cross(tz,tx)),clamp((.92-jacobian)*3.,0.,1.)));return;
+    uvec2 xy=uvec2(lane,line);ivec2 mode=ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n);
+    float dk=2.*pi/(p.patchLength*exp2(2.*float(layer)));
+    int slice=int(4u*layer);
+    if(operation==1){
+        if(lane<p.n)base[indexOf(xy,layer)]=initial(xy,layer,vec2(mode),dk);
+        return;
     }
-    // Each workgroup transforms one row or column. Stockham autosort emits natural-order output.
-    if(operation==2)xy=xy.yx;
-    if(lane<p.n) {
-        Coefficient inputValue=operation==1?freq[indexOf(xy,layer)]:rows[indexOf(xy,layer)];
-        heightX[0][lane]=inputValue.hx;dispZ[0][lane]=inputValue.z.xy;
+    if(operation==2){
+        if(lane>=p.n)return;
+        vec4 h0=base[indexOf(xy,layer)];vec2 phase=vec2(cos(h0.z*p.time),sin(h0.z*p.time));
+        vec2 h=mul(h0.xy,phase)+mul(base[indexOf((p.n-xy)%p.n,layer)].xy,phase)*vec2(1,-1);
+        vec2 wave=vec2(mode)*dk;
+        // Odd differential operators vanish on a self-conjugate Nyquist axis.
+        if(xy.x==p.n/2u)wave.x=0.;if(xy.y==p.n/2u)wave.y=0.;
+        vec2 d=wave/max(.000001,h0.w);
+        vec2 dx=-timesI(h)*d.x,dz=-timesI(h)*d.y;
+        vec2 dxz=timesI(dx)*wave.y,dyx=timesI(h)*wave.x,dyz=timesI(h)*wave.y;
+        vec2 dxx=timesI(dx)*wave.x,dzz=timesI(dz)*wave.y;
+        imageStore(frequency,ivec3(xy,slice),vec4(dx+timesI(dz),0,0));
+        imageStore(frequency,ivec3(xy,slice+1),vec4(h+timesI(dxz),0,0));
+        imageStore(frequency,ivec3(xy,slice+2),vec4(dyx+timesI(dyz),0,0));
+        imageStore(frequency,ivec3(xy,slice+3),vec4(dxx+timesI(dzz),0,0));return;
+    }
+    if(operation==5){
+        if(lane>=p.n)return;
+        vec2 xz=imageLoad(frequency,ivec3(xy,slice)).xy,h=imageLoad(frequency,ivec3(xy,slice+1)).xy;
+        vec2 dy=imageLoad(frequency,ivec3(xy,slice+2)).xy;
+        vec2 diag=1.+imageLoad(frequency,ivec3(xy,slice+3)).xy;
+        float J=diag.x*diag.y-h.y*h.y;vec3 normal=normalize(cross(vec3(h.y,dy.y,diag.y),vec3(diag.x,dy.x,h.y)));
+        float old=p.hybrid.z>0.?imageLoad(priorNormals,ivec3(xy,layer)).w*p.hybrid.z:0.;
+        float foam=max(old,clamp((.84-J)*4.,0.,1.));
+        imageStore(displacement,ivec3(xy,layer),vec4(xz.x,h.x,xz.y,1));
+        imageStore(normals,ivec3(xy,layer),vec4(normal,foam));return;
+    }
+    if(operation==4)xy=xy.yx;
+    if(lane<p.n){
+        vec2 f[4];for(int i=0;i<4;i++)f[i]=operation==3?imageLoad(frequency,ivec3(xy,slice+i)).xy:imageLoad(horizontal,ivec3(xy,slice+i)).xy;
+        firstPair[0][lane]=vec4(f[0],f[1]);secondPair[0][lane]=vec4(f[2],f[3]);
     }
     barrier();uint bank=0u;
-    for(uint m=1u;m<p.n;m*=2u) {
+    for(uint m=1u;m<p.n;m*=2u){
         if(lane<p.n){
             uint j=lane%m,src=(lane/(2u*m))*m+j,other=src+p.n/2u;
-            float a=tau*float(j)/float(2u*m);
-            vec2 w=vec2(cos(a),sin(a))*((lane&m)!=0u?-1.:1.);
-            vec4 b=heightX[bank][other];
-            heightX[1u-bank][lane]=heightX[bank][src]+vec4(mul(b.xy,w),mul(b.zw,w));
-            dispZ[1u-bank][lane]=dispZ[bank][src]+mul(dispZ[bank][other],w);
+            vec2 w=roots[j*(p.n/(2u*m))]*((lane&m)!=0u?-1.:1.);
+            vec4 a=firstPair[bank][other],b=secondPair[bank][other];
+            firstPair[1u-bank][lane]=firstPair[bank][src]+vec4(mul(a.xy,w),mul(a.zw,w));
+            secondPair[1u-bank][lane]=secondPair[bank][src]+vec4(mul(b.xy,w),mul(b.zw,w));
         }
         barrier();bank=1u-bank;
     }
     if(lane>=p.n)return;
-    vec4 hx=heightX[bank][lane];vec2 dz=dispZ[bank][lane];
-    if(operation==1)rows[indexOf(xy,layer)]=Coefficient(hx,vec4(dz,0,0));
-    else imageStore(displacement,ivec3(xy,layer),vec4(vec3(hx.z,hx.x,dz.x)/float(p.n*p.n),1));
+    vec4 a=firstPair[bank][lane],b=secondPair[bank][lane];
+    vec2 f[4]=vec2[4](a.xy,a.zw,b.xy,b.zw);
+    for(int i=0;i<4;i++){
+        if(operation==3)imageStore(horizontal,ivec3(xy,slice+i),vec4(f[i],0,0));
+        else imageStore(frequency,ivec3(xy,slice+i),vec4(f[i]/float(p.n*p.n),0,0));
+    }
 }

@@ -2,6 +2,7 @@
 #include "extensions/IExecutableRenderFeature.hpp"
 #include "render/features/FeatureColorPass.hpp"
 #include "render/CameraProjection.hpp"
+#include "render/features/ocean/GerstnerSurface.hpp"
 #include "scene/EnvironmentComponents.hpp"
 
 namespace azurerender {
@@ -26,18 +27,31 @@ public:
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void declareStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
+    void onFrameSubmitted(std::uint64_t) noexcept override;
+    void onFrameAbandoned() noexcept override { pendingKey_.reset(); }
     void detach(const RenderContext&) noexcept override;
 private:
-    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,2> wind; float amplitude,pad; };
+    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid; };
     struct SurfacePush { internal::Matrix4 viewProjection; std::array<float,4> eye,levels,sun,light; };
+    struct SurfaceParameters {
+        internal::Matrix4 inverseVP;
+        ocean::WaveTrain waves;
+        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud;
+    };
+    std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     unsigned size_;
     float seconds_{};
     CameraViewDescriptor camera_;
     OceanSurfaceComponent settings_;
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;
-    std::unique_ptr<FeatureBuffer> frequencies_, rows_;
-    std::unique_ptr<FeatureTexture> displacement_, normals_, fallback_;
+    using SpectrumKey=std::array<float,12>;
+    std::optional<SpectrumKey> submittedKey_,pendingKey_;
+    unsigned previousFoam_=0,previousSeed_=0;
+    float previousTime_=0;
+    std::unique_ptr<FeatureBuffer> coefficients_,roots_;
+    std::unique_ptr<FeatureTexture> frequencies_,rows_,otherNormals_;
+    std::unique_ptr<FeatureTexture> displacement_, normals_, fallback_,fallbackVolume_;
     std::unique_ptr<FeatureBindings> computeBindings_,drawBindings_;
     std::unique_ptr<FeatureComputeKernel> fft_;
     std::unique_ptr<FeatureColorPass> surface_;

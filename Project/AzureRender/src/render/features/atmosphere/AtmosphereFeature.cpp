@@ -41,7 +41,7 @@ void AtmosphereFeature::declarePasses(RenderGraph& graph,const SceneGraphResourc
     Push p{{s.planetRadiusMeters,s.atmosphereHeightMeters,s.rayleighScaleHeightMeters,s.mieScaleHeightMeters},
         pack(s.rayleighScatteringPerMeter,s.mieScatteringPerMeter),pack(s.ozoneAbsorptionPerMeter,s.mieAbsorptionPerMeter),
         pack(s.sunDirection,s.mieAnisotropy),pack(s.solarIrradiance,observerAltitude_),pack(s.groundAlbedo,s.ozoneCenterMeters),
-        {s.ozoneHalfWidthMeters,0,0,0}};
+        {s.ozoneHalfWidthMeters,s.rayleighMaximumAltitudeMeters,s.mieMaximumAltitudeMeters,0}};
     const OpticalKey key{{p.sphere,p.rayleighMie,p.ozoneMie,p.ground,p.profile,{s.mieAnisotropy,0,0,0}}};
     const bool changed = !submitted_ || *submitted_ != key;
     std::array<FeatureImageBinding,4> images;
@@ -56,7 +56,8 @@ void AtmosphereFeature::declarePasses(RenderGraph& graph,const SceneGraphResourc
         graph.use(pass,images[i].resource,RenderGraphUsage::Storage,true);
     }
     if (changed) pending_ = key;
-    board.publish(atmosphereLighting,AtmosphereLighting{images[0],images[1],images[2],images[3],s.sunDirection,s.solarIrradiance});
+    board.publish(atmosphereLighting,AtmosphereLighting{images[0],images[1],images[2],images[3],s.sunDirection,s.solarIrradiance,
+        {s.fogBaseMeters,s.fogTopMeters,s.fogMeanFreePathMeters,s.fogAnisotropy},s.fogTint});
 }
 void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph& graph, const SceneGraphResources& res,
                                          const RenderContext& context, RenderGraphBlackboard& board) {
@@ -78,14 +79,14 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     if (!composite_) composite_ = std::make_unique<FeatureColorPass>(context,"blackhole.vert","atmosphere_composite.frag",
                                                                      drawBindings_->layout(),false);
     const unsigned slot=context.currentFrame;
-    drawBindings_->image(slot,0,light->skyView.view,linear_->get());
-    drawBindings_->image(slot,1,light->aerialPerspective.view,linear_->get());
+    drawBindings_->image(slot,0,light->skyView.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    drawBindings_->image(slot,1,light->aerialPerspective.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,2,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
-    ViewPush push{internal::multiply(cameraProjectionMatrix(camera_,aspect),cameraViewMatrix(camera_)),pack(camera_.position,1)};
+    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,pack(camera_.position,1)};
     const auto draw = composite_->schedule(graph,res,context.renderExtent,"atmosphere.composite",drawBindings_->set(slot),push);
-    graph.use(draw,light->skyView.resource,RenderGraphUsage::FragmentStorage,false);
-    graph.use(draw,light->aerialPerspective.resource,RenderGraphUsage::FragmentStorage,false);
+    graph.use(draw,light->skyView.resource,RenderGraphUsage::Sampled,false);
+    graph.use(draw,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,res.depth,RenderGraphUsage::Sampled,false);
 }
 void AtmosphereFeature::onFrameSubmitted(std::uint64_t) noexcept {

@@ -923,6 +923,7 @@ void AzureRenderApp::buildSceneFrameData(
     } else {
         frame.timeSeconds = currentTime - pausedTimeOffset_;
     }
+    frame.simulationPresentationSeconds=game?std::optional<double>(game->presentationSeconds()):std::nullopt;
     effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
     effectiveRenderSettings_.characterPresentation.showcaseBackdrop = runOptions_.qaShowcasePresentation;
     if(qaIsolationMode_>0 && !runOptions_.qaShowcasePresentation){

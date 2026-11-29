@@ -36,7 +36,8 @@ int main(int argc,char** argv) try {
     double worst=0,signal=0;
     constexpr double tau=6.2831853071795864769;
     for(unsigned layer=0;layer<cascades;++layer) {
-        ocean::SpectrumConfig config;config.size=n;config.seed+=layer;config.patchLength*=std::pow(4.,layer);
+        ocean::SpectrumConfig config;config.size=n;config.seed+=layer;config.model=ocean::SpectrumModel::TmaJonswap;
+        config.patchLength=OceanSurfaceComponent{}.patchLengthMeters*std::pow(4.,layer);
         const auto spectrum=ocean::OceanSpectrum(config).evolve(frame.timeSeconds);
         for(unsigned z=0;z<n;++z)for(unsigned x=0;x<n;++x) {
             const auto& actual=values[(layer*n+z)*n+x];

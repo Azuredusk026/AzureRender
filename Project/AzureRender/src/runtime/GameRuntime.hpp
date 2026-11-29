@@ -19,6 +19,7 @@ public:
     PhysicsWorld& physics() noexcept { return physics_; }
     double simulationMilliseconds() const noexcept { return simulationMilliseconds_; }
     const std::vector<double>& lastStepSamples() const noexcept { return lastStepSamples_; }
+    double presentationSeconds() const { return steps_ ? (double(steps_-1)+renderAlpha())/60. : 0.; }
     std::uint64_t steps() const noexcept { return steps_; }
     void setEventHandler(std::function<void(const PhysicsEvent&)> handler) { eventHandler_ = std::move(handler); }
     void setBeforeStep(std::function<void(double)> handler) { beforeStep_ = std::move(handler); }

@@ -1,4 +1,5 @@
 #include "runtime/GameRuntime.hpp"
+#include "render/features/ocean/GerstnerSurface.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/GameInputReplay.hpp"
@@ -124,6 +125,24 @@ void dynamicInput() {
     rejects([&]{replay.enqueue({{"action","focus"},{"focused",true}},20000);});
     rejects([&]{GameInputReplay::parse({{"schemaVersion",1.0},{"actions",Json::array()}});});
 }
+void oceanBuoyancy() {
+    auto project=Project::load(std::filesystem::path(AZURE_OCEAN_PROJECT)/"project.azureproject");
+    RuntimeLifecycle runtime;LevelSession level(project,runtime);runtime.start();
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    const auto* settings=runtime.world().tryGet<OceanSurfaceComponent>(runtime.entity("ocean"));
+    const auto* pose=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity("navigation-buoy"));
+    check(settings&&pose,"Missing buoy or authored ocean component");
+    auto train=ocean::makeGerstnerWaves(*settings);float low=100,high=-100,tilt=0;
+    for(unsigned i=1;i<=180;++i){
+        game.advance(1./60.);
+        const auto expected=ocean::sampleOceanHeightAndNormal(train,settings->waterLevelMeters,pose->translation[0],pose->translation[2],i/60.F);
+        check(std::abs(pose->translation[1]-expected.height)<1e-4F,"Floating body diverged from the authored wave train");
+        low=std::min(low,pose->translation[1]);high=std::max(high,pose->translation[1]);
+        tilt=std::max(tilt,std::hypot(pose->rotation[0],pose->rotation[2]));
+    }
+    check(high-low>.1F&&tilt>.1F,"Buoy failed to heave and tilt");
+    std::cout<<"Buoy heave "<<high-low<<" m, max tilt "<<tilt<<" degrees over 180 fixed steps\n";
+}
 void inspectorProject() {
     const auto project=Project::load(std::filesystem::path(AZURE_INSPECTOR_PROJECT)/"project.azureproject");
     check(project.runtimeConfiguration.at("systems").size()==2,"Inspector must use two independent shared systems");
@@ -160,6 +179,6 @@ int main() { try {
     interactions.setPolicy([](const auto&,auto,auto) { return false; });
     check(!interactions.select(runtime,physics,runtime.entity("actor")),"Application policy must filter generic targets");
     interactions.setPolicy({});check(interactions.select(runtime,physics,runtime.entity("actor")).has_value(),"Missing policy must allow a valid target");
-    composition();configuration();transitionInput();dynamicInput();inspectorProject();
+    composition();configuration();transitionInput();dynamicInput();inspectorProject();oceanBuoyancy();
     std::cout<<"Generic target selection passed\n";
 } catch(const std::exception& error) { std::cerr<<error.what()<<'\n'; return 1; } }

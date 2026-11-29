@@ -18,6 +18,7 @@ struct Medium {
     double mieScattering = 3.996e-6;
     double mieExtinction = 4.44e-6;
 
+    double rayleighMaximumAltitude=1e9, mieMaximumAltitude=1e9;
     void validate() const;
 };
 

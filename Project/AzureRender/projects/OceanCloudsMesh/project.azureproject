@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "c27f620c-1d57-5cee-bce2-7be558faf360",
+  "name": "海洋浮标",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/ocean.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {},
+    "systems": [
+      {
+        "id": "camera",
+        "config": {
+          "mode": "orbit",
+          "target": [
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "id": "ocean-buoyancy",
+        "config": {
+          "surface": "ocean",
+          "bodies": [
+            "navigation-buoy"
+          ]
+        }
+      }
+    ]
+  }
+}

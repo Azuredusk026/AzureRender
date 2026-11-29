@@ -1,5 +1,5 @@
 layout(std430,binding=0) readonly buffer CloudFrame {
-    mat4 vp,previousVP;
+    mat4 vp,previousVP,inverseVP;
     vec4 eyeTime, layer, wind, sun, irradiance, temporal, curvature, scattering, tint, shadow;
 } cloud;
 layout(binding=1) uniform sampler3D shapeNoise;
@@ -27,6 +27,7 @@ float densityAt(vec3 world) {
     vec3 point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
     float shape=textureLod(shapeNoise,point/18000.,0.).r;
+    if(shape<=.82-.65*cloud.layer.z)return 0.;
     float erosion=textureLod(detailNoise,point/3200.,0.).r;
     float envelope=smoothstep(0.,.16,height)*(1.-smoothstep(.58,1.,height));
     return clamp((shape-(.82-.65*cloud.layer.z))*3.4-.22*(1.-erosion),0.,1.)*envelope*cloud.curvature.z;

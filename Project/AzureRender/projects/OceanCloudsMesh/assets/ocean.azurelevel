@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 1,
+  "id": "ocean-clouds-buoy",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "environment.atmosphere",
+      "environment.fft-ocean",
+      "environment.volumetric-clouds"
+    ],
+    "cameraFar": 5000,
+    "platform": false
+  },
+  "resources": [
+    {
+      "id": "buoy-mesh",
+      "asset": "assets:/navigation-buoy.gltf"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sky",
+      "name": "大气",
+      "components": {
+        "azure.atmosphere": {
+          "type": "azure.atmosphere",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "sunDirection": [
+              -0.4199790015748688,
+              0.2899855010874094,
+              -0.8599570032247313
+            ],
+            "solarIrradiance": [
+              4.3,
+              4.1,
+              3.9
+            ],
+            "planetRadiusMeters": 6378000
+          }
+        }
+      }
+    },
+    {
+      "id": "ocean",
+      "name": "海面",
+      "components": {
+        "azure.ocean-surface": {
+          "type": "azure.ocean-surface",
+          "version": 1,
+          "data": {
+            "waveHeightMeters": 1.2,
+            "patchLengthMeters": 16,
+            "swellStrength": 1.0,
+            "swellSteepness": 0.65,
+            "foamPersistence": 0.5
+          }
+        }
+      }
+    },
+    {
+      "id": "clouds",
+      "name": "云层",
+      "components": {
+        "azure.volumetric-cloud": {
+          "type": "azure.volumetric-cloud",
+          "version": 1,
+          "data": {
+            "coverage": 0.31
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "海面相机",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              4,
+              18
+            ],
+            "rotation": [
+              -3,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.1,
+            "farPlane": 5000,
+            "fieldOfView": 58
+          }
+        }
+      }
+    },
+    {
+      "id": "navigation-buoy",
+      "name": "航道浮标",
+      "resourceId": "buoy-mesh",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

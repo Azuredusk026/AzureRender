@@ -1,0 +1,18 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "gerstner_math.glsl"
+layout(local_size_x=64) in;
+layout(std430,binding=0) readonly buffer Input {GerstnerWave train[6];vec4 coordinates[];};
+layout(std430,binding=1) writeonly buffer Output {vec4 heightsAndNormals[];};
+WaveSurface evaluate(vec2 pos,float t){
+    WaveSurface s=WaveSurface(0,0,0,1,0,0,0,0,1);
+    for(int i=0;i<6;i++)addGerstnerWave(train[i],pos.x,pos.y,t,s);
+    return s;
+}
+void main(){
+    uint i=gl_GlobalInvocationID.x;vec4 p=coordinates[i];vec2 uv=p.xy;
+    for(int j=0;j<3;j++){WaveSurface s=evaluate(uv,p.z);uv=p.xy-vec2(s.x,s.z);}
+    WaveSurface s=evaluate(uv,p.z);
+    vec3 normal=normalize(cross(vec3(s.dxz,s.dyz,s.dzz),vec3(s.dxx,s.dyx,s.dzx)));
+    heightsAndNormals[i]=vec4(p.w+s.y,normal);
+}

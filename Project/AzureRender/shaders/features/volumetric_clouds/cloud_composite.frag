@@ -4,10 +4,10 @@ layout(location=0) out vec4 outColor;
 layout(binding=0) uniform sampler2D cloudColor;
 layout(binding=1) uniform sampler2D cloudDistance;
 layout(binding=2) uniform sampler2D sceneDepth;
-layout(push_constant) uniform View {mat4 vp;vec4 eye;} p;
+layout(push_constant) uniform View {mat4 inverseVP;vec4 eye;} p;
 void main(){
     float depth=texture(sceneDepth,uv).r;
-    vec4 world=inverse(p.vp)*vec4(uv*2.-1.,depth,1.);
+    vec4 world=p.inverseVP*vec4(uv*2.-1.,depth,1.);
     float limit=depth>=.999999?90000.:length(world.xyz/world.w-p.eye.xyz);
     ivec2 size=textureSize(cloudColor,0);vec2 coord=uv*size-.5,f=fract(coord);
     float weights=0.;vec4 sum=vec4(0.);

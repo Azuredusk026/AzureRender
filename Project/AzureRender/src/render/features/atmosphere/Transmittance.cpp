@@ -79,8 +79,12 @@ double integrateReference(const Density& density, double a, double b, double va,
          + integrateReference(density, m, b, vm, rightValue, vb, right, tolerance / 2, depth - 1);
 }
 
-double referenceColumn(const Medium& medium, RadialRay ray, double distance, double scale) {
-    const auto density = [&](double s) { return std::exp(-altitudeAlong(medium, ray, s) / scale); };
+double profileDensity(double h,double scale,double maximum) {
+    const double t=std::clamp((h-.9*maximum)/(.1*maximum),0.,1.);
+    return std::exp(-h/scale)*(1.-t*t*(3.-2.*t));
+}
+double referenceColumn(const Medium& medium, RadialRay ray, double distance, double scale, double maximum) {
+    const auto density = [&](double s) { return profileDensity(altitudeAlong(medium,ray,s),scale,maximum); };
     const double first = density(0), middle = density(distance * .5), last = density(distance);
     const double estimate = distance * (first + 4 * middle + last) / 6;
     return integrateReference(density, 0, distance, first, middle, last, estimate, 1e-6, 24);
@@ -98,8 +102,8 @@ std::array<float, 4> integrateTexel(const Medium& medium, RadialRay ray) {
     double rayleigh = 0, mie = 0;
     for (unsigned i = 0; i < integrationSteps; ++i) {
         const double h = altitudeAlong(medium, ray, (i + .5) * step);
-        rayleigh += std::exp(-h / medium.rayleighHeight);
-        mie += std::exp(-h / medium.mieHeight);
+        rayleigh += profileDensity(h,medium.rayleighHeight,medium.rayleighMaximumAltitude);
+        mie += profileDensity(h,medium.mieHeight,medium.mieMaximumAltitude);
     }
     const auto depth = opticalDepth(medium, rayleigh * step, mie * step);
     return {static_cast<float>(std::exp(-depth[0])), static_cast<float>(std::exp(-depth[1])),
@@ -109,6 +113,7 @@ std::array<float, 4> integrateTexel(const Medium& medium, RadialRay ray) {
 
 void Medium::validate() const {
     if (!inRange(groundRadius, 1, 1e9) || !inRange(atmosphereHeight, 1, groundRadius)
+        || !inRange(rayleighMaximumAltitude,1,1e9) || !inRange(mieMaximumAltitude,1,1e9)
         || !inRange(rayleighHeight, 1, 1e9) || !inRange(mieHeight, 1, 1e9)
         || !inRange(mieExtinction, 0, 1) || !inRange(mieScattering, 0, mieExtinction)
         || std::any_of(rayleigh.begin(), rayleigh.end(), [](double c) { return !inRange(c, 0, 1); }))
@@ -123,8 +128,8 @@ OpticalPath opticalPath(const Medium& medium, RadialRay ray) {
 
 OpticalReference referenceTransmittance(const Medium& medium, RadialRay ray) {
     const auto path = opticalPath(medium, ray);
-    const auto depth = opticalDepth(medium, referenceColumn(medium, ray, path.distance, medium.rayleighHeight),
-                                   referenceColumn(medium, ray, path.distance, medium.mieHeight));
+    const auto depth = opticalDepth(medium, referenceColumn(medium, ray, path.distance, medium.rayleighHeight,medium.rayleighMaximumAltitude),
+                                   referenceColumn(medium, ray, path.distance, medium.mieHeight,medium.mieMaximumAltitude));
     return {path.distance, path.ground, depth, {std::exp(-depth[0]), std::exp(-depth[1]), std::exp(-depth[2])}};
 }
 

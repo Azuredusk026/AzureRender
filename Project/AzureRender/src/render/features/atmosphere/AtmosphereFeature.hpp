@@ -10,6 +10,8 @@ namespace azurerender {
 struct AtmosphereLighting {
     FeatureImageBinding transmittance, multipleScattering, skyView, aerialPerspective;
     std::array<float, 3> sunDirection, solarIrradiance;
+    std::array<float,4> fog;
+    std::array<float,3> fogTint;
 };
 inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
 

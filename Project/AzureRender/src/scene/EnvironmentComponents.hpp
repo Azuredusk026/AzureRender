@@ -10,6 +10,13 @@ struct AtmosphereComponent {
     static constexpr std::uint32_t kVersion = 1;
 
     bool enabled = false;
+    float rayleighMaximumAltitudeMeters = 55262.F;
+    float mieMaximumAltitudeMeters = 8289.F;
+    float fogBaseMeters = 26.F;
+    float fogTopMeters = 104.F;
+    float fogMeanFreePathMeters = 500.F;
+    float fogAnisotropy = .65F;
+    std::array<float,3> fogTint = {.85F,.96F,1.F};
     float planetRadiusMeters = 6360000.F;
     float atmosphereHeightMeters = 100000.F;
     float rayleighScaleHeightMeters = 8000.F;
@@ -33,11 +40,30 @@ struct OceanSurfaceComponent {
     static constexpr std::uint32_t kVersion = 1;
 
     bool enabled = true;
+    std::uint32_t swellCount = 5;
+    float swellLongestMeters = 180.F;
+    float swellShortestMeters = 40.F;
+    float swellStrength = 1.F;
+    float swellSteepness = .65F;
+    float waterDepthMeters = 35.F;
+    float fetchMeters = 45000.F;
+    float peakEnhancement = 3.3F;
+    float secondarySwellWeight = .22F;
+    float secondaryDirectionDegrees = 32.F;
+    float shortWaveFadeMeters = .12F;
+    float foamPersistence = .5F;
+    float absorptionDistance = 3.6F;
+    std::array<float,3> refractionColor = {.20F,.95F,1.F};
+    std::array<float,3> scatteringColor = {.009F,.344F,.357F};
+    float heightScattering = .35F;
+    float displacementScattering = .65F;
+    float directLightTipScattering = 1.F;
+    float directLightBodyScattering = .86F;
     float waterLevelMeters = 0.F;
     float windSpeedMetersPerSecond = 12.F;
     float windDirectionDegrees = 0.F;
     float waveHeightMeters = 1.F;
-    float patchLengthMeters = 128.F;
+    float patchLengthMeters = 16.F;
     std::uint32_t cascadeCount = 3;
     std::uint32_t seed = 1;
 };
