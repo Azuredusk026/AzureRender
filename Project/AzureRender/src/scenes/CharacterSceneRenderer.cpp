@@ -4030,6 +4030,8 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         bool needsVertexColorBlend = false;
         bool additive = false;
         bool coloredAdditive = false;
+        std::optional<std::uint32_t> blendClass;
+        std::uint32_t blendIntersection = UINT32_MAX, blendUnion = 0;
         const auto inspectTransparency = [&](const LoadedAsset& mesh) {
             for (const auto& material : mesh.materials) {
                 const auto& layers = material.unlitTextureLayers;
@@ -4038,6 +4040,11 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 additive |= materialAdditive;
                 coloredAdditive |= materialAdditive && vertexColor;
                 if (material.alphaMode != AssetAlphaMode::Blend) continue;
+                const auto type = static_cast<std::uint32_t>(material.materialClass);
+                if (!blendClass) blendClass = type;
+                else if (*blendClass != type) blendClass = UINT32_MAX;
+                blendIntersection &= material.materialFeatures;
+                blendUnion |= material.materialFeatures;
                 // Hair integral uses the plain blend family as its multisample fallback.
                 needsBlend |= !vertexColor || (material.materialFeatures & MaterialFeatureHairPixelIntegral) != 0;
                 needsVertexColorBlend |= vertexColor;
@@ -4055,6 +4062,10 @@ void CharacterSceneRenderer::createGraphicsPipeline(
             const auto code = prepareStrictFragmentShader(readBinaryFile(materialFragmentPath));
             strictBlendModule = rhi_->createShaderModule(code);
             blendDesc.fragmentShader = strictBlendModule;
+            // These programs serve the loaded blend materials. Only fold common
+            // asset bits; per-view sampling and per-draw opacity remain dynamic.
+            const auto policy = fixedMaterialFeatures(blendIntersection, blendUnion);
+            blendDesc.fragmentSpecialization = {{1, *blendClass}, {2, policy.fixedMask}, {3, policy.fixedValue}};
             RuntimeDiagnostics::instance().info("render", "Ordinary alpha blend: strict float32 arithmetic");
         }
         try {
