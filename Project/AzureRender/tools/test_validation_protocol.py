@@ -25,14 +25,19 @@ def main(probe):
     env = dict(os.environ, AZURE_VALIDATION_TEST_TOKEN='protocol-test-token')
     with tempfile.TemporaryDirectory(prefix='azure protocol ') as directory:
         endpoint_file = Path(directory) / 'endpoint.json'
+        stale = {"schemaVersion": 1, "address": "127.0.0.1", "port": 0}
+        endpoint_file.write_text(json.dumps(stale))
         process = subprocess.Popen([str(probe), str(endpoint_file), '127.0.0.1'], env=env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
             deadline = time.monotonic() + 10
-            while not endpoint_file.exists() and time.monotonic() < deadline:
+            endpoint = stale
+            while endpoint == stale and time.monotonic() < deadline:
                 assert process.poll() is None, process.communicate()
                 time.sleep(.02)
-            endpoint = json.loads(endpoint_file.read_text())
+                endpoint = json.loads(endpoint_file.read_text())
+            assert endpoint['schemaVersion'] == 1 and endpoint['port'] > 0
+            assert set(endpoint) == {'schemaVersion', 'address', 'port'}
             token = env['AZURE_VALIDATION_TEST_TOKEN']
             assert exchange(endpoint, 'invalid', dict(op='query', name='engine.status'))['code'] == 'Unauthorized'
             assert exchange(endpoint, token, dict(op='describe'))['passed']

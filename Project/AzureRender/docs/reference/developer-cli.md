@@ -58,7 +58,7 @@ python tools/azure.py test --preset msvc-debug -- --tests-regex AzureEngine.Obse
 
 宿主通过显式选项启用控制通道。
 令牌由指定环境变量提供。
-端点文件只保存版本、地址与端口。
+宿主写完版本、地址和端口后原子发布端点文件。客户端可在文件出现时直接读取。
 控制通道绑定 `127.0.0.1`。
 
 ```powershell

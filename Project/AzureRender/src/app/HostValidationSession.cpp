@@ -1,5 +1,6 @@
 #include "app/HostValidationSession.hpp"
 
+#include <chrono>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
@@ -19,9 +20,26 @@ void HostValidationSession::loadScript(const std::filesystem::path& path) {
 
 void HostValidationSession::listen(ValidationEndpoint endpoint, const std::filesystem::path& output) {
     transport_ = std::make_unique<ValidationTransport>(service_, std::move(endpoint));
-    std::ofstream file(output);
-    file << nlohmann::json{{"schemaVersion", 1}, {"address", "127.0.0.1"}, {"port", transport_->port()}}.dump(2);
-    if (!file) throw std::runtime_error("Cannot write validation endpoint");
+    auto staging = output;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    staging += "." + std::to_string(transport_->port()) + "." + std::to_string(stamp) + ".publishing";
+    if (!std::filesystem::create_directory(staging))
+        throw std::runtime_error("Cannot reserve validation endpoint publication");
+    const auto candidate = staging / "endpoint.json";
+    try {
+        std::ofstream file(candidate);
+        file << nlohmann::json{{"schemaVersion", 1}, {"address", "127.0.0.1"}, {"port", transport_->port()}}.dump(2);
+        file.close();
+        if (!file) throw std::runtime_error("Cannot write validation endpoint");
+        std::filesystem::rename(candidate, output);
+    } catch (...) {
+        std::error_code ignored;
+        std::filesystem::remove(candidate, ignored);
+        std::filesystem::remove(staging, ignored);
+        throw;
+    }
+    std::error_code ignored;
+    std::filesystem::remove(staging, ignored);
 }
 
 void HostValidationSession::stop() {
