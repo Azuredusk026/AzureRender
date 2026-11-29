@@ -1,6 +1,7 @@
 """Check first-party CMake target dependencies and transitive local includes."""
 import argparse
 import json
+from functools import lru_cache
 from pathlib import Path
 import re
 
@@ -164,6 +165,22 @@ def check(source, build):
     for path in (source/'src').rglob('*'):
         if path.suffix in {'.cpp', '.hpp', '.h'}:
             files.add(path.resolve())
+    # Configuration and source files are fixed for one check. Keep diagnostics per
+    # translation unit while resolving a header's direct edges once per target.
+    @lru_cache(maxsize=None)
+    def header_text(path):
+        return path.read_text(encoding='utf-8-sig') if path.is_file() else ''
+
+    @lru_cache(maxsize=None)
+    def local_edges(path, target_name):
+        edges = []
+        for include in effective_includes(header_text(path), definitions.get(target_name, {})):
+            candidates = (path.parent/include, source/'src'/include, build/'generated'/include)
+            target = next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
+            if target:
+                edges.append((include, target))
+        return edges
+
     include_count = 0
     for entry in sorted(files):
         users = source_targets.get(entry) or ({owner(entry)} if owner(entry) else set())
@@ -172,15 +189,10 @@ def check(source, build):
             pending = [entry]
             while pending:
                 current = pending.pop()
-                if current in seen or not current.is_file():
+                if current in seen:
                     continue
                 seen.add(current)
-                text = current.read_text(encoding='utf-8-sig')
-                for include in effective_includes(text,definitions.get(user,{})):
-                    candidates = [current.parent/include, source/'src'/include, build/'generated'/include]
-                    target = next((p.resolve() for p in candidates if p.is_file()), None)
-                    if not target:
-                        continue  # System and third-party headers belong to their own targets.
+                for include, target in local_edges(current, user):
                     include_count += 1
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
                     for dest in owners:
