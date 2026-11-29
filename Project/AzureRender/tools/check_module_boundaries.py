@@ -15,7 +15,9 @@ ALLOWED = {
     'AzureValidation': {'AzureFoundation', 'AzureReflection', 'AzureRenderCore', 'AzureRuntime'},
     'AzureFoundation': set(),
     'AzurePlatform': {'AzureFoundation'},
-    'AzureRenderCore': {'AzureFoundation'},
+    'AzureRhi': set(),
+    'AzureGraph': {'AzureRhi'},
+    'AzureRenderCore': {'AzureFoundation', 'AzureGraph', 'AzureRhi'},
     'AzureReflection': {'AzureFoundation'},
     'AzureRuntime': {'AzureFoundation', 'AzureReflection', 'AzureRenderCore'},
     'AzureGameplay': {'AzureFoundation', 'AzureRenderCore', 'AzureReflection', 'AzureRuntime'},
@@ -26,7 +28,11 @@ ALLOWED = {
 }
 
 # These object targets are shipped as part of the same SDK library.
-RENDER_CORE_OBJECTS = {'AzureRhi', 'AzureGraph', 'AzureRenderFeatures'}
+RENDER_CORE_OBJECTS = {'AzureRenderFeatures'}
+# Render core exposes graph and device types in its public frame and pipeline APIs.
+for dependencies in ALLOWED.values():
+    if 'AzureRenderCore' in dependencies:
+        dependencies.update({'AzureGraph','AzureRhi'})
 CHECKED_TARGETS = ALLOWED.keys() | RENDER_CORE_OBJECTS
 
 
@@ -81,6 +87,8 @@ def owner(path):
     if not tail:
         return None
     area = tail[0]
+    if area=='rhi': return 'AzureRhi'
+    if area=='render' and path.name in {'RenderGraph.hpp','TransientResourcePool.hpp'}: return 'AzureGraph'
     if area=='runtime' and path.name=='ScriptRuntime.hpp':
         return 'AzureLuaScripting'
     if area=='scripting':

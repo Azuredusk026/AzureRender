@@ -1,6 +1,6 @@
 # 构建目标与资源格式
 
-`AzureRhi` 编译设备命令、图像视图和分配器。`AzureGraph` 编译渲染图和瞬态资源池。两个对象库都纳入 `AzureRenderCore`。编辑器和 Player 通过各自的宿主目标链接共享视图及验证服务。
+`AzureRhi` 编译设备命令、图像视图和分配器。`AzureGraph` 编译渲染图和瞬态资源池。两者分别生成可独立链接的静态库。`AzureGraph` 公开链接 `AzureRhi`，`AzureRenderCore` 通过这两个目标使用设备与图调度能力。编辑器和 Player 通过各自的宿主目标链接共享视图及验证服务。
 
 资源格式测试由 `cmake/AzureAssetFormatTests.cmake` 注册。`BUILD_TESTING` 开启时，CTest 提供格式注册、模型、图像、纹理容器和编辑器纹理导出五项检查。编辑器检查通过真实界面导出 DDS 与 KTX2，并使用含中文和表情符号的目录。
 
@@ -21,3 +21,5 @@
 完整历史清单包含 Slang 模块、CoreCLR 和 NativeAOT 的可选用例。Windows 集成构建先从同一源码配置一个启用 `AZURE_ENABLE_SHADER_MODULE_PROTOTYPE` 与 `AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE` 的 Release 构建目录。发布配置可通过 `AZURE_EVOLUTION_COVERAGE_BUILD_DIR` 指向该目录供 CTest 枚举完整注册项。两个配置分别执行实际启用的测试。该路径省略时，覆盖检查读取当前构建目录。
 
 模块边界检查读取 CMake 的目标模型，同时检查 `AzureRhi`、`AzureGraph` 和 `AzureRenderFeatures` 的实际链接边与本地头文件。三个对象目标遵守 `AzureRenderCore` 的公共依赖约束。项目运行时通过服务接口使用本地媒体，原生文件选择由宿主链接。
+
+设备、图调度和渲染核心源文件清单分别位于 `src/rhi/CMakeLists.txt`、`src/render/graph/CMakeLists.txt` 和 `src/render/RenderCoreSources.cmake`。专项测试由 `tests/cmake/` 中的清单在根工程内注册，命令、资源路径和测试编号沿用根工程的配置上下文。

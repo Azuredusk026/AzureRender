@@ -1,7 +1,7 @@
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/VulkanSpecialization.hpp"
 
-#include "render/RenderMath.hpp"
+#include "rhi/VulkanResult.hpp"
 
 #include <algorithm>
 #include <array>
@@ -32,7 +32,7 @@ std::mutex& pipelineInspectionMutex() {
 }
 }
 
-using azurerender::internal::vkCheck;
+using azurerender::rhi::vkCheck;
 
 void VulkanRhi::runOneShot(
     const char* label,
