@@ -17,11 +17,13 @@ void main(){
     WaveSurface g=WaveSurface(0,0,0,1,0,0,0,0,1);
     for(int i=0;i<6;i++)addGerstnerWave(water.waves[i],domain.x,domain.y,water.optics.w,g);
     float J=max(.08,g.dxx*g.dzz-g.dxz*g.dzx);
-    swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,1.-J,g.y);
     vec3 shift=vec3(g.x,g.y,g.z);
     for(int i=0;i<int(p.levels.y);i++){
         float size=water.lengths[i];
-        shift+=cascadeWeight(i,d)*textureLod(detailWaves,vec3(domain/size+.5/vec2(textureSize(detailWaves,0).xy),i),0).xyz;
+        vec3 detail=textureLod(detailWaves,vec3(domain/size+.5/vec2(textureSize(detailWaves,0).xy),i),0).xyz;
+        if(i==0)detail.y*=.22;
+        shift+=cascadeWeight(i,d)*detail;
     }
+    swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,1.-J,shift.y);
     position=vec3(domain.x,p.eye.w,domain.y)+shift;gl_Position=p.vp*vec4(position,1);
 }

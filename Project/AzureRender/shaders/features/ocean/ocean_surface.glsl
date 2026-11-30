@@ -7,7 +7,7 @@ layout(std430,binding=4) readonly buffer SurfaceData {
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 float cascadeWeight(int layer,float distanceMeters){
-    float start=layer==0?65.:(layer==1?300.:1500.);
-    float end=layer==0?280.:(layer==1?1100.:4500.);
+    float start=layer==0?65.:(layer==1?300.:max(1500.,p.levels.w*.60));
+    float end=layer==0?280.:(layer==1?1100.:max(4500.,p.levels.w*.98));
     return 1.-smoothstep(start,end,distanceMeters);
 }

@@ -9,7 +9,7 @@ namespace azurerender::ocean {
 using WaveTrain=std::array<GerstnerWave,6>;
 inline WaveTrain makeGerstnerWaves(const OceanSurfaceComponent& s) {
     constexpr std::array<float,6> weights{.36F,.24F,.16F,.11F,.08F,.05F};
-    constexpr std::array<float,6> directions{0.F,-17.F,24.F,-31.F,11.F,43.F};
+    constexpr std::array<float,6> directions{0.F,-10.F,15.F,-21.F,8.F,28.F};
     constexpr float tau=6.28318530718F;
     const unsigned count=std::clamp(s.swellCount,4u,6u);
     float total=0;

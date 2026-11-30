@@ -83,7 +83,7 @@ void updateField(uint lane,uint line,uint layer){
         vec2 diag=1.+imageLoad(frequency,ivec3(xy,slice+3)).xy;
         float J=diag.x*diag.y-h.y*h.y;vec3 normal=normalize(cross(vec3(h.y,dy.y,diag.y),vec3(diag.x,dy.x,h.y)));
         float old=p.hybrid.z>0.?imageLoad(priorNormals,ivec3(xy,layer)).w*p.hybrid.z:0.;
-        float foam=max(old,1.-smoothstep(.12,.65,J));
+        float foam=max(old,1.-smoothstep(.22,.88,J));
         imageStore(displacement,ivec3(xy,layer),vec4(xz.x,h.x,xz.y,1));
         imageStore(normals,ivec3(xy,layer),vec4(normal,foam));return;
     }

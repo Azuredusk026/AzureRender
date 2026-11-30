@@ -11,6 +11,6 @@ void main() {
     vec3 origin=vec3(world.x,0.,world.y),sun=normalize(cloud.sun.xyz);
     vec2 hit=slab(origin,sun,100000.);float ds=max(0.,hit.y-hit.x)/24.;
     float tau=0.;
-    for(int i=0;i<24;i++)tau+=densityAt(origin+sun*(hit.x+(float(i)+.5)*ds))*ds;
+    for(int i=0;i<24;i++)tau+=densityAt(origin+sun*(hit.x+(float(i)+.5)*ds),1.)*ds;
     imageStore(groundShadow,id,vec4(extinction(1.,tau),0.,0.,1.));
 }

@@ -49,8 +49,12 @@ float foamCoverage(float source,float footprint){
     float aa=clamp(footprint*2.,.014,.15);
     float lace=1.-smoothstep(threshold-aa,threshold+aa,foamFilm(q));
     float fine=1.-smoothstep(.02,.13,foamFilm(q*2.31+3.));
-    float mask=smoothstep(.15,.63,source+.33*(breakup-.6));
-    return mix(mask*(.63*lace+.22*fine+.15*smoothstep(.73,.96,source)),mask*.34,smoothstep(.09,.42,footprint));
+    float core=smoothstep(.58,.94,source+.55*(breakup-.52));
+    float trail=smoothstep(.16,.60,source)*(.76*lace+.24*fine);
+    float coverage=mix(trail,1.,core);
+    // Integrate the unresolved films, preserving the area of broken whitecaps.
+    float mean=mix(.29*smoothstep(.16,.60,source),1.,smoothstep(.58,.94,source));
+    return mix(coverage,mean,smoothstep(.09,.42,footprint));
 }
 vec2 microSlope(vec2 pos,float footprint){
     vec2 along=water.wind.xy,across=vec2(-along.y,along.x),q=vec2(dot(pos,along),dot(pos,across));
@@ -99,7 +103,9 @@ void main(){
         vec4 nf=texture(normalsFoam,vec3(domain/size+.5/vec2(textureSize(normalsFoam,0).xy),i));
         // Filter the unresolved part of a cascade into the specular lobe.
         float resolved=1.-smoothstep(.018,.11,footprint/size);
-        slope+=weight*resolved*nf.xz/max(.12,nf.y);foam=max(foam,weight*nf.w);
+        slope+=weight*resolved*nf.xz/max(.12,nf.y);// Short ripples perforate foam; a breaker core needs longer waves.
+        float breakerWeight=i==0?.16:(i==1?.46:1.);
+        foam=max(foam,weight*breakerWeight*nf.w);
     }
     slope+=microSlope(domain,footprint);
     vec3 N=normalize(vec3(slope.x,1,slope.y)),V=normalize(p.eye.xyz-position),L=normalize(p.sun.xyz);
@@ -129,13 +135,21 @@ void main(){
     vec3 transmittance=exp(log(clamp(water.tint.rgb,.001,.995))*path/max(.01,water.optics.x));
     vec3 body=water.scattering.rgb*(1.-transmittance)*(.32+.72*nl*visibility)*water.subsurface.w;
     body+=vec3(.008,.021,.026)*transmittance;
-    float crest=smoothstep(.10,.95,swellSlope.w/max(.1,water.optics.z)+water.subsurface.y*swellSlope.z);
-    float back=pow(max(0.,dot(-V,L)),3.);
-    body+=vec3(.017,.29,.16)*water.tint.rgb*crest*back*(.15+.85*visibility)*water.subsurface.x*water.subsurface.z;
-    vec3 radiance=mix(body,sky,fresnel)+sunlight*min(glint,8.)*visibility;
-    float source=max(foam,smoothstep(.19,.36,swellSlope.z)*crest);
-    float lace=foamCoverage(max(source,contact),footprint);
-    radiance=mix(radiance,vec3(.73,.80,.79)*(.23+.77*(.22+.78*nl)*visibility),lace);
+    float height=swellSlope.w/max(.1,water.optics.z);
+    float ridge=smoothstep(-.035,.42,height);
+    float squeeze=smoothstep(.004,.085,swellSlope.z);
+    float crest=ridge*(.44+.60*water.subsurface.y*squeeze+.16*smoothstep(.10,.42,length(slope)));
+    float back=pow(max(0.,dot(V,-normalize(L+N*.45))),3.)+.2*nl;
+    vec3 transmitted=sunlight*vec3(.025,.42,.23)*water.tint.rgb*back*crest*visibility
+                    *water.subsurface.x*water.subsurface.z;
+    float trough=(1.-smoothstep(-.36,.05,height))*(1.-smoothstep(.03,.36,nl));
+    sky*=1.-.32*trough*(1.-nv);
+    vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-.68*fresnel)+sunlight*min(glint,8.)*visibility;
+    float source=max(foam*mix(.34,1.,ridge),smoothstep(.038,.12,swellSlope.z)*ridge*.7);
+    float whitewater=foamCoverage(max(source,contact),footprint);
+    vec3 skylight=p.sun.w>.5?texture(skyView,skyUV(vec3(0.,1.,0.))).rgb:vec3(.22,.30,.42);
+    vec3 foamLight=vec3(.87,.91,.92)*(vec3(.13)+.65*skylight+sunlight*(.16+.84*nl)*visibility/pi);
+    radiance=mix(radiance,foamLight,whitewater);
     if(p.sun.w>.5){
         vec2 uv=skyUV(-V);vec4 air=texture(aerial,vec3(uv,clamp(log2(1.+distanceMeters)/16.,0.,1.)));
         radiance=radiance*air.a+air.rgb;
@@ -143,7 +157,7 @@ void main(){
         float haze=1.-exp(-layer*distanceMeters/max(1.,water.fog.z));
         vec3 horizon=texture(skyView,skyUV(normalize(vec3(-V.x,.002,-V.z)))).rgb;
         radiance=mix(radiance,horizon*water.cloud.yzw,haze*.56);
-        radiance=mix(radiance,texture(skyView,uv).rgb,smoothstep(.25,.94,distanceMeters/p.levels.w));
+        radiance=mix(radiance,texture(skyView,uv).rgb,smoothstep(.58,.98,distanceMeters/p.levels.w));
     }
     color=vec4(radiance,1.);
 }

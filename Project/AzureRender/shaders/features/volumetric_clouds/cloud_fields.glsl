@@ -19,22 +19,34 @@ vec2 sphereRoots(vec3 eye,vec3 ray,float h){
     float second=c/q;
     return vec2(min(q,second),max(q,second));
 }
-float densityAt(vec3 world) {
-    float height=(altitude(world)-cloud.layer.x)/cloud.layer.y;
+float cloudBase(vec3 world,out vec3 point,out float height) {
+    height=(altitude(world)-cloud.layer.x)/cloud.layer.y;
     if(height<=0.||height>=1.||cloud.layer.z<=0.)return 0.;
-    vec3 point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
+    point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
     vec3 weather=textureLod(weatherMap,point.xz/32000.+vec2(.29,.42),0.).rgb;
     float top=(.50+.50*weather.g)*(.22+.78*weather.b);
     float envelope=smoothstep(0.,.10,height)*(1.-smoothstep(top*.55,top,height));
+    float scale=envelope*mix(.55,1.12,weather.b);
+    float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
+    // Both normalized shape channels are bounded by one.
+    if(scale*(1.+.16*(1.-.48))<=threshold)return 0.;
     vec3 warp=textureLod(detailNoise,point/3100.+.23,0.).rgb-.48;
     vec4 shape=textureLod(shapeNoise,point*vec3(1.,.68,1.)/5100.+.16*warp,0.);
-    float body=(shape.r+.16*(shape.b-.48))*envelope*mix(.55,1.12,weather.b);
-    float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
-    float base=clamp((body-threshold)/(1.-threshold),0.,1.);
+    float body=(shape.r+.16*(shape.b-.48))*scale;
+    return clamp((body-threshold)/(1.-threshold),0.,1.);
+}
+float densityAt(vec3 world,float detailWeight) {
+    vec3 point;float height;
+    float base=cloudBase(world,point,height);
     if(base<=0.)return 0.;
-    vec3 detail=textureLod(detailNoise,point/710.,0.).rgb;
-    float erosion=(.24+.17*height)*(1.-detail.r)+(.19+.09*height)*(1.-smoothstep(.24,.68,detail.b));
+    float grain=.24+.17*height,pockets=.19+.09*height;
+    float erosion=.50*(grain+pockets);
+    if(detailWeight>0.){
+        vec3 detail=textureLod(detailNoise,point/710.,0.).rgb;
+        float resolved=grain*(1.-detail.r)+pockets*(1.-smoothstep(.24,.68,detail.b));
+        erosion=mix(erosion,resolved,detailWeight);
+    }
     return clamp((base-erosion)/(1.-erosion)*cloud.curvature.z*2.8,0.,1.);
 }
 vec2 slab(vec3 eye,vec3 ray,float limit){

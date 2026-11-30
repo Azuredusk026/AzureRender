@@ -46,7 +46,7 @@
           "type": "azure.ocean-surface",
           "version": 1,
           "data": {
-            "waveHeightMeters": 1.2,
+            "waveHeightMeters": 2.0,
             "patchLengthMeters": 4.7,
             "shortWaveFadeMeters": 0.020,
             "choppiness": 1.4,
