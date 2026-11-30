@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
+from validation_endpoint import wait_for_endpoint
 
 
 def exchange(endpoint, token, request, *, io_timeout=None):
@@ -21,21 +22,40 @@ def exchange(endpoint, token, request, *, io_timeout=None):
     return json.loads(line)
 
 
+def check_windows_publication():
+    if os.name != 'nt':
+        return
+    from unittest.mock import Mock
+
+    endpoint = {"schemaVersion": 1, "address": "127.0.0.1", "port": 12345}
+    path = Mock(spec=Path)
+    path.read_text.side_effect = [PermissionError("Sharing violation"), json.dumps(endpoint)]
+    process = Mock(spec=subprocess.Popen)
+    process.poll.return_value = None
+    assert wait_for_endpoint(path, process, 1) == endpoint
+    assert path.read_text.call_count == 2
+
+    previous = Mock(st_dev=1, st_ino=1, st_size=64, st_mtime_ns=10)
+    replaced = Mock(st_dev=1, st_ino=2, st_size=64, st_mtime_ns=10)
+    path = Mock(spec=Path)
+    path.stat.side_effect = [previous, replaced]
+    path.read_text.return_value = json.dumps(endpoint)
+    assert wait_for_endpoint(path, process, 1, previous=previous) == endpoint
+    assert path.stat.call_count == 2 and path.read_text.call_count == 1
+
+
 def main(probe):
+    check_windows_publication()
     env = dict(os.environ, AZURE_VALIDATION_TEST_TOKEN='protocol-test-token')
     with tempfile.TemporaryDirectory(prefix='azure protocol ') as directory:
         endpoint_file = Path(directory) / 'endpoint.json'
         stale = {"schemaVersion": 1, "address": "127.0.0.1", "port": 0}
         endpoint_file.write_text(json.dumps(stale))
+        previous_file = endpoint_file.stat()
         process = subprocess.Popen([str(probe), str(endpoint_file), '127.0.0.1'], env=env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
-            deadline = time.monotonic() + 10
-            endpoint = stale
-            while endpoint == stale and time.monotonic() < deadline:
-                assert process.poll() is None, process.communicate()
-                time.sleep(.02)
-                endpoint = json.loads(endpoint_file.read_text())
+            endpoint = wait_for_endpoint(endpoint_file, process, 10, previous=previous_file)
             assert endpoint['schemaVersion'] == 1 and endpoint['port'] > 0
             assert set(endpoint) == {'schemaVersion', 'address', 'port'}
             token = env['AZURE_VALIDATION_TEST_TOKEN']

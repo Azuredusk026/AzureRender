@@ -2,6 +2,7 @@
 import argparse,copy,json,math,os,secrets,shutil,struct,subprocess,time,uuid
 from pathlib import Path
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 from run_playable_long_run import NativeWindow
 
 def run(player,output):
@@ -53,10 +54,7 @@ def run(player,output):
             process=subprocess.Popen([str(player),'--project',str(project/'project.azureproject'),'--width','960','--height','540',
                 '--validation-token-env','AZURE_RESIDENCY_TOKEN','--validation-endpoint',str(endpoint)],cwd=case,env=env,stdout=stdout,stderr=stderr,startupinfo=info)
             try:
-                deadline=time.monotonic()+45
-                while not endpoint.exists():
-                    assert process.poll() is None and time.monotonic()<deadline;time.sleep(.02)
-                address=json.loads(endpoint.read_text(encoding='utf-8'))
+                address = wait_for_endpoint(endpoint, process, 45)
                 def call(op,*,io_timeout=None,**fields):
                     result=exchange(address,token,dict(op=op,**fields),io_timeout=io_timeout);assert result['passed'],result
                     return result.get('value')

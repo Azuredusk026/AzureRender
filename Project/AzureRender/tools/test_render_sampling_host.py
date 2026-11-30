@@ -3,6 +3,7 @@ import argparse,json,os,secrets,shutil,subprocess,time,ctypes
 from pathlib import Path
 from ctypes import wintypes
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 from run_playable_long_run import NativeWindow
 
 def run(executable,root):
@@ -16,10 +17,7 @@ def run(executable,root):
     process=subprocess.Popen(command,env=env,stdout=logs[0],stderr=logs[1],startupinfo=startup);evidence=[]
     quality_switches=(0,2,1,2,0,2,3,4,2)
     try:
-        deadline=time.monotonic()+45
-        while not endpoint_file.exists() and time.monotonic()<deadline:
-            assert process.poll() is None;time.sleep(.02)
-        endpoint=json.loads(endpoint_file.read_text(encoding='utf-8'))
+        endpoint = wait_for_endpoint(endpoint_file, process, 45)
         def call(op,passed=True,**parameters):
             response=exchange(endpoint,token,dict(op=op,**parameters));evidence.append(response)
             assert response['passed']==passed,response;return response.get('value')

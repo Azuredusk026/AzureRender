@@ -8,6 +8,7 @@ import subprocess
 import time
 from run_playable_long_run import NativeWindow
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 
 class EditorHost:
     def __init__(self, executable, project, output):
@@ -23,12 +24,9 @@ class EditorHost:
         self.process=subprocess.Popen(command,cwd=self.output,env=env,startupinfo=startup,stdout=self.logs[0],stderr=self.logs[1])
     def __enter__(self):
         try:
-            deadline=time.monotonic()+45
-            while not self.endpoint_file.exists():
-                assert self.process.poll() is None,'Editor exited during startup'
-                assert time.monotonic()<deadline,'Editor startup timeout'
-                time.sleep(.02)
-            self.endpoint=json.loads(self.endpoint_file.read_text(encoding='utf-8'));self.frames();return self
+            self.endpoint = wait_for_endpoint(self.endpoint_file, self.process, 45)
+            self.frames()
+            return self
         except BaseException:
             self.__exit__(None,None,None);raise
     def __exit__(self,*_):

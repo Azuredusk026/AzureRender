@@ -10,6 +10,7 @@ import time
 from create_playable_project import create
 from run_playable_long_run import NativeWindow
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 from editor_content_wait import wait_content_scan
 
 
@@ -35,11 +36,7 @@ def run(executable, output, workflow, decision):
         '--runtime-report', str(folder / 'runtime.json')], env=env, stdout=logs[0], stderr=logs[1])
     evidence = []
     try:
-        deadline = time.monotonic() + 45
-        while not endpoint_file.exists() and time.monotonic() < deadline:
-            assert process.poll() is None
-            time.sleep(.02)
-        endpoint = json.loads(endpoint_file.read_text(encoding='utf-8'))
+        endpoint = wait_for_endpoint(endpoint_file, process, 45)
         def call(op, **parameters):
             response = exchange(endpoint, token, dict(op=op, **parameters))
             evidence.append(dict(op=op, parameters=parameters, response=response))

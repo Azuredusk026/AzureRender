@@ -13,6 +13,7 @@ import time
 from create_playable_project import create
 from test_devtools_host import find_window
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 
 
 def run(executable, config, output, workflow):
@@ -53,11 +54,7 @@ def run(executable, config, output, workflow):
         process = subprocess.Popen(command, cwd=folder, env=env, stdout=stdout,
                                    stderr=stderr, startupinfo=startup)
         try:
-            deadline = time.monotonic() + 45
-            while not endpoint_file.exists() and time.monotonic() < deadline:
-                assert process.poll() is None, 'Host exited before endpoint'
-                time.sleep(.02)
-            endpoint = json.loads(endpoint_file.read_bytes())
+            endpoint = wait_for_endpoint(endpoint_file, process, 45)
 
             def call(op, **fields):
                 response = exchange(endpoint, token, dict(op=op, **fields))

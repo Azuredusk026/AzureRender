@@ -11,6 +11,7 @@ import tempfile
 import time
 from create_playable_project import create
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 from run_playable_long_run import NativeWindow
 
 def close_host(process):
@@ -41,10 +42,7 @@ def run(executable,output,workflow):
     process=subprocess.Popen(command,cwd=folder,env=env,startupinfo=startup,stdout=logs[0],stderr=logs[1])
     evidence=[]
     try:
-        deadline=time.monotonic()+45
-        while not endpoint_file.exists() and time.monotonic()<deadline:
-            assert process.poll() is None,'Editor exited before proposal endpoint';time.sleep(.02)
-        endpoint=json.loads(endpoint_file.read_text(encoding='utf-8'))
+        endpoint = wait_for_endpoint(endpoint_file, process, 45)
         def call(op,passed=True,**fields):
             result=exchange(endpoint,token,dict(op=op,**fields));evidence.append(dict(op=op,fields=fields,response=result))
             assert result['passed']==passed,result
@@ -110,10 +108,7 @@ def run(executable,output,workflow):
         '--runtime-report',str(folder/'disabled.json')],cwd=folder,env=env,startupinfo=startup,stdout=disabled_logs[0],stderr=disabled_logs[1])
     disabled_evidence=[]
     try:
-        deadline=time.monotonic()+45
-        while not disabled_endpoint.exists() and time.monotonic()<deadline:
-            assert off.poll() is None,'Disabled host exited before endpoint';time.sleep(.02)
-        address=json.loads(disabled_endpoint.read_text(encoding='utf-8'))
+        address = wait_for_endpoint(disabled_endpoint, off, 45)
         def disabled_call(op,**fields):
             result=exchange(address,token,dict(op=op,**fields));disabled_evidence.append(result)
             assert result['passed'],result

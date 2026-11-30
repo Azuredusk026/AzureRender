@@ -3,6 +3,7 @@ import argparse,json,os,secrets,subprocess,sys,time,uuid
 from pathlib import Path
 sys.path.insert(0,str(Path('tools').resolve()))
 from test_validation_protocol import exchange
+from validation_endpoint import wait_for_endpoint
 from run_playable_long_run import NativeWindow
 
 def run(player,project,out):
@@ -19,10 +20,7 @@ def run(player,project,out):
         window=NativeWindow(process.pid)
         try:
             deadline=time.monotonic()+45
-            while not endpoint.exists():
-                assert process.poll() is None and time.monotonic()<deadline
-                time.sleep(.05)
-            address=json.loads(endpoint.read_text())
+            address = wait_for_endpoint(endpoint, process, deadline - time.monotonic())
             def call(op,**args):
                 result=exchange(address,token,dict(op=op,**args));rows.append(result)
                 assert result['passed'],result
