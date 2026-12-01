@@ -15,7 +15,7 @@ struct SpectrumConfig {
     std::uint32_t seed = 1;
     SpectrumModel model=SpectrumModel::Phillips;
     double depth=35,fetch=45000,peakEnhancement=3.3,secondaryWeight=.22,secondaryAngleDegrees=32;
-    double shortWaveFade=.12,longestDetailWavelength=40,heightScale=1;
+    double shortWaveFade=.12,heightScale=1;
 };
 
 // Row-major unshifted Fourier coefficients. World Z indexes the rows.

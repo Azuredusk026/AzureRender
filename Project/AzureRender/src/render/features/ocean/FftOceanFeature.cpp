@@ -7,7 +7,7 @@
 namespace azurerender {
 namespace {
 constexpr unsigned maxCascades=4;
-constexpr unsigned cells=240;
+constexpr unsigned cells=320;
 }
 void FftOceanFeature::attach(const RenderContext& context) {
     if (size_<2 || size_>256 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 256");
@@ -22,9 +22,26 @@ void FftOceanFeature::attach(const RenderContext& context) {
     roots_=std::make_unique<FeatureBuffer>(allocator,size_*sizeof(float),false);
     for(auto* target:{&frequencies_,&rows_})
         *target=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R32G32_SFLOAT,4*maxCascades);
-    otherNormals_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R16G16B16A16_SFLOAT,maxCascades);
+    unsigned levels=1;
+    while(levels<6 && (1u<<levels)<=size_) ++levels;
+    for(auto* target:{&normals_,&otherNormals_})
+        *target=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},
+            VK_FORMAT_R16G16B16A16_SFLOAT,maxCascades,levels);
     displacement_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R32G32B32A32_SFLOAT,maxCascades);
-    normals_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R16G16B16A16_SFLOAT,maxCascades);
+    if(levels>1){
+        const std::vector<rhi::DescriptorBindingDesc> mipFields{
+            {0,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},
+            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}};
+        mipBindings_=std::make_unique<FeatureBindings>(*context.rhi,mipFields,2*(levels-1),rhi::PushConstantRangeDesc{});
+        unsigned set=0;
+        for(auto* target:{otherNormals_.get(),normals_.get()}){
+            for(unsigned level=1;level<levels;++level,++set){
+                mipBindings_->image(set,0,target->mipView(level-1));
+                mipBindings_->image(set,1,target->mipView(level));
+            }
+        }
+        mipKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_normal_mip.comp.spv",mipBindings_->layout(),1);
+    }
     std::vector<rhi::DescriptorBindingDesc> bindings;
     for(unsigned i=0;i<8;++i)bindings.push_back({i,i<3?VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT});
     computeBindings_=std::make_unique<FeatureBindings>(*context.rhi,std::move(bindings),slots,
@@ -64,17 +81,17 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     }
     const float azimuth=settings_.windDirectionDegrees*.01745329252F;
     const float patch=settings_.patchLengthMeters;
-    const std::array<float,4> lengths{patch,patch*(21.3F/4.7F),patch*(97.F/4.7F),patch*(443.F/4.7F)};
+    const std::array<float,4> lengths{patch,patch*(17.9F/4.3F),patch*(67.3F/4.3F),patch*(239.F/4.3F)};
     SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,seconds_,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
-        {settings_.swellShortestMeters,settings_.waveHeightMeters,0,settings_.choppiness},lengths};
+        {0,0,0,settings_.choppiness},lengths};
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
-                    push.sea[0],push.sea[1],push.sea[2],push.sea[3],push.hybrid[0],push.hybrid[1]};
+                    push.sea[0],push.sea[1],push.sea[2],push.sea[3]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
     if(!changed && seconds_>=previousTime_)push.hybrid[2]=std::exp(-(seconds_-previousTime_)/settings_.foamPersistence);
     auto& current=previousFoam_?normals_:otherNormals_;auto& prior=previousFoam_?otherNormals_:normals_;
-    computeBindings_->image(slot,6,current->view());computeBindings_->image(slot,7,prior->view());
+    computeBindings_->image(slot,6,current->mipView(0));computeBindings_->image(slot,7,prior->mipView(0));
     const auto noise=noise_[slot]->import(graph,"ocean.gaussian",true);
     const auto root=roots_->import(graph,"ocean.twiddle"),h0=coefficients_->import(graph,"ocean.h0");
     const auto freq=frequencies_->import(graph,"ocean.frequency"),rows=rows_->import(graph,"ocean.horizontal");
@@ -95,6 +112,27 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     schedule(3,{root,freq.resource},{rows.resource});
     schedule(4,{root,rows.resource},{freq.resource});
     schedule(5,{freq.resource,old.resource},{displacement.resource,normals.resource});
+    const unsigned levels=current->mipLevels();
+    if(levels>1){
+        const unsigned firstSet=previousFoam_*(levels-1);
+        auto mips=graph.addCommandPass("ocean.normal-mips",[this,levels,firstSet,image=current->image(),push](auto& commands){
+            rhi::ImageBarrierDesc ready{};
+            ready.image=image;
+            ready.oldLayout=ready.newLayout=VK_IMAGE_LAYOUT_GENERAL;
+            ready.srcStageMask=ready.dstStageMask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+            ready.srcAccessMask=VK_ACCESS_SHADER_WRITE_BIT;
+            ready.dstAccessMask=VK_ACCESS_SHADER_READ_BIT;
+            ready.layerCount=push.cascades;
+            for(unsigned level=1;level<levels;++level){
+                ready.baseMipLevel=level-1;
+                commands.imageBarrier(ready);
+                const unsigned groups=((push.n>>level)+7)/8;
+                mipKernel_->dispatchNoPush(commands,0,mipBindings_->set(firstSet+level-1),groups,groups,push.cascades);
+            }
+        });
+        graph.setQueue(mips,RenderGraphQueue::AsyncCompute);
+        graph.use(mips,normals.resource,RenderGraphUsage::Storage,true);
+    }
     pendingKey_=key;
     board.publish(oceanWaves,OceanWaves{displacement,normals,push.lengths,push.cascades});
 }
@@ -115,7 +153,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {6,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
         drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
-        repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true);
+        repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
     }
     if(!depthBindings_){
@@ -187,6 +225,7 @@ void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
     previousTime_=seconds_;previousSeed_=settings_.seed;
 }
 void FftOceanFeature::detach(const RenderContext&) noexcept {
+    mipKernel_.reset();mipBindings_.reset();
     depthKernel_.reset();depthBindings_.reset();depthSnapshot_.reset();nearest_.reset();
     surface_.reset();drawBindings_.reset();repeat_.reset();clamp_.reset();fft_.reset();computeBindings_.reset();
     pendingKey_.reset();submittedKey_.reset();previousFoam_=0;

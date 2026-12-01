@@ -32,7 +32,7 @@ double waveDensity(const SpectrumConfig& c,double k,double heading,double speed)
     const double w=omega*std::sqrt(c.depth/gravity);
     const double tma=w<1?.5*w*w:w<2?1-.5*(2-w)*(2-w):1.;
     const double group=.5*gravity*(depthTerm+k*c.depth*(1-depthTerm*depthTerm))/omega;
-    const double cutoff=std::clamp((k*c.longestDetailWavelength/fullTurn-1)/.3,0.,1.);
+    const double cutoff=std::clamp(k*c.patchLength/fullTurn-.5,0.,1.);
     const double secondary=lobe(.78*peak,windAngle+c.secondaryAngleDegrees*std::numbers::pi/180,1);
     return (lobe(peak,windAngle,0)+c.secondaryWeight*secondary)*tma*group/k*cutoff*cutoff*(3-2*cutoff)*std::exp(-std::pow(k*c.shortWaveFade,2));
 }
@@ -54,9 +54,9 @@ OceanSpectrum::OceanSpectrum(const SpectrumConfig& config) : config_(config) {
     }
     if(config.model==SpectrumModel::TmaJonswap && (!(config.depth>0) || !(config.fetch>=100) ||
         !(config.peakEnhancement>=1&&config.peakEnhancement<=8) || !(config.shortWaveFade>=0) ||
-        !(config.longestDetailWavelength>0) || !(config.secondaryWeight>=0&&config.secondaryWeight<=1) ||
+        !(config.secondaryWeight>=0&&config.secondaryWeight<=1) ||
         !(config.heightScale>=0) || !std::isfinite(config.depth+config.fetch+config.shortWaveFade+
-            config.longestDetailWavelength+config.secondaryAngleDegrees+config.heightScale)))
+            config.secondaryAngleDegrees+config.heightScale)))
         throw std::invalid_argument("Invalid finite-depth directional spectrum");
     initial_.resize(n * n);
     if (speed == 0.0 || config.amplitude == 0.0) return;
@@ -110,8 +110,8 @@ std::vector<FrequencySample> OceanSpectrum::evolve(double seconds) const {
             auto& output = result[index];
             output[Height] = height;
             // On an aliased Nyquist axis the odd multiplier is zero.
-            if (x != n / 2) output[HorizontalX] = std::complex<double>(0.0, -kx / k) * height;
-            if (z != n / 2) output[HorizontalZ] = std::complex<double>(0.0, -kz / k) * height;
+            if (x != n / 2) output[HorizontalX] = std::complex<double>(0.0, kx / k) * height;
+            if (z != n / 2) output[HorizontalZ] = std::complex<double>(0.0, kz / k) * height;
         }
     }
     return result;

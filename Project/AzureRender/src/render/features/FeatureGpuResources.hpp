@@ -17,15 +17,22 @@ struct FeatureImageBinding {
 class FeatureTexture final {
 public:
     FeatureTexture(rhi::IRhi& backend, VkImageViewType type, VkExtent3D extent, VkFormat format,
-                   unsigned layers = 1)
+                   unsigned layers = 1, unsigned mipLevels = 1)
         : backend_(backend), extent_(extent), layers_(layers) {
         constexpr auto usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         auto& allocator = backend_.allocator();
-        if (type == VK_IMAGE_VIEW_TYPE_3D) image_ = allocator.createImage3D(extent, format, usage);
-        else if (type == VK_IMAGE_VIEW_TYPE_2D_ARRAY) image_ = allocator.createImage2DArray({extent.width, extent.height}, layers, format, usage);
-        else image_ = allocator.createImage2D(extent.width, extent.height, format, usage);
+        if (type == VK_IMAGE_VIEW_TYPE_3D) image_ = allocator.createImage3D(extent, format, usage, mipLevels);
+        else if (type == VK_IMAGE_VIEW_TYPE_2D_ARRAY) image_ = allocator.createImage2DArray({extent.width, extent.height}, layers, format, usage, mipLevels);
+        else image_ = allocator.createImage2D(extent.width, extent.height, format, usage, mipLevels);
         try {
-            view_ = backend_.createImageView(image_.image, format, VK_IMAGE_ASPECT_COLOR_BIT, 1, 0, type, layers);
+            auto makeView=[&](unsigned base,unsigned count) {
+                return backend_.createImageView(image_.image,format,VK_IMAGE_ASPECT_COLOR_BIT,count,base,type,layers);
+            };
+            view_ = makeView(0,mipLevels);
+            if(mipLevels>1){
+                mipViews_.reserve(mipLevels);
+                for(unsigned level=0;level<mipLevels;++level) mipViews_.push_back(makeView(level,1));
+            }
             backend_.executeOneShot([&](auto& commands) {
                 auto barrier = state();
                 barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -43,6 +50,11 @@ public:
         return {graph.importImage(name, state(), view_, true), view_, extent_};
     }
     VkImageView view() const { return view_; }
+    VkImageView mipView(unsigned level) const {
+        if(level==0 && mipViews_.empty()) return view_;
+        return mipViews_.at(level);
+    }
+    unsigned mipLevels() const { return image_.mipLevels; }
     VkImage image() const { return image_.image; }
 private:
     rhi::ImageBarrierDesc state() const {
@@ -50,11 +62,13 @@ private:
         barrier.image = image_.image;
         barrier.oldLayout = barrier.newLayout = VK_IMAGE_LAYOUT_GENERAL;
         barrier.layerCount = layers_;
+        barrier.mipLevels = image_.mipLevels;
         barrier.srcStageMask = barrier.dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
         barrier.srcAccessMask = barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
         return barrier;
     }
     void release() noexcept {
+        for(auto view:mipViews_) backend_.destroyImageView(view);
         if (view_) backend_.destroyImageView(view_);
         backend_.allocator().destroyImage(image_);
     }
@@ -63,6 +77,7 @@ private:
     unsigned layers_;
     rhi::GpuImage image_{};
     VkImageView view_{};
+    std::vector<VkImageView> mipViews_;
 };
 
 class FeatureBuffer final {
@@ -85,10 +100,13 @@ private:
 
 class FeatureSampler final {
 public:
-    FeatureSampler(rhi::IRhi& backend, VkFilter filter, bool repeat = false) : backend_(backend) {
+    FeatureSampler(rhi::IRhi& backend, VkFilter filter, bool repeat = false,
+                   bool mipmapLinear = false, float maxAnisotropy = 1.F) : backend_(backend) {
         rhi::SamplerDesc desc;
         desc.filter = filter;
-        desc.mipmapLinear = false;
+        desc.mipmapLinear = mipmapLinear;
+        desc.maxLod = mipmapLinear ? VK_LOD_CLAMP_NONE : 0.F;
+        desc.maxAnisotropy = maxAnisotropy;
         desc.addressU = desc.addressV = desc.addressW = repeat ? VK_SAMPLER_ADDRESS_MODE_REPEAT : VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         sampler_ = backend_.createSampler(desc);
     }
@@ -168,6 +186,12 @@ public:
         commands.bindComputePipeline(pipelines_.at(variant));
         commands.bindComputeDescriptorSet(layout_, set);
         commands.pushConstants(layout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, &push, sizeof(push));
+        commands.dispatch(x,y,z);
+    }
+    void dispatchNoPush(rhi::ICommandRecorder& commands, unsigned variant, VkDescriptorSet set,
+                        unsigned x, unsigned y, unsigned z = 1) const {
+        commands.bindComputePipeline(pipelines_.at(variant));
+        commands.bindComputeDescriptorSet(layout_, set);
         commands.dispatch(x,y,z);
     }
 private:

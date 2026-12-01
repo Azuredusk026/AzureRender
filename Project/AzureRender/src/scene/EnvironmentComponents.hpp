@@ -59,7 +59,7 @@ struct OceanSurfaceComponent {
     float surfaceRoughness = .14F;
     float skyReflectionStrength = 1.F;
     std::array<float,3> refractionColor = {.20F,.95F,1.F};
-    std::array<float,3> scatteringColor = {.002F,.022F,.028F};
+    std::array<float,3> scatteringColor = {.0025F,.016F,.034F};
     float heightScattering = .35F;
     float displacementScattering = .65F;
     float directLightTipScattering = 1.F;

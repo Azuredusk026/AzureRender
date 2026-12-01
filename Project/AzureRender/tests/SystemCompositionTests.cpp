@@ -1,5 +1,5 @@
 #include "runtime/GameRuntime.hpp"
-#include "render/features/ocean/GerstnerSurface.hpp"
+#include "render/features/ocean/OceanSurfaceSampler.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/GameInputReplay.hpp"
@@ -129,19 +129,62 @@ void oceanBuoyancy() {
     auto project=Project::load(std::filesystem::path(AZURE_OCEAN_PROJECT)/"project.azureproject");
     RuntimeLifecycle runtime;LevelSession level(project,runtime);runtime.start();
     GameRuntime game(runtime,application::systems(),application::configuration(project));
-    const auto* settings=runtime.world().tryGet<OceanSurfaceComponent>(runtime.entity("ocean"));
+    auto* settings=runtime.world().tryGet<OceanSurfaceComponent>(runtime.entity("ocean"));
     const auto* pose=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity("navigation-buoy"));
     check(settings&&pose,"Missing buoy or authored ocean component");
-    auto train=ocean::makeGerstnerWaves(*settings);float low=100,high=-100,tilt=0;
-    for(unsigned i=1;i<=180;++i){
+    ocean::OceanSurfaceSampler sampler;
+    sampler.configure(*settings);
+    float low=100,high=-100,pitch=0,roll=0,lag=0,maxHeaveStep=0;
+    auto previous=*pose;
+    for(unsigned i=1;i<=3600;++i){
         game.advance(1./60.);
-        const auto expected=ocean::sampleOceanHeightAndNormal(train,settings->waterLevelMeters,pose->translation[0],pose->translation[2],i/60.F);
-        check(std::abs(pose->translation[1]-expected.height)<1e-4F,"Floating body diverged from the authored wave train");
+        const float expectedHeight=sampler.sampleHeight(settings->waterLevelMeters,pose->translation[0],pose->translation[2],i/60.F);
+        const float offset=pose->translation[1]+.20F-expectedHeight;
+        check(std::isfinite(offset)&&std::abs(offset)<.65F,"Floating body lost its waterline");
+        const float heaveStep=std::abs(pose->translation[1]-previous.translation[1]);
+        maxHeaveStep=std::max(maxHeaveStep,heaveStep);
+        check(heaveStep<.10F,"Heave snapped between fixed steps");
+        check(std::hypot(pose->rotation[0]-previous.rotation[0],pose->rotation[2]-previous.rotation[2])<1.F,
+              "Floating body tilted abruptly");
+        lag=std::max(lag,std::abs(offset));
+        pitch=std::max(pitch,std::abs(pose->rotation[0]));
+        roll=std::max(roll,std::abs(pose->rotation[2]));
         low=std::min(low,pose->translation[1]);high=std::max(high,pose->translation[1]);
-        tilt=std::max(tilt,std::hypot(pose->rotation[0],pose->rotation[2]));
+        previous=*pose;
     }
-    check(high-low>.1F&&tilt>.1F,"Buoy failed to heave and tilt");
-    std::cout<<"Buoy heave "<<high-low<<" m, max tilt "<<tilt<<" degrees over 180 fixed steps\n";
+    check(high-low>.1F&&pitch>.1F&&roll>.1F&&lag>.025F,"Buoy failed to heave, tilt or lag the waves");
+    check(std::max(pitch,roll)>=4.F&&std::max(pitch,roll)<=8.5F,"Buoy rock angle missed the 4-8 degree target");
+    settings->swellStrength=0;
+    settings->windSpeedMetersPerSecond=0;
+    settings->waterLevelMeters=.7F;
+    for(int i=0;i<300;++i)game.advance(1./60.);
+    check(std::abs(pose->translation[1]-.5F)<.001F &&
+          std::hypot(pose->rotation[0],pose->rotation[2])<.01F,"Flat water did not settle at the default draft");
+
+    using Json=nlohmann::json;
+    auto registry=application::systems();
+    Json body={{"node","navigation-buoy"},{"radiusMeters",1.5},{"draftMeters",.35},
+               {"stiffness",25.},{"linearDamping",8.},{"angularStiffness",15.},{"angularDamping",7.},
+               {"samplePoints",{{0.,0.},{-1.2,0.},{1.2,0.},{0.,-2.},{0.,2.}}}};
+    const Json config={{"surface","ocean"},{"bodies",Json::array({body})}};
+    auto configured=registry.create("ocean-buoyancy",config);
+    RuntimeSystemContext context{runtime,game.input(),game.physics(),game,1.0/60.0};
+    for(int i=0;i<300;++i)configured->fixedStep(context);
+    check(std::abs(pose->translation[1]-.35F)<.001F,"Authored hull did not settle at its draft");
+    auto invalid=config;
+    invalid["bodies"][0]["samplePoints"]={{0.,0.},{1.,0.},{2.,0.},{3.,0.},{4.,0.}};
+    rejects([&]{registry.create("ocean-buoyancy",invalid);});
+    invalid=config;
+    invalid["bodies"][0]["stiffness"]=-1;
+    rejects([&]{registry.create("ocean-buoyancy",invalid);});
+    invalid=config;
+    invalid["bodies"][0]["angularStiffness"]=0;
+    rejects([&]{registry.create("ocean-buoyancy",invalid);});
+    invalid=config;
+    invalid["bodies"][0]["slopeResponse"]=0;
+    rejects([&]{registry.create("ocean-buoyancy",invalid);});
+    std::cout<<"Buoy heave "<<high-low<<" m, pitch "<<pitch<<", roll "<<roll
+             <<" degrees, max heave step "<<maxHeaveStep<<" m, max wave offset "<<lag<<" m over 3600 fixed steps\n";
 }
 void inspectorProject() {
     const auto project=Project::load(std::filesystem::path(AZURE_INSPECTOR_PROJECT)/"project.azureproject");

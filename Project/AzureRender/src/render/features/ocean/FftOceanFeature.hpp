@@ -46,7 +46,7 @@ private:
     OceanSurfaceComponent settings_;
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;
-    using SpectrumKey=std::array<float,12>;
+    using SpectrumKey=std::array<float,10>;
     std::optional<SpectrumKey> submittedKey_,pendingKey_;
     unsigned previousFoam_=0,previousSeed_=0;
     float previousTime_=0;
@@ -55,7 +55,8 @@ private:
     std::unique_ptr<FeatureTexture> displacement_, normals_, fallback_,fallbackVolume_;
     std::unique_ptr<FeatureBindings> computeBindings_,drawBindings_,depthBindings_;
     std::unique_ptr<FeatureTexture> depthSnapshot_;
-    std::unique_ptr<FeatureComputeKernel> depthKernel_;
+    std::unique_ptr<FeatureBindings> mipBindings_;
+    std::unique_ptr<FeatureComputeKernel> mipKernel_,depthKernel_;
     std::unique_ptr<FeatureSampler> nearest_;
     std::unique_ptr<FeatureComputeKernel> fft_;
     std::unique_ptr<FeatureColorPass> surface_;

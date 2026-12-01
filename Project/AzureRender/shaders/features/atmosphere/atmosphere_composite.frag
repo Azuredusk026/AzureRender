@@ -19,7 +19,7 @@ void main() {
         float angle=atan(length(cross(dir,sun)),dot(dir,sun));
         float aa=max(.00008,.5*fwidth(angle));
         float radius=p.observer.w;
-        float disk=1.-smoothstep(radius-aa,radius+aa,angle);
+        float disk=1.-smoothstep(radius-max(aa,.001),radius+aa,angle);
         float halo=exp(-max(0.,angle-radius)/.0075);
         float g=clamp(p.sun.w+.12,0.,.96);
         float mie=(1.-g*g)/(4.*pi*pow(1.+g*g-2.*g*clamp(dot(dir,sun),-1.,1.),1.5));
