@@ -1,0 +1,97 @@
+{
+  "policyCommit": "da8a6e7cd2a5616fd495602f432c6cf39afb4b01",
+  "defaultBuild": "D:\\Projects\\FYP-worktrees\\thesis-paths\\Project\\AzureRender\\build",
+  "freeGiBFor3GiBWrite": {
+    "2": false,
+    "3": true,
+    "149": true,
+    "150": true,
+    "175": true,
+    "200": true
+  },
+  "actualCli": [
+    {
+      "exitCode": 0,
+      "result": {
+        "allowed": true,
+        "reasons": [],
+        "totalBytes": 1024208138240,
+        "freeBytes": 261932265472,
+        "usedBytes": 0,
+        "plannedBytes": 3221225472,
+        "quotaBytes": null,
+        "reserveBytes": 0,
+        "diagnostic": false,
+        "pressure": {
+          "active": false,
+          "actionable": false,
+          "phase": "idle",
+          "requestId": null,
+          "reason": null,
+          "sharedBuild": "D:\\Projects\\FYP\\Project\\AzureRender\\build",
+          "volumeFreeBytes": 261932265472,
+          "triggerBelowBytes": 161061273600,
+          "releaseAboveBytes": 214748364800
+        },
+        "managedPool": {
+          "allowed": true,
+          "reasons": [],
+          "reservedBytes": 0,
+          "projectedBytes": 3221225472,
+          "limitBytes": null
+        }
+      }
+    },
+    {
+      "exitCode": 2,
+      "result": {
+        "allowed": false,
+        "reasons": [
+          "insufficient-space"
+        ],
+        "totalBytes": 1024208138240,
+        "freeBytes": 261932273664,
+        "usedBytes": 0,
+        "plannedBytes": 1099511627776,
+        "quotaBytes": null,
+        "reserveBytes": 0,
+        "diagnostic": false,
+        "pressure": {
+          "active": false,
+          "actionable": false,
+          "phase": "idle",
+          "requestId": null,
+          "reason": null,
+          "sharedBuild": "D:\\Projects\\FYP\\Project\\AzureRender\\build",
+          "volumeFreeBytes": 261932273664,
+          "triggerBelowBytes": 161061273600,
+          "releaseAboveBytes": 214748364800
+        },
+        "managedPool": {
+          "allowed": true,
+          "reasons": [],
+          "reservedBytes": 0,
+          "projectedBytes": 1099511627776,
+          "limitBytes": null
+        }
+      }
+    }
+  ],
+  "frozenInputs": [
+    "20261109-220112-thesis-qualification-21b89c",
+    "20261109-222605-thesis-mobile-qualification-2ad915"
+  ],
+  "regression": "tools/test_artifact_worktree_admission.py",
+  "windowsPressureRead": "Read-only SQLite file URI uses a drive letter when Windows supplies an extended drive path.",
+  "tests": {
+    "artifact": {
+      "run": 103,
+      "passed": 102,
+      "skipped": 1,
+      "skipReason": "Symbolic link creation is unavailable"
+    },
+    "sharedResourcesPassed": 8,
+    "thesisPassed": 13,
+    "concurrentWorktreeRepeatPasses": 80
+  }
+}

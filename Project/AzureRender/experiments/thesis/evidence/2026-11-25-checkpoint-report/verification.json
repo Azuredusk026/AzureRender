@@ -1,0 +1,1000 @@
+{
+  "dataScope": "paused-checkpoint",
+  "acceptedRuns": 90,
+  "measuredFrames": 90000,
+  "nextBlock": 31,
+  "frozenInputs": {
+    "formal-plan.json": "140dfd0ced619d03b4d00ceccb9b9b67afe2961c21d8e8083e9ff98d2fa1c827",
+    "formal-index.json": "189e9c8f827e9d9ebc27df52512107b32d48fb9e7b0195ffb32eea17ba934d27",
+    "pause-checkpoint.json": "89b948d67aa9d872b4be50c65e90dba6ecc23e559b92538eec58c50027c9e33b"
+  },
+  "summarySha256": "f2e9b414ac66524cc71cdacc320a56bf4ee10a1b25bdfc0792b5078bad7a01ce",
+  "scriptSha256": "110bc574d48e33a14ce4f79e47216c6a85e480ef6c0445a520394ab50a4f04c5",
+  "reportSha256": "b04a14e2145fea3cb8777038b079e22597cdc6f410000ac57d74f2c1fc7fb5f2",
+  "conditions": [
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "high",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 3.5717358090451246,
+      "gpuP95Ms": 4.799102933172749,
+      "gpuVarianceMs2": 0.33134543837399094,
+      "cpuMeanMs": 0.1591497685
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "high",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 3.602278514263875,
+      "gpuP95Ms": 4.868626047327499,
+      "gpuVarianceMs2": 0.3743373909830025,
+      "cpuMeanMs": 0.1398638325
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "high",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 3.9002030637758054,
+      "gpuP95Ms": 5.58285845083575,
+      "gpuVarianceMs2": 0.618327633876405,
+      "cpuMeanMs": 0.1847037845
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "low",
+        "drlr"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 3.04887420009503,
+      "gpuP95Ms": 4.541312804677,
+      "gpuVarianceMs2": 0.40434402011496334,
+      "cpuMeanMs": 0.14452948100000002
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "low",
+        "subpasses"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 3.06639942850718,
+      "gpuP95Ms": 4.532592915085,
+      "gpuVarianceMs2": 0.47989595206595875,
+      "cpuMeanMs": 0.135310309
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "low",
+        "traditional"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 3.86483410515104,
+      "gpuP95Ms": 5.541565114577999,
+      "gpuVarianceMs2": 0.6691170103785032,
+      "cpuMeanMs": 0.171118779
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "high",
+        "drlr"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 4.64598098014771,
+      "gpuP95Ms": 5.822412291321499,
+      "gpuVarianceMs2": 0.39635486439628875,
+      "cpuMeanMs": 0.16125563099999998
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "high",
+        "subpasses"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 4.3761437321321,
+      "gpuP95Ms": 5.657977471735999,
+      "gpuVarianceMs2": 0.43293553523839234,
+      "cpuMeanMs": 0.14239972599999998
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "high",
+        "traditional"
+      ],
+      "independentRuns": 3,
+      "missingRuns": 2,
+      "gpuMeanMs": 5.14105977166064,
+      "gpuP95Ms": 6.824052133823999,
+      "gpuVarianceMs2": 0.6966094453563272,
+      "cpuMeanMs": 0.178145425
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "low",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 4.237258168709914,
+      "gpuP95Ms": 5.5992270629975,
+      "gpuVarianceMs2": 0.5133120988989717,
+      "cpuMeanMs": 0.164910199
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "low",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 4.16718122153301,
+      "gpuP95Ms": 5.514613005991251,
+      "gpuVarianceMs2": 0.39971638469688303,
+      "cpuMeanMs": 0.15309936600000001
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "low",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 5.03338630638173,
+      "gpuP95Ms": 6.86291525352825,
+      "gpuVarianceMs2": 0.8473740328252446,
+      "cpuMeanMs": 0.1629257005
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "high",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.16072064,
+      "gpuP95Ms": 0.16216160000000002,
+      "gpuVarianceMs2": 2.524581330386386e-06,
+      "cpuMeanMs": 0.00818985
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "high",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.1597,
+      "gpuP95Ms": 0.1618248,
+      "gpuVarianceMs2": 3.7886166988748743e-06,
+      "cpuMeanMs": 0.0074498
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "high",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.160715296,
+      "gpuP95Ms": 0.1627368,
+      "gpuVarianceMs2": 3.8224687791791786e-06,
+      "cpuMeanMs": 0.00691295
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "low",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.118181744,
+      "gpuP95Ms": 0.118768,
+      "gpuVarianceMs2": 2.4757221708108105e-07,
+      "cpuMeanMs": 0.00823095
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "low",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.11504561599999999,
+      "gpuP95Ms": 0.11558399999999999,
+      "gpuVarianceMs2": 6.155039022382386e-07,
+      "cpuMeanMs": 0.00724595
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "low",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.114111504,
+      "gpuP95Ms": 0.11460799999999999,
+      "gpuVarianceMs2": 1.195694112288288e-06,
+      "cpuMeanMs": 0.0070425
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "high",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.240379776,
+      "gpuP95Ms": 0.242624,
+      "gpuVarianceMs2": 2.3950451899579573e-06,
+      "cpuMeanMs": 0.009936
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "high",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.23783588800000002,
+      "gpuP95Ms": 0.24033680000000002,
+      "gpuVarianceMs2": 3.1527421514314316e-06,
+      "cpuMeanMs": 0.00908405
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "high",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.23678208,
+      "gpuP95Ms": 0.238608,
+      "gpuVarianceMs2": 2.5727470420820814e-06,
+      "cpuMeanMs": 0.00831025
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "low",
+        "drlr"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.199320624,
+      "gpuP95Ms": 0.2003528,
+      "gpuVarianceMs2": 4.552707459459468e-07,
+      "cpuMeanMs": 0.0085812
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "low",
+        "subpasses"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.19643296,
+      "gpuP95Ms": 0.1977776,
+      "gpuVarianceMs2": 1.079834379019019e-06,
+      "cpuMeanMs": 0.00854185
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "low",
+        "traditional"
+      ],
+      "independentRuns": 4,
+      "missingRuns": 1,
+      "gpuMeanMs": 0.195320528,
+      "gpuP95Ms": 0.1973448,
+      "gpuVarianceMs2": 1.3201282511311304e-06,
+      "cpuMeanMs": 0.00768325
+    }
+  ],
+  "pairs": [
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "high"
+      ],
+      "n": 4,
+      "medianPct": -0.7207285973376443,
+      "minPct": -2.1974533463877455,
+      "maxPct": 2.5672690977958545,
+      "lowerVarianceCounts": {
+        "subpasses": 4,
+        "drlr": 4
+      }
+    },
+    {
+      "condition": [
+        "pixel6",
+        1920,
+        1080,
+        "low"
+      ],
+      "n": 3,
+      "medianPct": -0.6920530838350314,
+      "minPct": -0.7233522156256833,
+      "maxPct": -0.15626684683063274,
+      "lowerVarianceCounts": {
+        "subpasses": 3,
+        "drlr": 3
+      }
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "high"
+      ],
+      "n": 3,
+      "medianPct": 6.166096557439693,
+      "minPct": -1.1289014122933705,
+      "maxPct": 6.700146445498567,
+      "lowerVarianceCounts": {
+        "subpasses": 3,
+        "drlr": 3
+      }
+    },
+    {
+      "condition": [
+        "pixel6",
+        2560,
+        1440,
+        "low"
+      ],
+      "n": 4,
+      "medianPct": -2.2436725574246696,
+      "minPct": -5.269838923692882,
+      "maxPct": 11.008195067271288,
+      "lowerVarianceCounts": {
+        "subpasses": 4,
+        "drlr": 4
+      }
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "high"
+      ],
+      "n": 4,
+      "medianPct": 0.8388336769032834,
+      "minPct": -3.861262110701691,
+      "maxPct": 6.196416934691329,
+      "lowerVarianceCounts": {
+        "subpasses": 2,
+        "drlr": 3
+      }
+    },
+    {
+      "condition": [
+        "rtx4060",
+        1920,
+        1080,
+        "low"
+      ],
+      "n": 4,
+      "medianPct": 2.7168979136058757,
+      "minPct": -5.916658430192578,
+      "maxPct": 9.890409440842852,
+      "lowerVarianceCounts": {
+        "subpasses": 2,
+        "drlr": 3
+      }
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "high"
+      ],
+      "n": 4,
+      "medianPct": 0.98741176257926,
+      "minPct": -4.430171748910261,
+      "maxPct": 4.447748874216129,
+      "lowerVarianceCounts": {
+        "subpasses": 1,
+        "drlr": 2
+      }
+    },
+    {
+      "condition": [
+        "rtx4060",
+        2560,
+        1440,
+        "low"
+      ],
+      "n": 4,
+      "medianPct": 1.5728932181245159,
+      "minPct": 1.376413467119031,
+      "maxPct": 1.809277589226177,
+      "lowerVarianceCounts": {
+        "subpasses": 2,
+        "drlr": 3
+      }
+    }
+  ],
+  "remainingBlocks": [
+    {
+      "block": 31,
+      "repeat": 4,
+      "device": "pixel6",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "traditional",
+        "drlr"
+      ]
+    },
+    {
+      "block": 32,
+      "repeat": 4,
+      "device": "pixel6",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "subpasses",
+        "drlr",
+        "traditional"
+      ]
+    },
+    {
+      "block": 33,
+      "repeat": 5,
+      "device": "pixel6",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "traditional",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 34,
+      "repeat": 5,
+      "device": "rtx4060",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "subpasses",
+        "traditional"
+      ]
+    },
+    {
+      "block": 35,
+      "repeat": 5,
+      "device": "pixel6",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 36,
+      "repeat": 5,
+      "device": "rtx4060",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 37,
+      "repeat": 5,
+      "device": "rtx4060",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 38,
+      "repeat": 5,
+      "device": "rtx4060",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 39,
+      "repeat": 5,
+      "device": "pixel6",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 40,
+      "repeat": 5,
+      "device": "pixel6",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "traditional",
+        "drlr"
+      ]
+    }
+  ],
+  "rawInputs": [
+    {
+      "raw": "formal/01-1-1-pixel6-2560-high-subpasses.json.gz",
+      "rawSha256": "fd7487b6f307242d16e9b4bdbfbe4f2998cebd41b6dafce5374142b981b24802"
+    },
+    {
+      "raw": "formal/01-1-2-pixel6-2560-high-drlr.json.gz",
+      "rawSha256": "e2c4389800d7eced632413baef5b0bb65438580d672c2751379705c1ec09933e"
+    },
+    {
+      "raw": "formal/01-1-3-pixel6-2560-high-traditional.json.gz",
+      "rawSha256": "a19c977fe4bb1e3d23ee27f8b100ad2388ede57035672ffc3b84552966b95136"
+    },
+    {
+      "raw": "formal/02-1-1-pixel6-2560-low-traditional.json.gz",
+      "rawSha256": "286019b223a35ce5bc6b4792aa7c917d5ee7246a0b53ed5f985ccff9cceeedaf"
+    },
+    {
+      "raw": "formal/02-1-2-pixel6-2560-low-drlr.json.gz",
+      "rawSha256": "94b55408cc1812a733af4f1bc9bf9e3224ae06627c755be674f4f112a13d907d"
+    },
+    {
+      "raw": "formal/02-1-3-pixel6-2560-low-subpasses.json.gz",
+      "rawSha256": "a9763b893985e4aa9a9bbc3c9f8d26fb4c951b4da443bd7440462d974e5221d8"
+    },
+    {
+      "raw": "formal/03-1-1-rtx4060-2560-low-traditional.json.gz",
+      "rawSha256": "9054e37c2825146d9146ab28f4f38859a0aab7f92b32f431ec2c7ff0db8cf286"
+    },
+    {
+      "raw": "formal/03-1-2-rtx4060-2560-low-drlr.json.gz",
+      "rawSha256": "6c346ef17665618b7c1d490c79d0de1b89832e50b1c37ccb5e3524a9aeee14a7"
+    },
+    {
+      "raw": "formal/03-1-3-rtx4060-2560-low-subpasses.json.gz",
+      "rawSha256": "722576831e307a81d3ebde502b4553c10e3be64d32008403af91a30340e3ba16"
+    },
+    {
+      "raw": "formal/04-1-1-pixel6-1920-low-traditional.json.gz",
+      "rawSha256": "ac0958134a8cc69cfece4f1f53120dce2d377d3cc12b9ba2fd6a95a166e7b72d"
+    },
+    {
+      "raw": "formal/04-1-2-pixel6-1920-low-drlr.json.gz",
+      "rawSha256": "c1b9005079cd48760877a0752f401e10dceddb72dfcd919713e2be0c0cb1f206"
+    },
+    {
+      "raw": "formal/04-1-3-pixel6-1920-low-subpasses.json.gz",
+      "rawSha256": "2fcedd66e8a631f12d9ce1428aac176153719f30d1e31187a538ed937a67f216"
+    },
+    {
+      "raw": "formal/05-1-1-rtx4060-1920-low-traditional.json.gz",
+      "rawSha256": "84d8a7edcc4c38b4d83806d4eff9545f253fd8a56a0b1a4432dc63a79b5207c0"
+    },
+    {
+      "raw": "formal/05-1-2-rtx4060-1920-low-subpasses.json.gz",
+      "rawSha256": "1c895e48c730a7552fcae67a3ecaaf5d052c9b7249057a4bfd9181e7cd7b8d9c"
+    },
+    {
+      "raw": "formal/05-1-3-rtx4060-1920-low-drlr.json.gz",
+      "rawSha256": "eaf2d2f62dbb3af9d6be18504c6295dc63645b6662d216fef7866ddd0fc33a51"
+    },
+    {
+      "raw": "formal/06-1-1-rtx4060-1920-high-subpasses.json.gz",
+      "rawSha256": "00728de400def4662c3155849f0ac48a090530f4e3eda0b01c11519fe39f6d1f"
+    },
+    {
+      "raw": "formal/06-1-2-rtx4060-1920-high-traditional.json.gz",
+      "rawSha256": "b44d1dfcfd2fe3c3ead6a78dcc52c158b0b13323928b8d855be56194f20a5e2e"
+    },
+    {
+      "raw": "formal/06-1-3-rtx4060-1920-high-drlr.json.gz",
+      "rawSha256": "f7f064cbf0a93234c6d4377d80a77fcc47490b97a2aabc1671cb426419407673"
+    },
+    {
+      "raw": "formal/07-1-1-rtx4060-2560-high-traditional.json.gz",
+      "rawSha256": "d00c5f20c04c63ec0da5aedf1765f6681bb8c0d4c3757c6d0c218e3cf906d60b"
+    },
+    {
+      "raw": "formal/07-1-2-rtx4060-2560-high-subpasses.json.gz",
+      "rawSha256": "62cdbbc37df9f9ccc4cc5a60a2aca1dbea02b9c6958fbf2ae4301933731f4619"
+    },
+    {
+      "raw": "formal/07-1-3-rtx4060-2560-high-drlr.json.gz",
+      "rawSha256": "c427ec7ca75f728d9a5b1159751282e96b5a9d3b3e34d205ba6b1f8be87f400d"
+    },
+    {
+      "raw": "formal/08-1-1-pixel6-1920-high-drlr.json.gz",
+      "rawSha256": "960cac7374f3b92d82bc95fcd97759f50aff3a2160c88ecaa8a7b1e51ed5e527"
+    },
+    {
+      "raw": "formal/08-1-2-pixel6-1920-high-traditional.json.gz",
+      "rawSha256": "375dbddd592218fe63b10d3881ec4d0313d13acf08f63470da488b5f7e27befa"
+    },
+    {
+      "raw": "formal/08-1-3-pixel6-1920-high-subpasses.json.gz",
+      "rawSha256": "07bf990d19a1df01588bcf19f397a9ae916e0e4f3e14111a5ff05acaefac04ac"
+    },
+    {
+      "raw": "formal/09-1-1-pixel6-2560-high-drlr.json.gz",
+      "rawSha256": "f994bd3c8a6413be6093a393d781258ad493482444727e6daf013799e90eb60a"
+    },
+    {
+      "raw": "formal/09-1-2-pixel6-2560-high-subpasses.json.gz",
+      "rawSha256": "ede390f55435a97fcaf3eb3f2c28182e63fe103e65f3afab0cacfcd74f9166fc"
+    },
+    {
+      "raw": "formal/09-1-3-pixel6-2560-high-traditional.json.gz",
+      "rawSha256": "dd19a6c2ceb1cfef044b063d6598887d7b8890a3b09f9f7fe389e64e79daf676"
+    },
+    {
+      "raw": "formal/10-1-1-pixel6-1920-low-drlr.json.gz",
+      "rawSha256": "b80466f25cdb5cf2c596b56b28fc7f3eb915882323af9af9b0787bc5dae0e3e7"
+    },
+    {
+      "raw": "formal/10-1-2-pixel6-1920-low-traditional.json.gz",
+      "rawSha256": "f46daf1916be3cd8dd7be80ffe2602f8bbfcd0b1a065100bb20ced07f13fe380"
+    },
+    {
+      "raw": "formal/10-1-3-pixel6-1920-low-subpasses.json.gz",
+      "rawSha256": "12e4bba40e22b60acf2cf675d71ccfbf4cfc8a7ddde8727f7c967aa26777015d"
+    },
+    {
+      "raw": "formal/11-1-1-rtx4060-1920-high-drlr.json.gz",
+      "rawSha256": "4d46e68b6f3235b51d69a40ba9a9aa3c6b4255fc269b3ba024c561ec644b41c0"
+    },
+    {
+      "raw": "formal/11-1-2-rtx4060-1920-high-traditional.json.gz",
+      "rawSha256": "505c541221046b94d4989abe256b56da5a1633166f91601a6381adc546c6a9f5"
+    },
+    {
+      "raw": "formal/11-1-3-rtx4060-1920-high-subpasses.json.gz",
+      "rawSha256": "439ce6c1c542f7956df25c75fe98b943ed4bb4012f5e6af9eb9308d49663ed69"
+    },
+    {
+      "raw": "formal/12-1-1-rtx4060-2560-high-subpasses.json.gz",
+      "rawSha256": "854c71bd9505694a7eb290332f93ee50d34924d82b37082b8b76fca71e301e86"
+    },
+    {
+      "raw": "formal/12-1-2-rtx4060-2560-high-drlr.json.gz",
+      "rawSha256": "18de1ab1508c1f9cbeae7993b5e4fd48320df3b71ca61249a095eb61922ba661"
+    },
+    {
+      "raw": "formal/12-1-3-rtx4060-2560-high-traditional.json.gz",
+      "rawSha256": "265bcbc0af29be380cca205402d29d8d1a9e12b1adb99f69308a908aca9a0587"
+    },
+    {
+      "raw": "formal/13-1-1-rtx4060-2560-low-subpasses.json.gz",
+      "rawSha256": "e755b135d0639409c20ce363f1cce129838503efc0b763c42266b8e3ab8cbbd5"
+    },
+    {
+      "raw": "formal/13-1-2-rtx4060-2560-low-drlr.json.gz",
+      "rawSha256": "41a2ea277325a58ba0fddc573aa152a9721ec8b708a207be2c649e1b0dea9e98"
+    },
+    {
+      "raw": "formal/13-1-3-rtx4060-2560-low-traditional.json.gz",
+      "rawSha256": "840be93c6d818eb5a2014c4d8e408c262bfde3328fee5b3737363f4afec80190"
+    },
+    {
+      "raw": "formal/14-1-1-pixel6-2560-low-subpasses.json.gz",
+      "rawSha256": "c46b189c0255779c5aa48859dcac59c333e50a622b16e61ccff06b6f653ce256"
+    },
+    {
+      "raw": "formal/14-1-2-pixel6-2560-low-drlr.json.gz",
+      "rawSha256": "edb9c302fbbe3e2918b75da656ddfa2804dcb1e0cd1cc21aa839ce0bb87f4cf3"
+    },
+    {
+      "raw": "formal/14-1-3-pixel6-2560-low-traditional.json.gz",
+      "rawSha256": "78c0e8b05b666fe26736e17f8e9b4dabbffac5c8533d56eecf45de115bc5d159"
+    },
+    {
+      "raw": "formal/15-1-1-pixel6-1920-high-traditional.json.gz",
+      "rawSha256": "ca62095bbf2fd25bc84e2383751b9280d325d2d51b64d8be59671fc3ca181034"
+    },
+    {
+      "raw": "formal/15-1-2-pixel6-1920-high-subpasses.json.gz",
+      "rawSha256": "edd16198b216c94acac76662bef97776b892b29acfb395c1b0b43fa051f1074a"
+    },
+    {
+      "raw": "formal/15-1-3-pixel6-1920-high-drlr.json.gz",
+      "rawSha256": "d0d1d436a8bcb1b94eaf96fa42151bb30d003fd2c56d2eee63f25b9ad7cdb6c6"
+    },
+    {
+      "raw": "formal/16-1-1-rtx4060-1920-low-drlr.json.gz",
+      "rawSha256": "9e6d16745a7909cc134971d572a2a64772023a7bd6ff34c7b4ab6e41c52418cd"
+    },
+    {
+      "raw": "formal/16-1-2-rtx4060-1920-low-traditional.json.gz",
+      "rawSha256": "8b0d5cfacb7dc177195056e22fce58cfa45f2e9e551cfa1a42b30b82fdf959eb"
+    },
+    {
+      "raw": "formal/16-1-3-rtx4060-1920-low-subpasses.json.gz",
+      "rawSha256": "6cf919502a69224044476977ddcd70bf02871c60f0660f4cad92603f5fdaebf7"
+    },
+    {
+      "raw": "formal/17-1-1-pixel6-1920-low-drlr.json.gz",
+      "rawSha256": "2e2e20567c24ba372ed28ea55ab3bc4154e53260dd4907c5a83fcc579ed9da45"
+    },
+    {
+      "raw": "formal/17-1-2-pixel6-1920-low-subpasses.json.gz",
+      "rawSha256": "7f9310bf9b0d2f8f016945ca74c6fcf02d6543f845a845a31ef44755e04dc411"
+    },
+    {
+      "raw": "formal/17-1-3-pixel6-1920-low-traditional.json.gz",
+      "rawSha256": "2186591fc8d46565538abb0949a943b78a858b6f372d54815d699123ea223802"
+    },
+    {
+      "raw": "formal/18-1-1-pixel6-2560-low-drlr.json.gz",
+      "rawSha256": "3f917965a949352537d575fc51378df478f6898fc2049e54398850bd6c5dbf18"
+    },
+    {
+      "raw": "formal/18-1-2-pixel6-2560-low-subpasses.json.gz",
+      "rawSha256": "00207897939fff898545cd735e6f11e53439c44c7c56ccf36cb0ea1a384c4afd"
+    },
+    {
+      "raw": "formal/18-1-3-pixel6-2560-low-traditional.json.gz",
+      "rawSha256": "95227209a3ea62cd04f6fa13c2995e60b3b3b0c756a4eae23e5222f338f39a53"
+    },
+    {
+      "raw": "formal/19-1-1-rtx4060-1920-high-traditional.json.gz",
+      "rawSha256": "7f5d42be111f97e069764f9e4de7b28096921fd4d11aa45c69f5fd262779a8ca"
+    },
+    {
+      "raw": "formal/19-1-2-rtx4060-1920-high-subpasses.json.gz",
+      "rawSha256": "b2da36288c04713a601295878c37c9ca5837caef1ae66838b83e241119360acc"
+    },
+    {
+      "raw": "formal/19-1-3-rtx4060-1920-high-drlr.json.gz",
+      "rawSha256": "2e2f183a90e6f1c43e9fcbff5b696349de3d32e7a81c27da8953a5ba27fbf2ea"
+    },
+    {
+      "raw": "formal/20-1-1-pixel6-2560-high-traditional.json.gz",
+      "rawSha256": "1e01c8a56a5c439ba2b37626fd8d07744e3aba27417843511aa8d94f02417674"
+    },
+    {
+      "raw": "formal/20-1-2-pixel6-2560-high-subpasses.json.gz",
+      "rawSha256": "4343bdee211dfad0c796ec8cd9c9ad4e9a29a5fc5de31c61b71c204b21993fca"
+    },
+    {
+      "raw": "formal/20-1-3-pixel6-2560-high-drlr.json.gz",
+      "rawSha256": "de53437bf2d654ffe608d9d6590aacfb93716b81880f5f9b3917938c047aa0d6"
+    },
+    {
+      "raw": "formal/21-1-1-rtx4060-2560-high-subpasses.json.gz",
+      "rawSha256": "ee21bc4136e8a804bbe1a145ebd7804bfb09863621f0810cfbf75d2648aa1dc9"
+    },
+    {
+      "raw": "formal/21-1-2-rtx4060-2560-high-traditional.json.gz",
+      "rawSha256": "46cef5f3934fb2723313dc01c261bfc26a7cc91e1360866d3525eac75a0f8d6a"
+    },
+    {
+      "raw": "formal/21-1-3-rtx4060-2560-high-drlr.json.gz",
+      "rawSha256": "64d51a058fbe0d5865b053aaf4bcd83a4d16ab0ef2b8cf5a92087efd6be2c527"
+    },
+    {
+      "raw": "formal/22-1-1-rtx4060-2560-low-drlr.json.gz",
+      "rawSha256": "cc638bedad31f7aa6ca25ea0f5ceab69794ef165f456bbbf8970518ed98811ec"
+    },
+    {
+      "raw": "formal/22-1-2-rtx4060-2560-low-traditional.json.gz",
+      "rawSha256": "e251eb27aa18a55acee6ee5a333b10c2b72771eedc60dc1c7a6dfdd0619fd670"
+    },
+    {
+      "raw": "formal/22-1-3-rtx4060-2560-low-subpasses.json.gz",
+      "rawSha256": "b497f05efb64cc25aa500012b2a52c021411371ee87f4976befea7f024923f80"
+    },
+    {
+      "raw": "formal/23-1-1-rtx4060-1920-low-traditional.json.gz",
+      "rawSha256": "8ed042ab8970fcf35a54e83bbd8fc5c7d2f5248551ac3d88ffeef612d9e7a84a"
+    },
+    {
+      "raw": "formal/23-1-2-rtx4060-1920-low-drlr.json.gz",
+      "rawSha256": "013f9e542c47bc255658d591d79b9dff00adecc180db378f0b52141207a90e60"
+    },
+    {
+      "raw": "formal/23-1-3-rtx4060-1920-low-subpasses.json.gz",
+      "rawSha256": "3024d5c3d7532c7272441736c4e24e735a57c0d48c4c9858e2f6ca649c2ad1d6"
+    },
+    {
+      "raw": "formal/24-1-1-pixel6-1920-high-traditional.json.gz",
+      "rawSha256": "84b1c219ee979fafa5036fa7652e2ac3165f24a7e55909523b7f972ceedcbc48"
+    },
+    {
+      "raw": "formal/24-1-2-pixel6-1920-high-drlr.json.gz",
+      "rawSha256": "ee07a36a685c1e5f4a45b4d12e8ed0700aca31dcdfb43aee0472d832e64bca96"
+    },
+    {
+      "raw": "formal/24-1-3-pixel6-1920-high-subpasses.json.gz",
+      "rawSha256": "3970dec9c13169e50ca0a28aa2cafc8438794f67e41700336e74e50815efa133"
+    },
+    {
+      "raw": "formal/25-1-1-rtx4060-1920-low-subpasses.json.gz",
+      "rawSha256": "0e44f26378d9461867269739621e20eafe654f49d330e87a960289babb34971e"
+    },
+    {
+      "raw": "formal/25-1-2-rtx4060-1920-low-traditional.json.gz",
+      "rawSha256": "d50015137193aa8f376bf98860ed0188f2329c4443985e7f90375f469cd550a0"
+    },
+    {
+      "raw": "formal/25-1-3-rtx4060-1920-low-drlr.json.gz",
+      "rawSha256": "05bd27a3db6a7319e376502f3173af58cf4069e8b1c5d12a4ab8f6dfd6e1a31a"
+    },
+    {
+      "raw": "formal/26-1-1-rtx4060-2560-high-drlr.json.gz",
+      "rawSha256": "015369c91bdb8af7045152fca4b191ff7d7b5921f3b3638686c0b0b2c7b2a8e7"
+    },
+    {
+      "raw": "formal/26-1-2-rtx4060-2560-high-subpasses.json.gz",
+      "rawSha256": "8708e51adad84d4039452c9b1446d87198db2c77a2fa4554b65594f63ada78b5"
+    },
+    {
+      "raw": "formal/26-1-3-rtx4060-2560-high-traditional.json.gz",
+      "rawSha256": "8de2c5c300f5b8e169ce3ac83afc97e3de217b13aa98d9bc9283bd91d05cd8ca"
+    },
+    {
+      "raw": "formal/27-1-1-rtx4060-2560-low-drlr.json.gz",
+      "rawSha256": "3fabd85322046bcd81e9722aa88fcbf678c018c46a27f3174ceb5bb5021f9e7a"
+    },
+    {
+      "raw": "formal/27-1-2-rtx4060-2560-low-subpasses.json.gz",
+      "rawSha256": "47c7d434fb0faaedc54df05da33d87bf0274ab67bf3d46dd88b3937e1b106052"
+    },
+    {
+      "raw": "formal/27-1-3-rtx4060-2560-low-traditional.json.gz",
+      "rawSha256": "86b255a069611e26c1f211ef93a54a6e7ac307897fc7c0b63c3c3d5bab511e54"
+    },
+    {
+      "raw": "formal/28-1-1-pixel6-2560-low-traditional.json.gz",
+      "rawSha256": "f9168a78c7eebb00af5df5f27324dca568e6074cee0ba0f49b18673911589850"
+    },
+    {
+      "raw": "formal/28-1-2-pixel6-2560-low-subpasses.json.gz",
+      "rawSha256": "6d69be84b1f80f138dcbb5e92c201afd2ed0201cab5513fb076be61a210033e8"
+    },
+    {
+      "raw": "formal/28-1-3-pixel6-2560-low-drlr.json.gz",
+      "rawSha256": "7beb8e95c1de64cba852c798356a114e0082ae57ffd2ad2113a6a3c126bd222e"
+    },
+    {
+      "raw": "formal/29-1-1-pixel6-1920-high-subpasses.json.gz",
+      "rawSha256": "f2f143bcc521f1a541e64a7875403e9b80e8e2cc0a386d600fd6f9670c26d6f2"
+    },
+    {
+      "raw": "formal/29-1-2-pixel6-1920-high-drlr.json.gz",
+      "rawSha256": "d1793d15fd5bb8b324c0820357589a3c0022646195ac1e41a3312d7bd1cf60b0"
+    },
+    {
+      "raw": "formal/29-1-3-pixel6-1920-high-traditional.json.gz",
+      "rawSha256": "916bf0e82bf59a772709d058b06c4f41718ffa4a5879a50f59336f8de190c636"
+    },
+    {
+      "raw": "formal/30-1-1-rtx4060-1920-high-subpasses.json.gz",
+      "rawSha256": "f5080eda9cf0a548b900daee7c7ab542f5f0f94bdef2f15356fbe40a621d2f46"
+    },
+    {
+      "raw": "formal/30-1-2-rtx4060-1920-high-drlr.json.gz",
+      "rawSha256": "743ca870515d5ba871293c507ca4e584a8746f1179ec2af6f0fb2cca86ca669b"
+    },
+    {
+      "raw": "formal/30-1-3-rtx4060-1920-high-traditional.json.gz",
+      "rawSha256": "83326ee48152343ca09730a8c5ee72507044a73221bc1851652e49015504a969"
+    }
+  ]
+}

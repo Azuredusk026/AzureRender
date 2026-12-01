@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-25",
+  "entry": "experiments/thesis/tools/artifact_budget.py",
+  "cwd": "D:\\Projects\\FYP-coordination",
+  "sharedCli": "D:\\Projects\\FYP\\Project\\AzureRender\\tools\\artifact_budget.py",
+  "sharedCliSHA256": "3e807ea20c4adb46fb48dd1414cb76623a9b29abf4acf86013e9b1c1da4d625f",
+  "checks": [
+    {
+      "args": [
+        "--planned-bytes",
+        "262144"
+      ],
+      "exitCode": 0,
+      "result": {
+        "allowed": true,
+        "reasons": [],
+        "totalBytes": 1024208138240,
+        "freeBytes": 209290219520,
+        "usedBytes": 0,
+        "plannedBytes": 262144,
+        "quotaBytes": null,
+        "reserveBytes": 214748364800,
+        "diagnostic": false,
+        "managedPool": {
+          "allowed": true,
+          "reasons": [],
+          "reservedBytes": 27129195572,
+          "projectedBytes": 27129457716,
+          "limitBytes": null
+        }
+      }
+    },
+    {
+      "args": [
+        "--planned-bytes",
+        "1099511627776"
+      ],
+      "exitCode": 2,
+      "result": {
+        "allowed": false,
+        "reasons": [
+          "insufficient-space"
+        ],
+        "totalBytes": 1024208138240,
+        "freeBytes": 209290219520,
+        "usedBytes": 0,
+        "plannedBytes": 1099511627776,
+        "quotaBytes": null,
+        "reserveBytes": 214748364800,
+        "diagnostic": false,
+        "managedPool": {
+          "allowed": true,
+          "reasons": [],
+          "reservedBytes": 27129195572,
+          "projectedBytes": 1126640823348,
+          "limitBytes": null
+        }
+      }
+    },
+    {
+      "args": [
+        "--run",
+        "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261112-215615-thesis-pixel6-experiment-b05cd7",
+        "--planned-bytes",
+        "8388608"
+      ],
+      "exitCode": 0,
+      "result": {
+        "allowed": true,
+        "reasons": [],
+        "totalBytes": 1024208138240,
+        "freeBytes": 209278844928,
+        "usedBytes": 1409254,
+        "plannedBytes": 8388608,
+        "quotaBytes": null,
+        "reserveBytes": 214748364800,
+        "diagnostic": false,
+        "managedPool": {
+          "allowed": true,
+          "reasons": [],
+          "reservedBytes": 27129195572,
+          "projectedBytes": 27129195572,
+          "limitBytes": null
+        }
+      }
+    }
+  ],
+  "protectedInputs": [
+    "20261109-220112-thesis-qualification-21b89c",
+    "20261109-222605-thesis-mobile-qualification-2ad915"
+  ],
+  "verifiedFrozenInputs": {
+    "formal-plan.json": "140dfd0ced619d03b4d00ceccb9b9b67afe2961c21d8e8083e9ff98d2fa1c827",
+    "formal-index.json": "189e9c8f827e9d9ebc27df52512107b32d48fb9e7b0195ffb32eea17ba934d27",
+    "pause-checkpoint.json": "89b948d67aa9d872b4be50c65e90dba6ecc23e559b92538eec58c50027c9e33b"
+  }
+}

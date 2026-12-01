@@ -19,6 +19,7 @@ $audit = 'D:/Projects/FYP-worktrees/thesis-paths/Project/AzureRender/experiments
 
 复核结果为 `paused-checkpoint: verified 90 runs, 30/40 blocks, 90000 measured frames, 0 rejected blocks`。
 受管目录持有桌面和 Android 两个原始构建输入的有效引用。
+2026 年 11 月 25 日的离线核对确认两端基准二进制、冻结采集脚本及七份着色器摘要均匹配，活动任务仍持有两个构建输入的引用。该核对覆盖本机恢复输入，设备与运行时环境资格按下节执行。 [离线恢复输入记录](../evidence/2026-11-25-checkpoint-report/resume-inputs.json)
 
 ## 采集条件
 
@@ -28,7 +29,7 @@ $audit = 'D:/Projects/FYP-worktrees/thesis-paths/Project/AzureRender/experiments
 4. 核对检查点审计退出码为 0，使用共享调度提交一个正式测量批次。将队列命令和采集脚本放在同一正式窗口执行。
 
 ```powershell
-& $py -B "$engine/tools/artifact_budget.py" --run $run --planned-bytes 8388608
+& $py -B (Join-Path (Split-Path $audit) 'artifact_budget.py') --run $run --planned-bytes 8388608
 if ($LASTEXITCODE -ne 0) { throw '受管任务预算检查失败' }
 if ([string]::IsNullOrWhiteSpace($serial)) { throw '需要原 Pixel 6 的 ADB 序列号' }
 $owner = '01a1c099-cf1e-7dd1-9229-d37bfb9bc82c'
