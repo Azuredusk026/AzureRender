@@ -791,10 +791,22 @@ def restore(build, name):
 
 
 def measure(path):
+    root = real_path(path)
+    if not root.is_dir():
+        raise FileNotFoundError('Task directory is missing: ' + str(root))
+    identity = root.stat()
+    for attempt in range(3):
+        try:
+            return _measure_tree(root, identity)
+        except PermissionError as error:
+            if getattr(error, 'winerror', None) != 5 or attempt == 2:
+                raise
+            # Windows can deny enumeration briefly while a child directory is deleted.
+            time.sleep(0.05)
+
+
+def _measure_tree(root, identity):
     total = 0
-    root=real_path(path)
-    if not root.is_dir():raise FileNotFoundError('Task directory is missing: '+str(root))
-    identity=root.stat()
     pending=[root];directories=[]
     def inspect(info,name):
         if stat.S_ISLNK(info.st_mode) or getattr(info,'st_file_attributes',0)&1024:

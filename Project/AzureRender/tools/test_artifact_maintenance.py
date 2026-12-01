@@ -59,11 +59,35 @@ class MaintenanceTests(unittest.TestCase):
     def test_measure_rejects_a_missing_task_root(self):
         with self.assertRaises(FileNotFoundError):maintenance.measure(self.build/'runs'/'absent')
 
+    def test_measure_retries_when_windows_removes_a_busy_temporary_directory(self):
+        root = self.build / 'runs' / 'deleting-directory'
+        busy = root / 'busy'
+        busy.mkdir(parents=True)
+        (root / 'retained.bin').write_bytes(b'retained')
+        scan = os.scandir
+
+        def enumerate_directory(directory):
+            if Path(directory) == busy:
+                busy.rmdir()
+                error = PermissionError('Windows directory is being removed')
+                error.winerror = 5
+                raise error
+            return scan(directory)
+
+        with patch.object(os, 'scandir', side_effect=enumerate_directory):
+            self.assertEqual(maintenance.measure(root), 8)
+
     def test_measure_rejects_nested_git_and_unreadable_directories(self):
         path=self.build/'runs'/'protected-scan';path.mkdir();(path/'.git').mkdir()
         with self.assertRaises(ValueError):maintenance.measure(path)
         with patch.object(os,'scandir',side_effect=PermissionError('Unreadable task')):
             with self.assertRaises(PermissionError):maintenance.measure(path)
+
+        error = PermissionError('Windows directory remains unreadable')
+        error.winerror = 5
+        with patch.object(os, 'scandir', side_effect=error):
+            with self.assertRaises(PermissionError):
+                maintenance.measure(path)
 
     def test_measure_rejects_directory_junctions(self):
         path=self.create(recovery=False);outside=self.root/'measure-outside';outside.mkdir()
