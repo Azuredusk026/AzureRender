@@ -176,3 +176,8 @@ python -B tools/build_color_wheel_lut.py --input wheels.json --output weather.az
 生成器使用完整对数输入域，输出为线性浮点 RGB。
 来源字段保存输入配置摘要，证据等级为候选。
 天气参数和适用范围见[房间颜色分级](../acceptance/nr/evidence/2026-11-25/room-weather-grading/README.md)。
+
+可选的 `colorBoost` 在线性颜色进入三色轮前生效。
+对象包含 `brightness`、`contrast` 和 `saturation`。
+亮度范围为 0 至 2，对比度为 0.5 至 1.5，颜色强度为 −2 至 3。
+中性参数依次为 1、1、0。颜色强度为零时保留各通道比例。

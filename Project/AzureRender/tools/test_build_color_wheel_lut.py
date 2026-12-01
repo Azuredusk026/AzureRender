@@ -36,6 +36,25 @@ class ColorWheelTests(unittest.TestCase):
         for key,value in [('dimension',1),('toneMapping','unknown'),('gamma',[1,2]),('gain',[1,float('nan'),1,0])]:
             with self.subTest(key=key),self.assertRaises(ValueError):build_lut(dict(cfg,**{key:value}))
 
+    def test_color_boost_before_wheels(self):
+        cfg = config()
+        neutral = dict(brightness=1, contrast=1, saturation=0)
+        np.testing.assert_array_equal(build_lut(cfg), build_lut(dict(cfg, colorBoost=neutral)))
+        cfg.update(colorBoost=dict(brightness=0.63, contrast=0.916, saturation=1.2),
+                   lift=[1, 1, 1, 0.08])
+        grid = build_lut(cfg)
+        q = np.array([15, 13, 10])
+        rgb = (10 ** ((q / 31 - 0.3860360085964203) / 0.244160994887352)
+               - 0.047995999455451965) / 5.555555820465088
+        luma = rgb @ [0.299, 0.587, 0.114]
+        chroma = 1.2 * (1 - min(1, np.ptp(rgb)))
+        boosted = rgb * (1 + chroma * (rgb - luma))
+        expected = 0.63 * ((boosted - 0.5) * (1 + (0.916 - 1) / 2.2) + 0.5)
+        np.testing.assert_allclose(grid[13, 10 * 32 + 15, :3], expected + 0.08, atol=1e-6)
+        for invalid in (None, {}, dict(neutral, brightness=True), dict(neutral, saturation=4)):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build_lut(dict(cfg, colorBoost=invalid))
+
     def test_cli_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'grade.json';out=Path(tmp)/'grade.azlut';src.write_text(json.dumps(config()))

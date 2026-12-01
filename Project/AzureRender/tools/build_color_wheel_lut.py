@@ -34,9 +34,25 @@ def prepare_wheels(config):
     return prepared
 
 
+def apply_color_boost(linear, settings):
+    limits = {'brightness': (0, 2), 'contrast': (0.5, 1.5), 'saturation': (-2, 3)}
+    if not isinstance(settings, dict) or settings.keys() != limits.keys():
+        raise ValueError('colorBoost requires brightness, contrast and saturation')
+    for name, (low, high) in limits.items():
+        value = settings[name]
+        if type(value) not in (int, float) or not low <= value <= high:
+            raise ValueError(f'{name} must be a number in [{low},{high}]')
+    chroma = np.clip(np.ptp(linear, axis=-1, keepdims=True), 0, 1)
+    strength = settings['saturation'] * (1 - chroma)
+    luma = linear @ [0.299, 0.587, 0.114]
+    colored = linear * (1 + strength * (linear - luma[..., None]))
+    contrast = 1 + (settings['contrast'] - 1) / 2.2
+    return settings['brightness'] * (colored * contrast + 0.5 * (1 - contrast))
+
+
 def build_lut(config):
     expected = {'schemaVersion', 'dimension', 'toneMapping', 'lift', 'gamma', 'gain'}
-    if (not isinstance(config, dict) or set(config) != expected
+    if (not isinstance(config, dict) or set(config) - {'colorBoost'} != expected
             or type(config['schemaVersion']) is not int or config['schemaVersion'] != 1):
         raise ValueError('Invalid color wheel configuration')
     size = config['dimension']
@@ -49,6 +65,8 @@ def build_lut(config):
     green, blue, red = np.indices((size, size, size))
     coordinates = np.stack((red, green, blue), axis=-1) / (size - 1)
     linear = np.maximum(0, decode_logc3(coordinates))
+    if 'colorBoost' in config:
+        linear = apply_color_boost(linear, config['colorBoost'])
     lifted = np.maximum(0, linear * gain + lift)
     # Clipped output is bounded above at one. The fitted curve saturates by 8.
     # Bounding its input in log space keeps aggressive legal gamma values finite.
