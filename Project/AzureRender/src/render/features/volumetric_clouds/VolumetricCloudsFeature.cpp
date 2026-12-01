@@ -82,7 +82,7 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
     frame_.wind={std::cos(angle)*settings_.windSpeedMetersPerSecond,std::sin(angle)*settings_.windSpeedMetersPerSecond,float(settings_.maxSteps),0};
     frame_.sun=asVector(lighting.direction,0);frame_.irradiance=asVector(lighting.irradiance,0);
     frame_.curvature={settings_.earthCurvature?settings_.planetRadiusMeters:0.F,settings_.altitudeDistortion,settings_.densityMultiplier,float(settings_.lightSteps)};
-    frame_.scattering={settings_.powderEffectIntensity,settings_.multiScattering,0,0};
+    frame_.scattering={settings_.powderEffectIntensity,settings_.multiScattering,1.F/settings_.shapeScale,0};
     frame_.tint=asVector(settings_.scatteringTint,0);
     frame_.shadow={settings_.shadowSpanMeters,0,0,0};
     const float dt=time_-previous_.eyeTime[3];

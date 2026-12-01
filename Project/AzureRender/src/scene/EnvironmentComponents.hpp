@@ -31,6 +31,7 @@ struct AtmosphereComponent {
     float ozoneHalfWidthMeters = 15000.F;
     // World-space unit direction from the observer toward the sun, with +Y up.
     std::array<float, 3> sunDirection{0.F, 1.F, 0.F};
+    float sunDiskRadiusDegrees = .31225355F;
     // Linear RGB irradiance in W/m² and dimensionless linear RGB reflectance.
     std::array<float, 3> solarIrradiance{1.F, 1.F, 1.F};
     std::array<float, 3> groundAlbedo{.25F, .25F, .25F};
@@ -55,6 +56,8 @@ struct OceanSurfaceComponent {
     float choppiness = 1.4F;
     float foamPersistence = .5F;
     float absorptionDistance = 3.6F;
+    float surfaceRoughness = .14F;
+    float skyReflectionStrength = 1.F;
     std::array<float,3> refractionColor = {.20F,.95F,1.F};
     std::array<float,3> scatteringColor = {.002F,.022F,.028F};
     float heightScattering = .35F;
@@ -87,6 +90,7 @@ struct VolumetricCloudComponent {
     float baseAltitudeMeters = 1200.F;
     float layerThicknessMeters = 7000.F;
     float coverage = .45F;
+    float shapeScale = 1.F;
     float extinctionPerMeter = .001F;
     float windSpeedMetersPerSecond = 10.F;
     float windDirectionDegrees = 0.F;

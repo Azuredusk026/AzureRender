@@ -24,10 +24,11 @@
           "data": {
             "enabled": true,
             "sunDirection": [
-              -0.141923,
-              0.275637,
-              -0.950729
+              0.0899,
+              0.291,
+              -0.9525
             ],
+            "sunDiskRadiusDegrees": 4.9,
             "solarIrradiance": [
               4.3,
               4.1,
@@ -46,13 +47,25 @@
           "type": "azure.ocean-surface",
           "version": 1,
           "data": {
-            "waveHeightMeters": 2.0,
-            "patchLengthMeters": 4.7,
-            "shortWaveFadeMeters": 0.020,
-            "choppiness": 1.4,
-            "swellStrength": 1.0,
-            "swellSteepness": 0.65,
-            "foamPersistence": 0.5
+            "waveHeightMeters": 1.75,
+            "patchLengthMeters": 3.6,
+            "cascadeCount": 4,
+            "shortWaveFadeMeters": 0.014,
+            "windDirectionDegrees": -16,
+            "secondarySwellWeight": 0.48,
+            "secondaryDirectionDegrees": 58,
+            "choppiness": 1.05,
+            "swellStrength": 0.8,
+            "swellShortestMeters": 16,
+            "swellLongestMeters": 110,
+            "swellSteepness": 0.82,
+            "foamPersistence": 0.36,
+            "surfaceRoughness": 0.26,
+            "skyReflectionStrength": 0.57,
+            "refractionColor": [0.35, 0.71, 0.59],
+            "scatteringColor": [0.012, 0.020, 0.017],
+            "heightScattering": 0.36,
+            "directLightTipScattering": 0.92
           }
         }
       }
@@ -65,10 +78,13 @@
           "type": "azure.volumetric-cloud",
           "version": 1,
           "data": {
-            "coverage": 0.51,
-            "baseAltitudeMeters": 1100,
-            "layerThicknessMeters": 2450,
-            "extinctionPerMeter": 0.0019
+            "coverage": 0.64,
+            "shapeScale": 0.33,
+            "baseAltitudeMeters": 820,
+            "layerThicknessMeters": 850,
+            "densityMultiplier": 0.70,
+            "extinctionPerMeter": 0.0028,
+            "scatteringTint": [0.94, 0.95, 0.98]
           }
         }
       }
@@ -83,11 +99,11 @@
           "data": {
             "translation": [
               0,
-              4,
+              3.6,
               18
             ],
             "rotation": [
-              -3,
+              5.142765,
               0,
               0
             ]

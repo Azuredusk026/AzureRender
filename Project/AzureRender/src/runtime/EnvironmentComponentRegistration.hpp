@@ -36,6 +36,7 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("ozoneCenterMeters", "臭氧层中心高度", &T::ozoneCenterMeters, 0, 1e+09, "m", 0),
             field("ozoneHalfWidthMeters", "臭氧层半宽", &T::ozoneHalfWidthMeters, 1, 1e+09, "m", 0),
             std::move(sun),
+            field("sunDiskRadiusDegrees", "日轮角半径", &T::sunDiskRadiusDegrees, 0.05, 12, "°", 3),
             field("solarIrradiance", "太阳辐照度", &T::solarIrradiance, 0, 10000, "W/m²", 3),
             field("groundAlbedo", "地表反照率", &T::groundAlbedo, 0, 1, "", 3)
         }));
@@ -59,6 +60,8 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("shortWaveFadeMeters", "短波衰减长度", &T::shortWaveFadeMeters, 0, 5, "m", 2),
             field("foamPersistence", "泡沫持续时间", &T::foamPersistence, 0.02, 10, "s", 2),
             field("absorptionDistance", "海水吸收距离", &T::absorptionDistance, 0.05, 150, "m", 2),
+            field("surfaceRoughness", "水面粗糙度", &T::surfaceRoughness, 0.025, 1, "", 3),
+            field("skyReflectionStrength", "天空反射强度", &T::skyReflectionStrength, 0, 1, "", 2),
             field("refractionColor", "海水透射色", &T::refractionColor, 0.001, 1, "", 3),
             field("scatteringColor", "海水散射色", &T::scatteringColor, 0, 1, "", 3),
             field("heightScattering", "波高散射", &T::heightScattering, 0, 2, "", 2),
@@ -91,6 +94,7 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("baseAltitudeMeters", "云底高度", &T::baseAltitudeMeters, 0, 30000, "m", 0),
             field("layerThicknessMeters", "云层厚度", &T::layerThicknessMeters, 1, 20000, "m", 0),
             field("coverage", "云量", &T::coverage, 0, 1, "", 3),
+            field("shapeScale", "云形水平尺度倍率", &T::shapeScale, 0.25, 4, "", 2),
             field("extinctionPerMeter", "消光系数", &T::extinctionPerMeter, 0, 1, "m⁻¹", 6),
             field("windSpeedMetersPerSecond", "云层风速", &T::windSpeedMetersPerSecond, 0, 150, "m/s", 1),
             field("windDirectionDegrees", "风向", &T::windDirectionDegrees, -180, 180, "°", 1),

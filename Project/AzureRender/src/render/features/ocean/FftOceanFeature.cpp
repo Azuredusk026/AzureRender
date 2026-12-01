@@ -154,7 +154,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     const float angle=settings_.windDirectionDegrees*.01745329252F;
     SurfaceParameters parameters{matrices.inverseViewProjection,ocean::makeGerstnerWaves(settings_),
         {settings_.absorptionDistance,settings_.waterDepthMeters,settings_.waveHeightMeters,seconds_},
-        {rc[0],rc[1],rc[2],0},{sc[0],sc[1],sc[2],0},
+        {rc[0],rc[1],rc[2],settings_.surfaceRoughness},
+        {sc[0],sc[1],sc[2],settings_.skyReflectionStrength},
         {settings_.heightScattering,settings_.displacementScattering,settings_.directLightTipScattering,settings_.directLightBodyScattering},
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
         {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,

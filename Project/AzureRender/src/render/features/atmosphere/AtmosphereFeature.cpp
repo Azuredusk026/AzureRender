@@ -84,7 +84,9 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     drawBindings_->image(slot,1,light->aerialPerspective.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,2,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
-    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,pack(camera_.position,1),
+    constexpr float radiansPerDegree = .01745329252F;
+    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,
+                  pack(camera_.position,settings_.sunDiskRadiusDegrees*radiansPerDegree),
                   pack(settings_.sunDirection,settings_.mieAnisotropy),pack(settings_.solarIrradiance,0)};
     for (unsigned i=0;i<3;++i) {
         const float verticalDepth=settings_.rayleighScatteringPerMeter[i]*settings_.rayleighScaleHeightMeters

@@ -287,12 +287,18 @@ void builtinIds() {
     environment.id = "ocean";
     auto ocean = runtimeComponentRegistry().defaults(OceanSurfaceComponent::kTypeId);
     ocean["data"]["waveHeightMeters"] = 2.5;
+    ocean["data"]["surfaceRoughness"] = .21;
+    ocean["data"]["skyReflectionStrength"] = .55;
     auto atmosphere=runtimeComponentRegistry().defaults(AtmosphereComponent::kTypeId);
     atmosphere["data"]["enabled"]=true;
     atmosphere["data"]["driveDirectionalLight"]=true;
     atmosphere["data"]["sunDirection"]={0.,.6,-.8};
+    atmosphere["data"]["sunDiskRadiusDegrees"] = 5.0;
+    auto clouds = runtimeComponentRegistry().defaults(VolumetricCloudComponent::kTypeId);
+    clouds["data"]["shapeScale"] = .42;
     environment.renderComponents=runtimeComponentRegistry().projectRenderComponents({
-        {OceanSurfaceComponent::kTypeId,ocean},{AtmosphereComponent::kTypeId,atmosphere}});
+        {OceanSurfaceComponent::kTypeId,ocean},{AtmosphereComponent::kTypeId,atmosphere},
+        {VolumetricCloudComponent::kTypeId,clouds}});
     scene.nodes.push_back(environment);
     SceneLight sun;sun.id="sun";sun.nodeId=environment.id;sun.shape.type=LightKind::Directional;
     scene.lights.push_back(sun);
@@ -306,6 +312,14 @@ void builtinIds() {
     const auto projected = snapshot.nodes.at(0).renderComponents;
     require(projected && projected->get<OceanSurfaceComponent>() && projected->get<OceanSurfaceComponent>()->waveHeightMeters == 2.5F,
             "Authored ocean component did not reach the reopened render scene");
+    require(projected->get<OceanSurfaceComponent>()->surfaceRoughness == .21F
+                && projected->get<OceanSurfaceComponent>()->skyReflectionStrength == .55F,
+            "Authored water optics did not reach the reopened render scene");
+    const auto authoredAtmosphere = projected->get<AtmosphereComponent>();
+    const auto authoredClouds = projected->get<VolumetricCloudComponent>();
+    require(authoredAtmosphere && authoredAtmosphere->sunDiskRadiusDegrees == 5.F
+                && authoredClouds && authoredClouds->shapeScale == .42F,
+            "Authored sky parameters did not reach the reopened render scene");
     require(reopened.renderSettings.pipeline == settings.pipeline, "Scene document lost its selected features");
     const auto registry = BuiltinRendererCatalog::createRegistry();
     for (const auto id : {"character", "blackhole", "sample", "pathtracing"}) {

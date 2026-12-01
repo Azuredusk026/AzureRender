@@ -18,7 +18,7 @@ void main() {
         vec3 sun=normalize(p.sun.xyz);
         float angle=atan(length(cross(dir,sun)),dot(dir,sun));
         float aa=max(.00008,.5*fwidth(angle));
-        const float radius=.00545;
+        float radius=p.observer.w;
         float disk=1.-smoothstep(radius-aa,radius+aa,angle);
         float halo=exp(-max(0.,angle-radius)/.0075);
         float g=clamp(p.sun.w+.12,0.,.96);

@@ -24,15 +24,17 @@ float cloudBase(vec3 world,out vec3 point,out float height) {
     if(height<=0.||height>=1.||cloud.layer.z<=0.)return 0.;
     point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
-    vec3 weather=textureLod(weatherMap,point.xz/32000.+vec2(.29,.42),0.).rgb;
+    float horizontalFrequency=cloud.scattering.z;
+    vec3 weather=textureLod(weatherMap,point.xz*sqrt(horizontalFrequency)/32000.+vec2(.29,.42),0.).rgb;
     float top=(.50+.50*weather.g)*(.22+.78*weather.b);
     float envelope=smoothstep(0.,.10,height)*(1.-smoothstep(top*.55,top,height));
     float scale=envelope*mix(.55,1.12,weather.b);
     float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
     // Both normalized shape channels are bounded by one.
     if(scale*(1.+.16*(1.-.48))<=threshold)return 0.;
-    vec3 warp=textureLod(detailNoise,point/3100.+.23,0.).rgb-.48;
-    vec4 shape=textureLod(shapeNoise,point*vec3(1.,.68,1.)/5100.+.16*warp,0.);
+    vec3 shapePoint=point*vec3(horizontalFrequency,1.,horizontalFrequency);
+    vec3 warp=textureLod(detailNoise,shapePoint/3100.+.23,0.).rgb-.48;
+    vec4 shape=textureLod(shapeNoise,shapePoint*vec3(1.,.68,1.)/5100.+.16*warp,0.);
     float body=(shape.r+.16*(shape.b-.48))*scale;
     return clamp((body-threshold)/(1.-threshold),0.,1.);
 }
