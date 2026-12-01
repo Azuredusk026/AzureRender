@@ -18,6 +18,57 @@ struct TestRenderer: Rml::RenderInterface {
     unsigned imageLoads=0;
     std::string lastImage;
 };
+static void testVerticalNavigation(const std::filesystem::path& folder,
+                                   const std::filesystem::path& font,
+                                   TestRenderer& renderer) {
+    const auto document = folder / "vertical-navigation.rml";
+    std::ofstream(document) << R"(<rml><head><style>
+        body { font-family: LatoLatin; }
+        button { display: block; tab-index: auto; }
+        #first { nav-down: #second; }
+        #second { nav-up: #first; }
+        </style></head><body>
+        <button id="first" data-action="first">First</button>
+        <button id="second" data-action="second">Second</button>
+        </body></rml>)";
+
+    std::string action;
+    unsigned actionCount = 0;
+    azurerender::GameUi ui(document, font, renderer);
+    ui.update(1.0 / 60.0);
+    ui.focus("first");
+    ui.setActionHandler([&](std::string value) {
+        action = value;
+        ++actionCount;
+    });
+
+    constexpr int enter = 257;
+    constexpr int down = 264;
+    constexpr int up = 265;
+    const auto press = [&](int key) {
+        ui.key(key, true);
+        ui.key(key, false);
+        ui.update(1.0 / 60.0);
+    };
+    const auto verifyStep = [&](const char* step, int key, bool routed, const char* focused) {
+        if (ui.wantsNavigationKey(key) != routed)
+            throw std::runtime_error(std::string(step) + ": unexpected key ownership");
+        actionCount = 0;
+        press(key);
+        if (actionCount != 0)
+            throw std::runtime_error(std::string(step) + ": direction key dispatched an action");
+        press(enter);
+        if (actionCount != 1 || action != focused)
+            throw std::runtime_error(std::string(step) + ": Enter did not activate the expected focus");
+    };
+
+    verifyStep("Up at the first button", up, false, "first");
+    verifyStep("Down to the second button", down, true, "second");
+    verifyStep("Down at the second button", down, false, "second");
+    verifyStep("Up to the first button", up, true, "first");
+    std::cout << "GameUi vertical navigation passed four focus and action checks\n";
+}
+
 int main(int argc,char** argv){
  if(argc!=3)return 2;
  try{TestRenderer renderer;azurerender::GameUi ui(argv[1],argv[2],renderer);
@@ -108,6 +159,7 @@ int main(int argc,char** argv){
    study.key(257,true);study.key(257,false);
    if(action!="open")throw std::runtime_error("Enter must return to the original trigger");
   }
+  testVerticalNavigation(folder, font, renderer);
   const auto scrollDocument=folder/"wheel.rml";
   std::ofstream(scrollDocument)<<R"(<rml><head><style>
       #scroll { position:absolute;left:20px;top:20px;width:160px;height:100px;overflow-y:scroll; }

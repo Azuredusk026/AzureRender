@@ -103,6 +103,10 @@ python tools/test_game_presentation.py --executable build/ninja-msvc-debug/Azure
 
 编辑任务验证导入、编辑、历史、保存、运行、脚本修复、切关和停止。图像任务比较实际状态动画与界面合成。单元验证覆盖导入取消、Prefab、基础项目兼容、混音与资源退休。
 
+游戏呈现回放在一份隔离工程中依次验证三种状态。
+各轮从同一份关卡原文设置动画和界面，复用本次回放的资产缓存。
+源工程的缓存留在原目录，回放收据记录工程副本数。
+
 `build` 命令接收 `install`、`output` 和可选 `replace`。`wait-build` 按帧等待异步构建，并检查发布结果。自动化任务完成后结束烟雾运行，完整流程见 [Windows 游戏发布](game-publishing.md)。
 
 `level` 请求切换至 `value` 指定的关卡。`wait-level` 按帧等待该关卡提交。加载失败使自动化命令报错，后续命令在就绪后执行。

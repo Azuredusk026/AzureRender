@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "activeRelease": "ebbea0031d41a0b109ccb1c4cf09dd0ab234da88",
+  "candidateBase": "4570ebe5a95c1b6616e4d68738d223bf044e34cb",
+  "integratedClockCommit": "2603956b42b3c9292e1a4cb18c6b4cf9fa0e5369",
+  "historicalBatch": {
+    "id": 3330,
+    "registeredTestsSHA256": "cdccaeb472517a1376dc9a21f0a06fac8424331ecc85222ade884ceadd583fac",
+    "traceSHA256": "d2f4f2e24342a374fd384fc7794136810a779602a22464a35da30d4e7dfac79a",
+    "sealSHA256": "07eede8b9720d0916d670a7840a11063dae62c84c14d84c651922517fa39c51a"
+  },
+  "activeReceiptSHA256": {
+    "reversiblePropVerification": "71d275c525831e1417971755fcfb4d06440036860db309c99882170c6f77d1c8",
+    "reversibleActionClockVerification": "a744cb4645506796804f7b1d4af1df943ee913981e1bf1afde088ea351bd59c3"
+  },
+  "historicalNativeReplay": {
+    "framesPerHost": 164,
+    "hingeDirections": [
+      1,
+      -1,
+      1,
+      -1
+    ],
+    "interruptionFrames": [
+      27,
+      42
+    ],
+    "matchingPackageCaptures": 7
+  },
+  "verification": {
+    "run": "20261201-022500-editor-animation-disk-reopen-c8f0b2",
+    "configuration": "Release",
+    "passed": 7,
+    "failed": 0,
+    "registeredTestsSHA256": "9db16594b85463bd10f6a84978ab61f7aef4578d7f6ba0b43ef8bb2f0bc7b9f1",
+    "testBinariesSHA256": {
+      "AzureEngine.GameplayPresentation": "24077af9f9c4b813b0182fd7c0e79fd6759029c7af79e094fdd101f62e22edc5",
+      "AzureEngine.ScriptRuntime": "c85cdb4617e837ead18274bef042ba8749fd560620004ed3c76ec86a3d3639ec",
+      "AzureEngine.PropEventTrack": "45f5a7aaba5e9fb2c7537e6201e26e39e5c9f8cf7a6f5656f7b932464416a53a",
+      "AzureEngine.ThirdPerson": "8458f8f41d986627835cb7213619b12193476c194a5ea3a45919e7025fdb5a13",
+      "AzureEngine.Locomotion": "17c2633f8c01575d7ffa2566d621c513611c5bfeba86fc7fe07702ce358f41c2",
+      "AzureRender.AnimationPose": "35536f01073e31b4957041de3a803d550a1e5e5e758b5a7aaf2bffe758f2bda2",
+      "AzureRender.ExpressionPose": "23b32f38a4cf9e391cfe4be39d24ad851865fb15da6782b0f7ee75accc032e95"
+    },
+    "propTestLink": {
+      "catalog": "D:\\Projects\\FYP-worktrees\\nr-integration-verified\\Project\\AzureRender\\build\\catalog-standard",
+      "librariesSHA256": {
+        "AzureProjectRuntime.lib": "a86c95c866986995a38f9809ecc02e2cf7f89a0457d1c3465fac489eb32a8b33",
+        "AzureGameplay.lib": "2790fe6b59760434f9f8b7cea5ec63e11cfc67b123426103db61286ce68bec78",
+        "AzureLuaScripting.lib": "3b8cfdf6879720b620cf19b11667958d83c2343c84c04f64c13386621fbe7b8a",
+        "AzureScriptingHost.lib": "2959b268fda0a7c5f13aebc6797636338fb9b094dca6a3aaff291883ffe6db67",
+        "AzureRuntime.lib": "e7c0b9cd8cb6d292c3491a335c08de48a5adf1877bdde916c23beb08fc43dc81",
+        "AzureRenderCore.lib": "f6727dfdaa0a33640e63f3fa946e8f413e9613d1fe959d21acfb513c677260f4",
+        "AzureReflection.lib": "58851014d04b22d1b3cfadfd878598898f2e0aea788c870ba653612399f50f97",
+        "AzurePlatform.lib": "7667b9057b724f21b1a3a0b16a3c0afd3d8e47fadd169bad66c51cb238f65b88",
+        "AzureFoundation.lib": "c33a99504e8f613c31ef13623e43394a4cf9ff9040e26cad6209b5ce8acb2349"
+      },
+      "executableSHA256": "45f5a7aaba5e9fb2c7537e6201e26e39e5c9f8cf7a6f5656f7b932464416a53a"
+    },
+    "trace": "prop-event-disk-reopen-trace.json",
+    "traceSHA256": "c56e3661b8a8f15b86241fc1bed69e1b9617e9e8bb9174a4fd3a5bd7693017ba",
+    "records": 86,
+    "activeRecords": 81,
+    "identicalInitialRecords": 82,
+    "maxRecalculationError": {
+      "clipSeconds": 2.220446049250313e-16,
+      "layerY": 1.986821490662649e-08,
+      "localX": 4.927317298619727e-08,
+      "markerWorldX": 7.152557368605983e-08
+    },
+    "motionReversalClockSeconds": [
+      [
+        0.5625,
+        0.0625,
+        0.25
+      ],
+      [
+        0.0625,
+        0,
+        0.125
+      ],
+      [
+        0.3125,
+        0.0625,
+        1
+      ]
+    ],
+    "reversalWallRemainderSeconds": 0.03125,
+    "reopenFrames": [
+      {
+        "clip": 0,
+        "level": "assets:/saved-prop-events.azurelevel",
+        "otherPropSeconds": 0.14166666666666666,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.016666666666666666,
+        "sourceSeconds": 0.0
+      },
+      {
+        "clip": 0,
+        "level": "assets:/saved-prop-events.azurelevel",
+        "otherPropSeconds": 0.15833333333333333,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.03333333333333333,
+        "sourceSeconds": 0.08333333333333333
+      },
+      {
+        "clip": 1,
+        "level": "assets:/saved-prop-events.azurelevel",
+        "otherPropSeconds": 0.175,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.016666666666666666,
+        "sourceSeconds": 0.1
+      },
+      {
+        "clip": 1,
+        "level": "assets:/saved-prop-events.azurelevel",
+        "otherPropSeconds": 0.19166666666666665,
+        "overlayActive": false,
+        "phase": "reopened",
+        "propSeconds": 0.03333333333333333,
+        "sourceSeconds": 0.1
+      }
+    ],
+    "capturedTraceSHA256": "f51233c84f622ebc346c087f4fdbc333f08f2ee73691cd463c8e75fdbe7a5d04"
+  }
+}

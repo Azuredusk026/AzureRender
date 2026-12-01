@@ -7,6 +7,24 @@ import subprocess
 import tempfile
 import numpy as np
 from PIL import Image
+from replay_project import stage_replay_project
+
+
+def staged_replays(source, root):
+    game = stage_replay_project(source, root / 'game')
+    level_path = game / 'assets' / 'courtyard.azurelevel'
+    authored_level = level_path.read_text(encoding='utf-8')
+    for name, state, ui in [('idle', 'idle', True), ('run', 'run', True), ('no-ui', 'idle', False)]:
+        level = json.loads(authored_level)
+        for node in level['nodes']:
+            components = node['components']
+            components.pop('azure.script', None)
+            components.pop('azure.character', None)
+            if node['id'] == 'hero':
+                components['azure.animator']['data']['state'] = state
+                components['azure.game-ui']['data']['enabled'] = ui
+        level_path.write_text(json.dumps(level), encoding='utf-8')
+        yield name, ui, game
 
 
 def main():
@@ -18,18 +36,7 @@ def main():
     results = {}
     with tempfile.TemporaryDirectory(prefix="azure_presentation_") as directory:
         root = pathlib.Path(directory)
-        for name, state, ui in [("idle", "idle", True), ("run", "run", True), ("no-ui", "idle", False)]:
-            game = root / name
-            shutil.copytree(args.project.resolve().parent, game)
-            level_path = game / "assets/courtyard.azurelevel"
-            level = json.loads(level_path.read_text(encoding="utf-8"))
-            for node in level["nodes"]:
-                node["components"].pop("azure.script", None)
-                node["components"].pop("azure.character", None)
-                if node["id"] == "hero":
-                    node["components"]["azure.animator"]["data"]["state"] = state
-                    node["components"]["azure.game-ui"]["data"]["enabled"] = ui
-            level_path.write_text(json.dumps(level), encoding="utf-8")
+        for name, ui, game in staged_replays(args.project.resolve().parent, root):
             capture = root / (name + "-capture")
             report = root / (name + "-report.json")
             result = subprocess.run([str(args.executable.resolve()), "--project", str(game / "project.azureproject"),
@@ -55,7 +62,7 @@ def main():
         changed_ui = int(np.count_nonzero(np.max(ui_difference[:250, :500], axis=2) > 3))
         assert changed_animation > 100, changed_animation
         assert changed_ui > 1000, changed_ui
-        evidence = {"animationChangedPixels": changed_animation, "uiChangedPixels": changed_ui}
+        evidence = {"animationChangedPixels": changed_animation, "uiChangedPixels": changed_ui, "projectCopies": 1}
         print(json.dumps(evidence))
         if args.output:
             (args.output / "summary.json").write_text(json.dumps(evidence, indent=2), encoding="utf-8")

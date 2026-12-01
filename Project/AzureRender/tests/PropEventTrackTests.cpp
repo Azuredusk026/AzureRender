@@ -1,6 +1,7 @@
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "animation/PresentedPose.hpp"
+#include "runtime/LevelSession.hpp"
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/ScriptRuntime.hpp"
 
@@ -87,22 +88,32 @@ end
                   {"name":"sweep-restart","clip":1,"loop":false},{"name":"hold","clip":2,"loop":true},
                   {"name":"return","clip":3,"loop":false}]
     })");
+    const auto registry = reflection::makeRuntimeRegistry();
+    const game::Script authoredDriver{"assets:/driver.lua",true};
+    const game::Animator signalAnimator{"assets:/prop-graph.json","idle",true};
+    auto otherAnimator = signalAnimator;
+    otherAnimator.startTime = .125F;
+    const Json level = {
+        {"schemaVersion",1}, {"id","prop-events"}, {"resources",Json::array()},
+        {"nodes",Json::array({
+            {{"id","driver"},{"components",{{"azure.script",registry.encode("azure.script",&authoredDriver)}}}},
+            {{"id","signal-arm"},{"components",{{"azure.animator",registry.encode("azure.animator",&signalAnimator)}}}},
+            {{"id","other-arm"},{"components",{{"azure.animator",registry.encode("azure.animator",&otherAnimator)}}}}
+        })}
+    };
+    write(root/"assets/prop-events.azurelevel",level.dump());
     auto project = Project::load(root/"project.azureproject");
-    AssetDatabase assets(project);
-    assets.refresh();
+    project.startupScene = "assets:/prop-events.azurelevel";
     RuntimeLifecycle runtime;
-    SceneDocument scene;
-    for (const char* name : {"driver","signal-arm","other-arm"}) {
-        SceneNode node;
-        node.id = name;
-        scene.nodes.push_back(node);
-    }
-    runtime.loadScene(scene);
+    LevelSession levels(project,runtime);
     runtime.start();
+    auto& assets = levels.assets();
     GameRuntime game(runtime);
     const auto owner = runtime.entity("driver");
     const auto prop = runtime.entity("signal-arm");
-    runtime.world().addComponent(owner,game::Script{"assets:/missing-driver.lua",true});
+    auto* driver = runtime.world().tryGet<game::Script>(owner);
+    require(driver && driver->asset == authoredDriver.asset,"The level must load the authored event driver");
+    driver->asset = "assets:/missing-driver.lua";
     {
         ScriptRuntime diagnostic(runtime,game,assets);
         diagnostic.update(step);
@@ -110,13 +121,7 @@ end
             diagnostic.errors().front().find("Missing prop node: missing")!=std::string::npos,
             "A missing binding must identify the target in the load error");
     }
-    runtime.world().removeComponent<game::Script>(owner);
-    const auto attach = [](RuntimeLifecycle& session) {
-        session.world().addComponent(session.entity("driver"),game::Script{"assets:/driver.lua",true});
-        for (const char* name : {"signal-arm","other-arm"})
-            session.world().addComponent(session.entity(name),game::Animator{"assets:/prop-graph.json","idle",true});
-    };
-    attach(runtime);
+    driver->asset = authoredDriver.asset;
     ScriptRuntime scripts(runtime,game,assets);
     PresentationRuntime presentation(runtime,assets,false);
     const auto model = testModel(cube);
@@ -179,37 +184,47 @@ end
     require(tick(54,3).clip==1,"A stale advance must not send a cancelled return event");
     require(std::abs(tick(6,4).time-step)<1e-10 && std::abs(tick(6,5).time-step)<1e-10,
             "Repeated cue generations must each restart the target clock");
-    require(tick(0,6).clip==1,"A pending cue must preserve the current clip until its trigger");
+    const auto pending = tick(0,6);
+    require(pending.clip==1 && std::abs(pending.time-2*step)<1e-10,
+            "A pending cue must preserve the current clip and advance its clock until the trigger");
+    levels.current().save(root/"assets/saved-prop-events.azurelevel");
     runtime.stop();
     presentation.update(0);
     require(presentation.animations().empty(),"Stopping must clear presented animation frames");
     rows.push_back({{"phase","stopped"},{"animationCount",presentation.animations().size()}});
 
     RuntimeLifecycle reopened;
-    reopened.loadScene(scene);
+    auto reopenedProject = Project::load(root/"project.azureproject");
+    reopenedProject.startupScene = "assets:/saved-prop-events.azurelevel";
+    LevelSession reopenedLevels(reopenedProject,reopened);
     reopened.start();
-    attach(reopened);
     GameRuntime newGame(reopened);
-    ScriptRuntime newScripts(reopened,newGame,assets);
-    PresentationRuntime newPresentation(reopened,assets,false);
-    for (int i : {0,5,6,6}) {
+    ScriptRuntime newScripts(reopened,newGame,reopenedLevels.assets());
+    PresentationRuntime newPresentation(reopened,reopenedLevels.assets(),false);
+    const std::array<int,4> reopenInputs{0,5,6,6};
+    for (std::size_t index=0;index<reopenInputs.size();++index) {
+        const int i = reopenInputs[index];
         auto* input = reopened.world().tryGet<ecs::TransformComponent>(reopened.entity("driver"));
         input->translation = {static_cast<float>(i),1,0};
         newScripts.update(step);
         newPresentation.update(step);
         require(newScripts.errors().empty() && newPresentation.errors().empty(),"Reopened fixture error");
         const NodeAnimationFrame* frame = nullptr;
-        for (const auto& candidate : newPresentation.animations())
+        const NodeAnimationFrame* other = nullptr;
+        for (const auto& candidate : newPresentation.animations()) {
             if (candidate.node == "signal-arm") frame = &candidate;
-        require(frame && frame->clip == (i<6 ? 0U : 1U) && !frame->expression,
-                "Reopened scene must start at idle and apply only the new cue and overlay state");
-        if (i == 6) {
-            const bool firstCue = rows.back().at("clip") == 0;
-            require(std::abs(frame->time - (firstCue ? step : 2*step)) < 1e-10,
-                    "Reopened cue must start once at the authored boundary");
+            if (candidate.node == "other-arm") other = &candidate;
         }
+        require(frame && frame->clip == (i<6 ? 0U : 1U) && !frame->expression,
+                "The saved level must reopen at idle and apply only the new cue");
+        const double expectedSeconds = (index%2+1)*step;
+        require(std::abs(frame->time-expectedSeconds)<1e-10,
+                "Reopened idle and cue clocks must each advance from their first frame");
+        require(other && other->clip==0 && std::abs(other->time-(otherAnimator.startTime+(index+1)*step))<1e-10,
+                "The untargeted animator must reopen at its authored offset and advance independently");
         rows.push_back({{"phase","reopened"},{"sourceSeconds",i*step},{"clip",frame->clip},
-                        {"propSeconds",frame->time},{"overlayActive",static_cast<bool>(frame->expression)}});
+                        {"propSeconds",frame->time},{"overlayActive",static_cast<bool>(frame->expression)},
+                        {"level",reopenedLevels.currentReference()},{"otherPropSeconds",other->time}});
     }
     return rows;
 }

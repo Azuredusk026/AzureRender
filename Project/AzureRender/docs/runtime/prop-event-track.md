@@ -12,6 +12,8 @@
 
 混合期间排队的动作在当前混合结束时启动。本帧剩余时间继续推进新动作。片段时钟按播放速率推进，混合按墙钟推进。选择当前状态会清除排队请求，并保留当前片段时钟。
 
+关卡保存记录编排的动画状态和初始片段时间。磁盘重开按这些值建立新会话。运行期间的提示队列、片段进度和运行时姿态层归属于各自会话。
+
 ## 本地回放
 
 `tools/test_reversible_prop_layers_player.py` 从公开立方体生成原创角色、提示物件和窗扇。固定输入回放开、反向关闭、重开、重复开和最终关闭，检查提示时钟、窗扇角度和渲染器实际使用的关节旋转。姿态采集由 `AZURE_RENDER_POSE_TRACE` 指定请求文件。请求声明帧上限及节点和关节范围，输出写入请求所在目录的 `pose-frames.jsonl`。
@@ -21,3 +23,5 @@
 [动画中断与重开收据](../acceptance/nr/evidence/2026-11-28/reversible-action-clock-7bd483a.json)
 
 [主线动画回归](../acceptance/nr/evidence/2026-11-28/reversible-action-clock-mainline.json)记录帧时钟、Lua 轨迹与三入口回放。
+
+[关卡磁盘重开收据](../acceptance/nr/evidence/2026-12-01/prop-event-disk-reopen.json)记录保存关卡后的状态、提示边界和片段时钟。

@@ -118,6 +118,8 @@ add_executable(AzurePhysicsInputTests tests/PhysicsInputTests.cpp)
 add_executable(AzureThirdPersonTests tests/ThirdPersonTests.cpp)
 target_link_libraries(AzureThirdPersonTests PRIVATE AzureProjectRuntime)
 add_test(NAME AzureEngine.ThirdPerson COMMAND AzureThirdPersonTests)
+add_test(NAME AzureTools.ThirdPersonCameraTrajectory
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_third_person_camera_trajectory.py")
 add_executable(AzureLocomotionTests tests/LocomotionTests.cpp)
 target_link_libraries(AzureLocomotionTests PRIVATE AzureProjectRuntime)
 add_test(NAME AzureEngine.Locomotion COMMAND AzureLocomotionTests)

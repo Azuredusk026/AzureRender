@@ -66,6 +66,13 @@ def case(folder, trajectory=None):
     frames=report["routeFrames"]
     if report.get("fixedSteps") not in (len(frames) - 1, len(frames)):
         raise ValueError("Camera clearance requires one simulation step per replay sample")
+    for expected, frame in enumerate(frames, start=1):
+        number = frame.get("frame")
+        if type(number) is not int or number != expected:
+            raise ValueError(
+                f"Camera clearance requires consecutive replay frame numbers starting at 1; "
+                f"expected {expected}, got {number!r}"
+            )
     events=read(folder/"input.json")["actions"]
     assert len(events)==report["replayedActions"]
     boxes=collision_boxes(folder/"game")
