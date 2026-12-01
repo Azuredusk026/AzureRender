@@ -333,6 +333,12 @@ void AzureRenderApp::initEditorUi() { applicationFrontend_->initializeInterface(
 void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     std::uint64_t renderedFrames = 0;
     const azurerender::FramePacingTimer pacingTimer;
+    std::filesystem::path timingCsvPath;
+    if (runOptions_.gpuTimingEnabled && !runOptions_.gpuTimingOutput.empty()) {
+        timingCsvPath = std::filesystem::u8path(runOptions_.gpuTimingOutput);
+        timingCsvPath.replace_extension(".csv");
+        gpuTimingCsv_.emplace(timingCsvPath);
+    }
     while (true) {
         if(applicationFrontend_->shouldClose())break;
         const auto hostFrameStart = std::chrono::steady_clock::now();
@@ -370,6 +376,14 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
              frame < kMaxFramesInFlight;
              ++frame) {
             collectGpuTiming(frame);
+        }
+        if (gpuTimingCsv_) {
+            gpuTimingCsv_->finish();
+            if (gpuTimingCsv_->failed()) {
+                azurerender::RuntimeDiagnostics::instance().warning(
+                    "gpu", "Incomplete GPU timing CSV: " + timingCsvPath.u8string());
+            }
+            gpuTimingCsv_.reset();
         }
         printGpuTimingSummary();
     }

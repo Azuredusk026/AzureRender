@@ -75,6 +75,10 @@ add_test(NAME AzureEngine.EditorWorkflow COMMAND AzureEditorWorkflowTests "${CMA
 add_executable(AzurePresentationRuntimeTests tests/PresentationRuntimeTests.cpp)
 target_link_libraries(AzurePresentationRuntimeTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.PresentationRuntime COMMAND AzurePresentationRuntimeTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/project.azureproject")
+add_executable(AzureSpeechInterruptionTests tests/SpeechInterruptionTests.cpp)
+target_link_libraries(AzureSpeechInterruptionTests PRIVATE AzureRuntime)
+add_test(NAME AzureEngine.SpeechInterruption COMMAND AzureSpeechInterruptionTests
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/project.azureproject")
 add_executable(AzureGameplayPresentationTests tests/GameplayPresentationTests.cpp)
 target_link_libraries(AzureGameplayPresentationTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.GameplayPresentation COMMAND AzureGameplayPresentationTests "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/gameplay/assets/portal.wav")
@@ -143,6 +147,10 @@ add_executable(AzureAnimationPoseTests tests/AnimationPoseTests.cpp)
 target_include_directories(AzureAnimationPoseTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureAnimationPoseTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.AnimationPose COMMAND AzureAnimationPoseTests)
+add_test(NAME AzureRender.PropHingePlayer
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_prop_hinge_player.py"
+        --probe $<TARGET_FILE:AzureAnimationPoseTests> --player $<TARGET_FILE:AzurePlayer>)
+set_tests_properties(AzureRender.PropHingePlayer PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
 add_executable(AzureThirdPersonGroundingProbe tools/measure_third_person_grounding.cpp)
 target_link_libraries(AzureThirdPersonGroundingProbe PRIVATE AzureRenderCore)
 add_executable(AzureNodeOpacityTests tests/NodeOpacityTests.cpp)
@@ -212,6 +220,8 @@ add_test(NAME AzureEngine.LocomotionBlendGpu COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tools/native_render/locomotion_blend_lab.py" --player "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureEngine.LocomotionBlendGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 360)
 add_test(NAME AzureEngine.AnimationRetarget COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_animation_retarget.py")
+add_test(NAME AzureEngine.AnimationReplayChecks COMMAND "${Python3_EXECUTABLE}" -B
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_animation_replay_checks.py")
 add_test(NAME AzureEngine.SourceSkinRestore COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_skin_restore.py")
 add_test(NAME AzureEngine.GamePackageRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_game_package_rules.py")
 add_test(NAME AzureEngine.PlayableDeliveryRules COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_playable_delivery_rules.py")

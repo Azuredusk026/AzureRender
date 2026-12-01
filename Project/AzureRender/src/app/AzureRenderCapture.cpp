@@ -643,31 +643,10 @@ void AzureRenderApp::appendFrameTimingCsv(
     const double shadowMs,
     const double sceneMs,
     const double postProcessMs,
-    const double frameMs) const {
-    if (runOptions_.gpuTimingOutput.empty()) {
-        return;
+    const double frameMs) {
+    if (gpuTimingCsv_) {
+        gpuTimingCsv_->append(gpuTiming_.samples, renderPathName(), shadowMs, sceneMs, postProcessMs, frameMs);
     }
-    std::filesystem::path outputPath = std::filesystem::u8path(runOptions_.gpuTimingOutput);
-    outputPath.replace_extension(".csv");
-    const bool firstFrame = gpuTiming_.samples == 1;
-    std::ofstream output(
-        outputPath,
-        std::ios::binary | (firstFrame ? std::ios::trunc : std::ios::app));
-    if (!output) {
-        return;
-    }
-    if (firstFrame) {
-        output
-            << "frame,renderPath,shadowMs,sceneMs,postProcessMs,frameMs\n";
-    }
-    output
-        << std::fixed << std::setprecision(6)
-        << gpuTiming_.samples << ','
-        << renderPathName() << ','
-        << shadowMs << ','
-        << sceneMs << ','
-        << postProcessMs << ','
-        << frameMs << '\n';
 }
 
 void AzureRenderApp::printGpuTimingSummary() const {

@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <future>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -53,8 +54,30 @@ std::string rigidFixture(bool mixedSkin=false, int quantizedDifference=0,
     append(static_cast<std::uint32_t>(binary.size()));append(0x004e4942);result+=binary;
     return result;
 }
-int main() {
+void samplePoseReport(const char* model, const char* request, const char* output) {
+    const auto asset = loadGltfAsset(model);
+    std::ifstream input(request);
+    nlohmann::json samples;
+    input >> samples;
+    check(samples.is_array() && !samples.empty() && samples.size() <= 512, "Expected a bounded pose request");
+    auto report = nlohmann::json::array();
+    for (const auto& sample : samples) {
+        const auto pose = sampleAnimationPose(asset, sample.at("clip").get<std::uint32_t>(),
+            sample.at("time").get<float>(), sample.at("loop").get<bool>());
+        report.push_back(pose.nodeWorldMatrices);
+    }
+    std::ofstream result(output);
+    result << report.dump() << '\n';
+    check(static_cast<bool>(result), "Could not write sampled world matrices");
+}
+
+int main(int argc, char** argv) {
     try {
+        if (argc == 5 && std::string(argv[1]) == "--sample") {
+            samplePoseReport(argv[2], argv[3], argv[4]);
+            return 0;
+        }
+        if (argc != 1) return 2;
         using namespace azurerender;
         using namespace azurerender::internal;
         FootPlantState foot;

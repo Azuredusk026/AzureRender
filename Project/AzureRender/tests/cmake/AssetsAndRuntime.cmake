@@ -1,3 +1,7 @@
+add_executable(AzureGpuTimingCsvTests tests/GpuTimingCsvTests.cpp)
+target_include_directories(AzureGpuTimingCsvTests PRIVATE src)
+add_test(NAME AzureRender.GpuTimingCsv COMMAND AzureGpuTimingCsvTests)
+
 add_executable(AzureSceneMeshPreparationTests tests/SceneMeshPreparationTests.cpp)
 target_include_directories(AzureSceneMeshPreparationTests PRIVATE src)
 target_link_libraries(AzureSceneMeshPreparationTests PRIVATE Threads::Threads)

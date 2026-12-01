@@ -9,6 +9,7 @@
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
 #include "app/HostValidationSession.hpp"
+#include "app/GpuTimingCsv.hpp"
 #include "platform/HostFrontend.hpp"
 #include "runtime/GameInputReplay.hpp"
 #include "runtime/GameUi.hpp"
@@ -258,6 +259,7 @@ private:
     void collectGpuPassTiming(std::size_t frameIndex);
     std::array<bool, kMaxFramesInFlight> timestampQuerySubmitted_{};
     GpuTimingAccumulator gpuTiming_;
+    std::optional<azurerender::GpuTimingCsv> gpuTimingCsv_;
     SubmissionCounters submissionCounters_;
     // Owns all GPU memory for the process. Initialized right after the logical
     // device and destroyed before it.
@@ -419,7 +421,7 @@ private:
         double shadowMs,
         double sceneMs,
         double postProcessMs,
-        double frameMs) const;
+        double frameMs);
     void printGpuTimingSummary() const;
     [[nodiscard]] std::string renderPathName() const;
     void cleanup();

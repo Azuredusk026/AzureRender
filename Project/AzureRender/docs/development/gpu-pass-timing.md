@@ -16,6 +16,12 @@ AzurePlayer.exe --project scene.azureproject --gpu-pass-timing --gpu-timing-outp
 同目录的 `gpu.passes.jsonl` 按行保存退役帧结果。
 缺少可用结果的通道以 `available=false` 表示。
 
+同目录的 `gpu.csv` 按采样顺序保存六列帧数据。
+首行即时可读，后续每 16 帧刷新。
+关卡重开沿用当前文件和序号。
+正常退出前写完在途时间戳及尾批，再生成 JSON 汇总。
+写入失败时终止 CSV 记录，退出时报告一次警告。
+
 ## 所有权与预算
 
 宿主持有时间戳池与帧槽名称表。

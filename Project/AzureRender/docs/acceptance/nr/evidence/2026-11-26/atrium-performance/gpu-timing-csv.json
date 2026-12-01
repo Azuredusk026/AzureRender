@@ -1,0 +1,1628 @@
+{
+  "base": "948ec4b",
+  "sourceJob": 3000,
+  "diagnosisJob": 3031,
+  "comparisonJob": 3039,
+  "run": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-182040-ef-gpu-timing-csv-97330e",
+  "project": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-182040-ef-gpu-timing-csv-97330e\\project\\playable.azureproject",
+  "route": "D:\\Projects\\FYP-worktrees\\ef-performance\\Project\\AzureRender\\build\\runs\\20261126-081441-ef-atrium-joint-follow-c16c58\\route.json",
+  "settings": {
+    "width": 960,
+    "height": 540,
+    "frames": 780,
+    "warmupFrames": 30,
+    "reopenFrame": 451,
+    "simulationHz": 60,
+    "present": "FIFO",
+    "gpuLimitW": 80,
+    "ac": true,
+    "reopenOptimizations": 3,
+    "diagnosisPrecisePacing": false,
+    "comparisonPrecisePacing": true,
+    "comparisonOrder": [
+      "disabled-1",
+      "legacy-1",
+      "buffered-1",
+      "buffered-2",
+      "legacy-2",
+      "disabled-2"
+    ]
+  },
+  "inputSHA256": {
+    "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "followLevel": "d15691a99c8cc9dd5ad56be156a9abe3337eb25ae31f8871a82d16b86dd7fa6e",
+    "characterMaterialSHA256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+    "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711"
+  },
+  "programSHA256": {
+    "diagnosis": "d3083afa50323fc150e6d091a9098377aba3b19975656668e2dec70726a61545",
+    "compare": "05d4306c232b272bdcdbe782eb9590af9b95c913b2eb338bd380223d9276decc",
+    "candidate": "8405de664ee28245176f2dce691ca5811bdf8c633a80d3eac7bcbd0bc53103c5"
+  },
+  "pipelineInput": {
+    "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-f01326ef7f5299e2.azpc": "262894b6aa09b73b1159d4f6d8969ef7753dbb93b4841f1bc1cdc3363c7a2c4b"
+  },
+  "sourceSHA256": {
+    "src/app/AzureRenderApp.cpp": "20c88a1b3665c6ea989befa1b2da3c1339ff6f0dc3187c8f04dac1b2dda34fb1",
+    "src/app/AzureRenderApp.hpp": "b2ba5826928d9a48836c2d3cccea6ba355bc4e21b8eb976db03506067e21799a",
+    "src/app/AzureRenderFrame.cpp": "ac4ef25ee08c1bf908bee800a06475a7874a9661b0e0bed8260619cea6ece4e3",
+    "src/app/AzureRenderCapture.cpp": "d883c7c8b032302ef15eb4e00a2387cbce78a36cfa00a743adf067256ba0c2f9",
+    "src/app/GpuTimingCsv.hpp": "f546ec844237c6a6402313440ff5e8f784d1c504528a9c8f5d803855a62aecad",
+    "tests/GpuTimingCsvTests.cpp": "eb7e90041e528571d954d8963a3b0742d43c974cdbe22959a97224c400bd229d"
+  },
+  "diagnosis": {
+    "startupSeconds": 130.80637502670288,
+    "wallSeconds": 145.875,
+    "renderedFrames": 780,
+    "exit": 0,
+    "rawSHA256": {
+      "environment.json": "1c9b8ef9385b0bcf65e8c3210a801ba61023b8d7deea793b4d7bf43fa9607876",
+      "command.json": "c0f5819ed0822bf102f701c6a405b6f1cbb75f730239a6cf943edf1b21d706cb",
+      "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+      "player.sha256": "7e687b7cb5faea73a695218db92e41f589fb918c9ab29b50ae0395255d14b7a2",
+      "player.log": "7bf51fc0a4555ef3d454cfa2e902a8c914335440dd73c19954ea5d4e98aee358",
+      "process.json": "9511688234878ceec7fa430361b88237744db7b862a71c1b2e13cbbb39376be8",
+      "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+      "timing.csv-writer.csv": "5c432f0e80baf4ca2a593ccee5456eb7470d8833d67cf30be0e4913149bf6821",
+      "timing.tail.csv": "dde1fbf8d8d508d5689cf7a2602ec413e2a5a1af30b47950a1e505586ec04e3d",
+      "timing.host.csv": "a2699fa82cb111b48772372ee6d2590a1e627a43766f5e5b7b95080f591fcdc7",
+      "timing.csv": "48d3d76e65b791cef63e9046e274e7453ee1e3328344f1a572726320cf06b11c",
+      "timing.json": "b75e3a05bbbcae6fc110c91bda7e646d2e29e557f8b91299136c0ab56156324d"
+    },
+    "csv": {
+      "dataLines": 780,
+      "physicalLines": 781,
+      "bytes": 41896,
+      "renderPath": "traditional",
+      "firstSample": 1,
+      "lastSample": 780,
+      "header": [
+        "frame",
+        "renderPath",
+        "shadowMs",
+        "sceneMs",
+        "postProcessMs",
+        "frameMs"
+      ],
+      "hash": "48d3d76e65b791cef63e9046e274e7453ee1e3328344f1a572726320cf06b11c"
+    },
+    "stages": {
+      "pathMs": {
+        "median": 0.0025,
+        "p95": 0.0037,
+        "p99": 0.006551999999999998,
+        "maximum": 0.0165,
+        "over2": 0,
+        "over5": 0,
+        "over8": 0
+      },
+      "openMs": {
+        "median": 0.0866,
+        "p95": 0.12116,
+        "p99": 0.16448,
+        "maximum": 0.2068,
+        "over2": 0,
+        "over5": 0,
+        "over8": 0
+      },
+      "rowMs": {
+        "median": 0.0157,
+        "p95": 0.01966,
+        "p99": 0.02625999999999999,
+        "maximum": 0.7469,
+        "over2": 0,
+        "over5": 0,
+        "over8": 0
+      },
+      "closeMs": {
+        "median": 0.0649,
+        "p95": 0.08920000000000002,
+        "p99": 0.1561559999999997,
+        "maximum": 7.0875,
+        "over2": 4,
+        "over5": 2,
+        "over8": 0
+      }
+    },
+    "largest": [
+      {
+        "frame": 141,
+        "pathMs": 0.0037,
+        "openMs": 0.0786,
+        "rowMs": 0.0163,
+        "closeMs": 7.0875
+      },
+      {
+        "frame": 754,
+        "pathMs": 0.0023,
+        "openMs": 0.0891,
+        "rowMs": 0.018,
+        "closeMs": 6.3685
+      },
+      {
+        "frame": 600,
+        "pathMs": 0.0021,
+        "openMs": 0.0698,
+        "rowMs": 0.0135,
+        "closeMs": 4.4551
+      },
+      {
+        "frame": 123,
+        "pathMs": 0.0035,
+        "openMs": 0.1097,
+        "rowMs": 0.0179,
+        "closeMs": 3.8309
+      },
+      {
+        "frame": 677,
+        "pathMs": 0.0019,
+        "openMs": 0.067,
+        "rowMs": 0.7469,
+        "closeMs": 0.0862
+      },
+      {
+        "frame": 670,
+        "pathMs": 0.0042,
+        "openMs": 0.1652,
+        "rowMs": 0.026,
+        "closeMs": 0.201
+      }
+    ]
+  },
+  "comparison": {
+    "arms": {
+      "disabled-1": {
+        "startupSeconds": 148.42146563529968,
+        "wallSeconds": 162.90700000000652,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "dcbe4e56e06081b4ca924898e0e03f4ec03525c13c07ccd83a52df7d7a1363f0",
+          "command.json": "c0823a72d94605dd264e9424e3e925f6b7f591e23dd21f201cd2c4ff69ea8405",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "84d3906b172fad53323cea8a894347f1548c0523921f06ed9c5ee82ff40ad518",
+          "process.json": "655cfe3e4a6a547b6688efc51477f2a2bc15dc133dc35919c918db28c9786dca",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "aca117dee57a06047ce95c51aa28cc2c4ebff66ac7bf7784e10cefd93a0496c4",
+          "timing.tail.csv": "f973bac3167b9593d3bb21680a6fbab233d77685dcc81c7f40bb0b2658b580d7"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 5.1228,
+              "p95": 7.843640000000001,
+              "p99": 10.018575999999998,
+              "maximum": 35.8965,
+              "over2": 749,
+              "over5": 409,
+              "over8": 34
+            },
+            "hostFrameMs": {
+              "median": 17.0298,
+              "p95": 17.21662,
+              "p99": 17.40268,
+              "maximum": 35.8996,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.8905,
+              "p95": 13.21766,
+              "p99": 13.52796,
+              "maximum": 13.6881,
+              "over2": 748,
+              "over5": 746,
+              "over8": 732
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 4.5692,
+              "p95": 5.3153999999999995,
+              "p99": 5.536580000000001,
+              "maximum": 5.6325,
+              "over2": 89,
+              "over5": 21,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0243,
+              "p95": 17.24042,
+              "p99": 17.418827999999998,
+              "maximum": 17.4579,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.3704,
+              "p95": 13.14734,
+              "p99": 13.323072000000002,
+              "maximum": 13.5238,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 4.51215,
+              "p95": 5.58697,
+              "p99": 5.805945,
+              "maximum": 5.8565,
+              "over2": 120,
+              "over5": 32,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.039299999999997,
+              "p95": 17.251935,
+              "p99": 17.441990999999998,
+              "maximum": 17.5033,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.498999999999999,
+              "p95": 13.49252,
+              "p99": 13.618879,
+              "maximum": 13.6446,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 4.921,
+              "p95": 6.2279849999999985,
+              "p99": 6.677459,
+              "maximum": 6.7363,
+              "over2": 30,
+              "over5": 14,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 16.8818,
+              "p95": 17.22869,
+              "p99": 17.358657,
+              "maximum": 17.407,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.12435,
+              "p95": 12.89021,
+              "p99": 13.215,
+              "maximum": 13.2991,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 42.6962,
+          "hostFrameMs": 42.6994,
+          "presentMs": 0.0,
+          "sleepActualMs": 0.0
+        },
+        "csvCall": {
+          "median": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "maximum": 0.0,
+          "over2": 0,
+          "over5": 0,
+          "over8": 0
+        },
+        "csv": {
+          "dataLines": 0,
+          "physicalLines": 0,
+          "exists": false
+        }
+      },
+      "legacy-1": {
+        "startupSeconds": 123.80454421043396,
+        "wallSeconds": 138.35899999999674,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "61b331529b5ba9fe8ed3bd5a440911f52448829ec32a3597390fd5f91056082f",
+          "command.json": "55fc568884d27ca2b2d283c872583425bbd64c218daab66e26b8a936644a9fe1",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "c2ef86b42cc6af1a254b5174fa230f1eb54283fbf7c68344134a00d17a6cc652",
+          "process.json": "cccf0f6ef9b2607b5b7349878f22aa163903f7f0e0a2a9fc622f92984a257a0d",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "1aa572033e1b7ea2142f8b33de8ae44460d1e1b1f0840a2e741269eac1d6d0ed",
+          "timing.tail.csv": "615b88cd9f31e2e52f85f358ccff5b31040123721bc17186c2c39a0ad8958741",
+          "timing.csv": "defc0316e671d6c500360ab59d2739326e56a6d17b213c90d0f3905e6671d1d7",
+          "timing.json": "2427d30db384dc10f23c4374a81a2d79f06ad46f8063f8c04985b646c7dc305b"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 5.3288,
+              "p95": 6.88242,
+              "p99": 9.265555999999997,
+              "maximum": 17.3948,
+              "over2": 749,
+              "over5": 508,
+              "over8": 21
+            },
+            "hostFrameMs": {
+              "median": 17.0262,
+              "p95": 17.2198,
+              "p99": 17.30782,
+              "maximum": 17.6456,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0404,
+              "p95": 0.058280000000000005,
+              "p99": 0.08137999999999992,
+              "maximum": 0.1481,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.6786,
+              "p95": 12.938320000000001,
+              "p99": 13.309579999999999,
+              "maximum": 13.7698,
+              "over2": 747,
+              "over5": 747,
+              "over8": 736
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 5.9935,
+              "p95": 9.12448,
+              "p99": 10.661020000000002,
+              "maximum": 10.9259,
+              "over2": 89,
+              "over5": 81,
+              "over8": 14
+            },
+            "hostFrameMs": {
+              "median": 17.0447,
+              "p95": 17.186,
+              "p99": 17.231124,
+              "maximum": 17.2467,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0471,
+              "p95": 0.07466,
+              "p99": 0.090884,
+              "maximum": 0.0937,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.0322,
+              "p95": 12.273639999999999,
+              "p99": 12.875228,
+              "maximum": 13.0595,
+              "over2": 89,
+              "over5": 89,
+              "over8": 83
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 5.471299999999999,
+              "p95": 6.106184999999999,
+              "p99": 6.678294,
+              "maximum": 6.7703,
+              "over2": 120,
+              "over5": 101,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0307,
+              "p95": 17.156229999999997,
+              "p99": 17.218002,
+              "maximum": 17.2644,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.041400000000000006,
+              "p95": 0.05053,
+              "p99": 0.059121000000000014,
+              "maximum": 0.0703,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.537500000000001,
+              "p95": 12.378775,
+              "p99": 12.754695,
+              "maximum": 13.1275,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 4.4573,
+              "p95": 5.730624999999999,
+              "p99": 5.926795,
+              "maximum": 5.989,
+              "over2": 30,
+              "over5": 6,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 16.9687,
+              "p95": 17.22024,
+              "p99": 17.33347,
+              "maximum": 17.3645,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.032299999999999995,
+              "p95": 0.04813499999999998,
+              "p99": 0.06958600000000002,
+              "maximum": 0.0773,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.4817,
+              "p95": 12.94611,
+              "p99": 13.050161,
+              "maximum": 13.0702,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 38.8043,
+          "hostFrameMs": 38.8065,
+          "presentMs": 0.0439,
+          "sleepActualMs": 0.0,
+          "levelCommitted": true
+        },
+        "csvCall": {
+          "median": 0.2003,
+          "p95": 0.30138000000000004,
+          "p99": 0.4504039999999999,
+          "maximum": 10.5508,
+          "over2": 2,
+          "over5": 2,
+          "over8": 1
+        },
+        "csv": {
+          "dataLines": 780,
+          "physicalLines": 781,
+          "bytes": 41896,
+          "renderPath": "traditional",
+          "firstSample": 1,
+          "lastSample": 780,
+          "header": [
+            "frame",
+            "renderPath",
+            "shadowMs",
+            "sceneMs",
+            "postProcessMs",
+            "frameMs"
+          ],
+          "hash": "defc0316e671d6c500360ab59d2739326e56a6d17b213c90d0f3905e6671d1d7"
+        },
+        "gpuFrames": {
+          "regular": {
+            "median": 11.812256,
+            "p95": 15.0302848,
+            "p99": 15.9421632,
+            "maximum": 16.10016,
+            "over2": 749,
+            "over5": 749,
+            "over8": 749
+          },
+          "walk": {
+            "median": 11.562176,
+            "p95": 15.0108864,
+            "p99": 15.06901632,
+            "maximum": 15.092896,
+            "over2": 89,
+            "over5": 89,
+            "over8": 89
+          },
+          "run": {
+            "median": 11.436608,
+            "p95": 11.9772192,
+            "p99": 12.24472672,
+            "maximum": 12.325664,
+            "over2": 120,
+            "over5": 120,
+            "over8": 120
+          },
+          "turn": {
+            "median": 12.168448,
+            "p95": 14.01392159999999,
+            "p99": 15.460668479999999,
+            "maximum": 15.484416,
+            "over2": 30,
+            "over5": 30,
+            "over8": 30
+          }
+        }
+      },
+      "buffered-1": {
+        "startupSeconds": 116.33360147476196,
+        "wallSeconds": 131.01600000000326,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "6430b9eebf01f265e08d4a60322b258a4f801502e79685a6d98e289e841d4f04",
+          "command.json": "74fffea4866ec533c9d07372449b40036acd8a50ffe41c347e17c0f4fec72c51",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "53384e6b042ddb82144945e1b6931bf22a0cb0eaeb21282ed9858ba5fa75c916",
+          "process.json": "84e7e495ce4ab350b2d3287a3b085c507bf270e7f81251bfbbd8d3162288c9f6",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "445583063a0d7a513c3c0b11475445e6f2ca515e5705f9f9aefbfe80bacf602f",
+          "timing.tail.csv": "116c60c76e3bc03085ff575f7289ba275a73aa4b5c68e4afaba33b63380b961b",
+          "timing.csv": "ae25f7ce7957ad60f39b7b5b62f4525346fa8b1c7122fd4059344b4c87dfb245",
+          "timing.json": "4ab8bc6c721242fbc6e1da02a0a42a560641a5ad6c41b6d5c27e1e9d42f2ad06"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 4.566,
+              "p95": 5.5762,
+              "p99": 6.202959999999999,
+              "maximum": 7.2718,
+              "over2": 749,
+              "over5": 175,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0252,
+              "p95": 17.2638,
+              "p99": 17.378952,
+              "maximum": 17.6743,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0343,
+              "p95": 0.045360000000000004,
+              "p99": 0.05611199999999999,
+              "maximum": 0.0995,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.4392,
+              "p95": 13.44572,
+              "p99": 13.809479999999999,
+              "maximum": 13.9923,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 4.3756,
+              "p95": 5.32084,
+              "p99": 5.562964,
+              "maximum": 5.6023,
+              "over2": 89,
+              "over5": 12,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0133,
+              "p95": 17.26156,
+              "p99": 17.375276,
+              "maximum": 17.6743,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0333,
+              "p95": 0.04409999999999999,
+              "p99": 0.04990400000000003,
+              "maximum": 0.0558,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.5393,
+              "p95": 13.30932,
+              "p99": 13.499768000000001,
+              "maximum": 13.578,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 4.52355,
+              "p95": 5.59969,
+              "p99": 5.756214,
+              "maximum": 5.8583,
+              "over2": 120,
+              "over5": 23,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.052149999999997,
+              "p95": 17.313885000000003,
+              "p99": 17.382316,
+              "maximum": 17.5207,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.0336,
+              "p95": 0.04323,
+              "p99": 0.044362000000000006,
+              "maximum": 0.0465,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.573699999999999,
+              "p95": 13.342509999999999,
+              "p99": 13.451874,
+              "maximum": 13.6284,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 4.8088,
+              "p95": 5.6947899999999985,
+              "p99": 6.157452,
+              "maximum": 6.2564,
+              "over2": 30,
+              "over5": 9,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.01125,
+              "p95": 17.188905000000002,
+              "p99": 17.251269999999998,
+              "maximum": 17.2736,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.0366,
+              "p95": 0.04081,
+              "p99": 0.044379,
+              "maximum": 0.0458,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.23105,
+              "p95": 12.49185,
+              "p99": 12.690434,
+              "maximum": 12.7471,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 37.1833,
+          "hostFrameMs": 37.1858,
+          "presentMs": 0.0442,
+          "sleepActualMs": 0.0,
+          "levelCommitted": true
+        },
+        "csvCall": {
+          "median": 0.0126,
+          "p95": 0.027380000000000005,
+          "p99": 0.05418399999999997,
+          "maximum": 0.1231,
+          "over2": 0,
+          "over5": 0,
+          "over8": 0
+        },
+        "csv": {
+          "dataLines": 780,
+          "physicalLines": 781,
+          "bytes": 41896,
+          "renderPath": "traditional",
+          "firstSample": 1,
+          "lastSample": 780,
+          "header": [
+            "frame",
+            "renderPath",
+            "shadowMs",
+            "sceneMs",
+            "postProcessMs",
+            "frameMs"
+          ],
+          "hash": "ae25f7ce7957ad60f39b7b5b62f4525346fa8b1c7122fd4059344b4c87dfb245"
+        },
+        "gpuFrames": {
+          "regular": {
+            "median": 11.794816,
+            "p95": 15.0107776,
+            "p99": 15.947985919999999,
+            "maximum": 16.09744,
+            "over2": 749,
+            "over5": 749,
+            "over8": 749
+          },
+          "walk": {
+            "median": 11.567072,
+            "p95": 14.9759552,
+            "p99": 15.071166719999999,
+            "maximum": 15.155168,
+            "over2": 89,
+            "over5": 89,
+            "over8": 89
+          },
+          "run": {
+            "median": 11.450848,
+            "p95": 12.0036144,
+            "p99": 12.25227328,
+            "maximum": 12.384608,
+            "over2": 120,
+            "over5": 120,
+            "over8": 120
+          },
+          "turn": {
+            "median": 12.170752,
+            "p95": 14.013839999999991,
+            "p99": 15.45225024,
+            "maximum": 15.48048,
+            "over2": 30,
+            "over5": 30,
+            "over8": 30
+          }
+        }
+      },
+      "disabled-2": {
+        "startupSeconds": 112.79600930213928,
+        "wallSeconds": 127.21899999998277,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "b0231bc227a02bfe54965ed329dc25d8f64417312555c0e10beaa02778a7ede4",
+          "command.json": "6da8df12e30ea09b1778f18ae0501bbfac7e96e803b4dd3ce59578269deb4a8e",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "71f5e93b31b633cf1cda9308e847abfc87fcd20a2a333b36ab41e8472efc8691",
+          "process.json": "61012acf6c520a1640fdfc3ef98820395ec98db8c465304aef1e8b1863d642aa",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "607786c5a44d93a8372829399e76e14a24e8639e70db5532336c55d8bac10acd",
+          "timing.tail.csv": "1eb331c20641e40086fcbd64798db3c94fc028e57348df5d02a7b9decabadc4a"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 4.8993,
+              "p95": 6.723140000000002,
+              "p99": 9.011864,
+              "maximum": 10.3258,
+              "over2": 749,
+              "over5": 331,
+              "over8": 26
+            },
+            "hostFrameMs": {
+              "median": 17.0328,
+              "p95": 17.226020000000002,
+              "p99": 17.34666,
+              "maximum": 17.6518,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.0808,
+              "p95": 13.129660000000001,
+              "p99": 13.393375999999998,
+              "maximum": 13.9147,
+              "over2": 749,
+              "over5": 749,
+              "over8": 741
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 4.576,
+              "p95": 5.58416,
+              "p99": 5.7936440000000005,
+              "maximum": 5.9179,
+              "over2": 89,
+              "over5": 27,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0317,
+              "p95": 17.29226,
+              "p99": 17.391012000000003,
+              "maximum": 17.6441,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.3543,
+              "p95": 13.052800000000001,
+              "p99": 13.260668,
+              "maximum": 13.4511,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 4.70575,
+              "p95": 5.3867899999999995,
+              "p99": 5.820087000000001,
+              "maximum": 5.895,
+              "over2": 120,
+              "over5": 32,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.05905,
+              "p95": 17.27422,
+              "p99": 17.433217,
+              "maximum": 17.6518,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.35035,
+              "p95": 13.264994999999999,
+              "p99": 13.574284,
+              "maximum": 13.9147,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 5.6699,
+              "p95": 6.394835,
+              "p99": 6.557132999999999,
+              "maximum": 6.6187,
+              "over2": 30,
+              "over5": 29,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.032449999999997,
+              "p95": 17.131510000000002,
+              "p99": 17.224332,
+              "maximum": 17.2589,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "maximum": 0.0,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.2717,
+              "p95": 11.97377,
+              "p99": 12.180019999999999,
+              "maximum": 12.2618,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 40.3473,
+          "hostFrameMs": 40.3496,
+          "presentMs": 0.0,
+          "sleepActualMs": 0.0
+        },
+        "csvCall": {
+          "median": 0.0,
+          "p95": 0.0,
+          "p99": 0.0,
+          "maximum": 0.0,
+          "over2": 0,
+          "over5": 0,
+          "over8": 0
+        },
+        "csv": {
+          "dataLines": 0,
+          "physicalLines": 0,
+          "exists": false
+        }
+      },
+      "legacy-2": {
+        "startupSeconds": 112.55220675468445,
+        "wallSeconds": 127.17099999997299,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "22c8aba0ffb95acb49bb98eabbc03c27fdedf142c68efc9dea4b0af542dc5188",
+          "command.json": "9e2903a74cc38c9df95d3e4fc216c4c4fbc82f6833c27ba26fc1cec49b507409",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "4f19af01bd737da44fa3fb3a605331fdef95162de142daaa903818e1594fa569",
+          "process.json": "04f9c55531e316bf635ecaa3c7a23452d7b9f7916c75d94040d043efd522492e",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "c2a1862292a18d9bd47e59c118414fa0f419243871cc2db98c1fa2c5bb279883",
+          "timing.tail.csv": "9cfa67d8cb373d5f5b368d3f352b6b8d8fcb5067d4f19375a9d48796f50140cf",
+          "timing.csv": "0edb8ef8dce5c4483b3c7b65bb7c063e9b06d739cc1b6af45107d335cbf7a347",
+          "timing.json": "e8cf76560b24b446e83e991338c86bc3636aa3d45fd9eeeb1f4e60f7626b60b2"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 5.0557,
+              "p95": 6.1243,
+              "p99": 6.6758159999999975,
+              "maximum": 12.831,
+              "over2": 749,
+              "over5": 396,
+              "over8": 2
+            },
+            "hostFrameMs": {
+              "median": 17.0412,
+              "p95": 17.23454,
+              "p99": 17.38208,
+              "maximum": 17.7808,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0396,
+              "p95": 0.04936,
+              "p99": 0.061256,
+              "maximum": 0.0832,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.0105,
+              "p95": 13.05272,
+              "p99": 13.376616,
+              "maximum": 13.9805,
+              "over2": 749,
+              "over5": 748,
+              "over8": 748
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 5.3159,
+              "p95": 6.045999999999999,
+              "p99": 6.941896000000001,
+              "maximum": 7.1802,
+              "over2": 89,
+              "over5": 53,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0444,
+              "p95": 17.1953,
+              "p99": 17.264072000000002,
+              "maximum": 17.28,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0401,
+              "p95": 0.04824,
+              "p99": 0.04915600000000002,
+              "maximum": 0.0525,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.7092,
+              "p95": 12.8881,
+              "p99": 13.062776,
+              "maximum": 13.1154,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 4.85025,
+              "p95": 6.255015,
+              "p99": 6.435189,
+              "maximum": 7.2004,
+              "over2": 120,
+              "over5": 52,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.051000000000002,
+              "p95": 17.283424999999998,
+              "p99": 17.410406,
+              "maximum": 17.4332,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.03855,
+              "p95": 0.04902999999999999,
+              "p99": 0.057996,
+              "maximum": 0.0653,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.1691,
+              "p95": 13.134184999999999,
+              "p99": 13.341209,
+              "maximum": 13.3606,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 5.6075,
+              "p95": 6.232189999999999,
+              "p99": 6.667440000000001,
+              "maximum": 6.8368,
+              "over2": 30,
+              "over5": 27,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0581,
+              "p95": 17.20921,
+              "p99": 17.526469,
+              "maximum": 17.6494,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.0433,
+              "p95": 0.048624999999999995,
+              "p99": 0.049584,
+              "maximum": 0.0497,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 11.4944,
+              "p95": 12.142395,
+              "p99": 12.182779,
+              "maximum": 12.1958,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 35.425,
+          "hostFrameMs": 35.4273,
+          "presentMs": 0.0442,
+          "sleepActualMs": 0.0,
+          "levelCommitted": true
+        },
+        "csvCall": {
+          "median": 0.1946,
+          "p95": 0.2544200000000001,
+          "p99": 0.362628,
+          "maximum": 8.7106,
+          "over2": 2,
+          "over5": 1,
+          "over8": 1
+        },
+        "csv": {
+          "dataLines": 780,
+          "physicalLines": 781,
+          "bytes": 41896,
+          "renderPath": "traditional",
+          "firstSample": 1,
+          "lastSample": 780,
+          "header": [
+            "frame",
+            "renderPath",
+            "shadowMs",
+            "sceneMs",
+            "postProcessMs",
+            "frameMs"
+          ],
+          "hash": "0edb8ef8dce5c4483b3c7b65bb7c063e9b06d739cc1b6af45107d335cbf7a347"
+        },
+        "gpuFrames": {
+          "regular": {
+            "median": 11.80384,
+            "p95": 15.0452928,
+            "p99": 15.93734656,
+            "maximum": 16.143232,
+            "over2": 749,
+            "over5": 749,
+            "over8": 749
+          },
+          "walk": {
+            "median": 11.547296,
+            "p95": 15.023615999999999,
+            "p99": 15.08009856,
+            "maximum": 15.087392,
+            "over2": 89,
+            "over5": 89,
+            "over8": 89
+          },
+          "run": {
+            "median": 11.430192,
+            "p95": 11.9742384,
+            "p99": 12.27395136,
+            "maximum": 12.388128,
+            "over2": 120,
+            "over5": 120,
+            "over8": 120
+          },
+          "turn": {
+            "median": 12.14184,
+            "p95": 13.984247999999992,
+            "p99": 15.4195904,
+            "maximum": 15.444832,
+            "over2": 30,
+            "over5": 30,
+            "over8": 30
+          }
+        }
+      },
+      "buffered-2": {
+        "startupSeconds": 112.93794894218445,
+        "wallSeconds": 127.31199999997625,
+        "renderedFrames": 780,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "a30d9746c15d6ede92bd5d9b9312e570b70ed8a5a4f52936700154cb522e2b12",
+          "command.json": "f1ce7db9d751bbb280b10c5cd7f86ff176d7b8a0fee7f154a47030aeda88c2ed",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "c03be606176571f8403115e789dc6b5f28ba921c8c97efdb81723ca84d16f386",
+          "player.log": "a1740aa8299660c85d30384658f8c18fda34cc17d1146b9300a12a0c3e5adad5",
+          "process.json": "01f954b1df05d8cbc07c03db19d066456b74eb6bc830030d6b31d1e3e92880e5",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.host.csv": "d02767ce477343779bebed81cea5e71e22f29388b2a9617285e2446c991094ad",
+          "timing.tail.csv": "bec579640dc8a6d9052906d61c99f020c195a918dc9d08d652a340250fb9ab9f",
+          "timing.csv": "9498e02efc84274cca2a52274b3524aea0219a2119271a20b14d72db9e043135",
+          "timing.json": "dd535ee2c4e283e8766c31815be73e2b3c82d77784f24cf03eb8696d63e77e5f"
+        },
+        "sections": {
+          "regular": {
+            "hostBeforeSleepMs": {
+              "median": 4.4836,
+              "p95": 5.41422,
+              "p99": 5.865600000000001,
+              "maximum": 8.656,
+              "over2": 749,
+              "over5": 134,
+              "over8": 1
+            },
+            "hostFrameMs": {
+              "median": 17.0345,
+              "p95": 17.299400000000002,
+              "p99": 17.41632,
+              "maximum": 17.7736,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            },
+            "presentMs": {
+              "median": 0.0333,
+              "p95": 0.04322,
+              "p99": 0.052835999999999966,
+              "maximum": 0.0698,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.5136,
+              "p95": 13.559560000000001,
+              "p99": 13.99404,
+              "maximum": 14.2976,
+              "over2": 749,
+              "over5": 749,
+              "over8": 749
+            }
+          },
+          "walk": {
+            "hostBeforeSleepMs": {
+              "median": 4.4504,
+              "p95": 5.353279999999999,
+              "p99": 7.4456480000000065,
+              "maximum": 8.656,
+              "over2": 89,
+              "over5": 13,
+              "over8": 1
+            },
+            "hostFrameMs": {
+              "median": 17.0309,
+              "p95": 17.24868,
+              "p99": 17.372948,
+              "maximum": 17.6835,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            },
+            "presentMs": {
+              "median": 0.0324,
+              "p95": 0.04669999999999999,
+              "p99": 0.050768000000000015,
+              "maximum": 0.0542,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.5533,
+              "p95": 13.40888,
+              "p99": 13.532372,
+              "maximum": 13.7573,
+              "over2": 89,
+              "over5": 89,
+              "over8": 89
+            }
+          },
+          "run": {
+            "hostBeforeSleepMs": {
+              "median": 4.7134,
+              "p95": 5.569845,
+              "p99": 5.849323000000001,
+              "maximum": 6.7337,
+              "over2": 120,
+              "over5": 32,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.036749999999998,
+              "p95": 17.28403,
+              "p99": 17.379313,
+              "maximum": 17.3861,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            },
+            "presentMs": {
+              "median": 0.0355,
+              "p95": 0.04732,
+              "p99": 0.06324500000000001,
+              "maximum": 0.0698,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.30405,
+              "p95": 13.17446,
+              "p99": 13.410459,
+              "maximum": 13.6438,
+              "over2": 120,
+              "over5": 120,
+              "over8": 120
+            }
+          },
+          "turn": {
+            "hostBeforeSleepMs": {
+              "median": 4.89135,
+              "p95": 5.175075,
+              "p99": 5.219263,
+              "maximum": 5.2295,
+              "over2": 30,
+              "over5": 12,
+              "over8": 0
+            },
+            "hostFrameMs": {
+              "median": 17.0426,
+              "p95": 17.20869,
+              "p99": 17.217216,
+              "maximum": 17.22,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            },
+            "presentMs": {
+              "median": 0.037,
+              "p95": 0.046564999999999974,
+              "p99": 0.056738000000000004,
+              "maximum": 0.059,
+              "over2": 0,
+              "over5": 0,
+              "over8": 0
+            },
+            "sleepActualMs": {
+              "median": 12.139949999999999,
+              "p95": 12.960174999999998,
+              "p99": 13.384657,
+              "maximum": 13.4098,
+              "over2": 30,
+              "over5": 30,
+              "over8": 30
+            }
+          }
+        },
+        "reopen": {
+          "hostBeforeSleepMs": 38.7839,
+          "hostFrameMs": 38.7859,
+          "presentMs": 0.0427,
+          "sleepActualMs": 0.0,
+          "levelCommitted": true
+        },
+        "csvCall": {
+          "median": 0.0127,
+          "p95": 0.02724000000000001,
+          "p99": 0.05251199999999999,
+          "maximum": 0.0787,
+          "over2": 0,
+          "over5": 0,
+          "over8": 0
+        },
+        "csv": {
+          "dataLines": 780,
+          "physicalLines": 781,
+          "bytes": 41899,
+          "renderPath": "traditional",
+          "firstSample": 1,
+          "lastSample": 780,
+          "header": [
+            "frame",
+            "renderPath",
+            "shadowMs",
+            "sceneMs",
+            "postProcessMs",
+            "frameMs"
+          ],
+          "hash": "9498e02efc84274cca2a52274b3524aea0219a2119271a20b14d72db9e043135"
+        },
+        "gpuFrames": {
+          "regular": {
+            "median": 11.802784,
+            "p95": 15.0210752,
+            "p99": 15.938727680000001,
+            "maximum": 16.081536,
+            "over2": 749,
+            "over5": 749,
+            "over8": 749
+          },
+          "walk": {
+            "median": 11.57632,
+            "p95": 15.0089344,
+            "p99": 15.126533120000001,
+            "maximum": 15.146048,
+            "over2": 89,
+            "over5": 89,
+            "over8": 89
+          },
+          "run": {
+            "median": 11.430928000000002,
+            "p95": 11.9547408,
+            "p99": 12.28921952,
+            "maximum": 12.3824,
+            "over2": 120,
+            "over5": 120,
+            "over8": 120
+          },
+          "turn": {
+            "median": 12.149552,
+            "p95": 14.052662399999992,
+            "p99": 15.473687680000001,
+            "maximum": 15.47456,
+            "over2": 30,
+            "over5": 30,
+            "over8": 30
+          }
+        }
+      }
+    },
+    "smoke": {
+      "short-buffered": {
+        "startupSeconds": 118.48130583763123,
+        "wallSeconds": 119.875,
+        "renderedFrames": 7,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "f20a0218a9b8dd9ed3c2960ac5eeaa2b78ff7e08964028e753614873ecc79bb6",
+          "command.json": "0bdfca1b4f0318580fc9ee74262029c26263fe31a81573130c6138b9208612e2",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "55ff4d5dc597d6044f8ff2c6efa5fab494dcc51b403f37827feb7e95365a9136",
+          "player.log": "305053e196d774568232d18d9bf9801c35ddce05e16607382882b4e5d798f504",
+          "process.json": "35463eb99cfba40009db8d4ee06a8c00041adf89531cdf4aaf6f4147d1be0a92",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.json": "ae8806a2d7ad765768976a8089cb2b2dcb52842eb4aca601837f19f2fa3ac2ab",
+          "runtime.json": "10e72f05a99d3c092f28dac22d562c067f55ff7f9fb66c86d98de4f7f8c4a3fe"
+        },
+        "csv": {
+          "dataLines": 7,
+          "physicalLines": 8,
+          "bytes": 422,
+          "renderPath": "traditional",
+          "firstSample": 1,
+          "lastSample": 7,
+          "header": [
+            "frame",
+            "renderPath",
+            "shadowMs",
+            "sceneMs",
+            "postProcessMs",
+            "frameMs"
+          ],
+          "hash": "3466517c9124580fb429c9d6b08c3aecd0be83243fb78c82ff9a5e87f2ca34a0"
+        }
+      },
+      "failure-buffered": {
+        "startupSeconds": 112.80662131309509,
+        "wallSeconds": 114.51600000000326,
+        "renderedFrames": 19,
+        "exit": 0,
+        "rawSHA256": {
+          "environment.json": "4b4e43f1d8576163077198b8963f9fe214f07d77eaf24f26e2b730d628a1a352",
+          "command.json": "4cbd1d9929c93de57a48e5b460da2ee2c8920e344113208d06dd2aed9bdeb1c1",
+          "pipeline-inputs.json": "01e83ee51907c8cb4b464273aad5978b4f7907cb80d3317d8f4878c75351dd50",
+          "player.sha256": "55ff4d5dc597d6044f8ff2c6efa5fab494dcc51b403f37827feb7e95365a9136",
+          "player.log": "4b61da0f429709cb6ed55cd95e11ae382787f399979e45cac6f03ec02f5da780",
+          "process.json": "3d200acf533f9b5e336aa78e3fb14cd823694471e578bd97ba750beba4106acb",
+          "power-plan.txt": "55ea23b8f7fa4ad83040a1c93f8082f24c0b1759e60a0fd14a58123bc2b66288",
+          "timing.json": "3ee628fa3c69086216b012d0454cb997b01e3a49ee9da2dfa58a12611356b065",
+          "runtime.json": "86d6ee1cb0aad6868635d22190d3d382e5c4e791d9cd2fdd5170f27cf05ccc20"
+        },
+        "csv": {
+          "dataLines": 0,
+          "openFailed": true,
+          "warnings": 1,
+          "jsonSamples": 19
+        }
+      }
+    }
+  },
+  "pairedSummaryMs": {
+    "1": {
+      "csvCall": {
+        "median": -0.1877,
+        "p95": -0.274,
+        "p99": -0.39621999999999996,
+        "maximum": -10.4277
+      },
+      "hostBeforeSleepMs": {
+        "median": -0.7628000000000004,
+        "p95": -1.3062199999999997,
+        "p99": -3.0625959999999974,
+        "maximum": -10.123000000000001
+      }
+    },
+    "2": {
+      "csvCall": {
+        "median": -0.1819,
+        "p95": -0.22718000000000008,
+        "p99": -0.310116,
+        "maximum": -8.6319
+      },
+      "hostBeforeSleepMs": {
+        "median": -0.5720999999999998,
+        "p95": -0.7100799999999996,
+        "p99": -0.8102159999999969,
+        "maximum": -4.174999999999999
+      }
+    }
+  },
+  "checks": {
+    "nativeFileTest": "AzureRender.GpuTimingCsv",
+    "readerTests": 55,
+    "includePostOpenWriteFailure": true
+  }
+}

@@ -170,7 +170,14 @@ int main(int argc,char** argv){
   auto samples=audio.mix(480);double energy=0;for(float sample:samples)energy+=sample*sample;
   check(energy>0.01,"Real decoder and engine must produce audible samples");
   audio.pauseAll(true);samples=audio.mix(128);for(float sample:samples)check(std::abs(sample)<1e-6F,"Paused engine must produce silence");
-  audio.pauseAll(false);audio.play(sound);check(audio.playing(sound),"Resume must retain usable sound");
+  AudioRuntime reference(false);const auto uninterrupted=reference.load(argv[1],false,0.5F);reference.play(uninterrupted);
+  const auto opening=reference.mix(480);
+  const auto continuation=reference.mix(480);
+  check(opening!=continuation,"Audio fixture must distinguish a restart from continuation");
+  audio.pauseAll(false);check(audio.playing(sound),"Resume must continue the same source without replaying it");
+  const auto resumed=audio.mix(480);
+  for(std::size_t i=0;i<resumed.size();++i)check(std::abs(resumed[i]-continuation[i])<1e-6F,
+      "Resumed PCM must match the uninterrupted source at the same cursor");
   audio.release(sound);check(!audio.playing(sound),"Released sound must lose its handle");
   invalid=false;try{audio.load("missing.wav",false,1);}catch(const std::exception&){invalid=true;}check(invalid,"Missing audio must be rejected");
   std::cout<<"Animation transitions and real offline miniaudio decoding, playback, pause and release passed\n";

@@ -1,0 +1,100 @@
+{
+  "player": "d4bb6b6e1f9d3d2897fc277a212344b5b8d1903e8241db4a15327474818679c2",
+  "cases": {
+    "dark": {
+      "captures": {
+        "baseline": {
+          "frame": "32108b589f6f39c4c989470cc0761c3477d25f3e7e5bd194dc9807ec33f273d2",
+          "attempt": "attempt-zp9bxead",
+          "frames": 1
+        },
+        "emission": {
+          "frame": "86ec7111a8006603069b09b147c97ae8cc620d0833fd803770123521df8af089",
+          "attempt": "attempt-uvjopy5h",
+          "frames": 1
+        },
+        "rollback": {
+          "frame": "32108b589f6f39c4c989470cc0761c3477d25f3e7e5bd194dc9807ec33f273d2",
+          "attempt": "attempt-0ry1_sgw",
+          "frames": 1
+        }
+      },
+      "changedAbove4": 7056,
+      "adjacentChanged": 0,
+      "before": [
+        0,
+        0,
+        0
+      ],
+      "after": [
+        13,
+        244,
+        255
+      ]
+    },
+    "point": {
+      "captures": {
+        "baseline": {
+          "frame": "40d0051899ac92365e430f8b9e4fe0481d8a1b344d22b5e5b76313de2da0e4f4",
+          "attempt": "attempt-ngbywq4v",
+          "frames": 1
+        },
+        "emission": {
+          "frame": "d0b23c2d548693224594c20259b5bd4ab23a2c819e6075693a1651a178b7091e",
+          "attempt": "attempt-_0uigm1x",
+          "frames": 1
+        },
+        "rollback": {
+          "frame": "40d0051899ac92365e430f8b9e4fe0481d8a1b344d22b5e5b76313de2da0e4f4",
+          "attempt": "attempt-85xlfg6u",
+          "frames": 1
+        }
+      },
+      "changedAbove4": 7056,
+      "adjacentChanged": 0,
+      "before": [
+        78,
+        57,
+        46
+      ],
+      "after": [
+        80,
+        249,
+        255
+      ]
+    },
+    "directional-near": {
+      "captures": {
+        "baseline": {
+          "frame": "b61750a2a94fc72066ef020a86153fc2b05cf660e86d6049c5f0c8a17c786b82",
+          "attempt": "attempt-dahyl5lj",
+          "frames": 4
+        },
+        "emission": {
+          "frame": "9f3a58c8856850d7b89d9dd3edecb36df19a841b633fa7f9a086a46e2d7d2adb",
+          "attempt": "attempt-aa_2funf",
+          "frames": 4
+        },
+        "rollback": {
+          "frame": "b61750a2a94fc72066ef020a86153fc2b05cf660e86d6049c5f0c8a17c786b82",
+          "attempt": "attempt-q33upkx5",
+          "frames": 4
+        }
+      },
+      "changedAbove4": 7056,
+      "adjacentChanged": 0,
+      "before": [
+        50,
+        35,
+        27
+      ],
+      "after": [
+        53,
+        246,
+        255
+      ]
+    }
+  },
+  "batch": 3023,
+  "commit": "f74ae151b63b94c24fc1d4237f482bd2d3c41c0c"
+}
