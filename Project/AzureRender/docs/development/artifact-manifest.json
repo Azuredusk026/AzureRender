@@ -12,6 +12,9 @@
     "explicitRecoveryRetentionDays": 7,
     "externalProjectStorage": false,
     "maintenance": "tools/artifact_maintenance.py daily --apply",
+    "externalInputAcquire": "tools/shared_resources.py inputs",
+    "externalInputRelease": "tools/shared_resources.py release-inputs",
+    "externalInputLifetime": "before-queue-submission-through-last-use",
     "repositorySkill": ".agents/skills/azurerender-artifact-maintenance/SKILL.md",
     "skillSource": "tools/skills/azurerender-artifact-maintenance/SKILL.md",
     "batchSize": 10

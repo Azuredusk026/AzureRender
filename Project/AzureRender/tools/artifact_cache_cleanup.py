@@ -1,5 +1,6 @@
-"""Discard redundant AZCACHE1 byte copies, preserving canonical mounted inputs."""
+"""Discard redundant source-cache payloads, preserving canonical mounted inputs."""
 import argparse
+import ctypes
 import hashlib
 import json
 import os
@@ -15,23 +16,71 @@ def identity(path):
     return [stat.st_size,stat.st_mtime_ns,stat.st_ino,stat.st_dev]
 
 
-def payload_digest(path,deadline):
+class ZstdDecoder:
+    def __init__(self, library):
+        dll = ctypes.CDLL(str(real_path(library)))
+        self.content_size = dll.ZSTD_getFrameContentSize
+        self.content_size.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+        self.content_size.restype = ctypes.c_uint64
+        self.frame_size = dll.ZSTD_findFrameCompressedSize
+        self.frame_size.argtypes = [ctypes.c_char_p, ctypes.c_size_t]
+        self.frame_size.restype = ctypes.c_size_t
+        self.decompress = dll.ZSTD_decompress
+        self.decompress.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
+        self.decompress.restype = ctypes.c_size_t
+
+    def decode(self, frame, source_bytes):
+        size = len(frame)
+        if (size < 6 or frame[:4] != b'\x28\xb5\x2f\xfd' or not frame[4] & 4
+                or self.content_size(frame, size) != source_bytes or self.frame_size(frame, size) != size):
+            raise ValueError('Invalid checksummed cache frame')
+        if not frame[4] & 32:
+            base = 1 << (10 + (frame[5] >> 3))
+            if base + base // 8 * (frame[5] & 7) > 256*1024*1024:
+                raise ValueError('Cache frame window exceeds the runtime limit')
+        output = ctypes.create_string_buffer(source_bytes)
+        if self.decompress(output, source_bytes, frame, size) != source_bytes:
+            raise ValueError('Invalid compressed cache payload')
+        return output
+
+
+def payload_digest(path,deadline, *, decoder=None):
     before=identity(path)
     with path.open('rb') as stream:
         header=stream.read(24)
-        if len(header)!=24 or header[:8]!=b'AZCACHE1' or struct.unpack('<Q',header[16:])[0]!=before[0]-24:
+        if len(header)!=24 or header[:8] not in (b'AZCACHE1', b'AZCACHE2'):
             raise ValueError('Invalid generated cache header')
-        if not path.stem.isdecimal() or int(path.stem)!=struct.unpack('<Q',header[8:16])[0]:
+        fingerprint, source_bytes = struct.unpack_from('<QQ', header, 8)
+        if not path.stem.isdecimal() or int(path.stem)!=fingerprint:
             raise ValueError('Cache fingerprint differs from its file name')
-        h=hashlib.sha256()
-        for block in iter(lambda:stream.read(1024*1024),b''):
-            if time.monotonic()>deadline:raise TimeoutError('Cache maintenance time budget reached')
-            h.update(block)
+        method, payload_bytes = 0, source_bytes
+        if header[:8] == b'AZCACHE2':
+            extension = stream.read(16)
+            if len(extension) != 16 or not 64*1024 <= source_bytes <= 256*1024*1024:
+                raise ValueError('Invalid generated cache header')
+            payload_bytes, method = struct.unpack('<QQ', extension)
+            if method not in (0, 1) or (method == 0 and payload_bytes != source_bytes):
+                raise ValueError('Invalid generated cache header')
+            header += extension
+        if before[0] - len(header) != payload_bytes:
+            raise ValueError('Invalid generated cache header')
+        h = hashlib.sha256()
+        if method:
+            if decoder is None:
+                raise ValueError('Compressed cache payload requires a decoder')
+            if not 0 < payload_bytes < source_bytes:
+                raise ValueError('Invalid compressed cache length')
+            h.update(decoder.decode(stream.read(payload_bytes), source_bytes))
+        else:
+            for block in iter(lambda:stream.read(1024*1024),b''):
+                if time.monotonic()>deadline:raise TimeoutError('Cache maintenance time budget reached')
+                h.update(block)
+        if time.monotonic()>deadline:raise TimeoutError('Cache maintenance time budget reached')
     if identity(path)!=before:raise ValueError('Cache changed during inspection')
     return header.hex(),h.hexdigest(),before
 
 
-def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=None,tracked=None, stop=None):
+def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=None,tracked=None, stop=None, decoder=None):
     if limit_bytes is not None and limit_bytes <= 0:
         raise ValueError('Expected a positive caller limit')
     if seconds is not None and seconds <= 0:
@@ -78,12 +127,15 @@ def _clean(engine,catalog,lock,*,apply=False,limit_bytes=None,seconds=None,busy=
             budget_skipped+=1;continue
         if time.time()-path.stat().st_mtime<86400:continue
         previous=progress.get(str(path))
-        if previous and previous['identity']==current and previous.get('unmatched'):
+        reason = previous.get('reason') if previous else None
+        if (previous and previous['identity']==current and previous.get('unmatched')
+                and (reason!='Invalid generated cache header' or previous.get('formatVersion')==2)
+                and (reason!='Compressed cache payload requires a decoder' or decoder is None)):
             reused+=1;continue
-        try:header,sha,current=payload_digest(path,deadline)
+        try:header,sha,current=payload_digest(path,deadline,decoder=decoder)
         except TimeoutError:break
         except ValueError as error:
-            progress[str(path)]=dict(identity=current,unmatched=True,reason=str(error));continue
+            progress[str(path)]=dict(identity=current,unmatched=True,reason=str(error),formatVersion=2);continue
         source=canonical.get(sha)
         if not source:
             progress[str(path)]=dict(identity=current,unmatched=True,payloadSha256=sha);unknown+=1;continue
@@ -130,9 +182,11 @@ def main():
     parser=argparse.ArgumentParser(__doc__)
     parser.add_argument('--catalog',type=Path,required=True);parser.add_argument('--lock',type=Path,required=True)
     parser.add_argument('--apply',action='store_true');parser.add_argument('--gib',type=float);parser.add_argument('--seconds',type=float)
+    parser.add_argument('--zstd-library',type=Path,help='Use a project-supplied zstd library to verify compressed source caches')
     args=parser.parse_args()
     try:
-        result=clean(Path(__file__).resolve().parents[1],args.catalog,args.lock,apply=args.apply,limit_bytes=None if args.gib is None else int(args.gib*2**30),seconds=args.seconds)
+        decoder=ZstdDecoder(args.zstd_library) if args.zstd_library else None
+        result=clean(Path(__file__).resolve().parents[1],args.catalog,args.lock,apply=args.apply,limit_bytes=None if args.gib is None else int(args.gib*2**30),seconds=args.seconds,decoder=decoder)
         print(json.dumps({k:v for k,v in result.items() if k!='items'}|dict(files=len(result['items'])),ensure_ascii=False,indent=2))
     except (OSError,ValueError) as error:parser.exit(2,str(error)+'\n')
 

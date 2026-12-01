@@ -47,18 +47,15 @@ def check(build, *, run=None, planned=DEFAULT_PLANNED_BYTES, quota=None, diagnos
         result['pressure'] = observe(build, refresh=False, sampled_free=usage[2])
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as error:
         result['pressure'] = dict(phase='observation-error',reason=str(error))
-    from artifact_maintenance import pool_budget
-    pool = pool_budget(build, run=run, used=used, planned=planned)
+    from artifact_maintenance import pool_budget, reserve_write
+    if run is not None and result['allowed']:
+        pool = reserve_write(build, run, used, planned)
+    else:
+        pool = pool_budget(build, run=run, used=used, planned=planned)
     result['managedPool'] = pool
     if not pool['allowed']:
         result['allowed'] = False
         result['reasons'].extend(pool['reasons'])
-    elif run is not None and result['allowed']:
-        from artifact_maintenance import reserve_write
-        result['managedPool'] = reserve_write(build, run, used, planned)
-        if not result['managedPool']['allowed']:
-            result['allowed'] = False
-            result['reasons'].extend(result['managedPool']['reasons'])
     return result
 
 

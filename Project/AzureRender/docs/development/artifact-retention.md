@@ -32,6 +32,15 @@ python tools/artifact_maintenance.py daily --apply
 传入显式时限时，删除前再次检查剩余时间。
 收据记录受保护项、完成情况及停止原因。
 
+每个受管批次使用独立的 `batchId`。
+逐项结果随生命周期更新写入索引的 `maintenance_receipts` 表。
+最新批次同时输出 `managed-maintenance-latest.json`。
+索引收据保留三十天，重试建立独立批次。
+目录逻辑大小使用 `logicalBytes`，卷实测差值使用 `volumeFreedBytes`。
+卷采样失败时，收据保留空值和采样错误。
+Git 状态变化时结束当前批次，并记录 `git-state-changed`。
+下次回收按当前 Git、活动引用和封存摘要复核剩余项。
+
 经用户授权的专项回收按空间目标连续执行有界批次。
 每批使用维护锁，核对活动引用并记录卷余量。
 专项清单、临时文件及收据存放于 D 卷的维护目录。
@@ -140,6 +149,7 @@ python tools/artifact_maintenance.py pressure --apply
 维护对话通过共享队列调用执行入口。
 每个受管批次后复测；恢复后提前收尾。
 活动进程退出或候选条件变化后，可接续原请求。
+压力任务完成受管批次并复测实盘余量后检查共享队列。有等待者时，维护提交本批收据并让出队列。`managed.queuedJob` 记录接续批次，`reason=queued-work` 的请求在该批次退出后恢复调度。
 候选耗尽时返回 `phase=waiting`，保留原因及收据。
 每日例行入口继续按保留期维护。
 
@@ -152,8 +162,21 @@ python tools/artifact_maintenance.py resume --run task-directory-name
 
 封存记录完整文件摘要，保留源码及精简证据。
 继续写入先执行 `resume`。
-活动输入通过 `--input-run` 登记，消费者封存后解除。
+同一工作树的活动输入在创建消费者任务时通过 `--input-run` 登记，消费者封存后解除。
+跨工作树使用其他任务中的 Release 安装、工程或回放数据时，先在输入所属工作树登记租约，再提交共享队列。
+输入名取自该工作树的 `build/runs/` 直接子目录。登记范围包括由脚本间接启动的播放器及其资源。
+消费者保存返回的令牌，跨批次复用时持续持有，最后一个使用者退出后由登记人释放。
+
+```powershell
+$lease = python tools/shared_resources.py inputs --build $producerBuild --consumer $consumerRun --owner $owner --input-run $inputRun
+if ($LASTEXITCODE -ne 0) { throw '输入租约登记失败' }
+$token = ($lease | ConvertFrom-Json).token
+# 保存令牌，按项目入口提交并等待使用这些输入的队列任务。
+python tools/shared_resources.py release-inputs --build $producerBuild --owner $owner --token $token
+```
+
 生命周期代次保护重开、封存、回收和恢复的并发状态。
+前台监控在登记预留足以覆盖用量时只读索引。实际用量需要追加预留时在写事务内复核；索引短暂占用期间，监控继续核对实盘余量、子进程状态和运行时限。
 
 普通产物按证据中的源码和命令重建。
 必要完整恢复包在创建时显式声明 `--retain-recovery`。
@@ -188,7 +211,8 @@ python tools/artifact_asset_cleanup.py inventory --root build/runs/history-task 
 
 `artifact_cache_cleanup.py` 使用一次性目录清单及当前输入锁。
 它仅识别 `.azure/cache/<资产标识>/<指纹>.azcache`。
-缓存须具有有效 `AZCACHE1` 头及相符长度、指纹。
+缓存须具有有效 `AZCACHE1` 或原样载荷 `AZCACHE2` 头及相符长度、指纹。
+压缩载荷 `AZCACHE2` 通过 `--zstd-library` 指定项目构建提供的 Zstandard 库，解码并验证单一完整帧的校验和及原始长度。
 载荷摘要须与仍保留的原始资产完全一致。
 
 当前工程缓存、Git 跟踪文件、嵌套工作树及链接保持保护。

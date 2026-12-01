@@ -1,8 +1,11 @@
 """Exercise shared low-space pressure without filling a developer volume."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -111,12 +114,62 @@ class PressureTests(unittest.TestCase):
             self.assertTrue(pressure.observe(self.build)['actionable'])
             self.assertEqual(pressure.observe(self.build)['requestId'], observed['requestId'])
 
+    def test_pressure_reclaims_a_batch_before_yielding_to_queued_work(self):
+        self.free -= 1
+        request = pressure.observe(self.build)['requestId']
+        (self.build/'runs').mkdir()
+        for name in ('first', 'second', 'third', 'protected'):
+            path = self.build/'runs'/name
+            maintenance.create_run(self.build, path, dict(plannedBytes=0))
+            maintenance.seal(self.build, path)
+            (path/'.finished').touch()
+        maintenance.create_run(self.build, self.build/'runs'/'consumer',
+                               dict(plannedBytes=0), inputs=['protected'])
+        queue = self.root/'queue'
+        queue.mkdir()
+        with closing(sqlite3.connect(queue/'dispatch.sqlite3')) as db, db:
+            db.execute('CREATE TABLE jobs(id INTEGER, state TEXT, priority INTEGER, pid INTEGER)')
+            db.executemany('INSERT INTO jobs VALUES(?,?,?,?)', [
+                (1, 'running', 0, os.getppid()), (2, 'pending', 2, 222), (3, 'pending', 1, 333)])
+        with patch('shared_resources.DEFAULT_QUEUE', queue), patch('time.time', return_value=10**10), \
+             patch.dict(maintenance.POLICY, maximumBatch=2), \
+             patch.object(maintenance,'active_processes',return_value=[]), \
+             patch.object(maintenance,'tracked_paths',return_value=set()), patch.object(maintenance,'git_state',return_value='fixed'), \
+             patch('shared_resources.process_alive',return_value=True):
+            result = pressure.recover(self.build)
+            self.assertEqual(result['reason'], 'queued-work')
+            self.assertFalse(result['actionable'])
+            self.assertEqual(result['requestId'], request)
+            receipt = json.loads(Path(result['receipt']).read_bytes())
+            self.assertEqual(receipt['managed']['queuedJob'], {'id':3,'pid':333})
+            self.assertEqual(len(receipt['managed']['batches']), 1)
+            self.assertEqual(len(receipt['managed']['items']), 2)
+            self.assertEqual(len(list((self.build/'runs').iterdir())), 3)
+            self.assertTrue((self.build/'runs'/'protected').is_dir())
+        with patch('shared_resources.process_alive',return_value=False):
+            self.assertTrue(pressure.observe(self.build)['actionable'])
+
     def test_registration_failure_does_not_refuse_real_capacity(self):
         self.free -= 1
         with patch.object(pressure,'update_state',side_effect=OSError('read-only pressure registry')):
             result = budget.check(self.build,planned=1)
         self.assertTrue(result['allowed'])
         self.assertEqual(result['pressure']['phase'],'observation-error')
+
+    def test_git_interruption_preserves_reason_and_waits_for_the_successor(self):
+        self.free -= 1
+        managed = dict(status='deferred-git-state-changed', stopReason='git-state-changed',
+                       items=[dict(path='completed', logicalBytes=128, volumeFreedBytes=4096)])
+        with patch.object(maintenance,'daily',return_value=dict(status=managed['status'], managed=managed)), \
+             patch.object(pressure,'queued_successor',return_value={'id':3,'pid':333}), \
+             patch('shared_resources.process_alive',return_value=True):
+            result = pressure.recover(self.build)
+            self.assertEqual(result['reason'], 'git-state-changed')
+            self.assertFalse(result['actionable'])
+            receipt = json.loads(Path(result['receipt']).read_bytes())
+            self.assertEqual(receipt['managed']['items'], managed['items'])
+        with patch('shared_resources.process_alive',return_value=False):
+            self.assertTrue(pressure.observe(self.build)['actionable'])
 
     def test_exhaustion_is_quiet_until_work_changes(self):
         self.free -= 1

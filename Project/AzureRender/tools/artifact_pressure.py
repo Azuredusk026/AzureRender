@@ -4,6 +4,7 @@ from functools import lru_cache
 import errno
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import sqlite3
@@ -63,7 +64,7 @@ def work_signature(build):
     candidates = []
     now = time.time()
     for name, record in records.items():
-        if name in protected or record.get('blocked'):
+        if name in protected or maintenance.verification_blocked(record):
             continue
         if record['status'] == 'closed':
             root = build/'runs'/name
@@ -126,16 +127,31 @@ def observe(build, *, refresh=True, sampled_free=None):
     phase = state.get('phase','idle')
     actionable = phase == 'requested'
     if phase == 'waiting' and refresh:
-        if state.get('reason') == 'active-work':
+        if state.get('reason') in ('active-work','queued-work'):
             from shared_resources import process_alive
             pids = state.get('pids',[])
             actionable = bool(pids) and not any(process_alive(pid) for pid in pids)
         else:
             actionable = work_signature(build) != state.get('signature')
+            if not actionable and state.get('reason') == 'git-state-changed' and state.get('pids'):
+                from shared_resources import process_alive
+                actionable = not any(process_alive(pid) for pid in state['pids'])
     return dict(active=bool(state.get('requestId')), actionable=actionable, phase=phase,
                 requestId=state.get('requestId'), reason=state.get('reason'),
                 sharedBuild=str(build), volumeFreeBytes=free,
                 triggerBelowBytes=LOW, releaseAboveBytes=HIGH)
+
+
+def queued_successor():
+    from shared_resources import DEFAULT_QUEUE
+    path = DEFAULT_QUEUE/'dispatch.sqlite3'
+    if not path.is_file():
+        return None
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
+        row = db.execute("""SELECT id,pid FROM jobs WHERE state='pending'
+            AND EXISTS (SELECT 1 FROM jobs WHERE state='running' AND pid=?)
+            ORDER BY priority,id LIMIT 1""", (os.getppid(),)).fetchone()
+    return dict(id=row[0],pid=row[1]) if row else None
 
 
 def recover(build):
@@ -156,11 +172,19 @@ def recover(build):
         request = current['requestId']
         def satisfied():
             return observe(shared,refresh=False)['requestId'] != request
-        report = maintenance.daily(shared, True, stop=satisfied)
+        report = maintenance.daily(shared, True, stop=satisfied, queue_head=queued_successor)
         observed = observe(shared,refresh=False)
         if observed['requestId'] == request:
             reason = 'eligible-work-exhausted'
             pids = []
+            if report['status'] == 'deferred-queued-work':
+                reason = 'queued-work'
+                pids = [report['managed']['queuedJob']['pid']]
+            if report['status'] == 'deferred-git-state-changed':
+                reason = 'git-state-changed'
+                successor = queued_successor()
+                if successor:
+                    pids = [successor['pid']]
             if report['status'] == 'deferred-active-work':
                 reason = 'active-work'
                 for section in ('managed','caches','assetCopies'):
@@ -170,7 +194,7 @@ def recover(build):
                 records = maintenance.rows(db)
             report['excluded'] = dict(
                 activeInputs=len(maintenance.protected_names(records)),
-                verificationBlocked=sum(bool(row.get('blocked')) for row in records.values()),
+                verificationBlocked=sum(maintenance.verification_blocked(row) for row in records.values()),
                 protectedCatalogs=[key for key in ('caches','assetCopies')
                                    if (report.get(key) or {}).get('status') == 'protected-input'])
             signature = work_signature(shared)

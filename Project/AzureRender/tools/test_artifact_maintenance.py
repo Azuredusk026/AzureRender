@@ -2,11 +2,13 @@
 import json
 import os
 from pathlib import Path
+from itertools import chain, repeat
 import tempfile
 import time
 import unittest
 import sys
 import subprocess
+import sqlite3
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -234,6 +236,69 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result['managed']['stopReason'],'drained')
         self.assertEqual(result['pipelineCaches'],{'status':'idle'})
 
+    def test_git_change_keeps_committed_receipt_and_retry_counts_only_remaining_runs(self):
+        first, second, protected = self.expired_generated_tasks(3)
+        sealed_bytes = maintenance.inventory(first)['bytes']
+        consumer = self.build/'runs'/'consumer'
+        maintenance.create_run(self.build, consumer, dict(plannedBytes=0), inputs=[protected.name])
+        progress = []
+
+        def git_state(_):
+            if first.exists():
+                return 'stable'
+            with maintenance.database(self.build) as db:
+                progress.append(json.loads(db.execute('SELECT data FROM maintenance_receipts').fetchone()[0]))
+            return 'changed'
+
+        with self.daily_fixture(), patch.object(maintenance, 'git_state', side_effect=git_state):
+            interrupted = maintenance.daily(self.build, apply=True)
+
+        result = interrupted['managed']
+        self.assertEqual(result['stopReason'], 'git-state-changed')
+        self.assertIsNone(interrupted['pipelineCaches'])
+        completed, = result['items']
+        self.assertEqual(completed['path'], str(first))
+        self.assertEqual(completed['logicalBytes'], sealed_bytes)
+        self.assertIsInstance(completed['volumeFreedBytes'], int)
+        self.assertEqual(progress[0]['status'], 'running')
+        self.assertEqual(progress[0]['items'], [completed])
+        batch, = result['batches']
+        with maintenance.database(self.build) as db:
+            durable, = db.execute('SELECT data FROM maintenance_receipts WHERE id=?',
+                                  (batch['batchId'],)).fetchone()
+            records = maintenance.rows(db)
+        self.assertEqual(json.loads(durable)['items'], [completed])
+        self.assertEqual(json.loads(durable)['stopReason'], 'git-state-changed')
+        self.assertFalse(first.exists())
+        self.assertTrue(second.exists())
+        self.assertIsNone(records[second.name]['blocked'])
+
+        with self.daily_fixture():
+            resumed = maintenance.daily(self.build, apply=True)
+        self.assertEqual([item['path'] for item in resumed['managed']['items']], [str(second)])
+        with maintenance.database(self.build) as db:
+            stored = [json.loads(row[0]) for row in db.execute('SELECT data FROM maintenance_receipts')]
+        self.assertCountEqual([item['path'] for receipt in stored for item in receipt['items']],
+                              [str(first), str(second)])
+        self.assertTrue(protected.exists())
+
+    def test_legacy_git_interruption_rechecks_only_unprotected_verified_runs(self):
+        eligible, leased, rejected = self.expired_generated_tasks(3)
+        maintenance.create_run(self.build, self.build/'runs'/'consumer', dict(plannedBytes=0), inputs=[leased.name])
+        with maintenance.database(self.build, True) as db:
+            records = maintenance.rows(db)
+            for path in (eligible, leased, rejected):
+                records[path.name]['blocked'] = ('Git state changed during maintenance' if path != rejected
+                                                  else 'Compact evidence ownership/digest differs')
+                maintenance.save(db, path.name, records[path.name])
+        with self.daily_fixture():
+            result = maintenance.daily(self.build, apply=True)
+        self.assertEqual([item['path'] for item in result['managed']['items']], [str(eligible)])
+        self.assertTrue(leased.is_dir())
+        self.assertTrue(rejected.is_dir())
+        with maintenance.database(self.build) as db:
+            self.assertIsNone(maintenance.rows(db)[eligible.name]['blocked'])
+
     def test_shared_deadline_protects_expired_compact_evidence(self):
         path=self.create(recovery=False);self.close(path);released=self.apply()['items'][0];evidence=Path(released['evidence'])
         result=maintenance.maintain(self.build,apply=True,now=time.time()+40*86400,busy=[],tracked=set(),git=lambda:'same',deadline=time.monotonic()-1)
@@ -305,6 +370,24 @@ class MaintenanceTests(unittest.TestCase):
     def apply(self, **kwargs):
         return maintenance.maintain(self.build,apply=True,cold=self.cold,
                                     now=time.time()+8*86400,busy=[],tracked=set(),git=lambda:'same',**kwargs)
+
+    def test_monitor_within_reservation_can_sample_during_a_reclamation_transaction(self):
+        from artifact_budget import check
+        path = self.create(recovery=False)
+        with maintenance.database(self.build, True) as writer:
+            writer.execute('BEGIN IMMEDIATE')
+            result = check(self.build, run=path, planned=0)
+            self.assertTrue(result['allowed'])
+            self.assertEqual(result['managedPool']['reservedBytes'], 64*2**20)
+
+    def test_monitor_retries_transient_sqlite_contention_while_child_runs(self):
+        path = self.create(recovery=False)
+        contention = sqlite3.OperationalError('database is locked')
+        contention.sqlite_errorcode = sqlite3.SQLITE_BUSY
+        with patch('artifact_budget.check', side_effect=chain([contention], repeat({'allowed': True}))):
+            result = maintenance.guarded_run(self.build, path.name,
+                [sys.executable, '-B', '-c', 'import time; time.sleep(1.4)'], timeout=10)
+        self.assertEqual((result['status'], result['exitCode']), ('exited', 0))
 
     def test_status_has_no_recursive_scan_or_database_creation(self):
         path=self.build/'runs'/'legacy';path.mkdir();(path/'.keep').touch()

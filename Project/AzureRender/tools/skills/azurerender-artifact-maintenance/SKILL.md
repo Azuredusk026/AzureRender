@@ -81,6 +81,7 @@ python tools/artifact_maintenance.py pressure --apply
 维护对话通过共享队列调用执行入口。
 每个受管批次后复测；恢复后提前收尾。
 活动进程退出或候选条件变化后，可接续原请求。
+压力任务以常规受管批次核验到期产物，提交收据后复测实盘余量。有等待者时让出共享队列。`reason=queued-work` 表示收据中 `managed.queuedJob` 指定的调度进程退出后可接续同一请求。
 候选耗尽时返回 `phase=waiting`，保留原因及收据。
 每日例行入口继续按保留期维护。
 
@@ -129,6 +130,8 @@ python tools/artifact_maintenance.py resume --run task-directory-name
 封存自动保存有上限的精简证据。
 继续写入前先重开，活动输入引用在消费者封存后解除。
 受管目录登记实际占用、输入引用及生命周期。
+跨工作树排队使用既有安装、工程或回放数据时，调用方先按[跨工作树输入登记说明](../../../docs/development/artifact-retention.md#封存与重建)在输入所属索引取得租约。
+登记成功后才能提交队列，租约覆盖排队和实际运行，最后一次使用结束后释放。
 开发写入依据 D 卷可用空间与预计新增量。
 生命周期代次用于保护并发重开及恢复。
 

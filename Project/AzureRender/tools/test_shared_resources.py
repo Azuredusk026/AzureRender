@@ -97,6 +97,32 @@ with s.lease(queue,'worker','orphan-test',output):
         maintenance.maintain(self.build, **args)
         self.assertFalse(source.exists())
 
+    def test_external_consumer_can_claim_managed_input_during_batch_verification(self):
+        sources = [self.build/'runs'/name for name in ('queued-player', 'unreferenced')]
+        for source in sources:
+            maintenance.create_run(self.build, source, dict(plannedBytes=0))
+            (source/'player.bin').write_bytes(b'player')
+            maintenance.seal(self.build, source)
+            (source/'.finished').touch()
+        tokens = []
+        inventory = maintenance.inventory
+
+        def register_consumer(path):
+            if path == sources[0]:
+                tokens.append(shared.acquire_inputs(self.build, self.root, [path.name], 'editor'))
+            return inventory(path)
+
+        args = dict(apply=True, now=time.time()+2*86400, busy=[], tracked=set(), git=lambda:'same')
+        with patch.object(maintenance, 'inventory', side_effect=register_consumer):
+            result = maintenance.maintain(self.build, **args)
+        self.assertEqual(result['status'], 'completed')
+        self.assertEqual([item['path'] for item in result['items']], [str(sources[1])])
+        self.assertEqual((sources[0]/'player.bin').read_bytes(), b'player')
+        self.assertFalse(sources[1].exists())
+        shared.release_inputs(self.build, tokens[0], 'editor')
+        self.assertEqual(maintenance.maintain(self.build, **args)['items'][0]['path'], str(sources[0]))
+        self.assertFalse(sources[0].exists())
+
     def test_stale_lease_recovers_interrupted_registry_transaction(self):
         queue = self.root / 'queue'
         output = self.build / 'runs' / 'interrupted-command'

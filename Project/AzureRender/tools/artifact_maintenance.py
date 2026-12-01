@@ -11,6 +11,7 @@ import sqlite3
 import stat
 import subprocess
 import time
+import uuid
 import zipfile
 
 from artifact_cleanup import is_link, remove_artifact, TrackedPaths
@@ -92,6 +93,10 @@ def reservation(records):
 def pool_budget(build, *, run=None, used=0, planned=0):
     with database(build) as db:
         records = rows(db)
+    return indexed_budget(records, run, used, planned)
+
+
+def indexed_budget(records, run, used, planned):
     current = records.get(Path(run).name) if run else None
     total = reservation(records)
     increment = max(0, used+planned-current['reservedBytes']) if current else (planned if run is None else 0)
@@ -103,12 +108,13 @@ def pool_budget(build, *, run=None, used=0, planned=0):
 
 
 def reserve_write(build, run, used, planned):
-    result = pool_budget(build, run=run, used=used, planned=planned)
-    if not result['allowed']:
-        return result
+    name = Path(run).name
     with database(build) as db:
-        if Path(run).name not in rows(db):
-            return result
+        records = rows(db)
+    result = indexed_budget(records, run, used, planned)
+    current = records.get(name)
+    if not result['allowed'] or current is None or used+planned <= current['reservedBytes']:
+        return result
     with database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
         records = rows(db);record = records[Path(run).name]
@@ -380,6 +386,11 @@ def protected_names(records):
     return {name for r in records.values() if r['status'] == 'active' for name in r.get('inputs', [])}
 
 
+def verification_blocked(record):
+    reason = record.get('blocked')
+    return bool(reason) and reason != 'Git state changed during maintenance'
+
+
 def task_protected(build, path, records):
     runs = Path(build).absolute() / 'runs'
     path = Path(path).absolute()
@@ -540,6 +551,18 @@ def maintenance_lock(build):
         yield
 
 
+class MaintenanceGitChanged(Exception):
+    pass
+
+
+def save_batch_receipt(db, report, item=None):
+    receipt = {key: report[key] for key in ('batchId', 'status', 'items', 'stopReason')}
+    if item is not None:
+        receipt['items'] = [*receipt['items'], item]
+    db.execute('INSERT OR REPLACE INTO maintenance_receipts VALUES (?, ?, ?)',
+               (report['batchId'], time.time(), json.dumps(receipt)))
+
+
 def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None, git=None, deadline=None):
     now = time.time() if now is None else now
     build = real_path(build)
@@ -550,7 +573,7 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
     for name, record in records.items():
         path = run_path(build, name)
         marker = path/'.finished'
-        if record['status'] != 'closed' or record.get('blocked') or name in references or not marker.is_file() or (path/'.keep').exists():
+        if record['status'] != 'closed' or verification_blocked(record) or name in references or not marker.is_file() or (path/'.keep').exists():
             continue
         if now-max(record['closed'], marker.stat().st_mtime) >= record.get('retentionDays',POLICY['retentionDays'])*86400:
             candidates.append(name)
@@ -571,108 +594,159 @@ def maintain(build, *, apply=False, cold=None, now=None, busy=None, tracked=None
     if busy:
         report.update(status='deferred-active-work', activeProcesses=busy)
         return report
-    tracked = tracked_paths(build.parent) if tracked is None else tracked
     git = (lambda: git_state(build.parent)) if git is None else git
     before = git()
+    tracked = tracked_paths(build.parent) if tracked is None else tracked
+
+    def check_git():
+        if git() != before:
+            raise MaintenanceGitChanged
+
     deadline = float('inf') if deadline is None else deadline
+    batch_size = POLICY['maximumBatch']
     with maintenance_lock(build):
-        # Re-read leases after acquiring the exclusive maintenance lock.
         with database(build) as db:
             current = rows(db)
-        references = protected_names(current)
-        for name in expired[:POLICY['maximumBatch']]:
-            if time.monotonic() >= deadline:break
-            record = current[name]
-            archive = real_path(record['archive'])
-            owned = real_path(cold or POLICY['coldRoot'])
-            expected_name = name+'-'+record['manifestSha256'][:12]+'.zip'
-            if archive.parent != owned or archive.name != expected_name or digest(archive) != record['archiveSha256']:
-                raise ValueError('Expired recovery package ownership/digest differs')
+        report.update(batchId=uuid.uuid4().hex, status='running', stopReason=None)
+        with database(build, True) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS maintenance_receipts '
+                       '(id TEXT PRIMARY KEY, updated REAL NOT NULL, data TEXT NOT NULL)')
+            db.execute('DELETE FROM maintenance_receipts WHERE updated < ?',
+                       (time.time()-POLICY['evidenceDays']*86400,))
+            save_batch_receipt(db, report)
+        try:
+            apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
+                                report, cold, now, tracked, check_git, deadline, batch_size)
+            check_git()
+            report['status'] = 'blocked' if any('blocked' in item for item in report['items']) else 'completed'
+        except MaintenanceGitChanged:
+            report.update(status='deferred-git-state-changed', stopReason='git-state-changed')
+        except (OSError, ValueError, KeyError, sqlite3.Error, zipfile.BadZipFile) as error:
+            report.update(status='interrupted', stopReason=str(error))
+            raise
+        finally:
+            with database(build, True) as db:
+                save_batch_receipt(db, report)
+            write_json(metadata(build)/'managed-maintenance-latest.json', report)
+    return report
+
+
+def apply_managed_batch(build, current, candidates, expired, expired_evidence, orphans,
+                        report, cold, now, tracked, check_git, deadline, batch_size):
+    items = report['items']
+    for name in expired[:batch_size]:
+        if time.monotonic() >= deadline:
+            break
+        record = current[name]
+        archive = real_path(record['archive'])
+        owned = real_path(cold or POLICY['coldRoot'])
+        expected_name = name+'-'+record['manifestSha256'][:12]+'.zip'
+        if archive.parent != owned or archive.name != expected_name or digest(archive) != record['archiveSha256']:
+            raise ValueError('Expired recovery package ownership/digest differs')
+        item = dict(expiredRecoveryTask=name, recoveryDays=record.get('recoveryDays',POLICY['recoveryDays']))
+        with database(build, True) as db:
+            db.execute('BEGIN IMMEDIATE')
+            refreshed = rows(db);latest = refreshed[name]
+            if (name in protected_names(refreshed) or latest['status'] != 'released'
+                or lifecycle(latest) != lifecycle(record) or latest.get('archive') != str(archive)
+                or latest.get('released') != record['released'] or run_path(build,name).exists()):
+                continue
+            check_git()
+            archive.unlink()
+            latest.update(archive=None, archiveExpiredAt=now, expiredArchiveSha256=record['archiveSha256'])
+            save(db,name,latest)
+            save_batch_receipt(db, report, item)
+        items.append(item)
+    for name in expired_evidence[:max(0,batch_size-len(items))]:
+        if time.monotonic() >= deadline:
+            break
+        record=current[name];evidence=real_path(record['evidence'])
+        if evidence.parent!=metadata(build)/'evidence' or not evidence.name.startswith(name+'-') or digest(evidence)!=record['evidenceSha256']:
+            raise ValueError('Expired compact evidence ownership/digest differs')
+        item = dict(expiredEvidenceTask=name,evidenceDays=POLICY['evidenceDays'])
+        with database(build,True) as db:
+            db.execute('BEGIN IMMEDIATE');refreshed=rows(db);latest=refreshed[name]
+            if (latest['status']!='released' or lifecycle(latest)!=lifecycle(record)
+                or name in protected_names(refreshed) or latest.get('evidence')!=str(evidence) or run_path(build,name).exists()):
+                continue
+            check_git()
+            evidence.unlink();latest.update(evidence=None,evidenceExpiredAt=now);save(db,name,latest)
+            save_batch_receipt(db, report, item)
+        items.append(item)
+    for evidence in orphans[:max(0,batch_size-len(items))]:
+        if time.monotonic() >= deadline:
+            break
+        with zipfile.ZipFile(evidence) as package:
+            entry=package.getinfo('files/.artifact-inventory.json')
+            original=json.loads(package.read(entry))
+            expected=hashlib.sha256(json.dumps(original,sort_keys=True).encode()).hexdigest()[:16]
+            if evidence.stem.rsplit('-',1)[-1]!=expected or package.testzip():
+                raise ValueError('Unreferenced evidence ownership differs')
+        item = dict(expiredUnreferencedEvidence=str(evidence))
+        with database(build,True) as db:
+            db.execute('BEGIN IMMEDIATE')
+            if str(evidence) in {r.get('evidence') for r in rows(db).values()}:
+                continue
+            if now-evidence.stat().st_mtime<POLICY['evidenceDays']*86400:
+                continue
+            check_git()
+            evidence.unlink()
+            save_batch_receipt(db, report, item)
+        items.append(item)
+    references = protected_names(current)
+    for name in candidates[:max(0,batch_size-len(items))]:
+        if time.monotonic() >= deadline:
+            break
+        path = run_path(build, name)
+        if name in references or (path/'.keep').exists() or current[name]['status'] != 'closed':
+            continue
+        record = current[name]
+        try:
+            if any(p == path or path in p.parents for p in tracked):
+                raise ValueError('Tracked content is protected')
+            value=expected_inventory(record)
+            evidence=real_path(record['evidence'])
+            if evidence.parent!=metadata(build)/'evidence' or digest(evidence)!=record['evidenceSha256']:
+                raise ValueError('Compact evidence ownership/digest differs')
+            if record.get('retainRecovery'):
+                value = pack(build, name, record, cold=cold, deadline=deadline)
+            if inventory(path) != value or (path/'.keep').exists():
+                raise ValueError('Task changed after recovery verification')
+            # Serialize lease acquisition and resume against removal.
             with database(build, True) as db:
                 db.execute('BEGIN IMMEDIATE')
-                refreshed = rows(db);latest = refreshed[name]
-                if (name in protected_names(refreshed) or latest['status'] != 'released'
-                    or lifecycle(latest) != lifecycle(record) or latest.get('archive') != str(archive)
-                    or latest.get('released') != record['released'] or run_path(build,name).exists()):
+                latest = rows(db)
+                marker = path/'.finished'
+                if (name in protected_names(latest) or latest[name]['status'] != 'closed'
+                    or verification_blocked(latest[name])
+                    or lifecycle(latest[name]) != lifecycle(record) or (path/'.keep').exists()
+                    or not marker.is_file() or now-marker.stat().st_mtime < record.get('retentionDays',POLICY['retentionDays'])*86400):
                     continue
-                archive.unlink()
-                latest.update(archive=None, archiveExpiredAt=now, expiredArchiveSha256=record['archiveSha256'])
-                save(db,name,latest)
-            report['items'].append(dict(expiredRecoveryTask=name, recoveryDays=record.get('recoveryDays',POLICY['recoveryDays'])))
-        for name in expired_evidence[:max(0,POLICY['maximumBatch']-len(report['items']))]:
-            if time.monotonic() >= deadline:break
-            record=current[name];evidence=real_path(record['evidence'])
-            if evidence.parent!=metadata(build)/'evidence' or not evidence.name.startswith(name+'-') or digest(evidence)!=record['evidenceSha256']:
-                raise ValueError('Expired compact evidence ownership/digest differs')
-            with database(build,True) as db:
-                db.execute('BEGIN IMMEDIATE');refreshed=rows(db);latest=refreshed[name]
-                if (latest['status']!='released' or lifecycle(latest)!=lifecycle(record)
-                    or name in protected_names(refreshed) or latest.get('evidence')!=str(evidence) or run_path(build,name).exists()):continue
-                evidence.unlink();latest.update(evidence=None,evidenceExpiredAt=now);save(db,name,latest)
-            report['items'].append(dict(expiredEvidenceTask=name,evidenceDays=POLICY['evidenceDays']))
-        for evidence in orphans[:max(0,POLICY['maximumBatch']-len(report['items']))]:
-            if time.monotonic() >= deadline:break
-            with zipfile.ZipFile(evidence) as package:
-                entry=package.getinfo('files/.artifact-inventory.json')
-                original=json.loads(package.read(entry))
-                expected=hashlib.sha256(json.dumps(original,sort_keys=True).encode()).hexdigest()[:16]
-                if evidence.stem.rsplit('-',1)[-1]!=expected or package.testzip():raise ValueError('Unreferenced evidence ownership differs')
-            with database(build,True) as db:
+                if time.monotonic() >= deadline:
+                    break
+                check_git()
+                free_before = shutil.disk_usage(build).free
+                remove_artifact(build, path, tracked, apply=True)
+                item = dict(path=str(path), archive=record.get('archive'),
+                            archiveSha256=record.get('archiveSha256'), evidence=record['evidence'],
+                            logicalBytes=value['bytes'], volumeFreedBytes=None)
+                try:
+                    item['volumeFreedBytes'] = shutil.disk_usage(build).free-free_before
+                except OSError as error:
+                    item['volumeMeasurementError'] = str(error)
+                record.update(status='released', reservedBytes=0, released=time.time(), blocked=None)
+                save(db, name, record)
+                save_batch_receipt(db, report, item)
+        except (OSError, ValueError, TimeoutError, zipfile.BadZipFile) as error:
+            item = dict(path=str(path), blocked=str(error))
+            with database(build, True) as db:
                 db.execute('BEGIN IMMEDIATE')
-                if str(evidence) in {r.get('evidence') for r in rows(db).values()}:continue
-                if now-evidence.stat().st_mtime<POLICY['evidenceDays']*86400:continue
-                evidence.unlink()
-            report['items'].append(dict(expiredUnreferencedEvidence=str(evidence)))
-        for name in candidates[:max(0,POLICY['maximumBatch']-len(report['items']))]:
-            if time.monotonic() >= deadline:
-                break
-            path = run_path(build, name)
-            if name in references or (path/'.keep').exists() or current[name]['status'] != 'closed':
-                continue
-            record = current[name]
-            free_before = shutil.disk_usage(build).free
-            try:
-                if any(p == path or path in p.parents for p in tracked):
-                    raise ValueError('Tracked content is protected')
-                value=expected_inventory(record)
-                evidence=real_path(record['evidence'])
-                if evidence.parent!=metadata(build)/'evidence' or digest(evidence)!=record['evidenceSha256']:
-                    raise ValueError('Compact evidence ownership/digest differs')
-                if record.get('retainRecovery'):
-                    value = pack(build, name, record, cold=cold, deadline=deadline)
-                if inventory(path) != value or (path/'.keep').exists():
-                    raise ValueError('Task changed after recovery verification')
-                if git() != before:
-                    raise ValueError('Git state changed during maintenance')
-                with database(build, True) as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    latest = rows(db)
-                    marker = path/'.finished'
-                    if (name in protected_names(latest) or latest[name]['status'] != 'closed'
-                        or lifecycle(latest[name]) != lifecycle(record) or (path/'.keep').exists()
-                        or not marker.is_file() or now-marker.stat().st_mtime < record.get('retentionDays',POLICY['retentionDays'])*86400):
-                        continue
-                    if time.monotonic() >= deadline:
-                        break
-                    # Serializes lease acquisition and resume against removal.
-                    remove_artifact(build, path, tracked, apply=True)
-                    record.update(status='released', reservedBytes=0, released=time.time())
-                    save(db, name, record)
-                report['items'].append(dict(path=str(path), archive=record.get('archive'), archiveSha256=record.get('archiveSha256'),evidence=record['evidence'],
-                                            logicalBytes=value['bytes'], volumeFreedBytes=shutil.disk_usage(build).free-free_before))
-            except (OSError, ValueError, TimeoutError, zipfile.BadZipFile) as error:
-                with database(build, True) as db:
-                    db.execute('BEGIN IMMEDIATE')
-                    latest = rows(db)[name]
-                    if latest['status']=='closed' and lifecycle(latest)==lifecycle(record):
-                        latest['blocked'] = str(error)
-                        save(db, name, latest)
-                report['items'].append(dict(path=str(path), blocked=str(error)))
-        if git() != before:
-            raise ValueError('Git state changed; inspect maintenance receipts')
-    report['status'] = 'blocked' if any('blocked' in item for item in report['items']) else 'completed'
-    write_json(metadata(build)/'managed-maintenance-latest.json', report)
-    return report
+                latest = rows(db)[name]
+                if latest['status']=='closed' and lifecycle(latest)==lifecycle(record):
+                    latest['blocked'] = str(error)
+                    save(db, name, latest)
+                save_batch_receipt(db, report, item)
+        items.append(item)
 
 
 def restore(build, name):
@@ -812,11 +886,19 @@ def guarded_run(build, name, command, timeout=None):
         from artifact_budget import check
         while process.poll() is None:
             try:
-                result=check(build,run=path,planned=0,diagnostic=json.loads((path/'budget.json').read_text()).get('diagnostic',False))
+                try:
+                    result=check(build,run=path,planned=0,diagnostic=json.loads((path/'budget.json').read_text()).get('diagnostic',False))
+                except sqlite3.OperationalError as error:
+                    code = getattr(error, 'sqlite_errorcode', 0) & 255
+                    if code not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+                        raise
+                    # A deleting worker holds the index writer until its unlink commits.
+                    # Continue sampling the live child and enforce capacity and deadline.
+                    result = dict(allowed=shutil.disk_usage(build).free > 0, reasons=['insufficient-space'])
                 if not result['allowed']:raise ValueError(','.join(result['reasons']))
                 if errors:raise ValueError(errors[0])
                 if timeout is not None and time.monotonic()-start>timeout:raise TimeoutError('Owned command time budget exceeded')
-            except (OSError,ValueError,TimeoutError) as error:
+            except (OSError,ValueError,sqlite3.Error) as error:
                 reason=str(error)
                 if job is not None:
                     job.terminate(process)
@@ -849,7 +931,7 @@ def guarded_run(build, name, command, timeout=None):
     return report
 
 
-def daily_managed(build, apply, busy, stop=None):
+def daily_managed(build, apply, busy, stop=None, queue_head=None):
     if not apply:
         return dict(maintain(build), batches=[], stopReason='preview')
     result = dict(status='idle', applied=True, items=[], batches=[])
@@ -861,6 +943,11 @@ def daily_managed(build, apply, busy, stop=None):
             result.update(status='deferred-active-work', activeProcesses=busy, stopReason='active-work')
             break
         batch = maintain(build, apply=True, busy=[])
+        if batch['status'] == 'deferred-git-state-changed':
+            result['batches'].append(batch)
+            result['items'].extend(batch['items'])
+            result.update(status=batch['status'], stopReason=batch['stopReason'])
+            break
         if not batch['items']:
             result['stopReason'] = 'drained'
             if batch.get('candidates'):
@@ -872,19 +959,24 @@ def daily_managed(build, apply, busy, stop=None):
         if stop is not None and stop():
             result.update(status='target-reached',stopReason='target-reached')
             break
+        if queue_head:
+            waiting = queue_head()
+            if waiting:
+                result.update(status='deferred-queued-work',stopReason='queued-work',queuedJob=waiting)
+                break
         busy = active_processes(Path(build).parent)
     if result['status'] == 'completed' and any('blocked' in item for item in result['items']):
         result['status'] = 'completed-with-blocked-items'
     return result
 
 
-def daily(build, apply=False, *, stop=None):
+def daily(build, apply=False, *, stop=None, queue_head=None):
     start = time.monotonic()
     busy = active_processes(Path(build).parent) if apply else []
-    result = daily_managed(build, apply, busy, stop)
+    result = daily_managed(build, apply, busy, stop, queue_head)
     report = dict(status=result['status'], managed=result, caches=None, pipelineCaches=None,
                   assetCopies=None, externalStorageUsed=False)
-    if result['stopReason'] not in {'active-work','target-reached'} and (stop is None or not stop()):
+    if result['stopReason'] not in {'active-work','git-state-changed','target-reached','queued-work'} and (stop is None or not stop()):
         from artifact_pipeline_cache import clean as clean_pipelines
         report['pipelineCaches'] = clean_pipelines(build, apply=apply, stop=stop)
         if apply:

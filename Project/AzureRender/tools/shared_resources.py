@@ -1,6 +1,6 @@
 """Shared heavy-work exclusion and main-index leases for external consumers."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -100,11 +100,16 @@ def acquire_inputs(build, consumer, inputs, owner):
         raise ValueError('Expected existing consumer directory, inputs and owner')
     names = [maintenance.run_path(build, name).name for name in inputs]
     token = 'external-input-'+uuid.uuid4().hex
-    # Same transaction boundary as removal: cleanup cannot pass this reference.
-    with maintenance.maintenance_lock(build), maintenance.database(build, True) as db:
+    with maintenance.database(build) as db:
+        managed = db is not None and all(
+            db.execute('SELECT 1 FROM runs WHERE name=?', (name,)).fetchone() for name in names)
+    # Indexed deletion rechecks references under BEGIN IMMEDIATE. Historical
+    # directory cleanup also needs its batch lock until the lease is committed.
+    guard = nullcontext() if managed else maintenance.maintenance_lock(build)
+    with guard, maintenance.database(build, True) as db:
         db.execute('BEGIN IMMEDIATE')
         records = maintenance.rows(db)
-        if any(not maintenance.run_path(build, name).is_dir() or
+        if any((managed and name not in records) or not maintenance.run_path(build, name).is_dir() or
                records.get(name, {}).get('status')=='released' for name in names):
             raise ValueError('Input must be a resident task')
         maintenance.save(db, token, dict(status='active', reservedBytes=0,
