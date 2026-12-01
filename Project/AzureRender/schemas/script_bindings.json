@@ -27,6 +27,8 @@
     {"name":"ui_text","managed":"UiText","parameters":[{"name":"id","type":"string"},{"name":"text","type":"string"}],"result":"void","mutating":true},
     {"name":"ui_value","managed":"UiValue","parameters":[{"name":"id","type":"string"}],"result":"string","mutating":false},
     {"name":"ui_set_value","managed":"UiSetValue","parameters":[{"name":"id","type":"string"},{"name":"value","type":"string"}],"result":"void","mutating":true},
+    {"name":"ui_class","managed":"UiClass","parameters":[{"name":"id","type":"string"},{"name":"name","type":"string"},{"name":"enabled","type":"boolean"}],"result":"void","mutating":true},
+    {"name":"ui_reset_scroll","managed":"UiResetScroll","parameters":[{"name":"id","type":"string"}],"result":"void","mutating":true},
     {"name":"ui_focus","managed":"UiFocus","parameters":[{"name":"id","type":"string"}],"result":"void","mutating":true},
     {"name":"ui_visible","managed":"UiVisible","parameters":[{"name":"id","type":"string"},{"name":"visible","type":"boolean"}],"result":"void","mutating":true},
     {"name":"get","managed":"Get","parameters":[{"name":"type","type":"string"},{"name":"field","type":"string"}],"result":"value","mutating":false},

@@ -79,6 +79,8 @@ RML 的 `body` 可通过 `data-action-on-escape` 指定项目动作。每次按�
 
 Lua 使用 `self:ui_focus(id)` 将焦点交给当前文档内可见的控件，托管脚本使用 `UiFocus`。脚本可以在同一次回调中先切换容器显示状态，再将焦点交给目标。目标标识必须存在，且目标及其上层容器须可见。
 
+Lua 使用 `self:ui_class(id, name, enabled)` 切换文档元素的样式类，使用 `self:ui_reset_scroll(id)` 将滚动容器移到起点。托管脚本使用 `UiClass` 和 `UiResetScroll`。两项操作按当前活动文档解析元素标识。
+
 编辑器播放时，点击游戏界面可将键盘输入交给播放视口。视口接收输入期间，Tab、Enter、空格及文档登记的 Escape 动作由游戏界面处理。表单和显式配置了方向导航的控件接收对应的方向键。
 
 单行和多行文本使用 UTF-8。RML 加载期间，行内字体路径可相对于文档目录解析。

@@ -17,6 +17,8 @@ public:
     std::string formValue(const std::string& id) const;
     void setFormValue(const std::string& id, const std::string& value);
     void setVisible(const std::string& id, bool visible);
+    void setClass(const std::string& id, const std::string& name, bool enabled);
+    void resetScroll(const std::string& id);
     void focus(const std::string& id);
     std::array<float,4> bounds(const std::string& id) const;
     void setActionHandler(std::function<void(std::string)> handler);

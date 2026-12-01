@@ -114,6 +114,12 @@ void GameUi::setVisible(const std::string& id, bool visible) {
     if (visible) element->RemoveProperty("display");
     else element->SetProperty("display", "none");
 }
+void GameUi::setClass(const std::string& id, const std::string& name, bool enabled) {
+    impl_->element(id)->SetClass(name, enabled);
+}
+void GameUi::resetScroll(const std::string& id) {
+    impl_->element(id)->ScrollTo({0, 0});
+}
 void GameUi::focus(const std::string& id) {
     auto* element = impl_->element(id);
     // Apply visibility changes before testing the target and its ancestors.
