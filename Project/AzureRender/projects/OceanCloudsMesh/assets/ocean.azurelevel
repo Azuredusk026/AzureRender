@@ -83,7 +83,7 @@
             "swellLongestMeters": 110,
             "swellSteepness": 0.82,
             "foamPersistence": 0.36,
-            "surfaceRoughness": 0.26,
+            "surfaceRoughness": 0.30,
             "skyReflectionStrength": 0.57,
             "refractionColor": [0.35, 0.71, 0.59],
             "scatteringColor": [0.012, 0.020, 0.017],
@@ -106,6 +106,7 @@
             "baseAltitudeMeters": 820,
             "layerThicknessMeters": 850,
             "densityMultiplier": 0.70,
+            "maxSteps": 128,
             "extinctionPerMeter": 0.0028,
             "scatteringTint": [0.94, 0.95, 0.98]
           }

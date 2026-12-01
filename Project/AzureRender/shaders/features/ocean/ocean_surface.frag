@@ -117,7 +117,11 @@ void main(){
     float roughness=water.tint.w;
     float sharp=pow(pow(roughness*(.025/.14),4.)+variance,.25);
     float wide=pow(pow(roughness,4.)+variance,.25);
-    vec3 R=reflect(-V,N);R.y=max(.006,R.y);R=normalize(R);
+    vec3 R=reflect(-V,N);
+    // Filter the fraction of reflected directions above the water horizon.
+    float horizonWidth=clamp(fwidth(R.y),.035,.18);
+    float skyVisibility=smoothstep(-horizonWidth,horizonWidth,R.y);
+    R.y=max(.006,R.y);R=normalize(R);
     vec3 sky=p.sun.w>.5?texture(skyView,skyUV(R)).rgb:mix(vec3(.14,.24,.34),vec3(.07,.18,.37),R.y);
     vec3 cloudPoint=position+R*(max(1.,water.cloud.x-position.y)/R.y);
     float cloud=1.-cloudVisibility(cloudPoint.xz-L.xz/max(.12,L.y)*water.cloud.x);
@@ -145,7 +149,7 @@ void main(){
     vec3 transmitted=sunlight*vec3(.025,.42,.23)*water.tint.rgb*back*crest*visibility
                     *water.subsurface.x*water.subsurface.z;
     float trough=(1.-smoothstep(-.36,.05,height))*(1.-smoothstep(.03,.36,nl));
-    sky*=water.scattering.w*(1.-.32*trough*(1.-nv));
+    sky*=skyVisibility*water.scattering.w*(1.-.32*trough*(1.-nv));
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-.68*fresnel)+sunlight*min(glint,8.)*visibility;
     float source=max(foam*mix(.34,1.,ridge),smoothstep(.038,.12,swellSlope.z)*ridge*.7);
     float whitewater=foamCoverage(max(source,contact),footprint);
