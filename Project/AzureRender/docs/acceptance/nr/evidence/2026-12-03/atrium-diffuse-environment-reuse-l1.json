@@ -1,0 +1,107 @@
+{
+  "window": 53,
+  "sourceBase": "1810321beade2f8cf13de8e0defa919f925db6f6",
+  "level": "L1",
+  "run": "build/runs/20261203-072204-atrium-environment-sample-reuse-4abd72",
+  "dispatch": [
+    {
+      "id": 3884,
+      "seconds": 10.281,
+      "scope": "four bounded shader pairs, SPIR-V validation and GPU sample readback"
+    },
+    {
+      "id": 3885,
+      "seconds": 80.203,
+      "scope": "shared Release configure and registered GPU CTest"
+    }
+  ],
+  "ctest": {
+    "name": "AzureRender.DiffuseEnvironmentReuseGpu",
+    "seconds": 0.51,
+    "result": "passed"
+  },
+  "profiles": [
+    {
+      "name": "mesh_object_bindless_clipmap_field_early_viewquad.frag.spv",
+      "baselineSha256": "bdf109112f9da5be95ac7431adbbdec4fe8e3a29058c4c95a0ef869306f82f30",
+      "candidateSha256": "9ceb26fe3a89b6980ac5cc2401053b87163eac9144e2792b05d8d9e7297891af",
+      "distinctReferenceReads": {
+        "%reflectionDiffuseIncident": [
+          "%17457"
+        ],
+        "%ambientDiffuse": [
+          "%17562"
+        ]
+      },
+      "reuseBranchFetches": 0,
+      "fallbackBranchFetches": 1
+    },
+    {
+      "name": "mesh_object_bindless_clipmap_field_early_lighting_viewquad.frag.spv",
+      "baselineSha256": "e09872987b8cfb9992c106627c4a51230c22b21aa170fa42589c2801d225dd4e",
+      "candidateSha256": "8551990c79a080f2be85f8bb896ae3cf91efde28e16d6b57c33d30755721312d",
+      "distinctReferenceReads": {
+        "%reflectionDiffuseIncident": [
+          "%17937"
+        ],
+        "%ambientDiffuse": [
+          "%18049"
+        ]
+      },
+      "reuseBranchFetches": 0,
+      "fallbackBranchFetches": 1
+    },
+    {
+      "name": "character_snapshot_object_bindless_clipmap_field_early_viewquad.frag.spv",
+      "baselineSha256": "291375c4cf0589d31e5e60d07bbb059df9dc3b3e653639310aeedeef57efbe8a",
+      "candidateSha256": "5714a41787e3d91db7b0b4906527816f228671d23e3f4fe1fe5a1a15f9e76923",
+      "distinctReferenceReads": {
+        "%reflectionDiffuseIncident": [
+          "%15485"
+        ],
+        "%ambientDiffuse": [
+          "%15586"
+        ]
+      },
+      "reuseBranchFetches": 0,
+      "fallbackBranchFetches": 1
+    },
+    {
+      "name": "character_snapshot_object_bindless_clipmap_field_early_lighting_viewquad.frag.spv",
+      "baselineSha256": "48fe415afb30044319a3f597934c4db7cdfa64d7f968c6307b921011bec16136",
+      "candidateSha256": "94ffbd5bad9a63b08e7407a24ab47ae8fbc44f70acc3913b3b5509ebcf303f55",
+      "distinctReferenceReads": {
+        "%reflectionDiffuseIncident": [
+          "%15966"
+        ],
+        "%ambientDiffuse": [
+          "%16074"
+        ]
+      },
+      "reuseBranchFetches": 0,
+      "fallbackBranchFetches": 1
+    }
+  ],
+  "fixture": {
+    "queries": 252,
+    "reuse": 108,
+    "fallback": 144,
+    "bitwiseMismatch": 0,
+    "fallbackWithDifferentRawTexel": 84,
+    "signedZeroFallbacks": 18,
+    "hostSha256": "8a7600cbfe1e84b246c3fd43d22e3acf3e5ee7e4cece001dcd004764e5fc7cea"
+  },
+  "storage": {
+    "plannedBytes": 33554432,
+    "managedSingleLinkAllocatedBytes": 2392464
+  },
+  "rawSha256": {
+    "results.json": "512b225e413eddea9d48fd56fb60703764b260ced1681d0aa5569c763af02fbc",
+    "3884.log": "2a06ab45381c9bf0e37f14ea5ec04cbf02eed2e773e8b19002c3b2e709a8ecee",
+    "process.log": "c4602f9d5f45275296e680214bdb38c22551d24a96555fac04d3a6ad1144ba57",
+    "gpu-readback.txt": "84e0c71dde1612a909103919473fd10d50b262e381deffc8899f8815b6494f0a"
+  },
+  "newPlayerFrames": 0,
+  "fullFrameTiming": "pending combined L2",
+  "actualSceneAttachments": "not compared in L1"
+}

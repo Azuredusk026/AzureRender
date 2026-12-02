@@ -56,6 +56,11 @@
 中庭配置的 Release 目录包含 1015 份程序。公共立方体覆盖常规深度、关闭深度和参考相机三种回退条件。
 构建、程序选择及资源释放见[有界配置验证收据](../acceptance/nr/evidence/2026-12-03/atrium-computed-material-bounded-l1.json)。
 
+主颜色和不透明快照均使用探针场时，反射照明与场景漫反射从同一环境纹理的末级 mip 取样。
+有界配置在天空旋转为零且旋转前后的方向分量逐位相同时复用原始 RGB。两种照明各自按原顺序计算强度。
+方向的正负零在经度接缝处分别处理。旋转改变方向或方向字位失配时，漫反射按其实际方向独立取样。
+GPU 查询和程序分支见[环境纹素复用收据](../acceptance/nr/evidence/2026-12-03/atrium-diffuse-environment-reuse-l1.json)。
+
 环境变量 `AZURE_DISABLE_COMPUTED_MATERIAL_VIEW=1` 选择参考实现。
 该控制用于同一宿主的成对测量与诊断。
 捕获及计时清单记录准备管线数、当帧资格及原因。

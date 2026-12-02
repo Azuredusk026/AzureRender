@@ -1,0 +1,40 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "diffuse_environment_reuse.glsl"
+
+// Query and result layout of AzureOctahedralEnvironmentGpuTests in native mode.
+layout(local_size_x=1) in;
+layout(binding=0) uniform sampler2DArray environmentArray;
+struct Query { vec4 directionLod; vec4 layerUvMode; };
+layout(std430,binding=1) readonly buffer Queries { Query queries[]; };
+layout(std430,binding=2) writeonly buffer Results { vec4 results[]; };
+
+vec2 environmentUv(vec3 n) {
+    n = normalize(n);
+    const float pi = 3.14159265358979323846;
+    return vec2(atan(n.z,n.x) / (2.0*pi) + 0.5, acos(clamp(n.y,-1.0,1.0)) / pi);
+}
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    Query q = queries[i];
+    vec3 original = q.directionLod.xyz;
+    // The native runner echoes the two UV values. Use them for angle and intensity.
+    float angle = q.layerUvMode.y;
+    vec3 rotated = original;
+    rotated.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*original.xz;
+    float layer = q.layerUvMode.x, lod = q.directionLod.w;
+    vec3 first = textureLod(environmentArray,vec3(environmentUv(original),layer),lod).rgb;
+    vec3 reference = textureLod(environmentArray,vec3(environmentUv(rotated),layer),lod).rgb;
+    bool reuse = canReuseDiffuseEnvironmentTexel(angle, original.xz, rotated.xz);
+    vec3 actual;
+    if (reuse) actual = first;
+    else actual = textureLod(environmentArray,vec3(environmentUv(rotated),layer),lod).rgb;
+    float intensity = q.layerUvMode.z;
+    vec3 response = vec3(0.375,0.625,0.875);
+    bool exact = all(equal(floatBitsToUint(reference),floatBitsToUint(actual))) &&
+        all(equal(floatBitsToUint(response*reference*intensity),floatBitsToUint(response*actual*intensity)));
+    results[2*i] = vec4(actual,exact ? 1.0 : 0.0);
+    results[2*i+1] = vec4(q.layerUvMode.yz,reuse ? 1.0 : 0.0,
+        all(equal(floatBitsToUint(first),floatBitsToUint(reference))) ? 0.0 : 1.0);
+}

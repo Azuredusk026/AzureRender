@@ -88,6 +88,12 @@ add_dependencies(AzureOctahedralEnvironmentGpuTests AzureRenderShaders)
 add_test(NAME AzureRender.OctahedralEnvironmentGpu COMMAND AzureOctahedralEnvironmentGpuTests "${SHADER_BINARY_DIR}/octahedral_environment_test.comp.spv")
 add_test(NAME AzureRender.OctahedralEnvironmentGpu.Mathematical COMMAND AzureOctahedralEnvironmentGpuTests "${SHADER_BINARY_DIR}/octahedral_environment_test.comp.spv" --mathematical)
 set_tests_properties(AzureRender.OctahedralEnvironmentGpu AzureRender.OctahedralEnvironmentGpu.Mathematical PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME AzureRender.DiffuseEnvironmentReuseGpu
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_diffuse_environment_reuse.py"
+            "$<TARGET_FILE:Vulkan::glslc>" "$<TARGET_FILE:AzureOctahedralEnvironmentGpuTests>")
+    set_tests_properties(AzureRender.DiffuseEnvironmentReuseGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 60)
+endif()
 add_executable(AzureRenderIrradianceVolumeTests tests/IrradianceVolumeTests.cpp)
 target_include_directories(AzureRenderIrradianceVolumeTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_options(AzureRenderIrradianceVolumeTests PRIVATE

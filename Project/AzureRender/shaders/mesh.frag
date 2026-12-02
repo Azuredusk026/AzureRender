@@ -488,6 +488,9 @@ CharacterDiffuseResponse projectedHairDiffuseResponse(vec3 base,vec3 normal,vec3
     return response;
 }
 
+#if defined(AZURE_REUSE_PROBE_DIFFUSE_TEXEL)
+#include "diffuse_environment_reuse.glsl"
+#endif
 vec2 directionToEquirectangular(vec3 direction) {
     const float pi = 3.14159265358979323846;
     vec3 normalizedDirection = normalize(direction);
@@ -2048,10 +2051,21 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
     vec3 sceneReflectionRadiance=vec3(0);
     vec3 sceneReflectionResponse=environmentResponse;
 #if defined(AZURE_PROBE_FIELD)
+#if defined(AZURE_REUSE_PROBE_DIFFUSE_TEXEL)
+    float probeDiffuseMip=float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1);
+    vec3 probeDiffuseTexel=textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(indirectDiffuseNormal),probeDiffuseMip).rgb;
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+    float diffuseIntensity=globalDiffuseEnvironment?globalEnvironmentIntensity:camera.clusterLighting.y;
+#else
+    float diffuseIntensity=camera.clusterLighting.y;
+#endif
+    vec3 reflectionDiffuseIncident=probeDiffuseTexel*diffuseIntensity;
+#else
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     vec3 reflectionDiffuseIncident=textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(indirectDiffuseNormal),float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1)).rgb*(globalDiffuseEnvironment?globalEnvironmentIntensity:camera.clusterLighting.y);
 #else
     vec3 reflectionDiffuseIncident=textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(indirectDiffuseNormal),float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1)).rgb*camera.clusterLighting.y;
+#endif
 #endif
 #endif
     bool overlayDisabled = qaEffectMode == 9 && qaEffectDisabled;
@@ -2072,12 +2086,22 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
         vec3 envReflection = reflectionDirection;
         envNormal.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*envNormal.xz;
         envReflection.xz = mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*envReflection.xz;
+#if defined(AZURE_REUSE_PROBE_DIFFUSE_TEXEL)
+        float lastMip=probeDiffuseMip;
+        vec3 diffuseTexel;
+        if(canReuseDiffuseEnvironmentTexel(angle,indirectDiffuseNormal.xz,envNormal.xz))
+            diffuseTexel=probeDiffuseTexel;
+        else
+            diffuseTexel=textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(envNormal),lastMip).rgb;
+        ambientDiffuse=(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*diffuseTexel*diffuseIntensity;
+#else
         float lastMip = float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1);
         ambientDiffuse = (nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo) * textureLod(AZ_TEX_ENVIRONMENT,
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
             directionToEquirectangular(envNormal),lastMip).rgb * (globalDiffuseEnvironment?globalEnvironmentIntensity:camera.clusterLighting.y);
 #else
             directionToEquirectangular(envNormal),lastMip).rgb * camera.clusterLighting.y;
+#endif
 #endif
         sceneReflectionRadiance=textureLod(AZ_TEX_ENVIRONMENT,
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
