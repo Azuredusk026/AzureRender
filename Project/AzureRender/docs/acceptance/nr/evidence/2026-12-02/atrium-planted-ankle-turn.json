@@ -1,0 +1,146 @@
+{
+  "run": "build/runs/20261202-220325-atrium-planted-ankle-turn-c07507",
+  "sourceBase": "c4ee3ab59ba5aa8e3a13092270441fbb066e959e",
+  "referenceBatch": 3836,
+  "redBatch": 3850,
+  "buildBatch": 3851,
+  "test": "AzureRender.AnimationPose",
+  "captureRetry": {
+    "batch": 3852,
+    "reason": "Consecutive screenshot wait timed out after frame 776",
+    "framesInReport": 4306,
+    "first1640Revalidated": true
+  },
+  "verified": {
+    "batch": 3853,
+    "seconds": 98.344,
+    "frames": 1640,
+    "steps": 1639,
+    "actions": 87,
+    "width": 960,
+    "height": 540,
+    "captureHz": 60,
+    "allocatorAfterUnload": {
+      "buffers": 0,
+      "images": 0
+    },
+    "identity": {
+      "player": "81dfbcd7b9ed2405d85cfd9c37510465e91939a5da3078956ddcc91f49cec391",
+      "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+      "mesh": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+      "route": "7ce463da49babe94853d931b7989f60ce9698ccb667653db541b2cb5f91b1ba0",
+      "profile": "2cdd219f6271621fcb3439e740e592f85a46dd8acf5daadf8fe5a9cb9f64370c",
+      "runtime": "5366dcccdb5d36c08b7d375ddf28df45ba2887c83ea961e2644cfa6f50865e3e",
+      "screenshots": {
+        "777": "3167a8a583bbb763d12e57c9b4ec8834709c2550e048d3f2668e537621d4430c"
+      }
+    }
+  },
+  "affectedSupportFrames": [
+    667,
+    802
+  ],
+  "sampledSoleFrames": [
+    775,
+    776,
+    777,
+    778,
+    779,
+    930
+  ],
+  "measurements": {
+    "ankleRotationStepDegrees": {
+      "reference": 162.9049020370233,
+      "candidate": 5.196123700930356
+    },
+    "candidateMaximumDriftM": 0.004237563802054533,
+    "identicalRouteStateAndPhases": true,
+    "soleChecks": [
+      {
+        "frame": 775,
+        "side": 0,
+        "minimumClearanceM": 0.0005282013378641315,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 775,
+        "side": 1,
+        "minimumClearanceM": 0.0005276209795206377,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      },
+      {
+        "frame": 776,
+        "side": 0,
+        "minimumClearanceM": 0.0005284403378641445,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 776,
+        "side": 1,
+        "minimumClearanceM": 0.0005276209795206377,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      },
+      {
+        "frame": 777,
+        "side": 0,
+        "minimumClearanceM": 0.0005345292493045273,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 777,
+        "side": 1,
+        "minimumClearanceM": 0.0005275019795205615,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      },
+      {
+        "frame": 778,
+        "side": 0,
+        "minimumClearanceM": 0.00239936063842483,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 778,
+        "side": 1,
+        "minimumClearanceM": 0.0005275609795205582,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      },
+      {
+        "frame": 779,
+        "side": 0,
+        "minimumClearanceM": 0.004012944244953132,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 779,
+        "side": 1,
+        "minimumClearanceM": 0.0005275019795205615,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      },
+      {
+        "frame": 930,
+        "side": 0,
+        "minimumClearanceM": 0.07951979025652667,
+        "measuredVertices": 4792,
+        "shoeVertices": 4792
+      },
+      {
+        "frame": 930,
+        "side": 1,
+        "minimumClearanceM": -0.021830282295377423,
+        "measuredVertices": 4784,
+        "shoeVertices": 4784
+      }
+    ],
+    "passed": true
+  }
+}

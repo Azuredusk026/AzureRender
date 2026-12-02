@@ -172,7 +172,11 @@ inline void alignAnkle(const LoadedAsset& asset, AssetPose& pose, std::size_t in
     auto desiredY = untransformVector(parentWorld, blend(basis(ankleWorld, 1), anchorAxes[1]));
     desiredY = subtract(desiredY, scaleVector(desiredX, dot(desiredX, desiredY)));
     if (vectorLength(desiredY) < 1e-5F) return;
-    pose.local[index].rotation = multiply(between(currentY, desiredY), multiply(first, pose.local[index].rotation));
+    // Twist about the aligned X axis, including when the two Y axes are opposite.
+    const float halfTwist = .5F*std::atan2(dot(desiredX,cross(currentY,desiredY)),dot(currentY,desiredY));
+    const auto twistAxis = scaleVector(desiredX,std::sin(halfTwist));
+    const Rotation twist{twistAxis[0],twistAxis[1],twistAxis[2],std::cos(halfTwist)};
+    pose.local[index].rotation = multiply(twist, multiply(first, pose.local[index].rotation));
     resolveAssetPose(asset, pose);
 }
 

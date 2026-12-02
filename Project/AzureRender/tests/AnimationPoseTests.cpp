@@ -130,9 +130,20 @@ int main(int argc, char** argv) {
         legFixture.nodes[3].parent = 2;
         legFixture.nodes[3].translation = {0, -.06F, .13F};
         const auto authored = bindAnimationPose(legFixture);
+        const auto untransformedModel = scene::composeTrs({0,0,0}, {0,0,0}, {1,1,1});
+        const std::array<Vector3,2> contactAxes{{{1,0,0},{0,1,0}}};
+        for (const float offset : {-.002F, 0.F, .002F}) {
+            auto opposite = authored;
+            const float halfTwist = 1.57079632679F + .5F*offset;
+            opposite.local[2].rotation = {std::sin(halfTwist),0,0,std::cos(halfTwist)};
+            resolveAssetPose(legFixture,opposite);
+            foot_plant::alignAnkle(legFixture,opposite,2,untransformedModel,contactAxes,1.F);
+            for (std::size_t axis = 0; axis < contactAxes.size(); ++axis)
+                check(vectorLength(subtract(foot_plant::basis(opposite.nodeWorldMatrices[2],axis),contactAxes[axis]))<1e-4F,
+                      "A near-opposite planted ankle keeps both contact axes");
+        }
         auto corrected = authored;
         const auto model = scene::composeTrs({.14F, 0, -.12F}, {0, 24, 0}, {1, 1, 1});
-        const std::array<Vector3,2> contactAxes{{{1,0,0},{0,1,0}}};
         const Vector3 target{0, .09F, 0};
         check(foot_plant::constrainLeg(legFixture, corrected, {0,1,2}, model, {target,1}, contactAxes),
               "A rotated actor with a different rig can resolve a planted leg");
