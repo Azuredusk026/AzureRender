@@ -125,6 +125,9 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 `--body-base-color` 启用莱万汀体表材质的原生底色。
 固定机位和随动中的衣料边缘核对见[体表底色验收](../acceptance/nr/laevat-body-native-base.md)。
 
+`--eye-shadow-receiver` 为可玩角色的眼周乘色指定眼部接收。
+眼外保护与实际动作采样见[眼周接收验收](../acceptance/nr/laevat-playable-eye-receiver.md)。
+
 ## 后向通道地面
 
 联合工程生成时可配置后向通道的中央碰撞面。

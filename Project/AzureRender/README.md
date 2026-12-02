@@ -708,6 +708,7 @@ CPU 与编辑回归范围见[解释验证](docs/acceptance/nr/material-document-
 脸部几何遮罩可使用[预制层级](docs/acceptance/nr/laevat-face-mask-mips.md)。
 蒙皮发影可使用[脸部接收与前置深度](docs/acceptance/nr/laevat-skinned-hair-depth.md)。
 体表可使用[原生底色](docs/acceptance/nr/laevat-body-native-base.md)。
+可玩角色眼周乘色可使用[眼部接收表面](docs/acceptance/nr/laevat-playable-eye-receiver.md)。
 
 角色材质支持显式的影色组合与逐灯接收范围。
 主光能量遮挡通过[双配置检查](docs/acceptance/nr/character-main-shadow.md)。

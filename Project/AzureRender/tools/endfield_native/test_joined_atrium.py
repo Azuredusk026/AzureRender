@@ -190,6 +190,34 @@ class HairShadowDepthAssemblyTests(unittest.TestCase):
         self.assertEqual(self.material, expected)
 
 
+class EyeShadowReceiverAssemblyTests(unittest.TestCase):
+    def setUp(self):
+        self.composite = {"schemaVersion": 1, "mode": "multiply"}
+        self.source = {"floats": {"_DisableDrawUnderHair": 1, "_EnablePreDepthPass": 0},
+                       "keywords": ["DISABLE_DRAW_UNDER_HAIR"]}
+        self.material = {"name": "M_eyewhiteshadow_common_01", "alphaMode": "BLEND",
+                         "extras": {"azureRenderMaterial": {"class": "overlay", "composite": self.composite},
+                                    "nativeCharacterProfileSource": self.source}}
+
+    def test_eye_receiver_preserves_coverage_and_source(self):
+        from prepare_atrium_controls import apply_eye_shadow_receiver
+
+        expected = copy.deepcopy(self.material)
+        expected["extras"]["azureRenderMaterial"]["composite"]["receiver"] = "eye"
+        apply_eye_shadow_receiver(self.material)
+        apply_eye_shadow_receiver(self.material)
+        self.assertEqual(self.material, expected)
+
+    def test_source_without_hair_occlusion_constraint_is_rejected(self):
+        from prepare_atrium_controls import apply_eye_shadow_receiver
+
+        self.source["floats"]["_DisableDrawUnderHair"] = 0
+        expected = copy.deepcopy(self.material)
+        with self.assertRaisesRegex(ValueError, "眼周"):
+            apply_eye_shadow_receiver(self.material)
+        self.assertEqual(self.material, expected)
+
+
 class ControlReportTests(unittest.TestCase):
     def setUp(self):
         self.report = {

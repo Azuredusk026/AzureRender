@@ -1,0 +1,320 @@
+{
+  "started": "2026-12-02",
+  "completed": "2026-12-03",
+  "window": 43,
+  "baseline": "5d869be42b647b29c5b81e0a4379819bb6c43a3f",
+  "run": "20261202-232702-laevat-playable-eye-receiver-0e0fff",
+  "entry": "project/playable.azureproject",
+  "source": {
+    "shadowMaterialId": "67d632b6-c69f-5d87-9728-9da8bbedef8d",
+    "irisMaterialId": "f919b7a6-ca12-5772-b0e2-83cd5b5a046a",
+    "shadowMesh": {
+      "node": 320,
+      "vertices": 36,
+      "indices": 96,
+      "skin": 0
+    },
+    "irisMesh": {
+      "node": 324,
+      "vertices": 210,
+      "indices": 948,
+      "skin": 0
+    },
+    "files": 1615,
+    "singleChangedMaterial": "assets/linear-display-materials/material-7.azurematerial",
+    "sourceSha256": "37330f67d1f6f9f5ba6113a3786b85cfdf45f2993aea883e8e8a4d5fd3f54940",
+    "candidateSha256": "ff05aa906479bf8d9d494f5573c4a638fd8845cd0a28c110c0e52fe3a5eaa795",
+    "playerSha256": "c65865481400e4a7590a1a0fc21d207c1934140ffe27a4e8027bdd71f7baad30",
+    "cache": {
+      "AZCACHE2": 533,
+      "sharedCacheBytes": 1430725619,
+      "AZCACHE1": 271
+    },
+    "beforeGpu": {
+      "exclusiveBytes": 5559428,
+      "sharedBytes": 3026575956,
+      "sharedCacheBytes": 1430725619
+    }
+  },
+  "fixed": {
+    "frame": 10401,
+    "referenceSha256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "presentSha256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "changed": 0
+  },
+  "route": {
+    "frames": 515,
+    "actions": 109,
+    "comparedFields": [
+      "frame",
+      "camera",
+      "target",
+      "cameraObstructed",
+      "characters",
+      "animations",
+      "levelRevision",
+      "focused"
+    ]
+  },
+  "receivers": {
+    "retainedCoverage": 114,
+    "excludedCoverage": 62,
+    "classifiedIris": 112,
+    "summary": {
+      "keyframes": 8,
+      "positiveEyeFrames": [
+        20,
+        35,
+        381,
+        438,
+        478,
+        510
+      ],
+      "offEyeCount": 0,
+      "changedEyeAmplitude": 0,
+      "newPixels": 0,
+      "unclassifiedAffected": 2,
+      "backFacingUnrestricted": [
+        0,
+        0
+      ],
+      "backFacingRestricted": [
+        0,
+        0
+      ]
+    },
+    "keyframes": {
+      "20": {
+        "unrestricted": 4,
+        "restricted": 2,
+        "rgbPeak": 33,
+        "sha256": [
+          "8c15093fa6ceed68563203ab0ff219cbe03d9264173768f11cc554af06963176",
+          "fdf11e89d02a2bcb3a1d6f29bfa2ebc9af1bdb8a41b544a72ae3122d388f993c",
+          "6f40b504e9e317d0fa15c96d825a9eb0de80297a099d6d726d470d743fc7a6d7"
+        ]
+      },
+      "35": {
+        "unrestricted": 5,
+        "restricted": 3,
+        "rgbPeak": 34,
+        "sha256": [
+          "e905fcdb5fb4ff1cd4ba187e7dd17d1cde0fdbe4ff105e0973a87ed5183c3cfd",
+          "87a78099b1e5c62759a691d3d0ebf6583c0ccaad427bf476acc88b015135f5b6",
+          "65cc793c439e88ab07677b57cd5084d0bdd7d06ef0d2a6782a9a39dd311e817f"
+        ]
+      },
+      "359": {
+        "unrestricted": 0,
+        "restricted": 0,
+        "rgbPeak": 0,
+        "sha256": [
+          "3fe27a2fce4fed7b0d564ed7e20314b1c2de76264b2f6779dc49e737ef7f3e26",
+          "3fe27a2fce4fed7b0d564ed7e20314b1c2de76264b2f6779dc49e737ef7f3e26",
+          "3fe27a2fce4fed7b0d564ed7e20314b1c2de76264b2f6779dc49e737ef7f3e26"
+        ]
+      },
+      "360": {
+        "unrestricted": 0,
+        "restricted": 0,
+        "rgbPeak": 0,
+        "sha256": [
+          "b9424604b9c081c992d01a094175792f44e0f3e91ac56f46f3588ea08c9dbf35",
+          "b9424604b9c081c992d01a094175792f44e0f3e91ac56f46f3588ea08c9dbf35",
+          "b9424604b9c081c992d01a094175792f44e0f3e91ac56f46f3588ea08c9dbf35"
+        ]
+      },
+      "381": {
+        "unrestricted": 7,
+        "restricted": 3,
+        "rgbPeak": 52,
+        "sha256": [
+          "dd7aa6ea57ceae9e34d0127ebd9298757f5f75733bf0affdeae40a389ff57192",
+          "cd811446c9937c95394cda26ee662f5afa4d6c07dc95b37654b9de80a5a7e3fc",
+          "ab1935c0a431fb655ce5654da14e7e2fc9c573497b3cf53674cb32b81e8e4b29"
+        ]
+      },
+      "438": {
+        "unrestricted": 12,
+        "restricted": 8,
+        "rgbPeak": 41,
+        "sha256": [
+          "fc639e624f07106e42cca98653231a0788b73d5c849a652eb022ef9fc04c8be6",
+          "bccef37d44f3f5a017405198cd533949d1ca9d0e70f3adc32d071acab1be819d",
+          "5f19f05781573315286582cb6e1ea8fd39be537ec0561d7fbbb519a676a5fa48"
+        ]
+      },
+      "478": {
+        "unrestricted": 63,
+        "restricted": 39,
+        "rgbPeak": 48,
+        "sha256": [
+          "fbe2cc2ce9a808b7ecee1da1640c88354e36e547b5564d2b040dfd8a157b1acc",
+          "7510e4dd8974825d380a285c88b9f46a24cba96dd80a7822c3c232a0a81ad3ec",
+          "41bb3eec0543b149858137a01e3719c2fda91538c932ff7df8096279f53eb2f3"
+        ]
+      },
+      "510": {
+        "unrestricted": 85,
+        "restricted": 59,
+        "rgbPeak": 59,
+        "sha256": [
+          "6980b51fecff9fb70710bb316bdb2298957bbb55c6e09073e04b43a52acba19b",
+          "6f37ac3368d028c91e3287cd6e8c027bf311ca8ef462df1d0b240bf79f1e1018",
+          "772ec42ea642357fd51fdcfc1a6426ed24dae2ac2f53aefb9a72130c3c14a5f4"
+        ]
+      }
+    },
+    "adjacentPixels": [
+      {
+        "xy": [
+          413,
+          21
+        ],
+        "frontLayerColor": [
+          63,
+          25,
+          26
+        ],
+        "hiddenFrontLayerClass": [
+          63,
+          25,
+          26
+        ],
+        "coverageDelta": 14
+      },
+      {
+        "xy": [
+          413,
+          22
+        ],
+        "frontLayerColor": [
+          63,
+          23,
+          25
+        ],
+        "hiddenFrontLayerClass": [
+          63,
+          23,
+          25
+        ],
+        "coverageDelta": 9
+      }
+    ],
+    "nonEyeCategoryControl": {
+      "438": {
+        "wholeFrameChanged": 0,
+        "samplePointDeltas": [
+          0,
+          0
+        ]
+      },
+      "478": {
+        "wholeFrameChanged": 0,
+        "samplePointDeltas": []
+      }
+    }
+  },
+  "dispatch": [
+    {
+      "id": 3861,
+      "scope": "fixed, production, and isolated three-way",
+      "seconds": 584.33
+    },
+    {
+      "id": 3862,
+      "scope": "material class before the spatial edge filter",
+      "seconds": 132.81
+    },
+    {
+      "id": 3863,
+      "scope": "front hair alpha isolation",
+      "seconds": 133.25
+    },
+    {
+      "id": 3864,
+      "scope": "generic receiver category diagnostic",
+      "state": "rejected by material loader because eyeSurface requires eye"
+    },
+    {
+      "id": 3865,
+      "scope": "generic receiver category diagnostic with valid profile",
+      "seconds": 161.69
+    }
+  ],
+  "storage": {
+    "admittedBytes": 536870912,
+    "beforeGpu": {
+      "exclusiveBytes": 5559428,
+      "sharedBytes": 3026575956,
+      "sharedCacheBytes": 1430725619
+    },
+    "afterCapture": {
+      "project": {
+        "exclusiveBytes": 6915414,
+        "sharedBytes": 3026575956,
+        "sharedCacheBytes": 1430725619,
+        "exclusiveCacheBytes": 1355986
+      },
+      "fixed": {
+        "exclusiveBytes": 2061661,
+        "sharedBytes": 1020008025,
+        "sharedCacheBytes": 441488473
+      },
+      "wholeRun": {
+        "exclusiveBytes": 67518125,
+        "sharedBytes": 4046583981,
+        "sharedCacheBytes": 1872214092,
+        "exclusiveCacheBytes": 1355986
+      }
+    }
+  },
+  "timings": [
+    {
+      "path": "production/frame-timings.csv",
+      "rows": 515,
+      "sha256": "b0f90d712a21110cc55cbef199a0ca5abe69b303fad3a460c010a58134b21eb5"
+    },
+    {
+      "path": "unrestricted/frame-timings.csv",
+      "rows": 515,
+      "sha256": "4a7f6df71e3beaba930d3d801de2cb612bcfceaf203d47bb4baed07904add857"
+    },
+    {
+      "path": "eye-receiver/frame-timings.csv",
+      "rows": 515,
+      "sha256": "911a1788797c7dfa8603858cab81d3c6e100392d6352eb2cf06a62550958ff40"
+    },
+    {
+      "path": "zero-coverage/frame-timings.csv",
+      "rows": 515,
+      "sha256": "c9e0313588a7f5f43d01c485aad5924cc33e6606f5e738b13c04c9379e97b735"
+    },
+    {
+      "path": "direct-classes/frame-timings.csv",
+      "rows": 515,
+      "sha256": "9dfaffddeac030bf89de16a2fe1d9481b58c3825a4b530ad19cfc76ab1fdea43"
+    },
+    {
+      "path": "direct-without-front-hair/frame-timings.csv",
+      "rows": 515,
+      "sha256": "9e70f37c62af49bab3d21935dd68496b0c2ffe597c27f399f41c37fe15d384f1"
+    },
+    {
+      "path": "generic-receiver/frame-timings.csv",
+      "rows": 515,
+      "sha256": "ea9f85e725d4d73f2985fb307ffe48196a0553dcf89f3494e927ac5d5522ea55"
+    },
+    {
+      "path": "generic-zero/frame-timings.csv",
+      "rows": 515,
+      "sha256": "f6ea437b8a7fa2c1c047cb1a90c4f7e1c990c43023ac5c62cb060b9baf98d8f3"
+    }
+  ],
+  "checks": {
+    "assemblyTests": 16,
+    "remainingUnassignedReceiverPixels": 0,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  }
+}
