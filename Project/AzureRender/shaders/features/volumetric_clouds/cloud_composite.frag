@@ -20,7 +20,7 @@ void main(){
     if(weights<.0001){outColor=vec4(0.);return;}
     sum/=weights;
     float opacity=1.-sum.a;
-    if(opacity>.002 && opacity<.34){
+    if(opacity>.002 && opacity<.22){
         const ivec2 offsets[4]=ivec2[4](ivec2(-1,0),ivec2(1,0),ivec2(0,-1),ivec2(0,1));
         ivec2 center=ivec2(floor(coord+.5));
         vec4 filtered=sum;float total=1.;
@@ -28,11 +28,11 @@ void main(){
             ivec2 pos=clamp(center+offsets[i],ivec2(0),size-1);
             vec4 neighbor=texelFetch(cloudColor,pos,0);
             float surface=texelFetch(cloudDistance,pos,0).r;
-            float w=.42*exp(-abs(surface-limit)/max(2.,limit*.02))
+            float w=.16*exp(-abs(surface-limit)/max(2.,limit*.02))
                        *(1.-smoothstep(.10,.30,abs(neighbor.a-sum.a)));
             filtered+=w*neighbor;total+=w;
         }
-        sum=mix(sum,filtered/total,1.-smoothstep(.12,.34,opacity));
+        sum=mix(sum,filtered/total,1.-smoothstep(.07,.22,opacity));
     }
     outColor=vec4(sum.rgb,1.-sum.a);
 }
