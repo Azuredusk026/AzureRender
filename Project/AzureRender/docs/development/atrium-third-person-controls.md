@@ -113,6 +113,9 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 
 主线共用 Release 在同一中庭项目完整回放 780 帧，核对跟随、环绕、冲栏、后退和物流动画重开相位。[主线回放](../acceptance/nr/evidence/2026-11-26/atrium-controls/main-joint.json)记录工程、原路线录像、实际输入及角色与场景逐帧核对结果。
 
+联合工程可通过 `--cloth-depth` 应用莱万汀服饰三的透明深度策略。
+生产入口和验收见[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)。
+
 ## 后向通道地面
 
 联合工程生成时可配置后向通道的中央碰撞面。

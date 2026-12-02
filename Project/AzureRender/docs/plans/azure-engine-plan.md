@@ -862,6 +862,9 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 公共深度配置通过[专项回归](../acceptance/nr/blend-depth.md)。
 角色的透明深度候选保留完整区域失败记录。
 
+联合工程支持[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)生产配置。
+服饰三独占内区通过固定原作门槛，服饰二、三交界继续验收。
+
 角色[乘色前置深度](../acceptance/nr/composite-nearest-depth-mainline.md)通过主干模式与固定基准回归。
 原作画质及动态发影继续按局部和运动门槛核对。
 

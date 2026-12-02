@@ -1,0 +1,68 @@
+{
+  "base": "427b99af57196606a61e9a055e5559c126b21083",
+  "batch": 3781,
+  "managedRun": "20261202-164601-laevat-cloth03-production-depth-94e6ac",
+  "inputs": {
+    "source": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261103-234012-character-reference-stages-5abe6c\\skin-warm-playable\\playable.azureproject",
+    "fileCount": 1613,
+    "changedMaterial": "assets/linear-display-materials/material-3.azurematerial",
+    "sourceSha256": "54a4d63638e25462137da79bd9701932458fc1c885901561b96c407a5ee562d0",
+    "controlSha256": "54a4d63638e25462137da79bd9701932458fc1c885901561b96c407a5ee562d0",
+    "candidateSha256": "d4954ec260a0cac664ff592391a848cee26f11784a6ac3838c0a845dec6d8569"
+  },
+  "fixed": {
+    "candidateFrameSha256": "89eae6389a90ca78d9c04e6ffe1ca0378c2118f384c053b8aff4f06584bd2899",
+    "baselineFrameSha256": "a7e06a663f6bc082b70df8eb89844597f1d6fc8ad0c840e8b58ab2268d1dfccc",
+    "matchingQualifiedCandidate": true,
+    "changedPixels": 416,
+    "independent": {
+      "pixels": 10220,
+      "mean": 3.8558708414872798,
+      "p95": 15.0,
+      "peak": 61,
+      "overEight": 923,
+      "ssim": 0.9641036815505922,
+      "relativeLuma": 0.03936798817690059
+    },
+    "independentBaseline": {
+      "pixels": 10220,
+      "mean": 4.07720156555773,
+      "p95": 16.0,
+      "peak": 69,
+      "overEight": 938,
+      "ssim": 0.9493074046836818,
+      "relativeLuma": 0.03827132601048515
+    },
+    "edge41": 0,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "follow": {
+    "frames": 515,
+    "framesWithChange": 4,
+    "largestChangedArea": 12,
+    "maxChannelChange": 15,
+    "inputs": 109,
+    "matchingMotionAndCamera": true,
+    "unloadZero": true,
+    "playerSha256": "8c54d18fe9d8839aaeb9e59b2a73eade5853c3e7aa144ceb5d043487588dc1c3",
+    "routeSha256": "09450721a6e9c1d59d4bdf3b6d3407e17f22a227f9982d6b9eb0a7b51e235fe1"
+  },
+  "motion": {
+    "frames": 515,
+    "inputCount": 109,
+    "dominantFramesByClip": {
+      "9": 267,
+      "7": 129,
+      "8": 119
+    },
+    "maxWeightSumError": 4.0046870708465576e-08,
+    "maxNormalizedPhaseError": 1.1102230246251565e-16,
+    "movingSynchronizedRunFrames": 119,
+    "idleWeightBeforeReopen": 0.9965755343437195,
+    "idleWeightAtEnd": 1.0,
+    "revisionBeforeAfter": [
+      2,
+      3
+    ]
+  }
+}

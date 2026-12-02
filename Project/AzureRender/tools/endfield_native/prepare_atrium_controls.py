@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import sys
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fit_captured_emitter_phase import make_patch, unique
@@ -71,7 +72,35 @@ def apply_rear_corridor_floor(scene):
     })
 
 
-def prepare(source, destination, logistics_patch=None, *, rear_floor=False):
+def cloth_depth_material(source, scene, mounts):
+    """Select the qualified transparent material bound to the playable character."""
+    name = "M_actor_laevat_cloth_03"
+    identity = "17024246-ec8a-5c32-b68c-b6f1f9d8ff10"
+    _, hero = unique(scene["nodes"], "id", "hero")
+    if hero.get("materialSlots", {}).get("name:" + name) != identity or "candidate" not in mounts:
+        raise ValueError("服饰三材质绑定与已验收的联合工程不符")
+
+    relative = Path(mounts["candidate"]) / "linear-display-materials/material-3.azurematerial"
+    path = source / relative
+    metadata = json.loads(path.with_suffix(".azurematerial.azmeta").read_bytes())
+    document = json.loads(path.read_bytes())
+    materials = document.get("surface", {}).get("materials", [])
+    if (metadata.get("id") != identity or document.get("typeId") != "azure.profile" or
+            document.get("schemaVersion") != 3 or len(materials) != 1):
+        raise ValueError("服饰三材质文档身份与已验收输入不符")
+
+    material = materials[0]
+    profile = material.get("extras", {}).get("azureRenderMaterial", {})
+    policy = {"schemaVersion": 1, "write": True, "compare": "less-or-equal"}
+    if (material.get("name") != name or material.get("alphaMode") != "BLEND" or
+            profile.get("schemaVersion") != 2 or profile.get("class") != "fabric" or
+            "composite" in profile or profile.get("blendDepth", policy) != policy):
+        raise ValueError("服饰三材质需要可用的透明深度配置")
+    profile["blendDepth"] = policy
+    return relative, document
+
+
+def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -101,6 +130,7 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False):
     if follow["target"] != "hero" or (not captured_camera["enabled"] and not rear_floor):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
+    material_patch = cloth_depth_material(source.parent, scene, mounts) if cloth_depth else None
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -116,10 +146,21 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False):
             else:
                 shutil.copytree(source.parent / folder, staged / folder)
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
+        if material_patch:
+            relative_material, document = material_patch
+            (staged / relative_material).write_text(json.dumps(document, ensure_ascii=False) + "\n", encoding="utf-8")
         shutil.copy2(source, staged / source.name)
-        if destination.exists():
-            raise FileExistsError(destination)
-        staged.rename(destination)
+        deadline = time.monotonic() + 2
+        while True:
+            if destination.exists():
+                raise FileExistsError(destination)
+            try:
+                staged.rename(destination)
+                break
+            except PermissionError as error:
+                if getattr(error, "winerror", None) not in (5, 32, 33) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
     return destination / source.name
 
 
@@ -129,5 +170,7 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path, help="New independent project directory")
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
+    parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     args = parser.parse_args()
-    print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor))
+    print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
+                  cloth_depth=args.cloth_depth))

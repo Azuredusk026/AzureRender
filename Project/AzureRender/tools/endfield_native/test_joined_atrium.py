@@ -1,7 +1,11 @@
 import copy
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
 
-from prepare_atrium_controls import apply_logistics_phase
+from prepare_atrium_controls import apply_logistics_phase, prepare
 from verify_atrium_controls import verify
 
 
@@ -24,6 +28,72 @@ class LogisticsPhaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_logistics_phase(self.scene, self.patch)
         self.assertEqual(self.scene, original)
+
+
+class ClothDepthAssemblyTests(unittest.TestCase):
+    def make_project(self, directory, binding):
+        directory = Path(directory)
+        self.material = directory / "assets/linear-display-materials/material-3.azurematerial"
+        self.material.parent.mkdir(parents=True)
+        self.profile = {"schemaVersion": 2, "class": "fabric"}
+        self.material.write_text(json.dumps({"schemaVersion": 3, "typeId": "azure.profile", "surface": {
+            "materials": [{"name": "M_actor_laevat_cloth_03", "alphaMode": "BLEND",
+                           "extras": {"azureRenderMaterial": self.profile}}]}}), encoding="utf-8")
+        self.material.with_suffix(".azurematerial.azmeta").write_text(json.dumps({
+            "schemaVersion": 1, "id": "17024246-ec8a-5c32-b68c-b6f1f9d8ff10"}), encoding="utf-8")
+        level = directory / "scene/playable.azurelevel"
+        level.parent.mkdir()
+        level.write_text(json.dumps({"nodes": [
+            {"id": "hero", "materialSlots": {"name:M_actor_laevat_cloth_03": binding}},
+            {"id": "camera", "components": {"azure.camera": {"data": {"enabled": True}},
+                                           "azure.third-person-camera": {"data": {"target": "hero"}}}},
+        ]}), encoding="utf-8")
+        level.with_suffix(".azurelevel.azmeta").write_text("{}", encoding="utf-8")
+        source = directory / "playable.azureproject"
+        source.write_text(json.dumps({"mounts": [{"name": "candidate", "path": "assets"},
+                                                 {"name": "stage", "path": "scene"}],
+                                      "startupScene": "stage:/playable.azurelevel"}), encoding="utf-8")
+        return source
+
+    def test_production_assembly_applies_depth_to_bound_fabric(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            original = self.material.read_bytes()
+            prepare(source, root / "output", cloth_depth=True)
+            target = root / "output" / self.material.relative_to(source.parent)
+            material = json.loads(target.read_bytes())["surface"]["materials"][0]
+            self.assertEqual(material["extras"]["azureRenderMaterial"], {
+                **self.profile, "blendDepth": {"schemaVersion": 1, "write": True, "compare": "less-or-equal"}})
+            self.assertEqual(self.material.read_bytes(), original)
+
+    def test_production_assembly_rejects_changed_slot_binding(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "different-material")
+            with self.assertRaisesRegex(ValueError, "服饰三材质绑定"):
+                prepare(source, root / "output", cloth_depth=True)
+            self.assertFalse((root / "output").exists())
+
+    def test_production_assembly_recovers_from_transient_publication_lock(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            rename = Path.rename
+            locked = True
+
+            def rename_once_locked(path, destination):
+                nonlocal locked
+                if locked:
+                    locked = False
+                    error = PermissionError("directory is being scanned")
+                    error.winerror = 5
+                    raise error
+                return rename(path, destination)
+
+            with patch.object(Path, "rename", rename_once_locked):
+                published = prepare(source, root / "output", cloth_depth=True)
+            self.assertTrue(published.is_file())
 
 
 class ControlReportTests(unittest.TestCase):
