@@ -122,9 +122,53 @@ void checkCameraAnticipatesSteadyOrbitAtCorner() {
           "The boom must compress for the corner and recover by the end of the turn");
 }
 
+void checkCameraAnticipatesSteadyTravelAtCorner() {
+    using namespace azurerender::internal;
+    using Vector = ThirdPersonCamera::Vector;
+    const auto sweep = [](const Vector& from, const Vector& delta, float radius) {
+        const Vector lower{-.5F-radius,-5.F-radius,1.45F-radius};
+        const Vector upper{.5F+radius,5.F+radius,1.55F+radius};
+        float enter=0, exit=1;
+        for (std::size_t axis=0; axis<3; ++axis) {
+            if (std::abs(delta[axis])<1e-6F) {
+                if (from[axis]<lower[axis] || from[axis]>upper[axis]) return 1.F;
+                continue;
+            }
+            const float lowerHit=(lower[axis]-from[axis])/delta[axis];
+            const float upperHit=(upper[axis]-from[axis])/delta[axis];
+            enter=std::max(enter,std::min(lowerHit,upperHit));
+            exit=std::min(exit,std::max(lowerHit,upperHit));
+            if (enter>exit) return 1.F;
+        }
+        return enter;
+    };
+    game::ThirdPersonCamera settings;
+    settings.targetHeight=0;
+    settings.shoulder=.2F;
+    settings.collisionRadius=.14F;
+    ThirdPersonCamera camera;
+    camera.reset({-1.F,0,0},settings);
+    auto previous=camera.position();
+    float shortestBoom=settings.distance;
+    for (unsigned frame=1; frame<=130; ++frame) {
+        camera.update({-1.F+.02F*frame,0,0},settings,1.F/60.F,sweep);
+        const auto eye=camera.position();
+        const auto travel=subtract(eye,previous);
+        check(sweep(previous,travel,settings.collisionRadius)>=.9999F &&
+                  sweep(camera.target(),subtract(eye,camera.target()),settings.collisionRadius)>=.9999F,
+              "Walking into a wall corner must keep both camera sweeps clear");
+        check(vectorLength(travel)<=.601F,"Steady travel at a corner must keep the contact travel budget");
+        shortestBoom=std::min(shortestBoom,camera.actualDistance());
+        previous=eye;
+    }
+    check(shortestBoom<1.2F && camera.actualDistance()>3.9F,
+          "The camera contracts at the wall and recovers after walking past it");
+}
+
 int main() { try {
     checkCameraSweepsAcrossFixedSteps();
     checkCameraAnticipatesSteadyOrbitAtCorner();
+    checkCameraAnticipatesSteadyTravelAtCorner();
     ThirdPersonCamera camera; game::ThirdPersonCamera settings;
     camera.orbit(90, 200, settings);
     check(camera.pitch()<=settings.maximumPitch && camera.pitch()>=settings.minimumPitch,"Camera pitch must clamp");

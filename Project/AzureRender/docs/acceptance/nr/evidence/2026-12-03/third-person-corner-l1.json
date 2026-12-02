@@ -1,0 +1,47 @@
+{
+  "window": 46,
+  "base": "afd11645b80219771c051cce8c0f70f11547b976",
+  "run": "build/runs/20261203-065236-controls-camera-corner-l1-bf0c53",
+  "level": "L1",
+  "buildTarget": "AzureThirdPersonTests",
+  "batch": 3875,
+  "seconds": 46.594,
+  "configuredLimitSeconds": 180,
+  "retry": {
+    "firstBatch": 3874,
+    "diagnostic": "MSVC C4244 treated as error for the sweep horizon argument"
+  },
+  "tests": [
+    {
+      "name": "AzureEngine.ThirdPerson",
+      "seconds": 1.8
+    },
+    {
+      "name": "AzureTools.ThirdPersonCameraTrajectory",
+      "seconds": 2.25
+    }
+  ],
+  "generalCorner": {
+    "steps": 130,
+    "walkMps": 1.2,
+    "cameraRadiusM": 0.14,
+    "adjacentTravelLimitM": 0.601,
+    "checkedCurrentSightline": true,
+    "checkedAdjacentSphereSweeps": true
+  },
+  "reservedBytes": 201326592,
+  "runUniqueBytes": 8956,
+  "projectCopies": 0,
+  "projectCacheBytesAdded": 0,
+  "liveAtriumFollowup": {
+    "status": "L2 pending",
+    "baselineBatch": 3836,
+    "candidateIssueFrames": [
+      821,
+      822,
+      1083
+    ],
+    "railBaselineBatch": 3800
+  },
+  "logSHA256": "60c1a5f21370d4901a27efc830fbb0d4fb16fac23be411faa4ef4306eac2516a"
+}

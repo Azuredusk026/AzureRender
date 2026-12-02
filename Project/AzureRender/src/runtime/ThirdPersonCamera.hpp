@@ -15,6 +15,8 @@ public:
         yaw_ = 0; pitch_ = std::clamp(15.0F,settings.minimumPitch,settings.maximumPitch);
         sampledOrbit_ = {yaw_,pitch_};
         previousOrbitStep_ = {};
+        previousTargetStep_ = {};
+        sweptPose_ = false;
         distance_ = actual_ = settings.distance; ready_ = true; place(settings);
     }
     void orbit(float x, float y, const game::ThirdPersonCamera& settings) {
@@ -30,12 +32,13 @@ public:
         validate(settings); if (!std::isfinite(dt)||dt<0) throw std::invalid_argument("Invalid camera delta");
         if (!ready_) reset(target,settings);
         const auto previousEye=position_;
+        const auto previousTarget=target_;
         const float previousDistance=actual_;
         const float response=1-std::exp(-settings.response*dt); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
         const auto offset=direction(settings);
-        const auto clearBoom = [&](const Vector& ray) {
-            const float fraction=std::clamp(sweep(target_,ray,settings.collisionRadius),0.0F,1.0F);
+        const auto clearBoom = [&](const Vector& origin,const Vector& ray) {
+            const float fraction=std::clamp(sweep(origin,ray,settings.collisionRadius),0.0F,1.0F);
             return std::max(.05F,distance_*fraction-.03F);
         };
         constexpr float contactSpeed=36.F;
@@ -46,41 +49,75 @@ public:
                                          orbitStep[1]-previousOrbitStep_[1]);
         sampledOrbit_={yaw_,pitch_};
         previousOrbitStep_=orbitStep;
-        float allowed=clearBoom(offset);
-        // Reserve part of the contact travel for contracting the boom during a steady turn.
+        float allowed=clearBoom(target_,offset);
+        // Reserve contact travel for contracting the boom during steady motion.
         constexpr float radiansPerDegree=.017453292519943295F;
         const float contactTravel=contactSpeed*dt;
-        if (angularStep>.001F && stepChange<=angularStep*.25F &&
-            angularStep*radiansPerDegree*vectorLength(offset)<=contactTravel*.5F) {
-            for (unsigned step=1; step<=6; ++step) {
-                const float futurePitch=std::clamp(pitch_+orbitStep[1]*step,
+        const bool predictOrbit=angularStep>.001F && stepChange<=angularStep*.25F &&
+            angularStep*radiansPerDegree*vectorLength(offset)<=contactTravel*.5F;
+        const auto targetStep=subtract(target_,previousTarget);
+        const float targetTravel=vectorLength(targetStep);
+        constexpr unsigned predictionSteps=6;
+        const bool steadyTravel=targetTravel>.001F && targetTravel<=contactTravel*.5F &&
+            vectorLength(subtract(targetStep,previousTargetStep_))<=targetTravel*.25F;
+        previousTargetStep_=targetStep;
+        // The widened sweep encloses the predicted parallel rays during translation alone.
+        const bool predictTranslation=steadyTravel && (predictOrbit ||
+            (angularStep<=.001F && sweep(target_,offset,settings.collisionRadius+targetTravel*predictionSteps)<.9999F));
+        if (predictOrbit || predictTranslation) {
+            for (unsigned step=1; step<=predictionSteps; ++step) {
+                const float horizon=static_cast<float>(step);
+                const float futurePitch=std::clamp(pitch_+orbitStep[1]*horizon,
                                                    settings.minimumPitch,settings.maximumPitch);
-                const auto ray=direction(settings,yaw_+orbitStep[0]*step,futurePitch);
-                allowed=std::min(allowed,clearBoom(ray)+contactTravel*.7F*step);
+                const auto ray=predictOrbit ? direction(settings,yaw_+orbitStep[0]*horizon,futurePitch) : offset;
+                const auto origin=predictTranslation ? addVectors(target_,scaleVector(targetStep,horizon)) : target_;
+                allowed=std::min(allowed,clearBoom(origin,ray)+contactTravel*.7F*horizon);
             }
         }
         actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*response;
         place(settings);
+        if (!sweptPose_) {
+            sweptPose_=true;
+            return;
+        }
         const auto clear = [&](const Vector& from,const Vector& to) {
             const auto travel=subtract(to,from);
             return dot(travel,travel)<1e-8F || sweep(from,travel,settings.collisionRadius)>=.9999F;
         };
-        // Once the tracked sight line is occluded, the radial cast must provide immediate clearance.
-        if (!clear(target_,previousEye)) return;
         const auto boundedTravel = [&](const Vector& goal,float speed) {
             const auto travel=subtract(goal,previousEye);
             const float length=vectorLength(travel);
             const float maximum=speed*dt;
             return length<=maximum ? goal : addVectors(previousEye,scaleVector(travel,maximum/length));
         };
+        const auto reachable = [&](const Vector& point) {
+            return clear(previousEye,point) && clear(target_,point);
+        };
+        const bool previousEyeVisible=clear(target_,previousEye);
         const bool occluded=allowed<distance_-.1F;
-        if (previousDistance<distance_-.1F || occluded) {
+        if (previousEyeVisible && (previousDistance<distance_-.1F || occluded)) {
             const float speed=occluded ? contactSpeed : std::clamp(.85F*settings.response*distance_,contactSpeed,54.F);
             position_=boundedTravel(position_,speed);
         }
-        if (!clear(previousEye,position_) || !clear(target_,position_)) {
+        if (!reachable(position_)) {
             const auto retreat=boundedTravel(target_,contactSpeed);
-            position_=clear(previousEye,retreat) ? retreat : previousEye;
+            if (previousEyeVisible && reachable(retreat)) {
+                position_=retreat;
+            } else if (clear(previousEye,previousTarget) && clear(target_,previousTarget)) {
+                // The previous sight line provides a swept path around the corner.
+                const auto previousSight=subtract(previousTarget,previousEye);
+                float hidden=0, visible=1;
+                for (unsigned attempt=0; attempt<12; ++attempt) {
+                    const float fraction=(hidden+visible)*.5F;
+                    const auto point=addVectors(previousEye,scaleVector(previousSight,fraction));
+                    if (clear(target_,point)) visible=fraction;
+                    else hidden=fraction;
+                }
+                const auto point=addVectors(previousEye,scaleVector(previousSight,std::min(1.F,visible+.0075F)));
+                position_=reachable(point) ? point : previousTarget;
+            } else {
+                position_=previousEye;
+            }
         }
         actual_=distance_*vectorLength(subtract(position_,target_))/vectorLength(offset);
     }
@@ -104,8 +141,9 @@ private:
         const auto offset=direction(settings);
         for(unsigned i=0;i<3;++i)position_[i]=target_[i]+offset[i]*(actual_/distance_);
     }
-    Vector position_{},target_{};
+    Vector position_{},target_{},previousTargetStep_{};
     std::array<float,2> sampledOrbit_{},previousOrbitStep_{};
     float yaw_=0,pitch_=15,distance_=4,actual_=4; bool ready_=false;
+    bool sweptPose_=false;
 };
 }
