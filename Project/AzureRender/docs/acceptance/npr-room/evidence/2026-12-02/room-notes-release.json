@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "batch": 3769,
+  "exitCode": 0,
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "project": "assets_private/npr-room-dev/room-tools-integrated/project.azureproject",
+  "inputRoute": "Player validation channel to RmlUi",
+  "fixture": {
+    "seededSlots": [
+      "room-unlocks"
+    ],
+    "notesSlotInitiallyEmpty": true
+  },
+  "resourceKeys": {
+    "document": "assets:/timer.rml",
+    "controller": "assets:/notes.lua"
+  },
+  "stableNoteControllerId": "7a68eed4-9a8b-4cbf-8215-e170893c8772",
+  "controlKeys": [
+    "notes-toggle",
+    "note-title",
+    "note-text",
+    "note-save",
+    "note-new",
+    "note-up",
+    "note-next",
+    "note-delete"
+  ],
+  "sourceInventory": {
+    "unityEditor": "2022.3.62f2",
+    "enabledBuildScenes": 5,
+    "staticAnimationStates": 390,
+    "windowBindings": 29,
+    "distinctWindowReferences": 29
+  },
+  "projectSHA256": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "inputSHA256": {
+    "boot.azurelevel": "6b464fca688fa56b3f897b9e3b574fe86b3c1d9343c5d63e3b782a757935d856",
+    "asset-load.azurelevel": "2252a3da53c168d0c3f33f53d974f5d617424cd8ff2bcb3d5010ef179679205d",
+    "entry.azurelevel": "954cbcea58e1ffaf99018901a52b90cff0beac3768def215db2e0187b64efa3f",
+    "transition.azurelevel": "90f093c35d8f19bb7a9d15fa3edd6b01e42a4963bb5baf9b44996bdfce9e7f06",
+    "room.azurelevel": "7224a040ba98a76fc80ee7ab6875646de9671867e82a3351a27f87c052c54924",
+    "timer.rml": "35d43b15791609421c8eb64affee4874ca891d1363fed7d97eaa7446c579ea4c",
+    "notes.lua": "c53a58fc1b723362b454068c09fb114fb3145d17b38c3b466e595013a5af5e98",
+    "notes.lua.azmeta": "a5fa0985d0688f6bf1bdb3e36e5378136bd125c9603002c6f946fab66e6b92f0"
+  },
+  "configuredStartup": "assets:/boot.azurelevel",
+  "observedRoom": "assets:/room.azurelevel",
+  "roomObservations": {
+    "write": {
+      "samples": 12,
+      "loadingSamples": 3,
+      "levelRevision": 6
+    },
+    "reopen": {
+      "samples": 7,
+      "loadingSamples": 2,
+      "levelRevision": 6
+    }
+  },
+  "independentPlayers": 2,
+  "allocatorCleanExits": 2,
+  "saveSlot": "notes",
+  "unicodeMultiline": true,
+  "reordered": true,
+  "deleted": true,
+  "preservedLastPage": true,
+  "preservedFutureAndRetried": true,
+  "reopened": true,
+  "captures": {
+    "written": {
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "63c3f03edefa0b023d806f9cf1d07645b3a162f427da9a4327760077ec76daf6"
+    },
+    "reopened": {
+      "size": [
+        1280,
+        720
+      ],
+      "sha256": "1ff191a4bf6ada25bfd8e154e6ad5b3f1b46de3114b51fb4c53217eefad1f0e2"
+    }
+  },
+  "durationSeconds": 45.922,
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-153816-formal-room-notes-level-revision-35857a-0ea396753e363d34.zip",
+    "sha256": "50955a508d2f05295d7ed62ca3f4ed198e9f2b58325059550e681646339b32ec"
+  },
+  "priorAttempt": {
+    "batch": 3768,
+    "exitCode": 1,
+    "reason": "The harness treated asynchronous level work as a level change.",
+    "archive": "build/maintenance/evidence/20261202-153544-formal-room-notes-release-4111a2-0464eed01f9a9165.zip",
+    "sha256": "1e7001312cd77ba8ecaac68d18772ba66fd46ff4559b6edf6a922c046a6c1201"
+  }
+}
