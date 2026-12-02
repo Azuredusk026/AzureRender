@@ -32,3 +32,18 @@
 [主线动画回归](../acceptance/nr/evidence/2026-11-28/reversible-action-clock-mainline.json)记录帧时钟、Lua 轨迹与三入口回放。
 
 [关卡磁盘重开收据](../acceptance/nr/evidence/2026-12-01/prop-event-disk-reopen.json)记录保存关卡后的状态、提示边界和片段时钟。
+
+## 集成房间的检查动作
+
+`room-inspection.azureproject` 使用集成房间的现有资产挂载。
+打开该工程后，Player 经启动、资源加载和过渡进入房间。
+按 **Y** 切换窗的就绪状态。房间启动时，窗处于锁定状态。
+按 **I** 请求检查。椅子状态符合条件且窗已就绪时，标记短暂显示。
+
+[房间装配工具](../../tools/npr_room/build_room_inspection.py) 接收源工程和椅子、窗的节点标识。
+工具在源工程同目录生成检查入口和 `inspection` 挂载。
+[Player 回放工具](../../tools/npr_room/test_room_inspection_player.py) 检查启动顺序、动作时序与标记显隐。
+
+椅子条件读取场景中已有的动画状态。
+窗节点的就绪状态由房间检查脚本管理。
+窗扇和杯子的动画槽位待接入。
