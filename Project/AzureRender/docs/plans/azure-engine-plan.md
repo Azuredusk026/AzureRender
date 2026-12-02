@@ -862,6 +862,9 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 公共深度配置通过[专项回归](../acceptance/nr/blend-depth.md)。
 角色的透明深度候选保留完整区域失败记录。
 
+角色[乘色前置深度](../acceptance/nr/composite-nearest-depth-mainline.md)通过主干模式与固定基准回归。
+原作画质及动态发影继续按局部和运动门槛核对。
+
 表面发光按[覆盖计划](2026-11-03-opaque-surface-overlays.md)进入反射快照。
 公共机制通过[覆盖验收](../acceptance/nr/opaque-surface-overlays.md)。
 本轮八秒候选的四帧项目重开逐字节一致。

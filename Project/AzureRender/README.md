@@ -702,6 +702,9 @@ CPU 与编辑回归范围见[解释验证](docs/acceptance/nr/material-document-
 角色材质支持显式[环境漫反射法线](docs/acceptance/nr/character-indirect-normal.md)。
 公共检查及身体皮肤候选已完成分项验证。
 
+角色乘色材质可声明最近覆盖深度。
+通用夹具和莱万汀固定机位见[乘色前置深度验收](docs/acceptance/nr/composite-nearest-depth-mainline.md)。
+
 角色材质支持显式的影色组合与逐灯接收范围。
 主光能量遮挡通过[双配置检查](docs/acceptance/nr/character-main-shadow.md)。
 原生组合候选的照明绑定与完整外观继续验收。

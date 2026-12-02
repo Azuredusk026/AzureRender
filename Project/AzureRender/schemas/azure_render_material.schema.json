@@ -444,8 +444,18 @@
         "schemaVersion": {"const": 1},
         "mode": {"const": "multiply"},
         "receiver": {"enum": ["eye", "face"]},
-        "coverageScale": {"type": "number", "minimum": 0, "maximum": 1}
-      }
+        "coverageScale": {"type": "number", "minimum": 0, "maximum": 1},
+        "depthPrepass": {
+          "type": "boolean",
+          "default": false,
+          "description": "在乘色前写入最近的覆盖深度。"
+        }
+      },
+      "if": {
+        "required": ["depthPrepass"],
+        "properties": {"depthPrepass": {"const": true}}
+      },
+      "then": {"required": ["receiver"]}
     },
     "sceneRefraction": {
       "type": "object",
@@ -545,6 +555,18 @@
     }
   },
   "allOf": [
+    {
+      "if": {
+        "required": ["composite"],
+        "properties": {
+          "composite": {
+            "required": ["depthPrepass"],
+            "properties": {"depthPrepass": {"const": true}}
+          }
+        }
+      },
+      "then": {"not": {"required": ["blendDepth"]}}
+    },
     {
       "if": {"required": ["colorAdjustment"]},
       "then": {
