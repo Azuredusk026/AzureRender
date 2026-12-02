@@ -78,7 +78,7 @@ def entry(room, graph, program, models=None, camera_sound=None, camera_source=No
     for node in scene["nodes"]:
         for kind, value in node["components"].items():
             data = value["data"]
-            if kind == "azure.animator" and data.get("asset") == "assets:/" + GRAPH:
+            if graph is not None and kind == "azure.animator" and data.get("asset") == "assets:/" + GRAPH:
                 data["asset"] = paths["graph"]
                 animators += 1
             if kind == "azure.script" and data.get("asset") == "assets:/pomodoro.lua":
@@ -89,7 +89,7 @@ def entry(room, graph, program, models=None, camera_sound=None, camera_source=No
                 alias = tag + "-" + original
                 data["asset"] = "assets:/" + alias
                 script_files[root / alias] = extra_scripts[original]
-    assert (animators, timers) == (7, 1)
+    assert (animators, timers) == (7 if graph is not None else 0, 1)
     if room_scripts and len(script_files) != len(room_scripts):
         raise ValueError("The room does not bind every requested controller")
     descriptor = room / (tag + ".azureproject")
@@ -102,8 +102,9 @@ def entry(room, graph, program, models=None, camera_sound=None, camera_source=No
         descriptor: json.dumps(project), **startup, **script_files, **additional,
         root / names["bootstrap"]: source_bootstrap.replace("assets:/room.azurelevel", paths["level"]),
         root / names["level"]: json.dumps(scene), root / names["script"]: program,
-        root / names["graph"]: json.dumps(graph),
     }
+    if graph is not None:
+        fixture[root / names["graph"]] = json.dumps(graph)
     created = []
     owned_metadata = []
     try:

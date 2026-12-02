@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "project": "assets_private/npr-room-dev/room-tools-integrated/project.azureproject",
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "inputRoute": "Player validation channel to RmlUi",
+  "fixture": "Original synthetic commands in a temporary sidecar using the integrated room startup chain",
+  "controller": "assets:/pomodoro.lua",
+  "controllerResourceId": "cc6352f7-55f3-4bef-8833-fcf94ad49fe2",
+  "readerSourceSHA256": "24e1aabcf637357f5e458234371190d4f8fa5f84047f413b70995119f54627e3",
+  "saveSlot": "room-unlocks",
+  "batch": 3812,
+  "exitCode": 0,
+  "luaRegressions": [
+    "story-reader",
+    "story-log-pages"
+  ],
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "mountedControllerSHA256": "3ddb1523cff0692105cd9f15ea9fb931721bf3ddb7bb49529168de0c1e131212",
+  "scriptCases": [
+    "direct-jump",
+    "normal-choice",
+    "loop-choice"
+  ],
+  "invalidBranchesPreservedProgress": true,
+  "returnedToTimer": true,
+  "naturalRoomEnd": [
+    1,
+    [
+      "branch-guard-probe"
+    ],
+    [],
+    []
+  ],
+  "cleanAllocatorExits": 1,
+  "capturesSHA256": {
+    "direct-jump": "e1347bd7e70051d58386b40ea668631f0aac439e8377cbd4709a91bdf50e07b1",
+    "normal-choice": "f6922942e06d47dd731b28c6a4b384f45684ec9f1312c69b48097a94c37222f2",
+    "loop-choice": "adad835de950d5a98ae14fada88cff06462e07e2264fbe1644ece04d58e09915",
+    "natural-end": "22d5a9130a01963a231f2ce05086e7f221002e76738d49033835fb1178242cee"
+  },
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-184354-integrated-story-branch-guard-79953e-6f564e71bbb5691a.zip",
+    "sha256": "caf3940e61b7c99eb2d922f266b0a06860823700931b30a44412079f88531767",
+    "retainedCaptures": [
+      "direct-jump",
+      "normal-choice",
+      "natural-end"
+    ]
+  },
+  "baseline": {
+    "batch": 3811,
+    "exitCode": 1,
+    "reason": "The invalid direct jump marked the chapter complete",
+    "controllerSHA256": "27752dd8d5b1eab0cbcca53dde991638dd78666ab74e23aab6af3a111af8719d",
+    "archive": "build/maintenance/evidence/20261202-184200-integrated-story-branch-baseline-81061b-ae2df30c3e7d4eb5.zip",
+    "sha256": "59a82f7a261628a7abde516307bbb07698088de4d89a479f59379d7f27cbae6d"
+  }
+}

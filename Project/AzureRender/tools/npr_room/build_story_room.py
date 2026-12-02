@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 import shutil
@@ -186,9 +187,59 @@ end
     return report
 
 
-if __name__ == "__main__":
+def refresh_reader(room):
+    descriptor = json.loads((room / "project.azureproject").read_bytes())
+    mounts = [mount["path"] for mount in descriptor["mounts"] if mount["name"] == "assets"]
+    if mounts != ["assets"]:
+        raise ValueError("The story reader requires the room assets mount")
+    if not {"opening-story-start", "opening-story-option-1"} <= descriptor["runtime"]["input"].keys():
+        raise ValueError("The room is missing story input actions")
+    assets = room / "assets"
+    scene = json.loads((assets / "room.azurelevel").read_bytes())
+    nodes = [node for node in scene["nodes"] if node["id"] == "room-timer"]
+    if len(nodes) != 1 or nodes[0]["components"]["azure.script"]["data"]["asset"] != "assets:/pomodoro.lua":
+        raise ValueError("The room is missing its story controller binding")
+
+    controller = assets / "pomodoro.lua"
+    resource_id = json.loads(controller.with_suffix(".lua.azmeta").read_bytes())["id"]
+    before = digest(controller)
+    program = controller.read_text(encoding="utf-8")
+    start_marker = "function new_room_story(driver, progress)\n"
+    next_marker = "function new_story_player("
+    prefix, start, rest = program.partition(start_marker)
+    _, following, suffix = rest.partition(next_marker)
+    if not start or not following or program.count(start_marker) != 1:
+        raise ValueError("The integrated room must have one story reader before its player")
+    reader = (EXAMPLE / "story-reader.lua").read_text(encoding="utf-8").rstrip()
+    updated = prefix + reader + "\n\n" + following + suffix
+    if updated != program:
+        with tempfile.TemporaryDirectory(prefix="story-reader-refresh-", dir=assets) as folder:
+            staged = Path(folder) / controller.name
+            staged.write_text(updated, encoding="utf-8", newline="\n")
+            os.replace(staged, controller)
+    return {"controller": "assets:/pomodoro.lua", "resourceId": resource_id,
+            "previousSHA256": before, "controllerSHA256": digest(controller)}
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("room", "chapters", "inventory", "output"):
-        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--room", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--refresh-reader", action="store_true")
+    parser.add_argument("--chapters", type=Path)
+    parser.add_argument("--inventory", type=Path)
     args = parser.parse_args()
-    print(json.dumps(stage(args.room, args.output, args.chapters, args.inventory)))
+    if args.refresh_reader:
+        if args.chapters is not None or args.inventory is not None:
+            parser.error("--refresh-reader uses the room's existing story configuration")
+        result = refresh_reader(args.room)
+    else:
+        if args.chapters is None or args.inventory is None:
+            parser.error("--output requires --chapters and --inventory")
+        result = stage(args.room, args.output, args.chapters, args.inventory)
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

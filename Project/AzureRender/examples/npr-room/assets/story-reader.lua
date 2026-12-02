@@ -22,6 +22,16 @@ function new_room_story(driver, progress)
         phase, chapter = "idle", nil
     end
 
+    local function branch(target)
+        if type(target) ~= "number" or target < 1 or target % 1 ~= 0
+            or type(chapter.commands[target]) ~= "table" then
+            finish(false)
+            return
+        end
+        driver:clear()
+        seek(target)
+    end
+
     local function displayChoices(command)
         choice = {}
         local index = position
@@ -83,9 +93,8 @@ function new_room_story(driver, progress)
         end
         if loop.selected then
             local target = loop.selected.target
-            driver:clear()
             loop = nil
-            seek(target)
+            branch(target)
         end
     end
 
@@ -110,8 +119,7 @@ function new_room_story(driver, progress)
         elseif choices[command] then
             displayChoices(command)
         elseif command == "Jump" then
-            driver:clear()
-            seek(row.target)
+            branch(row.target)
         else
             if command == "SetDirectionDelaySeconds" then
                 effectDelay = assert(tonumber(row.arguments[1]))
@@ -155,8 +163,7 @@ function new_room_story(driver, progress)
             local selected = choice[input]
             if selected then
                 if selected.usedKey then used[selected.usedKey] = true end
-                driver:clear()
-                seek(selected.target)
+                branch(selected.target)
             end
         elseif phase == "effect" and ready() then
             ready = nil
@@ -184,6 +191,7 @@ function new_room_story(driver, progress)
             end
             seek(position + 1)
         end
+        if phase ~= "read" then return end
         local budget = #chapter.commands + 1
         while phase == "read" and budget > 0 do
             budget = budget - 1

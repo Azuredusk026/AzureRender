@@ -18,9 +18,23 @@ Recovery `CommandType` 为剧情主表实际使用的 44 种命令提供名称�
 
 90 个目标引用均能在所属剧情组内定位，目标行各有唯一匹配。教学组 `tutorial_01` 有 12 条显式分支记录。`main_32` 含循环台词选项入口。两次独立生成报告使用相同 SHA-256 `974c7a366206a2a318c36a5413595e0df99f892426ec77af4119db6ca8eda27e`。
 
+## 显式分支目标
+
+直接跳转、普通选项和循环选项共用目标校验。
+无效目标结束当前交谈，释放界面并保留未完成状态。
+合法分支顺序读到末尾时提交完成记录。
+
+批次 3812 通过整合房间的启动链加载原创指令夹具。
+三类无效目标均保留进度档原字节。
+每次返回后，玩家均能使用计时模式控件。
+合法选项自然结束后写档，退出时资源计数归零。
+[分支回放收据](evidence/2026-12-02/room-story-branch-release.json)记录输入来源和输出。
+
 ## 复验
 
 ```powershell
+python -B -m tools.npr_room.build_story_room --room $integratedRoom --refresh-reader
+python -B tools/npr_room/test_integrated_story_branch_player.py --player $player --room $integratedRoom --resources $resources --output $storyBranchReplay
 python -B -m tools.npr_room.story_routes --source $unitySource --inventory $storyInventory --output $storyRoutes
 python -B -m unittest tools.npr_room.test_story_routes
 ```
