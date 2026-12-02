@@ -29,11 +29,17 @@ ReflectionTraceFrame ReflectionTraceView::pack(unsigned width,unsigned height,co
     frame[10]={float(settings.maxSteps),settings.maxRoughness,settings.edgeFade,settings.strength};
     frame[11]={float(width),float(height),perspective?1.F:0.F,encoding==ReflectionColorEncoding::MaxComponent?1.F:0.F};return frame;
 }
-ReflectionRayGpu::ReflectionRayGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned frames,VkFormat color,VkFormat confidence,const ReflectionTraceShaders& shaders)
-    :backend_(backend),extent_(extent),color_(color),confidence_(confidence){
+ReflectionRayGpu::ReflectionRayGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned frames,VkFormat color,VkFormat confidence,const ReflectionTraceShaders& shaders,bool sourceHistory)
+    :backend_(backend),extent_(extent),color_(color),confidence_(confidence),sourceHistory_(sourceHistory){
     if(!extent.width||!extent.height||extent.width>8192||extent.height>8192||!frames||frames>8)throw std::invalid_argument("Invalid reflection trace dimensions or slots");
     const bool packed=color==VK_FORMAT_B10G11R11_UFLOAT_PACK32&&confidence==VK_FORMAT_R8_UNORM;
     if(!packed&&(color!=VK_FORMAT_R32G32B32A32_SFLOAT||confidence!=VK_FORMAT_R32_SFLOAT))throw std::invalid_argument("Invalid reflection trace output formats");
+    constexpr auto sourceUsage=VK_IMAGE_USAGE_STORAGE_BIT|VK_IMAGE_USAGE_SAMPLED_BIT;
+    constexpr auto sourceFormat=VK_FORMAT_R32G32B32A32_SFLOAT;
+    if(!backend.supportsStorageImage(sourceFormat)||!backend.supportsSampledImage(sourceFormat,false)
+        ||!(backend.imageSampleCounts(sourceFormat,sourceUsage)&VK_SAMPLE_COUNT_1_BIT)
+        ||(sourceHistory&&std::uint64_t(extent.width)*extent.height*frames*kSourceHitBytesPerPixel>512ULL*1024*1024))
+        throw std::invalid_argument("Reflection source history requires bounded RGBA32F storage");
     if(!backend.supportsStorageImage(color)||!backend.supportsStorageImage(confidence))throw std::runtime_error("Reflection trace storage format unavailable");
     const auto& code=packed?shaders.packed:shaders.wide;std::uint32_t magic=0;if(code.size()>=4)std::memcpy(&magic,code.data(),4);
     if(code.size()<20||code.size()>1024*1024||code.size()%4||magic!=0x07230203U)throw std::invalid_argument("Reflection trace requires bounded SPIR-V");
@@ -42,18 +48,29 @@ ReflectionRayGpu::ReflectionRayGpu(rhi::IRhi& backend,VkExtent2D extent,unsigned
         sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;point_=backend.createSampler(sampler);
         descriptors_=backend.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},
             {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},{2,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},
-            {3,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},{4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
+            {3,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},{4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT},
+            {5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}});
         rhi::DescriptorPoolDesc desc;desc.maxSets=frames;desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,2*frames},
-            {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,2*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};pool_=backend.createDescriptorPool(desc);
+            {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,3*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};pool_=backend.createDescriptorPool(desc);
         const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);layout_=backend.createPipelineLayout(descriptors_,nullptr);
         shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});slots_.resize(frames);
         for(unsigned i=0;i<frames;++i){auto& slot=slots_[i];slot.set=sets.at(i);slot.parameters=backend.allocator().createBuffer(sizeof(ReflectionTraceFrame),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
-            backend.writeDescriptorBuffer({slot.set,4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,slot.parameters.buffer,slot.parameters.size});}
+            const VkExtent2D hitExtent=sourceHistory_?extent_:VkExtent2D{1,1};
+            slot.sourceHit=backend.allocator().createImage2D(hitExtent.width,hitExtent.height,sourceFormat,sourceUsage);
+            slot.sourceHitView=backend.createImageView(slot.sourceHit.image,sourceFormat,VK_IMAGE_ASPECT_COLOR_BIT,1);
+            backend.writeDescriptorBuffer({slot.set,4,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,slot.parameters.buffer,slot.parameters.size});
+            backend.writeDescriptorImage({slot.set,5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,slot.sourceHitView,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});}
     }catch(...){release();throw;}
 }
 ReflectionRayGpu::~ReflectionRayGpu(){release();}
 void ReflectionRayGpu::release() noexcept{
-    if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};for(auto& slot:slots_)backend_.allocator().destroyBuffer(slot.parameters);slots_.clear();
+    if(pool_)backend_.destroyDescriptorPool(pool_);pool_={};
+    for(auto& slot:slots_){
+        if(slot.sourceHitView)backend_.destroyImageView(slot.sourceHitView);
+        backend_.allocator().destroyImage(slot.sourceHit);
+        backend_.allocator().destroyBuffer(slot.parameters);
+    }
+    slots_.clear();
     if(pipeline_)backend_.destroyPipeline(pipeline_);pipeline_={};if(shader_)backend_.destroyShaderModule(shader_);shader_={};
     if(layout_)backend_.destroyPipelineLayout(layout_);layout_={};if(descriptors_)backend_.destroyDescriptorSetLayout(descriptors_);descriptors_={};
     if(point_)backend_.destroySampler(point_);point_={};
@@ -67,11 +84,24 @@ void ReflectionRayGpu::record(rhi::ICommandRecorder& commands,unsigned index,con
         ||base.levels!=1||!base.color||!base.confidence||base.color==base.confidence||base.colorFormat!=color_||base.confidenceFormat!=confidence_)
         throw std::invalid_argument("Reflection trace requires matching sampled inputs and writable base views");
     for(const auto source:{inputs.surface,inputs.color})if(source==base.color||source==base.confidence)throw std::invalid_argument("Reflection trace input aliases its output");
-    const auto frame=view.pack(extent_.width,extent_.height,settings,encoding);std::memcpy(slot.parameters.mapped,&frame,sizeof(frame));backend_.allocator().flush(slot.parameters,0,sizeof(frame));
+    for(const auto& own:slots_)
+        if(inputs.surface==own.sourceHitView||inputs.color==own.sourceHitView
+            ||base.color==own.sourceHitView||base.confidence==own.sourceHitView)
+            throw std::invalid_argument("Reflection trace aliases source history");
+    auto frame=view.pack(extent_.width,extent_.height,settings,encoding);
+    if(sourceHistory_)frame[11][3]+=2.F;
+    std::memcpy(slot.parameters.mapped,&frame,sizeof(frame));backend_.allocator().flush(slot.parameters,0,sizeof(frame));
     backend_.writeDescriptorImage({slot.set,0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,inputs.surface,point_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     backend_.writeDescriptorImage({slot.set,1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,inputs.color,point_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     backend_.writeDescriptorImage({slot.set,2,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,base.color,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});
     backend_.writeDescriptorImage({slot.set,3,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,base.confidence,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});
+    commands.imageBarrier({slot.sourceHit.image,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_GENERAL,1,
+        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+        VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_SHADER_WRITE_BIT});
     ComputePass({extent_.width,extent_.height,8,8,1,true}).record(commands,pipeline_,layout_,slot.set);
+    if(sourceHistory_)
+        commands.imageBarrier({slot.sourceHit.image,VK_IMAGE_LAYOUT_GENERAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1,
+            VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
 }
 }

@@ -27,8 +27,10 @@ ReflectionTemporalGpu::ReflectionTemporalGpu(rhi::IRhi& backend,VkExtent2D exten
         bindings.push_back({6,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT});
         bindings.push_back({7,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT});
         bindings.push_back({8,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT});
+        for(unsigned binding:{9U,10U})
+            bindings.push_back({binding,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT});
         descriptors_=backend.createDescriptorSetLayout(bindings);
-        rhi::DescriptorPoolDesc desc;desc.maxSets=frames;desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,6*frames},
+        rhi::DescriptorPoolDesc desc;desc.maxSets=frames;desc.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,8*frames},
             {VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,2*frames},{VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,frames}};
         pool_=backend.createDescriptorPool(desc);const auto sets=backend.allocateDescriptorSets(pool_,descriptors_,frames);
         layout_=backend.createPipelineLayout(descriptors_,nullptr);shader_=backend.createShaderModule(code);pipeline_=backend.createComputePipeline({shader_,layout_});
@@ -51,9 +53,20 @@ void ReflectionTemporalGpu::record(rhi::ICommandRecorder& commands,unsigned inde
         output.levels!=1||!output.color||!output.confidence||output.color==output.confidence||output.colorFormat!=color_||output.confidenceFormat!=confidence_)
         throw std::invalid_argument("Temporal reflection requires matching inputs and base outputs");
     for(auto view:sources)if(!view||view==output.color||view==output.confidence)throw std::invalid_argument("Temporal reflection source is empty or aliases its output");
-    const auto frame=parameters.frame(inputs.width,inputs.height);
+    if(bool(inputs.currentSourceHit)!=bool(inputs.previousSourceHit))
+        throw std::invalid_argument("Source hit history requires both sampled views");
+    for(auto hit:{inputs.currentSourceHit,inputs.previousSourceHit})
+        if(hit&&(hit==output.color||hit==output.confidence))
+            throw std::invalid_argument("Source hit history aliases temporal output");
+    auto frame=parameters.frame(inputs.width,inputs.height);
+    const bool testSourceHit=inputs.currentSourceHit!=VK_NULL_HANDLE;
+    if(testSourceHit)frame[1][3]+=4.F;
     std::memcpy(slot.parameters.mapped,&frame,sizeof(frame));backend_.allocator().flush(slot.parameters,0,sizeof(frame));
     for(unsigned i=0;i<6;++i)backend_.writeDescriptorImage({slot.set,i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,sources[i],point_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+    backend_.writeDescriptorImage({slot.set,9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        testSourceHit?inputs.currentSourceHit:inputs.color,point_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+    backend_.writeDescriptorImage({slot.set,10,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        testSourceHit?inputs.previousSourceHit:inputs.previousColor,point_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
     backend_.writeDescriptorImage({slot.set,6,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,output.color,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});
     backend_.writeDescriptorImage({slot.set,7,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,output.confidence,VK_NULL_HANDLE,VK_IMAGE_LAYOUT_GENERAL});
     ComputePass({extent_.width,extent_.height,8,8,1,true}).record(commands,pipeline_,layout_,slot.set);

@@ -14,22 +14,38 @@ layout(rgba32f,binding=2) uniform writeonly image2D outputColor;
 layout(r32f,binding=3) uniform writeonly image2D outputConfidence;
 #endif
 layout(std140,binding=4) uniform Settings {mat4 worldToClip;vec4 position,right,up,forward,projection,trace,quality,viewport;} frame;
+layout(rgba32f,binding=5) uniform writeonly image2D outputSourceHit;
+vec3 surfacePosition(ivec2 pixel,ivec2 extent,float depth){
+    vec2 uv=(vec2(pixel)+.5)/vec2(extent);
+    vec2 lateral=(uv*2-1+frame.projection.zw)*frame.projection.xy*(frame.viewport.z>.5?depth:1);
+    return frame.position.xyz+frame.forward.xyz*depth+frame.right.xyz*lateral.x+frame.up.xyz*lateral.y;
+}
 void main(){
     ivec2 p=ivec2(gl_GlobalInvocationID.xy);if(any(greaterThanEqual(p,ivec2(frame.viewport.xy))))return;
     ivec2 sourceExtent=textureSize(sceneSurface,0);
     ivec2 sourcePixel=(p*2+1)*sourceExtent/(ivec2(frame.viewport.xy)*2);
     vec4 surface=texelFetch(sceneSurface,sourcePixel,0),value=vec4(0);
+    vec4 hit=vec4(0);
+    int outputFlags=int(frame.viewport.w);
     if(surface.r>0&&surface.r<100000&&surface.a<frame.quality.y){
         // Reconstruct the selected full-resolution sample at its own pixel center.
-        vec2 uv=(vec2(sourcePixel)+.5)/vec2(sourceExtent);
-        vec2 lateral=(uv*2-1+frame.projection.zw)*frame.projection.xy*(frame.viewport.z>.5?surface.r:1);
-        vec3 position=frame.position.xyz+frame.forward.xyz*surface.r+frame.right.xyz*lateral.x+frame.up.xyz*lateral.y;
+        vec3 position=surfacePosition(sourcePixel,sourceExtent,surface.r);
         vec3 normal=decodeReflectionSurfaceNormal(surface);
         vec3 incident=frame.viewport.z>.5?normalize(position-frame.position.xyz):frame.forward.xyz;
+        vec2 sourceUv;
         value=traceScreenSpaceReflection(sceneColor,sceneSurface,frame.worldToClip,frame.position.xyz,frame.forward.xyz,
-            position,normal,reflect(incident,normal),surface.a,frame.trace,frame.quality);
+            position,normal,reflect(incident,normal),surface.a,frame.trace,frame.quality,sourceUv);
         value.rgb=max(value.rgb,vec3(0));
-        if(frame.viewport.w>.5)value.rgb/=1+max(max(value.r,value.g),value.b);
+        if((outputFlags&1)!=0)value.rgb/=1+max(max(value.r,value.g),value.b);
+        if((outputFlags&2)!=0&&value.a>0.0&&sourceUv.x>=0.0){
+            ivec2 source=clamp(ivec2(sourceUv*vec2(sourceExtent)),ivec2(0),sourceExtent-1);
+            vec4 sourceSurface=texelFetch(sceneSurface,source,0);
+            // Store two 12-bit octahedral components exactly as a float integer.
+            uvec2 normalCode=uvec2(round(clamp(sourceSurface.gb,0.0,1.0)*4095.0));
+            hit=vec4(surfacePosition(source,sourceExtent,sourceSurface.r),
+                     float(1u+normalCode.x+(normalCode.y<<12)));
+        }
     }
+    if((outputFlags&2)!=0)imageStore(outputSourceHit,p,hit);
     imageStore(outputColor,p,vec4(value.rgb,1));imageStore(outputConfidence,p,vec4(value.a));
 }

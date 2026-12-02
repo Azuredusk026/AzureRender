@@ -14,16 +14,19 @@ struct ReflectionTraceShaders {std::vector<char> packed,wide;};
 // The signal owner prepares base writes, publishes the subsequent levels and retires outputs.
 class ReflectionRayGpu final {
 public:
-    ReflectionRayGpu(rhi::IRhi&,VkExtent2D,unsigned frames,VkFormat color,VkFormat confidence,const ReflectionTraceShaders&);
+    ReflectionRayGpu(rhi::IRhi&,VkExtent2D,unsigned frames,VkFormat color,VkFormat confidence,const ReflectionTraceShaders&,bool sourceHistory=false);
     ~ReflectionRayGpu();
     ReflectionRayGpu(const ReflectionRayGpu&)=delete;
     ReflectionRayGpu& operator=(const ReflectionRayGpu&)=delete;
     void record(rhi::ICommandRecorder&,unsigned slot,const ReflectionTraceInputs&,const ReflectionPyramidViews& base,
         const ReflectionTraceView&,const ScreenSpaceReflectionSettings&,ReflectionColorEncoding=ReflectionColorEncoding::MaxComponent);
+    VkImageView sourceHit(unsigned slot) const{return sourceHistory_?slots_.at(slot).sourceHitView:VK_NULL_HANDLE;}
+    static constexpr unsigned kSourceHitBytesPerPixel=16;
 private:
     void release() noexcept;
-    struct Slot {VkDescriptorSet set{};rhi::GpuBuffer parameters{};};
+    struct Slot {VkDescriptorSet set{};rhi::GpuBuffer parameters{};rhi::GpuImage sourceHit{};VkImageView sourceHitView{};};
     rhi::IRhi& backend_;VkExtent2D extent_{};VkFormat color_{},confidence_{};
+    bool sourceHistory_;
     std::vector<Slot> slots_;VkSampler point_{};VkDescriptorSetLayout descriptors_{};VkDescriptorPool pool_{};
     VkPipelineLayout layout_{};VkShaderModule shader_{};VkPipeline pipeline_{};
 };

@@ -10,6 +10,8 @@ struct ReflectionTemporalParameters {
 struct ReflectionTemporalInputs {
     VkImageView color{},confidence{},previousColor{},previousConfidence{},motion{},weight{};
     unsigned width=0,height=0;
+    // Optional matched RGBA32F world-space hit records.
+    VkImageView currentSourceHit{},previousSourceHit{};
 };
 struct ReflectionTemporalShaders {std::vector<char> packed,wide;};
 // All images are borrowed. Sources are sampled; outputs are distinct GENERAL base views.

@@ -16,6 +16,7 @@ struct ScreenReflectionHistoryInputs {
     // Motion is current-minus-previous UV; acceptance already includes disocclusion.
     VkImageView previousColor{},previousConfidence{},motion{},acceptance{};
     ReflectionTemporalParameters parameters;
+    VkImageView previousSourceHit{};
 };
 // Combined resources have a conservative 512 MiB image budget, including float fallback.
 // Source snapshots are borrowed. The caller retires all slot consumers before reuse/destruction.
@@ -28,6 +29,7 @@ public:
     ReflectionFilterOutput output(unsigned slot) const{return filter_->output(slot);}
     // Sampleable after record; submission validity and slot retirement belong to the caller.
     ReflectionPyramidViews history(unsigned slot) const{return signals_->base(slot);}
+    VkImageView sourceHit(unsigned slot) const{return rays_->sourceHit(slot);}
     void record(rhi::ICommandRecorder&,unsigned slot,const ReflectionTraceInputs&,const ReflectionTraceView&,const ScreenSpaceReflectionSettings&,const ScreenReflectionHistoryInputs* history=nullptr);
 private:
     VkExtent2D extent_{},sourceExtent_{};unsigned frames_=0,levels_=0;std::uint64_t imageBytes_=0;

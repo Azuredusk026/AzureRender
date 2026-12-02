@@ -90,6 +90,43 @@ void synthetic(test::VulkanComputeFixture& host,const ReflectionTemporalShaders&
     }
     std::cout<<"Synthetic: 24 outputs, history/invalid/outside/clipping/reprojection/zero-weight, two formats and slot reuse passed\n";
 }
+void sourceHistory(test::VulkanComputeFixture& host,const ReflectionTemporalShaders& shaders,
+                   const ReflectionPyramidShaders& pyramidShaders){
+    constexpr unsigned width=4,height=2;
+    constexpr float normalCode=2048.F+2048.F*4096.F+1.F;
+    for(bool packed:{false,true}){
+        ReflectionSignalPyramidGpu signals(*host.backend,{width,height},1,2,
+            packed?ReflectionPyramidPrecision::RequirePacked:ReflectionPyramidPrecision::Float32,pyramidShaders);
+        const auto format=signals.base(0);
+        ReflectionTemporalGpu temporal(*host.backend,{width,height},2,format.colorFormat,format.confidenceFormat,shaders);
+        std::vector<float> current,previous,confidence(width*height,1),motion(width*height*2,0),hits,oldHits;
+        for(unsigned y=0;y<height;++y)for(unsigned x=0;x<width;++x){
+            const float light=y==0?.5F:.25F;
+            current.insert(current.end(),{light,light,light,1});
+            previous.insert(previous.end(),{.25F,.25F,.25F,1});
+            hits.insert(hits.end(),{float(x),0,2,normalCode});
+            oldHits.insert(oldHits.end(),{float(x)+.25F,0,x==1?2.5F:2.F,x==2?0.F:normalCode});
+        }
+        auto texture=[&](const std::vector<float>& data,unsigned components,VkFormat imageFormat){
+            return test::ComputeTexture(*host.backend,width,height,1,components,imageFormat,data);
+        };
+        const auto rgba=VK_FORMAT_R32G32B32A32_SFLOAT;
+        auto c=texture(current,4,rgba),p=texture(previous,4,rgba);
+        auto a=texture(confidence,1,VK_FORMAT_R32_SFLOAT);
+        auto m=texture(motion,2,VK_FORMAT_R32G32_SFLOAT);
+        auto present=texture(hits,4,rgba),prior=texture(oldHits,4,rgba);
+        ReflectionTemporalInputs inputs{c.view,a.view,p.view,a.view,m.view,a.view,width,height,
+            present.view,prior.view};
+        ReflectionTemporalParameters params;
+        params.historyValid=true;
+        const auto output=capture(host,temporal,signals,inputs,params);
+        for(unsigned x:{0U,3U})
+            require(colorAt(output[0],x,0)<.4F,"Coplanar source with changed radiance must retain history");
+        for(unsigned x:{1U,2U})
+            require(std::abs(colorAt(output[0],x,0)-.5F)<1e-5F,"Separated or missing source must use current colour");
+    }
+}
+
 void save(const std::filesystem::path& path,const std::vector<char>& bytes){std::ofstream stream(path,std::ios::binary);stream.write(bytes.data(),static_cast<std::streamsize>(bytes.size()));require(bool(stream),"Cannot save temporal fixture output");}
 void nativeFixture(test::VulkanComputeFixture& host,const ReflectionTemporalShaders& shaders,const ReflectionPyramidShaders& pyramidShaders,const std::filesystem::path& root,const std::filesystem::path& output){
     std::ifstream stream(root/"fixture.json");nlohmann::json metadata;stream>>metadata;require(metadata.at("schemaVersion")==1,"Unknown temporal fixture");
@@ -114,7 +151,7 @@ void nativeFixture(test::VulkanComputeFixture& host,const ReflectionTemporalShad
 int main(int argc,char** argv)try{
     require(argc==5||argc==7,"Expected temporal and pyramid shader pairs and optional fixture/output directories");test::VulkanComputeFixture host;
     const ReflectionTemporalShaders shaders{readBinaryFile(argv[1]),readBinaryFile(argv[2])};const ReflectionPyramidShaders pyramid{readBinaryFile(argv[3]),readBinaryFile(argv[4])};
-    if(argc==7)nativeFixture(host,shaders,pyramid,std::filesystem::u8path(argv[5]),std::filesystem::u8path(argv[6]));else synthetic(host,shaders,pyramid);
+    if(argc==7)nativeFixture(host,shaders,pyramid,std::filesystem::u8path(argv[5]),std::filesystem::u8path(argv[6]));else {synthetic(host,shaders,pyramid);sourceHistory(host,shaders,pyramid);}
     require(host.errors==0&&!host.allocator.statistics().liveImages&&!host.allocator.statistics().liveBuffers,"Temporal validation or resource retirement failed");
     std::cout<<"PASS: validation=0 resources=0\n";return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

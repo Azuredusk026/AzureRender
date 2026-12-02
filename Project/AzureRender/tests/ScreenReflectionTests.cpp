@@ -28,8 +28,9 @@ int main()try{
     {
         ScreenReflectionGpu ordinary(backend,{17,9},2,shaders,7,ReflectionPyramidPrecision::Float32);
         ScreenReflectionGpu temporal(backend,{17,9},2,shaders,7,ReflectionPyramidPrecision::Float32,1,true);
-        require(temporal.imageByteBudget()==ordinary.imageByteBudget()+17*9*20*2);
+        require(temporal.imageByteBudget()==ordinary.imageByteBudget()+(17*9*36-16)*2);
         require(temporal.history(0).color!=temporal.history(1).color);
+        require(temporal.sourceHit(0)&&temporal.sourceHit(0)!=temporal.sourceHit(1));
         ReflectionTraceView view;view.projection=internal::perspective(1,1,.1F,100);view.worldToClip=view.projection;
         view.right={1,0,0};view.up={0,1,0};view.forward={0,0,-1};ScreenSpaceReflectionSettings settings;settings.enabled=true;
         const ReflectionTraceInputs inputs{reinterpret_cast<VkImageView>(999),reinterpret_cast<VkImageView>(1000),17,9};
@@ -43,6 +44,7 @@ int main()try{
         require(commands.calls.empty()&&backend.descriptorImageWrites.size()==writes);
         temporal.record(commands,0,inputs,view,settings,&history);require(!commands.calls.empty());
         history.parameters.historyValid=true;history.previousColor=temporal.history(0).color;history.previousConfidence=temporal.history(0).confidence;
+        history.previousSourceHit=temporal.sourceHit(0);
         commands.calls.clear();rejects([&]{temporal.record(commands,0,inputs,view,settings,&history);});require(commands.calls.empty());
         temporal.record(commands,1,inputs,view,settings,&history);require(!commands.calls.empty());
     }

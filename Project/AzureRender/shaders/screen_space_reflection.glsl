@@ -103,7 +103,14 @@ vec4 screenReflectionFilteredRadiance(sampler2D source,sampler2D depth,mat4 worl
 }
 vec4 traceScreenSpaceReflection(sampler2D source,sampler2D depth,mat4 worldToClip,
     vec3 cameraPosition,vec3 cameraForward,vec3 worldPosition,vec3 normal,vec3 rayDirection,
-    float roughness,vec4 trace,vec4 quality){
+    float roughness,vec4 trace,vec4 quality
+#if defined(AZURE_REFLECTION_RAW_HIT)
+    , out vec2 sourceUv
+#endif
+    ){
+#if defined(AZURE_REFLECTION_RAW_HIT)
+    sourceUv=vec2(-1);
+#endif
     if(trace.x<.5||roughness>=quality.y)return vec4(0);
     vec3 origin=worldPosition+normal*trace.w;
     // Projection and positive view depth are affine along the world-space ray.
@@ -157,6 +164,7 @@ vec4 traceScreenSpaceReflection(sampler2D source,sampler2D depth,mat4 worldToCli
 #endif
             float confidence=screenReflectionConfidence(uv,roughness,high,trace,quality);
 #if defined(AZURE_REFLECTION_RAW_HIT)
+            sourceUv=uv;
             return vec4(screenReflectionRadiance(source,depth,uv,surfaceDepth,trace.z),confidence);
 #else
             vec4 filtered=screenReflectionFilteredRadiance(source,depth,worldToClip,

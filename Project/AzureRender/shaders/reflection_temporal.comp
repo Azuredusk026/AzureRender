@@ -1,4 +1,6 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+#include "reflection_surface.glsl"
 layout(local_size_x=8,local_size_y=8) in;
 layout(binding=0) uniform sampler2D currentColor;
 layout(binding=1) uniform sampler2D currentConfidence;
@@ -14,6 +16,21 @@ layout(rgba32f,binding=6) uniform writeonly image2D outputColor;
 layout(r32f,binding=7) uniform writeonly image2D outputConfidence;
 #endif
 layout(std140,binding=8) uniform Settings {vec4 extent;vec4 limits;} frame;
+layout(binding=9) uniform sampler2D currentSourceHit;
+layout(binding=10) uniform sampler2D previousSourceHit;
+vec3 sourceNormal(float code){
+    uint packed=uint(code)-1u;
+    vec2 oct=vec2(packed&4095u,packed>>12)/4095.0;
+    return decodeReflectionSurfaceNormal(vec4(0,oct,0));
+}
+bool sourceHitMatches(vec4 a,vec4 b){
+    if(any(isnan(a))||any(isinf(a))||any(isnan(b))||any(isinf(b))
+       ||a.w<1.0||b.w<1.0||a.w>16777216.0||b.w>16777216.0)return false;
+    vec3 n=sourceNormal(a.w),m=sourceNormal(b.w);
+    vec3 delta=a.xyz-b.xyz;
+    // Permit lateral changes within a shared plane as the receiver moves.
+    return dot(n,m)>=.95&&max(abs(dot(n,delta)),abs(dot(m,delta)))<=.08;
+}
 vec3 toLumaChroma(vec3 v){return vec3(dot(v.xzy,vec3(.25,.25,.5)),dot(v.xz,vec2(.5,-.5))+.501960814,dot(v.xzy,vec3(-.25,-.25,.5))+.501960814);}
 vec3 toRgb(vec3 v){v.yz-=.501960814;return vec3(v.x+v.y-v.z,v.x+v.z,v.x-v.y-v.z);}
 void storeSignal(ivec2 p,vec3 color,float confidence){
@@ -37,6 +54,10 @@ void main(){
     if(any(isnan(history))||any(isinf(history))||isnan(historyMask)||isinf(historyMask)){storeSignal(p,current,confidence);return;}
     // Receiver motion only establishes the previous receiver. Both source rays must also hit.
     if(!(confidence>0&&historyMask>0)){storeSignal(p,current,confidence);return;}
+    if((flags&4)!=0&&!sourceHitMatches(texelFetch(currentSourceHit,p,0),
+                                      textureLod(previousSourceHit,previousUv,0))){
+        storeSignal(p,current,confidence);return;
+    }
     if(confidence>.5&&historyMask>.5){
         vec3 channels=vec3(1);
         // Separate a reflected-source color change from a change in intensity.

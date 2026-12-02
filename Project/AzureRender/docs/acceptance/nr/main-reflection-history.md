@@ -103,3 +103,30 @@ python -B tools/test_reflection_depth_switch_gpu.py --player $player `
 
 - RTX 4060 第 6 帧。[近端](evidence/2026-12-02/atrium-depth-switch/rtx-near-frame-6.png) · [切换](evidence/2026-12-02/atrium-depth-switch/rtx-switch-frame-6.png) · [远端](evidence/2026-12-02/atrium-depth-switch/rtx-far-frame-6.png)
 - Intel 第 6 帧。[近端](evidence/2026-12-02/atrium-depth-switch/intel-near-frame-6.png) · [切换](evidence/2026-12-02/atrium-depth-switch/intel-switch-frame-6.png) · [远端](evidence/2026-12-02/atrium-depth-switch/intel-far-frame-6.png)
+
+## 源命中几何验收
+
+线性路径逐像素核对当前源与历史源的局部平面。
+场景在帧槽中保存源位置和法线。
+接收面重投影、置信度和空间过滤沿用现有生产接口。
+接入依据为批次 3726 的源命中候选。
+
+两台设备各通过四项反射定向测试。
+压缩和浮点路径均保留同平面的亮度变化历史。
+第 6 至 8 帧的旧色、残留和反射漏检均为零。
+两条反射路径的稳定区均通过。
+
+| 设备 | 显露批次 | 每帧切换样本 | 每帧稳定样本 | 实景批次 |
+| --- | ---: | ---: | ---: | ---: |
+| RTX 4060 Laptop | 3824 | 204 | 290 | 3827 |
+| Intel RaptorLake-S | 3825 | 207 | 294 | 3826 |
+
+两台设备均在实际中庭的固定机位采集四帧 1080p 输出。
+第 4 帧启用了线性时域过滤，历史提交号为 4。
+夹具及实景 Player 的退出分配计数均归零。
+整帧持续性能按联合路线门槛验收。
+
+[构建和逐帧收据](evidence/2026-12-02/atrium-source-hit/results.json) · [联合路线分项计时](evidence/2026-12-02/atrium-controls-gpu-passes-1080p.json)
+
+- RTX 4060。[显露第 6 帧](evidence/2026-12-02/atrium-source-hit/rtx-depth-switch.png) · [中庭第 4 帧](evidence/2026-12-02/atrium-source-hit/rtx-atrium.png)
+- Intel。[显露第 6 帧](evidence/2026-12-02/atrium-source-hit/intel-depth-switch.png) · [中庭第 4 帧](evidence/2026-12-02/atrium-source-hit/intel-atrium.png)

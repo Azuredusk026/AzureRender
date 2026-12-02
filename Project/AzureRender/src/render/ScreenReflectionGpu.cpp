@@ -15,7 +15,9 @@ std::pair<unsigned,std::uint64_t> profile(VkExtent2D extent,unsigned frames,unsi
     unsigned full=1;for(auto side=std::max(extent.width,extent.height);side>1;side/=2)++full;
     const auto levels=std::min(full,maximumLevels);std::uint64_t pixels=0;
     for(unsigned mip=0;mip<levels;++mip)pixels+=std::uint64_t(std::max(1U,extent.width>>mip))*std::max(1U,extent.height>>mip);
-    const auto bytes=(pixels*24+std::uint64_t(extent.width)*extent.height*(temporal?36:16))*frames;
+    const auto basePixels=std::uint64_t(extent.width)*extent.height;
+    const auto hitBytes=(temporal?basePixels:1)*ReflectionRayGpu::kSourceHitBytesPerPixel;
+    const auto bytes=(pixels*24+basePixels*(temporal?36:16)+hitBytes)*frames;
     if(bytes>512ULL*1024*1024)throw std::invalid_argument("Combined reflection resources exceed 512 MiB");
     return {levels,bytes};
 }
@@ -45,7 +47,7 @@ ScreenReflectionGpu::ScreenReflectionGpu(rhi::IRhi& backend,VkExtent2D extent,un
     depth_=std::make_unique<DepthPyramidGpu>(backend,extent_,levels_,frames,shaders.depth);
     signals_=std::make_unique<ReflectionSignalPyramidGpu>(backend,extent_,levels_,frames,precision,shaders.signal);
     const auto formats=signals_->base(0);
-    rays_=std::make_unique<ReflectionRayGpu>(backend,extent_,frames,formats.colorFormat,formats.confidenceFormat,shaders.ray);
+    rays_=std::make_unique<ReflectionRayGpu>(backend,extent_,frames,formats.colorFormat,formats.confidenceFormat,shaders.ray,temporal);
     filter_=std::make_unique<ReflectionSpatialFilterGpu>(backend,extent_,frames,shaders.filter,ReflectionFilterOutputAccess::StorageRead);
     if(temporal){
         current_=std::make_unique<ReflectionSignalPyramidGpu>(backend,extent_,1,frames,precision,shaders.signal);
@@ -57,7 +59,7 @@ void ScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsigned slot,c
         throw std::invalid_argument("Screen reflection input or slot mismatch");
     for(unsigned i=0;i<frames_;++i){
         const auto signal=signals_->base(i);
-        for(auto own:{output(i).view,signal.color,signal.confidence})
+        for(auto own:{output(i).view,signal.color,signal.confidence,sourceHit(i)})
             if(inputs.surface==own||inputs.color==own)throw std::invalid_argument("Screen reflection inputs alias its outputs");
     }
     (void)view.pack(extent_.width,extent_.height,settings,ReflectionColorEncoding::MaxComponent);
@@ -67,8 +69,8 @@ void ScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsigned slot,c
         if(!history->motion||!history->acceptance||(history->parameters.historyValid&&(!history->previousColor||!history->previousConfidence)))
             throw std::invalid_argument("Temporal reflection requires motion, acceptance and valid history views");
         const auto target=signals_->base(slot);
-        for(auto source:{history->motion,history->acceptance,history->previousColor,history->previousConfidence})
-            if(source&&(source==target.color||source==target.confidence))throw std::invalid_argument("Temporal reflection history aliases its current output");
+        for(auto source:{history->motion,history->acceptance,history->previousColor,history->previousConfidence,history->previousSourceHit})
+            if(source&&(source==target.color||source==target.confidence||source==sourceHit(slot)))throw std::invalid_argument("Temporal reflection history aliases its current output");
     }
     try{
     depth_->record(commands,slot,inputs.surface,DepthReduction::Minimum,sourceExtent_);
@@ -81,7 +83,8 @@ void ScreenReflectionGpu::record(rhi::ICommandRecorder& commands,unsigned slot,c
         const ReflectionTemporalInputs temporalInputs{raw.color,raw.confidence,
             history->parameters.historyValid?history->previousColor:raw.color,
             history->parameters.historyValid?history->previousConfidence:raw.confidence,
-            history->motion,history->acceptance,extent_.width,extent_.height};
+            history->motion,history->acceptance,extent_.width,extent_.height,
+            history->previousSourceHit?sourceHit(slot):VK_NULL_HANDLE,history->previousSourceHit};
         signals_->beginBaseWrite(commands,slot);
         temporal_->record(commands,slot,temporalInputs,signals_->base(slot),history->parameters);
     }else{

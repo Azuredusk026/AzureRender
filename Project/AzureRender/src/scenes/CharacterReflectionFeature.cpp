@@ -474,6 +474,7 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
         const auto previous = screenReflections_->history(reflectionHistorySlot_);
         history.previousColor = previous.color;
         history.previousConfidence = previous.confidence;
+        history.previousSourceHit = screenReflections_->sourceHit(reflectionHistorySlot_);
     }
     screenReflections_->record(commands, slot, inputs, view, settings, &history);
     reflectionHistoryValid_[slot] = valid;

@@ -1,0 +1,303 @@
+{
+  "sourceAtDispatch": "6e8a5362f92fd666a4795ca42c9029bc81e90507",
+  "run": "20261202-192052-atrium-reflection-source-hit-566fa5",
+  "buildBatch": {
+    "id": 3823,
+    "seconds": 121.73499999998603
+  },
+  "patchSHA256": "2d57fb1a394cd4541c200bdedaaf651f2395d67c40226a3161162dcdb5e4fb31",
+  "baseline": "../atrium-depth-switch/baseline.json",
+  "actualSource": "20261103-234012-character-reference-stages-5abe6c/skin-warm-playable",
+  "threshold": 0.005,
+  "firstFarFrame": 6,
+  "player": "aa9cf11494014f6963dfd1ba4c4ba4e939aa7f315eae91b15ad012f4e291dd8a",
+  "shaderSHA256": {
+    "mesh.frag.spv": "d73561146d77f044215554267e95a9650fdb123980fd9df472e87f45da5ff99e",
+    "mesh.vert.spv": "813283b39cb948a389b3fa674396df792bb88ed5cd481002bb6bd5a18d7bb84a",
+    "projected_reflection_prepare.comp.spv": "7df185c8630c180a7d8d4bd8ace2a15572dc07e13e401140df595335d666e4da",
+    "projected_reflection_trace.comp.spv": "e4a673702eb85f0a7907f3d29966ba27ad5ce8fecaf9d31c03af8cfde05f1dfc",
+    "reflection_probe_field_test.comp.spv": "94135d202f7410504e29b1e9562421d1161c5f77c6e341a432eeb985164f5a1e",
+    "reflection_reprojection.comp.spv": "8fed8e77c228e3c069ad95cb9624b9fd9fe03476a88b9d331304c5d7ffc60446",
+    "reflection_signal_pyramid_float.comp.spv": "5017c38801528ef1c47e3fabbd4d1d8417e5cfa729788fe54e13aeab9706d6c7",
+    "reflection_signal_pyramid_packed.comp.spv": "9d9fc987c83a72728ac0296cdbf85596c658e1535a0ef72edc25aab44792926f",
+    "reflection_spatial_filter.comp.spv": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465",
+    "reflection_surface_test.comp.spv": "d959c5051a98ef66fd9e46278dee1baaa248f30fbe536e39e869619f7a2552e1",
+    "reflection_temporal_float.comp.spv": "ef74ab1cb277e3727bfbda99b70f7835ff23b076622d61fd9bb9524a95558f5e",
+    "reflection_temporal_packed.comp.spv": "0a76abe1c01ed9135959b023a5d6903af5ad301aa94323377230ab68b184a820",
+    "reflection_trace_float.comp.spv": "316929e400d3a22ec2376b7dccad43b0686abac8c25a917e84eb4109d31352e5",
+    "reflection_trace_packed.comp.spv": "a33e569c2ec7803a286eb385b3c0e204d8710700d29ce3ce594e79959c020cc2"
+  },
+  "devices": {
+    "rtx": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "testBatch": {
+        "id": 3824,
+        "seconds": 91.73499999998603
+      },
+      "actualBatch": {
+        "id": 3827,
+        "seconds": 75.96900000004098
+      },
+      "fourTargetedTests": true,
+      "fixtureSessionsReleased": 12,
+      "fixtureFrames": [
+        {
+          "frame": 5,
+          "age": -1,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "age": 0,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "age": 1,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "age": 2,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        }
+      ],
+      "actualDimensions": [
+        1920,
+        1080
+      ],
+      "actualCaptureFrames": 4,
+      "actualReflection": "linear",
+      "actualHistoryActive": true,
+      "actualHistorySubmission": 4,
+      "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "levelSHA256": "216df28046d2954e285000cfa1b4f1d7d74638a8463e31c416f2374a65e64895",
+      "actualResourcesAfterUnload": [
+        0,
+        0
+      ],
+      "pictures": {
+        "depth-switch": {
+          "file": "rtx-depth-switch.png",
+          "sha256": "9538911a4d50db06bd08b3f8763c4b06bc3c276e14a7b1afec29385bb9e9216d"
+        },
+        "atrium": {
+          "file": "rtx-atrium.png",
+          "sha256": "09ac8dafe40cf5322e1ddb218532d74c10580f12842fb2e1846f29584bc8d773"
+        }
+      }
+    },
+    "intel": {
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "testBatch": {
+        "id": 3825,
+        "seconds": 138.93799999996554
+      },
+      "actualBatch": {
+        "id": 3826,
+        "seconds": 382.280999999959
+      },
+      "fourTargetedTests": true,
+      "fixtureSessionsReleased": 12,
+      "fixtureFrames": [
+        {
+          "frame": 5,
+          "age": -1,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "age": 0,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "age": 1,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "age": 2,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        }
+      ],
+      "actualDimensions": [
+        1920,
+        1080
+      ],
+      "actualCaptureFrames": 4,
+      "actualReflection": "linear",
+      "actualHistoryActive": true,
+      "actualHistorySubmission": 4,
+      "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "levelSHA256": "216df28046d2954e285000cfa1b4f1d7d74638a8463e31c416f2374a65e64895",
+      "actualResourcesAfterUnload": [
+        0,
+        0
+      ],
+      "pictures": {
+        "depth-switch": {
+          "file": "intel-depth-switch.png",
+          "sha256": "3dfc4a6a09ec068e8e521d3276533898341839914f2711cb22c1e5e76d737d59"
+        },
+        "atrium": {
+          "file": "intel-atrium.png",
+          "sha256": "b46da66cf0ac385b29f7a7596ffb3a3ea3b6a27022d3e4ea1889f3d90ebd7497"
+        }
+      }
+    }
+  },
+  "frameTimingSource": "../atrium-controls-gpu-passes-1080p.json"
+}
