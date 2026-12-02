@@ -10,6 +10,17 @@
 Backspace 取消待处理请求，Enter 在取消或失败后重新准备房间。
 叠加场景、主数据、音频服务和账户入口按各自的功能验收项实现。
 
+## 统一工程入口
+
+独立 Player 通过 `examples/npr-room/project.azureproject` 启动。
+项目资产绑定五个关卡及房间计时面板。
+房间操作用 T 启停、M 切换模式、R 结束计时。
+
+L1 验证通过项目校验与两项 Lua 测试。
+独立 Player 在 24 帧内运行至 `Transition`，退出时释放缓冲和图像。
+进房操作、编辑器预览和三档输入列入合并回放。
+[L1 验收收据](evidence/2026-12-03/room-unified-startup-l1.json)
+
 ## 五场景来源对账
 
 Recovery 中 `BootBehavior` 初始化 Addressables，叠加加载 `AssetLoad` 与 `Entry`。`SceneLoadHandle` 加载 `Transition` 并准备 `RoomScene`。房间进度达到 0.9 后，`EntryBehavior` 继续满足从入口初始化起算的两秒最低时长，执行 0.5 秒揭幕延迟并等待揭幕完成，最后显式激活房间。

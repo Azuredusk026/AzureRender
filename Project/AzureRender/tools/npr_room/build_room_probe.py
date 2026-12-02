@@ -19,25 +19,8 @@ def component(type_id, data):
     return {"type": type_id, "version": 1, "data": data}
 
 
-def add_startup_flow(output):
-    project = output / "project.azureproject"
-    descriptor = json.loads(project.read_text(encoding="utf-8"))
-    descriptor["runtime"]["input"].update({"transition-cancel": [259], "transition-retry": [257]})
-    project.write_text(json.dumps(descriptor, indent=2) + "\n", encoding="utf-8")
-    assets = output / "assets"
-    for stage in ("boot", "asset-load", "entry", "transition"):
-        components = {"azure.script": component("azure.script", {"asset": "assets:/startup-flow.lua"})}
-        if stage == "transition":
-            components["azure.game-ui"] = component("azure.game-ui", {"asset": "assets:/startup-flow.rml"})
-        level = {
-            "schemaVersion": 1, "id": stage, "sceneType": "sample", "resources": [], "lights": [],
-            "nodes": [{"id": "startup" if stage == "boot" else stage, "components": components}],
-        }
-        (assets / f"{stage}.azurelevel").write_text(json.dumps(level, indent=2) + "\n", encoding="utf-8")
-
-
 def make_probe(example, source, furniture, output, audio_playback=None, geometry=None, heroine=None, notes=False,
-               ui_font=None, todo=False):
+               ui_font=None, todo=False, startup_flow=False):
     import re
 
     master = source / "Assets/App/BulbulAssets/MasterData/ScriptableObjects/TimerSeMaster.asset"
@@ -103,6 +86,11 @@ def make_probe(example, source, furniture, output, audio_playback=None, geometry
         project.write_text(json.dumps(descriptor, indent=2) + "\n", encoding="utf-8")
     assets = output / "assets"
     shutil.copytree(example / "assets", assets)
+    if not startup_flow:
+        boot = assets / "boot.azurelevel"
+        level_boot = json.loads(boot.read_bytes())
+        level_boot["nodes"][0]["components"]["azure.script"]["data"]["asset"] = "assets:/boot.lua"
+        boot.write_text(json.dumps(level_boot, indent=2) + "\n", encoding="utf-8")
     if todo and audio_playback is not None:
         install_todo_audio(source, audio_playback, assets, level)
     if ui_font is not None:
@@ -139,9 +127,7 @@ def main():
     args = parser.parse_args()
     example = Path(__file__).resolve().parents[2] / "examples/npr-room"
     make_probe(example, args.source, args.furniture, args.output, args.audio_playback, args.room_geometry,
-               args.heroine_motion, args.notes, args.ui_font, args.todo)
-    if args.startup_flow:
-        add_startup_flow(args.output)
+               args.heroine_motion, args.notes, args.ui_font, args.todo, args.startup_flow)
 
 
 if __name__ == "__main__":

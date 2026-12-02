@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "room",
+  "sceneType": "sample",
+  "resources": [],
+  "lights": [],
+  "nodes": [
+    {
+      "id": "room-timer",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {"asset": "assets:/pomodoro.lua", "enabled": true}
+        },
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {"asset": "assets:/timer.rml", "enabled": true}
+        }
+      }
+    }
+  ]
+}

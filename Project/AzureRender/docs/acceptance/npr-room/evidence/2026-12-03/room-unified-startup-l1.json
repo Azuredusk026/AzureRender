@@ -1,0 +1,39 @@
+{
+  "level": "L1",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "checks": {
+    "project": "passed",
+    "luaFixtures": [
+      "startup-flow.lua",
+      "pomodoro.lua"
+    ],
+    "renderedFrames": 24,
+    "inputActions": 4,
+    "levelRevision": 4,
+    "visited": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel"
+    ],
+    "uiDrawCalls": 28,
+    "loadErrors": 0,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "buffersAfterUnload": 0,
+    "imagesAfterUnload": 0
+  },
+  "pending": [
+    "room-timer-player-input",
+    "editor-preview",
+    "three-resolution-input"
+  ],
+  "window": 45,
+  "baseline": "d286b43f21a4f1021753f488688ffceef4b1c930",
+  "dispatchId": 3878,
+  "dispatchSeconds": 29.094,
+  "plannedArtifactBytes": 16777216,
+  "managedRun": "20261203-070753-room-unified-startup-l1-b4dde3"
+}

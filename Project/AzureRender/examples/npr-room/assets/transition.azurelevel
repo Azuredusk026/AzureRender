@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "transition",
+  "sceneType": "sample",
+  "resources": [],
+  "lights": [],
+  "nodes": [
+    {
+      "id": "transition",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {"asset": "assets:/startup-flow.lua", "enabled": true}
+        },
+        "azure.game-ui": {
+          "type": "azure.game-ui",
+          "version": 1,
+          "data": {"asset": "assets:/startup-flow.rml", "enabled": true}
+        }
+      }
+    }
+  ]
+}

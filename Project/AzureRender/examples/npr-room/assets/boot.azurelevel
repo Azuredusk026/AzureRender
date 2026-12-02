@@ -11,7 +11,7 @@
         "azure.script": {
           "type": "azure.script",
           "version": 1,
-          "data": {"asset": "assets:/boot.lua", "enabled": true}
+          "data": {"asset": "assets:/startup-flow.lua", "enabled": true}
         }
       }
     }

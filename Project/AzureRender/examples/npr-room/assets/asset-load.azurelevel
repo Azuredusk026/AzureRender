@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "asset-load",
+  "sceneType": "sample",
+  "resources": [],
+  "lights": [],
+  "nodes": [
+    {
+      "id": "asset-load",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {"asset": "assets:/startup-flow.lua", "enabled": true}
+        }
+      }
+    }
+  ]
+}
