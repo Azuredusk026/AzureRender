@@ -1,0 +1,489 @@
+{
+  "run": "build/runs/20261202-195705-atrium-step-foot-contact-3f790d",
+  "sourceBase": "37871e4d03ffb224aa494f0c5a5ee143f38aa116",
+  "cameraSource": "d2296da",
+  "launchRetryBatch": 3834,
+  "buildBatch": 3835,
+  "pair": {
+    "batch": 3836,
+    "seconds": 890.578,
+    "timeoutSeconds": 900,
+    "width": 960,
+    "height": 540,
+    "captureHz": 60
+  },
+  "boundAnimationClips": {
+    "walk": 7,
+    "sprint": 8,
+    "idle": 9
+  },
+  "boneBindings": [
+    "Bip001_L_Thigh",
+    "Bip001_L_Calf",
+    "Bip001_L_Foot",
+    "Bip001_L_Toe0",
+    "Bip001_R_Thigh",
+    "Bip001_R_Calf",
+    "Bip001_R_Foot",
+    "Bip001_R_Toe0"
+  ],
+  "renderedSourceMatch": {
+    "sharedAccessorCount": 10015,
+    "additionalOverlays": 4
+  },
+  "route": {
+    "frames": 1640,
+    "actions": 87,
+    "lowFloorY": -0.008081436157226562,
+    "returnPlateauY": 1.0320150256156921,
+    "floorDeltaM": 1.0400964617729187,
+    "stopOnSlopeM": 0.024015513536243323,
+    "turnDegrees": 171.0,
+    "turnClimbM": 0.028333306312561035,
+    "returnToSpawnXZ_M": 0.603703356597829,
+    "walkSpeedMps": 1.2099338876082135,
+    "sprintSpeedMps": 2.9994566923966115,
+    "walkWeight": 0.9976908564567566,
+    "slopeIdleWeight": 0.9840631484985352,
+    "turnWalkWeight": 0.8194708228111267,
+    "sprintWeight": 0.9998377561569214,
+    "finalIdleWeight": 0.9844129085540771,
+    "maxAnimationWeightSumError": 4.400499165058136e-08,
+    "maxActiveClipStepSeconds": 0.07012984101626946,
+    "unsupportedFrames": [],
+    "lensInsideCharacterFrames": [],
+    "nearPlaneFrames": [],
+    "nearPlaneInterpolatedSamples": [],
+    "obstructedFrames": 152,
+    "shortestBoomFrame": 1101,
+    "shortestBoomM": 0.7276901259412224,
+    "recoveryFrame": 1131,
+    "recoveryBoomM": 3.9074007241316204,
+    "finalBoomM": 3.9749582533541594,
+    "nearCornerRadiusM": 0.12416639692130939,
+    "minLensM": 0.14450731358955096,
+    "minLensSweepM": 0.11501041486026173,
+    "minSightlineM": 0.1404880379680835,
+    "minCapsuleAxisM": 0.2999736910453625,
+    "triangleCounts": {
+      "structural-collision.glb": 16718,
+      "native-railing-collision.glb": 5356
+    },
+    "runtimeSHA256": "c61b372be8fee8fd76cc43e9b43d2c01f06254266cc303f1c70ed3d4039c2aab",
+    "passed": true,
+    "cameraLensSource": "build\\runs\\20261202-174642-atrium-camera-steady-orbit-1e21bb\\rail\\frames\\capture_manifest.json",
+    "floorTopTriangles": 2
+  },
+  "identicalRouteState": true,
+  "identicalSupportAndReleasePhases": true,
+  "supportWindow": {
+    "first": 650,
+    "last": 1201,
+    "clearanceM": [
+      -0.002,
+      0.01
+    ],
+    "maximumDriftMExclusive": 0.02
+  },
+  "footSurfaceMeasurements": {
+    "referenceHeightBandM": 0.16,
+    "unmeasuredTreatedAsUnknown": true
+  },
+  "results": {
+    "reference": {
+      "identity": {
+        "player": "aa9cf11494014f6963dfd1ba4c4ba4e939aa7f315eae91b15ad012f4e291dd8a",
+        "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+        "mesh": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+        "route": "7ce463da49babe94853d931b7989f60ce9698ccb667653db541b2cb5f91b1ba0",
+        "profile": "2cdd219f6271621fcb3439e740e592f85a46dd8acf5daadf8fe5a9cb9f64370c",
+        "runtime": "c61b372be8fee8fd76cc43e9b43d2c01f06254266cc303f1c70ed3d4039c2aab",
+        "screenshots": {
+          "648": "cb76757b9aa8da0b363859b27d75fff79f215bfffcafb06a1021d19ff6c733b1",
+          "856": "6fd77aaaebf7f0ff26015b7834c17a0e6c6f14980d9dfb2018376a46cd3afbc4",
+          "1120": "b9af5edb94e1a6243520d6aad94e5b1c98a9a4ded9bfdc9cf17b4cc99568f9c2"
+        }
+      },
+      "secondsPerFixedStep": 0.016666666666666666,
+      "simulatedSteps": 1639,
+      "actionCount": 87,
+      "allocatorAfterUnload": {
+        "buffers": 0,
+        "images": 0
+      },
+      "vertexSummarySHA256": "30f28f16fb2dd743a56d7ae1f0b74226bb4bc362b0c0ed53a3d23b5277c91858",
+      "measurements": {
+        "supportClearanceWithinOriginalBand": false,
+        "supportDriftWithinOriginalLimit": false,
+        "verticesByFoot": [
+          4792,
+          4784
+        ],
+        "terrainPhases": {
+          "support": {
+            "samples": 504,
+            "unmeasuredSamples": 0,
+            "minimum": {
+              "frame": 930,
+              "side": 1,
+              "phase": "support",
+              "grounded": true,
+              "minimumClearanceM": -0.021830297295377443,
+              "measuredVertices": 4784,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.0005144802496883631,
+              "sole": [
+                17.623973846435547,
+                0.15063652396202087,
+                11.8157320022583
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 777,
+              "side": 0,
+              "phase": "support",
+              "grounded": true,
+              "minimumClearanceM": 0.16434735393153632,
+              "measuredVertices": 4792,
+              "totalVertices": 4792,
+              "maximumVertexStepM": 0.3096697789778768,
+              "sole": [
+                15.374277114868164,
+                1.2091563940048218,
+                11.773962020874023
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.0,
+            "maximumVertexStepM": 0.3096697789778768
+          },
+          "release": {
+            "samples": 130,
+            "unmeasuredSamples": 21,
+            "minimum": {
+              "frame": 918,
+              "side": 0,
+              "phase": "release",
+              "grounded": true,
+              "minimumClearanceM": -0.134918249154489,
+              "measuredVertices": 4792,
+              "totalVertices": 4792,
+              "maximumVertexStepM": 0.05810533461645223,
+              "sole": [
+                17.09366798400879,
+                0.2185872346162796,
+                11.641727447509766
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 1038,
+              "side": 1,
+              "phase": "release",
+              "grounded": true,
+              "minimumClearanceM": 0.33082366821055137,
+              "measuredVertices": 4784,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.04773882801972266,
+              "sole": [
+                18.678800582885742,
+                0.38834717869758606,
+                11.265158653259277
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.0,
+            "maximumVertexStepM": 0.3851407228210102
+          },
+          "swing": {
+            "samples": 470,
+            "unmeasuredSamples": 95,
+            "minimum": {
+              "frame": 919,
+              "side": 0,
+              "phase": "swing",
+              "grounded": true,
+              "minimumClearanceM": -0.15863527234397726,
+              "measuredVertices": 4792,
+              "totalVertices": 4792,
+              "maximumVertexStepM": 0.05713031709107531,
+              "sole": [
+                17.125608444213867,
+                0.19887574017047882,
+                11.635882377624512
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 1115,
+              "side": 1,
+              "phase": "swing",
+              "grounded": true,
+              "minimumClearanceM": 0.6321621198609273,
+              "measuredVertices": 508,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.07549335715031082,
+              "sole": [
+                15.385699272155762,
+                1.5194646120071411,
+                11.339406967163086
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.0,
+            "maximumVertexStepM": 0.4061817945092258
+          }
+        },
+        "landingPreparedSamples": 0,
+        "landingRecoverySamples": 0,
+        "supportSamplesOutsideBand": 37,
+        "maximumSupportDrift": {
+          "side": 0,
+          "first": 667,
+          "last": 802,
+          "driftM": 0.14377264923710847
+        }
+      }
+    },
+    "steps": {
+      "identity": {
+        "player": "aa9cf11494014f6963dfd1ba4c4ba4e939aa7f315eae91b15ad012f4e291dd8a",
+        "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+        "mesh": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+        "route": "7ce463da49babe94853d931b7989f60ce9698ccb667653db541b2cb5f91b1ba0",
+        "profile": "03e62e0b02f3e39547463ca2046460f1c515460f88a968052f88a881d6499a3b",
+        "runtime": "f31cb675a51de3f96bba6f11c71b98be400b69f2c64f3876a8b45ad026ec1132",
+        "screenshots": {
+          "648": "6c8565ab0d2ca79acfae09465a3b7ffd0c4964911758af8508a3cc50e1b00d78",
+          "856": "27c541b36dd0992a63f3c5c9ed1ae35faccabdf3a7d258f9bfccb2eca57cf53f",
+          "1120": "b9af5edb94e1a6243520d6aad94e5b1c98a9a4ded9bfdc9cf17b4cc99568f9c2"
+        }
+      },
+      "secondsPerFixedStep": 0.016666666666666666,
+      "simulatedSteps": 1639,
+      "actionCount": 87,
+      "allocatorAfterUnload": {
+        "buffers": 0,
+        "images": 0
+      },
+      "vertexSummarySHA256": "ee2e859c2ca33567251672a636fa7b91f0a627d3df30deb6be0bda04ae535227",
+      "measurements": {
+        "supportClearanceWithinOriginalBand": false,
+        "supportDriftWithinOriginalLimit": false,
+        "verticesByFoot": [
+          4792,
+          4784
+        ],
+        "terrainPhases": {
+          "support": {
+            "samples": 504,
+            "unmeasuredSamples": 0,
+            "minimum": {
+              "frame": 930,
+              "side": 1,
+              "phase": "support",
+              "grounded": true,
+              "minimumClearanceM": -0.021830297295377443,
+              "measuredVertices": 4784,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.0005144802496883631,
+              "sole": [
+                17.623973846435547,
+                0.15063652396202087,
+                11.8157320022583
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 777,
+              "side": 0,
+              "phase": "support",
+              "grounded": true,
+              "minimumClearanceM": 0.16434735393153632,
+              "measuredVertices": 4792,
+              "totalVertices": 4792,
+              "maximumVertexStepM": 0.3096697789778768,
+              "sole": [
+                15.374277114868164,
+                1.2091563940048218,
+                11.773962020874023
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.0,
+            "maximumVertexStepM": 0.3096697789778768
+          },
+          "release": {
+            "samples": 130,
+            "unmeasuredSamples": 21,
+            "minimum": {
+              "frame": 1140,
+              "side": 1,
+              "phase": "release",
+              "grounded": true,
+              "minimumClearanceM": -0.07737756530690665,
+              "measuredVertices": 4180,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.13689571792341784,
+              "sole": [
+                13.967388153076172,
+                1.4822202920913696,
+                11.228721618652344
+              ],
+              "swingLift": 0.019926106557250023,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 1038,
+              "side": 1,
+              "phase": "release",
+              "grounded": true,
+              "minimumClearanceM": 0.33082366821055137,
+              "measuredVertices": 4784,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.04773882801972266,
+              "sole": [
+                18.678800582885742,
+                0.38834717869758606,
+                11.265158653259277
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.11999999731779099,
+            "maximumVertexStepM": 0.3851407228210102
+          },
+          "swing": {
+            "samples": 470,
+            "unmeasuredSamples": 95,
+            "minimum": {
+              "frame": 1099,
+              "side": 0,
+              "phase": "swing",
+              "grounded": true,
+              "minimumClearanceM": -0.11463452422512554,
+              "measuredVertices": 4792,
+              "totalVertices": 4792,
+              "maximumVertexStepM": 0.1411158095725895,
+              "sole": [
+                15.350448608398438,
+                0.8341567516326904,
+                11.46456527709961
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maximum": {
+              "frame": 1115,
+              "side": 1,
+              "phase": "swing",
+              "grounded": true,
+              "minimumClearanceM": 0.6321621198609273,
+              "measuredVertices": 508,
+              "totalVertices": 4784,
+              "maximumVertexStepM": 0.07549335715031082,
+              "sole": [
+                15.385699272155762,
+                1.5194646120071411,
+                11.339406967163086
+              ],
+              "swingLift": 0.0,
+              "landingOffset": 0.0,
+              "landingPrepared": false,
+              "landingRecovery": false
+            },
+            "maxSwingLift": 0.11999999731779099,
+            "maximumVertexStepM": 0.4061817945092258
+          }
+        },
+        "landingPreparedSamples": 0,
+        "landingRecoverySamples": 0,
+        "supportSamplesOutsideBand": 37,
+        "maximumSupportDrift": {
+          "side": 0,
+          "first": 667,
+          "last": 802,
+          "driftM": 0.14377264923710847
+        }
+      }
+    }
+  },
+  "followups": {
+    "leftAnkleTurn": {
+      "frame": 777,
+      "jointIndex": 279,
+      "angleDegrees": 162.9049020370233,
+      "poses": {
+        "775": [
+          -0.8945843577384949,
+          -0.3980712890625,
+          0.16240715980529785,
+          -0.12206916511058807
+        ],
+        "776": [
+          -0.8948188424110413,
+          -0.39091232419013977,
+          0.15445324778556824,
+          -0.15065786242485046
+        ],
+        "777": [
+          -0.001397654414176941,
+          -0.12899598479270935,
+          -0.9079269170761108,
+          0.39878177642822266
+        ],
+        "778": [
+          0.8939935564994812,
+          0.3766254484653473,
+          -0.1359461545944214,
+          0.2008867859840393
+        ],
+        "779": [
+          0.8907628655433655,
+          0.377147912979126,
+          -0.1386210173368454,
+          0.2123728096485138
+        ]
+      }
+    },
+    "framesBelowNominalCameraSweepRadius": [
+      821,
+      822,
+      1083
+    ],
+    "cameraSweepRadiusM": 0.14
+  },
+  "heightTrajectorySHA256": "bdc6478acd974836ce07443adce614e42ae3d1c3fdfcf1e93ac93aa49a7ae5bb",
+  "productionProfileAdopted": false
+}
