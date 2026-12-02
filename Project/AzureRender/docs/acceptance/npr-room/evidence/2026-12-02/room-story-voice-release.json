@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "project": "assets_private/npr-room-dev/room-tools-integrated/project.azureproject",
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "inputRoute": "Player validation channel to RmlUi",
+  "fixture": "Original captions and synthetic WAV inputs in a temporary sidecar using the integrated room startup chain",
+  "controller": "assets:/pomodoro.lua",
+  "controllerResourceId": "cc6352f7-55f3-4bef-8833-fcf94ad49fe2",
+  "dialogueSourceSHA256": "d927e3b519ec116ad833a133fb09ee3bdc1f7ae856e0a1ad08022bdbc54e89a5",
+  "batch": 3833,
+  "exitCode": 0,
+  "testMediaSHA256": {
+    "voice-recovery-probe-broken.wav": "841e8a15ba731b2bdaa74a79ebacdc88725eeca500389703cf9dead5c392e1b6",
+    "voice-recovery-probe-working.wav": "0aebc2744520daf0fab96cb6d6b3f37431ad5204d784a4b9a0b4243cdb288826"
+  },
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "mountedControllerSHA256": "6ab4e89a1274a405dee640460d667ab32b75b80933d14f895911099162dc2497",
+  "failedVoice": "voice-recovery-probe-broken.wav",
+  "workingVoice": "voice-recovery-probe-working.wav",
+  "recoveredAudioStarts": 1,
+  "earlyAdvanceHeld": true,
+  "chapterProgress": [
+    1,
+    [
+      "voice-recovery-probe"
+    ],
+    [],
+    []
+  ],
+  "returnedToSoundMenu": true,
+  "cleanAllocatorExits": 1,
+  "captureSHA256": {
+    "recovering-caption.png": "acf66572197ef06207762ffdffbd5fd6b2282fa01eeacbbc332c871f201a1400",
+    "room-sound-menu.png": "69ea15ced7af5148e13d2b2fb7827613bff45c3200f640461fe10a4bdc8771c2",
+    "working-voice.png": "f0ef6025ee8805e16eeeb10ad7e358fd39ed4f529202aa07abe6c0a0a744d25c"
+  },
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-195402-integrated-story-voice-caption-complete-622743-5e07001267c81871.zip",
+    "sha256": "ac510a9e5dba74faa8c5d0a14bdf51a0f0788fd78d8e032821091dd30069f094"
+  },
+  "baseline": {
+    "batch": 3831,
+    "exitCode": 1,
+    "reason": "Truncated WAV failed the throwing audio_play callback",
+    "controllerSHA256": "3ddb1523cff0692105cd9f15ea9fb931721bf3ddb7bb49529168de0c1e131212",
+    "archive": "build/maintenance/evidence/20261202-195101-integrated-story-voice-baseline-98c554-b26924b7042a17a8.zip",
+    "sha256": "dd8592efed8f4077134ae60bbd957445ba9745b57f4748df36fbc4bb5bfabc31"
+  },
+  "timingAttempt": {
+    "batch": 3832,
+    "exitCode": 1,
+    "reason": "The replay clicked before the second caption had elapsed at 0.13 seconds per character",
+    "archive": "build/maintenance/evidence/20261202-195220-integrated-story-voice-recovery-aab874-f1d6ecf685a5d845.zip",
+    "sha256": "332597e2600a35fbd6d0900803715f41c6f0a515a5ed9368686e74b57fbef250"
+  }
+}

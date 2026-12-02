@@ -35,11 +35,15 @@ def probe_program(program):
             {"command": "Text", "translations": localized("Done"), "delay": 0, "hold": .15},
         ],
     }
+    return replace_chapters(program, [chapter])
+
+
+def replace_chapters(program, chapters):
     prefix = "local room_story_chapters = "
     lines = program.splitlines(keepends=True)
     candidates = [index for index, line in enumerate(lines) if line.startswith(prefix)]
     assert len(candidates) == 1, "Expected the room story table binding"
-    lines[candidates[0]] = prefix + lua_value([chapter]) + "\n"
+    lines[candidates[0]] = prefix + lua_value(chapters) + "\n"
     return "".join(lines)
 
 

@@ -187,11 +187,18 @@ end
     return report
 
 
-def refresh_reader(room):
+STORY_MODULES = {
+    "reader": ("story-reader.lua", "function new_room_story(driver, progress)\n", r"^function new_story_player\("),
+    "dialogue": ("story-dialogue.lua", "function new_story_dialogue(host, speeds, currentLanguage)\n",
+                 r"^function (?:completed_room_main_episode|new_story_progress)\("),
+}
+
+
+def refresh_story_module(room, module):
     descriptor = json.loads((room / "project.azureproject").read_bytes())
     mounts = [mount["path"] for mount in descriptor["mounts"] if mount["name"] == "assets"]
     if mounts != ["assets"]:
-        raise ValueError("The story reader requires the room assets mount")
+        raise ValueError("The story controller requires the room assets mount")
     if not {"opening-story-start", "opening-story-option-1"} <= descriptor["runtime"]["input"].keys():
         raise ValueError("The room is missing story input actions")
     assets = room / "assets"
@@ -204,14 +211,13 @@ def refresh_reader(room):
     resource_id = json.loads(controller.with_suffix(".lua.azmeta").read_bytes())["id"]
     before = digest(controller)
     program = controller.read_text(encoding="utf-8")
-    start_marker = "function new_room_story(driver, progress)\n"
-    next_marker = "function new_story_player("
+    source, start_marker, following = STORY_MODULES[module]
     prefix, start, rest = program.partition(start_marker)
-    _, following, suffix = rest.partition(next_marker)
-    if not start or not following or program.count(start_marker) != 1:
-        raise ValueError("The integrated room must have one story reader before its player")
-    reader = (EXAMPLE / "story-reader.lua").read_text(encoding="utf-8").rstrip()
-    updated = prefix + reader + "\n\n" + following + suffix
+    suffix = re.search(following, rest, re.MULTILINE)
+    if not start or not suffix or program.count(start_marker) != 1:
+        raise ValueError(f"The integrated room requires one complete story {module} module")
+    replacement = (EXAMPLE / source).read_text(encoding="utf-8").rstrip()
+    updated = prefix + replacement + "\n\n" + rest[suffix.start():]
     if updated != program:
         with tempfile.TemporaryDirectory(prefix="story-reader-refresh-", dir=assets) as folder:
             staged = Path(folder) / controller.name
@@ -226,14 +232,15 @@ def main():
     parser.add_argument("--room", type=Path, required=True)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--output", type=Path)
-    mode.add_argument("--refresh-reader", action="store_true")
+    mode.add_argument("--refresh-reader", dest="refresh_module", action="store_const", const="reader")
+    mode.add_argument("--refresh-dialogue", dest="refresh_module", action="store_const", const="dialogue")
     parser.add_argument("--chapters", type=Path)
     parser.add_argument("--inventory", type=Path)
     args = parser.parse_args()
-    if args.refresh_reader:
+    if args.refresh_module is not None:
         if args.chapters is not None or args.inventory is not None:
-            parser.error("--refresh-reader uses the room's existing story configuration")
-        result = refresh_reader(args.room)
+            parser.error("Refresh commands use the room's existing story configuration")
+        result = refresh_story_module(args.room, args.refresh_module)
     else:
         if args.chapters is None or args.inventory is None:
             parser.error("--output requires --chapters and --inventory")

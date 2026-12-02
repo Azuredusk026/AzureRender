@@ -80,6 +80,20 @@ Lua 5.4 按顺序加载 `story-progress.lua`、`story-reader.lua`、编译后的
 两个进程无脚本错误，通过 Vulkan 校验及退出释放。
 [剧情恢复报告](evidence/2026-11-21/dialogue-voice-failure/verification.json)保留时间线和输入结果。
 
+### 整合房间语音回放
+
+批次 3833 通过整合房间启动链加载原创语音测试。
+首句遇到截断的 WAV，字幕按声明时长继续。
+提前点击可以加快显字，已读记录在交谈结束时提交。
+下一句成功播放，交谈结束后可打开计时音效面板。
+Player 退出时，活动缓冲区和图像均归零。
+[语音回放收据](evidence/2026-12-02/room-story-voice-release.json)保存输入摘要和结果。
+
+```powershell
+python -B -m tools.npr_room.build_story_room --room $integratedRoom --refresh-dialogue
+python -B tools/npr_room/test_integrated_story_voice_player.py --player $player --room $integratedRoom --resources $resources --output $storyVoiceReplay
+```
+
 ## 主线第二至第五章
 
 常规房间按原主表集数装配剧情与回看按钮。
