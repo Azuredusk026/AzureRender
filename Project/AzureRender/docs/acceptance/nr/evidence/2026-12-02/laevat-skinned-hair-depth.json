@@ -1,0 +1,211 @@
+{
+  "date": "2026-12-02",
+  "baseline": "903a73ba433f394ab5c19e85fcc9f87a367dcdc6",
+  "window": 30,
+  "dispatch": {
+    "id": 3828,
+    "state": "succeeded",
+    "seconds": 222.938
+  },
+  "physicalAdmissionBytes": 805306368,
+  "run": "20261202-193835-laevat-skinned-hair-production-8822cf",
+  "productionEntry": "project/playable.azureproject",
+  "assembly": {
+    "flag": "--hair-shadow-depth",
+    "sourceDepthField": "_EnablePreDepthPass",
+    "sourceDepthValue": 1,
+    "materialId": "033cb597-27a2-515e-9be9-471d50743988",
+    "model": {
+      "mesh": "S_actor_laevat_hairshadow_01_lod0",
+      "activeNode": 323,
+      "skin": 0,
+      "indices": 444,
+      "joints": 313,
+      "animations": 10,
+      "material": "M_hairshadow_common_04"
+    },
+    "matchedFiles": 1615,
+    "singleChangedMaterial": "assets/linear-display-materials/material-10.azurematerial",
+    "originalMaterialSha256": "c99017bfae92a2cb697aa976a54018240779deb01541a292a7a137e6bad1359e",
+    "receiverMaterialSha256": "d088deb0521d47d43c6e2272083076227264e629941a1b71f62362d4c963ab80",
+    "candidateMaterialSha256": "6d76377648e6b2015cc7e0b17f7caacfcbebddbb0b398f2a87134b0735783539",
+    "modelSha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "playerSha256": "aa9cf11494014f6963dfd1ba4c4ba4e939aa7f315eae91b15ad012f4e291dd8a",
+    "fixedInputPreserved": true
+  },
+  "fixed": {
+    "captureEvent": 10401,
+    "resolution": [
+      2560,
+      1440
+    ],
+    "changedPixels": 0,
+    "frameSha256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "nativeStageSha256": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5",
+    "nativeReplaySha256": "4369bc18cd14c06a450f3a1bd126c037ae88b7fdc655331b46ee72a025a5a686",
+    "openBoundary": {
+      "pixel": [
+        1303,
+        230
+      ],
+      "nativeStagePeak": 18,
+      "nativeReplayPeak": 105
+    }
+  },
+  "follow": {
+    "framesPerGroup": 515,
+    "inputs": 109,
+    "identicalRouteFields": [
+      "frame",
+      "camera",
+      "target",
+      "cameraObstructed",
+      "characters",
+      "animations",
+      "levelRevision",
+      "focused"
+    ],
+    "checkedKeyframes": [
+      20,
+      35,
+      175,
+      359,
+      360,
+      381,
+      438,
+      457,
+      464,
+      478,
+      497,
+      510
+    ],
+    "changedKeyframes": 5,
+    "changedNearKeyframes": 3,
+    "peakDifference": 29,
+    "maxOutsideNearHead": 0,
+    "protectedChanged": 0,
+    "unloadZero": true,
+    "nearCrop": [
+      350,
+      0,
+      520,
+      120
+    ]
+  },
+  "keyframes": {
+    "20": {
+      "changedPixels": 7,
+      "peak": 29,
+      "sha256": [
+        "73b48ae14efe6b84972d0cfa9f4acc1e4b638e9da983a4c2b07b4c092b356b48",
+        "2b69eb784b2a225852909387cd20684266ca0ae358eba04a7b7e75d96874bec9"
+      ]
+    },
+    "35": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "2a3dfd22bfe2c4fad37fee79ffbb25de5fbe03ff734d2dbd7863cdf3e1254088",
+        "2a3dfd22bfe2c4fad37fee79ffbb25de5fbe03ff734d2dbd7863cdf3e1254088"
+      ]
+    },
+    "175": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "d99156dfea5cf575e7fe2fabbb41b101bac1293acc1ae1c67bba12b361ce3a96",
+        "d99156dfea5cf575e7fe2fabbb41b101bac1293acc1ae1c67bba12b361ce3a96"
+      ]
+    },
+    "359": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "db701f2837d904b18a3c435256b1fe9126c9f569b8ab70e2fb716e67cb26e23a",
+        "db701f2837d904b18a3c435256b1fe9126c9f569b8ab70e2fb716e67cb26e23a"
+      ]
+    },
+    "360": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "11a933342e088ec0108b7419eceea1e88ae3496768fde66c49041cb41f3efe2a",
+        "11a933342e088ec0108b7419eceea1e88ae3496768fde66c49041cb41f3efe2a"
+      ]
+    },
+    "381": {
+      "changedPixels": 6,
+      "peak": 7,
+      "sha256": [
+        "f403d1b9c0741e3e0a4d51e001bbefeeb55b851a0ba79f1e280b5cddfca1c5c8",
+        "810ec0082a7c6933bba80190c6b967c19bda6825c04892618000aead7f299cab"
+      ]
+    },
+    "438": {
+      "changedPixels": 25,
+      "peak": 29,
+      "sha256": [
+        "3f78ec448963b4663e6577b87dae468f10e9b40943dd527c606e896ecec84ee7",
+        "5dfb105fc2a1a1f7e3fbbafd443ddffbb682844c61d54b3e038171735723782f"
+      ]
+    },
+    "457": {
+      "changedPixels": 14,
+      "peak": 14,
+      "sha256": [
+        "3cc41fa980ef99d41d86356e2764e24fcdcdac02bb1fcb54e00aa4a84a044c22",
+        "b0dcfe24dea2e18c991729f44faae8ff2b4eb0d5d7266a3ab3c02d40e751995a"
+      ]
+    },
+    "464": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "d7cc0a4a8047c90a51bf0bf3332e484b9e7a3502b75363074851f5b4c6d37100",
+        "d7cc0a4a8047c90a51bf0bf3332e484b9e7a3502b75363074851f5b4c6d37100"
+      ]
+    },
+    "478": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "7eac7292030ccdc57cdbbae1e7215434f63628b977f4ef0f656168fea866b6bb",
+        "7eac7292030ccdc57cdbbae1e7215434f63628b977f4ef0f656168fea866b6bb"
+      ]
+    },
+    "497": {
+      "changedPixels": 8,
+      "peak": 21,
+      "sha256": [
+        "a642120c6245813dc3b469b2e821928dbfdf4424dded81901fd9255f550c2d85",
+        "78425f67f607dd5a1322f827040775ac68187a6aac3da1cf755ae5a2ce967840"
+      ]
+    },
+    "510": {
+      "changedPixels": 0,
+      "peak": 0,
+      "sha256": [
+        "1f56f00f1ddd84d9b596e6553a8121f9c7b72d622eeaa41376f4dc4c691d69ff",
+        "1f56f00f1ddd84d9b596e6553a8121f9c7b72d622eeaa41376f4dc4c691d69ff"
+      ]
+    }
+  },
+  "timingCsv": [
+    {
+      "relative": "receiver-only/frame-timings.csv",
+      "frames": 515,
+      "sha256": "bd11c534cce7f9891ebb726cc5486929450264939983d08358f9a9cb42eda675"
+    },
+    {
+      "relative": "nearest-depth/frame-timings.csv",
+      "frames": 515,
+      "sha256": "f282d2a1a5ac9b724ab475555757e14d584d23605c0e38c7492de27c10a8a2b5"
+    }
+  ],
+  "checks": {
+    "assemblyTests": 12,
+    "validationErrors": 0,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  }
+}

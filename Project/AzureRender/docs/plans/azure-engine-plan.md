@@ -866,7 +866,8 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 服饰三独占内区通过固定原作门槛，服饰二、三交界继续验收。
 
 角色[乘色前置深度](../acceptance/nr/composite-nearest-depth-mainline.md)通过主干模式与固定基准回归。
-原作画质及动态发影继续按局部和运动门槛核对。
+莱万汀[蒙皮发影](../acceptance/nr/laevat-skinned-hair-depth.md)通过联合工程的绑定及随动保护检查。
+原作画质继续按固定局部与动态参考验收。
 
 莱万汀[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)进入联合工程生成入口。
 第 10401 帧的两个嘴角观察点通过局部改善检查。

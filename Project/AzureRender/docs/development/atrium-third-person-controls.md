@@ -119,6 +119,9 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 `--face-mask-mips` 选择莱万汀脸部遮罩的预制层级。
 资源及头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
 
+`--hair-shadow-depth` 为莱万汀的蒙皮发影选择脸部接收和最近层前置深度。
+材质与实际回放见[蒙皮发影前置深度](../acceptance/nr/laevat-skinned-hair-depth.md)。
+
 ## 后向通道地面
 
 联合工程生成时可配置后向通道的中央碰撞面。

@@ -18,6 +18,12 @@ from fit_captured_emitter_phase import make_patch, unique
 FACE_MATERIAL_ID = "bb40e191-8bee-50ec-9830-2f6656e3ec3a"
 FACE_MASK_LEVEL_ZERO_ID = "f904c6bc-9ff0-5a74-b848-3641dbd12e77"
 FACE_MASK_AUTHORED_ID = "51aead21-b84f-5607-9afe-aa15be857e25"
+HAIR_SHADOW_MATERIAL_ID = "033cb597-27a2-515e-9be9-471d50743988"
+HAIR_SHADOW_MODEL = "hero-idle-opaque-overlays.glb"
+HAIR_SHADOW_MODEL_SHA256 = "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67"
+HAIR_SHADOW_SOURCE_SHA256 = "c99017bfae92a2cb697aa976a54018240779deb01541a292a7a137e6bad1359e"
+HAIR_SHADOW_RECEIVER_SHA256 = "d088deb0521d47d43c6e2272083076227264e629941a1b71f62362d4c963ab80"
+HAIR_SHADOW_DEPTH_SHA256 = "6d76377648e6b2015cc7e0b17f7caacfcbebddbb0b398f2a87134b0735783539"
 
 
 def apply_logistics_phase(scene, patch):
@@ -208,8 +214,51 @@ def configure_rail_contact(project, mounts, scene):
     follow["collisionRadius"] = .14
 
 
+def apply_hair_shadow_depth(material):
+    extras = material.get("extras", {})
+    profile = extras.get("azureRenderMaterial", {})
+    composite = profile.get("composite", {})
+    source = extras.get("nativeCharacterProfileSource", {}).get("floats", {})
+    if (material.get("name") != "M_hairshadow_common_04" or material.get("alphaMode") != "BLEND" or
+            profile.get("class") != "overlay" or composite.get("schemaVersion") != 1 or
+            composite.get("mode") != "multiply" or source.get("_EnablePreDepthPass") != 1):
+        raise ValueError("蒙皮发影材质与原生前置深度字段不符")
+    composite.update(receiver="face", depthPrepass=True)
+
+
+def hair_shadow_asset(source, scene, mounts):
+    _, hero = unique(scene["nodes"], "id", "hero")
+    _, resource = unique(scene["resources"], "id", hero["resourceId"])
+    if (hero.get("materialSlots", {}).get("name:M_hairshadow_common_04") != HAIR_SHADOW_MATERIAL_ID or
+            resource.get("asset") != f"character:/{HAIR_SHADOW_MODEL}" or
+            not {"candidate", "character"}.issubset(mounts)):
+        raise ValueError("蒙皮发影的模型或材质槽与验收收据不符")
+    with (source / mounts["character"] / HAIR_SHADOW_MODEL).open("rb") as model:
+        if hashlib.file_digest(model, "sha256").hexdigest() != HAIR_SHADOW_MODEL_SHA256:
+            raise ValueError("蒙皮发影模型的 SHA-256 与验收收据不符")
+
+    relative = Path(mounts["candidate"]) / "linear-display-materials/material-10.azurematerial"
+    path = source / relative
+    raw = path.read_bytes()
+    valid_digests = (HAIR_SHADOW_SOURCE_SHA256, HAIR_SHADOW_RECEIVER_SHA256, HAIR_SHADOW_DEPTH_SHA256)
+    if hashlib.sha256(raw).hexdigest() not in valid_digests:
+        raise ValueError("蒙皮发影材质的 SHA-256 与验收收据不符")
+    document = json.loads(raw)
+    metadata = json.loads(path.with_suffix(".azurematerial.azmeta").read_bytes())
+    materials = document.get("surface", {}).get("materials", [])
+    if (metadata.get("id") != HAIR_SHADOW_MATERIAL_ID or document.get("typeId") != "azure.profile" or
+            document.get("schemaVersion") != 3 or len(materials) != 1):
+        raise ValueError("蒙皮发影材质身份与验收收据不符")
+    apply_hair_shadow_depth(materials[0])
+    text = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
+    payload = text.replace("\n", "\r\n").encode("utf-8")
+    if hashlib.sha256(payload).hexdigest() != HAIR_SHADOW_DEPTH_SHA256:
+        raise ValueError("蒙皮发影的生成材质与验收收据不符")
+    return relative, payload
+
+
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False,
-            face_mask_mips=None, rail_contact=False):
+            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -245,6 +294,9 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
         material_assets[path] = (json.dumps(document, ensure_ascii=False) + os.linesep).encode()
     if face_mask_mips is not None:
         material_assets.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
+    if hair_shadow_depth:
+        path, payload = hair_shadow_asset(source.parent, scene, mounts)
+        material_assets[path] = payload
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -288,7 +340,8 @@ if __name__ == "__main__":
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
+    parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
                   cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
-                  rail_contact=args.rail_contact))
+                  rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth))

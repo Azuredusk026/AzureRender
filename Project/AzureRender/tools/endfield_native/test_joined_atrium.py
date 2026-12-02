@@ -130,6 +130,37 @@ class FaceMaskAssemblyTests(unittest.TestCase):
         self.assertEqual((self.document, self.metadata), original)
 
 
+class HairShadowDepthAssemblyTests(unittest.TestCase):
+    def setUp(self):
+        self.material = {
+            "name": "M_hairshadow_common_04",
+            "alphaMode": "BLEND",
+            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
+            "extras": {
+                "azureRenderMaterial": {"class": "overlay", "composite": {"schemaVersion": 1, "mode": "multiply"}},
+                "nativeCharacterProfileSource": {"floats": {"_EnablePreDepthPass": 1}},
+            },
+        }
+
+    def test_hair_shadow_uses_face_receiver_and_nearest_depth(self):
+        from prepare_atrium_controls import apply_hair_shadow_depth
+
+        expected = copy.deepcopy(self.material)
+        expected["extras"]["azureRenderMaterial"]["composite"].update(receiver="face", depthPrepass=True)
+        apply_hair_shadow_depth(self.material)
+        apply_hair_shadow_depth(self.material)
+        self.assertEqual(self.material, expected)
+
+    def test_missing_source_depth_opt_in_preserves_material(self):
+        from prepare_atrium_controls import apply_hair_shadow_depth
+
+        self.material["extras"]["nativeCharacterProfileSource"]["floats"]["_EnablePreDepthPass"] = 0
+        expected = copy.deepcopy(self.material)
+        with self.assertRaisesRegex(ValueError, "蒙皮发影"):
+            apply_hair_shadow_depth(self.material)
+        self.assertEqual(self.material, expected)
+
+
 class ControlReportTests(unittest.TestCase):
     def setUp(self):
         self.report = {
