@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "sky_coordinates.glsl"
+#include "transmittance_coordinates.glsl"
 layout(local_size_x=8,local_size_y=8,local_size_z=1) in;
 layout(constant_id=0) const int table=0;
 layout(rgba32f,binding=0) uniform image2D transmittance;
@@ -17,15 +18,8 @@ layout(push_constant) uniform Atmosphere {
     vec4 profile;       // ozone half-width (m)
 } a;
 const float pi=3.14159265359;
-float rho(float h) { return sqrt(max(0.,h*(2.*a.sphere.x+h))); }
-float topDistance(float h,float mu) {
-    float b=(a.sphere.x+h)*mu, q=(a.sphere.y-h)*(2.*a.sphere.x+a.sphere.y+h);
-    float r=sqrt(max(0.,b*b+q));
-    return b<0.?r-b:q/max(1e-7,r+b);
-}
-bool groundHit(float h,float mu) { return mu < -rho(h)/(a.sphere.x+h); }
 float boundary(float h,float mu) {
-    if(!groundHit(h,mu)) return topDistance(h,mu);
+    if(!atmosphereGroundHit(a.sphere.x,h,mu)) return atmosphereTopDistance(a.sphere.xy,h,mu);
     float b=(a.sphere.x+h)*mu,q=h*(2.*a.sphere.x+h);
     return q/max(1e-7,-b+sqrt(max(0.,b*b-q)));
 }
@@ -51,9 +45,8 @@ vec3 optical(float h,float mu,float d) {
     return exp(-depth);
 }
 vec3 transToSun(float h,float mu) {
-    if(groundHit(h,mu))return vec3(0);
-    float r=rho(h),top=rho(a.sphere.y),near=a.sphere.y-h;
-    vec2 uv=clamp(vec2((topDistance(h,mu)-near)/max(1e-4,top+r-near),r/top),0.,1.);
+    if(atmosphereGroundHit(a.sphere.x,h,mu))return vec3(0);
+    vec2 uv=atmosphereTransmittanceUV(a.sphere.xy,h,mu);
     vec2 pixel=uv*vec2(imageSize(transmittance)-1);
     ivec2 lo=ivec2(pixel),hi=min(lo+1,imageSize(transmittance)-1);
     vec2 f=fract(pixel);
@@ -86,7 +79,7 @@ void main() {
     if(table==0) {
         ivec2 size=imageSize(transmittance);if(any(greaterThanEqual(id.xy,size)))return;
         vec2 uv=vec2(id.xy)/vec2(size-1);
-        float top=rho(a.sphere.y),rad=uv.y*top,r=sqrt(a.sphere.x*a.sphere.x+rad*rad);
+        float top=atmosphereHorizonDistance(a.sphere.x,a.sphere.y),rad=uv.y*top,r=sqrt(a.sphere.x*a.sphere.x+rad*rad);
         float h=uv.y==1.?a.sphere.y:rad*rad/(r+a.sphere.x);
         float near=a.sphere.y-h,d=mix(near,top+rad,uv.x);
         float mu=d==0.?1.:clamp((near*(2.*a.sphere.x+a.sphere.y+h)-d*d)/(2.*r*d),-rad/r,1.);
@@ -100,7 +93,7 @@ void main() {
             float y=1.-2.*(float(i)+.5)/rays,phi=2.39996323*float(i),xz=sqrt(1.-y*y);
             vec3 dir=vec3(xz*cos(phi),y,xz*sin(phi)),L,T,F;float d=boundary(h,y);
             integrate(h,dir,sunDir,d,false,L,T,F);
-            if(groundHit(h,y))L+=T*a.ground.rgb*transToSun(0.,mu)*max(0.,mu)/pi;
+            if(atmosphereGroundHit(a.sphere.x,h,y))L+=T*a.ground.rgb*transToSun(0.,mu)*max(0.,mu)/pi;
             sum+=L;feedback+=F;
         }
         imageStore(multiscatter,id.xy,vec4(sum/(float(rays)-min(feedback,vec3(.98*float(rays)))),1));

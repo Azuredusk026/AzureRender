@@ -12,6 +12,7 @@ struct AtmosphereLighting {
     std::array<float, 3> sunDirection, solarIrradiance;
     std::array<float,4> fog;
     std::array<float,3> fogTint;
+    std::array<float,2> planetRadiusAndHeight;
 };
 inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
 

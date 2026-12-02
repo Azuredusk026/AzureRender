@@ -11,8 +11,29 @@ layout(binding=3) uniform sampler2D cloudShadow;
 layout(binding=5) uniform sampler3D aerial;
 layout(binding=6) uniform sampler2D opaqueDepth;
 layout(binding=7) uniform sampler2D priorClouds;
+layout(binding=8) uniform sampler2D atmosphereTransmittance;
 const float pi=3.14159265359;
 #include "features/atmosphere/sky_coordinates.glsl"
+#include "features/atmosphere/transmittance_coordinates.glsl"
+
+vec3 surfaceSunlight(float altitude, float sunCosine) {
+    if (p.sun.w < .5)
+        return p.light.rgb * mix(vec3(1.,.63,.33), vec3(1.,.98,.91), smoothstep(.15,.78,sunCosine));
+
+    vec2 shell = water.planetRadiusAndHeight;
+    float h = clamp(altitude, 0., shell.y);
+    if (atmosphereGroundHit(shell.x, h, sunCosine)) return vec3(0.);
+    ivec2 last = textureSize(atmosphereTransmittance, 0) - 1;
+    vec2 pixel = atmosphereTransmittanceUV(shell, h, sunCosine) * vec2(last);
+    ivec2 lo = ivec2(pixel), hi = min(lo + 1, last);
+    vec2 f = fract(pixel);
+    vec3 lower = mix(texelFetch(atmosphereTransmittance, lo, 0).rgb,
+                     texelFetch(atmosphereTransmittance, ivec2(hi.x, lo.y), 0).rgb, f.x);
+    vec3 upper = mix(texelFetch(atmosphereTransmittance, ivec2(lo.x, hi.y), 0).rgb,
+                     texelFetch(atmosphereTransmittance, hi, 0).rgb, f.x);
+    return p.light.rgb * mix(lower, upper, f.y);
+}
+
 float cloudVisibility(vec2 xz){
     float span=max(1.,p.light.w),texel=span/128.;
     vec2 uv=(xz-floor(p.eye.xz/texel)*texel)/span+.5;
@@ -153,7 +174,7 @@ void main(){
     }
     float fresnel=.0204+.9796*pow(1.-nv,5.);
     float glint=.82*ggxSun(nh,nv,nl,vh,sharp)+.18*ggxSun(nh,nv,nl,vh,wide);
-    vec3 sunlight=p.light.rgb*mix(vec3(1.,.63,.33),vec3(1.,.98,.91),smoothstep(.15,.78,L.y));
+    vec3 sunlight=surfaceSunlight(position.y,L.y);
     float path=max(0.,water.optics.y+position.y-p.eye.w)/max(.12,-refract(-V,N,1./1.333).y);
     float contact=contactAndPath(distanceMeters,path,footprint);
     vec3 transmittance=exp(log(clamp(water.tint.rgb,.001,.995))*path/max(.01,water.optics.x));

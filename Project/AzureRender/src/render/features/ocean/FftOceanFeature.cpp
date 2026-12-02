@@ -151,7 +151,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,both},{5,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {6,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+            {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
         drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -181,6 +182,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     drawBindings_->image(slot,6,opaque.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,7,reflection?reflection->radiance.view:fallback_->view(),clamp_->get(),
         reflection?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->image(slot,8,light?light->transmittance.view:fallback_->view(),nearest_->get(),
+        light?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
     drawBindings_->image(slot,0,waves->displacement.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,1,waves->normalsFoam.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     // A regular 2D fallback is required by the descriptor type even when sky lighting is disabled.
@@ -198,7 +201,8 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
         {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,
         {std::cos(angle),std::sin(angle),float(context.renderExtent.width),float(context.renderExtent.height)},
-        {reflection?1.F:0.F,0,0,0},reflection?reflection->viewProjection:matrices.viewProjection};
+        {reflection?1.F:0.F,0,0,0},reflection?reflection->viewProjection:matrices.viewProjection,
+        light?light->planetRadiusAndHeight:std::array<float,2>{}};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->buffer(slot,4,buffer);
@@ -217,7 +221,10 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     graph.use(pass,waves->displacement.resource,RenderGraphUsage::VertexSampled,false);
     graph.use(pass,waves->normalsFoam.resource,RenderGraphUsage::Sampled,false);
     if(shadow)graph.use(pass,shadow->resource,RenderGraphUsage::Sampled,false);
-    if(light)graph.use(pass,light->skyView.resource,RenderGraphUsage::Sampled,false);
+    if(light){
+        graph.use(pass,light->skyView.resource,RenderGraphUsage::Sampled,false);
+        graph.use(pass,light->transmittance.resource,RenderGraphUsage::Sampled,false);
+    }
 }
 void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
     if(!pendingKey_)return;

@@ -38,6 +38,7 @@ private:
         ocean::WaveTrain waves;
         std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths,wind,history;
         internal::Matrix4 cloudVP;
+        std::array<float,2> planetRadiusAndHeight;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     unsigned size_;
