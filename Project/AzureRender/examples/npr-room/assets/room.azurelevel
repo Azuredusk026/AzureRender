@@ -2,7 +2,24 @@
   "schemaVersion": 1,
   "id": "room",
   "sceneType": "sample",
-  "resources": [],
+  "resources": [
+    {
+      "id": "room-window-frame",
+      "asset": "assets:/window/frame.gltf"
+    },
+    {
+      "id": "room-window-open-sky",
+      "asset": "assets:/window/open-sky.gltf"
+    },
+    {
+      "id": "room-window-coastal-horizon",
+      "asset": "assets:/window/coastal-horizon.gltf"
+    },
+    {
+      "id": "room-window-rain",
+      "asset": "assets:/window/rain.gltf"
+    }
+  ],
   "lights": [],
   "nodes": [
     {
@@ -11,12 +28,174 @@
         "azure.script": {
           "type": "azure.script",
           "version": 1,
-          "data": {"asset": "assets:/pomodoro.lua", "enabled": true}
+          "data": {
+            "asset": "assets:/pomodoro.lua",
+            "enabled": true
+          }
         },
         "azure.game-ui": {
           "type": "azure.game-ui",
           "version": 1,
-          "data": {"asset": "assets:/timer.rml", "enabled": true}
+          "data": {
+            "asset": "assets:/timer.rml",
+            "enabled": true
+          }
+        }
+      }
+    },
+    {
+      "id": "room-window-catalog",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {
+            "asset": "assets:/room-window.lua"
+          }
+        }
+      }
+    },
+    {
+      "id": "room-weather",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {
+            "asset": "assets:/room-weather.lua"
+          }
+        }
+      }
+    },
+    {
+      "id": "room-camera",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              1.45,
+              -0.49
+            ],
+            "rotation": [
+              0,
+              -90,
+              0
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "fieldOfView": 37
+          }
+        }
+      }
+    },
+    {
+      "id": "room-window-frame",
+      "resourceId": "room-window-frame",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              3.72,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.renderable": {
+          "type": "azure.renderable",
+          "version": 1,
+          "data": {
+            "visible": true
+          }
+        }
+      }
+    },
+    {
+      "id": "room-window-open-sky",
+      "resourceId": "room-window-open-sky",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              4.12,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.renderable": {
+          "type": "azure.renderable",
+          "version": 1,
+          "data": {
+            "visible": true
+          }
+        }
+      }
+    },
+    {
+      "id": "room-window-coastal-horizon",
+      "resourceId": "room-window-coastal-horizon",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              4.12,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.renderable": {
+          "type": "azure.renderable",
+          "version": 1,
+          "data": {
+            "visible": false
+          }
+        }
+      }
+    },
+    {
+      "id": "room-window-rain",
+      "resourceId": "room-window-rain",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              3.82,
+              0,
+              0
+            ]
+          }
+        },
+        "azure.renderable": {
+          "type": "azure.renderable",
+          "version": 1,
+          "data": {
+            "visible": false
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 3,
+          "data": {
+            "asset": "assets:/window/rain-motion.json",
+            "state": "rain"
+          }
         }
       }
     }

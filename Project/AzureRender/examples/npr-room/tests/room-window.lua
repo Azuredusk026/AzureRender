@@ -39,3 +39,68 @@ local activated
 local grouped = new_room_window(host, "ValentineSweets", function(value) activated=value end,
     function() return true end, function() return false end)
 assert(not activated and grouped:set(true) and activated)
+
+
+-- The exclusive catalog and the original individual-window controller use separate save slots.
+do
+    assert(type(new_room_window_catalog) == "function", "window catalog entry is missing")
+    local slot = "room-window-selection"
+    local save, reject, available = nil, false, true
+    local rendered = {rain = true}
+    local writes = 0
+    local catalogHost = {}
+    function catalogHost:find(id)
+        assert(id == "sky" or id == "coast" or id == "coast-detail")
+        return {set = function(_, kind, key, value)
+            assert(kind == "azure.renderable" and key == "visible")
+            rendered[id] = value
+        end}
+    end
+    function catalogHost:read_save(name)
+        assert(name == slot)
+        return save
+    end
+    function catalogHost:try_write_save(name, value)
+        assert(name == slot)
+        writes = writes + 1
+        if reject then return false end
+        save = value
+        return true
+    end
+    local function reopen()
+        return new_room_window_catalog(catalogHost, slot, {
+            {id = "open-sky", nodes = {"sky"}},
+            {id = "coastal-horizon", nodes = {"coast", "coast-detail"}, available = function() return available end},
+        })
+    end
+    local function expect(active)
+        local coast = active == "coastal-horizon"
+        assert(rendered.sky == (not coast) and rendered.coast == coast and rendered["coast-detail"] == coast)
+        assert(rendered.rain == true)
+    end
+    local catalog = reopen()
+    expect("open-sky")
+    assert(catalog:active() == "open-sky" and writes == 0)
+    assert(catalog:cycle() and save[1] == 1 and save[2] == "coastal-horizon")
+    expect("coastal-horizon")
+    reject = true
+    assert(not catalog:cycle() and writes == 2)
+    expect("coastal-horizon")
+    reject = false
+    catalog = reopen()
+    expect("coastal-horizon")
+    assert(not catalog:select("unknown") and writes == 2)
+    available = false
+    catalog:restore()
+    expect("open-sky")
+    assert(not catalog:select("coastal-horizon") and save[2] == "coastal-horizon")
+    available = true
+    save = {1, "retired-view"}
+    catalog = reopen()
+    expect("open-sky")
+    assert(catalog:select("coastal-horizon") and save[2] == "coastal-horizon")
+    save = {2, "coastal-horizon"}
+    catalog = reopen()
+    expect("open-sky")
+    assert(not catalog:cycle() and save[1] == 2)
+end

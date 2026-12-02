@@ -12,6 +12,7 @@ MOUNT = "inspection"
 VARIANT = "room-inspection"
 POSE_VARIANT = "room-pose-study"
 WEATHER_VARIANT = "room-weather-study"
+WEATHER_SCRIPT = Path(__file__).resolve().parents[2] / "examples/npr-room/assets/room-weather.lua"
 FIGURE = "room-study-figure"
 FIGURE_ASSET = "engine:/assets_public/resource_validation/game/assets/character.gltf"
 POSE_PAUSE = "room-look-pause"
@@ -137,22 +138,19 @@ def add_weather_study(room, window_id):
         "azure.renderable": component("azure.renderable", visible=False),
         "azure.transform": component("azure.transform", translation=[4.34, 0, 0]),
     }})
-    return f"""
+    return """
 local inspection_init, inspection_update = init, update
-local rain, raining
+""" + WEATHER_SCRIPT.read_text(encoding="utf-8") + """
+local weather_init, weather_update = init, update
 
 function init()
     inspection_init()
-    rain = assert(self:find({lua(RAIN)}))
-    raining = false
+    weather_init()
 end
 
 function update(delta)
     inspection_update(delta)
-    if self:pressed({lua(WEATHER_INPUT)}) then
-        raining = not raining
-        rain:set("azure.renderable", "visible", raining)
-    end
+    weather_update(delta)
 end
 """
 

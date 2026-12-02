@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "initial": "rain",
+  "states": [
+    {
+      "name": "rain",
+      "clip": 0,
+      "loop": true
+    }
+  ],
+  "transitions": []
+}

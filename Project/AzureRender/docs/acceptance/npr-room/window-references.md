@@ -27,6 +27,18 @@ Steam 启动的原版游戏记录了 13 张画面。
 文件身份采用实际编码、尺寸和内容摘要。
 固定条件的像素对照使用同步相机、时相和粒子条件的成对帧。
 
+## 统一房间的海岸窗景
+
+`examples/npr-room/project.azureproject` 的 Room 通过 `assets` 挂载加载窗体、天空、海岸图和雨幕。
+按 **G** 在默认天空与海岸之间切换，同一时刻显示一个窗景。存档记录所选窗景的项目标识，启动房间时恢复该选项。
+按 **F** 切换雨幕。窗景切换保留雨幕的显隐和动画进度。
+
+Recovery 枚举的 `Cloudy` 为 14，对应场景数据中初始启用的基础时段。`LightRain`、`HeavyRain` 和 `ThunderRain` 分别为 6、7 和 8，对应独立天气效果。`Horizon` 为 28，场景根为 `Env_Horizon`，对应海面主题。环境操作见 `EnvironmentController`，显示状态恢复见 `WindowBehavior`。
+
+统一工程的多云天空、海岸画面和晴雨输入采用项目自有资产与设置。自动验收记录窗景状态、独立雨幕时钟及项目存档。原版参照记录状态与层次。
+
+[统一房间窗景 L1 收据](evidence/2026-12-03/room-unified-window-l1.json) 记录正式 Player 的窗景切换与存档写入，以及 Lua 夹具的恢复结果。
+
 ## 复验
 
 在 AzureRender 根目录运行命令，输出写入受管任务中的新文件。

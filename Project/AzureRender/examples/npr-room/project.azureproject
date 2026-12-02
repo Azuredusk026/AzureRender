@@ -18,7 +18,9 @@
       "timer-rounds-up": [67],
       "timer-rounds-down": [86],
       "transition-cancel": [259],
-      "transition-retry": [257]
+      "transition-retry": [257],
+      "room-toggle-rain": [70],
+      "room-cycle-window-view": [71]
     },
     "systems": []
   }

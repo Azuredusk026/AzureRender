@@ -1,0 +1,109 @@
+{
+  "level": "L1",
+  "project": "examples/npr-room/project.azureproject",
+  "playerSHA256": "effeca848c781289368a34f4a56b3992fcddbf4807051438b711d6770454d02b",
+  "luaFixtures": [
+    "room-window.lua",
+    "ferris-window.lua"
+  ],
+  "projectCheck": "passed",
+  "startup": {
+    "frames": 24,
+    "visited": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel",
+      "assets:/room.azurelevel"
+    ],
+    "actions": 10
+  },
+  "renderStates": [
+    [
+      "open-sky",
+      false
+    ],
+    [
+      "open-sky",
+      true
+    ],
+    [
+      "coastal-horizon",
+      true
+    ]
+  ],
+  "rainPoseSeconds": [
+    0.7499999999999999,
+    0.9999999999999999,
+    1.2499999999999998,
+    1.4999999999999998
+  ],
+  "cleanAllocatorExit": true,
+  "pendingL2": [
+    "normal-rate-render-replay",
+    "cold-open-selected-window",
+    "visual-evidence"
+  ],
+  "window": 52,
+  "baseline": "8b147caf3df612874d4671d3eb346e167ffa6aee",
+  "dispatchId": 3891,
+  "dispatchSeconds": 35.062,
+  "plannedArtifactBytes": 33554432,
+  "managedRun": "20261203-073902-room-unified-window-l1-14f6bc",
+  "selectionSave": {
+    "slot": "room-window-selection",
+    "payload": [
+      1,
+      "coastal-horizon"
+    ],
+    "schemaVersion": 1
+  },
+  "rainAcrossViewChange": [
+    [
+      2,
+      "open-sky",
+      0.7499999999999999
+    ],
+    [
+      3,
+      "open-sky",
+      0.9999999999999999
+    ],
+    [
+      4,
+      "coastal-horizon",
+      1.2499999999999998
+    ],
+    [
+      5,
+      "coastal-horizon",
+      1.4999999999999998
+    ]
+  ],
+  "projectCatalogRestoredInLua": true,
+  "recoveryReference": {
+    "baseTime": {
+      "id": 14,
+      "name": "Cloudy",
+      "serializedInitialActive": true
+    },
+    "rainEffects": {
+      "6": "LightRain",
+      "7": "HeavyRain",
+      "8": "ThunderRain"
+    },
+    "windowTheme": {
+      "id": 28,
+      "name": "Horizon",
+      "sceneRoot": "Env_Horizon"
+    },
+    "trigger": "EnvironmentController.OnClickButtonChangeWindowView",
+    "restore": "WindowBehavior.ApplyWindowBySaveData",
+    "sourceSaveShape": "WindowViewData stores a type and active flag per entry",
+    "evidence": "Recovery/UnityProject/ExportedProject/Assets/Scripts/Assembly-CSharp/Bulbul"
+  },
+  "visuals": {
+    "catalog": "project-authored",
+    "scope": "native render state and rain clock smoke"
+  }
+}
