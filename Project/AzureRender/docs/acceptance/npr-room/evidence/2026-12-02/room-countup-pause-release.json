@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "project": "assets_private/npr-room-dev/room-tools-integrated/project.azureproject",
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "inputRoute": "Player validation channel to RmlUi",
+  "controller": "assets:/pomodoro.lua",
+  "controllerResourceId": "cc6352f7-55f3-4bef-8833-fcf94ad49fe2",
+  "controlKeys": [
+    "timer-mode-button",
+    "timer-toggle-button",
+    "timer-sound-toggle",
+    "timer-sound-countup",
+    "timer-sound-start-2"
+  ],
+  "saveSlots": [
+    "timer-mode",
+    "countup-session",
+    "timer-sound-settings"
+  ],
+  "batch": 3795,
+  "exitCode": 0,
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "inputSHA256": {
+    "project.azureproject": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+    "assets/room.azurelevel": "7224a040ba98a76fc80ee7ab6875646de9671867e82a3351a27f87c052c54924",
+    "assets/timer.rml": "35d43b15791609421c8eb64affee4874ca891d1363fed7d97eaa7446c579ea4c",
+    "assets/pomodoro.lua": "27752dd8d5b1eab0cbcca53dde991638dd78666ab74e23aab6af3a111af8719d",
+    "assets/pomodoro.lua.azmeta": "a365b30e54ee05238f8cf1d3a106023e5fe9d7efb589a53c7114547a722a07c6",
+    "timer-sound-receipt.json": "37b209361d26c3165f4eacadd19a444bbb912d21605a7ef30d60d422b4ef6833"
+  },
+  "pauseWhileRunning": [
+    1,
+    2,
+    0
+  ],
+  "reopened": [
+    1,
+    0,
+    2
+  ],
+  "countupStartCue": 2,
+  "protectedFutureMode": true,
+  "protectedFutureCheckpoint": true,
+  "independentPlayers": 2,
+  "cleanAllocatorExits": 2,
+  "captureSHA256": {
+    "pause/paused.png": "a85e48bbde78a778206331107df615aefdb986e082851609ed2998bad2183b54",
+    "reopen/reopened-settings.png": "fc62a0afb363a217910ddb34320fc4236288ad5654e0e1b2838e10dc52085aa8"
+  },
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-174407-integrated-countup-pause-refresh-8e19a7-d7e1586ddab9c101.zip",
+    "sha256": "50a72b3ac063464651b66b8a7beea4489e763f72563ce2ab910505a04afb9794"
+  },
+  "baseline": {
+    "batch": 3794,
+    "exitCode": 1,
+    "reason": "Pausing did not checkpoint before closing the Player",
+    "controllerSHA256": "4f6b0cab768ff6ccec4633244daeeb92881d35bdead8577c49071b6405101ad1",
+    "archive": "build/maintenance/evidence/20261202-174256-integrated-countup-pause-baseline-abf557-0d2486726c2d250a.zip",
+    "sha256": "0e6cb0b67c4e245d6ce5d4387225edad28f8ede1c0f054ba285c528a111d5323"
+  }
+}

@@ -109,6 +109,39 @@ def bind_program(program, config, locale):
     return "\n".join(parts)
 
 
+def refresh_persistence(program):
+    prefix, anchor, timer = program.rpartition(TIMER_ANCHOR)
+    if not anchor:
+        raise ValueError("Room does not contain the timer controller")
+    source = (ASSETS / "pomodoro.lua").read_text(encoding="utf-8")
+    load = "local function loadCountup()\n"
+    declaration = "local function tryWriteTimerRecord("
+    policy_start = source.index(declaration)
+    policy = source[policy_start:source.index(load, policy_start)]
+    if declaration not in timer:
+        timer = replace_once(timer, load, policy + load)
+    elif policy not in timer:
+        raise ValueError("Room has a different timer version policy")
+
+    anchors = (
+        ('self:try_write_save("countup-session", pendingCountup)',
+         'tryWriteTimerRecord("countup-session", pendingCountup)'),
+        ('self:try_write_save(slot, {1, updated[1], updated[2], updated[3]})',
+         'tryWriteTimerRecord(slot, {1, updated[1], updated[2], updated[3]})'),
+        ('self:try_write_save("timer-mode", {1, nextMode and 1 or 0})',
+         'tryWriteTimerRecord("timer-mode", {1, nextMode and 1 or 0})'),
+        ("            countupSinceSave = 0\n            playCue(paused",
+         "            countupSinceSave = 0\n"
+         "            if paused and countupElapsed >= 1 then checkpointCountup(true) end\n"
+         "            playCue(paused"),
+    )
+    for old, current in anchors:
+        if current not in source:
+            raise ValueError("The current timer source does not provide the persistence checkpoint")
+        if current not in timer:
+            timer = replace_once(timer, old, current)
+    return prefix + anchor + timer
+
 def install(room, descriptor, assets, inventory):
     rows = json.loads(inventory.read_bytes())["localization"]
     fingerprint = digest(inventory)

@@ -46,6 +46,19 @@ Lua 测试覆盖半秒暂停、提交失败重试及继续计时。
 受管任务 `20261120-001835-original-countup-pause-1d69aa` 保存夹具和报告。
 `verified/verification.json` 的 SHA-256 为 `d6dac2a10d074b472032746abb57ba802879b76a96f865f9e4b12822e3d2de77`。
 
+## 整合房间暂停检查点
+
+正计时累计满一秒后暂停，即时保存活动秒数。
+下次进入房间时恢复为最近一轮记录，计时器处于空闲。
+计时模式、检查点及番茄钟偏好提交前校验内容版本。
+音效菜单继续读取其独立设置槽。
+
+批次 3795 使用活动 Release 的两个独立 Player。
+RmlUi 回放在窗口开放时读到两秒检查点。
+重开恢复两秒，并保留第二个正计时开始音效选项。
+两份较新存档保留原字节，两个进程均正常释放资源。
+[整合工程收据](evidence/2026-12-02/room-countup-pause-release.json)记录程序、控件、存档与画面。
+
 ## 计时控件
 
 模式、开始或暂停、结束按钮与相应按键使用同一项目动作。
@@ -62,6 +75,8 @@ Lua 测试覆盖半秒暂停、提交失败重试及继续计时。
 ## 复验
 
 ```powershell
+python -B -m tools.npr_room.build_timer_sound_room --room $integratedRoom --refresh-persistence
+python -B tools/npr_room/test_integrated_countup_player.py --player $player --project $integratedRoomProject --resources $resources --output $integratedCountupReplay
 python -B tools/npr_room/test_pomodoro_runtime.py --lua $luaDll
 python -B tools/npr_room/test_countup_player.py --player $player --project $roomProject --output $countupReplay --resource-root $releaseBuild
 python -B tools/npr_room/test_timer_ui_player.py --player $player --project $roomProject --output $timerUiReplay --resource-root $releaseBuild --size 1280 720

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -12,7 +13,7 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest, group_paths_by_guid
 from tools.npr_room.room_geometry import copy_room_asset, stage_live_audio_media
 from tools.npr_room.sound_cue_inventory import BINDINGS, TIMER_VARIANTS, read_table
-from tools.npr_room.timer_sound_room_settings import install
+from tools.npr_room.timer_sound_room_settings import install, refresh_persistence
 
 
 def timer_plan(source, inventory):
@@ -93,13 +94,51 @@ def build(room, output, source, inventory, story_inventory=None):
     return receipt
 
 
+def refresh_room_persistence(room):
+    descriptor = json.loads((room / "project.azureproject").read_bytes())
+    mounts = [mount["path"] for mount in descriptor["mounts"] if mount["name"] == "assets"]
+    if mounts != ["assets"]:
+        raise ValueError("The timer controller requires the room assets mount")
+    actions = descriptor["runtime"]["input"]
+    if not {"timer-mode", "timer-toggle", "timer-reset"} <= actions.keys():
+        raise ValueError("The room is missing timer actions")
+    assets = room / "assets"
+    scene = json.loads((assets / "room.azurelevel").read_bytes())
+    nodes = [node for node in scene["nodes"] if node["id"] == "room-timer"]
+    if len(nodes) != 1 or nodes[0]["components"]["azure.script"]["data"]["asset"] != "assets:/pomodoro.lua":
+        raise ValueError("The room is missing its timer controller binding")
+
+    controller = assets / "pomodoro.lua"
+    resource_id = json.loads(controller.with_suffix(".lua.azmeta").read_bytes())["id"]
+    before = digest(controller)
+    previous = controller.read_text(encoding="utf-8")
+    updated = refresh_persistence(previous)
+    if previous != updated:
+        with tempfile.TemporaryDirectory(prefix="timer-refresh-", dir=assets) as folder:
+            staged = Path(folder) / controller.name
+            staged.write_text(updated, encoding="utf-8", newline="\n")
+            os.replace(staged, controller)
+    return {"controller": "assets:/pomodoro.lua", "resourceId": resource_id,
+            "previousSHA256": before, "controllerSHA256": digest(controller)}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("room", "output", "source", "inventory"):
-        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--room", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--refresh-persistence", action="store_true")
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--inventory", type=Path)
     parser.add_argument("--story-inventory", type=Path)
     args = parser.parse_args()
-    build(args.room, args.output, args.source, args.inventory, args.story_inventory)
+    if args.refresh_persistence:
+        if any(value is not None for value in (args.source, args.inventory, args.story_inventory)):
+            parser.error("--refresh-persistence uses the room's existing timer assembly")
+        print(json.dumps(refresh_room_persistence(args.room)))
+    else:
+        if args.source is None or args.inventory is None:
+            parser.error("--output requires --source and --inventory")
+        build(args.room, args.output, args.source, args.inventory, args.story_inventory)
 
 
 if __name__ == "__main__":
