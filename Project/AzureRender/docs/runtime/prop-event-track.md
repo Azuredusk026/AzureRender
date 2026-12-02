@@ -58,3 +58,11 @@
 装配工具的 `--pose-rig-report` 接收自有角色的骨架报告。
 使用 `AzureExpressionPoseTests --inspect` 检查 `assets_public/resource_validation/game/assets/character.gltf`。
 将输出报告传给装配工具。回放工具通过 `--check-layers` 检验各层时序。
+
+## 房间雨幕
+
+在集成房间上运行装配工具并传入 `--rain-study`，生成同目录的 `room-weather-study.azureproject`。
+Player 沿房间启动流程进入晴朗状态。按 **F** 显示窗外雨幕，再按 **F** 恢复晴朗。
+
+雨幕挂在窗节点下，透明雨线位于实体窗框后方。雨线沿竖直方向循环落下，各条雨线使用独立相位。
+[天气回放工具](../../tools/npr_room/test_room_window_rain_player.py) 采集晴、雨和恢复后的原生画面，核对窗面变化和窗框遮挡，再从渲染器姿态记录核对雨幕位置和雨线下落速度。

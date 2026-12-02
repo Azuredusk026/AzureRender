@@ -6,10 +6,12 @@ import math
 from pathlib import Path
 
 from tools.bind_animation_actions import TRACK, lua, read_json
+from tools.npr_room.window_rain import RAIN, WEATHER_INPUT, rain_asset
 
 MOUNT = "inspection"
 VARIANT = "room-inspection"
 POSE_VARIANT = "room-pose-study"
+WEATHER_VARIANT = "room-weather-study"
 FIGURE = "room-study-figure"
 FIGURE_ASSET = "engine:/assets_public/resource_validation/game/assets/character.gltf"
 POSE_PAUSE = "room-look-pause"
@@ -127,11 +129,46 @@ def add_pose_study(room, camera, report):
             + "\nlocal study_layers = " + lua(definitions) + "\n" + POSE_DRIVER)
 
 
-def install(project, chair_id, window_id, pose_report=None):
+def add_weather_study(room, window_id):
+    room["resources"].append({"id": RAIN, "asset": reference("window-rain.gltf")})
+    # Window-local plane just outside the integrated room's opaque frame.
+    room["nodes"].append({"id": RAIN, "resourceId": RAIN, "parentId": window_id, "components": {
+        "azure.animator": component("azure.animator", version=3, asset=reference("weather.json"), state="rain"),
+        "azure.renderable": component("azure.renderable", visible=False),
+        "azure.transform": component("azure.transform", translation=[4.34, 0, 0]),
+    }})
+    return f"""
+local inspection_init, inspection_update = init, update
+local rain, raining
+
+function init()
+    inspection_init()
+    rain = assert(self:find({lua(RAIN)}))
+    raining = false
+end
+
+function update(delta)
+    inspection_update(delta)
+    if self:pressed({lua(WEATHER_INPUT)}) then
+        raining = not raining
+        rain:set("azure.renderable", "visible", raining)
+    end
+end
+"""
+
+
+def install(project, chair_id, window_id, pose_report=None, *, weather=False):
     project = project.resolve(strict=True)
     root = project.parent
     descriptor = read_json(project)
-    variant_name = VARIANT if pose_report is None else POSE_VARIANT
+    if weather and pose_report is not None:
+        raise ValueError("Choose one room study")
+    if weather:
+        variant_name, suffix, label = WEATHER_VARIANT, "-weather-study", " - Room weather study"
+    elif pose_report is not None:
+        variant_name, suffix, label = POSE_VARIANT, "-pose-study", " - Room pose study"
+    else:
+        variant_name, suffix, label = VARIANT, "-inspection", " - Room inspection"
     variant = root / f"{variant_name}.azureproject"
     extension = root / variant_name
     if variant.exists() or extension.exists():
@@ -154,7 +191,10 @@ def install(project, chair_id, window_id, pose_report=None):
         raise ValueError("The chair requires a live animator with an authored state")
     if "azure.animator" in window or "azure.transform" not in window:
         raise ValueError("Expected a window node with a transform and an available state slot")
-    if {CLOCK, MARKER, FIGURE}.intersection(nodes) or any(asset["id"] in {MARKER, FIGURE} for asset in room["resources"]):
+    render_nodes = {MARKER, FIGURE}
+    if weather:
+        render_nodes.add(RAIN)
+    if (render_nodes | {CLOCK}).intersection(nodes) or any(asset["id"] in render_nodes for asset in room["resources"]):
         raise ValueError("The room already uses an inspection node or resource ID")
     cameras = [node["id"] for node in room["nodes"] if "azure.camera" in node["components"]
                and node["components"]["azure.camera"]["data"].get("enabled", True)]
@@ -166,13 +206,15 @@ def install(project, chair_id, window_id, pose_report=None):
     controls = dict(CONTROL_KEYS)
     if pose_report is not None:
         controls[POSE_PAUSE] = [85]
+    if weather:
+        controls[WEATHER_INPUT] = [70]
     if any(action in bindings or used_keys.intersection(keys) for action, keys in controls.items()):
         raise ValueError("The requested inspection keys must be available")
     bindings.update(controls)
     descriptor["mounts"].append({"name": MOUNT, "path": variant_name})
     descriptor["startupScene"] = reference("boot.azurelevel")
-    descriptor["id"] += "-inspection" if pose_report is None else "-pose-study"
-    descriptor["name"] += " - Room inspection" if pose_report is None else " - Room pose study"
+    descriptor["id"] += suffix
+    descriptor["name"] += label
 
     window["azure.animator"] = component("azure.animator", version=3, state="locked")
     room["resources"].append({"id": MARKER, "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"})
@@ -195,6 +237,8 @@ def install(project, chair_id, window_id, pose_report=None):
               + "\nlocal inspection_actions = " + lua(actions) + "\n" + DRIVER)
     if pose_report is not None:
         driver += add_pose_study(room, cameras[0], pose_report)
+    if weather:
+        driver += add_weather_study(room, window_id)
 
     startup = (assets / "startup-flow.lua").read_text(encoding="utf-8")
     for level in LEVELS[:-1]:
@@ -216,6 +260,10 @@ def install(project, chair_id, window_id, pose_report=None):
     if pose_report is not None:
         files[extension / "figure.json"] = {"schemaVersion": 1, "initial": "idle",
                                             "states": [{"name": "idle", "clip": 0}], "transitions": []}
+    if weather:
+        files[extension / "window-rain.gltf"] = rain_asset()
+        files[extension / "weather.json"] = {"schemaVersion": 1, "initial": "rain", "transitions": [],
+                                             "states": [{"name": "rain", "clip": 0, "loop": True}]}
     files = {path: json.dumps(data, ensure_ascii=False) + "\n" for path, data in files.items()}
     files[extension / "driver.lua"] = driver
     files[extension / "startup-flow.lua"] = startup
@@ -241,7 +289,9 @@ if __name__ == "__main__":
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--chair", required=True)
     parser.add_argument("--window", required=True)
-    parser.add_argument("--pose-rig-report", type=Path)
+    study = parser.add_mutually_exclusive_group()
+    study.add_argument("--pose-rig-report", type=Path)
+    study.add_argument("--rain-study", action="store_true")
     args = parser.parse_args()
     pose_report = read_json(args.pose_rig_report) if args.pose_rig_report else None
-    print(install(args.project, args.chair, args.window, pose_report))
+    print(install(args.project, args.chair, args.window, pose_report, weather=args.rain_study))
