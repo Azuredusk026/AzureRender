@@ -19,7 +19,7 @@ vec2 sphereRoots(vec3 eye,vec3 ray,float h){
     float second=c/q;
     return vec2(min(q,second),max(q,second));
 }
-float cloudBase(vec3 world,out vec3 point,out float height) {
+float cloudBase(vec3 world,out vec3 point,out float height,bool meanErosionOnly) {
     height=(altitude(world)-cloud.layer.x)/cloud.layer.y;
     if(height<=0.||height>=1.||cloud.layer.z<=0.)return 0.;
     point=world-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.eyeTime.w;
@@ -31,7 +31,13 @@ float cloudBase(vec3 world,out vec3 point,out float height) {
     float scale=envelope*mix(.55,1.12,weather.b);
     float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
     // Both normalized shape channels are bounded by one.
-    if(scale*(1.+.16*(1.-.48))<=threshold)return 0.;
+    float upperBody=scale*(1.+.16*(1.-.48));
+    if(upperBody<=threshold)return 0.;
+    if(meanErosionOnly){
+        // With no resolved detail the full erosion is known before either 3D lookup.
+        float meanErosion=.50*((.24+.17*height)+(.19+.09*height));
+        if(upperBody<=threshold+(1.-threshold)*(meanErosion-1e-6))return 0.;
+    }
     vec3 shapePoint=point*vec3(horizontalFrequency,1.,horizontalFrequency);
     vec3 warp=textureLod(detailNoise,shapePoint/3100.+.23,0.).rgb-.48;
     vec4 shape=textureLod(shapeNoise,shapePoint*vec3(1.,.68,1.)/5100.+.16*warp,0.);
@@ -40,7 +46,7 @@ float cloudBase(vec3 world,out vec3 point,out float height) {
 }
 float densityAt(vec3 world,float detailWeight) {
     vec3 point;float height;
-    float base=cloudBase(world,point,height);
+    float base=cloudBase(world,point,height,detailWeight==0.);
     if(base<=0.)return 0.;
     float grain=.24+.17*height,pockets=.19+.09*height;
     float erosion=.50*(grain+pockets);

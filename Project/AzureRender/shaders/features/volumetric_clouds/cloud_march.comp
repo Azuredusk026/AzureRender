@@ -54,7 +54,7 @@ void main(){
                 vec3 unusedPoint;float unusedHeight;
                 vec3 start=cloud.eyeTime.xyz+ray*travel;
                 float scout=.5+.30*(jitter-.5);
-                float base=cloudBase(start+ray*(ds*scout),unusedPoint,unusedHeight);
+                float base=cloudBase(start+ray*(ds*scout),unusedPoint,unusedHeight,false);
                 if(base>.0001){
                     refineUntil=travel+ds;
                     travel=max(lastRefinedEnd,max(hit.x,travel-fine*2.));
