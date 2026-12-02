@@ -22,7 +22,7 @@ void VolumetricCloudsFeature::attach(const RenderContext& context){
     nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
     noiseSets_=makeBindings(context,{storageImage},3,VK_SHADER_STAGE_COMPUTE_BIT,4);
     shadowSets_=makeBindings(context,{buffer,sampled,sampled,storageImage,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
-    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled,sampled,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
     temporalSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,storageImage},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
     compositeSets_=makeBindings(context,{sampled,sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
     receiverSets_=makeBindings(context,{sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
@@ -127,7 +127,7 @@ void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResour
     auto pass=receiverPass_->schedule(graph,res,context.renderExtent,"clouds.scene-shadow",receiverSets_->set(slot),ViewPush{frame_.inverseVP,asVector(camera_.position,settings_.shadowSpanMeters)});
     graph.use(pass,shadow.resource,RenderGraphUsage::Sampled,false);graph.use(pass,res.depth,RenderGraphUsage::Sampled,false);
 }
-void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const FeatureImageBinding* sky,const CloudReflection* reflection){
+void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const AtmosphereLighting* lighting,const CloudReflection* reflection){
     const unsigned slot=context.currentFrame,next=1-last_;
     const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
     if(!color_[0])for(unsigned i=0;i<2;++i){
@@ -137,6 +137,10 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     const auto prior=reflection?reflection->radiance:color_[last_]->import(graph,"clouds.prior-color");
     const auto priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
     const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
+    frame_.temporal[3]=lighting?1.F:0.F;
+    if (frame_.temporal[3]!=previous_.temporal[3] || (lighting && lighting->opticalTablesChanged))
+        frame_.temporal[0]=0.F;
+    frame_.atmosphereShell=lighting?lighting->planetRadiusAndHeight:std::array<float,2>{};
     const bool resolveHistory=frame_.temporal[0]>0.F;
     auto marchColor=current;
     if(resolveHistory){
@@ -144,10 +148,10 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
         marchColor=rawColor_->import(graph,"clouds.fresh-radiance");
     }
     const auto depth=graph.imageView(res.depth);
-    frame_.temporal[3]=sky?1.F:0.F;
     const auto& mapped=parameters_.at(slot)->value();
     std::memcpy(mapped.mapped,&frame_,sizeof(frame_));context.allocator->flush(mapped,0,sizeof(frame_));
-    marchSets_->image(slot,8,sky?sky->view:prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    marchSets_->image(slot,8,lighting?lighting->skyView.view:prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    marchSets_->image(slot,10,lighting?lighting->transmittance.view:prior.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,4,prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);marchSets_->image(slot,5,priorDepth.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,6,marchColor.view);marchSets_->image(slot,7,dist.view);
@@ -158,7 +162,8 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     graph.use(march,fields.parameters,RenderGraphUsage::Storage,false);
     for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})
         graph.use(march,input,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,sky?sky->resource:prior.resource,RenderGraphUsage::ComputeSampled,false);
+    graph.use(march,lighting?lighting->skyView.resource:prior.resource,RenderGraphUsage::ComputeSampled,false);
+    if (lighting) graph.use(march,lighting->transmittance.resource,RenderGraphUsage::ComputeSampled,false);
     graph.use(march,res.depth,RenderGraphUsage::ComputeSampled,false);
     graph.use(march,marchColor.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
     const auto readOnly=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -189,8 +194,7 @@ void VolumetricCloudsFeature::declareStagePasses(RenderFeatureStage phase,Render
     if(phase==stage()){declarePasses(graph,res,context,board);return;}
     if(phase==RenderFeatureStage::OpaqueScene){if(auto shadow=board.find(cloudGroundShadow))receiver(graph,res,context,*shadow);return;}
     if(auto fields=board.find(medium)){
-        auto sky=board.find(atmosphereLighting);
-        integrate(graph,res,context,*fields,sky?&sky->skyView:nullptr,board.find(cloudReflection));
+        integrate(graph,res,context,*fields,board.find(atmosphereLighting),board.find(cloudReflection));
     }
 }
 void VolumetricCloudsFeature::onFrameSubmitted(std::uint64_t) noexcept {

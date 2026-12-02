@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "features/atmosphere/sky_coordinates.glsl"
+#include "features/atmosphere/sampled_transmittance.glsl"
 #define WEATHER_BINDING 9
 #include "cloud_fields.glsl"
 layout(local_size_x=8,local_size_y=8) in;
@@ -8,6 +9,7 @@ layout(binding=3) uniform sampler2D sceneDepth;
 layout(rgba16f,binding=6) uniform writeonly image2D outputColor;
 layout(rgba32f,binding=7) uniform writeonly image2D outputDistance;
 layout(binding=8) uniform sampler2D skyView;
+layout(binding=10) uniform sampler2D atmosphereTransmittance;
 float hg(float mu,float g) {
     return (1.-g*g)/(12.566371*pow(max(.001,1.+g*g-2.*g*mu),1.5));
 }
@@ -79,6 +81,14 @@ void main(){
                 vec3 skylight=mix(vec3(.032,.052,.092),ambient*.75+vec3(.12,.16,.21),smoothstep(.08,.80,h));
                 float skyDepth=cloud.layer.w*(165.*densityAt(p+vec3(0.,82.5,0.),detailWeight)+460.*densityAt(p+vec3(0.,395.,0.),detailWeight));
                 vec3 sunTint=mix(vec3(1.,.77,.57),vec3(1.),smoothstep(.1,.76,cloud.sun.y));
+                if (cloud.temporal.w>.5) {
+                    vec2 shell=cloud.atmosphereShell;
+                    vec3 radial=p+vec3(0.,shell.x,0.);
+                    float radius=length(radial);
+                    float altitudeMeters=(dot(p,p)+2.*shell.x*p.y)/(radius+shell.x);
+                    float sunCosine=dot(radial,normalize(cloud.sun.xyz))/radius;
+                    sunTint=sampleAtmosphereTransmittance(atmosphereTransmittance,shell,altitudeMeters,sunCosine);
+                }
                 vec3 light=skylight*cloud.tint.rgb*(.26+.74*exp(-1.5*skyDepth))
                           +cloud.irradiance.rgb*sunTint*direct*.82;
                 float haze=1.-exp(-travel/38000.);

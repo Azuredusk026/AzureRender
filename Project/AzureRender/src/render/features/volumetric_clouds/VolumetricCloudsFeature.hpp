@@ -5,6 +5,7 @@
 #include "scene/EnvironmentComponents.hpp"
 
 namespace azurerender {
+struct AtmosphereLighting;
 class VolumetricCloudsFeature final : public IExecutableRenderFeature {
 public:
     std::string_view name() const noexcept override { return "environment.volumetric-clouds"; }
@@ -26,12 +27,13 @@ private:
     struct FrameParameters {
         internal::Matrix4 vp,previousVP,inverseVP;
         Vec4 eyeTime, layer, wind, sun, irradiance, temporal, curvature, scattering, tint, shadow;
+        std::array<float,2> atmosphereShell;
     };
     struct ViewPush {internal::Matrix4 vp;Vec4 eye;};
     struct Medium {FeatureImageBinding shape,detail,weather;RenderGraph::ResourceId parameters;};
     inline static constexpr RenderGraphKey<Medium> medium{"environment.cloud-medium"};
     void receiver(RenderGraph&,const SceneGraphResources&,const RenderContext&,const FeatureImageBinding&);
-    void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const FeatureImageBinding*,const CloudReflection*);
+    void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const AtmosphereLighting*,const CloudReflection*);
     std::array<std::unique_ptr<FeatureTexture>,2> noise_,color_,distance_;
     std::unique_ptr<FeatureTexture> shadow_,weather_,rawColor_;
     std::vector<std::unique_ptr<FeatureBuffer>> parameters_;

@@ -59,7 +59,7 @@ void AtmosphereFeature::declarePasses(RenderGraph& graph,const SceneGraphResourc
     if (changed) pending_ = key;
     board.publish(atmosphereLighting,AtmosphereLighting{images[0],images[1],images[2],images[3],s.sunDirection,s.solarIrradiance,
         {s.fogBaseMeters,s.fogTopMeters,s.fogMeanFreePathMeters,s.fogAnisotropy},s.fogTint,
-        {s.planetRadiusMeters,s.atmosphereHeightMeters}});
+        {s.planetRadiusMeters,s.atmosphereHeightMeters},changed});
 }
 void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph& graph, const SceneGraphResources& res,
                                          const RenderContext& context, RenderGraphBlackboard& board) {

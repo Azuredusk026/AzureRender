@@ -13,6 +13,7 @@ struct AtmosphereLighting {
     std::array<float,4> fog;
     std::array<float,3> fogTint;
     std::array<float,2> planetRadiusAndHeight;
+    bool opticalTablesChanged{};
 };
 inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
 
