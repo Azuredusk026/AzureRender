@@ -705,6 +705,7 @@ CPU 与编辑回归范围见[解释验证](docs/acceptance/nr/material-document-
 角色乘色材质可声明最近覆盖深度。
 通用夹具和莱万汀固定机位见[乘色前置深度验收](docs/acceptance/nr/composite-nearest-depth-mainline.md)。
 莱万汀服饰三可使用[透明深度生产配置](docs/acceptance/nr/cloth03-production-depth.md)。
+脸部几何遮罩可使用[预制层级](docs/acceptance/nr/laevat-face-mask-mips.md)。
 
 角色材质支持显式的影色组合与逐灯接收范围。
 主光能量遮挡通过[双配置检查](docs/acceptance/nr/character-main-shadow.md)。

@@ -123,6 +123,7 @@ ctest --test-dir build/ninja-msvc-debug -R 'AzureEngine.DualFaceSdfGpu|AzureRend
 ```
 
 当前生产路径消费距离阈值、法线与线性色带。
+莱万汀的实际装配见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
 其余遮罩和轮廓组合按原生着色模型逐项验收。
 逐灯色带属于引擎的公共材质响应。
 原生附加灯的组合语义仍需独立核验。

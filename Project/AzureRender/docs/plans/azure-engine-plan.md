@@ -868,6 +868,10 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 角色[乘色前置深度](../acceptance/nr/composite-nearest-depth-mainline.md)通过主干模式与固定基准回归。
 原作画质及动态发影继续按局部和运动门槛核对。
 
+莱万汀[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)进入联合工程生成入口。
+第 10401 帧的两个嘴角观察点通过局部改善检查。
+实际近距转镜通过输入、状态和资源释放回归。
+
 表面发光按[覆盖计划](2026-11-03-opaque-surface-overlays.md)进入反射快照。
 公共机制通过[覆盖验收](../acceptance/nr/opaque-surface-overlays.md)。
 本轮八秒候选的四帧项目重开逐字节一致。

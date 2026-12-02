@@ -116,6 +116,9 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 联合工程可通过 `--cloth-depth` 应用莱万汀服饰三的透明深度策略。
 生产入口和验收见[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)。
 
+`--face-mask-mips` 选择莱万汀脸部遮罩的预制层级。
+资源及头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
+
 ## 后向通道地面
 
 联合工程生成时可配置后向通道的中央碰撞面。

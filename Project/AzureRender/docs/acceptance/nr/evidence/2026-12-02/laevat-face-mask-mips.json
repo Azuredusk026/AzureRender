@@ -1,0 +1,82 @@
+{
+  "base": "604368967e2f5bf0d39940a9142b6b6088b8841f",
+  "batch": 3791,
+  "managedRun": "20261202-173038-laevat-face-mask-production-fad77c",
+  "reusedComparisonRun": "20261202-164601-laevat-cloth03-production-depth-94e6ac",
+  "sourceMask": {
+    "path": "D:/Projects/FYP-worktrees/nr-quality/Project/AzureRender/build/runs/20261114-150229-face-native-geometry-mask-sampling-d5d93e/readonly-face-authored-native-tint-test/fixture/materials/face-quality-public-mask.dds",
+    "mipLevels": 9,
+    "metadataSha256": "1d5187a1ab37b25ffe1b622206ad7942fbac42a4cf6f4ffc77517a48e6a69a45"
+  },
+  "inputs": {
+    "playerSha256": "8c54d18fe9d8839aaeb9e59b2a73eade5853c3e7aa144ceb5d043487588dc1c3",
+    "faceSource": "eda060bb74915b70beeeb8a29e70b956633ad72612d1d8229377a8730f9db195",
+    "faceCandidate": "9684c61f11f1044105ca3542024c1dadedeef7c4f99b02e3714ddb611e2d4af2",
+    "ddsSha256": "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab",
+    "identicalTopMipRGBA": true,
+    "headNode": "Bip001_Head",
+    "headBasis": [
+      -1.2556207821560323e-06,
+      2.7855764703915194e-06,
+      -0.9999999999953323,
+      0.999999999999211,
+      -4.4843204444759344e-08,
+      -1.2556209066996796e-06,
+      4.484670207260324e-08,
+      0.9999999999961199,
+      2.7855764142771456e-06
+    ],
+    "existingFiles": 1613,
+    "changedAssets": [
+      "assets/linear-display-materials/material-8.azurematerial",
+      "assets/linear-display-materials/material-8.azurematerial.azmeta"
+    ],
+    "addedAssets": [
+      "assets/linear-display-materials/face-mask-authored.dds",
+      "assets/linear-display-materials/face-mask-authored.dds.azmeta"
+    ]
+  },
+  "fixed": {
+    "changedPixels": 19,
+    "outsideFaceChanged": 0,
+    "irisChanged": 0,
+    "mouthErrors": [
+      [
+        41,
+        32
+      ],
+      [
+        6,
+        9
+      ]
+    ],
+    "faceOverEight": [
+      424,
+      423
+    ],
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "frameSha256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "controlSha256": "89eae6389a90ca78d9c04e6ffe1ca0378c2118f384c053b8aff4f06584bd2899",
+    "nativeReferenceSha256": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5"
+  },
+  "follow": {
+    "frames": 515,
+    "matchingAnimationAndCamera": true,
+    "changedFrames": 337,
+    "nearChanges": 96,
+    "maxChangedPixels": 90,
+    "maxChannelDelta": 72,
+    "unloadZero": true
+  },
+  "maximumDynamicSample": {
+    "frame": 140,
+    "pixels": 11,
+    "peak": 72,
+    "bounds": [
+      570,
+      220,
+      574,
+      225
+    ]
+  }
+}

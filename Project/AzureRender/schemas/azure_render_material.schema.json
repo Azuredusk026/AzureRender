@@ -251,6 +251,10 @@
           "type": "string",
           "minLength": 1
         },
+        "maskSampling": {
+          "const": "authored-mip",
+          "description": "距离场几何遮罩使用预制纹理层级。"
+        },
         "highlight": {
           "type": "object",
           "additionalProperties": false,
@@ -265,6 +269,14 @@
               "items": {"type": "number", "minimum": -1, "maximum": 1}
             }
           }
+        }
+      },
+      "if": {"required": ["maskSampling"]},
+      "then": {
+        "required": ["maskTexture"],
+        "properties": {
+          "schemaVersion": {"const": 2},
+          "maskTexture": {"type": "integer", "minimum": 0}
         }
       }
     },

@@ -1,7 +1,9 @@
 """Materialize a private atrium project with the gameplay follow camera selected."""
 import argparse
+import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -10,6 +12,11 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fit_captured_emitter_phase import make_patch, unique
+
+
+FACE_MATERIAL_ID = "bb40e191-8bee-50ec-9830-2f6656e3ec3a"
+FACE_MASK_LEVEL_ZERO_ID = "f904c6bc-9ff0-5a74-b848-3641dbd12e77"
+FACE_MASK_AUTHORED_ID = "51aead21-b84f-5607-9afe-aa15be857e25"
 
 
 def apply_logistics_phase(scene, patch):
@@ -100,7 +107,67 @@ def cloth_depth_material(source, scene, mounts):
     return relative, document
 
 
-def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False):
+def read_qualified_face_mask(path):
+    payload = path.read_bytes()
+    metadata = path.with_suffix(".dds.azmeta").read_bytes()
+    if (hashlib.sha256(payload).hexdigest() != "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab" or
+            hashlib.sha256(metadata).hexdigest() != "1d5187a1ab37b25ffe1b622206ad7942fbac42a4cf6f4ffc77517a48e6a69a45"):
+        raise ValueError("脸部遮罩须使用已核验的九层 DDS 及其资源元数据")
+    return payload, metadata
+
+
+def apply_face_mask_sampling(document, metadata, head_node):
+    """Bind the qualified mip chain while preserving the pose-specific basis."""
+    materials = document.get("surface", {}).get("materials", [])
+    if (metadata.get("id") != FACE_MATERIAL_ID or document.get("typeId") != "azure.profile" or
+            document.get("schemaVersion") != 3 or len(materials) != 1):
+        raise ValueError("脸部距离场材质身份与联合工程不符")
+
+    material = materials[0]
+    profile = material.get("extras", {}).get("azureRenderMaterial", {})
+    sdf = profile.get("faceSdf", {})
+    textures = document.get("textures", {})
+    binding = textures.get(str(sdf.get("maskTexture")), {})
+    dependencies = metadata.get("dependencies", [])
+    if (material.get("name") != "M_actor_laevat_face_01" or profile.get("class") != "face" or
+            sdf.get("schemaVersion") != 2 or sdf.get("headNode") != head_node or
+            len(sdf.get("headBasis", [])) != 9 or "maskSampling" in sdf or
+            binding.get("asset") != FACE_MASK_LEVEL_ZERO_ID or binding.get("usage") != "linear" or
+            sum(texture.get("asset") == FACE_MASK_LEVEL_ZERO_ID for texture in textures.values()) != 1 or
+            dependencies.count(FACE_MASK_LEVEL_ZERO_ID) != 1 or FACE_MASK_AUTHORED_ID in dependencies):
+        raise ValueError("脸部距离场材质的遮罩或头部绑定与已验收输入不符")
+
+    sdf["maskSampling"] = "authored-mip"
+    binding["asset"] = FACE_MASK_AUTHORED_ID
+    dependencies[dependencies.index(FACE_MASK_LEVEL_ZERO_ID)] = FACE_MASK_AUTHORED_ID
+
+
+def face_mask_assets(source, scene, mounts, authored_mask):
+    _, hero = unique(scene["nodes"], "id", "hero")
+    if (hero.get("materialSlots", {}).get("name:M_actor_laevat_face_01") != FACE_MATERIAL_ID or
+            "candidate" not in mounts or "character" not in mounts):
+        raise ValueError("脸部距离场材质绑定与联合工程不符")
+    level_zero = source / mounts["character"] / "restored-images/image-21.png"
+    if hashlib.sha256(level_zero.read_bytes()).hexdigest() != "db38cc2209f2069080dbf0f8f324f5b12ee370337a64225b84a2e31b01a97689":
+        raise ValueError("正式脸部遮罩和预制层级的第零层须使用已核验的内容")
+
+    material = Path(mounts["candidate"]) / "linear-display-materials/material-8.azurematerial"
+    material_metadata = material.with_suffix(".azurematerial.azmeta")
+    new_mask = material.with_name("face-mask-authored.dds")
+    new_mask_metadata = new_mask.with_suffix(".dds.azmeta")
+    if (source / new_mask).exists() or (source / new_mask_metadata).exists():
+        raise FileExistsError(source / new_mask)
+    document = json.loads((source / material).read_bytes())
+    metadata = json.loads((source / material_metadata).read_bytes())
+    apply_face_mask_sampling(document, metadata, "Bip001_Head")
+    payload, texture_metadata = read_qualified_face_mask(authored_mask)
+    return {material: (json.dumps(document, ensure_ascii=False) + "\n").encode(),
+            material_metadata: (json.dumps(metadata, ensure_ascii=False) + "\n").encode(),
+            new_mask: payload, new_mask_metadata: texture_metadata}
+
+
+def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False,
+            face_mask_mips=None):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -130,7 +197,12 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
     if follow["target"] != "hero" or (not captured_camera["enabled"] and not rear_floor):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
-    material_patch = cloth_depth_material(source.parent, scene, mounts) if cloth_depth else None
+    material_assets = {}
+    if cloth_depth:
+        path, document = cloth_depth_material(source.parent, scene, mounts)
+        material_assets[path] = (json.dumps(document, ensure_ascii=False) + os.linesep).encode()
+    if face_mask_mips is not None:
+        material_assets.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -146,9 +218,8 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
             else:
                 shutil.copytree(source.parent / folder, staged / folder)
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
-        if material_patch:
-            relative_material, document = material_patch
-            (staged / relative_material).write_text(json.dumps(document, ensure_ascii=False) + "\n", encoding="utf-8")
+        for asset, payload in material_assets.items():
+            (staged / asset).write_bytes(payload)
         shutil.copy2(source, staged / source.name)
         deadline = time.monotonic() + 2
         while True:
@@ -171,6 +242,7 @@ if __name__ == "__main__":
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
+    parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
-                  cloth_depth=args.cloth_depth))
+                  cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips))

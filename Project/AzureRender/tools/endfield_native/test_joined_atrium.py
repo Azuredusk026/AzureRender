@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -62,6 +63,7 @@ class ClothDepthAssemblyTests(unittest.TestCase):
             original = self.material.read_bytes()
             prepare(source, root / "output", cloth_depth=True)
             target = root / "output" / self.material.relative_to(source.parent)
+            self.assertTrue(target.read_bytes().endswith(os.linesep.encode()))
             material = json.loads(target.read_bytes())["surface"]["materials"][0]
             self.assertEqual(material["extras"]["azureRenderMaterial"], {
                 **self.profile, "blendDepth": {"schemaVersion": 1, "write": True, "compare": "less-or-equal"}})
@@ -94,6 +96,38 @@ class ClothDepthAssemblyTests(unittest.TestCase):
             with patch.object(Path, "rename", rename_once_locked):
                 published = prepare(source, root / "output", cloth_depth=True)
             self.assertTrue(published.is_file())
+
+
+class FaceMaskAssemblyTests(unittest.TestCase):
+    def setUp(self):
+        self.source_mask = "f904c6bc-9ff0-5a74-b848-3641dbd12e77"
+        self.authored_mask = "51aead21-b84f-5607-9afe-aa15be857e25"
+        self.face = {"schemaVersion": 2, "headNode": "Bip001_Head",
+                     "headBasis": [0, 0, -1, 1, 0, 0, 0, 1, 0], "maskTexture": 2}
+        self.material = {"name": "M_actor_laevat_face_01", "extras": {
+            "azureRenderMaterial": {"schemaVersion": 2, "class": "face", "faceSdf": self.face}}}
+        self.document = {"schemaVersion": 3, "typeId": "azure.profile",
+                         "surface": {"materials": [self.material]}, "textures": {
+                             "2": {"asset": self.source_mask, "usage": "linear"}}}
+        self.metadata = {"schemaVersion": 1, "id": "bb40e191-8bee-50ec-9830-2f6656e3ec3a",
+                         "dependencies": ["another-texture", self.source_mask]}
+
+    def test_face_mask_updates_only_selected_texture_and_dependency(self):
+        from prepare_atrium_controls import apply_face_mask_sampling
+
+        original_face = copy.deepcopy(self.face)
+        apply_face_mask_sampling(self.document, self.metadata, "Bip001_Head")
+        self.assertEqual(self.face, {**original_face, "maskSampling": "authored-mip"})
+        self.assertEqual(self.document["textures"]["2"], {"asset": self.authored_mask, "usage": "linear"})
+        self.assertEqual(self.metadata["dependencies"], ["another-texture", self.authored_mask])
+
+    def test_face_mask_rejects_different_head_binding_without_mutation(self):
+        from prepare_atrium_controls import apply_face_mask_sampling
+
+        original = copy.deepcopy((self.document, self.metadata))
+        with self.assertRaisesRegex(ValueError, "脸部距离场材质"):
+            apply_face_mask_sampling(self.document, self.metadata, "different-head")
+        self.assertEqual((self.document, self.metadata), original)
 
 
 class ControlReportTests(unittest.TestCase):
