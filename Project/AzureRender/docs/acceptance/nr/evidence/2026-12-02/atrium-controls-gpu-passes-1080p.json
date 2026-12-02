@@ -1,0 +1,186 @@
+{
+  "baselineBatch": 3770,
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "levelSHA256": "6af5fade798de2e7f50a85c906f068fc79eb591128bbf23a74e93f66dab51985",
+  "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "warmupFrames": 300,
+  "samples": 480,
+  "cpuWorkP95Ms": 7.384545000005552,
+  "gpuP95Ms": 36.9050688,
+  "gpuAverageMs": 29.7249582,
+  "passes": [
+    {
+      "name": "character-main",
+      "samples": 480,
+      "averageMs": 20.152273066666666,
+      "p95Ms": 25.5352848,
+      "shareOfGpuFrameMeanPercent": 67.79579951324088
+    },
+    {
+      "name": "character-opaque-depth",
+      "samples": 480,
+      "averageMs": 5.236578133333333,
+      "p95Ms": 6.7556351999999995,
+      "shareOfGpuFrameMeanPercent": 17.616772067768068
+    },
+    {
+      "name": "character-shadow",
+      "samples": 480,
+      "averageMs": 1.6545396666666665,
+      "p95Ms": 1.7708895999999998,
+      "shareOfGpuFrameMeanPercent": 5.566163139858227
+    },
+    {
+      "name": "character-compute-reflection",
+      "samples": 480,
+      "averageMs": 1.3494223333333333,
+      "p95Ms": 1.4553968,
+      "shareOfGpuFrameMeanPercent": 4.5396946372605225
+    },
+    {
+      "name": "character-reflection-motion",
+      "samples": 480,
+      "averageMs": 0.43156053333333333,
+      "p95Ms": 0.43827200000000005,
+      "shareOfGpuFrameMeanPercent": 1.4518457197808108
+    },
+    {
+      "name": "character-skinning",
+      "samples": 480,
+      "averageMs": 0.2419752,
+      "p95Ms": 0.4059904,
+      "shareOfGpuFrameMeanPercent": 0.8140472338830743
+    },
+    {
+      "name": "post-process-grade",
+      "samples": 480,
+      "averageMs": 0.17487999999999998,
+      "p95Ms": 0.18437119999999996,
+      "shareOfGpuFrameMeanPercent": 0.5883271519621524
+    },
+    {
+      "name": "post-process-hud",
+      "samples": 480,
+      "averageMs": 0.133024,
+      "p95Ms": 0.1413632,
+      "shareOfGpuFrameMeanPercent": 0.4475161886014022
+    },
+    {
+      "name": "shadow-tile-bounds",
+      "samples": 480,
+      "averageMs": 0.13133866666666666,
+      "p95Ms": 0.139264,
+      "shareOfGpuFrameMeanPercent": 0.44184643013784536
+    },
+    {
+      "name": "character-transparent-prepare",
+      "samples": 480,
+      "averageMs": 0.08233159999999999,
+      "p95Ms": 0.084176,
+      "shareOfGpuFrameMeanPercent": 0.2769780177520992
+    },
+    {
+      "name": "object-shadow-atlas",
+      "samples": 480,
+      "averageMs": 0.07774933333333332,
+      "p95Ms": 0.08294399999999999,
+      "shareOfGpuFrameMeanPercent": 0.2615624648156217
+    },
+    {
+      "name": "character-outline-mask",
+      "samples": 480,
+      "averageMs": 0.05004586666666667,
+      "p95Ms": 0.053248,
+      "shareOfGpuFrameMeanPercent": 0.16836311872985765
+    },
+    {
+      "name": "character-gpu-culling",
+      "samples": 480,
+      "averageMs": 0.007864266666666666,
+      "p95Ms": 0.006176,
+      "shareOfGpuFrameMeanPercent": 0.026456779564677964
+    },
+    {
+      "name": "capture",
+      "samples": 480,
+      "averageMs": 4.266666666666667e-06,
+      "p95Ms": 0.0,
+      "shareOfGpuFrameMeanPercent": 1.4353818895081461e-05
+    },
+    {
+      "name": "editor-ui",
+      "samples": 480,
+      "averageMs": 2.1333333333333334e-06,
+      "p95Ms": 0.0,
+      "shareOfGpuFrameMeanPercent": 7.1769094475407305e-06
+    }
+  ],
+  "environmentErrors": [
+    "run observation 17: software thermal slowdown is active",
+    "run observation 18: software thermal slowdown is active",
+    "run observation 19: driver relative thermal headroom is insufficient",
+    "run observation 19: software thermal slowdown is active",
+    "run observation 20: driver relative thermal headroom is insufficient",
+    "run observation 20: software thermal slowdown is active"
+  ],
+  "temperatureC": [
+    66.0,
+    67.0,
+    67.0,
+    67.0,
+    67.0,
+    68.0,
+    68.0,
+    62.0,
+    62.0,
+    61.0,
+    61.0,
+    61.0,
+    60.0,
+    60.0,
+    60.0,
+    60.0,
+    84.0,
+    87.0,
+    86.0,
+    87.0,
+    87.0,
+    73.0
+  ],
+  "powerLimitsW": [
+    80.0
+  ],
+  "outputSHA256": {
+    "command.json": "3dc8e704b38cd7ff34da0b638ee23ca49311ab2985db741492293b748ab3430b",
+    "runtime.json": "089ed12be9e18af9ae564bdce2093fcae4e94d1cb1d95a9a31b7960cc75c3252",
+    "timing.json": "b69e4637a387acdaa09fb149f2555edc515e0989e71037f83aec796aa425982b",
+    "timing.csv": "adfe744b2c4ec3bfed3df365c7921cd5cbea3b052e9994a1eba52d2ae5346649",
+    "timing.passes.jsonl": "15f3e894762658a6d52a02467f6f3d455da79222950d64b8454deec3be8b504c",
+    "device-environment.json": "d55d94aea13b24695e84c4b1332cc8953a0400ef1403babe027220d805f2e18a"
+  },
+  "batch": 3786,
+  "durationSeconds": 141.907,
+  "run": "build/runs/20261202-170929-atrium-controls-gpu-passes-1080p-dee004",
+  "timingKind": "instrumented-pass-attribution",
+  "collisionEvidence": {
+    "sourceCommit": "427b99af57196606a61e9a055e5559c126b21083",
+    "patchedLevelSHA256": "b83cba5da70beca14ace22f2db5a05b3591a97c23d1d38abb16bd82a39f17269",
+    "collisionTriangles": 22074,
+    "additionalStaticBoxes": 1,
+    "cameraRadiusM": 0.2,
+    "rearCorridor": {
+      "batch": 3778,
+      "comparedSegments": 719,
+      "cappedSweepClearanceM": 0.05,
+      "ungroundedAfterSpawnFrames": 0
+    },
+    "originalRoute": {
+      "batch": 3779,
+      "comparedSegments": 778,
+      "minimumSweepClearanceM": 0.0017525664507065664,
+      "minimumSightClearanceM": 0.010286998982092288,
+      "ungroundedAfterSpawnFrames": 0
+    }
+  }
+}
