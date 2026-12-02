@@ -44,6 +44,26 @@
       }
     },
     {
+      "id": "room-notes",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {"asset": "assets:/notes.lua", "enabled": true}
+        }
+      }
+    },
+    {
+      "id": "room-todo",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 1,
+          "data": {"asset": "assets:/todo.lua", "enabled": true}
+        }
+      }
+    },
+    {
       "id": "room-window-catalog",
       "components": {
         "azure.script": {

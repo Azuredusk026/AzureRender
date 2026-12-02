@@ -1,0 +1,106 @@
+{
+  "level": "L1",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "checks": {
+    "project": "passed",
+    "luaFixtures": [
+      "notes.lua",
+      "todo.lua"
+    ],
+    "renderedFrames": 24,
+    "inputActions": 6,
+    "levelRevision": 5,
+    "visited": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel",
+      "assets:/room.azurelevel"
+    ],
+    "uiDrawCalls": 108,
+    "roomControllers": [
+      "room-timer",
+      "room-notes",
+      "room-todo"
+    ],
+    "activeScripts": 5,
+    "loadErrors": 0,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "buffersAfterUnload": 0,
+    "imagesAfterUnload": 0
+  },
+  "pending": [
+    "room-ui-input-and-save-reopen",
+    "editor-preview",
+    "three-resolution-input"
+  ],
+  "window": 56,
+  "baseline": "5b6a8f480b60acaaf2d53e3162be885171a769e0",
+  "dispatchId": 3892,
+  "dispatchSeconds": 11.453,
+  "plannedArtifactBytes": 16777216,
+  "managedRun": "20261203-074114-room-unified-notes-todo-l1-064a84",
+  "roomEntry": "production load-level replay action after Transition",
+  "jointL2": {
+    "window": 62,
+    "actionTransport": "Player validation channel forwards click and character input to RmlUi",
+    "notes": {
+      "click": [
+        "notes-toggle",
+        "note-title",
+        "note-text",
+        "note-save"
+      ],
+      "actions": [
+        "notes-toggle",
+        "notes-save"
+      ],
+      "save": {
+        "file": "save-notes.json",
+        "schemaVersion": 1,
+        "payload": "page id, title and multiline body"
+      }
+    },
+    "todo": {
+      "click": [
+        "todo-toggle",
+        "todo-list-title",
+        "todo-task-new",
+        "todo-task-text",
+        "todo-task-due",
+        "todo-save",
+        "todo-task-complete"
+      ],
+      "actions": [
+        "todo-toggle",
+        "todo-task-new",
+        "todo-save",
+        "todo-task-complete"
+      ],
+      "save": {
+        "file": "save-todo.json",
+        "schemaVersion": 1,
+        "payload": "list id and title, ordered task ids, content, due date, and completion time"
+      }
+    },
+    "resolutions": [
+      [
+        1280,
+        720
+      ],
+      [
+        1920,
+        1080
+      ],
+      [
+        1280,
+        800
+      ]
+    ],
+    "layoutCheck": "Same Release supports separate launches at the three fixed sizes. Check clickable targets and actual PNG dimensions for each launch.",
+    "profileCheck": "Use one isolated save root across the three launches and verify saved values on cold reopen."
+  }
+}

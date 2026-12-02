@@ -38,6 +38,11 @@ Windows 行为依据 Recovery 的 `FacilityTodo`、`TodoListData` 和 `TodoData`
 
 ## 复验
 
+统一工程的 `Tasks` 打开待办面板。
+列表、任务和日期可在同一面板编辑。
+保存、关窗和冷重开使用 `todo` 存档槽。
+[统一工程 L1 收据](evidence/2026-12-03/room-unified-notes-todo-l1.json)登记控制器与输入动作。
+
 ```powershell
 python -B -m tools.npr_room.build_todo_room --room $integratedRoom --refresh-controller
 python -B tools/npr_room/test_integrated_todo_player.py --player $player --project $integratedRoomProject --resources $resources --output $integratedTodoReplay

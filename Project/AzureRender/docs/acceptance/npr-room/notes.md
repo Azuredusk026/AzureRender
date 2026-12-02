@@ -48,6 +48,11 @@ Player 正常关闭时，开放的笔记面板提交当前页面。
 
 ## 复验
 
+统一工程的 `Notes` 打开笔记面板。
+标题与正文输入后，可用保存按钮写入 `notes`。
+正常关闭时，开放页面按相同规则保存。
+[统一工程 L1 收据](evidence/2026-12-03/room-unified-notes-todo-l1.json)登记控制器与输入动作。
+
 ```powershell
 python -B tools/npr_room/test_pomodoro_runtime.py --lua $luaDll
 python -B tools/npr_room/test_notes_player.py --player $player --project $roomProject --resource-root $releaseBuild --output $notesReplay
