@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -144,11 +145,50 @@ def build(room, output, source, unlock_catalog, window_scenes=None, city_receipt
     return result
 
 
+def refresh_feedback(room):
+    project = json.loads((room / "project.azureproject").read_bytes())
+    mounts = [mount["path"] for mount in project["mounts"] if mount["name"] == "assets"]
+    if mounts != ["assets"] or not set(ACTIONS) <= project["runtime"]["input"].keys():
+        raise ValueError("The room must mount its purchase controls")
+    assets = room / "assets"
+    level = json.loads((assets / "room.azurelevel").read_bytes())
+    bindings = {node["id"]: node["components"] for node in level["nodes"]}
+    if (bindings["room-ambient"]["azure.script"]["data"]["asset"] != "assets:/ambient.lua"
+            or "azure.audio-source" not in bindings[NODE]):
+        raise ValueError("The room purchase controller or sound binding is missing")
+    target = assets / "ambient.lua"
+    before = digest(target)
+    program = target.read_text(encoding="utf-8")
+    legacy = '                self:find("room-buy-item"):audio_play()'
+    source = (ASSETS / "ambient.lua").read_text(encoding="utf-8")
+    first = source.index('                local cue = self:find("room-buy-item")')
+    last = source.index("\n", source.index("if cue then cue:try_audio_play() end", first))
+    feedback = source[first:last]
+    if program.count(feedback) != 1:
+        if program.count(legacy) != 1:
+            raise ValueError("The room must contain one purchase feedback binding")
+        with tempfile.TemporaryDirectory(prefix="purchase-feedback-", dir=assets) as folder:
+            staged = Path(folder) / target.name
+            staged.write_text(program.replace(legacy, feedback), encoding="utf-8", newline="\n")
+            os.replace(staged, target)
+    return {"previousSHA256": before, "controllerSHA256": digest(target)}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("room", "output", "source", "unlock-catalog"):
-        parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--window-scenes", type=Path)
-    parser.add_argument("--city-receipt", type=Path)
+    parser.add_argument("--room", type=Path, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path)
+    mode.add_argument("--refresh-feedback", action="store_true")
+    for name in ("source", "unlock-catalog", "window-scenes", "city-receipt"):
+        parser.add_argument("--" + name, type=Path)
     args = parser.parse_args()
-    print(json.dumps(build(args.room, args.output, args.source, args.unlock_catalog, args.window_scenes, args.city_receipt)))
+    if args.refresh_feedback:
+        if any(value is not None for value in (args.source, args.unlock_catalog, args.window_scenes, args.city_receipt)):
+            parser.error("--refresh-feedback uses the mounted purchase controller")
+        result = refresh_feedback(args.room)
+    else:
+        if args.source is None or args.unlock_catalog is None:
+            parser.error("--output requires --source and --unlock-catalog")
+        result = build(args.room, args.output, args.source, args.unlock_catalog, args.window_scenes, args.city_receipt)
+    print(json.dumps(result))

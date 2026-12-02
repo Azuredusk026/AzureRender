@@ -54,3 +54,19 @@ python -B tools/npr_room/test_notes_player.py --player $player --project $cityRo
 python -B -m tools.npr_room.build_purchase_room --room $openingRoom --output $citySwitchRoom --source $unitySource --unlock-catalog $unlockCatalog --window-scenes $windowScenes --city-receipt $cityImportReceipt
 python -B tools/npr_room/test_city_switch_player.py --player $player --project $citySwitchProject --resource-root $resources --output $citySwitchReplay
 ```
+
+## 购买反馈音隔离
+
+购买账本提交后，播放器尝试播放可选反馈音。
+音频无法解码时，房间继续更新环境声和购买面板。
+
+批次 3849 使用原创故障音和两个独立 Player。
+购买后余额为 1,000 点，环境声可播放并调低音量。
+重开恢复购买记录与音量，已购买项目保持开放。
+两个进程退出时，活动缓冲区与图像计数归零。
+[购买回放收据](evidence/2026-12-02/room-purchase-cue-release.json)记录输入和结果。
+
+```powershell
+python -B -m tools.npr_room.build_purchase_room --room $purchaseRoom --refresh-feedback
+python -B tools/npr_room/test_integrated_purchase_cue_player.py --player $player --room $purchaseRoom --resources $resources --output $purchaseCueReplay
+```

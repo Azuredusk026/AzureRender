@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "project": "assets_private/npr-room-dev/room-opening-purchases/project.azureproject",
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "batch": 3849,
+  "exitCode": 0,
+  "inputRoute": "Player validation channel to RmlUi",
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "controllerSHA256": "4ba44bb93a3ffe24285e7b0a69b840d8181f87d382cdd9d5a7cb698eaf17ca63",
+  "purchaseReceiptSHA256": "bac89e19193c97d8e40463e555f596fcb917becde62ed73a9c0ec0948d0daf72",
+  "purchase": [
+    1,
+    [
+      [
+        "City",
+        14000
+      ]
+    ]
+  ],
+  "remainingPoints": 1000,
+  "restoredAmbient": [
+    1,
+    [
+      [
+        25,
+        45,
+        false
+      ]
+    ]
+  ],
+  "noDuplicatePurchase": true,
+  "moreExpensiveOfferUnavailable": true,
+  "independentPlayers": 2,
+  "cleanAllocatorExits": 2,
+  "captureSHA256": {
+    "purchase/purchased.png": "c4af19afc6b20c7f4bd82ee432336764572ee4b440b367d17df9dd89bdc1fbb3",
+    "restart/reopened.png": "6f9c52199a891d227dff69c3b7736937ba085929b248fdca4f5968cc6808a137"
+  },
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-220057-integrated-purchase-cue-recovery-9edc0a-5a80e5948975139f.zip",
+    "sha256": "567057374c731fe397c240318924a3340b135f5a4592b3aec2d583179d791c9a"
+  },
+  "baseline": {
+    "batch": 3848,
+    "exitCode": 1,
+    "reason": "Optional cue threw after purchase ledger commit",
+    "archive": "build/maintenance/evidence/20261202-215836-integrated-purchase-cue-baseline-d2c587-d0d3179b9fbabac3.zip",
+    "sha256": "467f7ae60c3589bb205c732837931b78795731ac75e219513d80920a057cb90b"
+  }
+}
