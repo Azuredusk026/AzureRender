@@ -151,6 +151,24 @@ python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rea
 
 [回放收据](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/results.json) · [基线第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/baseline-frame-570.png) · [候选第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/candidate-frame-570.png)
 
+## 后门廊墙体碰撞
+
+联合工程生成时使用 `--rear-wall` 接入后门廊静态网格。该选项可与 `--rear-floor` 和 `--rail-contact` 一同使用。
+
+```powershell
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall
+```
+
+刚体引用现场已挂载的 3224 三角形墙体资源。根节点使用捕获坐标系换算后的变换，中央开口和门槛沿用网格轮廓。
+[短路线输入](../../tools/endfield_native/atrium-rear-wall-route.json)以 60 Hz 定步回放 145 帧。墙面检测使用 X＝±5.25 米的迎面路线与 Z＝32.6913 米的迎面墙面。
+
+RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 中，RTX 左右两侧和 Intel 左侧的胶囊均在墙前 27.3 毫米接地停稳。RTX 短路线穿过中央开口，停在 Z＝33.462 米。
+批次 3840 回放 720 帧原中央路线，角色在 Z＝40.624 米接地停稳，下穿地面及关卡重开均为零。
+
+贴墙后退的三条墙面回放均在第 69 至 145 帧记录到镜头进入角色胶囊。联合操控的贴墙镜臂验收待通过。
+
+[双设备收据](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/results.json) · [RTX 基线第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-baseline-frame-103.png) · [RTX 贴墙第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-wall-frame-103.png) · [Intel 贴墙第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/intel-wall-frame-103.png) · [中央通行第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-central-frame-570.png)
+
 ## 贴栏横移与绕镜
 
 生成联合可玩工程时，使用 `--rail-contact` 配置栏基。

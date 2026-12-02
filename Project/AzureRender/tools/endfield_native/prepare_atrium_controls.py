@@ -86,6 +86,47 @@ def apply_rear_corridor_floor(scene):
     })
 
 
+def apply_rear_portal_wall(scene):
+    """Use the captured opaque portal mesh as a static collider."""
+    _, draw = unique(scene["nodes"], "id", "exchange-node-17926049248406303-733")
+    _, parent = unique(scene["nodes"], "id", draw["parentId"])
+    _, basis = unique(scene["nodes"], "id", "captured-world-basis")
+    _, resource = unique(scene["resources"], "id", draw["resourceId"])
+    asset = "b0605a6a-8344-43ee-a18d-436bad176c9a"
+    scale = [1, 1, 1]
+    origin = [-0.07227212190628052, 1.061997413635254, 37.1617546081543]
+    yaw = 5.008955668017734e-06
+    if (resource.get("asset") != asset or
+            draw["components"]["azure.renderable"]["data"] != {"primitiveIndex": 0, "visible": True} or
+            draw["components"]["azure.transform"]["data"] != {
+                "translation": [0, 0, 0], "rotation": [0, 0, 0], "scale": scale} or
+            parent.get("parentId") != basis["id"] or
+            parent["components"]["azure.transform"]["data"] != {
+                "translation": origin, "rotation": [180, yaw, 180], "scale": scale} or
+            basis.get("parentId") or basis["components"]["azure.transform"]["data"] != {
+                "translation": [0, 0, 0], "rotation": [0, 0, 0], "scale": [-1, 1, 1]}):
+        raise ValueError("Unexpected rear portal mesh or transform")
+
+    identity = "rear-portal-wall-collision"
+    if any(node["id"] == identity for node in scene["nodes"]):
+        raise ValueError("Rear portal wall collision is already installed")
+    # The physics loader consumes the local transform. Bake the captured basis into this root node.
+    scene["nodes"].append({
+        "id": identity,
+        "name": "后门廊墙体碰撞",
+        "resourceId": "",
+        "components": {
+            "azure.transform": {"type": "azure.transform", "version": 1,
+                                "data": {"translation": [-origin[0], origin[1], origin[2]],
+                                         "rotation": [0, yaw, 0], "scale": [1, 1, -1]}},
+            "azure.rigid-body": {"type": "azure.rigid-body", "version": 3,
+                                 "data": {"shape": "mesh", "mesh": asset}},
+            "azure.renderable": {"type": "azure.renderable", "version": 1,
+                                  "data": {"visible": False}},
+        },
+    })
+
+
 def cloth_depth_material(source, scene, mounts):
     """Select the qualified transparent material bound to the playable character."""
     name = "M_actor_laevat_cloth_03"
@@ -257,7 +298,7 @@ def hair_shadow_asset(source, scene, mounts):
     return relative, payload
 
 
-def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False,
+def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
             face_mask_mips=None, rail_contact=False, hair_shadow_depth=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
@@ -282,10 +323,13 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
         apply_logistics_phase(scene, json.loads(logistics_patch.read_bytes()))
     if rear_floor:
         apply_rear_corridor_floor(scene)
+    if rear_wall:
+        apply_rear_portal_wall(scene)
     camera = next(n["components"] for n in scene["nodes"] if n["id"] == "camera")
     follow = camera["azure.third-person-camera"]["data"]
     captured_camera = camera["azure.camera"]["data"]
-    if follow["target"] != "hero" or (not captured_camera["enabled"] and not (rear_floor or rail_contact)):
+    if (follow["target"] != "hero" or
+            (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact))):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
     material_assets = {}
@@ -337,11 +381,12 @@ if __name__ == "__main__":
     parser.add_argument("destination", type=Path, help="New independent project directory")
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
+    parser.add_argument("--rear-wall", action="store_true", help="Install the rear portal wall collider")
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
-                  cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
+                  rear_wall=args.rear_wall, cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth))

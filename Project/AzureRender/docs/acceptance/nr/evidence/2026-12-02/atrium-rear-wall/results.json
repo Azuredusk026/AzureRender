@@ -1,0 +1,375 @@
+{
+  "sourceAtDispatch": "6ad8a7c3f873f20beaad23ab48db43d7dbe13214",
+  "run": "20261202-202503-atrium-rear-wall-823b23",
+  "inputRun": "20261202-172056-atrium-rail-contact-ccac74",
+  "width": 960,
+  "height": 540,
+  "stepHz": 60,
+  "wallMesh": {
+    "path": "content-back/structure/native-b5ed65631b391c9c.glb",
+    "asset": "b0605a6a-8344-43ee-a18d-436bad176c9a",
+    "draw": "exchange-node-17926049248406303-733",
+    "sha256": "25b6eee5967e3fe9e0b3160e74dd153dced03443a131dc1571f92061e34def0f",
+    "triangles": 3224
+  },
+  "productionEntryPoint": "prepare_atrium_controls.py --rear-wall",
+  "batches": {
+    "3838": {
+      "seconds": 106.22,
+      "task": "atrium-rear-wall-baseline"
+    },
+    "3839": {
+      "seconds": 648.2,
+      "task": "atrium-rear-wall-pair"
+    },
+    "3840": {
+      "seconds": 102.25,
+      "task": "atrium-rear-wall-through"
+    }
+  },
+  "railTrajectoryOfflineRecheck": {
+    "referenceBatch": 3800,
+    "frames": 540,
+    "runtimeSHA256": "4914ebeafac466650d0d33f5d7f0f31b2c4cf2bd99a1af77715a626da6977b22",
+    "minimumLensSweepMeters": 0.142239649980425,
+    "minimumCapsuleAxisToRailMeters": 0.3199915621563959
+  },
+  "runs": {
+    "baseline": {
+      "batch": 3838,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "479756cf8eb0d8806d3b47ce8b16fb9023fdca1abf16e293936fcc2ce07f94c0",
+      "routeSHA256": "1d1d34799bf77602e42dfd063db14c54157ad0e3187f10aa839b358f5c62318a",
+      "runtimeSHA256": "7dcab6d320bc4bb503466abed8a954f5779cfc1b4f0b39bc3bd0bcff6978bf8a",
+      "verification": {
+        "approach": "left",
+        "frames": 145,
+        "entrancePlaneZMeters": 32.6913,
+        "maximumZMeters": 33.541290283203125,
+        "capsuleLeadingEdgeClearanceMeters": -1.1499902832031268,
+        "framesPastWallPlane": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145
+        ],
+        "groundedFrames": 139,
+        "finalPosition": [
+          -5.25,
+          1.0356712341308594,
+          33.541290283203125
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 0,
+        "first": null,
+        "last": null
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ],
+      "image": "rtx-baseline-frame-103.png",
+      "imageSHA256": "4e6187ef7f93ae2faf2a8dd59bffdbb126ac891d85cc339630feb454128567f3"
+    },
+    "left": {
+      "batch": 3839,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "8e7d44d629877dbeb8814671b617994bacb357a122630579ae6156d6abd39fb6",
+      "routeSHA256": "1d1d34799bf77602e42dfd063db14c54157ad0e3187f10aa839b358f5c62318a",
+      "runtimeSHA256": "99b5edc8cdc196736bbece44092a57a3d664e59270cfc17060d856a002264706",
+      "verification": {
+        "approach": "left",
+        "frames": 145,
+        "entrancePlaneZMeters": 32.6913,
+        "maximumZMeters": 32.36397171020508,
+        "capsuleLeadingEdgeClearanceMeters": 0.027328289794920135,
+        "framesPastWallPlane": [],
+        "groundedFrames": 139,
+        "finalPosition": [
+          -5.25,
+          1.0356712341308594,
+          32.36397171020508
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 77,
+        "first": 69,
+        "last": 145
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ],
+      "image": "rtx-wall-frame-103.png",
+      "imageSHA256": "6098b53b9859648a431209b88cbe932ff16609027b11eea49a39f1d43bef0476"
+    },
+    "right": {
+      "batch": 3839,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "800ef552d96f6b4896021264d85f202d59f60fc71927f9df971cddd540fa2f67",
+      "routeSHA256": "1d1d34799bf77602e42dfd063db14c54157ad0e3187f10aa839b358f5c62318a",
+      "runtimeSHA256": "5af4db20011e51e7fa3c65800133d01dbd2d72adfe287234846a1462221fdcfe",
+      "verification": {
+        "approach": "right",
+        "frames": 145,
+        "entrancePlaneZMeters": 32.6913,
+        "maximumZMeters": 32.36397171020508,
+        "capsuleLeadingEdgeClearanceMeters": 0.027328289794920135,
+        "framesPastWallPlane": [],
+        "groundedFrames": 139,
+        "finalPosition": [
+          5.25,
+          1.0318025350570679,
+          32.36397171020508
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 77,
+        "first": 69,
+        "last": 145
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "opening": {
+      "batch": 3839,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "c144e74fc41ca8e462e9227c32560783bda6d79db97d76ba91641c167ca71571",
+      "routeSHA256": "1d1d34799bf77602e42dfd063db14c54157ad0e3187f10aa839b358f5c62318a",
+      "runtimeSHA256": "671ba7de0c6bbcf272030749ab7e5e6986aaad18c648de4cec7b705c6bf540e6",
+      "verification": {
+        "approach": "opening",
+        "frames": 145,
+        "entrancePlaneZMeters": 32.6913,
+        "maximumZMeters": 33.46208190917969,
+        "framesPastWallPlane": [
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144,
+          145
+        ],
+        "groundedFrames": 139,
+        "finalPosition": [
+          -1.8759683584335107e-08,
+          1.1355832815170288,
+          33.46208190917969
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 0,
+        "first": null,
+        "last": null
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "intel": {
+      "batch": 3839,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "8e7d44d629877dbeb8814671b617994bacb357a122630579ae6156d6abd39fb6",
+      "routeSHA256": "1d1d34799bf77602e42dfd063db14c54157ad0e3187f10aa839b358f5c62318a",
+      "runtimeSHA256": "178804f1d747b4ce04340ff851e42f684527313cabf41c4769b927eaea886180",
+      "verification": {
+        "approach": "left",
+        "frames": 145,
+        "entrancePlaneZMeters": 32.6913,
+        "maximumZMeters": 32.36397171020508,
+        "capsuleLeadingEdgeClearanceMeters": 0.027328289794920135,
+        "framesPastWallPlane": [],
+        "groundedFrames": 139,
+        "finalPosition": [
+          -5.25,
+          1.0356712341308594,
+          32.36397171020508
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 77,
+        "first": 69,
+        "last": 145
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ],
+      "image": "intel-wall-frame-103.png",
+      "imageSHA256": "537e8137fb0bd165f8d7f4afadaeeb8b21a82ab5762dde34c9f033a27fb184e7"
+    },
+    "through": {
+      "batch": 3840,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "playerSHA256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+      "levelSHA256": "49bbe6b1a3f52b93c3ab9c9015f6457632d7eae27abe0a17d16d82df28d8c170",
+      "routeSHA256": "f7b335b63ca33accd90b6aacb6d50f3da1f00a2c59ef4562659958581ea27e07",
+      "runtimeSHA256": "6c852490e5c96ad4c0b03d1bcd3288cef2f863e641da51bf95f6faaa79bb66e2",
+      "verification": {
+        "firstCorridorFrame": 536,
+        "framesPastFloorEntry": 185,
+        "firstBelowFloorFrame": null,
+        "belowFloorFrames": 0,
+        "minimumFootYMeters": 0.8984999656677246,
+        "maximumZMeters": 40.62425994873047,
+        "levelRevisionsChangedAt": [],
+        "lastFrame": 720,
+        "finalPosition": [
+          -1.7745979903338593e-06,
+          0.8984999656677246,
+          40.62425994873047
+        ],
+        "finalGrounded": true
+      },
+      "cameraInsideControlledCapsule": {
+        "frames": 0,
+        "first": null,
+        "last": null
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ],
+      "image": "rtx-central-frame-570.png",
+      "imageSHA256": "8fafbea360ed58c50ff7e91fa86801124a9abb8f80d6b7a6d9d4692aa7de74d3"
+    }
+  }
+}

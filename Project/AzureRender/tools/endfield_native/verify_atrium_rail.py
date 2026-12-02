@@ -70,25 +70,47 @@ def segment_clearance(start, end, triangles, bounds, margin):
 
 
 def collision_meshes(project):
-    mounts = {m["name"]: project.parent/m["path"] for m in json.loads(project.read_bytes())["mounts"]}
-    level = json.loads((mounts["stage"]/"playable.azurelevel").read_bytes())
+    manifest = json.loads(project.read_bytes())
+    mounts = {m["name"]: project.parent / m["path"] for m in manifest["mounts"]}
+    stage, name = manifest["startupScene"].split(":/", 1)
+    level = json.loads((mounts[stage] / name).read_bytes())
+    mesh_paths_by_id = None
     result = {}
     for node in level["nodes"]:
         components = node.get("components", {})
-        if components.get("azure.rigid-body", {}).get("data", {}).get("shape") != "mesh":
+        body = components.get("azure.rigid-body", {}).get("data", {})
+        if body.get("shape") != "mesh":
             continue
-        transform = components["azure.transform"]["data"]
-        assert transform["translation"] == transform["rotation"] == [0, 0, 0]
-        # PhysicsWorld constructs the Jolt body from this ECS transform.
-        assert transform["scale"] == [1, 1, 1]
-        mount, name = components["azure.rigid-body"]["data"]["mesh"].split(":/")
-        doc, chunks = read_glb(mounts[mount]/name)
+        reference = body["mesh"]
+        if ":/" in reference:
+            mount, name = reference.split(":/", 1)
+            path = mounts[mount] / name
+        else:
+            if mesh_paths_by_id is None:
+                mesh_paths_by_id = {}
+                for root in mounts.values():
+                    for metadata in root.rglob("*.glb.azmeta"):
+                        identity = json.loads(metadata.read_bytes())["id"]
+                        mesh_paths_by_id.setdefault(identity, set()).add(metadata.with_suffix(""))
+            path, = mesh_paths_by_id[reference]
+        doc, chunks = read_glb(path)
         assert len(doc["nodes"]) == 1 and set(doc["nodes"][0]) <= {"mesh", "name"}
         binary = next(data for kind, data in chunks if kind == 0x004e4942)
         primitive, = doc["meshes"][0]["primitives"]
         xyz = _read(doc, binary, primitive["attributes"]["POSITION"], "VEC3", (5126,))
         idx = _read(doc, binary, primitive["indices"], "SCALAR", (5123, 5125))
-        result[name] = xyz[idx.reshape(-1, 3)].astype(float)
+        # Match the local ECS transform and Jolt's Rz * Ry * Rx rotation order.
+        transform = components["azure.transform"]["data"]
+        angles = np.radians(transform.get("rotation", [0, 0, 0]))
+        sx, sy, sz = np.sin(angles)
+        cx, cy, cz = np.cos(angles)
+        rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+        ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+        rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+        vertices = (xyz * transform.get("scale", [1, 1, 1])) @ (rz @ ry @ rx).T
+        vertices += transform.get("translation", [0, 0, 0])
+        key = path.name if path.name not in result else f"{path.name}#{node['id']}"
+        result[key] = vertices[idx.reshape(-1, 3)]
     return result
 
 
