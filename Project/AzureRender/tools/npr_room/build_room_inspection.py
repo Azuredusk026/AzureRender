@@ -2,12 +2,17 @@
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from tools.bind_animation_actions import TRACK, lua, read_json
 
 MOUNT = "inspection"
 VARIANT = "room-inspection"
+POSE_VARIANT = "room-pose-study"
+FIGURE = "room-study-figure"
+FIGURE_ASSET = "engine:/assets_public/resource_validation/game/assets/character.gltf"
+POSE_PAUSE = "room-look-pause"
 LEVELS = ("boot", "asset-load", "entry", "transition", "room")
 CLOCK = "room-inspection-clock"
 MARKER = "room-inspection-marker"
@@ -42,6 +47,44 @@ end
 """
 
 
+
+POSE_DRIVER = """
+local inspection_init, inspection_update = init, update
+local figure, look_paused
+
+local function apply_pose(delta)
+    local rows = {}
+    for _, layer in ipairs(study_layers) do
+        if layer.id ~= "look" or not look_paused then
+            layer.seconds = (layer.seconds + delta) % layer.period
+        end
+        local phase = layer.seconds / layer.period
+        local weight = 1 - math.abs(2 * phase - 1)
+        rows[#rows + 1] = string.format('{"id":"%s","weight":%.9f,"bones":%s}',
+            layer.id, weight, layer.bones_json)
+    end
+    local pose = string.format(
+        '{"schemaVersion":3,"id":"room-study","skeletonFingerprint":"%s","boneLayers":[%s]}',
+        study_fingerprint, table.concat(rows, ","))
+    figure:set("azure.animator", "expression", pose)
+end
+
+function init()
+    inspection_init()
+    figure = assert(self:find("room-study-figure"))
+    look_paused = false
+    for _, layer in ipairs(study_layers) do layer.seconds = 0 end
+    apply_pose(0)
+end
+
+function update(delta)
+    inspection_update(delta)
+    if self:pressed("room-look-pause") then look_paused = not look_paused end
+    apply_pose(delta)
+end
+"""
+
+
 def reference(file):
     return f"{MOUNT}:/{file}"
 
@@ -57,12 +100,40 @@ def one_shot(state, seconds):
             "timeline": [{"from": state, "to": "idle", "afterSeconds": seconds, "publishState": True}]}
 
 
-def install(project, chair_id, window_id):
+def add_pose_study(room, camera, report):
+    fingerprint = report["skeletonFingerprint"]
+    if not fingerprint.startswith("expression-v1-fnv64:"):
+        raise ValueError("Expected a skeleton inspection report for the public figure")
+    paths = {bone["name"]: bone["path"] for bone in report["nodes"]}
+    definitions = []
+    for layer, bone, period, axis, degrees in (
+        ("look", "head", 1.20, 1, 30),
+        ("breath", "spine", .65, 0, 22),
+        ("hand", "right-hand", .90, 2, 18),
+        ("step", "left-foot", 1.45, 0, 14),
+    ):
+        angle = math.radians(degrees) / 2
+        rotation = [0, 0, 0, math.cos(angle)]
+        rotation[axis] = math.sin(angle)
+        bones_json = json.dumps([{"path": paths[bone], "rotation": rotation}], separators=(",", ":"))
+        definitions.append({"id": layer, "period": period, "bones_json": bones_json})
+    room["resources"].append({"id": FIGURE, "asset": FIGURE_ASSET})
+    room["nodes"].append({"id": FIGURE, "resourceId": FIGURE, "parentId": camera, "components": {
+        "azure.animator": component("azure.animator", version=3, asset=reference("figure.json"), state="idle"),
+        "azure.transform": component("azure.transform", translation=[-.26, -.19, -.88],
+                                     rotation=[0, 180, 0], scale=[.18] * 3),
+    }})
+    return ("\nlocal study_fingerprint = " + lua(fingerprint)
+            + "\nlocal study_layers = " + lua(definitions) + "\n" + POSE_DRIVER)
+
+
+def install(project, chair_id, window_id, pose_report=None):
     project = project.resolve(strict=True)
     root = project.parent
     descriptor = read_json(project)
-    variant = root / f"{VARIANT}.azureproject"
-    extension = root / VARIANT
+    variant_name = VARIANT if pose_report is None else POSE_VARIANT
+    variant = root / f"{variant_name}.azureproject"
+    extension = root / variant_name
     if variant.exists() or extension.exists():
         raise FileExistsError(f"Room inspection is already installed: {variant}")
     if descriptor["startupScene"] != "assets:/boot.azurelevel":
@@ -83,7 +154,7 @@ def install(project, chair_id, window_id):
         raise ValueError("The chair requires a live animator with an authored state")
     if "azure.animator" in window or "azure.transform" not in window:
         raise ValueError("Expected a window node with a transform and an available state slot")
-    if CLOCK in nodes or MARKER in nodes or any(asset["id"] == MARKER for asset in room["resources"]):
+    if {CLOCK, MARKER, FIGURE}.intersection(nodes) or any(asset["id"] in {MARKER, FIGURE} for asset in room["resources"]):
         raise ValueError("The room already uses an inspection node or resource ID")
     cameras = [node["id"] for node in room["nodes"] if "azure.camera" in node["components"]
                and node["components"]["azure.camera"]["data"].get("enabled", True)]
@@ -92,13 +163,16 @@ def install(project, chair_id, window_id):
 
     bindings = descriptor["runtime"]["input"]
     used_keys = {key for keys in bindings.values() for key in keys}
-    if any(action in bindings or used_keys.intersection(keys) for action, keys in CONTROL_KEYS.items()):
-        raise ValueError("Inspection keys I and Y must be available")
-    bindings.update(CONTROL_KEYS)
-    descriptor["mounts"].append({"name": MOUNT, "path": VARIANT})
+    controls = dict(CONTROL_KEYS)
+    if pose_report is not None:
+        controls[POSE_PAUSE] = [85]
+    if any(action in bindings or used_keys.intersection(keys) for action, keys in controls.items()):
+        raise ValueError("The requested inspection keys must be available")
+    bindings.update(controls)
+    descriptor["mounts"].append({"name": MOUNT, "path": variant_name})
     descriptor["startupScene"] = reference("boot.azurelevel")
-    descriptor["id"] += "-inspection"
-    descriptor["name"] += " - Room inspection"
+    descriptor["id"] += "-inspection" if pose_report is None else "-pose-study"
+    descriptor["name"] += " - Room inspection" if pose_report is None else " - Room pose study"
 
     window["azure.animator"] = component("azure.animator", version=3, state="locked")
     room["resources"].append({"id": MARKER, "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"})
@@ -119,6 +193,8 @@ def install(project, chair_id, window_id):
                 "events": [{"node": MARKER, "state": "pulse", "time": .10}]}]
     driver = (TRACK.read_text(encoding="utf-8") + "\nlocal window_node = " + lua(window_id)
               + "\nlocal inspection_actions = " + lua(actions) + "\n" + DRIVER)
+    if pose_report is not None:
+        driver += add_pose_study(room, cameras[0], pose_report)
 
     startup = (assets / "startup-flow.lua").read_text(encoding="utf-8")
     for level in LEVELS[:-1]:
@@ -137,6 +213,9 @@ def install(project, chair_id, window_id):
     files = {extension / f"{level}.azurelevel": data for level, data in levels.items()}
     files[extension / "clock.json"] = one_shot("checking", ACTION_SECONDS)
     files[extension / "marker.json"] = one_shot("pulse", PULSE_SECONDS)
+    if pose_report is not None:
+        files[extension / "figure.json"] = {"schemaVersion": 1, "initial": "idle",
+                                            "states": [{"name": "idle", "clip": 0}], "transitions": []}
     files = {path: json.dumps(data, ensure_ascii=False) + "\n" for path, data in files.items()}
     files[extension / "driver.lua"] = driver
     files[extension / "startup-flow.lua"] = startup
@@ -162,5 +241,7 @@ if __name__ == "__main__":
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--chair", required=True)
     parser.add_argument("--window", required=True)
+    parser.add_argument("--pose-rig-report", type=Path)
     args = parser.parse_args()
-    print(install(args.project, args.chair, args.window))
+    pose_report = read_json(args.pose_rig_report) if args.pose_rig_report else None
+    print(install(args.project, args.chair, args.window, pose_report))

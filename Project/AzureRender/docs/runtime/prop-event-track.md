@@ -47,3 +47,14 @@
 椅子条件读取场景中已有的动画状态。
 窗节点的就绪状态由房间检查脚本管理。
 窗扇和杯子的动画槽位待接入。
+
+## 房间姿态预览
+
+`room-pose-study.azureproject` 使用同一集成房间和检查动作。
+房间中的自有角色采用基础动作和四个命名骨骼层。
+按 **U** 暂停或继续头部层。继续时沿用暂停时的相位。
+基础动作、其余骨骼层及检查标记随固定步推进。
+
+装配工具的 `--pose-rig-report` 接收自有角色的骨架报告。
+使用 `AzureExpressionPoseTests --inspect` 检查 `assets_public/resource_validation/game/assets/character.gltf`。
+将输出报告传给装配工具。回放工具通过 `--check-layers` 检验各层时序。
