@@ -1,0 +1,162 @@
+{
+  "inputSHA256": {
+    "player": "ca2d060af1219b1c5f922c96c98bac3f3c3a4d105137a88b1d2abafd25775343",
+    "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+    "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711"
+  },
+  "runs": {
+    "reference-first": {
+      "reference": true,
+      "pipelines": 0,
+      "selections": 0,
+      "fallback": "disabled",
+      "gpuP95Ms": 36.6298832,
+      "gpuAverageMs": 29.431350666666667,
+      "cpuWorkP95Ms": 7.1875750000008995,
+      "environmentErrors": [
+        "run observation 21: software thermal slowdown is active",
+        "run observation 22: driver relative thermal headroom is insufficient",
+        "run observation 22: software thermal slowdown is active",
+        "run observation 23: driver relative thermal headroom is insufficient",
+        "run observation 23: software thermal slowdown is active",
+        "run observation 24: software thermal slowdown is active"
+      ],
+      "screenshots": {
+        "110": "df20a2d35a57af2fa5397e0b26bae851f0b9bcb213aa2615cc225e33651032a3",
+        "240": "7005ea6b04192f44f8171c68f7755044fcd96b550c2c3c07681f241db7b1a78b",
+        "420": "047b8ac8d4827408cd8803c02bc90dbb84e14e95a389374d46f901907c8b0f96"
+      },
+      "outputSHA256": {
+        "command.json": "e99bfb811324cadf3c649500c86881a779fb6d4cae831a254b45e317d8121c8b",
+        "runtime.json": "dd851892a9b1bc883572908f9d599d803325dadae5528fa3eee3d8a0a06947cf",
+        "timing.json": "742cd1e5c13d0500ae27f9a855a98a6d765b9aeabc82a4f61716d157f2795541",
+        "timing.csv": "b236919c798de0b9863bb0d1b7b112b9cc5532665188d86f9f256b0a32d48ec5",
+        "device.json": "4217355c3987772b060f345a01a434029297cde0a82d872ea6d5311cfd69cee5",
+        "validation.json": "5a064178e3310233fd86f1bc6584534acafeade6c44c050da778680d12840f60"
+      }
+    },
+    "candidate": {
+      "reference": false,
+      "pipelines": 108,
+      "selections": 306852,
+      "fallback": "ready",
+      "gpuP95Ms": 31.984247999999997,
+      "gpuAverageMs": 26.249383133333332,
+      "cpuWorkP95Ms": 6.907270000001272,
+      "environmentErrors": [
+        "run observation 26: driver relative thermal headroom is insufficient",
+        "run observation 26: software thermal slowdown is active",
+        "run observation 27: driver relative thermal headroom is insufficient",
+        "run observation 28: software thermal slowdown is active"
+      ],
+      "screenshots": {
+        "110": "df20a2d35a57af2fa5397e0b26bae851f0b9bcb213aa2615cc225e33651032a3",
+        "240": "7005ea6b04192f44f8171c68f7755044fcd96b550c2c3c07681f241db7b1a78b",
+        "420": "047b8ac8d4827408cd8803c02bc90dbb84e14e95a389374d46f901907c8b0f96"
+      },
+      "outputSHA256": {
+        "command.json": "07c297b20a31beb3ffd3833fc72529a0d3618cc057351473bbeffdfd766aefca",
+        "runtime.json": "2e4688ff1da6f12a3b4f74e035679dd539b961c3dc2a3134dd31674ab27107c2",
+        "timing.json": "131d5b2b31c3dd23196064b124a37380413e0387e0c2aa0c47d119403593a4e7",
+        "timing.csv": "5902cd3098195291fa8f7c93aa55f0a4181a5cc76f78c9c33170e573b9b80679",
+        "device.json": "febf7b61bc36483ca1af428fc931710824d96739c84fe1ab5163e7c5d1c4ff5d",
+        "validation.json": "f6bee1dc3bcc0d05c9687f2a82615447f220a5707103fad8aeed0daf0a9daca5"
+      }
+    },
+    "reference-last": {
+      "reference": true,
+      "pipelines": 0,
+      "selections": 0,
+      "fallback": "disabled",
+      "gpuP95Ms": 36.9066128,
+      "gpuAverageMs": 29.533538266666667,
+      "cpuWorkP95Ms": 7.595024999999696,
+      "environmentErrors": [
+        "run observation 17: software thermal slowdown is active",
+        "run observation 18: software thermal slowdown is active",
+        "run observation 19: driver relative thermal headroom is insufficient",
+        "run observation 19: software thermal slowdown is active",
+        "run observation 20: software thermal slowdown is active"
+      ],
+      "screenshots": {
+        "110": "df20a2d35a57af2fa5397e0b26bae851f0b9bcb213aa2615cc225e33651032a3",
+        "240": "7005ea6b04192f44f8171c68f7755044fcd96b550c2c3c07681f241db7b1a78b",
+        "420": "2866b7535671e826bf79d6d73296f6168193fa42347830aa5ef6bcf0dd3b8221"
+      },
+      "outputSHA256": {
+        "command.json": "25d7b1ee9238120bdbfead5da6bce053f73137969e39c8103beaf64bdeae3b57",
+        "runtime.json": "eb6e123d4cd837a1c252b0953feefa75d68383d10a1752bce6a9af51c762e53e",
+        "timing.json": "403a7e7c3ce6929fbcf39786236f9de62fc805cbf0299dd4ca82584b91a86efd",
+        "timing.csv": "ce8d55525376e035d6f5d21cd886041836618cfdb80978dcf4c2c158a2f38671",
+        "device.json": "7003406fbcb8c99c926e0688d60e5f4fa446471299a7d8ab1a5a4a156b9bedb0",
+        "validation.json": "08f0443511dc021bf3c549648305fd81d21437a75f2f00ec3521aafdf3277e24"
+      }
+    }
+  },
+  "images": {
+    "110": {
+      "candidateExact": true,
+      "referenceRepeatExact": true
+    },
+    "240": {
+      "candidateExact": true,
+      "referenceRepeatExact": true
+    },
+    "420": {
+      "candidateExact": true,
+      "referenceRepeatExact": false
+    }
+  },
+  "warmupFrames": 300,
+  "sampledFrames": 480,
+  "run": "build/runs/20261202-184640-atrium-computed-material-pair-99ba03",
+  "sourceBase": "85f66521f3ba3e75f5d9b9dd55bf5d3436e51c34",
+  "redBatch": 3813,
+  "buildBatch": 3814,
+  "referenceFirstBatch": 3815,
+  "continuedBatch": 3816,
+  "standardRestoreBatch": 3817,
+  "testCasesPassed": [
+    "AzureRender.ComputedMaterialView",
+    "AzureRender.ComputedMaterialDepthPolicyRecording"
+  ],
+  "shaderCatalog": {
+    "maximumPrograms": 1015,
+    "selected": [
+      "mesh_object_bindless_clipmap_field_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_early_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_early_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_lighting_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_lighting_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_early_lighting_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_early_lighting_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_coverage_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_early_coverage_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_early_coverage_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_lighting_coverage_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_lighting_coverage_viewquad.frag.spv",
+      "mesh_object_bindless_clipmap_field_early_lighting_coverage_viewquad.frag.spv",
+      "character_snapshot_object_bindless_clipmap_field_early_lighting_coverage_viewquad.frag.spv"
+    ]
+  },
+  "width": 1920,
+  "height": 1080,
+  "fixedStepHz": 60,
+  "stateDifferences": {
+    "candidate": {
+      "loading": 331
+    },
+    "referenceLast": {
+      "loading": 165
+    }
+  },
+  "repeatFrame420": {
+    "changedPixels": 12,
+    "maxChannelDifference": 6
+  },
+  "adoption": "isolated",
+  "candidatePatchSHA256": "c2ba2947195516c5fe8ef446f6e0e138b618449e5b33358d2549da1ce13be9d8"
+}
