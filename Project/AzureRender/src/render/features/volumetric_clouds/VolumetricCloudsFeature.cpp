@@ -134,11 +134,15 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
         color_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
         distance_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32G32B32A32_SFLOAT);
     }
-    if(!rawColor_)rawColor_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
-    const auto raw=rawColor_->import(graph,"clouds.fresh-radiance");
     const auto prior=reflection?reflection->radiance:color_[last_]->import(graph,"clouds.prior-color");
     const auto priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
     const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
+    const bool resolveHistory=frame_.temporal[0]>0.F;
+    auto marchColor=current;
+    if(resolveHistory){
+        if(!rawColor_)rawColor_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
+        marchColor=rawColor_->import(graph,"clouds.fresh-radiance");
+    }
     const auto depth=graph.imageView(res.depth);
     frame_.temporal[3]=sky?1.F:0.F;
     const auto& mapped=parameters_.at(slot)->value();
@@ -146,7 +150,7 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     marchSets_->image(slot,8,sky?sky->view:prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     marchSets_->image(slot,4,prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);marchSets_->image(slot,5,priorDepth.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,6,raw.view);marchSets_->image(slot,7,dist.view);
+    marchSets_->image(slot,6,marchColor.view);marchSets_->image(slot,7,dist.view);
     auto march=graph.addCommandPass("clouds.ray-march",[this,slot,half](auto& cmd){
         marchKernel_->dispatch(cmd,0,marchSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
     });
@@ -156,21 +160,23 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
         graph.use(march,input,RenderGraphUsage::ComputeSampled,false);
     graph.use(march,sky?sky->resource:prior.resource,RenderGraphUsage::ComputeSampled,false);
     graph.use(march,res.depth,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,raw.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
+    graph.use(march,marchColor.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
     const auto readOnly=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    temporalSets_->image(slot,1,raw.view,nearest_->get(),readOnly);
-    temporalSets_->image(slot,2,dist.view,nearest_->get(),readOnly);
-    temporalSets_->image(slot,3,prior.view,linear_->get(),readOnly);
-    temporalSets_->image(slot,4,priorDepth.view,nearest_->get(),readOnly);
-    temporalSets_->image(slot,5,current.view);
-    auto resolve=graph.addCommandPass("clouds.temporal-resolve",[this,slot,half](auto& cmd){
-        temporalKernel_->dispatch(cmd,0,temporalSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
-    });
-    graph.setQueue(resolve,RenderGraphQueue::AsyncCompute);
-    graph.use(resolve,fields.parameters,RenderGraphUsage::Storage,false);
-    for(auto input:{raw.resource,dist.resource,prior.resource,priorDepth.resource})
-        graph.use(resolve,input,RenderGraphUsage::ComputeSampled,false);
-    graph.use(resolve,current.resource,RenderGraphUsage::Storage,true);
+    if(resolveHistory){
+        temporalSets_->image(slot,1,marchColor.view,nearest_->get(),readOnly);
+        temporalSets_->image(slot,2,dist.view,nearest_->get(),readOnly);
+        temporalSets_->image(slot,3,prior.view,linear_->get(),readOnly);
+        temporalSets_->image(slot,4,priorDepth.view,nearest_->get(),readOnly);
+        temporalSets_->image(slot,5,current.view);
+        auto resolve=graph.addCommandPass("clouds.temporal-resolve",[this,slot,half](auto& cmd){
+            temporalKernel_->dispatch(cmd,0,temporalSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+        });
+        graph.setQueue(resolve,RenderGraphQueue::AsyncCompute);
+        graph.use(resolve,fields.parameters,RenderGraphUsage::Storage,false);
+        for(auto input:{marchColor.resource,dist.resource,prior.resource,priorDepth.resource})
+            graph.use(resolve,input,RenderGraphUsage::ComputeSampled,false);
+        graph.use(resolve,current.resource,RenderGraphUsage::Storage,true);
+    }
     if(!compositePass_)compositePass_=std::make_unique<FeatureColorPass>(context,"blackhole.vert","cloud_composite.frag",compositeSets_->layout(),false);
     compositeSets_->image(slot,0,current.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);compositeSets_->image(slot,1,dist.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     compositeSets_->image(slot,2,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
