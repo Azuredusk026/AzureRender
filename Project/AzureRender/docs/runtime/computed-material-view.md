@@ -46,9 +46,15 @@
 
 构建选项为 `AZURE_ENABLE_COMPUTED_MATERIAL_VIEW`。
 默认值为 `OFF`，标准构建采用参考族。
-显式设置为 `ON` 时构建 128 份候选程序。
-程序总数须满足 1024 份目录上限。
+启用时，`AZURE_COMPUTED_MATERIAL_VIEW_PROFILE` 的默认值为 `clipmap-probe-field-object-shadows`。
+该配置为主颜色和不透明快照各编译八份程序，覆盖提前深度、照明及覆盖策略的组合。
+渲染器仅在级联辐照度剪贴图、局部探针场及对象阴影均已就绪时准备这些管线。
+照明条件缺失时使用参考管线，诊断字段 `computedMaterialViewFallback` 记录 `lighting-profile`。
+显式选择 `all` 可请求包含 128 份程序的实验配置。每种配置的程序总数均须满足 1024 份目录上限。
 实验缓存及隔离专用构建按各自程序配置装配。
+
+中庭配置的 Release 目录包含 1015 份程序。公共立方体覆盖常规深度、关闭深度和参考相机三种回退条件。
+构建、程序选择及资源释放见[有界配置验证收据](../acceptance/nr/evidence/2026-12-03/atrium-computed-material-bounded-l1.json)。
 
 环境变量 `AZURE_DISABLE_COMPUTED_MATERIAL_VIEW=1` 选择参考实现。
 该控制用于同一宿主的成对测量与诊断。

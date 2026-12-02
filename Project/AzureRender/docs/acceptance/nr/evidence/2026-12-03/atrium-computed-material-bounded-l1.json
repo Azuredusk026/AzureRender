@@ -1,0 +1,30 @@
+{
+  "window": 48,
+  "sourceBase": "e01c4050021d2f0b94efd15553bc1fd703f31ae8",
+  "level": "L1",
+  "batch": 3873,
+  "run": "build/runs/20261203-010155-atrium-computed-material-bounded-5b6c12",
+  "resultsSha256": "593eb67521e0b3553c26d30edef06962321f8f2c342e9cc628a1d023705161ec",
+  "logSha256": "92723cd8edb8de1092e4678caf22fd4e5b40f94174a2cf38a582e95c80a80feb",
+  "profile": "clipmap-probe-field-object-shadows",
+  "programs": {"base": 999, "main": 8, "snapshot": 8, "enabled": 1015, "limit": 1024, "restoredCatalog": 999, "restoredSpvFiles": 999},
+  "ctest": {"AzureRender.ComputedMaterialView": "passed", "AzureRender.ComputedMaterialDepthPolicyRecording": "passed"},
+  "selector": {"canonicalPoliciesChecked": 128, "boundedMatches": 16, "deviceAndPolicyFallbacks": 8},
+  "recording": {
+    "asset": "assets_public/scene_inspector/assets/cube.gltf",
+    "backend": "NullRhi",
+    "capabilityDevice": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "cases": [
+      {"depth": true, "referenceCamera": false, "fallback": "lighting-profile"},
+      {"depth": false, "referenceCamera": false, "fallback": "depth-test-disabled"},
+      {"depth": true, "referenceCamera": true, "fallback": "lighting-profile"}
+    ],
+    "allCases": {"preparedPipelines": 0, "selections": 0, "liveImagesAfterUnload": 0, "liveBuffersAfterUnload": 0},
+    "validationErrors": 0
+  },
+  "seconds": {"planned": 180, "configure": 88.719, "incrementalBuild": 63.516, "ctestCommand": 5.687, "restoreSharedConfigure": 46.141, "dispatchTotal": 206.375},
+  "storage": {"plannedBytes": 100663296, "managedRunSingleLinkAllocatedBytes": 7516184, "preservedSpvFileBytes": 7450832, "positiveTargetFileGrowthBeforeMovingSpvBytes": 7490788},
+  "priorBatch": {"id": 3872, "seconds": 86.282, "result": "stopped during directory inventory before configure or build"},
+  "actualSceneEvidence": "../2026-12-02/atrium-computed-material-pair.json",
+  "newPlayerTiming": false
+}

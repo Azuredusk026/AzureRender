@@ -21,7 +21,10 @@ constexpr bool computedMaterialViewEligible(const ComputedMaterialViewCapabiliti
 }
 // Only the canonical single-sample bindless resource policies have aliases.
 // Unknown/custom names retain their original program and diagnostics.
-inline std::optional<std::string> computedMaterialViewProgram(std::string path){
+enum class ComputedMaterialViewProfile { All, ClipmapProbeFieldObjectShadows };
+
+inline std::optional<std::string> computedMaterialViewProgram(
+    std::string path, ComputedMaterialViewProfile profile = ComputedMaterialViewProfile::All) {
     const auto slash=path.find_last_of("/\\");
     const auto start=slash==std::string::npos?0:slash+1;
     std::string_view name(path.data()+start,path.size()-start);
@@ -30,7 +33,15 @@ inline std::optional<std::string> computedMaterialViewProgram(std::string path){
     name.remove_suffix(ending.size());
     bool found=false;
     for(const auto prefix:{std::string_view("character_snapshot_object_bindless"),std::string_view("character_snapshot_bindless"),std::string_view("mesh_object_bindless"),std::string_view("mesh_bindless")}){
-        if(name.substr(0,prefix.size())==prefix){name.remove_prefix(prefix.size());found=true;break;}
+        if (name.substr(0, prefix.size()) != prefix) continue;
+        name.remove_prefix(prefix.size());
+        constexpr std::string_view clipmapProbeField = "_clipmap_field";
+        if (profile == ComputedMaterialViewProfile::ClipmapProbeFieldObjectShadows &&
+            (prefix.find("_object_") == std::string_view::npos ||
+             name.substr(0, clipmapProbeField.size()) != clipmapProbeField))
+            return std::nullopt;
+        found = true;
+        break;
     }
     if(!found)return std::nullopt;
     for(const auto suffix:{std::string_view("_clipmap"),std::string_view("_field"),std::string_view("_early"),std::string_view("_lighting"),std::string_view("_coverage")})

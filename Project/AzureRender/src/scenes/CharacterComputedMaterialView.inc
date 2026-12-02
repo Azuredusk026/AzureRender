@@ -8,6 +8,12 @@ void CharacterSceneRenderer::initializeComputedMaterialView(const RenderContext&
     const char* disabled=std::getenv("AZURE_DISABLE_COMPUTED_MATERIAL_VIEW");
     if(disabled&&std::string_view(disabled)=="1"){computedMaterialViewFallback_="disabled";return;}
     if(!context.depthTestEnabled){computedMaterialViewFallback_="depth-test-disabled";return;}
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW_CLIPMAP_PROBE_FIELD_OBJECT_SHADOWS)
+    if (!irradianceClipmapActive_ || !probeFieldActive_ || !objectShadowPrepared_) {
+        computedMaterialViewFallback_ = "lighting-profile";
+        return;
+    }
+#endif
     auto& caps=computedMaterialViewCapabilities_;
     caps.quadControl=context.fragmentQuadControl;
     caps.bindless=bindlessTextures_;caps.singleSample=context.rasterizationSamples==VK_SAMPLE_COUNT_1_BIT;
@@ -26,7 +32,12 @@ void CharacterSceneRenderer::prepareComputedMaterialViewPipeline(VkPipeline orig
     if(desc.alphaBlend||!desc.depthTest||(desc.depthCompare!=VK_COMPARE_OP_LESS&&desc.depthCompare!=VK_COMPARE_OP_LESS_OR_EQUAL&&desc.depthCompare!=VK_COMPARE_OP_EQUAL))return;
     if(!computedMaterialViewEligible(computedMaterialViewCapabilities_,{1,0,0,1,2}))return;
     const auto source=std::find_if(materialUvShaderPaths_.begin(),materialUvShaderPaths_.end(),[&](const auto& item){return item.first==desc.fragmentShader;});
-    const auto path=source!=materialUvShaderPaths_.end()?computedMaterialViewProgram(source->second):std::nullopt;
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW_CLIPMAP_PROBE_FIELD_OBJECT_SHADOWS)
+    constexpr auto profile = ComputedMaterialViewProfile::ClipmapProbeFieldObjectShadows;
+#else
+    constexpr auto profile = ComputedMaterialViewProfile::All;
+#endif
+    const auto path=source!=materialUvShaderPaths_.end()?computedMaterialViewProgram(source->second,profile):std::nullopt;
     if(!path)return;
     unsigned fixedClass=UINT32_MAX;
     bool ordinary=false;

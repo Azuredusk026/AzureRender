@@ -196,7 +196,7 @@ set_tests_properties(AzureRender.MultisampleGpu PROPERTIES LABELS gpu RUN_SERIAL
 add_executable(AzureMaterialViewDeterminismGpuTests tests/MaterialViewDeterminismGpuTests.cpp)
 target_link_libraries(AzureMaterialViewDeterminismGpuTests PRIVATE AzureRenderCore)
 target_compile_definitions(AzureMaterialViewDeterminismGpuTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-target_compile_definitions(AzureMaterialViewDeterminismGpuTests PRIVATE AZURE_TEST_COMPUTED_MATERIAL_VIEW=$<BOOL:${AZURE_COMPUTED_MATERIAL_VIEW_AVAILABLE}>)
+target_compile_definitions(AzureMaterialViewDeterminismGpuTests PRIVATE AZURE_TEST_COMPUTED_MATERIAL_VIEW=$<BOOL:${AZURE_COMPUTED_MATERIAL_VIEW_ALL_PROGRAMS}>)
 add_dependencies(AzureMaterialViewDeterminismGpuTests AzureRenderShaders)
 # Each cell independently rebuilds three renderers and compares its complete readback sequence.
 function(add_material_view_gpu_matrix test_name output_name mode_argument last_lighting timeout)

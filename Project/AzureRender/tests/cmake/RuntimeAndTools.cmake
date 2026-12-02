@@ -439,7 +439,10 @@ target_link_libraries(AzureComputedMaterialViewTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.ComputedMaterialView COMMAND AzureComputedMaterialViewTests)
 add_executable(AzureComputedMaterialDepthPolicyRecordingTests tests/ComputedMaterialDepthPolicyRecordingTests.cpp)
 target_link_libraries(AzureComputedMaterialDepthPolicyRecordingTests PRIVATE AzureRenderCore)
-target_compile_definitions(AzureComputedMaterialDepthPolicyRecordingTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}" AZURE_TEST_COMPUTED_MATERIAL_VIEW=$<BOOL:${AZURE_COMPUTED_MATERIAL_VIEW_AVAILABLE}>)
+target_compile_definitions(AzureComputedMaterialDepthPolicyRecordingTests PRIVATE
+    AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    AZURE_TEST_COMPUTED_MATERIAL_VIEW=$<BOOL:${AZURE_COMPUTED_MATERIAL_VIEW_ALL_PROGRAMS}>
+    AZURE_TEST_BOUNDED_COMPUTED_MATERIAL_VIEW=$<BOOL:${AZURE_COMPUTED_MATERIAL_VIEW_BOUNDED_PROGRAMS}>)
 add_dependencies(AzureComputedMaterialDepthPolicyRecordingTests AzureRenderShaders)
 if(MSVC)
     target_link_options(AzureComputedMaterialDepthPolicyRecordingTests PRIVATE /INCREMENTAL:NO "$<$<CONFIG:Debug>:/DEBUG:NONE>" "$<$<CONFIG:Debug>:/OPT:NOREF>" "$<$<CONFIG:Debug>:/OPT:NOICF>")

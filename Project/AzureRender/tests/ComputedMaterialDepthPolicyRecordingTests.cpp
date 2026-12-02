@@ -41,6 +41,11 @@ int main(int argc,char** argv)try{
             require(data.at("computedMaterialViewPipelines").get<unsigned>()<=8,"Specialized material preparation exceeds the active policy combinations");
         }
         else require(data.at("computedMaterialViewPipelines")==0&&!data.at("computedMaterialViewFrameEligible").get<bool>(),"Depth-disabled, reference-camera or unqualified view must retain reference pipelines");
+        if (AZURE_TEST_BOUNDED_COMPUTED_MATERIAL_VIEW) {
+            require(data.at("computedMaterialViewFallback") == (depth ? "lighting-profile" : "depth-test-disabled"),
+                    "The bounded profile must record the reason for retaining the cube reference pipeline");
+            require(data.at("computedMaterialViewSelectionsTotal") == 0, "The cube must use only reference pipelines");
+        }
     }
     require(host->errors.load()==0,"Capability fixture must have no Vulkan validation messages");
     report["status"]="passed";report["validationErrors"]=host->errors.load();std::ofstream(output/"results.json")<<report.dump(2)<<'\n';
