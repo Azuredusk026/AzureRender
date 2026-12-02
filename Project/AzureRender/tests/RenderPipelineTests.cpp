@@ -1,5 +1,6 @@
 #include "extensions/RenderPipeline.hpp"
 #include "render/RenderViewService.hpp"
+#include "render/features/EnvironmentLighting.hpp"
 #include "rhi/NullRhi.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -378,6 +379,72 @@ SampleRecording captureView(const RenderContext& context, RenderViewService::Fac
     return result;
 }
 
+void cloudReflectionLighting(const RenderContext& context) {
+    RenderViewService views(context, [](const std::string& renderer) {
+        return BuiltinRendererCatalog::createPipeline({renderer, {"environment.atmosphere",
+            "environment.fft-ocean", "environment.volumetric-clouds"}});
+    }, [] {});
+    RenderViewDescriptor descriptor;
+    descriptor.rendererId="sample";
+    descriptor.extent={64,48};
+    descriptor.settings.antiAliasing=0;
+    descriptor.useFrameScene=true;
+    const auto handle=views.create(descriptor);
+
+    AtmosphereComponent atmosphere;
+    atmosphere.enabled=true;
+    const EnvironmentSun fallback;
+    atmosphere.sunDirection=fallback.direction;
+    atmosphere.solarIrradiance=fallback.irradiance;
+    std::uint64_t serial=0;
+    auto checkFrame=[&](bool expected,const char* reason) {
+        auto components=std::make_shared<scene::RenderComponentSet>();
+        components->values.emplace(AtmosphereComponent::kTypeId,atmosphere);
+        auto snapshot=std::make_shared<scene::SceneDescription>();
+        snapshot->nodes.emplace_back().renderComponents=components;
+        SceneFrameData frame;
+        frame.sceneSnapshot=snapshot;
+        frame.timeSeconds=double(++serial)/60.;
+        RenderGraph graph;
+        views.request(handle);
+        views.schedule(graph,frame,context,serial);
+        std::string error;
+        if(!graph.compile(error)) throw std::runtime_error(error);
+        const auto& passes=graph.passes();
+        auto surface=std::find_if(passes.begin(),passes.end(),[](const auto& pass) {
+            return pass.name=="ocean.projected-grid";
+        });
+        require(surface!=passes.end(),"The composed view must draw the ocean");
+        const bool readsPrior=std::any_of(surface->uses.begin(),surface->uses.end(),[&](const auto& use) {
+            return !use.write && graph.resources().at(use.resource).name=="clouds.prior-color";
+        });
+        require(readsPrior==expected,reason);
+        const bool resolves=std::any_of(passes.begin(),passes.end(),[](const auto& pass) {
+            return pass.name=="clouds.temporal-resolve";
+        });
+        require(resolves==expected,"Cloud resolve and water must agree on lighting history");
+        rhi::NullCommandRecorder recorder;
+        graph.execute(&recorder);
+        require(views.submitted(serial),"Cloud history frame was not submitted");
+        views.complete(serial);
+    };
+    checkFrame(false,"A new ocean view has no cloud reflection history");
+    checkFrame(true,"Stable atmosphere must reuse the previous clouds");
+    atmosphere.rayleighScaleHeightMeters*=.9F;
+    checkFrame(false,"Water sampled old cloud lighting while optical tables rebuilt");
+    checkFrame(true,"Water must recover after the new optical tables were submitted");
+    atmosphere.enabled=false;
+    checkFrame(false,"Water reused atmospheric cloud lighting after atmosphere was disabled");
+    checkFrame(true,"Standalone clouds must provide reflection history");
+    atmosphere.enabled=true;
+    checkFrame(false,"Water reused standalone cloud lighting after atmosphere was enabled");
+    checkFrame(true,"Water must recover after atmospheric clouds were submitted");
+    views.release(handle);
+    views.complete(serial);
+    const auto allocated=context.allocator->statistics();
+    require(allocated.liveBuffers==0 && allocated.liveImages==0,"Cloud reflection fixture leaked resources");
+}
+
 void existingSampleFeatures(const std::string& shaders) {
     rhi::NullRhi backend;
     RenderContext context;
@@ -390,6 +457,7 @@ void existingSampleFeatures(const std::string& shaders) {
     context.depthFormat = context.shadowFormat = VK_FORMAT_D32_SFLOAT;
     context.shadowMapSize = 32;
     context.maxFramesInFlight = 1;
+    cloudReflectionLighting(context);
 
     const auto catalog = BuiltinRendererCatalog::createRegistry();
     const auto standard = [&catalog](const std::string& id) { return catalog.create(id); };

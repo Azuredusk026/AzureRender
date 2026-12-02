@@ -14,6 +14,7 @@ inline constexpr RenderGraphKey<CloudNoiseVolumes> cloudNoiseVolumes{"environmen
 struct CloudReflection {
     FeatureImageBinding radiance;
     internal::Matrix4 viewProjection;
+    bool usedAtmosphere{};
 };
 inline constexpr RenderGraphKey<CloudReflection> cloudReflection{"environment.cloud-reflection"};
 struct CloudShadowBinding : FeatureImageBinding { float spanMeters,heightMeters; };

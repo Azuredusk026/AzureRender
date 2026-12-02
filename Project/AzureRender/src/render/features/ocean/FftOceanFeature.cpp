@@ -143,6 +143,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     const auto* light=board.find(atmosphereLighting);
     const auto* shadow=board.find(cloudGroundShadow);
     const auto* reflection=board.find(cloudReflection);
+    if (reflection && !canReuseAtmosphereLighting(reflection->usedAtmosphere,light)) reflection=nullptr;
     if(!drawBindings_){
         const auto both=VkShaderStageFlags(VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT);
         const std::vector<rhi::DescriptorBindingDesc> fields{{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_VERTEX_BIT},

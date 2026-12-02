@@ -115,7 +115,7 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
     graph.use(pass,fields.parameters,RenderGraphUsage::Storage,false);
     graph.use(pass,shadow.resource,RenderGraphUsage::Storage,true);
     if(reuse && color_[last_])
-        board.publish(cloudReflection,CloudReflection{color_[last_]->import(graph,"clouds.prior-color"),previous_.vp});
+        board.publish(cloudReflection,CloudReflection{color_[last_]->import(graph,"clouds.prior-color"),previous_.vp,previous_.temporal[3]>.5F});
     board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail,fields.weather});
     board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters});
 }
@@ -138,7 +138,7 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     const auto priorDepth=distance_[last_]->import(graph,"clouds.prior-distance");
     const auto current=color_[next]->import(graph,"clouds.color"),dist=distance_[next]->import(graph,"clouds.distance");
     frame_.temporal[3]=lighting?1.F:0.F;
-    if (frame_.temporal[3]!=previous_.temporal[3] || (lighting && lighting->opticalTablesChanged))
+    if (!canReuseAtmosphereLighting(previous_.temporal[3]>.5F,lighting))
         frame_.temporal[0]=0.F;
     frame_.atmosphereShell=lighting?lighting->planetRadiusAndHeight:std::array<float,2>{};
     const bool resolveHistory=frame_.temporal[0]>0.F;

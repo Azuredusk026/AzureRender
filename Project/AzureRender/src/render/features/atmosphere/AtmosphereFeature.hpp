@@ -15,6 +15,9 @@ struct AtmosphereLighting {
     std::array<float,2> planetRadiusAndHeight;
     bool opticalTablesChanged{};
 };
+inline bool canReuseAtmosphereLighting(bool previouslyEnabled,const AtmosphereLighting* current) noexcept {
+    return previouslyEnabled==(current!=nullptr) && (!current || !current->opticalTablesChanged);
+}
 inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
 
 class AtmosphereFeature final : public IExecutableRenderFeature {
