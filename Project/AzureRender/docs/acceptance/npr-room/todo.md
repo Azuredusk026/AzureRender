@@ -23,9 +23,24 @@ Windows 行为依据 Recovery 的 `FacilityTodo`、`TodoListData` 和 `TodoData`
 | 启动回归 | `6003c50f976f6790b511ecf03798d29b4ab4723b1f4fb3ecd3573ef06a846ca2` |
 | CoreCLR 验证 | `ca1a17f902416a5e45ab0c1c8e8efc217bd3b854a1d651718b50797cbe007860` |
 
+## 整合房间待办控制器
+
+整合工程通过 `room-todo` 节点加载 `assets:/todo.lua`。
+正常关闭 Player 时，控制器按面板校验规则提交待办草稿。
+装配工具校验资源挂载、场景绑定及输入动作。
+控制器以原子替换写入，沿用现有资源标识。
+
+批次 3785 使用活动 Release 的四个独立 Player。
+标题、任务正文和到期日均通过正常关窗及重开验证。
+较新内容和较新外层版本的存档均保留原字节。
+四次退出的缓冲区和图像均归零。
+[整合工程收据](evidence/2026-12-02/room-todo-exit-release.json)记录输入和回放结果。
+
 ## 复验
 
 ```powershell
+python -B -m tools.npr_room.build_todo_room --room $integratedRoom --refresh-controller
+python -B tools/npr_room/test_integrated_todo_player.py --player $player --project $integratedRoomProject --resources $resources --output $integratedTodoReplay
 python -B -m tools.npr_room.build_todo_room --room $splashRoom --source $unitySource --audio-playback $audioPlayback --output $todoRoom
 python -B tools/npr_room/test_pomodoro_runtime.py --lua $luaDll
 python -B tools/npr_room/test_todo_player.py --player $player --project $todoRoomProject --resource-root $resources --output $todoReplay

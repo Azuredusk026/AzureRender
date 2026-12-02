@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-02",
+  "project": "assets_private/npr-room-dev/room-tools-integrated/project.azureproject",
+  "publishedPlayerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "inputRoute": "Player validation channel to RmlUi",
+  "controller": "assets:/todo.lua",
+  "controllerResourceId": "4c2f5069-0688-4f56-a17a-df1b9bb6e607",
+  "saveSlot": "todo",
+  "batch": 3785,
+  "exitCode": 0,
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "inputsSHA256": {
+    "project.azureproject": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+    "assets/room.azurelevel": "7224a040ba98a76fc80ee7ab6875646de9671867e82a3351a27f87c052c54924",
+    "assets/timer.rml": "35d43b15791609421c8eb64affee4874ca891d1363fed7d97eaa7446c579ea4c",
+    "assets/todo.lua": "faa9138d8eeee744159e0e1293bfdb873e0d056b3ddfc880dda011a7e195f111",
+    "assets/todo.lua.azmeta": "86c50c3d9cd970ca778a5a61a53274e99bede5c67fd4dfa3ea55b0e57a5e7227"
+  },
+  "independentPlayers": 4,
+  "cleanAllocatorExits": 4,
+  "firstExit": [
+    1,
+    3,
+    [
+      [
+        1,
+        "\u9879\u76ee\u8ba1\u5212",
+        [
+          [
+            2,
+            "\u6838\u5bf9\u4ea4\u4ed8",
+            "",
+            "2028-02-29"
+          ]
+        ]
+      ]
+    ]
+  ],
+  "secondExit": [
+    1,
+    3,
+    [
+      [
+        1,
+        "\u9879\u76ee\u8ba1\u5212",
+        [
+          [
+            2,
+            "\u6838\u5bf9\u4ea4\u4ed8 \u5df2\u590d\u6838",
+            "",
+            "2028-02-29"
+          ]
+        ]
+      ]
+    ]
+  ],
+  "preservedFuturePayload": true,
+  "preservedFutureEnvelope": true,
+  "capturesSHA256": {
+    "draft/draft.png": "c4ba63a8e1a9ecad59e16232c603279d0c4f8d9dfcc9c51dc35263a4b336e1c4",
+    "reopen/reopened.png": "d36025b0b7e7560083ca40bc68085d8e46a1b659167782e2ea8c224aa5a8f0bd"
+  },
+  "package": {
+    "archive": "build/maintenance/evidence/20261202-170621-integrated-todo-exit-refresh-bb34d1-77682ed5f5a9605f.zip",
+    "sha256": "36815e20be0bbb8b83802bb99e660ea996f081efd66a6a1e98bb98a2272909a2"
+  },
+  "baseline": {
+    "batch": 3784,
+    "exitCode": 1,
+    "reason": "Window close lost the task draft",
+    "controllerSHA256": "649ee27d4993a2248456c97ec20811606839d0c069ffb687fb18c98c33259525",
+    "archive": "build/maintenance/evidence/20261202-170459-integrated-todo-exit-baseline-4379ff-884a4f9bd1dce934.zip",
+    "sha256": "3d85013cd6582869c1ba60a195980f70dcfc2b623bd49644e73508b3b8718cb4"
+  }
+}
