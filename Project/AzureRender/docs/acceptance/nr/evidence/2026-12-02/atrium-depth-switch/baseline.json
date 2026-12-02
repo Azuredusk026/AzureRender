@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "playerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "playerSha256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "sourceAtDispatch": "b25a5805dd5b1996bbe58461a36ba84725ff5e2d",
+  "width": 320,
+  "height": 240,
+  "fps": 24,
+  "firstFarFrame": 6,
+  "threshold": 0.005,
+  "framesPerCapture": 12,
+  "shaders": {
+    "reflection_temporal_packed.comp.spv": "eba4189a0b334931e73f107cc96ef3556efb40c413085e85517d99990840d2e7",
+    "reflection_temporal_float.comp.spv": "522e90042c41927aa04c29c844f902cd964d779bf008a4c0eef3fc3647c80cb0",
+    "projected_reflection_trace.comp.spv": "e4a673702eb85f0a7907f3d29966ba27ad5ce8fecaf9d31c03af8cfde05f1dfc",
+    "reflection_spatial_filter.comp.spv": "7a5c4b43f4b414e78115fb2d26af83bf72ddc9ce5c44b42a0535fb94dccef465"
+  },
+  "devices": {
+    "rtx": {
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "deviceId": 10464,
+      "driverVersionRaw": 2496905216,
+      "dispatch": {
+        "batch": 3763,
+        "runSeconds": 81.06199999991804,
+        "exitCode": 1
+      },
+      "captureRun": "20261202-151404-atrium-depth-switch-main-3d1f39",
+      "sessionsReleased": 12,
+      "frames": [
+        {
+          "frame": 5,
+          "age": -1,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "age": 0,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 11,
+              "historyDirectedResidual": 175,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "age": 1,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 11,
+              "historyDirectedResidual": 174,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "age": 2,
+          "results": {
+            "linear": {
+              "eligible": 204,
+              "oldLike": 10,
+              "historyDirectedResidual": 173,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 204,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 290,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        }
+      ],
+      "linearFrame6": {
+        "near": {
+          "file": "rtx-near-frame-6.png",
+          "sha256": "08102329fea3d05c88e43e122f289bf338bb94b673764329f52a57bd3ae2389a"
+        },
+        "switch": {
+          "file": "rtx-switch-frame-6.png",
+          "sha256": "62d14d8c71ffc10e8fcd23d4d0dd2f464fb3388f87ba292adc689bb8e66594da"
+        },
+        "far": {
+          "file": "rtx-far-frame-6.png",
+          "sha256": "9538911a4d50db06bd08b3f8763c4b06bc3c276e14a7b1afec29385bb9e9216d"
+        }
+      }
+    },
+    "intel": {
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "deviceId": 42888,
+      "driverVersionRaw": 1661340,
+      "dispatch": {
+        "batch": 3764,
+        "runSeconds": 139.09299999999348,
+        "exitCode": 1
+      },
+      "captureRun": "20261202-151454-atrium-depth-switch-intel-e40e27",
+      "sessionsReleased": 12,
+      "frames": [
+        {
+          "frame": 5,
+          "age": -1,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 6,
+          "age": 0,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 11,
+              "historyDirectedResidual": 178,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 7,
+          "age": 1,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 11,
+              "historyDirectedResidual": 177,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        },
+        {
+          "frame": 8,
+          "age": 2,
+          "results": {
+            "linear": {
+              "eligible": 207,
+              "oldLike": 10,
+              "historyDirectedResidual": 175,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            },
+            "projected": {
+              "eligible": 207,
+              "oldLike": 0,
+              "historyDirectedResidual": 0,
+              "missing": 0,
+              "stableEligible": 294,
+              "stableMissing": 0,
+              "stableChanged": 0
+            }
+          }
+        }
+      ],
+      "linearFrame6": {
+        "near": {
+          "file": "intel-near-frame-6.png",
+          "sha256": "4306ceab13d3b6b84cbe998bfbe631e44cf6ab184165d7fd969c7663335fa608"
+        },
+        "switch": {
+          "file": "intel-switch-frame-6.png",
+          "sha256": "ebdbf59434e8258d41f69d0e3999c9f33af7a0ebd8d4a87c914280766b8e6657"
+        },
+        "far": {
+          "file": "intel-far-frame-6.png",
+          "sha256": "3dfc4a6a09ec068e8e521d3276533898341839914f2711cb22c1e5e76d737d59"
+        }
+      }
+    }
+  }
+}

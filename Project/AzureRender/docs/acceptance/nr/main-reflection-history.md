@@ -66,3 +66,40 @@ GPU 平均为 34.655783 毫秒，P95 为 34.990144 毫秒。
 本项验证工程历史装配，NR0 至 NR12 的总状态保持现有门槛。
 
 构建、源码、图像指纹及空间清理见[总收据](evidence/2026-10-29/main-reflection-history.json)。
+
+## 同色异深显露
+
+夹具在固定机位移动同色遮挡板，显露较远的反射源。
+近端与远端各有静态对照，无反射画面用于扣除底色。
+不透明画面用于确定切换时刻。
+反射线性颜色门槛为 0.005。
+
+在引擎目录运行以下命令。
+`$player` 和 `$resources` 指向同一份发布安装。
+`$capture` 指向受管任务目录下的采集目录。
+
+```powershell
+python -B tools/test_reflection_depth_switch_gpu.py --player $player `
+    --resources $resources --output $capture
+```
+
+脚本逐帧检查旧色、偏向旧历史的残留和反射漏检。
+稳定区检查反射漏检和超阈颜色变化。
+切换样本和稳定样本的阈值相同。
+
+发布版 `4330fc8` 在两台设备上完成固定回放。
+每台设备执行十二次采集，每次十二帧。
+线性路径第 6 至 8 帧在两台设备均检出旧色。
+投影路径、反射漏检和稳定区检查均通过。
+
+| Vulkan 设备 | 批次 | 每帧切换样本 | 每帧稳定样本 | 线性旧色 | 偏向旧历史的残留 |
+| --- | ---: | ---: | ---: | --- | --- |
+| RTX 4060 Laptop | 3763 | 204 | 290 | 11、11、10 | 175、174、173 |
+| Intel RaptorLake-S | 3764 | 207 | 294 | 11、11、10 | 178、177、175 |
+
+两批均因线性残留返回退出码 1。
+两台设备各十二次退出的缓冲和图像计数均为零。
+逐帧结果和图片摘要见[双设备收据](evidence/2026-12-02/atrium-depth-switch/baseline.json)。
+
+- RTX 4060 第 6 帧。[近端](evidence/2026-12-02/atrium-depth-switch/rtx-near-frame-6.png) · [切换](evidence/2026-12-02/atrium-depth-switch/rtx-switch-frame-6.png) · [远端](evidence/2026-12-02/atrium-depth-switch/rtx-far-frame-6.png)
+- Intel 第 6 帧。[近端](evidence/2026-12-02/atrium-depth-switch/intel-near-frame-6.png) · [切换](evidence/2026-12-02/atrium-depth-switch/intel-switch-frame-6.png) · [远端](evidence/2026-12-02/atrium-depth-switch/intel-far-frame-6.png)

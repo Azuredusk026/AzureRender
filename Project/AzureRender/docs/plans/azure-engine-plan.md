@@ -1333,6 +1333,10 @@ EV2 至 EV7 通用能力已实现，EV8 联合演示通过。
 公共信号层级、可信度消费和完整表面快照已通过分项检查。
 接入顺序见[动态反射计划](2026-10-28-reflection-filter-integration.md)。
 
+同色异深夹具已记录双设备发布基线。
+线性路径存在时域残留，投影路径通过当前用例。
+结果见[显露验证](../acceptance/nr/main-reflection-history.md#同色异深显露)。
+
 证据见[局部反射接入](2026-10-18-local-reflection-probe.md)。
 逐灯镜面倍率已应用到局部灯与环境主光。
 
