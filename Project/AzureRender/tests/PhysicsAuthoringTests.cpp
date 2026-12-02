@@ -1,13 +1,86 @@
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/GameComponents.hpp"
+#include "runtime/Level.hpp"
+#include "runtime/physics/PhysicsShapeFactory.hpp"
+#include <fstream>
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
 void require(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 void install(RuntimeLifecycle& runtime,const char* node,const char* type,Json data){auto envelope=runtimeComponentRegistry().defaults(type);envelope["data"].update(data);runtimeComponentRegistry().install(type,runtime.world(),runtime.entity(node),envelope);}
-int main(){try{
+void checkParentedStaticMesh() {
+    SceneDocument scene;
+    SceneNode root, frame, surface;
+    root.id="room";
+    root.translation={10,3,0};
+    root.scale={-1,1,1};
+    frame.id="frame";
+    frame.parentId=root.id;
+    frame.translation={2,0,0};
+    surface.id="surface";
+    surface.parentId=frame.id;
+    scene.nodes={root,frame,surface};
+    RuntimeLifecycle runtime;
+    runtime.loadScene(scene);
+    install(runtime,"surface","azure.rigid-body",{{"shape","mesh"},{"mesh","panel"}});
+    runtime.start();
+    PhysicsWorld physics;
+    physics.setMeshResolver([](const auto&){return CollisionMesh{{{{0,0,0},{0,0,2},{2,0,0}}}};});
+    const auto hitAt=[&](float x){
+        const auto hit=physics.raycast({x,8,.5F},{0,-10,0});
+        return hit && hit->entity==runtime.entity("surface") && std::abs(hit->fraction-.5F)<.001F;
+    };
+    physics.step(runtime,1.F/60,{});
+    require(hitAt(7.5F),"Nested reflected mesh must hit at authored world position");
+    require(!physics.raycast({.5F,8,.5F},{0,-10,0}),"Mesh leaves its local origin clear");
+    auto* parent=runtime.world().tryGet<ecs::TransformComponent>(runtime.entity("room"));
+    parent->translation[0]+=12;
+    parent->scale[0]=-2;
+    physics.step(runtime,1.F/60,{});
+    require(hitAt(15.5F) && !hitAt(7.5F),"Parent edit must update mesh placement and scale");
+}
+// Run against a small exported prefab, its mounted collision model and reference rays.
+void checkSavedPrefab(const std::filesystem::path& folder,const std::filesystem::path& saved) {
+    Project project;
+    project.file=folder/"project.azureproject";
+    project.mounts["assets"]=folder;
+    AssetDatabase assets(project);
+    const auto level=Level::load(folder/"scene.azurelevel",assets);
+    level.save(saved);
+    const auto reopened=Level::load(saved,assets);
+    RuntimeLifecycle runtime;
+    runtime.loadScene(reopened.scene);
+    for (const auto& [id,components] : reopened.components)
+        installComponents(runtime.world(),runtime.entity(id),components);
+    runtime.start();
+    PhysicsWorld physics;
+    physics.setMeshResolver(collisionMeshAssets(assets));
+    physics.step(runtime,1.F/60,{});
+    Json probes;
+    std::ifstream input(folder/"rays.json");
+    input >> probes;
+    const auto target=runtime.entity(probes.at("entity").get<std::string>());
+    require(target!=ecs::kInvalidEntity,"Expected prefab mesh after reopen");
+    for (const auto& ray : probes.at("rays")) {
+        const auto hit=physics.raycast(ray.at("origin"),ray.at("delta"));
+        if (ray.at("fraction").is_null()) {
+            require(!hit,"Expected clear passage after reopen");
+        } else {
+            require(hit && hit->entity==target,"Expected prefab mesh ray hit");
+            std::cout<<"reopened mesh hit fraction="<<hit->fraction<<'\n';
+            require(std::abs(hit->fraction-ray.at("fraction").get<float>())<.002F,
+                    "Reopened collision surface differs from authored position");
+        }
+    }
+}
+int main(int argc,char** argv){try{
+    if (argc==4 && std::string_view(argv[1])=="--check-prefab") {
+        checkSavedPrefab(std::filesystem::absolute(argv[2]),argv[3]);
+        return 0;
+    }
+    checkParentedStaticMesh();
     auto envelope=runtimeComponentRegistry().defaults("azure.rigid-body");
     require(envelope.at("data").contains("shape"),"Rigid bodies must expose configurable collision shapes");
     RuntimeLifecycle runtime;SceneDocument scene;

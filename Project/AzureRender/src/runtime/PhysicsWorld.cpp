@@ -22,6 +22,8 @@
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/GameComponents.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
+#include "scene/TransformMath.hpp"
+#include "scene/TransformParity.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -42,6 +44,73 @@ struct JoltRegistration {
     ~JoltRegistration() { JPH::UnregisterTypes(); delete JPH::Factory::sInstance; JPH::Factory::sInstance = nullptr; }
 };
 void initializeJolt() { static JoltRegistration registration; static_cast<void>(registration); }
+
+// Scene nodes keep local TRS in ECS. Cache the authored links, resolving live
+// ancestors so edits, removed parents and newly spawned meshes are observed.
+class MeshHierarchy {
+    std::map<std::string,std::string> parents_;
+public:
+    std::optional<internal::Matrix4> placement(RuntimeLifecycle& runtime, ecs::Entity entity,
+                                               const ecs::TransformComponent& local) {
+        const auto id = runtime.nodeId(entity);
+        if (id.empty()) return {};
+        if (!parents_.count(id)) {
+            for (const auto& node : runtime.snapshotScene().nodes)
+                parents_[node.id] = node.parentId;
+        }
+        auto link = parents_.find(id);
+        std::optional<internal::Matrix4> matrix;
+        while (link != parents_.end() && !link->second.empty()) {
+            const auto parent = runtime.entity(link->second);
+            const auto* transform = runtime.world().tryGet<ecs::TransformComponent>(parent);
+            if (!transform) break;
+            if (!matrix) matrix = scene::composeTrs(local.translation,local.rotation,local.scale);
+            matrix = internal::multiply(scene::composeTrs(transform->translation,transform->rotation,
+                                                           transform->scale), *matrix);
+            link = parents_.find(link->second);
+        }
+        return matrix;
+    }
+};
+
+struct MeshPlacement {
+    std::array<float,3> position, angles, scale;
+    std::optional<internal::Matrix4> basis;
+
+    CollisionMeshResolver resolver(const CollisionMeshResolver& assets) const {
+        if (!assets) return {};
+        if (!basis) return std::cref(assets);
+        return [&assets, linear=*basis](const std::string& reference) {
+            auto triangles = assets(reference);
+            const auto determinant = scene::linearDeterminant(linear);
+            if (!std::isfinite(determinant) || determinant == 0)
+                throw std::invalid_argument("Singular collision mesh hierarchy");
+            for (auto& triangle : triangles) {
+                for (auto& vertex : triangle) vertex = internal::transformPosition(linear,vertex);
+                if (determinant < 0) std::swap(triangle[1],triangle[2]);
+            }
+            return triangles;
+        };
+    }
+};
+
+MeshPlacement bodyPlacement(RuntimeLifecycle& runtime, MeshHierarchy& hierarchy, ecs::Entity entity,
+                            const ecs::TransformComponent& local, const game::RigidBody& settings) {
+    MeshPlacement result{local.translation,local.rotation,local.scale,{}};
+    if (settings.shape != "mesh") return result;
+    result.basis = hierarchy.placement(runtime,entity,local);
+    if (result.basis) {
+        validateRigidBody(settings,local.scale);
+        auto& basis = *result.basis;
+        for (float value : basis)
+            if (!std::isfinite(value)) throw std::invalid_argument("Nonfinite collision mesh hierarchy");
+        result.position = {basis[12],basis[13],basis[14]};
+        basis[12] = basis[13] = basis[14] = 0;
+        result.angles = {};
+        result.scale = {1,1,1};
+    }
+    return result;
+}
 
 // Ref-counted immutable shapes are shared by the validation cache and bodies.
 // Retain only meshes validated for the latest scene, within a fixed geometry budget.
@@ -92,13 +161,14 @@ struct PhysicsWorld::Impl {
     JPH::PhysicsSystem system;
     JPH::TempAllocatorImpl allocator{16 * 1024 * 1024};
     JPH::JobSystemSingleThreaded jobs{1024};
-    struct Body { JPH::BodyID id; std::string node; game::RigidBody settings; std::array<float, 3> scale; };
+    struct Body { JPH::BodyID id; std::string node; game::RigidBody settings; std::array<float, 3> scale; std::optional<internal::Matrix4> basis; };
     struct Character { JPH::Ref<JPH::CharacterVirtual> value; std::string node; game::Character settings; float groundAge = 1, jumpBuffer = 0; bool jumping = false; std::array<float,3> actualVelocity{}; };
     std::map<ecs::Entity, Body> bodies;
     std::map<ecs::Entity, Character> characters;
     struct HingeState {JPH::Ref<JPH::TwoBodyConstraint> value;ecs::Entity a,b;game::Hinge settings;};
     std::map<ecs::Entity,HingeState> hinges;
     std::set<std::pair<ecs::Entity, ecs::Entity>> contacts;
+    MeshHierarchy hierarchy;
     CollisionShapeCache meshShapes;
     Impl() {
         broad.MapObjectToBroadPhaseLayer(0, JPH::BroadPhaseLayer(0)); broad.MapObjectToBroadPhaseLayer(1, JPH::BroadPhaseLayer(1));
@@ -123,15 +193,17 @@ namespace {
 using ValidatedMeshShapes = std::map<ecs::Entity, JPH::RefConst<JPH::Shape>>;
 
 void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver& resolver,
-    ValidatedMeshShapes* meshes, const CollisionShapeCache& previous, CollisionShapeCache& next) {
+    MeshHierarchy& hierarchy, ValidatedMeshShapes* meshes, const CollisionShapeCache& previous, CollisionShapeCache& next) {
     const auto* setting = std::getenv("AZURERENDER_REUSE_COLLISION_MESH_SHAPES");
     const bool reuse = !setting || std::string_view(setting) != "0";
     auto& world=runtime.world();
     world.each<ecs::TransformComponent,game::RigidBody>([&](auto entity,const auto& transform,const auto& settings){
         if(world.has<game::Character>(entity))throw std::invalid_argument("Character and rigid body are mutually exclusive");
+        const auto pose = bodyPlacement(runtime,hierarchy,entity,transform,settings);
+        const auto resolve = pose.resolver(resolver);
         auto shape = reuse && settings.shape == "mesh"
-            ? next.validate(settings,transform.scale,resolver,previous)
-            : createPhysicsShape(settings, transform.scale, resolver);
+            ? next.validate(settings,pose.scale,resolve,previous)
+            : createPhysicsShape(settings, pose.scale, resolve);
         if (meshes && settings.shape == "mesh") meshes->emplace(entity, std::move(shape));
     });
     world.each<game::Hinge>([&](auto,const auto& settings){
@@ -143,7 +215,8 @@ void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver&
 }
 void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
     CollisionShapeCache next;
-    validateSceneShapes(runtime, meshResolver_, nullptr, impl_->meshShapes, next);
+    MeshHierarchy hierarchy;
+    validateSceneShapes(runtime, meshResolver_, hierarchy, nullptr, impl_->meshShapes, next);
     impl_->meshShapes = std::move(next);
 }
 std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
@@ -154,8 +227,10 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
         // Bind this revision's validated shapes to its freshly created bodies.
         if (!reuse || std::string_view(reuse) != "0") validatedMeshes.emplace();
         CollisionShapeCache shapes;
-        validateSceneShapes(runtime, meshResolver_, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
+        MeshHierarchy hierarchy;
+        validateSceneShapes(runtime, meshResolver_, hierarchy, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
         auto next = std::make_unique<Impl>();
+        next->hierarchy = std::move(hierarchy);
         next->meshShapes = std::move(shapes);
         impl_ = std::move(next);
         sceneRevision_ = runtime.sceneRevision();
@@ -169,28 +244,30 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
     for (auto entity : deleted) p.removeBody(entity);
     world.each<ecs::TransformComponent, game::RigidBody>([&](auto entity, auto& transform, const auto& settings) {
         if (world.has<game::Character>(entity)) throw std::invalid_argument("Character and rigid body are mutually exclusive");
-        validateRigidBody(settings,transform.scale);
+        const auto pose = bodyPlacement(runtime,p.hierarchy,entity,transform,settings);
+        validateRigidBody(settings,pose.scale);
         auto existing = p.bodies.find(entity);
+        JPH::RefConst<JPH::Shape> shape;
         if (existing != p.bodies.end() && (existing->second.settings.halfExtent != settings.halfExtent
-            || existing->second.settings.dynamic != settings.dynamic || existing->second.settings.kinematic != settings.kinematic || existing->second.settings.trigger != settings.trigger || existing->second.scale != transform.scale
+            || existing->second.settings.dynamic != settings.dynamic || existing->second.settings.kinematic != settings.kinematic || existing->second.settings.trigger != settings.trigger || existing->second.scale != pose.scale || existing->second.basis != pose.basis
             || existing->second.settings.shape!=settings.shape || existing->second.settings.radius!=settings.radius || existing->second.settings.halfHeight!=settings.halfHeight || existing->second.settings.mesh!=settings.mesh)) {
+            shape = createPhysicsShape(settings,pose.scale,pose.resolver(meshResolver_));
             p.removeBody(entity); existing = p.bodies.end();
         }
         if (existing == p.bodies.end()) {
-            JPH::RefConst<JPH::Shape> shape;
             if (validatedMeshes) {
                 const auto mesh = validatedMeshes->find(entity);
                 if (mesh != validatedMeshes->end()) shape = mesh->second;
             }
-            if (!shape.GetPtr()) shape = createPhysicsShape(settings, transform.scale, meshResolver_);
-            JPH::BodyCreationSettings create(shape, JPH::RVec3(vec(transform.translation)), rotation(transform.rotation),
+            if (!shape.GetPtr()) shape = createPhysicsShape(settings, pose.scale, pose.resolver(meshResolver_));
+            JPH::BodyCreationSettings create(shape, JPH::RVec3(vec(pose.position)), rotation(pose.angles),
                 settings.dynamic ? JPH::EMotionType::Dynamic : settings.kinematic ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static, settings.dynamic || settings.kinematic || settings.trigger ? 1 : 0);
             create.mIsSensor = settings.trigger;
             const auto id = bi.CreateAndAddBody(create, JPH::EActivation::Activate);
             if (id.IsInvalid()) throw std::runtime_error("Jolt body capacity exceeded");
-            bi.SetUserData(id, entity); p.bodies.emplace(entity, Impl::Body{id, runtime.nodeId(entity), settings, transform.scale});
+            bi.SetUserData(id, entity); p.bodies.emplace(entity, Impl::Body{id, runtime.nodeId(entity), settings, pose.scale, pose.basis});
         } else if (settings.kinematic) bi.MoveKinematic(existing->second.id,JPH::RVec3(vec(transform.translation)),rotation(transform.rotation),dt);
-        else if (!settings.dynamic) bi.SetPositionAndRotation(existing->second.id, JPH::RVec3(vec(transform.translation)), rotation(transform.rotation), JPH::EActivation::DontActivate);
+        else if (!settings.dynamic) bi.SetPositionAndRotation(existing->second.id, JPH::RVec3(vec(pose.position)), rotation(pose.angles), JPH::EActivation::DontActivate);
     });
     for(auto it=p.hinges.begin();it!=p.hinges.end();)if(!world.has<game::Hinge>(it->first)||!p.bodies.count(it->second.a)||!p.bodies.count(it->second.b)){
         p.system.RemoveConstraint(it->second.value);it=p.hinges.erase(it);
@@ -207,7 +284,12 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
             p.system.RemoveConstraint(found->second.value);p.hinges.erase(found);
         }
         JPH::HingeConstraintSettings create;
-        const auto point=[&](ecs::Entity endpoint,const auto& anchor){const auto& body=p.bodies.at(endpoint);return bi.GetPosition(body.id)+bi.GetRotation(body.id)*(vec(anchor)*vec(body.scale));};
+        const auto point=[&](ecs::Entity endpoint,const auto& anchor) {
+            const auto& body=p.bodies.at(endpoint);
+            const auto offset=body.basis ? vec(internal::transformPosition(*body.basis,anchor))
+                                         : vec(anchor)*vec(body.scale);
+            return bi.GetPosition(body.id)+bi.GetRotation(body.id)*offset;
+        };
         create.mPoint1=point(a,settings.anchorA);create.mPoint2=point(b,settings.anchorB);
         create.mHingeAxis1=create.mHingeAxis2=vec(settings.axis).Normalized();create.mNormalAxis1=create.mNormalAxis2=vec(settings.normal).Normalized();
         create.mLimitsMin=JPH::DegreesToRadians(settings.minimumAngle);create.mLimitsMax=JPH::DegreesToRadians(settings.maximumAngle);

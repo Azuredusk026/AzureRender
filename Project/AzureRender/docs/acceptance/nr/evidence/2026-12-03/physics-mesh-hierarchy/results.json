@@ -1,0 +1,113 @@
+{
+  "window": 49,
+  "base": "3576ce7e12cbcd60ac2bc91c9f60451876906337",
+  "level": "L1",
+  "configuration": "msvc-release",
+  "run": "20261203-005054-physics-hierarchy-ed1d5e",
+  "executableSHA256": "f87b5e85c802fe03a5b60f49516d66d468aabd58735753ac8402439280c0944d",
+  "batches": [
+    {
+      "id": 3868,
+      "result": "build passed, CTest unavailable outside MSVC environment",
+      "seconds": 43.594
+    },
+    {
+      "id": 3869,
+      "result": "expected failure: Nested reflected mesh must hit at authored world position",
+      "seconds": 8.015
+    },
+    {
+      "id": 3870,
+      "result": "passed",
+      "seconds": 46.766
+    },
+    {
+      "id": 3871,
+      "result": "passed",
+      "seconds": 21.735
+    }
+  ],
+  "ctest": "AzureEngine.PhysicsAuthoring",
+  "ctestPassed": 1,
+  "ctestFailed": 0,
+  "cases": [
+    {
+      "entity": "frame:exchange-node-17926049248405956-668",
+      "rays": [
+        {
+          "origin": [
+            6.850992885314407,
+            4.6757539975396085,
+            26.701873016189506
+          ],
+          "delta": [
+            0.00199988038127651,
+            9.063033574592094e-07,
+            2.185495823710319e-05
+          ],
+          "fraction": 0.5
+        },
+        {
+          "origin": [
+            0,
+            1.5,
+            20
+          ],
+          "delta": [
+            0,
+            0,
+            10
+          ],
+          "fraction": null
+        }
+      ],
+      "input": "atrium",
+      "triangleCount": 138,
+      "modelSHA256": "99ae1183559c55236248cd69ba3b987f40e0e8165a3308085111079f96659038",
+      "measuredFractions": [
+        0.498964,
+        null
+      ],
+      "tolerance": 0.002,
+      "nodeChain": [
+        "exchange-node-17926049248405956-668",
+        "exchange-node-17926049248405952-667",
+        "captured-world-basis"
+      ],
+      "sourceLevel": "20261202-224341-atrium-portal-pillar-f46dc4/candidate-project/scene/playable.azurelevel"
+    },
+    {
+      "entity": "frame:exchange-node-17948423897004570-207",
+      "rays": [
+        {
+          "origin": [
+            4.0505607833862305,
+            3.0671796997388205,
+            -1.9418627421061199
+          ],
+          "delta": [
+            0.002,
+            -0.0,
+            -0.0
+          ],
+          "fraction": 0.5
+        }
+      ],
+      "input": "room",
+      "triangleCount": 44,
+      "modelSHA256": "fe515ee20354ebef93fed13b8d85ccd031a09ea85cd27e76315d8111332c37e9",
+      "measuredFractions": [
+        0.5
+      ],
+      "tolerance": 0.002,
+      "nodeChain": [
+        "exchange-node-17948423897004570-207",
+        "exchange-node-17948423897004564-206",
+        "exchange-node-17948423897004556-205",
+        "exchange-node-17948423897004548-204",
+        "exchange-node-17948423897004541-203"
+      ],
+      "sourceLevel": "assets_private/npr-room-dev/room-tools-integrated/assets/room.azurelevel"
+    }
+  ]
+}
