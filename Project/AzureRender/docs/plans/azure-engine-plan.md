@@ -878,8 +878,9 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 随动样本通过虹膜、脸部和发束内区的零差量检查。
 两处衣料像素的差量定位于边缘抗锯齿。
 
-莱万汀[可玩眼周接收表面](../acceptance/nr/laevat-playable-eye-receiver.md)进入联合工程生成入口。
+莱万汀[可玩眼周接收表面](../acceptance/nr/laevat-playable-eye-receiver.md)通过持久材质资产和场景材质槽进入联合工程。
 实际随动的眼部可见帧通过接收范围与眼外保护检查。
+同一装配入口通过公开材质夹具校验，实际联合工程的第 20 帧与已验收画面逐字节一致。
 
 表面发光按[覆盖计划](2026-11-03-opaque-surface-overlays.md)进入反射快照。
 公共机制通过[覆盖验收](../acceptance/nr/opaque-surface-overlays.md)。

@@ -77,6 +77,39 @@ class ClothDepthAssemblyTests(unittest.TestCase):
                 prepare(source, root / "output", cloth_depth=True)
             self.assertFalse((root / "output").exists())
 
+    def test_material_source_installs_documents_without_rewriting_slots(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            material_id = "17024246-ec8a-5c32-b68c-b6f1f9d8ff10"
+            source = self.make_project(root / "input", material_id)
+            original = self.material.read_bytes()
+            authored = root / "materials/candidate/linear-display-materials/material-3.azurematerial"
+            authored.parent.mkdir(parents=True)
+            authored.write_bytes(original + b"\n")
+            metadata = self.material.with_suffix(".azurematerial.azmeta").read_bytes()
+            authored.with_suffix(".azurematerial.azmeta").write_bytes(metadata)
+
+            prepare(source, root / "output", material_source=root / "materials")
+
+            target = root / "output" / self.material.relative_to(source.parent)
+            self.assertEqual(target.read_bytes(), authored.read_bytes())
+            self.assertEqual(target.with_suffix(".azurematerial.azmeta").read_bytes(), metadata)
+            scene = json.loads((root / "output/scene/playable.azurelevel").read_bytes())
+            self.assertEqual(scene["nodes"][0]["materialSlots"], {"name:M_actor_laevat_cloth_03": material_id})
+            self.assertEqual(self.material.read_bytes(), original)
+
+    def test_material_source_missing_sidecar_does_not_publish(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            authored = root / "materials/candidate/linear-display-materials/material-3.azurematerial"
+            authored.parent.mkdir(parents=True)
+            authored.write_bytes(self.material.read_bytes())
+
+            with self.assertRaisesRegex(ValueError, "Missing material sidecar"):
+                prepare(source, root / "output", material_source=root / "materials")
+            self.assertFalse((root / "output").exists())
+
     def test_production_assembly_recovers_from_transient_publication_lock(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -187,34 +220,6 @@ class HairShadowDepthAssemblyTests(unittest.TestCase):
         expected = copy.deepcopy(self.material)
         with self.assertRaisesRegex(ValueError, "蒙皮发影"):
             apply_hair_shadow_depth(self.material)
-        self.assertEqual(self.material, expected)
-
-
-class EyeShadowReceiverAssemblyTests(unittest.TestCase):
-    def setUp(self):
-        self.composite = {"schemaVersion": 1, "mode": "multiply"}
-        self.source = {"floats": {"_DisableDrawUnderHair": 1, "_EnablePreDepthPass": 0},
-                       "keywords": ["DISABLE_DRAW_UNDER_HAIR"]}
-        self.material = {"name": "M_eyewhiteshadow_common_01", "alphaMode": "BLEND",
-                         "extras": {"azureRenderMaterial": {"class": "overlay", "composite": self.composite},
-                                    "nativeCharacterProfileSource": self.source}}
-
-    def test_eye_receiver_preserves_coverage_and_source(self):
-        from prepare_atrium_controls import apply_eye_shadow_receiver
-
-        expected = copy.deepcopy(self.material)
-        expected["extras"]["azureRenderMaterial"]["composite"]["receiver"] = "eye"
-        apply_eye_shadow_receiver(self.material)
-        apply_eye_shadow_receiver(self.material)
-        self.assertEqual(self.material, expected)
-
-    def test_source_without_hair_occlusion_constraint_is_rejected(self):
-        from prepare_atrium_controls import apply_eye_shadow_receiver
-
-        self.source["floats"]["_DisableDrawUnderHair"] = 0
-        expected = copy.deepcopy(self.material)
-        with self.assertRaisesRegex(ValueError, "眼周"):
-            apply_eye_shadow_receiver(self.material)
         self.assertEqual(self.material, expected)
 
 

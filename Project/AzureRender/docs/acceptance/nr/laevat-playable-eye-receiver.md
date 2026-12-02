@@ -3,7 +3,7 @@
 联合可玩工程为 `M_eyewhiteshadow_common_01` 设置眼部接收类别。
 眼周网格和虹膜网格随角色的同一套蒙皮运动。
 眼周网格有 36 个顶点及 96 个索引，虹膜网格有 210 个顶点及 948 个索引。
-生成时核对模型摘要、眼周和虹膜材质槽，以及来源材质中的发下绘制限制。
+眼周和虹膜分别通过场景节点的 `materialSlots` 绑定材质。
 
 ## 生产入口
 
@@ -12,8 +12,12 @@
 `$mask` 指向已验收的脸部遮罩 DDS。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask --hair-shadow-depth --body-base-color --eye-shadow-receiver
+$materials = 'examples/endfield-atrium/production-materials'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask --hair-shadow-depth --body-base-color --material-source $materials
 ```
+
+持久眼周材质位于 `candidate:/linear-display-materials/material-7.azurematerial`。
+角色节点按材质侧车的 UUID 解析现有槽位，材质文档通过纹理 UUID 读取项目内的线性纹理。
 
 眼周乘色使用不透明附件中的眼部类别，覆盖倍率沿用可玩工程。
 第 10401 帧的独立固定姿态装配见[眼部乘色接收表面](eye-multiply-receiver.md)。
@@ -47,3 +51,10 @@ python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rea
 16 项装配测试通过。
 [结构化收据](evidence/2026-12-02/laevat-playable-eye-receiver.json)记录固定画面、逐帧对照、接收类别与实际独占字节。
 运行目录为 `build/runs/20261202-232702-laevat-playable-eye-receiver-0e0fff/`，可玩入口为该目录的 `project/playable.azureproject`。
+
+## 持久材质验收
+
+公开材质夹具经同一装配入口安装含纹理引用的材质，播放器工程校验通过。
+实际联合工程完成 24 帧烟测。第 20 帧与已验收画面逐字节一致，24 帧角色、镜头和动画记录一致，退出时缓冲和图像分配计数均为零。
+联合工程的全资产扫描在 42 秒限额内超时，生产播放器完成启动与逐帧渲染。
+[装配与回放收据](evidence/2026-12-03/laevat-eye-persistent-material.json)记录批次、缓存、输入与关键帧摘要。

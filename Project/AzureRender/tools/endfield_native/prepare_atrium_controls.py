@@ -27,10 +27,6 @@ HAIR_SHADOW_DEPTH_SHA256 = "6d76377648e6b2015cc7e0b17f7caacfcbebddbb0b398f2a8713
 BODY_MATERIAL_ID = "89d76420-10fe-5b1a-80a3-0880ad842506"
 BODY_CONTROL_SHA256 = "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596"
 BODY_QUALIFIED_SHA256 = "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682"
-EYE_SHADOW_MATERIAL_ID = "67d632b6-c69f-5d87-9728-9da8bbedef8d"
-IRIS_MATERIAL_ID = "f919b7a6-ca12-5772-b0e2-83cd5b5a046a"
-EYE_SHADOW_SOURCE_SHA256 = "37330f67d1f6f9f5ba6113a3786b85cfdf45f2993aea883e8e8a4d5fd3f54940"
-EYE_SHADOW_RECEIVER_SHA256 = "ff05aa906479bf8d9d494f5573c4a638fd8845cd0a28c110c0e52fe3a5eaa795"
 
 
 def apply_logistics_phase(scene, patch):
@@ -341,52 +337,28 @@ def hair_shadow_asset(source, scene, mounts):
     return relative, payload
 
 
-def apply_eye_shadow_receiver(material):
-    extras = material.get("extras", {})
-    profile = extras.get("azureRenderMaterial", {})
-    composite = profile.get("composite", {})
-    native = extras.get("nativeCharacterProfileSource", {})
-    floats = native.get("floats", {})
-    if (material.get("name") != "M_eyewhiteshadow_common_01" or material.get("alphaMode") != "BLEND" or
-            profile.get("class") != "overlay" or composite.get("schemaVersion") != 1 or
-            composite.get("mode") != "multiply" or floats.get("_DisableDrawUnderHair") != 1 or
-            floats.get("_EnablePreDepthPass") != 0 or "DISABLE_DRAW_UNDER_HAIR" not in native.get("keywords", [])):
-        raise ValueError("眼周材质与来源覆盖约束不符")
-    composite["receiver"] = "eye"
-
-
-def eye_shadow_asset(source, scene, mounts):
-    _, hero = unique(scene["nodes"], "id", "hero")
-    _, resource = unique(scene["resources"], "id", hero["resourceId"])
-    slots = hero.get("materialSlots", {})
-    if (slots.get("name:M_eyewhiteshadow_common_01") != EYE_SHADOW_MATERIAL_ID or
-            slots.get("iris") != IRIS_MATERIAL_ID or resource.get("asset") != f"character:/{HAIR_SHADOW_MODEL}" or
-            not {"candidate", "character"}.issubset(mounts)):
-        raise ValueError("眼周和虹膜的模型或材质槽与验收输入不符")
-    with (source / mounts["character"] / HAIR_SHADOW_MODEL).open("rb") as model:
-        if hashlib.file_digest(model, "sha256").hexdigest() != HAIR_SHADOW_MODEL_SHA256:
-            raise ValueError("眼周蒙皮模型的 SHA-256 与验收输入不符")
-    relative = Path(mounts["candidate"]) / "linear-display-materials/material-7.azurematerial"
-    path = source / relative
-    raw = path.read_bytes()
-    if hashlib.sha256(raw).hexdigest() not in (EYE_SHADOW_SOURCE_SHA256, EYE_SHADOW_RECEIVER_SHA256):
-        raise ValueError("眼周材质的 SHA-256 与验收输入不符")
-    document = json.loads(raw)
-    metadata = json.loads(path.with_suffix(".azurematerial.azmeta").read_bytes())
-    materials = document.get("surface", {}).get("materials", [])
-    if (metadata.get("id") != EYE_SHADOW_MATERIAL_ID or document.get("typeId") != "azure.profile" or
-            document.get("schemaVersion") != 3 or len(materials) != 1):
-        raise ValueError("眼周材质身份与验收输入不符")
-    apply_eye_shadow_receiver(materials[0])
-    payload = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").replace("\n", "\r\n").encode("utf8")
-    if hashlib.sha256(payload).hexdigest() != EYE_SHADOW_RECEIVER_SHA256:
-        raise ValueError("眼周生成材质的 SHA-256 与验收输入不符")
-    return relative, payload
+def read_material_source(directory, mounts):
+    """Read complete material assets addressed by their project mount paths."""
+    directory = directory.resolve(strict=True)
+    updates = {}
+    for asset in sorted(directory.rglob("*.azurematerial")):
+        mount, *relative = asset.relative_to(directory).parts
+        if mount not in mounts or not relative:
+            raise ValueError(f"Material source requires a project mount directory: {asset}")
+        sidecar = asset.with_suffix(".azurematerial.azmeta")
+        if not sidecar.is_file():
+            raise ValueError(f"Missing material sidecar: {sidecar}")
+        target = Path(mounts[mount], *relative)
+        updates[target] = asset.read_bytes()
+        updates[target.with_suffix(".azurematerial.azmeta")] = sidecar.read_bytes()
+    if not updates:
+        raise ValueError(f"No material assets in source: {directory}")
+    return updates
 
 
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
             face_mask_mips=None, rail_contact=False, hair_shadow_depth=False, body_base_color=False,
-            portal_pillars=False, eye_shadow_receiver=False):
+            portal_pillars=False, material_source=None):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -434,9 +406,12 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
     if body_base_color:
         path, payload = body_base_material(source.parent, scene, mounts)
         asset_updates[path] = payload
-    if eye_shadow_receiver:
-        path, payload = eye_shadow_asset(source.parent, scene, mounts)
-        asset_updates[path] = payload
+    if material_source is not None:
+        materials = read_material_source(material_source, mounts)
+        conflicts = asset_updates.keys() & materials.keys()
+        if conflicts:
+            raise ValueError(f"Multiple sources for staged asset: {min(conflicts)}")
+        asset_updates.update(materials)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -455,7 +430,12 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
             configure_rail_contact(staged, mounts, scene)
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
         for asset, payload in asset_updates.items():
-            (staged / asset).write_bytes(payload)
+            target = staged / asset
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as output:
+                output.write(payload)
+                replacement = Path(output.name)
+            replacement.replace(target)
         shutil.copy2(source, staged / source.name)
         deadline = time.monotonic() + 2
         while True:
@@ -484,10 +464,10 @@ if __name__ == "__main__":
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
     parser.add_argument("--body-base-color", action="store_true", help="Use the qualified source tint for the playable character skin")
-    parser.add_argument("--eye-shadow-receiver", action="store_true", help="Limit the playable eye-shadow multiply layer to eye surfaces")
+    parser.add_argument("--material-source", type=Path, help="Directory of complete materials grouped by project mount")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
                   rear_wall=args.rear_wall, cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
                   body_base_color=args.body_base_color, portal_pillars=args.portal_pillars,
-                  eye_shadow_receiver=args.eye_shadow_receiver))
+                  material_source=args.material_source))

@@ -15,8 +15,9 @@ $inputs = 'D:/Projects/FYP/Project/AzureRender/build/runs'
 $source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-playable/playable.azureproject"
 $run = 'build/runs/20261126-011511-ef-atrium-controls-d78d0a'
 $project = "$run/follow-project/playable.azureproject"
+$materials = 'examples/endfield-atrium/production-materials'
 if (!(Test-Path $project)) {
-    python tools/endfield_native/prepare_atrium_controls.py $source "$run/follow-project"
+    python tools/endfield_native/prepare_atrium_controls.py $source "$run/follow-project" --material-source $materials
 }
 $player = python D:/Projects/FYP-coordination/tools/active_release.py player
 & $player --project $project
@@ -107,7 +108,7 @@ python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 使用含完整中庭资产的工程作为输入，运行下列命令生成带校准物流箱的第三人称项目。
 
 ```powershell
-python tools/endfield_native/prepare_atrium_controls.py $source $output --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
+python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
 & $player --project (Join-Path $output playable.azureproject)
 ```
 
@@ -125,7 +126,7 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 `--body-base-color` 启用莱万汀体表材质的原生底色。
 固定机位和随动中的衣料边缘核对见[体表底色验收](../acceptance/nr/laevat-body-native-base.md)。
 
-`--eye-shadow-receiver` 为可玩角色的眼周乘色指定眼部接收。
+`--material-source` 按项目挂载名称安装完整材质及其 `.azmeta` 侧车。联合工程的眼周材质由角色场景节点的 `materialSlots` 绑定，材质资产声明眼部接收与纹理引用。
 眼外保护与实际动作采样见[眼周接收验收](../acceptance/nr/laevat-playable-eye-receiver.md)。
 
 ## 后向通道地面

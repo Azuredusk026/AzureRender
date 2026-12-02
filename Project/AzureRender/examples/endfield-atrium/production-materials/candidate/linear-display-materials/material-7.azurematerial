@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 3,
+  "typeId": "azure.profile",
+  "parameters": {},
+  "textures": {
+    "0": {
+      "asset": "4bd32c61-225c-5f6f-bcc1-4cf326f0ded6",
+      "usage": "linear"
+    }
+  },
+  "surface": {
+    "asset": {
+      "version": "2.0"
+    },
+    "materials": [
+      {
+        "alphaMode": "BLEND",
+        "doubleSided": false,
+        "name": "M_eyewhiteshadow_common_01",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 0.699999988079071,
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "extras": {
+          "azureRenderMaterial": {
+            "schemaVersion": 2,
+            "class": "overlay",
+            "features": [
+              "multiply-composite",
+              "overlay"
+            ],
+            "composite": {
+              "schemaVersion": 1,
+              "mode": "multiply",
+              "receiver": "eye"
+            },
+            "radianceScale": 1,
+            "displayTransform": "scene"
+          },
+          "nativeCharacterProfileSource": {
+            "material": {
+              "source": "CAB-2d2c6a078eb11d9f67f4b665acd19eea",
+              "path_id": -6619209920468870390,
+              "type": "Material",
+              "name": "M_eyewhiteshadow_common_01"
+            },
+            "floats": {
+              "_DisableDrawUnderHair": 1,
+              "_EnableDither": 0,
+              "_EnablePreDepthPass": 0,
+              "_EnableVFXColorAdjustment": 0,
+              "_ShadowAngleRange": 0,
+              "_ShadowOverIris": 4,
+              "_UseGrayAsAlpha": 1
+            },
+            "colors": {
+              "_BaseColor": [
+                0.35,
+                0.33016667,
+                0.32025,
+                1
+              ],
+              "_ColorAdjustmentColorBlend": [
+                1,
+                1,
+                1,
+                0
+              ]
+            },
+            "keywords": [
+              "DISABLE_DRAW_UNDER_HAIR"
+            ]
+          }
+        }
+      }
+    ],
+    "textures": [
+      {
+        "source": 0
+      }
+    ],
+    "samplers": [
+      {
+        "magFilter": 9729,
+        "minFilter": 9987
+      },
+      {
+        "wrapS": 10497,
+        "wrapT": 10497,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      }
+    ]
+  }
+}

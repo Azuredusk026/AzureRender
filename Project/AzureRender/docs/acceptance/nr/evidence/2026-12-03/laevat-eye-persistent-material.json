@@ -1,0 +1,46 @@
+{
+  "level": "L1",
+  "baselineCommit": "cfc56c8b84a3756e261c242ab8790d380eb5453a",
+  "run": "20261203-065641-laevat-eye-persistent-material-df020b",
+  "referenceRun": "20261202-232702-laevat-playable-eye-receiver-0e0fff",
+  "configuration": "Release",
+  "playerSha256": "c65865481400e4a7590a1a0fc21d207c1934140ffe27a4e8027bdd71f7baad30",
+  "scene": {
+    "node": "hero",
+    "materialSlots": 14,
+    "slot": "name:M_eyewhiteshadow_common_01",
+    "asset": "candidate:/linear-display-materials/material-7.azurematerial",
+    "materialId": "67d632b6-c69f-5d87-9728-9da8bbedef8d",
+    "textureId": "4bd32c61-225c-5f6f-bcc1-4cf326f0ded6",
+    "receiver": "eye",
+    "materialSha256": "5fb9702662ce308eb3de38a2be8c43d45182d86857f3c9ec917940363616ff72",
+    "startupLevelMatchesReference": true
+  },
+  "assemblyTestsPassed": 16,
+  "projectChecks": {
+    "batch": 3876,
+    "publicFixture": "assets_public/third_person/material_fixture.gltf",
+    "publicSlot": "name:Fixture_overlay",
+    "publicFixturePassed": true,
+    "jointProjectScanTimeoutSeconds": 42
+  },
+  "smoke": {
+    "batch": 3877,
+    "batchSeconds": 87.875,
+    "frames": 24,
+    "actions": 1,
+    "comparedFrame": 20,
+    "referenceFrameSha256": "79e8b8b45a314d424063d32c5656b6b09984372c60b24cc8a3c2c605298304a6",
+    "frameSha256": "79e8b8b45a314d424063d32c5656b6b09984372c60b24cc8a3c2c605298304a6",
+    "changedPixels": 0,
+    "traceMatchesReference": true,
+    "remainingBuffers": 0,
+    "remainingImages": 0
+  },
+  "storage": {
+    "reusedCacheFiles": 815,
+    "reusedCacheBytes": 1431904742,
+    "exclusiveBytesAtStart": 5979079,
+    "exclusiveBytesAfterSmoke": 7696747
+  }
+}

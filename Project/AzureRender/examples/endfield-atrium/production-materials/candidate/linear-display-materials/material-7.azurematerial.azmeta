@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "67d632b6-c69f-5d87-9728-9da8bbedef8d",
+  "settings": {},
+  "dependencies": [
+    "4bd32c61-225c-5f6f-bcc1-4cf326f0ded6"
+  ]
+}
