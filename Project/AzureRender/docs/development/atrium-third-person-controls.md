@@ -74,6 +74,10 @@ New-Item -Type Directory -Path $capture
 python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 ```
 
+校验器要求报告按顺序包含第 1 至 780 帧，并执行 19 项输入。
+首帧可用于初始化，其余每帧须对应一次固定模拟步。
+帧号与模拟步数通过核对后，检查镜头、接地与动画状态。
+
 
 ## 回放验收
 
@@ -108,3 +112,12 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 ```
 
 主线共用 Release 在同一中庭项目完整回放 780 帧，核对跟随、环绕、冲栏、后退和物流动画重开相位。[主线回放](../acceptance/nr/evidence/2026-11-26/atrium-controls/main-joint.json)记录工程、原路线录像、实际输入及角色与场景逐帧核对结果。
+
+## 联合路线性能短测
+
+共用 Release 以 1920 × 1080 和固定 60 Hz 步长回放联合路线。
+第 301 至 780 帧用于计时，CPU 工作 P95 为 6.63 毫秒。
+GPU 帧 P95 为 35.65 毫秒，超过 16.6 毫秒预算。
+主场景阶段占 GPU 帧平均耗时的 92.19%。
+
+[定向回放与计时收据](../acceptance/nr/evidence/2026-12-02/atrium-controls-1080p.json)

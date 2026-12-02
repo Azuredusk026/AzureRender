@@ -48,10 +48,15 @@ def verify_camera(frames):
 
 
 def verify(report):
-    frames = {f["frame"]: f for f in report["routeFrames"]}
+    samples = report["routeFrames"]
+    check(len(samples) == 780 and all(type(f.get("frame")) is int and f["frame"] == number
+                                      for number, f in enumerate(samples, start=1)),
+          "Expected 780 consecutive frames starting at 1")
+    check(report.get("fixedSteps") in (len(samples) - 1, len(samples)),
+          "Expected one simulation step per replay frame after initialization")
+    check(report["replayedActions"] == 19, "Expected 19 replayed actions")
+    frames = {f["frame"]: f for f in samples}
     camera = verify_camera(frames)
-    check(list(frames) == list(range(1, 781)) and report["replayedActions"] == 19,
-          "Expected 780 ordered frames and 19 actions")
     check(not report["scriptErrors"] and not report["presentationErrors"] and
           all(not (f["scriptErrors"] or f["presentationErrors"] or f["loadError"])
               for f in frames.values()), "Player reported an error")
