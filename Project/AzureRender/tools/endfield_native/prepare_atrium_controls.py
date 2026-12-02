@@ -26,7 +26,52 @@ def apply_logistics_phase(scene, patch):
     node["components"]["azure.animator"]["data"]["startTime"] = phase
 
 
-def prepare(source, destination, logistics_patch=None):
+def apply_rear_corridor_floor(scene):
+    """Install the static support for the measured lower band of the rear corridor."""
+    nodes = {node["id"]: node for node in scene["nodes"]}
+    resources = {resource["id"]: resource["asset"] for resource in scene["resources"]}
+    floor_asset = "0df55674-dd19-43cf-815c-427b8189bd5d"
+    expected_draws = {
+        "exchange-node-17926049248404958-526": (
+            [2.7783026695251465, 0.8977275490760803, 43.62732696533203], 1.179502010345459),
+        "exchange-node-17926049248404984-532": (
+            [2.778303623199463, 0.897727906703949, 36.55004119873047], 0.5016989707946777),
+    }
+
+    def transform(node):
+        return node.get("components", {}).get("azure.transform", {}).get("data", {})
+
+    basis = transform(nodes.get("captured-world-basis", {}))
+    if basis != {"translation": [0, 0, 0], "rotation": [0, 0, 0], "scale": [-1, 1, 1]}:
+        raise ValueError("Unexpected atrium coordinate basis")
+    for identity, (origin, scale_z) in expected_draws.items():
+        draw = nodes.get(identity, {})
+        parent = nodes.get(draw.get("parentId"), {})
+        if (resources.get(draw.get("resourceId")) != floor_asset or
+                transform(draw) != {"translation": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1]} or
+                parent.get("parentId") != "captured-world-basis" or
+                transform(parent) != {"translation": origin, "rotation": [0, 0, 0], "scale": [1, 1, scale_z]}):
+            raise ValueError("Unexpected rear corridor floor layout")
+
+    identity = "rear-corridor-floor-collision"
+    if identity in nodes:
+        raise ValueError("Rear corridor floor collision is already installed")
+    scene["nodes"].append({
+        "id": identity,
+        "name": "后向通道地面碰撞",
+        "resourceId": "",
+        "components": {
+            "azure.transform": {"type": "azure.transform", "version": 1,
+                                "data": {"translation": [0, 0.7985, 38.675]}},
+            "azure.rigid-body": {"type": "azure.rigid-body", "version": 3,
+                                 "data": {"shape": "box", "halfExtent": [1.2, 0.1, 4.875]}},
+            "azure.renderable": {"type": "azure.renderable", "version": 1,
+                                  "data": {"visible": False}},
+        },
+    })
+
+
+def prepare(source, destination, logistics_patch=None, *, rear_floor=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -48,11 +93,14 @@ def prepare(source, destination, logistics_patch=None):
     scene = json.loads(level.read_bytes())
     if logistics_patch is not None:
         apply_logistics_phase(scene, json.loads(logistics_patch.read_bytes()))
+    if rear_floor:
+        apply_rear_corridor_floor(scene)
     camera = next(n["components"] for n in scene["nodes"] if n["id"] == "camera")
     follow = camera["azure.third-person-camera"]["data"]
-    if follow["target"] != "hero" or not camera["azure.camera"]["data"]["enabled"]:
+    captured_camera = camera["azure.camera"]["data"]
+    if follow["target"] != "hero" or (not captured_camera["enabled"] and not rear_floor):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
-    camera["azure.camera"]["data"]["enabled"] = False
+    captured_camera["enabled"] = False
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -80,5 +128,6 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path, help="Private playable.azureproject")
     parser.add_argument("destination", type=Path, help="New independent project directory")
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
+    parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
     args = parser.parse_args()
-    print(prepare(args.source, args.destination, args.logistics_patch))
+    print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor))

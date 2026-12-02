@@ -1340,6 +1340,9 @@ EV2 至 EV7 通用能力已实现，EV8 联合演示通过。
 线性路径存在时域残留，投影路径通过当前用例。
 结果见[显露验证](../acceptance/nr/main-reflection-history.md#同色异深显露)。
 
+后向通道中央地面通过 720 帧定步回放。
+结果见[后向通道地面](../development/atrium-third-person-controls.md#后向通道地面)。
+
 证据见[局部反射接入](2026-10-18-local-reflection-probe.md)。
 逐灯镜面倍率已应用到局部灯与环境主光。
 

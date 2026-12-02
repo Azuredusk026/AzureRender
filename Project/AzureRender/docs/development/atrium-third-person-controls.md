@@ -113,6 +113,35 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 
 主线共用 Release 在同一中庭项目完整回放 780 帧，核对跟随、环绕、冲栏、后退和物流动画重开相位。[主线回放](../acceptance/nr/evidence/2026-11-26/atrium-controls/main-joint.json)记录工程、原路线录像、实际输入及角色与场景逐帧核对结果。
 
+## 后向通道地面
+
+联合工程生成时可配置后向通道的中央碰撞面。
+`$source` 指向已有的联合可玩工程入口。
+`$output` 指向新工程目录。
+
+```powershell
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor
+```
+
+中央通行带使用静态盒体。
+顶面高度为 0.8985 米，横向范围为 −1.2 至 1.2 米。
+纵向范围为 33.8 至 43.55 米。
+生成时核对地板资源和父级变换。
+
+后向路线从出生点按住后退和冲刺，穿过接缝后停步。
+[路线输入](../../tools/endfield_native/atrium-rear-floor-route.json)使用 60 Hz 定步，共 720 帧。
+用 `verify_atrium_rear_floor.py` 检查 Player 运行报告。
+验收覆盖下穿、自动重开和终点接地。
+
+批次 3778 在 RTX 4060 上完成全部 720 帧。
+中央通行带记录 186 帧，最低脚底高度为 0.8985 米。
+下穿和自动重开均为零。
+角色在 Z = 40.703 米接地停稳。
+批次 3779 通过原有 780 帧联合路线。
+跟随、环绕、冲栏、后退和主动重开均通过。
+
+[回放收据](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/results.json) · [基线第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/baseline-frame-570.png) · [候选第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/candidate-frame-570.png)
+
 ## 联合路线性能短测
 
 共用 Release 以 1920 × 1080 和固定 60 Hz 步长回放联合路线。

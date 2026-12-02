@@ -1,0 +1,121 @@
+{
+  "run": "20261202-161214-atrium-rear-floor-5ddaeb",
+  "sourceAtDispatch": "6686e2872bd87d06af2c715ca28ad03bec06c402",
+  "programCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "width": 960,
+  "height": 540,
+  "frames": 720,
+  "stepHz": 60,
+  "frameIndexFromReport": 570,
+  "runs": {
+    "baseline": {
+      "batch": 3777,
+      "seconds": 276.64099999994505,
+      "levelSHA256": "6af5fade798de2e7f50a85c906f068fc79eb591128bbf23a74e93f66dab51985",
+      "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+      "routeSHA256": "f7b335b63ca33accd90b6aacb6d50f3da1f00a2c59ef4562659958581ea27e07",
+      "runtimeSHA256": "663eb142d25f80976331bebdf6eee600ec796ec365c3e8022d1e5e09c1828083",
+      "frame570": "baseline-frame-570.png",
+      "frame570SHA256": "3a818975460678b390e7d3b3b245bc596f88af4be367f72e0d52f6bf47ff5673",
+      "verification": {
+        "firstCorridorFrame": 535,
+        "framesPastFloorEntry": 58,
+        "firstBelowFloorFrame": 543,
+        "belowFloorFrames": 50,
+        "minimumFootYMeters": -3.257111072540283,
+        "maximumZMeters": 36.98637390136719,
+        "levelRevisionsChangedAt": [
+          593
+        ],
+        "lastFrame": 720,
+        "finalPosition": [
+          -3.923458086196874e-11,
+          1.0324136018753052,
+          9.116665840148926
+        ],
+        "finalGrounded": true
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "candidate": {
+      "batch": 3778,
+      "seconds": 203.51500000001397,
+      "levelSHA256": "b83cba5da70beca14ace22f2db5a05b3591a97c23d1d38abb16bd82a39f17269",
+      "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+      "routeSHA256": "f7b335b63ca33accd90b6aacb6d50f3da1f00a2c59ef4562659958581ea27e07",
+      "runtimeSHA256": "02f76137be39729f5e363590f2244c04b8bca64dfe4ad307bd4c32cf8e016d0b",
+      "frame570": "candidate-frame-570.png",
+      "frame570SHA256": "d2a1fb22f2971b64c89bcddc76bebcd6f3a486fc5281925313d9ee4f28eb9194",
+      "verification": {
+        "firstCorridorFrame": 535,
+        "framesPastFloorEntry": 186,
+        "firstBelowFloorFrame": null,
+        "belowFloorFrames": 0,
+        "minimumFootYMeters": 0.8984999656677246,
+        "maximumZMeters": 40.70298767089844,
+        "levelRevisionsChangedAt": [],
+        "lastFrame": 720,
+        "finalPosition": [
+          -1.806150521588279e-06,
+          0.8984999656677246,
+          40.70298767089844
+        ],
+        "finalGrounded": true
+      },
+      "buffersAndImagesAfterUnload": [
+        0,
+        0
+      ]
+    }
+  },
+  "originalRoute": {
+    "batch": 3779,
+    "seconds": 107.14000000001397,
+    "verification": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.220273715405816,
+        "forwardCosine": 0.9987478395455386,
+        "renderedBoomMeters": [
+          2.9005153262623042,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.001782975741662085,
+        1.2417558431625366,
+        6.362796306610107
+      ],
+      "backedAwayPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.460798740386963
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.001987572992220521,
+        1.0324134826660156,
+        7.474132061004639
+      ]
+    },
+    "runtimeSHA256": "446b4828e79ed33261f12d21f911a965e955323c0f65fb9b13d19511c3258b25",
+    "buffersAndImagesAfterUnload": [
+      0,
+      0
+    ]
+  }
+}
