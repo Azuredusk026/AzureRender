@@ -172,6 +172,26 @@ RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 
 
 [双设备收据](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/results.json) · [RTX 基线第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-baseline-frame-103.png) · [RTX 贴墙第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-wall-frame-103.png) · [Intel 贴墙第 103 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/intel-wall-frame-103.png) · [中央通行第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-wall/rtx-central-frame-570.png)
 
+## 可达门架柱碰撞
+
+联合工程生成时使用 `--portal-pillars` 接入 Z＝22.06 至 27.75 米的门架两侧刚体。生成器从已挂载的原结构网格提取 138 个三角形，两侧各 69 个，中央通行带留空。
+
+```powershell
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall --portal-pillars
+```
+
+三条固定输入以 60 Hz 回放 145 帧。右侧和前缘路线从现有地面起步，胶囊与可见柱面的净距由 `verify_atrium_portal_pillar.py` 逐帧核对。绕柱路线沿 X＝8.25 米的外侧地面通过门架。
+
+| 路线 | RTX 胶囊最小净距 | Intel 胶囊最小净距 |
+| --- | ---: | ---: |
+| 右侧 | 20.0 毫米 | 20.0 毫米 |
+| 前缘 | 19.9 毫米 | 19.9 毫米 |
+| 外侧绕柱 | 115.3 毫米 | 待验 |
+
+RTX 绕柱路线在 Z＝27.903 米接地停稳。五条通过的回放均为零帧镜头进入角色胶囊。中央井柱 `native-106330720` 的进场待确认现有可站立路径。
+
+[双设备收据](../acceptance/nr/evidence/2026-12-02/atrium-portal-pillar/results.json) · [RTX 右侧](../acceptance/nr/evidence/2026-12-02/atrium-portal-pillar/rtx-right-frame-93.png) · [RTX 前缘](../acceptance/nr/evidence/2026-12-02/atrium-portal-pillar/rtx-front-frame-93.png) · [Intel 前缘](../acceptance/nr/evidence/2026-12-02/atrium-portal-pillar/intel-front-frame-93.png) · [RTX 外侧绕柱](../acceptance/nr/evidence/2026-12-02/atrium-portal-pillar/rtx-bypass-frame-93.png)
+
 ## 贴栏横移与绕镜
 
 生成联合可玩工程时，使用 `--rail-contact` 配置栏基。

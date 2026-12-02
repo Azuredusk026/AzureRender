@@ -338,7 +338,8 @@ def hair_shadow_asset(source, scene, mounts):
 
 
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
-            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False, body_base_color=False):
+            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False, body_base_color=False,
+            portal_pillars=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -368,21 +369,24 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
     follow = camera["azure.third-person-camera"]["data"]
     captured_camera = camera["azure.camera"]["data"]
     if (follow["target"] != "hero" or
-            (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact))):
+            (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact or portal_pillars))):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
-    material_assets = {}
+    asset_updates = {}
+    if portal_pillars:
+        from atrium_portal_pillars import portal_pillar_assets
+        asset_updates.update(portal_pillar_assets(source.parent, mounts, scene))
     if cloth_depth:
         path, document = cloth_depth_material(source.parent, scene, mounts)
-        material_assets[path] = (json.dumps(document, ensure_ascii=False) + os.linesep).encode()
+        asset_updates[path] = (json.dumps(document, ensure_ascii=False) + os.linesep).encode()
     if face_mask_mips is not None:
-        material_assets.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
+        asset_updates.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
     if hair_shadow_depth:
         path, payload = hair_shadow_asset(source.parent, scene, mounts)
-        material_assets[path] = payload
+        asset_updates[path] = payload
     if body_base_color:
         path, payload = body_base_material(source.parent, scene, mounts)
-        material_assets[path] = payload
+        asset_updates[path] = payload
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -400,7 +404,7 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
         if rail_contact:
             configure_rail_contact(staged, mounts, scene)
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
-        for asset, payload in material_assets.items():
+        for asset, payload in asset_updates.items():
             (staged / asset).write_bytes(payload)
         shutil.copy2(source, staged / source.name)
         deadline = time.monotonic() + 2
@@ -424,6 +428,7 @@ if __name__ == "__main__":
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
     parser.add_argument("--rear-wall", action="store_true", help="Install the rear portal wall collider")
+    parser.add_argument("--portal-pillars", action="store_true", help="Install the atrium portal pillar surfaces")
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
@@ -433,4 +438,4 @@ if __name__ == "__main__":
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
                   rear_wall=args.rear_wall, cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
-                  body_base_color=args.body_base_color))
+                  body_base_color=args.body_base_color, portal_pillars=args.portal_pillars))

@@ -1359,6 +1359,8 @@ EV2 至 EV7 通用能力已实现，EV8 联合演示通过。
 后门廊墙体通过双设备胶囊阻挡检查和中央通行回放。
 贴墙镜臂待验收。批次、间隙及画面见[后门廊墙体碰撞](../development/atrium-third-person-controls.md#后门廊墙体碰撞)。
 
+可达门架柱的右侧和前缘通过双设备胶囊阻挡检查，RTX 外侧绕柱通过。中央井柱的现有可站立进场路径待确认。[门架柱碰撞收据](../development/atrium-third-person-controls.md#可达门架柱碰撞)
+
 连续栏基通过双设备贴栏横移与绕镜回放。
 结果见[贴栏横移与绕镜](../development/atrium-third-person-controls.md#贴栏横移与绕镜)。
 
