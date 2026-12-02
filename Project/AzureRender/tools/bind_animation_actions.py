@@ -76,6 +76,18 @@ def create_bindings(config, scene, asset_root):
     def prop_states(node):
         return {item["name"] for item in graph(animator(node)["asset"])["states"]}
 
+    def bind_requirement(requirement, state):
+        if not isinstance(requirement, dict):
+            raise ValueError(f"Expected a prop condition for {state}")
+        node = name(requirement["node"])
+        allowed = requirement["states"]
+        if node in actors or not isinstance(allowed, list) or not allowed:
+            raise ValueError(f"Expected a prop node and allowed states for action: {state}")
+        allowed = [name(value) for value in allowed]
+        if len(set(allowed)) != len(allowed) or not set(allowed).issubset(prop_states(node)):
+            raise ValueError(f"Invalid required prop state for action: {state} on node {node}")
+        return {"node": node, "states": allowed}
+
     if config["schemaVersion"] != 1:
         raise ValueError("Unsupported action binding version")
     nodes = {node["id"]: node for node in scene["nodes"]}
@@ -170,16 +182,14 @@ def create_bindings(config, scene, asset_root):
                 raise ValueError(f"Invalid interruptible actions for {state}")
             action["interrupts"] = previous_states
         if "requires" in raw:
-            gate = raw["requires"]
-            node = name(gate["node"])
-            allowed = gate["states"]
-            if node in actors or not isinstance(allowed, list) or not allowed:
-                raise ValueError(f"Expected a prop node and allowed states for action: {state}")
-            allowed = [name(value) for value in allowed]
-            known = prop_states(node)
-            if len(set(allowed)) != len(allowed) or not set(allowed).issubset(known):
-                raise ValueError(f"Invalid required prop state for action: {state} on node {node}")
-            action["requires"] = {"node": node, "states": allowed}
+            requirements = raw["requires"]
+            if isinstance(requirements, list):
+                conditions = [bind_requirement(item, state) for item in requirements]
+                if not conditions or len({item["node"] for item in conditions}) != len(conditions):
+                    raise ValueError(f"Expected one or more distinct prop nodes for action: {state}")
+                action["requires"] = conditions
+            else:
+                action["requires"] = bind_requirement(requirements, state)
         actions.append(action)
     if not actions:
         raise ValueError("Expected at least one bound action")

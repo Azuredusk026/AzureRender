@@ -83,17 +83,28 @@ function new_bound_action_player(host, actor_nodes, idle, actions)
             allowed[previous] = true
         end
         interrupts[action.state] = allowed
-        local required = action.requires
-        if required then
-            assert(valid_name(required.node) and #required.states > 0, "Expected a prop node and allowed states")
-            local target = assert(host:find(required.node), "Missing required prop node: " .. required.node)
-            assert(target:has("azure.animator"), "Required prop node has no animator: " .. required.node)
-            local allowed = {}
-            for _, state in ipairs(required.states) do
-                assert(valid_name(state) and not allowed[state], "Expected distinct allowed prop states")
-                allowed[state] = true
+        local requirements, bound = action.requires, {}
+        gates[action.state] = bound
+        if requirements then
+            assert(type(requirements) == "table", "Expected a prop condition or a list of conditions")
+            if requirements.node ~= nil then requirements = {requirements} end
+            assert(#requirements > 0, "Expected at least one prop condition")
+            local seen = {}
+            for _, required in ipairs(requirements) do
+                assert(type(required) == "table" and valid_name(required.node)
+                    and type(required.states) == "table" and #required.states > 0,
+                    "Expected a prop node and allowed states")
+                assert(not seen[required.node], "Duplicate required prop node: " .. required.node)
+                seen[required.node] = true
+                local target = assert(host:find(required.node), "Missing required prop node: " .. required.node)
+                assert(target:has("azure.animator"), "Required prop node has no animator: " .. required.node)
+                local allowed = {}
+                for _, state in ipairs(required.states) do
+                    assert(valid_name(state) and not allowed[state], "Expected distinct allowed prop states")
+                    allowed[state] = true
+                end
+                bound[#bound + 1] = {target=target, allowed=allowed}
             end
-            gates[action.state] = {target=target, allowed=allowed}
         end
     end
     for _, allowed in pairs(interrupts) do
@@ -106,8 +117,9 @@ function new_bound_action_player(host, actor_nodes, idle, actions)
     function player:request(state)
         local action = assert(by_state[state], "Unknown bound action: " .. tostring(state))
         if settling > 0 or (active and not interrupts[state][active.state]) then return false end
-        local gate = gates[state]
-        if gate and not gate.allowed[gate.target:get("azure.animator", "state")] then return false end
+        for _, gate in ipairs(gates[state]) do
+            if not gate.allowed[gate.target:get("azure.animator", "state")] then return false end
+        end
         for _, actor in ipairs(actors) do
             local expected = active and active.state or idle
             if actor:get("azure.animator", "state") ~= expected then return false end

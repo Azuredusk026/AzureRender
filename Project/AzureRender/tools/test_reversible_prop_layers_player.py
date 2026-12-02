@@ -15,7 +15,9 @@ from test_editor_story_choice import digest, read, save
 
 
 FRAMES = 164
-INPUTS = ((8, 70), (27, 71), (42, 70), (55, 70), (105, 71))
+# Close is denied at frame 10 by the sash and at frame 80 by the active swivel.
+BLOCKED_CLOSES = (10, 80)
+INPUTS = ((8, 70), (10, 71), (27, 71), (42, 70), (55, 70), (80, 71), (105, 71))
 # One local bone per layer, with the head and eyes descending from the upper body.
 LAYERS = ((3, 3, 40, 32), (4, 1, 52, 45), (5, 2, 34, 24), (6, 2, 34, 24))
 
@@ -58,6 +60,7 @@ def prepare(output, inspector):
     config = read(output / "bindings.json")
     opening, closing = config["actions"]
     opening["interrupts"], closing["interrupts"] = ["close"], ["open"]
+    closing["requires"] = [closing["requires"], {"node": "swivel", "states": ["idle"]}]
     opening["events"] = [dict(time=.10, node="vent", state="open"),
                          dict(time=.45, node="swivel", state="open")]
     closing["events"] = [dict(time=.10, node="vent", state="close"),
@@ -111,6 +114,10 @@ def verify(output):
     assert [clip for _, clip in actor_edges] == [0, 1, 2, 1, 0, 2, 0], actor_edges
     for row, expected in zip((actor_edges[i] for i in (1, 2, 3, 5)), (8, 27, 42, 105), strict=True):
         assert abs(row[0] - expected) <= 1, (row, expected)
+    assert all(actor[i]["clip"] == 1 for frame in BLOCKED_CLOSES for i in (frame - 1, frame, frame + 1))
+    assert all(poses[i]["swivel"]["animation"]["clip"] == clip
+               for frame, clip in zip(BLOCKED_CLOSES, (0, 1), strict=True)
+               for i in (frame - 1, frame, frame + 1))
     marker = edges([row["swivel"]["animation"]["clip"] for row in poses])
     assert [clip for _, clip in marker] == [0, 1, 0, 2, 0], marker
     assert abs(marker[1][0] - (actor_edges[3][0] + 26)) <= 1, marker
@@ -159,7 +166,7 @@ def verify(output):
                          weights={str(j): float(v[i]) for j, v in weights.items()}) for i in range(FRAMES)]
     save(output / "timing-and-weights.json", observations)
     save(output / "verification.json", dict(
-        frames=FRAMES, simulationHz=FPS, inputs=INPUTS, actorEdges=actor_edges,
+        frames=FRAMES, simulationHz=FPS, inputs=INPUTS, actorEdges=actor_edges, blockedCloseFrames=BLOCKED_CLOSES,
         hingeEdges=[dict(frame=i+1, degrees=float(angles[i+1]), direction=int(np.sign(differences[i])))
                     for i in motions],
         maxHingeDegreesPerFrame=float(np.max(np.abs(differences))), delayedCueEdges=marker,
