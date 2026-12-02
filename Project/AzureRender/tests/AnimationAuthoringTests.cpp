@@ -141,7 +141,11 @@ int main(int argc,char** argv){if(argc!=2)return 2;try{
     const auto model=std::find_if(context->scene().resources.begin(),context->scene().resources.end(),[&](const auto& r){return r.id==context->selectedNode()->resourceId;});
     require(model!=context->scene().resources.end(),"Expression fixture has a model");
     const auto asset=loadGltfAsset(model->path.u8string());ExpressionPose neutral;neutral.id="neutral-fixture";neutral.skeletonFingerprint=expressionSkeletonFingerprint(asset);
-    const auto preset=expressionPoseToJson(neutral);
+    auto preset=expressionPoseToJson(neutral);
+    preset["schemaVersion"] = 3;
+    preset["boneLayers"] = nlohmann::json::parse(R"([
+        {"id":"look","weight":0.5,"bones":[{"path":"hips/spine/head","translation":[0,0.01,0]}]}
+    ])");
     require(static_cast<bool>(session.edit("history.end-edit")),"Close initial field edit");
     require(static_cast<bool>(session.edit("animation.expression.apply",{{"preset",preset},{"weight",.5}})),"Apply validated neutral expression through production operation");
     const auto expression=context->componentData("hero","azure.animator").at("expression");

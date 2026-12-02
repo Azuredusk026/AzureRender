@@ -8,18 +8,18 @@ local function weight(period)
 end
 
 local function render_layers()
-    local bones = {}
+    local layers = {}
     for _, layer in ipairs(overlay_layers) do
-        local radians = weight(layer.period) * math.rad(layer.degrees) / 2
+        local radians = math.rad(layer.degrees) / 2
         local vector = {0, 0, 0, math.cos(radians)}
         vector[layer.axis] = math.sin(radians)
-        bones[#bones + 1] = string.format(
-            '{"path":"%s","rotation":[%.9f,%.9f,%.9f,%.9f]}',
-            layer.path, vector[1], vector[2], vector[3], vector[4])
+        layers[#layers + 1] = string.format(
+            '{"id":"%s","weight":%.9f,"bones":[{"path":"%s","rotation":[%.9f,%.9f,%.9f,%.9f]}]}',
+            layer.id, weight(layer.period), layer.path, vector[1], vector[2], vector[3], vector[4])
     end
     local expression = string.format(
-        '{"schemaVersion":1,"id":"vent-layers","skeletonFingerprint":"%s","bones":[%s]}',
-        overlay_fingerprint, table.concat(bones, ","))
+        '{"schemaVersion":3,"id":"vent-layers","skeletonFingerprint":"%s","boneLayers":[%s]}',
+        overlay_fingerprint, table.concat(layers, ","))
     actor:set("azure.animator", "expression", expression)
 end
 

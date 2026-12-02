@@ -20,6 +20,11 @@ struct ExpressionMorphValue {
     float weight=0;
     bool additive=false;
 };
+struct ExpressionBoneLayer {
+    std::string id;
+    float weight = 1.F;
+    std::vector<ExpressionBoneDelta> bones;
+};
 struct RuntimeBoneLayer;
 struct ExpressionPose {
     std::uint32_t schemaVersion=1;
@@ -28,6 +33,7 @@ struct ExpressionPose {
     std::vector<ExpressionMorphValue> morphs;
     std::vector<ExpressionHumanoidRotation> humanoidRotations;
     std::shared_ptr<const RuntimeBoneLayer> runtimeBones;
+    std::vector<ExpressionBoneLayer> boneLayers;
 };
 struct RuntimeBoneLayer {
     struct Bone {

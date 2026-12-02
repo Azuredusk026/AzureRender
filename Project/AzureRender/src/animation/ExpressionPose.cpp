@@ -19,17 +19,43 @@ std::vector<std::string> paths(const LoadedAsset& asset){
     };for(std::size_t i=0;i<result.size();++i)visit(i);return result;
 }
 template<std::size_t N> void finite(const std::array<float,N>& value){for(float v:value)if(!std::isfinite(v))throw std::invalid_argument("Nonfinite expression value");}
+constexpr std::size_t kExpressionTargetBudget = 4096;
+
+void validateBoneDeltas(const std::vector<ExpressionBoneDelta>& bones) {
+    std::set<std::string> paths;
+    for (const auto& bone : bones) {
+        finite(bone.translation);
+        finite(bone.rotation);
+        const auto norm = std::inner_product(bone.rotation.begin(), bone.rotation.end(), bone.rotation.begin(), 0.F);
+        if (bone.path.empty() || !paths.insert(bone.path).second || norm < 1e-12F)
+            throw std::invalid_argument("Invalid expression bone delta");
+    }
+}
+
 void validate(const ExpressionPose& value){
-    if ((value.schemaVersion != 1 && value.schemaVersion != 2) || value.id.empty() || value.skeletonFingerprint.empty())
+    if (value.schemaVersion < 1 || value.schemaVersion > 3 || value.id.empty() || value.skeletonFingerprint.empty())
         throw std::invalid_argument("Invalid expression identity or version");
-    if (value.bones.size() > 4096 || value.morphs.size() > 4096 || value.humanoidRotations.size() > 4096)
+    if (value.bones.size() > kExpressionTargetBudget || value.morphs.size() > kExpressionTargetBudget ||
+        value.humanoidRotations.size() > kExpressionTargetBudget)
         throw std::invalid_argument("Expression target budget exceeded");
+    if (value.schemaVersion != 3 && !value.boneLayers.empty())
+        throw std::invalid_argument("Named bone layers require expression schema version three");
+    validateBoneDeltas(value.bones);
+    std::set<std::string> layerIds;
+    auto boneCount = value.bones.size();
+    for (const auto& layer : value.boneLayers) {
+        if (layer.id.empty() || !layerIds.insert(layer.id).second || layer.bones.empty() ||
+            !std::isfinite(layer.weight) || layer.weight < 0.F || layer.weight > 1.F)
+            throw std::invalid_argument("Invalid named expression bone layer");
+        if (layer.bones.size() > kExpressionTargetBudget - boneCount)
+            throw std::invalid_argument("Expression target budget exceeded");
+        boneCount += layer.bones.size();
+        validateBoneDeltas(layer.bones);
+    }
     if (value.schemaVersion == 1 && (!value.humanoidRotations.empty() ||
             std::any_of(value.morphs.begin(), value.morphs.end(), [](const auto& morph) { return morph.additive; })))
         throw std::invalid_argument("Additive expression fields require version two");
-    std::set<std::string> bones,morphs;
-    for(const auto& b:value.bones){finite(b.translation);finite(b.rotation);float norm=0;for(auto x:b.rotation)norm+=x*x;
-        if(b.path.empty()||!bones.insert(b.path).second||norm<1e-12F)throw std::invalid_argument("Invalid expression bone delta");}
+    std::set<std::string> morphs;
     for(const auto& m:value.morphs)if(m.nodePath.empty()||m.targetId.empty()||!std::isfinite(m.weight)||!morphs.insert(m.nodePath+"\n"+m.targetId).second)throw std::invalid_argument("Invalid expression morph target");
     std::set<std::string> humanoid;
     for (const auto& joint : value.humanoidRotations) {
@@ -116,15 +142,45 @@ std::string expressionSkeletonFingerprint(const LoadedAsset& asset){
 }
 ExpressionPose expressionPoseFromJson(const nlohmann::json& json){
     ExpressionPose result;result.schemaVersion=json.at("schemaVersion").get<std::uint32_t>();result.id=json.at("id");result.skeletonFingerprint=json.at("skeletonFingerprint");
-    for(const auto& b:json.value("bones",nlohmann::json::array()))result.bones.push_back({b.at("path"),b.value("translation",std::array<float,3>{}),b.value("rotation",std::array<float,4>{0,0,0,1})});
+    const auto readBone = [](const nlohmann::json& bone) -> ExpressionBoneDelta {
+        return {bone.at("path"), bone.value("translation", std::array<float,3>{}),
+                bone.value("rotation", std::array<float,4>{0,0,0,1})};
+    };
+    for (const auto& bone : json.value("bones", nlohmann::json::array()))
+        result.bones.push_back(readBone(bone));
+    if (const auto found = json.find("boneLayers"); found != json.end()) {
+        if (result.schemaVersion != 3 || !found->is_array())
+            throw std::invalid_argument("Expected a bone layer array in expression schema version three");
+        for (const auto& layer : *found) {
+            ExpressionBoneLayer named{layer.at("id"), layer.value("weight", 1.F), {}};
+            const auto& bones = layer.at("bones");
+            if (!bones.is_array()) throw std::invalid_argument("Expected a bone array in the named layer");
+            for (const auto& bone : bones) named.bones.push_back(readBone(bone));
+            result.boneLayers.push_back(std::move(named));
+        }
+    }
     for (const auto& m : json.value("morphs", nlohmann::json::array()))
         result.morphs.push_back({m.at("nodePath"), m.at("targetId"), m.at("weight"), m.value("additive", false)});
     for (const auto& joint : json.value("humanoidRotations", nlohmann::json::array()))
         result.humanoidRotations.push_back({joint.at("path"), joint.at("zero"), joint.at("axes"), joint.at("rates"), joint.at("offset")});
     validate(result);return result;
 }
-nlohmann::json expressionPoseToJson(const ExpressionPose& value){validate(value);nlohmann::json result={{"schemaVersion",value.schemaVersion},{"id",value.id},{"skeletonFingerprint",value.skeletonFingerprint},{"bones",nlohmann::json::array()},{"morphs",nlohmann::json::array()}};
-    for(const auto& b:value.bones)result["bones"].push_back({{"path",b.path},{"translation",b.translation},{"rotation",b.rotation}});
+nlohmann::json expressionPoseToJson(const ExpressionPose& value){
+    validate(value);
+    const auto encodeBones = [](const std::vector<ExpressionBoneDelta>& bones) {
+        auto result = nlohmann::json::array();
+        for (const auto& bone : bones)
+            result.push_back({{"path", bone.path}, {"translation", bone.translation}, {"rotation", bone.rotation}});
+        return result;
+    };
+    nlohmann::json result{{"schemaVersion", value.schemaVersion}, {"id", value.id},
+        {"skeletonFingerprint", value.skeletonFingerprint}, {"bones", encodeBones(value.bones)},
+        {"morphs", nlohmann::json::array()}};
+    if (value.schemaVersion == 3) {
+        auto& layers = result["boneLayers"] = nlohmann::json::array();
+        for (const auto& layer : value.boneLayers)
+            layers.push_back({{"id", layer.id}, {"weight", layer.weight}, {"bones", encodeBones(layer.bones)}});
+    }
     for (const auto& m : value.morphs) {
         nlohmann::json record{{"nodePath", m.nodePath}, {"targetId", m.targetId}, {"weight", m.weight}};
         if (m.additive) record["additive"] = true;
@@ -167,14 +223,35 @@ AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,con
         if (asset.nodes[index].usesMatrix) throw std::invalid_argument("Humanoid rotation requires a decomposed TRS target");
         if (weight > 0.F) result.local[index].rotation = applyHumanoidOffset(result.local[index].rotation, joint, weight);
     }
-    for(const auto& b:preset.bones){const auto found=lookup.find(b.path);if(found==lookup.end())throw std::invalid_argument("Missing expression bone: "+b.path);
-        const auto index=found->second;if(asset.nodes[index].usesMatrix)throw std::invalid_argument("Expression requires decomposed TRS target");auto& local=result.local[index];
-        for(std::size_t i=0;i<3;++i)local.translation[i]+=b.translation[i]*weight;
-        auto delta=b.rotation;float norm=0;for(auto v:delta)norm+=v*v;for(auto& v:delta)v/=std::sqrt(norm);if(delta[3]<0)for(auto& v:delta)v=-v;
-        const float angle=std::acos(std::clamp(delta[3],-1.F,1.F));const float sine=std::sin(angle);
-        if(sine>1e-6F){for(std::size_t i=0;i<3;++i)delta[i]*=std::sin(angle*weight)/sine;delta[3]=std::cos(angle*weight);}else delta={0,0,0,1};
-        local.rotation=multiply(local.rotation,delta);
-    }
+    const auto applyBones = [&](const std::vector<ExpressionBoneDelta>& bones, float blend) {
+        for (const auto& bone : bones) {
+            const auto found = lookup.find(bone.path);
+            if (found == lookup.end()) throw std::invalid_argument("Missing expression bone: " + bone.path);
+            const auto index = found->second;
+            if (asset.nodes[index].usesMatrix)
+                throw std::invalid_argument("Expression requires decomposed TRS target");
+            auto& local = result.local[index];
+            for (std::size_t axis = 0; axis < 3; ++axis)
+                local.translation[axis] += bone.translation[axis] * blend;
+            auto delta = bone.rotation;
+            const auto norm = std::sqrt(std::inner_product(delta.begin(), delta.end(), delta.begin(), 0.F));
+            for (auto& value : delta) value /= norm;
+            if (delta[3] < 0.F) for (auto& value : delta) value = -value;
+            const float angle = std::acos(std::clamp(delta[3], -1.F, 1.F));
+            const float sine = std::sin(angle);
+            if (sine > 1e-6F) {
+                for (std::size_t axis = 0; axis < 3; ++axis)
+                    delta[axis] *= std::sin(angle * blend) / sine;
+                delta[3] = std::cos(angle * blend);
+            } else {
+                delta = {0,0,0,1};
+            }
+            local.rotation = multiply(local.rotation, delta);
+        }
+    };
+    applyBones(preset.bones, weight);
+    for (const auto& layer : preset.boneLayers)
+        applyBones(layer.bones, weight * layer.weight);
     if(result.morphWeights.size()!=asset.nodes.size())result.morphWeights=asset.defaultMorphWeights;
     result.morphWeights.resize(asset.nodes.size());
     for(const auto& m:preset.morphs){const auto found=lookup.find(m.nodePath);if(found==lookup.end())throw std::invalid_argument("Missing expression morph node");bool matched=false;

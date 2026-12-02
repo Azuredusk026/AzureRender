@@ -38,7 +38,8 @@ def prepare(output, inspector):
     inspect_report = output / "rig.json"
     subprocess.run([inspector, "--inspect", actor, inspect_report], check=True)
     inspected = read(inspect_report)
-    layers = [dict(path=inspected["nodes"][joint]["path"], axis=axis, period=period, degrees=degrees)
+    layers = [dict(id=inspected["nodes"][joint]["name"], path=inspected["nodes"][joint]["path"],
+                   axis=axis, period=period, degrees=degrees)
               for joint, axis, period, degrees in LAYERS]
 
     mesh = read(assets / "vent.gltf")

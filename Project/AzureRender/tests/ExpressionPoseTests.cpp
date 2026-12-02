@@ -51,6 +51,74 @@ void verifyHumanoidReference(const char* path) {
     check(count >= 15000 && largest < .001, "Source humanoid rotation reference exceeds tolerance");
     std::cout<<"Humanoid rotation samples "<<count<<" maximum error degrees "<<largest<<'\n';
 }
+
+void verifyNamedBoneLayers(const LoadedAsset& asset, const AssetPose& base) {
+    using Json = nlohmann::json;
+    constexpr float quarterTurn = .70710678118F;
+    const Json first = {{"id", "tilt"}, {"weight", .5},
+        {"bones", Json::array({
+            {{"path", "body/lid"}, {"translation", {2,0,0}}, {"rotation", {quarterTurn,0,0,quarterTurn}}},
+            {{"path", "body/jaw"}, {"translation", {0,0,4}}},
+        })}};
+    const Json second = {{"id", "look"}, {"weight", .25},
+        {"bones", Json::array({
+            {{"path", "body/lid"}, {"translation", {0,2,0}}, {"rotation", {0,quarterTurn,0,quarterTurn}}},
+        })}};
+    const Json document = {{"schemaVersion", 3}, {"id", "observed-bone-layers"},
+        {"skeletonFingerprint", expressionSkeletonFingerprint(asset)}, {"boneLayers", Json::array({first, second})}};
+
+    const auto preset = expressionPoseFromJson(document);
+    const auto roundTrip = expressionPoseToJson(preset).at("boneLayers");
+    check(roundTrip[0]["id"] == "tilt" && roundTrip[1]["id"] == "look" && roundTrip[1]["weight"] == .25,
+          "Serialization preserves bone-layer order and weight");
+    const auto pose = applyExpressionPose(asset, base, preset);
+    check(pose.local[0].translation[0] == 2 && pose.local[1].translation[0] == 1 &&
+          pose.local[1].translation[1] == .5F && pose.local[2].translation[2] == 2,
+          "Each weight affects the bones addressed by that layer");
+    constexpr float sx = .38268343237F;
+    constexpr float cx = .92387953251F;
+    constexpr float sy = .19509032202F;
+    constexpr float cy = .98078528040F;
+    check(rotationError(pose.local[1].rotation, {sx*cy, cx*sy, sx*sy, cx*cy}) < .001,
+          "Two overlapping rotation deltas compose in authored array order");
+
+    Json disabled = document;
+    disabled["boneLayers"][1]["weight"] = 0.F;
+    const auto half = applyExpressionPose(asset, base, expressionPoseFromJson(disabled), .5F);
+    check(half.local[1].translation[0] == .5F && half.local[1].translation[1] == 0 &&
+          half.local[2].translation[2] == 1,
+          "Zero layer weight disables only that layer and global weight scales the other");
+
+    auto correction = std::make_shared<RuntimeBoneLayer>();
+    correction->authored = std::make_shared<ExpressionPose>(preset);
+    correction->bones.push_back({1, "lid", {0,0,0,1}});
+    ExpressionPose corrected;
+    corrected.runtimeBones = correction;
+    const auto final = applyExpressionPose(asset, base, corrected);
+    check(rotationError(final.local[1].rotation, {0,0,0,1}) < .001 &&
+          final.local[1].translation[1] == .5F && final.local[2].translation[2] == 2,
+          "Runtime bone correction preserves composed translations and other authored bones");
+
+    const auto expectRejected = [&](const Json& invalid, const char* reason) {
+        bool rejected = false;
+        try { (void)expressionPoseFromJson(invalid); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, reason);
+    };
+    Json invalid = document;
+    invalid["boneLayers"][1]["id"] = "tilt";
+    expectRejected(invalid, "Duplicate layer IDs must reject");
+    invalid = document;
+    invalid["boneLayers"][1]["weight"] = 2.F;
+    expectRejected(invalid, "Layer weights outside the supported range must reject");
+    invalid = document;
+    invalid["boneLayers"][1]["bones"].push_back(second["bones"].front());
+    expectRejected(invalid, "Duplicate bone paths within a layer must reject");
+    invalid = document;
+    invalid["schemaVersion"] = 2;
+    expectRejected(invalid, "Named layers require expression schema version three");
+    std::cout << "Named pose layers preserve independent masks, composition order and runtime correction\n";
+}
 int main(int argc,char** argv){try{
     if (argc==3 && std::string(argv[1])=="--audit-humanoid") {
         verifyHumanoidReference(argv[2]);
@@ -76,6 +144,7 @@ int main(int argc,char** argv){try{
     asset.defaultMorphWeights={{0,0,0},{},{}};
     MorphTargetRange range;range.node=0;range.targets.resize(3);range.targets[2].name="opening";asset.morphRanges={range};
     auto base=bindAnimationPose(asset);base.local[0].translation[0]=2;
+    verifyNamedBoneLayers(asset, base);
     ExpressionPose blink;blink.id="fixture-blink";blink.skeletonFingerprint=expressionSkeletonFingerprint(asset);
     blink.bones.push_back({"body/lid",{0,-.1F,0},{0,0,0,1}});
     auto result=applyExpressionPose(asset,base,blink,1);
