@@ -1,0 +1,32 @@
+{
+  "window": 54,
+  "base": "a6a618d27fa7299504516bfa474ddeeecc557a2a",
+  "level": "L1",
+  "run": "build/runs/20261203-072809-controls-support-foot-l1-407b7f",
+  "buildTargets": [
+    "AzureRuntime",
+    "AzureAnimationPoseTests"
+  ],
+  "batch": 3886,
+  "seconds": 19.125,
+  "test": "AzureRender.AnimationPose",
+  "testSeconds": 1.51,
+  "stepFixture": {
+    "measuredPenetrationM": 0.02,
+    "correctionM": 0.0205,
+    "levelSoleCorrectionM": 0,
+    "correctionWithExistingLiftM": 0.01,
+    "maximumTotalCorrectionM": 0.06
+  },
+  "liveAtrium": {
+    "referenceBatch": 3853,
+    "observedFrame": 930,
+    "baselineSolePenetrationM": 0.021830282295377423,
+    "status": "L2 pending"
+  },
+  "reservedBytes": 134217728,
+  "runUniqueBytes": 2281,
+  "projectCopies": 0,
+  "projectCacheBytesAdded": 0,
+  "logSHA256": "7fda7799cca66cbd971be67aa63d2782b02c8b5b3125038ed47ff8bcc8c699cf"
+}

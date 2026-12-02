@@ -459,6 +459,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                 }
                 auto target = advanceFootPlant(leg.state,animated,floorTarget,confidence,supported,delta,settings,settled);
                 bool corrected = false;
+                float supportGeometryLift = 0;
                 float swingLift = 0;
                 float swingLead = 0;
                 bool landingPrepared = false;
@@ -486,13 +487,22 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         rotation = blendRotation(rotation,leg.toeRotation,target->weight);
                         resolveAssetPose(asset,pose);
                     }
+                    if (corrected && leg.state.planted && feet.footprint) {
+                        const auto patch = soleContactPatch(asset,pose,model,frame->morph,leg.soleVertices);
+                        const float lift = supportPatchLift(patch,feet.footprint->maximumLift,leg.soleLift,surfaceHeight);
+                        if (lift>0) {
+                            target->position[1] += lift;
+                            if (foot_plant::constrainLeg(asset,pose,leg.joints,model,*target,leg.axes))
+                                supportGeometryLift = lift;
+                        }
+                    }
                 }
                 if ((supported || landingFloor) && !leg.state.planted && terrainSwing) {
                     const auto& swing = *terrainSwing;
                     float lift = 0;
                     Vector3 extraOffset{};
                     if (swing.stepAware) {
-                        const auto patch = swingSolePatch(asset,pose,model,frame->morph,leg.soleVertices);
+                        const auto patch = soleContactPatch(asset,pose,model,frame->morph,leg.soleVertices);
                         const float ceiling = capsuleBase+std::max(.09F,character->stepHeight);
                         const float normalY = 1.F/std::sqrt(1.F+swing.maximumGrade*swing.maximumGrade);
                         const auto groundBelow = [&](const Vector3& p) {
@@ -572,7 +582,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                 }
                 if (observe) diagnostics["feet"].push_back({{"confidence",confidence},{"planted",leg.state.planted},
                     {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},
-                    {"soleLift",leg.soleLift*leg.state.weight},
+                    {"soleLift",(leg.soleLift+supportGeometryLift)*leg.state.weight},
                     {"swingLift",swingLift},
                     {"swingLead",swingLift>0 ? swingLead : 0.F},
                     {"landingPrepared",landingPrepared},{"landingRecovery",landingRecovery},

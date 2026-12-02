@@ -192,6 +192,13 @@ int main(int argc, char** argv) {
         const auto upperEdge = [](const Vector3& point) -> std::optional<float> {
             return point[2]>0 ? std::optional{.16F} : std::nullopt;
         };
+        const std::array<Vector3,2> plantedAtStep{{{0,.16F,.01F},{0,.14F,.04F}}};
+        const auto levelSole = std::array<Vector3,2>{{{0,.16F,.01F},{0,.16F,.04F}}};
+        check(std::abs(supportPatchLift(plantedAtStep,.06F,0,upperEdge)-.0205F)<1e-6F &&
+              supportPatchLift(levelSole,.06F,0,upperEdge)==0,
+              "A planted shoe clears its penetrating vertex and preserves a level tread contact");
+        check(std::abs(supportPatchLift(plantedAtStep,.06F,.05F,upperEdge)-.01F)<1e-6F,
+              "The geometric support lift uses only the remaining ankle correction budget");
         check(std::abs(swingPatchLift(straddling,swing,upperEdge)-.0735F)<1e-6F,
               "The actual overlapping sole corner clears a ledge even when the lowest corner is beyond it");
         std::array<Vector3,5> approaching;

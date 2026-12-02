@@ -67,7 +67,7 @@ struct SwingSoleSettings {
     bool landingTransfer = false;
 };
 
-inline std::array<internal::Vector3,5> swingSolePatch(const LoadedAsset& asset, const AssetPose& pose,
+inline std::array<internal::Vector3,5> soleContactPatch(const LoadedAsset& asset, const AssetPose& pose,
     const internal::Matrix4& model, const std::array<float,2>& morph, const std::vector<std::size_t>& indices) {
     std::array<internal::Vector3,5> samples{};
     constexpr std::array<std::array<float,2>,4> diagonals{{{1,1},{1,-1},{-1,1},{-1,-1}}};
@@ -90,7 +90,7 @@ inline std::array<internal::Vector3,5> swingSolePatch(const LoadedAsset& asset, 
 }
 
 template<std::size_t N, class SurfaceHeight>
-float swingPatchDepth(const std::array<internal::Vector3,N>& points, SurfaceHeight surfaceHeight) {
+float solePatchDepth(const std::array<internal::Vector3,N>& points, SurfaceHeight surfaceHeight) {
     float depth = 0;
     for (auto point=points.begin(); point!=points.end(); ++point) {
         if (std::find(points.begin(),point,*point)!=point) continue;
@@ -100,9 +100,16 @@ float swingPatchDepth(const std::array<internal::Vector3,N>& points, SurfaceHeig
 }
 
 template<std::size_t N, class SurfaceHeight>
+float supportPatchLift(const std::array<internal::Vector3,N>& points, float maximumLift, float priorLift,
+    SurfaceHeight surfaceHeight) {
+    const float remaining=std::max(0.F,maximumLift-priorLift);
+    return remaining>0 ? std::min(solePatchDepth(points,surfaceHeight),remaining) : 0.F;
+}
+
+template<std::size_t N, class SurfaceHeight>
 float swingPatchLift(const std::array<internal::Vector3,N>& points, const SwingSoleSettings& settings,
     SurfaceHeight surfaceHeight) {
-    return std::min(swingPatchDepth(points,surfaceHeight),settings.maximumLift);
+    return std::min(solePatchDepth(points,surfaceHeight),settings.maximumLift);
 }
 
 struct SwingLandingCorrection {
@@ -116,7 +123,7 @@ SwingLandingCorrection swingLandingCorrection(const std::array<internal::Vector3
     const SwingSoleSettings& settings, SurfaceHeight surfaceHeight) {
     const auto depthAt = [&](float distance) {
         const auto shift = internal::scaleVector(forward,distance);
-        return swingPatchDepth(patch,[&](const internal::Vector3& point) -> std::optional<float> {
+        return solePatchDepth(patch,[&](const internal::Vector3& point) -> std::optional<float> {
             return surfaceHeight(internal::addVectors(point,shift));
         });
     };
