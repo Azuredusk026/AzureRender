@@ -1,0 +1,418 @@
+{
+  "date": "2026-12-02",
+  "window": 36,
+  "baseline": "298eaca84af51aa509e1f5f740dda0faf2f0fb4b",
+  "run": "20261202-211259-laevat-body-native-base-revalidation-be0e02",
+  "entry": "project/playable.azureproject",
+  "physicalAdmissionBytes": 805306368,
+  "dispatch": [
+    {
+      "id": 3841,
+      "seconds": 273.95,
+      "scope": "fixed and production pair plus material class"
+    },
+    {
+      "id": 3842,
+      "seconds": 190.33,
+      "scope": "bloom and screen-space reflection disabled"
+    },
+    {
+      "id": 3843,
+      "seconds": 141.95,
+      "scope": "edge antialiasing also disabled"
+    }
+  ],
+  "source": {
+    "materialId": "89d76420-10fe-5b1a-80a3-0880ad842506",
+    "nativeField": "_BaseColor",
+    "controlFactor": [
+      0.98,
+      0.93,
+      0.89,
+      1
+    ],
+    "nativeFactor": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "files": 1615,
+    "singleChangedMaterial": "assets/linear-display-materials/material-0.azurematerial",
+    "controlSha256": "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596",
+    "candidateSha256": "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682",
+    "playerSha256": "5201790d92620db3bac7a6ae7fab48984b638288b7ebfdc6f413ba3dffe78ff3",
+    "hairProfileSha256": "6d76377648e6b2015cc7e0b17f7caacfcbebddbb0b398f2a87134b0735783539"
+  },
+  "fixed": {
+    "frame": 10401,
+    "resolution": [
+      2560,
+      1440
+    ],
+    "scope": "10401 native character color stage",
+    "referenceSha256": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5",
+    "playerFramesSha256": [
+      "04aaf2ef98310694fb69c40593db18f5e836a9c8734c126f2069e75f001876b2",
+      "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0"
+    ],
+    "changedPixels": 45691,
+    "outsideSkin": 0,
+    "face": 0,
+    "iris": 0,
+    "stats": {
+      "skin": {
+        "pixels": 47458,
+        "profiles": [
+          {
+            "mean": 4.822432466602048,
+            "overOne": 45931,
+            "peak": 114
+          },
+          {
+            "mean": 2.283408487504741,
+            "overOne": 17985,
+            "peak": 115
+          }
+        ]
+      },
+      "core": {
+        "pixels": 28966,
+        "profiles": [
+          {
+            "mean": 4.299178347027549,
+            "overOne": 28783,
+            "peak": 41
+          },
+          {
+            "mean": 1.4597459089967548,
+            "overOne": 10957,
+            "peak": 44
+          }
+        ]
+      },
+      "edge": {
+        "pixels": 18492,
+        "profiles": [
+          {
+            "mean": 5.642061431970582,
+            "overOne": 17148,
+            "peak": 114
+          },
+          {
+            "mean": 3.5735993943326845,
+            "overOne": 7028,
+            "peak": 115
+          }
+        ]
+      }
+    }
+  },
+  "follow": {
+    "keyframes": [
+      20,
+      35,
+      175,
+      359,
+      360,
+      381,
+      438,
+      478,
+      510
+    ],
+    "paletteSrgb8": {
+      "skin": [
+        250,
+        200,
+        184
+      ],
+      "face": [
+        255,
+        229,
+        212
+      ],
+      "hair": [
+        234,
+        124,
+        173
+      ],
+      "fabric": [
+        124,
+        200,
+        246
+      ],
+      "iris": [
+        179,
+        246,
+        250
+      ]
+    },
+    "track": {
+      "frames": 515,
+      "inputs": 109,
+      "exactFields": [
+        "frame",
+        "camera",
+        "target",
+        "cameraObstructed",
+        "characters",
+        "animations",
+        "levelRevision",
+        "focused"
+      ]
+    },
+    "productionTotals": {
+      "skin": {
+        "exact": 20564,
+        "core": 14695
+      },
+      "face": {
+        "exact": 19,
+        "core": 0
+      },
+      "hair": {
+        "exact": 100,
+        "core": 0
+      },
+      "fabric": {
+        "exact": 486,
+        "core": 2
+      },
+      "iris": {
+        "exact": 0,
+        "core": 0
+      }
+    },
+    "bloomAndReflectionDisabledTotals": {
+      "skin": {
+        "exact": 17251,
+        "core": 12649
+      },
+      "face": {
+        "exact": 19,
+        "core": 0
+      },
+      "hair": {
+        "exact": 76,
+        "core": 0
+      },
+      "fabric": {
+        "exact": 377,
+        "core": 2
+      },
+      "iris": {
+        "exact": 0,
+        "core": 0
+      }
+    },
+    "archivedBoxes381": {
+      "cheek": {
+        "xyxy": [
+          451,
+          191,
+          455,
+          196
+        ],
+        "changed": 18,
+        "skin": 15,
+        "face": 0,
+        "hair": 0
+      },
+      "hair": {
+        "xyxy": [
+          469,
+          179,
+          475,
+          184
+        ],
+        "changed": 23,
+        "skin": 11,
+        "face": 0,
+        "hair": 0
+      }
+    },
+    "criticalFabric": [
+      {
+        "frame": 360,
+        "xy": [
+          517,
+          231
+        ],
+        "originalDelta": 1,
+        "directDelta": 1,
+        "class": "fabric",
+        "paletteRgb": [
+          124,
+          200,
+          246
+        ]
+      },
+      {
+        "frame": 478,
+        "xy": [
+          430,
+          79
+        ],
+        "originalDelta": 3,
+        "directDelta": 3,
+        "class": "fabric",
+        "paletteRgb": [
+          124,
+          200,
+          246
+        ]
+      }
+    ],
+    "filterDisabled": [
+      {
+        "frame": 360,
+        "xy": [
+          517,
+          231
+        ],
+        "filterDisabledDelta": 0,
+        "changedAdjacent": []
+      },
+      {
+        "frame": 478,
+        "xy": [
+          430,
+          79
+        ],
+        "filterDisabledDelta": 0,
+        "changedAdjacent": []
+      }
+    ],
+    "filterDisabledClassExact": {
+      "360": {
+        "skin": {
+          "pixels": 2595,
+          "changed": 2595,
+          "peak": 6
+        },
+        "face": {
+          "pixels": 3,
+          "changed": 0,
+          "peak": 0
+        },
+        "hair": {
+          "pixels": 3473,
+          "changed": 0,
+          "peak": 0
+        },
+        "fabric": {
+          "pixels": 33126,
+          "changed": 0,
+          "peak": 0
+        },
+        "iris": {
+          "pixels": 0,
+          "changed": 0,
+          "peak": 0
+        }
+      },
+      "381": {
+        "skin": {
+          "pixels": 1079,
+          "changed": 1060,
+          "peak": 7
+        },
+        "face": {
+          "pixels": 303,
+          "changed": 0,
+          "peak": 0
+        },
+        "hair": {
+          "pixels": 18983,
+          "changed": 0,
+          "peak": 0
+        },
+        "fabric": {
+          "pixels": 16188,
+          "changed": 0,
+          "peak": 0
+        },
+        "iris": {
+          "pixels": 2,
+          "changed": 0,
+          "peak": 0
+        }
+      },
+      "478": {
+        "skin": {
+          "pixels": 5050,
+          "changed": 4890,
+          "peak": 7
+        },
+        "face": {
+          "pixels": 1851,
+          "changed": 0,
+          "peak": 0
+        },
+        "hair": {
+          "pixels": 4929,
+          "changed": 0,
+          "peak": 0
+        },
+        "fabric": {
+          "pixels": 146010,
+          "changed": 0,
+          "peak": 0
+        },
+        "iris": {
+          "pixels": 85,
+          "changed": 0,
+          "peak": 0
+        }
+      }
+    }
+  },
+  "timingCsv": [
+    {
+      "relative": "follow-control/frame-timings.csv",
+      "frames": 515,
+      "sha256": "be376405db62036494a777f507d983fa5c0bcc9f660b03400f69187435c5e13a"
+    },
+    {
+      "relative": "follow-native/frame-timings.csv",
+      "frames": 515,
+      "sha256": "73191db2669268bb2b1dc79f4a247b0acf1edf20a4356ed11d6046da1dc08106"
+    },
+    {
+      "relative": "material-classes/frame-timings.csv",
+      "frames": 515,
+      "sha256": "623da081ea0ad580f0ca5d8960597758c3363256d676fcd2999e8265bd9bc61c"
+    },
+    {
+      "relative": "direct-control/frame-timings.csv",
+      "frames": 515,
+      "sha256": "34c0bf333d0cb58eef9bf37474a21ecaa99642d8bc36fcc0ccec44c2ec3bdc8e"
+    },
+    {
+      "relative": "direct-native/frame-timings.csv",
+      "frames": 515,
+      "sha256": "98ea0bf789b9d7e8700a3ceae1395a7400f82cfaaeb2a6f285527eb160090a28"
+    },
+    {
+      "relative": "unfiltered-control/frame-timings.csv",
+      "frames": 515,
+      "sha256": "cfdb1a9d1ebaf0f724fa31e387b20016db67f45c2cfb65e4fe2c7fb234ae0949"
+    },
+    {
+      "relative": "unfiltered-native/frame-timings.csv",
+      "frames": 515,
+      "sha256": "6ee7e80010d9a50832eedafc691b5098a71acedfd19948945dcca73a3b51b1bf"
+    }
+  ],
+  "checks": {
+    "assemblyTests": 14,
+    "validationErrors": 0,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  },
+  "retained": [
+    "capture-receipt.json",
+    "follow-analysis.json",
+    "spatial-result.json"
+  ]
+}

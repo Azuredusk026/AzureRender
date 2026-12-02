@@ -122,6 +122,9 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --logist
 `--hair-shadow-depth` 为莱万汀的蒙皮发影选择脸部接收和最近层前置深度。
 材质与实际回放见[蒙皮发影前置深度](../acceptance/nr/laevat-skinned-hair-depth.md)。
 
+`--body-base-color` 启用莱万汀体表材质的原生底色。
+固定机位和随动中的衣料边缘核对见[体表底色验收](../acceptance/nr/laevat-body-native-base.md)。
+
 ## 后向通道地面
 
 联合工程生成时可配置后向通道的中央碰撞面。

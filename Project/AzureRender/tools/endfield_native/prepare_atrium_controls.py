@@ -24,6 +24,9 @@ HAIR_SHADOW_MODEL_SHA256 = "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee4
 HAIR_SHADOW_SOURCE_SHA256 = "c99017bfae92a2cb697aa976a54018240779deb01541a292a7a137e6bad1359e"
 HAIR_SHADOW_RECEIVER_SHA256 = "d088deb0521d47d43c6e2272083076227264e629941a1b71f62362d4c963ab80"
 HAIR_SHADOW_DEPTH_SHA256 = "6d76377648e6b2015cc7e0b17f7caacfcbebddbb0b398f2a87134b0735783539"
+BODY_MATERIAL_ID = "89d76420-10fe-5b1a-80a3-0880ad842506"
+BODY_CONTROL_SHA256 = "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596"
+BODY_QUALIFIED_SHA256 = "40a48756bb0b1ec9092a52bb576c9b653493380d4db94ea1182a95fddacad682"
 
 
 def apply_logistics_phase(scene, patch):
@@ -255,6 +258,42 @@ def configure_rail_contact(project, mounts, scene):
     follow["collisionRadius"] = .14
 
 
+def apply_body_base_color(document, metadata):
+    materials = document.get("surface", {}).get("materials", [])
+    if (metadata.get("id") != BODY_MATERIAL_ID or document.get("typeId") != "azure.profile" or
+            document.get("schemaVersion") != 3 or len(materials) != 1):
+        raise ValueError("体表底色材质身份与联合工程不符")
+    material = materials[0]
+    extras = material.get("extras", {})
+    colors = extras.get("nativeCharacterProfileSource", {}).get("colors", {})
+    native_color = colors.get("_BaseColor")
+    pbr = material.get("pbrMetallicRoughness", {})
+    if (material.get("name") != "M_actor_laevat_body_01" or
+            extras.get("azureRenderMaterial", {}).get("class") != "skin" or
+            native_color != [1, 1, 1, 1] or
+            pbr.get("baseColorFactor") not in ([.98, .93, .89, 1], native_color)):
+        raise ValueError("体表底色与已验收的源材料不符")
+    pbr["baseColorFactor"] = list(native_color)
+
+
+def body_base_material(source, scene, mounts):
+    _, hero = unique(scene["nodes"], "id", "hero")
+    if hero.get("materialSlots", {}).get("name:M_actor_laevat_body_01") != BODY_MATERIAL_ID or "candidate" not in mounts:
+        raise ValueError("体表底色材质绑定与联合工程不符")
+    relative = Path(mounts["candidate"]) / "linear-display-materials/material-0.azurematerial"
+    path = source / relative
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() not in (BODY_CONTROL_SHA256, BODY_QUALIFIED_SHA256):
+        raise ValueError("体表底色输入的 SHA-256 与验收收据不符")
+    document = json.loads(raw)
+    metadata = json.loads(path.with_suffix(".azurematerial.azmeta").read_bytes())
+    apply_body_base_color(document, metadata)
+    payload = json.dumps(document, ensure_ascii=False, indent=2).replace("\n", "\r\n").encode()
+    if hashlib.sha256(payload).hexdigest() != BODY_QUALIFIED_SHA256:
+        raise ValueError("体表底色输出的 SHA-256 与验收收据不符")
+    return relative, payload
+
+
 def apply_hair_shadow_depth(material):
     extras = material.get("extras", {})
     profile = extras.get("azureRenderMaterial", {})
@@ -299,7 +338,7 @@ def hair_shadow_asset(source, scene, mounts):
 
 
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
-            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False):
+            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False, body_base_color=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -340,6 +379,9 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
         material_assets.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
     if hair_shadow_depth:
         path, payload = hair_shadow_asset(source.parent, scene, mounts)
+        material_assets[path] = payload
+    if body_base_color:
+        path, payload = body_base_material(source.parent, scene, mounts)
         material_assets[path] = payload
 
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -386,7 +428,9 @@ if __name__ == "__main__":
     parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
+    parser.add_argument("--body-base-color", action="store_true", help="Use the qualified source tint for the playable character skin")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
                   rear_wall=args.rear_wall, cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
-                  rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth))
+                  rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
+                  body_base_color=args.body_base_color))

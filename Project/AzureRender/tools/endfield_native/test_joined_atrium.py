@@ -130,6 +130,35 @@ class FaceMaskAssemblyTests(unittest.TestCase):
         self.assertEqual((self.document, self.metadata), original)
 
 
+class BodyBaseColorAssemblyTests(unittest.TestCase):
+    def setUp(self):
+        self.material = {"name": "M_actor_laevat_body_01",
+                         "pbrMetallicRoughness": {"baseColorFactor": [.98, .93, .89, 1],
+                                                  "baseColorTexture": {"index": 0}},
+                         "extras": {"azureRenderMaterial": {"class": "skin"},
+                                    "nativeCharacterProfileSource": {"colors": {"_BaseColor": [1, 1, 1, 1]}}}}
+        self.document = {"schemaVersion": 3, "typeId": "azure.profile",
+                         "surface": {"materials": [self.material]}}
+        self.metadata = {"schemaVersion": 1, "id": "89d76420-10fe-5b1a-80a3-0880ad842506"}
+
+    def test_body_uses_provenance_color_and_preserves_other_material_fields(self):
+        from prepare_atrium_controls import apply_body_base_color
+
+        expected = copy.deepcopy(self.document)
+        expected["surface"]["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 1]
+        apply_body_base_color(self.document, self.metadata)
+        self.assertEqual(self.document, expected)
+
+    def test_body_rejects_unqualified_source_color_without_mutating_document(self):
+        from prepare_atrium_controls import apply_body_base_color
+
+        self.material["extras"]["nativeCharacterProfileSource"]["colors"]["_BaseColor"] = [.5, .5, .5, 1]
+        original = copy.deepcopy(self.document)
+        with self.assertRaisesRegex(ValueError, "体表底色"):
+            apply_body_base_color(self.document, self.metadata)
+        self.assertEqual(self.document, original)
+
+
 class HairShadowDepthAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.material = {
