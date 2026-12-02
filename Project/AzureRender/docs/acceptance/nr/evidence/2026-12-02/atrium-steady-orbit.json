@@ -1,0 +1,121 @@
+{
+  "run": "build/runs/20261202-174642-atrium-camera-steady-orbit-1e21bb",
+  "sourceBase": "9a09b2d584b226cc37b40274d4da3cb141cf6c17",
+  "redBatch": 3798,
+  "buildBatch": 3799,
+  "testsPassed": [
+    "AzureEngine.ThirdPerson",
+    "AzureTools.ThirdPersonCameraTrajectory"
+  ],
+  "captureHz": 60,
+  "width": 960,
+  "height": 540,
+  "rail": {
+    "batch": 3800,
+    "baselineBatch": 3789,
+    "durationSeconds": 165.484,
+    "playerSHA256": "12a0b98945a47f87d3cefa692e1f22c31ce3e691285636ba647fbe665bdb86dc",
+    "levelSHA256": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+    "routeSHA256": "2f9fb19271a9b10e8b5d6cc4f66ac355245d1a23ab833e44c6eb3e0eb8765fe2",
+    "checks": {
+      "frames": 540,
+      "actions": 187,
+      "unsupportedFramesAfterSpawn": [],
+      "orbitDegrees": 360.0651447116059,
+      "departureOrbitDegrees": 36.026778942565386,
+      "smallestOrbitStepDegrees": 2.9910750602061285,
+      "nearCornerRadiusM": 0.12416639692130937,
+      "postReleaseDriftM": 0.001975834304029403,
+      "lensInsideControlledCapsule": [],
+      "diagonalXZ": [
+        0.565685473382473,
+        -0.5656814575195312
+      ],
+      "slideXZ": [
+        1.3150806427001953,
+        -0.3020186424255371
+      ],
+      "departureXZ": [
+        -0.7294309139251709,
+        1.5884308815002441
+      ],
+      "obstructedFrames": 76,
+      "firstObstructed": 323,
+      "lastObstructed": 398,
+      "shortestBoomM": 0.3130848191101709,
+      "shortestBoomFrame": 355,
+      "boomAt420M": 3.9736829295775884,
+      "finalBoomM": 3.9749590330857574,
+      "minLensSweepM": 0.142239649980425,
+      "minSightlineM": 0.14539228389486977,
+      "minCapsuleAxisToRailM": 0.3199915621563959,
+      "minLensAtFrameM": 0.14539228389486977,
+      "meshTriangles": {
+        "structural-collision.glb": 16718,
+        "native-railing-collision.glb": 5356
+      },
+      "runtimeSHA256": "4914ebeafac466650d0d33f5d7f0f31b2c4cf2bd99a1af77715a626da6977b22",
+      "maximumOrbitStepDegrees": 3.015861588955318
+    },
+    "keyFrame": 332,
+    "keyFrameSHA256": "8cc4e0c9e7d1c9fc32f609aa24d5452814d2bdd7f41b985d7edb66968b895dc7",
+    "trajectorySHA256": "d56d126cbf99ded58dea34a74f4748d5ecc742523f0c083e4adcd331356a2454"
+  },
+  "joint": {
+    "batch": 3801,
+    "durationSeconds": 88.672,
+    "playerSHA256": "12a0b98945a47f87d3cefa692e1f22c31ce3e691285636ba647fbe665bdb86dc",
+    "levelSHA256": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+    "routeSHA256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "checks": {
+      "frames": 780,
+      "actions": 19,
+      "walkAndRunMps": [
+        1.1999988555908203,
+        3.000011444091797
+      ],
+      "camera": {
+        "targetWalkMeters": 1.4896664601443703,
+        "orbitMeters": 4.252280816224353,
+        "forwardCosine": 0.9987478427925058,
+        "renderedBoomMeters": [
+          2.937636070583751,
+          4.004996365161682
+        ]
+      },
+      "blockedPosition": [
+        -0.15687315165996552,
+        1.081106185913086,
+        6.51975679397583
+      ],
+      "backedAwayPosition": [
+        -0.1620010882616043,
+        1.0324134826660156,
+        7.599565505981445
+      ],
+      "spawn": [
+        0.0,
+        1.0324134826660156,
+        9.0
+      ],
+      "finalPosition": [
+        -0.1620010882616043,
+        1.0324134826660156,
+        7.612898826599121
+      ]
+    },
+    "runtimeSHA256": "ae952badadedbe3db7889af4a118eab267b4096deadc4ca4a7b994715dd5a298",
+    "geometry": {
+      "cameraRadiusM": 0.14,
+      "segments": 778,
+      "minimumSweepCenterDistanceM": 0.15059779227881773,
+      "minimumSweepFrame": 234,
+      "minimumSightCenterDistanceM": 0.1527555846395278,
+      "minimumSightFrame": 233
+    }
+  },
+  "buffersAndImagesAfterUnload": [
+    0,
+    0
+  ]
+}

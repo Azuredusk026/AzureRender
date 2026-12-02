@@ -70,8 +70,61 @@ void checkCameraSweepsAcrossFixedSteps() {
           "A chord that skips the intermediate fixed step crosses the corner");
 }
 
+void checkCameraAnticipatesSteadyOrbitAtCorner() {
+    using Vector = ThirdPersonCamera::Vector;
+    constexpr Vector pivot{};
+    // Sweep a conservative radius-expanded box with an exposed outside corner.
+    const auto sweep = [](const Vector& from, const Vector& delta, float radius) {
+        const Vector lower{-3.66F-radius,-2.86F-radius,.26F-radius};
+        const Vector upper{-1.14F+radius, 2.86F+radius,.31F+radius};
+        float enter=0, exit=1;
+        for (std::size_t axis=0; axis<3; ++axis) {
+            if (std::abs(delta[axis]) < 1e-6F) {
+                if (from[axis] < lower[axis] || from[axis] > upper[axis]) return 1.F;
+                continue;
+            }
+            const float lowerHit=(lower[axis]-from[axis])/delta[axis];
+            const float upperHit=(upper[axis]-from[axis])/delta[axis];
+            enter=std::max(enter,std::min(lowerHit,upperHit));
+            exit=std::min(exit,std::max(lowerHit,upperHit));
+            if (enter>exit) return 1.F;
+        }
+        return enter;
+    };
+    const auto azimuth = [](const Vector& eye) {
+        return std::atan2(-eye[0],eye[2]) * 57.2957795F;
+    };
+    game::ThirdPersonCamera settings;
+    settings.targetHeight=0;
+    settings.shoulder=.2F;
+    settings.collisionRadius=.14F;
+    ThirdPersonCamera camera;
+    camera.reset(pivot,settings);
+    auto previous=camera.position();
+    float shortestBoom=settings.distance;
+    for (unsigned frame=0; frame<120; ++frame) {
+        camera.orbit(3.F/settings.sensitivity,0,settings);
+        camera.update(pivot,settings,1.F/60.F,sweep);
+        const auto eye=camera.position();
+        const float step=std::remainder(azimuth(eye)-azimuth(previous),360.F);
+        check(step>2.9F && step<3.1F,
+              "A steady turn at a corner must not stall or catch up");
+        const Vector travel{eye[0]-previous[0],eye[1]-previous[1],eye[2]-previous[2]};
+        check(std::hypot(travel[0],travel[1],travel[2])<=.601F,
+              "A steady turn must respect the contact camera travel budget");
+        check(sweep(previous,travel,settings.collisionRadius)>=.9999F &&
+                  sweep(pivot,eye,settings.collisionRadius)>=.9999F,
+              "Prediction must preserve both sphere sweeps");
+        shortestBoom=std::min(shortestBoom,camera.actualDistance());
+        previous=eye;
+    }
+    check(shortestBoom<1.2F && camera.actualDistance()>3.9F,
+          "The boom must compress for the corner and recover by the end of the turn");
+}
+
 int main() { try {
     checkCameraSweepsAcrossFixedSteps();
+    checkCameraAnticipatesSteadyOrbitAtCorner();
     ThirdPersonCamera camera; game::ThirdPersonCamera settings;
     camera.orbit(90, 200, settings);
     check(camera.pitch()<=settings.maximumPitch && camera.pitch()>=settings.minimumPitch,"Camera pitch must clamp");
