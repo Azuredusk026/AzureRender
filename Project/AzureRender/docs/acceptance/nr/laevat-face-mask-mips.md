@@ -12,7 +12,8 @@ DDS 和生产 PNG 的第零层 RGBA 完全一致。
 `$mask` 指向验收所用 DDS，资源元数据位于同目录。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask
+$materials = 'examples/endfield-atrium/production-materials'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
 ```
 
 生产脸部材质读取 `Bip001_Head` 的姿态。

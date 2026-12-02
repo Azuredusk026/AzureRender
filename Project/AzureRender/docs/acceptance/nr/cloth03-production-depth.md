@@ -1,9 +1,8 @@
 # 莱万汀服饰三透明深度
 
 日期为 2026-12-02。验收基线为 `427b99a`。
-联合工程生成入口提供 `--cloth-depth` 配置。
-配置为服饰三写入透明深度，比较规则为 `less-or-equal`。
-生成时核对角色的材质槽、文档类型和资产标识。
+联合工程通过角色材质槽绑定 `candidate:/linear-display-materials/material-3.azurematerial`。
+材质配置为服饰三写入透明深度，比较规则为 `less-or-equal`。
 
 ## 生产入口
 
@@ -12,10 +11,11 @@
 生成后可用常规 Player 打开 `playable.azureproject`。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth
+$materials = 'examples/endfield-atrium/production-materials'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials
 ```
 
-本轮输出与同条件对照共用场景、资产和机位。
+批次 3781 的回放输出与同条件对照共用场景、资产和机位。
 两个工程的文件差集为服饰三材质。
 材质差集为 `blendDepth` 对象。
 

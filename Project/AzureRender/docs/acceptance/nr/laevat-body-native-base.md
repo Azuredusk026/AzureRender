@@ -1,8 +1,8 @@
 # 莱万汀体表原生底色
 
-联合可玩工程从 `M_actor_laevat_body_01` 的 `_BaseColor` 读取体表底色。
-原生底色为 `[1, 1, 1, 1]`。
-生成时按角色材质槽、材质标识、输入及输出摘要校验绑定。
+联合可玩工程通过角色材质槽绑定 `candidate:/linear-display-materials/material-0.azurematerial`。
+材质的 `baseColorFactor` 使用 `M_actor_laevat_body_01` 的原生底色 `[1, 1, 1, 1]`。
+轮廓光原点绑定到实际角色骨骼 `Bip001_Pelvis`。
 
 ## 生产入口
 
@@ -11,7 +11,8 @@
 `$mask` 指向已验收的脸部遮罩 DDS。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask --hair-shadow-depth --body-base-color
+$materials = 'examples/endfield-atrium/production-materials'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
 ```
 
 体表沿用已有底色贴图。

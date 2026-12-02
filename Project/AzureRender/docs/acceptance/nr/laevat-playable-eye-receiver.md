@@ -13,7 +13,7 @@
 
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask --hair-shadow-depth --body-base-color --material-source $materials
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
 ```
 
 持久眼周材质位于 `candidate:/linear-display-materials/material-7.azurematerial`。

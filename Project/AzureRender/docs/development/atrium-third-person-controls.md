@@ -7,17 +7,16 @@
 私有输入取自保留目录中的 `skin-warm-playable`。
 
 在引擎目录运行以下 PowerShell 命令。
-将 `$run` 指向本工作树的受管任务目录。
+将 `$run` 设为本工作树的受管任务目录。
 生成器在新目录中复制项目入口和全部挂载资源。
 
 ```powershell
 $inputs = 'D:/Projects/FYP/Project/AzureRender/build/runs'
 $source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-playable/playable.azureproject"
-$run = 'build/runs/20261126-011511-ef-atrium-controls-d78d0a'
-$project = "$run/follow-project/playable.azureproject"
+$project = "$run/production-project/playable.azureproject"
 $materials = 'examples/endfield-atrium/production-materials'
 if (!(Test-Path $project)) {
-    python tools/endfield_native/prepare_atrium_controls.py $source "$run/follow-project" --material-source $materials
+    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials
 }
 $player = python D:/Projects/FYP-coordination/tools/active_release.py player
 & $player --project $project
@@ -114,20 +113,14 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --materi
 
 主线共用 Release 在同一中庭项目完整回放 780 帧，核对跟随、环绕、冲栏、后退和物流动画重开相位。[主线回放](../acceptance/nr/evidence/2026-11-26/atrium-controls/main-joint.json)记录工程、原路线录像、实际输入及角色与场景逐帧核对结果。
 
-联合工程可通过 `--cloth-depth` 应用莱万汀服饰三的透明深度策略。
-生产入口和验收见[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)。
+`--material-source` 按项目挂载名称安装完整材质及其 `.azmeta` 侧车。联合工程的角色通过场景节点的 `materialSlots` 绑定材质集。
+材质集声明[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)、[蒙皮发影前置深度](../acceptance/nr/laevat-skinned-hair-depth.md)、[体表底色](../acceptance/nr/laevat-body-native-base.md)和[眼周接收](../acceptance/nr/laevat-playable-eye-receiver.md)。
+离线核对使用实际模型的命名节点、场景绑定和项目内的纹理。四份材质的解析结果一致，24 帧动画采样一致。
+两次播放器构建的第 20 帧差异为 89 个像素，最大差量为 2 色阶，差量归因待定。
+材质集的关卡、纹理绑定与真实画面见[联合验收收据](../acceptance/nr/evidence/2026-12-03/laevat-character-persistent-material-set.json)。
 
 `--face-mask-mips` 选择莱万汀脸部遮罩的预制层级。
 资源及头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
-
-`--hair-shadow-depth` 为莱万汀的蒙皮发影选择脸部接收和最近层前置深度。
-材质与实际回放见[蒙皮发影前置深度](../acceptance/nr/laevat-skinned-hair-depth.md)。
-
-`--body-base-color` 启用莱万汀体表材质的原生底色。
-固定机位和随动中的衣料边缘核对见[体表底色验收](../acceptance/nr/laevat-body-native-base.md)。
-
-`--material-source` 按项目挂载名称安装完整材质及其 `.azmeta` 侧车。联合工程的眼周材质由角色场景节点的 `materialSlots` 绑定，材质资产声明眼部接收与纹理引用。
-眼外保护与实际动作采样见[眼周接收验收](../acceptance/nr/laevat-playable-eye-receiver.md)。
 
 ## 后向通道地面
 

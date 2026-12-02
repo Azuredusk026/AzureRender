@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 3,
+  "typeId": "azure.profile",
+  "parameters": {},
+  "textures": {
+    "0": {
+      "asset": "80f67791-5e97-56d0-8f09-998c1d795cbd",
+      "usage": "linear"
+    }
+  },
+  "surface": {
+    "asset": {
+      "version": "2.0"
+    },
+    "materials": [
+      {
+        "alphaMode": "BLEND",
+        "doubleSided": false,
+        "name": "M_hairshadow_common_04",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 0.699999988079071,
+          "baseColorFactor": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "extras": {
+          "azureRenderMaterial": {
+            "schemaVersion": 2,
+            "class": "overlay",
+            "features": [
+              "multiply-composite",
+              "overlay"
+            ],
+            "composite": {
+              "schemaVersion": 1,
+              "mode": "multiply",
+              "receiver": "face",
+              "depthPrepass": true
+            },
+            "radianceScale": 1,
+            "displayTransform": "scene"
+          },
+          "nativeCharacterProfileSource": {
+            "material": {
+              "source": "CAB-a25aa472b33851cdc43ea52e43c09b33",
+              "path_id": 4284843691539783744,
+              "type": "Material",
+              "name": "M_hairshadow_common_04"
+            },
+            "floats": {
+              "_DisableDrawUnderHair": 0,
+              "_EnableDither": 0,
+              "_EnablePreDepthPass": 1,
+              "_EnableVFXColorAdjustment": 0,
+              "_ShadowAngleRange": 0,
+              "_ShadowOverIris": 4,
+              "_UseGrayAsAlpha": 1
+            },
+            "colors": {
+              "_BaseColor": [
+                0.8235294,
+                0.7432353,
+                0.7164706,
+                1
+              ],
+              "_ColorAdjustmentColorBlend": [
+                1,
+                1,
+                1,
+                0
+              ]
+            },
+            "keywords": []
+          }
+        }
+      }
+    ],
+    "textures": [
+      {
+        "source": 0
+      }
+    ],
+    "samplers": [
+      {
+        "magFilter": 9729,
+        "minFilter": 9987
+      },
+      {
+        "wrapS": 10497,
+        "wrapT": 10497,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      }
+    ]
+  }
+}

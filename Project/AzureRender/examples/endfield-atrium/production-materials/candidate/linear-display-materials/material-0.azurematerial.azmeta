@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "89d76420-10fe-5b1a-80a3-0880ad842506",
+  "settings": {},
+  "dependencies": [
+    "8accc743-5cc1-5e0a-b7f9-71baa1b63e38",
+    "2ed08f6f-17da-53e2-acc7-a02f234bc5fe",
+    "3535a2a1-2a6e-54d3-b9e1-fd22cc69aaeb",
+    "d4c41764-d7c5-5094-8ee6-69f5cc91ea75"
+  ]
+}

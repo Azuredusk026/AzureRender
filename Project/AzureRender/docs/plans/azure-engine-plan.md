@@ -862,18 +862,18 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 公共深度配置通过[专项回归](../acceptance/nr/blend-depth.md)。
 角色的透明深度候选保留完整区域失败记录。
 
-联合工程支持[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)生产配置。
+联合工程通过持久材质资产启用[服饰三透明深度](../acceptance/nr/cloth03-production-depth.md)。
 服饰三独占内区通过固定原作门槛，服饰二、三交界继续验收。
 
 角色[乘色前置深度](../acceptance/nr/composite-nearest-depth-mainline.md)通过主干模式与固定基准回归。
-莱万汀[蒙皮发影](../acceptance/nr/laevat-skinned-hair-depth.md)通过联合工程的绑定及随动保护检查。
+莱万汀[蒙皮发影](../acceptance/nr/laevat-skinned-hair-depth.md)使用场景材质槽，通过联合工程的绑定及随动保护检查。
 原作画质继续按固定局部与动态参考验收。
 
 莱万汀[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)进入联合工程生成入口。
 第 10401 帧的两个嘴角观察点通过局部改善检查。
 实际近距转镜通过输入、状态和资源释放回归。
 
-莱万汀[体表原生底色](../acceptance/nr/laevat-body-native-base.md)进入联合工程生成入口。
+莱万汀[体表原生底色](../acceptance/nr/laevat-body-native-base.md)由联合工程的持久材质资产配置。
 固定机位的全体表平均色阶差为 2.28。
 随动样本通过虹膜、脸部和发束内区的零差量检查。
 两处衣料像素的差量定位于边缘抗锯齿。

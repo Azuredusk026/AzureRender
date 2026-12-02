@@ -1,7 +1,7 @@
 # 莱万汀蒙皮发影前置深度
 
 联合可玩工程为 `M_hairshadow_common_04` 配置脸部乘色接收和最近层前置深度。
-生成器根据角色材质槽、材质标识、蒙皮模型摘要和来源字段 `_EnablePreDepthPass` 核对输入。
+角色材质槽绑定 `candidate:/linear-display-materials/material-10.azurematerial`。
 发影使用实际可玩模型中的 `S_actor_laevat_hairshadow_01_lod0`。
 网格包含 444 个索引，连接含 313 个关节的蒙皮，沿用可玩角色的原生移动动画。
 
@@ -12,7 +12,8 @@
 `$mask` 指向已验收的脸部遮罩 DDS。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --cloth-depth --face-mask-mips $mask --hair-shadow-depth
+$materials = 'examples/endfield-atrium/production-materials'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
 ```
 
 乘色材质采用 `receiver: "face"` 与 `depthPrepass: true`。
