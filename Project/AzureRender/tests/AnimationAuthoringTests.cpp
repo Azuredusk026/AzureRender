@@ -1,13 +1,108 @@
 #include "editor/EditorSession.hpp"
 #include "animation/ExpressionPose.hpp"
+#include "animation/PresentedPose.hpp"
+#include <array>
+#include <cmath>
 #include <chrono>
 #include <fstream>
 #include <iostream>
 using namespace azurerender;
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+
+namespace {
+void writeCrossfadeFixture(const std::filesystem::path& assets) {
+    using Json = nlohmann::json;
+    // Shared keys at 0 and 1 second, followed by two tracks translating the hips.
+    // The cycling clip moves X from 0 to 4 and the one-shot clip moves X from 8 to 16.
+    const std::array<float, 14> samples{0, 1, 0, .9F, 0, 4, .9F, 0, 8, .9F, 0, 16, .9F, 0};
+    {
+        std::ofstream output(assets / "test-crossfade.bin", std::ios::binary);
+        output.write(reinterpret_cast<const char*>(samples.data()), sizeof(samples));
+        require(static_cast<bool>(output), "Write the authored animation keys");
+    }
+
+    const auto model = assets / "hero.gltf";
+    Json gltf;
+    {
+        std::ifstream input(model);
+        input >> gltf;
+    }
+    auto& buffers = gltf.at("buffers");
+    const auto buffer = buffers.size();
+    buffers.push_back({{"uri", "test-crossfade.bin"}, {"byteLength", sizeof(samples)}});
+    auto& views = gltf.at("bufferViews");
+    auto& accessors = gltf.at("accessors");
+    const auto addAccessor = [&](std::size_t offset, std::size_t count, const char* type) {
+        const auto view = views.size();
+        const auto index = accessors.size();
+        views.push_back({{"buffer", buffer}, {"byteOffset", offset * sizeof(float)},
+                         {"byteLength", count * sizeof(float)}});
+        accessors.push_back({{"bufferView", view}, {"componentType", 5126}, {"count", 2}, {"type", type}});
+        return index;
+    };
+    const auto times = addAccessor(0, 2, "SCALAR");
+    accessors.at(times)["min"] = {0};
+    accessors.at(times)["max"] = {1};
+    auto& clips = gltf.at("animations");
+    clips = Json::array();
+    for (const auto offset : {2, 8}) {
+        const auto keys = addAccessor(offset, 6, "VEC3");
+        clips.push_back({
+            {"samplers", Json::array({{{"input", times}, {"output", keys}}})},
+            {"channels", Json::array({{{"sampler", 0}, {"target", {{"node", 1}, {"path", "translation"}}}}})},
+        });
+    }
+    std::ofstream modelFile(model);
+    modelFile << gltf.dump();
+    require(static_cast<bool>(modelFile), "Write the two authored clips");
+
+    std::ofstream graph(assets / "locomotion.json");
+    graph << R"({
+        "schemaVersion":1,"initial":"idle","transitions":[],
+        "states":[{"name":"idle","clip":0,"loop":true},{"name":"walk","clip":1,"loop":false}]
+    })";
+    require(static_cast<bool>(graph), "Write both animation loop modes");
+}
+
+void checkCrossfadeLoops(const std::filesystem::path& source, const std::filesystem::path& root) {
+    std::filesystem::copy(source, root, std::filesystem::copy_options::recursive);
+    writeCrossfadeFixture(root / "assets");
+    auto context = EditorContext::openProject(root / "project.azureproject");
+    EditorSession session(context);
+    const auto rig = loadGltfAsset((root / "assets/hero.gltf").u8string());
+
+    struct Case { const char* from; const char* to; bool previousLoop; float hipsX; };
+    // At 1.25 seconds and 25% blend, the cycle samples 0.25 and the one-shot samples 1.0.
+    const std::array cases{Case{"idle", "walk", true, 4.75F}, Case{"walk", "idle", false, 12.25F}};
+    const auto matches = [](float actual, float expected) { return std::abs(actual - expected) <= 1e-5F; };
+    std::string failures;
+    for (const auto& test : cases) {
+        require(static_cast<bool>(session.edit("animation.clear", {{"node", "hero"}})), "Clear the preview timeline");
+        require(static_cast<bool>(session.edit("animation.seek", {{"node", "hero"}, {"previous", test.from},
+                {"state", test.to}, {"time", 1.25}, {"crossfade", 5.0}})), "Seek past both clip ends during the fade");
+        const auto frames = session.animations().frames();
+        require(frames.size() == 1, "The authored crossfade must produce one render frame");
+        const auto& frame = frames.front();
+        require(frame.blend == .25F && frame.time == 1.25 && frame.previousTime == 1.25,
+                "Both clip clocks must be past the original duration");
+        const auto pose = samplePresentedAnimationPose(rig, frame);
+        const auto lines = session.animations().skeletonLines(*context);
+        require(!lines.empty() && lines.front().node == "hero", "Expected the authored rig's spine-to-hips line");
+        const float rendered = pose.local.at(1).translation[0];
+        const float skeleton = lines.front().to[0];
+        std::cout << test.from << " -> " << test.to << ": expected " << test.hipsX
+                  << ", render " << rendered << ", skeleton " << skeleton << '\n';
+        if (frame.loop == test.previousLoop || frame.previousLoop != test.previousLoop ||
+            !matches(rendered, test.hipsX) || !matches(skeleton, test.hipsX))
+            failures += std::string(" Crossfade ") + test.from + " -> " + test.to + ".";
+    }
+    if (!failures.empty()) throw std::runtime_error("Wrong per-clip loop sampling:" + failures);
+}
+}
 int main(int argc,char** argv){if(argc!=2)return 2;try{
     const auto root=std::filesystem::temp_directory_path()/("azure-animation-authoring-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::copy(argv[1],root,std::filesystem::copy_options::recursive);
+    checkCrossfadeLoops(argv[1], root / "crossfade");
     auto context=EditorContext::openProject(root/"project.azureproject");EditorSession session(context);
     const auto document=context->documentContent();
     require(static_cast<bool>(session.edit("animation.seek",{{"node","hero"},{"state","walk"},{"time",.25}})),"Seek a configured skeleton without altering its component");
