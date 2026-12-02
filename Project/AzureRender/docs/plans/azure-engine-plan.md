@@ -1350,6 +1350,9 @@ EV2 至 EV7 通用能力已实现，EV8 联合演示通过。
 后向通道中央地面通过 720 帧定步回放。
 结果见[后向通道地面](../development/atrium-third-person-controls.md#后向通道地面)。
 
+连续栏基通过双设备贴栏横移与绕镜回放。
+结果见[贴栏横移与绕镜](../development/atrium-third-person-controls.md#贴栏横移与绕镜)。
+
 证据见[局部反射接入](2026-10-18-local-reflection-probe.md)。
 逐灯镜面倍率已应用到局部灯与环境主光。
 

@@ -1,0 +1,123 @@
+{
+  "sourceAtDispatch": "069e01ba30351c112f099645a0b1b286508e59e7",
+  "cameraCommit": "d2296da",
+  "layout": "viewport-960x540-fixed-60Hz",
+  "frameShown": 332,
+  "collisionMeshSHA256": "86a7feb23251940eae5d9821fedd28e21ffb9fae057cc4a9c6d66ad8131d06b7",
+  "baselineBatch": 3788,
+  "baselineLostGroundFrames": [
+    204,
+    209,
+    214,
+    218,
+    223,
+    264,
+    269
+  ],
+  "baselineLensInsideCapsuleFrames": 38,
+  "originalRouteBatch": 3801,
+  "sharedReference": "../atrium-steady-orbit.json",
+  "intelCaptureSteps": 5,
+  "runs": {
+    "rtx": {
+      "batch": 3800,
+      "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "image": "rtx-frame-332.png",
+      "imageSHA256": "8cc4e0c9e7d1c9fc32f609aa24d5452814d2bdd7f41b985d7edb66968b895dc7",
+      "playerSHA256": "12a0b98945a47f87d3cefa692e1f22c31ce3e691285636ba647fbe665bdb86dc",
+      "levelSHA256": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+      "routeSHA256": "2f9fb19271a9b10e8b5d6cc4f66ac355245d1a23ab833e44c6eb3e0eb8765fe2",
+      "checks": {
+        "frames": 540,
+        "actions": 187,
+        "unsupportedFramesAfterSpawn": [],
+        "orbitDegrees": 360.0651447116059,
+        "departureOrbitDegrees": 36.026778942565386,
+        "smallestOrbitStepDegrees": 2.9910750602061285,
+        "nearCornerRadiusM": 0.12416639692130937,
+        "postReleaseDriftM": 0.001975834304029403,
+        "lensInsideControlledCapsule": [],
+        "diagonalXZ": [
+          0.565685473382473,
+          -0.5656814575195312
+        ],
+        "slideXZ": [
+          1.3150806427001953,
+          -0.3020186424255371
+        ],
+        "departureXZ": [
+          -0.7294309139251709,
+          1.5884308815002441
+        ],
+        "obstructedFrames": 76,
+        "firstObstructed": 323,
+        "lastObstructed": 398,
+        "shortestBoomM": 0.3130848191101709,
+        "shortestBoomFrame": 355,
+        "boomAt420M": 3.9736829295775884,
+        "finalBoomM": 3.9749590330857574,
+        "minLensSweepM": 0.142239649980425,
+        "minSightlineM": 0.14539228389486977,
+        "minCapsuleAxisToRailM": 0.3199915621563959,
+        "minLensAtFrameM": 0.14539228389486977,
+        "meshTriangles": {
+          "structural-collision.glb": 16718,
+          "native-railing-collision.glb": 5356
+        },
+        "runtimeSHA256": "4914ebeafac466650d0d33f5d7f0f31b2c4cf2bd99a1af77715a626da6977b22",
+        "maximumOrbitStepDegrees": 3.015861588955318
+      }
+    },
+    "intel": {
+      "batch": 3805,
+      "device": "Intel(R) RaptorLake-S Mobile Graphics Controller",
+      "image": "intel-frame-332.png",
+      "imageSHA256": "bd41249d5448d71b29d502079941889cd15f102a6eb54ebfac48c5846eb95f1b",
+      "playerSHA256": "508b0c32732e63e5b3bc9b07e32e0056c47868b66b8c43f6dc954efca13410e4",
+      "levelSHA256": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+      "routeSHA256": "2f9fb19271a9b10e8b5d6cc4f66ac355245d1a23ab833e44c6eb3e0eb8765fe2",
+      "lensManifestSHA256": "b44d02a3cd4d4a33dc54cd7d28d514403a75be12028fa09bae277fda7e41fc11",
+      "pictureSHA256": "bd41249d5448d71b29d502079941889cd15f102a6eb54ebfac48c5846eb95f1b",
+      "checks": {
+        "frames": 540,
+        "actions": 187,
+        "unsupportedFramesAfterSpawn": [],
+        "orbitDegrees": 360.0651447116059,
+        "departureOrbitDegrees": 36.026778942565386,
+        "smallestOrbitStepDegrees": 2.9910750602061285,
+        "nearCornerRadiusM": 0.12416639692130937,
+        "postReleaseDriftM": 0.001975834304029403,
+        "lensInsideControlledCapsule": [],
+        "diagonalXZ": [
+          0.565685473382473,
+          -0.5656814575195312
+        ],
+        "slideXZ": [
+          1.3150806427001953,
+          -0.3020186424255371
+        ],
+        "departureXZ": [
+          -0.7294309139251709,
+          1.5884308815002441
+        ],
+        "obstructedFrames": 76,
+        "firstObstructed": 323,
+        "lastObstructed": 398,
+        "shortestBoomM": 0.3130848191101709,
+        "shortestBoomFrame": 355,
+        "boomAt420M": 3.9736829295775884,
+        "finalBoomM": 3.9749590330857574,
+        "minLensSweepM": 0.142239649980425,
+        "minSightlineM": 0.14539228389486977,
+        "minCapsuleAxisToRailM": 0.3199915621563959,
+        "minLensAtFrameM": 0.14539228389486977,
+        "meshTriangles": {
+          "structural-collision.glb": 16718,
+          "native-railing-collision.glb": 5356
+        },
+        "runtimeSHA256": "d1f06c74c8c797cbb85374ceaded340cb3a285c01c4d8b86c8b4f424851fd0e5",
+        "maximumOrbitStepDegrees": 3.015861588955318
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import shutil
+import struct
 import tempfile
 import sys
 import time
@@ -166,8 +167,49 @@ def face_mask_assets(source, scene, mounts, authored_mask):
             new_mask: payload, new_mask_metadata: texture_metadata}
 
 
+def configure_rail_contact(project, mounts, scene):
+    """Extend the atrium rail's lower collision surface and fit the camera probe."""
+    _, railing = unique(scene["nodes"], "id", "native-railing-collision")
+    rail_body = railing["components"]["azure.rigid-body"]["data"]
+    if rail_body.get("mesh") != "assets:/native-railing-collision.glb":
+        raise ValueError("Unexpected atrium rail binding")
+    _, camera = unique(scene["nodes"], "id", "camera")
+    follow = camera["components"]["azure.third-person-camera"]["data"]
+    if follow.get("target") != "hero":
+        raise ValueError("Expected a follow camera targeting hero")
+
+    mesh = project / mounts["assets"] / "native-railing-collision.glb"
+    data = bytearray(mesh.read_bytes())
+    if hashlib.sha256(data).hexdigest() != "db2b66649f9d08e58840861f9e26de5a6de2a3ded05f67d05f047dc42976a766":
+        raise ValueError("Unexpected atrium rail collision mesh")
+    json_length = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20:20 + json_length])
+    attribute = gltf["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
+    accessor = gltf["accessors"][attribute]
+    view = gltf["bufferViews"][accessor["bufferView"]]
+    start = 28 + json_length + view["byteOffset"] + accessor.get("byteOffset", 0)
+    bottom = top = 0
+    for vertex in range(accessor["count"]):
+        offset = start + vertex * view.get("byteStride", 12) + 4
+        height = struct.unpack_from("<f", data, offset)[0]
+        if abs(height - 1.17) < .00001:
+            struct.pack_into("<f", data, offset, 1.01)
+            bottom += 1
+        elif abs(height - 1.28261) < .00001:
+            struct.pack_into("<f", data, offset, 1.90)
+            top += 1
+    if (bottom, top) != (324, 324):
+        raise ValueError("Unexpected atrium rail collision topology")
+
+    temporary = mesh.with_suffix(".staged")
+    with temporary.open("xb") as stream:
+        stream.write(data)
+    temporary.replace(mesh)
+    follow["collisionRadius"] = .14
+
+
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, cloth_depth=False,
-            face_mask_mips=None):
+            face_mask_mips=None, rail_contact=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -194,7 +236,7 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
     camera = next(n["components"] for n in scene["nodes"] if n["id"] == "camera")
     follow = camera["azure.third-person-camera"]["data"]
     captured_camera = camera["azure.camera"]["data"]
-    if follow["target"] != "hero" or (not captured_camera["enabled"] and not rear_floor):
+    if follow["target"] != "hero" or (not captured_camera["enabled"] and not (rear_floor or rail_contact)):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
     material_assets = {}
@@ -217,6 +259,8 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, clot
                 shutil.copy2(meta, target.with_name(meta.name))
             else:
                 shutil.copytree(source.parent / folder, staged / folder)
+        if rail_contact:
+            configure_rail_contact(staged, mounts, scene)
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
         for asset, payload in material_assets.items():
             (staged / asset).write_bytes(payload)
@@ -243,6 +287,8 @@ if __name__ == "__main__":
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
+    parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
-                  cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips))
+                  cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
+                  rail_contact=args.rail_contact))

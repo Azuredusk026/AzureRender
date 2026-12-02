@@ -148,6 +148,32 @@ python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rea
 
 [回放收据](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/results.json) · [基线第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/baseline-frame-570.png) · [候选第 570 帧](../acceptance/nr/evidence/2026-12-02/atrium-rear-floor/candidate-frame-570.png)
 
+## 贴栏横移与绕镜
+
+生成联合可玩工程时，使用 `--rail-contact` 配置栏基。
+联合生成命令可同时使用 `--rear-floor`。
+
+```powershell
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rail-contact
+```
+
+栏基的连续阻挡面沿用现有碰撞网格的水平轮廓。
+底边和顶边高度分别为 1.01 米和 1.90 米。
+镜头探测球半径为 0.14 米。
+
+[贴栏路线](../../tools/endfield_native/atrium-rail-orbit.json)包含 540 帧和 187 项输入。
+路线覆盖斜向冲栏、沿栏移动、近障绕镜和后退。
+验收核对角色接地、胶囊间距和镜头近裁剪面。
+
+RTX 批次 3800 与 Intel 批次 3805 完成同输入回放。
+两台设备均为零帧离地、零帧镜头进入角色胶囊。
+绕镜每步为 2.991 至 3.016 度。
+镜头中心的帧间最小净距为 0.14224 米。
+
+联合原路线由批次 3801 完成 780 帧复验。
+[贴栏收据](../acceptance/nr/evidence/2026-12-02/atrium-rail-contact/results.json)保存各批程序和输入摘要。
+[RTX 第 332 帧](../acceptance/nr/evidence/2026-12-02/atrium-rail-contact/rtx-frame-332.png) · [Intel 第 332 帧](../acceptance/nr/evidence/2026-12-02/atrium-rail-contact/intel-frame-332.png)
+
 ## 联合路线性能短测
 
 共用 Release 以 1920 × 1080 和固定 60 Hz 步长回放联合路线。
