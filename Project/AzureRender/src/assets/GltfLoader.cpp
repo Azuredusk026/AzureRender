@@ -1,4 +1,5 @@
 #include "GltfLoader.hpp"
+#include "animation/MaskedAnimation.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
@@ -3544,6 +3545,53 @@ AssetPose blendAnimationPoses(const LoadedAsset& asset, const AssetPose& from, c
     resolvePose(asset, result);
     return result;
 }
+namespace azurerender {
+namespace {
+std::size_t maskedBone(const LoadedAsset& asset, const std::vector<std::string>& paths, const std::string& name) {
+    const auto found = std::find(paths.begin(), paths.end(), name);
+    if (found == paths.end()) throw std::invalid_argument("Unknown animation clip layer bone: " + name);
+    const auto index = static_cast<std::size_t>(found - paths.begin());
+    if (asset.nodes[index].usesMatrix)
+        throw std::invalid_argument("Animation clip layer targets a matrix-authored bone: " + name);
+    return index;
+}
+}
+
+void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<AnimationClipLayerFrame>& frames) {
+    if (frames.empty()) return;
+    const auto paths = animationSkeletonPaths(asset);
+    for (const auto& frame : frames) {
+        const auto& layer = *frame.layer;
+        if (layer.clip >= asset.animations.size())
+            throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
+        for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
+    }
+}
+
+void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
+        const std::vector<AnimationClipLayerFrame>& frames, const PreparedAssetAnimations* prepared) {
+    const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
+    if (std::none_of(frames.begin(), frames.end(), active)) return;
+    const auto paths = animationSkeletonPaths(asset);
+    for (const auto& frame : frames) {
+        if (!active(frame)) continue;
+        const auto& layer = *frame.layer;
+        const auto source = sampleAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
+        for (const auto& path : layer.bones) {
+            const auto index = maskedBone(asset, paths, path);
+            auto& node = pose.local.at(index);
+            const auto& sample = source.local[index];
+            for (std::size_t axis = 0; axis < node.translation.size(); ++axis) {
+                node.translation[axis] += (sample.translation[axis] - node.translation[axis]) * layer.weight;
+                node.scale[axis] += (sample.scale[axis] - node.scale[axis]) * layer.weight;
+            }
+            node.rotation = slerp(node.rotation, sample.rotation, layer.weight);
+        }
+    }
+    resolveAssetPose(asset, pose);
+}
+}
+
 void sampleAnimation(const LoadedAsset& asset, std::size_t animationIndex, float time,
                      std::vector<std::array<float,16>>& jointMatrices) {
     jointMatrices = sampleAnimationPose(asset, animationIndex, time).jointMatrices;

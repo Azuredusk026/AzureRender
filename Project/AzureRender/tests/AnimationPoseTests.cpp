@@ -2,6 +2,7 @@
 #include "render/DeformedBounds.hpp"
 #include "animation/AnimationClipSample.hpp"
 #include "animation/ExpressionPose.hpp"
+#include "animation/PresentedPose.hpp"
 #include "animation/FootPlant.hpp"
 #include "animation/FootSole.hpp"
 #include "scene/TransformMath.hpp"
@@ -71,6 +72,44 @@ void samplePoseReport(const char* model, const char* request, const char* output
     check(static_cast<bool>(result), "Could not write sampled world matrices");
 }
 
+void checkMaskedClipPose() {
+    using namespace azurerender;
+    auto model = loadEmbeddedGltfAsset(rigidFixture(), true);
+    model.nodes[0].name = "root";
+    model.nodes[1].name = "arm";
+    model.nodes[2].name = "sibling";
+    const PreparedAssetAnimations prepared(model);
+    NodeAnimationFrame frame;
+    frame.time = .5;
+    frame.loop = false;
+    auto layer = std::make_shared<AnimationClipLayer>();
+    layer->id = "root-motion-study";
+    layer->bones = {"root"};
+    layer->weight = .5F;
+    layer->loop = false;
+    frame.clipLayers = {{layer, 2.5}};
+    validateMaskedAnimationLayers(model, frame.clipLayers);
+    const auto base = sampleAnimationPose(model, 0, .5F, false, &prepared);
+    const auto held = samplePresentedAnimationPose(model, frame, &prepared);
+    check(std::abs(held.local[0].translation[0] - 3.25F) < 1e-5F,
+          "An independently held sample must apply its half-weight transform");
+    check(held.local[1].scale == base.local[1].scale && held.local[2].translation == base.local[2].translation,
+          "The overlay must preserve unmasked local transforms");
+    check(std::abs(held.nodeWorldMatrices[1][12] - 3.25F) < 1e-5F,
+          "A masked parent must still move its visible descendants");
+    layer->loop = true;
+    const auto looped = samplePresentedAnimationPose(model, frame, &prepared);
+    check(looped.local[0].translation == base.local[0].translation, "The overlay applies its own loop flag");
+    layer->weight = 0;
+    check(samplePresentedAnimationPose(model, frame, &prepared).nodeWorldMatrices == base.nodeWorldMatrices,
+          "A zero-weight layer must leave the base pose unchanged");
+    layer->bones = {"root/missing"};
+    bool rejected = false;
+    try { validateMaskedAnimationLayers(model, frame.clipLayers); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "The model binding must reject a missing bone even when the layer is disabled");
+}
+
 int main(int argc, char** argv) {
     try {
         if (argc == 5 && std::string(argv[1]) == "--sample") {
@@ -80,6 +119,7 @@ int main(int argc, char** argv) {
         if (argc != 1) return 2;
         using namespace azurerender;
         using namespace azurerender::internal;
+        checkMaskedClipPose();
         FootPlantState foot;
         const auto lock = advanceFootPlant(foot, {0, .15F, 0}, Vector3{0, .15F, 0}, .85F, true, .016);
         check(lock && lock->weight == 1 && foot.planted, "Support acquires a world-space anchor");

@@ -122,6 +122,13 @@ std::uint64_t sceneFingerprint(const scene::SceneDescription& scene,const std::v
     for(const auto& light:scene.lights){bytes(light.shape.characterResponse.isCharacterOnly());}
     for(const auto& a:animations){text(a.node);bytes(a.clip);bytes(a.time);bytes(a.loop);bytes(a.previousClip);bytes(a.previousTime);bytes(a.blend);bytes(a.previousLoop);bytes(a.morph);bytes(a.expressionWeight);
         for(const auto& sample:a.samples){bytes(sample.clip);bytes(sample.time);bytes(sample.weight);bytes(sample.loop);bytes(sample.duration);}bytes(a.samples.size());
+        for (const auto& frame : a.clipLayers) {
+            const auto& layer = *frame.layer;
+            text(layer.id); bytes(layer.clip); bytes(frame.time); bytes(layer.weight); bytes(layer.loop);
+            for (const auto& bone : layer.bones) text(bone);
+            bytes(layer.bones.size());
+        }
+        if (!a.clipLayers.empty()) bytes(a.clipLayers.size());
         for(float w:a.morphOverrides)bytes(w);
         bytes(a.morphOverrides.size());
         if (a.expression) {

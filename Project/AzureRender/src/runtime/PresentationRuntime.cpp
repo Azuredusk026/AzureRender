@@ -227,6 +227,17 @@ void PresentationRuntime::synchronize(){
         if(!value.enabled||value.asset.empty()||animations_.count(entity)||failed_.count(key))return;
         try{std::ifstream file(assets_.resolveReference(value.asset));nlohmann::json graph;file>>graph;
             auto machine=AnimationStateMachine::parse(graph);machine.select(value.state);
+            if (!machine.clipLayers().empty()) {
+                const auto scene = runtime_.snapshotScene();
+                const auto id = runtime_.nodeId(entity);
+                const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(),
+                    [&](const auto& candidate) { return candidate.id == id; });
+                if (node == scene.nodes.end()) throw std::invalid_argument("Clip layers require a scene node");
+                const auto model = std::find_if(scene.resources.begin(), scene.resources.end(),
+                    [&](const auto& resource) { return resource.id == node->resourceId; });
+                if (model == scene.resources.end()) throw std::invalid_argument("Clip layers require a bound model");
+                validateMaskedAnimationLayers(loadGltfAsset(model->path.u8string()), machine.clipLayers());
+            }
             if(machine.advance(value.startTime))value.state=machine.state();
             LocomotionBlendState locomotion;
             if(machine.locomotionProfile())evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
@@ -291,6 +302,7 @@ void PresentationRuntime::update(double delta){
             frames_.push_back({animation.node,animation.machine.clip(),animation.machine.time(),animation.machine.loop(),
                 animation.machine.previousClip(),animation.machine.previousTime(),animation.machine.blend(),animation.machine.previousLoop(),{value.morph0,value.morph1}});
             auto& frame=frames_.back();frame.morphOverrides=morphOverridesFromJson(value.morphOverrides);
+            frame.clipLayers = animation.machine.clipLayers();
             if(value.locomotion&&animation.machine.locomotionProfile()){
                 frame.samples=evaluateLocomotion(*animation.machine.locomotionProfile(),value.locomotionSpeed,
                     delta,animation.locomotion).samples;

@@ -13,6 +13,7 @@
 
 #include "render/EnvironmentAsset.hpp"
 #include "animation/AnimationClipSample.hpp"
+#include "animation/MaskedAnimation.hpp"
 #include "render/RenderCamera.hpp"
 #include "scene/SceneDescription.hpp"
 
@@ -120,6 +121,7 @@ struct NodeAnimationFrame {
     std::shared_ptr<const ExpressionPose> expression;
     float expressionWeight=1;
     std::vector<AnimationClipSample> samples;
+    std::vector<AnimationClipLayerFrame> clipLayers;
 };
 struct SceneFrameData {
     float deltaSeconds = 0.0F;

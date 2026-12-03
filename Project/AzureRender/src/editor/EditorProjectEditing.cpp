@@ -156,6 +156,7 @@ NodeAnimationFrame EditorContext::animationPose(const std::string& id,const std:
     NodeAnimationFrame frame{id,machine.clip(),machine.time(),machine.loop(),
         machine.previousClip(),machine.previousTime(),machine.blend(),machine.previousLoop(),
         {fields.value("morph0",0.0F),fields.value("morph1",0.0F)}};
+    frame.clipLayers = machine.clipLayers();
     frame.morphOverrides=morphOverridesFromJson(fields.value("morphOverrides",std::string()));
     const auto expression=fields.value("expression",std::string());
     if(!expression.empty())frame.expression=std::make_shared<ExpressionPose>(expressionPoseFromJson(nlohmann::json::parse(expression)));
@@ -243,6 +244,7 @@ void EditorContext::validateComponentReferences(const SceneNode& node,const nloh
             const auto resource=std::find_if(scene.resources.begin(),scene.resources.end(),[&](const auto& r){return r.id==node.resourceId;});
             if(resource==scene.resources.end())throw std::invalid_argument("Node "+node.id+": animator requires a model");
             const auto model=loadGltfAsset(resolvedResourcePath(*resource).u8string());
+            validateMaskedAnimationLayers(model, machine.clipLayers());
             for(const auto& state:graph.at("states"))if(state.at("clip").get<std::size_t>()>=model.animations.size())
                 throw std::invalid_argument("Node "+node.id+": animation clip exceeds model clips: "+state.at("name").get<std::string>());
         }

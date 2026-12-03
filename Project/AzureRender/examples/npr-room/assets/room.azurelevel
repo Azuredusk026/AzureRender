@@ -18,10 +18,30 @@
     {
       "id": "room-window-rain",
       "asset": "assets:/window/rain.gltf"
+    },
+    {
+      "id": "room-layered-character",
+      "asset": "engine:/assets_public/resource_validation/game/assets/character.gltf"
     }
   ],
   "lights": [],
   "nodes": [
+    {
+      "id": "room-layered-character",
+      "resourceId": "room-layered-character",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {"translation": [2.45, 1.02, 0.6], "rotation": [0, 90, 0], "scale": [0.42, 0.42, 0.42]}
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 3,
+          "data": {"asset": "assets:/room-character-motion.json", "state": "idle"}
+        }
+      }
+    },
     {
       "id": "room-timer",
       "components": {

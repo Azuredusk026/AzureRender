@@ -1,4 +1,5 @@
 #include "animation/ExpressionPose.hpp"
+#include "animation/MaskedAnimation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -8,8 +9,7 @@
 #include <sstream>
 #include <numeric>
 #include <stdexcept>
-namespace {
-std::vector<std::string> paths(const LoadedAsset& asset){
+std::vector<std::string> azurerender::animationSkeletonPaths(const LoadedAsset& asset){
     std::vector<std::string> result(asset.nodes.size());std::vector<int> state(asset.nodes.size());std::set<std::string> unique;
     std::function<void(std::size_t)> visit=[&](std::size_t i){
         if(state.at(i)==2)return;if(state[i]==1)throw std::invalid_argument("Cyclic expression skeleton");state[i]=1;
@@ -18,6 +18,7 @@ std::vector<std::string> paths(const LoadedAsset& asset){
         result[i]+=name;if(!unique.insert(result[i]).second)throw std::invalid_argument("Ambiguous expression node path");state[i]=2;
     };for(std::size_t i=0;i<result.size();++i)visit(i);return result;
 }
+namespace {
 template<std::size_t N> void finite(const std::array<float,N>& value){for(float v:value)if(!std::isfinite(v))throw std::invalid_argument("Nonfinite expression value");}
 constexpr std::size_t kExpressionTargetBudget = 4096;
 
@@ -134,7 +135,7 @@ Rotation applyHumanoidOffset(const Rotation& current, const ExpressionHumanoidRo
 
 }
 std::string expressionSkeletonFingerprint(const LoadedAsset& asset){
-    const auto names=paths(asset);nlohmann::json records=nlohmann::json::array();
+    const auto names=azurerender::animationSkeletonPaths(asset);nlohmann::json records=nlohmann::json::array();
     for(std::size_t i=0;i<asset.nodes.size();++i){const auto& n=asset.nodes[i];records.push_back({names[i],n.translation,n.rotation,n.scale,n.usesMatrix,n.localMatrix});}
     const std::string serialized=nlohmann::json({records,asset.jointNodes,asset.inverseBindMatrices}).dump();
     std::uint64_t hash=14695981039346656037ULL;for(unsigned char c:serialized){hash^=c;hash*=1099511628211ULL;}
@@ -215,7 +216,7 @@ AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,con
     validate(preset);if(!std::isfinite(weight)||weight<0||weight>1)throw std::invalid_argument("Expression blend must be in [0,1]");
     if(preset.skeletonFingerprint!=expressionSkeletonFingerprint(asset))throw std::invalid_argument("Expression skeleton fingerprint mismatch");
     if(base.local.size()!=asset.nodes.size())throw std::invalid_argument("Expression base pose size mismatch");
-    auto result=base;const auto names=paths(asset);std::map<std::string,std::size_t> lookup;for(std::size_t i=0;i<names.size();++i)lookup[names[i]]=i;
+    auto result=base;const auto names=azurerender::animationSkeletonPaths(asset);std::map<std::string,std::size_t> lookup;for(std::size_t i=0;i<names.size();++i)lookup[names[i]]=i;
     for (const auto& joint : preset.humanoidRotations) {
         const auto found = lookup.find(joint.path);
         if (found == lookup.end()) throw std::invalid_argument("Missing humanoid rotation path: " + joint.path);

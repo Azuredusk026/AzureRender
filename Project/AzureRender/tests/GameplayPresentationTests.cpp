@@ -1,5 +1,9 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/AudioRuntime.hpp"
+#include "runtime/PresentationRuntime.hpp"
+#include "runtime/Level.hpp"
+#include "animation/PresentedPose.hpp"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -7,6 +11,78 @@ using namespace azurerender;
 void check(bool value,const char* reason){if(!value)throw std::runtime_error(reason);}
 
 namespace {
+const auto layeredGraph = nlohmann::json::parse(R"({
+    "schemaVersion":5,"initial":"idle","transitions":[],
+    "states":[{"name":"idle","clip":0},{"name":"move","clip":1}],
+    "clipLayers":[{"id":"upper","clip":1,"weight":0.5,"rate":2,"loop":false,
+                   "bones":["root/arm"]}]
+})");
+
+void checkLayeredGraph() {
+    auto machine = AnimationStateMachine::parse(layeredGraph);
+    check(machine.state() == "idle", "A layered graph must retain its base initial state");
+    machine.advance(.25);
+    machine.select("move", .5);
+    machine.advance(.125, 0);
+    check(machine.time() == 0 && machine.clipLayers().at(0).time == .75 &&
+          !machine.clipLayers()[0].layer->loop,
+          "The independent clip clock continues across a base fade and base-rate pause");
+    machine.advance(0);
+    check(machine.clipLayers()[0].time == .75, "Clock stays still while presentation time is paused");
+    auto duplicate = layeredGraph;
+    duplicate["clipLayers"].push_back(duplicate["clipLayers"][0]);
+    bool rejected = false;
+    try { static_cast<void>(AnimationStateMachine::parse(duplicate)); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "Layer identifiers must be unique");
+    duplicate = layeredGraph;
+    duplicate["schemaVersion"] = 1;
+    rejected = false;
+    try { static_cast<void>(AnimationStateMachine::parse(duplicate)); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "Older graph schemas must reject clip layer declarations");
+}
+
+void checkRoomLayer(const char* projectFile) {
+    const auto project = Project::load(projectFile);
+    AssetDatabase assets(project);
+    assets.refresh();
+    const auto room = Level::load(assets.resolveReference("assets:/room.azurelevel"), assets);
+    RuntimeLifecycle runtime;
+    runtime.replaceScene(room.scene, [&](auto& candidate) {
+        for (const auto& [node, components] : room.components)
+            installComponents(candidate.world(), candidate.entity(node), components);
+    });
+    runtime.start();
+    constexpr auto actor = "room-layered-character";
+    PresentationRuntime presentation(runtime, assets, false);
+    presentation.update(.25);
+    const auto current = [&]() -> const NodeAnimationFrame& {
+        check(presentation.errors().empty(), "Official Room should have no presentation errors");
+        const auto found = std::find_if(presentation.animations().begin(), presentation.animations().end(),
+                                        [&](const auto& frame) { return frame.node == actor; });
+        check(found != presentation.animations().end(), "Official Room must present its layered actor");
+        return *found;
+    };
+    const auto& first = current();
+    const auto firstTime = first.clipLayers.at(0).time;
+    check(first.clipLayers.size() == 1 && first.clip == 0, "Room starts with the base and a single named overlay");
+    const auto model = loadGltfAsset(assets.resolveReference(
+        "engine:/assets_public/resource_validation/game/assets/character.gltf").u8string());
+    const auto base = sampleAnimationPose(model, first.clip, static_cast<float>(first.time), first.loop);
+    const auto pose = samplePresentedAnimationPose(model, first);
+    check(pose.local[1].translation == base.local[1].translation && pose.local[7].rotation == base.local[7].rotation,
+          "Room mask preserves the hips and the opposite arm");
+    check(pose.local[4].rotation != base.local[4].rotation, "Room overlay must affect the selected arm");
+    runtime.world().tryGet<game::Animator>(runtime.entity(actor))->state = "walk";
+    presentation.update(.125);
+    const auto& next = current();
+    check(next.clip == 1 && next.clipLayers.at(0).time > firstTime,
+          "Room's standard animator switches the base without restarting its overlay");
+    std::cout << "Official Room layer: " << next.clipLayers[0].layer->id
+              << " has independent times " << firstTime << " -> " << next.clipLayers[0].time << '\n';
+}
+
 void checkReversibleClock() {
     const auto graph = nlohmann::json::parse(R"({
         "schemaVersion":1,"initial":"rest","transitions":[],
@@ -66,8 +142,13 @@ void checkReversibleClock() {
 }
 }
 int main(int argc,char** argv){
- if(argc!=2)return 2;
  try{
+  if (argc == 3 && std::string(argv[1]) == "--room-layer") {
+      checkRoomLayer(argv[2]);
+      return 0;
+  }
+  if(argc!=2)return 2;
+  checkLayeredGraph();
   checkReversibleClock();
   auto machine=AnimationStateMachine::parse(nlohmann::json::parse(R"({"schemaVersion":1,"initial":"idle","states":[{"name":"idle","clip":0},{"name":"run","clip":1}],"transitions":[{"from":"idle","to":"run","parameter":"moving","value":true},{"from":"run","to":"idle","parameter":"moving","value":false}]})"));
   machine.advance(0.25);check(machine.state()=="idle" && machine.time()==0.25,"Idle time must advance");

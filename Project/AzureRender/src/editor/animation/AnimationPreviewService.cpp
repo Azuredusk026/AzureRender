@@ -1,7 +1,18 @@
 #include "AnimationPreviewService.hpp"
+#include "animation/PresentedPose.hpp"
 #include <fstream>
 #include <cmath>
 namespace azurerender {
+NodeAnimationFrame AnimationPreviewService::Track::frame(const std::string& node) const {
+    NodeAnimationFrame result{node, machine.clip(), machine.time(), loop, machine.previousClip(),
+                              machine.previousTime(), machine.blend(), machine.previousLoop(), morph};
+    result.morphOverrides = morphOverrides;
+    result.expression = expression;
+    result.expressionWeight = expressionWeight;
+    result.clipLayers = machine.clipLayers();
+    return result;
+}
+
 void AnimationPreviewService::synchronize(EditorContext& context){
     const auto assetVersion=context.isProject()?context.assets().version():0;
     if(revision_==context.revision()&&assetVersion_==assetVersion)return;
@@ -39,6 +50,10 @@ void AnimationPreviewService::clear(const std::string& node){if(node.empty())tra
 void AnimationPreviewService::advance(EditorContext& context,double delta){
     if(!std::isfinite(delta)||delta<0)throw std::invalid_argument("Preview delta must be finite and nonnegative");synchronize(context);
     for(auto& [node,track]:tracks_)if(track.playing){
+        if (!track.machine.clipLayers().empty()) {
+            track.machine.advance(delta, track.speed);
+            continue;
+        }
         auto step=delta;if(!track.loop){const auto duration=track.skeleton->animations.at(track.machine.clip()).endTime;step=std::min(step,std::max(0.,(duration-track.machine.time())/track.speed));}
         track.machine.advance(step,track.speed);if(!track.loop&&track.machine.time()>=track.skeleton->animations.at(track.machine.clip()).endTime-1e-6)track.playing=false;
     }
@@ -50,8 +65,7 @@ void AnimationPreviewService::configure(EditorContext& context,const std::string
 std::vector<ViewportOverlayLine> AnimationPreviewService::skeletonLines(EditorContext& context){
     synchronize(context);const auto scene=context.scene().renderDescription();const auto world=scene::resolveNodeWorldTransforms(scene);std::vector<ViewportOverlayLine> lines;
     for(const auto& [id,track]:tracks_){const auto node=std::find_if(scene.nodes.begin(),scene.nodes.end(),[&](const auto& value){return value.id==id;});if(node==scene.nodes.end())continue;
-        const auto& asset=*track.skeleton;auto pose=sampleAnimationPose(asset,track.machine.clip(),static_cast<float>(track.machine.time()),track.loop);
-        if(track.machine.blend()<1)pose=blendAnimationPoses(asset,sampleAnimationPose(asset,track.machine.previousClip(),static_cast<float>(track.machine.previousTime()),track.machine.previousLoop()),pose,track.machine.blend());
+        const auto& asset=*track.skeleton;auto pose=samplePresentedAnimationPose(asset,track.frame(id));
         if(track.expression)pose=applyExpressionPose(asset,pose,*track.expression,track.expressionWeight);
         const auto& transform=world.at(static_cast<std::size_t>(node-scene.nodes.begin()));
         for(const auto joint:asset.jointNodes){const auto parent=asset.nodes.at(joint).parent;if(parent<0)continue;
@@ -64,6 +78,9 @@ nlohmann::json AnimationPreviewService::describe() const{
     auto result=nlohmann::json::object();for(const auto& [node,track]:tracks_)result[node]={{"state",track.machine.state()},{"time",track.machine.time()},{"playing",track.playing},{"clip",track.machine.clip()},{"blend",track.machine.blend()},{"crossfade",track.crossfade},{"previous",track.previous},{"speed",track.speed},{"loop",track.loop},{"joints",track.skeleton->jointNodes.size()}};return result;
 }
 std::vector<NodeAnimationFrame> AnimationPreviewService::frames() const{
-    std::vector<NodeAnimationFrame> result;for(const auto& [node,track]:tracks_){const auto& m=track.machine;result.push_back({node,m.clip(),m.time(),track.loop,m.previousClip(),m.previousTime(),m.blend(),m.previousLoop(),track.morph});auto& frame=result.back();frame.morphOverrides=track.morphOverrides;frame.expression=track.expression;frame.expressionWeight=track.expressionWeight;}return result;
+    std::vector<NodeAnimationFrame> result;
+    result.reserve(tracks_.size());
+    for (const auto& [node, track] : tracks_) result.push_back(track.frame(node));
+    return result;
 }
 }

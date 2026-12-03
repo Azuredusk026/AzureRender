@@ -1,0 +1,47 @@
+{
+  "level": "L1",
+  "targets": [
+    "AzureAnimationPoseTests",
+    "AzureGameplayPresentationTests"
+  ],
+  "ctestPassed": 2,
+  "officialRoom": "Official Room layer: left-arm-motion has independent times 0.1875 -> 0.28125",
+  "project": "examples/npr-room/project.azureproject",
+  "graphSHA256": "007cc0541ad19a56e2a9142b2af174e6b449ccc1f6c5166ea297677e3ffff813",
+  "roomSHA256": "76eaca5889c504edc2eb8c78853e255ec9a382d8a73ccb716e2ecf61ab1f94dc",
+  "runtimeProbeSHA256": "08da27b54d942ce96d5fe26db13e67cba1bf7f6c1332ca7b701ac177eab6077d",
+  "editorObjectsCompiled": [
+    "CMakeFiles/AzureEditor.dir/src/editor/animation/AnimationPreviewService.cpp.obj",
+    "CMakeFiles/AzureEditor.dir/src/editor/EditorProjectEditing.cpp.obj"
+  ],
+  "window": 69,
+  "baseline": "f7699990c87a13fe2f87f9fc7aa8ad2008a11933",
+  "batches": {
+    "baselineGraphReject": 3912,
+    "runtimeAndPose": 3913,
+    "editorObjects": 3914
+  },
+  "mainBatchSeconds": 69.0,
+  "editorBatchSeconds": 20.109,
+  "plannedArtifactBytes": 268435456,
+  "managedRuns": [
+    "20261203-090226-room-masked-clip-layer-l1-8c1c07",
+    "20261203-090357-room-masked-clip-editor-objects-02a59d"
+  ],
+  "officialRoomCheck": "standard level load, installed animator and sampled CPU presentation",
+  "coverage": [
+    "base switch",
+    "independent clip clock",
+    "mask binding",
+    "outside-mask local transforms",
+    "zero layer weight",
+    "independent clip loop",
+    "legacy graph version"
+  ],
+  "pendingL2": [
+    "native Player render",
+    "live Editor preview",
+    "additional clip layers",
+    "prop timeline integration"
+  ]
+}

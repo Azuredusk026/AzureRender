@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 5,
+  "initial": "idle",
+  "states": [
+    {"name": "idle", "clip": 0},
+    {"name": "walk", "clip": 1}
+  ],
+  "transitions": [],
+  "clipLayers": [
+    {
+      "id": "left-arm-motion",
+      "clip": 1,
+      "weight": 0.65,
+      "rate": 0.75,
+      "loop": true,
+      "bones": ["hips/spine/left-arm", "hips/spine/left-arm/left-forearm"]
+    }
+  ]
+}

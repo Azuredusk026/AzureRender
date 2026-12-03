@@ -6,16 +6,49 @@
 namespace azurerender {
 AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& document) {
     const auto version=document.at("schemaVersion");
-    if (version != 1 && version != 2 && version != 3 && version != 4)
+    if (version != 1 && version != 2 && version != 3 && version != 4 && version != 5)
         throw std::invalid_argument("Unsupported animation graph version");
-    const bool hasTimeline = version == 3 || version == 4;
+    const bool hasTimeline = version >= 3;
     AnimationStateMachine machine;
     if (version == 2 || (hasTimeline && document.contains("locomotion")))
         machine.locomotion_ = locomotionBlendProfileFromJson(document.at("locomotion"));
     else if (document.contains("locomotion")) throw std::invalid_argument("Locomotion requires animation graph version two or later");
     if (!hasTimeline && document.contains("timeline")) throw std::invalid_argument("Timeline requires animation graph version three or later");
-    if (version != 4 && (document.contains("signals") || document.contains("branches")))
-        throw std::invalid_argument("Signals require animation graph version four");
+    if (version < 4 && (document.contains("signals") || document.contains("branches")))
+        throw std::invalid_argument("Signals require animation graph version four or later");
+    if (version != 5 && document.contains("clipLayers"))
+        throw std::invalid_argument("Clip layers require animation graph version five");
+    if (version == 5) {
+        const auto& rows = document.at("clipLayers");
+        if (!rows.is_array() || rows.empty() || rows.size() > 4)
+            throw std::invalid_argument("Expected one to four named clip layers");
+        std::set<std::string> ids;
+        for (const auto& row : rows) {
+            auto layer = std::make_shared<AnimationClipLayer>();
+            layer->id = row.at("id").get<std::string>();
+            const auto& clip = row.at("clip");
+            layer->weight = row.value("weight", 1.F);
+            layer->rate = row.value("rate", 1.0);
+            layer->loop = row.value("loop", true);
+            if (layer->id.empty() || !ids.insert(layer->id).second || !clip.is_number_integer() ||
+                clip.get<std::int64_t>() < 0 || clip.get<std::uint64_t>() > UINT32_MAX ||
+                !std::isfinite(layer->weight) || layer->weight < 0 || layer->weight > 1 ||
+                !std::isfinite(layer->rate) || layer->rate < 0)
+                throw std::invalid_argument("Invalid or duplicate animation clip layer");
+            layer->clip = clip.get<std::uint32_t>();
+            const auto& bones = row.at("bones");
+            if (!bones.is_array() || bones.empty() || bones.size() > 256)
+                throw std::invalid_argument("Expected a bounded animation clip layer bone mask");
+            std::set<std::string> mask;
+            for (const auto& bone : bones) {
+                auto path = bone.get<std::string>();
+                if (path.empty() || !mask.insert(path).second)
+                    throw std::invalid_argument("Invalid or duplicate animation clip layer bone");
+                layer->bones.push_back(std::move(path));
+            }
+            machine.clipLayers_.push_back({std::move(layer)});
+        }
+    }
     for (const auto& state : document.at("states")) {
         const auto name = state.at("name").get<std::string>();
         const auto clip = state.at("clip");
@@ -42,7 +75,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             throw std::invalid_argument("Invalid timed animation transition");
         return next;
     };
-    if (hasTimeline) {
+    if (hasTimeline && (version != 5 || document.contains("timeline"))) {
         const auto& timeline = document.at("timeline");
         if (!timeline.is_array()) throw std::invalid_argument("Animation timeline must be an array");
         for (const auto& transition : timeline) {
@@ -65,7 +98,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             visited.merge(chain);
         }
     }
-    if (version == 4) {
+    if (version == 4 || (version == 5 && (document.contains("signals") || document.contains("branches")))) {
         const auto& signals = document.at("signals");
         const auto& branches = document.at("branches");
         if (!signals.is_array() || signals.empty() || !branches.is_array())
@@ -112,6 +145,10 @@ void AnimationStateMachine::selectState(const std::string& state, double blendSe
 bool AnimationStateMachine::advance(double delta, double playbackRate) {
     if (!std::isfinite(delta) || delta < 0) throw std::invalid_argument("Invalid animation time delta");
     if (!std::isfinite(playbackRate)||playbackRate<0)throw std::invalid_argument("Invalid animation playback rate");
+    const double layerDelta = delta;
+    for (const auto& frame : clipLayers_)
+        if (frame.time + layerDelta * frame.layer->rate > std::numeric_limits<float>::max())
+            throw std::invalid_argument("Animation clip layer clock is out of range");
     for (const auto& transition : transitions_)
         if (transition.from == state_ && parameters_[transition.parameter] == transition.value) {
             selectState(transition.to, transition.blendSeconds);
@@ -174,6 +211,7 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
         publishState = transition->publishState;
     }
     tick(delta);
+    for (auto& frame : clipLayers_) frame.time += layerDelta * frame.layer->rate;
     return publishState;
 }
 }

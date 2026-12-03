@@ -6,6 +6,7 @@
 #include <optional>
 #include <set>
 #include "animation/LocomotionBlend.hpp"
+#include "animation/MaskedAnimation.hpp"
 namespace azurerender {
 class AnimationStateMachine {
 public:
@@ -23,12 +24,14 @@ public:
     bool previousLoop() const { return states_.at(previous_.empty() ? state_ : previous_).loop; }
     float blend() const { return duration_ > 0 ? static_cast<float>(std::min(elapsed_ / duration_, 1.0)) : 1.0F; }
     const std::optional<LocomotionBlendProfile>& locomotionProfile() const noexcept { return locomotion_; }
+    const std::vector<AnimationClipLayerFrame>& clipLayers() const noexcept { return clipLayers_; }
 private:
     void selectState(const std::string& state, double blendSeconds);
     struct State { std::uint32_t clip; bool loop; };
     struct Transition { std::string from, to, parameter; bool value; double blendSeconds; };
     std::map<std::string, State> states_;
     std::optional<LocomotionBlendProfile> locomotion_;
+    std::vector<AnimationClipLayerFrame> clipLayers_;
     std::vector<Transition> transitions_;
     std::map<std::string, bool> parameters_;
     std::string state_;
