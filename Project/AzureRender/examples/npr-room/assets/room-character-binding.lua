@@ -1,6 +1,13 @@
 function room_character_binding()
     return {
         actors = {"room-layered-character"},
+        opening = {
+            duration = 0.8,
+            events = {
+                {time = 0.23703703, node = "room-seat:chair", state = "turning"},
+                {time = 0.24683195, node = "room-window-sash", state = "opening"}
+            }
+        },
         look = {
             {
                 node = "room-layered-character",

@@ -56,14 +56,18 @@ function init()
     local binding = room_character_binding()
     local sash = assert(self:find("room-window-sash"))
     glance = new_window_glance(self, sash, binding)
+    local opening = binding.opening or {
+        duration = 0.8,
+        events = {{time = 0.3, node = "room-window-sash", state = "opening"}}
+    }
     player = new_bound_action_player(self, binding.actors, "idle", {
         {
             input = "room-open-window",
             state = "reach-window",
-            afterSeconds = 0.8,
+            afterSeconds = opening.duration,
             blendSeconds = 0.12,
             requires = {node = "room-window-sash", states = {"closed"}},
-            events = {{time = 0.3, node = "room-window-sash", state = "opening"}}
+            events = opening.events
         },
         {
             input = "room-open-window",

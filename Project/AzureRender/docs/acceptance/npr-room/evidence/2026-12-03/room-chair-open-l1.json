@@ -1,0 +1,59 @@
+{
+  "level": "L1",
+  "window": 104,
+  "baseline": "07bc3bf312a9302fb947789d584315c35358bf7e",
+  "project": "examples/npr-room/project.azureproject",
+  "managedRun": "20261203-131051-room-chair-open-l1-da5119",
+  "dispatch": {"id": 3988, "seconds": 43.453, "status": "passed"},
+  "plannedArtifactBytes": 134217728,
+  "playerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+  "sourceSampling": {
+    "reference": "Recovery/Evidence/chair-source-reference.json",
+    "sourceClip": "anim_wild_window_1.anim",
+    "mountedClipIndex": 0,
+    "sampleCount": 67,
+    "angleToleranceDegrees": 0.1,
+    "positionToleranceMeters": 0.0005,
+    "maxAngleDegrees": 0.000006831,
+    "maxPositionMeters": 0.0
+  },
+  "eventOrder": {
+    "fixedStepSeconds": 0.0166666667,
+    "openingCueSeconds": [0.23703703, 0.24683195],
+    "sameStepWriteOrder": ["chair", "sash"],
+    "verification": "Room Lua fixture at 60 Hz"
+  },
+  "playerCapture": {
+    "resolution": [1280, 720],
+    "startup": ["boot", "asset-load", "entry", "transition", "room"],
+    "mounted": {
+      "renderedFrames": 49,
+      "roomPoseFrames": 20,
+      "bodyParts": 7,
+      "bodyOpeningClip": 43,
+      "chairAndSashStartedRoomFrame": 2,
+      "maximumChairRotationDegrees": 85.787,
+      "pelvisToChairPivotHorizontalMeters": 0.069,
+      "visibleSeatSupportRasterFrame": 29,
+      "openingRasterFrame": 38,
+      "poseTraceSHA256": "edf417ec3f81e0801e004cb08fdd8a3de6a3ee5e403970e42e355caa0863027c"
+    },
+    "publicFixture": {
+      "renderedFrames": 39,
+      "roomPoseFrames": 21,
+      "chairAndSashStartedRoomFrame": 2,
+      "parentTransform": ["translation", "rotation", "scale"],
+      "worldPositionErrorMeters": 0.000000096,
+      "maximumChairRotationDegrees": 9.55,
+      "poseTraceSHA256": "8673fd0f38b4bf44745e5d02803c1793bbafc7d15a819e191453a29d4aa9fdfc"
+    },
+    "rainContinuousAcrossScenerySwitch": true,
+    "cleanAllocatorExits": 2
+  },
+  "closingBindingGap": {
+    "sourceClip": "anim_wild_window_close_1.anim",
+    "sourceSamplesAvailable": 67,
+    "bodyClipAvailable": 44,
+    "pending": ["standard mounted chair clip binding", "closing cue and terminal chair state", "complete return-to-seat replay"]
+  }
+}

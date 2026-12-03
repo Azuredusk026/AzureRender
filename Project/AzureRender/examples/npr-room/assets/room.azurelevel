@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "id": "room",
   "sceneType": "sample",
+  "prefabs": [{"asset": "assets:/window/chair.azprefab", "instance": "room-seat"}],
   "resources": [
     {
       "id": "room-window-frame",

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 3,
+  "initial": "parked",
+  "states": [
+    {"name": "parked", "clip": 0},
+    {"name": "turning", "clip": 1, "loop": false}
+  ],
+  "transitions": [],
+  "timeline": [
+    {"from": "turning", "to": "parked", "afterSeconds": 0.55, "publishState": true}
+  ]
+}
