@@ -1,0 +1,60 @@
+{
+  "window": 86,
+  "base": "61f5c8842d57ede8a0ebe74069a5edb9d2574307",
+  "level": "L1",
+  "batch": 3952,
+  "exitCode": 0,
+  "runSeconds": 2.219,
+  "budgetBytes": 33554432,
+  "fixtureBytes": 9918479,
+  "run": "20261203-105104-physics-pillar-retirement-ea78ba",
+  "suite": {
+    "file": "tools/endfield_native/test_joined_atrium.py",
+    "passed": 14
+  },
+  "legacyCLI": {
+    "exitCode": 2,
+    "migrationBeforeSourceOpen": true,
+    "outputCreated": false
+  },
+  "atrium": {
+    "nodes": 1680,
+    "rigidBodies": 3,
+    "parent": "exchange-node-17926049248405952-667",
+    "node": "exchange-node-17926049248405956-668",
+    "mesh": "8532bdb0-caf5-5a20-8bc1-4c82f8a12b6a",
+    "meshSHA256": "99ae1183559c55236248cd69ba3b987f40e0e8165a3308085111079f96659038",
+    "triangles": 138,
+    "bindings": 1,
+    "sourceLevelSHA256": "559e36786a93a2f4e809944900437474b231ee34352e61dd52002193d0d8b899",
+    "fixture": "Full level and project manifest, original mount layout, visual and proxy files plus sidecars; other mounted assets omitted from copy fixture.",
+    "assertions": [
+      "Output scene equals source except for the expected camera enable flag",
+      "Manifest and both mesh/sidecar pairs preserved",
+      "No additional node or file"
+    ]
+  },
+  "room": {
+    "nodes": 342,
+    "rigidBodies": 1,
+    "parent": "exchange-node-17948423897004564-206",
+    "node": "exchange-node-17948423897004570-207",
+    "mesh": "66aa48ad-a115-4ee1-b3ca-e1327850bac8",
+    "meshSHA256": "fe515ee20354ebef93fed13b8d85ccd031a09ea85cd27e76315d8111332c37e9",
+    "triangles": 44,
+    "bindings": 1,
+    "levelSHA256": "9cf8a0441ce63f9c25ade41b4301b51a2ad84870be1aecbe3ef7b496e2d32ab3",
+    "check": "Read the full published room level, source visual, rigid body, model sidecar and mesh index count"
+  },
+  "historicalVerifier": {
+    "frames": 145,
+    "route": "bypass",
+    "penetratingFrames": 0,
+    "input": "20261202-224341-atrium-portal-pillar-f46dc4/retry-rtx-bypass/runtime.json"
+  },
+  "nativeRuntimeEvidence": {
+    "atrium": 3933,
+    "room": 3919,
+    "receipt": "physics-standard-scene-import.json"
+  }
+}

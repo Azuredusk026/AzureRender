@@ -1,6 +1,8 @@
 import copy
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -28,6 +30,20 @@ class LogisticsPhaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_logistics_phase(self.scene, self.patch)
         self.assertEqual(self.scene, original)
+
+
+class PortalCollisionMigrationTests(unittest.TestCase):
+    def test_retired_option_reports_standard_source_before_opening_project(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "output"
+            script = Path(__file__).with_name("prepare_atrium_controls.py")
+            result = subprocess.run(
+                [sys.executable, "-B", str(script), str(root / "absent.azureproject"),
+                 str(output), "--portal-pillars"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("physics-production/atrium/playable.azureproject", result.stderr)
+            self.assertFalse(output.exists())
 
 
 class ClothDepthAssemblyTests(unittest.TestCase):

@@ -5,7 +5,7 @@
 可玩工程使用莱万汀的蒙皮、运动混合图和中庭碰撞网格。
 工程包含 1,680 个节点、374 份关卡资源和 14 个角色材质槽。
 私有工程位于 `assets_private/physics-production/atrium`。
-门架绘制节点在标准关卡中引用本地碰撞代理。
+门架绘制节点通过 `azure.rigid-body` 引用挂载中的作者代理。制备控制工程时直接使用该关卡，源节点、父层级与网格引用随工程复制。
 
 在引擎目录运行以下 PowerShell 命令。
 将 `$run` 设为本工作树的受管任务目录。
@@ -185,7 +185,7 @@ RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 
 两者沿用关卡中门架的父层级。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output
 ```
 
 三条固定输入以 60 Hz 回放 145 帧。右侧和前缘路线从现有地面起步，胶囊与可见柱面的净距由 `verify_atrium_portal_pillar.py` 逐帧核对。绕柱路线沿 X＝8.25 米的外侧地面通过门架。

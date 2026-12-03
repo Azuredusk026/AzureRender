@@ -186,7 +186,7 @@ def read_asset_source(directory, mounts, *, materials_only=False, selected=()):
 
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
             rail_contact=False, hair_shadow_depth=False, body_base_color=False,
-            portal_pillars=False, material_source=None, asset_source=None):
+            material_source=None, asset_source=None):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -216,13 +216,10 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
     follow = camera["azure.third-person-camera"]["data"]
     captured_camera = camera["azure.camera"]["data"]
     if (follow["target"] != "hero" or
-            (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact or portal_pillars))):
+            (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact))):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
     asset_updates = {}
-    if portal_pillars:
-        from atrium_portal_pillars import portal_pillar_assets
-        asset_updates.update(portal_pillar_assets(source.parent, mounts, scene))
     roots = (asset_source,) if isinstance(asset_source, Path) else asset_source or ()
     material_files = [
         f"candidate/linear-display-materials/material-{index}.azurematerial"
@@ -286,7 +283,7 @@ if __name__ == "__main__":
     parser.add_argument("--logistics-patch", type=Path, help="Verified downward logistics emitter patch")
     parser.add_argument("--rear-floor", action="store_true", help="Install the rear corridor floor collider")
     parser.add_argument("--rear-wall", action="store_true", help="Install the rear portal wall collider")
-    parser.add_argument("--portal-pillars", action="store_true", help="Install the atrium portal pillar surfaces")
+    parser.add_argument("--portal-pillars", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
@@ -295,8 +292,11 @@ if __name__ == "__main__":
     parser.add_argument("--asset-source", type=Path, action="append",
                         help="Directory of assets and sidecars grouped by project mount (repeatable)")
     args = parser.parse_args()
+    if args.portal_pillars:
+        parser.error("--portal-pillars retired. Use assets_private/physics-production/atrium/playable.azureproject "
+                     "as the source, or bind the mesh collider on the source scene node before preparation.")
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
                   rear_wall=args.rear_wall, cloth_depth=args.cloth_depth,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
-                  body_base_color=args.body_base_color, portal_pillars=args.portal_pillars,
+                  body_base_color=args.body_base_color,
                   material_source=args.material_source, asset_source=args.asset_source))
