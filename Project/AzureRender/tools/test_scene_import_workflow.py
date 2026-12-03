@@ -21,5 +21,9 @@ def main():
     print(text, end='')
     if result.returncode or 'Scene exchange parser, transactions' not in text:
         raise SystemExit(result.returncode or 1)
+    fixtures = Path(__file__).resolve().parents[1] / 'tests' / 'fixtures' / 'physics'
+    for name in ('interior', 'window-passage'):
+        subprocess.run([command[0], '--original-collision', str(fixtures / f'{name}.json')],
+                       check=True, timeout=30)
 
 if __name__ == '__main__': main()

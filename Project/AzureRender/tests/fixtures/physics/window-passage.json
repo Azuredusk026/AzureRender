@@ -1,0 +1,187 @@
+{
+  "models": [
+    "unit-box.gltf",
+    "portal-frame.gltf"
+  ],
+  "bodies": 2,
+  "exchange": {
+    "schemaVersion": 1,
+    "id": "window-passage",
+    "unitMeters": 1,
+    "upAxis": "Y",
+    "resources": [
+      {
+        "id": "box",
+        "path": "unit-box.gltf"
+      }
+    ],
+    "collisionImport": {
+      "mode": "staticMesh",
+      "includeLayers": [
+        "structure"
+      ]
+    },
+    "nodes": [
+      {
+        "id": "floor",
+        "layer": "structure",
+        "meshRef": "box",
+        "localTransform": {
+          "translation": [
+            0,
+            -0.1,
+            0
+          ],
+          "scale": [
+            4,
+            0.2,
+            5
+          ]
+        }
+      },
+      {
+        "id": "window-front",
+        "layer": "structure",
+        "meshRef": "box",
+        "localTransform": {
+          "translation": [
+            0,
+            1.2,
+            0
+          ],
+          "scale": [
+            2.4,
+            2.4,
+            0.2
+          ]
+        },
+        "components": {
+          "azure.rigid-body": {
+            "type": "azure.rigid-body",
+            "version": 3,
+            "data": {
+              "shape": "mesh",
+              "mesh": "assets:/portal-frame.gltf"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "probes": [
+    {
+      "node": "floor",
+      "rays": [
+        {
+          "origin": [
+            0,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            -2,
+            0
+          ],
+          "fraction": 0.5
+        }
+      ],
+      "sweeps": [
+        {
+          "origin": [
+            0,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            -2,
+            0
+          ],
+          "radius": 0.08,
+          "hit": true
+        }
+      ],
+      "motions": []
+    },
+    {
+      "node": "window-front",
+      "rays": [
+        {
+          "origin": [
+            0.9,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            0,
+            2
+          ],
+          "fraction": 0.45
+        },
+        {
+          "origin": [
+            0,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            0,
+            2
+          ],
+          "fraction": null
+        }
+      ],
+      "sweeps": [
+        {
+          "origin": [
+            0.9,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            0,
+            2
+          ],
+          "radius": 0.08,
+          "hit": true
+        },
+        {
+          "origin": [
+            0,
+            1,
+            -1
+          ],
+          "delta": [
+            0,
+            0,
+            2
+          ],
+          "radius": 0.08,
+          "hit": false
+        }
+      ],
+      "motions": [
+        {
+          "start": [
+            0,
+            0.9,
+            -1
+          ],
+          "velocity": [
+            0,
+            4
+          ],
+          "frames": 30,
+          "minDz": 1.9,
+          "maxDz": 2.1
+        }
+      ],
+      "minCoverage": 0.6,
+      "maxCoverage": 0.62
+    }
+  ]
+}

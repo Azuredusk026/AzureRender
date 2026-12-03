@@ -204,6 +204,35 @@ UI、自动工具与脚本共用合法类型和字段边界。
 
 面积、实际命中、通路和跨接缝测试分别记录在[剩余面代理验收](../acceptance/nr/evidence/2026-12-03/physics-residual-authoring.json)。
 
+## 室内通行配置
+
+结构网格使用 `azure.rigid-body` 第 3 版，形状为 `mesh`。
+`mesh` 指向项目注册的模型，使用米制局部坐标。
+源层筛选可批量绑定完整结构，开口处可在同一节点声明独立代理。
+先预览再应用，保存重开后复核重复应用的变更数为零。
+
+通行路线使用 `azure.character` 第 4 版的胶囊尺寸和中心偏移。
+`radius` 为半径，`halfHeight` 为胶囊圆柱段的半高。
+`centerOffset` 为角色原点到胶囊中心的竖直偏移。
+台阶使用 `stepHeight`，镜头球扫使用相机自己的 `collisionRadius`。
+
+[室内夹具](../../tests/fixtures/physics/interior.json)覆盖后廊、中央、上层、台阶、栏杆和墙柱。
+[窗前夹具](../../tests/fixtures/physics/window-passage.json)使用有开口的作者代理。
+两份夹具的 `exchange` 是场景交换内容，`models` 列出同目录的模型。
+`probes` 记录覆盖面积比例、实体命中、净空与胶囊路线的预期结果。
+
+将 `exchange` 保存为工程挂载内的 `.azuresceneexchange` 文件。
+将清单中的模型复制到同目录，再从编辑器导入交换文件。
+窗前样例的代理引用使用 `assets:/portal-frame.gltf`，模型放在 `assets` 挂载根目录。
+
+控制配置可从夹具中的默认胶囊尺寸开始核对。
+半径为 0.3 米，圆柱段半高为 0.6 米，中心偏移为 0 米。
+使用目标工程实际的控制器尺寸，分别核对预期阻挡和预期通行。
+表面覆盖以平方米计量，角色通行由物理步进独立验证。
+
+定向入口为 `AzureEditor.SceneImportWorkflow`。
+测试通过生产编辑服务导入、批量绑定、保存并重开两份夹具。
+
 ## 运动学承载
 
 动态与运动学模式互斥。

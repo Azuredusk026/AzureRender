@@ -276,6 +276,61 @@ void checkSurfaceUnion() {
     try {measureSurfaceCoverage({candidate},refs,.001,1,false);} catch(const std::invalid_argument&){exhausted=true;}
     require(exhausted,"Incomplete work must reject within the budget");
 }
+void checkOriginalCollision(const std::filesystem::path& root, const std::filesystem::path& fixture) {
+    Json config;
+    std::ifstream(fixture)>>config;
+    Project::create(root,config.at("exchange").at("id").get<std::string>());
+    const auto assets=root/"assets";
+    for(const auto& model:config.at("models")) {
+        const auto name=model.get<std::string>();
+        std::filesystem::copy_file(fixture.parent_path()/name,assets/name);
+    }
+    const auto source=assets/"structure.azuresceneexchange";
+    const auto project=root/"project.azureproject";
+    const auto level=assets/"structure.azurelevel";
+    write(level,{{"schemaVersion",1},{"id","structure"},{"sceneType","sample"},
+                 {"resources",Json::array()},{"nodes",Json::array()}});
+    const auto exchange=config.at("exchange");
+    auto visual=exchange;
+    visual.erase("collisionImport");
+    for(auto& node:visual.at("nodes")) node.erase("components");
+    write(source,visual);
+
+    Json ids;
+    const Json args={{"path",source.u8string()}};
+    {
+        auto context=EditorContext::openProject(project,level);
+        EditorSession session(context);
+        ids=run(session,"scene.import",args).at("nodeMap");
+        const auto before=context->levelDocument();
+        write(source,exchange);
+        const auto preview=run(session,"scene.collision-preview",args);
+        require(context->levelDocument()==before,"Original fixture preview changed the level");
+        require(preview.at("changes")==config.at("bodies"),"Unexpected original fixture bindings");
+        const auto applied=run(session,"scene.collision-apply",args);
+        require(applied.at("members")==preview.at("members") && applied.at("meshBodies")==config.at("bodies"),
+                "Original fixture bindings diverged from preview");
+        run(session,"document.save");
+    }
+    auto reopened=EditorContext::openProject(project,level);
+    EditorSession session(reopened);
+    const auto before=reopened->levelDocument();
+    require(run(session,"scene.collision-apply",args).at("changes")==0,"Original fixture rebound on reopen");
+    for(const auto& probe:config.at("probes")) {
+        const auto id=ids.at(probe.at("node").get<std::string>());
+        std::cout<<"original fixture surface "<<probe.at("node").get<std::string>()<<'\n';
+        const auto result=run(session,"scene.collision-coverage",{{"nodes",{id}},{"references",{id}}});
+        const auto& row=result.at("members").at(0);
+        const auto covered=row.at("nearCoveredM2").get<double>();
+        const auto area=row.at("areaM2").get<double>();
+        const auto minimum=probe.value("minCoverage",1.0), maximum=probe.value("maxCoverage",1.0);
+        std::cout<<"coverage "<<covered<<'/'<<area<<" m2\n";
+        require(area>0 && covered/area>=minimum-1e-6 && covered/area<=maximum+1e-6,"Unexpected coverage for original fixture");
+        require(checkGeometry(*reopened,id,probe),"Original fixture geometry or passage failed");
+    }
+    require(reopened->levelDocument()==before,"Original fixture readback changed the level");
+    std::cout<<"original fixture bodies="<<config.at("bodies")<<" repeat changes=0\n";
+}
 void checkCoverageProject(const std::filesystem::path& config) {
     Json q; std::ifstream(config)>>q;
     const auto root=config.parent_path();
@@ -542,6 +597,10 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 }
 int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
  if (argc==3) {
+     if (std::string_view(argv[1])=="--original-collision") {
+         checkOriginalCollision(root,std::filesystem::absolute(argv[2]));
+         std::filesystem::remove_all(root);return 0;
+     }
      if (std::string_view(argv[1])=="--collision-paired") {checkPairedCollision(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-residual") {checkResidualProject(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-batch") {checkCollisionBatch(std::filesystem::absolute(argv[2]));return 0;}

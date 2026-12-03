@@ -1,0 +1,73 @@
+{
+  "asset": {
+    "version": "2.0"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "indices": 1
+        }
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 504,
+      "uri": "data:application/octet-stream;base64,AAAAvwAAAL8AAAC/AACAvgAAAL8AAAC/AACAvgAAwD4AAAC/AAAAvwAAwD4AAAC/AAAAvwAAAL8AAAA/AACAvgAAAL8AAAA/AACAvgAAwD4AAAA/AAAAvwAAwD4AAAA/AACAPgAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAwD4AAAC/AACAPgAAwD4AAAC/AACAPgAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAwD4AAAA/AACAPgAAwD4AAAA/AAAAvwAAwD4AAAC/AAAAPwAAwD4AAAC/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAwD4AAAA/AAAAPwAAwD4AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAA/AAACAAEAAAADAAIABAAFAAYABAAGAAcAAwAHAAYAAwAGAAIAAAABAAUAAAAFAAQAAAAEAAcAAAAHAAMAAQACAAYAAQAGAAUACAAKAAkACAALAAoADAANAA4ADAAOAA8ACwAPAA4ACwAOAAoACAAJAA0ACAANAAwACAAMAA8ACAAPAAsACQAKAA4ACQAOAA0AEAASABEAEAATABIAFAAVABYAFAAWABcAEwAXABYAEwAWABIAEAARABUAEAAVABQAEAAUABcAEAAXABMAEQASABYAEQAWABUA"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 288,
+      "byteLength": 216,
+      "target": 34963
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 24,
+      "type": "VEC3",
+      "min": [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      "max": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 108,
+      "type": "SCALAR"
+    }
+  ]
+}
