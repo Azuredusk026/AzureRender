@@ -1,0 +1,301 @@
+{
+  "level": "L2",
+  "window": 91,
+  "dispatchId": 3960,
+  "dispatchSeconds": 96.547,
+  "baseline": "6e97dea34ccc3c07caa385865d27e4c7f1873466",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "playerSHA256": "171823244959bb91bfb40d7ffa3ffa435cc29b5d9b869bcc1d374a49bff59812",
+  "managedRun": "20261203-112054-room-three-layout-loops-l2-4fd1a3",
+  "plannedArtifactBytes": 134217728,
+  "input": "Production Player validation channel routed RmlUi pointer, key and character events.",
+  "layoutMethod": "Per-monitor-v2 DPI context, new native Windows process at each requested size, Player render.sampling, and PNG IHDR.",
+  "nativeWindowDpi": 144,
+  "inputs": {
+    "timer": [
+      "timer-mode-button",
+      "timer-toggle-button"
+    ],
+    "story": [
+      "opening-story-start",
+      "opening-story-option-2",
+      "opening-story-log",
+      "opening-story-replay-1",
+      "opening-story-option-1"
+    ],
+    "audio": [
+      "timer-sound-toggle",
+      "timer-sound-start-volume",
+      "timer-sound-start-2",
+      "timer-sound-countup",
+      "timer-sound-finish-mute"
+    ]
+  },
+  "levels": [
+    "boot",
+    "asset-load",
+    "entry",
+    "transition",
+    "room"
+  ],
+  "layouts": [
+    {
+      "target": [
+        1280,
+        720
+      ],
+      "clientPixels": {
+        "first": [
+          1280,
+          720
+        ],
+        "coldReopen": [
+          1280,
+          720
+        ]
+      },
+      "framebufferPixels": {
+        "first": [
+          1280,
+          720
+        ],
+        "coldReopen": [
+          1280,
+          720
+        ]
+      },
+      "pngPixels": [
+        1280,
+        720
+      ],
+      "pngCount": 5,
+      "branchCaptures": {
+        "pier": "5787630bb2bd64c817a14af4a1d5b542d4f3edbb227a2c2339c56e09ca4d9909",
+        "lookout": "31c69f4f10ec78834da4e20ed9a4b17173261a49d0eeaa27326cef4e6879217d"
+      },
+      "timer": {
+        "mode": [
+          1,
+          1
+        ],
+        "pause": [
+          1,
+          1,
+          0
+        ],
+        "coldReopen": [
+          1,
+          0,
+          1
+        ]
+      },
+      "story": {
+        "completion": [
+          "harbor-lights"
+        ],
+        "coldReplayed": true
+      },
+      "sound": {
+        "firstAudioStarts": 4,
+        "coldInitialAndReplayAudioStarts": 0,
+        "typedStartVolume": 31,
+        "saved": [
+          1,
+          [
+            2,
+            31,
+            0,
+            1,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            1
+          ]
+        ]
+      },
+      "cleanExits": 2
+    },
+    {
+      "target": [
+        1920,
+        1080
+      ],
+      "clientPixels": {
+        "first": [
+          1920,
+          1080
+        ],
+        "coldReopen": [
+          1920,
+          1080
+        ]
+      },
+      "framebufferPixels": {
+        "first": [
+          1920,
+          1080
+        ],
+        "coldReopen": [
+          1920,
+          1080
+        ]
+      },
+      "pngPixels": [
+        1920,
+        1080
+      ],
+      "pngCount": 5,
+      "branchCaptures": {
+        "pier": "e41c69bbd3e7328537dba2c3c41cd6a82ac20d62eabadedf0a3aac1006dea975",
+        "lookout": "bf1661c53d38b0aa7e4255939b2ff92919dd3cf14c1c4757fa19db11b03bbaef"
+      },
+      "timer": {
+        "mode": [
+          1,
+          1
+        ],
+        "pause": [
+          1,
+          1,
+          0
+        ],
+        "coldReopen": [
+          1,
+          0,
+          1
+        ]
+      },
+      "story": {
+        "completion": [
+          "harbor-lights"
+        ],
+        "coldReplayed": true
+      },
+      "sound": {
+        "firstAudioStarts": 4,
+        "coldInitialAndReplayAudioStarts": 0,
+        "typedStartVolume": 37,
+        "saved": [
+          1,
+          [
+            2,
+            37,
+            0,
+            1,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            1
+          ]
+        ]
+      },
+      "cleanExits": 2
+    },
+    {
+      "target": [
+        1280,
+        800
+      ],
+      "clientPixels": {
+        "first": [
+          1280,
+          800
+        ],
+        "coldReopen": [
+          1280,
+          800
+        ]
+      },
+      "framebufferPixels": {
+        "first": [
+          1280,
+          800
+        ],
+        "coldReopen": [
+          1280,
+          800
+        ]
+      },
+      "pngPixels": [
+        1280,
+        800
+      ],
+      "pngCount": 5,
+      "branchCaptures": {
+        "pier": "89f590c52c9d5ffee0dfca2ec5c61480ad66cee4f22c611570f2ce68d29df5d8",
+        "lookout": "841c3e09ce8caf95967e987a709f52edb97917162a7a356f98933d563badf9e2"
+      },
+      "timer": {
+        "mode": [
+          1,
+          1
+        ],
+        "pause": [
+          1,
+          1,
+          0
+        ],
+        "coldReopen": [
+          1,
+          0,
+          1
+        ]
+      },
+      "story": {
+        "completion": [
+          "harbor-lights"
+        ],
+        "coldReplayed": true
+      },
+      "sound": {
+        "firstAudioStarts": 4,
+        "coldInitialAndReplayAudioStarts": 0,
+        "typedStartVolume": 43,
+        "saved": [
+          1,
+          [
+            2,
+            43,
+            0,
+            1,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            1
+          ]
+        ]
+      },
+      "cleanExits": 2
+    }
+  ],
+  "totals": {
+    "cleanExits": 6,
+    "pngs": 15,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "liveBuffersAfterUnload": 0,
+    "liveImagesAfterUnload": 0
+  },
+  "pending": [
+    "Editor Play preview and independent package publication"
+  ]
+}

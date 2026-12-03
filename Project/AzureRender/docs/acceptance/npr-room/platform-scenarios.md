@@ -223,6 +223,28 @@ M4A 路径见运行时媒体检查，Player 媒体入口接续独立单元。
 python -B tools/npr_room/test_room_window_player.py --player $player --project $roomProject --resource-root $resources --output $windowReplay
 ```
 
+## 统一房间三档输入
+
+独立 Player 使用物理像素启动三档窗口。
+每档首次启动和冷重开均走五关卡启动链。
+逐显示器 DPI 上下文的窗口 DPI 为 144。
+客户区、渲染输出和 PNG 的尺寸在每档一致。
+
+| 物理尺寸 | 音量字符输入 | 正计时恢复 | 退出次数 |
+| --- | --- | --- | --- |
+| 1280×720 | 31 | 1 秒 | 2 |
+| 1920×1080 | 37 | 1 秒 | 2 |
+| 1280×800 | 43 | 1 秒 | 2 |
+
+每档用 RmlUi 点按开始并暂停正计时、选择剧情分支和设置提示音。
+冷重开复核计时检查点、已完成章节和两种模式的声音偏好。
+随后通过章节记录重播另一分支。
+六次退出均释放全部缓冲和图像。
+
+输入由 Player 验证通道触发。
+原始 PNG 保存在受管目录。
+[联合 L2 收据](evidence/2026-12-03/room-three-layout-loops-l2.json)
+
 ## Windows 启动显示设置
 
 `runtime.windowMode` 采用窗口模式 0 或无边框全屏 1。`runtime.windowResolution` 使用 0、1、2 选择 1280×720、1600×900、1920×1080，或使用 3 保留自定义窗口尺寸。`runtime.alwaysOnTop` 接受布尔值。启动时通过 `--settings-file` 加载设置，命令行的同名 `--set` 优先。无边框窗口使用当前显示器范围，窗口模式恢复自定义位置、尺寸和边框。

@@ -99,6 +99,7 @@
 [正计时](../acceptance/npr-room/countup.md)登记模式切换、暂停、结束及独立 Player 重开。
 [房间笔记](../acceptance/npr-room/notes.md)登记中文输入、页面编辑和独立 Player 重开。
 [房间待办](../acceptance/npr-room/todo.md)登记多列表、任务顺序、完成时间和音效。
+[统一房间三档输入](../acceptance/npr-room/platform-scenarios.md#统一房间三档输入)登记独立 Player 的输入、存档冷重开和实际像素尺寸。
 [工时统计](../acceptance/npr-room/work-calendar.md)登记按日累计、跨日分配和重开对账。
 [工时奖励与等级](../acceptance/npr-room/work-progression.md)登记原参数结算、存档恢复、日历起始日、月份翻页和日工时。
 [完整房间日历](../acceptance/npr-room/work-progression.md#完整房间日历)登记原版文本、统计与待办面板布局以及两种窗口尺寸的实机回放。
