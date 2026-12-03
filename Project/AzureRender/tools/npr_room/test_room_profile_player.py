@@ -5,6 +5,7 @@ import ctypes
 from ctypes import wintypes
 import hashlib
 import json
+import math
 from pathlib import Path
 import shutil
 
@@ -346,13 +347,176 @@ def replay_three_keyboard(player, project, resources, output, warm_cache):
     return result
 
 
+POMODORO_RATE = 20
+POMODORO_SETTINGS = [1, 1, 1, 2]
+
+
+def profile_hashes(profile):
+    records = {}
+    for path in profile.glob("project-*/save-*.json"):
+        with path.open("rb") as stream:
+            records[path.name] = hashlib.file_digest(stream, "sha256").hexdigest()
+    return records
+
+
+def calendar_seconds(calendar):
+    return sum(seconds for _, days in calendar[1] for _, seconds in days)
+
+
+def replay_pomodoro_cycle(player, project, resources, output, warm_cache, seed_profile):
+    if not (player.parent.parent / "share/AzureRender/runtime-build.json").is_file():
+        raise ValueError("Use a Player installation layout for the isolated cache")
+    output.mkdir()
+    entry = copy_project(project, output / "room", warm_cache)
+    profile = output / "profile"
+    shutil.copytree(seed_profile, profile, ignore=shutil.ignore_patterns(".save-*.lock"))
+    project_id = json.loads(project.read_bytes())["id"]
+    assert [folder.name for folder in profile.glob("project-*")] == ["project-" + project_id.encode().hex()]
+    original = profile_hashes(seed_profile)
+    assert original and profile_hashes(profile) == original
+    assert slot(profile, "pomodoro-settings") is None
+    assert slot(profile, "timer-mode") == [1, 1]
+    original_timer = slot(profile, "countup-session")
+    original_calendar = slot(profile, "work-calendar")
+    assert original_calendar[0] == 2 and original_calendar[3] == 0
+    initial_seconds = calendar_seconds(original_calendar)
+    initial_points = original_calendar[2][2]
+    expected_states = []
+    cache = entry.parent / ".azure/cache/vulkan" / warm_cache.name
+    options = ("--fixed-frame-step", "--capture-fps", str(POMODORO_RATE), "--set", "runtime.maxFrameRate=60")
+    extent = (1280, 720)
+    seeded, reopened = {}, {}
+
+    def ready(control, keyboard=False):
+        def capture(window, call):
+            state_at(control, extent)(window, call)
+            assert process_image(window.pid).samefile(player)
+            control["framebuffer"] = json.loads(call("query", name="render.sampling"))["outputExtent"]
+            assert control["framebuffer"] == list(extent)
+            if keyboard:
+                activate_window(window, call)
+                focus_room(window, call)
+            control["window"] = window
+        return capture
+
+    def point(name, call, starts):
+        state = query_state(call)
+        assert state["audioStarts"] == starts, (name, state["audioStarts"], starts)
+        expected_states.append({"stage": name, "frame": state["frame"], "audioStarts": starts})
+        return state["frame"]
+
+    def transition(name, call, starts, maximum_frames):
+        start_frame = query_state(call)["frame"]
+        while True:
+            state = query_state(call)
+            if state["audioStarts"] >= starts:
+                return point(name, call, starts)
+            assert state["frame"] - start_frame < maximum_frames, (name, state)
+            call("wait-frames", frames=20)
+
+    def settle_input(key, window, call, slot_name, expected):
+        native_key(window, call, key)
+        wait_for_slot(profile, slot_name, lambda value: value == expected, 8)
+
+    pointer = ctypes.WinDLL("user32", use_last_error=True)
+    cursor = wintypes.POINT()
+    assert pointer.GetCursorPos(ctypes.byref(cursor))
+    first_payload = cache.stat().st_size - 52
+    try:
+        with physical_client_pixels(), playing(player, entry, resources, profile, output / "cycle",
+                                              on_ready=ready(seeded, keyboard=True),
+                                              player_args=options) as (click, *_):
+            call, window = seeded["call"], seeded["window"]
+            settle_input(MODE, window, call, "timer-mode", [1, 0])
+            for key, initial, field in ((0x58, 25, 1), (0x4E, 5, 2)):
+                for value in range(initial - 1, 0, -1):
+                    expected = slot(profile, "pomodoro-settings") or [1, 25, 5, 2]
+                    expected[field] = value
+                    settle_input(key, window, call, "pomodoro-settings", expected)
+            assert slot(profile, "pomodoro-settings") == POMODORO_SETTINGS
+
+            base = query_state(call)["audioStarts"]
+            click("timer-toggle-button")
+            start = point("focus", call, base + 1)
+            call("wait-frames", frames=200, timeoutMs=18000)
+            click("timer-toggle-button")
+            pause = point("paused", call, base + 2)
+            call("wait-frames", frames=300, timeoutMs=18000)
+            hold = point("still-paused", call, base + 2)
+            assert hold - pause >= 300 and slot(profile, "work-calendar") == original_calendar
+            click("timer-toggle-button")
+            resume = point("resumed", call, base + 3)
+            rest = transition("rest", call, base + 4, 1400)
+            first_focus = (pause - start + rest - resume) / POMODORO_RATE
+            assert 57 <= first_focus <= 64, first_focus
+            rest_calendar = wait_for_slot(profile, "work-calendar",
+                                          lambda value: math.isclose(calendar_seconds(value) - initial_seconds,
+                                                                    60, abs_tol=.1), 8)
+            assert rest_calendar[2][2] == initial_points and math.isclose(rest_calendar[3], 60, abs_tol=.1)
+
+            second_focus = transition("second-focus", call, base + 5, 1300)
+            assert 57 <= (second_focus - rest) / POMODORO_RATE <= 63
+            assert slot(profile, "work-calendar") == rest_calendar
+            finish = transition("finished", call, base + 6, 1300)
+            assert 57 <= (finish - second_focus) / POMODORO_RATE <= 63
+            settled = wait_for_slot(profile, "work-calendar",
+                                    lambda value: value[3] == 0 and value[2][2] == initial_points + 20, 8)
+            worked = calendar_seconds(settled) - initial_seconds
+            assert math.isclose(worked, 120, abs_tol=.1), settled
+            call("wait-frames", frames=30)
+            assert slot(profile, "work-calendar") == settled
+            point("idle", call, base + 6)
+    finally:
+        pointer.SetCursorPos(cursor.x, cursor.y)
+
+    saved = profile_hashes(profile)
+    for name in ("notes", "todo", "room-first-points", "countup-session"):
+        filename = f"save-{name}.json"
+        assert saved[filename] == original[filename], filename
+    write_json(output / "cycle-progress.json", {"events": expected_states, "settled": settled})
+    cold_payload = cache.stat().st_size - 52
+    with physical_client_pixels(), playing(player, entry, resources, profile, output / "cold",
+                                          on_ready=ready(reopened), player_args=options) as (click, *_):
+        assert reopened["pid"] != seeded["pid"]
+        assert slot(profile, "timer-mode") == [1, 0]
+        assert slot(profile, "pomodoro-settings") == POMODORO_SETTINGS
+        assert slot(profile, "countup-session") == original_timer
+        assert slot(profile, "work-calendar") == settled and profile_hashes(profile) == saved
+        click("timer-stats")
+        point("cold-idle", reopened["call"], 0)
+    assert profile_hashes(profile) == saved and profile_hashes(seed_profile) == original
+    for label, control, cache_payload in (("cycle", seeded, first_payload), ("cold", reopened, cold_payload)):
+        stderr = (output / label / "stderr.log").read_text(encoding="utf-8")
+        assert f"Pipeline cache loaded: bytes={cache_payload}, state=loaded" in stderr
+        for cue in ("timer-start.wav", "timer-pause.wav", "timer-finish.wav"):
+            assert any("Decoded source:" in line and line.endswith(cue) for line in stderr.splitlines()), cue
+        del control["call"], control["window"]
+        control["cachePayloadBytes"] = cache_payload
+    with player.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    result = {"playerSHA256": digest, "settings": POMODORO_SETTINGS, "simulationFramesPerSecond": POMODORO_RATE,
+              "events": expected_states, "creditedSeconds": worked, "points": [initial_points, settled[2][2]],
+              "breakCalendar": rest_calendar, "settled": settled, "seedSHA256": original, "finalSHA256": saved,
+              "cycle": seeded, "cold": reopened, "cleanExits": 2}
+    write_json(output / "pomodoro-cycle.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("player", "project", "resource-root", "output", "warm-cache"):
         parser.add_argument("--" + argument, required=True, type=Path)
-    parser.add_argument("--three-keyboard", action="store_true", help="Replay native keyboard input across three window sizes")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--three-keyboard", action="store_true", help="Replay native keyboard input across three window sizes")
+    mode.add_argument("--pomodoro-cycle", action="store_true", help="Replay a complete two-round Pomodoro and cold open")
+    parser.add_argument("--seed-profile", type=Path, help="Use an existing disposable Room profile for the Pomodoro cycle")
     args = parser.parse_args()
-    run = replay_three_keyboard if args.three_keyboard else replay
-    proof = run(args.player.resolve(), args.project.resolve(), args.resource_root.resolve(),
-                args.output.resolve(), args.warm_cache.resolve())
+    launch = tuple(getattr(args, name).resolve() for name in ("player", "project", "resource_root", "output", "warm_cache"))
+    if args.pomodoro_cycle:
+        if args.seed_profile is None:
+            parser.error("--pomodoro-cycle requires --seed-profile")
+        proof = replay_pomodoro_cycle(*launch, args.seed_profile.resolve())
+    else:
+        run = replay_three_keyboard if args.three_keyboard else replay
+        proof = run(*launch)
     print(json.dumps(proof, ensure_ascii=True))

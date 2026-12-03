@@ -31,6 +31,17 @@
 python -B tools/npr_room/test_room_reward_wallet_player.py --player $player --project $roomProject --resource-root $resources --output $walletReplay --warm-cache $warmCache --seed-profile $seedProfile
 ```
 
+### 正式房间两轮番茄钟
+
+正式房间用原生按键将专注和休息各设为一分钟，共两轮。
+计时通过固定帧步长推进。回放记录专注、暂停、恢复、休息、第二轮专注和结束提示。
+账本仅结算两轮专注工时。冷开复核时长、模式、积分与个人档案。
+[番茄钟周期收据](evidence/2026-12-04/room-pomodoro-cycle-l2.json)
+
+```powershell
+python -B tools/npr_room/test_room_profile_player.py --pomodoro-cycle --player $player --project $roomProject --resource-root $resources --output $timerReplay --warm-cache $warmCache --seed-profile $seedProfile
+```
+
 ### 工时与退出恢复
 
 共享队列任务 1685 使用四个独立 Player。带有十秒历史工时的测试档在结束番茄钟后升至二级。关闭活动正计时后重开，工时保留，经验结算为约 0.594444。第四个进程打开同一档后，存档字节保持一致。

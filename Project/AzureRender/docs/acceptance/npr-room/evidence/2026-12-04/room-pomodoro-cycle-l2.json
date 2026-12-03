@@ -1,0 +1,187 @@
+{
+  "level": "L2",
+  "window": 219,
+  "baseline": "b545a4125d6d40e35ca0f9e7e0ae4bdb4616b190",
+  "managedRun": "20261204-071058-ui219-room-pomodoro-cycle-d2f277",
+  "candidateWindow": 181,
+  "cacheWindow": 205,
+  "seedProfileWindow": 212,
+  "playerVersion": "0.1.0-rc1",
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "project": "examples/npr-room/project.azureproject",
+  "inputSHA256": {
+    "assets/work-calendar.lua": "f2aa7d4de42a2f27a42163f80951c3b4d84864735784df6399c774c477221b95",
+    "assets/room-work-rewards.lua": "9dc91fcc95e022c6e87ed76d8bfa9f8fac0471f79323aa82f2e3bb6daa9bf4a2",
+    "assets/cues/timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a",
+    "assets/cues/timer-finish.wav": "c03f67715342b4c0ba1d65ae3c405053ba4409b0eca0820865cfdea560ddc67d",
+    "assets/room.azurelevel": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "assets/timer.rml": "ce908486f9fcf310a3b64e905a57e5845b8a7020e14476e344c8736a4307cf5c",
+    "assets/work-progression.lua": "d5f9fb47372b0e635cdf9bb16229af7371dbc0f635f3a710ec203a298a354143",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "project.azureproject": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "assets/timer-sound-settings.lua": "17a9bdfdedb145a86a90e7039b67d119ef0f388917d57b54f7ca8c637375edea",
+    "assets/cues/timer-pause.wav": "25b0554cc124bc493238062a39f51ede46f5ed37791f3e66595ed4f9707d9c42"
+  },
+  "dispatch": {
+    "id": 4244,
+    "seconds": 92.75,
+    "limitSeconds": 180,
+    "startupFailure": {
+      "id": 4243,
+      "seconds": 17.328,
+      "cause": "Archived bundle lacked the current shared Lua method is_settled"
+    },
+    "totalSeconds": 110.078
+  },
+  "runtimeResources": {
+    "sharedLuaSHA256": "465e5aaa750ea05c5dcf8c2da1948ad4b389e361ea7e62a202ce1e2fb9d38bbc",
+    "verifiedByRoomDispatch": 4242
+  },
+  "checks": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "settings": [
+      1,
+      1,
+      1,
+      2
+    ],
+    "simulationFramesPerSecond": 20,
+    "events": [
+      {
+        "stage": "focus",
+        "frame": 403,
+        "audioStarts": 1
+      },
+      {
+        "stage": "paused",
+        "frame": 613,
+        "audioStarts": 2
+      },
+      {
+        "stage": "still-paused",
+        "frame": 916,
+        "audioStarts": 2
+      },
+      {
+        "stage": "resumed",
+        "frame": 926,
+        "audioStarts": 3
+      },
+      {
+        "stage": "rest",
+        "frame": 1914,
+        "audioStarts": 4
+      },
+      {
+        "stage": "second-focus",
+        "frame": 3127,
+        "audioStarts": 5
+      },
+      {
+        "stage": "finished",
+        "frame": 4322,
+        "audioStarts": 6
+      },
+      {
+        "stage": "idle",
+        "frame": 4355,
+        "audioStarts": 6
+      },
+      {
+        "stage": "cold-idle",
+        "frame": 80,
+        "audioStarts": 0
+      }
+    ],
+    "creditedSeconds": 119.99999999999575,
+    "points": [
+      0,
+      20
+    ],
+    "breakCalendar": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              64.16666666666454
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        0.46388888888888885,
+        0
+      ],
+      59.999999999997875
+    ],
+    "settled": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              124.16666666666242
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        20.46388888888818,
+        20
+      ],
+      0
+    ],
+    "seedSHA256": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-notes.json": "52bfdff07334449a787ccaeff4e6c62483e4740c531f4959ad339be90dd2e668",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-todo.json": "c28119d0faf66a245ad4ef2685859e182a4b9b19aa798464402ad8c563928a85",
+      "save-work-calendar.json": "a6ebf6af146a9283bdc03f96962f57a4061fcc071a47094062b67faf1a00bd22"
+    },
+    "finalSHA256": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-notes.json": "52bfdff07334449a787ccaeff4e6c62483e4740c531f4959ad339be90dd2e668",
+      "save-pomodoro-settings.json": "feda203652cf9691c5df31b0d8205b8dfbfaa1367088f5739927fa8930282948",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-timer-mode.json": "6ea915940f67f2dba650af08469d4f5bd60811669a7f100a7dd2c516c410d576",
+      "save-todo.json": "c28119d0faf66a245ad4ef2685859e182a4b9b19aa798464402ad8c563928a85",
+      "save-work-calendar.json": "28cb85b68ee76d951f6cecc4f974194af0780130cef2243d1ef02e9c9194d53e"
+    },
+    "cycle": {
+      "pid": 14232,
+      "extent": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "cachePayloadBytes": 41987265
+    },
+    "cold": {
+      "pid": 17572,
+      "extent": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "cachePayloadBytes": 41987265
+    },
+    "cleanExits": 2
+  },
+  "warmCacheSHA256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+  "managedBytesBeforeSeal": 96173888,
+  "plannedBytes": 150994944
+}
