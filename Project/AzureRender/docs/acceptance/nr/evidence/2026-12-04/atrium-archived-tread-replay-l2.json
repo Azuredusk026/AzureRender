@@ -1,0 +1,1531 @@
+{
+  "window": 216,
+  "base": "f5f1f0f651b9765d3c4e49892b50ce04f8533216",
+  "playerSourceCommit": "2eb86c6b67495e80b1a574c9455cee50ca1a1e15",
+  "run": "build/runs/20261204-065123-controls216-archived-tread-3dc6f0",
+  "fingerprints": {
+    "playerSHA256": "667b839fa3e15ca9e6c278b783afd39d6ef1b047b9ca5c64c905ec46eacdca49",
+    "previouslyQualifiedPlayerSHA256": "667b839fa3e15ca9e6c278b783afd39d6ef1b047b9ca5c64c905ec46eacdca49",
+    "shaderCount": 1015,
+    "shaderInventorySHA256": "137ee45d7083f771213467b968277ec497d11143f761b3a4d3b3a3c72acb1532",
+    "shaderInventoryEqualsWindow209": true,
+    "probeSHA256": "1edf2416abaeb54f0c09fcf2623b38b6c1c4dfa37d966dc543e9bab827c529ba",
+    "inputs": {
+      "80": {
+        "frames": 1640,
+        "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+        "sourceLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+        "stagedLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+        "actionsCount": 87,
+        "assetCacheCount": 824,
+        "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+        "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67"
+      },
+      "109": {
+        "frames": 2540,
+        "actions": "c0fecdffa36822dfe0080cfd74e555eabf3bfb338649d82c399bcc53248439ba",
+        "sourceLevel": "0913ccb3d4490b70fe132e44d8d9a2d7be8abcf7ee4aff4736717f6a57c50ce7",
+        "stagedLevel": "05c114948ed8836637368bbfa2cad9763fd1423bd883a350b8fdc8bc7d0fd85c",
+        "actionsCount": 1000,
+        "assetCacheCount": 875,
+        "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+        "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67"
+      }
+    }
+  },
+  "compiled": false,
+  "managedJobs": [
+    {
+      "id": 4239,
+      "task": "controls216-formal-109",
+      "state": "succeeded",
+      "run_seconds": 178.93700000000536
+    },
+    {
+      "id": 4238,
+      "task": "controls216-formal-80",
+      "state": "succeeded",
+      "run_seconds": 163.5460000000021
+    }
+  ],
+  "managedSeconds": 342.483,
+  "clearanceGateM": [
+    -0.002,
+    0.01
+  ],
+  "80": {
+    "player": {
+      "seconds": 127.297,
+      "cameraPoses": 1509,
+      "frames": 1640,
+      "runtime": "93c05151dfd11ec5a4b3f3860b0e9b2dfda63b157faa4af40a4aade02d005160"
+    },
+    "actorPositionMaxDeltaM": 0.0,
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 0.8218436385970501,
+      "shortestFrame": 1081,
+      "recovered": 1111,
+      "last": 3.974959285614547
+    },
+    "nativeProbeSHA256": "83705b45e88b9ea679dbd283ff3820bc53f03795a3e840321de87688442ee962",
+    "structuralMeshSHA256": "e9b6a67ee3ba96ff608ef11ce584240def29014bba9a44082ff366adf6380df4",
+    "treadIdentitySHA256": "acc96a3927c1f567791f7704d58d22e7d241301821ed2435a3d970c37d62a587",
+    "referenceLowerTread": {
+      "heightM": 0.0006351470947265625,
+      "node": "structural-collision",
+      "normalY": 1.0
+    },
+    "archiveRuntimeSHA256": "12956dbeba9f8859a7162bbcd2eaf373617a5bc905c3afa1eeeca8e6a2710c19",
+    "samples": {
+      "929": {
+        "characterPosition": [
+          -16.688814163208008,
+          0.594136118888855,
+          11.758249282836914
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.4506397247314453,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3483,
+            "vertices": 3594,
+            "minimumClearanceM": 0.10110682249069214,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 4.534239906206494e-06,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 861,
+            "vertices": 3588,
+            "minimumClearanceM": 0.1689555048942566,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "930": {
+        "characterPosition": [
+          -16.70881462097168,
+          0.5914111137390137,
+          11.758249282836914
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.4506397247314453,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3009,
+            "vertices": 3594,
+            "minimumClearanceM": 0.09093090891838074,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 3.946261131204665e-06,
+            "bottomSupport": {
+              "heightM": 0.4506396949291229,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 591,
+            "vertices": 3588,
+            "minimumClearanceM": 0.16645368933677673,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506396949291229,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ],
+        "treadProjection": [
+          {
+            "0.45 m": {
+              "heightMinM": 0.45063977339557876,
+              "heightMaxM": 0.4506398084316693,
+              "inBand": 3009,
+              "outOfBand": 0
+            },
+            "0.30 m": {
+              "heightMinM": 0.30064036152203844,
+              "heightMaxM": 0.30064037851628533,
+              "inBand": 0,
+              "outOfBand": 585
+            }
+          },
+          {
+            "0.30 m": {
+              "heightMinM": 0.3006402774782885,
+              "heightMaxM": 0.30064035206725026,
+              "inBand": 0,
+              "outOfBand": 2997
+            },
+            "0.45 m": {
+              "heightMinM": 0.45063973368801863,
+              "heightMaxM": 0.45063974832473647,
+              "inBand": 591,
+              "outOfBand": 0
+            }
+          }
+        ]
+      },
+      "931": {
+        "characterPosition": [
+          -16.72881507873535,
+          0.5852406024932861,
+          11.758249282836914
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.4506397247314453,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 2436,
+            "vertices": 3594,
+            "minimumClearanceM": 0.08193880319595337,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 3.4345287076575914e-06,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 168,
+            "vertices": 3588,
+            "minimumClearanceM": 0.17511111497879028,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1014": {
+        "characterPosition": [
+          -17.943866729736328,
+          0.00039124488830566406,
+          11.740636825561523
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": -0.008081436157226562,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.0005000351229682565,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 0.9077557325363159,
+            "bottomSupport": {
+              "heightM": 0.0006351470947265625,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0005001319805160165,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.0006351470947265625,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1019": {
+        "characterPosition": [
+          -17.944286346435547,
+          0.00036978721618652344,
+          11.740296363830566
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": -0.008081376552581787,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.0005002671387046576,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 0.9512252807617188,
+            "bottomSupport": {
+              "heightM": 0.0006351470947265625,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0005002077668905258,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.0006351470947265625,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1025": {
+        "characterPosition": [
+          -17.92475128173828,
+          0.02875816822052002,
+          11.750743865966797
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.0006352066993713379,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.0005000599194318056,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 0.9882932305335999,
+            "bottomSupport": {
+              "heightM": 0.0006351321935653687,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0005000694654881954,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.0006351321935653687,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1026": {
+        "characterPosition": [
+          -17.90495491027832,
+          0.0503847599029541,
+          11.755990982055664
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.0006352066993713379,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.0005000289529561996,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.0006351321935653687,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.000500047579407692,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 0.987736701965332,
+            "bottomSupport": {
+              "heightM": 0.0006351321935653687,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1048": {
+        "characterPosition": [
+          -17.031843185424805,
+          0.4159414768218994,
+          11.639439582824707
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.30063819885253906,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 1299,
+            "vertices": 3594,
+            "minimumClearanceM": 0.21812766790390015,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.0348387211561203,
+            "bottomSupport": {
+              "heightM": 0.30063819885253906,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": -0.007702082395553589,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.30063819885253906,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      },
+      "1049": {
+        "characterPosition": [
+          -16.988574981689453,
+          0.42990708351135254,
+          11.633974075317383
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.3006383180618286,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.2094414234161377,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.030321000143885612,
+            "bottomSupport": {
+              "heightM": 0.30063819885253906,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": -0.13339108228683472,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ],
+        "treadProjection": [
+          {
+            "0.30 m": {
+              "heightMinM": 0.3006402811948003,
+              "heightMaxM": 0.30064033109874155,
+              "inBand": 3594,
+              "outOfBand": 0
+            }
+          },
+          {
+            "0.30 m": {
+              "heightMinM": 0.30064033767156245,
+              "heightMaxM": 0.30064038927543435,
+              "inBand": 3558,
+              "outOfBand": 0
+            },
+            "0.45 m": {
+              "heightMinM": 0.4506397971973882,
+              "heightMaxM": 0.45063980189742003,
+              "inBand": 30,
+              "outOfBand": 0
+            }
+          }
+        ]
+      },
+      "1050": {
+        "characterPosition": [
+          -16.942867279052734,
+          0.441195011138916,
+          11.630489349365234
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.30063819885253906,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.20198312401771545,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.026389116421341896,
+            "bottomSupport": {
+              "heightM": 0.3006381690502167,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0004998445510864258,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ],
+        "treadProjection": [
+          {
+            "0.30 m": {
+              "heightMinM": 0.30064030105845135,
+              "heightMaxM": 0.3006403502818729,
+              "inBand": 3594,
+              "outOfBand": 0
+            }
+          },
+          {
+            "0.30 m": {
+              "heightMinM": 0.3006403385189759,
+              "heightMaxM": 0.3006403824879297,
+              "inBand": 2973,
+              "outOfBand": 0
+            },
+            "0.45 m": {
+              "heightMinM": 0.4506397839815116,
+              "heightMaxM": 0.4506398020913036,
+              "inBand": 615,
+              "outOfBand": 0
+            }
+          }
+        ]
+      },
+      "1051": {
+        "characterPosition": [
+          -16.89510154724121,
+          0.44901585578918457,
+          11.628674507141113
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.3006381392478943,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.0472491979598999,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.022967100143432617,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0005002021789550781,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ],
+        "treadProjection": [
+          {
+            "0.30 m": {
+              "heightMinM": 0.30064032231715665,
+              "heightMaxM": 0.30064036085499324,
+              "inBand": 1989,
+              "outOfBand": 0
+            },
+            "0.45 m": {
+              "heightMinM": 0.4506397339243993,
+              "heightMaxM": 0.45063976169927444,
+              "inBand": 1605,
+              "outOfBand": 0
+            }
+          },
+          {
+            "0.30 m": {
+              "heightMinM": 0.30064033851967353,
+              "heightMaxM": 0.30064038241569335,
+              "inBand": 2973,
+              "outOfBand": 0
+            },
+            "0.45 m": {
+              "heightMinM": 0.4506397839814823,
+              "heightMaxM": 0.45063980209126897,
+              "inBand": 615,
+              "outOfBand": 0
+            }
+          }
+        ]
+      },
+      "1052": {
+        "characterPosition": [
+          -16.831621170043945,
+          0.4770033359527588,
+          11.639618873596191
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.4506397247314453,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": 0.045342594385147095,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.019988834857940674,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 615,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0004999637603759766,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ],
+        "treadProjection": [
+          {
+            "0.45 m": {
+              "heightMinM": 0.4506397289522386,
+              "heightMaxM": 0.450639765799893,
+              "inBand": 3594,
+              "outOfBand": 0
+            }
+          },
+          {
+            "0.30 m": {
+              "heightMinM": 0.30064033852135197,
+              "heightMaxM": 0.3006403824057161,
+              "inBand": 0,
+              "outOfBand": 2973
+            },
+            "0.45 m": {
+              "heightMinM": 0.450639783981511,
+              "heightMaxM": 0.45063980209131616,
+              "inBand": 615,
+              "outOfBand": 0
+            }
+          }
+        ]
+      },
+      "1053": {
+        "characterPosition": [
+          -16.788360595703125,
+          0.5105946063995361,
+          11.634147644042969
+        ],
+        "characterGrounded": true,
+        "capsuleSupport": {
+          "heightM": 0.45063966512680054,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumClearanceM": -0.07931852340698242,
+            "locked": false,
+            "weight": 0.0,
+            "contactPhaseConfidence": 0.017396777868270874,
+            "bottomSupport": {
+              "heightM": 0.6006412506103516,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          },
+          {
+            "covered": 615,
+            "vertices": 3588,
+            "minimumClearanceM": 0.0005000531673431396,
+            "locked": true,
+            "weight": 1.0,
+            "contactPhaseConfidence": 1.0,
+            "bottomSupport": {
+              "heightM": 0.4506397247314453,
+              "node": "structural-collision",
+              "normalY": 1.0
+            }
+          }
+        ]
+      }
+    },
+    "qualification": {
+      "930": "角色位于约 0.451 米踏面，双鞋投影横跨 0.451 米和 0.301 米踏面。原生探针覆盖不足，目标低踏面身份未匹配。",
+      "1025": "约 0.000635 米参考下踏面，双脚覆盖全部，最小净距均约 +0.50 毫米。",
+      "1049": "右脚尚未锁定，最小净距 −133.39 毫米，30 个顶点投影在上一级踏面。",
+      "1050/1051": "右鞋覆盖 3,588/3,588，两帧最小净距约 +0.50 毫米，最小净距来自约 0.451 米踏面。",
+      "1052": "右脚满权重锁定。原探针保留上一级踏面的 615 点，另有 2,973 点投影到取样带外的相邻踏面。"
+    },
+    "visibleAndCollision": {
+      "visibleAssetNode": "exchange-node-17925932836137899-268",
+      "visibleMeshSHA256": "64e57edf622fc4fa8c29128b6f52088be567c884b63e405f5baccba05dd8c953",
+      "visibleTreadReportSHA256": "24f925a53ce504c52c5f2d2724af208b8033f12aa1ac8caef6692f30a6c4a1ad",
+      "intersectionsReportSHA256": "3faa88d482cdddae297e0b3d06818486006f9e6b512ce5f7ddcbef835948ef9d",
+      "frame930": {
+        "cameraPathClear": true,
+        "sightClear": true,
+        "eyeToCapsuleAxisM": 2.4891750812530518,
+        "treadProjectedVertices": [
+          {
+            "frame": 930,
+            "side": 0,
+            "vertex": 47352,
+            "worldM": [
+              -16.834135710134518,
+              0.5415706791814028,
+              11.769642521887437
+            ],
+            "height": 0.45063978755729306,
+            "collisionTriangle": 1333,
+            "visibleMatches": [
+              {
+                "node": "exchange-node-17925932836137899-268",
+                "asset": "content-central\\mesh-cde60aa58e88531c.glb",
+                "meshSHA256": "64e57edf622fc4fa8c29128b6f52088be567c884b63e405f5baccba05dd8c953",
+                "primitive": 0,
+                "triangle": 281,
+                "mode": "OPAQUE",
+                "heightM": 0.4506397247314453,
+                "visibleGapM": 0.09093095444995747,
+                "positionsM": [
+                  [
+                    -17.489557920653677,
+                    0.4506397247314453,
+                    12.438375294923762
+                  ],
+                  [
+                    -15.56987807664641,
+                    0.4506397247314453,
+                    11.028428190295458
+                  ],
+                  [
+                    -16.100212266431278,
+                    0.4506397247314453,
+                    10.727090078851479
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "frame": 930,
+            "side": 0,
+            "vertex": 46925,
+            "worldM": [
+              -16.929369402625213,
+              0.5506177402302019,
+              11.731623467288724
+            ],
+            "height": 0.30064036498344404,
+            "collisionTriangle": 1352,
+            "visibleMatches": [
+              {
+                "node": "exchange-node-17925932836137899-268",
+                "asset": "content-central\\mesh-cde60aa58e88531c.glb",
+                "meshSHA256": "64e57edf622fc4fa8c29128b6f52088be567c884b63e405f5baccba05dd8c953",
+                "primitive": 0,
+                "triangle": 335,
+                "mode": "OPAQUE",
+                "heightM": 0.300640344619751,
+                "visibleGapM": 0.24997739561045096,
+                "positionsM": [
+                  [
+                    -17.224395315648685,
+                    0.300640344619751,
+                    12.653653560326843
+                  ],
+                  [
+                    -15.771729766625015,
+                    0.300640344619751,
+                    10.864550324913736
+                  ],
+                  [
+                    -17.691409610632284,
+                    0.300640344619751,
+                    12.274497429542041
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "frame": 930,
+            "side": 1,
+            "vertex": 38935,
+            "worldM": [
+              -16.81128698050423,
+              0.6170935848133323,
+              11.606821849592537
+            ],
+            "height": 0.4506397416040213,
+            "collisionTriangle": 1333,
+            "visibleMatches": [
+              {
+                "node": "exchange-node-17925932836137899-268",
+                "asset": "content-central\\mesh-cde60aa58e88531c.glb",
+                "meshSHA256": "64e57edf622fc4fa8c29128b6f52088be567c884b63e405f5baccba05dd8c953",
+                "primitive": 0,
+                "triangle": 281,
+                "mode": "OPAQUE",
+                "heightM": 0.4506397247314453,
+                "visibleGapM": 0.166453860081887,
+                "positionsM": [
+                  [
+                    -17.489557920653677,
+                    0.4506397247314453,
+                    12.438375294923762
+                  ],
+                  [
+                    -15.56987807664641,
+                    0.4506397247314453,
+                    11.028428190295458
+                  ],
+                  [
+                    -16.100212266431278,
+                    0.4506397247314453,
+                    10.727090078851479
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "frame": 930,
+            "side": 1,
+            "vertex": 44775,
+            "worldM": [
+              -16.910667041570804,
+              0.5420727457922984,
+              11.558671404874117
+            ],
+            "height": 0.30064030842406364,
+            "collisionTriangle": 1351,
+            "visibleMatches": [
+              {
+                "node": "exchange-node-17925932836137899-268",
+                "asset": "content-central\\mesh-cde60aa58e88531c.glb",
+                "meshSHA256": "64e57edf622fc4fa8c29128b6f52088be567c884b63e405f5baccba05dd8c953",
+                "primitive": 0,
+                "triangle": 336,
+                "mode": "OPAQUE",
+                "heightM": 0.300640344619751,
+                "visibleGapM": 0.24143240117254738,
+                "positionsM": [
+                  [
+                    -17.691409610632284,
+                    0.300640344619751,
+                    12.274497429542041
+                  ],
+                  [
+                    -15.771729766625015,
+                    0.300640344619751,
+                    10.864550324913736
+                  ],
+                  [
+                    -16.30206395640988,
+                    0.300640344619751,
+                    10.56321221346976
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "animation": "左脚摆动。右脚接触相位置信度为 1，双鞋均无锁定，投影至两级踏面的最小净距均为正。"
+      },
+      "approach": {
+        "firstBelowGateWithin1025To1051": {
+          "frame": 1047,
+          "nativeBandGeometryCovered": 1914,
+          "minClearanceM": -0.005052654135616397,
+          "upperTreadVertices": 0,
+          "minimumUpperTreadClearanceM": null,
+          "lowestVertex": 44763,
+          "lowestWorldM": [
+            -17.23737430593086,
+            0.29558770869198003,
+            11.832320760989283
+          ],
+          "supportY": 0.30064036282759643,
+          "planted": false,
+          "weight": 0.0,
+          "contactConfidence": 0.3046192228794098,
+          "animatedSole": [
+            -17.286624908447266,
+            0.3326401710510254,
+            11.846022605895996
+          ],
+          "sole": [
+            -17.286624908447266,
+            0.3326401710510254,
+            11.846022605895996
+          ]
+        },
+        "firstUpperTreadBelowGate": {
+          "frame": 1049,
+          "nativeBandGeometryCovered": 3588,
+          "minClearanceM": -0.13339103575296862,
+          "upperTreadVertices": 30,
+          "minimumUpperTreadClearanceM": -0.13339103575296862,
+          "lowestVertex": 44758,
+          "lowestWorldM": [
+            -16.98165572494727,
+            0.3172487614444196,
+            11.815500670567621
+          ],
+          "supportY": 0.4506397971973882,
+          "planted": false,
+          "weight": 0.0,
+          "contactConfidence": 1.0,
+          "animatedSole": [
+            -17.04787826538086,
+            0.33185163140296936,
+            11.820355415344238
+          ],
+          "sole": [
+            -17.04787826538086,
+            0.33185163140296936,
+            11.820355415344238
+          ]
+        },
+        "sameFrameShoeEdgeIntersections": [
+          {
+            "frame": 1047,
+            "belowGateVertices": 36,
+            "matchingShoeEdgeIntersections": 60,
+            "sample": [
+              {
+                "shoeVertices": [
+                  44754,
+                  44755
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.23440597081568,
+                    0.2997932305806671,
+                    11.847886495631558
+                  ],
+                  [
+                    -17.23269319414974,
+                    0.30757915277350856,
+                    11.845759132042508
+                  ]
+                ],
+                "visible": [
+                  0.10880073266885948,
+                  [
+                    -17.234219619459527,
+                    0.300640344619751,
+                    11.847655036914416
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.1088039513174701,
+                  [
+                    -17.2342196139467,
+                    0.3006403696798986,
+                    11.84765503006718
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              },
+              {
+                "shoeVertices": [
+                  44755,
+                  44756
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.23269319414974,
+                    0.30757915277350856,
+                    11.845759132042508
+                  ],
+                  [
+                    -17.23043516325447,
+                    0.29808029902742594,
+                    11.843517230192198
+                  ]
+                ],
+                "visible": [
+                  0.7304889978561033,
+                  [
+                    -17.231043727423927,
+                    0.300640344619751,
+                    11.844121447406584
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.7304864530409722,
+                  [
+                    -17.231043733170196,
+                    0.3006403687925777,
+                    11.844121453111809
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              },
+              {
+                "shoeVertices": [
+                  44756,
+                  44757
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.23043516325447,
+                    0.29808029902742594,
+                    11.843517230192198
+                  ],
+                  [
+                    -17.229339233992487,
+                    0.3059143114367332,
+                    11.841130478759753
+                  ]
+                ],
+                "visible": [
+                  0.3267860016769379,
+                  [
+                    -17.230077028912824,
+                    0.300640344619751,
+                    11.842737273234592
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.3267890366587278,
+                  [
+                    -17.2300770255867,
+                    0.30064036839583597,
+                    11.842737265990845
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              }
+            ]
+          },
+          {
+            "frame": 1048,
+            "belowGateVertices": 42,
+            "matchingShoeEdgeIntersections": 81,
+            "sample": [
+              {
+                "shoeVertices": [
+                  44756,
+                  44757
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.098204550937613,
+                    0.2993490456890896,
+                    11.836316624358355
+                  ],
+                  [
+                    -17.098716190851928,
+                    0.30703182492052206,
+                    11.833319550036716
+                  ]
+                ],
+                "visible": [
+                  0.16807705802326095,
+                  [
+                    -17.09829054586918,
+                    0.300640344619751,
+                    11.835812884923698
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.16808282297365712,
+                  [
+                    -17.098290548818756,
+                    0.30064038891059214,
+                    11.835812867645712
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              },
+              {
+                "shoeVertices": [
+                  44757,
+                  44758
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.098716190851928,
+                    0.30703182492052206,
+                    11.833319550036716
+                  ],
+                  [
+                    -17.09698118215381,
+                    0.29773177596485534,
+                    11.831809776031582
+                  ]
+                ],
+                "visible": [
+                  0.6872523285887236,
+                  [
+                    -17.097523802084027,
+                    0.300640344619751,
+                    11.832281954336045
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.687247707361036,
+                  [
+                    -17.097523810101897,
+                    0.3006403875973947,
+                    11.832281961313054
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              },
+              {
+                "shoeVertices": [
+                  44758,
+                  44759
+                ],
+                "worldEndpointsM": [
+                  [
+                    -17.09698118215381,
+                    0.29773177596485534,
+                    11.831809776031582
+                  ],
+                  [
+                    -17.097340976548086,
+                    0.3054953551661382,
+                    11.829097097745183
+                  ]
+                ],
+                "visible": [
+                  0.3746427491092033,
+                  [
+                    -17.097115976514797,
+                    0.300640344619751,
+                    11.830793490780916
+                  ],
+                  [
+                    0.0,
+                    1.0,
+                    0.0
+                  ],
+                  336
+                ],
+                "collision": [
+                  0.37464821553740063,
+                  [
+                    -17.097115978481586,
+                    0.30064038705879925,
+                    11.830793475952255
+                  ],
+                  [
+                    -1.7723013083610996e-07,
+                    0.9999999999999001,
+                    -4.104007610968712e-07
+                  ],
+                  1351
+                ]
+              }
+            ]
+          },
+          {
+            "frame": 1049,
+            "belowGateVertices": 30,
+            "matchingShoeEdgeIntersections": 0,
+            "sample": []
+          }
+        ],
+        "scope": "第 1047 和 1048 帧有鞋边同时交于可见与碰撞的 0.301 米踏面。第 1049 帧在 0.451 米踏面下方的最小垂直净距为 −133.39 毫米，受检鞋边无可见面交点。"
+      }
+    }
+  },
+  "109": {
+    "player": {
+      "seconds": 153.859,
+      "cameraPoses": 2536,
+      "frames": 2540,
+      "runtime": "120da797dce91d8df20861ffac6c5175ed9d1465ef1d9c41b44e9c6836fed7bf"
+    },
+    "nativeProbeSHA256": "a2dd931803295a5ca7fe962abee158cc0ae37507c05e881a051dfdccbb7e2c6d",
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 3.4756556633037747,
+      "shortestFrame": 1530,
+      "recovered": 1581,
+      "last": 3.9749582087806914
+    },
+    "corridor": {
+      "first": 1605,
+      "last": 2476,
+      "count": 872,
+      "grounded": 872,
+      "maxZ": 77.41967010498047,
+      "minY": 0.8979940414428711,
+      "at1470": [
+        -0.001963527873158455,
+        0.8988610506057739,
+        77.42633819580078
+      ],
+      "final": [
+        -0.0024425082374364138,
+        1.0324448347091675,
+        33.1193733215332
+      ],
+      "finalGrounded": true
+    },
+    "positionsMaxDeltaMVersus209": 0.0,
+    "boomMaxDeltaMVersus209": 0.0,
+    "groundedFramesMatch209": true,
+    "footSamples": {
+      "785": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.4685039520263672,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.00013871261035092175,
+          "bottomSupport": {
+            "heightM": 0.8984999656677246,
+            "node": "rear-corridor-floor-collision",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.2671079635620117,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.00013871261035092175,
+          "bottomSupport": {
+            "heightM": 0.8984999656677246,
+            "node": "rear-corridor-floor-collision",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "927": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.0004996061325073242,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 1.0,
+          "bottomSupport": {
+            "heightM": 0.8985543251037598,
+            "node": "exchange-node-17926112288212393-158",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": -0.052127063274383545,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.004009785130620003,
+          "bottomSupport": {
+            "heightM": 0.8985249400138855,
+            "node": "exchange-node-17926049248404968-528",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "1470": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": -0.004153788089752197,
+          "locked": false,
+          "weight": 0.7338578701019287,
+          "contactPhaseConfidence": 0.7403668165206909,
+          "bottomSupport": {
+            "heightM": 0.8988610506057739,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.017224669456481934,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.6197371482849121,
+          "bottomSupport": {
+            "heightM": 0.8988610506057739,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "1590": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.0004997849464416504,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 1.0,
+          "bottomSupport": {
+            "heightM": 0.8988609910011292,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.000500023365020752,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 1.0,
+          "bottomSupport": {
+            "heightM": 0.8988610506057739,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "1605": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.0005000829696655273,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 0.9567656517028809,
+          "bottomSupport": {
+            "heightM": 0.8988609910011292,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.0005001425743103027,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 0.9567656517028809,
+          "bottomSupport": {
+            "heightM": 0.8988610506057739,
+            "node": "exchange-node-17926112288212233-125",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "2200": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.2668536305427551,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 1.2976996841301433e-36,
+          "bottomSupport": {
+            "heightM": 0.8985256552696228,
+            "node": "exchange-node-17926049248404968-528",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.0004998445510864258,
+          "locked": true,
+          "weight": 1.0,
+          "contactPhaseConfidence": 1.0,
+          "bottomSupport": {
+            "heightM": 0.8985256552696228,
+            "node": "exchange-node-17926049248404968-528",
+            "normalY": 1.0
+          }
+        }
+      ],
+      "2476": [
+        {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumClearanceM": 0.34436655044555664,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.007580050732940435,
+          "bottomSupport": {
+            "heightM": 0.8984999656677246,
+            "node": "rear-corridor-floor-collision",
+            "normalY": 1.0
+          }
+        },
+        {
+          "covered": 3588,
+          "vertices": 3588,
+          "minimumClearanceM": 0.17895853519439697,
+          "locked": false,
+          "weight": 0.0,
+          "contactPhaseConfidence": 0.3706943988800049,
+          "bottomSupport": {
+            "heightM": 0.8984999656677246,
+            "node": "rear-corridor-floor-collision",
+            "normalY": 1.0
+          }
+        }
+      ]
+    },
+    "qualification": "全路线通行、自由镜头及镜臂恢复通过。鞋底采样按锁定和摆动相位单列。"
+  }
+}
