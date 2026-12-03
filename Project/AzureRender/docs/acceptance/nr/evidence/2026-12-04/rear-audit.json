@@ -1,0 +1,707 @@
+{
+  "window": 187,
+  "base": "c568a134747fbeb6edeeda97efbc1363f877cdc8",
+  "level": "L2",
+  "result": "整区清单、局部查询与原路线回归已核对。两块连接面批装待验。",
+  "run": "build/runs/20261204-020514-physics187-rear-audit-afea93",
+  "controls": {
+    "retainedProject": "build/runs/20261204-010630-physics175-rear-contact-6a2fd6/atrium/playable.azureproject",
+    "testedProject": "build/runs/20261204-020514-physics187-rear-audit-afea93/atrium/playable.azureproject",
+    "entrySHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "levelSHA256": "7738c4555bd56df8fc2caeab1e7797beca3b224afa32f557f6ecd513da2f7cad",
+    "rearExchangeSHA256": "49d08843cba143b051cdb14fc0ee6f53888ffa63a62ed433dea08521563775a9",
+    "meshBodies": 106,
+    "boxBodies": 1,
+    "installedDelta": 0,
+    "originalInputsUnchanged": true,
+    "programs": {
+      "sceneImport": "build/runs/20261203-163301-physics134-original-player-6d2423/host/AzureSceneImportTests.exe",
+      "sceneImportSHA256": "20ddf9a6187bf4ee7412989e2d85b9cefb2a31fb371355413de9ed81befb861b",
+      "player": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host/AzurePlayer.exe",
+      "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "shaderCount": 1015,
+      "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+      "groundingProbe": "build/ninja-msvc-release/AzureThirdPersonGroundingProbe.exe",
+      "groundingProbeSHA256": "4b9d1ef8b34e5ae3c550437534529cb20fefaca382cb29ddc17128166185ce23"
+    },
+    "capsuleRadiusM": 0.30000001192092896,
+    "cameraRadiusM": 0.20000000298023224,
+    "originalActionsSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+    "rearInput": "before-input.json",
+    "rearActionsSHA256": "2e8b0c55f69ec9319dd2e8750459d6917895458d2e2e2b8704e479469f048fe7",
+    "originalRegression": {
+      "file": "original/runtime.json",
+      "runtimeSHA256": "118997f48afccc2f27683e521d8c8a2b19859cca63e83d3f3cf8968782876d39",
+      "frames": 1640,
+      "actions": 87,
+      "fixedSteps": 1639,
+      "delayed": 0,
+      "levelChanges": [],
+      "positionAt720": [
+        -14.310962677001953,
+        1.52792489528656,
+        11.775403022766113
+      ],
+      "lastPosition": [
+        -8.932655334472656,
+        1.0317745208740234,
+        8.890298843383789
+      ],
+      "maxContinuousZM": 11.81821346282959,
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "cameraPoses": 1,
+      "compare169": {
+        "maxPositionDeltaM": 0.0,
+        "groundedDifferences": 0,
+        "maxCameraDeltaM": 0.0
+      },
+      "worldQueries": {
+        "poses": 1640,
+        "sightBlocked": 0,
+        "cameraPathBlockedExcludingFirst": 0,
+        "eyeInsideCapsule": 0,
+        "floorSamplesWithSupport": 1523
+      }
+    },
+    "rearRoute": {
+      "file": "before/runtime.json",
+      "runtimeSHA256": "96c850c87417267ca1801107ede33aa6e691e30171dde26a6fb5850c97e02bf4",
+      "frames": 850,
+      "actions": 8,
+      "fixedSteps": 849,
+      "delayed": 0,
+      "levelChanges": [
+        838
+      ],
+      "positionAt720": [
+        1.5447267076584836e-10,
+        0.8985000848770142,
+        40.70298767089844
+      ],
+      "lastPosition": [
+        1.235775804603323e-12,
+        1.0324137210845947,
+        9.116665840148926
+      ],
+      "maxContinuousZM": 46.38957214355469,
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "cameraPoses": 1,
+      "compare175First720": {
+        "maxPositionDeltaM": 0.0,
+        "groundedDifferences": 0,
+        "maxCameraDeltaM": 0.0
+      },
+      "framesAtBreak": [
+        {
+          "frame": 784,
+          "position": [
+            1.5447267076584836e-10,
+            0.8434957265853882,
+            43.7396125793457
+          ],
+          "grounded": true
+        },
+        {
+          "frame": 785,
+          "position": [
+            1.5447267076584836e-10,
+            0.7588131427764893,
+            43.78961181640625
+          ],
+          "grounded": false
+        },
+        {
+          "frame": 786,
+          "position": [
+            1.5447267076584836e-10,
+            0.6753461360931396,
+            43.8396110534668
+          ],
+          "grounded": false
+        },
+        {
+          "frame": 837,
+          "position": [
+            1.5447267076584836e-10,
+            -3.215953826904297,
+            46.38957214355469
+          ],
+          "grounded": false
+        },
+        {
+          "frame": 838,
+          "position": [
+            0.0,
+            1.0324134826660156,
+            9.04111099243164
+          ],
+          "grounded": true
+        }
+      ],
+      "worldQueries": {
+        "poses": 850,
+        "sightBlocked": 0,
+        "cameraPathBlockedExcludingFirst": 0,
+        "eyeInsideCapsule": 0,
+        "floorSamplesWithSupport": 793
+      }
+    }
+  },
+  "audit": {
+    "draws": 27,
+    "faces": 2255,
+    "areaM2": 843.157917,
+    "referenceMeshes": 106,
+    "toleranceM": 0.001,
+    "projectedM2": 569.49334,
+    "pendingM2": 273.664576,
+    "newlyCoveredM2": 0,
+    "confirmedOpeningM2": 0,
+    "confirmedDecorativeOrUnreachableM2": 0,
+    "separate175FloorBoxTopM2": 23.4,
+    "byRole": {
+      "墙体组合面": {
+        "draws": 14,
+        "remainingM2": 207.489215,
+        "localBlockedBoth": 4,
+        "localClearBoth": 10,
+        "localFloorHits": 0
+      },
+      "地面与低边": {
+        "draws": 13,
+        "remainingM2": 66.175362,
+        "localBlockedBoth": 9,
+        "localClearBoth": 4,
+        "localFloorHits": 1
+      }
+    },
+    "route": "850 帧沿后廊中线，27 个绘制的世界包围范围均在实测胶囊之外。原 1640 帧位于中庭。",
+    "localMethod": "每个绘制用原三角面减去共面已装配三角形，选择最大剩余凸片内点。沿法线双向各扫 0.72 米，球半径 0.2 米。命中归属整个静态世界。单点净空及无支撑只对取样位置有效。"
+  },
+  "connector": {
+    "worldProbe": "中央 x=-1.15、0、1.15 和两侧 x=±2.2，分别在 z=43.9、47、50.55 从预期面上方 0.15 米向下查询 0.30 米。15 次射线与 15 次 0.04 米球扫均空。z=47 两侧 x=±3.3 另查向下净空，高 1.6 米横向 0.2 米球扫通过。",
+    "areaBasis": "两块连接面属于相邻源包，分别计量。原 27 绘制的分母保持独立。",
+    "profile": {
+      "programSHA256": "055091ac1fcb1f70ab5bbdcb76838ed9f4292cb8ce6f30dd0cae16ad6165ec66",
+      "packageModels": 257,
+      "packageNodes": 1346,
+      "packageModelBytes": 632310548,
+      "models": [
+        {
+          "source": "structure-native-57279602-draw-0",
+          "bytes": 2404080,
+          "fileSHA256": "5c3f020f121cecc9a374c14a9bdb84d14e888867b90db888889bf723a0db1400",
+          "exchangeDeclaredSHA256": "c0b6d460949ced4a39ff96bae29e092dd7631e0ed443f346fd206ec7ed503414",
+          "processElapsedSeconds": [
+            0.708687,
+            0.089043
+          ],
+          "node": "exchange-node-17926049248404968-528",
+          "visual": "94bda2a7-f81a-48b6-a337-0b0038724088",
+          "faces": 20,
+          "worldBoundsM": [
+            [
+              -1.7458326816558838,
+              0.6904257535934448,
+              43.627562080566804
+            ],
+            [
+              1.8892269134521484,
+              0.898526975652203,
+              50.70498017414261
+            ]
+          ],
+          "areaM2": 27.180027,
+          "installedProjectedM2": 0.0
+        },
+        {
+          "source": "structure-native-57279602-draw-1",
+          "bytes": 2083232,
+          "fileSHA256": "1cd766b9e742903f798ae9bbe49d1ed3a7011238c3013cf14749d4b345e84c7c",
+          "exchangeDeclaredSHA256": "f71133b2e9cbd5da08c538698f8bc6b0473d6819c2bac1413d03f56aa0e42049",
+          "processElapsedSeconds": [
+            0.095773,
+            0.089458
+          ],
+          "node": "exchange-node-17926049248404972-529",
+          "visual": "0df55674-dd19-43cf-815c-427b8189bd5d",
+          "faces": 52,
+          "worldBoundsM": [
+            [
+              -2.7783045342657715,
+              0.8776996713131666,
+              43.62755926841487
+            ],
+            [
+              2.921698570251465,
+              1.0157477334141731,
+              50.70498340183531
+            ]
+          ],
+          "areaM2": 19.137144,
+          "installedProjectedM2": 0.0
+        }
+      ],
+      "method": "AzureMaterialValidator 对每个源文件独立运行两次。耗时包含进程启动、loadGltfAsset 及材质枚举。",
+      "batch": "4135 原生批次在 110 秒到限时只输出打开工程日志。预览、应用及重开结果均缺失。Jolt 构形耗时尚待单独测量。",
+      "identity": "4138 将交换文件声明摘要视作 GLB 当前字节摘要，前置断言失败。4139 核对保留工程与候选实际字节摘要相同。生产读取器以 assetTransferFingerprint 计算文件指纹。",
+      "prerequisite": "按实际文件指纹复用一次编辑操作内的不可变解析结果，在应用前重新核指纹。保留动态层级及业务选择校验。重开重复应用须为零改动。按分段计时决定解析范围。"
+    }
+  },
+  "transverse": {
+    "xM": [
+      -14,
+      -8,
+      -4,
+      -2.62,
+      0,
+      2.62,
+      4,
+      8,
+      14
+    ],
+    "method": "各站参考角色位置 y=0.9 米，采用工程胶囊跨阶高度、半径和可支撑坡度查询静态地面。高 1.65 米沿 Z 轴前后各 0.5 米做镜头球扫。站点离散，连续可达性待路线验证。",
+    "sections": [
+      {
+        "zM": 43.9,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 47,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 50.75,
+        "support": [
+          [
+            -2.62,
+            1.01576
+          ],
+          [
+            0,
+            0.89855
+          ],
+          [
+            2.62,
+            1.01574
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 63.5,
+        "support": [
+          [
+            -2.62,
+            1.01593
+          ],
+          [
+            0,
+            0.89871
+          ],
+          [
+            2.62,
+            1.01593
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 69.5,
+        "support": [
+          [
+            -2.62,
+            1.01593
+          ],
+          [
+            0,
+            0.89871
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 71.55,
+        "support": [
+          [
+            -2.62,
+            1.01593
+          ],
+          [
+            0,
+            0.89871
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 78,
+        "support": [
+          [
+            -2.62,
+            1.01608
+          ],
+          [
+            0,
+            0.89886
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 86,
+        "support": [
+          [
+            -2.62,
+            1.01608
+          ],
+          [
+            0,
+            0.89886
+          ],
+          [
+            2.62,
+            1.01608
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 91,
+        "support": [
+          [
+            -2.62,
+            1.01608
+          ],
+          [
+            0,
+            0.89886
+          ],
+          [
+            2.62,
+            1.01608
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 99,
+        "support": [
+          [
+            -2.62,
+            1.01608
+          ],
+          [
+            0,
+            0.89886
+          ],
+          [
+            2.62,
+            1.01608
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 106,
+        "support": [
+          [
+            -2.62,
+            1.01608
+          ],
+          [
+            0,
+            0.89886
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 114,
+        "support": [
+          [
+            -4,
+            0.89869
+          ],
+          [
+            -2.62,
+            0.89869
+          ],
+          [
+            0,
+            0.89869
+          ],
+          [
+            2.62,
+            0.89869
+          ],
+          [
+            4,
+            0.89869
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 117,
+        "support": [
+          [
+            -4,
+            1.01582
+          ],
+          [
+            -2.62,
+            1.01581
+          ],
+          [
+            0,
+            1.0158
+          ],
+          [
+            2.62,
+            1.01579
+          ],
+          [
+            4,
+            1.01579
+          ]
+        ],
+        "blockedX": []
+      },
+      {
+        "zM": 118.5,
+        "support": [
+          [
+            -8,
+            1.01613
+          ],
+          [
+            -4,
+            1.01613
+          ],
+          [
+            -2.62,
+            1.01613
+          ],
+          [
+            0,
+            1.01613
+          ]
+        ],
+        "blockedX": [
+          -8,
+          -4,
+          0
+        ]
+      },
+      {
+        "zM": 121.5,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 130,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 145,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 159,
+        "support": [],
+        "blockedX": []
+      },
+      {
+        "zM": 163.5,
+        "support": [
+          [
+            -14,
+            0.89875
+          ],
+          [
+            0,
+            0.89876
+          ],
+          [
+            2.62,
+            0.89876
+          ],
+          [
+            4,
+            0.89876
+          ],
+          [
+            8,
+            0.89876
+          ]
+        ],
+        "blockedX": []
+      }
+    ]
+  },
+  "complementaryStructures": {
+    "receipt": "atrium-collision.json",
+    "portalPillar": {
+      "draws": 1,
+      "faces": 2549,
+      "areaM2": 712.976656,
+      "coveredM2": 69.955557,
+      "remainingM2": 643.021099
+    },
+    "rails": {
+      "draws": 17,
+      "faces": 6143,
+      "areaM2": 395.915388,
+      "coveredM2": 385.704434,
+      "remainingM2": 10.210954
+    },
+    "stairs": {
+      "draws": 4,
+      "faces": 3120,
+      "areaM2": 372.512304,
+      "coveredM2": 369.889022,
+      "remainingM2": 2.623282
+    },
+    "contact": {
+      "config": "route-only.json",
+      "configSHA256": "bd1f556451575e17c9beb4cc9517e3bf98830eb2b80af97701022c2f2ce5f772",
+      "sourceNode": "structure-native-84073398-draw-0",
+      "entity": "exchange-node-17926049248405956-668",
+      "portalRayFraction": 0.498964,
+      "portalSphereFraction": 0.30816,
+      "clearCentralRay": true,
+      "clearCentralSphere": true,
+      "centralSweepRadiusM": 0.2,
+      "headOnSweepRadiusM": 0.14,
+      "capsuleRadiusM": 0.3,
+      "halfHeightM": 0.6,
+      "centerOffsetM": 0.9,
+      "wall12Frames": {
+        "dxM": 0.311727,
+        "dzM": -0.0418949,
+        "dxRangeM": [
+          0.1,
+          0.65
+        ],
+        "absDzMaxM": 0.1
+      },
+      "central30Frames": {
+        "dxM": 1.5506e-10,
+        "dzM": 10,
+        "absDxMaxM": 0.1,
+        "dzRangeM": [
+          9.9,
+          10.1
+        ]
+      },
+      "followComponentProbe": {
+        "actualM": 0.40373,
+        "requestedM": 4
+      },
+      "portalVisualFaces": 2549,
+      "portalProxyTriangles": 138
+    },
+    "scope": "中央和上层的门架、立柱、台阶及栏杆分别采用原收据的投影、接触和相机测量范围。后廊墙体组合面的内部子构件用途待核。"
+  },
+  "hashes": {
+    "before-union.json": "742139e43106a45e15670d9599a30a78c0b657d352065409b4c5be6e8452b1bc",
+    "before-survey.json": "c05fa8c8eaa08021ea3a5b912466105e4ba368da9a74e9abc451e690134dc231",
+    "before-survey.log": "e62ad1e53b36539891b937b60ca0588920c04d07f16e57224a3dadfb00642203",
+    "batch.log": "1d4008089acef3436f9cbd7925eb7c96b3860fddb785d8d12e045bd8342a57c0",
+    "4135-process.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "classification.json": "c295f78ddcb19b975c9118b3ce28acb5e42955c6eb6bfbbecce4369b6d2027cb",
+    "native-scan.json": "95c8c38f7b6730b0f91d7fabfa4e63248557fa78a27924e3b97330b49a5721ca",
+    "witnesses.json": "dee23fb70c80228d25606467590a8fa8d412f2c419ff9f249ee20b34fbc42dba",
+    "stations.json": "e63341f9449f0bed8bc863c5a08ce91b67cf0a8b19c1d6e346f54ec1a7b7771f",
+    "decode-timings.json": "fb2a3b050e0e668e0ac19dbd2ad20797928da61bdb649501da661f38fbca5fa2",
+    "input-inventory.json": "98af88e967378da3099b3d3c68fd90e745b0ab14004f2f818b3fa0de37c506e7",
+    "scoped-policy-source.azuresceneexchange": "e17e00e3a095beaca4bbbb3691f74dc396f17a00bd1ae4595f37fee7cb7888e9"
+  },
+  "budget": {
+    "jobs": [
+      {
+        "id": 4134,
+        "task": "physics187-before",
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 219.391
+      },
+      {
+        "id": 4135,
+        "task": "physics187-batch-rear",
+        "state": "failed",
+        "exit": 1,
+        "seconds": 114.703
+      },
+      {
+        "id": 4136,
+        "task": "physics187-original",
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 122.797
+      },
+      {
+        "id": 4137,
+        "task": "physics187-classify",
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 80.5
+      },
+      {
+        "id": 4138,
+        "task": "physics187-decode",
+        "state": "failed",
+        "exit": 1,
+        "seconds": 1.765
+      },
+      {
+        "id": 4139,
+        "task": "physics187-model-timings",
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 1.703
+      }
+    ],
+    "seconds": 540.859,
+    "maxSeconds": 600,
+    "exclusiveRunBytesAtReceipt": 23244964,
+    "maxBytes": 100663296
+  },
+  "memberColumns": ["source", "node", "role", "worldBoundsM", "areaM2", "projectedM2", "remainingM2", "routeClass", "boxNearFrames", "groundedSurfaceMatchFrames", "witnessFace", "witnessWorldM", "minCapsuleGapToWitnessM", "nearestFrame", "cameraSphereBlockedBothDirections", "localFloorYM"],
+  "members": [
+    ["native-6534516-draw-0","exchange-node-17926112288211821-36","墙体组合面",[[5.7998,0.935,118.0],[6.8,7.1739,121.4961]],13.354806,3.109277,10.245529,"本路线未接触绘制包围范围",0,0,66,[6.29999,2.90279,121.49509],75.210668,837,[false,false],null],
+    ["native-7014263-draw-0","exchange-node-17926112288211889-50","墙体组合面",[[2.9,0.9349,84.7073],[6.3028,7.1738,86.7107]],26.318346,14.503806,11.814541,"本路线未接触绘制包围范围",0,0,77,[4.83375,1.87833,85.70893],39.478083,837,[false,false],null],
+    ["native-105597329-draw-0","exchange-node-17926112288211899-52","墙体组合面",[[2.901,0.9373,99.3297],[6.3971,7.1762,102.3369]],40.059027,39.234791,0.824236,"本路线未接触绘制包围范围",0,0,29,[5.25011,5.77569,100.6869],54.762586,837,[true,true],null],
+    ["native-30474928-draw-0","exchange-node-17926112288211906-54","墙体组合面",[[2.9,0.9349,81.7],[6.3961,7.1738,84.7073]],40.059027,24.489911,15.569116,"本路线未接触绘制包围范围",0,0,44,[4.99696,1.87833,82.22626],36.061468,837,[false,false],null],
+    ["native-127563572-draw-0","exchange-node-17926112288211916-56","墙体组合面",[[2.9,0.9349,76.7],[6.3961,7.1738,79.7073]],40.059027,19.963239,20.095787,"本路线未接触绘制包围范围",0,0,44,[4.91841,1.87833,77.5364],31.436954,837,[false,false],null],
+    ["native-14921335-draw-0","exchange-node-17926112288211924-58","墙体组合面",[[2.9,0.9349,103.8],[6.3961,7.1738,106.8073]],40.059027,19.963238,20.095789,"本路线未接触绘制包围范围",0,0,44,[4.9184,1.87833,104.6364],58.264517,837,[false,false],null],
+    ["native-59906319-draw-0","exchange-node-17926112288211933-60","墙体组合面",[[1.7928,0.935,118.0],[4.8,7.1739,121.4961]],40.059329,10.94602,29.113309,"本路线未接触绘制包围范围",0,0,27,[3.59677,3.51688,121.49448],75.072854,837,[false,false],null],
+    ["native-46437602-draw-0","exchange-node-17926112288212090-98","墙体组合面",[[-6.2028,0.9345,93.5327],[-2.8,7.1734,95.536]],26.318329,25.283566,1.034762,"本路线未接触绘制包围范围",0,0,77,[-5.38648,1.87792,95.47864],49.214307,837,[true,true],null],
+    ["native-123509580-draw-0","exchange-node-17926112288212099-100","墙体组合面",[[-6.296,0.9349,90.2906],[-2.8,7.1738,93.4]],41.421007,19.353772,22.067235,"本路线未接触绘制包围范围",0,0,44,[-5.04231,1.87833,92.43715],46.162058,837,[false,false],null],
+    ["native-45382113-draw-0","exchange-node-17926112288212107-102","墙体组合面",[[-3.2072,0.935,118.0],[-0.2,7.1739,121.4961]],40.059181,6.224748,33.834433,"本路线未接触绘制包围范围",0,0,27,[-1.70361,2.903,121.49508],74.96669,837,[false,false],null],
+    ["native-109497715-draw-0","exchange-node-17926112288212174-110","墙体组合面",[[-6.2991,0.9345,98.8386],[-2.803,7.1734,101.9481]],41.421007,35.765801,5.655205,"本路线未接触绘制包围范围",0,0,44,[-4.80922,1.87792,100.54283],54.185047,837,[true,true],null],
+    ["native-107608024-draw-0","exchange-node-17926112288212183-112","墙体组合面",[[-6.2961,0.9345,94.6306],[-2.8,7.1734,97.74]],41.421007,17.901107,23.5199,"本路线未接触绘制包围范围",0,0,27,[-6.29403,3.926,96.96225],50.97419,837,[false,false],null],
+    ["native-7069969-draw-0","exchange-node-17926112288212200-116","墙体组合面",[[-5.2072,0.935,118.0],[-4.2072,7.1739,121.4961]],13.352057,0.535014,12.817043,"本路线未接触绘制包围范围",0,0,46,[-4.70731,4.95041,121.49306],75.245573,837,[false,false],null],
+    ["native-23332530-draw-1","exchange-node-17926112288212237-126","地面与低边",[[-2.7715,0.878,75.8005],[2.9285,1.0161,81.8128]],16.266369,12.19703,4.06934,"本路线未接触绘制包围范围",0,0,4,[2.63723,1.01608,80.95533],34.473704,837,[false,false],null],
+    ["native-83421773-draw-0","exchange-node-17926112288212246-128","地面与低边",[[-1.7391,0.6908,81.8128],[1.896,0.8989,87.8132]],23.270415,23.270406,9e-06,"本路线未接触绘制包围范围",0,0,18,[-0.8303,0.88325,81.81282],35.228182,837,[true,true],null],
+    ["native-83421773-draw-1","exchange-node-17926112288212251-129","地面与低边",[[-2.7715,0.878,81.8128],[2.9285,1.0161,87.8132]],16.234027,14.189418,2.044609,"本路线未接触绘制包围范围",0,0,5,[2.66429,1.01608,83.23093],36.738471,837,[false,false],null],
+    ["native-33098056-draw-0","exchange-node-17926112288212278-134","地面与低边",[[-1.7391,0.6908,90.8235],[1.896,0.8989,96.8239]],23.270415,23.270406,9e-06,"本路线未接触绘制包围范围",0,0,18,[-0.8303,0.88325,90.82353],44.217659,837,[true,true],null],
+    ["native-119545585-draw-1","exchange-node-17926112288212301-138","地面与低边",[[-2.7715,0.878,96.8239],[2.9285,1.0161,102.8242]],16.234027,16.234026,1e-06,"本路线未接触绘制包围范围",0,0,5,[2.9,1.01608,98.45101],51.913674,837,[true,true],1.0160808563232422],
+    ["native-61437758-draw-0","exchange-node-17926112288212311-140","地面与低边",[[-1.7391,0.6908,102.8242],[1.896,0.8989,108.8246]],23.270415,23.254889,0.015526,"本路线未接触绘制包围范围",0,0,1,[1.85801,0.78893,108.82456],62.212835,837,[true,true],null],
+    ["native-61437758-draw-1","exchange-node-17926112288212315-141","地面与低边",[[-2.7715,0.878,102.8242],[2.9285,1.0161,108.8246]],16.234027,14.243684,1.990343,"本路线未接触绘制包围范围",0,0,5,[2.7728,1.01608,105.1986],58.637717,837,[true,true],null],
+    ["native-92383796-draw-1","exchange-node-17926112288212327-144","地面与低边",[[-2.7778,0.8779,69.3818],[2.9222,1.0159,75.8022]],17.366072,15.194143,2.17193,"本路线未接触绘制包围范围",0,0,5,[2.62176,1.01593,71.54752],25.141286,837,[true,true],null],
+    ["native-90618510-draw-1","exchange-node-17926112288212365-153","地面与低边",[[-14.8419,0.8779,161.0704],[-8.6046,1.016,166.7704]],16.872843,4.473116,12.399727,"本路线未接触绘制包围范围",0,0,4,[-12.75907,1.01598,166.30835],120.326577,837,[false,false],null],
+    ["native-17018301-draw-0","exchange-node-17926112288212378-155","地面与低边",[[-8.6271,0.6907,162.1028],[-2.3897,0.8988,165.7379]],24.130709,1.539424,22.591284,"本路线未接触绘制包围范围",0,0,4,[-6.12991,0.89876,165.3744],118.871315,837,[false,false],null],
+    ["native-17018301-draw-1","exchange-node-17926112288212383-156","地面与低边",[[-8.6271,0.8779,161.0704],[-2.3897,1.016,166.7704]],16.872843,0.54997,16.322873,"本路线未接触绘制包围范围",0,0,5,[-3.95472,1.01598,166.59712],120.003607,837,[true,true],null],
+    ["native-110118303-draw-0","exchange-node-17926112288212393-158","地面与低边",[[-6.2698,0.6905,50.6893],[6.4146,0.8986,63.3845]],107.243375,107.24283,0.000545,"本路线未接触绘制包围范围",0,0,26,[0.94725,0.69053,63.38448],16.890562,837,[true,true],null],
+    ["native-120662563-draw-0","exchange-node-17926112288212409-161","地面与低边",[[-6.2665,0.8712,108.8245],[6.4288,1.0161,118.0176]],36.83406,32.264894,4.569166,"本路线未接触绘制包围范围",0,0,283,[-1.37314,1.0159,117.83039],71.206218,837,[true,true],null],
+    ["native-16786391-draw-0","exchange-node-17926112288212443-168","墙体组合面",[[-6.2957,0.9341,108.7932],[-2.8,7.1738,112.2963]],45.097143,44.294813,0.80233,"本路线未接触绘制包围范围",0,0,321,[-3.0667,1.01599,109.17985],62.624455,837,[true,true],null]
+  ]
+}
