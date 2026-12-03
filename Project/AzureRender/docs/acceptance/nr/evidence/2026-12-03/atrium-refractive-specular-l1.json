@@ -1,0 +1,145 @@
+{
+  "window": 66,
+  "level": "L1",
+  "base": "ecfa40d3108078d60d0e64d7c24527ac70cb2e15",
+  "decision": "rejected: byte-exact HDR color attachment gate failed",
+  "productionShaderChanged": false,
+  "batch": {
+    "id": 3907,
+    "seconds": 11.344,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": "595.79",
+    "approvedBytes": 33554432,
+    "run": "build/runs/20261203-084315-atrium-refractive-specular-l1-879a9f"
+  },
+  "productionMaterial": {
+    "source": "build/runs/20261203-075453-atrium-joint-production-l2-031bb2/project/content-back/details/native-d89475fd3f676595.glb",
+    "glbSha256": "40f90fff380f90df81cb34e8f02215376bc7ab1245ae210025b00438aaa2908f",
+    "name": "M_common_glass+1_001_02",
+    "baseColorImageSha256": "6580d67ecc4235457defb6374efcfd516135e59f6f92e13c632b6219704ee1bc",
+    "alphaBytes": [
+      180,
+      255
+    ],
+    "contribution": 0.8,
+    "brightness": 0.271
+  },
+  "scope": "Original material alpha values and threshold neighbors in a finite-HDR two-plane fragment fixture. Reflection and background radiance are fixture inputs. Full atrium pixels and GPU timing were not sampled.",
+  "productionProfiles": {
+    "mesh_object_bindless_clipmap_field.frag.spv": {
+      "reference": "3d5d1d99ce385ce63a89511444442f8c11ea5d41a9e6c67e5d80ba485e032784",
+      "candidate": "ea89cf0d8e1a37757d4e9c88ea1761e3820f0285ee028f7481271e16e087a343",
+      "guardLoads": 2
+    },
+    "mesh_object_clipmap_field.frag.spv": {
+      "reference": "7a9106f55b4bcbef562e1517841d90204c1465fb6b6ed62b97ae1368e6923740",
+      "candidate": "a8c5c11f2bde6e3592d487c7fd067011a5cd0682baefd25122658494bad06bf5",
+      "guardLoads": 2
+    }
+  },
+  "rasterFixture": {
+    "hostSource": "tests/DepthOnlyGpuTests.cpp",
+    "vertex": "shaders/readonly_depth_test.vert",
+    "surface": "shaders/surface_response.glsl::sceneRefractionSurface",
+    "baselineAndCandidateCompiledSeparately": true,
+    "extent": [
+      32,
+      32
+    ],
+    "scissor": [
+      4,
+      4,
+      24,
+      24
+    ],
+    "depthFormat": "D32_SFLOAT",
+    "colorFormat": "R16G16B16A16_SFLOAT",
+    "blend": "PrimaryColorBlend::Alpha",
+    "overlappingDrawDepths": [
+      0.6,
+      0.2,
+      0.8
+    ],
+    "finiteSpecularLevels": [
+      0.125,
+      0.75,
+      1.5,
+      8,
+      64,
+      1024,
+      4096,
+      65504
+    ],
+    "alphas": [
+      0.7058823529411765,
+      1.0,
+      0.8,
+      0.8000000715255737,
+      0.9058823529411765,
+      0.7999999523162842,
+      0.0,
+      0.9
+    ],
+    "rawSha256": {
+      "candidate.spv": "03de2e65b53f0f9bfd90264a2d6c36c90ded9fcdcbd98d97df9e8d06d31bd07b",
+      "candidate.spv.depth": "528f8a4d3ceca60e05dc36373af264b4bb45b16f38742c23da81347ff2b48865",
+      "candidate.spv.rgba": "1c162f79abcc7fa62446ebc66672831eef60127237a6ad74c315eda83c32605a",
+      "reference.spv": "e9d5b282394f4dfbcf29c16d2f205ae1290f21e41b3b7a1bbfc81c30b7d2174f",
+      "reference.spv.depth": "528f8a4d3ceca60e05dc36373af264b4bb45b16f38742c23da81347ff2b48865",
+      "reference.spv.rgba": "3bcb61c73e325a6cfdaf46ab5ea36db33085d40e81f0f4f0eac91d45c03c57a8"
+    }
+  },
+  "comparison": {
+    "coveredPixels": 576,
+    "weightOnePixels": 234,
+    "weightOneColorMismatches": 35,
+    "weightOneMismatchesAtSourceAlpha180": 16,
+    "weightOneMismatchesAtNextFloatBelowContribution": 19,
+    "otherWeightColorMismatches": 0,
+    "fullAttachmentAlphaMismatches": 0,
+    "fullAttachmentDepthMismatches": 0
+  },
+  "counterexample": {
+    "pixel": [
+      16,
+      4
+    ],
+    "alpha": "180/255",
+    "contribution": 0.8,
+    "reflectionWeight": 1,
+    "referenceAmbientSpecular": [
+      64,
+      48,
+      16
+    ],
+    "bypassAmbientSpecular": [
+      0.03125,
+      0.0625,
+      0.125
+    ],
+    "directSpecular": [
+      0.001,
+      0.001,
+      0.001
+    ],
+    "background": "vec3(.271,.00091,.0317)*(1.+.075)",
+    "diffuse": "vec3(.0125,.00051,.001)*(1.+.125)",
+    "rgba16WordsReference": [
+      13785,
+      5580,
+      12187,
+      15360
+    ],
+    "rgba16WordsCandidate": [
+      13785,
+      5582,
+      12187,
+      15360
+    ]
+  },
+  "existingSurfaceResponseGpu": {
+    "exitCode": 0,
+    "probes": 317
+  },
+  "frameTimeMeasurement": null
+}
