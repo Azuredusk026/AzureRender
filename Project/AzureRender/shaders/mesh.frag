@@ -23,8 +23,12 @@ layout(early_fragment_tests) in;
 #if !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && \
     !defined(AZURE_ORDINARY_EARLY_DEPTH) && !defined(AZURE_SURFACE_RADIANCE_REUSE) && \
     !defined(AZURE_HAIR_PIXEL_INTEGRAL) && !defined(AZURE_PROJECTED_HISTORY_LAYER) && !defined(AZURE_VIEW_FOG)
+// Independent coverage requires MASK. Only BLEND composites can bias a
+// receiver. Keep implicit depth testing so discarded samples never write Z.
+#if !defined(AZURE_INDEPENDENT_COVERAGE) || defined(AZURE_REFERENCE_MATERIAL_UV) || defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
 #define AZURE_FACE_RECEIVER_DEPTH 1
 layout(depth_less) out float gl_FragDepth;
+#endif
 #endif
 #include "node_opacity.glsl"
 #if defined(AZURE_VIEW_FOG)

@@ -1,0 +1,157 @@
+{
+  "window": 108,
+  "base": "e5443ca",
+  "run": "20261203-133423-atrium-mask-raster-l1-c6b513",
+  "level": "L1",
+  "dispatchSeconds": {
+    "3995": 27.047,
+    "3996": 92.281,
+    "3997": 23.421,
+    "3998": 11.609
+  },
+  "seconds": 154.358,
+  "frames": 30,
+  "recovery": "3995 在绘制前报告平面缺少 TEXCOORD_1。补入平面法线的八面体编码。3996 记录显示输出及查询，3997 通过宿主后处理入口回读 HDR 和深度，3998 核对成品程序。",
+  "input": {
+    "source": 3985,
+    "submissions": [
+      685,
+      686,
+      687,
+      688
+    ],
+    "tailDrawZeroBased": 12,
+    "material": 736,
+    "name": "M_actor_laevat_hair_01",
+    "materialFile": "assets/linear-display-materials/material-9.azurematerial",
+    "textureCount": 8,
+    "coverageSha256": "debaf3800b2f6fe068dfb792dff1ed252fcf31c5bc56bd589eaa3ece6b51a705",
+    "coverage": "red 512x512 10 mips, cutoff 0.5, bias -1",
+    "inferredSceneProgram": "mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv",
+    "sceneProgramBasis": "由材质、物体阴影、光照配置与视图选择策略推导。3985 未记录该绘制的绑定句柄。"
+  },
+  "program": {
+    "player": "mesh_object_bindless_coverage.frag.spv",
+    "device": "RTX 4060 Laptop",
+    "extent": [
+      384,
+      384
+    ],
+    "depth": "LESS, write, 1x, no stencil, bias or blend",
+    "finalProfiles": 17,
+    "identicalTrialModules": 5,
+    "byteExactControls": 4,
+    "inventory": "final.json",
+    "sourceCopies": "独立编译输出。21 份来源的文件标识、链接数、修改时间和摘要保持一致。"
+  },
+  "method": "独立 Player 在同一渲染通道内对选定绘制使用管线统计、精确遮挡查询及底部时间戳。每组 ABBA 两轮，末轮均值按参考、候选排列。公开夹具含两层共面遮罩，时间为两次绘制之和。每组另采 A/B 两帧。",
+  "checks": {
+    "displayIdenticalFramesPerCase": 8,
+    "hdrDepthComparedPixelsPerCase": 36672,
+    "packing": "每个 2×2 块取左上像素的 RGBA16F 和采样深度 float32。顶部两行校验 256 级传输。",
+    "differentHdrPixels": 0,
+    "differentDepthPixels": 0,
+    "validationLayer": false,
+    "unloadBuffersImages": [
+      0,
+      0
+    ]
+  },
+  "cases": {
+    "hair": {
+      "fsInvocationsPerDraw": [
+        147456,
+        147456
+      ],
+      "passedSamplesPerDraw": [
+        144005
+      ],
+      "abbaMs": [
+        1.4551,
+        0.955392,
+        0.887808,
+        0.884736,
+        0.872448,
+        0.92672,
+        0.891904,
+        0.879616
+      ],
+      "warmAbbaMs": [
+        0.876032,
+        0.909312
+      ],
+      "depthCountsNearToFar": [
+        35807,
+        865
+      ],
+      "hdrDepthSha256": "435230ecafbe72de77ec253ab78b8ef08325a8ac04c959c8e90c2c2c616c4665"
+    },
+    "covered": {
+      "fsInvocationsPerDraw": [
+        147456,
+        36864
+      ],
+      "passedSamplesPerDraw": [
+        36261
+      ],
+      "abbaMs": [
+        1.46739,
+        0.328704,
+        0.257024,
+        0.918528,
+        0.884736,
+        0.25088,
+        0.249856,
+        0.887808
+      ],
+      "warmAbbaMs": [
+        0.886272,
+        0.250368
+      ],
+      "depthCountsNearToFar": [
+        27504,
+        9010,
+        158
+      ],
+      "hdrDepthSha256": "b00e80310b321a527fd18eb9e9861b60f3df9e8acd043eb8d898b98d301b4034"
+    },
+    "public": {
+      "fsInvocationsPerDraw": [
+        147456,
+        36864
+      ],
+      "passedSamplesPerDraw": [
+        20004,
+        0
+      ],
+      "abbaMs": [
+        0.331776,
+        0.064512,
+        0.065536,
+        0.325632,
+        0.325632,
+        0.062464,
+        0.063488,
+        0.331776
+      ],
+      "warmAbbaMs": [
+        0.328704,
+        0.062976
+      ],
+      "depthCountsNearToFar": [
+        27504,
+        4979,
+        4189
+      ],
+      "hdrDepthSha256": "62b8090dcf48e4f6ec511a255de4a71f20e488f0823fb786dc122bf413c69dbc"
+    }
+  },
+  "scope": "平面复用生产材质和纹理。夹具未启用中庭的探针场和四像素组遮挡，时间受插桩及频率影响。3985 的 1080p GPU P95 为 26.9486 ms，480/480 帧超出 16.6 ms。本次未重测实景。",
+  "storage": {
+    "plannedBytes": 134217728,
+    "observedBeforeConsolidation": 159422807,
+    "uniqueBytesBeforeSeal": 106399651,
+    "sharedGeneratedCachePairs": 11,
+    "detail": "夹具根挂载扫描到缓存自身。按原始纹理标识和各级指纹、长度、摘要合并本批副本。详见 storage.json。"
+  }
+}
