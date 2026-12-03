@@ -1,0 +1,51 @@
+{
+  "level": "L2",
+  "window": 118,
+  "baseline": "9ae2c3a7378a07bd47574b8bcb065721e322eed6",
+  "project": "examples/npr-room/project.azureproject",
+  "managedRun": "20261203-145932-room-private-roundtrip-l2-0458fb",
+  "dispatch": {"id": 4020, "seconds": 65.266, "status": "passed"},
+  "plannedArtifactBytes": 134217728,
+  "materializedBytesBeforeSeal": 104207895,
+  "playerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+  "replaySHA256": "ab12009fb1c5e3f627f1b626bcab5e36a2f128ef8e2323e66e0cc57d2c82ff7a",
+  "traceSHA256": "3891f9ca9c5782bdf2a895ebb94d1693d322ab9c5ad50a5d3cccf48729d19d33",
+  "startup": ["boot", "asset-load", "entry", "transition", "room"],
+  "capture": {"resolution": [1280, 720], "fps": 15, "renderedFrames": 665, "roomPoseFrames": 620},
+  "replay": {"entriesConsumed": 34, "windowPresses": 12, "gestures": 3, "suppressedWindowPresses": 9},
+  "sequenceRoomFrames": {
+    "columns": ["actorStart", "chairAndSashStart", "sashSettled", "chairSettled", "actorIdle", "gazeStart", "gazeRestored"],
+    "open": [2, 5, 11, 143, 144, 145, 158],
+    "close": [172, 175, 181, 313, 314, 315, 328],
+    "reopen": [342, 345, 351, 483, 484, 485, 498]
+  },
+  "mountedPose": {
+    "actorParts": 7,
+    "bodyClipSequence": [0, 43, 0, 44, 0, 43, 0],
+    "gazeParts": 6,
+    "maximumSeatReturnDifferenceMeters": 0.000120425,
+    "headPeakDegrees": 13.007875,
+    "headRestoredDifferenceDegrees": 0.217167
+  },
+  "samePhaseChairComparison": {
+    "sourceTimingToleranceSeconds": 0.000002,
+    "angleToleranceDegrees": 0.1,
+    "positionToleranceMeters": 0.0005,
+    "openAndReopen": {"pairedFrames": 14, "distinctSourceTimes": 7, "maxAngleDegrees": 0.000004830, "maxPositionMeters": 0},
+    "close": {"pairedFrames": 9, "distinctSourceTimes": 9, "maxAngleDegrees": 0.000046857, "maxPositionMeters": 0}
+  },
+  "weather": {
+    "renderStates": [["open-sky", false], ["open-sky", true], ["coastal-horizon", true]],
+    "coastalSwitchRoomFrame": 10,
+    "rainTraceIntervalSeconds": 0.0666666667,
+    "savedWindowSelection": [1, "coastal-horizon"]
+  },
+  "frameReview": {
+    "visibility": "The seat, sash and supported seated pose are visible. During chair rotation the seat back and the actor torso obscure the hand in the fixed view.",
+    "managedKeyframes": {"before": 45, "opening-peak-chair": 68, "closing-peak-chair": 323, "reopening-peak-chair": 408, "reopening-peak-gaze": 532, "reopening-seated": 544},
+    "keyframeCount": 10
+  },
+  "independentPublicFixture": "room-chair-close-l1.json",
+  "cleanAllocatorExit": true,
+  "scope": "The private character and chair use the existing standard asset bindings. The sash and gaze are project-authored."
+}
