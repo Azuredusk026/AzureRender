@@ -13,6 +13,19 @@ Lua 和托管脚本使用同一音源控制接口。暂停保留采样位置，�
 音源组件通过序列化重开核对淡化时长。
 [短检收据](evidence/2026-12-03/room-audio-gain-l1.json)
 
+## 房间音乐双分辨率回放
+
+独立 Player 使用正式房间界面和两首项目自有音源。
+960×540 核对静音、调音改向、暂停和换源。
+1280×720 使用同一存档冷重开，核对偏好恢复与单曲循环。
+淡化曲线沿用离线混音证据。[集成收据](evidence/2026-12-03/room-audio-gain-l2.json)
+
+从引擎根目录调用以下命令，使用包含增益淡化契约的 Player。
+
+```powershell
+python -B tools/npr_room/test_audio_gain.py --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay
+```
+
 ## 独立 Player 回放
 
 共享队列任务 1696 使用 Recovery 的 Aqua Room 和 ChilDream。Player 启动两次流式音源，第一首暂停在约 0.06 秒，暂停期间将音量从 50% 调为 25%。恢复后采样位置前进至约 0.09 秒，再停止并替换为第二首。退出释放所有缓冲区与图像。

@@ -1,0 +1,109 @@
+{
+  "level": "L2",
+  "window": 140,
+  "sourceCommit": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "audioContractCommit": "0a5776224f48a53fd6b0e52fe85e0662ed7f9aea",
+  "configuration": "Release",
+  "playerVersion": "0.1.0-rc1",
+  "managedRun": "20261203-172408-ui140-audio-gain-player-cda2c7",
+  "budget": {
+    "seconds": 600,
+    "newBytes": 268435456
+  },
+  "dispatches": [
+    {
+      "id": 4053,
+      "status": "interrupted",
+      "lastOutputSeconds": 69.551,
+      "chargedUpperBoundSeconds": 190
+    },
+    {
+      "id": 4054,
+      "status": "stale process record prevented launch",
+      "seconds": 0
+    },
+    {
+      "id": 4055,
+      "status": "isolated link resumed",
+      "seconds": 28.156
+    },
+    {
+      "id": 4056,
+      "status": "two-resolution native replay passed",
+      "seconds": 48.485
+    }
+  ],
+  "budgetedUpperBoundSeconds": 266.641,
+  "build": {
+    "normalPreviewActions": 452,
+    "isolatedPreviewActions": 34,
+    "resumePreviewActions": 12,
+    "shaderActions": 0
+  },
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "windowExtents": [
+    [
+      960,
+      540
+    ],
+    [
+      1280,
+      720
+    ]
+  ],
+  "independentPlayers": 2,
+  "decoded": {
+    "initial": [
+      "original-room-01.wav",
+      "original-room-02.wav"
+    ],
+    "cold-reopen": [
+      "original-room-01.wav"
+    ]
+  },
+  "replayGainMs": 200,
+  "pausedCursorSeconds": 0.27,
+  "retargetGain": 0.44999998807907104,
+  "coldPreferences": [
+    1,
+    false,
+    45,
+    true,
+    false,
+    true
+  ],
+  "finalPreferences": [
+    1,
+    true,
+    45,
+    false,
+    false,
+    true
+  ],
+  "releaseAllocations": {
+    "buffers": 0,
+    "images": 0
+  },
+  "managedBytes": 39829469,
+  "warmCacheBytes": [
+    38257829,
+    38257829
+  ],
+  "interruptedLastOutputSeconds": 69.551,
+  "referenceIdentities": {
+    "activeReleaseSHA256": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "sharedPlayerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+    "sharedPlayerLinks": 2,
+    "shaderSHA256": "7fd83a42595527764bcec95abc21133eac43db20f6acfa86bb4417e62dab716c",
+    "shaderCount": 999,
+    "roomInputs": {
+      "music.lua": "7712ace965a83abc155dd1f3bcfb30095ae06c73325045ded96a3fc7d275a06f",
+      "music.rml": "c6771622dba2a87d5834126c125c9c70c25acede51841fff654c0cbaa5fd792e",
+      "timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+      "room-music-catalog.lua": "9ed5fd3480a30c97af4305dd00c4709306de177beeece104fc2a6d22e4bf4e4b",
+      "music/original-room-01.wav": "21f75ef2d06ea3b538a021afb8794c35342223ba6e8afb0ef6ccedd0764f1051",
+      "music/original-room-02.wav": "12483361bf74e9b5106e2c0cc68b9133d976982f3b35da833e5002cbe4c33420"
+    }
+  }
+}
