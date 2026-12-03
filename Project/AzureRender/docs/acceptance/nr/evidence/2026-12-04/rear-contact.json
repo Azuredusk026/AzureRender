@@ -1,0 +1,292 @@
+{
+  "window": 175,
+  "level": "L2",
+  "mainBase": "e87dbc426b1bad5697ea1f0f3892b5c9cee7ef51",
+  "result": "同一106刚体基线经单个标准地板盒恢复中线后廊通行。候选已保存，CPU探针与Player分别重开。",
+  "run": "build/runs/20261204-010630-physics175-rear-contact-6a2fd6",
+  "project": {
+    "source": "build/runs/20261203-141706-physics-central-upper-bd573a/production/atrium/playable.azureproject",
+    "retainedCandidate": "build/runs/20261204-010630-physics175-rear-contact-6a2fd6/atrium/playable.azureproject",
+    "entrySHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "sourceLevelSHA256": "c1b8b4d2d7ab5024d545ad9ce600923412d7f123efce99e104d196dec90a28d2",
+    "candidateLevelSHA256": "7738c4555bd56df8fc2caeab1e7797beca3b224afa32f557f6ecd513da2f7cad",
+    "level": "scene/playable.azurelevel",
+    "previousMeshBodies": 106,
+    "addedBoxes": 1,
+    "preservedMeshes": 106,
+    "cacheFiles": 864,
+    "cacheLogicalBytes": 1431553379,
+    "sourceInventoryUnchanged": true,
+    "standardNode": {
+      "id": "rear-corridor-floor-collision",
+      "name": "后向通道地面碰撞",
+      "resourceId": "",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0.7985,
+              38.675
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1.2,
+              0.1,
+              4.875
+            ]
+          }
+        },
+        "azure.renderable": {
+          "type": "azure.renderable",
+          "version": 1,
+          "data": {
+            "visible": false
+          }
+        }
+      }
+    },
+    "singleNodeId": "rear-corridor-floor-collision",
+    "validatedCandidateCache": {
+      "reused": 864,
+      "additional": "8974aa4d-0625-47ff-a3c6-66f900fe22c5/255677791668161697.azcache",
+      "newBytes": 203907,
+      "exclusive": true,
+      "decodedBytes": 4029789,
+      "decodedLevelSHA256": "7738c4555bd56df8fc2caeab1e7797beca3b224afa32f557f6ecd513da2f7cad"
+    },
+    "inputs169": "atrium-collision.json"
+  },
+  "pair": {
+    "player": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host/AzurePlayer.exe",
+    "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "native": "build/runs/20261203-163301-physics134-original-player-6d2423/host/AzureSceneImportTests.exe",
+    "nativeSHA256": "20ddf9a6187bf4ee7412989e2d85b9cefb2a31fb371355413de9ed81befb861b",
+    "route": "tools/endfield_native/atrium-rear-floor-route.json",
+    "routeSHA256": "f7b335b63ca33accd90b6aacb6d50f3da1f00a2c59ef4562659958581ea27e07",
+    "resolution": [
+      960,
+      540
+    ],
+    "Hz": 60,
+    "physicalCommand": "AzureSceneImportTests --collision-coverage <mode>-rays.json",
+    "acceptanceCommand": "python -B tools/endfield_native/verify_atrium_rear_floor.py <runtime.json>",
+    "gates": {
+      "entryZM": 34.1,
+      "minimumFootYM": 0.896,
+      "minimumFinalZM": 39,
+      "requireFinalGrounded": true,
+      "levelRestartsAllowed": 0
+    },
+    "assembly": "tools/endfield_native/prepare_atrium_controls.py::apply_rear_corridor_floor",
+    "historicalNodeSource": "build/runs/20261202-161214-atrium-rear-floor-5ddaeb/project/scene/playable.azurelevel",
+    "originalVisualDraws": [
+      "exchange-node-17926049248404958-526",
+      "exchange-node-17926049248404984-532"
+    ],
+    "visualMesh": "0df55674-dd19-43cf-815c-427b8189bd5d",
+    "before": {
+      "firstCorridorFrame": 535,
+      "framesPastFloorEntry": 58,
+      "firstBelowFloorFrame": 543,
+      "belowFloorFrames": 50,
+      "minimumFootYMeters": -3.2571091651916504,
+      "maximumZMeters": 36.98637390136719,
+      "levelRevisionsChangedAt": [
+        593
+      ],
+      "lastFrame": 720,
+      "finalPosition": [
+        1.235775804603323e-12,
+        1.0324137210845947,
+        9.116665840148926
+      ],
+      "finalGrounded": true,
+      "firstUngroundedNearEntry": [
+        538,
+        1.5447267076584836e-10,
+        0.9366658926010132,
+        34.286415100097656
+      ],
+      "verifierExit": 1,
+      "groundedCorridorFrames": 3,
+      "frames": 720,
+      "fixedSteps": 719,
+      "actions": 4,
+      "delayedFrames": 0,
+      "buffersAfterUnload": 0,
+      "imagesAfterUnload": 0,
+      "rayHits": 0,
+      "sweepHits": 0,
+      "sideAndBeyondClearPerQuery": 11,
+      "horizontalSweepClear": true,
+      "measuredRayFractionRange": null,
+      "measuredSphereFractionRange": null,
+      "rawSHA256": {
+        "runtime.json": "66b0eeb2042331fcdc3dba1d40f9bba04add92414c8d69a79cad7d8aa98a766a",
+        "player.log": "780eca46ca89262838cdf8cff6647f4c56b61aa039d5d57bc37e9060cf4d8855",
+        "verifier.log": "e645b9e67a60a55b43250104058e99b3a597c878f1a57c7ea0e0c2697d0d61fb"
+      },
+      "nativeLogSHA256": "5147de484afde78314a2af342a42cdd5d1ef608971a3ebf5785fa56ea9e83266"
+    },
+    "after": {
+      "firstCorridorFrame": 535,
+      "framesPastFloorEntry": 186,
+      "firstBelowFloorFrame": null,
+      "belowFloorFrames": 0,
+      "minimumFootYMeters": 0.8984999656677246,
+      "maximumZMeters": 40.70298767089844,
+      "levelRevisionsChangedAt": [],
+      "lastFrame": 720,
+      "finalPosition": [
+        1.5447267076584836e-10,
+        0.8985000848770142,
+        40.70298767089844
+      ],
+      "finalGrounded": true,
+      "firstUngroundedNearEntry": null,
+      "verifierExit": 0,
+      "groundedCorridorFrames": 186,
+      "frames": 720,
+      "fixedSteps": 719,
+      "actions": 4,
+      "delayedFrames": 0,
+      "buffersAfterUnload": 0,
+      "imagesAfterUnload": 0,
+      "rayHits": 15,
+      "sweepHits": 15,
+      "sideAndBeyondClearPerQuery": 11,
+      "horizontalSweepClear": true,
+      "measuredRayFractionRange": [
+        0.5,
+        0.5
+      ],
+      "measuredSphereFractionRange": [
+        0.375,
+        0.375
+      ],
+      "rawSHA256": {
+        "runtime.json": "40956e980d3312abae7c9f5994b0947884ba0d0c9fa52655f3381d41a24493dd",
+        "player.log": "45ad0357d2d0ce458762783a0611a419777d95c7f66baf23b174296e8ca8dab1",
+        "verifier.log": "6bd08c3650c161d4dfcf9c4400f41f6ebd9d2fb5691af2fcec4a0be01937f3ff"
+      },
+      "nativeLogSHA256": "6d5aea54aeeaa304222f8f0ec0ab72cb48e0c6e16e449af94cbf0b8c432e02a9"
+    }
+  },
+  "box": {
+    "topYM": 0.8985,
+    "xRangeM": [
+      -1.2,
+      1.2
+    ],
+    "zRangeM": [
+      33.8,
+      43.55
+    ],
+    "nominalTopM2": 23.4,
+    "insideSamplesXZ": {
+      "x": [
+        -1.1,
+        0,
+        1.1
+      ],
+      "z": [
+        34.1,
+        36.55,
+        38.675,
+        40.703,
+        43.45
+      ]
+    },
+    "sideSamplesXZ": {
+      "x": [
+        -1.55,
+        1.55
+      ],
+      "z": [
+        34.1,
+        36.55,
+        38.675,
+        40.703,
+        43.45
+      ]
+    },
+    "outsideFarXZ": [
+      0,
+      43.9
+    ],
+    "sweepRadiusM": 0.05,
+    "horizontalPassageSweep": {
+      "from": [
+        -1.55,
+        1.55,
+        38.675
+      ],
+      "delta": [
+        3.1,
+        0,
+        0
+      ],
+      "radiusM": 0.14
+    },
+    "dimensionScope": "顶面为盒形组件尺寸；接触计数限于列出的探针与实际路线。"
+  },
+  "rearDrawAudit": {
+    "draws": 27,
+    "areaM2": 843.157917,
+    "coveredM2": 569.49334,
+    "pendingM2": 273.664576,
+    "newConfirmedCollisionM2": 0,
+    "newConfirmedOpeningM2": 0,
+    "newConfirmedDecorativeOrInaccessibleM2": 0,
+    "newBoxContributionToAuditM2": 0,
+    "minimumResidualDrawBoundZM": 50.69388,
+    "nearestSubstantialGroup": {
+      "source": "native-92383796-draw-1",
+      "remainingM2": 2.17193,
+      "groupResidualBoundZM": 69.381843,
+      "classification": "待验",
+      "condition": "从已验终点连续接地到达候选面，核对双向接触、邻侧胶囊净空与投影并集。"
+    },
+    "scope": "现有27个绘制的余面包围范围均在盒体之外。两侧净空由查询线段和球扫验证，未换算为面积。"
+  },
+  "budget": {
+    "jobs": [
+      {
+        "id": 4120,
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 168.829
+      },
+      {
+        "id": 4121,
+        "state": "failed",
+        "exit": 1,
+        "seconds": 140.531
+      },
+      {
+        "id": 4122,
+        "state": "succeeded",
+        "exit": 0,
+        "seconds": 1.718
+      }
+    ],
+    "seconds": 311.078,
+    "limitSeconds": 600,
+    "limitBytes": 67108864,
+    "batch4121": "Player、53项物理探针及原路线门槛均通过。收尾缓存计数拒绝了重开关卡的新增缓存。第三批逐字节核对新增缓存，再验原始报告。",
+    "sampledRunPeakBytes": 15403876,
+    "samplingSeconds": 2,
+    "finalRunExclusiveBytesAtReceipt": 15403876,
+    "explicitlyReclaimedBytes": 0
+  }
+}
