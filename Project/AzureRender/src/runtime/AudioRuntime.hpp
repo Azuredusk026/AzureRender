@@ -14,7 +14,7 @@ public:
     void play(Handle handle);
     void stop(Handle handle);
     void setPaused(Handle handle, bool paused);
-    void setVolume(Handle handle, float volume);
+    void setVolume(Handle handle, float volume, std::uint32_t fadeMs = 0);
     std::uint64_t position(Handle handle) const;
     void release(Handle handle);
     bool playing(Handle handle) const;

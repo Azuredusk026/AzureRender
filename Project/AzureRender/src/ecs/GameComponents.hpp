@@ -201,6 +201,8 @@ struct AudioSource {
     float volume = 1.0F;
     AZURE_FIELD("Enabled", 0, 1)
     bool enabled = true;
+    AZURE_FIELD("Gain fade (ms)", 0, 10000)
+    std::uint32_t gainFadeMs = 0;
 };
 AZURE_TYPE("azure.game-ui", 1)
 struct GameUiDocument {

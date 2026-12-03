@@ -213,7 +213,7 @@ void PresentationRuntime::synchronize(){
             it=sounds_.erase(it);
         }else{
             if(value->volume!=sound.volume) {
-                audio_.setVolume(sound.handle,value->volume);
+                audio_.setVolume(sound.handle,value->volume,value->gainFadeMs);
                 sound.volume=value->volume;
             }
             ++it;

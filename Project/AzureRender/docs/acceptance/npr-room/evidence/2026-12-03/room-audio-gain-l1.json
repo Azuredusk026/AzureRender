@@ -1,0 +1,57 @@
+{
+  "level": "L1",
+  "window": 128,
+  "base": "925b35311c905602bd1a735127ea2c8ce7323771",
+  "managedRun": "20261203-161724-ui128-audio-gain-93a503",
+  "budget": {
+    "seconds": 180,
+    "newBytes": 268435456
+  },
+  "dispatches": [
+    {
+      "id": 4036,
+      "seconds": 45.062,
+      "result": "Expected baseline failure at the missing gain fade default"
+    },
+    {
+      "id": 4037,
+      "seconds": 43.437,
+      "result": "Passed"
+    }
+  ],
+  "totalDispatchSeconds": 88.499,
+  "build": {
+    "config": "Release",
+    "target": "AzurePresentationRuntimeTests",
+    "redActions": 4,
+    "greenActions": 13,
+    "shaderActions": 0,
+    "existingOutputsReused": 15,
+    "preexistingOutputsRewrittenBytes": 392682427,
+    "managedRunBytes": 6240659,
+    "testSHA256": "24262f9b526d9ee9f0ac4d4fb5de4e7b8887e997f0eb7cd48a406ba1b4f0f21d",
+    "activePlayerHashMatched": true
+  },
+  "validation": {
+    "ctest": "AzureEngine.PresentationRuntime",
+    "ctestPassed": 1,
+    "musicPreferencesLuaPassed": 3,
+    "componentRangeMs": [
+      0,
+      10000
+    ],
+    "componentDefaultMs": 0,
+    "checked": [
+      "Component serialization and reopening",
+      "Fade-out and reversal",
+      "Pause and resume",
+      "Source replacement at configured gain",
+      "Original source looping"
+    ],
+    "audioInputs": [
+      "original-room-01.wav",
+      "original-room-02.wav"
+    ],
+    "playerIntegration": "Pending L2 review"
+  }
+}

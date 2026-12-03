@@ -178,7 +178,7 @@
         "azure.audio-source": {
           "type": "azure.audio-source",
           "version": 1,
-          "data": {"volume": 0.5}
+          "data": {"volume": 0.5, "gainFadeMs": 200}
         }
       }
     },

@@ -23,6 +23,7 @@ struct AudioRuntime::Impl {
         ma_sound sound{};
         AudioDescription source;
         bool resume=false, paused=false, initialized=false, sourceInitialized=false;
+        float initialGain = 1.F;
         DecodedAudio audio;
         PlaybackSource playback;
         std::unique_ptr<AudioFrameReader> reader;
@@ -108,7 +109,9 @@ AudioRuntime::Handle AudioRuntime::load(const std::filesystem::path& path,bool l
     if (ma_sound_init_from_data_source(&impl_->engine, &sound->playback.base, 0, nullptr, &sound->sound) != MA_SUCCESS)
         throw std::runtime_error("Cannot initialize audio: " + path.u8string());
     sound->initialized = true;
-    ma_sound_set_looping(&sound->sound,loop?MA_TRUE:MA_FALSE);ma_sound_set_volume(&sound->sound,volume);
+    ma_sound_set_looping(&sound->sound,loop?MA_TRUE:MA_FALSE);
+    sound->initialGain = volume;
+    ma_sound_set_fade_in_milliseconds(&sound->sound, volume, volume, 0);
     const auto handle=impl_->next++;impl_->sounds.emplace(handle,std::move(sound));
     try{RuntimeDiagnostics::instance().info("audio",std::string(description(handle).streaming?"Streaming source: ":"Decoded source: ")+path.u8string());}
     catch(...){release(handle);throw;}return handle;
@@ -141,9 +144,18 @@ void AudioRuntime::setPaused(Handle handle, bool paused) {
     }
     entry.paused = paused;
 }
-void AudioRuntime::setVolume(Handle handle, float volume) {
+void AudioRuntime::setVolume(Handle handle, float volume, std::uint32_t fadeMs) {
     validateVolume(volume);
-    ma_sound_set_volume(&impl_->sounds.at(handle)->sound, volume);
+    if (fadeMs > 10000) throw std::invalid_argument("Audio gain fade must be within [0,10000] ms");
+    auto& entry = *impl_->sounds.at(handle);
+    if (fadeMs == 0) {
+        entry.initialGain = volume;
+        ma_sound_set_fade_in_milliseconds(&entry.sound, volume, volume, 0);
+        return;
+    }
+    // The initial command can still be pending before the sound first renders.
+    const float from = ma_sound_get_time_in_pcm_frames(&entry.sound) == 0 ? entry.initialGain : -1.F;
+    ma_sound_set_fade_in_milliseconds(&entry.sound, from, volume, fadeMs);
 }
 std::uint64_t AudioRuntime::position(Handle handle) const {
     ma_uint64 frames = 0;

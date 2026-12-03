@@ -1,14 +1,96 @@
 #include "runtime/PresentationRuntime.hpp"
 #include "runtime/LevelSession.hpp"
 #include <algorithm>
+#include <cmath>
+#include <numeric>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
 using namespace azurerender;
 void check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
+
+void checkAudioGainFade(const std::filesystem::path& gameplayProject) {
+    const auto& registry = runtimeComponentRegistry();
+    constexpr auto type = "azure.audio-source";
+    const auto root = gameplayProject.parent_path().parent_path().parent_path() / "examples/npr-room";
+    AssetDatabase assets(Project::load(root / "project.azureproject"));
+    constexpr auto first = "assets:/music/original-room-01.wav";
+    constexpr auto second = "assets:/music/original-room-02.wav";
+
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    scene.nodes.emplace_back().id = "gain-probe";
+    runtime.loadScene(scene);
+    runtime.start();
+    const auto entity = runtime.entity("gain-probe");
+    auto component = Json{{"type", type}, {"version", 1U},
+        {"data", {{"asset", first}, {"loop", true}, {"volume", .6F}}}};
+    registry.install(type, runtime.world(), entity, component);
+    const auto legacy = registry.encode(type, runtime.world(), entity);
+    check(legacy.at("data").value("gainFadeMs", -1) == 0, "Legacy audio must default to immediate gain");
+    for (const auto& invalid : {Json(-1), Json(10001), Json(2.5), Json("200")}) {
+        bool rejected = false;
+        try { registry.validateWrite(type, "gainFadeMs", invalid); }
+        catch (const std::exception&) { rejected = true; }
+        check(rejected, "Gain fade must reject invalid durations");
+    }
+    registry.validateWrite(type, "gainFadeMs", 10000);
+    component["data"]["gainFadeMs"] = 200;
+    registry.install(type, runtime.world(), entity, component);
+    const auto saved = registry.encode(type, runtime.world(), entity).dump();
+    registry.remove(type, runtime.world(), entity);
+    registry.install(type, runtime.world(), entity, Json::parse(saved));
+    check(registry.encode(type, runtime.world(), entity).at("data").at("gainFadeMs") == 200,
+        "Audio gain fade must persist across save and reopen");
+    auto& source = *runtime.world().tryGet<game::AudioSource>(entity);
+
+    PresentationRuntime presentation(runtime, assets, false);
+    AudioRuntime reference(false);
+    auto referenceHandle = reference.load(assets.resolveReference(first), true, 1);
+    reference.play(referenceHandle);
+    presentation.play(entity);
+    const auto measure = [&]() {
+        const auto before = presentation.mixedEnergy();
+        presentation.update(.05);
+        const auto samples = reference.mix(2400);
+        const auto referenceEnergy = std::inner_product(samples.begin(), samples.end(), samples.begin(), 0.0);
+        check(referenceEnergy > 0, "Reference audio window must have energy");
+        return std::sqrt((presentation.mixedEnergy() - before) / referenceEnergy);
+    };
+    check(std::abs(measure() - .6) < .01, "Source must start at its restored gain");
+    source.volume = 0;
+    const auto falling = measure();
+    check(falling > .44 && falling < .61, "Gain must fade out over PCM frames");
+    const auto cursor = presentation.audioPosition(entity);
+    const auto energy = presentation.mixedEnergy();
+    presentation.pause(entity, true);
+    presentation.update(.25);
+    check(presentation.audioPosition(entity) == cursor && presentation.mixedEnergy() == energy,
+        "Pausing must freeze the gain fade and cursor");
+    presentation.pause(entity, false);
+    const auto resumed = measure();
+    check(resumed > .29 && resumed < .46 && resumed < falling, "Resuming must continue the same fade");
+    source.volume = .75F;
+    const auto reversed = measure();
+    check(reversed > .29 && reversed < .43, "Reversing must begin at the current gain");
+    check(presentation.audioStarts() == 1, "Gain changes must preserve the playback instance");
+
+    source.asset = second;
+    presentation.play(entity);
+    reference.release(referenceHandle);
+    referenceHandle = reference.load(assets.resolveReference(second), true, 1);
+    reference.play(referenceHandle);
+    check(std::abs(measure() - .75) < .01, "Replacement must start at the configured target gain");
+    check(presentation.audioStarts() == 2 && presentation.soundCount() == 1, "Replacement must release the old source");
+    const auto duration = reference.description(referenceHandle).duration;
+    for (double elapsed = .05; elapsed <= duration + .25; elapsed += .25) presentation.update(.25);
+    check(presentation.playing(entity) && presentation.audioPosition(entity) < 1, "The original loop must wrap");
+}
+
 int main(int argc,char** argv){
  if(argc!=2)return 2;
  try{
+  checkAudioGainFade(std::filesystem::path(argv[1]));
   const auto graph=AnimationStateMachine::parse({{"schemaVersion",2},{"initial","idle"},
       {"states",{{{"name","idle"},{"clip",0}}}},{"transitions",nlohmann::json::array()},
       {"locomotion",{{"schemaVersion",1},{"samples",{
