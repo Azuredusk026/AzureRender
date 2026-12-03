@@ -213,6 +213,16 @@ void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver&
     });
 }
 }
+std::pair<std::size_t,std::size_t> inspectCollisionShapes(RuntimeLifecycle& runtime,const CollisionMeshResolver& resolver) {
+    initializeJolt();
+    MeshHierarchy hierarchy;
+    CollisionShapeCache previous, next;
+    ValidatedMeshShapes meshes;
+    validateSceneShapes(runtime,resolver,hierarchy,&meshes,previous,next);
+    std::set<const JPH::Shape*> unique;
+    for (const auto& entry:meshes) unique.insert(entry.second.GetPtr());
+    return {meshes.size(),unique.size()};
+}
 void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
     CollisionShapeCache next;
     MeshHierarchy hierarchy;

@@ -37,18 +37,23 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
  SceneImportProposal result;result.source=std::filesystem::weakly_canonical(path);result.sourceId=identity(data,"id");result.scene.sceneId=result.sourceId;
  result.sourceFingerprints[result.source]=sourceFingerprint;
  if(!data.at("resources").is_array()||!data.at("nodes").is_array()||data.at("nodes").size()>100000||data.at("resources").size()>10000)throw std::invalid_argument("Scene exchange table budget exceeded");
- std::set<std::string> excluded,layers,rigidResources,movingNodes;
- bool automatic=false,filterLayers=false;
+ std::set<std::string> excluded,layers,roots,rigidResources,movingNodes;
+ bool automatic=false,filterLayers=false,filterRoots=false;
  if (data.contains("collisionImport")) {
      const auto& policy=data.at("collisionImport");
      if (!policy.is_object()) throw std::invalid_argument("collisionImport requires an object");
      for (const auto& field:policy.items())
-         if (field.key()!="mode" && field.key()!="excludeNodes" && field.key()!="includeLayers")
+         if (field.key()!="mode" && field.key()!="excludeNodes" && field.key()!="includeLayers"
+             && field.key()!="includeRoots" && field.key()!="coveredNodes")
              throw std::invalid_argument("Unknown collision import option: "+field.key());
      const auto mode=policy.at("mode").get<std::string>();
      if (mode!="none" && mode!="staticMesh") throw std::invalid_argument("Unknown collision import mode");
      automatic=mode=="staticMesh";
      excluded=stringList(policy,"excludeNodes");
+     for (const auto& id:stringList(policy,"coveredNodes"))
+         if (!excluded.insert(id).second) throw std::invalid_argument("Conflicting collision exclusions: "+id);
+     roots=stringList(policy,"includeRoots");
+     filterRoots=policy.contains("includeRoots");
      layers=stringList(policy,"includeLayers");
      filterLayers=policy.contains("includeLayers");
      result.collisionImport=policy;
@@ -102,6 +107,8 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
  std::map<std::string,std::string> parents;for(const auto& node:result.scene.nodes)parents[node.id]=node.parentId;
  for (const auto& id:excluded)
      if (!nodes.count(id)) throw std::invalid_argument("Unknown excluded collision node: "+id);
+ for (const auto& id:roots)
+     if (!nodes.count(id)) throw std::invalid_argument("Unknown collision subtree: "+id);
  std::set<std::string> completed;
  for (const auto& node:result.scene.nodes) {
      std::vector<std::string> chain;
@@ -115,7 +122,11 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
          id=parents.at(id);
      }
      bool moving=movingNodes.count(id)!=0;
+     bool included=roots.count(id)!=0;
      for (auto it=chain.rbegin(); it!=chain.rend(); ++it) {
+         included=included || roots.count(*it)!=0;
+         if (included) roots.insert(*it);
+         else if (filterRoots) result.automaticMeshNodes.erase(*it);
          moving=moving || movingNodes.count(*it);
          if (moving) {
              movingNodes.insert(*it);

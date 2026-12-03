@@ -1,0 +1,233 @@
+{
+  "window": 93,
+  "level": "L2",
+  "base": "341d2e8941d1a15f388fa8bfe4adfef9017f2c76",
+  "run": "20261203-113042-physics-collision-batch-43405e",
+  "batches": [
+    {
+      "id": 3962,
+      "task": "physics93-red",
+      "seconds": 5.766,
+      "exitCode": 1
+    },
+    {
+      "id": 3963,
+      "task": "physics93-build",
+      "seconds": 224.36,
+      "exitCode": 0
+    },
+    {
+      "id": 3964,
+      "task": "physics93-integrated",
+      "seconds": 24.515,
+      "exitCode": 1
+    },
+    {
+      "id": 3965,
+      "task": "physics93-verify",
+      "seconds": 238.281,
+      "exitCode": 1
+    },
+    {
+      "id": 3966,
+      "task": "physics93-room-clearance",
+      "seconds": 18.5,
+      "exitCode": 0
+    },
+    {
+      "id": 3967,
+      "task": "physics93-local-edits",
+      "seconds": 41.641,
+      "exitCode": 0
+    }
+  ],
+  "totalSeconds": 553.063,
+  "limitSeconds": 600,
+  "batchNotes": {
+    "3962": "Original binary rejected includeRoots as expected.",
+    "3963": "Standard incremental build completed.",
+    "3964": "Final source relink succeeded; plain ctest was absent from worker PATH.",
+    "3965": "AzureAssets.SceneImport 1/1 passed. Atrium passed. Room window clearance failed on the three-binding proposal.",
+    "3966": "Only the revised room package was reapplied and checked.",
+    "3967": "Test-only relink; CTest 1/1. Local rigid-body deletion blocks the entire pending write; deleted source draw stays absent. Production objects unchanged."
+  },
+  "exeSHA256": "ef81d46002e2c257ced57e72cb961005889f11313c8f1e3e2b720c790a9d5264",
+  "sourceContract": "The project references the authored exchange policy and standard rigid-body mesh components. Original input projects are preserved.",
+  "projects": {
+    "atrium": {
+      "project": "assets_private/physics-authored-structure/atrium/playable.azureproject",
+      "source": "content-back/rear-corridor-v1/scene.azuresceneexchange",
+      "level": "scene/playable.azurelevel",
+      "sourceBeforeSHA256": "fe1f6a040871c93c285d89b3ac673d0d2de66b24575a2c267bc7b063210769ef",
+      "sourceAfterSHA256": "e093ec11eb85c68b1fc4336329157ae3690a408cf9ac7d079804f6a3e692b964",
+      "levelBeforeSHA256": "559e36786a93a2f4e809944900437474b231ee34352e61dd52002193d0d8b899",
+      "levelAfterSHA256": "99dc917d4749b8f9b294870eb304ed62837b697dc6f9a5d9879e875ab4fdad6d",
+      "members": 90,
+      "uniqueModels": 26,
+      "byStatus": {
+        "bind": {
+          "instances": 50,
+          "models": 11
+        },
+        "covered": {
+          "instances": 27,
+          "models": 9
+        },
+        "unselectedOrIneligible": {
+          "instances": 13,
+          "models": 13
+        }
+      },
+      "existingBodies": 3,
+      "finalBodies": 53,
+      "distinctJoltShapes": 39,
+      "unchangedAfterReopenApply": true,
+      "reference": {
+        "newFaceIndex": 47,
+        "referenceFraction": 0.5,
+        "adjacentClearSegmentCandidateBoxes": 0,
+        "frozen": [
+          {
+            "origin": [
+              5.466632212297024,
+              3.243682229319443,
+              121.37475109793503
+            ],
+            "delta": [
+              -3.208548705320436e-08,
+              0.0002378149842623693,
+              0.23999988217503823
+            ],
+            "fraction": 0.5
+          },
+          {
+            "origin": [
+              5.466632222992187,
+              3.2436029576580223,
+              121.29475113721001
+            ],
+            "delta": [
+              1.604274352660218e-08,
+              -0.00011890749213118465,
+              -0.11999994108751912
+            ],
+            "fraction": null
+          }
+        ]
+      },
+      "geometry": [
+        "ray 0.498964 passed=1",
+        "ray clear passed=1",
+        "sphere 0.308160 passed=1",
+        "sphere clear passed=1",
+        "selected authored camera=camera passed=1",
+        "follow boom=0.40373 requested=4 passed=1",
+        "character dx=0.311727 dz=-0.0418949 passed=1",
+        "character dx=1.5506e-10 dz=10 passed=1",
+        "ray 0.500015 passed=1",
+        "ray clear passed=1",
+        "sphere 0.437511 passed=1",
+        "sphere clear passed=1"
+      ],
+      "overlapReview": "27 whole draws held for overlapping coplanar area with another admitted draw. Partial and complete overlap have not been separated. 13 other draws have pending author intent.",
+      "shapeReuse": "36 distinct new (model, linear basis) pairs plus three existing shapes; 53 bodies used 39 distinct Jolt shapes.",
+      "overlapExactTriangleCheck": {
+        "deferredInstances": 27,
+        "uniqueTrianglesSummedPerInstance": 2255,
+        "worldTrianglesWithIdenticalVerticesInAdmittedSet": 0,
+        "interpretation": "Coplanar partial overlap requires surface-area review; full coverage has not been established."
+      }
+    },
+    "room": {
+      "project": "assets_private/physics-authored-structure/room/project.azureproject",
+      "source": "assets/RoomScene-WithCamera.azuresceneexchange",
+      "level": "assets/room.azurelevel",
+      "sourceBeforeSHA256": "2c8da6b168907b4079b1e93432eb841bafcba466fe78d4aaf8efee8198a6f992",
+      "sourceAfterSHA256": "0b78710e6bf1158a0c49a169523c5cd417c73fec5384f3c0a99303293c313759",
+      "levelBeforeSHA256": "9cf8a0441ce63f9c25ade41b4301b51a2ad84870be1aecbe3ef7b496e2d32ab3",
+      "levelAfterSHA256": "3693b341fda65384181563cb423a98c6acff91ed460004cb25b9a89074692be4",
+      "members": 3,
+      "uniqueModels": 3,
+      "byStatus": {
+        "bind": {
+          "instances": 2,
+          "models": 2
+        },
+        "excluded": {
+          "instances": 1,
+          "models": 1
+        }
+      },
+      "existingBodies": 1,
+      "finalBodies": 3,
+      "distinctJoltShapes": 3,
+      "unchangedAfterReopenApply": true,
+      "reference": {
+        "newFaceIndex": 28,
+        "referenceFraction": 0.5,
+        "adjacentClearSegmentCandidateBoxes": 0,
+        "frozen": [
+          {
+            "origin": [
+              -4.566666126251221,
+              2.0283665657043457,
+              -2.6695238399505614
+            ],
+            "delta": [
+              -0.0,
+              -0.0,
+              -0.24
+            ],
+            "fraction": 0.5
+          },
+          {
+            "origin": [
+              -4.566666126251221,
+              2.0283665657043457,
+              -2.5895238399505613
+            ],
+            "delta": [
+              0.0,
+              0.0,
+              0.12
+            ],
+            "fraction": null
+          }
+        ]
+      },
+      "geometry": [
+        "ray 0.500000 passed=1",
+        "sphere 0.413125 passed=1",
+        "selected authored camera=exchange-node-17948423897005466-332 passed=1",
+        "character dx=0.481 dz=0 passed=1",
+        "ray 0.499999 passed=1",
+        "ray clear passed=1",
+        "sphere 0.437500 passed=1",
+        "sphere clear passed=1"
+      ],
+      "excludedWall": {
+        "source": "unity-batch-8255",
+        "reason": "Full wall interferes with the existing window approach.",
+        "independentWallFraction": 0.3399307,
+        "independentWindowFraction": 0.413125,
+        "firstMeasuredSweep": 0.339932,
+        "firstMeasuredCapsuleDxDz": [
+          0.865844,
+          0.410387
+        ]
+      }
+    }
+  },
+  "limits": [
+    "Quantitative checks cover the named geometry and capsule/camera routes. The complete atrium and a combined character-materials playback remain open.",
+    "Coverage categories count unique model IDs independently; totals across categories can overlap.",
+    "Live shape sharing was measured for this batch. Cross-revision cache retention is limited to 32 entries and 256K triangles."
+  ],
+  "storage": {
+    "budgetBytes": 100663296,
+    "managedAndPublishedExclusiveFileBytes": 18194809,
+    "buildTemporaryPeak": "not sampled",
+    "originalPrivateSourcesUnchanged": true
+  },
+  "finalTestExecutableSHA256": "c21cb83c774fa0ebb7a0bba00d37f0fe758db9bb17dfe025b67e308abf14f234"
+}

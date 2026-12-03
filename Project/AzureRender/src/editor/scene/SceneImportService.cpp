@@ -90,6 +90,107 @@ Json SceneImportService::apply(EditorContext& context,const SceneImportProposal&
  context.sourceLevel_["sceneImports"]=std::move(imports);
  return {{"sourceId",key},{"nodeMap",activeMap},{"resources",proposal.scene.resources.size()},{"diagnostics",proposal.diagnostics}};
 }
+Json SceneImportService::collisionBindings(EditorContext& context,const Json& args,bool applyChanges) {
+    if (!context.isProject() || context.scenePath().extension()!=".azurelevel")
+        throw EditRejection("Collision authoring requires a project level");
+    const auto path=std::filesystem::u8path(args.at("path").get<std::string>());
+    const auto reference=portable(context,path);
+    const auto proposal=readSceneExchange(path,{},true);
+    const auto policy=proposal.collisionImport.value_or(Json::object());
+    if (!policy.contains("includeLayers") && !policy.contains("includeRoots"))
+        throw EditRejection("Mark the collision layers or source subtrees before applying a batch");
+    const auto doc=context.levelDocument();
+    const auto& record=doc.at("sceneImports").at(proposal.sourceId);
+    if (record.at("source")!=reference) throw EditRejection("Imported package path changed");
+    const auto& mapping=record.at("nodeMap");
+    const auto current=nodeTable(doc);
+    std::set<std::string> scope;
+    if (args.contains("nodes")) {
+        for (const auto& id:args.at("nodes"))
+            if (!scope.insert(id.get<std::string>()).second) throw EditRejection("Duplicate source selection");
+    }
+    const auto excluded=policy.value("excludeNodes",std::set<std::string>{});
+    const auto covered=policy.value("coveredNodes",std::set<std::string>{});
+    std::map<std::string,std::string> assets,levelAssets;
+    for (const auto& resource:proposal.scene.resources)
+        assets[resource.id]=context.assets().idForPath(portable(context,resource.path));
+    for (const auto& resource:doc.at("resources"))
+        levelAssets.emplace(resource.at("id").get<std::string>(),resource.at("asset").get<std::string>());
+    Json rows=Json::array(),changes=Json::object();
+    std::map<std::string,std::set<std::string>> models;
+    std::map<std::string,std::size_t> counts;
+    constexpr auto body="azure.rigid-body";
+    for (const auto& node:proposal.scene.nodes) {
+        if (node.resourceId.empty() || (args.contains("nodes") && !scope.erase(node.id))) continue;
+        const auto model=assets.at(node.resourceId);
+        const auto id=mapping.value(node.id,std::string{});
+        const auto authored=proposal.components.find(node.id);
+        const bool explicitBody=authored!=proposal.components.end() && authored->second.contains(body);
+        const auto classify=[&]() -> std::string {
+            if (id.empty() || !current.contains(id)) return "deletedOrUnmapped";
+            const auto& draw=current.at(id);
+            const auto& parts=draw.at("components");
+            const auto& base=record.at("baseline").at(id);
+            if (parts.contains(body)) {
+                const auto& original=base.at("components");
+                if (!original.contains(body) || original.at(body)!=parts.at(body)) return "localBinding";
+                return "existing";
+            }
+            if (covered.count(node.id)) return "covered";
+            if (excluded.count(node.id)) return "excluded";
+            if (!explicitBody && !proposal.automaticMeshNodes.count(node.id)) return "unselectedOrIneligible";
+            const auto resource=levelAssets.find(draw.at("resourceId").get<std::string>());
+            if (model.empty() || base.at("components").contains(body)
+                || draw.at("resourceId")!=base.at("resourceId") || resource==levelAssets.end() || resource->second!=model)
+                return "conflict";
+            if (parts.contains("azure.renderable") && !parts.at("azure.renderable").at("data").value("visible",true)) return "excluded";
+            for (auto ancestor=id;!ancestor.empty();) {
+                const auto& parent=current.at(ancestor);
+                const auto& c=parent.at("components");
+                if (c.contains("azure.animator") || c.contains("azure.character") || c.contains("azure.script"))
+                    return "excluded";
+                if (c.contains(body)) {
+                    const auto& rigid=c.at(body).at("data");
+                    if (rigid.value("dynamic",false) || rigid.value("kinematic",false)) return "excluded";
+                }
+                ancestor=parent.value("parentId",std::string{});
+            }
+            auto rigid=runtimeComponentRegistry().defaults(body);
+            if (explicitBody) {
+                rigid=authored->second.at(body);
+                const auto& data=rigid.at("data");
+                if (data.value("shape",std::string{})!="mesh" || data.value("dynamic",false) || data.value("kinematic",false)) return "excluded";
+            }
+            else { rigid["data"]["shape"]="mesh"; rigid["data"]["mesh"]=model; }
+            runtimeComponentRegistry().validate(body,rigid);
+            changes[id]=std::move(rigid);
+            return "bind";
+        };
+        const auto state=classify();
+        rows.push_back({{"source",node.id},{"node",id},{"model",model},{"status",state}});
+        ++counts[state];models[state].insert(model);
+    }
+    if (!scope.empty()) throw EditRejection("Selection contains an unknown or non-mesh source node");
+    Json summary=Json::object();
+    for (const auto& [state,count]:counts) summary[state]={{"instances",count},{"models",models[state].size()}};
+    Json result={{"members",rows},{"summary",summary},{"changes",changes.size()}};
+    if (!applyChanges) return result;
+    if (counts.count("conflict")) throw EditRejection("Local mesh or collision edits conflict; inspect the batch preview");
+    for (const auto& [file,fingerprint]:proposal.sourceFingerprints)
+        if (assetTransferFingerprint(file)!=fingerprint) throw EditRejection("Collision source changed; retry");
+    if (!changes.empty()) {
+        for (const auto& [id,rigid]:changes.items()) context.components_[id][body]=rigid;
+        RuntimeLifecycle runtime;
+        runtime.loadScene(context.scene());
+        for (const auto& [id,c]:context.runtimeComponents()) installComponents(runtime.world(),runtime.entity(id),c);
+        const auto shapes=inspectCollisionShapes(runtime,collisionMeshAssets(context.assets()));
+        result["meshBodies"]=shapes.first;result["distinctShapes"]=shapes.second;
+        auto& baseline=context.sourceLevel_["sceneImports"][proposal.sourceId]["baseline"];
+        for (const auto& [id,rigid]:changes.items()) baseline[id]["components"][body]=rigid;
+        context.rebuildEntities();
+    }
+    return result;
+}
 std::string SceneImportService::start(EditorSession& session,const std::filesystem::path& source){
  if(!session.context_->isProject()||session.playing()||session.building())throw EditRejection("Scene import requires an idle project");
  const auto captured=session.context_;const auto version=captured->documentVersion();const auto assetVersion=captured->assets().version();(void)portable(*captured,source);
@@ -106,6 +207,10 @@ std::string SceneImportService::start(EditorSession& session,const std::filesyst
 void registerSceneImportOperations(EditRegistry& registry,EditorSession& session){
  const Json schema={{"type","object"},{"properties",{{"path",{{"type","string"}}}}},{"required",{"path"}}};
  registry.add({"scene.import",1,schema,true,true,true},[](EditorContext& context,const Json& args){const auto proposal=readSceneExchange(std::filesystem::u8path(args.at("path").get<std::string>()),{},true);return SceneImportService::apply(context,proposal);});
+ auto batchSchema=schema;
+ batchSchema["properties"]["nodes"]={{"type","array"},{"items",{{"type","string"}}}};
+ registry.add({"scene.collision-preview",1,batchSchema,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,false);});
+ registry.add({"scene.collision-apply",1,batchSchema,true,true,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,true);});
  registry.add({"scene.import-start",1,schema,false,false,true},[&session](EditorContext&,const Json& args)->Json{return {{"task",SceneImportService::start(session,std::filesystem::u8path(args.at("path").get<std::string>()))}};});
 }
 }

@@ -110,6 +110,51 @@ void checkBinding(const EditorContext& ctx,const std::string& target,const Json&
     require(matchingBodies==1,"Expected a single collider for the selected source asset");
 }
 
+void checkCollisionBatch(const std::filesystem::path& config) {
+    Json q; std::ifstream(config)>>q;
+    const auto root=config.parent_path();
+    const auto project=root/q.at("project").get<std::string>();
+    const auto level=root/q.at("level").get<std::string>();
+    auto context=EditorContext::openProject(project,level);
+    auto args=q.at("selection");
+    args["path"]=(root/q.at("source").get<std::string>()).u8string();
+    const auto before=context->levelDocument();
+    Json result;
+    {
+        EditorSession session(context);
+        const auto preview=run(session,"scene.collision-preview",args);
+        require(context->levelDocument()==before,"Preview mutated the level");
+        write(root/"preview.json",preview);
+        require(preview.at("members").size()==q.at("members").get<std::size_t>(),"Incomplete batch");
+        require(preview.at("changes").get<unsigned>()>0,"Expected qualified bindings");
+        result=run(session,"scene.collision-apply",args);
+        require(result.at("members")==preview.at("members"),"Applied selection differs from preview");
+        auto expected=before;
+        const auto after=context->levelDocument();
+        for (const auto& row:result.at("members")) {
+            if (row.at("status")!="bind") continue;
+            auto nodeId=row.at("node").get<std::string>();
+            auto findNode=[&](auto& levelDoc)->auto& {
+                return *std::find_if(levelDoc.at("nodes").begin(),levelDoc.at("nodes").end(),[&](const Json& n){return n.at("id")==nodeId;});};
+            const auto body=findNode(after).at("components").at("azure.rigid-body");
+            require(body.at("data").at("mesh")==row.at("model"),"Automatic body mesh differs from source");
+            findNode(expected)["components"]["azure.rigid-body"]=body;
+            expected["sceneImports"][q.at("package").get<std::string>()]["baseline"][nodeId]["components"]["azure.rigid-body"]=body;
+        }
+        require(expected==after,"Batch changed unrelated local state");
+        run(session,"document.save");
+    }
+    context.reset();
+    context=EditorContext::openProject(project,level);
+    EditorSession reopened(context);
+    const auto saved=context->levelDocument();
+    require(run(reopened,"scene.collision-apply",args).at("changes")==0 && context->levelDocument()==saved,"Reopened batch is not idempotent");
+    write(root/"result.json",result);
+    for (const auto& probe:q.at("probes")) {
+        const auto id=probe.at("node").get<std::string>();
+        require(checkGeometry(*context,id,probe),"Representative geometry check failed");
+    }
+}
 void importSource(EditorSession& session,const std::string& path,bool asynchronous) {
     if (asynchronous) {
         run(session,"scene.import-start",{{"path",path}});
@@ -241,6 +286,7 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 }
 int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
  if (argc==3) {
+     if (std::string_view(argv[1])=="--collision-batch") {checkCollisionBatch(std::filesystem::absolute(argv[2]));return 0;}
      const std::map<std::string,ProjectCheck> modes{{"--project-sync",ProjectCheck::SyncImport},
          {"--project-async",ProjectCheck::AsyncImport},{"--project-readback",ProjectCheck::SavedLevel}};
      const auto mode=modes.find(argv[1]);
@@ -311,6 +357,43 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
   require(components.at(ids.at("proxy").get<std::string>()).at("azure.rigid-body").at("data").at("mesh")=="assets:/rigid.gltf","Explicit mesh binding takes precedence");
   for(const auto key:{"ignored","right","morph","movingChild"})require(!components.at(ids.at(key).get<std::string>()).contains("azure.rigid-body"),"Layer and node filtering excludes automatic collision");
   const auto saved=context->documentContent();
+  auto marked=input;
+  marked["collisionImport"].erase("includeLayers");
+  marked["collisionImport"]["includeRoots"]={"root","moving"};
+  marked["collisionImport"]["coveredNodes"]={"morph"};
+  write(source,marked);
+  const Json selection={{"path",source.u8string()}};
+  auto preview=run(session,"scene.collision-preview",selection);
+  require(context->documentContent()==saved && preview.at("changes")==1,"Preview should select only the unbound rigid instance");
+  require(preview.at("summary").at("covered").at("instances")==1,"Covered mesh lost its reason");
+  auto invalidSelection=selection;
+  invalidSelection["nodes"]={"right","absent"};
+  require(!session.edit("scene.collision-apply",invalidSelection) && context->documentContent()==saved,
+          "An invalid batch member must roll back every binding");
+  {
+      EditTransaction local(*context);
+      auto& edited=local.candidate();
+      const auto& nodes=edited.scene().nodes;
+      const auto it=std::find_if(nodes.begin(),nodes.end(),[&](const SceneNode& n){return n.id==ids.at("left");});
+      require(it!=nodes.end(),"Missing local edit target");
+      const auto index=static_cast<std::size_t>(it-nodes.begin());
+      edited.selectNode(index);
+      edited.removeGameplayComponent("azure.rigid-body");
+      const auto beforeConflict=edited.documentContent();
+      auto blocked=SceneImportService::collisionBindings(edited,selection,false);
+      require(blocked.at("summary").at("conflict").at("instances")==1,"Deleted local body was not reported");
+      bool rejected=false;
+      try { SceneImportService::collisionBindings(edited,selection,true); } catch(const EditRejection&) { rejected=true; }
+      require(rejected && beforeConflict==edited.documentContent(),"A conflicting body must block unrelated writes");
+      edited.removeNode(index);
+      auto missing=SceneImportService::collisionBindings(edited,selection,false);
+      require(missing.at("summary").at("deletedOrUnmapped").at("instances")==1,"Deleted draw must remain absent");
+  }
+  run(session,"scene.collision-apply",selection);
+  require(run(session,"scene.collision-preview",selection).at("changes")==0,"Repeated batch must be empty");
+  run(session,"history.undo");
+  require(context->documentContent()==saved,"Undo must restore local nodes and import baseline");
+  write(source,input);
   run(session,"scene.import",{{"path",source.u8string()}});
   require(context->documentContent()==saved,"Repeating collision import preserves components and mappings");
   auto invalidProxy=input;
