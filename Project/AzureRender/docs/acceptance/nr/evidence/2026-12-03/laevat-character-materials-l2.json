@@ -1,0 +1,189 @@
+{
+  "level": "L2",
+  "baselineCommit": "8d336ac8a5e405873c0dd8230328d20c297b1782",
+  "configuration": "Release",
+  "run": "20261203-085223-laevat-character-persistent-materials-l2-4f984b",
+  "batch": 3910,
+  "batchSeconds": 94.172,
+  "playerSha256": "88906fe44263dba46b10378848d91300f52ea558a144ab746a2351860675f1ce",
+  "width": 960,
+  "height": 540,
+  "fixedHz": 60,
+  "inputs": {
+    "sourceRun": "20261203-081647-laevat-face-sdf-persistent-assembly-3cae70",
+    "sceneSha256": "2068312d6d6c20d4e515fbb43e233cd9fbf8f96f51b1441caf7fa8eef5c3c3b3",
+    "routeSha256": "09450721a6e9c1d59d4bdf3b6d3407e17f22a227f9982d6b9eb0a7b51e235fe1",
+    "boundCharacterSlots": 14,
+    "faceSdfNode": "Bip001_Head",
+    "faceSdfTextureId": "51aead21-b84f-5607-9afe-aa15be857e25"
+  },
+  "animation": {
+    "frames": 515,
+    "actions": 109,
+    "reopenFrames": [
+      391
+    ],
+    "finalIdleWeight": 1.0,
+    "clips": [
+      {
+        "clip": 9,
+        "name": "a_actor_laevat_idle_loop_closed",
+        "headChannels": [
+          "rotation",
+          "scale",
+          "translation"
+        ]
+      },
+      {
+        "clip": 7,
+        "name": "a_actor_lady_walk_loop_closed",
+        "headChannels": [
+          "rotation",
+          "scale",
+          "translation"
+        ]
+      },
+      {
+        "clip": 8,
+        "name": "a_actor_lady_run_loop_closed",
+        "headChannels": [
+          "rotation",
+          "scale",
+          "translation"
+        ]
+      }
+    ],
+    "phases": [
+      {
+        "phase": "idle",
+        "first": 2,
+        "last": 28,
+        "clip": 9,
+        "medianSpeed": 0.0,
+        "peakWeight": 1.0
+      },
+      {
+        "phase": "walk",
+        "first": 66,
+        "last": 110,
+        "clip": 7,
+        "medianSpeed": 1.2000000476837158,
+        "peakWeight": 0.9999839067459106
+      },
+      {
+        "phase": "sprint",
+        "first": 155,
+        "last": 210,
+        "clip": 8,
+        "medianSpeed": 3.0,
+        "peakWeight": 0.9999646544456482
+      },
+      {
+        "phase": "release",
+        "first": 258,
+        "last": 268,
+        "clip": 9,
+        "medianSpeed": 0.0,
+        "peakWeight": 0.9250450730323792
+      },
+      {
+        "phase": "finalIdle",
+        "first": 500,
+        "last": 515,
+        "clip": 9,
+        "medianSpeed": 0.0,
+        "peakWeight": 1.0
+      }
+    ]
+  },
+  "fixed10401": {
+    "frame": 10401,
+    "dimensions": [
+      2560,
+      1440
+    ],
+    "reusedFixedFrameSha256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "sourceReferenceSha256": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5",
+    "changedPixels": 19,
+    "outsideFaceChanged": 0,
+    "irisChanged": 0,
+    "mouthErrors": [
+      [
+        41,
+        32
+      ],
+      [
+        6,
+        9
+      ]
+    ]
+  },
+  "followKeyframes": [
+    {
+      "frame": 20,
+      "sha256": "c14177ae2b353f088101d9c4fb8e729d3565e92f9de26c2ddcab18dd6c370202",
+      "referenceSha256": "c14177ae2b353f088101d9c4fb8e729d3565e92f9de26c2ddcab18dd6c370202",
+      "referencePlayerSha256": "effeca848c781289368a34f4a56b3992fcddbf4807051438b711d6770454d02b",
+      "samePlayer": false,
+      "changedPixels": 0,
+      "peakRgbCode": 0
+    },
+    {
+      "frame": 140,
+      "sha256": "81fa28845585b38dc207e537cfc54ad708ab267c559122590005bf535986fd87"
+    },
+    {
+      "frame": 438,
+      "sha256": "9d6e9f3ee949c8f7a42a8e86da97e94cc485f78bf3b5d9d07bedb2e325368c2f",
+      "referenceSha256": "9d6e9f3ee949c8f7a42a8e86da97e94cc485f78bf3b5d9d07bedb2e325368c2f",
+      "referencePlayerSha256": "c65865481400e4a7590a1a0fc21d207c1934140ffe27a4e8027bdd71f7baad30",
+      "samePlayer": false,
+      "changedPixels": 0,
+      "peakRgbCode": 0
+    },
+    {
+      "frame": 478,
+      "sha256": "efd73ff83f8ccfc220ac88c2da4c5b0b59cb1cee84a1e7349a7afac34012d586",
+      "referenceSha256": "efd73ff83f8ccfc220ac88c2da4c5b0b59cb1cee84a1e7349a7afac34012d586",
+      "referencePlayerSha256": "c65865481400e4a7590a1a0fc21d207c1934140ffe27a4e8027bdd71f7baad30",
+      "samePlayer": false,
+      "changedPixels": 0,
+      "peakRgbCode": 0
+    },
+    {
+      "frame": 510,
+      "sha256": "e40120afa3b32895b380ce02924ca6cc958b46f8177f9f8befc591db881df1d9",
+      "referenceSha256": "e40120afa3b32895b380ce02924ca6cc958b46f8177f9f8befc591db881df1d9",
+      "referencePlayerSha256": "c65865481400e4a7590a1a0fc21d207c1934140ffe27a4e8027bdd71f7baad30",
+      "samePlayer": false,
+      "changedPixels": 0,
+      "peakRgbCode": 0
+    }
+  ],
+  "crossPlayerTraceDifferentFrames": {
+    "camera": 291,
+    "target": 296,
+    "cameraObstructed": 160,
+    "characters": 295,
+    "animations": 359,
+    "levelRevision": 0,
+    "focused": 0
+  },
+  "frameTiming": {
+    "frames": 515,
+    "medianMs": 9.007024,
+    "p95Ms": 13.0123616,
+    "basis": "steady GPU frames 2–515; 1080p route performance referenced separately",
+    "atriumEvidence": "atrium-joint-production-l2.json"
+  },
+  "unload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "storage": {
+    "reusedCacheFiles": 823,
+    "reusedCacheBytes": 1432472457,
+    "exclusiveBytes": 12930442,
+    "sharedVulkanCacheGrowthBytes": 26712859
+  }
+}

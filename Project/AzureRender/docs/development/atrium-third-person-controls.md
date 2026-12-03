@@ -119,6 +119,7 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --materi
 离线核对使用实际模型的命名节点、场景绑定和项目内的纹理。四份材质的解析结果一致，24 帧动画采样一致。
 两次播放器构建的第 20 帧差异为 89 个像素，最大差量为 2 色阶，差量归因待定。
 材质集的关卡、纹理绑定与真实画面见[联合验收收据](../acceptance/nr/evidence/2026-12-03/laevat-character-persistent-material-set.json)。
+完整原生动作、近景关键帧和固定机位记录见[联合角色材质与原生动作验收](../acceptance/nr/laevat-character-materials-l2.md)。
 
 `--asset-source` 按同一挂载结构安装私有资产及其 `.azmeta` 侧车。脸部材质通过纹理 UUID 读取九级 DDS，头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
 
