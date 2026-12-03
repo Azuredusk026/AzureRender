@@ -3,6 +3,27 @@
 #include <limits>
 using namespace azurerender;
 int main(){
+    AssetMaterial glass;
+    glass.materialClass=AssetMaterialClass::Generic;
+    glass.alphaMode=AssetAlphaMode::Blend;
+    glass.materialFeatures=MaterialFeatureSceneRefraction;
+    if(!earlyRefractionMaterial(glass))return 50;
+    glass.materialFeatures|=MaterialFeatureEmissiveMask;
+    if(!earlyRefractionMaterial(glass))return 51;
+    for(unsigned bit=0;bit<32;++bit){
+        const auto feature=1U<<bit;
+        if(glass.materialFeatures&feature)continue;
+        auto extra=glass;extra.materialFeatures|=feature;
+        if(earlyRefractionMaterial(extra))return 52;
+    }
+    auto other=glass;other.materialFeatures=MaterialFeatureEmissiveMask;
+    if(earlyRefractionMaterial(other))return 53;
+    other=glass;other.blendDepth.present=true;
+    if(earlyRefractionMaterial(other))return 54;
+    other=glass;other.alphaMode=AssetAlphaMode::Mask;
+    if(earlyRefractionMaterial(other))return 55;
+    other=glass;other.colorAdjustment.present=true;
+    if(earlyRefractionMaterial(other))return 56;
     if(integralMaterialProgram("/resources_integral/shaders/mesh.frag.spv"))return 30;
     if(integralMaterialProgram(R"(D:\resources_integral\shaders\mesh.frag.spv)"))return 31;
     if(!integralMaterialProgram("/shaders/mesh_integral_object_bindless_clipmap_field.frag.spv"))return 32;

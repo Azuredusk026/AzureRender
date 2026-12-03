@@ -70,8 +70,10 @@ inline bool extendedMaterialLighting(const AssetMaterial& material) noexcept {
             ||material.nprDiffuse.rimResponse==AssetMaterial::NprDiffuse::RimResponse::FaceMasked));
 }
 inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
+    // Emission changes radiance only. Keep every other feature opt-in.
     return material.materialClass == AssetMaterialClass::Generic && material.alphaMode == AssetAlphaMode::Blend
-        && material.materialFeatures == MaterialFeatureSceneRefraction && !material.blendDepth.present
+        && (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction
+        && !material.blendDepth.present
         && !material.unlitTextureLayers.present && !material.coverageTexture.present && !extendedMaterialLighting(material);
 }
 inline std::string sceneFragmentVariant(std::string file,bool multisampled,bool clipmap,bool field=false,bool lighting=false,bool coverage=false,bool earlyDepth=false){

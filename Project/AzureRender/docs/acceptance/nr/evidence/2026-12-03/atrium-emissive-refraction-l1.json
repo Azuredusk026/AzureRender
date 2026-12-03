@@ -1,0 +1,108 @@
+{
+  "window": 115,
+  "base": "ff68f40",
+  "level": "L1",
+  "run": "20261203-143342-atrium-emissive-glass-l1-59e8c3",
+  "dispatchSeconds": {
+    "4013": 7.063,
+    "4014": 72.922
+  },
+  "frames": 24,
+  "imports": {
+    "source": 3985,
+    "inputs": [
+      "content-back/details/native-d89475fd3f676595.glb",
+      "content-central/mesh-45f0d8f79eda5688.glb",
+      "content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "content-central/mesh-c2d1be0fc7e5b5b6.glb",
+      "content-central/mesh-d4edcafbfc645791.glb",
+      "content-upper/mesh-0a4d1d1676cc72b6.glb"
+    ],
+    "entry": "loadGltfAsset",
+    "flags": "0x408",
+    "features": [
+      "scene-refraction",
+      "emissive-mask"
+    ],
+    "emissiveStrength": 1,
+    "materialClass": "generic",
+    "alphaMode": "BLEND",
+    "blendDepth": false,
+    "unlitTextureLayers": false,
+    "independentCoverage": false,
+    "extendedLighting": false,
+    "referenceStencil": "ordinary",
+    "eligibleBefore": 0,
+    "eligibleAfter": 6,
+    "raw": [
+      "inputs.json",
+      "red.log",
+      "green.log"
+    ]
+  },
+  "policyTest": "MaterialPipelinePolicyTests 对纯折射、带发光的折射、逐个附加其余 30 位，以及显式深度、遮罩和扩展光照进行核对。",
+  "player": {
+    "gpu": "RTX 4060 Laptop",
+    "extent": [
+      384,
+      384
+    ],
+    "productionGlb": "mesh-45f0d8f79eda5688.glb",
+    "shader": "mesh_object_bindless_early.frag.spv",
+    "strictFloat32": true,
+    "selectedSpirvSha256": "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+    "state": "EarlyFragmentTests, LESS, single sample, blend, no depth write, depth bias or stencil",
+    "sideEffects": "绑定程序无深度导出、样本掩码、模板导出、图像写入或原子指令。",
+    "validationLayer": false,
+    "unloadBuffersImages": [
+      0,
+      0
+    ]
+  },
+  "comparison": "同一 Player 经 materialLightingPipeline 选中早测句柄。A 在绑定时换回同朝向参考管线，B 保留原绑定。每组两轮 ABBA，warmAB 为末轮绘制均值，单位毫秒。实际 GLB 只调整节点变换。公共 glTF 使用独立发光折射材质。",
+  "checks": {
+    "perFrameSamples": 36672,
+    "method": "顶部两行校准 256 级传输，其余每个 2×2 块比对左上像素的线性 RGBA16F 与采样深度 float32。",
+    "differentHdrPixels": 0,
+    "differentDepthPixels": 0
+  },
+  "cases": {
+    "covered": {
+      "invocationsAB": [
+        131126,
+        73034
+      ],
+      "passed": 73034,
+      "warmAB": [
+        0.257536,
+        0.175104
+      ],
+      "hdrDepthSha256": "1294850a4a48621e84f48592b185bd22f7ffa3f6d3093543515c264d6668ade7"
+    },
+    "public": {
+      "invocationsAB": [
+        60516,
+        38268
+      ],
+      "passed": 38268,
+      "warmAB": [
+        0.019456,
+        0.012288
+      ],
+      "hdrDepthSha256": "79c200a596472ae54b39804ba76c58fed6a6c5941454767560b33b29d686f5ac"
+    },
+    "visible": {
+      "invocationsAB": [
+        131126,
+        131126
+      ],
+      "passed": 131126,
+      "warmAB": [
+        0.054272,
+        0.054272
+      ],
+      "hdrDepthSha256": "6e3719dadd4fdc3bfcbce885c2c66cca1f5f2548896f76fc9fbc85b06ad1de30"
+    }
+  },
+  "limits": "夹具采用严格浮点着色器。实际中庭还启用独立遮罩、辐照度与探针场。当前 1080p 基线沿用 3985，GPU P95 为 26.9486 ms，480/480 帧超出 16.6 ms。"
+}
