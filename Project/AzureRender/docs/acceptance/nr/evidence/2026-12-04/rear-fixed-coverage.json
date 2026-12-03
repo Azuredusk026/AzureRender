@@ -3,6 +3,7 @@
  "base": "1c094ef67b542c72a0d83191aa992a934644764f",
  "run": "build/runs/20261204-062347-physics214-fixed-reach-a81433",
  "priorReceipt": "rear-face-coverage.json",
+ "clearanceFollowup": "rear-clearance-coverage.json",
  "controls": {
   "project": "build/runs/20261204-062347-physics214-fixed-reach-a81433/atrium/playable.azureproject",
   "rollback": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/atrium/playable.azureproject",
