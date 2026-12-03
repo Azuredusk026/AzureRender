@@ -1,0 +1,55 @@
+{
+  "window": 145,
+  "reusedWindow": 138,
+  "level": "L2",
+  "result": "passed",
+  "testedCommit": "d8292bbe13c941eb7f0305311a5cbed441018196",
+  "reviewBase": "325f37f33f335a5155c92763060577b1d901558d",
+  "playerSha256": "ef9258ba94f4aebfd16850d4735bf4712c6b3e32438c3335e3b2d88a6cff377c",
+  "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "capture": {"width": 256, "height": 256, "fps": 30},
+  "managedRun": "build/runs/20261203-180657-laevat-mixed-hot-cache-l2-564fa7",
+  "reusedVulkanEvidence": {
+    "managedRun": "build/runs/20261203-170126-laevat-object-shadow-skinning-l2-f6881d",
+    "shadowOnlyFrames": 12,
+    "mixedSceneSameSkinnedBufferFrames": 12,
+    "skinningDispatchesPerRigPerFrame": 1,
+    "batches": [4048, 4049, 4050]
+  },
+  "batches": [
+    {"id": 4062, "seconds": 1.219, "result": "受管脚本未写入有效内容，首批在启动 Player 前退出。"},
+    {"id": 4063, "seconds": 13.625, "result": "混合场景完成 12 帧并正常退出。"}
+  ],
+  "totalBatchSeconds": 14.844,
+  "maximumBatchSeconds": 90,
+  "mixedReplay": {
+    "frames": 12,
+    "framesMatchingPriorGfxreconstruct": 12,
+    "exitCode": 0,
+    "preparedSkinningDispatches": 1,
+    "preparedSkinningVertices": 649,
+    "objectShadowPages": 1,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  },
+  "pipelineCache": {
+    "requests": 64,
+    "hits": 64,
+    "feedback": 64,
+    "state": "retained",
+    "bytesWritten": 0,
+    "seedAndFinalSha256": "3addbff02139eb84e709460638f34067b0211b3b72506d957295bd67c4fff736"
+  },
+  "storage": {
+    "highestSampledPrivateBytesDuringReplay": 115337079,
+    "privateBytesAfterBatch": 115340257,
+    "copiedCacheBytes": 115109066,
+    "hostCopyBytes": 0,
+    "maximumReplacementBytes": 134217728,
+    "nonCacheReserveBytes": 33554432,
+    "conservativePeakBytes": 282881226,
+    "plannedLimitBytes": 283115520,
+    "hardLimitBytes": 335544320
+  }
+}

@@ -54,6 +54,7 @@ NPR 材质通过 `characterVisibility: "object-shadow"` 消费。
 仅由图集使用的实例也生成当帧蒙皮顶点。
 主视图与图集共享同一实例的蒙皮结果。
 录制检查覆盖[原创角色的三种实例状态](../acceptance/nr/evidence/2026-12-03/object-shadow-skinning-l1.json)。
+生产回放覆盖[单角色及静态道具组合](../acceptance/nr/evidence/2026-12-03/object-shadow-skinning-l2.json)。
 
 当前帧槽退休后，宿主更新实例索引和对象记录。
 录制快照保留投影矩阵与分区身份。
