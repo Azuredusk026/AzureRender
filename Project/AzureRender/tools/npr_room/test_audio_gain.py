@@ -257,6 +257,82 @@ def replay_cold(player, prior, resources, output):
     return result
 
 
+def replay_live_room(player, project, resources, output):
+    from test_story_player import slot, wait_for_slot
+
+    output.mkdir()
+    profile = output / "profile"
+    sessions = []
+    music_volume = 50
+    saved_countup = None
+
+    for index, extent in enumerate(((1280, 720), (1280, 720), (1280, 800), (1920, 1080))):
+        phase = output / ("seed" if index == 0 else f"cold-{extent[0]}x{extent[1]}")
+        control = {}
+
+        def ready(window, call):
+            state_at(control, extent)(window, call)
+            assert process_image(window.pid).samefile(player)
+            framebuffer = json.loads(call("query", name="render.sampling"))["outputExtent"]
+            assert framebuffer == list(extent), framebuffer
+            control["framebuffer"] = framebuffer
+
+        def starts():
+            return query_state(control["call"])["audioStarts"]
+
+        with playing(player, project, resources, profile, phase, on_ready=ready,
+                     player_args=("--width", str(extent[0]), "--height", str(extent[1]),
+                                  "--fixed-frame-step")) as (click, *_):
+            recovered = None
+            if saved_countup is None:
+                click("timer-mode-button")
+            else:
+                assert starts() == 0, "Cold room should start with music paused and timer idle"
+                assert preferences(profile) == [1, False, music_volume, False, False, False]
+                recovered = wait_for_slot(profile, "countup-session",
+                                          lambda value: value == [1, 0, saved_countup], 8)
+            assert slot(profile, "timer-mode") == [1, 1]
+            baseline = starts()
+
+            click("music-toggle")
+            click("music-play")
+            assert starts() == baseline + 1, "Music playback must start one source"
+            click("music-quiet" if music_volume == 50 else "music-loud")
+            music_volume = 45 if music_volume == 50 else 50
+            assert preferences(profile) == [1, True, music_volume, False, False, False]
+            assert starts() == baseline + 1, "Music volume changes must preserve the source"
+            click("music-toggle")
+
+            click("timer-toggle-button")
+            assert starts() == baseline + 2, "Starting the timer must play one independent cue"
+            control["call"]("wait-frames", frames=80)
+            click("timer-toggle-button")
+            assert starts() == baseline + 3, "Pausing the timer must play one independent cue"
+            checkpoint = wait_for_slot(profile, "countup-session",
+                                       lambda value: value[0] == 1 and value[1] > 0, 8)
+            saved_countup = checkpoint[1]
+
+            click("music-toggle")
+            click("music-play")
+            assert preferences(profile) == [1, False, music_volume, False, False, False]
+            assert starts() == baseline + 3, "Pausing music must preserve the playback instance"
+
+        log = (phase / "stderr.log").read_text(encoding="utf-8")
+        for asset in ("original-room-01.wav", "timer-start.wav", "timer-finish.wav"):
+            assert any("Decoded source:" in line and asset in line for line in log.splitlines()), asset
+        sessions.append({"stage": phase.name, "pid": control["pid"], "client": control["extent"],
+                         "framebuffer": control["framebuffer"], "recoveredCountup": recovered,
+                         "savedCountup": checkpoint, "savedMusic": preferences(profile),
+                         "musicStarts": 1, "timerCueStarts": 2, "cleanExit": True})
+
+    assert len({session["pid"] for session in sessions}) == len(sessions)
+    with player.open("rb") as program:
+        digest = hashlib.file_digest(program, "sha256").hexdigest()
+    result = {"playerSHA256": digest, "project": str(project), "sessions": sessions}
+    write_json(output / "replay.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("player", "resource-root", "output"):
@@ -264,9 +340,14 @@ if __name__ == "__main__":
     input_source = parser.add_mutually_exclusive_group(required=True)
     input_source.add_argument("--project", type=Path)
     input_source.add_argument("--cold-room-from", type=Path, help="Replay and profile directory from an existing room run")
+    parser.add_argument("--live-room", action="store_true", help="Replay music and timer audio in the project in place")
     args = parser.parse_args()
     player, resources, output = (value.resolve() for value in (args.player, args.resource_root, args.output))
-    if args.cold_room_from:
+    if args.live_room:
+        if args.project is None:
+            parser.error("--live-room requires --project")
+        result = replay_live_room(player, args.project.resolve(), resources, output)
+    elif args.cold_room_from:
         result = replay_cold(player, args.cold_room_from.resolve(), resources, output)
     else:
         result = replay(player, args.project.resolve(), resources, output)

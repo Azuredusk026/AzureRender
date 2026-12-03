@@ -40,6 +40,19 @@ python -B tools/npr_room/test_audio_gain.py --player $player --project examples/
 python -B tools/npr_room/test_audio_gain.py --player $player --cold-room-from $priorReplay --resource-root $resources --output $replay
 ```
 
+## 正式房间音乐与计时提示音
+
+Player 从正式房间描述符启动，使用独立测试档案。
+在三档窗口冷开后，通过 RmlUi 操作音乐音量和正计时。
+每档恢复上轮音乐偏好和一秒计时检查点。
+计时开始和暂停各播放一次提示音。[实景收据](evidence/2026-12-04/room-live-audio-l2.json)
+
+从引擎根目录调用正式房间入口。
+
+```powershell
+python -B tools/npr_room/test_audio_gain.py --live-room --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay
+```
+
 ## 独立 Player 回放
 
 共享队列任务 1696 使用 Recovery 的 Aqua Room 和 ChilDream。Player 启动两次流式音源，第一首暂停在约 0.06 秒，暂停期间将音量从 50% 调为 25%。恢复后采样位置前进至约 0.09 秒，再停止并替换为第二首。退出释放所有缓冲区与图像。

@@ -1,0 +1,172 @@
+{
+  "level": "L2",
+  "window": 168,
+  "baseline": "2071dd2c9ed6580186a8b09412c651c30a6c34e5",
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "managedRun": "20261204-004319-ui168-live-room-audio-52fe59",
+  "dispatch": {
+    "id": 4112,
+    "seconds": 54.219,
+    "estimateSeconds": 120
+  },
+  "projectMode": "Opened directly at the tracked project descriptor",
+  "runtimeMode": "Fixed frame step with production RmlUi pointer validation events",
+  "projectCommitEvidence": {
+    "gainFade": "0a57762",
+    "dualMixFixture": "b2a50a7"
+  },
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "project": "D:\\Projects\\FYP\\Project\\AzureRender\\examples\\npr-room\\project.azureproject",
+  "sessions": [
+    {
+      "stage": "seed",
+      "pid": 30120,
+      "client": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "recoveredCountup": null,
+      "savedCountup": [
+        1,
+        1,
+        0
+      ],
+      "savedMusic": [
+        1,
+        false,
+        45,
+        false,
+        false,
+        false
+      ],
+      "musicStarts": 1,
+      "timerCueStarts": 2,
+      "cleanExit": true
+    },
+    {
+      "stage": "cold-1280x720",
+      "pid": 33276,
+      "client": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "recoveredCountup": [
+        1,
+        0,
+        1
+      ],
+      "savedCountup": [
+        1,
+        1,
+        1
+      ],
+      "savedMusic": [
+        1,
+        false,
+        50,
+        false,
+        false,
+        false
+      ],
+      "musicStarts": 1,
+      "timerCueStarts": 2,
+      "cleanExit": true
+    },
+    {
+      "stage": "cold-1280x800",
+      "pid": 32304,
+      "client": [
+        1280,
+        800
+      ],
+      "framebuffer": [
+        1280,
+        800
+      ],
+      "recoveredCountup": [
+        1,
+        0,
+        1
+      ],
+      "savedCountup": [
+        1,
+        1,
+        1
+      ],
+      "savedMusic": [
+        1,
+        false,
+        45,
+        false,
+        false,
+        false
+      ],
+      "musicStarts": 1,
+      "timerCueStarts": 2,
+      "cleanExit": true
+    },
+    {
+      "stage": "cold-1920x1080",
+      "pid": 22616,
+      "client": [
+        1920,
+        1080
+      ],
+      "framebuffer": [
+        1920,
+        1080
+      ],
+      "recoveredCountup": [
+        1,
+        0,
+        1
+      ],
+      "savedCountup": [
+        1,
+        1,
+        1
+      ],
+      "savedMusic": [
+        1,
+        false,
+        50,
+        false,
+        false,
+        false
+      ],
+      "musicStarts": 1,
+      "timerCueStarts": 2,
+      "cleanExit": true
+    }
+  ],
+  "cachePoolDeltaBytes": 0,
+  "projectCacheDeltaBytes": 429596,
+  "cacheSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+  "warmCacheBytes": [
+    38257829,
+    38257829,
+    38257829,
+    38257829
+  ],
+  "managedBytes": 108841,
+  "inputSHA256": {
+    "project.azureproject": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "assets/room.azurelevel": "5c34b8a3afc0b8dd487358810602cfb4a7cd87d0af17f8da8469626f4f263713",
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "assets/music.lua": "7712ace965a83abc155dd1f3bcfb30095ae06c73325045ded96a3fc7d275a06f",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/music/original-room-01.wav": "21f75ef2d06ea3b538a021afb8794c35342223ba6e8afb0ef6ccedd0764f1051",
+    "assets/cues/timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a",
+    "assets/cues/timer-finish.wav": "c03f67715342b4c0ba1d65ae3c405053ba4409b0eca0820865cfdea560ddc67d",
+    "assets/room-character-motion.json": "5185bd35b0c44fd301e5b190e238dab3d5e66cf12a7ef20cc9899af1cddb7e32"
+  },
+  "playerVersion": "0.1.0-rc1"
+}
