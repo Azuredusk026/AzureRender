@@ -164,7 +164,10 @@ Player 回放通过 `AZURE_RENDER_POSE_TRACE` 采集眼骨矩阵和局部旋转�
 渲染依次采样基础片段和声明的局部骨骼层，再处理表达姿态与运行时骨修正。
 Player 和编辑器骨架预览使用这一采样顺序。
 
-统一房间的 `room-character-motion.json` 使用项目自有骨架。开关窗时，左臂层覆盖已选骨骼，呼吸层在胸和头部叠加持续的局部旋转。
+统一房间的 `room-character-motion.json` 使用项目自有骨架。
+进入 `reach-window` 时，左臂层从片段起点采样。
+关窗沿用左臂层的当前相位，呼吸层持续叠加胸和头部的局部旋转。
+[房间入态重启回放](../acceptance/npr-room/evidence/2026-12-04/room-layer-entry-restart-l2.json)记录逐帧姿态、椅窗时序和资源释放。
 [统一房间片段层 L1 收据](../acceptance/npr-room/evidence/2026-12-03/room-masked-clip-layer-l1.json) 记录正式关卡的运行时采样、模型遮罩检查和受影响的编辑器编译目标。
 [统一房间叠加层 L1 收据](../acceptance/npr-room/evidence/2026-12-03/room-additive-clip-layer-l1.json) 记录开关窗时的呼吸层相位和参考帧夹具。
 [片段层重启 L1 收据](../acceptance/npr-room/evidence/2026-12-03/animation-layer-restart-l1.json)记录机务员、阀门和双层时钟的定向验收。

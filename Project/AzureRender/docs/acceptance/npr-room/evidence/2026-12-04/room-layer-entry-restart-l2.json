@@ -1,0 +1,146 @@
+{
+  "window": 173,
+  "level": "L2",
+  "baseline": "d745b9104529f339f04441d80c9b3b3b4152971c",
+  "project": "examples/npr-room/project.azureproject",
+  "scope": "Authored Room layer graph through normal Player project startup and input replay",
+  "managedRun": "20261204-004131-room173-layer-entry-restart-l2-3de937",
+  "reuse": {
+    "playerRun": "20261203-231047-room164-eye-gaze-player-l2-11aaa7",
+    "cacheRun": "20261203-222929-room152-layer-replay-l2-6f25ee",
+    "shaderCount": 999,
+    "shaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347"
+  },
+  "compiledTargets": 0,
+  "checkedInputSHA256": {
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "seedCache": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "roomProject": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "roomLevel": "5c34b8a3afc0b8dd487358810602cfb4a7cd87d0af17f8da8469626f4f263713",
+    "roomRig": "55e376f6180ce5f35481681af2aec1287333ae1832d871f879b94fdf20db6e15",
+    "roomMotion": "5185bd35b0c44fd301e5b190e238dab3d5e66cf12a7ef20cc9899af1cddb7e32",
+    "roomWindowScript": "6abf454e22e5750d31cb5ea625911dbe50c5f0c7dfcdd1575bc2ef1f296ee484",
+    "baseReplay": "2889d5c5e8724935709de90e441a46e1b74f83a489543f0d879e44416da6bf3d"
+  },
+  "testToolSHA256": "a2a7a3e40b8259e4e73fecd685e919695f5deaa77937b3d6206700e476f08d99",
+  "assetManifestSHA256": "29a893c72e279300c62f2c8dae85f31bb667b63fd3a34f61a06c155f2d45348f",
+  "dispatches": [
+    {
+      "id": 4111,
+      "task": "room173-layer-entry-restart-l2",
+      "state": "succeeded",
+      "seconds": 18.032
+    }
+  ],
+  "dispatchSeconds": 18.032,
+  "budget": {
+    "plannedBytes": 83886080,
+    "maximumBytes": 134217728,
+    "beforeSealBytes": 43755855
+  },
+  "measurements": {
+    "actionSHA256": "e3add74253b941bfaf9de369cf12504c539db6db2940a3cde5882d25738209c1",
+    "actorClips": [
+      0,
+      2,
+      0,
+      3,
+      0,
+      2,
+      0
+    ],
+    "armPhaseMaxErrorDegrees": 4.829673078902933e-06,
+    "cacheHits": 84,
+    "cacheLoadedBytes": 40815441,
+    "cacheProfile": "a88989ad5da215ff",
+    "cacheSeedSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cacheWriteState": "retained",
+    "chairClips": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0
+    ],
+    "cleanAllocatorExit": true,
+    "comparisonFrames": 141,
+    "continuousBreathingMaxErrorDegrees": 2.4148365394514667e-06,
+    "cues": [
+      {
+        "actor": 174,
+        "actorIdle": 221,
+        "chair": 188,
+        "sash": 188,
+        "sashSettled": 213
+      },
+      {
+        "actor": 250,
+        "actorIdle": 297,
+        "chair": 264,
+        "sash": 264,
+        "sashSettled": 289
+      },
+      {
+        "actor": 318,
+        "actorIdle": 365,
+        "chair": 332,
+        "sash": 332,
+        "sashSettled": 357
+      }
+    ],
+    "entryArmAngleDifferenceDegrees": 1.7075472925031877e-06,
+    "entryArmRotations": [
+      [
+        -0.01013556495308876,
+        0.0,
+        0.0,
+        0.9999486804008484
+      ],
+      [
+        -0.01013556495308876,
+        0.0,
+        0.0,
+        0.9999486804008484
+      ]
+    ],
+    "freeRunningEntryDifferenceDegrees": 17.36882839804444,
+    "levelVisits": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel",
+      "assets:/room.azurelevel"
+    ],
+    "openEntryPoseFrames": [
+      8,
+      152
+    ],
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "poseFrames": 255,
+    "poseTraceSHA256": "28a6daf55fa69dbb61bedb5ddca69ed9786cbe024d4c6b92d6ce327af0c094f9",
+    "privateCacheSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "renderedFrames": 420,
+    "replayDelayedFrames": 162,
+    "replayedActions": 23,
+    "runtimeReportSHA256": "7412445fd06910a10567e70437b9b9d679ae4c252ceafe2656131225fa99f1f4",
+    "sashClips": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      1,
+      2
+    ]
+  },
+  "nextGap": {
+    "scope": "Camera-relative gaze target conversion through the public project scripting interface",
+    "acceptance": "Verify the active camera and a rotated, scaled actor resolve the same model-space point",
+    "roomInput": "Two independently rotatable eye nodes are required for ocular gaze in the authored rig",
+    "currentRoomMode": "Authored v1 head pose after the sash action"
+  }
+}
