@@ -1,0 +1,104 @@
+{
+  "level": "L1",
+  "window": 77,
+  "baseline": "d29a146d91b67f08decb1da9151446fa8af62274",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "playerSHA256": "6dde5cad6b0c6568b2e7ac5181dbf60bfccbe284dee4e8a912cb62feb8306a27",
+  "managedRun": "20261203-095908-room-timer-cues-l1-55da89",
+  "plannedArtifactBytes": 33554432,
+  "batches": [
+    {
+      "id": 3929,
+      "seconds": 1.219,
+      "observed": "All three timer cue nodes were absent."
+    },
+    {
+      "id": 3930,
+      "seconds": 34.375,
+      "observed": "Level waits delayed input by 16 frames. The 30-frame run consumed 10 of 12 actions."
+    },
+    {
+      "id": 3931,
+      "seconds": 9.188,
+      "result": "passed"
+    }
+  ],
+  "synthesis": {
+    "source": "Original synthesized sine tones",
+    "sampleRate": 16000,
+    "channels": 1,
+    "encoding": "PCM_S16LE",
+    "samplePeak": 0.22,
+    "componentVolume": 0.72,
+    "fade": "128-sample raised cosine per note edge",
+    "notesHzAndSeconds": {
+      "timer-start": [
+        [
+          660,
+          0.065
+        ],
+        [
+          880,
+          0.085
+        ]
+      ],
+      "timer-pause": [
+        [
+          523,
+          0.065
+        ],
+        [
+          392,
+          0.075
+        ]
+      ],
+      "timer-finish": [
+        [
+          784,
+          0.06
+        ],
+        [
+          988,
+          0.06
+        ],
+        [
+          1175,
+          0.11
+        ]
+      ]
+    },
+    "assetSHA256": {
+      "timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a",
+      "timer-pause.wav": "25b0554cc124bc493238062a39f51ede46f5ed37791f3e66595ed4f9707d9c42",
+      "timer-finish.wav": "c03f67715342b4c0ba1d65ae3c405053ba4409b0eca0820865cfdea560ddc67d"
+    }
+  },
+  "playerChecks": {
+    "projectValidation": "passed",
+    "roomEntry": "production load-level action from Transition",
+    "renderedFrames": 30,
+    "inputActions": 12,
+    "keys": [
+      "T",
+      "T",
+      "R"
+    ],
+    "audioStarts": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "uiDrawCalls": 172,
+    "levelRevision": 5,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "liveBuffersAfterUnload": 0,
+    "liveImagesAfterUnload": 0
+  },
+  "luaFixtures": [
+    "pomodoro.lua",
+    "work-calendar-timer.lua"
+  ]
+}

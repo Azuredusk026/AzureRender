@@ -69,6 +69,36 @@
       }
     },
     {
+      "id": "timer-start",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {"asset": "assets:/cues/timer-start.wav", "volume": 0.72}
+        }
+      }
+    },
+    {
+      "id": "timer-pause",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {"asset": "assets:/cues/timer-pause.wav", "volume": 0.72}
+        }
+      }
+    },
+    {
+      "id": "timer-finish",
+      "components": {
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {"asset": "assets:/cues/timer-finish.wav", "volume": 0.72}
+        }
+      }
+    },
+    {
       "id": "room-notes",
       "components": {
         "azure.script": {

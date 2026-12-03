@@ -85,6 +85,16 @@ python -B -m tools.npr_room.build_timer_sound_room --room $roomDirectory --sourc
 python -B -m tools.npr_room.sound_cue_inventory --source $unitySource --inventory $referenceInventory --room $roomWithTimerSounds --audio-repairs $audioRepairReport --output $soundCueReport --timer-variants
 ```
 
+### 统一房间计时提示音
+
+番茄钟开始、暂停和结束时各播放一段提示音。
+音源使用统一房间的三个 `azure.audio-source` 节点。
+提示音为项目自有的正弦合成音，采用 16 kHz 单声道 PCM。
+
+L1 用独立 Player 在房间按下 T、T 和 R。
+三次操作各增加一次起声，退出时缓冲区和图像归零。
+[提示音验收收据](evidence/2026-12-03/room-timer-cues-l1.json)
+
 ### 计时音效偏好
 
 番茄钟与正计时各自保存开始和结束的 A、B、C 音效、百分比音量和静音。选择音效或提交音量时试听。字段可通过回车或失去焦点提交。选项写入成功后生效，较新格式及写入失败时保留当前选项。
