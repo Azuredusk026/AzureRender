@@ -26,6 +26,20 @@ Lua 和托管脚本使用同一音源控制接口。暂停保留采样位置，�
 python -B tools/npr_room/test_audio_gain.py --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay
 ```
 
+## 统一房间三档音频回放
+
+1280×720 核对音乐偏好恢复与单曲循环。
+1280×800 保存音乐音量和循环环境声偏好。
+1920×1080 从同一档案冷开，核对暂停状态和环境声播放。
+两档补验记录物理客户区与帧缓冲尺寸。[三档收据](evidence/2026-12-03/room-audio-layouts-l1.json)
+
+从引擎根目录调用冷重开入口。
+`$priorReplay` 指向已留存的房间回放目录，其中含工程和存档。
+
+```powershell
+python -B tools/npr_room/test_audio_gain.py --player $player --cold-room-from $priorReplay --resource-root $resources --output $replay
+```
+
 ## 独立 Player 回放
 
 共享队列任务 1696 使用 Recovery 的 Aqua Room 和 ChilDream。Player 启动两次流式音源，第一首暂停在约 0.06 秒，暂停期间将音量从 50% 调为 25%。恢复后采样位置前进至约 0.09 秒，再停止并替换为第二首。退出释放所有缓冲区与图像。

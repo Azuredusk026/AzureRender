@@ -1,9 +1,13 @@
-"""Replay the room's audio controls in two independent Players."""
+"""Replay room audio controls and cold restoration in native Players."""
 
 import argparse
+import ctypes
+from ctypes import wintypes
 import hashlib
 import json
+import math
 from pathlib import Path
+from secrets import token_hex
 import shutil
 import time
 
@@ -154,10 +158,116 @@ def replay(player, project, resources, output):
     return result
 
 
+COLD_EXTENT = (1920, 1080)
+COLD_SLOT = "audio-gain-cold-probe"
+COLD_OBSERVER = """
+local first, finished
+function update()
+    if finished then return end
+    local music = assert(self:find("room-music"))
+    local ambient = assert(self:find("audio-gain-ambient-source"))
+    local cursor = ambient:audio_position()
+    if not ambient:audio_playing() or cursor <= 0 then return end
+    local kind = "azure.audio-source"
+    local current = {music:get(kind, "volume"), music:audio_playing(), music:audio_position(),
+        cursor, ambient:get(kind, "asset"), ambient:get(kind, "volume"),
+        ambient:get(kind, "loop"), ambient:get(kind, "gainFadeMs")}
+    if not first then
+        first = current
+    elseif cursor >= first[4] + .2 then
+        assert(self:try_write_save("audio-gain-cold-probe", {probeNonce, first, current}))
+        finished = true
+    end
+end
+"""
+
+
+def process_image(pid):
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.QueryFullProcessImageNameW.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    handle = kernel.OpenProcess(0x1000, False, pid)
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        path = ctypes.create_unicode_buffer(32768)
+        size = wintypes.DWORD(len(path))
+        if not kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return Path(path.value)
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def replay_cold(player, prior, resources, output):
+    from test_story_player import slot, wait_for_slot
+
+    output.mkdir()
+    room = output / "room"
+    profile = output / "profile"
+    shutil.copytree(prior / "room", room, ignore=shutil.ignore_patterns(".azure"))
+    shutil.copytree(prior / "profile", profile)
+    music = [1, False, 45, False, False, False]
+    ambient = [1, [[1, 55, False]]]
+    assert preferences(profile) == music and slot(profile, "ambient") == ambient
+    legacy_probe = slot(profile, "audio-gain-probe")
+    assert legacy_probe is not None and slot(profile, COLD_SLOT) is None
+    nonce = token_hex(16)
+    (room / "assets/audio-gain-observer.lua").write_text(
+        f'local probeNonce = "{nonce}"\n' + COLD_OBSERVER, encoding="utf-8")
+    control = {}
+
+    def ready(window, call):
+        state_at(control, COLD_EXTENT)(window, call)
+        assert process_image(window.pid).samefile(player)
+        extent = json.loads(call("query", name="render.sampling"))["outputExtent"]
+        assert extent == list(COLD_EXTENT), extent
+        control["framebuffer"] = extent
+
+    phase = output / "cold-reopen"
+    with playing(player, room / "project.azureproject", resources, profile, phase, 1, on_ready=ready,
+                 player_args=("--width", "1920", "--height", "1080")) as (click, *_):
+        _, first, second = wait_for_slot(profile, COLD_SLOT, lambda record: record[0] == nonce, 12)
+        for sample in (first, second):
+            volume, active, _, cursor, asset, gain, loop, fade = sample
+            assert not active and math.isclose(volume, .45, abs_tol=1e-6), sample
+            assert cursor > 0 and asset == SECOND and math.isclose(gain, .55, abs_tol=1e-6), sample
+            assert loop and fade == 200, sample
+        assert first[2] == second[2] == 0 and second[3] > first[3], (first, second)
+        click("music-toggle")
+        click("music-toggle")
+        click("ambient-toggle")
+        assert query_state(control["call"])["audioStarts"] == 1
+        assert preferences(profile) == music and slot(profile, "ambient") == ambient
+        assert slot(profile, "audio-gain-probe") == legacy_probe
+
+    with player.open("rb") as program:
+        digest = hashlib.file_digest(program, "sha256").hexdigest()
+    result = {
+        "playerSHA256": digest, "pid": control["pid"], "windowExtent": control["extent"],
+        "framebufferExtent": control["framebuffer"], "freshProbeSlot": COLD_SLOT,
+        "musicVolumePercent": 45, "pausedCursorsSeconds": [first[2], second[2]],
+        "ambientVolumePercent": 55, "ambientLoop": True, "ambientCursorsSeconds": [first[3], second[3]],
+        "preferences": {"music": music, "ambient": ambient}, "cleanExit": True,
+    }
+    write_json(output / "replay.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("player", "project", "resource-root", "output"):
+    for name in ("player", "resource-root", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
+    input_source = parser.add_mutually_exclusive_group(required=True)
+    input_source.add_argument("--project", type=Path)
+    input_source.add_argument("--cold-room-from", type=Path, help="Replay and profile directory from an existing room run")
     args = parser.parse_args()
-    print(json.dumps(replay(args.player.resolve(), args.project.resolve(),
-                            args.resource_root.resolve(), args.output.resolve()), indent=2))
+    player, resources, output = (value.resolve() for value in (args.player, args.resource_root, args.output))
+    if args.cold_room_from:
+        result = replay_cold(player, args.cold_room_from.resolve(), resources, output)
+    else:
+        result = replay(player, args.project.resolve(), resources, output)
+    print(json.dumps(result, indent=2))

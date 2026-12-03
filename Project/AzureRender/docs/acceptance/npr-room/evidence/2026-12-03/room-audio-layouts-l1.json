@@ -1,0 +1,90 @@
+{
+  "window": 159,
+  "level": "L1",
+  "sourceCommit": "2cc9595c22d65122d7038dba0d3828d29a2127d3",
+  "playerWindow": 140,
+  "managedRun": "20261203-225834-ui159-audio-cold-dfd054",
+  "dispatch": {
+    "id": 4089,
+    "seconds": 22.438,
+    "launches": 1,
+    "limitSeconds": 90
+  },
+  "reusedEvidence": [
+    {
+      "window": 140,
+      "dispatch": 4056,
+      "extent": [
+        1280,
+        720
+      ],
+      "receipt": "room-audio-gain-l2.json"
+    },
+    {
+      "window": 153,
+      "dispatch": 4079,
+      "extent": [
+        1280,
+        800
+      ],
+      "framebuffer": [
+        1280,
+        800
+      ],
+      "ambientVolumePercent": 55,
+      "ambientWrapped": true,
+      "musicVolumePercent": 45,
+      "pausedCursorSeconds": 0.42,
+      "cleanExit": true,
+      "managedRun": "20261203-223540-ui153-audio-layouts-d70711"
+    }
+  ],
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "pid": 32836,
+  "windowExtent": [
+    1920,
+    1080
+  ],
+  "framebufferExtent": [
+    1920,
+    1080
+  ],
+  "freshProbeSlot": "audio-gain-cold-probe",
+  "musicVolumePercent": 45,
+  "pausedCursorsSeconds": [
+    0,
+    0
+  ],
+  "ambientVolumePercent": 55,
+  "ambientLoop": true,
+  "ambientCursorsSeconds": [
+    0.27,
+    0.51
+  ],
+  "preferences": {
+    "music": [
+      1,
+      false,
+      45,
+      false,
+      false,
+      false
+    ],
+    "ambient": [
+      1,
+      [
+        [
+          1,
+          55,
+          false
+        ]
+      ]
+    ]
+  },
+  "cleanExit": true,
+  "cachePoolDeltaBytes": 0,
+  "cacheSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+  "warmCacheBytes": 38257829,
+  "warmCacheRetained": true,
+  "managedBytes": 2000765
+}
