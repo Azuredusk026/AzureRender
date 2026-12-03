@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "6169f0bf-c616-41c3-86b5-d4c07462a300",
+  "name": "无窗壁龛",
+  "mounts": [{"name": "assets", "path": "."}],
+  "startupScene": "assets:/alcove.azurelevel"
+}

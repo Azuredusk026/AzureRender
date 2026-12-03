@@ -76,7 +76,22 @@ python -B tools/npr_room/test_room_window_light.py --player $player --output "$r
 ```
 
 [短测收据](../npr-room/evidence/2026-12-03/window-light-exhibit-l1.json)记录程序摘要、命令范围和像素测量。
-第二场景及编辑器集成列入 L2。
+
+## 无窗壁龛
+
+[无窗壁龛](../../../examples/window-light/alcove.azureproject)使用项目自有的 CC0 立方体组成室内陈列空间。
+聚光灯为墙面补光，影响盒绕墙面法线旋转 45 度。
+两块采样区均在聚光锥内，分别落在影响盒的内外。
+
+编辑器保存受管关卡副本，重开后进入播放。
+独立 Player 读取同一份保存结果，灯具字段与原设定一致。
+两个宿主的盒内亮度中位值均增加 93 色阶，盒外差值均为零。
+窗边展柜沿用 L1 的二十帧对照证据。
+
+现有 Room 回归覆盖启动、晴雨、换景和窗扇开合。
+隔离存档下回放二十一项输入，退出时缓冲区和图像计数归零。
+此回归使用窗口 135 的兼容 Player，包含足底接触观测插桩。
+程序摘要、版本诊断和测量见[集成收据](../npr-room/evidence/2026-12-03/window-light-alcove-l2.json)。
 
 ## 原生场景待项
 

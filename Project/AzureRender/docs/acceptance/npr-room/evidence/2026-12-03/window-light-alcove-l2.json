@@ -1,0 +1,118 @@
+{
+  "level": "L2",
+  "window": 139,
+  "baseline": "bf29aafb55d00855eea5a5b5c6090952a5434d4e",
+  "configuration": "MSVC Release",
+  "project": "examples/window-light/alcove.azureproject",
+  "runner": "tools/npr_room/test_room_window_light.py",
+  "sourceLevelSHA256": "8d27c36b0dbe56f773b9ea9e54f90ac81be7ce4f5e919a42a0cae1e99107af60",
+  "runnerSHA256": "d0f60dab1c7092834b7e5eac90a50986ac0d4381e77f815a36c8471f1b66ee35",
+  "alcove": {
+    "editorSHA256": "5eb53cef2f469b958de46bfd223f55171e6518055f24bed8eac2d7796c6ceddb",
+    "playerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+    "reusedExhibit": {
+      "window": 131,
+      "frames": 20,
+      "levelSHA256": "9edf08c597f0a66133479f67d51b64c11ecb17a350e12b173fa2d1ea2e0d0792"
+    },
+    "savedLevelSHA256": "29933474b831d78d54d7a264a918e2f9788766a997834d030c6b08d73e85a929",
+    "lightFieldsPreserved": true,
+    "alcoveWorldSamples": [
+      [
+        0.95,
+        0.95
+      ],
+      [
+        0.95,
+        0
+      ]
+    ],
+    "lighting": {
+      "editor": {
+        "insideMedianIncrease": 93,
+        "outsideMaxDifference": 0
+      },
+      "player": {
+        "insideMedianIncrease": 93,
+        "outsideMaxDifference": 0
+      }
+    },
+    "alcoveCleanAllocatorExits": 5
+  },
+  "room": {
+    "playerSHA256": "cc96bc57558bdfe1da949cf62080dbbb6e9ed90178abc57225f9591fb541d778",
+    "reflectionSHA256": "88187841287daec6425d16c6ce660d7edebc585dc4f0f03690a5050e19ed9e48",
+    "inputRun": "20261203-165018-controls135-regional-player-l2-e8b0ae",
+    "instrumentation": "PresentationRuntime sole-region contact observation",
+    "roomRegression": {
+      "levels": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ],
+      "actions": 21,
+      "weather": [
+        [
+          false,
+          false
+        ],
+        [
+          false,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ],
+      "sashClips": [
+        0,
+        1,
+        2,
+        3,
+        0
+      ],
+      "poseFrames": 195,
+      "cleanAllocatorExit": true
+    }
+  },
+  "limits": {
+    "insideMedianIncreaseAtLeast": 8,
+    "outsideMaxDifferenceAtMost": 1,
+    "hostMedianDifferenceAtMost": 16
+  },
+  "captures": {
+    "editorFramesPerCase": 16,
+    "playerFramesPerCase": 5,
+    "roomRenderedFrames": 360
+  },
+  "dispatches": [
+    {
+      "id": 4051,
+      "seconds": 62.406,
+      "run": "20261203-171304-room139-alcove-l2-26154e",
+      "alcove": "passed",
+      "room": "legacy Player could not read AudioSource.gainFadeMs; replay timed out waiting for Room"
+    },
+    {
+      "id": 4052,
+      "seconds": 21.343,
+      "run": "20261203-171918-room139-room-recheck-8a79ef",
+      "room": "passed",
+      "inputWindow": 135
+    }
+  ],
+  "dispatchSeconds": 83.749,
+  "buildExecuted": false,
+  "warmAndProtectedInputHashesUnchanged": 9,
+  "artifactBytes": {
+    "approved": 134217728,
+    "alcoveRunBeforeSeal": 7280535,
+    "roomRecheckBeforeSeal": 10696141,
+    "sharedPipelinePoolDelta": 1641524,
+    "temporaryPeakMeasured": null,
+    "reclaimedByBatch": 0
+  }
+}

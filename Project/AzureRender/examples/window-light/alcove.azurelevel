@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "windowless-alcove",
+  "sceneType": "sample",
+  "resources": [
+    {"id": "stone-block", "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"}
+  ],
+  "nodes": [
+    {
+      "id": "camera",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, 8]}},
+        "azure.camera": {"type": "azure.camera", "version": 1, "data": {"orthographic": true, "orthographicHeight": 4}}
+      }
+    },
+    {
+      "id": "alcove-lining",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, -0.35], "scale": [3.95, 1.95, 0.2]}}
+      }
+    },
+    {
+      "id": "alcove-left-return",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-1.8, 0, 0.24], "scale": [0.14, 1.64, 0.42]}}
+      }
+    },
+    {
+      "id": "alcove-right-return",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [1.8, 0, 0.24], "scale": [0.14, 1.64, 0.42]}}
+      }
+    },
+    {
+      "id": "alcove-lintel",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 1.59, 0.24], "scale": [1.8, 0.11, 0.42]}}
+      }
+    },
+    {
+      "id": "alcove-shelf",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, -1.1, 0.4], "scale": [1.8, 0.08, 0.58]}}
+      }
+    },
+    {
+      "id": "alcove-specimen",
+      "resourceId": "stone-block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-0.67, -0.8, 0.38], "rotation": [0, 25, 0], "scale": [0.19, 0.22, 0.19]}}
+      }
+    },
+    {
+      "id": "wash-emitter",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0.5, -0.3, 3]}}
+      }
+    }
+  ],
+  "lights": [
+    {
+      "id": "alcove-wash",
+      "nodeId": "wash-emitter",
+      "color": [0.68, 0.85, 1],
+      "intensity": 5,
+      "radius": 12,
+      "enabled": true,
+      "shape": {
+        "type": "spot",
+        "direction": [0, 0, -1],
+        "innerCone": 0.5,
+        "outerCone": 0.95,
+        "receivers": {"schemaVersion": 1, "surfaces": true, "characters": false},
+        "influenceBox": {
+          "enabled": true,
+          "worldToBox": [[0.44194174, 0.44194174, 0, 0], [-1.41421356, 1.41421356, 0, 0], [0, 0, 0.5, 0]],
+          "falloffThreshold": 0.8
+        }
+      }
+    }
+  ],
+  "renderSettings": {
+    "sceneLighting": true,
+    "skyIntensity": 0.15,
+    "stylized": false,
+    "background": false,
+    "platform": false,
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "antiAliasing": 0,
+    "bloomEnabled": false,
+    "toneMapping": false
+  }
+}
