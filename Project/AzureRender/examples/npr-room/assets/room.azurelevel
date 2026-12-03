@@ -85,6 +85,22 @@
       }
     },
     {
+      "id": "room-story",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {"asset": "assets:/room-story.lua", "librarySet": "assets:/room-story.azlualibs"}
+        }
+      }
+    },
+    {
+      "id": "opening-story-voice",
+      "components": {
+        "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {}}
+      }
+    },
+    {
       "id": "room-window-catalog",
       "components": {
         "azure.script": {

@@ -53,6 +53,20 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 #todo-panel input { display: block; width: 288dp; padding: 4dp; margin-bottom: 6dp; color: white; background-color: #273541; }
 .todo-caption { display: block; margin-bottom: 4dp; }
 #todo-status { display: block; color: #f0c58e; }
+#room-story-menu { position: absolute; top: 16dp; left: 148dp; }
+#room-story-menu button, #opening-story-panel button {
+    display: inline-block; padding: 6dp 10dp; margin-right: 4dp;
+    color: white; background-color: #34434f;
+}
+#room-story-menu button:hover, #opening-story-panel button:hover { background-color: #506472; }
+#opening-story-status { display: inline-block; margin-left: 5dp; }
+#opening-story-log-panel { display: block; margin-top: 8dp; }
+#opening-story-panel {
+    position: absolute; left: 20%; right: 20%; bottom: 24dp;
+    padding: 14dp; background-color: #19232c;
+}
+#opening-story-line { display: block; margin-bottom: 8dp; font-size: 18dp; }
+#opening-story-options button { display: block; margin: 0 0 6dp; }
 </style>
 </head>
 <body>
@@ -237,6 +251,26 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <button id="todo-task-delete" data-action="todo-task-delete">Delete</button>
 </div>
 <span id="todo-status"></span>
+</div>
+<div id="room-story-menu">
+<button id="opening-story-start" data-action="opening-story-start" style="display: none;">Harbor Lights</button>
+<button id="opening-story-log" data-action="opening-story-log" style="display: none;">Chapter Log</button>
+<span id="opening-story-status" style="display: none;">Chapter complete</span>
+<div id="opening-story-log-panel" style="display: none;">
+<button id="opening-story-replay-1" data-action="opening-story-replay-1" style="display: none;">Harbor Lights</button>
+</div>
+</div>
+<div id="opening-story-panel" style="display: none;">
+<div id="opening-story-caption" style="display: none;"><span id="opening-story-line"></span></div>
+<div id="opening-story-options" style="display: none;">
+<button id="opening-story-option-1" data-action="opening-story-option-1" style="display: none;"><span id="opening-story-option-label-1"></span><span id="opening-story-option-used-1" style="display: none;"></span></button>
+<button id="opening-story-option-2" data-action="opening-story-option-2" style="display: none;"><span id="opening-story-option-label-2"></span><span id="opening-story-option-used-2" style="display: none;"></span></button>
+<button id="opening-story-option-3" data-action="opening-story-option-3" style="display: none;"><span id="opening-story-option-label-3"></span><span id="opening-story-option-used-3" style="display: none;"></span></button>
+<button id="opening-story-option-4" data-action="opening-story-option-4" style="display: none;"><span id="opening-story-option-label-4"></span><span id="opening-story-option-used-4" style="display: none;"></span></button>
+</div>
+<button id="opening-story-next" data-action="opening-story-next" style="display: none;">Next</button>
+<button id="opening-story-heroine" data-action="opening-story-heroine" style="display: none;">Continue</button>
+<button id="opening-story-auto" data-action="opening-story-auto" style="display: none;">Auto <span id="opening-story-auto-active" style="display: none;">on</span></button>
 </div>
 </body>
 </rml>

@@ -1,0 +1,53 @@
+{
+  "level": "L1",
+  "window": 70,
+  "baseline": "00adcf7bd16b1efb91d76a830171332499be52e6",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "chapter": "harbor-lights",
+  "configuration": "Release",
+  "playerSHA256": "b35a308b8dada0d8eff5e653aeb3ba9d0ad3203216edc96a585598459fe63d64",
+  "managedRun": "20261203-090615-room-scenario-reader-l1-52b682",
+  "plannedArtifactBytes": 67108864,
+  "batches": {
+    "red": {
+      "id": 3915,
+      "seconds": 20.187,
+      "observed": "Unknown game UI element: opening-story-start"
+    },
+    "verified": {
+      "id": 3916,
+      "seconds": 50.5,
+      "ctestSeconds": 2.40359
+    }
+  },
+  "independentPlayer": {
+    "command": "AzurePlayer --project <staged project> --check-project",
+    "result": "passed",
+    "renderedFrames": 0
+  },
+  "roomRuntime": {
+    "ui": "RmlUi pointer input at 1280 x 720, no GPU renderer",
+    "actions": [
+      "opening-story-start",
+      "opening-story-option-2",
+      "opening-story-log",
+      "opening-story-replay-1"
+    ],
+    "selectedCaption": "At the pier, a small lamp marks the way home.",
+    "save": {
+      "slot": "room-unlocks",
+      "chapterIds": [
+        "harbor-lights"
+      ],
+      "emptyBeforeChoice": true,
+      "reopenedStore": true
+    },
+    "calendarLabelsVerified": true
+  },
+  "independentFixture": "story-reader.lua",
+  "pending": [
+    "standalone Player story input and cold process reopen",
+    "voiced chapter",
+    "editor preview"
+  ]
+}

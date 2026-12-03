@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "libraries": [
+    "assets:/story-progress.lua",
+    "assets:/story-reader.lua",
+    "assets:/story-dialogue.lua",
+    "assets:/story-player.lua"
+  ]
+}

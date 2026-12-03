@@ -2,6 +2,9 @@
 #include "runtime/ScriptRuntime.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/ProjectSaveStore.hpp"
+#include "runtime/GameUi.hpp"
+#include "resources/ResourceLocator.hpp"
+#include <RmlUi/Core/RenderInterface.h>
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -111,7 +114,17 @@ void checkScriptLibraries(Project project) {
     scripts->reloadChanged();
     check(translation()==12 && scripts->activeCount()==2);
 }
-void checkRoomCalendar(const std::filesystem::path& source,const std::filesystem::path& root) {
+class RoomUiRenderer final : public Rml::RenderInterface {
+    Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex>,Rml::Span<const int>) override { return 1; }
+    void RenderGeometry(Rml::CompiledGeometryHandle,Rml::Vector2f,Rml::TextureHandle) override {}
+    void ReleaseGeometry(Rml::CompiledGeometryHandle) override {}
+    Rml::TextureHandle LoadTexture(Rml::Vector2i&,const Rml::String&) override { return 0; }
+    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte>,Rml::Vector2i) override { return 1; }
+    void ReleaseTexture(Rml::TextureHandle) override {}
+    void EnableScissorRegion(bool) override {}
+    void SetScissorRegion(Rml::Rectanglei) override {}
+};
+void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem::path& root) {
     std::filesystem::create_directories(root);
     std::filesystem::copy(source/"assets",root/"assets",std::filesystem::copy_options::recursive);
     std::filesystem::copy_file(source/"project.azureproject",root/"project.azureproject");
@@ -122,11 +135,19 @@ void checkRoomCalendar(const std::filesystem::path& source,const std::filesystem
     LevelSession levels(startup,runtime);
     GameRuntime game(runtime,application::systems(),application::configuration(project));
     std::map<std::string,std::string> labels;
+    RoomUiRenderer renderer;
+    GameUi ui(project.resolve("assets:/timer.rml"),ResourceLocator{}.publicAsset("fonts/LatoLatin-Regular.ttf"),renderer);
+    ui.resize(1280,720,1.0F);
+    ui.setActionHandler([&](std::string action){check(game.input().activate(action));});
+    auto save=std::make_shared<ProjectSaveStore>(root/"profile",project.id);
     auto scripts=application::scripts(project,runtime,game,levels.assets());
     scripts->setLevelSession(levels);
-    scripts->setSaveStore(std::make_shared<ProjectSaveStore>(root/"profile",project.id));
-    scripts->setUiProvider([]{return static_cast<GameUi*>(nullptr);});
-    scripts->setUiHandler([&](std::string id,std::string text){labels.insert_or_assign(std::move(id),std::move(text));});
+    scripts->setSaveStore(save);
+    scripts->setUiProvider([&]{return &ui;});
+    scripts->setUiHandler([&](std::string id,std::string text){
+        ui.setText(id,text);
+        labels.insert_or_assign(std::move(id),std::move(text));
+    });
     levels.request("assets:/room.azurelevel");
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(levels.revision()==1 && levels.lastError().empty() && std::chrono::steady_clock::now()<deadline){
@@ -140,6 +161,36 @@ void checkRoomCalendar(const std::filesystem::path& source,const std::filesystem
     game.input().endStep();
     if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
     check(labels.count("work-today") && labels.count("calendar-month") && labels.count("calendar-selected-date"));
+    const auto tick=[&]{
+        scripts->fixedStep(1.0/60.0);
+        game.input().endStep();
+        ui.update(1.0/60.0);
+        if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
+    };
+    const auto click=[&](const char* id){
+        ui.update(1.0/60.0);
+        const auto bounds=ui.bounds(id);
+        check(bounds[2]>0 && bounds[3]>0);
+        const auto x=static_cast<int>(bounds[0]+bounds[2]*0.5F);
+        const auto y=static_cast<int>(bounds[1]+bounds[3]*0.5F);
+        check(ui.wantsPointer(x,y));
+        ui.pointer(x,y,true);
+        ui.pointer(x,y,false);
+        tick();
+    };
+    click("opening-story-start");
+    for(int frame=0;frame<90;++frame)tick();
+    check(ui.text("opening-story-option-label-2")=="Walk down to the pier");
+    check(save->read("room-unlocks").is_null());
+    click("opening-story-option-2");
+    for(int frame=0;frame<90;++frame)tick();
+    check(ui.text("opening-story-line")=="At the pier, a small lamp marks the way home.");
+    check(save->read("room-unlocks").at(1)==nlohmann::json::array({"harbor-lights"}));
+    ProjectSaveStore reopened(root/"profile",project.id);
+    check(reopened.read("room-unlocks")==save->read("room-unlocks"));
+    click("opening-story-log");
+    click("opening-story-replay-1");
+    check(ui.text("opening-story-line")!="At the pier, a small lamp marks the way home.");
     scripts->shutdown();
 }
 int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/("azure_script_tests_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -147,7 +198,7 @@ int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/
   Project::create(root,"Scripts");auto project=Project::load(root/"project.azureproject");
   checkScriptLevelControl(project);
   checkScriptLibraries(project);
-  if(argc==2)checkRoomCalendar(std::filesystem::u8path(argv[1]),root/"staged-room");
+  if(argc==2)checkRoomGameplay(std::filesystem::u8path(argv[1]),root/"staged-room");
   write(root/"assets/good.lua",R"(function update(dt) self:set('azure.transform','translation',{3,4,5}) end
 function trigger(other, entered) if entered then self:load_level('assets:/startup.azscene') end end)");
   write(root/"assets/bad.lua","function update(dt) error('isolated error') end");

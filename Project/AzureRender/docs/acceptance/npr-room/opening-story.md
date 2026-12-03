@@ -52,6 +52,17 @@ Lua 脚本使用编译后的源组执行两条完整路线。两条路线各覆�
 [开场身体动作](opening-body.md#常规剧情入口)登记两章的原动作选择和待机恢复。
 [开场桌面姿态](opening-desk.md)登记教学准备段的键盘、报告本及课本状态。
 
+## 统一房间剧情入口
+
+统一房间通过 `Harbor Lights` 开始原创短章。
+字幕和分支选项沿用 ScenarioReader 的动作与推进规则。
+章节完成后写入 `room-unlocks`，可通过章节记录重播。
+
+L1 从正式项目的移动副本点按开场与码头分支。
+RmlUi 测试核对字幕、章节存档重读及重播入口。
+独立 Player 通过项目校验。
+[统一房间剧情收据](evidence/2026-12-03/room-scenario-reader-l1.json)
+
 ## 复验
 
 ```powershell
