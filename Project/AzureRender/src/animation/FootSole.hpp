@@ -1,6 +1,7 @@
 #pragma once
 
 #include "assets/AssetDeformation.hpp"
+#include "animation/FootPlant.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -133,6 +134,78 @@ float supportPatchLift(const std::array<internal::Vector3,N>& points, float maxi
     SurfaceHeight surfaceHeight) {
     const float remaining=std::max(0.F,maximumLift-priorLift);
     return remaining>0 ? std::min(solePatchDepth(points,surfaceHeight),remaining) : 0.F;
+}
+
+struct PlanarSoleSupport {
+    internal::Vector3 center;
+    foot_plant::Rotation rotation;
+    float lift;
+    float centerHeight;
+    std::array<float,2> gradient;
+
+    internal::Vector3 apply(const internal::Vector3& point) const {
+        auto result = internal::addVectors(center,foot_plant::rotate(rotation,internal::subtract(point,center)));
+        result[1] += lift;
+        return result;
+    }
+
+    float heightAt(const internal::Vector3& point) const {
+        return centerHeight + gradient[0]*(point[0]-center[0]) + gradient[1]*(point[2]-center[2]);
+    }
+};
+
+template<std::size_t N, class SurfaceHeight, class ReferenceHeight>
+bool confirmPlanarSoleSupport(const std::array<internal::Vector3,N>& points,
+    SurfaceHeight surfaceHeight, ReferenceHeight referenceHeight) {
+    float minimumGap = std::numeric_limits<float>::infinity();
+    for (const auto& point : points) {
+        const auto height = surfaceHeight(point);
+        if (!height || std::abs(*height-referenceHeight(point)) > .006F) return false;
+        minimumGap = std::min(minimumGap,point[1]-*height);
+    }
+    return minimumGap >= -.002F && minimumGap <= .01F;
+}
+
+template<std::size_t N>
+std::optional<PlanarSoleSupport> fitPlanarSoleSupport(const std::array<internal::Vector3,N>& points,
+    const std::array<float,N>& heights, float minimumNormalY) {
+    using namespace internal;
+    Vector3 center{};
+    float meanHeight = 0;
+    for (std::size_t i=0; i<N; ++i) {
+        center = addVectors(center,scaleVector(points[i],1.F/N));
+        meanHeight += heights[i]/N;
+    }
+    float xx=0, xz=0, zz=0, shoeX=0, shoeZ=0, floorX=0, floorZ=0;
+    for (std::size_t i=0; i<N; ++i) {
+        const auto p = subtract(points[i],center);
+        const float h = heights[i]-meanHeight;
+        xx += p[0]*p[0];
+        xz += p[0]*p[2];
+        zz += p[2]*p[2];
+        shoeX += p[0]*p[1];
+        shoeZ += p[2]*p[1];
+        floorX += p[0]*h;
+        floorZ += p[2]*h;
+    }
+    const float determinant = xx*zz-xz*xz;
+    if (determinant < 1e-8F) return {};
+    const auto gradient = [&](float x, float z) {
+        return std::array{(zz*x-xz*z)/determinant,(xx*z-xz*x)/determinant};
+    };
+    const auto sole = gradient(shoeX,shoeZ), floor = gradient(floorX,floorZ);
+    const auto normal = normalize(Vector3{-floor[0],1,-floor[1]});
+    if (normal[1] < minimumNormalY || normal[1] > .999F) return {};
+    PlanarSoleSupport result{center,foot_plant::between({-sole[0],1,-sole[1]},normal),0,meanHeight,floor};
+    for (std::size_t i=0; i<N; ++i)
+        if (std::abs(heights[i]-result.heightAt(points[i]))>.006F) return {};
+    float depth = -std::numeric_limits<float>::infinity();
+    for (const auto& point : points) {
+        const auto rotated = result.apply(point);
+        depth = std::max(depth,result.heightAt(rotated)-rotated[1]);
+    }
+    result.lift = depth+.0005F;
+    return result;
 }
 
 template<std::size_t N, class SurfaceHeight>

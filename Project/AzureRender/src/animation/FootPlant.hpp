@@ -34,12 +34,13 @@ struct FootPlantSettings {
 inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     const Vector3& animated, const std::optional<Vector3>& surface, float support,
     bool grounded, double elapsed, const FootPlantSettings& settings = {}, bool settled = false,
-    bool anchorInReach = true) {
+    bool anchorInReach = true, const std::optional<Vector3>& resolvedAnchor = {}) {
     if (!grounded) {
         state = {};
         return {};
     }
     const bool wasPlanted = state.planted;
+    const auto locked = resolvedAnchor.value_or(state.anchor);
     if (support < settings.release) {
         state.planted = false;
         state.requireSwing = false;
@@ -47,7 +48,7 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     if (settled && state.weight == 0) state.requireSwing = false;
     const bool overreach = state.planted &&
         (!anchorInReach ||
-         internal::vectorLength(internal::subtract(state.anchor, animated)) > settings.maximumCorrection);
+         internal::vectorLength(internal::subtract(locked, animated)) > settings.maximumCorrection);
     if (overreach) {
         state.planted = false;
         state.requireSwing = true;
@@ -57,7 +58,7 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
         state.planted = true;
     }
     if (wasPlanted && !state.planted) {
-        state.releaseOffset = internal::subtract(state.anchor, animated);
+        state.releaseOffset = internal::subtract(locked, animated);
         state.releaseDuration = overreach ? std::max(settings.releaseSeconds, settings.overreachReleaseSeconds)
                                           : settings.releaseSeconds;
     }

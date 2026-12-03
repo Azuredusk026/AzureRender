@@ -10,6 +10,8 @@
 
 `soleFootprint` 依据关节权重与绑定姿态选取鞋底顶点。配置填写最小权重、鞋底高度带和支撑脚抬升上限。可在 `swingClearance` 中填写摆动抬升上限、探测半径及坡度上限。
 
+支撑脚的竖直抬升达到上限时，连续可行走坡面可同时约束脚踝的位置和朝向。新接触在胶囊底部的高度带内识别。保持接触期间，解算逐帧复核原静态碰撞体、鞋底净距和腿链可达性。失面或跨缝时重新执行支撑查询，腿链过伸时从已应用的目标开始释放。
+
 `stepAware` 缺省为 `false`。启用后，从鞋底最低点及四个轮廓极点向下查询静态地面。法线和角色跨步高度共同限制命中。前向探测范围受探测半径限制，单帧预抬上限为 12 毫米。
 
 角色腾空、锁脚或瞬移时清除摆动前向探测数据。
@@ -46,3 +48,5 @@
 [主线验收收据](../acceptance/p6/evidence/2026-11-28/optional-foot-grounding-mainline.json)
 
 [下台阶落地验收收据](../acceptance/p6/evidence/2026-11-28/landing-transfer-mainline.json)
+
+[连续坡面植足与实景回放收据](../acceptance/nr/evidence/2026-12-04/atrium-planar-foot-continuity-l2.json)

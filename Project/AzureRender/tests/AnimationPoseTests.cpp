@@ -12,6 +12,7 @@
 #include <future>
 #include <fstream>
 #include <iostream>
+#include <string_view>
 #include <stdexcept>
 
 void check(bool condition, const char* message) { if (!condition) throw std::runtime_error(message); }
@@ -258,8 +259,111 @@ void checkFootPlantReach() {
               "The overreach weight fades continuously across the authored phase boundary");
 }
 
+void checkSaturatedPlanarSupport() {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    const std::array<Vector3, 6> outsole{{
+        {-.12F,.70F,-.07F},{.12F,.70F,-.07F},{-.12F,.70F,.07F},{.12F,.70F,.07F},
+        {-.04F,.70F,0.F},{.04F,.70F,0.F},
+    }};
+    const auto ramp = [](const Vector3& point) -> std::optional<float> {
+        return .74F+.6F*point[0];
+    };
+    std::array<float,outsole.size()> heights{};
+    for (std::size_t i=0; i<outsole.size(); ++i) heights[i]=*ramp(outsole[i]);
+    check(supportPatchLift(outsole,.06F,0,ramp)==.06F,"The vertical correction saturates on this incline");
+    const auto surface=fitPlanarSoleSupport(outsole,heights,.7071F);
+    check(surface.has_value(),"The whole outsole is supported by one walkable incline");
+    const float applied=surface->apply({0,.81F,0})[1]-.81F;
+    auto result=outsole;
+    for (auto& point : result) point=surface->apply(point);
+    float clearance=1;
+    for (const auto& point : result) clearance=std::min(clearance,point[1]-*ramp(point));
+    std::cout << "Supported incline clearance (m): " << clearance << ", vertical correction: " << applied << '\n';
+    check(applied<=.060001F && clearance>=-.002F && clearance<=.01F,
+        "A continuous incline keeps a locked sole clear within the vertical correction budget");
+    heights[0] += .045F;
+    check(!fitPlanarSoleSupport(outsole,heights,.7071F),"A discontinuous tread is not fit as a ramp");
+    heights[0] -= .045F;
+    check(!fitPlanarSoleSupport(outsole,heights,.95F),"A nonwalkable incline is not fit as support");
+}
+
+void checkCorrectedReachAndRelease() {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    constexpr Vector3 anchor{0,.05F,0};
+    constexpr Vector3 corrected{0,.11F,0};
+    constexpr std::array<std::size_t,3> joints{0,1,2};
+    constexpr double step=1.0/60.0;
+    LoadedAsset asset;
+    asset.nodes.resize(3);
+    asset.nodes[0].translation={0,.88F,0};
+    asset.nodes[1].parent=0;
+    asset.nodes[1].translation={0,-.4F,0};
+    asset.nodes[2].parent=1;
+    asset.nodes[2].translation={0,-.4F,0};
+    auto pose=bindAnimationPose(asset);
+    const auto identity=scene::identityMatrix();
+    FootPlantSettings settings;
+    settings.releaseSeconds=.11F;
+    settings.overreachReleaseSeconds=.22F;
+    FootPlantState fresh;
+    auto acquired=advanceFootPlant(fresh,{0,.04F,0},anchor,1.F,true,step,settings);
+    check(acquired && fresh.planted,"The test stance starts locked on the authored surface");
+    const auto animated=foot_plant::origin(pose.nodeWorldMatrices[2]);
+    const auto legacyReach=foot_plant::canReachAnchor(pose,joints,identity,anchor);
+    const auto appliedReach=foot_plant::canReachAnchor(pose,joints,identity,corrected);
+    check(!legacyReach && appliedReach,"The raised target fits the same leg that cannot reach the raw lock");
+    auto keep=fresh;
+    auto held=advanceFootPlant(keep,animated,{},1.F,true,step,settings,false,appliedReach,corrected);
+    auto release=fresh;
+    auto faded=advanceFootPlant(release,animated,{},1.F,true,step,settings,false,false,corrected);
+    const bool stillLocked=held && held->weight==1.F && keep.planted;
+    const bool continuous=faded && !release.planted && faded->weight<1.F && faded->weight>0.F &&
+        vectorLength(subtract(faded->position,corrected))<1e-6F;
+    std::cout << "Corrected reach retained: " << stillLocked
+        << "; first release target Y: " << (faded ? faded->position[1] : -1.F) << '\n';
+    check(stillLocked && continuous,"Reach and first release both use the actual corrected support target");
+}
+
+void checkContinuedPlanarFootSupport() {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    const std::array<Vector3, 4> points{{
+        {-.1F,.701F,-.07F},{.1F,.821F,-.07F},{-.1F,.701F,.07F},{.1F,.821F,.07F}
+    }};
+    const auto plane = [](const Vector3& point) { return .76F+.6F*point[0]; };
+    const auto verify = [&](int condition) {
+        const auto surface = [&](const Vector3& point) -> std::optional<float> {
+            if (condition==1 && point[0]<0) return {};
+            if (condition==2 && point[0]<0) return plane(point)+.045F;
+            return plane(point);
+        };
+        return confirmPlanarSoleSupport(points,surface,plane);
+    };
+    const bool samePlane=verify(0);
+    const bool crossesSeam=verify(2);
+    const bool losesSurface=verify(1);
+    std::cout << "Held same plane: " << samePlane << "; seam: " << crossesSeam << "; lost: " << losesSurface << '\n';
+    check(samePlane && !crossesSeam && !losesSurface,
+        "A reachable held plane survives capsule rise while a lost or changed plane falls back");
+}
+
 int main(int argc, char** argv) {
     try {
+        if (argc==2 && std::string_view(argv[1])=="--continued-support") {
+            checkContinuedPlanarFootSupport();
+            checkCorrectedReachAndRelease();
+            return 0;
+        }
+        if (argc==2 && std::string_view(argv[1])=="--locked-slope") {
+            checkSaturatedPlanarSupport();
+            return 0;
+        }
+        if (argc==2 && std::string_view(argv[1])=="--support-release") {
+            checkCorrectedReachAndRelease();
+            return 0;
+        }
         if (argc == 5 && std::string(argv[1]) == "--sample") {
             samplePoseReport(argv[2], argv[3], argv[4]);
             return 0;
@@ -270,6 +374,9 @@ int main(int argc, char** argv) {
         checkMaskedClipPose();
         checkAdditiveClipPose();
         checkFootPlantReach();
+        checkSaturatedPlanarSupport();
+        checkCorrectedReachAndRelease();
+        checkContinuedPlanarFootSupport();
         FootPlantState foot;
         const auto lock = advanceFootPlant(foot, {0, .15F, 0}, Vector3{0, .15F, 0}, .85F, true, .016);
         check(lock && lock->weight == 1 && foot.planted, "Support acquires a world-space anchor");

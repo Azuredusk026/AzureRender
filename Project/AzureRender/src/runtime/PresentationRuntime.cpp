@@ -25,6 +25,13 @@ struct RuntimeFootPlant {
         };
         std::optional<Landing> landing;
         float soleLift = 0;
+        std::optional<Vector3> patchOffset;
+        std::array<Vector3, 2> patchAxes{};
+        struct PlanarContact {
+            ecs::Entity body;
+            PlanarSoleSupport plane;
+        };
+        std::optional<PlanarContact> planarContact;
         FootPlantState state;
         std::array<Vector3, 2> axes{};
         foot_plant::Rotation toeRotation{};
@@ -416,16 +423,24 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     settings.overreachReleaseSeconds += sample.weight *
                         std::max(0.F, found->second.overreachReleaseSeconds - settings.releaseSeconds);
             }
-            const auto surfaceHeight = [&](const Vector3& point) -> std::optional<float> {
+            const auto surfaceHit = [&](const Vector3& point) -> std::optional<std::pair<float,ecs::Entity>> {
                 const float extent = feet.probeDistance;
                 const Vector3 start{point[0],point[1]+extent,point[2]};
                 constexpr float radius = .005F;
                 if (const auto hit = physics.sphereSweep(start,{0,-2*extent,0},radius,entity)) {
                     const auto* ground = runtime_.world().tryGet<game::RigidBody>(hit->entity);
                     const float floor = start[1] - 2*extent*hit->fraction - radius;
-                    if (ground && !ground->trigger && !ground->dynamic && !ground->kinematic &&
-                        std::abs(floor - capsuleBase) < .09F) return floor;
+                    if (ground && !ground->trigger && !ground->dynamic && !ground->kinematic)
+                        return std::pair{floor,hit->entity};
                 }
+                return {};
+            };
+            const auto nearbySurface = [&](const Vector3& point) -> std::optional<std::pair<float,ecs::Entity>> {
+                if (const auto hit = surfaceHit(point); hit && std::abs(hit->first-capsuleBase)<.09F) return hit;
+                return {};
+            };
+            const auto surfaceHeight = [&](const Vector3& point) -> std::optional<float> {
+                if (const auto hit = nearbySurface(point)) return hit->first;
                 return {};
             };
             const auto& asset = *feet.mesh;
@@ -479,14 +494,20 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         : 0.F;
                 };
                 bool anchorInReach = true;
-                if (wasPlanted && supported && confidence >= settings.release) {
+                std::optional<Vector3> resolvedAnchor;
+                if (wasPlanted && supported) {
                     auto locked = leg.state.anchor;
                     locked[1] = contactHeight(locked[1]);
                     locked[1] += soleLiftAt(locked[1]);
-                    anchorInReach = foot_plant::canReachAnchor(pose,leg.joints,model,locked);
+                    if (leg.patchOffset) {
+                        locked = internal::addVectors(locked,*leg.patchOffset);
+                        resolvedAnchor = locked;
+                    }
+                    if (confidence >= settings.release)
+                        anchorInReach = foot_plant::canReachAnchor(pose,leg.joints,model,locked);
                 }
                 auto target = advanceFootPlant(leg.state,animated,floorTarget,confidence,supported,delta,settings,
-                                               settled,anchorInReach);
+                                               settled,anchorInReach,resolvedAnchor);
                 bool corrected = false;
                 float supportGeometryLift = 0;
                 float swingLift = 0;
@@ -502,25 +523,110 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     leg.timeInContact = 0;
                     leg.soleAnkleFloor = ankleFloor;
                     leg.soleLift = 0;
+                    leg.patchOffset.reset();
                 }
+                if (!target || !leg.state.planted) leg.planarContact.reset();
+                if (!target) leg.patchOffset.reset();
                 if (target) {
-                    target->position[1] = contactHeight(target->position[1]);
-                    leg.timeInContact += contactStep;
-                    if (leg.state.planted) leg.soleLift = soleLiftAt(target->position[1]);
-                    target->position[1] += leg.soleLift;
-                    corrected = foot_plant::constrainLeg(asset,pose,leg.joints,model,*target,leg.axes);
-                    if (corrected && leg.toeJoint) {
-                        auto& rotation = pose.local[*leg.toeJoint].rotation;
-                        rotation = blendRotation(rotation,leg.toeRotation,target->weight);
-                        resolveAssetPose(asset,pose);
+                    const bool releasingPatch = !leg.state.planted && leg.patchOffset.has_value();
+                    if (!releasingPatch) {
+                        target->position[1] = contactHeight(target->position[1]);
+                        if (leg.state.planted) leg.soleLift = soleLiftAt(target->position[1]);
+                        target->position[1] += leg.soleLift;
+                    } else {
+                        supportGeometryLift = (*leg.patchOffset)[1];
                     }
-                    if (corrected && leg.state.planted && feet.footprint) {
+                    leg.timeInContact += contactStep;
+                    const auto apply = [&](AssetPose& candidate, const FootPlantTarget& goal, const auto& axes) {
+                        if (!foot_plant::constrainLeg(asset,candidate,leg.joints,model,goal,axes)) return false;
+                        if (leg.toeJoint) {
+                            auto& rotation = candidate.local[*leg.toeJoint].rotation;
+                            rotation = blendRotation(rotation,leg.toeRotation,goal.weight);
+                            resolveAssetPose(asset,candidate);
+                        }
+                        return true;
+                    };
+                    bool heldPlane = false;
+                    if (leg.planarContact && resolvedAnchor && anchorInReach) {
+                        const auto& contact = *leg.planarContact;
+                        const auto previousSurface = [&](const Vector3& point) -> std::optional<float> {
+                            if (const auto hit = surfaceHit(point); hit && hit->second==contact.body) return hit->first;
+                            return {};
+                        };
+                        auto candidate = pose;
+                        if (apply(candidate,{*resolvedAnchor,target->weight},leg.patchAxes)) {
+                            const auto patch = soleContactPatch<true>(asset,candidate,model,frame->morph,leg.soleVertices);
+                            heldPlane = confirmPlanarSoleSupport(patch,previousSurface,
+                                [&](const Vector3& point) { return contact.plane.heightAt(point); });
+                            if (heldPlane) {
+                                pose = std::move(candidate);
+                                supportGeometryLift = (*leg.patchOffset)[1];
+                            }
+                        }
+                    }
+                    corrected = heldPlane || apply(pose,*target,releasingPatch ? leg.patchAxes : leg.axes);
+                    if (!heldPlane) leg.planarContact.reset();
+                    if (!heldPlane && corrected && leg.state.planted && feet.footprint) {
+                        leg.patchOffset.reset();
                         const auto patch = soleContactPatch<true>(asset,pose,model,frame->morph,leg.soleVertices);
-                        const float lift = supportPatchLift(patch,feet.footprint->maximumLift,leg.soleLift,surfaceHeight);
-                        if (lift>0) {
-                            target->position[1] += lift;
-                            if (foot_plant::constrainLeg(asset,pose,leg.joints,model,*target,leg.axes))
-                                supportGeometryLift = lift;
+                        const float remaining = std::max(0.F,feet.footprint->maximumLift-leg.soleLift);
+                        const float depth = solePatchDepth(patch,surfaceHeight);
+                        const float lift = std::min(depth,remaining);
+                        auto adjusted = *target;
+                        auto axes = leg.axes;
+                        bool aligned = false;
+                        if (depth > remaining && character) {
+                            std::array<float,std::tuple_size_v<decltype(patch)>> heights{};
+                            const auto support = nearbySurface(patch.front());
+                            const auto sameSurface = [&](const Vector3& point) -> std::optional<float> {
+                                if (const auto hit = nearbySurface(point); support && hit && hit->second==support->second)
+                                    return hit->first;
+                                return {};
+                            };
+                            const bool wholePatch = std::all_of(patch.begin(),patch.end(),[&](const Vector3& point) {
+                                const auto height = sameSurface(point);
+                                if (!height) return false;
+                                heights[&point-patch.data()] = *height;
+                                return true;
+                            });
+                            if (wholePatch) {
+                                const float normalY = std::cos(character->maximumSlope*.01745329252F);
+                                if (const auto surface = fitPlanarSoleSupport(patch,heights,normalY)) {
+                                    adjusted.position = surface->apply(target->position);
+                                    const auto offset = internal::subtract(adjusted.position,target->position);
+                                    if (offset[1] >= 0 && offset[1] <= remaining &&
+                                        internal::vectorLength(internal::subtract(adjusted.position,animated)) <= settings.maximumCorrection &&
+                                        foot_plant::canReachAnchor(pose,leg.joints,model,adjusted.position)) {
+                                        for (auto& axis : axes) axis = foot_plant::rotate(surface->rotation,axis);
+                                        auto candidate = pose;
+                                        if (apply(candidate,adjusted,axes)) {
+                                            const auto trial = soleContactPatch<true>(asset,candidate,model,frame->morph,leg.soleVertices);
+                                            float minimumGap = std::numeric_limits<float>::infinity();
+                                            aligned = std::all_of(trial.begin(),trial.end(),[&](const Vector3& point) {
+                                                const auto height = sameSurface(point);
+                                                if (!height) return false;
+                                                minimumGap = std::min(minimumGap,point[1]-*height);
+                                                return true;
+                                            }) && minimumGap >= -.002F && minimumGap <= .01F;
+                                            if (aligned) {
+                                                pose = std::move(candidate);
+                                                leg.planarContact = RuntimeFootPlant::Leg::PlanarContact{support->second,*surface};
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (!aligned && lift > 0) {
+                            adjusted = *target;
+                            adjusted.position[1] += lift;
+                            axes = leg.axes;
+                            aligned = foot_plant::constrainLeg(asset,pose,leg.joints,model,adjusted,axes);
+                        }
+                        if (aligned) {
+                            leg.patchOffset = internal::subtract(adjusted.position,target->position);
+                            leg.patchAxes = axes;
+                            supportGeometryLift = (*leg.patchOffset)[1];
                         }
                     }
                 }
