@@ -25,6 +25,8 @@ GROUPS = ("start", "finish")
 TABS = ("pomodoro", "countup")
 ACTION_PREFIX = "timer-sound-"
 TIMER_ANCHOR = 'local slot = "pomodoro-settings"\n'
+UNIFIED_MARKUP_START = "<!-- unified-timer-sounds-start -->"
+UNIFIED_MARKUP_END = "<!-- unified-timer-sounds-end -->"
 STYLES = """
 #timer-sound-toggle, #timer-sound-panel button { padding: 4dp 7dp; margin: 4dp 3dp 0 0; color: white; background-color: #34434f; }
 #timer-sound-toggle:hover, #timer-sound-panel button:hover { background-color: #506472; }
@@ -83,6 +85,13 @@ def bind_program(program, config, locale):
     prefix, anchor, timer = program.rpartition(TIMER_ANCHOR)
     if not anchor:
         raise ValueError("Room does not contain the timer controller")
+    parts = [
+        config,
+        (ASSETS / "timer-sound-settings.lua").read_text(encoding="utf-8"),
+        (ASSETS / "timer-sound-menu.lua").read_text(encoding="utf-8"),
+    ]
+    if "local timerSounds, timerSoundMenu\n" in timer:
+        return "\n".join([*parts, f"local timer_sound_default_locale = {locale}", program])
     cue = "local function playCue(id)\n"
     timer = replace_once(
         timer, cue, "local timerSounds, timerSoundMenu\n" + cue
@@ -100,13 +109,7 @@ def bind_program(program, config, locale):
     if not found or "\nfunction update(dt)" not in before:
         raise ValueError("Room does not contain the timer update callback")
     timer = before + "\n    timerSoundMenu:update(countupMode, languageChanged)" + found + after
-    parts = [
-        config,
-        (ASSETS / "timer-sound-settings.lua").read_text(encoding="utf-8"),
-        (ASSETS / "timer-sound-menu.lua").read_text(encoding="utf-8"),
-        prefix + anchor + timer,
-    ]
-    return "\n".join(parts)
+    return "\n".join([*parts, prefix + anchor + timer])
 
 
 def refresh_persistence(program):
@@ -155,19 +158,25 @@ def install(room, descriptor, assets, inventory):
     strings = ui_strings(rows, LABEL_KEYS.values())
     actions, markup = controls(strings, locale)
     inputs = descriptor["runtime"]["input"]
-    if actions.keys() & inputs.keys():
-        raise ValueError("Room already contains timer sound controls")
 
     ui_path, lua_path = assets / "timer.rml", assets / "pomodoro.lua"
     ui = ui_path.read_text(encoding="utf-8")
-    timer_badge, = re.findall(r'<span id="timer-settings">[^<]*</span>', ui)
-    ui = replace_once(ui, timer_badge, timer_badge + "\n" + markup)
-    ui = replace_once(ui, "</style>", STYLES + "</style>")
+    if UNIFIED_MARKUP_START in ui:
+        start = ui.index(UNIFIED_MARKUP_START)
+        end = ui.index(UNIFIED_MARKUP_END, start) + len(UNIFIED_MARKUP_END)
+        ui = ui[:start] + markup + ui[end:]
+    else:
+        if actions.keys() & inputs.keys():
+            raise ValueError("Room already contains timer sound controls")
+        timer_badge, = re.findall(r'<span id="timer-settings">[^<]*</span>', ui)
+        ui = replace_once(ui, timer_badge, timer_badge + "\n" + markup)
+        ui = replace_once(ui, "</style>", STYLES + "</style>")
     labels = ",\n".join(f"    {name} = {localized_text_config(strings[key], FIELDS)}"
                         for name, key in LABEL_KEYS.items())
     program = bind_program(lua_path.read_text(encoding="utf-8"), "local timer_sound_labels = {\n" + labels + "\n}", locale)
     ui_path.write_text(ui, encoding="utf-8", newline="\n")
     lua_path.write_text(program, encoding="utf-8", newline="\n")
-    inputs.update(actions)
+    for action, keys in actions.items():
+        inputs.setdefault(action, keys)
     return {"localizationSHA256": fingerprint, "defaultLocale": FIELDS[locale - 1], "labelKeys": LABEL_KEYS,
             "controls": list(actions), "documentSHA256": digest(ui_path), "controllerSHA256": digest(lua_path)}

@@ -3,9 +3,11 @@
 #include "runtime/LevelSession.hpp"
 #include "runtime/ProjectSaveStore.hpp"
 #include "runtime/GameUi.hpp"
+#include "runtime/PresentationRuntime.hpp"
 #include "resources/ResourceLocator.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <algorithm>
+#include <string_view>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -135,13 +137,19 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
     LevelSession levels(startup,runtime);
     GameRuntime game(runtime,application::systems(),application::configuration(project));
     std::map<std::string,std::string> labels;
+    std::vector<std::string> emittedActions;
     RoomUiRenderer renderer;
     GameUi ui(project.resolve("assets:/timer.rml"),ResourceLocator{}.publicAsset("fonts/LatoLatin-Regular.ttf"),renderer);
     ui.resize(1280,720,1.0F);
-    ui.setActionHandler([&](std::string action){check(game.input().activate(action));});
+    ui.setActionHandler([&](std::string action){
+        check(game.input().activate(action));
+        emittedActions.push_back(std::move(action));
+    });
     auto save=std::make_shared<ProjectSaveStore>(root/"profile",project.id);
+    PresentationRuntime presentation(runtime,levels.assets(),false);
     auto scripts=application::scripts(project,runtime,game,levels.assets());
     scripts->setLevelSession(levels);
+    scripts->setAudioTransport(presentation);
     scripts->setSaveStore(save);
     scripts->setUiProvider([&]{return &ui;});
     scripts->setUiHandler([&](std::string id,std::string text){
@@ -155,29 +163,64 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
-    scripts->fixedStep(1.0/60.0);
-    check(game.input().activate("timer-stats"));
-    scripts->fixedStep(1.0/60.0);
-    game.input().endStep();
-    if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
-    check(labels.count("work-today") && labels.count("calendar-month") && labels.count("calendar-selected-date"));
+    game.setBeforeStep([&](double delta){scripts->fixedStep(delta);});
     const auto tick=[&]{
-        scripts->fixedStep(1.0/60.0);
-        game.input().endStep();
-        ui.update(1.0/60.0);
+        const auto elapsed=game.advance(1.0/60.0);
+        presentation.update(elapsed);
+        ui.update(elapsed);
         if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
     };
     const auto click=[&](const char* id){
         ui.update(1.0/60.0);
         const auto bounds=ui.bounds(id);
-        check(bounds[2]>0 && bounds[3]>0);
+        if(!(bounds[2]>0 && bounds[3]>0))
+            throw std::runtime_error(std::string("Room UI control has no layout: ")+id);
         const auto x=static_cast<int>(bounds[0]+bounds[2]*0.5F);
         const auto y=static_cast<int>(bounds[1]+bounds[3]*0.5F);
-        check(ui.wantsPointer(x,y));
+        if(!ui.wantsPointer(x,y))
+            throw std::runtime_error(std::string("Room UI control cannot receive pointer input: ")+id);
+        emittedActions.clear();
         ui.pointer(x,y,true);
         ui.pointer(x,y,false);
+        if(std::string_view(id).find("timer-sound-")==0)
+            std::cout<<"Room sound input "<<id<<" bounds="<<nlohmann::json(bounds).dump()
+                     <<" pointer="<<x<<","<<y<<" actions="<<nlohmann::json(emittedActions).dump()<<'\n';
+        if(std::string_view(id)!="timer-sound-start-volume"
+            && std::find(emittedActions.begin(),emittedActions.end(),id)==emittedActions.end())
+            throw std::runtime_error(std::string("Room UI input did not activate: ")+id);
         tick();
     };
+    tick();
+    const auto beforeCommit=ui.bounds("timer-sound-toggle");
+    tick();
+    const auto afterCommit=ui.bounds("timer-sound-toggle");
+    std::cout<<"Room sound layout viewport=1280x720 density=1 toggleBefore="
+             <<nlohmann::json(beforeCommit).dump()<<" toggleAfter="<<nlohmann::json(afterCommit).dump()<<'\n';
+    click("timer-stats");
+    check(labels.count("work-today") && labels.count("calendar-month") && labels.count("calendar-selected-date"));
+    click("timer-stats");
+    if(labels.count("timer-sound-toggle")!=1)
+        throw std::runtime_error("Room timer did not initialize its sound menu");
+    click("timer-sound-toggle");
+    click("timer-sound-start-volume");
+    if(!ui.wantsKeyboard())throw std::runtime_error("Timer sound volume did not receive focus");
+    ui.setFormValue("timer-sound-start-volume","37");
+    click("timer-sound-start-2");
+    click("timer-sound-countup");
+    click("timer-sound-finish-mute");
+    if(ui.text("timer-sound-finish-mute")!="Muted")throw std::runtime_error("Count-up mute was not displayed");
+    const auto soundSettings=nlohmann::json::parse("[1,[2,37,0,1,50,0],[1,50,0,1,50,1]]");
+    ProjectSaveStore soundReopen(root/"profile",project.id);
+    const auto savedSoundSettings=soundReopen.read("timer-sound-settings");
+    if(savedSoundSettings!=soundSettings)
+        throw std::runtime_error("Unexpected persisted timer sound settings: "+savedSoundSettings.dump());
+    const auto futureSettings=nlohmann::json::parse("[2,[\"future preferences\"]]");
+    soundReopen.write("timer-sound-settings",futureSettings);
+    click("timer-sound-finish-mute");
+    if(soundReopen.read("timer-sound-settings")!=futureSettings)throw std::runtime_error("Newer timer sound settings were overwritten");
+    if(ui.text("timer-sound-status")!="Could not apply sound setting")
+        throw std::runtime_error("Timer sound write failure was not displayed");
+    click("timer-sound-toggle");
     click("opening-story-start");
     for(int frame=0;frame<90;++frame)tick();
     check(ui.text("opening-story-option-label-2")=="Walk down to the pier");

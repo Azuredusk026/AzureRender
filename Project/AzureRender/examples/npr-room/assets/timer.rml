@@ -10,6 +10,20 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 #timer-controls { display: block; margin-top: 8dp; font-size: 13dp; }
 #timer-controls button { display: inline-block; padding: 4dp 7dp; margin-right: 3dp; color: white; background-color: #34434f; }
 #timer-controls button:hover { background-color: #506472; }
+#timer-sound-toggle, #timer-sound-panel button {
+    display: inline-block; margin: 4dp 3dp 0 0; padding: 4dp 7dp;
+    color: white; background-color: #34434f;
+}
+#timer-sound-toggle:hover, #timer-sound-panel button:hover { background-color: #506472; }
+#timer-sound-panel {
+    position: absolute; top: 100%; right: 0; width: 260dp;
+    padding: 10dp; margin-top: 4dp; background-color: #19232c;
+}
+.timer-sound-row { display: block; margin-bottom: 7dp; }
+.timer-sound-label, #timer-sound-status { display: block; }
+.timer-sound-row input { width: 36dp; padding: 3dp; color: white; background-color: #273541; }
+.timer-sound-selection { display: inline-block; width: 5dp; height: 5dp; margin-right: 3dp; background-color: #98d2f1; }
+#timer-sound-status { color: #f0c58e; }
 #work-stats { position: absolute; right: 100%; top: 0; margin-right: 8dp; width: 246dp; padding: 10dp; background-color: #19232c; font-size: 13dp; }
 #work-calendar, #calendar-navigation, #calendar-picker { display: block; }
 #work-calendar { margin-top: 8dp; }
@@ -80,6 +94,29 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <button id="timer-end-button" data-action="timer-reset">End · R</button>
 <button id="timer-stats" data-action="timer-stats" style="display: none;">Statistics</button>
 </div>
+<!-- unified-timer-sounds-start -->
+<button id="timer-sound-toggle" data-action="timer-sound-toggle" style="display: none;">Timer Sounds</button>
+<div id="timer-sound-panel" style="display: none;">
+<div class="timer-sound-row"><button id="timer-sound-pomodoro" data-action="timer-sound-pomodoro"><span id="timer-sound-pomodoro-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-pomodoro-label">Pomodoro</span></button><button id="timer-sound-countup" data-action="timer-sound-countup"><span id="timer-sound-countup-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-countup-label">Count-up</span></button></div>
+<div class="timer-sound-row">
+<span id="timer-sound-start-label" class="timer-sound-label">Start cue</span>
+<button id="timer-sound-start-1" data-action="timer-sound-start-1"><span id="timer-sound-start-1-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-start-1-label">A</span></button>
+<button id="timer-sound-start-2" data-action="timer-sound-start-2"><span id="timer-sound-start-2-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-start-2-label">B</span></button>
+<button id="timer-sound-start-3" data-action="timer-sound-start-3"><span id="timer-sound-start-3-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-start-3-label">C</span></button>
+<input id="timer-sound-start-volume" type="text" maxlength="3" data-action-on-blur="timer-sound-start-volume" value="50" /> %
+<button id="timer-sound-start-mute" data-action="timer-sound-start-mute">Sound on</button>
+</div>
+<div class="timer-sound-row">
+<span id="timer-sound-finish-label" class="timer-sound-label">End cue</span>
+<button id="timer-sound-finish-1" data-action="timer-sound-finish-1"><span id="timer-sound-finish-1-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-finish-1-label">A</span></button>
+<button id="timer-sound-finish-2" data-action="timer-sound-finish-2"><span id="timer-sound-finish-2-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-finish-2-label">B</span></button>
+<button id="timer-sound-finish-3" data-action="timer-sound-finish-3"><span id="timer-sound-finish-3-active" class="timer-sound-selection" style="display: none;"></span><span id="timer-sound-finish-3-label">C</span></button>
+<input id="timer-sound-finish-volume" type="text" maxlength="3" data-action-on-blur="timer-sound-finish-volume" value="50" /> %
+<button id="timer-sound-finish-mute" data-action="timer-sound-finish-mute">Sound on</button>
+</div>
+<span id="timer-sound-status"></span>
+</div>
+<!-- unified-timer-sounds-end -->
 <div id="work-stats" style="display: none;">Today <span id="work-today"></span> · Total <span id="work-total"></span>
 <span id="work-progression" style="display: none;"></span>
 <!-- work-calendar-start -->

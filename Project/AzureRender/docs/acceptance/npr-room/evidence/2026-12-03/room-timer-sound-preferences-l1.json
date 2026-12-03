@@ -1,0 +1,273 @@
+{
+  "level": "L1",
+  "window": 84,
+  "baseline": "840071454af9294387cd8da8cb12f452ff4e0ca3",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "managedRun": "20261203-103718-room-timer-sound-preferences-l1-560fd4",
+  "plannedArtifactBytes": 33554432,
+  "dispatchSecondsTotal": 133.329,
+  "batches": [
+    {
+      "id": 3944,
+      "result": "expected-failure-first",
+      "seconds": 27.235,
+      "observation": "Unknown game UI element: timer-sound-toggle"
+    },
+    {
+      "ids": [
+        3945,
+        3946,
+        3947,
+        3948,
+        3949
+      ],
+      "result": "fixture-missing-frame-begin",
+      "seconds": 79.766,
+      "firstFailedControl": "timer-sound-toggle"
+    },
+    {
+      "id": 3950,
+      "result": "passed",
+      "seconds": 26.328
+    }
+  ],
+  "rootCause": "Direct invocation of ScriptRuntime::fixedStep skipped RuntimeLifecycle::beginFrame. Lua modules initialized and updated the label, while their staged visibility effect remained queued.",
+  "layout": {
+    "viewport": [
+      1280,
+      720
+    ],
+    "density": 1,
+    "windowDpi": "not used by in-process fixture",
+    "pointerSpace": "RmlUi viewport pixels",
+    "documentLifecycle": "single loaded document, unchanged at initialization",
+    "toggleBeforeFrameCommit": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "toggleAfterFrameCommit": [
+      952,
+      128.8,
+      87,
+      22.4
+    ],
+    "stackingEvidence": "Interactive overlaps were checked by the actual RmlUi actions emitted at the recorded pointer positions.",
+    "input": [
+      {
+        "target": "timer-sound-toggle",
+        "bounds": [
+          952,
+          128.8,
+          87,
+          22.4
+        ],
+        "pointer": [
+          995,
+          140
+        ],
+        "emitted": [
+          "timer-sound-toggle"
+        ]
+      },
+      {
+        "target": "timer-sound-start-volume",
+        "bounds": [
+          1077,
+          223,
+          42,
+          20
+        ],
+        "pointer": [
+          1098,
+          233
+        ],
+        "emitted": []
+      },
+      {
+        "target": "timer-sound-start-2",
+        "bounds": [
+          1027,
+          228.3,
+          22,
+          22.4
+        ],
+        "pointer": [
+          1038,
+          239
+        ],
+        "emitted": [
+          "timer-sound-start-volume",
+          "timer-sound-start-2"
+        ]
+      },
+      {
+        "target": "timer-sound-countup",
+        "bounds": [
+          1075,
+          179.2,
+          65,
+          22.4
+        ],
+        "pointer": [
+          1107,
+          190
+        ],
+        "emitted": [
+          "timer-sound-countup"
+        ]
+      },
+      {
+        "target": "timer-sound-finish-mute",
+        "bounds": [
+          1135,
+          277.4,
+          66,
+          22.4
+        ],
+        "pointer": [
+          1168,
+          288
+        ],
+        "emitted": [
+          "timer-sound-finish-mute"
+        ]
+      },
+      {
+        "target": "timer-sound-finish-mute",
+        "bounds": [
+          1135,
+          277.4,
+          49,
+          22.4
+        ],
+        "pointer": [
+          1159,
+          288
+        ],
+        "emitted": [
+          "timer-sound-finish-mute"
+        ]
+      },
+      {
+        "target": "timer-sound-toggle",
+        "bounds": [
+          952,
+          128.8,
+          87,
+          22.4
+        ],
+        "pointer": [
+          995,
+          140
+        ],
+        "emitted": [
+          "timer-sound-toggle"
+        ]
+      }
+    ]
+  },
+  "save": {
+    "slot": "timer-sound-settings",
+    "coldStorePayload": [
+      1,
+      [
+        2,
+        37,
+        0,
+        1,
+        50,
+        0
+      ],
+      [
+        1,
+        50,
+        0,
+        1,
+        50,
+        1
+      ]
+    ],
+    "newerPayloadPreserved": true
+  },
+  "tests": [
+    "AzureEngine.ScriptRuntime",
+    "timer-sound-settings.lua",
+    "pomodoro.lua",
+    "legacy generated timer program",
+    "RmlUi action registration"
+  ],
+  "synthesized": {
+    "rateHz": 16000,
+    "channels": 1,
+    "encoding": "PCM_S16LE",
+    "peak": 0.22,
+    "fadeSamples": 128,
+    "notesHzAndSeconds": {
+      "timer-start-b": [
+        [
+          587,
+          0.08
+        ],
+        [
+          784,
+          0.1
+        ]
+      ],
+      "timer-start-c": [
+        [
+          494,
+          0.055
+        ],
+        [
+          622,
+          0.055
+        ],
+        [
+          740,
+          0.09
+        ]
+      ],
+      "timer-finish-b": [
+        [
+          698,
+          0.06
+        ],
+        [
+          880,
+          0.085
+        ],
+        [
+          698,
+          0.09
+        ]
+      ],
+      "timer-finish-c": [
+        [
+          523,
+          0.095
+        ],
+        [
+          784,
+          0.075
+        ],
+        [
+          1047,
+          0.11
+        ]
+      ]
+    },
+    "files": {
+      "timer-finish-b.wav": "7a92153ea679381c28908bb778f556b55d00ca47044e82a076c714e8890d35cb",
+      "timer-finish-c.wav": "dcc52686ab21868c9538ed9b754e6bf9062ab0d19fd79e57751cbd3938f18e15",
+      "timer-start-b.wav": "24f3a09a4e031a1dacbfb92c3543720a5b148aa8bda47e0e23b73fa6ce190faf",
+      "timer-start-c.wav": "71de85e0e03e95b2a96fc6d4fdefdf0561bbe936033ed39c50b72f59d9fad16c"
+    }
+  },
+  "pending": [
+    "standalone Player native DPI and three-resolution input",
+    "standalone Player process restart"
+  ]
+}

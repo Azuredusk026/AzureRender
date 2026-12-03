@@ -99,6 +99,30 @@
       }
     },
     {
+      "id": "timer-start-b",
+      "components": {
+        "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {"asset": "assets:/cues/timer-start-b.wav"}}
+      }
+    },
+    {
+      "id": "timer-start-c",
+      "components": {
+        "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {"asset": "assets:/cues/timer-start-c.wav"}}
+      }
+    },
+    {
+      "id": "timer-finish-b",
+      "components": {
+        "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {"asset": "assets:/cues/timer-finish-b.wav"}}
+      }
+    },
+    {
+      "id": "timer-finish-c",
+      "components": {
+        "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {"asset": "assets:/cues/timer-finish-c.wav"}}
+      }
+    },
+    {
       "id": "room-notes",
       "components": {
         "azure.script": {

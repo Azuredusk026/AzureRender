@@ -128,7 +128,20 @@
       "opening-story-option-1": [],
       "opening-story-option-2": [],
       "opening-story-option-3": [],
-      "opening-story-option-4": []
+      "opening-story-option-4": [],
+      "timer-sound-toggle": [],
+      "timer-sound-pomodoro": [],
+      "timer-sound-countup": [],
+      "timer-sound-start-1": [],
+      "timer-sound-start-2": [],
+      "timer-sound-start-3": [],
+      "timer-sound-start-mute": [],
+      "timer-sound-start-volume": [],
+      "timer-sound-finish-1": [],
+      "timer-sound-finish-2": [],
+      "timer-sound-finish-3": [],
+      "timer-sound-finish-mute": [],
+      "timer-sound-finish-volume": []
     },
     "systems": []
   }

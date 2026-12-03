@@ -31,6 +31,7 @@ local roomLanguage
 local timerVoice
 local roomOpening, timerVoiceActive
 local roomAchievements, timerAchievementSaved, timerAchievementRetry
+local timerSounds, timerSoundMenu
 
 local function durationText(value)
     local seconds = math.floor(value + 1e-7)
@@ -38,6 +39,7 @@ local function durationText(value)
 end
 
 local function playCue(id)
+    if timerSounds and timerSounds:play(id, countupMode) then return end
     local cue = self:find(id)
     if cue then
         cue:try_audio_play()
@@ -261,6 +263,14 @@ function init()
         roomLanguage = new_room_language(room_language_config)
         translate = function(value) return roomLanguage:text(value) end
     end
+    if timer_sound_labels and new_timer_sound_settings and new_timer_sound_menu then
+        timerSounds = new_timer_sound_settings(self)
+        timerSoundMenu = new_timer_sound_menu(self, timerSounds, function(value)
+            if type(value) == "string" then return value end
+            return translate and translate(value) or value[timer_sound_default_locale]
+        end)
+        self:ui_visible("timer-sound-toggle", true)
+    end
     if birthday_config then birthday = new_room_birthday(self, birthday_config, translate) end
     if birthday_story_config then
         birthdayStory = new_birthday_story(self, birthday_story_config, opening_caption_speeds,
@@ -379,6 +389,7 @@ function update(dt)
             end
         end
     end
+    if timerSoundMenu then timerSoundMenu:update(countupMode, languageChanged) end
     timerVoiceActive = timerVoice and timerVoice:update(dt, languageChanged)
     birthdaySpeaking = birthdayStory and birthdayStory(dt, (phase ~= "work" or (countupMode and paused))
         and not speaking and not smallSpeaking and not choiceSpeaking and not timerVoiceActive, languageChanged)
