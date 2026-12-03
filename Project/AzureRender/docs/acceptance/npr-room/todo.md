@@ -42,6 +42,7 @@ Windows 行为依据 Recovery 的 `FacilityTodo`、`TodoListData` 和 `TodoData`
 列表、任务和日期可在同一面板编辑。
 保存、关窗和冷重开使用 `todo` 存档槽。
 [统一工程 L1 收据](evidence/2026-12-03/room-unified-notes-todo-l1.json)登记控制器与输入动作。
+[统一房间 L2 收据](evidence/2026-12-03/room-unified-window-l2.json)记录原生任务输入、退出保存和冷重开恢复。
 
 ```powershell
 python -B -m tools.npr_room.build_todo_room --room $integratedRoom --refresh-controller

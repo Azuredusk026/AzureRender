@@ -1,0 +1,82 @@
+{
+  "level": "L2",
+  "window": 62,
+  "baseline": "1c65bdd6bc5d7312a74d37576ca211f033a4b521",
+  "windowCommit": "5b6a8f4",
+  "toolsCommit": "a7ed221",
+  "project": "examples/npr-room/project.azureproject",
+  "playerSHA256": "effeca848c781289368a34f4a56b3992fcddbf4807051438b711d6770454d02b",
+  "catalog": {
+    "exclusiveDrawFrames": 148,
+    "coldReopenDrawFrames": 61,
+    "coldReopenSelection": [
+      1,
+      "coastal-horizon"
+    ],
+    "rainAcrossSwitchSeconds": [
+      0.4833333333333333,
+      0.49999999999999994,
+      0.5166666666666666,
+      0.5333333333333333,
+      0.55
+    ],
+    "rainDepthBehindFrameMetres": 0.09999990463256836,
+    "rainDepthInFrontOfViewMetres": 0.2840001583099365,
+    "reopenedPaneChangedPixels": 0,
+    "foregroundChangedPixels": 0,
+    "movingRainPixels": 2140
+  },
+  "notesRestored": true,
+  "todoRestored": true,
+  "levelsAfterBoot": [
+    "asset-load",
+    "entry",
+    "transition",
+    "room"
+  ],
+  "cleanAllocatorExits": 2,
+  "verifiedLayout": {
+    "client": [
+      853,
+      480
+    ],
+    "framebuffer": [
+      1280,
+      720
+    ],
+    "interactive": [
+      "Notes",
+      "Tasks"
+    ]
+  },
+  "resizeEvidence": {
+    "target": [
+      1920,
+      1080
+    ],
+    "observedFramebuffer": [
+      1921,
+      1080
+    ],
+    "nativeClientAtCleanStartup": [
+      853,
+      480
+    ],
+    "pendingFramebuffers": [
+      [
+        1920,
+        1080
+      ],
+      [
+        1280,
+        800
+      ]
+    ]
+  },
+  "batches": {
+    "firstRun": 3900,
+    "resizeIsolation": 3901,
+    "cleanReopen": 3902
+  },
+  "nativeArtifacts": "20261203-082421-room-unified-window-clean-reopen-b389d0"
+}
