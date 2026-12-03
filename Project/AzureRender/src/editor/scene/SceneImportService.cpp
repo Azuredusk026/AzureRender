@@ -324,6 +324,15 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
     for(const auto& key:args.at("nodes"))
         if(!selected.insert(key.get<std::string>()).second)throw EditRejection("Repeated source selection");
     if(selected.empty() || selected.size()>256)throw EditRejection("Select 1 to 256 source draws");
+    const bool byFace=args.contains("sourceFaces");
+    if(byFace){
+        const auto& masks=args.at("sourceFaces");
+        if(!masks.is_object() || masks.size()!=selected.size())
+            throw EditRejection("Provide one source-face list per selected draw");
+        for(const auto& key:selected)
+            if(!masks.contains(key) || !masks.at(key).is_array())
+                throw EditRejection("Missing source-face list: "+key);
+    }
     for(const auto& key:reserve)if(!selected.count(key))throw EditRejection("Reserved node outside selection");
     for(const auto* field:{"excludeNodes","coveredNodes"})
         for(const auto& id:policy.value(field,std::set<std::string>{}))reserve.insert(id);
@@ -342,6 +351,8 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
         const auto& draw=current.at(id);
         const auto& base=record.at("baseline").at(id);
         if(reserve.count(node.id)){
+            if(byFace && !args.at("sourceFaces").at(node.id).empty())
+                throw EditRejection("Reserved draw requires an empty source-face list: "+node.id);
             rows.push_back({{"source",node.id},{"node",id},{"state","reserved"}});
             continue;
         }
@@ -387,6 +398,16 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
         const auto& member=report.at("members").at(i);
         if(member.at("model")!=visualFor.at(id))throw EditRejection("Visual model changed since import");
         const auto& visual=plan.local.at(visualFor.at(id));
+        std::set<size_t> selectedFaces;
+        if(byFace){
+            const auto& mask=args.at("sourceFaces").at(sourceFor.at(id));
+            if(mask.size()>visual.size())throw EditRejection("Too many source faces");
+            for(const auto& face:mask){
+                if(!face.is_number_integer() || face.get<uint64_t>()>=visual.size() ||
+                   !selectedFaces.insert(face.get<size_t>()).second)
+                    throw EditRejection("Invalid or repeated source face: "+sourceFor.at(id));
+            }
+        }
         const auto old=current.at(id).at("components").at(body).at("data").at("mesh").get<std::string>();
         std::vector<SurfaceTriangle> local;
         for(const auto& tri:plan.local.at(old)){
@@ -400,6 +421,7 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
         Json witness=nullptr;
         const auto& pieces=plan.pieces.at(i);
         for(size_t begin=0;begin<pieces.size();){
+            if(byFace && !selectedFaces.count(pieces[begin].source)){++begin;continue;}
             size_t end=begin;
             const auto start=local.size();
             bool valid=true;
@@ -422,7 +444,7 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
         const bool changed=local.size()!=first;
         rows.push_back({{"source",sourceFor.at(id)},{"node",id},{"state",changed?"extend":"unchanged"},
             {"addedTriangles",local.size()-first},{"addedM2",area},{"witness",witness},
-            {"residualExcludingPeersM2",member.at("nearResidualM2")}});
+            {"residualExcludingPeersM2",member.at("nearResidualM2")},{"drawDeferredWorldSliverM2",member.at("deferredWorldSliverM2")}});
         if(!changed)continue;
         const auto gltf=collisionProxyGltf(local,{{"version",1},{"visual",visualFor.at(id)},{"previous",old},
             {"sourceFaces",faces},{"planeMeters",.001}});
@@ -438,7 +460,8 @@ Json SceneImportService::residualBindings(EditorContext& context,const Json& arg
             if(assetTransferFingerprint(file)!=hash)throw EditRejection("Collision input changed during review");
     };
     verify();
-    const auto token=documentFingerprint({{"inputs",inputs},{"document",doc},{"members",rows},{"version",1}});
+    const auto token=documentFingerprint({{"inputs",inputs},{"document",doc},{"members",rows},
+        {"sourceFaces",args.value("sourceFaces",Json(nullptr))},{"version",1}});
     Json result={{"members",rows},{"reserved",reserved},{"changes",output.size()},{"assets",assetIndex.size()},{"confirmation",token}};
     if(!applyChanges)return result;
     if(args.at("confirmation")!=token)throw EditRejection("Residual preview is stale; review the current geometry");
@@ -508,6 +531,8 @@ void registerSceneImportOperations(EditRegistry& registry,EditorSession& session
  residual["required"]={"path","nodes"};
  residual["properties"]["nodes"]=ids;
  residual["properties"]["reserve"]=ids;
+ residual["properties"]["sourceFaces"]={{"type","object"},{"additionalProperties",{
+     {"type","array"},{"items",{{"type","integer"},{"minimum",0}}},{"uniqueItems",true}}}};
  registry.add({"scene.collision-residual-preview",1,residual,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::residualBindings(c,a,false);});
  residual["required"].push_back("confirmation");
  residual["properties"]["confirmation"]={{"type","string"}};

@@ -111,6 +111,27 @@ void checkBinding(const EditorContext& ctx,const std::string& target,const Json&
     require(matchingBodies==1,"Expected a single collider for the selected source asset");
 }
 
+void checkClippedCorner(){
+    const SurfaceMesh source{"panel","visual",{{{{0,0,0},{4,0,0},{0,0,4}}}}};
+    constexpr double cut=2e-6;
+    const SurfaceMesh cover{"trim","installed",{{{{-1,0,-1},{1+cut,0,-1},{-1,0,1+cut}}}}};
+    ResidualBatch output;
+    const auto row=measureSurfaceCoverage({source},{cover},.001,10000,false,&output).at("members").at(0);
+    double accepted=0;
+    for(const auto& piece:output.at(0)){
+        const auto& t=piece.world;
+        for(const auto& v:t)require(v[0]+v[2]>=cut-1e-8,"Stable residual crosses the clipped corner");
+        const double twice=(t[1][0]-t[0][0])*(t[2][2]-t[0][2])-(t[2][0]-t[0][0])*(t[1][2]-t[0][2]);
+        require(twice>=2e-5,"Stable residual contains a tiny triangle");
+        accepted+=twice*.5;
+    }
+    require(std::abs(accepted-row.at("nearResidualM2").get<double>())<=8e-6,
+            "Stable residual beside a clipped corner was discarded");
+    const auto deferred=row.at("deferredWorldSliverM2").get<double>();
+    require(deferred>0 && std::abs(accepted+deferred-row.at("nearResidualM2").get<double>())<1e-7,
+            "Clipped corner must account for the unbound sliver");
+}
+
 void checkResidualSeam(){
     const SurfaceMesh floor{"floor","entire",{
         {{{-3,0,-2},{-3,0,2},{3,0,2}}},{{{-3,0,-2},{3,0,2},{3,0,-2}}}}};
@@ -644,6 +665,7 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>4)return 
      return 0;
  }
  checkSurfaceUnion();
+ checkClippedCorner();
  checkResidualSeam();
  Project::create(root,"Exchange");std::filesystem::copy_file(argv[1],root/"assets/panel.gltf");const auto source=root/"assets/room.azuresceneexchange";auto data=fixture();write(source,data);
  const auto proposal=readSceneExchange(source);require(proposal.scene.nodes.size()==3&&proposal.scene.resources.size()==1,"Shared instance resources remain shared");require(proposal.scene.nodes[0].translation[0]==1&&proposal.scene.nodes[1].translation[1]==2&&proposal.scene.nodes[1].scale[0]==-1,"Units, hierarchy and mirrored scale preserved");
@@ -707,6 +729,14 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>4)return 
   auto residual=run(session,"scene.collision-residual-preview",review);
   require(residual.at("changes")==0 && residual.at("reserved")==1 && context->documentContent()==saved,
           "Existing geometry and author exclusions must remain intact");
+  auto byFace=review;
+  byFace["sourceFaces"]={{"proxy",{0}},{"ignored",Json::array()}};
+  const auto masked=run(session,"scene.collision-residual-preview",byFace);
+  byFace["confirmation"]=masked.at("confirmation");
+  byFace["sourceFaces"]["proxy"]=Json::array();
+  require(!session.edit("scene.collision-residual-apply",byFace),"Residual confirmation must bind the source-face selection");
+  byFace["sourceFaces"]["proxy"]={0,0};
+  require(!session.edit("scene.collision-residual-preview",byFace),"Repeated source face must be rejected");
   review["confirmation"]=residual.at("confirmation");
   auto revised=input;revised["nodes"][0]["name"]="Concurrent change";write(source,revised);
   require(!session.edit("scene.collision-residual-apply",review) && context->documentContent()==saved,

@@ -97,7 +97,7 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
     auto members=Json::array();
     for(const auto& mesh:candidates){
         auto& pieces=output.emplace_back();
-        double total=0,nearSum=0,strictSum=0;
+        double total=0,nearSum=0,strictSum=0,deferredSliverArea=0;
         auto intact=Json::array();
         std::set<std::string> contributing;
         std::optional<Box> residualBounds;
@@ -140,9 +140,8 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
                     throw std::invalid_argument("Residual triangulation exceeds work budget");
                 remaining-=vertices.size()*vertices.size();
                 const auto start=pieces.size();
-                double sum=0;
-                // Keep a source face pending as a unit if triangulation creates a sliver.
-                bool stable=true;
+                double sum=0,sliverArea=0;
+                bool oriented=true;
                 for(const auto& indices:manifold::Triangulate(polygons)){
                     if(++generated>100000)throw std::invalid_argument("Residual output exceeds 100000 triangles");
                     ResidualFace piece{i,{},{}};
@@ -155,11 +154,15 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
                     const auto& w=piece.world;
                     const auto e=sub(w[1],w[0]),f=sub(w[2],w[0]),g=sub(w[2],w[1]);
                     const auto twice=dot(cross(e,f),n);
-                    if(twice<2e-5 || twice<.00025*std::sqrt(std::max({dot(e,e),dot(f,f),dot(g,g)})))stable=false;
                     sum+=twice*.5;
-                    pieces.push_back(piece);
+                    if(twice<0)oriented=false;
+                    else if(twice<2e-5 || twice<.00025*std::sqrt(std::max({dot(e,e),dot(f,f),dot(g,g)})))
+                        sliverArea+=twice*.5;
+                    else pieces.push_back(piece);
                 }
-                if(!stable || std::abs(sum+nearArea-area)>std::max(1e-7,area*1e-6))pieces.resize(start);
+                // Check the full clipped area, including fragments left unbound.
+                if(!oriented || std::abs(sum+nearArea-area)>std::max(1e-7,area*1e-6))pieces.resize(start);
+                else deferredSliverArea+=sliverArea;
             }
             total+=area;nearSum+=nearArea;strictSum+=strictArea;
             if(close.empty())intact.push_back(i);
@@ -173,6 +176,7 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
             {"areaM2",total},{"strictCoveredM2",strictSum},{"nearCoveredM2",nearSum},{"nearResidualM2",total-nearSum},
             {"untouchedFaces",std::move(intact)},{"partialFaces",partial},{"degenerateFaces",degenerate},
             {"contributors",contributing},{"residualFaceBounds",residualBounds?Json({residualBounds->lo,residualBounds->hi}):Json(nullptr)}});
+        if(residual)members.back()["deferredWorldSliverM2"]=deferredSliverArea;
     }
     if(residual)*residual=std::move(output);
     return {{"members",members},{"strictPlaneMeters",strict},{"nearPlaneMeters",planeTolerance},
