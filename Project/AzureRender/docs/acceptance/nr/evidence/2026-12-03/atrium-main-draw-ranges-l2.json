@@ -1,0 +1,253 @@
+{
+  "window": 87,
+  "instrumentedSourceBase": "18ab55282d3b4520217a042dad4f866639bca562",
+  "reviewBase": "e6f4a17dfc8c8f75800d8f8bc45fdad866ddf62c",
+  "level": "L2",
+  "batch": {
+    "id": 3953,
+    "seconds": 120.171,
+    "preparationBatch": 3934,
+    "preparationSeconds": 96.407,
+    "combinedSeconds": 216.578,
+    "managedDirectory": "build/runs/20261203-101429-atrium-main-range-attribution-36f739",
+    "privateFileBytesAtAudit": 66617004,
+    "combinedBudgetBytes": 402653184
+  },
+  "inputs": {
+    "moduleInventory": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "sourcePlayer": "7de02cd08d39ff0a66b1e3ebd31e4ece048a1119684c50c10575f94068b918b5",
+    "rangePlayer": "eca02f14a2ca0146d95399b4e15eae39fe3ad8347ede94d84f6bc5b6648ef020",
+    "modules": 1015,
+    "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "levelSha256": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "cacheCount": 807,
+    "cacheLogicalBytes": 1429637143,
+    "copiedBytes": 4677224,
+    "materialSlots": 14,
+    "pipelineCache": {
+      "baselineLoadedBytes": 0,
+      "measurementLoadedBytes": 72762338,
+      "measurementFeedbackHits": 665,
+      "measurementRequests": 665
+    }
+  },
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "thermal": {
+    "3896": {
+      "samples": 24,
+      "powerLimitW": [80.0],
+      "temperatureC": [54.0, 86.0],
+      "hardwareSlowdownSamples": 0,
+      "softwareSlowdownSamples": 2,
+      "coverage": "PeriodicDuringRun"
+    },
+    "current": {
+      "samples": 20,
+      "powerLimitW": [80.0],
+      "temperatureC": [54.0, 87.0],
+      "hardwareSlowdownSamples": 0,
+      "softwareSlowdownSamples": 2,
+      "coverage": "PeriodicDuringRun"
+    }
+  },
+  "route": {
+    "prefixFrames": 689,
+    "timedFrames": [685, 686, 687, 688],
+    "mismatches": {
+      "camera": [],
+      "target": [],
+      "characters": [],
+      "cameraObstructed": [],
+      "animations": [],
+      "rigidBodies": []
+    },
+    "shaderPolicySelections": 269376,
+    "shaderPolicyPipelines": 84,
+    "reflectionHistorySubmission": 689,
+    "releaseBuffers": 0,
+    "releaseImages": 0
+  },
+  "join": {
+    "graphicsSubmission": [685, 686, 687, 688],
+    "timingSample": [685, 686, 687, 689],
+    "note": "Final fence drain visits in-flight slots by index. Submission 688 was collected as sample 689. Durations from the raw parent timestamp pairs agree with the corresponding pass duration at the mapped sample. Comparisons to 3896 use graphics submission."
+  },
+  "parentMs": {
+    "3896-main": [14.2103, 18.392, 15.0961, 19.6137],
+    "3896-snapshot": [4.054, 5.2224, 4.1595, 5.5849],
+    "main": [14.2681, 18.6817, 14.6383, 18.6688],
+    "snapshot": [4.0673, 5.3135, 4.1185, 5.3228]
+  },
+  "sectorsMs": {
+    "snapshotPrefill": [0.1679, 0.1669, 0.1628, 0.1679],
+    "snapshotColor": [3.7816, 5.0268, 3.838, 5.0391],
+    "snapshotOverlays": [0.0809, 0.0829, 0.084, 0.0799],
+    "mainPrefill": [0.1905, 0.1915, 0.1905, 0.1894],
+    "mainOpaque": [3.6024, 7.9073, 3.6669, 7.977],
+    "mainOverlaysOutlinesFog": [0.6083, 0.6185, 0.6216, 0.6144],
+    "mainTransparent": [9.8396, 9.9379, 10.1315, 9.8601]
+  },
+  "adjacentSectorDeltasMs": {
+    "snapshotPrefill": [-0.001, 0.0051],
+    "snapshotColor": [1.2452, 1.2011],
+    "snapshotOverlays": [0.002, -0.0041],
+    "mainPrefill": [0.001, -0.0011],
+    "mainOpaque": [4.3049, 4.3101],
+    "mainOverlaysOutlinesFog": [0.0102, -0.0072],
+    "mainTransparent": [0.0983, -0.2714]
+  },
+  "unassignedMs": {
+    "character-main": [0.0274, 0.0265, 0.0279, 0.0279],
+    "character-opaque-depth": [0.0369, 0.0369, 0.0338, 0.0358]
+  },
+  "instrumentation": {
+    "emptySecondaryNs": [0.0, 0.0],
+    "productionZeroDrawRangeMs": [0.0, 0.0],
+    "note": "Empty draws measure only the timestamp bracket. GPU-wide instrumentation overhead is unmeasured. Indirect counts describe recorded work; surviving vertices and shaded pixels were not counted."
+  },
+  "ranges": {
+    "fields": [
+      "slot",
+      "name",
+      "millisecondsBySubmission",
+      "apiDrawsBySubmission",
+      "requestedCommandsBySubmission"
+    ],
+    "rows": [
+      [
+        0,
+        "snapshot.prefill",
+        [0.1679, 0.1669, 0.1628, 0.1679],
+        [174, 174, 174, 174],
+        [174, 174, 174, 174]
+      ],
+      [
+        1,
+        "snapshot.color",
+        [3.7816, 5.0268, 3.838, 5.0391],
+        [192, 192, 192, 192],
+        [192, 192, 192, 192]
+      ],
+      [
+        2,
+        "snapshot.overlays",
+        [0.0809, 0.0829, 0.084, 0.0799],
+        [4, 4, 4, 4],
+        [4, 4, 4, 4]
+      ],
+      [
+        3,
+        "main.prefill",
+        [0.1905, 0.1915, 0.1905, 0.1894],
+        [174, 174, 174, 174],
+        [174, 174, 174, 174]
+      ],
+      [
+        4,
+        "main.opaque",
+        [1.5985, 1.5954, 1.6364, 1.6046],
+        [30, 30, 30, 30],
+        [31, 31, 31, 31]
+      ],
+      [
+        5,
+        "main.opaque",
+        [0.3594, 0.3625, 0.3635, 0.3615],
+        [30, 30, 30, 30],
+        [39, 39, 39, 39]
+      ],
+      [
+        6,
+        "main.opaque",
+        [0.1516, 0.1567, 0.1567, 0.1495],
+        [32, 32, 32, 32],
+        [39, 39, 39, 39]
+      ],
+      [
+        7,
+        "main.opaque",
+        [1.493, 5.7928, 1.5104, 5.8614],
+        [99, 99, 99, 99],
+        [103, 103, 103, 103]
+      ],
+      [
+        8,
+        "main.overlays-outline-fog",
+        [0.6083, 0.6185, 0.6216, 0.6144],
+        [13, 13, 13, 13],
+        [13, 13, 13, 13]
+      ],
+      [
+        10,
+        "main.transparent",
+        [5.633, 5.6627, 5.8276, 5.6658],
+        [8, 8, 8, 8],
+        [8, 8, 8, 8]
+      ],
+      [
+        11,
+        "main.transparent",
+        [1.9722, 1.9988, 2.0419, 2.0091],
+        [2, 2, 2, 2],
+        [2, 2, 2, 2]
+      ],
+      [
+        12,
+        "main.transparent",
+        [0.0, 0.0, 0.0, 0.0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0]
+      ],
+      [
+        13,
+        "main.transparent",
+        [2.2344, 2.2764, 2.262, 2.1852],
+        [21, 21, 21, 21],
+        [21, 21, 21, 21]
+      ]
+    ]
+  },
+  "lastOpaqueRange": {
+    "slot": 7,
+    "submittedIndexUpperBound": [314514, 314514, 314514, 314514],
+    "states": {
+      "z1 blend0 cmp1 colors3": 99
+    },
+    "classes": {
+      "class0/alpha0/ordinary": 88,
+      "class0/alpha1/other": 2,
+      "class1/alpha0/other": 2,
+      "class2/alpha0/other": 1,
+      "class3/alpha1/other": 1,
+      "class4/alpha0/other": 4,
+      "class6/alpha0/other": 1
+    },
+    "invariantCounts": true,
+    "units": "Pipeline-state and material-class counts are API draws. Classes 0/1/2/3/4/6 are generic/skin/face/hair/fabric/eye; alpha 0/1/2 is opaque/mask/blend; comparison 1 is LESS."
+  },
+  "glassRange": {
+    "slot": 10,
+    "states": {
+      "z0 blend1 cmp1 colors3": 8
+    },
+    "classes": {
+      "class0/alpha2/other/refraction": 8
+    },
+    "submittedIndexUpperBound": [5232, 5232, 5232, 5232]
+  },
+  "finding": "Both adjacent increases concentrate in the final quarter of opaque spans: +4.300 and +4.351 ms. Snapshot color rises +1.245 and +1.201 ms. The 99-draw opaque range contains multiple classes. The first transparent chunk independently isolates eight glass draws costing 5.633–5.828 ms; it accounts for little of the alternating increase.",
+  "limits": "Only four submissions on one RTX device are attributed. Each native range includes fixed-function work as well as shading. No per-material or per-invocation time is inferred for mixed ranges. The empty range does not bound GPU-wide perturbation. Power and temperature are sampled over the run, not per submission.",
+  "rawSha256": {
+    "ranges.jsonl": "f488ac4a7a3116a6a58d46ebf32d0152ded021ff9d5ee61d7a4f87be0068682a",
+    "timing.json": "ce7a735c0b5feb38a4131bf098a696d1d7e76391eb512973878ed55355a56049",
+    "timing.passes.jsonl": "ed79a16413c939b0ab4d48e1e2a3d0d989ba2adc30a0e01e408803423bf59bbe",
+    "runtime.json": "55e8ce1a7bce8cd79ea3cff7fdf9a3e42ed884bae40bc6deabb5ae06673c29cf",
+    "device.json": "29b97f4ec67af0ca9fe8b2cb7cab86feec0ebbe6d7b1dc6221202755373446ff",
+    "player.log": "4a479e432bd751c78b8ef14189beee4ca7d20072500de8172a18c255c74685fc",
+    "identities.json": "83f2b5a8aa6be84107b6de43eff9cc90b720a783ed469ec8b53df890a4f2cd89",
+    "public/ranges.jsonl": "02a2726cfe16a8e42770fd51578cdadec36372a386e0545f9bdc0fd775d2b0cb",
+    "public/public.log": "a833e7f80355d462b263d0d2e5a874b8bd6ff303c59761f0ee08d87a55e489a0",
+    "probe.hpp": "d7159b14c50791879a13697bff6a6d02d1cc77595b54d5ba6eeb42bc84bfe3a4",
+    "host/AzurePlayer.exe": "eca02f14a2ca0146d95399b4e15eae39fe3ad8347ede94d84f6bc5b6648ef020"
+  }
+}
