@@ -1,0 +1,253 @@
+{
+  "window": 102,
+  "sourceBase": "9b0fc6d850719f7df5ccef9be4bc27d332e12fca",
+  "level": "L1",
+  "run": "build/runs/20261203-130147-atrium-frozen-tread-events-34909e",
+  "evidence": "build/maintenance/evidence/20261203-130147-atrium-frozen-tread-events-34909e-a4261c23385701da.zip",
+  "evidenceSHA256": "ee7f2fca259fb1415b1525e6b6eb6fde0255e7896fdea8b02250ce77ea80ef51",
+  "rawContactsSHA256": "86fa74d36d0cb68eee0b3c9ee6c4419b21cfbc6d0374342722d2797597b34913",
+  "batch": 3986,
+  "seconds": 166.86,
+  "observerSeconds": 95.859,
+  "programSHA256": "a3f8a81498c68646a1ea3e48307280ac461b3dbae584c60126caf39ba363ece6",
+  "tests": [
+    "AzureEngine.ThirdPerson",
+    "AzureTools.ThirdPersonCameraTrajectory",
+    "AzureRender.AnimationPose"
+  ],
+  "input": {
+    "actions": 87,
+    "frames": 1640,
+    "sha256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+    "sourceBatch": 3955
+  },
+  "project": {
+    "source": "f9c9226",
+    "levelSHA256": "9734ef081d8d6b1744ce09dcd1a1cd330314f60a9fcfb0d6bdd94cf5aeb3c977",
+    "rigidBodies": 53,
+    "selectedView": "follow-camera"
+  },
+  "originalFrame930": {
+    "observation": {
+      "frame": 930,
+      "grounded": true,
+      "position": [
+        -16.70881462097168,
+        0.5914111137390137,
+        11.758249282836914
+      ],
+      "floorY": 0.4506397545337677,
+      "supportBody": "structural-collision",
+      "feetPlanted": [
+        false,
+        false
+      ],
+      "blend": [
+        {
+          "clip": 9,
+          "time": 0.4833333333333092,
+          "weight": 3.946261131204665e-06
+        },
+        {
+          "clip": 7,
+          "time": 0.7243502274772514,
+          "weight": 0.9995411038398743
+        },
+        {
+          "clip": 8,
+          "time": 0.45271889217328215,
+          "weight": 0.00045493501238524914
+        }
+      ],
+      "boomM": 2.5610337257385254
+    },
+    "horizontalDistanceToLowerProbeM": 0.9169834548031961,
+    "originalRightSoleGateEvaluated": false
+  },
+  "actualSupport": {
+    "approach": {
+      "frame": 924,
+      "grounded": true,
+      "position": [
+        -16.58867835998535,
+        0.6313813924789429,
+        11.758359909057617
+      ],
+      "floorY": 0.6006412506103516,
+      "supportBody": "structural-collision",
+      "feetPlanted": [
+        false,
+        false
+      ],
+      "blend": [
+        {
+          "clip": 9,
+          "time": 0.3833333333333092,
+          "weight": 9.080252311832737e-06
+        },
+        {
+          "clip": 7,
+          "time": 0.6242564260487276,
+          "weight": 0.9998888969421387
+        },
+        {
+          "clip": 8,
+          "time": 0.3901602662804547,
+          "weight": 0.00010204553109360859
+        }
+      ],
+      "boomM": 1.3692885637283325
+    },
+    "firstLow": {
+      "frame": 985,
+      "grounded": true,
+      "position": [
+        -17.809162139892578,
+        0.109519362449646,
+        11.757984161376953
+      ],
+      "floorY": 0.0006351768970489502,
+      "supportBody": "structural-collision",
+      "feetPlanted": [
+        false,
+        false
+      ],
+      "blend": [
+        {
+          "clip": 9,
+          "time": 1.399999999999976,
+          "weight": 1.8995833794832606e-09
+        },
+        {
+          "clip": 7,
+          "time": 0.5745143631635403,
+          "weight": 0.9998218417167664
+        },
+        {
+          "clip": 8,
+          "time": 0.35907147697721264,
+          "weight": 0.00017815899627748877
+        }
+      ],
+      "boomM": 3.97493577003479
+    },
+    "lastLow": {
+      "frame": 1031,
+      "grounded": true,
+      "position": [
+        -17.769298553466797,
+        0.11832726001739502,
+        11.730812072753906
+      ],
+      "floorY": 0.0006351172924041748,
+      "supportBody": "structural-collision",
+      "feetPlanted": [
+        false,
+        false
+      ],
+      "blend": [
+        {
+          "clip": 9,
+          "time": 2.16666666666664,
+          "weight": 0.36938539147377014
+        },
+        {
+          "clip": 7,
+          "time": 0.1171483423003021,
+          "weight": 0.47145065665245056
+        },
+        {
+          "clip": 8,
+          "time": 0.0732177139376888,
+          "weight": 0.1591639220714569
+        }
+      ],
+      "boomM": 3.9749581813812256
+    },
+    "ascent": {
+      "frame": 1061,
+      "grounded": true,
+      "position": [
+        -16.44791030883789,
+        0.6320230960845947,
+        11.585798263549805
+      ],
+      "floorY": 0.6006412506103516,
+      "supportBody": "structural-collision",
+      "feetPlanted": [
+        true,
+        false
+      ],
+      "blend": [
+        {
+          "clip": 9,
+          "time": 0.1666666666666386,
+          "weight": 0.005726897623389959
+        },
+        {
+          "clip": 7,
+          "time": 1.0052740743182111,
+          "weight": 0.19232125580310822
+        },
+        {
+          "clip": 8,
+          "time": 0.6282962964488819,
+          "weight": 0.8019518256187439
+        }
+      ],
+      "boomM": 2.9697797298431396
+    },
+    "fullyGroundedFromApproachThroughAscent": true,
+    "stopRange": [
+      1014,
+      1024
+    ],
+    "stopHorizontalDriftM": 0.0011051517701252012,
+    "plantedMarkerHorizontalDriftM": [
+      0.0,
+      0.0012087523815985093
+    ],
+    "markerPoseOnly": true,
+    "activeClips": [
+      7,
+      8,
+      9
+    ]
+  },
+  "camera": {
+    "radiusM": 0.14,
+    "obstructedFrames": 137,
+    "cameraPathHits": [],
+    "sightHits": [],
+    "capsuleHits": [],
+    "minCapsuleAxisDistanceM": 0.8020066618919373,
+    "minimumBoomM": 0.8218436241149902,
+    "minimumBoomFrame": 1081,
+    "recoveredFrame": 1111
+  },
+  "routeLimits": {
+    "airborneFrames": [
+      176,
+      185,
+      219,
+      268,
+      280,
+      284,
+      285,
+      332,
+      333,
+      334,
+      335,
+      336,
+      337
+    ],
+    "returnHorizontalDistanceM": 8.933773431321518,
+    "productionPlayerVisualReplayPending": true,
+    "shoeMeshClearancePending": true
+  },
+  "isolation": {
+    "cacheEntries": 805,
+    "sourceUnchanged": true,
+    "peakExclusiveBytes": 7043905
+  }
+}

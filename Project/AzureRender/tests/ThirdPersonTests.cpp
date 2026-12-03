@@ -2,6 +2,8 @@
 #include "runtime/ThirdPersonCamera.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/GameInputReplay.hpp"
+#include "runtime/PresentationRuntime.hpp"
+#include "runtime/RuntimeSceneSnapshotCache.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
 #include <charconv>
 #include <filesystem>
@@ -248,9 +250,77 @@ void checkObstructedBoomOutsideFollowCapsule() {
     verifyMovement(atriumMotion, false);
 }
 
+nlohmann::json observeFollowContacts(PresentationRuntime& presentation, GameRuntime& game,
+    RuntimeLifecycle& runtime, SceneDocument& scene, RuntimeSceneSnapshotCache& sceneCache,
+    ecs::Entity actor, const std::string& actorId, const azurerender::game::Character& character,
+    const ecs::TransformComponent& transform, float radius, double elapsed,
+    const std::optional<ThirdPersonCamera::Vector>& lastEye) {
+    using Json = nlohmann::json;
+    using namespace internal;
+    const auto capsuleBase = transform.translation[1] + character.centerOffset -
+        character.halfHeight - character.radius;
+    const float normalY = std::cos(character.maximumSlope * .01745329252F);
+    const auto floorAt = [&](const ThirdPersonCamera::Vector& point) -> Json {
+        const float reach = character.stepHeight + character.radius;
+        const auto floor = game.physics().staticFloorHeight(
+            {point[0],capsuleBase-reach,point[2]}, capsuleBase+character.radius, normalY);
+        return floor ? Json(*floor) : Json(nullptr);
+    };
+    presentation.update(elapsed);
+    game.renderScene(scene,sceneCache);
+    presentation.updateFootPlants(scene.renderDescription(),game.physics(),elapsed,true);
+    const auto feet = presentation.footPlantObservation(actorId);
+    Json markers = Json::array();
+    if (feet.contains("feet")) {
+        for (const auto& foot : feet.at("feet")) {
+            markers.push_back({{"planted",foot.at("planted")},{"confidence",foot.at("confidence")},
+                {"weight",foot.at("weight")},{"sole",foot.at("sole")},{"anchor",foot.at("anchor")},
+                {"floorY",floorAt(foot.at("sole").get<ThirdPersonCamera::Vector>())}});
+        }
+    }
+    Json blend = Json::array();
+    for (const auto& animation : presentation.animations()) {
+        if (animation.node != actorId) continue;
+        for (const auto& sample : animation.samples)
+            blend.push_back({{"clip",sample.clip},{"time",sample.time},{"weight",sample.weight}});
+    }
+    Json supportBody = nullptr;
+    if (game.physics().grounded(actor)) {
+        const auto hit = game.physics().sphereSweep(
+            {transform.translation[0],capsuleBase+character.radius,transform.translation[2]},
+            {0.F,-2.F*character.radius,0.F},.005F,actor);
+        if (hit) {
+            const auto* body = runtime.world().tryGet<azurerender::game::RigidBody>(hit->entity);
+            if (body && !body->trigger && !body->dynamic && !body->kinematic)
+                supportBody=runtime.nodeId(hit->entity);
+        }
+    }
+    const auto lens = game.renderCameraPosition();
+    const auto sight = game.renderCameraTarget();
+    const auto sweep = [&](const ThirdPersonCamera::Vector& from) -> Json {
+        const auto displacement = subtract(lens,from);
+        if (dot(displacement,displacement)<1e-8F) return nullptr;
+        const auto hit=game.physics().sphereSweep(from,displacement,radius,actor,SweepTriangleFaces::Both);
+        if (!hit || hit->fraction>=.9999F) return nullptr;
+        return {{"fraction",hit->fraction},{"node",runtime.nodeId(hit->entity)}};
+    };
+    const float center = transform.translation[1]+character.centerOffset;
+    const float axisY = std::clamp(lens[1],center-character.halfHeight,center+character.halfHeight);
+    const float axisGap = std::hypot(lens[0]-transform.translation[0],lens[1]-axisY,lens[2]-transform.translation[2]);
+    return {{"capsuleBaseY",capsuleBase},{"floorY",floorAt(transform.translation)},
+        {"actualVelocity",game.physics().actualVelocity(actor)},{"supportBody",std::move(supportBody)},
+        {"feet",std::move(markers)},
+        {"blend",std::move(blend)},{"sightHit",sweep(sight)},
+        {"pathHit",lastEye ? sweep(*lastEye) : Json(nullptr)},
+        {"lensToCapsuleAxisM",axisGap},{"boomM",vectorLength(subtract(lens,sight))},
+        {"cameraRadiusM",radius},{"characterRadiusM",character.radius},
+        {"cameraObstructed",game.camera().actualDistance()<game.camera().distance()-.1F}};
+}
+
+
 void observeProjectReplay(
     const std::filesystem::path& projectFile, const std::filesystem::path& actionFile,
-    const std::string& actorId, unsigned frameCount, const std::filesystem::path& reportFile) {
+    const std::string& actorId, unsigned frameCount, const std::filesystem::path& reportFile, bool observeContacts) {
     using Json = nlohmann::json;
     check(frameCount > 0, "Expected a positive frame count");
     const auto project = Project::load(projectFile);
@@ -272,40 +342,71 @@ void observeProjectReplay(
     source >> actions;
     auto replay = GameInputReplay::parse(actions);
     Json samples = Json::array();
+    std::unique_ptr<PresentationRuntime> presentation;
+    SceneDocument sceneScratch;
+    RuntimeSceneSnapshotCache sceneCache;
+    std::optional<ThirdPersonCamera::Vector> lastEye;
+    float cameraRadius=0;
+    if (observeContacts) {
+        presentation=std::make_unique<PresentationRuntime>(runtime,levels.assets(),false);
+        scripts->setAudioTransport(*presentation);
+        std::string cameraNode;
+        runtime.world().each<azurerender::game::ThirdPersonCamera>([&](auto entity,const auto& camera) {
+            const auto node=runtime.nodeId(entity);
+            if (camera.target==actorId && (cameraNode.empty() || node<cameraNode)) {
+                cameraNode=node;
+                cameraRadius=camera.collisionRadius;
+            }
+        });
+        check(cameraRadius>0, "Contacts require an authored follow camera for the actor");
+    }
     constexpr float step = 1.F / 60.F;
-    for (unsigned frame = 1; frame <= frameCount; ++frame) {
-        levels.poll();
+    for (unsigned index = 0; index < frameCount; ++index) {
+        const unsigned frame=index+1;
+        if (levels.loading()) levels.poll();
         replay.apply(frame, game, &levels);
-        game.advance(frame == 1 ? 0.F : step);
+        const auto elapsed=game.advance(frame == 1 ? 0.F : step);
         const auto actor = runtime.entity(actorId);
         const auto* transform = runtime.world().tryGet<ecs::TransformComponent>(actor);
-        check(transform && runtime.world().tryGet<azurerender::game::Character>(actor),
-              "Observed actor needs a transform and an authored character capsule");
-        samples.push_back({{"frame",frame},{"position",transform->translation},
+        const auto* character = runtime.world().tryGet<azurerender::game::Character>(actor);
+        check(transform && character, "Observed actor needs a transform and an authored character capsule");
+        Json observation={{"frame",frame},{"position",transform->translation},
             {"grounded",game.physics().grounded(actor)},
             {"hasFollowCamera",game.hasCamera()},{"interpolatedFollowLens",game.renderCameraPosition()},
-            {"followTarget",game.renderCameraTarget()},{"fixedLens",game.camera().position()}});
+            {"followTarget",game.renderCameraTarget()},{"fixedLens",game.camera().position()}};
+        if (presentation) {
+            observation["contacts"]=observeFollowContacts(*presentation,game,runtime,sceneScratch,sceneCache,
+                actor,actorId,*character,*transform,cameraRadius,elapsed,lastEye);
+            lastEye=game.renderCameraPosition();
+            if (frame%300==0) std::cout << "Observed contact frames: " << frame << std::endl;
+        }
+        samples.push_back(std::move(observation));
     }
     check(scripts->errors().empty(), "Project script errors occurred during replay");
+    check(!presentation || presentation->errors().empty(),
+          !presentation || presentation->errors().empty() ? "" : presentation->errors().front().c_str());
     const auto view = game.renderCamera();
     scripts->shutdown();
     std::ofstream destination(reportFile);
     destination << Json{{"fixedSteps",game.steps()},{"replayedActions",replay.consumed()},
         {"actor",actorId},{"scene",levels.currentReference()},{"selectedViewNode",view.node},
         {"samples",std::move(samples)}}.dump();
+    destination.flush();
     check(destination.good(), "Cannot write replay observation");
 }
 
 int main(int argc, char** argv) { try {
     if (argc > 1) {
-        check(argc == 7 && std::string_view(argv[1]) == "--observe-project-replay",
-              "Usage: AzureThirdPersonTests --observe-project-replay project input actor frames report");
+        const std::string_view mode(argv[1]);
+        const bool observeContacts=mode=="--observe-project-contacts";
+        check(argc == 7 && (mode=="--observe-project-replay" || observeContacts),
+              "Usage: AzureThirdPersonTests --observe-project-replay|--observe-project-contacts project input actor frames report");
         const std::string_view count(argv[5]);
         unsigned frameCount = 0;
         const auto parsed = std::from_chars(count.data(), count.data() + count.size(), frameCount);
         check(parsed.ec == std::errc{} && parsed.ptr == count.data() + count.size(), "Invalid frame count");
         observeProjectReplay(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]),
-                             argv[4], frameCount, std::filesystem::u8path(argv[6]));
+                             argv[4], frameCount, std::filesystem::u8path(argv[6]), observeContacts);
         return 0;
     }
     checkObstructedBoomOutsideFollowCapsule();
