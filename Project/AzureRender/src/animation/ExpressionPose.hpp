@@ -2,6 +2,7 @@
 #include "assets/GltfLoader.hpp"
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <optional>
 
 struct ExpressionBoneDelta {
     std::string path;
@@ -25,6 +26,15 @@ struct ExpressionBoneLayer {
     float weight = 1.F;
     std::vector<ExpressionBoneDelta> bones;
 };
+struct ExpressionEyeGaze {
+    struct Eye {
+        std::string path;
+        std::array<float, 3> localForward{};
+        float maxAngleDegrees = 0;
+    };
+    std::array<float, 3> targetModel{};
+    std::vector<Eye> eyes;
+};
 struct RuntimeBoneLayer;
 struct ExpressionPose {
     std::uint32_t schemaVersion=1;
@@ -34,6 +44,7 @@ struct ExpressionPose {
     std::vector<ExpressionHumanoidRotation> humanoidRotations;
     std::shared_ptr<const RuntimeBoneLayer> runtimeBones;
     std::vector<ExpressionBoneLayer> boneLayers;
+    std::optional<ExpressionEyeGaze> gaze;
 };
 struct RuntimeBoneLayer {
     struct Bone {

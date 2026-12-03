@@ -99,7 +99,7 @@
 
 ## 命名骨骼层
 
-表达姿态版本三支持 `boneLayers`。
+表达姿态从版本三起支持 `boneLayers`。
 每层包含唯一的 `id`、`weight` 和骨骼增量 `bones`。
 骨骼路径决定该层作用的关节。
 层权重默认为 1，范围为零至一。
@@ -113,6 +113,32 @@
 项目脚本通过 `azure.animator.expression` 设置表达姿态。
 两种入口均通过骨架指纹和骨骼路径校验。
 版本一和版本二的预设沿用各自字段。
+
+## 眼骨凝视
+
+表达姿态版本四可配置 `gaze`。
+`targetModel` 是骨架模型空间中的三维目标点。
+相机局部点先转到世界空间，再乘角色变换的逆矩阵。
+
+`eyes` 绑定一个或两个独立分支上的眼骨。
+`path` 使用骨架路径，眼骨采用分解的平移、旋转和缩放。
+`localForward` 是眼骨局部空间中有限的非零前向向量。
+`maxAngleDegrees` 是眼骨父空间中的转角上限，范围为 0 至 180 度。
+
+凝视以表达姿态叠加后的眼骨位置和旋转为起点。
+求出朝向目标的最短旋转后，先限角，再乘表达姿态权重。
+目标距离在模型空间中小于等于 `1e-6` 时，保留该眼骨旋转。
+运行时骨骼修正在凝视求解后应用。
+
+```json
+{
+  "targetModel": [0.4, 0.35, 3.0],
+  "eyes": [
+    {"path": "mount/hinge/tip/left-eye", "localForward": [0, 0, 1], "maxAngleDegrees": 30},
+    {"path": "mount/hinge/tip/right-eye", "localForward": [0, 0, 1], "maxAngleDegrees": 30}
+  ]
+}
+```
 
 ## 命名片段层
 

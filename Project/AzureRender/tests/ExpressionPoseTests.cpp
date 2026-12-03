@@ -1,4 +1,5 @@
 #include "animation/ExpressionPose.hpp"
+#include "animation/MaskedAnimation.hpp"
 #include "assets/AssetDeformation.hpp"
 #include <cmath>
 #include <iostream>
@@ -7,6 +8,7 @@
 #include <functional>
 #include <algorithm>
 #include <numeric>
+#include <limits>
 void check(bool value,const char* message){if(!value)throw std::runtime_error(message);}
 double rotationError(std::array<float,4> actual, std::array<float,4> expected) {
     std::array<double,4> a{}, b{};
@@ -119,7 +121,164 @@ void verifyNamedBoneLayers(const LoadedAsset& asset, const AssetPose& base) {
     expectRejected(invalid, "Named layers require expression schema version three");
     std::cout << "Named pose layers preserve independent masks, composition order and runtime correction\n";
 }
+
+namespace {
+using Json = nlohmann::json;
+using Direction = std::array<float, 3>;
+
+Json gazePreset(const LoadedAsset& asset, Direction target, Json eyes) {
+    return {{"schemaVersion", 4}, {"id", "eye-gaze-fixture"},
+            {"skeletonFingerprint", expressionSkeletonFingerprint(asset)},
+            {"gaze", {{"targetModel", target}, {"eyes", std::move(eyes)}}}};
+}
+
+Json eye(const char* path, Direction forward, float limit = 180) {
+    return {{"path", path}, {"localForward", forward}, {"maxAngleDegrees", limit}};
+}
+
+double aimError(const AssetPose& pose, std::size_t index, Direction localForward, Direction target) {
+    const auto& matrix = pose.nodeWorldMatrices.at(index);
+    std::array<double, 3> forward{}, aim{}, cross{};
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        forward[axis] = double(matrix[axis]) * localForward[0] + double(matrix[axis + 4]) * localForward[1]
+            + double(matrix[axis + 8]) * localForward[2];
+        aim[axis] = double(target[axis]) - matrix[axis + 12];
+    }
+    for (std::size_t axis = 0; axis < 3; ++axis) {
+        const auto u = (axis + 1) % 3, v = (axis + 2) % 3;
+        cross[axis] = forward[u] * aim[v] - forward[v] * aim[u];
+    }
+    return std::atan2(std::hypot(cross[0], cross[1], cross[2]),
+                      std::inner_product(forward.begin(), forward.end(), aim.begin(), 0.))
+        * 180 / 3.141592653589793;
+}
+
+void verifyEyeGaze() {
+    constexpr float quarterTurn = .70710678118F;
+    LoadedAsset asset;
+    asset.nodes.resize(5);
+    asset.nodes[0].name = "rig";
+    asset.nodes[1].name = "left-socket";
+    asset.nodes[1].parent = 0;
+    asset.nodes[1].translation = {-.4F, .2F, .1F};
+    asset.nodes[1].rotation = {0, quarterTurn, 0, quarterTurn};
+    asset.nodes[1].scale = {1.25F, .8F, 1.1F};
+    asset.nodes[2].name = "left-eye";
+    asset.nodes[2].parent = 1;
+    asset.nodes[2].translation = {0, 0, .12F};
+    asset.nodes[3].name = "right-socket";
+    asset.nodes[3].parent = 0;
+    asset.nodes[3].translation = {.4F, .2F, .1F};
+    asset.nodes[3].rotation = {0, 0, -quarterTurn, quarterTurn};
+    asset.nodes[4].name = "right-eye";
+    asset.nodes[4].parent = 3;
+    asset.nodes[4].translation = {.15F, 0, 0};
+    const Direction target{3, 1, 4}, left{0, 0, 2}, right{1, 0, 0};
+    const auto document = gazePreset(asset, target, Json::array({
+        eye("rig/left-socket/left-eye", left), eye("rig/right-socket/right-eye", right)
+    }));
+    const auto preset = expressionPoseFromJson(document);
+    const auto encoded = expressionPoseToJson(preset);
+    check(encoded["gaze"] == document["gaze"], "Version four round trips both eye axes and the target");
+    auto base = bindAnimationPose(asset);
+    base.local[0].rotation = {0, 0, .382683432F, .923879533F};
+    resolveAssetPose(asset, base);
+    const auto pose = applyExpressionPose(asset, base, expressionPoseFromJson(encoded));
+    const auto leftError = aimError(pose, 2, left, target);
+    const auto rightError = aimError(pose, 4, right, target);
+    check(std::max(leftError, rightError) < .01, "Different eye axes must converge after parent animation");
+    check(pose.local[0].rotation == base.local[0].rotation && pose.local[3].rotation == base.local[3].rotation,
+          "Eye gaze preserves the sampled parent rotations");
+
+    auto limited = document;
+    limited["gaze"]["eyes"][0]["maxAngleDegrees"] = 12;
+    limited["gaze"]["eyes"][1]["maxAngleDegrees"] = 0;
+    const auto half = applyExpressionPose(asset, base, expressionPoseFromJson(limited), .5F);
+    const auto limitedAngle = rotationError(half.local[2].rotation, base.local[2].rotation);
+    check(std::abs(limitedAngle - 6) < .001 &&
+          half.local[4].rotation == base.local[4].rotation, "The angular cap applies in eye parent space before weighting");
+    const auto zero = applyExpressionPose(asset, base, preset, 0);
+    check(zero.local[2].rotation == base.local[2].rotation && zero.local[4].rotation == base.local[4].rotation,
+          "A zero expression weight keeps both eye rotations");
+
+    auto coincident = document;
+    const auto& origin = base.nodeWorldMatrices.at(2);
+    coincident["gaze"]["targetModel"] = {origin[12], origin[13], origin[14]};
+    const auto coincidentPose = applyExpressionPose(asset, base, expressionPoseFromJson(coincident));
+    check(coincidentPose.local[2].rotation == base.local[2].rotation &&
+          aimError(coincidentPose, 4, right, {origin[12], origin[13], origin[14]}) < .01,
+          "A coincident target preserves only the degenerate eye");
+
+    const auto rejected = [](const auto& action, const char* message) {
+        bool invalid = false;
+        try { action(); } catch (const std::invalid_argument&) { invalid = true; }
+        check(invalid, message);
+    };
+    auto malformed = document;
+    for (const auto version : {3, 5}) {
+        malformed["schemaVersion"] = version;
+        rejected([&] { (void)expressionPoseFromJson(malformed); }, "Version mismatches explicitly reject gaze");
+    }
+    malformed = document;
+    malformed["schemaVersion"] = 4.5;
+    rejected([&] { (void)expressionPoseFromJson(malformed); }, "Fractional schema versions reject");
+    malformed = document;
+    malformed["gaze"]["eyes"][0]["localForward"] = {0, 0, 0};
+    rejected([&] { (void)expressionPoseFromJson(malformed); }, "A zero eye axis rejects");
+    malformed = document;
+    malformed["gaze"]["eyes"][0]["maxAngleDegrees"] = 181;
+    rejected([&] { (void)expressionPoseFromJson(malformed); }, "An excessive angle rejects");
+    malformed = document;
+    malformed["gaze"]["targetModel"][0] = std::numeric_limits<float>::infinity();
+    rejected([&] { (void)expressionPoseFromJson(malformed); }, "A nonfinite target rejects");
+    malformed = document;
+    malformed["gaze"]["eyes"][0]["path"] = "rig/absent-eye";
+    const auto badPath = expressionPoseFromJson(malformed);
+    rejected([&] { (void)applyExpressionPose(asset, base, badPath, 0); }, "A missing eye path rejects before sampling");
+    malformed = document;
+    malformed["gaze"]["eyes"][0]["path"] = "rig/right-socket";
+    const auto nested = expressionPoseFromJson(malformed);
+    rejected([&] { (void)applyExpressionPose(asset, base, nested); }, "Nested eye bindings reject");
+
+    LoadedAsset single;
+    single.nodes.resize(1);
+    single.nodes[0].name = "eye";
+    const auto opposite = gazePreset(single, {0, 0, -2}, Json::array({eye("eye", {0, 0, 1})}));
+    const auto flipped = applyExpressionPose(single, bindAnimationPose(single), expressionPoseFromJson(opposite));
+    check(aimError(flipped, 0, {0, 0, 1}, {0, 0, -2}) < .01, "Opposite directions are resolved deterministically");
+    std::cout << "Asymmetric eye axes maximum aim error degrees " << std::max(leftError, rightError) << '\n';
+    std::cout << "Half-weight limited correction degrees " << limitedAngle << '\n';
+}
+
+void verifyOperatorEyeGaze(const char* modelPath) {
+    const auto asset = loadGltfAsset(modelPath);
+    const auto paths = azurerender::animationSkeletonPaths(asset);
+    constexpr const char* left = "mount/hinge/tip/left-eye";
+    constexpr const char* right = "mount/hinge/tip/right-eye";
+    const Direction target{.4F, .35F, 3}, forward{0, 0, 1};
+    const auto preset = expressionPoseFromJson(gazePreset(asset, target, Json::array({
+        eye(left, forward), eye(right, forward)
+    })));
+    double largest = 0;
+    for (const auto time : {0.F, .2F, .4F}) {
+        const auto base = sampleAnimationPose(asset, 1, time, false);
+        const auto aimed = applyExpressionPose(asset, base, preset);
+        for (const auto* path : {left, right}) {
+            const auto found = std::find(paths.begin(), paths.end(), path);
+            check(found != paths.end(), "Original operator has both authored eye nodes");
+            largest = std::max(largest, aimError(aimed, static_cast<std::size_t>(found - paths.begin()), forward, target));
+        }
+    }
+    check(largest < .01, "Original operator eyes align with the model target through animated head poses");
+    std::cout << "Original operator maximum aim error degrees " << largest << '\n';
+}
+}
+
 int main(int argc,char** argv){try{
+    if (argc == 3 && std::string(argv[1]) == "--gaze-operator") {
+        verifyOperatorEyeGaze(argv[2]);
+        return 0;
+    }
     if (argc==3 && std::string(argv[1])=="--audit-humanoid") {
         verifyHumanoidReference(argv[2]);
         return 0;
@@ -173,4 +332,5 @@ int main(int argc,char** argv){try{
     const auto withClosedMouth=applyExpressionPose(asset,mixed,stored,0.F);
     check(withClosedMouth.morphWeights[0][2]==mixed.morphWeights[0][2],"Zero blend preserves weight");
     std::cout<<"Expression body coexistence, layers, mechanical target and rejection passed\n";
+    verifyEyeGaze();
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

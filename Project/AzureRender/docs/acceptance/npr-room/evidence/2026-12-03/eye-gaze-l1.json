@@ -1,0 +1,91 @@
+{
+  "level": "L1",
+  "window": 158,
+  "baseline": "ae317030e3bc82c81e0ee94553c88e9f8dde680e",
+  "configuration": "MSVC Release",
+  "managedRun": "20261203-225425-room158-eye-gaze-l1-24e235",
+  "productionEntry": "applyExpressionPose",
+  "hostScope": "Production pose implementation linked in the C++ test executable",
+  "sourceSHA256": {
+    "src/animation/ExpressionPose.cpp": "694b96eb3ff2ff775a10e6f852d03a606435e698d27fdc53382032cc9cf65ca0",
+    "src/animation/ExpressionPose.hpp": "4f36b154543d1119c19696facf4ea11355fa583027bddd33b796119a544e0ede",
+    "tests/ExpressionPoseTests.cpp": "bb8acf4f9d3015be8b056e65b9000556e18293e6b0990efb0b415d2327b42c70",
+    "tools/prepare_eye_gaze_fixture.py": "99d6c7f9a7ecebf75da5b787ef2155d37360dacb164cf96b2c4fb7f76948b2c8"
+  },
+  "candidateSHA256": "ea94e8fd817453e117b916d567002ba523fd1f3e8797c891444ad6d27e0b6a55",
+  "originalOperatorModelSHA256": "1defac07d564c1195a6a84666c1dee25ab0a5d757c2b374ebf4d5c0d6d754936",
+  "dispatches": [
+    {
+      "id": 4086,
+      "task": "room158-eye-gaze-red",
+      "state": "failed",
+      "seconds": 13.422
+    },
+    {
+      "id": 4087,
+      "task": "room158-eye-gaze-retry-red",
+      "state": "succeeded",
+      "seconds": 23.328
+    },
+    {
+      "id": 4088,
+      "task": "room158-eye-gaze-green",
+      "state": "succeeded",
+      "seconds": 17.484
+    }
+  ],
+  "totalDispatchSeconds": 54.234,
+  "ninja": {
+    "red": {
+      "objects": 1,
+      "links": 1
+    },
+    "green": {
+      "objects": 2,
+      "links": 1
+    },
+    "shaderWrites": 0
+  },
+  "ctest": {
+    "passed": 2,
+    "failed": 0,
+    "cases": [
+      "AzureRender.ExpressionPose",
+      "AzureRender.ExpressionPose.OriginalOperator"
+    ]
+  },
+  "checks": {
+    "legacySchemas": [
+      1,
+      2,
+      3
+    ],
+    "fourthSchemaRoundTrip": true,
+    "unsupportedVersionsAndInvalidBindingsRejected": true,
+    "zeroWeightAndCoincidentTargetPreserved": true,
+    "operatorSamplesSeconds": [
+      0,
+      0.2,
+      0.4
+    ]
+  },
+  "measurements": {
+    "operatorMaxAimErrorDegrees": 3.03477e-06,
+    "asymmetricAxesMaxAimErrorDegrees": 6.01411e-06,
+    "halfWeightLimitedCorrectionDegrees": 6.0
+  },
+  "protectedInputHashesUnchanged": {
+    "releaseReceipt": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "releasePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "releaseEditor": "f132cd3429d70914f355fc44706911e4e0bce36faa9a8cb68ba02b9c9fecd761",
+    "releaseMeshShader": "813283b39cb948a389b3fa674396df792bb88ed5cd481002bb6bd5a18d7bb84a",
+    "warmMeshShader": "813283b39cb948a389b3fa674396df792bb88ed5cd481002bb6bd5a18d7bb84a",
+    "warmExpressionTests": "ae370e3edcaa6954927aa8d097c762037c58d7a5576fd45d35d612b4e94423b5",
+    "warmRenderCore": "9137ca792be50081e8f2e0aa58a417730f1d9dea003049c0e7f1475499c030dc",
+    "warmNinja": "550ff86df09caf3ce05d82459f70e8e9b8f5ddd8fa27ba8c95ed0d926cacf593"
+  },
+  "artifactBytes": {
+    "approved": 134217728,
+    "managedBeforeSeal": 18416595
+  }
+}

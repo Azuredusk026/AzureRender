@@ -1,6 +1,7 @@
 #include "animation/ExpressionPose.hpp"
 #include "animation/MaskedAnimation.hpp"
 #include "animation/QuaternionMath.hpp"
+#include "scene/TransformEditing.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -22,6 +23,7 @@ std::vector<std::string> azurerender::animationSkeletonPaths(const LoadedAsset& 
 namespace {
 template<std::size_t N> void finite(const std::array<float,N>& value){for(float v:value)if(!std::isfinite(v))throw std::invalid_argument("Nonfinite expression value");}
 constexpr std::size_t kExpressionTargetBudget = 4096;
+constexpr std::size_t kEyeBindingBudget = 2;
 
 void validateBoneDeltas(const std::vector<ExpressionBoneDelta>& bones) {
     std::set<std::string> paths;
@@ -35,13 +37,26 @@ void validateBoneDeltas(const std::vector<ExpressionBoneDelta>& bones) {
 }
 
 void validate(const ExpressionPose& value){
-    if (value.schemaVersion < 1 || value.schemaVersion > 3 || value.id.empty() || value.skeletonFingerprint.empty())
+    if (value.schemaVersion < 1 || value.schemaVersion > 4 || value.id.empty() || value.skeletonFingerprint.empty())
         throw std::invalid_argument("Invalid expression identity or version");
     if (value.bones.size() > kExpressionTargetBudget || value.morphs.size() > kExpressionTargetBudget ||
         value.humanoidRotations.size() > kExpressionTargetBudget)
         throw std::invalid_argument("Expression target budget exceeded");
-    if (value.schemaVersion != 3 && !value.boneLayers.empty())
-        throw std::invalid_argument("Named bone layers require expression schema version three");
+    if (value.schemaVersion < 3 && !value.boneLayers.empty())
+        throw std::invalid_argument("Named bone layers require expression schema version three or later");
+    if (value.gaze) {
+        if (value.schemaVersion != 4 || value.gaze->eyes.empty() || value.gaze->eyes.size() > kEyeBindingBudget)
+            throw std::invalid_argument("Expression gaze requires one or two eyes in schema version four");
+        finite(value.gaze->targetModel);
+        std::set<std::string> paths;
+        for (const auto& eye : value.gaze->eyes) {
+            finite(eye.localForward);
+            if (eye.path.empty() || !paths.insert(eye.path).second ||
+                eye.localForward == std::array<float, 3>{} ||
+                !std::isfinite(eye.maxAngleDegrees) || eye.maxAngleDegrees < 0 || eye.maxAngleDegrees > 180)
+                throw std::invalid_argument("Invalid expression gaze eye binding");
+        }
+    }
     validateBoneDeltas(value.bones);
     std::set<std::string> layerIds;
     auto boneCount = value.bones.size();
@@ -126,6 +141,65 @@ Rotation applyHumanoidOffset(const Rotation& current, const ExpressionHumanoidRo
     return normalized(azurerender::quaternionProduct(joint.zero, azurerender::quaternionProduct(rotatedSwing, rotatedTwist)));
 }
 
+using azurerender::internal::Vector3;
+
+std::optional<Vector3> direction(double x, double y, double z, double minimum = 0) {
+    const auto length = std::hypot(x, y, z);
+    if (!std::isfinite(length) || length <= minimum) return std::nullopt;
+    return Vector3{static_cast<float>(x / length), static_cast<float>(y / length), static_cast<float>(z / length)};
+}
+
+std::optional<Rotation> gazeRotation(const LoadedAsset& asset, const AssetPose& pose, std::size_t index,
+                                    const ExpressionEyeGaze::Eye& eye, const Vector3& target, float weight) {
+    using namespace azurerender::internal;
+    const auto& origin = pose.nodeWorldMatrices[index];
+    auto aim = direction(double(target[0]) - origin[12], double(target[1]) - origin[13],
+                         double(target[2]) - origin[14], 1e-6);
+    if (!aim) return std::nullopt;
+    const auto parent = asset.nodes[index].parent;
+    if (parent >= 0) {
+        Matrix4 inverse;
+        try {
+            inverse = azurerender::scene::inverseAffine(pose.nodeWorldMatrices[parent]);
+        } catch (const std::invalid_argument&) {
+            return std::nullopt;
+        }
+        const auto component = [&](unsigned axis) {
+            return double(inverse[axis]) * (*aim)[0] + double(inverse[axis + 4]) * (*aim)[1]
+                + double(inverse[axis + 8]) * (*aim)[2];
+        };
+        aim = direction(component(0), component(1), component(2));
+        if (!aim) return std::nullopt;
+    }
+    const auto& local = pose.local[index];
+    const auto forward = direction(double(eye.localForward[0]) * local.scale[0],
+                                   double(eye.localForward[1]) * local.scale[1],
+                                   double(eye.localForward[2]) * local.scale[2]);
+    if (!forward) return std::nullopt;
+    const auto current = normalized(local.rotation);
+    const Rotation pure{(*forward)[0], (*forward)[1], (*forward)[2], 0};
+    using azurerender::quaternionProduct;
+    const auto rotated = quaternionProduct(quaternionProduct(current, pure),
+                                           azurerender::quaternionConjugate(current));
+    const Vector3 from{rotated[0], rotated[1], rotated[2]};
+    auto axis = cross(from, *aim);
+    const auto sine = vectorLength(axis);
+    const auto cosine = std::clamp(dot(from, *aim), -1.F, 1.F);
+    if (sine <= 1e-7F) {
+        if (cosine >= 0) return std::nullopt;
+        // An opposite direction admits many axes. Select one deterministically.
+        const auto weakest = std::min_element(from.begin(), from.end(),
+            [](float a, float b) { return std::abs(a) < std::abs(b); });
+        Vector3 basis{};
+        basis[weakest - from.begin()] = 1;
+        axis = cross(from, basis);
+    }
+    constexpr float radiansPerDegree = 3.14159265358979323846F / 180.F;
+    const auto half = .5F * weight * std::min(std::atan2(sine, cosine), eye.maxAngleDegrees * radiansPerDegree);
+    axis = scaleVector(normalize(axis), std::sin(half));
+    return normalized(quaternionProduct({axis[0], axis[1], axis[2], std::cos(half)}, current));
+}
+
 }
 std::string expressionSkeletonFingerprint(const LoadedAsset& asset){
     const auto names=azurerender::animationSkeletonPaths(asset);nlohmann::json records=nlohmann::json::array();
@@ -135,7 +209,10 @@ std::string expressionSkeletonFingerprint(const LoadedAsset& asset){
     std::ostringstream out;out<<"expression-v1-fnv64:"<<std::hex<<std::setw(16)<<std::setfill('0')<<hash;return out.str();
 }
 ExpressionPose expressionPoseFromJson(const nlohmann::json& json){
-    ExpressionPose result;result.schemaVersion=json.at("schemaVersion").get<std::uint32_t>();result.id=json.at("id");result.skeletonFingerprint=json.at("skeletonFingerprint");
+    const auto& version = json.at("schemaVersion");
+    if (version != 1 && version != 2 && version != 3 && version != 4)
+        throw std::invalid_argument("Unsupported expression schema version");
+    ExpressionPose result;result.schemaVersion=version.get<std::uint32_t>();result.id=json.at("id");result.skeletonFingerprint=json.at("skeletonFingerprint");
     const auto readBone = [](const nlohmann::json& bone) -> ExpressionBoneDelta {
         return {bone.at("path"), bone.value("translation", std::array<float,3>{}),
                 bone.value("rotation", std::array<float,4>{0,0,0,1})};
@@ -143,8 +220,8 @@ ExpressionPose expressionPoseFromJson(const nlohmann::json& json){
     for (const auto& bone : json.value("bones", nlohmann::json::array()))
         result.bones.push_back(readBone(bone));
     if (const auto found = json.find("boneLayers"); found != json.end()) {
-        if (result.schemaVersion != 3 || !found->is_array())
-            throw std::invalid_argument("Expected a bone layer array in expression schema version three");
+        if (result.schemaVersion < 3 || !found->is_array())
+            throw std::invalid_argument("Expected a bone layer array in expression schema version three or later");
         for (const auto& layer : *found) {
             ExpressionBoneLayer named{layer.at("id"), layer.value("weight", 1.F), {}};
             const auto& bones = layer.at("bones");
@@ -157,6 +234,17 @@ ExpressionPose expressionPoseFromJson(const nlohmann::json& json){
         result.morphs.push_back({m.at("nodePath"), m.at("targetId"), m.at("weight"), m.value("additive", false)});
     for (const auto& joint : json.value("humanoidRotations", nlohmann::json::array()))
         result.humanoidRotations.push_back({joint.at("path"), joint.at("zero"), joint.at("axes"), joint.at("rates"), joint.at("offset")});
+    if (const auto found = json.find("gaze"); found != json.end()) {
+        if (result.schemaVersion != 4 || !found->is_object())
+            throw std::invalid_argument("Expression gaze requires schema version four");
+        const auto& eyes = found->at("eyes");
+        if (!eyes.is_array() || eyes.empty() || eyes.size() > kEyeBindingBudget)
+            throw std::invalid_argument("Expression gaze requires one or two eye bindings");
+        ExpressionEyeGaze gaze{found->at("targetModel"), {}};
+        for (const auto& eye : eyes)
+            gaze.eyes.push_back({eye.at("path"), eye.at("localForward"), eye.at("maxAngleDegrees")});
+        result.gaze = std::move(gaze);
+    }
     validate(result);return result;
 }
 nlohmann::json expressionPoseToJson(const ExpressionPose& value){
@@ -170,7 +258,7 @@ nlohmann::json expressionPoseToJson(const ExpressionPose& value){
     nlohmann::json result{{"schemaVersion", value.schemaVersion}, {"id", value.id},
         {"skeletonFingerprint", value.skeletonFingerprint}, {"bones", encodeBones(value.bones)},
         {"morphs", nlohmann::json::array()}};
-    if (value.schemaVersion == 3) {
+    if (value.schemaVersion >= 3) {
         auto& layers = result["boneLayers"] = nlohmann::json::array();
         for (const auto& layer : value.boneLayers)
             layers.push_back({{"id", layer.id}, {"weight", layer.weight}, {"bones", encodeBones(layer.bones)}});
@@ -185,6 +273,12 @@ nlohmann::json expressionPoseToJson(const ExpressionPose& value){
         for (const auto& joint : value.humanoidRotations)
             result["humanoidRotations"].push_back({{"path", joint.path}, {"zero", joint.zero}, {"axes", joint.axes},
                                                   {"rates", joint.rates}, {"offset", joint.offset}});
+    }
+    if (value.gaze) {
+        auto eyes = nlohmann::json::array();
+        for (const auto& eye : value.gaze->eyes)
+            eyes.push_back({{"path", eye.path}, {"localForward", eye.localForward}, {"maxAngleDegrees", eye.maxAngleDegrees}});
+        result["gaze"] = {{"targetModel", value.gaze->targetModel}, {"eyes", std::move(eyes)}};
     }
     return result;
 }
@@ -255,5 +349,31 @@ AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,con
             }
         }if(!matched)throw std::invalid_argument("Missing expression morph target: "+m.targetId);
     }
-    resolveAssetPose(asset,result);return result;
+    resolveAssetPose(asset, result);
+    if (preset.gaze) {
+        std::array<std::size_t, kEyeBindingBudget> indices{};
+        const auto& eyes = preset.gaze->eyes;
+        for (std::size_t i = 0; i < eyes.size(); ++i) {
+            const auto found = lookup.find(eyes[i].path);
+            if (found == lookup.end() || asset.nodes[found->second].usesMatrix)
+                throw std::invalid_argument("Gaze requires a decomposed eye bone: " + eyes[i].path);
+            indices[i] = found->second;
+        }
+        if (eyes.size() == 2) {
+            for (std::size_t i = 0; i < eyes.size(); ++i)
+                for (auto parent = asset.nodes[indices[i]].parent; parent >= 0; parent = asset.nodes[parent].parent)
+                    if (static_cast<std::size_t>(parent) == indices[1 - i])
+                        throw std::invalid_argument("Gaze eye bones must be in independent branches");
+        }
+        bool moved = false;
+        for (std::size_t i = 0; i < eyes.size(); ++i) {
+            if (weight == 0 || eyes[i].maxAngleDegrees == 0) continue;
+            if (const auto correction = gazeRotation(asset, result, indices[i], eyes[i], preset.gaze->targetModel, weight)) {
+                result.local[indices[i]].rotation = *correction;
+                moved = true;
+            }
+        }
+        if (moved) resolveAssetPose(asset, result);
+    }
+    return result;
 }
