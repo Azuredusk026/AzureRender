@@ -1,0 +1,115 @@
+{
+  "window": 163,
+  "reusedWindow": 157,
+  "level": "L2",
+  "result": "passed",
+  "base": "9022752d10d323ff109841347f83cd42a5e57127",
+  "featureCommit": "a07df594ca6ceb18a2d122bbaf930f52543bb3b6",
+  "scope": "复用已移动的 Windows x64 游戏包，经原生启动器核对两组反射、退出和缺引用。",
+  "managedRun": "build/runs/20261203-230642-laevat163-package-launch-l2-fdca0a",
+  "sourceRun": "build/runs/20261203-224759-laevat157-environment-package-l2-9b62b1",
+  "sourceReceiptSha256": "46deb890209651961483fb9c234dfe044ec8fc72b11329308eaffcce922f54ec",
+  "priorBatches": [
+    {
+      "id": 4084,
+      "state": "failed",
+      "seconds": 37.109,
+      "exitCode": 1,
+      "reason": null
+    },
+    {
+      "id": 4085,
+      "state": "budget-stopped",
+      "seconds": 111.938,
+      "exitCode": 1,
+      "reason": "Owned command time budget exceeded"
+    }
+  ],
+  "batches": [
+    {
+      "id": 4093,
+      "seconds": 28.516,
+      "status": "failed",
+      "exitCode": 1
+    },
+    {
+      "id": 4094,
+      "seconds": 62.609,
+      "status": "succeeded",
+      "exitCode": 0
+    }
+  ],
+  "measuredBatchSeconds": 91.125,
+  "elapsedFromFirstDispatchStartToFinalEndSeconds": 135.744,
+  "verificationRetry": "首批并行清单校验达到 18 秒时限。续批复用两个副本，依次调用标准包校验函数，两份清单均通过。",
+  "maximumSeconds": 150,
+  "privateBytesAfterChecks": 872883476,
+  "conservativePeakBytes": 1038669826,
+  "maximumPrivateBytes": 1107296256,
+  "activeReleasePointerPreserved": true,
+  "inputs": {
+    "playerSha256": "b628a1880fbae3568d9ca5523b2be81debd61f501d99738bba1f1db24669a362",
+    "launcherSha256": "9873465afa99f212be1cb7dc2f1270266bba985c514b68507f0d936c7b6e9931",
+    "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "cacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+    "pointerSha256": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "dlls": [
+      61,
+      "02ba819c9e8c5e46d2bd07df0e42a394a7685f5beaf9abe220ce50f37dfecdd1"
+    ],
+    "public": [
+      385,
+      "fd4e74f9808e87f7878f3ccc23adf479f8b581843a973dce041558d3c7dc753e"
+    ]
+  },
+  "privateFinalCacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+  "packages": {
+    "cloth-project": {
+      "files": 1481,
+      "dllCount": 60,
+      "packageBytes": 376728577,
+      "manifestSha256": "6ef3e37d870874ad809f4b96ccbaa9e142377dd12b3250aacf1d68ebd279cfd0",
+      "prewarmSeconds": 1.937,
+      "exitCode": 0,
+      "frameSha256": "04b9b733a1be209cf13a593dc3c90c3b2ec930d7e06910b1f25cfd5f1e2f9024",
+      "launchSeconds": 11.562,
+      "cacheLoadedBytes": 119293536,
+      "cacheRequests": 64,
+      "cacheHits": 64,
+      "cacheState": "retained",
+      "priorCacheRequests": 64,
+      "startCacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+      "finalCacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+      "skinnedVertices": 297,
+      "unloadedBuffers": 0,
+      "unloadedImages": 0
+    },
+    "prop-override": {
+      "files": 1481,
+      "dllCount": 60,
+      "packageBytes": 376728577,
+      "manifestSha256": "08c2ee9c9dcfe85319a8eb1e1b94cbc0b4129cc6b6234877453da05bb0f6424e",
+      "prewarmSeconds": 1.391,
+      "exitCode": 0,
+      "frameSha256": "269d5b44815d47f5f5e17c76e9bb1604c8b16ea88d4a213de9d56a8f199e8a49",
+      "launchSeconds": 11.859,
+      "cacheLoadedBytes": 119293536,
+      "cacheRequests": 80,
+      "cacheHits": 80,
+      "cacheState": "retained",
+      "priorCacheRequests": 80,
+      "startCacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+      "finalCacheSha256": "db9b7677d79ddfaaeee5ebe7649e261534cac7074ba32543a49f9caa1f296153",
+      "skinnedVertices": 0,
+      "unloadedBuffers": 0,
+      "unloadedImages": 0
+    }
+  },
+  "negative": {
+    "verifyExitCode": 1,
+    "launcherExitCode": 1,
+    "launchSeconds": 0.188,
+    "message": "renderEnvironment.asset: Expected a regular environment image: assets:/global.azenv",
+    "restoredVerified": true
+  }
+}

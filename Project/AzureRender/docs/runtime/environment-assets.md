@@ -42,3 +42,5 @@ Player 按显式启动参数、项目环境图、程序环境的顺序选用全�
 材质可将镜面反射源设为 `global-environment` 以采样项目环境图，也可设为 `scene` 以使用场景的反射探针与屏幕空间反射。场景天空模式决定背景画面。
 
 将环境图放入可发布的项目挂载目录。打包器复制挂载内容并重写挂载位置，项目中的挂载引用随描述文件保留。使用 `AzurePlayer --project <file> --check-project` 校验项目引用。
+
+Windows 发布验收使用移动后的包内原生启动器，检查项目环境图、局部探针和启动参数覆盖。运行结果见[项目环境图发布验收](../acceptance/nr/evidence/2026-12-03/project-render-environment-package-l2.json)。
