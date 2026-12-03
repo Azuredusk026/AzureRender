@@ -2,6 +2,11 @@
 #include "runtime/ThirdPersonCamera.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/GameInputReplay.hpp"
+#include "runtime/physics/PhysicsShapeFactory.hpp"
+#include <charconv>
+#include <filesystem>
+#include <fstream>
+#include <string_view>
 #include "reflection/Registry.hpp"
 #include <cmath>
 #include <iostream>
@@ -243,7 +248,66 @@ void checkObstructedBoomOutsideFollowCapsule() {
     verifyMovement(atriumMotion, false);
 }
 
-int main() { try {
+void observeProjectReplay(
+    const std::filesystem::path& projectFile, const std::filesystem::path& actionFile,
+    const std::string& actorId, unsigned frameCount, const std::filesystem::path& reportFile) {
+    using Json = nlohmann::json;
+    check(frameCount > 0, "Expected a positive frame count");
+    const auto project = Project::load(projectFile);
+    RuntimeLifecycle runtime;
+    runtime.start();
+    LevelSession levels(project, runtime);
+    GameRuntime game(runtime, application::systems(), application::configuration(project));
+    game.physics().setMeshResolver(collisionMeshAssets(levels.assets()));
+    game.physics().validateScene(runtime);
+    auto scripts = application::scripts(project, runtime, game, levels.assets());
+    scripts->setLevelSession(levels);
+    game.setBeforeStep([&](double dt) { scripts->fixedStep(dt); });
+    game.setEventHandler([&](const PhysicsEvent& event) { scripts->dispatch(event); });
+    game.setInteractionHandler([&](const InteractionTarget& target) { scripts->dispatchInteraction(target); });
+
+    std::ifstream source(actionFile);
+    check(source.good(), "Cannot open input replay");
+    Json actions;
+    source >> actions;
+    auto replay = GameInputReplay::parse(actions);
+    Json samples = Json::array();
+    constexpr float step = 1.F / 60.F;
+    for (unsigned frame = 1; frame <= frameCount; ++frame) {
+        levels.poll();
+        replay.apply(frame, game, &levels);
+        game.advance(frame == 1 ? 0.F : step);
+        const auto actor = runtime.entity(actorId);
+        const auto* transform = runtime.world().tryGet<ecs::TransformComponent>(actor);
+        check(transform && runtime.world().tryGet<azurerender::game::Character>(actor),
+              "Observed actor needs a transform and an authored character capsule");
+        samples.push_back({{"frame",frame},{"position",transform->translation},
+            {"grounded",game.physics().grounded(actor)},
+            {"hasFollowCamera",game.hasCamera()},{"interpolatedFollowLens",game.renderCameraPosition()},
+            {"followTarget",game.renderCameraTarget()},{"fixedLens",game.camera().position()}});
+    }
+    check(scripts->errors().empty(), "Project script errors occurred during replay");
+    const auto view = game.renderCamera();
+    scripts->shutdown();
+    std::ofstream destination(reportFile);
+    destination << Json{{"fixedSteps",game.steps()},{"replayedActions",replay.consumed()},
+        {"actor",actorId},{"scene",levels.currentReference()},{"selectedViewNode",view.node},
+        {"samples",std::move(samples)}}.dump();
+    check(destination.good(), "Cannot write replay observation");
+}
+
+int main(int argc, char** argv) { try {
+    if (argc > 1) {
+        check(argc == 7 && std::string_view(argv[1]) == "--observe-project-replay",
+              "Usage: AzureThirdPersonTests --observe-project-replay project input actor frames report");
+        const std::string_view count(argv[5]);
+        unsigned frameCount = 0;
+        const auto parsed = std::from_chars(count.data(), count.data() + count.size(), frameCount);
+        check(parsed.ec == std::errc{} && parsed.ptr == count.data() + count.size(), "Invalid frame count");
+        observeProjectReplay(std::filesystem::u8path(argv[2]), std::filesystem::u8path(argv[3]),
+                             argv[4], frameCount, std::filesystem::u8path(argv[6]));
+        return 0;
+    }
     checkObstructedBoomOutsideFollowCapsule();
     checkCameraSweepsAcrossFixedSteps();
     checkCameraAnticipatesSteadyOrbitAtCorner();

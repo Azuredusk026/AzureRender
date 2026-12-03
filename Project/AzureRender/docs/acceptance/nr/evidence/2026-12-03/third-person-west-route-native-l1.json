@@ -1,0 +1,147 @@
+{
+  "window": 88,
+  "sourceBase": "04140eb0d19ec5797bde2a9391f8ba79a3cb33a0",
+  "level": "L1",
+  "run": "build/runs/20261203-110344-controls-west-route-native-l1-6251d6",
+  "evidence": "build/maintenance/evidence/20261203-110344-controls-west-route-native-l1-6251d6-07ccbe9a62c1518a.zip",
+  "evidenceSHA256": "6ecc625eff3ba81c6d4a8e32e67a9668cfa8b51f9c38b9f4d1afa4faa299e24e",
+  "batches": [
+    {
+      "id": 3954,
+      "state": "failed",
+      "seconds": 57.281
+    },
+    {
+      "id": 3955,
+      "state": "succeeded",
+      "seconds": 28.453
+    }
+  ],
+  "calibration": {
+    "frames": 300,
+    "maxPositionDeltaM": 0.0,
+    "firstPositionDifferenceOver1mm": null,
+    "groundedMismatch": [],
+    "selectedView": "follow-camera",
+    "sourceLevelSHA256": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+    "inputSHA256": "335649ab27377f2c21d5ecdf36fed920a1aa2822c7ed230eb55fa0c2c1486a7a",
+    "programSHA256": "64013a1d2f70abea8c287264e2f13a563859116cbbd308dd34385ac1e793e0bd"
+  },
+  "candidate": {
+    "frames": 1640,
+    "actions": 87,
+    "inputChanges": [
+      {
+        "oldFrame": 30,
+        "newFrame": 30,
+        "key": 83,
+        "down": true
+      },
+      {
+        "oldFrame": 55,
+        "newFrame": 55,
+        "key": 83,
+        "down": false
+      },
+      {
+        "oldFrame": 320,
+        "newFrame": 301,
+        "key": 83,
+        "down": true
+      },
+      {
+        "oldFrame": 495,
+        "newFrame": 510,
+        "key": 83,
+        "down": false
+      }
+    ],
+    "candidateSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+    "selectedView": "camera",
+    "nativeTread": [
+      -17.625,
+      0.00063512,
+      11.72
+    ],
+    "programSHA256": "64013a1d2f70abea8c287264e2f13a563859116cbbd308dd34385ac1e793e0bd",
+    "sourceLevelSHA256": "559e36786a93a2f4e809944900437474b231ee34352e61dd52002193d0d8b899",
+    "targetFrame930": {
+      "fixedLens": [
+        -16.714475631713867,
+        2.2221486568450928,
+        9.902498245239258
+      ],
+      "followTarget": [
+        -16.598398208618164,
+        1.7322981357574463,
+        11.758316993713379
+      ],
+      "frame": 930,
+      "grounded": true,
+      "hasFollowCamera": true,
+      "interpolatedFollowLens": [
+        -16.671781539916992,
+        2.1121668815612793,
+        10.340627670288086
+      ],
+      "position": [
+        -16.70881462097168,
+        0.5914111137390137,
+        11.758249282836914
+      ]
+    },
+    "nearestInDescent": {
+      "fixedLens": [
+        -17.737220764160156,
+        2.344334125518799,
+        7.923534393310547
+      ],
+      "followTarget": [
+        -17.51873207092285,
+        1.3289746046066284,
+        11.758061408996582
+      ],
+      "frame": 976,
+      "grounded": true,
+      "hasFollowCamera": true,
+      "interpolatedFollowLens": [
+        -17.717220306396484,
+        2.3564207553863525,
+        7.923579692840576
+      ],
+      "position": [
+        -17.629070281982422,
+        0.16222727298736572,
+        11.758056640625
+      ]
+    },
+    "nearestHorizontalM": 0.03827368666690968,
+    "at930HorizontalM": 0.9169834548031961,
+    "unsupportedFrames": 13,
+    "reachedArea": true
+  },
+  "groundObservations": {
+    "firstLowNeighborhoodFrame": 977,
+    "lastLowNeighborhoodFrame": 1032,
+    "samples": 22,
+    "actualLowFootSupportEvaluated": false,
+    "candidateAccepted": false
+  },
+  "candidateRuntimeProfile": "published collision and fixed authored camera",
+  "cacheRecovery": {
+    "batch": 3954,
+    "exactMatches": 532,
+    "recoveredBytes": 2797144543,
+    "originalCacheFiles": 297,
+    "unexpected": []
+  },
+  "isolatedRun": {
+    "sharedFiles": 2410,
+    "sharedLogicalBytes": 3030044704,
+    "independentCloneBytes": 0,
+    "publicationUnchanged": true,
+    "sharedCaches": 795
+  },
+  "runOwnedBytes": 701716,
+  "gpuRuns": 0
+}
