@@ -67,13 +67,20 @@ struct SwingSoleSettings {
     bool landingTransfer = false;
 };
 
-inline std::array<internal::Vector3,5> soleContactPatch(const LoadedAsset& asset, const AssetPose& pose,
+template<bool includeSupportRegions = false>
+inline auto soleContactPatch(const LoadedAsset& asset, const AssetPose& pose,
     const internal::Matrix4& model, const std::array<float,2>& morph, const std::vector<std::size_t>& indices) {
-    std::array<internal::Vector3,5> samples{};
+    constexpr std::size_t primaryCount = 5;
+    constexpr std::size_t regionCount = 3;
+    constexpr float infinity = std::numeric_limits<float>::infinity();
+    std::array<internal::Vector3,primaryCount + (includeSupportRegions ? regionCount*regionCount : 0)> samples{};
     constexpr std::array<std::array<float,2>,4> diagonals{{{1,1},{1,-1},{-1,1},{-1,-1}}};
     std::array<float,4> extreme;
-    extreme.fill(-std::numeric_limits<float>::infinity());
-    samples[0][1] = std::numeric_limits<float>::infinity();
+    extreme.fill(-infinity);
+    samples[0][1] = infinity;
+    std::vector<internal::Vector3> positions;
+    internal::Vector3 minimum{infinity,0,infinity}, maximum{-infinity,0,-infinity};
+    if constexpr (includeSupportRegions) positions.reserve(indices.size());
     for (const auto index : indices) {
         const auto p = internal::transformPosition(model,deformedVertexPosition(asset,index,&pose,morph));
         if (p[1] < samples[0][1]) samples[0] = p;
@@ -85,6 +92,28 @@ inline std::array<internal::Vector3,5> soleContactPatch(const LoadedAsset& asset
                 sample = p;
             }
         }
+        if constexpr (includeSupportRegions) {
+            positions.push_back(p);
+            for (const auto axis : {0,2}) {
+                minimum[axis] = std::min(minimum[axis],p[axis]);
+                maximum[axis] = std::max(maximum[axis],p[axis]);
+            }
+        }
+    }
+    if constexpr (includeSupportRegions) {
+        // Use actual deformed vertices so the patch can detect a tread inside its perimeter.
+        for (std::size_t index=primaryCount; index<samples.size(); ++index) samples[index][1] = infinity;
+        const auto region = [&](float value, std::size_t axis) {
+            const float span = maximum[axis]-minimum[axis];
+            const float relative = span>0 ? (value-minimum[axis])/span : 0.F;
+            return std::min(regionCount-1,static_cast<std::size_t>(relative*static_cast<float>(regionCount)));
+        };
+        for (const auto& p : positions) {
+            auto& sample = samples[primaryCount + region(p[0],0) + regionCount*region(p[2],2)];
+            if (p[1]<sample[1]) sample = p;
+        }
+        for (std::size_t index=primaryCount; index<samples.size(); ++index)
+            if (samples[index][1]==infinity) samples[index] = samples[0];
     }
     return samples;
 }

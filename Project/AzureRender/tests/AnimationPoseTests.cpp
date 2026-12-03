@@ -301,6 +301,29 @@ int main(int argc, char** argv) {
               "A planted shoe clears its penetrating vertex and preserves a level tread contact");
         check(std::abs(supportPatchLift(plantedAtStep,.06F,.05F,upperEdge)-.01F)<1e-6F,
               "The geometric support lift uses only the remaining ankle correction budget");
+        LoadedAsset bridgeSole;
+        const std::array<Vector3,7> bridgeVertices{{
+            {0,0,.15F}, {-.09F,.025F,-.15F}, {.09F,.025F,-.15F},
+            {-.09F,.025F,.15F}, {.09F,.025F,.15F}, {0,.00793F,0}, {.09F,.009F,.02F},
+        }};
+        for (const auto& position : bridgeVertices) {
+            bridgeSole.vertices.emplace_back();
+            bridgeSole.vertices.back().position = position;
+        }
+        const std::vector<std::size_t> bridgeIndices{0,1,2,3,4,5,6};
+        const auto bridgePatch = soleContactPatch<true>(bridgeSole, AssetPose{}, scene::identityMatrix(), {}, bridgeIndices);
+        const auto narrowTread = [](const Vector3& point) -> std::optional<float> {
+            return std::abs(point[0]) < .04F && std::abs(point[2]) < .04F ? .02F : 0.F;
+        };
+        const auto rampSeam = [](const Vector3& point) -> std::optional<float> {
+            return point[0] > .07F && std::abs(point[2]) < .045F
+                ? .018F + .15F * (point[0] - .07F) : 0.F;
+        };
+        const auto treadLift = supportPatchLift(bridgePatch, .06F, .044F, narrowTread);
+        const auto rampLift = supportPatchLift(bridgePatch, .06F, .044F, rampSeam);
+        std::cout << "Regional sole lifts (m): tread=" << treadLift << ", ramp seam=" << rampLift << '\n';
+        check(std::abs(treadLift - .01257F) < 1e-6F && std::abs(rampLift - .0125F) < 1e-6F,
+              "Support samples actual sole vertices over the narrow tread and ramp seam");
         check(std::abs(swingPatchLift(straddling,swing,upperEdge)-.0735F)<1e-6F,
               "The actual overlapping sole corner clears a ledge even when the lowest corner is beyond it");
         std::array<Vector3,5> approaching;

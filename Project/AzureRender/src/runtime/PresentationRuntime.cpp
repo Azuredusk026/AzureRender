@@ -500,7 +500,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         resolveAssetPose(asset,pose);
                     }
                     if (corrected && leg.state.planted && feet.footprint) {
-                        const auto patch = soleContactPatch(asset,pose,model,frame->morph,leg.soleVertices);
+                        const auto patch = soleContactPatch<true>(asset,pose,model,frame->morph,leg.soleVertices);
                         const float lift = supportPatchLift(patch,feet.footprint->maximumLift,leg.soleLift,surfaceHeight);
                         if (lift>0) {
                             target->position[1] += lift;

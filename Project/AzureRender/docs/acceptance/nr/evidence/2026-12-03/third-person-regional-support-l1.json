@@ -1,0 +1,36 @@
+{
+  "window": 127,
+  "base": "d8f5e762065357a9fafd4f4a247657d2a3e80861",
+  "level": "L1",
+  "preset": "msvc-release",
+  "run": "build/runs/20261203-155556-controls127-sole-contact-l1-67a1cb",
+  "buildTargets": ["AzureRuntime", "AzureAnimationPoseTests"],
+  "test": "AzureRender.AnimationPose",
+  "batches": [
+    {
+      "id": 4028,
+      "seconds": 15.656,
+      "state": "expected-failure",
+      "testExitCode": 8,
+      "logSHA256": "93090a5fc9935c4ba1c8589a89d6ee54e5b88d8d6847e7def996a5b45c839cbc"
+    },
+    {
+      "id": 4029,
+      "seconds": 19.157,
+      "state": "passed",
+      "logSHA256": "55977cb797fc607bf5d4f193958755afd3c9538a421bc07507cf035ec63a0e9b"
+    }
+  ],
+  "totalSeconds": 34.813,
+  "maximumSeconds": 180,
+  "fixtures": {
+    "narrowTread": {"penetrationM": 0.01207, "baselineLiftM": 0, "regionalLiftM": 0.01257},
+    "rampSeam": {"penetrationM": 0.012, "baselineLiftM": 0, "regionalLiftM": 0.0125}
+  },
+  "ankleLiftBudgetM": 0.06,
+  "priorLiftM": 0.044,
+  "historicalReference": {"batch": 4001, "rightFootFrames": [1050, 1051], "attribution": "pending-player-replay"},
+  "playerL2": "pending-review",
+  "reservedBytes": 536870912,
+  "runPayloadBytes": 5963
+}
