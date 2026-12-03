@@ -1,0 +1,143 @@
+{
+  "window": 94,
+  "base": "9734c0e534be920deec3d746d3b15756b1f9bc16",
+  "level": "L1",
+  "decision": "Enable the existing early fragment program for plain single-sample, read-only-depth generic refraction. Actual atrium savings await L2.",
+  "production": {
+    "sourceBatch": 3953,
+    "submittedRange": 10,
+    "apiDraws": 8,
+    "ms": [5.633024, 5.66272, 5.827584, 5.665792],
+    "inference": "Module identity reconstructed from the frozen shader inventory, renderer selection rules, material inputs and observed pipeline state. 3953 recorded no per-draw shader handles.",
+    "standaloneGltfOrGlbMaterials": "Six GLBs carry the same generic BLEND material with scene-refraction as its sole feature. None of the mounted textual glTFs contains another scene-refraction material.",
+    "modules": {
+      "mesh_object_bindless_clipmap_field.frag.spv": {
+        "sha256": "b7b795a98b3c7d744ffa47a08dcfba5afaadccf672a3eb87eb14767132b937c3",
+        "executionModes": [
+          "OriginUpperLeft",
+          "DepthReplacing",
+          "DepthLess"
+        ],
+        "storageImageWrites": 0,
+        "atomics": 0,
+        "sampleOrStencilExports": 0,
+        "readOnlyStorageBlocks": 7
+      },
+      "mesh_object_bindless_clipmap_field_early.frag.spv": {
+        "sha256": "1b1ddcb724dc439aeecc51de37ba24754e82140a0ad03df8d3dad390b13b6de7",
+        "executionModes": [
+          "OriginUpperLeft",
+          "EarlyFragmentTests"
+        ],
+        "storageImageWrites": 0,
+        "atomics": 0,
+        "sampleOrStencilExports": 0,
+        "readOnlyStorageBlocks": 7
+      }
+    },
+    "state": "LESS, depth test enabled, depth writes disabled, single sample, no stencil operations, alpha-to-coverage disabled, unchanged primary alpha blend and facing. Ordinary strict float32 policy is preserved when active."
+  },
+  "batches": [
+    {
+      "id": 3968,
+      "seconds": 70.593,
+      "estimateSecondsEntered": 3,
+      "state": "failed after raster checks",
+      "error": "Capture directory must be empty",
+      "playerFrames": 0,
+      "rasterFrames": 28
+    },
+    {
+      "id": 3969,
+      "seconds": 66.031,
+      "estimateSecondsEntered": 2,
+      "state": "passed",
+      "incremental": "One renderer translation unit and the Player link using the shared Release objects and libraries",
+      "playerFrames": 2,
+      "rasterFrames": 0
+    }
+  ],
+  "totalSeconds": 136.624,
+  "approvedSeconds": 180,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "budgetBytes": 134217728,
+  "exclusiveRunBytesAtAudit": 29463346,
+  "run": "build/runs/20261203-114758-atrium-glass-early-depth-l1-dc8e6b",
+  "raster": {
+    "source": "Existing depth-only Vulkan fixture, generic sceneRefractionSurface, authored alpha endpoints and contribution, controlled foreground depth",
+    "testExtent": [32, 32],
+    "benchExtent": [1280, 720],
+    "order": "12 ABBA submissions per state including the initial warmup block. Paired savings use the last two complete blocks and time the single render pass including clears.",
+    "invocations": "Not collected. The existing Vulkan fixture creates its logical device without pipelineStatisticsQuery.",
+    "results": {
+      "visible": {
+        "coveredPixels": 1024,
+        "colorSha256": "6014d39d122f69a50c6a81ee7b0d51c8a5b3083903863c56aa63b237b493ff3a",
+        "depthSha256": "e9bac255f4adc7cb4ada9298e193a5ff66b434d15afabd458505325f29c398c7",
+        "pairedSavingsMs": [0.013504, 0.013216]
+      },
+      "threeQuarterOccluded": {
+        "coveredPixels": 256,
+        "colorSha256": "4de596b8a98e2f6306791debb1cf3e5e5a97a48ab6a9a4930af28f76fbd9a312",
+        "depthSha256": "6fa20004140afbc13a2e11f6afd87585d7eabdd2a9260a73f6c6eaa1b08a49ed",
+        "pairedSavingsMs": [0.029616, 0.028608]
+      }
+    }
+  },
+  "public": {
+    "fixture": "test_scene_refraction_gpu.py glTF glass with foreground occluder and visible background",
+    "readback": "Every other pixel on both axes of 320 x 240, excluding two calibration rows. Each 2 x 2 block packs one linear FP16 RGBA and D32 value. The 256-byte calibration ramp decoded exactly on both Players.",
+    "sampledDepthCounts": [3315, 9910, 5815],
+    "depthClasses": [
+      "foreground occluder",
+      "rear plane including visible glass",
+      "clear"
+    ],
+    "linearRange": [0, 4],
+    "colorDifferences": 0,
+    "depthDifferences": 0,
+    "samples": 19040,
+    "players": [
+      {
+        "tag": "base",
+        "player": "b55445477e1ae72367ef9953ec9ac4e103e25ce98a864d51af630fc1d901ea9b",
+        "hdr": "7c3b12afecc3c10ae4ec0c0259f46c3699e63aa18718c966ec4bdcbf4fde75b7",
+        "depth": "a47999652e0803a4fd4ce08016c1ec26897bafaf9287b55fa56cb45fd0afd093",
+        "range": [0.0, 4.0],
+        "depthValues": 3,
+        "calibrationRows": [0, 1]
+      },
+      {
+        "tag": "trial",
+        "player": "86ecb0848e60952f8d730280762577b2d37d290929e800e37115c464a3b86de9",
+        "hdr": "7c3b12afecc3c10ae4ec0c0259f46c3699e63aa18718c966ec4bdcbf4fde75b7",
+        "depth": "a47999652e0803a4fd4ce08016c1ec26897bafaf9287b55fa56cb45fd0afd093",
+        "range": [0.0, 4.0],
+        "depthValues": 3,
+        "calibrationRows": [0, 1]
+      }
+    ],
+    "draws": [30, 30],
+    "releaseBuffers": [0, 0],
+    "releaseImages": [0, 0],
+    "validationLayer": "disabled in both Release Players",
+    "warmCacheLoadedBytes": [0, 4958998],
+    "gpuTimingScope": "The two public frames were used for image equivalence. Their pass timings were collected with different cache warmth and do not measure the optimization."
+  },
+  "rawSha256": {
+    "raster.json": "ae6a358a01a234600f5818aaf65e6d450321b2e410d70556d94b3adc47a9f38a",
+    "public-result.json": "97b428cd08ba0e78eb40501bd1dbe7da9007821d5370db749082ccfc2da9bd5e",
+    "test94.py": "3595bf2a59069597215dff46ebf23cfa9ada880622c0577f37838bfeb31c53b6",
+    "public94.py": "fd418de772539955033588d8dea6784cc116afaa9a0c24bb6e742e24832776ea",
+    "build-player.log": "86ba6c8464ddc83572ba3705e313f1fe4384988302511c1b1ac5f4429b348c3a",
+    "fixture.cpp": "100ebf2a61c871aae871c3d1daf1e8669e53c79d25f8601ff17db70606f1ecf5",
+    "glass.frag": "148d17bd53698bd90f9bf2201f68c1732f471e80c73d5dcc3c7b60de1c64bc10",
+    "base-player.log": "78c04580811a41f27878b8ac478982dcac83ce4e3420eb8d5b708268cb4f5b2a",
+    "trial-player.log": "2d959237c8082c7eee8c0c5d22bc1b86f9122cf5fd95e8968f7dad4ce85e2dd2",
+    "reference/player.log": "7815674155a22e2c958b9dfb1fd1abf72e49ddb462e6e3621a3862d0d1bc0764",
+    "timing0.log": "2be637f3356c74e2f3d717b163e1de597e74450e8de56f31c6cb20ba85129de8",
+    "timing1.log": "c0bf50d2db09ff5d9b1dd35fa9e3107e5a4f0418b778c983b7236324e9624268",
+    "public-base/frames/frame_000000.png": "ca6a958c7e2fd10c79782fe39d8896b25fcbc909251c494f0445aea03a67ab38",
+    "public-trial/frames/frame_000000.png": "ca6a958c7e2fd10c79782fe39d8896b25fcbc909251c494f0445aea03a67ab38"
+  }
+}

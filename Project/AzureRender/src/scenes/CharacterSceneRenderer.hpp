@@ -192,7 +192,8 @@ private:
     bool independentCoverageNeeded_=false;
     bool ellipseCoverageNeeded_=false;
     std::array<bool,4> materialDepthPoliciesNeeded_{};
-    std::vector<std::pair<VkPipeline,std::array<VkPipeline,3>>> materialDepthPipelines_;
+    // Slot zero holds read-only early refraction. Slots 1–3 hold authored depth policies.
+    std::vector<std::pair<VkPipeline,std::array<VkPipeline,4>>> materialDepthPipelines_;
     std::array<VkPipeline,3> outlineMaskCoveragePipelines_{};
     std::array<VkPipeline,2> outlineCoveragePipelines_{},outlineDepthCoveragePipelines_{};
     bool lightingOrdinaryNeeded_=false,lightingBlendNeeded_=false;

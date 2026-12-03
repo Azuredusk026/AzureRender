@@ -69,6 +69,11 @@ inline bool extendedMaterialLighting(const AssetMaterial& material) noexcept {
         ||(material.nprDiffuse.present&&(material.nprDiffuse.rampComposition!=NprRampComposition::MaskVisibility
             ||material.nprDiffuse.rimResponse==AssetMaterial::NprDiffuse::RimResponse::FaceMasked));
 }
+inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
+    return material.materialClass == AssetMaterialClass::Generic && material.alphaMode == AssetAlphaMode::Blend
+        && material.materialFeatures == MaterialFeatureSceneRefraction && !material.blendDepth.present
+        && !material.unlitTextureLayers.present && !material.coverageTexture.present && !extendedMaterialLighting(material);
+}
 inline std::string sceneFragmentVariant(std::string file,bool multisampled,bool clipmap,bool field=false,bool lighting=false,bool coverage=false,bool earlyDepth=false){
     auto at=file.rfind(".frag.spv");
     if(at==std::string::npos||at+9!=file.size())throw std::invalid_argument("Expected a fragment SPIR-V program");

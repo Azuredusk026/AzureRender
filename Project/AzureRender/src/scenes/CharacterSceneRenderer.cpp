@@ -4036,6 +4036,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         materialDesc.depthWrite = false;
         bool needsBlend = false;
         bool needsVertexColorBlend = false;
+        bool needsEarlyRefraction = false;
         bool additive = false;
         bool coloredAdditive = false;
         std::optional<std::uint32_t> blendClass;
@@ -4048,6 +4049,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 additive |= materialAdditive;
                 coloredAdditive |= materialAdditive && vertexColor;
                 if (material.alphaMode != AssetAlphaMode::Blend) continue;
+                needsEarlyRefraction |= earlyRefractionMaterial(material);
                 const auto type = static_cast<std::uint32_t>(material.materialClass);
                 if (!blendClass) blendClass = type;
                 else if (*blendClass != type) blendClass = UINT32_MAX;
@@ -4087,7 +4089,34 @@ void CharacterSceneRenderer::createGraphicsPipeline(
             if (strictBlendModule) rhi_->destroyShaderModule(strictBlendModule);
             throw;
         }
+        const bool strictRefraction = strictBlendModule != VK_NULL_HANDLE;
         if (strictBlendModule) rhi_->destroyShaderModule(strictBlendModule);
+        if (needsEarlyRefraction && blendDesc.depthTest && !blendDesc.depthWrite && !blendDesc.stencil
+            && blendDesc.depthCompare == VK_COMPARE_OP_LESS && blendDesc.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
+            const auto path = sceneFragmentVariant(materialFragmentPath, false, false, false, false, false, true);
+            auto code = readBinaryFile(path);
+            if (strictRefraction) code = prepareStrictFragmentShader(code);
+            auto early = blendDesc;
+            early.fragmentShader = rhi_->createShaderModule(code);
+            try {
+                for (unsigned facing = 0; facing < blendPipelines_.size(); ++facing) {
+                    early.frontFace = facing & 1U ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                    early.cullMode = facing >= 2 || !context.faceCullingEnabled ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                    const auto reference = blendPipelines_[facing];
+                    auto slot = std::find_if(materialDepthPipelines_.begin(), materialDepthPipelines_.end(),
+                        [&](const auto& entry) { return entry.first == reference; });
+                    if (slot == materialDepthPipelines_.end()) {
+                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,4>{});
+                        slot = std::prev(materialDepthPipelines_.end());
+                    }
+                    slot->second[0] = rhi_->createGraphicsPipeline(early);
+                }
+            } catch (...) {
+                rhi_->destroyShaderModule(early.fragmentShader);
+                throw;
+            }
+            rhi_->destroyShaderModule(early.fragmentShader);
+        }
         if(projectedHistoryLayerPass_){
             std::array<std::array<bool,2>,2> needed{};
             const auto inspect=[&](const LoadedAsset& asset){

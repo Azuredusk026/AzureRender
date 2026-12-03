@@ -93,12 +93,12 @@ VkPipeline CharacterSceneRenderer::createMaterialDepthPipeline(const rhi::Graphi
     prepareDefaultIsolationPipeline(scene,desc);
     if(!desc.alphaBlend||!desc.depthTest
         ||desc.depthWrite||desc.depthCompare!=VK_COMPARE_OP_LESS)return scene;
-    std::array<VkPipeline,3> variants{};
+    std::array<VkPipeline,4> variants{};
     try {
         for(unsigned policy=1;policy<4;++policy)if(materialDepthPoliciesNeeded_[policy]) {
             auto variant=desc;variant.depthWrite=(policy&2U)!=0;
             variant.depthCompare=(policy&1U)?VK_COMPARE_OP_LESS_OR_EQUAL:VK_COMPARE_OP_LESS;
-            variants[policy-1]=createMaterialUvGraphicsPipeline(variant);
+            variants[policy]=createMaterialUvGraphicsPipeline(variant);
         }
         if(std::any_of(variants.begin(),variants.end(),[](auto value){return value!=VK_NULL_HANDLE;}))
             materialDepthPipelines_.emplace_back(scene,variants);
@@ -161,11 +161,11 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
     const auto depthPolicy=material.blendDepth.present
         ?(material.blendDepth.write?2U:0U)|(material.blendDepth.compare==AssetMaterial::BlendDepth::Compare::LessOrEqual?1U:0U)
         :(material.unlitTextureLayers.present&&material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual?1U:0U);
-    if(depthPolicy) {
+    if(depthPolicy || earlyRefractionMaterial(material)) {
         const auto it=std::find_if(materialDepthPipelines_.begin(),materialDepthPipelines_.end(),
             [&](const auto& variant){return variant.first==scene;});
-        if(it==materialDepthPipelines_.end()||!it->second[depthPolicy-1])throw std::logic_error("Explicit surface depth pipeline is unavailable");
-        scene=it->second[depthPolicy-1];
+        if(it!=materialDepthPipelines_.end() && it->second[depthPolicy]) scene=it->second[depthPolicy];
+        else if(depthPolicy) throw std::logic_error("Explicit surface depth pipeline is unavailable");
     }
     if(qaIsolationMode_==0){
         const auto found=std::find_if(defaultIsolationPipelines_.begin(),defaultIsolationPipelines_.end(),
