@@ -1,0 +1,33 @@
+{
+  "frames": 850,
+  "actions": [
+    {"frame": 0, "action": "focus", "focused": true},
+    {"frame": 20, "action": "key", "key": 87, "down": true},
+    {"frame": 120, "action": "key", "key": 87, "down": false},
+    {"frame": 130, "action": "camera", "x": 1200, "y": 0, "scroll": 0},
+    {"frame": 155, "action": "camera", "x": -1200, "y": 0, "scroll": 0},
+    {"frame": 180, "action": "key", "key": 83, "down": true},
+    {"frame": 352, "action": "key", "key": 83, "down": false},
+    {"frame": 375, "action": "key", "key": 68, "down": true},
+    {"frame": 470, "action": "key", "key": 68, "down": false},
+    {"frame": 485, "action": "key", "key": 65, "down": true},
+    {"frame": 518, "action": "key", "key": 65, "down": false},
+    {"frame": 540, "action": "key", "key": 83, "down": true},
+    {"frame": 668, "action": "key", "key": 83, "down": false},
+    {"frame": 688, "action": "key", "key": 65, "down": true},
+    {"frame": 778, "action": "key", "key": 65, "down": false},
+    {"frame": 795, "action": "key", "key": 68, "down": true},
+    {"frame": 824, "action": "key", "key": 68, "down": false}
+  ],
+  "checks": [
+    {"name": "rear-wall-block", "frames": [105, 120], "x": [-0.08, 0.08], "z": [-4.75, -4.6], "grounded": true, "maxSpeed": 0.06},
+    {"name": "wall-camera-compression", "frames": [140, 150], "obstructed": true},
+    {"name": "wall-camera-recovery", "frames": [173, 178], "obstructed": false},
+    {"name": "central-floor", "frames": [356, 370], "x": [-0.08, 0.08], "y": [-0.05, 0.05], "z": [0.82, 1.2], "grounded": true},
+    {"name": "central-pier-block", "frames": [455, 470], "x": [1.02, 1.15], "z": [0.82, 1.2], "grounded": true, "maxSpeed": 0.06},
+    {"name": "stairs-climb", "frames": [600, 647], "x": [-0.16, 0.16], "y": [-0.04, 0.51], "z": [2.95, 4.6], "grounded": true},
+    {"name": "upper-floor", "frames": [674, 685], "y": [0.4, 0.5], "z": [4.95, 5.43], "grounded": true},
+    {"name": "upper-rail-block", "frames": [763, 778], "x": [-1.63, -1.48], "y": [0.4, 0.5], "z": [4.95, 5.43], "grounded": true, "maxSpeed": 0.06},
+    {"name": "upper-rest", "frames": [834, 850], "x": [-0.9, -0.42], "y": [0.4, 0.5], "z": [4.95, 5.43], "grounded": true, "maxSpeed": 0.06}
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "window": 134,
+  "validation": "L2",
+  "sourceBase": "0a5776224f48a53fd6b0e52fe85e0662ed7f9aea",
+  "playerCommit": "4330fc836fb9f26727e805fc678690981a4139f6",
+  "playerSHA256": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+  "exportToolSHA256": "20ddf9a6187bf4ee7412989e2d85b9cefb2a31fb371355413de9ed81befb861b",
+  "fixedStepHz": 60,
+  "resolution": [
+    640,
+    360
+  ],
+  "plannedSeconds": 600,
+  "plannedBytes": 100663296,
+  "queueSeconds": 178.328,
+  "managedExclusiveBytes": 42277860,
+  "batches": {
+    "4041": {
+      "seconds": 39.093,
+      "stage": "export, CTest AzureEditor.SceneImportWorkflow passed"
+    },
+    "4042": {
+      "seconds": 69.563,
+      "stage": "initial dual replay, false failure in blocking speed field",
+      "log": "build/runs/20261203-163733-physics134-dual-player-f28cde/process.log"
+    },
+    "4043": {
+      "seconds": 51.406,
+      "stage": "dual route, cold reopen and unload passed"
+    },
+    "4044": {
+      "seconds": 18.266,
+      "stage": "existing third-person route, 540 frames passed"
+    }
+  },
+  "blockingSpeed": {
+    "limitMps": 0.06,
+    "measurement": "horizontal position delta per fixed step",
+    "firstBatchReportedControllerSpeedMps": 2,
+    "replayInputsUnchanged": true
+  },
+  "cases": {
+    "interior": {
+      "levelSHA256": "3585eeef34fedc5aecb753a520bc074de53736d2ff81653f48ac6ef74c62b945",
+      "routeSHA256": "4d4b0b080e0a60b492ba2865cd4cc3f4b79f8164918c3c065e647af1d9bc431d",
+      "project": "build/runs/20261203-163301-physics134-original-player-6d2423/projects/interior/project.azureproject",
+      "route": "tests/fixtures/physics/interior-route.json",
+      "runtime": "build/runs/20261203-163934-physics134-dual-recheck-91ef5d/interior/runtime.json",
+      "summary": "build/runs/20261203-163934-physics134-dual-recheck-91ef5d/interior/summary.json",
+      "staticBodies": 8,
+      "repeatBindings": 0,
+      "frames": 850,
+      "actions": 17,
+      "coldReopen": {
+        "frames": 30,
+        "maxPositionDeltaM": 0.0,
+        "maxCameraDeltaM": 0.0
+      },
+      "blockedTravelSpeedMps": {
+        "rear-wall-block": 0.0,
+        "central-pier-block": 0.0,
+        "upper-rail-block": 0.0
+      },
+      "cameraBoomM": {
+        "wall-camera-compression": [
+          0.07979640175110804,
+          0.09228001068360225
+        ],
+        "wall-camera-recovery": [
+          2.888159710419367,
+          2.939892733361499
+        ]
+      },
+      "stairs": {
+        "groundedFrames": 48,
+        "footOriginYRangeM": [
+          0.1478583812713623,
+          0.45158302783966064
+        ]
+      }
+    },
+    "window-passage": {
+      "levelSHA256": "acb95bff989dfd0a758d84ad214685b361d95d5634aff29c7345d30205197179",
+      "routeSHA256": "48009fd6b6c3545046b611808e9f30864d0eea4ab9f634fe9c371b1201fa205b",
+      "project": "build/runs/20261203-163301-physics134-original-player-6d2423/projects/window-passage/project.azureproject",
+      "route": "tests/fixtures/physics/window-passage-route.json",
+      "runtime": "build/runs/20261203-163934-physics134-dual-recheck-91ef5d/window-passage/runtime.json",
+      "summary": "build/runs/20261203-163934-physics134-dual-recheck-91ef5d/window-passage/summary.json",
+      "staticBodies": 2,
+      "repeatBindings": 0,
+      "frames": 459,
+      "actions": 13,
+      "coldReopen": {
+        "frames": 30,
+        "maxPositionDeltaM": 0.0,
+        "maxCameraDeltaM": 0.0
+      },
+      "blockedTravelSpeedMps": {
+        "jamb-block": 0.0
+      },
+      "cameraBoomM": {
+        "window-camera-compression": [
+          0.07979639968430238,
+          0.09335550534058361
+        ],
+        "window-camera-recovery": [
+          2.9332206946429635,
+          2.9659247780725524
+        ]
+      },
+      "roundTrip": {
+        "farZM": 1.5466663837432861,
+        "returnZM": -1.4585895538330078
+      }
+    }
+  },
+  "releaseAfterUnload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "footGeometryClearanceWindow": 135
+}

@@ -1,4 +1,5 @@
 {
+  "playerSpawn": [0, 0.02, -3],
   "models": [
     "unit-box.gltf"
   ],

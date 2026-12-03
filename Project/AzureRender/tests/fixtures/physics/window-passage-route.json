@@ -1,0 +1,27 @@
+{
+  "frames": 459,
+  "actions": [
+    {"frame": 0, "action": "focus", "focused": true},
+    {"frame": 20, "action": "key", "key": 83, "down": true},
+    {"frame": 112, "action": "key", "key": 83, "down": false},
+    {"frame": 132, "action": "key", "key": 68, "down": true},
+    {"frame": 160, "action": "key", "key": 68, "down": false},
+    {"frame": 175, "action": "key", "key": 87, "down": true},
+    {"frame": 245, "action": "key", "key": 87, "down": false},
+    {"frame": 258, "action": "camera", "x": 1200, "y": 0, "scroll": 0},
+    {"frame": 288, "action": "camera", "x": -1200, "y": 0, "scroll": 0},
+    {"frame": 325, "action": "key", "key": 65, "down": true},
+    {"frame": 353, "action": "key", "key": 65, "down": false},
+    {"frame": 375, "action": "key", "key": 87, "down": true},
+    {"frame": 432, "action": "key", "key": 87, "down": false}
+  ],
+  "checks": [
+    {"name": "forward-opening", "frames": [45, 95], "x": [-0.07, 0.07], "y": [-0.05, 0.05], "grounded": true},
+    {"name": "far-side", "frames": [117, 128], "x": [-0.07, 0.07], "z": [1.35, 1.7], "grounded": true},
+    {"name": "jamb-block", "frames": [229, 245], "x": [0.79, 1.03], "z": [0.36, 0.48], "grounded": true, "maxSpeed": 0.06},
+    {"name": "window-camera-compression", "frames": [268, 282], "obstructed": true},
+    {"name": "window-camera-recovery", "frames": [310, 321], "obstructed": false},
+    {"name": "return-opening", "frames": [384, 416], "x": [-0.08, 0.08], "y": [-0.05, 0.05], "grounded": true},
+    {"name": "near-side-rest", "frames": [444, 459], "x": [-0.08, 0.08], "z": [-1.72, -1.29], "grounded": true, "maxSpeed": 0.06}
+  ]
+}

@@ -276,7 +276,8 @@ void checkSurfaceUnion() {
     try {measureSurfaceCoverage({candidate},refs,.001,1,false);} catch(const std::invalid_argument&){exhausted=true;}
     require(exhausted,"Incomplete work must reject within the budget");
 }
-void checkOriginalCollision(const std::filesystem::path& root, const std::filesystem::path& fixture) {
+void checkOriginalCollision(const std::filesystem::path& root, const std::filesystem::path& fixture,
+                            bool exportPlayer=false) {
     Json config;
     std::ifstream(fixture)>>config;
     Project::create(root,config.at("exchange").at("id").get<std::string>());
@@ -288,8 +289,28 @@ void checkOriginalCollision(const std::filesystem::path& root, const std::filesy
     const auto source=assets/"structure.azuresceneexchange";
     const auto project=root/"project.azureproject";
     const auto level=assets/"structure.azurelevel";
-    write(level,{{"schemaVersion",1},{"id","structure"},{"sceneType","sample"},
-                 {"resources",Json::array()},{"nodes",Json::array()}});
+    Json document={{"schemaVersion",1},{"id","structure"},{"sceneType","sample"},
+                   {"resources",Json::array()},{"nodes",Json::array()}};
+    if(exportPlayer) {
+        Json descriptor;
+        std::ifstream(project)>>descriptor;
+        descriptor["startupScene"]="assets:/structure.azurelevel";
+        write(project,descriptor);
+        document["sceneType"]="character";
+        document["renderSettings"]={{"platform",false}};
+        const auto component=[](const char* type,int version,Json data) {
+            return Json{{"type",type},{"version",version},{"data",std::move(data)}};
+        };
+        document["nodes"]={
+            {{"id","hero"},{"components",{
+                {"azure.transform",component("azure.transform",1,{{"translation",config.at("playerSpawn")}})},
+                {"azure.character",component("azure.character",4,{{"speed",2},{"centerOffset",.9}})}}}},
+            {{"id","follow"},{"components",{
+                {"azure.third-person-camera",component("azure.third-person-camera",1,
+                    {{"target","hero"},{"distance",3},{"targetHeight",1.1},{"shoulder",0}})}}}}
+        };
+    }
+    write(level,document);
     const auto exchange=config.at("exchange");
     auto visual=exchange;
     visual.erase("collisionImport");
@@ -326,7 +347,7 @@ void checkOriginalCollision(const std::filesystem::path& root, const std::filesy
         const auto minimum=probe.value("minCoverage",1.0), maximum=probe.value("maxCoverage",1.0);
         std::cout<<"coverage "<<covered<<'/'<<area<<" m2\n";
         require(area>0 && covered/area>=minimum-1e-6 && covered/area<=maximum+1e-6,"Unexpected coverage for original fixture");
-        require(checkGeometry(*reopened,id,probe),"Original fixture geometry or passage failed");
+        if(!exportPlayer) require(checkGeometry(*reopened,id,probe),"Original fixture geometry or passage failed");
     }
     require(reopened->levelDocument()==before,"Original fixture readback changed the level");
     std::cout<<"original fixture bodies="<<config.at("bodies")<<" repeat changes=0\n";
@@ -595,7 +616,12 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 }
 
 }
-int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
+int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>4)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
+ if (argc==4) {
+     if (std::string_view(argv[1])!="--export-original-collision") return 2;
+     checkOriginalCollision(std::filesystem::absolute(argv[3]),std::filesystem::absolute(argv[2]),true);
+     return 0;
+ }
  if (argc==3) {
      if (std::string_view(argv[1])=="--original-collision") {
          checkOriginalCollision(root,std::filesystem::absolute(argv[2]));

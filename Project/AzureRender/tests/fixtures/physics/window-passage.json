@@ -1,4 +1,5 @@
 {
+  "playerSpawn": [0, 0.02, -1.5],
   "models": [
     "unit-box.gltf",
     "portal-frame.gltf"

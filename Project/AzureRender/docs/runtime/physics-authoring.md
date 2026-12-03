@@ -233,6 +233,23 @@ UI、自动工具与脚本共用合法类型和字段边界。
 定向入口为 `AzureEditor.SceneImportWorkflow`。
 测试通过生产编辑服务导入、批量绑定、保存并重开两份夹具。
 
+### Player 通行回放
+
+`AzureSceneImportTests --export-original-collision <夹具> <输出目录>` 生成可打开的工程。
+导出使用场景导入、碰撞批量应用、保存和重开操作。
+工程以 `assets:/structure.azurelevel` 为启动关卡。
+角色以脚底为原点，胶囊中心偏移为 0.9 米。
+
+`tools/test_third_person_player.py` 接收 `--collision-project`、`--collision-route` 和 `--output`。
+`--executable` 指向待验 Player。回放以每秒 60 步运行。
+[室内路线](../../tests/fixtures/physics/interior-route.json)覆盖后廊、中央、踏阶和上层栏杆。
+[窗前路线](../../tests/fixtures/physics/window-passage-route.json)覆盖往返净空和侧框阻挡。
+
+逐帧报告记录角色位置、接地和跟随镜头状态。
+两份路线都检查镜头收近、恢复和退出释放。
+冷重开复跑前 30 帧，核对角色、镜头和关卡摘要。
+共用 Release `4330fc8` 的运行记录见[双工程回放收据](../acceptance/nr/evidence/2026-12-03/physics-original-player-l2.json)。
+
 ## 运动学承载
 
 动态与运动学模式互斥。
