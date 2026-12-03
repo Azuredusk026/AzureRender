@@ -1,0 +1,117 @@
+{
+  "window": 67,
+  "sourceBase": "b19d7489957d492a161dbac7532b8047712c11c8",
+  "level": "L1",
+  "run": "build/runs/20261203-084917-controls-native-step-anchors-159876",
+  "sourceReplays": {
+    "historical": 3853,
+    "current": 3898,
+    "jointContext": 3896
+  },
+  "sourceStructuralSHA256": "e9b6a67ee3ba96ff608ef11ce584240def29014bba9a44082ff366adf6380df4",
+  "nativeProbeSHA256": "f87b5e85c802fe03a5b60f49516d66d468aabd58735753ac8402439280c0944d",
+  "sourceNode": "structural-collision",
+  "sourceParent": "captured-world-basis",
+  "nativeBatches": [
+    {
+      "id": 3908,
+      "seconds": 9.14
+    },
+    {
+      "id": 3909,
+      "seconds": 2.281
+    }
+  ],
+  "controlWithNoParent": [
+    {
+      "origin": [
+        16.55,
+        0.68,
+        11.72
+      ],
+      "displacement": [
+        0,
+        -0.16,
+        0
+      ],
+      "nativeFraction": 0.495992,
+      "nativeHeightM": 0.60064128
+    },
+    {
+      "origin": [
+        17.625,
+        0.04,
+        11.72
+      ],
+      "displacement": [
+        0,
+        -0.08,
+        0
+      ],
+      "nativeFraction": 0.492061,
+      "nativeHeightM": 0.000635119999999996
+    }
+  ],
+  "currentParentAttachment": [
+    {
+      "origin": [
+        -16.55,
+        0.68,
+        11.72
+      ],
+      "displacement": [
+        0,
+        -0.16,
+        0
+      ],
+      "nativeFraction": 0.495992,
+      "nativeHeightM": 0.60064128
+    },
+    {
+      "origin": [
+        -17.625,
+        0.04,
+        11.72
+      ],
+      "displacement": [
+        0,
+        -0.08,
+        0
+      ],
+      "nativeFraction": 0.492061,
+      "nativeHeightM": 0.000635119999999996
+    }
+  ],
+  "visible": {
+    "node": "exchange-node-17925932836137899-268",
+    "asset": "content-central/mesh-cde60aa58e88531c.glb",
+    "queriedCandidates": 8,
+    "matchingTreads": [
+      {
+        "point": [
+          -16.55,
+          11.72
+        ],
+        "visibleNativeHeightM": 0.60064096,
+        "collisionNativeHeightM": 0.60064128,
+        "absoluteHeightDeltaM": 3.2000000005361073e-07
+      },
+      {
+        "point": [
+          -17.625,
+          11.72
+        ],
+        "visibleNativeHeightM": 0.0006407199999999974,
+        "collisionNativeHeightM": 0.000635119999999996,
+        "absoluteHeightDeltaM": 5.600000000001437e-06
+      }
+    ]
+  },
+  "interpretation": {
+    "currentTreadSide": "west",
+    "historicalRouteSide": "east",
+    "visualAndCollisionTreadsAligned": true,
+    "originalFootContactCoverage": false,
+    "correctedRouteVerification": "pending"
+  }
+}
