@@ -19,7 +19,7 @@
       "weight": 0.65,
       "rate": 0.75,
       "loop": true,
-      "restartOn": ["reach-window"],
+      "restartOn": ["reach-window", "draw-window-shut"],
       "bones": ["hips/spine/left-arm", "hips/spine/left-arm/left-forearm"]
     },
     {

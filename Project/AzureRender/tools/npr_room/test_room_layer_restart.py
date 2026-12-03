@@ -24,6 +24,8 @@ SASH = "room-window-sash"
 LEVELS = tuple(f"assets:/{name}.azurelevel" for name in ("boot", "asset-load", "entry", "transition", "room"))
 FRAMES = 420
 REOPEN_FRAME = 156
+GROUP_OFFSETS = (12, 88, 205, 325)
+RESTART_STATES = ["reach-window", "draw-window-shut"]
 STEP = 1 / 60
 TOLERANCE = .02
 IDENTITY = (0, 0, 0, 1)
@@ -78,12 +80,19 @@ def verify_cues(report, *, frame_count=FRAMES, offsets=(12, 88, REOPEN_FRAME)):
     assert all(not any(row[name] for name in ("loadError", "scriptErrors", "presentationErrors")) for row in route)
 
     actor, chair, sash = (clip_edges(route, node) for node in (ACTOR, CHAIR, SASH))
-    assert [clip for _, clip in actor] == [0, 2, 0, 3, 0, 2, 0], actor
-    assert [clip for _, clip in chair] == [0, 1, 0, 2, 0, 1, 0], chair
-    assert [clip for _, clip in sash] == [0, 1, 2, 3, 0, 1, 2], sash
+    expected_actor, expected_chair, expected_sash = [0], [0], [0]
+    for index in range(len(offsets)):
+        opening = index % 2 == 0
+        expected_actor.extend((2 if opening else 3, 0))
+        expected_chair.extend((1 if opening else 2, 0))
+        expected_sash.extend((1, 2) if opening else (3, 0))
+    assert [clip for _, clip in actor] == expected_actor, actor
+    assert [clip for _, clip in chair] == expected_chair, chair
+    assert [clip for _, clip in sash] == expected_sash, sash
     cues = []
     delays = report["replayDelayedFrames"]
-    for phase, offset in zip((1, 3, 5), offsets, strict=True):
+    for index, offset in enumerate(offsets):
+        phase = 2 * index + 1
         start, chair_start, cue = actor[phase][0], chair[phase][0], sash[phase][0]
         assert abs(start - (offset + delays)) <= 2, (start, offset, delays)
         assert 13 <= chair_start - start <= 16 and 0 <= cue - chair_start <= 1, (start, chair_start, cue)
@@ -157,14 +166,25 @@ def sample(track_data, seconds):
     return slerp(quaternions[end - 1], quaternions[end], amount)
 
 
-def verify_pose(trace, model, graph):
+def verify_restart_binding(graph):
+    arm_layer, breathing = graph["clipLayers"]
+    assert arm_layer["id"] == "left-arm-motion" and arm_layer["restartOn"] == RESTART_STATES, (
+        "Room left arm must restart on both window entries")
+    assert breathing["id"] == "breathing" and not breathing.get("restartOn")
+
+
+def verify_pose(trace, model, graph, *, gesture_count=3, check_glance=False):
     rows = [json.loads(line)["nodes"][ACTOR] for line in trace.read_bytes().splitlines()]
-    assert [clip for clip, _ in groupby(row["animation"]["clip"] for row in rows)] == [0, 2, 0, 3, 0, 2, 0]
+    gestures = [2 if index % 2 == 0 else 3 for index in range(gesture_count)]
+    clips = [clip for clip, _ in groupby(row["animation"]["clip"] for row in rows)]
+    assert clips == [0, *(clip for gesture in gestures for clip in (gesture, 0))], clips
     names = {node["name"]: index for index, node in enumerate(model["nodes"])}
     arm, spine = names["left-arm"], names["spine"]
     arm_layer, breath_layer = graph["clipLayers"]
-    assert arm_layer["id"] == "left-arm-motion" and arm_layer["restartOn"] == ["reach-window"]
+    assert arm_layer["id"] == "left-arm-motion" and arm_layer["restartOn"] in ([RESTART_STATES[0]], RESTART_STATES)
     assert breath_layer["id"] == "breathing" and not breath_layer.get("restartOn")
+    by_state = {state["name"]: state["clip"] for state in graph["states"]}
+    restart_clips = {by_state[state] for state in arm_layer["restartOn"]}
     swing, breath = track(model, arm_layer["clip"], arm), track(model, breath_layer["clip"], spine)
     x, y, z, w = sample(breath, breath_layer["referenceSeconds"])
     inverse_breath = -x, -y, -z, w
@@ -172,50 +192,170 @@ def verify_pose(trace, model, graph):
     rest_spine = model["nodes"][spine].get("rotation", IDENTITY)
     first_wall = rows[0]["animation"]["seconds"]
     assert 0 <= first_wall <= 2 * STEP
-    starts, entry_rotations, arm_errors, continuous_errors = [], [], [], []
-    previous_clip, layer_origin = 0, None
+    starts, entry_rotations, unchecked_close = {2: [], 3: []}, {2: [], 3: []}, []
+    arm_errors, continuous_errors = [], []
+    previous_clip, origin, open_origin = 0, None, None
+
+    def arm_pose(elapsed):
+        return slerp(rest_arm, sample(swing, elapsed * arm_layer["rate"]), arm_layer["weight"])
+
     for frame, row in enumerate(rows):
         state = row["animation"]
         clip = state["clip"]
         joints = {joint["index"]: joint["localRotation"] for joint in row["joints"]}
-        if clip == 2 and previous_clip != 2:
-            starts.append(frame)
+        if clip in (2, 3) and previous_clip != clip:
+            starts[clip].append(frame)
             assert 0 < state["seconds"] <= STEP + 1e-7, state
-            layer_origin = frame * STEP - state["seconds"]
-            entry_rotations.append(joints[arm])
+            entry_rotations[clip].append(joints[arm])
+            if clip in restart_clips:
+                origin = frame * STEP - state["seconds"]
+            if clip == 2:
+                open_origin = origin
+            else:
+                unchecked_close.append(arm_pose(frame * STEP - open_origin))
         previous_clip = clip
         if clip not in (2, 3) or state["blend"] < 1:
             continue
-        elapsed = frame * STEP - layer_origin
-        expected_arm = slerp(rest_arm, sample(swing, elapsed * arm_layer["rate"]), arm_layer["weight"])
         overlay = multiply(inverse_breath, sample(breath, first_wall + frame * STEP))
         expected_spine = multiply(rest_spine, slerp(IDENTITY, overlay, breath_layer["weight"]))
-        arm_errors.append(angle_error(joints[arm], expected_arm))
+        arm_errors.append(angle_error(joints[arm], arm_pose(frame * STEP - origin)))
         continuous_errors.append(angle_error(joints[spine], expected_spine))
-    assert len(starts) == 2 and len(arm_errors) >= 100, (starts, len(arm_errors))
-    unchecked_entry_angles = [slerp(rest_arm, sample(swing, (first_wall + frame * STEP) * arm_layer["rate"]),
-                                    arm_layer["weight"]) for frame in starts]
-    free_running_difference = angle_error(*unchecked_entry_angles)
+    assert len(starts[2]) == 2 and len(arm_errors) >= 100, (starts, len(arm_errors))
+    free_running_difference = angle_error(*(arm_pose(first_wall + frame * STEP) for frame in starts[2]))
+    entry_error = angle_error(*entry_rotations[2])
     assert free_running_difference > .5, free_running_difference
-    entry_error = angle_error(*entry_rotations)
     assert max(entry_error, max(arm_errors), max(continuous_errors)) < TOLERANCE, (
         entry_error, max(arm_errors), max(continuous_errors))
-    return {"poseFrames": len(rows), "openEntryPoseFrames": starts,
-            "entryArmRotations": entry_rotations, "entryArmAngleDifferenceDegrees": entry_error,
-            "freeRunningEntryDifferenceDegrees": free_running_difference, "comparisonFrames": len(arm_errors), "armPhaseMaxErrorDegrees": max(arm_errors),
-            "continuousBreathingMaxErrorDegrees": max(continuous_errors)}
+    result = {"poseFrames": len(rows), "openEntryPoseFrames": starts[2],
+              "entryArmRotations": entry_rotations[2], "entryArmAngleDifferenceDegrees": entry_error,
+              "freeRunningEntryDifferenceDegrees": free_running_difference, "comparisonFrames": len(arm_errors),
+              "armPhaseMaxErrorDegrees": max(arm_errors), "continuousBreathingMaxErrorDegrees": max(continuous_errors)}
+    if gesture_count == 4:
+        assert 3 in restart_clips and len(starts[3]) == 2
+        close_error = angle_error(*entry_rotations[3])
+        without_close_reset = angle_error(*unchecked_close)
+        spacing = [closing - opening for opening, closing in zip(starts[2], starts[3], strict=True)]
+        assert spacing == [76, 120], spacing
+        assert close_error < TOLERANCE and without_close_reset > .5, (close_error, without_close_reset)
+        result.update(closeEntryPoseFrames=starts[3], closeEntryArmAngleDifferenceDegrees=close_error,
+                      noCloseResetDifferenceDegrees=without_close_reset, openToCloseFrames=spacing)
+    if check_glance:
+        result["headGlance"] = verify_head_glance(rows, model, names["head"], breath_layer, first_wall, gesture_count)
+    return result
+
+
+def verify_head_glance(rows, model, head, layer, first_wall, gesture_count):
+    breath = track(model, layer["clip"], head)
+    x, y, z, w = sample(breath, layer["referenceSeconds"])
+    inverse_breath = -x, -y, -z, w
+    rest = model["nodes"][head].get("rotation", IDENTITY)
+
+    def delta(index):
+        rotation, = (joint["localRotation"] for joint in rows[index]["joints"] if joint["index"] == head)
+        overlay = multiply(inverse_breath, sample(breath, first_wall + index * STEP))
+        expected = multiply(rest, slerp(IDENTITY, overlay, layer["weight"]))
+        return angle_error(rotation, expected)
+
+    starts, peaks, recoveries = [], [], []
+    for active, frames in groupby(range(len(rows)), key=lambda index: rows[index]["animation"]["expressionActive"]):
+        span = list(frames)
+        if not active:
+            continue
+        starts.append(span[0])
+        assert all(rows[index]["animation"]["clip"] == 0 for index in span)
+        peaks.append(max(delta(index) for index in span if rows[index]["animation"]["blend"] >= 1))
+        end = span[-1] + 1
+        assert end < len(rows) and not rows[end]["animation"]["expressionActive"]
+        if rows[end]["animation"]["clip"] == 0 and rows[end]["animation"]["blend"] >= 1:
+            recoveries.append(delta(end))
+    assert len(starts) == gesture_count and min(peaks) >= 20, (starts, peaks)
+    assert len(recoveries) == gesture_count - 1 and max(recoveries) < TOLERANCE, recoveries
+    return {"startPoseFrames": starts, "peakDegrees": peaks, "restoredPhases": len(recoveries),
+            "restoredMaxDegrees": max(recoveries)}
+
+
+def run_group(args):
+    from tools.npr_room.test_room_cup_window_player import (
+        COAST, DEFAULT, PRICE, SELECTED, mark, save_hashes, session, slot, verify_balance, verify_rendered,
+    )
+    output = args.output.resolve()
+    output.mkdir()
+    project, sources = stage(args.project, output / "room")
+    model = read_json(project.parent / "assets/room-character.gltf")
+    graph = read_json(project.parent / "assets/room-character-motion.json")
+    verify_restart_binding(graph)
+    seed = args.cup_seed.resolve(strict=True)
+    profile = output / "profile"
+    for name in save_hashes(seed):
+        saved, = seed.glob(f"project-*/save-{name}.json")
+        destination = profile / saved.relative_to(seed)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(saved, destination)
+    assert save_hashes(profile) == save_hashes(seed) and verify_balance(profile, PRICE) == 7000
+
+    cache_seed = args.cache_seed.resolve(strict=True)
+    cache = project.parent / ".azure/cache/vulkan" / cache_seed.name
+    cache.parent.mkdir(parents=True)
+    shutil.copyfile(cache_seed, cache)
+    cache_hash = digest(cache_seed)
+    actions = read_json(args.project.parent / "tests/room-window-replay.json")["actions"][:6]
+    key, = read_json(project)["runtime"]["input"]["room-open-window"]
+    for frame in GROUP_OFFSETS:
+        actions.extend(({"frame": frame, "action": "key", "key": key, "down": True},
+                        {"frame": frame + 1, "action": "key", "key": key, "down": False}))
+    joints = [index for index, node in enumerate(model["nodes"]) if node["name"] in ("left-arm", "spine", "head")]
+    route = output / "player"
+    observations = []
+    with session(args.player.resolve(), args.resources.resolve(), project, profile, route,
+                 actions=actions, trace_nodes=[{"id": ACTOR, "joints": joints}]) as (click, _, call):
+        mark(call, observations, "restoredAtStart", 1, 1)
+        call("wait-frames", frames=440, timeoutMs=20000)
+        click("room-cup-shop-toggle")
+        click("room-cup-default-choice")
+        assert slot(profile, "room-cup-layout") == DEFAULT and verify_balance(profile, PRICE) == 7000
+        mark(call, observations, "defaultSelected", 0, 1)
+        click("room-cup-offer")
+        assert slot(profile, "room-cup-layout") == SELECTED and verify_balance(profile, PRICE) == 7000
+        mark(call, observations, "purchasedCupSelected", 1, 1)
+        click("room-cup-shop-toggle")
+        assert slot(profile, "room-window-selection") == COAST
+
+    rendered = verify_rendered(route, observations)
+    assert rendered["cacheLoadedBytes"] == cache_seed.stat().st_size - 52
+    assert rendered["gameInputEvents"] == len(actions)
+    report = read_json(route / "runtime.json")
+    trace = route / "pose-frames.jsonl"
+    cues = verify_cues(report, frame_count=len(report["routeFrames"]), offsets=GROUP_OFFSETS)
+    pose = verify_pose(trace, model, graph, gesture_count=4, check_glance=True)
+    room_frames = [row["frame"] for row in report["routeFrames"] if row["levelReference"] == LEVELS[-1]]
+    glance_frames = [room_frames[index] for index in pose["headGlance"]["startPoseFrames"]]
+    assert all(0 <= start - cue["actorIdle"] <= 2 for start, cue in zip(glance_frames, cues["cues"], strict=True)), glance_frames
+    pose["headGlance"]["startRuntimeFrames"] = glance_frames
+    assert save_hashes(profile) == save_hashes(seed)
+    assert digest(cache_seed) == cache_hash and all(digest(path) == sha for path, sha in sources.items())
+    write(output / "source-inputs.json", {str(path): sha for path, sha in sources.items()})
+    result = {"cues": cues, "pose": pose, "nativeCups": rendered, "balance": 7000,
+              "saveSHA256": save_hashes(profile), "playerSHA256": digest(args.player),
+              "cacheSeedSHA256": cache_hash, "privateCacheSHA256": digest(cache)}
+    write(output / "verification.json", result)
+    print(json.dumps(result))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("project", "player", "resources", "cache-seed", "output"):
         parser.add_argument("--" + option, type=Path, required=True)
+    parser.add_argument("--cup-seed", type=Path)
     args = parser.parse_args()
     args.project = args.project.resolve(strict=True)
+    if args.cup_seed is not None:
+        run_group(args)
+        return
     output = args.output.resolve()
     output.mkdir()
     project, sources = stage(args.project, output / "room")
     graph = read_json(project.parent / "assets/room-character-motion.json")
+    verify_restart_binding(graph)
     model = read_json(project.parent / "assets/room-character.gltf")
     route = output / "actions.json"
     expected_actions = action_replay(args.project, route)

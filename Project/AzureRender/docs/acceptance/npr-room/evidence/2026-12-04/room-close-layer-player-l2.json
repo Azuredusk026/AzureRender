@@ -1,0 +1,265 @@
+{
+  "window": 211,
+  "level": "L2",
+  "baseline": "2eb86c6b67495e80b1a574c9455cee50ca1a1e15",
+  "managedRun": "20261204-061208-room211-close-layer-l2-44ba01",
+  "project": "examples/npr-room/project.azureproject",
+  "tool": "python -B -m tools.npr_room.test_room_layer_restart --cup-seed",
+  "toolSHA256": "e3759531ebe8cc4011600da1c3d6bbc3deac3c52b51b2247692b773987ce1c39",
+  "cupHarnessSHA256": "183cb7641a79b28aec15a804224bfbe4dd517eb28ddeddec8d6328746670e516",
+  "verifiedInputs": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "project": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "level": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "daylight": "d908a1196bf24a3e9bd1416901b3cc46fddff4db47c22ef6583c5f311e06f04b",
+    "dusk": "3d9580f14dcfad51e2222df8111f0b14dcd74cc470fe6e166069db6650ecc8d2",
+    "duskGraph": "40493dbeeb407a6a9370e92a4cb4605b280f131d278fe247e3ce8b597ce4514d",
+    "animationGraph": "7411f66cda0af1f704143f727fbc74e099e87bab141fcb28fd362d6586694812",
+    "character": "55e376f6180ce5f35481681af2aec1287333ae1832d871f879b94fdf20db6e15",
+    "sharedShaderCount": 999,
+    "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347"
+  },
+  "sourceManifestSHA256": "5687fa60db3cbc40f8c137f1a0cc63940efead8426ca6000e9c363f8967825fa",
+  "checks": {
+    "missingCloseRestartAtBaseline": "expected failure",
+    "configuredBinding": "passed",
+    "window173ArchivalRecheck": "matched"
+  },
+  "dispatch": {
+    "id": 4225,
+    "runSeconds": 25.938,
+    "exitCode": 0
+  },
+  "budget": {
+    "limitBytes": 134217728,
+    "sampledPeakBytes": 49055543,
+    "timeLimitSeconds": 360
+  },
+  "renderedFrames": 668,
+  "measurements": {
+    "balance": 7000,
+    "cacheSeedSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "cues": {
+      "actorClips": [
+        0,
+        2,
+        0,
+        3,
+        0,
+        2,
+        0,
+        3,
+        0
+      ],
+      "chairClips": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0
+      ],
+      "cues": [
+        {
+          "actor": 174,
+          "actorIdle": 221,
+          "chair": 188,
+          "sash": 188,
+          "sashSettled": 213
+        },
+        {
+          "actor": 250,
+          "actorIdle": 297,
+          "chair": 264,
+          "sash": 264,
+          "sashSettled": 289
+        },
+        {
+          "actor": 367,
+          "actorIdle": 414,
+          "chair": 381,
+          "sash": 381,
+          "sashSettled": 406
+        },
+        {
+          "actor": 487,
+          "actorIdle": 534,
+          "chair": 501,
+          "sash": 501,
+          "sashSettled": 526
+        }
+      ],
+      "levelVisits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ],
+      "replayDelayedFrames": 162,
+      "sashClips": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0
+      ]
+    },
+    "nativeCups": {
+      "cacheLoadedBytes": 44544879,
+      "cacheProfile": "a88989ad5da215ff",
+      "cleanAllocatorExit": true,
+      "gameInputEvents": 14,
+      "nativeUiDrawCalls": 12611,
+      "observations": [
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 179,
+          "label": "restoredAtStart",
+          "scenery": "room-window-coastal-horizon"
+        },
+        {
+          "cup": "room-cup-default",
+          "cupBounds": {
+            "max": [
+              3.623999834060669,
+              0.9210000038146973,
+              -0.5300000309944153
+            ],
+            "min": [
+              3.5360000133514404,
+              0.8199999928474426,
+              -0.6440000534057617
+            ]
+          },
+          "frame": 642,
+          "label": "defaultSelected",
+          "scenery": "room-window-coastal-horizon"
+        },
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 657,
+          "label": "purchasedCupSelected",
+          "scenery": "room-window-coastal-horizon"
+        }
+      ],
+      "poseFrames": 503,
+      "poseTraceSHA256": "2aa0410f8f5683cabe7d768fd27970ad746cf8762dfbc10724c0eb5ba2cdbd78",
+      "runtimeReportSHA256": "d141c150632dc7de384dad7796b37cda2e4b6561727322e0de3e4acd843b492f",
+      "visits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ]
+    },
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "pose": {
+      "armPhaseMaxErrorDegrees": 2.4148365394514667e-06,
+      "closeEntryArmAngleDifferenceDegrees": 1.7075472925031877e-06,
+      "closeEntryPoseFrames": [
+        84,
+        321
+      ],
+      "comparisonFrames": 188,
+      "continuousBreathingMaxErrorDegrees": 2.4148365394514667e-06,
+      "entryArmAngleDifferenceDegrees": 1.7075472925031877e-06,
+      "entryArmRotations": [
+        [
+          -0.01013556495308876,
+          0.0,
+          0.0,
+          0.9999486804008484
+        ],
+        [
+          -0.01013556495308876,
+          0.0,
+          0.0,
+          0.9999486804008484
+        ]
+      ],
+      "freeRunningEntryDifferenceDegrees": 11.947016299002529,
+      "headGlance": {
+        "peakDegrees": [
+          24.000001925858847,
+          24.000001925858847,
+          24.000001925858847,
+          24.000001925858847
+        ],
+        "restoredMaxDegrees": 0.0,
+        "restoredPhases": 3,
+        "startPoseFrames": [
+          56,
+          132,
+          249,
+          369
+        ],
+        "startRuntimeFrames": [
+          222,
+          298,
+          415,
+          535
+        ]
+      },
+      "noCloseResetDifferenceDegrees": 2.3060035244413943,
+      "openEntryPoseFrames": [
+        8,
+        201
+      ],
+      "openToCloseFrames": [
+        76,
+        120
+      ],
+      "poseFrames": 503
+    },
+    "privateCacheSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "saveSHA256": {
+      "room-cup-layout": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+      "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "room-purchases": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+      "room-window-selection": "fc2a0a6ba848c73d51464bf956cfab0a2cdc1832659b563b99e0f7f184f351ef"
+    }
+  },
+  "scope": {
+    "rigJoints": 15,
+    "eyeBones": 0,
+    "expression": "authored head glance",
+    "eyeGazeDependency": "Independent eye bones in an owned Room rig."
+  },
+  "fullVerificationSHA256": "45f036a1f3a86e4654c40ee021409f4a09be25a435999dc6112b6eddbc7b45ed"
+}

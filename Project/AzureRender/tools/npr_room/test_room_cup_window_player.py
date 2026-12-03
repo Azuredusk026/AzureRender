@@ -56,12 +56,13 @@ def verify_balance(profile, spent):
 
 
 @contextmanager
-def session(player, resources, project, profile, directory):
-    # Request and empty replay live beside the output subdirectory prepared by playing().
+def session(player, resources, project, profile, directory, *, actions=(), trace_nodes=()):
+    # The inputs live beside the output subdirectory prepared by playing().
     route = directory.with_suffix(".actions.json")
     request = directory.with_suffix(".pose.json")
-    write(route, {"schemaVersion": 1, "actions": []})
-    write(request, {"frameLimit": TRACE_LIMIT, "nodes": [{"id": name} for name in (ANCHOR, *CUP, *SCENERY)]})
+    write(route, {"schemaVersion": 1, "actions": list(actions)})
+    nodes = [{"id": name} for name in (ANCHOR, *CUP, *SCENERY)]
+    write(request, {"frameLimit": TRACE_LIMIT, "nodes": [*nodes, *trace_nodes]})
     trace = request.parent / "pose-frames.jsonl"
     runtime = directory / "runtime.json"
     assert not trace.exists(), trace
