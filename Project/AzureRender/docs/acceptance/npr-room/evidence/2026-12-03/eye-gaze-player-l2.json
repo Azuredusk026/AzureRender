@@ -1,0 +1,112 @@
+{
+  "level": "L2",
+  "window": 164,
+  "baseline": "ad691d95975d8a2d057bbe12f30c53c7d374a425",
+  "featureCommit": "2cc9595c22d65122d7038dba0d3828d29a2127d3",
+  "managedRun": "20261203-231047-room164-eye-gaze-player-l2-11aaa7",
+  "configuration": "MSVC Release, isolated native Player",
+  "dispatches": [
+    {
+      "id": 4095,
+      "task": "room164-eye-gaze-player-l2",
+      "state": "succeeded",
+      "seconds": 48.328
+    }
+  ],
+  "totalDispatchSeconds": 48.328,
+  "budget": {
+    "seconds": 360,
+    "bytes": 134217728
+  },
+  "ninja": {
+    "objectActions": 5,
+    "links": 1,
+    "shaderActions": 0
+  },
+  "sourceInputs": {
+    "eyeGazeL1": "20261203-225425-room158-eye-gaze-l1-24e235",
+    "cacheL2": "20261203-222929-room152-layer-replay-l2-6f25ee",
+    "layerRestartL1": "20261203-181026-room146-layer-restart-l1-fac4eb",
+    "eyeGazeObjectSHA256": "0ad0fd7e89e55a4b16a3216173d1101f4746de7b1cb34b6a544a10deb11f8351",
+    "runnerSHA256": "a7f5268f2817b0c772166994c1af3f104a488b79bb89c76cc3dc49d8659c9d39",
+    "replayToolSHA256": "9b3eca6ecc91f8132f5088c42624696864e53e7b49e1430e503f156c8fe91fcb",
+    "operatorModelSHA256": "1defac07d564c1195a6a84666c1dee25ab0a5d757c2b374ebf4d5c0d6d754936",
+    "asymmetricModelSHA256": "98917823774feb6475888b342edebc75ca0f74a62f90cdc19945601120f53f12",
+    "levelSHA256": "6bedbba47157e961adf876a1e4485fd2075fdd9b74c1f41226776062cd695dd1",
+    "luaSHA256": "27e8e9e52e574397c9acb24609f64544b2e1b5260fdf0736e8ff9bc30c1d0f80",
+    "inputSHA256": "0e63356436ee8812d290eea72ebe644d2118d199e731ccafa3bda4e2b2fc427c",
+    "traceSelectionSHA256": "ac177b08f9cf524c9bec2410e6637f21f26e33bee7f679526da1d26554abfa9e"
+  },
+  "measurements": {
+    "renderedFrames": 80,
+    "poseFrames": 80,
+    "actions": 12,
+    "cameraDisplacement": 1.300000011920929,
+    "maxAimErrorDegrees": {
+      "operator": 5.393589498081302e-06,
+      "swivel": 5.756772073843561e-06
+    },
+    "eyeDirectionChangeDegrees": {
+      "operator": 21.824719696204305,
+      "swivel": 20.872100883595934
+    },
+    "weightedLimitDegrees": {
+      "operator": [
+        5.999999952000276,
+        6.000000818904288
+      ],
+      "swivel": [
+        6.0000003701194835,
+        6.0000003701194835
+      ]
+    },
+    "legacyCorrectionDegrees": {
+      "operator": {
+        "legacy-one": [
+          4.9999998839740165,
+          4.9999998839740165
+        ],
+        "legacy-two": [
+          9.999999970953379,
+          9.999999970953379
+        ],
+        "legacy-three": [
+          14.999998819466251,
+          14.999998819466251
+        ]
+      },
+      "swivel": {
+        "legacy-one": [
+          4.9999998839740165,
+          4.9999998839740165
+        ],
+        "legacy-two": [
+          9.999999970953379,
+          9.999999970953379
+        ],
+        "legacy-three": [
+          14.999998819466251,
+          14.999998819466251
+        ]
+      }
+    },
+    "operatorParentMotionDegrees": 34.99999665016182,
+    "poseTraceSHA256": "a5864dcc748877aea080ae88dac60ab8cc85baf757757d05ef08a7b363a898ce",
+    "runtimeReportSHA256": "43a3a9709598c11a0ab48bd28b62b12e8714920e754043978994bb63a91e82e7",
+    "cleanAllocatorExit": true,
+    "cacheLoadedBytes": 40815441,
+    "cacheProfile": "a88989ad5da215ff",
+    "cacheWrites": "retained",
+    "cacheHits": 58,
+    "cacheSeedSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cacheAfterSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "verifiedLinkInputs": 63,
+    "verifiedSharedShaders": 999,
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "ninjaPreflightSHA256": "ae9d5cbbef764eab7333ff6ba548e9086cd4ea9dff229d3c7e8a5e8357d8478d",
+    "linkInputsSHA256": "d71262a17ba00a27d928feac903637a8284e3a0a4234a9186fbf393e16161258",
+    "shaderInputsSHA256": "77298fc223f2931075f7a55dc1c07e444f8c881b6b3ddda96513fb1593a1e88b",
+    "generatedObjectsSHA256": "635c466424e50b0f9f68d8cfcabf85519d603fa6e44bdc93c469b4b2e7b6ba98",
+    "managedPeakBytes": 67674929
+  }
+}

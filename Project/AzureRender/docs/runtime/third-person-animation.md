@@ -140,6 +140,11 @@
 }
 ```
 
+Player 回放通过 `AZURE_RENDER_POSE_TRACE` 采集眼骨矩阵和局部旋转。
+`--runtime-report` 记录同帧相机位置及朝向。
+[回放脚本](../../tools/test_eye_gaze_player.py)用这两份数据核验双眼对准与限角。
+原有预设按版本一、二、三依次回放。
+
 ## 命名片段层
 
 动画图版本五使用 `clipLayers` 声明一至四条命名片段层。基础状态图与这些片段层共同生成实体姿态。
