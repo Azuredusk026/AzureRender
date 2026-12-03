@@ -1,0 +1,179 @@
+{
+  "level": "L2",
+  "window": 191,
+  "baseline": "bf575e26561f23fd29dcd7de6d35d7800c727bc6",
+  "managedRun": "20261204-024839-ui191-room-profile-reopen-e36e48",
+  "candidateWindow": 181,
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "playerVersion": "0.1.0-rc1",
+  "project": "examples/npr-room/project.azureproject",
+  "dispatch": {
+    "id": 4149,
+    "seconds": 35.703,
+    "limitSeconds": 180
+  },
+  "profileMode": "One fresh profile written exclusively by production RmlUi actions and reopened by a new process",
+  "checks": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "visited": [
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "write": {
+      "pid": 29280,
+      "extent": [
+        1280,
+        800
+      ],
+      "framebuffer": [
+        1280,
+        800
+      ],
+      "revision": 6,
+      "audioStarts": 2
+    },
+    "cold": {
+      "pid": 22324,
+      "extent": [
+        1920,
+        1080
+      ],
+      "framebuffer": [
+        1920,
+        1080
+      ],
+      "revision": 6,
+      "audioStarts": 2
+    },
+    "timer": {
+      "mode": [
+        1,
+        1
+      ],
+      "saved": [
+        1,
+        1,
+        0
+      ],
+      "restored": [
+        1,
+        0,
+        1
+      ],
+      "newCheckpoint": [
+        1,
+        1,
+        1
+      ]
+    },
+    "notes": [
+      1,
+      2,
+      [
+        [
+          1,
+          "港边观察",
+          "检查窗边并记录灯光 已复核"
+        ]
+      ]
+    ],
+    "todo": [
+      1,
+      3,
+      [
+        [
+          1,
+          "房间巡检",
+          [
+            [
+              2,
+              "检查桌面 已复核",
+              "20261204024906",
+              "2028-02-29"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "story": {
+      "completion": [
+        1,
+        [
+          "harbor-lights"
+        ],
+        [],
+        []
+      ],
+      "choices": [
+        2,
+        1
+      ]
+    },
+    "warmCachePayloadBytes": 38257829,
+    "cleanExits": 2
+  },
+  "savedBeforeColdStart": {
+    "timer": [
+      1,
+      1,
+      0
+    ],
+    "story": [
+      1,
+      [
+        "harbor-lights"
+      ],
+      [],
+      []
+    ],
+    "todo": [
+      1,
+      3,
+      [
+        [
+          1,
+          "房间巡检",
+          [
+            [
+              2,
+              "检查桌面",
+              "20261204024906",
+              "2028-02-29"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "notes": [
+      1,
+      2,
+      [
+        [
+          1,
+          "港边观察",
+          "检查窗边并记录灯光"
+        ]
+      ]
+    ]
+  },
+  "inputSHA256": {
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "assets/notes.lua": "bcfddf3a7dc188829e7cfd9101b6f42e9c3f8d9b2d5fc55d8a6d792c3d2ff794",
+    "assets/todo.lua": "faa9138d8eeee744159e0e1293bfdb873e0d056b3ddfc880dda011a7e195f111",
+    "assets/story-player.lua": "b724497a76ee1eb5af61b7ae48bf4edf84f5491eeb72c0691356baf9f36caf33",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/room-story.lua": "6f3838ecf89291509a976aea3fbdc481a64fd009b9ae19d690f91b132ea6fe46",
+    "assets/story-progress.lua": "467143f6b9500ab57b27df74e3bb36b92656e5b13c2e181517e1c43237b61799",
+    "project.azureproject": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "assets/room.azurelevel": "c9cca2e34156c55ac61e4fb51c0366b33b18f91d22ef3e8b27d87fc08aaa4dd7"
+  },
+  "cache": {
+    "seedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+    "managedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+    "loadedPayloadBytesPerProcess": 38257829
+  },
+  "managedBytesBeforeSeal": 40285914,
+  "plannedBytes": 150994944
+}

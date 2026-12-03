@@ -245,6 +245,17 @@ python -B tools/npr_room/test_room_window_player.py --player $player --project $
 原始 PNG 保存在受管目录。
 [联合 L2 收据](evidence/2026-12-03/room-three-layout-loops-l2.json)
 
+### 正式房间同档冷开
+
+在 1280×800 窗口通过 RmlUi 保存正计时检查点、笔记和待办，完成原创章节《Harbor Lights》。
+1920×1080 的独立 Player 读取同一档案，经界面接续计时和编辑，并从章节日志重播另一分支。
+两次启动均核对物理客户区、帧缓冲、启动关卡及退出分配。
+[同档冷开收据](evidence/2026-12-04/room-profile-reopen-l2.json)
+
+```powershell
+python -B tools/npr_room/test_room_profile_player.py --player $player --project $roomProject --resource-root $resources --output $profileReplay --warm-cache $warmCache
+```
+
 ## Windows 启动显示设置
 
 `runtime.windowMode` 采用窗口模式 0 或无边框全屏 1。`runtime.windowResolution` 使用 0、1、2 选择 1280×720、1600×900、1920×1080，或使用 3 保留自定义窗口尺寸。`runtime.alwaysOnTop` 接受布尔值。启动时通过 `--settings-file` 加载设置，命令行的同名 `--set` 优先。无边框窗口使用当前显示器范围，窗口模式恢复自定义位置、尺寸和边框。
