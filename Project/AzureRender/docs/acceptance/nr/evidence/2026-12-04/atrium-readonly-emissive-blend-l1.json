@@ -1,0 +1,190 @@
+{
+  "window": 186,
+  "level": "L1",
+  "base": "60f008c6cc04589f17b6fb82b6fadf3be82758be",
+  "run": "20261204-022131-atrium186-blend-contract-1d16c3",
+  "dispatch": {
+    "id": 4140,
+    "seconds": 31.953
+  },
+  "scope": "CC0 ordinary emissive BLEND, fully visible and fully occluded",
+  "size": [
+    192,
+    192
+  ],
+  "source": {
+    "player": "a8c479c24eb77fb767af9c55f297a9dd2b58039b71fccc8abbfb14f94938404f",
+    "shaderDirectory": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "fixture": "a0b5f27867f8222be66ff508bfb4b0722665e029a7758d0299210303b9e570b7",
+    "layer": "79fcca6023af84ceba6099a84412010f500d21102d1ce51b94a7e985eb997b8e",
+    "plannedMiB": 128
+  },
+  "diagnosticInputs": {
+    "draw_layer.cpp": "d99fd2caf38ad9d4c4d4b44170d013ce380f8aa406b21a57551e9769524b3b38",
+    "attachments.inc": "7e675e520a04199d9854196ba4160ea4cf6f6597c2f4c001bc49d8a12452bc1f",
+    "batch.py": "744175eff247c853a99556a1b6ccdd55a538219c4774eb2a3ff48ce61490e892"
+  },
+  "policyCTest": "AzureRender.MaterialPipelinePolicy",
+  "validationLayerEnabled": false,
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "state": {
+    "features": "0x28",
+    "materialClass": 0,
+    "alphaMode": 2,
+    "depthCompare": "LESS",
+    "depthWrite": false,
+    "stencil": false,
+    "depthBias": false,
+    "samples": 1,
+    "colorAttachments": 3,
+    "alphaToCoverage": false
+  },
+  "checks": {
+    "visible": {
+      "A": {
+        "actualFragmentSha256": "05a83c4300e51f374df8281af43e29d1bec59601e40933343af9b90e34fca679",
+        "passed": [
+          14884,
+          14884,
+          14884,
+          14884
+        ],
+        "fragments": [
+          14884,
+          14884,
+          14884,
+          14884
+        ],
+        "diagnosticMs": [
+          0.008192,
+          0.009216,
+          0.008192,
+          0.024576
+        ],
+        "attachmentSha256Frame3": {
+          "RGBA16F": "e7b916b56eb9dea269f90b1170e35fbfc43ef44c7200c6945bc75be0a926b897",
+          "D32": "19d8e450b72e5f9f93d2d59aa89945fe521deb879150154e31927ad9a5258bb9",
+          "RGBA8-normal": "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+          "R8-mask": "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+        },
+        "rgbSha256Frames1to4": [
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb"
+        ],
+        "queryLogSha256": "85a53494bdb7a5e36230a70e167b6f4737858045716d03d51b679d278546f146"
+      },
+      "B": {
+        "actualFragmentSha256": "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+        "passed": [
+          14884,
+          14884,
+          14884,
+          14884
+        ],
+        "fragments": [
+          14884,
+          14884,
+          14884,
+          14884
+        ],
+        "diagnosticMs": [
+          0.007168,
+          0.007168,
+          0.007168,
+          0.004096
+        ],
+        "attachmentSha256Frame3": {
+          "RGBA16F": "e7b916b56eb9dea269f90b1170e35fbfc43ef44c7200c6945bc75be0a926b897",
+          "D32": "19d8e450b72e5f9f93d2d59aa89945fe521deb879150154e31927ad9a5258bb9",
+          "RGBA8-normal": "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+          "R8-mask": "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+        },
+        "rgbSha256Frames1to4": [
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb",
+          "34a4daf36776163825c68ccacc42c8235fff21c197b6ce04c16dad3cc31fbefb"
+        ],
+        "queryLogSha256": "a48759c3366a128cdcdf3a05850e0ded305e54257b7c23837108974c74ea4647"
+      }
+    },
+    "covered": {
+      "A": {
+        "actualFragmentSha256": "05a83c4300e51f374df8281af43e29d1bec59601e40933343af9b90e34fca679",
+        "passed": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "fragments": [
+          14884,
+          14884,
+          14884,
+          14884
+        ],
+        "diagnosticMs": [
+          0.009216,
+          0.009216,
+          0.008192,
+          0.008192
+        ],
+        "attachmentSha256Frame3": {
+          "RGBA16F": "1ca8de0a0781f0895b41bd2de2cff60c52d614ebf38a2969de60fd46fbe00668",
+          "D32": "6dbdf5e9d8e407455cb4f1f7e943cd43b277cfee2a3f288eee73d79dcc15e761",
+          "RGBA8-normal": "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+          "R8-mask": "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+        },
+        "rgbSha256Frames1to4": [
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3"
+        ],
+        "queryLogSha256": "a5e03aa3772b674affa2691c23c24fc0e6acf39ad803657bdef436ea9544286b"
+      },
+      "B": {
+        "actualFragmentSha256": "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+        "passed": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "fragments": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "diagnosticMs": [
+          0.0,
+          0.001024,
+          0.0,
+          0.0
+        ],
+        "attachmentSha256Frame3": {
+          "RGBA16F": "1ca8de0a0781f0895b41bd2de2cff60c52d614ebf38a2969de60fd46fbe00668",
+          "D32": "6dbdf5e9d8e407455cb4f1f7e943cd43b277cfee2a3f288eee73d79dcc15e761",
+          "RGBA8-normal": "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+          "R8-mask": "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+        },
+        "rgbSha256Frames1to4": [
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3",
+          "2b180ca3bcdc7163071db553ced7d11cb1ec6c993b07525506e8b3af76bc4ea3"
+        ],
+        "queryLogSha256": "b69af64e471030e65f5e27a921ef13489072ee7f302dab552fa865926086ec9a"
+      }
+    }
+  },
+  "afterUnload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "exclusiveBytesAtVerification": 9504697,
+  "realSceneTiming": "pending"
+}
