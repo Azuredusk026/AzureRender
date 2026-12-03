@@ -1,0 +1,297 @@
+{
+  "window": 100,
+  "level": "L2",
+  "base": "aa5ad24ee079da74eae862d987a85c816d1c209f",
+  "run": "20261203-123351-physics-surface-union-1ac4ca",
+  "budget": {
+    "maxSeconds": 600,
+    "seconds": 474.64,
+    "maxBytes": 100663296,
+    "exclusiveAndAuthoredFileBytes": 18957037,
+    "sharedCompilerOutputPeak": "not sampled"
+  },
+  "batches": [
+    [
+      3979,
+      "physics100-red",
+      "failed",
+      32.687
+    ],
+    [
+      3980,
+      "physics100-coverage-build",
+      "succeeded",
+      140.516
+    ],
+    [
+      3981,
+      "physics100-final-coverage",
+      "succeeded",
+      78.125
+    ],
+    [
+      3982,
+      "physics100-recovered-project",
+      "succeeded",
+      208.64
+    ],
+    [
+      3983,
+      "physics100-residual-surfaces",
+      "succeeded",
+      14.672
+    ]
+  ],
+  "redReason": "Unknown operation: scene.collision-coverage",
+  "test": "AzureAssets.SceneImport",
+  "nativeSHA256": "a9719ec137004f3c0a2cebd33c210055ad58b38d9cae79a23d7ec261354fba21",
+  "projects": {
+    "atrium": {
+      "project": "assets_private/physics-surface-recovery/atrium/playable.azureproject",
+      "source": "content-back/rear-corridor-v1/scene.azuresceneexchange",
+      "level": "scene/playable.azurelevel",
+      "frozen93": {
+        "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+        "source": "e093ec11eb85c68b1fc4336329157ae3690a408cf9ac7d079804f6a3e692b964",
+        "level": "99dc917d4749b8f9b294870eb304ed62837b697dc6f9a5d9879e875ab4fdad6d"
+      },
+      "published": {
+        "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+        "source": "43c17a2db727c86fbd06706f6b6df58bc8420985a8c1a37402f69ed45ffef206",
+        "level": "aec3118d640ffa275ef129bdf2b21aa7d27dbf3627c2f92b28938ae32a15d778"
+      }
+    },
+    "room": {
+      "project": "assets_private/physics-authored-structure/room/project.azureproject",
+      "source": "assets/RoomScene-WithCamera.azuresceneexchange",
+      "level": "assets/room.azurelevel",
+      "frozen93": {
+        "project": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+        "source": "0b78710e6bf1158a0c49a169523c5cd417c73fec5384f3c0a99303293c313759",
+        "level": "3693b341fda65384181563cb423a98c6acff91ed460004cb25b9a89074692be4"
+      },
+      "published": {
+        "project": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+        "source": "0b78710e6bf1158a0c49a169523c5cd417c73fec5384f3c0a99303293c313759",
+        "level": "3693b341fda65384181563cb423a98c6acff91ed460004cb25b9a89074692be4"
+      }
+    }
+  },
+  "areaDefinition": "Per-instance world-space triangle areas in m2, projected reference union per triangle. Strict 1e-6 m, near 1e-3 m; absolute normal dot >= 0.99999. Remaining bounds enclose whole residual-bearing faces.",
+  "atrium": {
+    "oldMeshBodies": 53,
+    "candidateInstances": 27,
+    "uniqueModels": 9,
+    "faces": 2255,
+    "area": 843.157917,
+    "beforeStrict": 7.059914,
+    "beforeNear": 38.099643,
+    "beforeIncludingOtherCandidates": 41.25641,
+    "restoredFaces": 1594,
+    "restoredWholeFaceArea": 470.556357,
+    "uniqueAuthoredProxies": 17,
+    "afterNear": 508.656011,
+    "afterNearResidual": 334.501906,
+    "afterPartialFaces": 1080,
+    "work": [
+      130663,
+      247431,
+      217686
+    ],
+    "atomic": {
+      "bind": {
+        "instances": 27,
+        "models": 9
+      }
+    },
+    "afterMeshBodies": 80,
+    "afterDistinctJoltShapes": 68,
+    "reopenApplyChanges": 0,
+    "witness": {
+      "source": "native-6534516-draw-0",
+      "sourceFace": 6,
+      "independentFraction": 0.5,
+      "oldExpandedSegmentCandidateBoxes": 0,
+      "query": {
+        "node": "exchange-node-17926112288211821-36",
+        "rays": [
+          {
+            "origin": [
+              6.165742489910526,
+              1.4561518304902632,
+              118.49081134572606
+            ],
+            "delta": [
+              -1.3667866150477593e-07,
+              -3.173621161616717e-06,
+              0.239999999978978
+            ],
+            "fraction": 0.5
+          },
+          {
+            "origin": [
+              6.1657425354700806,
+              1.4561528883639838,
+              118.41081134573307
+            ],
+            "delta": [
+              6.833933075238797e-08,
+              1.5868105808083585e-06,
+              -0.119999999989489
+            ],
+            "fraction": null
+          }
+        ],
+        "sweeps": [
+          {
+            "origin": [
+              6.165742489910526,
+              1.4561518304902632,
+              118.49081134572606
+            ],
+            "delta": [
+              -1.3667866150477593e-07,
+              -3.173621161616717e-06,
+              0.239999999978978
+            ],
+            "radius": 0.015,
+            "hit": true
+          },
+          {
+            "origin": [
+              6.1657425354700806,
+              1.4561528883639838,
+              118.41081134573307
+            ],
+            "delta": [
+              6.833933075238797e-08,
+              1.5868105808083585e-06,
+              -0.119999999989489
+            ],
+            "radius": 0.015,
+            "hit": false
+          }
+        ],
+        "motions": []
+      },
+      "before": [
+        "ray clear passed=1",
+        "ray clear passed=1",
+        "sphere clear passed=1",
+        "sphere clear passed=1"
+      ],
+      "afterAndCentralPassage": [
+        "ray 0.499993 passed=1",
+        "ray clear passed=1",
+        "sphere 0.437488 passed=1",
+        "sphere clear passed=1",
+        "ray 0.498964 passed=1",
+        "ray clear passed=1",
+        "sphere 0.308160 passed=1",
+        "sphere clear passed=1",
+        "selected authored camera=camera passed=1",
+        "follow boom=0.40373 requested=4 passed=1",
+        "character dx=0.311727 dz=-0.0418949 passed=1",
+        "character dx=1.5506e-10 dz=10 passed=1"
+      ]
+    },
+    "columns": [
+      "source",
+      "visualModel",
+      "faces",
+      "area",
+      "strictBefore",
+      "nearBefore",
+      "nearBeforeWithPeers",
+      "restoredFaces",
+      "restoredArea",
+      "collider",
+      "nearResidualAfter",
+      "partialFacesAfter",
+      "residualFaceBounds"
+    ],
+    "members": [
+      ["native-6534516-draw-0","27b69dcc-ccbb-449d-8ac0-99deaa69f280",72,13.354806,0.001101,0.016131,0.026191,23,0.235649,"11e6e95c-06cc-428e-a009-ebc6d6d9fb94",13.103026,53,[[5.7998,0.935,118.0],[6.8,7.1739,121.4961]]],
+      ["native-7014263-draw-0","818cd805-3439-4823-86bf-66acb7fcf224",80,26.318346,0.000224,0.000523,0.057551,47,11.418293,"08a4142e-dfc8-420c-8a67-630ec48dc553",14.89953,45,[[2.9,0.9349,84.7073],[6.3028,7.1738,86.7107]]],
+      ["native-105597329-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059027,0.0,1.597692,1.597692,30,34.058802,"0ee9ce95-6147-4136-83a9-17a28cb95e20",4.402532,22,[[2.901,0.9373,99.3297],[5.3206,5.979,102.3369]]],
+      ["native-30474928-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059027,0.016068,0.027196,0.112089,6,19.746345,"b5291286-0c4e-4fee-9ddf-abc76d5a5c7c",20.285485,42,[[2.9,0.9349,81.7],[6.3961,7.1738,84.7073]]],
+      ["native-127563572-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059027,0.049508,0.085375,0.170683,4,15.54983,"24070cc7-1a9b-4241-a3b9-7d213663c298",24.423822,44,[[2.9,0.9349,76.7],[6.3961,7.1738,79.7073]]],
+      ["native-14921335-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059027,0.049508,0.085375,0.170685,4,15.54983,"24070cc7-1a9b-4241-a3b9-7d213663c298",24.423822,44,[[2.9,0.9349,103.8],[6.3961,7.1738,106.8073]]],
+      ["native-59906319-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059329,0.034653,0.058839,0.108834,3,9.387578,"e4852e75-e3ca-4d6a-b139-cee90f61c9d3",30.612912,45,[[1.7928,0.935,118.0],[4.8,7.1739,121.4961]]],
+      ["native-46437602-draw-0","818cd805-3439-4823-86bf-66acb7fcf224",80,26.318329,4.78393,24.404774,25.403972,10,0.050168,"e695338e-c257-49a3-bf41-aadd15e716b5",1.863387,74,[[-6.2028,0.9345,93.5327],[-2.8,7.1734,95.536]]],
+      ["native-123509580-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,41.421007,0.055093,0.103394,0.103394,4,16.078515,"24070cc7-1a9b-4241-a3b9-7d213663c298",25.239098,44,[[-6.296,0.9349,90.2906],[-2.8,7.1738,93.4]]],
+      ["native-45382113-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,40.059181,0.011001,0.027338,0.078808,2,3.225209,"382690f5-f2d4-4db2-9f86-4c9a0e51bd49",36.806635,46,[[-3.2072,0.935,118.0],[-0.2,7.1739,121.4961]]],
+      ["native-109497715-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,41.421007,0.028685,0.043814,0.043814,38,30.979284,"31f78b8d-f0fa-4749-adad-d399f240940e",10.397909,13,[[-6.2991,0.9345,98.8386],[-2.803,5.278,101.9481]]],
+      ["native-107608024-draw-0","d620974b-d74d-420e-b6c1-1fa42dae488d",48,41.421007,0.45498,5.989605,7.264235,3,9.70668,"e4852e75-e3ca-4d6a-b139-cee90f61c9d3",25.724722,45,[[-6.2961,0.9345,94.6306],[-2.8,7.1734,97.74]]],
+      ["native-7069969-draw-0","43f4f26a-b6ce-4bf3-aaac-260c8d6834e4",72,13.352057,0.000768,0.016599,0.033996,18,0.087097,"309b39ac-5425-4cb6-96df-3e0e47b5f0c8",13.248361,60,[[-5.2072,0.935,118.0],[-4.2072,7.1739,121.4961]]],
+      ["native-23332530-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.266369,0.0,0.082427,0.170541,50,12.114603,"54a141bb-e32b-496d-b262-6acf18de3fa3",4.06934,17,[[-2.7715,0.878,75.8005],[2.9285,1.0161,81.8128]]],
+      ["native-83421773-draw-0","fe53b48e-7d2d-4d68-9e44-2a58007ae334",20,23.270415,0.174931,1.399444,1.399444,12,21.870962,"3103a8a5-f696-4057-b387-c818f054877e",9e-06,11,[[-1.7391,0.6908,81.8128],[1.896,0.8989,87.8132]]],
+      ["native-83421773-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.234027,0.0,0.028347,0.16746,50,12.090548,"54a141bb-e32b-496d-b262-6acf18de3fa3",4.115133,20,[[-2.7715,0.878,81.8128],[2.9285,1.0161,87.8132]]],
+      ["native-33098056-draw-0","fe53b48e-7d2d-4d68-9e44-2a58007ae334",20,23.270415,0.699723,1.399444,1.399444,12,21.870962,"3103a8a5-f696-4057-b387-c818f054877e",9e-06,11,[[-1.7391,0.6908,90.8235],[1.896,0.8989,96.8239]]],
+      ["native-119545585-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.234027,0.0,0.085887,0.085887,50,12.090548,"54a141bb-e32b-496d-b262-6acf18de3fa3",4.057593,20,[[-2.7715,0.878,96.8239],[2.9285,1.0161,102.8242]]],
+      ["native-61437758-draw-0","fe53b48e-7d2d-4d68-9e44-2a58007ae334",20,23.270415,0.699722,1.369457,1.369457,12,21.870962,"3103a8a5-f696-4057-b387-c818f054877e",0.029996,12,[[-1.7391,0.6908,102.8242],[1.896,0.8989,108.8246]]],
+      ["native-61437758-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.234027,0.0,0.084833,0.170142,50,12.090548,"54a141bb-e32b-496d-b262-6acf18de3fa3",4.058647,20,[[-2.7715,0.878,102.8242],[2.9285,1.0161,108.8246]]],
+      ["native-92383796-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,17.366072,0.0,0.047104,0.047104,50,12.932549,"54a141bb-e32b-496d-b262-6acf18de3fa3",4.386419,21,[[-2.7778,0.8779,69.3818],[2.9222,1.0159,75.8022]]],
+      ["native-90618510-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.872843,0.0,0.07076,0.070771,36,0.16596,"98b50b09-4012-4f3e-a5d0-9de351719a68",16.636123,13,[[-14.8419,0.8779,161.0704],[-8.6046,1.016,166.7704]]],
+      ["native-17018301-draw-0","fe53b48e-7d2d-4d68-9e44-2a58007ae334",20,24.130709,0.0,6.4e-05,6.4e-05,16,1.539361,"480976d9-4358-491e-a326-f33caffc5364",22.591284,10,[[-8.6271,0.6907,162.1028],[-2.3897,0.8988,165.7379]]],
+      ["native-17018301-draw-1","f5b491c5-f088-4294-9023-c17a777e7bd6",52,16.872843,1.9e-05,0.018513,0.018524,36,0.16596,"98b50b09-4012-4f3e-a5d0-9de351719a68",16.68837,25,[[-8.6271,0.8779,161.0704],[-2.3897,1.016,166.7704]]],
+      ["native-110118303-draw-0","db24910f-c582-448e-9c46-5f4b6467f6d3",44,107.243375,0.0,0.674,0.674,40,106.56883,"b9f76f77-d8f8-4fa6-ac35-fe077df3dc1e",0.000545,9,[[-6.2697,0.6905,50.6939],[1.8297,0.8986,63.3845]]],
+      ["native-120662563-draw-0","bda15e2d-cf14-42c6-9a5b-c4ba4c4a6f4b",490,36.83406,0.0,0.166994,0.295915,471,25.587604,"9b2b770c-b729-49a8-916c-072749f88087",11.079462,136,[[-6.2665,0.8712,108.8245],[6.4288,1.0161,118.0176]]],
+      ["native-16786391-draw-0","98a18b28-6c91-42cf-b1e0-38b2c2b895f3",541,45.097143,0.0,0.215714,0.215714,517,43.523683,"7642d2e8-4b85-436f-83d2-c9d8729e11fe",1.357735,178,[[-6.2957,0.9341,108.7986],[-2.8,7.1738,112.2963]]]
+    ]
+  },
+  "room": {
+    "source": "unity-batch-8255",
+    "wallFaces": 414,
+    "wallArea": 216.28682325676263,
+    "nearVsWindow": 0.0,
+    "nearVsAllInstalled": 0.0,
+    "wallBounds": [
+      [
+        -10.168116569519043,
+        -0.0063800811767578125,
+        -3.9344584941864014
+      ],
+      [
+        5.116756439208984,
+        6.565896511077881,
+        3.9344584941864014
+      ]
+    ],
+    "sweepQuery": {
+      "origin": [
+        3.2505607833862307,
+        3.0671796997388205,
+        -1.9418627421061199
+      ],
+      "delta": [
+        1.6,
+        0,
+        0
+      ],
+      "radius": 0.14,
+      "hit": true
+    },
+    "priorBlockedTrial": {
+      "source": "unity-batch-8255",
+      "reason": "Full wall interferes with the existing window approach.",
+      "independentWallFraction": 0.3399307,
+      "independentWindowFraction": 0.413125,
+      "firstMeasuredSweep": 0.339932,
+      "firstMeasuredCapsuleDxDz": [
+        0.865844,
+        0.410387
+      ]
+    },
+    "retainedWindowProbe": [
+      "ray 0.500000 passed=1",
+      "sphere 0.413125 passed=1",
+      "selected authored camera=exchange-node-17948423897005466-332 passed=1",
+      "character dx=0.481 dz=0 passed=1"
+    ]
+  },
+  "limits": [
+    "Only the unchanged-index triangles that passed both the installed and peer comparison were authored. Remaining partial faces and 13 unclassified draws stay open.",
+    "Area measures geometry; current native sweeps, capsule and camera checks cover only the named routes. Whole-scene traversal and combined-character playback remain open."
+  ]
+}

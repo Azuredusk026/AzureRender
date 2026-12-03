@@ -5,6 +5,8 @@
 #include "runtime/PhysicsWorld.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
 #include "assets/AssetTransfer.hpp"
+#include "assets/geometry/SurfaceCoverage.hpp"
+#include "scene/SceneDescription.hpp"
 #include <algorithm>
 #include <atomic>
 #include <future>
@@ -18,6 +20,71 @@ std::string portable(const EditorContext& context,const std::filesystem::path& p
  throw EditRejection("Place the complete scene exchange package inside a project asset mount before import");
 }
 Json nodeTable(const Json& document){auto table=Json::object();for(const auto& node:document.at("nodes"))table[node.at("id").get<std::string>()]=node;return table;}
+Json inspectCoverage(EditorContext& context,const Json& args) {
+    if (!context.isProject()) throw EditRejection("Mesh coverage requires an open project");
+    const auto level=context.levelDocument();
+    const auto& nodes=context.scene().nodes;
+    std::size_t cycles=0;
+    auto worlds=scene::resolveNodeWorldTransforms(context.scene().renderDescription(),&cycles);
+    if(cycles) throw EditRejection("Cannot inspect cyclic mesh placement");
+    std::map<std::string,std::size_t> indices;
+    for(std::size_t i=0;i<nodes.size();++i)indices.emplace(nodes[i].id,i);
+    auto documents=nodeTable(level);
+    std::map<std::string,std::string> resources;
+    for(const auto& r:level.at("resources"))resources.emplace(r.at("id").get<std::string>(),r.at("asset").get<std::string>());
+    const auto resolver=collisionMeshAssets(context.assets());
+    std::map<std::string,CollisionMesh> models;
+    std::size_t faces=0;
+    auto collect=[&](const Json& ids,bool body) {
+        if(ids.size()>256)throw EditRejection("Mesh coverage selection exceeds 256 nodes");
+        std::set<std::string> unique;
+        std::vector<SurfaceMesh> meshes;
+        for(const auto& value:ids){
+            const auto id=value.get<std::string>();
+            if(!indices.count(id) || !unique.insert(id).second)throw EditRejection("Unknown or repeated mesh coverage node: "+id);
+            const auto i=indices.at(id);
+            std::string asset;
+            if(body){
+                const auto& parts=documents.at(id).at("components");
+                if(!parts.contains("azure.rigid-body"))throw EditRejection("Reference lacks a mesh collider: "+id);
+                const auto& rigid=parts.at("azure.rigid-body").at("data");
+                if(rigid.value("shape",std::string{})!="mesh" || rigid.value("dynamic",false) || rigid.value("kinematic",false) || rigid.value("trigger",false))
+                    throw EditRejection("Reference requires a static blocking mesh: "+id);
+                asset=rigid.at("mesh");
+            }else{
+                if(!resources.count(nodes[i].resourceId))throw EditRejection("Candidate lacks a visual model: "+id);
+                asset=resources.at(nodes[i].resourceId);
+            }
+            if(!models.count(asset)){
+                if(std::filesystem::file_size(context.assets().resolveReference(asset))>32*1024*1024)
+                    throw EditRejection("Mesh coverage model exceeds 32 MiB: "+asset);
+                models.emplace(asset,resolver(asset));
+            }
+            const auto& local=models.at(asset);
+            faces+=local.size();
+            if(faces>200000)throw EditRejection("Mesh coverage exceeds 200000 input triangles");
+            SurfaceMesh mesh{id,asset,{}};
+            mesh.faces.reserve(local.size());
+            const auto& matrix=worlds.at(i);
+            for(const auto& tri:local){
+                SurfaceTriangle placed;
+                for(int j=0;j<3;++j)for(int axis=0;axis<3;++axis){
+                    double x=matrix[12+axis];
+                    for(int k=0;k<3;++k)x+=static_cast<double>(matrix[4*k+axis])*tri[j][k];
+                    placed[j][axis]=x;
+                }
+                mesh.faces.push_back(placed);
+            }
+            meshes.push_back(std::move(mesh));
+        }
+        return meshes;
+    };
+    auto candidates=collect(args.at("nodes"),false);
+    auto refs=collect(args.at("references"),true);
+    if(candidates.empty())throw EditRejection("Select at least one visual mesh");
+    return measureSurfaceCoverage(candidates,refs,args.value("planeTolerance",.001),
+        args.value("workLimit",size_t{10000000}),args.value("includePeers",false));
+}
 }
 Json SceneImportService::apply(EditorContext& context,const SceneImportProposal& proposal){
  if(!context.isProject()||context.scenePath().extension()!=".azurelevel")throw EditRejection("Scene exchange requires a project level document");
@@ -208,6 +275,12 @@ void registerSceneImportOperations(EditRegistry& registry,EditorSession& session
  const Json schema={{"type","object"},{"properties",{{"path",{{"type","string"}}}}},{"required",{"path"}}};
  registry.add({"scene.import",1,schema,true,true,true},[](EditorContext& context,const Json& args){const auto proposal=readSceneExchange(std::filesystem::u8path(args.at("path").get<std::string>()),{},true);return SceneImportService::apply(context,proposal);});
  auto batchSchema=schema;
+ const Json ids={{"type","array"},{"items",{{"type","string"}}}};
+ const Json coverage={{"type","object"},{"required",{"nodes","references"}},{"properties",{
+     {"nodes",ids},{"references",ids},{"includePeers",{{"type","boolean"}}},
+     {"planeTolerance",{{"type","number"},{"minimum",0},{"maximum",.01}}},
+     {"workLimit",{{"type","integer"},{"minimum",1},{"maximum",50000000}}}}}};
+ registry.add({"scene.collision-coverage",1,coverage,false,false,true},inspectCoverage);
  batchSchema["properties"]["nodes"]={{"type","array"},{"items",{{"type","string"}}}};
  registry.add({"scene.collision-preview",1,batchSchema,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,false);});
  registry.add({"scene.collision-apply",1,batchSchema,true,true,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,true);});

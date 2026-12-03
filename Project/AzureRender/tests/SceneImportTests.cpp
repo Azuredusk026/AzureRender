@@ -1,4 +1,5 @@
 #include "assets/scene/SceneExchange.hpp"
+#include "assets/geometry/SurfaceCoverage.hpp"
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditTransaction.hpp"
@@ -110,6 +111,44 @@ void checkBinding(const EditorContext& ctx,const std::string& target,const Json&
     require(matchingBodies==1,"Expected a single collider for the selected source asset");
 }
 
+void checkSurfaceUnion() {
+    const SurfaceTriangle whole{{{0,0,0},{2,0,0},{0,2,0}}};
+    const SurfaceTriangle quarter{{{0,0,0},{1,0,0},{0,1,0}}};
+    auto reversed=quarter;std::swap(reversed[0],reversed[1]);
+    SurfaceMesh candidate{"candidate","model",{whole}};
+    std::vector<SurfaceMesh> refs={{"a","quarter",{quarter}},{"b","reverse",{reversed}}};
+    auto row=measureSurfaceCoverage({candidate},refs,.001,10000,false).at("members").at(0);
+    require(std::abs(row.at("areaM2").get<double>()-2.)<1e-8 &&
+            std::abs(row.at("nearCoveredM2").get<double>()-.5)<1e-8 &&
+            row.at("contributors").size()==2,"Overlapping reference areas must be unioned once");
+    auto shifted=whole;for(auto& p:shifted)p[2]+=.0005;
+    row=measureSurfaceCoverage({candidate},{{"offset","model",{shifted}}},.001,10000,false).at("members").at(0);
+    require(row.at("strictCoveredM2")==0 && std::abs(row.at("nearCoveredM2").get<double>()-2.)<1e-8,
+            "Near-plane tolerance sensitivity must be reported separately");
+    row=measureSurfaceCoverage({candidate},{{"candidate","proxy",{quarter}}},.001,10000,true).at("members").at(0);
+    require(std::abs(row.at("nearCoveredM2").get<double>()-.5)<1e-8,"An installed proxy on the same node counts, its peer visual does not");
+    const SurfaceTriangle adjacent{{{0,0,0},{2,0,0},{0,-2,0}}};
+    row=measureSurfaceCoverage({candidate},{{"touch","model",{adjacent}}},.001,10000,false).at("members").at(0);
+    require(row.at("nearCoveredM2")==0 && row.at("untouchedFaces")==Json::array({0}),"Edge contact adds no coverage");
+    bool exhausted=false;
+    try {measureSurfaceCoverage({candidate},refs,.001,1,false);} catch(const std::invalid_argument&){exhausted=true;}
+    require(exhausted,"Incomplete work must reject within the budget");
+}
+void checkCoverageProject(const std::filesystem::path& config) {
+    Json q; std::ifstream(config)>>q;
+    const auto root=config.parent_path();
+    auto context=EditorContext::openProject(root/q.at("project").get<std::string>(),root/q.at("level").get<std::string>());
+    EditorSession session(context);
+    const auto before=context->documentContent();
+    for (const auto& task:q.at("checks")) {
+        auto result=run(session,"scene.collision-coverage",task.at("args"));
+        write(root/task.at("output").get<std::string>(),result);
+        require(result.at("members").size()==task.at("args").at("nodes").size(),"Incomplete coverage report");
+    }
+    for (const auto& probe:q.value("probes",Json::array()))
+        require(checkGeometry(*context,probe.at("node").get<std::string>(),probe),"Frozen physical probe failed");
+    require(before==context->documentContent(),"Coverage review changed the project");
+}
 void checkCollisionBatch(const std::filesystem::path& config) {
     Json q; std::ifstream(config)>>q;
     const auto root=config.parent_path();
@@ -137,7 +176,8 @@ void checkCollisionBatch(const std::filesystem::path& config) {
             auto findNode=[&](auto& levelDoc)->auto& {
                 return *std::find_if(levelDoc.at("nodes").begin(),levelDoc.at("nodes").end(),[&](const Json& n){return n.at("id")==nodeId;});};
             const auto body=findNode(after).at("components").at("azure.rigid-body");
-            require(body.at("data").at("mesh")==row.at("model"),"Automatic body mesh differs from source");
+            const auto expectedMesh=q.value("expectedMeshes",Json::object()).value(nodeId,row.at("model").get<std::string>());
+            require(body.at("data").at("mesh")==expectedMesh,"Collision body differs from its expected model");
             findNode(expected)["components"]["azure.rigid-body"]=body;
             expected["sceneImports"][q.at("package").get<std::string>()]["baseline"][nodeId]["components"]["azure.rigid-body"]=body;
         }
@@ -287,6 +327,7 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
  if (argc==3) {
      if (std::string_view(argv[1])=="--collision-batch") {checkCollisionBatch(std::filesystem::absolute(argv[2]));return 0;}
+     if (std::string_view(argv[1])=="--collision-coverage") {checkCoverageProject(std::filesystem::absolute(argv[2]));return 0;}
      const std::map<std::string,ProjectCheck> modes{{"--project-sync",ProjectCheck::SyncImport},
          {"--project-async",ProjectCheck::AsyncImport},{"--project-readback",ProjectCheck::SavedLevel}};
      const auto mode=modes.find(argv[1]);
@@ -299,6 +340,7 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
      checkImportedCollision(std::filesystem::absolute(argv[2]),std::string_view(argv[1])=="--mesh-async");
      return 0;
  }
+ checkSurfaceUnion();
  Project::create(root,"Exchange");std::filesystem::copy_file(argv[1],root/"assets/panel.gltf");const auto source=root/"assets/room.azuresceneexchange";auto data=fixture();write(source,data);
  const auto proposal=readSceneExchange(source);require(proposal.scene.nodes.size()==3&&proposal.scene.resources.size()==1,"Shared instance resources remain shared");require(proposal.scene.nodes[0].translation[0]==1&&proposal.scene.nodes[1].translation[1]==2&&proposal.scene.nodes[1].scale[0]==-1,"Units, hierarchy and mirrored scale preserved");
  {auto lit=data;lit["lights"]=Json::array({{{"id","sun"},{"node","root"},{"type","directional"},{"shape",{{"direction",{0,0,-1}}}}}});write(source,lit);auto imported=readSceneExchange(source);
@@ -357,6 +399,10 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
   require(components.at(ids.at("proxy").get<std::string>()).at("azure.rigid-body").at("data").at("mesh")=="assets:/rigid.gltf","Explicit mesh binding takes precedence");
   for(const auto key:{"ignored","right","morph","movingChild"})require(!components.at(ids.at(key).get<std::string>()).contains("azure.rigid-body"),"Layer and node filtering excludes automatic collision");
   const auto saved=context->documentContent();
+  auto sharedSurface=run(session,"scene.collision-coverage",{{"nodes",{ids.at("left")}},{"references",{ids.at("proxy")}}});
+  const auto& identical=sharedSurface.at("members").at(0);
+  require(identical.at("areaM2").get<double>()>0 && identical.at("nearCoveredM2").get<double>()>0.999999*identical.at("areaM2").get<double>(),
+          "Matching source and proxy must cover the same surface");
   auto marked=input;
   marked["collisionImport"].erase("includeLayers");
   marked["collisionImport"]["includeRoots"]={"root","moving"};
