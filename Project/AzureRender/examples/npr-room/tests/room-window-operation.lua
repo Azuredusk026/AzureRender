@@ -78,18 +78,27 @@ local function transition(before, gesture, motion, after, count)
     -- The runtime publishes the terminal states for both animators.
     actor.state = "idle"
     update(0.05)
-    update(0.15)
     assert(actor.writes == count and sash.state == motion and sash.writes == count)
     assert(actor.expression == "" and accessory.expression == "previous-expression")
+    if count == 2 then
+        -- A moving sash keeps priority even after the body settles.
+        update(0.15)
+        assert(actor.expression == "" and accessory.expression == "previous-expression")
+    end
     pressed = false
     sash.state = after
     chair.state = "parked"
-    update(0.05)
+    if count ~= 2 then
+        -- An early terminal sash state still waits for the body's return blend.
+        fixed_steps(7)
+        assert(actor.expression == "" and accessory.expression == "previous-expression")
+    end
+    fixed_steps(1)
     assert(actor.expression == binding.look[1].expression and accessory.expression == "accessory-glance")
     assert(actor.expressionWeight == accessory.expressionWeight and actor.expressionWeight > 0)
-    update(0.15)
+    update(0.2)
     assert(actor.expressionWeight == 1 and accessory.expressionWeight == 1)
-    update(0.6)
+    update(0.5)
     assert(actor.expressionWeight > 0 and actor.expressionWeight < 1)
     update(0.2)
     assert(actor.expression == "" and accessory.expression == "previous-expression")

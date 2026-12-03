@@ -1,9 +1,8 @@
 local player, glance
 
-local function new_window_glance(host, sash, binding)
-    local actors, parts = {}, {}
-    for _, name in ipairs(binding.actors) do actors[#actors + 1] = assert(host:find(name)) end
-    for _, part in ipairs(binding.look) do
+local function new_window_glance(host, sash, look)
+    local parts = {}
+    for _, part in ipairs(look) do
         parts[#parts + 1] = {node = assert(host:find(part.node)), expression = part.expression}
     end
 
@@ -19,15 +18,11 @@ local function new_window_glance(host, sash, binding)
         elapsed = nil
     end
 
-    return function(dt)
+    return function(dt, settled)
         local state = sash:get("azure.animator", "state")
         local moving = state == "opening" or state == "closing"
         if moving then pending = true end
-        local idle = true
-        for _, actor in ipairs(actors) do
-            idle = idle and actor:get("azure.animator", "state") == "idle"
-        end
-        if moving or not idle then
+        if moving or not settled then
             restore()
             return
         end
@@ -63,7 +58,7 @@ end
 function init()
     local binding = room_character_binding()
     local sash = assert(self:find("room-window-sash"))
-    glance = new_window_glance(self, sash, binding)
+    glance = new_window_glance(self, sash, binding.look)
     local opening = binding.opening or {
         duration = 0.8,
         events = {{time = 0.3, node = "room-window-sash", state = "opening"}}
@@ -94,5 +89,5 @@ end
 
 function update(dt)
     player:update(dt)
-    glance(dt)
+    glance(dt, player:is_settled())
 end

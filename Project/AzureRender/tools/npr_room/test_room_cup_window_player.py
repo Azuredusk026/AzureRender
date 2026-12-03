@@ -56,7 +56,7 @@ def verify_balance(profile, spent):
 
 
 @contextmanager
-def session(player, resources, project, profile, directory, *, actions=(), trace_nodes=()):
+def session(player, resources, project, profile, directory, *, actions=(), trace_nodes=(), engine_resources=None):
     # The inputs live beside the output subdirectory prepared by playing().
     route = directory.with_suffix(".actions.json")
     request = directory.with_suffix(".pose.json")
@@ -71,7 +71,8 @@ def session(player, resources, project, profile, directory, *, actions=(), trace
     def ready(_, call):
         connection["call"] = call
 
-    overrides = {"AZURE_RENDER_POSE_TRACE": str(request), "AZURERENDER_RESOURCE_ROOT": str(resources),
+    overrides = {"AZURE_RENDER_POSE_TRACE": str(request),
+                 "AZURERENDER_RESOURCE_ROOT": str(engine_resources or resources),
                  "PATH": str(resources) + os.pathsep + os.environ["PATH"]}
     previous = {key: os.environ.get(key) for key in overrides}
     os.environ.update(overrides)

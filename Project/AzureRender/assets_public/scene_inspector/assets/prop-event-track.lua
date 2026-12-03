@@ -114,6 +114,14 @@ function new_bound_action_player(host, actor_nodes, idle, actions)
     local track = new_prop_event_track(host, routes)
     local player, active, token, age, settling = {}, nil, nil, 0, 0
 
+    function player:is_settled()
+        if active or settling > 0 then return false end
+        for _, actor in ipairs(actors) do
+            if actor:get("azure.animator", "state") ~= idle then return false end
+        end
+        return true
+    end
+
     function player:request(state)
         local action = assert(by_state[state], "Unknown bound action: " .. tostring(state))
         if settling > 0 or (active and not interrupts[state][active.state]) then return false end

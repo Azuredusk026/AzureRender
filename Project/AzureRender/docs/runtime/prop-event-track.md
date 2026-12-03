@@ -19,6 +19,8 @@
 
 混合期间排队的动作在当前混合结束时启动。本帧剩余时间继续推进新动作。片段时钟按播放速率推进，混合按墙钟推进。选择当前状态会清除排队请求，并保留当前片段时钟。
 
+`new_bound_action_player()` 的 `is_settled()` 在活动动作结束、返回混合完成且各角色均处于编排的待机状态时返回真。调用方在该帧的 `update(dt)` 后查询。动作绑定的 `blendSeconds` 对应动画图返回待机的混合时长。
+
 关卡保存记录编排的动画状态和初始片段时间。磁盘重开按这些值建立新会话。运行期间的提示队列、片段进度和运行时姿态层归属于各自会话。
 
 ## 本地回放
@@ -54,7 +56,7 @@
 
 **G** 切换窗景，**F** 切换雨幕。三项操作分别使用项目输入和各自的节点状态。[固定输入回放](../../examples/npr-room/tests/room-window-replay.json) · [开关窗验收](../acceptance/npr-room/evidence/2026-12-03/room-reversible-sash-l2.json)
 
-窗扇到位且动作组回到待机后，角色短暂回望。回望使用同一个权重驱动各部件的表达姿态。权重归零后原姿态配置恢复。
+窗扇到位且动作组的待机混合完成后，角色短暂回望。回望使用同一个权重驱动各部件的表达姿态。权重归零后原姿态配置恢复。正式 Player 的四次回望首帧混合值均为 1.0。[回望时序验收](../acceptance/npr-room/evidence/2026-12-04/room-settled-glance-player-l2.json)
 
 `room-character-binding.lua` 的 `actors` 登记身体动作节点，`look` 按节点登记回望表达姿态。多部件角色通过同一关卡的 Prefab 和项目相对挂载装配。角色模型沿用各自的 UUID，回望数据用完整骨骼路径和对应的骨架指纹校验。 [回望验收](../acceptance/npr-room/evidence/2026-12-03/room-mounted-look-l1.json)
 

@@ -256,12 +256,23 @@ def verify_head_glance(rows, model, head, layer, first_wall, gesture_count):
         expected = multiply(rest, slerp(IDENTITY, overlay, layer["weight"]))
         return angle_error(rotation, expected)
 
-    starts, peaks, recoveries = [], [], []
+    starts, settled, first_blends, peaks, recoveries = [], [], [], [], []
     for active, frames in groupby(range(len(rows)), key=lambda index: rows[index]["animation"]["expressionActive"]):
         span = list(frames)
         if not active:
             continue
         starts.append(span[0])
+        first_blends.append(rows[span[0]]["animation"]["blend"])
+        assert all(rows[index]["animation"]["blend"] == 1 for index in span), (
+            "Head glance must follow the completed base blend", span[0], first_blends[-1])
+        first_settled = span[0]
+        while first_settled:
+            prior = rows[first_settled - 1]["animation"]
+            if prior["clip"] != 0 or prior["blend"] < 1:
+                break
+            first_settled -= 1
+        assert 0 <= span[0] - first_settled <= 2, (span[0], first_settled)
+        settled.append(first_settled)
         assert all(rows[index]["animation"]["clip"] == 0 for index in span)
         peaks.append(max(delta(index) for index in span if rows[index]["animation"]["blend"] >= 1))
         end = span[-1] + 1
@@ -270,7 +281,8 @@ def verify_head_glance(rows, model, head, layer, first_wall, gesture_count):
             recoveries.append(delta(end))
     assert len(starts) == gesture_count and min(peaks) >= 20, (starts, peaks)
     assert len(recoveries) == gesture_count - 1 and max(recoveries) < TOLERANCE, recoveries
-    return {"startPoseFrames": starts, "peakDegrees": peaks, "restoredPhases": len(recoveries),
+    return {"startPoseFrames": starts, "baseSettledPoseFrames": settled, "firstFrameBlends": first_blends,
+            "peakDegrees": peaks, "restoredPhases": len(recoveries),
             "restoredMaxDegrees": max(recoveries)}
 
 
@@ -306,10 +318,19 @@ def run_group(args):
     joints = [index for index, node in enumerate(model["nodes"]) if node["name"] in ("left-arm", "spine", "head")]
     route = output / "player"
     observations = []
+    scenery_key, = read_json(project)["runtime"]["input"]["room-cycle-window-view"]
     with session(args.player.resolve(), args.resources.resolve(), project, profile, route,
-                 actions=actions, trace_nodes=[{"id": ACTOR, "joints": joints}]) as (click, _, call):
+                 actions=actions, trace_nodes=[{"id": ACTOR, "joints": joints}],
+                 engine_resources=args.engine_resources) as (click, press, call):
         mark(call, observations, "restoredAtStart", 1, 1)
         call("wait-frames", frames=440, timeoutMs=20000)
+        call("input", domain="game", event={"action": "focus", "focused": True})
+        press(scenery_key, domain="game")
+        assert slot(profile, "room-window-selection") == [1, "open-sky"]
+        mark(call, observations, "clearViewSelected", 1, 0)
+        press(scenery_key, domain="game")
+        assert slot(profile, "room-window-selection") == COAST
+        mark(call, observations, "coastalViewSelected", 1, 1)
         click("room-cup-shop-toggle")
         click("room-cup-default-choice")
         assert slot(profile, "room-cup-layout") == DEFAULT and verify_balance(profile, PRICE) == 7000
@@ -322,15 +343,16 @@ def run_group(args):
 
     rendered = verify_rendered(route, observations)
     assert rendered["cacheLoadedBytes"] == cache_seed.stat().st_size - 52
-    assert rendered["gameInputEvents"] == len(actions)
+    assert rendered["gameInputEvents"] == len(actions) + 5
     report = read_json(route / "runtime.json")
     trace = route / "pose-frames.jsonl"
     cues = verify_cues(report, frame_count=len(report["routeFrames"]), offsets=GROUP_OFFSETS)
     pose = verify_pose(trace, model, graph, gesture_count=4, check_glance=True)
     room_frames = [row["frame"] for row in report["routeFrames"] if row["levelReference"] == LEVELS[-1]]
     glance_frames = [room_frames[index] for index in pose["headGlance"]["startPoseFrames"]]
-    assert all(0 <= start - cue["actorIdle"] <= 2 for start, cue in zip(glance_frames, cues["cues"], strict=True)), glance_frames
-    pose["headGlance"]["startRuntimeFrames"] = glance_frames
+    settled = [room_frames[index] for index in pose["headGlance"]["baseSettledPoseFrames"]]
+    assert all(cue["actorIdle"] <= frame for cue, frame in zip(cues["cues"], settled, strict=True)), settled
+    pose["headGlance"].update(startRuntimeFrames=glance_frames, baseSettledRuntimeFrames=settled)
     assert save_hashes(profile) == save_hashes(seed)
     assert digest(cache_seed) == cache_hash and all(digest(path) == sha for path, sha in sources.items())
     write(output / "source-inputs.json", {str(path): sha for path, sha in sources.items()})
@@ -346,6 +368,8 @@ def main():
     for option in ("project", "player", "resources", "cache-seed", "output"):
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--cup-seed", type=Path)
+    parser.add_argument("--engine-resources", type=lambda p: Path(p).resolve(strict=True),
+                        help="Project engine mount for the combined replay; shaders keep --resources.")
     args = parser.parse_args()
     args.project = args.project.resolve(strict=True)
     if args.cup_seed is not None:
