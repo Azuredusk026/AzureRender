@@ -1,0 +1,56 @@
+{
+  "level": "L1",
+  "window": 111,
+  "baseline": "90c6144f3e525587bc1974a968f178825225ae93",
+  "project": "examples/npr-room/project.azureproject",
+  "managedRun": "20261203-140052-room-chair-close-l1-2481cf",
+  "dispatch": {"id": 4003, "seconds": 41.547, "status": "passed"},
+  "plannedArtifactBytes": 134217728,
+  "playerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+  "sourceSampling": {
+    "input": "Recovery/Evidence/chair-source-reference.json",
+    "sourcePathId": 1074,
+    "sourceClip": "anim_wild_window_close_1.anim",
+    "sampleCount": 67,
+    "angleToleranceDegrees": 0.1,
+    "positionToleranceMeters": 0.0005,
+    "maxAngleDegrees": 0.000008791,
+    "maxPositionMeters": 0,
+    "mountedChairClip": 3
+  },
+  "sameStepEvents": {
+    "simulationHz": 60,
+    "cueSeconds": [0.23703703, 0.24683195],
+    "order": ["chair", "sash"],
+    "checks": ["opening", "closing", "chair readiness gate", "duplicate input gate"]
+  },
+  "native": {
+    "resolution": [1280, 720],
+    "startup": ["boot", "asset-load", "entry", "transition", "room"],
+    "privateMount": {
+      "renderedFrames": 78,
+      "roomPoseFrames": 47,
+      "startingState": "open",
+      "actorParts": 7,
+      "actorClosingClip": 44,
+      "chairAndSashStartRoomFrame": 2,
+      "sashClosedRoomFrame": 3,
+      "chairSettledRoomFrame": 38,
+      "actorIdleRoomFrame": 39,
+      "seatReturnDifferenceMeters": 0.00002398,
+      "settledCaptureFrame": 71,
+      "traceSHA256": "4fd31aff838c576d2cbe95dd2e9a9ef4936b9732f87130a6a9304bd30722c7c9"
+    },
+    "publicFixture": {
+      "renderedFrames": 44,
+      "roomPoseFrames": 26,
+      "acceptedSequence": ["open", "close", "reopen"],
+      "extraActionsFromRepeatedInputs": 0,
+      "parentTranslationRotationScaleErrorMeters": 0.000000096,
+      "traceSHA256": "cb1bf92280e986c956ab129978c00e655dd85f5034ce9ee7746586b18f0a1f5e"
+    },
+    "scenerySwitchWithContinuousRain": true,
+    "cleanAllocatorExits": 2
+  },
+  "scope": "Chair pose source sampling and a mounted closing from the open state. The standard Room uses the project-authored sash. Full mounted open-close-reopen playback is reserved for L2."
+}

@@ -58,7 +58,7 @@
 
 `room-character-binding.lua` 的 `actors` 登记身体动作节点，`look` 按节点登记回望表达姿态。多部件角色通过同一关卡的 Prefab 和项目相对挂载装配。角色模型沿用各自的 UUID，回望数据用完整骨骼路径和对应的骨架指纹校验。 [回望验收](../acceptance/npr-room/evidence/2026-12-03/room-mounted-look-l1.json)
 
-开窗绑定在 0.237037 秒发送椅子事件，在 0.246832 秒发送窗扇事件。同一固定步内按该顺序写入两个动画状态。座椅及角色以 Prefab 局部锚点放置，受控角色的开窗动作与椅子轨道各由自己的动画器播放。 [座椅与开窗验收](../acceptance/npr-room/evidence/2026-12-03/room-chair-open-l1.json)
+`opening` 和 `closing` 登记各自的椅子就绪状态、动作时长和事件。两侧均在 0.237037 秒发送椅子事件，在 0.246832 秒发送窗扇事件。同一固定步按该顺序写入两个动画状态。角色、椅子和窗扇各自发布完成态后，下一次操作可以启动。座椅及角色以 Prefab 局部锚点放置。 [座椅与开窗验收](../acceptance/npr-room/evidence/2026-12-03/room-chair-open-l1.json) · [关窗与回座验收](../acceptance/npr-room/evidence/2026-12-03/room-chair-close-l1.json)
 
 ## 房间姿态预览
 

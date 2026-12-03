@@ -56,23 +56,22 @@ local function transition(before, gesture, motion, after, count)
     local first = #events
     local priorChairWrites = chair.writes
     pressed = true
+    chair.state = "turning"
+    fixed_steps(1)
+    assert(actor.state == "idle" and #events == first)
+    chair.state = "parked"
     fixed_steps(1)
     assert(actor.state == gesture and actor.writes == count and sash.state == before)
-    fixed_steps(before == "closed" and 13 or 16)
+    fixed_steps(13)
     assert(actor.writes == count and sash.state == before and sash.writes == count - 1)
     assert(#events == first)
     fixed_steps(1)
     assert(sash.state == motion and sash.writes == count)
-    if before == "closed" then
-        local seatEvent, sashEvent = events[first + 1], events[first + 2]
-        assert(#events == first + 2 and seatEvent[1] == tick and sashEvent[1] == tick)
-        assert(seatEvent[2] == "chair" and seatEvent[3] == "turning")
-        assert(sashEvent[2] == "sash" and sashEvent[3] == "opening")
-        assert(chair.writes == priorChairWrites + 1)
-    else
-        assert(#events == first + 1 and events[first + 1][2] == "sash")
-        assert(chair.writes == priorChairWrites)
-    end
+    local chairEvent, sashEvent = events[first + 1], events[first + 2]
+    assert(#events == first + 2 and chairEvent[1] == tick and sashEvent[1] == tick)
+    assert(chairEvent[2] == "chair" and chairEvent[3] == (before == "closed" and "turning" or "returning"))
+    assert(sashEvent[2] == "sash" and sashEvent[3] == motion)
+    assert(chair.writes == priorChairWrites + 1)
     update(0.5)
     assert(actor.writes == count and sash.writes == count)
 

@@ -52,6 +52,14 @@ local function new_window_glance(host, sash, binding)
     end
 end
 
+local function window_requirements(state, action)
+    local requirements = {{node = "room-window-sash", states = {state}}}
+    for _, requirement in ipairs(action.requires or {}) do
+        requirements[#requirements + 1] = requirement
+    end
+    return requirements
+end
+
 function init()
     local binding = room_character_binding()
     local sash = assert(self:find("room-window-sash"))
@@ -60,22 +68,26 @@ function init()
         duration = 0.8,
         events = {{time = 0.3, node = "room-window-sash", state = "opening"}}
     }
+    local closing = binding.closing or {
+        duration = 0.8,
+        events = {{time = 0.3, node = "room-window-sash", state = "closing"}}
+    }
     player = new_bound_action_player(self, binding.actors, "idle", {
         {
             input = "room-open-window",
             state = "reach-window",
             afterSeconds = opening.duration,
             blendSeconds = 0.12,
-            requires = {node = "room-window-sash", states = {"closed"}},
+            requires = window_requirements("closed", opening),
             events = opening.events
         },
         {
             input = "room-open-window",
             state = "draw-window-shut",
-            afterSeconds = 0.8,
+            afterSeconds = closing.duration,
             blendSeconds = 0.12,
-            requires = {node = "room-window-sash", states = {"open"}},
-            events = {{time = 0.3, node = "room-window-sash", state = "closing"}}
+            requires = window_requirements("open", closing),
+            events = closing.events
         }
     })
 end
