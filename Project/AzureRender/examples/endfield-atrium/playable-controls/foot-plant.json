@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "acquire": 0.62,
+  "release": 0.43,
+  "releaseSeconds": 0.11,
+  "maximumCorrection": 0.3,
+  "probeDistance": 0.15,
+  "soleFootprint": {
+    "minimumWeight": 0.75,
+    "bindBand": 0.021,
+    "maximumLift": 0.06
+  },
+  "legs": [
+    {
+      "joints": [
+        "Bip001_L_Thigh",
+        "Bip001_L_Calf",
+        "Bip001_L_Foot"
+      ],
+      "toe": "Bip001_L_Toe0",
+      "sole": [
+        0.137686,
+        0.0747099,
+        0.00143563
+      ],
+      "heel": [
+        0.142424,
+        -0.0284774,
+        0.00900032
+      ]
+    },
+    {
+      "joints": [
+        "Bip001_R_Thigh",
+        "Bip001_R_Calf",
+        "Bip001_R_Foot"
+      ],
+      "toe": "Bip001_R_Toe0",
+      "sole": [
+        0.137686,
+        0.07471,
+        -0.00143573
+      ],
+      "heel": [
+        0.142424,
+        -0.0284773,
+        -0.00900041
+      ]
+    }
+  ],
+  "contacts": [
+    {
+      "clip": 7,
+      "left": [
+        0.78,
+        0.3
+      ],
+      "right": [
+        0.45,
+        0.93
+      ],
+      "overreachReleaseSeconds": 0.22
+    },
+    {
+      "clip": 8,
+      "left": [
+        0.87,
+        0.12
+      ],
+      "right": [
+        0.6,
+        0.87
+      ]
+    },
+    {
+      "clip": 9,
+      "left": [
+        0,
+        1
+      ],
+      "right": [
+        0,
+        1
+      ]
+    }
+  ]
+}

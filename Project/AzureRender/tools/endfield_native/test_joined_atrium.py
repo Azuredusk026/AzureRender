@@ -89,6 +89,37 @@ class ClothDepthAssemblyTests(unittest.TestCase):
                     self.assertTrue(all(not (folder / f"material-{j}.azurematerial").exists() for j in missing))
             self.assertEqual(self.material.read_bytes(), original)
 
+    def test_follow_assembly_preserves_source_assets_and_graph(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            level = source.parent / "scene/playable.azurelevel"
+            scene = json.loads(level.read_bytes())
+            scene["nodes"][0]["components"] = {"azure.animator": {
+                "version": 3, "data": {"asset": "candidate:/motion.json", "locomotion": True}}}
+            level.write_text(json.dumps(scene), encoding="utf-8")
+            document = {"schemaVersion": 2, "locomotion": {"samples": []}}
+            graph = source.parent / "assets/motion.json"
+            graph.write_text(json.dumps(document), encoding="utf-8")
+            mesh = source.parent / "assets/geometry.glb"
+            mesh.write_bytes(b"immutable fixture")
+            profile = {"schemaVersion": 1}
+            feet = root / "foot-plant.json"
+            feet.write_text(json.dumps(profile), encoding="utf-8")
+
+            result = prepare(source, root / "output", foot_plant_profile=feet,
+                             camera_collision_radius=.14, link_immutable_inputs=True)
+            staged = result.parent
+            self.assertEqual(json.loads(graph.read_bytes()), document)
+            self.assertEqual(json.loads((staged / "assets/motion.json").read_bytes()),
+                             {**document, "footPlant": profile})
+            self.assertTrue((staged / "assets/geometry.glb").samefile(mesh))
+            new_level = json.loads((staged / "scene/playable.azurelevel").read_bytes())
+            camera = new_level["nodes"][1]["components"]
+            self.assertFalse(camera["azure.camera"]["data"]["enabled"])
+            self.assertEqual(camera["azure.third-person-camera"]["data"]["collisionRadius"], .14)
+            self.assertEqual(json.loads(level.read_bytes()), scene)
+
     def test_multiple_asset_sources_coalesce_identical_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

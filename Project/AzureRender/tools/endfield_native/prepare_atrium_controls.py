@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import struct
@@ -184,9 +185,42 @@ def read_asset_source(directory, mounts, *, materials_only=False, selected=()):
     return updates
 
 
+def install_foot_plant(source, mounts, scene, target, updates, foot_plant_profile):
+    profile = json.loads(foot_plant_profile.read_bytes())
+    if not isinstance(profile, dict) or profile.get("schemaVersion") != 1:
+        raise ValueError("Foot plant profile must use schema version one")
+    _, actor = unique(scene["nodes"], "id", target)
+    animator = actor["components"]["azure.animator"]["data"]
+    mount, separator, virtual_path = animator["asset"].partition(":/")
+    relative = Path(virtual_path)
+    if (not separator or mount not in mounts or not relative.parts or relative.anchor
+            or ".." in relative.parts or not animator.get("locomotion")):
+        raise ValueError("Foot plant requires an authored locomotion graph")
+    graph_path = Path(mounts[mount]) / relative
+    raw_graph = updates.get(graph_path)
+    if raw_graph is None:
+        raw_graph = (source.parent / graph_path).read_bytes()
+    graph = json.loads(raw_graph)
+    if graph.get("schemaVersion") != 2 or not isinstance(graph.get("locomotion"), dict):
+        raise ValueError("Expected a schema version two locomotion graph")
+    if "footPlant" in graph and graph["footPlant"] != profile:
+        raise ValueError("Locomotion graph already references another foot plant profile")
+    graph["footPlant"] = profile
+    updates[graph_path] = (json.dumps(graph, ensure_ascii=False, indent=2) + "\n").encode()
+
+
+def link_immutable_asset(source, destination):
+    suffix = Path(source).suffix.lower()
+    if suffix in {".glb", ".dds", ".png", ".jpg", ".jpeg", ".azenv", ".aziv", ".azlut",
+                  ".azoa", ".azic", ".azfog", ".wav", ".ogg", ".ttf", ".otf"}:
+        return os.link(source, destination)
+    return shutil.copy2(source, destination)
+
+
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
             rail_contact=False, hair_shadow_depth=False, body_base_color=False,
-            material_source=None, asset_source=None):
+            material_source=None, asset_source=None, foot_plant_profile=None,
+            camera_collision_radius=None, link_immutable_inputs=False):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -219,6 +253,8 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
             (not captured_camera["enabled"] and not (rear_floor or rear_wall or rail_contact))):
         raise ValueError("Expected the captured scene camera and a follow camera targeting hero")
     captured_camera["enabled"] = False
+    if camera_collision_radius is not None and not .01 <= camera_collision_radius <= 2:
+        raise ValueError("Follow camera radius must be between 0.01 and 2 metres")
     asset_updates = {}
     roots = (asset_source,) if isinstance(asset_source, Path) else asset_source or ()
     material_files = [
@@ -237,6 +273,8 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
         if conflicts:
             raise ValueError(f"Multiple sources for staged asset: {min(conflicts)}")
         asset_updates.update(assets)
+    if foot_plant_profile is not None:
+        install_foot_plant(source, mounts, scene, follow["target"], asset_updates, foot_plant_profile)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -250,9 +288,14 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
                 meta = level.with_name(level.name + ".azmeta")
                 shutil.copy2(meta, target.with_name(meta.name))
             else:
-                shutil.copytree(source.parent / folder, staged / folder)
+                if link_immutable_inputs:
+                    shutil.copytree(source.parent / folder, staged / folder, copy_function=link_immutable_asset)
+                else:
+                    shutil.copytree(source.parent / folder, staged / folder)
         if rail_contact:
             configure_rail_contact(staged, mounts, scene)
+        if camera_collision_radius is not None:
+            follow["collisionRadius"] = camera_collision_radius
         (staged / relative_level).write_bytes((json.dumps(scene, ensure_ascii=False) + "\n").encode())
         for asset, payload in asset_updates.items():
             target = staged / asset
@@ -291,6 +334,9 @@ if __name__ == "__main__":
     parser.add_argument("--material-source", type=Path, help="Directory of complete materials grouped by project mount")
     parser.add_argument("--asset-source", type=Path, action="append",
                         help="Directory of assets and sidecars grouped by project mount (repeatable)")
+    parser.add_argument("--foot-plant-profile", type=Path, help="Contact profile for the follow target's locomotion graph")
+    parser.add_argument("--camera-collision-radius", type=float, help="Follow camera collision radius in metres")
+    parser.add_argument("--link-immutable-inputs", action="store_true", help="Share immutable asset files on the same volume")
     args = parser.parse_args()
     if args.portal_pillars:
         parser.error("--portal-pillars retired. Use assets_private/physics-production/atrium/playable.azureproject "
@@ -299,4 +345,6 @@ if __name__ == "__main__":
                   rear_wall=args.rear_wall, cloth_depth=args.cloth_depth,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
                   body_base_color=args.body_base_color,
-                  material_source=args.material_source, asset_source=args.asset_source))
+                  material_source=args.material_source, asset_source=args.asset_source,
+                  foot_plant_profile=args.foot_plant_profile, camera_collision_radius=args.camera_collision_radius,
+                  link_immutable_inputs=args.link_immutable_inputs))

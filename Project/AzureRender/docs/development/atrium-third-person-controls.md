@@ -390,6 +390,36 @@ GPU 帧 P95 依次为 36.63、31.98 和 36.91 毫秒。
 
 [西侧路线原生诊断收据](../acceptance/nr/evidence/2026-12-03/third-person-west-route-native-l1.json)
 
+## 正式联合工程
+
+工程入口为 `assets_private/atrium-joint-production/playable.azureproject`。
+关卡来自物理线的中庭发布工程，保留 53 个刚体和 50 项后廊新增绑定。
+角色通过现有 14 个材质槽使用五份持久材质及脸部遮罩纹理。
+
+运动图采用二版格式，由 `azure.animator` 引用。
+装配将一版足底配置写入 `footPlant`，保留原生片段 9、7、8 的速度采样。
+角色控制使用关卡中的 `azure.character`，自由镜头使用 0.14 米环境球扫。
+
+在 AzureRender 根目录执行以下命令复建工程。目标路径指向新的输出目录。
+
+```powershell
+python -B tools/endfield_native/prepare_atrium_controls.py `
+  assets_private/physics-authored-structure/atrium/playable.azureproject `
+  assets_private/atrium-joint-production-rebuild `
+  --asset-source examples/endfield-atrium/production-animations `
+  --asset-source assets_private/laevat_skinned/production-assets `
+  --material-source examples/endfield-atrium/production-materials `
+  --foot-plant-profile examples/endfield-atrium/playable-controls/foot-plant.json `
+  --camera-collision-radius 0.14 `
+  --link-immutable-inputs
+```
+
+批次 3971 在装配工程中选中自由镜头，经过 11 次定步后角色接地。
+装配检查和两项动画夹具通过，原生鞋底探针读到左脚 3,594 点、右脚 3,588 点。
+完整 Player 工程扫描、实景高差和联合帧时纳入后续验收。
+
+[联合工程装配与启动收据](../acceptance/nr/evidence/2026-12-03/atrium-joint-production-assembly.json)
+
 ## 中庭 780 帧联合回放
 
 批次 3896 使用 1080p、60 Hz 定步长和 19 项输入。第 301 至 780 帧的 GPU 整帧 P95 为 26.48 ms，CPU 工作时间 P95 为 7.56 ms。主颜色与不透明快照的平均耗时分别为 13.60 ms 和 4.12 ms。RTX 4060 Laptop GPU 在 80 W 功率上限下出现热降频，GPU 整帧耗时超过 16.6 ms 目标。

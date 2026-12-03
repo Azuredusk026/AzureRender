@@ -1,0 +1,124 @@
+{
+  "window": 95,
+  "sourceBase": "0f249412484f1c2f488dc7e6995ef9a6a6b349e9",
+  "level": "L1",
+  "run": "build/runs/20261203-120116-atrium-joint-production-assembly-e606ca",
+  "evidence": "build/maintenance/evidence/20261203-120116-atrium-joint-production-assembly-e606ca-29b8cad37e5558ac.zip",
+  "evidenceSHA256": "624387fe4ee5c8fd31b685fc2756c936c6eeef15c8d83e9f5d75cb1937a35806",
+  "totalSeconds": 147.656,
+  "batches": [
+    {
+      "id": 3970,
+      "state": "failed",
+      "seconds": 96.297
+    },
+    {
+      "id": 3971,
+      "state": "succeeded",
+      "seconds": 51.359
+    }
+  ],
+  "firstNativeAttempt": "Native startup exceeded the initial 45-second timeout. Warm output was reused.",
+  "assembly": {
+    "physicsSource": "assets_private/physics-authored-structure/atrium/playable.azureproject",
+    "sourceLevelSHA256": "99dc917d4749b8f9b294870eb304ed62837b697dc6f9a5d9879e875ab4fdad6d",
+    "sourceExchangeSHA256": "e093ec11eb85c68b1fc4336329157ae3690a408cf9ac7d079804f6a3e692b964",
+    "publishedLevelSHA256": "9734ef081d8d6b1744ce09dcd1a1cd330314f60a9fcfb0d6bdd94cf5aeb3c977",
+    "priorBodies": 3,
+    "newBodies": 50,
+    "bodies": 53,
+    "newBodyModels": 11,
+    "portalTriangles": 138,
+    "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "motionBaseSHA256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "assembledMotionSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+    "motionUUID": "15b18b29-e5c7-4996-9773-2adb4343b19d",
+    "footPlantSHA256": "9504ba26c46c694c231f3b32321f5db8d27aecc86b9241f02eb8fdcc07662743",
+    "cameraRadiusM": 0.14,
+    "materialSlots": 14,
+    "materials": {
+      "material-0.azurematerial": {
+        "uuid": "89d76420-10fe-5b1a-80a3-0880ad842506",
+        "sha256": "0a860e097b51ee5adbc924619edce5a98c39a7349db5e1fbddc3d7a1d1c55a2a"
+      },
+      "material-10.azurematerial": {
+        "uuid": "033cb597-27a2-515e-9be9-471d50743988",
+        "sha256": "435cf0d1ba4a264cba7160432d09c21668c8bbf02241a9401372445af8a274d9"
+      },
+      "material-3.azurematerial": {
+        "uuid": "17024246-ec8a-5c32-b68c-b6f1f9d8ff10",
+        "sha256": "84887b2334908dfbea602f22cab325c2dc723351e5784303db0d86d5288d16d4"
+      },
+      "material-7.azurematerial": {
+        "uuid": "67d632b6-c69f-5d87-9728-9da8bbedef8d",
+        "sha256": "5fb9702662ce308eb3de38a2be8c43d45182d86857f3c9ec917940363616ff72"
+      },
+      "material-8.azurematerial": {
+        "uuid": "bb40e191-8bee-50ec-9830-2f6656e3ec3a",
+        "sha256": "6823cf3d5ed712a88f45760145af54de00350235807c160747031db19f8d873a"
+      }
+    },
+    "faceMaskSHA256": "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab",
+    "cache": {
+      "files": 797,
+      "sharedLogicalBytes": 1429720835
+    }
+  },
+  "nativeStartup": {
+    "programSHA256": "64013a1d2f70abea8c287264e2f13a563859116cbbd308dd34385ac1e793e0bd",
+    "seconds": 43.062,
+    "selectedView": "follow-camera",
+    "fixedSteps": 11,
+    "groundedAtEnd": true,
+    "inputSourceUnchanged": true
+  },
+  "published": {
+    "project": "assets_private/atrium-joint-production/playable.azureproject",
+    "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "independentlyAllocatedProjectBytes": 5471057,
+    "sharedProjectFiles": 1417,
+    "playableRuntimeNativeStartupPassed": true,
+    "completePlayerCheckProjectExecuted": false
+  },
+  "supportedSoleProbe": {
+    "programSHA256": "b0d911297bc1471c9711eaa381d3cd8d763495d9159a594d1c22458cc9e2d2d2",
+    "reusedPoseFrames": [
+      777,
+      930
+    ],
+    "shoeVertexCounts": {
+      "777:0": 3594,
+      "777:1": 3588,
+      "930:0": 3594,
+      "930:1": 3588
+    },
+    "uniqueDeformedPositions": {
+      "777:0": 696,
+      "777:1": 695,
+      "930:0": 696,
+      "930:1": 695
+    }
+  },
+  "fixtures": {
+    "assemblyTests": 15,
+    "engineTests": [
+      "AzureEngine.LocomotionBlend",
+      "AzureEngine.PresentationRuntime"
+    ]
+  },
+  "acceptancePending": [
+    "complete AzurePlayer project scan",
+    "real western tread and camera replay",
+    "joint frame performance"
+  ],
+  "references": {
+    "physics": "9734c0e",
+    "previousPortal": "18ab552",
+    "animationAndMaterials": "d18b727",
+    "shoeProfileBatches": [
+      3853,
+      3886
+    ],
+    "runtimeCamera": "01dbb4e"
+  }
+}
