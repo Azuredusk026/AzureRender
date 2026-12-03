@@ -1,0 +1,658 @@
+{
+ "window": 200,
+ "base": "a198be83393e178fef17d6d92ee47b1528eb028c",
+ "run": "build/runs/20261204-040149-physics200-rear-reach-e634dd",
+ "controls": {
+  "stableProject": "build/runs/20261204-025754-physics193-rear-batch-36fce6/atrium/playable.azureproject",
+  "candidateProject": "build/runs/20261204-040149-physics200-rear-reach-e634dd/atrium/playable.azureproject",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "stableLevelSHA256": "14a95570db0541c5375f343a8613e63b368c8acf8b9d8869b81f8243f3e1529c",
+  "candidateLevelSHA256": "0913ccb3d4490b70fe132e44d8d9a2d7be8abcf7ee4aff4736717f6a57c50ce7",
+  "exchangeSHA256": "e17e00e3a095beaca4bbbb3691f74dc396f17a00bd1ae4595f37fee7cb7888e9",
+  "rearPackageSHA256": "43c17a2db727c86fbd06706f6b6df58bc8420985a8c1a37402f69ed45ffef206",
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "coldCheckSHA256": "606ee4eb7f6cb84b7e326042313c9704e9dbfd1fafc87cdac7f863b993c4db1a",
+  "originalActionsSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+  "originalActions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+  "rearActions": "build/runs/20261204-025754-physics193-rear-batch-36fce6/rear-input.json",
+  "rearActionsSHA256": "faf5da8d74ce0940f7322f77beb3ecf0c9ba50f45179e40b9b5411bad4f5a55a",
+  "rigidBodies": 109,
+  "capsule": {
+   "radiusM": 0.3,
+   "halfHeightM": 0.6,
+   "offsetM": 0.9,
+   "speedMps": 3
+  },
+  "followCamera": {
+   "radiusM": 0.2,
+   "distancesM": [
+    4,
+    8
+   ],
+   "pitchDegrees": [
+    -15,
+    65
+   ]
+  },
+  "cameraScope": "原正式路线采用固定镜位。可达镜头以同一工程上的标准第三人称球扫单独计量。"
+ },
+ "stableCold": {
+  "applyMs": 40164.3042,
+  "changes": 0,
+  "members": [
+   {
+    "model": "94bda2a7-f81a-48b6-a337-0b0038724088",
+    "node": "exchange-node-17926049248404968-528",
+    "source": "structure-native-57279602-draw-0",
+    "status": "existing"
+   },
+   {
+    "model": "0df55674-dd19-43cf-815c-427b8189bd5d",
+    "node": "exchange-node-17926049248404972-529",
+    "source": "structure-native-57279602-draw-1",
+    "status": "existing"
+   }
+  ],
+  "openAndPrepareMs": 20414.6729,
+  "sourceJsonMs": 40.3111,
+  "summary": {
+   "existing": {
+    "instances": 2,
+    "models": 2
+   }
+  }
+ },
+ "original1640": {
+  "ref106": {
+   "maxPositionDeltaM": 0.0,
+   "groundedDifferences": 0,
+   "maxCameraDeltaM": 0.0,
+   "maxTargetDeltaM": 0.0
+  },
+  "ref107": {
+   "maxPositionDeltaM": 0.0,
+   "groundedDifferences": 0,
+   "maxCameraDeltaM": 0.0,
+   "maxTargetDeltaM": 0.0
+  },
+  "actualCamera": [
+   -0.26604312658309937,
+   2.262058973312378,
+   -24.905324935913086
+  ],
+  "actualTarget": [
+   -0.2611163854598999,
+   2.321753740310669,
+   -23.907119750976562
+  ],
+  "cameraPoses": 1,
+  "actorsActionsSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02"
+ },
+ "candidateRegression": {
+  "reopenedChanges": 0,
+  "frames": 1640,
+  "steps": 1639,
+  "actionCount": 87,
+  "deltas": {
+   "target": 0.0,
+   "camera": 0.0,
+   "maxActorDeltaM": 0.0,
+   "groundedDifferences": 0
+  },
+  "unloaded": {
+   "buffers": 0,
+   "images": 0
+  },
+  "sameOpeningProbeAssertions": 40,
+  "spine": {
+   "airSteps": 0,
+   "end": [
+    -0.001963527873158455,
+    0.8988611698150635,
+    77.42633819580078
+   ],
+   "from": [
+    1.5447267076584836e-10,
+    0.8985000848770142,
+    40.70298767089844
+   ],
+   "goal": [
+    -0.001963527873158455,
+    0.8988610506057739,
+    77.42633819580078
+   ],
+   "id": "reopen-centerline",
+   "initial": [
+    1.5447267076584836e-10,
+    0.8985000848770142,
+    40.70298767089844
+   ],
+   "lastGround": [
+    -0.001963527873158455,
+    0.8988611698150635,
+    77.42633819580078
+   ],
+   "maxAir": 0,
+   "parent": -1,
+   "parentStep": 720,
+   "steps": 735,
+   "stop": "reached"
+  },
+  "identicalGoalAndStopRecords": 52,
+  "matchedPathStopsByOrderedRouteID": 59,
+  "maximumPairedEndpointDistanceM": 0.020212
+ },
+ "beforeArea": {
+  "areaM2": 843.157917,
+  "strictCoveredM2": 538.353918,
+  "nearCoveredM2": 569.49334,
+  "nearResidualM2": 273.664576
+ },
+ "afterArea": {
+  "areaM2": 843.157917,
+  "strictCoveredM2": 539.36958,
+  "nearCoveredM2": 570.583765,
+  "nearResidualM2": 272.574152
+ },
+ "projectedGainM2": 1.090424,
+ "writtenM2": 0.996294,
+ "writtenTriangles": 14,
+ "changedDraws": 3,
+ "affectedDraws": 6,
+ "representativeM2": [
+  85.396041,
+  82.68836
+ ],
+ "counts": [
+  {
+   "镜头有触及": 1,
+   "角色与镜头均有触及": 10,
+   "角色有触及": 8,
+   "本轮未触及": 8
+  },
+  {
+   "镜头有触及": 1,
+   "角色与镜头均有触及": 9,
+   "角色有触及": 9,
+   "本轮未触及": 8
+  }
+ ],
+ "paths": [
+  {
+   "routes": 59,
+   "stops": {
+    "blocked": 7,
+    "lostSupport": 13,
+    "anchorMismatch": 11,
+    "reached": 28
+   },
+   "anchors": 1763,
+   "groundedBounds": [
+    [
+     -6.5502,
+     0.7516,
+     40.703
+    ],
+    [
+     6.6458,
+     2.1004,
+     119.4336
+    ]
+   ],
+   "connectedCells": 1934,
+   "forwardStop": [
+    -0.0021,
+    1.016,
+    118.2908
+   ],
+   "authored": [
+    {
+     "entity": "",
+     "firstHit": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "fraction": 1.0,
+     "lens": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "origin": [
+      -0.2611163854598999,
+      2.321753740310669,
+      -23.907119750976562
+     ],
+     "route": "original1640"
+    },
+    {
+     "entity": "",
+     "firstHit": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "fraction": 1.0,
+     "lens": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "origin": [
+      -0.2611163854598999,
+      2.321753740310669,
+      -23.907119750976562
+     ],
+     "route": "rear1470"
+    }
+   ]
+  },
+  {
+   "routes": 60,
+   "stops": {
+    "reached": 29,
+    "blocked": 7,
+    "lostSupport": 13,
+    "anchorMismatch": 11
+   },
+   "anchors": 1882,
+   "groundedBounds": [
+    [
+     -6.5502,
+     0.7427,
+     40.703
+    ],
+    [
+     6.6458,
+     2.1004,
+     119.4336
+    ]
+   ],
+   "connectedCells": 1934,
+   "forwardStop": [
+    -0.0021,
+    1.016,
+    118.2908
+   ],
+   "authored": [
+    {
+     "entity": "",
+     "firstHit": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "fraction": 1.0,
+     "lens": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "origin": [
+      -0.2611163854598999,
+      2.321753740310669,
+      -23.907119750976562
+     ],
+     "route": "original1640"
+    },
+    {
+     "entity": "",
+     "firstHit": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "fraction": 1.0,
+     "lens": [
+      -0.26604312658309937,
+      2.262058973312378,
+      -24.905324935913086
+     ],
+     "origin": [
+      -0.2611163854598999,
+      2.321753740310669,
+      -23.907119750976562
+     ],
+     "route": "rear1470"
+    }
+   ]
+  }
+ ],
+ "horizontalBands": [
+  {
+   "cellM": 0.02,
+   "radiusM": 0.30000001192092896,
+   "player720To1470": {
+    "lowerM2": 20.8224,
+    "estimateM2": 22.3168,
+    "upperM2": 23.8144
+   },
+   "connectedUnion": {
+    "lowerM2": 91.7196,
+    "estimateM2": 97.0936,
+    "upperM2": 102.4796
+   },
+   "extensionEstimateM2": 74.7768,
+   "onReviewedFloorUnionM2": 35.3616,
+   "byDraw": [
+    {
+     "source": "native-23332530-draw-1",
+     "horizontalBandM2": 0.62
+    },
+    {
+     "source": "native-83421773-draw-0",
+     "horizontalBandM2": 4.8272
+    },
+    {
+     "source": "native-83421773-draw-1",
+     "horizontalBandM2": 1.968
+    },
+    {
+     "source": "native-33098056-draw-0",
+     "horizontalBandM2": 5.5308
+    },
+    {
+     "source": "native-119545585-draw-1",
+     "horizontalBandM2": 2.1568
+    },
+    {
+     "source": "native-61437758-draw-0",
+     "horizontalBandM2": 4.3564
+    },
+    {
+     "source": "native-61437758-draw-1",
+     "horizontalBandM2": 0.4756
+    },
+    {
+     "source": "native-92383796-draw-1",
+     "horizontalBandM2": 1.4904
+    },
+    {
+     "source": "native-90618510-draw-1",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-17018301-draw-0",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-17018301-draw-1",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-110118303-draw-0",
+     "horizontalBandM2": 8.2596
+    },
+    {
+     "source": "native-120662563-draw-0",
+     "horizontalBandM2": 5.686
+    }
+   ]
+  },
+  {
+   "cellM": 0.02,
+   "radiusM": 0.30000001192092896,
+   "player720To1470": {
+    "lowerM2": 20.8224,
+    "estimateM2": 22.3168,
+    "upperM2": 23.8144
+   },
+   "connectedUnion": {
+    "lowerM2": 91.714,
+    "estimateM2": 97.092,
+    "upperM2": 102.4912
+   },
+   "extensionEstimateM2": 74.7752,
+   "onReviewedFloorUnionM2": 35.3688,
+   "byDraw": [
+    {
+     "source": "native-23332530-draw-1",
+     "horizontalBandM2": 0.62
+    },
+    {
+     "source": "native-83421773-draw-0",
+     "horizontalBandM2": 4.8272
+    },
+    {
+     "source": "native-83421773-draw-1",
+     "horizontalBandM2": 1.968
+    },
+    {
+     "source": "native-33098056-draw-0",
+     "horizontalBandM2": 5.5308
+    },
+    {
+     "source": "native-119545585-draw-1",
+     "horizontalBandM2": 2.1568
+    },
+    {
+     "source": "native-61437758-draw-0",
+     "horizontalBandM2": 4.3564
+    },
+    {
+     "source": "native-61437758-draw-1",
+     "horizontalBandM2": 0.4756
+    },
+    {
+     "source": "native-92383796-draw-1",
+     "horizontalBandM2": 1.4896
+    },
+    {
+     "source": "native-90618510-draw-1",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-17018301-draw-0",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-17018301-draw-1",
+     "horizontalBandM2": 0.0
+    },
+    {
+     "source": "native-110118303-draw-0",
+     "horizontalBandM2": 8.2676
+    },
+    {
+     "source": "native-120662563-draw-0",
+     "horizontalBandM2": 5.686
+    }
+   ]
+  }
+ ],
+ "roleGroups": [
+  {
+   "role": "墙体组合面",
+   "reach": "镜头有触及",
+   "draws": 1,
+   "residualM2": 10.245529,
+   "gainM2": 0.0,
+   "actorSamples": 0,
+   "cameraSamples": 6
+  },
+  {
+   "role": "墙体组合面",
+   "reach": "角色与镜头均有触及",
+   "draws": 9,
+   "residualM2": 187.930858,
+   "gainM2": 0.996294,
+   "actorSamples": 61,
+   "cameraSamples": 281
+  },
+  {
+   "role": "墙体组合面",
+   "reach": "角色有触及",
+   "draws": 4,
+   "residualM2": 8.274734,
+   "gainM2": 0.041799,
+   "actorSamples": 4,
+   "cameraSamples": 0
+  },
+  {
+   "role": "地面与低边",
+   "reach": "角色有触及",
+   "draws": 5,
+   "residualM2": 12.802714,
+   "gainM2": 0.052331,
+   "actorSamples": 49,
+   "cameraSamples": 0
+  },
+  {
+   "role": "地面与低边",
+   "reach": "本轮未触及",
+   "draws": 8,
+   "residualM2": 53.320317,
+   "gainM2": 0.0,
+   "actorSamples": 0,
+   "cameraSamples": 0
+  }
+ ],
+ "methods": {
+  "preview": "10 个有贯穿或失去支撑证据的绘制一次进入 scene.collision-residual-preview；同一次确认应用并重开。各绘制的碰撞资产由编辑器维护。",
+  "sampling": "每个原余面凸片取内部点。confirmedRepresentativeM2 为满足贯穿和可达条件的样本所代表的原凸片面积。点证据无法界定整片的真实缺口。",
+  "near": "1 毫米近面、法向绝对点积至少 0.99999；严格列为 1 微米。同一源面和全部实际网格刚体作投影并集，每一绘制单独计量。共面邻项可同时受益。",
+  "reach": "胶囊或镜头扫掠至采样点净距不超过 0.015 米计作触及。有些记录只触及很小的边缘碎片。视距终点为半径 0.20 米球扫首次受阻的球心或采样端点。镜头另列从枢轴到镜位的裁剪和实际位置。",
+  "grid": "探查网格 x=-24 至 20 米、z=42 至 169.5 米，间距 0.5 米，三种高度检查胶囊宽度。可连通格用于选路。区域边界、不同层高和未达地点维持待验。",
+  "bands": "2 厘米平面栅格，对连续接地片段的半径 0.30 米胶囊足迹求并集；匹配低边还要求足高误差不超过 0.015 米。此列与三维表面投影分开计量。",
+  "thresholds": "面积单位为平方米。每个源面按顺序归入余量不超过 1e-5、任一碎片有向面积小于 1e-5、仅最窄高度小于 0.00025 米、面积守恒超差、世界空间通过。进入本地代理后任一碎片二倍面积小于 1e-5 则整源面保留。各项按该源面全部余量计。"
+ },
+ "earlier": {
+  "twoConnectorsM2": 46.31717,
+  "floorBoxTopM2": 23.4,
+  "receipt": "rear-batch.json"
+ },
+ "hashes": {
+  "reopened.json": "3741ea3b5bb327ab76403a0fbd7dba4ae0ea088c0571735a5cdba41e6aa78f2b",
+  "original-regression.json": "b826a3ed1b582f0938841c3a806c6e6566e9010f8a88904297df56fa592327fd",
+  "original/runtime.json": "ee2407eb610335e4b454c3b4714d9c692a96c7c60bdfe33c8703460f209c5fde",
+  "query-plan.json": "a48a28096b5930c82cf80af86c0e659100eaaed2298aa9a3a72f223c42b76306",
+  "query-views.json": "3914a295571353f896d9456da50ed3b7587134b4ffc003ab6d941c1048d9df65",
+  "before-trace.json": "e5c08feafcaf486405d21199bff9532245ec708798d26a99aeb6b1ea725ee756",
+  "before-groups.json": "d24f802578b09d2c0ba3fda98dfea56827c506f0c7b8b1ed9d12b3a5dea4514b",
+  "before-confirmed.json": "a6e0b68497ea200ba87f5479f649d831f5d32dd75982b51e6037b9f1c6c5f6f8",
+  "before-bands.json": "f05200be317fc9793bacaf89917fc4cd8d9dcca9b91c4024703ad4790af1ff8a",
+  "review-0.json": "0aa52eae15ef6d21082a4658a6c67da17d254f5b30c2f6f3351abf007be7f758",
+  "applied.json": "f7619401b4099a0d93d8af8609b61cb4dc0421657536c9e1b012e721bbf8ac4d",
+  "publish-delta.json": "a7ea7d34cda19b08f444f828afebcce6c071b349aa968b1fd26a3bba86e75a0f",
+  "cold-revised.json": "0ef8dd39ecb437f14805635079bbe6f868fcc0ce778aa2534adb552f3f9eda76",
+  "after-trace.json": "6cc8b5c0da502b6e33ddd2e70fea35b26f57f4e22c4a68542f85e2fcc016d1e5",
+  "after-groups.json": "7af273ffe272e75b314c2aa585c2fba6d41b2833f863de87bbbb6dd9d0158e19",
+  "after-confirmed.json": "101c97ab2ba444f636d07cb137cf4ce040cb6d8ad06dfa76e760a50b48cea969",
+  "after-bands.json": "e5f8cc36e64d9c150fb7a471dcf9d098a2d035024e1f9d38dabbf575532cd9e2",
+  "after-union.json": "d031d9147003658efab18642d968b8ebc2221e3352359b687cc8cd89cc452db7",
+  "union.log": "f19f0a82300f142ac72e857edd6ceb2e580eb1cae089642c79ecbaa5d6eb6af0",
+  "revised-regression.json": "f46f319459017b1a08a4763556f59c3d8c007ef58e83f375354bea4e33ab2462",
+  "revised-original/runtime.json": "2a9caf3a8dc3224b5410acfe0b18e370b6f44695f9bdcc0439ab05763e7def50",
+  "Trace.cpp": "94ee36081af9fcc21ef5eab71b3589c2f4341bf537a45129765745af1211cfa2",
+  "probe/Trace.exe": "4f85af2d4c1d97c7e92cb0061fec744dcb473d4ec1ea3a4d6a3a9f328705424a",
+  "Edit.cpp": "621a897d3d77d2b1cb6b661b69b0054d8c9871575e5ab034cf6d199170187b2f",
+  "probe/Edit.exe": "0eab49cb7ff8d930528a541787165514b9f4822c68aea39deff7f4c5968f3764",
+  "classify.py": "c1c80dba499f779e8c036d92aeb180235041f36a4e2b00dff9e8b84fc7fc37e1",
+  "bands.py": "63caa7b6d790a4a3fb7d852c945e6494a2ee3e32568f6d8971653d380b494c66",
+  "counts/dry.log": "77ed2b266320d48cf76084aeb68a3f88162ac4c10f794ddb103c027eb26477d8",
+  "diagnostic.py": "402cc4941279e1913fc6d7c67cea33978a861cdef2160375a30475fb6c27f389"
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4173,
+    "task": "physics200-cold109",
+    "state": "succeeded",
+    "seconds": 73.328
+   },
+   {
+    "id": 4174,
+    "task": "physics200-original1640",
+    "state": "succeeded",
+    "seconds": 123.328
+   },
+   {
+    "id": 4175,
+    "task": "physics200-survey27",
+    "state": "succeeded",
+    "seconds": 68.734
+   },
+   {
+    "id": 4176,
+    "task": "physics200-group-review",
+    "state": "succeeded",
+    "seconds": 34.391
+   },
+   {
+    "id": 4177,
+    "task": "physics200-group-apply",
+    "state": "succeeded",
+    "seconds": 78.313
+   },
+   {
+    "id": 4178,
+    "task": "physics200-paired-region",
+    "state": "succeeded",
+    "seconds": 158.516
+   },
+   {
+    "id": 4179,
+    "task": "physics200-face-counters",
+    "state": "budget-stopped",
+    "seconds": 55.625
+   }
+  ],
+  "seconds": 592.235,
+  "maxSeconds": 600,
+  "exclusiveBytes": 86546424,
+  "maxBytes": 201326592
+ },
+ "refusalAudit": {
+  "status": "4179 已编译并预演独立分支计数器，打开受管副本后达到 55 秒调度限额，计数尚缺。4176 的正式预览、4177 的成组应用及 4178 的回归均已完成。",
+  "nativeRowsWithoutWritableFaces": [
+   "native-6534516-draw-0",
+   "native-7014263-draw-0",
+   "native-127563572-draw-0",
+   "native-14921335-draw-0",
+   "native-59906319-draw-0",
+   "native-123509580-draw-0",
+   "native-7069969-draw-0"
+  ],
+  "nativeLocalOrWorld": "源面全部余量保留的判定见 methods.thresholds；仅凭预览的零三角形字段无法区分两个空间中的拒绝原因。",
+  "preparedProbe": "counts/Count.exe",
+  "probeSHA256": "e7871eb2efb787c55560c44a38f2cd935ffc128a2e0d7c78a4d8f6680a40e06a",
+  "nativeCommand": "Count.exe review <stableProject> <count-input.json> <count-review.json>",
+  "pairing": "独立输出 members 应与 review-0.json 逐项一致。"
+ },
+ "beforeAfterAreaToleranceBandM2": [
+  31.139422,
+  31.214185
+ ],
+ "openingExemptM2": 0,
+ "draws": [
+  {"source":"native-6534516-draw-0","node":"exchange-node-17926112288211821-36","role":"墙体组合面","beforeReach":"镜头有触及","afterReach":"镜头有触及","actorSamples":0,"cameraSamples":6,"samples":105,"beforeGeometry":{"areaM2":13.354806,"strictCoveredM2":3.094247,"nearCoveredM2":3.109277,"nearResidualM2":10.245529},"afterGeometry":{"areaM2":13.354806,"strictCoveredM2":3.094247,"nearCoveredM2":3.109277,"nearResidualM2":10.245529},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[0.537903,0.537903],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":{"face":53,"point":[6.3,1.8425,118.9592],"actor":[3.9979,0.9607,118.1963],"path":11,"step":45,"bodyGapM":2.125178,"sightFrom":[3.9979,2.0607,118.1963],"sightTo":[6.3,1.8425,118.9592],"sightEnd":[5.5705,1.9117,118.7174],"sightHit":"exchange-node-17926112288211802-32","fraction":0.683105,"pivot":[3.9979,2.1158,117.2981],"desired":[7.2308,1.7321,119.6308],"sphereEnd":[7.2308,1.7321,119.6308],"lens":[7.2065,1.7349,119.6133],"hit":"","cameraGapM":-0.2},"viewEndpoint":{"face":66,"point":[6.3,2.9028,121.4951],"actor":[3.9979,0.9607,118.1963],"path":11,"step":45,"bodyGapM":3.746849,"sightFrom":[3.9979,2.0607,118.1963],"sightTo":[6.3,2.9028,121.4951],"sightEnd":[4.9798,2.4199,119.6033],"sightHit":"exchange-node-17926112288211954-64","fraction":0.42651},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":10.245529,"nativeThresholds":null}},
+  {"source":"native-7014263-draw-0","node":"exchange-node-17926112288211889-50","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":5,"cameraSamples":16,"samples":59,"beforeGeometry":{"areaM2":26.318346,"strictCoveredM2":14.503507,"nearCoveredM2":14.503806,"nearResidualM2":11.814541},"afterGeometry":{"areaM2":26.318346,"strictCoveredM2":14.503507,"nearCoveredM2":14.503806,"nearResidualM2":11.814541},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[5.326994,5.326994],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":33,"point":[4.056,1.9892,86.0428],"actor":[3.9198,1.3827,86.0268],"path":16,"step":81,"bodyGapM":-0.162906,"sightFrom":[3.9198,2.4827,86.0268],"sightTo":[4.056,1.9892,86.0428],"sightEnd":[4.056,1.9892,86.0428],"sightHit":"","fraction":1.0},"cameraWitness":{"face":77,"point":[4.8337,1.8783,85.7089],"actor":[3.9198,1.3827,86.0268],"path":16,"step":81,"bodyGapM":0.667657,"sightFrom":[3.9198,2.4827,86.0268],"sightTo":[4.8337,1.8783,85.7089],"sightEnd":[4.8337,1.8783,85.7089],"sightHit":"","fraction":1.0,"pivot":[2.9608,2.1157,85.7886],"desired":[6.9305,1.6126,85.6198],"sphereEnd":[5.0558,1.8502,85.6995],"lens":[5.026,1.854,85.7008],"hit":"exchange-node-17926112288211889-50","cameraGapM":-0.2},"viewEndpoint":{"face":77,"point":[4.8337,1.8783,85.7089],"actor":[3.9198,1.3827,86.0268],"path":16,"step":81,"bodyGapM":0.667657,"sightFrom":[3.9198,2.4827,86.0268],"sightTo":[4.8337,1.8783,85.7089],"sightEnd":[4.8337,1.8783,85.7089],"sightHit":"","fraction":1.0},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":11.814541,"nativeThresholds":null}},
+  {"source":"native-105597329-draw-0","node":"exchange-node-17926112288211899-52","role":"墙体组合面","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":1,"cameraSamples":0,"samples":49,"beforeGeometry":{"areaM2":40.059027,"strictCoveredM2":37.637098,"nearCoveredM2":39.234791,"nearResidualM2":0.824236},"afterGeometry":{"areaM2":40.059027,"strictCoveredM2":37.637098,"nearCoveredM2":39.234791,"nearResidualM2":0.824236},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":0,"point":[2.901,1.0157,99.656],"actor":[2.8817,1.0174,99.6423],"path":45,"step":19,"bodyGapM":0.002661,"sightFrom":[2.8817,2.1174,99.6423],"sightTo":[2.901,1.0157,99.656],"sightEnd":[2.8974,1.218,99.6535],"sightHit":"exchange-node-17926112288211899-52","fraction":0.816395},"cameraWitness":null,"viewEndpoint":{"face":29,"point":[5.2501,5.7757,100.6869],"actor":[3.9304,1.9763,100.5982],"path":17,"step":86,"bodyGapM":2.352661,"sightFrom":[3.9304,3.0763,100.5982],"sightTo":[5.2501,5.7757,100.6869],"sightEnd":[4.8622,4.9823,100.6608],"sightHit":"exchange-node-17926112288211971-68","fraction":0.70608},"sweptFloorBandM2":null},
+  {"source":"native-30474928-draw-0","node":"exchange-node-17926112288211906-54","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":3,"cameraSamples":30,"samples":90,"beforeGeometry":{"areaM2":40.059027,"strictCoveredM2":24.478783,"nearCoveredM2":24.489911,"nearResidualM2":15.569116},"afterGeometry":{"areaM2":40.059027,"strictCoveredM2":24.480146,"nearCoveredM2":24.491274,"nearResidualM2":15.567752},"gainNearM2":0.001363,"addedM2":0.001363,"addedTriangles":1,"confirmedRepresentativeM2":[7.108237,7.108237],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[2.9142,1.0157,84.6346],"actor":[2.9123,1.0185,84.5911],"path":20,"step":29,"bodyGapM":0.0059,"sightFrom":[2.9123,2.1185,84.5911],"sightTo":[2.9142,1.0157,84.6346],"sightEnd":[2.9139,1.2156,84.6267],"sightHit":"exchange-node-17926112288212251-129","fraction":0.818769},"cameraWitness":{"face":21,"point":[4.3009,6.506,83.2053],"actor":[2.8123,0.9957,83.8741],"path":41,"step":7,"bodyGapM":4.029645,"sightFrom":[2.8123,2.0957,83.8741],"sightTo":[4.3009,6.506,83.2053],"sightEnd":[4.3009,6.506,83.2053],"sightHit":"","fraction":1.0,"pivot":[2.9207,2.116,84.7894],"desired":[5.1901,9.3344,82.1847],"sphereEnd":[5.1901,9.3344,82.1847],"lens":[4.2595,6.3745,83.2528],"hit":"","cameraGapM":-0.054254},"viewEndpoint":{"face":44,"point":[4.997,1.8783,82.2263],"actor":[2.6111,0.8969,82.9005],"path":41,"step":27,"bodyGapM":2.179282,"sightFrom":[2.6111,1.9969,82.9005],"sightTo":[4.997,1.8783,82.2263],"sightEnd":[4.1927,1.9183,82.4535],"sightHit":"exchange-node-17926112288211906-54","fraction":0.662903},"sweptFloorBandM2":null,"preview":{"inference":null,"state":"extend","afterCoplanarPeersM2":15.569116,"nativeThresholds":null}},
+  {"source":"native-127563572-draw-0","node":"exchange-node-17926112288211916-56","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":8,"cameraSamples":44,"samples":113,"beforeGeometry":{"areaM2":40.059027,"strictCoveredM2":19.927372,"nearCoveredM2":19.963239,"nearResidualM2":20.095787},"afterGeometry":{"areaM2":40.059027,"strictCoveredM2":19.927372,"nearCoveredM2":19.963239,"nearResidualM2":20.095787},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[16.081568,16.081568],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":4,"point":[3.5052,1.0161,78.6864],"actor":[3.5295,0.7649,78.6865],"path":21,"step":73,"bodyGapM":-0.245479,"sightFrom":[3.5295,1.8649,78.6865],"sightTo":[3.5052,1.0161,78.6864],"sightEnd":[3.5052,1.0161,78.6864],"sightHit":"","fraction":1.0},"cameraWitness":{"face":44,"point":[4.9184,1.8783,77.5364],"actor":[3.5795,0.7622,78.6866],"path":21,"step":74,"bodyGapM":1.46515,"sightFrom":[3.5795,1.8622,78.6866],"sightTo":[4.9184,1.8783,77.5364],"sightEnd":[4.9184,1.8783,77.5364],"sightHit":"","fraction":1.0,"pivot":[3.5795,1.8622,78.6866],"desired":[6.6173,1.8988,76.077],"sphereEnd":[5.6555,1.8872,76.9032],"lens":[5.6327,1.8869,76.9228],"hit":"exchange-node-17926112288211869-46","cameraGapM":-0.199999},"viewEndpoint":{"face":44,"point":[4.9184,1.8783,77.5364],"actor":[3.5795,0.7622,78.6866],"path":21,"step":74,"bodyGapM":1.46515,"sightFrom":[3.5795,1.8622,78.6866],"sightTo":[4.9184,1.8783,77.5364],"sightEnd":[4.9184,1.8783,77.5364],"sightHit":"","fraction":1.0},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":20.095787,"nativeThresholds":null}},
+  {"source":"native-14921335-draw-0","node":"exchange-node-17926112288211924-58","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":1,"cameraSamples":44,"samples":113,"beforeGeometry":{"areaM2":40.059027,"strictCoveredM2":19.927371,"nearCoveredM2":19.963238,"nearResidualM2":20.095789},"afterGeometry":{"areaM2":40.059027,"strictCoveredM2":19.927371,"nearCoveredM2":19.963238,"nearResidualM2":20.095789},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[12.406156,12.406156],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":42,"point":[4.2134,2.1067,103.8017],"actor":[4.1045,2.0889,103.7911],"path":24,"step":33,"bodyGapM":0.002712,"sightFrom":[4.1045,3.1889,103.7911],"sightTo":[4.2134,2.1067,103.8017],"sightEnd":[4.1934,2.3057,103.7998],"sightHit":"exchange-node-17926112288211840-40","fraction":0.816125},"cameraWitness":{"face":20,"point":[4.6047,5.9789,105.3017],"actor":[4.296,2.0508,104.0177],"path":24,"step":39,"bodyGapM":2.464041,"sightFrom":[4.296,3.1508,104.0177],"sightTo":[4.6047,5.9789,105.3017],"sightEnd":[4.6047,5.9789,105.3017],"sightHit":"","fraction":1.0,"pivot":[4.0136,3.1378,103.6387],"desired":[4.7214,6.5398,105.63],"sphereEnd":[4.7214,6.5398,105.63],"lens":[4.7161,6.5143,105.6151],"hit":"","cameraGapM":-0.199999},"viewEndpoint":{"face":44,"point":[4.9184,1.8783,104.6364],"actor":[4.3425,1.9813,104.0948],"path":24,"step":41,"bodyGapM":0.587362,"sightFrom":[4.3425,3.0813,104.0948],"sightTo":[4.9184,1.8783,104.6364],"sightEnd":[4.5659,2.6147,104.3049],"sightHit":"exchange-node-17926112288211943-62","fraction":0.38787},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":20.095789,"nativeThresholds":null}},
+  {"source":"native-59906319-draw-0","node":"exchange-node-17926112288211933-60","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":1,"cameraSamples":29,"samples":115,"beforeGeometry":{"areaM2":40.059329,"strictCoveredM2":10.921834,"nearCoveredM2":10.94602,"nearResidualM2":29.113309},"afterGeometry":{"areaM2":40.059329,"strictCoveredM2":10.921834,"nearCoveredM2":10.94602,"nearResidualM2":29.113309},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[7.572561,7.572561],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[3.3,1.0159,118.224],"actor":[3.3979,0.9216,118.2435],"path":25,"step":12,"bodyGapM":-0.071319,"sightFrom":[3.3979,2.0216,118.2435],"sightTo":[3.3,1.0159,118.224],"sightEnd":[3.3,1.0159,118.224],"sightHit":"","fraction":1.0},"cameraWitness":{"face":20,"point":[3.3,5.9793,119.7046],"actor":[3.3979,0.9216,118.2435],"path":25,"step":12,"bodyGapM":3.547253,"sightFrom":[3.3979,2.0216,118.2435],"sightTo":[3.3,5.9793,119.7046],"sightEnd":[3.3,5.9793,119.7046],"sightHit":"","fraction":1.0,"pivot":[3.9979,2.1159,117.7981],"desired":[2.7182,9.1998,121.2938],"sphereEnd":[2.7182,9.1998,121.2938],"lens":[3.2429,6.2951,119.8604],"hit":"","cameraGapM":-0.2},"viewEndpoint":{"face":27,"point":[3.5968,3.5169,121.4945],"actor":[3.5479,0.9256,118.2395],"path":25,"step":9,"bodyGapM":3.133419,"sightFrom":[3.5479,2.0256,118.2395],"sightTo":[3.5968,3.5169,121.4945],"sightEnd":[3.5689,2.6665,119.6383],"sightHit":"exchange-node-17926112288211962-66","fraction":0.429743},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":29.113309,"nativeThresholds":null}},
+  {"source":"native-46437602-draw-0","node":"exchange-node-17926112288212090-98","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色有触及","actorSamples":1,"cameraSamples":0,"samples":166,"beforeGeometry":{"areaM2":26.318329,"strictCoveredM2":5.662723,"nearCoveredM2":25.283566,"nearResidualM2":1.034762},"afterGeometry":{"areaM2":26.318329,"strictCoveredM2":5.68209,"nearCoveredM2":25.325366,"nearResidualM2":0.992963},"gainNearM2":0.041799,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":0,"point":[-2.8,1.0153,95.468],"actor":[-2.7929,1.0192,95.4689],"path":27,"step":57,"bodyGapM":0.004001,"sightFrom":[-2.7929,2.1192,95.4689],"sightTo":[-2.8,1.0153,95.468],"sightEnd":[-2.7987,1.2142,95.4682],"sightHit":"exchange-node-17926112288212285-135","fraction":0.81978},"cameraWitness":null,"viewEndpoint":{"face":77,"point":[-5.3865,1.8779,95.4786],"actor":[-3.0907,1.0044,95.4852],"path":34,"step":1,"bodyGapM":1.995832,"sightFrom":[-3.0907,2.1044,95.4852],"sightTo":[-5.3865,1.8779,95.4786],"sightEnd":[-3.7226,2.0421,95.4834],"sightHit":"exchange-node-17926112288212052-88","fraction":0.275274},"sweptFloorBandM2":null},
+  {"source":"native-123509580-draw-0","node":"exchange-node-17926112288212099-100","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":1,"cameraSamples":44,"samples":123,"beforeGeometry":{"areaM2":41.421007,"strictCoveredM2":19.305471,"nearCoveredM2":19.353772,"nearResidualM2":22.067235},"afterGeometry":{"areaM2":41.421007,"strictCoveredM2":19.305471,"nearCoveredM2":19.353772,"nearResidualM2":22.067235},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[15.951484,15.951484],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[-2.9791,1.0158,92.158],"actor":[-3.0928,0.8631,92.1573],"path":28,"step":63,"bodyGapM":-0.113945,"sightFrom":[-3.0928,1.9631,92.1573],"sightTo":[-2.9791,1.0158,92.158],"sightEnd":[-2.9791,1.0158,92.158],"sightHit":"","fraction":1.0},"cameraWitness":{"face":44,"point":[-5.0423,1.8783,92.4371],"actor":[-3.0928,0.8631,92.1573],"path":28,"step":63,"bodyGapM":1.669475,"sightFrom":[-3.0928,1.9631,92.1573],"sightTo":[-5.0423,1.8783,92.4371],"sightEnd":[-5.0423,1.8783,92.4371],"sightHit":"","fraction":1.0,"pivot":[-3.0928,1.9631,92.1573],"desired":[-7.0535,1.7909,92.7258],"sphereEnd":[-5.4617,1.8601,92.4973],"lens":[-5.432,1.8614,92.4931],"hit":"exchange-node-17926112288212099-100","cameraGapM":-0.199999},"viewEndpoint":{"face":44,"point":[-5.0423,1.8783,92.4371],"actor":[-3.0928,0.8631,92.1573],"path":28,"step":63,"bodyGapM":1.669475,"sightFrom":[-3.0928,1.9631,92.1573],"sightTo":[-5.0423,1.8783,92.4371],"sightEnd":[-5.0423,1.8783,92.4371],"sightHit":"","fraction":1.0},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":22.067235,"nativeThresholds":null}},
+  {"source":"native-45382113-draw-0","node":"exchange-node-17926112288212107-102","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":30,"cameraSamples":43,"samples":129,"beforeGeometry":{"areaM2":40.059181,"strictCoveredM2":6.208411,"nearCoveredM2":6.224748,"nearResidualM2":33.834433},"afterGeometry":{"areaM2":40.059181,"strictCoveredM2":6.259379,"nearCoveredM2":6.275716,"nearResidualM2":33.783466},"gainNearM2":0.050968,"addedM2":0.050968,"addedTriangles":2,"confirmedRepresentativeM2":[11.470373,11.470373],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":40,"point":[-1.7053,1.8426,118.9593],"actor":[-1.749,1.0164,118.8962],"path":31,"step":13,"bodyGapM":-0.223286,"sightFrom":[-1.749,2.1164,118.8962],"sightTo":[-1.7053,1.8426,118.9593],"sightEnd":[-1.7053,1.8426,118.9593],"sightHit":"","fraction":1.0},"cameraWitness":{"face":21,"point":[-1.7053,6.5061,119.4009],"actor":[-1.749,1.0164,118.8962],"path":31,"step":13,"bodyGapM":3.721696,"sightFrom":[-1.749,2.1164,118.8962],"sightTo":[-1.7053,6.5061,119.4009],"sightEnd":[-1.7053,6.5061,119.4009],"sightHit":"","fraction":1.0,"pivot":[-4.9273,3.0292,119.2359],"desired":[0.5088,8.8954,119.5142],"sphereEnd":[0.5088,8.8954,119.5142],"lens":[-1.7202,6.49,119.4001],"hit":"","cameraGapM":-0.17802},"viewEndpoint":{"face":27,"point":[-1.7036,2.903,121.4951],"actor":[-1.1,0.7427,119.26],"path":7,"step":67,"bodyGapM":2.107463,"sightFrom":[-1.1,1.8427,119.26],"sightTo":[-1.7036,2.903,121.4951],"sightEnd":[-1.2076,2.0318,119.6587],"sightHit":"exchange-node-17926112288212002-76","fraction":0.178357},"sweptFloorBandM2":null,"preview":{"inference":null,"state":"extend","afterCoplanarPeersM2":33.834433,"nativeThresholds":null}},
+  {"source":"native-109497715-draw-0","node":"exchange-node-17926112288212174-110","role":"墙体组合面","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":1,"cameraSamples":0,"samples":31,"beforeGeometry":{"areaM2":41.421007,"strictCoveredM2":35.750673,"nearCoveredM2":35.765801,"nearResidualM2":5.655205},"afterGeometry":{"areaM2":41.421007,"strictCoveredM2":35.750673,"nearCoveredM2":35.765801,"nearResidualM2":5.655205},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[-2.9293,1.0154,100.4255],"actor":[-2.9923,0.9533,100.4242],"path":32,"step":61,"bodyGapM":-0.053865,"sightFrom":[-2.9923,2.0533,100.4242],"sightTo":[-2.9293,1.0154,100.4255],"sightEnd":[-2.9382,1.1626,100.4253],"sightHit":"exchange-node-17926112288212174-110","fraction":0.858108},"cameraWitness":null,"viewEndpoint":{"face":44,"point":[-4.8092,1.8779,100.5428],"actor":[-3.0936,0.993,100.4309],"path":32,"step":65,"bodyGapM":1.419221,"sightFrom":[-3.0936,2.093,100.4309],"sightTo":[-4.8092,1.8779,100.5428],"sightEnd":[-3.6676,2.0211,100.4684],"sightHit":"exchange-node-17926112288212174-110","fraction":0.334554},"sweptFloorBandM2":null},
+  {"source":"native-107608024-draw-0","node":"exchange-node-17926112288212183-112","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":2,"cameraSamples":9,"samples":224,"beforeGeometry":{"areaM2":41.421007,"strictCoveredM2":12.266801,"nearCoveredM2":17.901107,"nearResidualM2":23.5199},"afterGeometry":{"areaM2":41.421007,"strictCoveredM2":13.210764,"nearCoveredM2":18.84507,"nearResidualM2":22.575937},"gainNearM2":0.943963,"addedM2":0.943963,"addedTriangles":11,"confirmedRepresentativeM2":[5.345882,2.6382],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":0,"point":[-2.8,1.0066,95.4816],"actor":[-2.7929,1.0192,95.4689],"path":27,"step":57,"bodyGapM":0.012956,"sightFrom":[-2.7929,2.1192,95.4689],"sightTo":[-2.8,1.0066,95.4816],"sightEnd":[-2.7987,1.2142,95.4793],"sightHit":"exchange-node-17926112288212285-135","fraction":0.813365},"cameraWitness":{"face":20,"point":[-4.4672,6.0435,96.57],"actor":[-3.09,0.9997,95.5812],"path":33,"step":2,"bodyGapM":3.628502,"sightFrom":[-3.09,2.0997,95.5812],"sightTo":[-4.4672,6.0435,96.57],"sightEnd":[-4.4672,6.0435,96.57],"sightHit":"","fraction":1.0,"pivot":[-2.6938,2.1161,95.4691],"desired":[-5.8847,9.1825,97.45],"sphereEnd":[-5.8847,9.1825,97.45],"lens":[-4.5763,6.2849,96.6377],"hit":"","cameraGapM":-0.2},"viewEndpoint":{"face":27,"point":[-6.294,3.926,96.9623],"actor":[-3.09,0.9997,95.5812],"path":33,"step":2,"bodyGapM":3.469313,"sightFrom":[-3.09,2.0997,95.5812],"sightTo":[-6.294,3.926,96.9622],"sightEnd":[-4.3514,2.8187,96.1249],"sightHit":"exchange-node-17926112288212020-80","fraction":0.393704},"sweptFloorBandM2":null,"preview":{"inference":null,"state":"extend","afterCoplanarPeersM2":23.5199,"nativeThresholds":null}},
+  {"source":"native-7069969-draw-0","node":"exchange-node-17926112288212200-116","role":"墙体组合面","beforeReach":"角色与镜头均有触及","afterReach":"角色与镜头均有触及","actorSamples":10,"cameraSamples":22,"samples":144,"beforeGeometry":{"areaM2":13.352057,"strictCoveredM2":0.519183,"nearCoveredM2":0.535014,"nearResidualM2":12.817043},"afterGeometry":{"areaM2":13.352057,"strictCoveredM2":0.519183,"nearCoveredM2":0.535014,"nearResidualM2":12.817043},"gainNearM2":0.0,"addedM2":0.0,"addedTriangles":0,"confirmedRepresentativeM2":[3.594884,3.594884],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":52,"point":[-4.7073,2.0187,119.1954],"actor":[-4.9273,1.9292,119.2359],"path":36,"step":17,"bodyGapM":0.00714,"sightFrom":[-4.9273,3.0292,119.2359],"sightTo":[-4.7073,2.0187,119.1954],"sightEnd":[-4.7073,2.0187,119.1954],"sightHit":"","fraction":1.0},"cameraWitness":{"face":40,"point":[-4.7073,5.9787,119.7049],"actor":[-4.9273,1.9292,119.2359],"path":36,"step":17,"bodyGapM":2.301636,"sightFrom":[-4.9273,3.0292,119.2359],"sightTo":[-4.7073,5.9787,119.7049],"sightEnd":[-4.7073,5.9787,119.7049],"sightHit":"","fraction":1.0,"pivot":[-4.0,2.0934,117.8754],"desired":[-5.3005,9.2372,121.2393],"sphereEnd":[-5.3005,9.2372,121.2393],"lens":[-4.7672,6.3079,119.8599],"hit":"","cameraGapM":-0.199999},"viewEndpoint":{"face":46,"point":[-4.7073,4.9504,121.4931],"actor":[-4.9016,1.8818,119.4336],"path":36,"step":21,"bodyGapM":2.29611,"sightFrom":[-4.9016,2.9818,119.4336],"sightTo":[-4.7073,4.9504,121.4931],"sightEnd":[-4.8682,3.3207,119.7882],"sightHit":"exchange-node-17926112288212002-76","fraction":0.172173},"sweptFloorBandM2":null,"preview":{"inference":"本批无可写整源面；双向球扫和源面代表面积保留。世界空间与局部空间的拒绝计数待验。","state":"unchanged","afterCoplanarPeersM2":12.817043,"nativeThresholds":null}},
+  {"source":"native-23332530-draw-1","node":"exchange-node-17926112288212237-126","role":"地面与低边","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":5,"cameraSamples":0,"samples":17,"beforeGeometry":{"areaM2":16.266369,"strictCoveredM2":12.114603,"nearCoveredM2":12.19703,"nearResidualM2":4.06934},"afterGeometry":{"areaM2":16.266369,"strictCoveredM2":12.114603,"nearCoveredM2":12.19703,"nearResidualM2":4.06934},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":4,"point":[2.6372,1.0161,80.9553],"actor":[2.6026,0.8137,80.9374],"path":37,"step":45,"bodyGapM":-0.19486,"sightFrom":[2.6026,1.9137,80.9374],"sightTo":[2.6372,1.0161,80.9553],"sightEnd":[2.6372,1.0161,80.9553],"sightHit":"","fraction":1.0},"cameraWitness":null,"viewEndpoint":{"face":4,"point":[2.6372,1.0161,80.9553],"actor":[2.6026,0.8137,80.9374],"path":37,"step":45,"bodyGapM":-0.19486,"sightFrom":[2.6026,1.9137,80.9374],"sightTo":[2.6372,1.0161,80.9553],"sightEnd":[2.6372,1.0161,80.9553],"sightHit":"","fraction":1.0},"sweptFloorBandM2":0.62},
+  {"source":"native-83421773-draw-0","node":"exchange-node-17926112288212246-128","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":9,"beforeGeometry":{"areaM2":23.270415,"strictCoveredM2":22.045893,"nearCoveredM2":23.270406,"nearResidualM2":9e-06},"afterGeometry":{"areaM2":23.270415,"strictCoveredM2":22.045893,"nearCoveredM2":23.270406,"nearResidualM2":9e-06},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":18,"point":[-0.8303,0.8833,81.8128],"actor":[-0.8511,0.8986,81.8139],"path":40,"step":17,"bodyGapM":0.016079,"sightFrom":[-0.8511,1.9986,81.8139],"sightTo":[-0.8303,0.8833,81.8128],"sightEnd":[-0.8343,1.0986,81.813],"sightHit":"exchange-node-17926112288212246-128","fraction":0.806952},"sweptFloorBandM2":4.8272},
+  {"source":"native-83421773-draw-1","node":"exchange-node-17926112288212251-129","role":"地面与低边","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":15,"cameraSamples":0,"samples":23,"beforeGeometry":{"areaM2":16.234027,"strictCoveredM2":14.161071,"nearCoveredM2":14.189418,"nearResidualM2":2.044609},"afterGeometry":{"areaM2":16.234027,"strictCoveredM2":14.161071,"nearCoveredM2":14.190781,"nearResidualM2":2.043246},"gainNearM2":0.001363,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[2.6643,1.0161,83.2309],"actor":[2.6537,0.8777,83.1923],"path":41,"step":21,"bodyGapM":-0.133529,"sightFrom":[2.6537,1.9777,83.1923],"sightTo":[2.6643,1.0161,83.2309],"sightEnd":[2.6643,1.0161,83.2309],"sightHit":"","fraction":1.0},"cameraWitness":null,"viewEndpoint":{"face":5,"point":[2.6643,1.0161,83.2309],"actor":[2.6537,0.8777,83.1923],"path":41,"step":21,"bodyGapM":-0.133529,"sightFrom":[2.6537,1.9777,83.1923],"sightTo":[2.6643,1.0161,83.2309],"sightEnd":[2.6643,1.0161,83.2309],"sightHit":"","fraction":1.0},"sweptFloorBandM2":1.968},
+  {"source":"native-33098056-draw-0","node":"exchange-node-17926112288212278-134","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":9,"beforeGeometry":{"areaM2":23.270415,"strictCoveredM2":22.570685,"nearCoveredM2":23.270406,"nearResidualM2":9e-06},"afterGeometry":{"areaM2":23.270415,"strictCoveredM2":22.570685,"nearCoveredM2":23.270406,"nearResidualM2":9e-06},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":18,"point":[-0.8303,0.8833,90.8235],"actor":[-0.8505,0.8988,90.8247],"path":44,"step":17,"bodyGapM":0.016199,"sightFrom":[-0.8505,1.9988,90.8247],"sightTo":[-0.8303,0.8833,90.8235],"sightEnd":[-0.8342,1.0988,90.8238],"sightHit":"exchange-node-17926112288212262-131","fraction":0.806799},"sweptFloorBandM2":5.5308},
+  {"source":"native-119545585-draw-1","node":"exchange-node-17926112288212301-138","role":"地面与低边","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":3,"cameraSamples":0,"samples":15,"beforeGeometry":{"areaM2":16.234027,"strictCoveredM2":16.14814,"nearCoveredM2":16.234026,"nearResidualM2":1e-06},"afterGeometry":{"areaM2":16.234027,"strictCoveredM2":16.14814,"nearCoveredM2":16.234026,"nearResidualM2":1e-06},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[2.9,1.0161,98.451],"actor":[2.8981,1.0161,98.4424],"path":45,"step":43,"bodyGapM":0.00013,"sightFrom":[2.8981,2.1161,98.4424],"sightTo":[2.9,1.0161,98.451],"sightEnd":[2.8997,1.2161,98.4494],"sightHit":"exchange-node-17926112288212301-138","fraction":0.818182},"cameraWitness":null,"viewEndpoint":{"face":5,"point":[2.9,1.0161,98.451],"actor":[2.8981,1.0161,98.4424],"path":45,"step":43,"bodyGapM":0.00013,"sightFrom":[2.8981,2.1161,98.4424],"sightTo":[2.9,1.0161,98.451],"sightEnd":[2.8997,1.2161,98.4494],"sightHit":"exchange-node-17926112288212301-138","fraction":0.818182},"sweptFloorBandM2":2.1568},
+  {"source":"native-61437758-draw-0","node":"exchange-node-17926112288212311-140","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":14,"beforeGeometry":{"areaM2":23.270415,"strictCoveredM2":22.585153,"nearCoveredM2":23.254889,"nearResidualM2":0.015526},"afterGeometry":{"areaM2":23.270415,"strictCoveredM2":22.585153,"nearCoveredM2":23.254889,"nearResidualM2":0.015526},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":1,"point":[1.858,0.7889,108.8246],"actor":[1.5475,0.8987,108.8326],"path":46,"step":31,"bodyGapM":0.214162,"sightFrom":[1.5475,1.9987,108.8326],"sightTo":[1.858,0.7889,108.8246],"sightEnd":[1.7516,1.2037,108.8273],"sightHit":"exchange-node-17926112288212409-161","fraction":0.65714},"sweptFloorBandM2":4.3564},
+  {"source":"native-61437758-draw-1","node":"exchange-node-17926112288212315-141","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":19,"beforeGeometry":{"areaM2":16.234027,"strictCoveredM2":14.158852,"nearCoveredM2":14.243684,"nearResidualM2":1.990343},"afterGeometry":{"areaM2":16.234027,"strictCoveredM2":14.158852,"nearCoveredM2":14.243684,"nearResidualM2":1.990343},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":5,"point":[2.7728,1.0161,105.1986],"actor":[4.3425,1.9813,104.0948],"path":24,"step":41,"bodyGapM":1.998522,"sightFrom":[4.3425,3.0813,104.0948],"sightTo":[2.7728,1.0161,105.1986],"sightEnd":[2.9248,1.216,105.0917],"sightHit":"exchange-node-17926112288212315-141","fraction":0.903178},"sweptFloorBandM2":0.4756},
+  {"source":"native-92383796-draw-1","node":"exchange-node-17926112288212327-144","role":"地面与低边","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":8,"cameraSamples":0,"samples":12,"beforeGeometry":{"areaM2":17.366072,"strictCoveredM2":15.147038,"nearCoveredM2":15.194143,"nearResidualM2":2.17193},"afterGeometry":{"areaM2":17.366072,"strictCoveredM2":15.147038,"nearCoveredM2":15.194143,"nearResidualM2":2.17193},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":5,"point":[2.6218,1.0159,71.5475],"actor":[2.6855,0.9268,71.5477],"path":50,"step":55,"bodyGapM":-0.079757,"sightFrom":[2.6855,2.0268,71.5477],"sightTo":[2.6218,1.0159,71.5475],"sightEnd":[2.6288,1.1284,71.5475],"sightHit":"exchange-node-17926112288212327-144","fraction":0.888697},"cameraWitness":null,"viewEndpoint":{"face":5,"point":[2.6218,1.0159,71.5475],"actor":[2.6855,0.9268,71.5477],"path":50,"step":55,"bodyGapM":-0.079757,"sightFrom":[2.6855,2.0268,71.5477],"sightTo":[2.6218,1.0159,71.5475],"sightEnd":[2.6288,1.1284,71.5475],"sightHit":"exchange-node-17926112288212327-144","fraction":0.888697},"sweptFloorBandM2":1.4896},
+  {"source":"native-90618510-draw-1","node":"exchange-node-17926112288212365-153","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":21,"beforeGeometry":{"areaM2":16.872843,"strictCoveredM2":4.402357,"nearCoveredM2":4.473116,"nearResidualM2":12.399727},"afterGeometry":{"areaM2":16.872843,"strictCoveredM2":4.402357,"nearCoveredM2":4.473116,"nearResidualM2":12.399727},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":4,"point":[-12.7591,1.016,166.3084],"actor":[-4.9016,1.8818,119.4336],"path":36,"step":21,"bodyGapM":47.243046,"sightFrom":[-4.9016,2.9818,119.4336],"sightTo":[-12.7591,1.016,166.3083],"sightEnd":[-4.9493,2.9699,119.7179],"sightHit":"exchange-node-17926112288212002-76","fraction":0.006064},"sweptFloorBandM2":0.0},
+  {"source":"native-17018301-draw-0","node":"exchange-node-17926112288212378-155","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":9,"beforeGeometry":{"areaM2":24.130709,"strictCoveredM2":1.539361,"nearCoveredM2":1.539424,"nearResidualM2":22.591284},"afterGeometry":{"areaM2":24.130709,"strictCoveredM2":1.539361,"nearCoveredM2":1.539424,"nearResidualM2":22.591284},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":4,"point":[-6.1299,0.8988,165.3744],"actor":[-4.9016,1.8818,119.4336],"path":36,"step":21,"bodyGapM":45.675133,"sightFrom":[-4.9016,2.9818,119.4336],"sightTo":[-6.1299,0.8988,165.3744],"sightEnd":[-4.9094,2.9685,119.7257],"sightHit":"exchange-node-17926112288212002-76","fraction":0.006359},"sweptFloorBandM2":0.0},
+  {"source":"native-17018301-draw-1","node":"exchange-node-17926112288212383-156","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":28,"beforeGeometry":{"areaM2":16.872843,"strictCoveredM2":0.531476,"nearCoveredM2":0.54997,"nearResidualM2":16.322873},"afterGeometry":{"areaM2":16.872843,"strictCoveredM2":0.531476,"nearCoveredM2":0.54997,"nearResidualM2":16.322873},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":5,"point":[-3.9547,1.016,166.5971],"actor":[-4.9016,1.8818,119.4336],"path":36,"step":21,"bodyGapM":46.887436,"sightFrom":[-4.9016,2.9818,119.4336],"sightTo":[-3.9547,1.016,166.5971],"sightEnd":[-4.8957,2.9695,119.7287],"sightHit":"exchange-node-17926112288212002-76","fraction":0.006257},"sweptFloorBandM2":0.0},
+  {"source":"native-110118303-draw-0","node":"exchange-node-17926112288212393-158","role":"地面与低边","beforeReach":"本轮未触及","afterReach":"本轮未触及","actorSamples":0,"cameraSamples":0,"samples":8,"beforeGeometry":{"areaM2":107.243375,"strictCoveredM2":106.56883,"nearCoveredM2":107.24283,"nearResidualM2":0.000545},"afterGeometry":{"areaM2":107.243375,"strictCoveredM2":106.56883,"nearCoveredM2":107.24283,"nearResidualM2":0.000545},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":null,"cameraWitness":null,"viewEndpoint":{"face":26,"point":[0.9473,0.6905,63.3845],"actor":[0.9469,0.8985,63.3843],"path":53,"step":19,"bodyGapM":0.207996,"sightFrom":[0.9469,1.9985,63.3843],"sightTo":[0.9473,0.6905,63.3845],"sightEnd":[0.9471,1.0984,63.3844],"sightHit":"exchange-node-17926112288212222-122","fraction":0.688164},"sweptFloorBandM2":8.2676},
+  {"source":"native-120662563-draw-0","node":"exchange-node-17926112288212409-161","role":"地面与低边","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":18,"cameraSamples":0,"samples":71,"beforeGeometry":{"areaM2":36.83406,"strictCoveredM2":32.0979,"nearCoveredM2":32.264894,"nearResidualM2":4.569166},"afterGeometry":{"areaM2":36.83406,"strictCoveredM2":32.0979,"nearCoveredM2":32.315862,"nearResidualM2":4.518198},"gainNearM2":0.050968,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":283,"point":[-1.3731,1.0159,117.8304],"actor":[-1.3488,0.9571,117.8153],"path":55,"step":5,"bodyGapM":-0.057151,"sightFrom":[-1.3488,2.0571,117.8153],"sightTo":[-1.3731,1.0159,117.8304],"sightEnd":[-1.3707,1.1193,117.8289],"sightHit":"exchange-node-17926112288212107-102","fraction":0.900725},"cameraWitness":null,"viewEndpoint":{"face":283,"point":[-1.3731,1.0159,117.8304],"actor":[-1.3488,0.9571,117.8153],"path":55,"step":5,"bodyGapM":-0.057151,"sightFrom":[-1.3488,2.0571,117.8153],"sightTo":[-1.3731,1.0159,117.8304],"sightEnd":[-1.3707,1.1193,117.8289],"sightHit":"exchange-node-17926112288212107-102","fraction":0.900725},"sweptFloorBandM2":5.686},
+  {"source":"native-16786391-draw-0","node":"exchange-node-17926112288212443-168","role":"墙体组合面","beforeReach":"角色有触及","afterReach":"角色有触及","actorSamples":1,"cameraSamples":0,"samples":80,"beforeGeometry":{"areaM2":45.097143,"strictCoveredM2":44.079087,"nearCoveredM2":44.294813,"nearResidualM2":0.80233},"afterGeometry":{"areaM2":45.097143,"strictCoveredM2":44.079087,"nearCoveredM2":44.294813,"nearResidualM2":0.80233},"gainNearM2":0.0,"addedM2":0,"addedTriangles":0,"confirmedRepresentativeM2":[0.0,0.0],"sampleBasis":"批装前余面上的固定样本点","actorWitness":{"face":321,"point":[-3.0667,1.016,109.1798],"actor":[-3.0566,0.9395,109.1663],"path":59,"step":21,"bodyGapM":-0.075869,"sightFrom":[-3.0566,2.0395,109.1663],"sightTo":[-3.0667,1.016,109.1798],"sightEnd":[-3.0662,1.0654,109.1792],"sightHit":"exchange-node-17926112288212443-168","fraction":0.951674},"cameraWitness":null,"viewEndpoint":{"face":321,"point":[-3.0667,1.016,109.1798],"actor":[-3.0566,0.9395,109.1663],"path":59,"step":21,"bodyGapM":-0.075869,"sightFrom":[-3.0566,2.0395,109.1663],"sightTo":[-3.0667,1.016,109.1798],"sightEnd":[-3.0662,1.0654,109.1792],"sightHit":"exchange-node-17926112288212443-168","fraction":0.951674},"sweptFloorBandM2":null}
+ ]
+}

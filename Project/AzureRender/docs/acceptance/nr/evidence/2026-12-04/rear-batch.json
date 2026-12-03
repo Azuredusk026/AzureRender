@@ -2,6 +2,7 @@
  "window": 193,
  "base": "167d904605a1ef2c844d808e9667cb55516c0b09",
  "status": "两块连接面批装、保存、实景通行及投影复核通过。正式交接以冷重开重复应用零改动为前置。",
+ "verifiedHandoff": {"window":200,"receipt":"rear-reach.json","coldReapplyChanges":0,"originalFrames":1640},
  "run": "build/runs/20261204-025754-physics193-rear-batch-36fce6",
  "project": "build/runs/20261204-025754-physics193-rear-batch-36fce6/atrium/playable.azureproject",
  "fallback": "build/runs/20261204-010630-physics175-rear-contact-6a2fd6/atrium/playable.azureproject",
