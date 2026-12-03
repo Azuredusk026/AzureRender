@@ -1,0 +1,83 @@
+{
+  "level": "L1",
+  "baselineCommit": "9ed64f0199cbce927bd8941e521609a446dfd921",
+  "configuration": "Release",
+  "run": "20261203-081647-laevat-face-sdf-persistent-assembly-3cae70",
+  "batch": 3899,
+  "batchSeconds": 119.484,
+  "contracts": [
+    "AzureRender.CharacterRepair",
+    "AzureAssets.TextureContainers"
+  ],
+  "assemblyTestsPassed": 16,
+  "face": {
+    "material": "assets/linear-display-materials/material-8.azurematerial",
+    "parsedClass": "face",
+    "headNode": "Bip001_Head",
+    "nodeIndex": 131,
+    "headBasis": [
+      -1.2556207821560323e-06,
+      2.7855764703915194e-06,
+      -0.9999999999953323,
+      0.999999999999211,
+      -4.4843204444759344e-08,
+      -1.2556209066996796e-06,
+      4.484670207260324e-08,
+      0.9999999999961199,
+      2.7855764142771456e-06
+    ],
+    "maskSampling": "authored-mip",
+    "textureId": "51aead21-b84f-5607-9afe-aa15be857e25",
+    "ddsSha256": "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab",
+    "levelZeroRgbaSha256": "96a20173c6da6ed0a5eb540fdddaf8c78e64487def66de087428499c55197675",
+    "ddsLevels": [
+      256,
+      128,
+      64,
+      32,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "slot": "name:M_actor_laevat_face_01",
+    "materialId": "bb40e191-8bee-50ec-9830-2f6656e3ec3a",
+    "materialSha256": "6823cf3d5ed712a88f45760145af54de00350235807c160747031db19f8d873a",
+    "qualifiedShaderValuesEqual": true,
+    "levelZeroEqualsSourcePng": true
+  },
+  "privateSource": {
+    "root": "assets_private/laevat_skinned/production-assets",
+    "virtualPath": "candidate:/linear-display-materials/face-mask-authored.dds",
+    "sizeBytes": 349672,
+    "sidecarSha256": "1d5187a1ab37b25ffe1b622206ad7942fbac42a4cf6f4ffc77517a48e6a69a45",
+    "referenceRun": "20261203-073007-laevat-character-persistent-material-set-62be1a",
+    "referenceAsset": "project/assets/linear-display-materials/face-mask-authored.dds"
+  },
+  "motion": {
+    "playerSha256": "effeca848c781289368a34f4a56b3992fcddbf4807051438b711d6770454d02b",
+    "frames": 30,
+    "actions": 5,
+    "comparedFrame": 18,
+    "frameSha256": "479be4a8f3a22b3f846759097c69b27670b09c66fd08d7be63bb56b7bdeb6b7e",
+    "remainingBuffers": 0,
+    "remainingImages": 0,
+    "peakMovementSpeed": 3.0,
+    "finalSpeed": 0.0,
+    "peakClipWeights": {
+      "9": 1.0,
+      "7": 0.5905056595802307,
+      "8": 0.6370018720626831
+    },
+    "finalIdleWeight": 0.6927093863487244,
+    "routeSha256": "e5332792ddbf3af19c3bdc54d590c3d6d01369136b71cdeab777431e9892ffb3"
+  },
+  "storage": {
+    "reusedCacheFiles": 821,
+    "reusedCacheBytes": 1432286098,
+    "exclusiveBytesAtStart": 5506736,
+    "exclusiveBytesAtEnd": 7101864,
+    "sharedVulkanCacheGrowthBytes": 0
+  }
+}

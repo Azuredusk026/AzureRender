@@ -1,7 +1,7 @@
 # 莱万汀脸部距离场预制层级
 
 日期为 2026-12-02。验收基线为 `6043689`。
-联合工程可使用九层 DDS 作为距离场几何遮罩。
+联合工程使用九层 DDS 作为距离场几何遮罩。
 DDS 和生产 PNG 的第零层 RGBA 完全一致。
 距离场采样启用 `faceSdf.maskSampling: authored-mip`。
 
@@ -9,21 +9,30 @@ DDS 和生产 PNG 的第零层 RGBA 完全一致。
 
 `$source` 指向受保护的联合可玩工程。
 `$output` 指向新的工程目录。
-`$mask` 指向验收所用 DDS，资源元数据位于同目录。
 
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
+$privateAssets = 'assets_private/laevat_skinned/production-assets'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets
 ```
 
 生产脸部材质读取 `Bip001_Head` 的姿态。
 待机、行走和跑步片段均提供该关节的旋转。
 固定工程使用第 10401 帧的头部参考节点。
-生成时保留各自基底，更新材质遮罩及资源依赖。
+角色材质槽绑定 `candidate:/linear-display-materials/material-8.azurematerial`。
+遮罩与 `.azmeta` 侧车位于私有来源目录的 `candidate/linear-display-materials/`，材质通过纹理 UUID 读取遮罩。
 
 公共模式约束材质版本、采样标记和遮罩索引。
 运行时要求有效的预制层级和线性查表采样器。
 使用规则见[双图脸部距离场](../../runtime/dual-face-sdf.md)。
+
+## 持久资产验收
+
+批次 3899 完成公共角色材质与纹理容器两项测试，以及联合工程 30 帧定步烟测。
+实际动作覆盖待机、步行、冲刺和松键制动。步行片段 7 与跑步片段 8 的峰值权重分别为 59.1% 和 63.7%。
+水平速度达到 3 米/秒，末帧速度为零，待机片段 9 的权重回升至 69.3%。
+实际 DDS 九个层级和第零层 RGBA 与验收输入一致，退出时缓冲和图像分配计数均为零。
+[持久资产与动作收据](evidence/2026-12-03/laevat-face-sdf-persistent-assembly.json)记录私有资产来源、头部基底、片段权重与关键帧摘要。
 
 ## 固定原作机位
 

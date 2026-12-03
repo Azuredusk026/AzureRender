@@ -12,7 +12,8 @@
 
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials
+$privateAssets = 'assets_private/laevat_skinned/production-assets'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets
 ```
 
 批次 3781 的回放输出与同条件对照共用场景、资产和机位。

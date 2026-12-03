@@ -110,6 +110,35 @@ class ClothDepthAssemblyTests(unittest.TestCase):
                 prepare(source, root / "output", material_source=root / "materials")
             self.assertFalse((root / "output").exists())
 
+    def test_private_asset_sources_publish_complete_pairs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            relative = Path("linear-display-materials/textures/mask.dds")
+            private_asset = root / "private/candidate" / relative
+            private_asset.parent.mkdir(parents=True)
+            private_asset.write_bytes(b"DDS fixture payload")
+            private_asset.with_suffix(".dds.azmeta").write_bytes(b'{"schemaVersion": 1}')
+
+            project = prepare(source, root / "output", asset_source=root / "private")
+
+            staged = project.parent / "assets" / relative
+            self.assertEqual(staged.read_bytes(), private_asset.read_bytes())
+            self.assertEqual(staged.with_suffix(".dds.azmeta").read_bytes(), b'{"schemaVersion": 1}')
+            self.assertFalse((source.parent / "assets" / relative).exists())
+
+    def test_missing_private_asset_sidecar_does_not_publish(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            private_asset = root / "private/candidate/mask.dds"
+            private_asset.parent.mkdir(parents=True)
+            private_asset.write_bytes(b"DDS fixture payload")
+
+            with self.assertRaisesRegex(ValueError, "Missing asset sidecar"):
+                prepare(source, root / "output", asset_source=root / "private")
+            self.assertFalse((root / "output").exists())
+
     def test_production_assembly_recovers_from_transient_publication_lock(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -129,38 +158,6 @@ class ClothDepthAssemblyTests(unittest.TestCase):
             with patch.object(Path, "rename", rename_once_locked):
                 published = prepare(source, root / "output", cloth_depth=True)
             self.assertTrue(published.is_file())
-
-
-class FaceMaskAssemblyTests(unittest.TestCase):
-    def setUp(self):
-        self.source_mask = "f904c6bc-9ff0-5a74-b848-3641dbd12e77"
-        self.authored_mask = "51aead21-b84f-5607-9afe-aa15be857e25"
-        self.face = {"schemaVersion": 2, "headNode": "Bip001_Head",
-                     "headBasis": [0, 0, -1, 1, 0, 0, 0, 1, 0], "maskTexture": 2}
-        self.material = {"name": "M_actor_laevat_face_01", "extras": {
-            "azureRenderMaterial": {"schemaVersion": 2, "class": "face", "faceSdf": self.face}}}
-        self.document = {"schemaVersion": 3, "typeId": "azure.profile",
-                         "surface": {"materials": [self.material]}, "textures": {
-                             "2": {"asset": self.source_mask, "usage": "linear"}}}
-        self.metadata = {"schemaVersion": 1, "id": "bb40e191-8bee-50ec-9830-2f6656e3ec3a",
-                         "dependencies": ["another-texture", self.source_mask]}
-
-    def test_face_mask_updates_only_selected_texture_and_dependency(self):
-        from prepare_atrium_controls import apply_face_mask_sampling
-
-        original_face = copy.deepcopy(self.face)
-        apply_face_mask_sampling(self.document, self.metadata, "Bip001_Head")
-        self.assertEqual(self.face, {**original_face, "maskSampling": "authored-mip"})
-        self.assertEqual(self.document["textures"]["2"], {"asset": self.authored_mask, "usage": "linear"})
-        self.assertEqual(self.metadata["dependencies"], ["another-texture", self.authored_mask])
-
-    def test_face_mask_rejects_different_head_binding_without_mutation(self):
-        from prepare_atrium_controls import apply_face_mask_sampling
-
-        original = copy.deepcopy((self.document, self.metadata))
-        with self.assertRaisesRegex(ValueError, "脸部距离场材质"):
-            apply_face_mask_sampling(self.document, self.metadata, "different-head")
-        self.assertEqual((self.document, self.metadata), original)
 
 
 class BodyBaseColorAssemblyTests(unittest.TestCase):

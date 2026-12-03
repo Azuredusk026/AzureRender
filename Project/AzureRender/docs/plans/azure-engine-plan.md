@@ -869,7 +869,7 @@ KK、脸部阴影和色带具有非零的原生区域响应。
 莱万汀[蒙皮发影](../acceptance/nr/laevat-skinned-hair-depth.md)使用场景材质槽，通过联合工程的绑定及随动保护检查。
 原作画质继续按固定局部与动态参考验收。
 
-莱万汀[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)进入联合工程生成入口。
+莱万汀[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)由持久脸部材质引用，联合工程从私有资产源安装 DDS 与侧车。
 第 10401 帧的两个嘴角观察点通过局部改善检查。
 实际近距转镜通过输入、状态和资源释放回归。
 

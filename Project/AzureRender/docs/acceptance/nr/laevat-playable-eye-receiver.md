@@ -9,11 +9,11 @@
 
 `$source` 指向受保护的联合可玩工程。
 `$output` 指向独立生成目录。
-`$mask` 指向已验收的脸部遮罩 DDS。
 
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --face-mask-mips $mask
+$privateAssets = 'assets_private/laevat_skinned/production-assets'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets
 ```
 
 持久眼周材质位于 `candidate:/linear-display-materials/material-7.azurematerial`。

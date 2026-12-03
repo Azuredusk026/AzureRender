@@ -15,8 +15,9 @@ $inputs = 'D:/Projects/FYP/Project/AzureRender/build/runs'
 $source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-playable/playable.azureproject"
 $project = "$run/production-project/playable.azureproject"
 $materials = 'examples/endfield-atrium/production-materials'
+$privateAssets = 'assets_private/laevat_skinned/production-assets'
 if (!(Test-Path $project)) {
-    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials
+    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials --asset-source $privateAssets
 }
 $player = python D:/Projects/FYP-coordination/tools/active_release.py player
 & $player --project $project
@@ -107,7 +108,7 @@ python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 使用含完整中庭资产的工程作为输入，运行下列命令生成带校准物流箱的第三人称项目。
 
 ```powershell
-python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
+python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --asset-source $privateAssets --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
 & $player --project (Join-Path $output playable.azureproject)
 ```
 
@@ -119,8 +120,7 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --materi
 两次播放器构建的第 20 帧差异为 89 个像素，最大差量为 2 色阶，差量归因待定。
 材质集的关卡、纹理绑定与真实画面见[联合验收收据](../acceptance/nr/evidence/2026-12-03/laevat-character-persistent-material-set.json)。
 
-`--face-mask-mips` 选择莱万汀脸部遮罩的预制层级。
-资源及头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
+`--asset-source` 按同一挂载结构安装私有资产及其 `.azmeta` 侧车。脸部材质通过纹理 UUID 读取九级 DDS，头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
 
 ## 后向通道地面
 

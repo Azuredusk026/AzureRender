@@ -15,9 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fit_captured_emitter_phase import make_patch, unique
 
 
-FACE_MATERIAL_ID = "bb40e191-8bee-50ec-9830-2f6656e3ec3a"
-FACE_MASK_LEVEL_ZERO_ID = "f904c6bc-9ff0-5a74-b848-3641dbd12e77"
-FACE_MASK_AUTHORED_ID = "51aead21-b84f-5607-9afe-aa15be857e25"
 HAIR_SHADOW_MATERIAL_ID = "033cb597-27a2-515e-9be9-471d50743988"
 HAIR_SHADOW_MODEL = "hero-idle-opaque-overlays.glb"
 HAIR_SHADOW_MODEL_SHA256 = "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67"
@@ -158,65 +155,6 @@ def cloth_depth_material(source, scene, mounts):
     return relative, document
 
 
-def read_qualified_face_mask(path):
-    payload = path.read_bytes()
-    metadata = path.with_suffix(".dds.azmeta").read_bytes()
-    if (hashlib.sha256(payload).hexdigest() != "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab" or
-            hashlib.sha256(metadata).hexdigest() != "1d5187a1ab37b25ffe1b622206ad7942fbac42a4cf6f4ffc77517a48e6a69a45"):
-        raise ValueError("脸部遮罩须使用已核验的九层 DDS 及其资源元数据")
-    return payload, metadata
-
-
-def apply_face_mask_sampling(document, metadata, head_node):
-    """Bind the qualified mip chain while preserving the pose-specific basis."""
-    materials = document.get("surface", {}).get("materials", [])
-    if (metadata.get("id") != FACE_MATERIAL_ID or document.get("typeId") != "azure.profile" or
-            document.get("schemaVersion") != 3 or len(materials) != 1):
-        raise ValueError("脸部距离场材质身份与联合工程不符")
-
-    material = materials[0]
-    profile = material.get("extras", {}).get("azureRenderMaterial", {})
-    sdf = profile.get("faceSdf", {})
-    textures = document.get("textures", {})
-    binding = textures.get(str(sdf.get("maskTexture")), {})
-    dependencies = metadata.get("dependencies", [])
-    if (material.get("name") != "M_actor_laevat_face_01" or profile.get("class") != "face" or
-            sdf.get("schemaVersion") != 2 or sdf.get("headNode") != head_node or
-            len(sdf.get("headBasis", [])) != 9 or "maskSampling" in sdf or
-            binding.get("asset") != FACE_MASK_LEVEL_ZERO_ID or binding.get("usage") != "linear" or
-            sum(texture.get("asset") == FACE_MASK_LEVEL_ZERO_ID for texture in textures.values()) != 1 or
-            dependencies.count(FACE_MASK_LEVEL_ZERO_ID) != 1 or FACE_MASK_AUTHORED_ID in dependencies):
-        raise ValueError("脸部距离场材质的遮罩或头部绑定与已验收输入不符")
-
-    sdf["maskSampling"] = "authored-mip"
-    binding["asset"] = FACE_MASK_AUTHORED_ID
-    dependencies[dependencies.index(FACE_MASK_LEVEL_ZERO_ID)] = FACE_MASK_AUTHORED_ID
-
-
-def face_mask_assets(source, scene, mounts, authored_mask):
-    _, hero = unique(scene["nodes"], "id", "hero")
-    if (hero.get("materialSlots", {}).get("name:M_actor_laevat_face_01") != FACE_MATERIAL_ID or
-            "candidate" not in mounts or "character" not in mounts):
-        raise ValueError("脸部距离场材质绑定与联合工程不符")
-    level_zero = source / mounts["character"] / "restored-images/image-21.png"
-    if hashlib.sha256(level_zero.read_bytes()).hexdigest() != "db38cc2209f2069080dbf0f8f324f5b12ee370337a64225b84a2e31b01a97689":
-        raise ValueError("正式脸部遮罩和预制层级的第零层须使用已核验的内容")
-
-    material = Path(mounts["candidate"]) / "linear-display-materials/material-8.azurematerial"
-    material_metadata = material.with_suffix(".azurematerial.azmeta")
-    new_mask = material.with_name("face-mask-authored.dds")
-    new_mask_metadata = new_mask.with_suffix(".dds.azmeta")
-    if (source / new_mask).exists() or (source / new_mask_metadata).exists():
-        raise FileExistsError(source / new_mask)
-    document = json.loads((source / material).read_bytes())
-    metadata = json.loads((source / material_metadata).read_bytes())
-    apply_face_mask_sampling(document, metadata, "Bip001_Head")
-    payload, texture_metadata = read_qualified_face_mask(authored_mask)
-    return {material: (json.dumps(document, ensure_ascii=False) + "\n").encode(),
-            material_metadata: (json.dumps(metadata, ensure_ascii=False) + "\n").encode(),
-            new_mask: payload, new_mask_metadata: texture_metadata}
-
-
 def configure_rail_contact(project, mounts, scene):
     """Extend the atrium rail's lower collision surface and fit the camera probe."""
     _, railing = unique(scene["nodes"], "id", "native-railing-collision")
@@ -337,28 +275,32 @@ def hair_shadow_asset(source, scene, mounts):
     return relative, payload
 
 
-def read_material_source(directory, mounts):
-    """Read complete material assets addressed by their project mount paths."""
+def read_asset_source(directory, mounts, *, materials_only=False):
+    """Read asset and sidecar pairs addressed by project mount paths."""
     directory = directory.resolve(strict=True)
+    kind = "material" if materials_only else "asset"
+    pattern = "*.azurematerial" if materials_only else "*"
     updates = {}
-    for asset in sorted(directory.rglob("*.azurematerial")):
+    for asset in sorted(directory.rglob(pattern)):
+        if not asset.is_file() or asset.suffix == ".azmeta":
+            continue
         mount, *relative = asset.relative_to(directory).parts
         if mount not in mounts or not relative:
-            raise ValueError(f"Material source requires a project mount directory: {asset}")
-        sidecar = asset.with_suffix(".azurematerial.azmeta")
+            raise ValueError(f"Source requires a project mount directory: {asset}")
+        sidecar = asset.with_name(asset.name + ".azmeta")
         if not sidecar.is_file():
-            raise ValueError(f"Missing material sidecar: {sidecar}")
+            raise ValueError(f"Missing {kind} sidecar: {sidecar}")
         target = Path(mounts[mount], *relative)
         updates[target] = asset.read_bytes()
-        updates[target.with_suffix(".azurematerial.azmeta")] = sidecar.read_bytes()
+        updates[target.with_name(target.name + ".azmeta")] = sidecar.read_bytes()
     if not updates:
-        raise ValueError(f"No material assets in source: {directory}")
+        raise ValueError(f"No {kind} files in source: {directory}")
     return updates
 
 
 def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear_wall=False, cloth_depth=False,
-            face_mask_mips=None, rail_contact=False, hair_shadow_depth=False, body_base_color=False,
-            portal_pillars=False, material_source=None):
+            rail_contact=False, hair_shadow_depth=False, body_base_color=False,
+            portal_pillars=False, material_source=None, asset_source=None):
     source = source.resolve(strict=True)
     destination = destination.resolve()
     if destination.is_relative_to(source.parent):
@@ -398,20 +340,20 @@ def prepare(source, destination, logistics_patch=None, *, rear_floor=False, rear
     if cloth_depth:
         path, document = cloth_depth_material(source.parent, scene, mounts)
         asset_updates[path] = (json.dumps(document, ensure_ascii=False) + os.linesep).encode()
-    if face_mask_mips is not None:
-        asset_updates.update(face_mask_assets(source.parent, scene, mounts, face_mask_mips))
     if hair_shadow_depth:
         path, payload = hair_shadow_asset(source.parent, scene, mounts)
         asset_updates[path] = payload
     if body_base_color:
         path, payload = body_base_material(source.parent, scene, mounts)
         asset_updates[path] = payload
-    if material_source is not None:
-        materials = read_material_source(material_source, mounts)
-        conflicts = asset_updates.keys() & materials.keys()
+    for directory, materials_only in ((material_source, True), (asset_source, False)):
+        if directory is None:
+            continue
+        assets = read_asset_source(directory, mounts, materials_only=materials_only)
+        conflicts = asset_updates.keys() & assets.keys()
         if conflicts:
             raise ValueError(f"Multiple sources for staged asset: {min(conflicts)}")
-        asset_updates.update(materials)
+        asset_updates.update(assets)
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     # The published project appears only after every mount has been copied.
@@ -460,14 +402,14 @@ if __name__ == "__main__":
     parser.add_argument("--rear-wall", action="store_true", help="Install the rear portal wall collider")
     parser.add_argument("--portal-pillars", action="store_true", help="Install the atrium portal pillar surfaces")
     parser.add_argument("--cloth-depth", action="store_true", help="Enable the qualified transparent fabric depth policy")
-    parser.add_argument("--face-mask-mips", type=Path, help="Use the qualified DDS face mask and its .azmeta sidecar")
     parser.add_argument("--rail-contact", action="store_true", help="Install the atrium rail collision profile")
     parser.add_argument("--hair-shadow-depth", action="store_true", help="Use the qualified skinned hair shadow depth profile")
     parser.add_argument("--body-base-color", action="store_true", help="Use the qualified source tint for the playable character skin")
     parser.add_argument("--material-source", type=Path, help="Directory of complete materials grouped by project mount")
+    parser.add_argument("--asset-source", type=Path, help="Directory of assets and sidecars grouped by project mount")
     args = parser.parse_args()
     print(prepare(args.source, args.destination, args.logistics_patch, rear_floor=args.rear_floor,
-                  rear_wall=args.rear_wall, cloth_depth=args.cloth_depth, face_mask_mips=args.face_mask_mips,
+                  rear_wall=args.rear_wall, cloth_depth=args.cloth_depth,
                   rail_contact=args.rail_contact, hair_shadow_depth=args.hair_shadow_depth,
                   body_base_color=args.body_base_color, portal_pillars=args.portal_pillars,
-                  material_source=args.material_source))
+                  material_source=args.material_source, asset_source=args.asset_source))

@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 3,
+  "typeId": "azure.profile",
+  "parameters": {},
+  "textures": {
+    "0": {
+      "asset": "c87fcdc1-aab9-5231-8a6e-3753d2639d7d",
+      "usage": "linear"
+    },
+    "1": {
+      "asset": "86910487-8abe-5754-b4d6-959c380b4f4e",
+      "usage": "linear"
+    },
+    "2": {
+      "asset": "51aead21-b84f-5607-9afe-aa15be857e25",
+      "usage": "linear"
+    },
+    "3": {
+      "asset": "b7d986c1-408a-520d-a33a-228c3fb92ca9",
+      "usage": "linear"
+    },
+    "4": {
+      "asset": "2090db99-d6df-5267-a796-a242d6e051e5",
+      "usage": "linear"
+    }
+  },
+  "surface": {
+    "asset": {
+      "version": "2.0"
+    },
+    "materials": [
+      {
+        "alphaMode": "OPAQUE",
+        "doubleSided": true,
+        "name": "M_actor_laevat_face_01",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 1,
+          "baseColorFactor": [
+            0.98,
+            0.93,
+            0.89,
+            1
+          ]
+        },
+        "extras": {
+          "nativeOpaqueSource": {
+            "source": "CAB-857c2a7da1a12d7185ddffbe85d07b99",
+            "path_id": -8531131173286331691,
+            "type": "Material",
+            "name": "M_actor_laevat_face_01"
+          },
+          "azureRenderMaterial": {
+            "schemaVersion": 2,
+            "class": "face",
+            "features": [
+              "face-sdf-eligible",
+              "silhouette-outline",
+              "stylized-shadow",
+              "geometry-shadow"
+            ],
+            "faceSdf": {
+              "schemaVersion": 2,
+              "texture": 1,
+              "maskTexture": 2,
+              "rampTexture": 3,
+              "texCoord": 0,
+              "headNode": "Bip001_Head",
+              "headBasis": [
+                -1.2556207821560323e-06,
+                2.7855764703915194e-06,
+                -0.9999999999953323,
+                0.999999999999211,
+                -4.4843204444759344e-08,
+                -1.2556209066996796e-06,
+                4.484670207260324e-08,
+                0.9999999999961199,
+                2.7855764142771456e-06
+              ],
+              "lightAdjustment": [
+                0,
+                0,
+                0
+              ],
+              "maskSampling": "authored-mip"
+            },
+            "shadowColorLut": {
+              "schemaVersion": 1,
+              "texture": 4,
+              "flipV": true
+            },
+            "nprDiffuse": {
+              "schemaVersion": 1,
+              "shadowScale": 0.550000011920929,
+              "lightingInputs": "host-scene-radiance",
+              "shadowMask": "style-mask-gb",
+              "baseAo": "albedo-alpha",
+              "indirectNormal": "face-frame-radial-horizontal",
+              "lighting": {
+                "schemaVersion": 1,
+                "ambientColor": [
+                  1.1870100498199463,
+                  0.9272286891937256,
+                  0.8129898905754089
+                ],
+                "mainColor": [
+                  1.0,
+                  0.926181972026825,
+                  0.8666666746139526
+                ]
+              },
+              "rimResponse": "face-masked"
+            },
+            "radianceScale": 0.25,
+            "displayTransform": "linear"
+          },
+          "nativeCharacterProfileSource": {
+            "material": {
+              "source": "CAB-857c2a7da1a12d7185ddffbe85d07b99",
+              "path_id": -8531131173286331691,
+              "type": "Material",
+              "name": "M_actor_laevat_face_01"
+            },
+            "floats": {
+              "_AdvancedOption": 0,
+              "_Albedo": 0,
+              "_AlphaClip": 0,
+              "_AlphaClipThreshold": 0.5,
+              "_AlphaDstBlend": 0,
+              "_AlphaPremultiply": 0,
+              "_AlphaSrcBlend": 1,
+              "_AvatarCustomizeEnable": 0,
+              "_BackFaceNormalFlip": 0,
+              "_BlendMode": 0,
+              "_BumpScale": 1,
+              "_ColorAdjustmentBrightness": 1,
+              "_ColorAdjustmentContrast": 1,
+              "_ColorAdjustmentRimIntensity": 4,
+              "_ColorAdjustmentRimWidth": 0.35,
+              "_ColorAdjustmentSaturation": 1,
+              "_Cull": 2,
+              "_CutOffPosY": 0,
+              "_DissolveEdgeSharp": 0,
+              "_DissolveEmissiveEdge": 0,
+              "_DissolveScheduleOffset": 0,
+              "_DissolveUVSet": 0,
+              "_DissolveUseViewUV": 0,
+              "_DstBlend": 0,
+              "_EmissionBrightness": 1,
+              "_EmotionBlend": 0,
+              "_EmotionIndex": 0,
+              "_EnableAlphaTest": 0,
+              "_EnableDither": 0,
+              "_EnableOutline": 1,
+              "_EnableOutlineMask": 1,
+              "_EnableVFXColorAdjustment": 0,
+              "_FaceDecalBrightnessMask": 0.7,
+              "_FaceDecalCenterX": 0,
+              "_FaceDecalCenterY": 0,
+              "_FaceDecalInvertX": 0,
+              "_FaceDecalInvertY": 0,
+              "_FaceDecalMirrorMode": 0,
+              "_FaceDecalMirrorSplit": 0.5,
+              "_FaceDecalRotation": 0,
+              "_FaceDecalSize": 0.2,
+              "_FaceHighlightMap": 1,
+              "_FaceRimOffScale": 1,
+              "_MVDstBlend": 0,
+              "_MVSrcBlend": 1,
+              "_Metallic": 0,
+              "_Outline": 0,
+              "_OutlineAverageNormal": 1,
+              "_OutlineColorBrightness": 0.5,
+              "_OutlineColorSaturation": 1.5,
+              "_OutlineOffsetZ": 0.08,
+              "_OutlineTransparent": 0,
+              "_OutlineWidth": 0.5,
+              "_OutlineZTest": 4,
+              "_PBRInput": 0,
+              "_QueueOffset": 0,
+              "_ResponsiveTransparency": 0,
+              "_ShadowColorBrightness": 0.55,
+              "_ShadowColorInput": 1,
+              "_ShadowColorSaturation": 1.2,
+              "_SkinRimOff": 1,
+              "_SkinRimOffScale": 0.7,
+              "_Smoothness": 0,
+              "_Specular": 0.454,
+              "_SrcBlend": 1,
+              "_SurfaceType": 0,
+              "_TransparentDepthWrite": 1,
+              "_TransparentSortPriority": 0,
+              "_UseBumpMap": 0,
+              "_UseCutOff": 0,
+              "_UseDiffRampMap": 1,
+              "_UseDissolve": 0,
+              "_UseEmission": 0,
+              "_UseEmotionMap": 1,
+              "_UseSDFLightmap": 1,
+              "_UseShadowLutTex": 1,
+              "_UseSpecRampMap": 0,
+              "_ZTest": 3,
+              "_ZWrite": 1,
+              "_characterRenderQueue": 2000
+            },
+            "colors": {
+              "_BaseColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "_ColorAdjustmentColorBlend": [
+                1,
+                1,
+                1,
+                0
+              ],
+              "_ColorAdjustmentRimColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "_CutOffDirection": [
+                0,
+                1,
+                0,
+                0
+              ],
+              "_DissolveEmissiveColor": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "_DissolveUVSpeed": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "_EmissionColor": [
+                0,
+                0,
+                0,
+                1
+              ],
+              "_FaceDecalTintColor": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "_HighlightMapVector": [
+                0.03,
+                0,
+                0,
+                0
+              ],
+              "_SDFRimColor": [
+                0.6509804,
+                0.3882353,
+                0.40784314,
+                1
+              ]
+            },
+            "keywords": [
+              "_DIFF_RAMP_ON",
+              "_EMOTION_MAP",
+              "_HIGHLIGHT_MAP",
+              "_OUTLINE_MASK",
+              "_SDFLIGHTMAP",
+              "_SHADOW_LUT_TEX"
+            ]
+          },
+          "nativeIndirectNormalSource": {
+            "sourceProgram": 117,
+            "frameContract": "declared-animated-head-node",
+            "headNode": "Bip001_Head",
+            "nativeReservedFrameIdentityVerified": false,
+            "scope": "source-radial-formula-with-host-authored-head-frame"
+          }
+        }
+      }
+    ],
+    "textures": [
+      {
+        "sampler": 0,
+        "source": 0
+      },
+      {
+        "source": 1
+      },
+      {
+        "source": 2
+      },
+      {
+        "source": 3
+      },
+      {
+        "source": 4
+      }
+    ],
+    "samplers": [
+      {
+        "magFilter": 9729,
+        "minFilter": 9987
+      },
+      {
+        "wrapS": 10497,
+        "wrapT": 10497,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9985
+      },
+      {
+        "wrapS": 33071,
+        "wrapT": 33071,
+        "magFilter": 9729,
+        "minFilter": 9729
+      }
+    ],
+    "nodes": [
+      {
+        "name": "Bip001_Head"
+      }
+    ]
+  }
+}
