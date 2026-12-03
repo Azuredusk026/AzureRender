@@ -1,0 +1,433 @@
+{
+  "window": 117,
+  "batch": 4019,
+  "dispatchSeconds": 485.172,
+  "limitSeconds": 540,
+  "fixture": {
+    "name": "AzureEngine.ProjectedSurfaceGpu",
+    "priorSkinnedResult": "build/runs/20261103-234012-character-reference-stages-5abe6c/projected-surface-gpu-skinned/summary.json",
+    "priorStatus": "passed"
+  },
+  "run": "20261203-144616-laevat-cloth02-formal-pair-a610a9",
+  "frozenProgramBatch": 3985,
+  "formalControlBatch": 4001,
+  "previousBatches": [
+    3987,
+    4002
+  ],
+  "formalLevelSHA256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+  "originalMaterialSlots": 14,
+  "candidateModel": {
+    "slot": "cloth-02-lit-outline",
+    "baseSlot": "name:M_actor_laevat_cloth_02",
+    "triangleCount": 20641,
+    "nativeTriangleCount": 20645,
+    "originalNodes": 327,
+    "originalAnimations": 10,
+    "originalGeometryPayloadSha256": "a0f516a852b0e831d8395e279d1a58fb553d49e15254f871b845edd5d969759c",
+    "reversedIndexSha256": "6180408d1062b4203bf8c8f9e5ffe3bee641caeb4931c3aa86e9b76725080af9",
+    "normalizedProjectionProfile": {
+      "schemaVersion": 1,
+      "mode": "view-scaled",
+      "width": 0.6,
+      "minimumPixels": 0.5,
+      "depthOffset": 0,
+      "normalSource": "tangent-uv1",
+      "color": [
+        0.018,
+        0.028,
+        0.042
+      ],
+      "coverage": "depth-tested",
+      "target": "surface"
+    },
+    "sourceModelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "authoredModelSHA256": "d56b2460179ef820c9f2b0ca5871d923f8f329886e02af3b4c7313ae0276f626",
+    "sourceAssetUUID": "a6feb8f6-b2de-4111-b099-1ef6f9c5e735",
+    "sourceAlbedoSHA256": "28fb686ce781ae7647550ae8c67dbddccf723bbd2f01433f9eef6054e6f3a34c"
+  },
+  "historicalSkinnedProjection": {
+    "batch": 3836,
+    "modelSHA256": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+    "matchingStreams": [
+      "POSITION",
+      "NORMAL",
+      "TANGENT",
+      "TEXCOORD_0",
+      "TEXCOORD_1",
+      "TEXCOORD_2",
+      "JOINTS_0",
+      "WEIGHTS_0",
+      "indices"
+    ],
+    "effectiveMaterialIdentical": true,
+    "rampSHA256": "ff12009a3f80f1542591d90ec301b09eaadb752aed10d4206e26936dfe6f9685"
+  },
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderModuleCount": 1015,
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "width": 960,
+  "height": 540,
+  "simulationHz": 60,
+  "arms": {
+    "baseline": {
+      "elapsedSeconds": 109.125,
+      "firstFrameReadbackSeconds": 102.336,
+      "pipelineLoaded": 72762338,
+      "requests": 665,
+      "hits": 665,
+      "feedback": 665,
+      "sceneStagesMs": {
+        "CPU preparation": 43064.7885,
+        "shared textures": 364.1906,
+        "buffers": 99.9079,
+        "skinning": 3.1625,
+        "descriptors": 31.0904,
+        "pipelines": 632.6382
+      },
+      "gpu": {
+        "samples": 30,
+        "totalP50Ms": 8.87288,
+        "totalP95Ms": 125.130848,
+        "totalAverageMs": 21.00439,
+        "snapshotRasterizationSamples": 1,
+        "outlineProjectionMaterials": 766,
+        "sceneTriangles": 625981
+      },
+      "liveBuffersAfterUnload": 0,
+      "liveImagesAfterUnload": 0
+    },
+    "candidate": {
+      "elapsedSeconds": 363.938,
+      "firstFrameReadbackSeconds": 356.883,
+      "pipelineLoaded": 72762338,
+      "requests": 705,
+      "hits": 547,
+      "feedback": 705,
+      "sceneStagesMs": {
+        "CPU preparation": 43884.6329,
+        "shared textures": 391.14,
+        "buffers": 104.4301,
+        "skinning": 4.2257,
+        "descriptors": 35.4401,
+        "pipelines": 266023.9133
+      },
+      "gpu": {
+        "samples": 30,
+        "totalP50Ms": 8.861552,
+        "totalP95Ms": 121.176579,
+        "totalAverageMs": 21.079539,
+        "snapshotRasterizationSamples": 1,
+        "outlineProjectionMaterials": 767,
+        "sceneTriangles": 646622
+      },
+      "liveBuffersAfterUnload": 0,
+      "liveImagesAfterUnload": 0
+    }
+  },
+  "poseAndCameraComparison": {
+    "frames": 30,
+    "actions": 5,
+    "posesAndViewsExact": true,
+    "clips": [
+      7,
+      8,
+      9
+    ],
+    "groundedFrames": 29,
+    "images": {
+      "1": {
+        "changed": 2165,
+        "peak": 126,
+        "bounds": [
+          381,
+          250,
+          524,
+          462
+        ],
+        "frameSHA256": [
+          "8630be69fe300b69b3f11d5e64419dbaca26917b8cbf89bdabdf6316b2f4a400",
+          "38bdfb4f2b372c275924c596bc0a59552b5ceeacd3f29f33c7b67b2df2364704"
+        ]
+      },
+      "10": {
+        "changed": 1967,
+        "peak": 74,
+        "bounds": [
+          373,
+          276,
+          563,
+          462
+        ],
+        "frameSHA256": [
+          "d19e6e43f66798e0bb4925e9b02cdb55a627c24115299dded3a9a9115a3a1259",
+          "2fa703c6e065004c54f5fa4efb3f4f7ff1baa6cb8f4462acc23bfbe72914cfc9"
+        ]
+      },
+      "18": {
+        "changed": 1875,
+        "peak": 114,
+        "bounds": [
+          397,
+          280,
+          574,
+          473
+        ],
+        "frameSHA256": [
+          "fedec210f9315d290fabaecf9167a4c1d4371c4da35c1f8a8b56540d76981a75",
+          "462eb132fb61c9a5139545baeb99bb0252cefb470b9a7145611c0577bf03d9e6"
+        ]
+      },
+      "27": {
+        "changed": 2376,
+        "peak": 74,
+        "bounds": [
+          374,
+          270,
+          559,
+          473
+        ],
+        "frameSHA256": [
+          "1c064930acb272b08443b2e6b88f85c8ad65962ef26d5574f121d6f6dd822dd0",
+          "e4a6a206fae45351e1da61aa061b7bc36c3cd8faa3d78cbdec0e1d3fd76632ad"
+        ]
+      }
+    }
+  },
+  "fixedSourceComparison": {
+    "retainedBatch": 3972,
+    "rawReferenceFrame": 10401,
+    "ssim": 0.9646756513416272,
+    "lumaRelativeError": 0.015392398494905807,
+    "peakChannelError": 127,
+    "regionPixels": 118661,
+    "frameSHA256": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+    "scope": "Existing qualified fixed projected input; current authored skinned copy is tested in the real role closure"
+  },
+  "gates": {
+    "candidatePromoted": false,
+    "fixedRegionHistorical": {
+      "minimumSSIM": 0.95,
+      "maximumLumaRelativeError": 0.1,
+      "referenceFrame": 10401,
+      "frameScope": "same native fixed camera and pose, earlier standard projected input"
+    },
+    "dynamicProtection": {
+      "method": "software projection of runtime skin samples and world camera, eroded geometry interiors excluding the expanded cloth two footprint; layered visibility remains unclassified",
+      "cloth3Identity": "unchanged existing material and blendDepth, independent visible protection not established in these four frames",
+      "frame18PotentialSkinEdge": [
+        {
+          "pixel": [
+            538,
+            377
+          ],
+          "baseline": [
+            28,
+            31,
+            36
+          ],
+          "candidate": [
+            28,
+            30,
+            33
+          ]
+        },
+        {
+          "pixel": [
+            539,
+            387
+          ],
+          "baseline": [
+            32,
+            39,
+            46
+          ],
+          "candidate": [
+            32,
+            38,
+            45
+          ]
+        },
+        {
+          "pixel": [
+            539,
+            391
+          ],
+          "baseline": [
+            35,
+            44,
+            54
+          ],
+          "candidate": [
+            34,
+            41,
+            50
+          ]
+        }
+      ]
+    }
+  },
+  "protectedGeometrySamples": {
+    "1": {
+      "pixels": {
+        "all": 2165,
+        "cloth2Envelope": 2165,
+        "offEnvelope": 0,
+        "offEnvelopePeak": 0,
+        "offEnvelopeGt1": 0,
+        "offEnvelopeGt8": 0
+      },
+      "skin": {
+        "uncoveredInterior": 2374,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "eyeFace": {
+        "uncoveredInterior": 619,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "hair": {
+        "uncoveredInterior": 1723,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "cloth3ExclusiveSamples": 0,
+      "cloth3FootprintOverlapChanged": 442
+    },
+    "10": {
+      "pixels": {
+        "all": 1967,
+        "cloth2Envelope": 1885,
+        "offEnvelope": 82,
+        "offEnvelopePeak": 67,
+        "offEnvelopeGt1": 61,
+        "offEnvelopeGt8": 34
+      },
+      "skin": {
+        "uncoveredInterior": 3573,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "eyeFace": {
+        "uncoveredInterior": 616,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "hair": {
+        "uncoveredInterior": 1564,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "cloth3ExclusiveSamples": 0,
+      "cloth3FootprintOverlapChanged": 687
+    },
+    "18": {
+      "pixels": {
+        "all": 1875,
+        "cloth2Envelope": 1695,
+        "offEnvelope": 180,
+        "offEnvelopePeak": 58,
+        "offEnvelopeGt1": 134,
+        "offEnvelopeGt8": 52
+      },
+      "skin": {
+        "uncoveredInterior": 2498,
+        "changed": 3,
+        "peak": 4,
+        "samples": [
+          [
+            538,
+            377,
+            3
+          ],
+          [
+            539,
+            387,
+            1
+          ],
+          [
+            539,
+            391,
+            4
+          ]
+        ]
+      },
+      "eyeFace": {
+        "uncoveredInterior": 435,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "hair": {
+        "uncoveredInterior": 1611,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "cloth3ExclusiveSamples": 0,
+      "cloth3FootprintOverlapChanged": 402
+    },
+    "27": {
+      "pixels": {
+        "all": 2376,
+        "cloth2Envelope": 2347,
+        "offEnvelope": 29,
+        "offEnvelopePeak": 31,
+        "offEnvelopeGt1": 25,
+        "offEnvelopeGt8": 12
+      },
+      "skin": {
+        "uncoveredInterior": 3243,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "eyeFace": {
+        "uncoveredInterior": 532,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "hair": {
+        "uncoveredInterior": 1639,
+        "changed": 0,
+        "peak": 0,
+        "samples": []
+      },
+      "cloth3ExclusiveSamples": 0,
+      "cloth3FootprintOverlapChanged": 608
+    }
+  },
+  "storage": {
+    "borrowedFormalCache": {
+      "linkedFiles": 824,
+      "logicalBytes": 1430316244
+    },
+    "borrowedCandidateCache": {
+      "linkedFiles": 14,
+      "logicalBytes": 27526775
+    },
+    "runExclusiveBytesAtGpuScoring": 47078571,
+    "sharedPipelineGrowthBytes": 35349955,
+    "conservativeRunAndAtomicCacheWriteBoundBytes": 155190916,
+    "approvedPeakBytes": 201326592,
+    "pipelineBefore": {
+      "profile": "830cda7a2601658c",
+      "bytes": 72762338,
+      "sha256": "2c1e884010789ab3b594338fa791bf6fa78aa91fb898c9b035c00e5a13f5f2ab"
+    },
+    "pipelineAfter": {
+      "profile": "830cda7a2601658c",
+      "bytes": 108112293,
+      "sha256": "7737ffdd56c7d74058bf5ffb1c01fbbcff10d67899c590e2edbaa486d008f560"
+    }
+  }
+}
