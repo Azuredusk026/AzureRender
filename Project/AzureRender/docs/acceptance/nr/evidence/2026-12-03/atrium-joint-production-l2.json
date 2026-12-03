@@ -1,0 +1,320 @@
+{
+  "window": 59,
+  "level": "L2",
+  "base": "a1d1e37b5b00197d4c7433b15be83086b7bb70ee",
+  "status": "GPU frame target missed; route did not exercise camera obstruction",
+  "run": "build/runs/20261203-075453-atrium-joint-production-l2-031bb2",
+  "admitted": [
+    "afd1164",
+    "a6a618d",
+    "cfc56c8",
+    "d286b43",
+    "e01c405",
+    "5d869be",
+    "16d8996",
+    "8b147ca"
+  ],
+  "batches": [
+    {
+      "id": 3895,
+      "seconds": 159.063,
+      "result": "Player linked; two atmosphere-dependent shaders required the shader include directory; shared configure restored"
+    },
+    {
+      "id": 3896,
+      "seconds": 136.64,
+      "result": "two shaders completed; 16 bounded programs validated; four matched L1 binaries; sole 780-frame replay completed"
+    }
+  ],
+  "inputs": {
+    "player": "7de02cd08d39ff0a66b1e3ebd31e4ece048a1119684c50c10575f94068b918b5",
+    "programs": 1015,
+    "materialSlotIdentity": "c8c5b701e664015d717f2e98da9b5b53f363a00c621598ba4d05db62925e7111",
+    "level": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "width": 1920,
+    "height": 1080,
+    "fixedHz": 60,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "boundedFragmentPrograms": 16,
+    "source": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261103-234012-character-reference-stages-5abe6c\\skin-warm-playable\\playable.azureproject",
+    "warmDonor": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261203-073007-laevat-character-persistent-material-set-62be1a\\project",
+    "projectSwitches": [
+      "--rear-floor",
+      "--rear-wall",
+      "--portal-pillars",
+      "--rail-contact",
+      "--face-mask-mips",
+      "--material-source"
+    ],
+    "materialSource": "examples/endfield-atrium/production-materials",
+    "materialMaskSHA256": "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab"
+  },
+  "materialSlots": {
+    "count": 14,
+    "verifiedBeforeAndAfter": true,
+    "persistentSlots": [
+      "name:M_actor_laevat_body_01",
+      "name:M_actor_laevat_cloth_03",
+      "name:M_eyewhiteshadow_common_01",
+      "name:M_hairshadow_common_04"
+    ],
+    "identityFields": [
+      "slot",
+      "uuid",
+      "mount URI"
+    ],
+    "assetAndSidecarDigestsAndTextureIds": "inputs.json"
+  },
+  "sampling": {
+    "warmup": [
+      1,
+      300
+    ],
+    "measured": [
+      301,
+      780
+    ],
+    "gpuFrame": {
+      "count": 480,
+      "meanMs": 21.5853,
+      "p95Ms": 26.4828
+    },
+    "cpuWork": {
+      "count": 480,
+      "meanMs": 7.4914,
+      "p95Ms": 7.5601
+    },
+    "passes": {
+      "character-main": {
+        "count": 480,
+        "meanMs": 13.6047,
+        "p95Ms": 17.935
+      },
+      "character-opaque-depth": {
+        "count": 480,
+        "meanMs": 4.1205,
+        "p95Ms": 4.7119
+      },
+      "character-shadow": {
+        "count": 480,
+        "meanMs": 1.4945,
+        "p95Ms": 1.5702
+      },
+      "character-compute-reflection": {
+        "count": 480,
+        "meanMs": 1.2952,
+        "p95Ms": 1.3976
+      }
+    },
+    "thermal": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "driver": "595.79",
+      "sampleCount": 24,
+      "temperatureRangeC": [
+        54.0,
+        86.0
+      ],
+      "powerLimitsW": [
+        80.0
+      ],
+      "environmentIssues": [
+        "driver relative thermal headroom is insufficient",
+        "software thermal slowdown is active"
+      ]
+    },
+    "pipeline": {
+      "computedMaterialViewPipelines": 84,
+      "computedMaterialViewSelectionsTotal": 304352,
+      "computedMaterialViewFallback": "ready",
+      "requests": 328769
+    },
+    "thresholdsMs": {
+      "gpuP95": 16.6,
+      "cpuWorkP95": 8
+    },
+    "formalPass": false
+  },
+  "route": {
+    "frames": 780,
+    "actions": 19,
+    "states": {
+      "idle": 315,
+      "walk": 465
+    },
+    "resetFrame": 451,
+    "groundedFrames": 779,
+    "initialUngroundedFrame": 1,
+    "walkRunMps": [
+      1.1999988555908203,
+      3.000011444091797
+    ],
+    "blockedAt680": [
+      0.1571332961320877,
+      1.081106185913086,
+      6.519745349884033
+    ],
+    "backedAwayAt755": [
+      0.16226111352443695,
+      1.0324134826660156,
+      7.59955358505249
+    ],
+    "runtimeErrorFrames": 0,
+    "structuredLogLevels": {
+      "print": 23,
+      "info": 86
+    },
+    "unload": [
+      "Allocator after unload: buffers=0 images=0"
+    ],
+    "geometry": {
+      "meshes": 4,
+      "box": 1,
+      "triangles": 25448,
+      "cameraRadiusM": 0.14,
+      "parentTransformApplied": "captured-world-basis"
+    },
+    "clearance": {
+      "lensToCapsuleSurface": {
+        "count": 780,
+        "minimumM": 3.4821025,
+        "frame": 755,
+        "belowThreshold": 0
+      },
+      "capsuleAxisToRail": {
+        "count": 780,
+        "minimumM": 0.3199997,
+        "frame": 679,
+        "belowThreshold": 0
+      },
+      "sight": {
+        "count": 780,
+        "minimumM": 0.25,
+        "frame": 1,
+        "belowThreshold": 0
+      },
+      "sweep": {
+        "count": 778,
+        "minimumM": 0.25,
+        "frame": 2,
+        "belowThreshold": 0
+      }
+    },
+    "sightAndSweepDistanceCapM": 0.25,
+    "clearanceTestToleranceM": 1e-06
+  },
+  "camera": {
+    "verifierFailure": "The rendered boom did not shorten and recover",
+    "obstructedFrames": 0,
+    "current": {
+      "shortestM": 3.9749137930275578,
+      "shortestFrame": 360,
+      "at440M": 3.974958460050178,
+      "obstructedIntervals": [],
+      "ungroundedFrames": [
+        1
+      ]
+    },
+    "previous3801": {
+      "shortestM": 2.937636070583751,
+      "shortestFrame": 364,
+      "at440M": 3.974958460050178,
+      "obstructedIntervals": [
+        [
+          233,
+          377
+        ]
+      ],
+      "ungroundedFrames": [
+        1
+      ]
+    },
+    "previousRuntimeSHA256": "ae952badadedbe3db7889af4a118eab267b4096deadc4ca4a7b994715dd5a298",
+    "firstCharacterDifferenceOver1mmFrame": 166,
+    "maximumCharacterDifferenceM": 0.9262534741105095,
+    "firstCurrentVsHistoricalHeightsAt233M": [
+      1.036,
+      1.584
+    ],
+    "structuralMeshComparison": {
+      "localWithoutParent": {
+        "minimumCappedM": 0.25,
+        "firstBelowRadius": null,
+        "belowRadiusIntervals": [],
+        "atFormerShortestFrame": 0.25
+      },
+      "worldWithParent": {
+        "minimumCappedM": 0.25,
+        "firstBelowRadius": null,
+        "belowRadiusIntervals": [],
+        "atFormerShortestFrame": 0.25
+      }
+    },
+    "cause": "open; current path is clear with either tested structural transform"
+  },
+  "coverage": {
+    "images": [
+      110,
+      240,
+      420
+    ],
+    "pendingHighStepCamera": [
+      821,
+      822,
+      1083
+    ],
+    "pendingHighStepRightSole": [
+      930
+    ],
+    "pendingVisual": "matched current-input color/depth attachment comparison",
+    "performance": "instrumented RTX only; thermal slowdown observed"
+  },
+  "storage": {
+    "exclusiveFiles": 1060,
+    "exclusiveLogicalBytes": 77794613,
+    "exclusiveAllocatedBytes": 78186168,
+    "sharedPipelineCachePositiveGrowthBytes": 37539758,
+    "sharedPipelineCacheNewAllocatedBytes": 37539840,
+    "accountedBytes": 118310584,
+    "budgetBytes": 134217728,
+    "warmCacheLinkedFiles": 804,
+    "warmCacheSharedLogicalBytes": 1429398730,
+    "sealMetadata": {
+      "sealed": {
+        "path": "build/maintenance/sealed/20261203-075453-atrium-joint-production-l2-031bb2-e09b0d9d0b3bb146.json",
+        "allocatedBytes": 860160
+      },
+      "evidence": {
+        "path": "build/maintenance/evidence/20261203-075453-atrium-joint-production-l2-031bb2-e09b0d9d0b3bb146.zip",
+        "allocatedBytes": 1724416
+      }
+    }
+  },
+  "rawSHA256": {
+    "captures/frame-110.png": "fed65cd5fc6f8eb2f1aa21f9fe4bae7db42d5cefc42190a6bf3d5299ebbdc12a",
+    "captures/frame-240.png": "c1de062569708033a2488c57bcac5106c7cc37dc76662b043634923f9e85d74d",
+    "captures/frame-420.png": "a3ba37085e5fcf02d93fdaba3065ecce3e707b137d48ceb2c770ee65fd330b6a",
+    "inputs.json": "30c302504235a19278ea0bc6888d97424db1f3153e1ae791dcf942c3f06ccf56",
+    "build-identity.json": "eed96fd6cf763ca95b20b38b4b85be7b6a9f90b31a275a2f2161e1f0a039b899",
+    "command.json": "1c391a0163b7474e38c74eb437a68bc68987ccc9c3120ace80bc1ac8e72514bf",
+    "runtime.json": "9faab1287eeaa00214eafdfea460455022d670edba58e37adc2f8bd0ec5ffe1f",
+    "timing.json": "f2e2c624fe2718f29d727388593262eaeb3b04b3391f3b9be168357b94c34b5e",
+    "timing.csv": "8522f0e2dcbf049540ca6ff0e38e95b603c522544260cdea5bef668333118ff5",
+    "timing.passes.jsonl": "c6c51a44bd7169fc5fd6628e8d13e5eefd6239f15c47bb79d4a194ea25f7322b",
+    "device.json": "a8a4ee7356dd64da31605511542518fca51dcaffb94ec763e36cc2cd6534c815",
+    "player.log": "98e7db11a7f1ece6e372ce8f6b5e9a04cfa2670682ecdbc83b5ffa46e56070e7",
+    "validation.json": "b29b5738056ca91c199bb421ea2682cb2a2cd24137e5b082cc822da05883dcfe",
+    "analyze.py": "b76d0b6ba8d19a8879334319f503ad85889bea4e64babfdeb436b341e617313b",
+    "joint-result.json": "a7acae9614ec37957e80171422a4224aacda135a5bdb120d5d231e52f4ee8fa6",
+    "contact.json": "a76d8eaf38b70ab1bd32accc81e8e5b3ef61fde52ff78c8414fcad5269cbaacc",
+    "contact.py": "05ba1a710583ed2e97b43d7be0fe4229ab8d651aaf88668dfdcbf29a6be88e25",
+    "build_candidate.py": "01f775abaa5cf86e33bb1e7e0585e3bcce352e6256d4f7860d9b2e38bc5248b9",
+    "finish_host.py": "ee6d4ac06945ed240de061b25d9a774b1cb70f85509056dce5b0f5d0d18caef8",
+    "joint.py": "a205f69f29b924ab02ebf542af9841425deeeccccaf5b0168a659b9da833364a",
+    "stage.py": "c5d026c7201235bb168938331b81284be7da845b34d1aaf9bb2dd9ad280ec03a",
+    "3895.log": "bc2735d96087c2542e8d3a0361574be0a9b78a11f2634f7102c85257a921ad6d",
+    "captures/azureplayer.log.jsonl": "73ff6b9ef668d221cccb7172640b3130a6797222043acefe34da408da4a92580",
+    "captures/gpu_capabilities.json": "fcc84c76d84bace150db35ec07631ab83809bdd1c365b6d96cb8afe8e354190a"
+  }
+}
