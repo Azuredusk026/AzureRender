@@ -31,6 +31,62 @@
 网格预算为一百万个非退化三角形。
 非法配置在进入物理库前产生诊断。
 
+## 场景交换导入
+
+交换包可在顶层设置静态网格导入策略。
+
+```json
+{
+  "collisionImport": {
+    "mode": "staticMesh",
+    "includeLayers": ["structure"],
+    "excludeNodes": ["banner"]
+  }
+}
+```
+
+`includeLayers` 匹配源节点的 `layer` 字符串。
+省略该列表时接受全部源层，空列表匹配零项。
+`excludeNodes` 使用本次交换包内的源节点 ID。
+这两项只影响自动生成的碰撞体。
+
+自动绑定使用可见节点的完整模型和注册资产 ID。
+带蒙皮、变形目标或动画的模型跳过自动绑定。
+可在移动子树的源节点上设置 `static: false`。
+动态刚体、运动学刚体和角色或动画控制节点的子树也会跳过。
+
+作者可在节点的 `components` 中声明 `azure.rigid-body`。
+该节点优先使用组件中的形状和模型引用。
+省略策略或将 `mode` 设为 `none` 时，仅接收显式刚体。
+网格代理的 `mesh` 使用项目资产引用，模型以米为单位。
+
+在可见节点上保留原有的 `meshRef`。
+同一节点的刚体组件可引用挂载路径或注册 ID。
+
+```json
+{
+  "id": "door-frame",
+  "meshRef": "frame-visual",
+  "components": {
+    "azure.rigid-body": {
+      "type": "azure.rigid-body",
+      "version": 3,
+      "data": {"shape": "mesh", "mesh": "assets:/collision/frame.glb"}
+    }
+  }
+}
+```
+
+在项目内刷新交换包后执行场景导入，再保存关卡。
+同步命令与编辑器异步导入共用组件及几何校验。
+关卡的 `sceneImports` 记录来源、策略与重导入基线。
+导入遇到无效网格或本地编辑冲突时保留原文档。
+
+本机中庭与聪音工程位于 `assets_private/physics-production/`。
+中庭门架引用作者代理，聪音窗框引用完整模型。
+两处刚体均由原绘制节点承载。
+对应工程、模型标识与探针结果见[静态网格导入验收](../acceptance/nr/evidence/2026-12-03/physics-standard-scene-import.json)。
+
 ## 铰链制作
 
 新建一个对象作为约束所有者，并添加铰链组件。

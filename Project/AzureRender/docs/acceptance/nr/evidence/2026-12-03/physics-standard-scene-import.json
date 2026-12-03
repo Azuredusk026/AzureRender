@@ -1,0 +1,146 @@
+{
+  "window": 79,
+  "level": "L2",
+  "base": "12172659b84539dc0fc8fdc1fbafbca8b2c165f2",
+  "result": "passed",
+  "batch": 3933,
+  "run": "20261203-100542-physics-atrium-readback-8018ba",
+  "queuedSeconds": 146.906,
+  "targetSeconds": [
+    75,
+    150
+  ],
+  "limitSeconds": 600,
+  "buildSeconds": 82.265,
+  "readbackSeconds": 59.438,
+  "stages": {
+    "Imported document open": {
+      "seconds": 14.1413,
+      "indexReadBytes": 1603236575,
+      "filesRead": 795,
+      "filesReused": 0
+    },
+    "Gameplay document open": {
+      "seconds": 15.1129,
+      "indexReadBytes": 1603236575,
+      "filesRead": 795,
+      "filesReused": 0
+    },
+    "Gameplay document save": {
+      "seconds": 7.90819,
+      "indexReadBytes": 3804068,
+      "filesRead": 1,
+      "filesReused": 794
+    },
+    "Gameplay document reopen": {
+      "seconds": 15.1446,
+      "indexReadBytes": 1605116951,
+      "filesRead": 795,
+      "filesReused": 0
+    },
+    "Gameplay geometry": {
+      "seconds": 0.61066
+    }
+  },
+  "build": {
+    "target": "AzureSceneImportTests",
+    "configuration": "Release, x64-windows",
+    "compiler": "D:/Tools/VS2022BuildTools/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe",
+    "flags": "/O2 /Ob2 /DNDEBUG",
+    "jolt": "5.6.0",
+    "joltLibSHA256": "ef044c8ed1b6fa6e03d1faa520a95234c12dc22940f612b470d99b6e33d55a26",
+    "generatedScriptBindings": "verified by standard target",
+    "productionBlobsAlsoTestedIn72": {
+      "SceneExchange.cpp": "830f2191370650b19c9fa5c9b7a8d5c544e1aa71",
+      "SceneExchange.hpp": "bcdcc171768b2a1fa18d20bbb7155f8b09446bb1",
+      "SceneImportService.cpp": "2f0a7345e262f04b3f24db9f791804fc433066bd"
+    },
+    "testBlob": "06fa711cecea8b60c02ee015c52eed486bf6b68c",
+    "priorLinkCount": 43,
+    "changedLinksBeforeBuild": [
+      "AzureRuntime.lib"
+    ],
+    "changedOutputsAfterBuild": [
+      "AzureEditor.lib",
+      "AzureRuntime.lib"
+    ],
+    "linkedInputManifestSHA256": "500266a9794d5e999f6405bfabd487df45a9e0aa52af3f46d4becaf44c3bd996",
+    "executableSHA256": "1138a764cf13cb14222b21ce0396a7148e372da946b6d93e8a2052575d53eb89"
+  },
+  "inputs": {
+    "frozenExchangeLevelSHA256": "9435a373a7f49c0676fa40a9ba60a1210672038fc3d41820011d81c3ef972286",
+    "frozenQueriesSHA256": "acb6473598835842a4336ef022542d5e6581957de19959f24d3cee6a7c3e88d5",
+    "published": {
+      "atrium": {
+        "project": "assets_private/physics-production/atrium/playable.azureproject",
+        "nodes": 1680,
+        "resources": 374,
+        "levelSHA256": "559e36786a93a2f4e809944900437474b231ee34352e61dd52002193d0d8b899",
+        "visual": "48082a40-d3d1-4094-b588-62a783245b28",
+        "bodyMesh": "8532bdb0-caf5-5a20-8bc1-4c82f8a12b6a",
+        "meshSHA256": "99ae1183559c55236248cd69ba3b987f40e0e8165a3308085111079f96659038",
+        "sharedCacheLinks": 795
+      },
+      "room": {
+        "project": "assets_private/physics-production/room/project.azureproject",
+        "nodes": 342,
+        "resources": 202,
+        "levelSHA256": "9cf8a0441ce63f9c25ade41b4301b51a2ad84870be1aecbe3ef7b496e2d32ab3",
+        "visual": "66aa48ad-a115-4ee1-b3ca-e1327850bac8",
+        "bodyMesh": "66aa48ad-a115-4ee1-b3ca-e1327850bac8",
+        "meshSHA256": "fe515ee20354ebef93fed13b8d85ccd031a09ea85cd27e76315d8111332c37e9",
+        "sharedCacheLinks": 269
+      }
+    }
+  },
+  "atrium": {
+    "reopenedExchangeNodes": 1346,
+    "exchangeResources": 257,
+    "proxyTriangles": 138,
+    "surfaceFraction": 0.498964,
+    "referenceFraction": 0.5,
+    "maxFractionError": 0.002,
+    "centralRay": "clear",
+    "surfaceSphereFraction": 0.30816,
+    "centralSphere": "clear",
+    "selectedCamera": "camera",
+    "requestedBoomM": 4,
+    "blockedBoomM": 0.40373,
+    "blockedCapsuleDxM": 0.311727,
+    "blockedCapsuleDzM": -0.0418949,
+    "centralCapsuleDzM": 10
+  },
+  "inherited": {
+    "window": 72,
+    "executableSHA256": "c46b54c9675f5254146b48d26a0872e432a04e7e4d4a054feb634e9029d9cf59",
+    "ctest": "3918 AzureAssets.SceneImport 1/1",
+    "atriumHierarchy": "3918 passed after save/reopen",
+    "roomFull": "3919 async import and idempotent reimport, 277 source nodes and 342 gameplay nodes reopened; local edit conflict preserved",
+    "roomHierarchy": "3920 passed with original window material",
+    "roomMeshTriangles": 44,
+    "roomSurfaceFraction": 0.5,
+    "roomSphereFraction": 0.413125,
+    "roomBlockedCapsuleDxM": 0.481,
+    "roomCamera": "exchange-node-17948423897005466-332",
+    "oldQueuedSeconds": 589.078,
+    "oldTemporaryExclusiveCacheBytes": 1429310624,
+    "oldReclaimedByVerifiedLinksBytes": 1429018675
+  },
+  "storage": {
+    "budgetBytes": 67108864,
+    "exclusiveProjectInputsAtStart": 7495226,
+    "sharedInputFiles": 1415,
+    "peakExclusiveNativeCacheBytes": 337487,
+    "managedAndPublishedExclusiveLogicalBytesBeforeSeal": 17227608
+  },
+  "limits": {
+    "fullAtrium2549": {
+      "batch": 3894,
+      "fraction": 0.5029332637786865,
+      "gate": "0.5 +/- 0.002",
+      "passed": false
+    },
+    "westTreads": "3C evidence 8d336ac",
+    "coverage": "CPU geometry, authored camera selection and follow boom; routes scoped to tested colliders"
+  }
+}

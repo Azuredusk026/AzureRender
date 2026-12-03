@@ -1,4 +1,5 @@
 #include "SceneExchange.hpp"
+#include "assets/GltfLoader.hpp"
 #include "scene/TransformEditing.hpp"
 #include "assets/AssetTransfer.hpp"
 #include <cmath>
@@ -12,8 +13,21 @@ std::array<float,3> vector(const nlohmann::json& value,const char* name,std::arr
  if(!value.contains(name))return fallback;const auto& source=value.at(name);if(!source.is_array()||source.size()!=3)throw std::invalid_argument("Transform vector requires three values");
  for(unsigned i=0;i<3;++i){fallback[i]=source.at(i).get<float>();if(!std::isfinite(fallback[i]))throw std::invalid_argument("Transform must be finite");}return fallback;
 }
+std::set<std::string> stringList(const nlohmann::json& options,const char* key) {
+    std::set<std::string> result;
+    if (!options.contains(key)) return result;
+    const auto& list=options.at(key);
+    if (!list.is_array()) throw std::invalid_argument(std::string(key)+" requires an array");
+    for (const auto& item:list) {
+        const auto id=item.get<std::string>();
+        if (id.empty() || id.size()>128 || !result.insert(id).second)
+            throw std::invalid_argument(std::string("Invalid or duplicate ")+key+" entry");
+    }
+    return result;
 }
-SceneImportProposal readSceneExchange(const std::filesystem::path& path,const std::function<bool()>& cancelled){
+
+}
+SceneImportProposal readSceneExchange(const std::filesystem::path& path,const std::function<bool()>& cancelled,bool validateModels){
  check(cancelled);if(std::filesystem::file_size(path)>16*1024*1024)throw std::invalid_argument("Scene exchange exceeds 16 MiB budget");
  const auto sourceFingerprint=assetTransferFingerprint(path,cancelled);
  std::ifstream input(path);nlohmann::json data;input>>data;
@@ -23,6 +37,22 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
  SceneImportProposal result;result.source=std::filesystem::weakly_canonical(path);result.sourceId=identity(data,"id");result.scene.sceneId=result.sourceId;
  result.sourceFingerprints[result.source]=sourceFingerprint;
  if(!data.at("resources").is_array()||!data.at("nodes").is_array()||data.at("nodes").size()>100000||data.at("resources").size()>10000)throw std::invalid_argument("Scene exchange table budget exceeded");
+ std::set<std::string> excluded,layers,rigidResources,movingNodes;
+ bool automatic=false,filterLayers=false;
+ if (data.contains("collisionImport")) {
+     const auto& policy=data.at("collisionImport");
+     if (!policy.is_object()) throw std::invalid_argument("collisionImport requires an object");
+     for (const auto& field:policy.items())
+         if (field.key()!="mode" && field.key()!="excludeNodes" && field.key()!="includeLayers")
+             throw std::invalid_argument("Unknown collision import option: "+field.key());
+     const auto mode=policy.at("mode").get<std::string>();
+     if (mode!="none" && mode!="staticMesh") throw std::invalid_argument("Unknown collision import mode");
+     automatic=mode=="staticMesh";
+     excluded=stringList(policy,"excludeNodes");
+     layers=stringList(policy,"includeLayers");
+     filterLayers=policy.contains("includeLayers");
+     result.collisionImport=policy;
+ }
  std::set<std::string> resources,nodes,lights;
  for(const auto& resource:data.at("resources")){
   check(cancelled);auto id=identity(resource,"id");if(!resources.insert(id).second)throw std::invalid_argument("Duplicate scene resource ID");
@@ -32,6 +62,11 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
   if(resolved.extension()!=".glb"&&resolved.extension()!=".gltf")throw std::invalid_argument("Scene mesh requires glTF resource");
   if(std::filesystem::file_size(resolved)>512ULL*1024*1024)throw std::invalid_argument("Scene mesh exceeds 512 MiB budget");
   result.sourceFingerprints[resolved]=assetTransferFingerprint(resolved,cancelled);
+  if (validateModels || automatic) {
+      const auto model=loadGltfAsset(resolved.u8string());
+      if (!model.hasSkin && !model.morphTargetCount && model.animations.empty())
+          rigidResources.insert(id);
+  }
   result.scene.resources.push_back({id,"gltf",resolved});
  }
  for(const auto& entry:data.at("nodes")){
@@ -49,11 +84,46 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
   for(auto& value:node.translation){value*=units;if(!std::isfinite(value))throw std::invalid_argument("Converted translation exceeds float range");}
   for(const auto value:node.scale)if(std::abs(value)<1e-7F)throw std::invalid_argument("Scene scale is singular");
   if(entry.contains("camera")){auto camera=entry.at("camera");camera["nearPlane"]=camera.value("nearPlane",.1F)*units;camera["farPlane"]=camera.value("farPlane",1000.F)*units;camera["orthographicHeight"]=camera.value("orthographicHeight",10.F)*units;result.components[node.id]["azure.camera"]={{"version",1},{"data",camera}};}
+  const auto components=entry.value("components",nlohmann::json::object());
+  const bool authored=components.contains("azure.rigid-body");
+  if (authored) result.components[node.id]["azure.rigid-body"]=components.at("azure.rigid-body");
+  if (automatic) {
+      const auto layer=entry.value("layer",std::string{});
+      const auto movingBody=authored && (components.at("azure.rigid-body").at("data").value("dynamic",false)
+                                    || components.at("azure.rigid-body").at("data").value("kinematic",false));
+      if (!entry.value("static",true) || movingBody || components.contains("azure.character")
+          || components.contains("azure.animator") || (!node.resourceId.empty() && !rigidResources.count(node.resourceId)))
+          movingNodes.insert(node.id);
+      if (!authored && node.visible && !node.resourceId.empty() && !excluded.count(node.id)
+          && (!filterLayers || layers.count(layer))) result.automaticMeshNodes.insert(node.id);
+  }
   result.scene.nodes.push_back(std::move(node));
  }
  std::map<std::string,std::string> parents;for(const auto& node:result.scene.nodes)parents[node.id]=node.parentId;
+ for (const auto& id:excluded)
+     if (!nodes.count(id)) throw std::invalid_argument("Unknown excluded collision node: "+id);
  std::set<std::string> completed;
- for(const auto& node:result.scene.nodes){std::set<std::string> chain;auto id=node.id;while(!id.empty()&&!completed.count(id)){check(cancelled);if(!parents.count(id))throw std::invalid_argument("Missing scene parent: "+id);if(!chain.insert(id).second)throw std::invalid_argument("Cyclic scene parent chain");id=parents.at(id);}completed.insert(chain.begin(),chain.end());}
+ for (const auto& node:result.scene.nodes) {
+     std::vector<std::string> chain;
+     std::set<std::string> visited;
+     auto id=node.id;
+     while (!id.empty() && !completed.count(id)) {
+         check(cancelled);
+         if (!parents.count(id)) throw std::invalid_argument("Missing scene parent: "+id);
+         if (!visited.insert(id).second) throw std::invalid_argument("Cyclic scene parent chain");
+         chain.push_back(id);
+         id=parents.at(id);
+     }
+     bool moving=movingNodes.count(id)!=0;
+     for (auto it=chain.rbegin(); it!=chain.rend(); ++it) {
+         moving=moving || movingNodes.count(*it);
+         if (moving) {
+             movingNodes.insert(*it);
+             result.automaticMeshNodes.erase(*it);
+         }
+         completed.insert(*it);
+     }
+ }
  for(const auto& entry:data.value("lights",nlohmann::json::array())){
   check(cancelled);SceneLight light;light.id=identity(entry,"id");light.nodeId=entry.at("node").get<std::string>();if(!lights.insert(light.id).second||!nodes.count(light.nodeId))throw std::invalid_argument("Invalid scene light identity");
   const auto kind=entry.value("type",std::string("point"));

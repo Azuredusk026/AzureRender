@@ -4,15 +4,15 @@
 
 可玩工程使用莱万汀的蒙皮、运动混合图和中庭碰撞网格。
 工程包含 1,680 个节点、374 份关卡资源和 14 个角色材质槽。
-私有输入取自保留目录中的 `skin-warm-playable`。
+私有工程位于 `assets_private/physics-production/atrium`。
+门架绘制节点在标准关卡中引用本地碰撞代理。
 
 在引擎目录运行以下 PowerShell 命令。
 将 `$run` 设为本工作树的受管任务目录。
 生成器在新目录中复制项目入口和全部挂载资源。
 
 ```powershell
-$inputs = 'D:/Projects/FYP/Project/AzureRender/build/runs'
-$source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-playable/playable.azureproject"
+$source = 'assets_private/physics-production/atrium/playable.azureproject'
 $project = "$run/production-project/playable.azureproject"
 $materials = 'examples/endfield-atrium/production-materials'
 $privateAssets = 'assets_private/laevat_skinned/production-assets'
@@ -178,10 +178,14 @@ RTX 批次 3838 记录到左侧胶囊越过可见墙面 1.150 米。批次 3839 
 
 ## 可达门架柱碰撞
 
-联合工程生成时使用 `--portal-pillars` 接入 Z＝22.06 至 27.75 米的门架两侧刚体。生成器从已挂载的原结构网格提取 138 个三角形，两侧各 69 个，中央通行带留空。
+标准关卡在门架绘制节点上装配网格刚体。
+刚体引用项目挂载内的 138 面作者代理。
+两侧各有 69 面，中央留出通道。
+导入来源与关卡分别保存模型引用。
+两者沿用关卡中门架的父层级。
 
 ```powershell
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall --portal-pillars
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --rail-contact --rear-wall
 ```
 
 三条固定输入以 60 Hz 回放 145 帧。右侧和前缘路线从现有地面起步，胶囊与可见柱面的净距由 `verify_atrium_portal_pillar.py` 逐帧核对。绕柱路线沿 X＝8.25 米的外侧地面通过门架。

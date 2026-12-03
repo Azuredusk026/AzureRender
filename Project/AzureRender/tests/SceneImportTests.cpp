@@ -2,6 +2,9 @@
 #include "editor/scene/SceneImportService.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/commands/EditTransaction.hpp"
+#include "runtime/PhysicsWorld.hpp"
+#include "runtime/physics/PhysicsShapeFactory.hpp"
+#include <algorithm>
 #include <chrono>
 #include <fstream>
 #include <iostream>
@@ -13,8 +16,243 @@ void require(bool value,const char* message){if(!value)throw std::runtime_error(
 void write(const std::filesystem::path& path,const Json& value){std::ofstream(path)<<value.dump(2);}
 Json run(EditorSession& session,const std::string& command,Json args=Json::object()){auto result=session.edit(command,args);if(!result)throw std::runtime_error(command+": "+result.diagnostics.dump());return result.value;}
 Json fixture(){return {{"schemaVersion",1},{"id","shared-room"},{"unitMeters",.01},{"upAxis","Y"},{"resources",Json::array({{{"id","panel"},{"path","panel.gltf"}}})},{"nodes",Json::array({{{"id","root"},{"localTransform",{{"translation",{100,0,0}}}}},{{"id","left"},{"parent","root"},{"meshRef","panel"},{"localTransform",{{"translation",{0,200,0}},{"scale",{-1,2,1}}}}},{{"id","right"},{"parent","root"},{"meshRef","panel"}}})}};}
+// Verify each probe independently so a surface miss cannot hide an obstructed passage.
+bool checkGeometry(const EditorContext& context,const std::string& id,const Json& queries) {
+    bool passed=true;
+    RuntimeLifecycle runtime;
+    auto scene=context.scene();
+    SceneNode actor;
+    actor.id="acceptance-capsule";
+    actor.visible=false;
+    scene.nodes.push_back(actor);
+    runtime.loadScene(scene);
+    for (const auto& [node,components]:context.runtimeComponents())
+        installComponents(runtime.world(),runtime.entity(node),components);
+    runtime.start();
+    GameRuntime game(runtime);
+    auto& physics=game.physics();
+    physics.setMeshResolver(collisionMeshAssets(context.assets()));
+    physics.step(runtime,1.F/60,{});
+    for (const auto& probe:queries.at("rays")) {
+        const auto hit=physics.raycast(probe.at("origin"),probe.at("delta"));
+        const auto& expected=probe.at("fraction");
+        const bool ok=expected.is_null() ? !hit : hit && hit->entity==runtime.entity(id)
+            && std::abs(hit->fraction-expected.get<float>())<.002F;
+        std::cout<<"ray "<<(hit ? std::to_string(hit->fraction) : "clear")<<" passed="<<ok<<'\n';
+        passed &= ok;
+    }
+    for (const auto& probe:queries.at("sweeps")) {
+        const auto hit=physics.sphereSweep(probe.at("origin"),probe.at("delta"),probe.at("radius"),
+                                           ecs::kInvalidEntity,SweepTriangleFaces::Both);
+        const bool ok=probe.at("hit").get<bool>() ? hit && hit->entity==runtime.entity(id) : !hit;
+        std::cout<<"sphere "<<(hit ? std::to_string(hit->fraction) : "clear")<<" passed="<<ok<<'\n';
+        passed &= ok;
+    }
+    auto hero=runtime.entity(actor.id);
+    if (queries.contains("project")) {
+        const auto cameraId=queries.at("camera").get<std::string>();
+        const auto selection=resolveGameCamera(runtime,scene);
+        const bool active=selection.view.has_value() && selection.node==cameraId;
+        std::cout<<"selected authored camera="<<selection.node<<" passed="<<active<<'\n';
+        passed &= active;
+        const auto follow=runtime.world().tryGet<game::ThirdPersonCamera>(runtime.entity(cameraId));
+        if (follow) {
+            hero=runtime.entity(follow->target);
+            require(runtime.world().tryGet<game::Character>(hero)!=nullptr,"Follow camera must reference the authored character");
+            const auto& sweep=queries.at("sweeps").front();
+            auto anchor=sweep.at("origin").get<std::array<float,3>>();
+            anchor[1]-=follow->targetHeight;
+            game.activateCamera(*follow,anchor);
+            game.camera().orbit(-90.F/follow->sensitivity,-15.F/follow->sensitivity,*follow);
+            game.updateCamera(anchor,1.F/60,hero);
+            const bool contracted=game.camera().actualDistance()<follow->distance-.1F;
+            std::cout<<"follow boom="<<game.camera().actualDistance()<<" requested="<<follow->distance<<" passed="<<contracted<<'\n';
+            passed &= contracted;
+        }
+    }
+    if (hero==runtime.entity(actor.id)) runtime.world().addComponent(hero,game::Character{});
+    for (const auto& motion:queries.at("motions")) {
+        // Each route gets fresh velocity, contact state, and Jolt bodies.
+        PhysicsWorld route;
+        route.setMeshResolver(collisionMeshAssets(context.assets()));
+        const auto start=motion.at("start").get<std::array<float,3>>();
+        auto& position=runtime.world().tryGet<ecs::TransformComponent>(hero)->translation;
+        position=start;
+        position[1]-=runtime.world().tryGet<game::Character>(hero)->centerOffset;
+        const auto velocity=motion.at("velocity").get<std::array<float,2>>();
+        for (int i=0;i<motion.at("frames").get<int>();++i)
+            route.step(runtime,1.F/60,{{hero,{velocity[0],velocity[1],false,true}}});
+        const float dx=position[0]-start[0], dz=position[2]-start[2];
+        const bool ok=dx>=motion.value("minDx",-0.1F) && dx<=motion.value("maxDx",0.1F) &&
+                      dz>=motion.value("minDz",-0.1F) && dz<=motion.value("maxDz",0.1F);
+        std::cout<<"character dx="<<dx<<" dz="<<dz<<" passed="<<ok<<'\n';
+        passed &= ok;
+    }
+    return passed;
 }
-int main(int argc,char** argv){if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
+
+void checkBinding(const EditorContext& ctx,const std::string& target,const Json& queries) {
+    const auto doc=ctx.levelDocument();
+    const auto& nodes=doc.at("nodes");
+    const auto draw=std::find_if(nodes.begin(),nodes.end(),[&](const Json& n){return n.at("id")==target;});
+    require(draw!=nodes.end(),"Original draw must own the binding");
+    const auto res=std::find_if(doc.at("resources").begin(),doc.at("resources").end(),
+        [&](const Json& r){return r.at("id")==draw->at("resourceId");});
+    require(res!=doc.at("resources").end() && res->at("asset")==queries.at("visual"),"Visual model identity changed");
+    require(draw->at("components").at("azure.rigid-body").at("data").at("mesh")==queries.at("mesh"),
+            "Collision model identity changed");
+    std::size_t matchingBodies=0;
+    for (const auto& n:nodes) {
+        const auto& parts=n.at("components");
+        if (parts.contains("azure.rigid-body") && parts.at("azure.rigid-body").at("data").value("mesh","")==queries.at("mesh"))
+            ++matchingBodies;
+    }
+    require(matchingBodies==1,"Expected a single collider for the selected source asset");
+}
+
+void importSource(EditorSession& session,const std::string& path,bool asynchronous) {
+    if (asynchronous) {
+        run(session,"scene.import-start",{{"path",path}});
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(120);
+        while (std::chrono::steady_clock::now()<deadline) {
+            session.pollTasks();
+            if (session.tasks().report().back().at("state")!="running") break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+        require(session.tasks().report().back().at("state")=="completed","Async mesh import failed");
+    } else {
+        run(session,"scene.import",{{"path",path}});
+    }
+}
+
+void checkImportedCollision(const std::filesystem::path& root, bool asynchronous) {
+    const auto project=root/"project.azureproject";
+    auto context=EditorContext::openProject(project);
+    EditorSession session(context);
+    const auto path=(root/"assets/structure.azuresceneexchange").u8string();
+    Json queries;
+    std::ifstream(root/"queries.json") >> queries;
+    importSource(session,path,asynchronous);
+    const auto before=session.context().documentContent();
+    run(session,"scene.import",{{"path",path}});
+    require(context->documentContent()==before,"Reimport must preserve collision bindings");
+    run(session,"document.save");
+    const auto reopened=EditorContext::openProject(project);
+    const auto imported=reopened->levelDocument().at("sceneImports");
+    require(imported.size()==1,"Expected one saved import");
+    const auto& record=imported.begin().value();
+    require(record.at("collisionImport").at("mode")=="staticMesh","Saved import must record collision policy");
+    const auto id=record.at("nodeMap").at(queries.at("sourceNode").get<std::string>()).get<std::string>();
+    checkBinding(*reopened,id,queries);
+    std::cout<<"reimported hierarchy\n";
+    const bool importPassed=checkGeometry(*reopened,id,queries);
+    const auto level=root/"assets/authored.azurelevel";
+    auto authored=EditorContext::openProject(project,level);
+    EditorSession authorSession(authored);
+    run(authorSession,"document.save");
+    authored=EditorContext::openProject(project,level);
+    const auto target=queries.at("sourceNode").get<std::string>();
+    checkBinding(*authored,target,queries);
+    require(authored->scene().nodes.size()==queries.at("nodeCount").get<std::size_t>(),"Authored hierarchy gained nodes");
+    const auto camera=queries.at("camera").get<std::string>();
+    require(authored->runtimeComponents().at(camera).at("azure.camera").at("data").at("enabled")==queries.at("cameraEnabled"),
+            "Authored camera state changed");
+    std::cout<<"saved production hierarchy camera="<<camera<<'\n';
+    const bool levelPassed=checkGeometry(*authored,target,queries);
+    require(importPassed && levelPassed,"Imported or authored hierarchy failed geometry checks");
+}
+
+// Exercise the complete exchange package in a new level on the real mounts, and
+// the separately authored gameplay level with all local edits and physics bodies.
+enum class ProjectCheck { SyncImport, AsyncImport, SavedLevel };
+
+void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode) {
+    Json q;
+    std::ifstream(root/"full.json")>>q;
+    const auto dir=root.parent_path()/"production"/root.filename();
+    const auto project=dir/q.at("project").get<std::string>();
+    const auto source=(dir/q.at("source").get<std::string>()).u8string();
+    using Clock=std::chrono::steady_clock;
+    const auto report=[](const char* step,Clock::time_point start,const EditorContext& context) {
+        const auto& stats=context.assets().refreshStatistics();
+        std::cout<<step<<" seconds="<<std::chrono::duration<double>(Clock::now()-start).count()
+                 <<" indexReadBytes="<<stats.sourceBytesRead<<" indexReadFiles="<<stats.filesRead
+                 <<" indexReusedFiles="<<stats.filesReused<<'\n';
+    };
+    const bool readback=mode==ProjectCheck::SavedLevel;
+    bool imported=false;
+    try {
+        const auto scratch=dir/q.at("scratch").get<std::string>();
+        const auto start=Clock::now();
+        auto context=EditorContext::openProject(project,scratch);
+        if (!readback) {
+            EditorSession session(context);
+            importSource(session,source,mode==ProjectCheck::AsyncImport);
+            const auto before=context->documentContent();
+            run(session,"scene.import",{{"path",source}});
+            require(context->documentContent()==before,"Full exchange reimport changed its bindings");
+            run(session,"document.save");
+            context=EditorContext::openProject(project,scratch);
+        }
+        report("Imported document open",start,*context);
+        const auto imports=context->levelDocument().at("sceneImports");
+        const auto target=imports.begin().value().at("nodeMap").at(q.at("sourceKey").get<std::string>()).get<std::string>();
+        if (readback) {
+            require(context->scene().nodes.size()==q.at("importedNodes").get<std::size_t>() &&
+                    context->scene().resources.size()==q.at("importedResources").get<std::size_t>() &&
+                    target==q.at("importedNode").get<std::string>(),"Frozen import mapping changed on reopen");
+        }
+        checkBinding(*context,target,q);
+        std::cout<<"complete exchange reopened: "<<context->scene().nodes.size()<<" nodes\n";
+        imported=true;
+    } catch (const std::exception& e) {std::cerr<<"complete exchange: "<<e.what()<<'\n';}
+    const auto level=dir/q.at("level").get<std::string>();
+    auto start=Clock::now();
+    auto context=EditorContext::openProject(project,level);
+    report("Gameplay document open",start,*context);
+    const auto target=q.at("sourceNode").get<std::string>();
+    checkBinding(*context,target,q);
+    EditorSession session(context);
+    // The gameplay document retains intentional local changes to the imported hierarchy.
+    bool preserved=true;
+    if (!readback) {
+        const auto before=context->documentContent();
+        const auto conflict=session.edit("scene.import",{{"path",source}});
+        preserved=!conflict && conflict.diagnostics.dump().find("Scene reimport conflict")!=std::string::npos
+            && context->documentContent()==before;
+        std::cout<<"local edits preserved="<<preserved<<'\n';
+    }
+    start=Clock::now();
+    run(session,"document.save");
+    report("Gameplay document save",start,*context);
+    start=Clock::now();
+    context=EditorContext::openProject(project,level);
+    report("Gameplay document reopen",start,*context);
+    require(context->scene().nodes.size()==q.at("nodeCount").get<std::size_t>() &&
+            context->scene().resources.size()==q.at("resources").get<std::size_t>(),"Gameplay level hierarchy changed");
+    checkBinding(*context,target,q);
+    std::cout<<"gameplay level reopened: "<<context->scene().nodes.size()<<" nodes\n";
+    start=Clock::now();
+    const bool geometry=checkGeometry(*context,target,q);
+    report("Gameplay geometry",start,*context);
+    require(imported && preserved && geometry,"Complete project collision validation failed");
+}
+
+}
+int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
+ if (argc==3) {
+     const std::map<std::string,ProjectCheck> modes{{"--project-sync",ProjectCheck::SyncImport},
+         {"--project-async",ProjectCheck::AsyncImport},{"--project-readback",ProjectCheck::SavedLevel}};
+     const auto mode=modes.find(argv[1]);
+     if (mode!=modes.end()) {
+         checkProjectCollision(std::filesystem::absolute(argv[2]),mode->second);
+         return 0;
+     }
+ }
+ if (argc==3 && (std::string_view(argv[1])=="--mesh-sync" || std::string_view(argv[1])=="--mesh-async")) {
+     checkImportedCollision(std::filesystem::absolute(argv[2]),std::string_view(argv[1])=="--mesh-async");
+     return 0;
+ }
  Project::create(root,"Exchange");std::filesystem::copy_file(argv[1],root/"assets/panel.gltf");const auto source=root/"assets/room.azuresceneexchange";auto data=fixture();write(source,data);
  const auto proposal=readSceneExchange(source);require(proposal.scene.nodes.size()==3&&proposal.scene.resources.size()==1,"Shared instance resources remain shared");require(proposal.scene.nodes[0].translation[0]==1&&proposal.scene.nodes[1].translation[1]==2&&proposal.scene.nodes[1].scale[0]==-1,"Units, hierarchy and mirrored scale preserved");
  {auto lit=data;lit["lights"]=Json::array({{{"id","sun"},{"node","root"},{"type","directional"},{"shape",{{"direction",{0,0,-1}}}}}});write(source,lit);auto imported=readSceneExchange(source);
@@ -26,8 +264,66 @@ int main(int argc,char** argv){if(argc<2||argc>3)return 2;const auto root=std::f
  bool cancelled=false;try{readSceneExchange(source,[]{return true;});}catch(const std::exception&){cancelled=true;}require(cancelled,"Cancelled parse rejected");
  write(root/"assets/main.azurelevel",{{"schemaVersion",1},{"id","exchange-test"},{"sceneType","sample"},{"resources",Json::array()},{"nodes",Json::array()},{"lights",Json::array()}});
  Json project;{std::ifstream stream(root/"project.azureproject");stream>>project;}project["startupScene"]="assets:/main.azurelevel";write(root/"project.azureproject",project);
+ // Keep the authored morph model for the ineligible-input check. Its base geometry
+ // also supplies an independent rigid model for positive collision tests.
+ Json rigidModel;
+ std::ifstream(root/"assets/panel.gltf") >> rigidModel;
+ for(auto& mesh:rigidModel.at("meshes")) {
+     mesh.erase("weights");
+     mesh.erase("extras");
+     for(auto& primitive:mesh.at("primitives")) primitive.erase("targets");
+ }
+ write(root/"assets/rigid.gltf",rigidModel);
  auto context=EditorContext::openProject(root/"project.azureproject");EditorSession session(context);const auto before=context->documentContent();
  {auto changed=data;changed["nodes"][0]["name"]="Changed after parse";write(source,changed);EditTransaction transaction(*context);bool rejected=false;try{SceneImportService::apply(transaction.candidate(),proposal);}catch(const std::exception&){rejected=true;}require(rejected&&context->documentContent()==before,"Stale source fingerprint rejects complete transaction");write(source,data);}
+ // Import options and explicit components travel in the existing exchange document.
+ {
+  auto input=data;
+  input["collisionImport"]={{"mode","staticMesh"},{"includeLayers",{"structure"}},{"excludeNodes",{"ignored"}}};
+  input["resources"].push_back({{"id","rigid"},{"path","rigid.gltf"}});
+  input["nodes"][1]["layer"]="structure";
+  auto morph=input["nodes"][1];
+  morph["id"]="morph";
+  input["nodes"].push_back(morph);
+  input["nodes"][1]["meshRef"]="rigid";
+  input["nodes"][2]["meshRef"]="rigid";
+  auto moving=input["nodes"][0];
+  moving["id"]="moving";
+  moving["static"]=false;
+  input["nodes"].push_back(moving);
+  auto movingChild=input["nodes"][1];
+  movingChild["id"]="movingChild";
+  movingChild["parent"]="moving";
+  input["nodes"].push_back(movingChild);
+  auto excluded=input["nodes"][1];
+  excluded["id"]="ignored";
+  input["nodes"].push_back(excluded);
+  auto authored=input["nodes"][1];
+  authored["id"]="proxy";
+  authored["components"]["azure.rigid-body"]={{"type","azure.rigid-body"},{"version",3},{"data",{{"shape","mesh"},{"mesh","assets:/rigid.gltf"}}}};
+  input["nodes"].push_back(authored);
+  write(source,input);
+  auto ids=run(session,"scene.import",{{"path",source.u8string()}}).at("nodeMap");
+  const auto components=context->runtimeComponents();
+  const auto& left=components.at(ids.at("left").get<std::string>());
+  require(left.contains("azure.rigid-body"),"Static mesh import must author a rigid body");
+  require(left.at("azure.rigid-body").at("data").at("mesh")==context->assets().idForPath("assets:/rigid.gltf"),"Automatic mesh uses registered asset identity");
+  require(components.at(ids.at("proxy").get<std::string>()).at("azure.rigid-body").at("data").at("mesh")=="assets:/rigid.gltf","Explicit mesh binding takes precedence");
+  for(const auto key:{"ignored","right","morph","movingChild"})require(!components.at(ids.at(key).get<std::string>()).contains("azure.rigid-body"),"Layer and node filtering excludes automatic collision");
+  const auto saved=context->documentContent();
+  run(session,"scene.import",{{"path",source.u8string()}});
+  require(context->documentContent()==saved,"Repeating collision import preserves components and mappings");
+  auto invalidProxy=input;
+  invalidProxy["nodes"].back()["components"]["azure.rigid-body"]["data"]["mesh"]="assets:/panel.gltf";
+  write(source,invalidProxy);
+  require(!session.edit("scene.import",{{"path",source.u8string()}}) && context->documentContent()==saved,
+          "An authored morph mesh must reject without altering the prior import");
+  input["collisionImport"]["includeLayers"]=1;
+  write(source,input);
+  require(!session.edit("scene.import",{{"path",source.u8string()}})&&context->documentContent()==saved,"Invalid options roll back the import");
+  run(session,"history.undo");
+  write(source,data);
+ }
  const auto imported=run(session,"scene.import",{{"path",source.u8string()}});const auto mapping=imported.at("nodeMap");const auto left=mapping.at("left").get<std::string>();const auto after=context->documentContent();require(context->scene().nodes.size()==before.at("nodes").size()+3,"Production operation inserts scene nodes");
  {auto bad=data;bad["nodes"][0]["parent"]="left";write(source,bad);require(!session.edit("scene.import",{{"path",source.u8string()}}),"Production operation rejects cyclic parent chain");require(context->documentContent()==after,"Rejected parse leaves complete document unchanged");write(source,data);}
  run(session,"history.undo");require(context->documentContent()==before,"Single transaction undo restores source mapping and nodes");run(session,"history.redo");require(context->documentContent()==after,"Redo restores import");
