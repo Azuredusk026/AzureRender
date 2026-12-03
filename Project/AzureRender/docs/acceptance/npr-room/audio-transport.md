@@ -42,6 +42,20 @@ python -B tools/npr_room/test_audio_gain.py --player $player --cold-room-from $p
 
 ## 正式房间音乐与计时提示音
 
+### 三档音频和章节提示
+
+使用同一档案依次启动 1280×720、1280×800 和 1920×1080 的独立 Player。
+正式目录解析出两首可播放的自有音乐，每档均起播、换轨并核对暂停游标。
+三个窗口分别使用 A、B、C 组起止提示音，并播放共用的暂停提示音。
+两次冷开核对音乐和计时音偏好，并从章节日志打开原创分支提示。
+[三档回放收据](evidence/2026-12-04/room-three-audio-profile-l2.json)
+
+```powershell
+python -B tools/npr_room/test_audio_gain.py --live-three-audio --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay --warm-cache $warmCache
+```
+
+### 音量与计时恢复
+
 Player 从正式房间描述符启动，使用独立测试档案。
 在三档窗口冷开后，通过 RmlUi 操作音乐音量和正计时。
 每档恢复上轮音乐偏好和一秒计时检查点。

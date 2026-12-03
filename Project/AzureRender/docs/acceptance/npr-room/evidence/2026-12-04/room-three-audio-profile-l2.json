@@ -1,0 +1,352 @@
+{
+  "level": "L2",
+  "window": 205,
+  "baseline": "e9f2ff0252e7f09bacc396f999023c8c31cb96bc",
+  "managedRun": "20261204-050208-ui205-room-three-audio-358821",
+  "candidateWindow": 181,
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "playerVersion": "0.1.0-rc1",
+  "project": "examples/npr-room/project.azureproject",
+  "dispatch": {
+    "id": 4200,
+    "seconds": 53.469,
+    "firstAttempt": {
+      "id": 4199,
+      "seconds": 38.704,
+      "result": "Cache assertion compared the next launch against the original seed"
+    },
+    "totalSeconds": 92.173,
+    "limitSeconds": 180
+  },
+  "projectMode": "Production Room copied to a managed directory with an audio observer that only writes diagnostic samples",
+  "chapterPrompt": "Original Harbor Lights interactive caption and chapter-log replay",
+  "verification": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "parsedPlaylist": [
+      [
+        "e4a2e079-ec5f-46aa-b903-66a693005db4",
+        "assets:/music/original-room-01.wav",
+        "First Light"
+      ],
+      [
+        "32f586de-c485-4ad9-9814-cdb8ab0cf2c4",
+        "assets:/music/original-room-02.wav",
+        "Evening Notes"
+      ]
+    ],
+    "playableTracks": 2,
+    "mountedWaveDurationsSeconds": {
+      "assets:/cues/timer-finish-b.wav": 0.235,
+      "assets:/cues/timer-finish-c.wav": 0.28,
+      "assets:/cues/timer-finish.wav": 0.23,
+      "assets:/cues/timer-pause.wav": 0.14,
+      "assets:/cues/timer-start-b.wav": 0.18,
+      "assets:/cues/timer-start-c.wav": 0.2,
+      "assets:/cues/timer-start.wav": 0.15,
+      "assets:/music/original-room-01.wav": 16.0,
+      "assets:/music/original-room-02.wav": 16.0
+    },
+    "layouts": [
+      {
+        "pid": 21644,
+        "client": [
+          1280,
+          720
+        ],
+        "framebuffer": [
+          1280,
+          720
+        ],
+        "restoredMusic": null,
+        "restoredTimerCues": null,
+        "musicSaved": [
+          1,
+          false,
+          45,
+          false,
+          false,
+          false
+        ],
+        "timerCuesSaved": [
+          1,
+          [
+            1,
+            55,
+            0,
+            1,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            0
+          ]
+        ],
+        "warmCachePayloadBytes": 38257829,
+        "playedMusic": [
+          "assets:/music/original-room-01.wav",
+          "assets:/music/original-room-02.wav"
+        ],
+        "pausedSeconds": 0.42,
+        "playedTimerCues": [
+          "assets:/cues/timer-start.wav",
+          "assets:/cues/timer-pause.wav",
+          "assets:/cues/timer-finish.wav"
+        ],
+        "chapterChoice": 2,
+        "chapterLogReplay": false,
+        "cleanExit": true
+      },
+      {
+        "pid": 29152,
+        "client": [
+          1280,
+          800
+        ],
+        "framebuffer": [
+          1280,
+          800
+        ],
+        "restoredMusic": [
+          1,
+          false,
+          45,
+          false,
+          false,
+          false
+        ],
+        "restoredTimerCues": [
+          1,
+          [
+            1,
+            55,
+            0,
+            1,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            0
+          ]
+        ],
+        "musicSaved": [
+          1,
+          false,
+          40,
+          false,
+          false,
+          false
+        ],
+        "timerCuesSaved": [
+          1,
+          [
+            2,
+            55,
+            0,
+            2,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            0
+          ]
+        ],
+        "warmCachePayloadBytes": 41987265,
+        "playedMusic": [
+          "assets:/music/original-room-01.wav",
+          "assets:/music/original-room-02.wav"
+        ],
+        "pausedSeconds": 0.45,
+        "playedTimerCues": [
+          "assets:/cues/timer-start-b.wav",
+          "assets:/cues/timer-pause.wav",
+          "assets:/cues/timer-finish-b.wav"
+        ],
+        "chapterChoice": 1,
+        "chapterLogReplay": true,
+        "cleanExit": true
+      },
+      {
+        "pid": 7980,
+        "client": [
+          1920,
+          1080
+        ],
+        "framebuffer": [
+          1920,
+          1080
+        ],
+        "restoredMusic": [
+          1,
+          false,
+          40,
+          false,
+          false,
+          false
+        ],
+        "restoredTimerCues": [
+          1,
+          [
+            2,
+            55,
+            0,
+            2,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            0
+          ]
+        ],
+        "musicSaved": [
+          1,
+          false,
+          35,
+          false,
+          false,
+          false
+        ],
+        "timerCuesSaved": [
+          1,
+          [
+            3,
+            55,
+            0,
+            3,
+            50,
+            0
+          ],
+          [
+            1,
+            50,
+            0,
+            1,
+            50,
+            0
+          ]
+        ],
+        "warmCachePayloadBytes": 41987265,
+        "playedMusic": [
+          "assets:/music/original-room-01.wav",
+          "assets:/music/original-room-02.wav"
+        ],
+        "pausedSeconds": 0.42,
+        "playedTimerCues": [
+          "assets:/cues/timer-start-c.wav",
+          "assets:/cues/timer-pause.wav",
+          "assets:/cues/timer-finish-c.wav"
+        ],
+        "chapterChoice": 2,
+        "chapterLogReplay": true,
+        "cleanExit": true
+      }
+    ],
+    "chapterProgress": [
+      1,
+      [
+        "harbor-lights"
+      ],
+      [],
+      []
+    ],
+    "cleanExits": 3
+  },
+  "audioSHA256": {
+    "assets:/cues/timer-finish-b.wav": "7a92153ea679381c28908bb778f556b55d00ca47044e82a076c714e8890d35cb",
+    "assets:/cues/timer-finish-c.wav": "dcc52686ab21868c9538ed9b754e6bf9062ab0d19fd79e57751cbd3938f18e15",
+    "assets:/cues/timer-finish.wav": "c03f67715342b4c0ba1d65ae3c405053ba4409b0eca0820865cfdea560ddc67d",
+    "assets:/cues/timer-pause.wav": "25b0554cc124bc493238062a39f51ede46f5ed37791f3e66595ed4f9707d9c42",
+    "assets:/cues/timer-start-b.wav": "24f3a09a4e031a1dacbfb92c3543720a5b148aa8bda47e0e23b73fa6ce190faf",
+    "assets:/cues/timer-start-c.wav": "71de85e0e03e95b2a96fc6d4fdefdf0561bbe936033ed39c50b72f59d9fad16c",
+    "assets:/cues/timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a",
+    "assets:/music/original-room-01.wav": "21f75ef2d06ea3b538a021afb8794c35342223ba6e8afb0ef6ccedd0764f1051",
+    "assets:/music/original-room-02.wav": "12483361bf74e9b5106e2c0cc68b9133d976982f3b35da833e5002cbe4c33420"
+  },
+  "inputSHA256": {
+    "assets/room.azurelevel": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "assets/timer-sound-menu.lua": "e277058c241e5e1763bf5026bca24e7164bf51fb14ad0403a8aa5aee4bbaadcb",
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "project.azureproject": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "assets/room-story.azlualibs": "7050c0563fd1a4ec869c3d1494ffe971d8d4fa110646ee3904254ea6eb7e8ffb",
+    "assets/room-story.lua": "6f3838ecf89291509a976aea3fbdc481a64fd009b9ae19d690f91b132ea6fe46",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/music.lua": "6841047e301b34601d9f41d9a79e628337c8e3528b4b05b448e6dd71bc02640a",
+    "assets/timer-sound-settings.lua": "17a9bdfdedb145a86a90e7039b67d119ef0f388917d57b54f7ca8c637375edea",
+    "assets/room-music.azlualibs": "af1e441ca0aea2af5dc72fa5c145837a2c34dfed364c989635ac175ea0867452",
+    "assets/room-music-catalog.lua": "9ed5fd3480a30c97af4305dd00c4709306de177beeece104fc2a6d22e4bf4e4b"
+  },
+  "cache": {
+    "chain": [
+      {
+        "extent": [
+          1280,
+          720
+        ],
+        "profile": "12144389247874504191",
+        "input": {
+          "sha256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+          "payloadBytes": 38257829
+        },
+        "output": {
+          "sha256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+          "payloadBytes": 41987265
+        },
+        "writeState": "stored"
+      },
+      {
+        "extent": [
+          1280,
+          800
+        ],
+        "profile": "12144389247874504191",
+        "input": {
+          "sha256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+          "payloadBytes": 41987265
+        },
+        "output": {
+          "sha256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+          "payloadBytes": 41987265
+        },
+        "writeState": "retained"
+      },
+      {
+        "extent": [
+          1920,
+          1080
+        ],
+        "profile": "12144389247874504191",
+        "input": {
+          "sha256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+          "payloadBytes": 41987265
+        },
+        "output": {
+          "sha256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+          "payloadBytes": 41987265
+        },
+        "writeState": "retained"
+      }
+    ],
+    "updatedSHA256ObservedDuringThirdLaunch": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4"
+  },
+  "managedBytesBeforeSeal": 88119795,
+  "plannedBytes": 150994944
+}

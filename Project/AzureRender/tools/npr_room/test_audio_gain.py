@@ -475,6 +475,204 @@ def replay_live_crossfade(player, project, resources, output, warm_cache):
     return result
 
 
+ROOM_AUDIO_LAYOUTS = ((1280, 720), (1280, 800), (1920, 1080))
+CUE_NODES = ("timer-start", "timer-start-b", "timer-start-c", "timer-pause",
+             "timer-finish", "timer-finish-b", "timer-finish-c")
+THREE_PROBE_SLOT = "room-audio-layout-probe"
+THREE_PROBE = """
+local slot = "room-audio-layout-probe"
+local component = "azure.audio-source"
+local sources, cues, tracks = {}, {}, {}
+local serial, music
+
+function init()
+    local previous = self:read_save(slot)
+    serial = previous and previous[1] or 0
+    music = assert(self:find("room-music"))
+    for _, track in ipairs(room_music_catalog) do
+        if not track[6] then tracks[#tracks + 1] = {track[1], track[2], track[3]} end
+    end
+    for index, node in ipairs(cueNodes) do
+        sources[index] = assert(self:find(node))
+        cues[index] = {sources[index]:get(component, "asset"), 0}
+    end
+end
+
+local active = {}
+function update()
+    for index, source in ipairs(sources) do
+        local playing = source:audio_playing()
+        if playing and not active[index] then cues[index][2] = cues[index][2] + 1 end
+        active[index] = playing
+    end
+    if self:pressed("audio-gain-probe") then
+        serial = serial + 1
+        assert(self:try_write_save(slot, {serial, tracks, cues, {
+            music:get(component, "asset") or "", music:get(component, "volume"),
+            music:audio_playing(), music:audio_position()
+        }}))
+    end
+end
+"""
+
+
+def three_audio_fixture(project, output, warm_cache):
+    entry = fixture(project, output)
+    assets = entry.parent / "assets"
+    level_path = assets / "room.azurelevel"
+    room = json.loads(level_path.read_bytes())
+    observer, = (node for node in room["nodes"] if node["id"] == "audio-gain-observer")
+    observer["components"]["azure.script"]["data"]["librarySet"] = "assets:/room-music.azlualibs"
+    write_json(level_path, room)
+    nodes = ", ".join(json.dumps(node) for node in CUE_NODES)
+    (assets / "audio-gain-observer.lua").write_text(
+        "local cueNodes = {" + nodes + "}\n" + THREE_PROBE, encoding="utf-8")
+    cache = output / ".azure/cache/vulkan"
+    cache.mkdir(parents=True)
+    shutil.copyfile(warm_cache, cache / warm_cache.name)
+    return entry
+
+
+def replay_live_three_audio(player, project, resources, output, warm_cache):
+    import wave
+    from test_story_player import slot, wait_for_slot
+
+    if not (player.parent.parent / "share/AzureRender/runtime-build.json").is_file():
+        raise ValueError("Use a Player installation layout for the isolated cache")
+    output.mkdir()
+    entry = three_audio_fixture(project, output / "room", warm_cache)
+    profile = output / "profile"
+    managed_cache = entry.parent / ".azure/cache/vulkan" / warm_cache.name
+    assets_mount, = (item["path"] for item in json.loads(project.read_bytes())["mounts"] if item["name"] == "assets")
+    source_assets = project.parent / assets_mount
+    inventory = {}
+    for path in sorted(source_assets.rglob("*.wav")):
+        with wave.open(str(path)) as audio:
+            assert audio.getnframes() > 0 and audio.getframerate() > 0, path
+            reference = "assets:/" + path.relative_to(source_assets).as_posix()
+            inventory[reference] = round(audio.getnframes() / audio.getframerate(), 4)
+
+    def sample(press):
+        previous = slot(profile, THREE_PROBE_SLOT)
+        press(PROBE_KEY, "game")
+        return wait_for_slot(profile, THREE_PROBE_SLOT,
+                             lambda data: previous is None or data[0] > previous[0], 6)
+
+    def ready(window, call):
+        state_at(control, extent)(window, call)
+        assert process_image(window.pid).samefile(player)
+        framebuffer = json.loads(call("query", name="render.sampling"))["outputExtent"]
+        assert framebuffer == list(extent), framebuffer
+        control["framebuffer"] = framebuffer
+        call("input", domain="game", event={"action": "focus", "focused": True})
+        call("wait-frames", frames=2)
+
+    sessions = []
+    saved_music = saved_cues = story = None
+    for index, extent in enumerate(ROOM_AUDIO_LAYOUTS):
+        size = f"{extent[0]}x{extent[1]}"
+        phase = output / size
+        control = {}
+        choice = index + 1
+        volume = 50 - choice * 5
+        cache_payload = managed_cache.stat().st_size - 52
+        options = ("--width", str(extent[0]), "--height", str(extent[1]),
+                   "--fixed-frame-step", "--set", "runtime.maxFrameRate=60")
+        with physical_client_pixels(), playing(player, entry, resources, profile, phase,
+                                              on_ready=ready, player_args=options) as (click, press, type_text, _):
+            call = control["call"]
+            assert query_state(call)["audioStarts"] == 0
+            _, tracks, cues, cold_music = sample(press)
+            assert [track[1] for track in tracks] == [FIRST, SECOND], tracks
+            assert len({track[0] for track in tracks}) == len(tracks)
+            assert set(inventory) == {track[1] for track in tracks} | {cue[0] for cue in cues}, inventory
+            assert cold_music[2:] == [False, 0] and all(count == 0 for _, count in cues), (cold_music, cues)
+            restored_music, restored_cues = slot(profile, "music"), slot(profile, "timer-sound-settings")
+            assert restored_music == saved_music and restored_cues == saved_cues
+            if saved_music:
+                assert math.isclose(cold_music[1], saved_music[2] / 100, abs_tol=1e-6), cold_music
+
+            click("music-toggle")
+            click("music-play")
+            first = sample(press)[3]
+            assert first[0] == FIRST and first[2] and first[3] > 0, first
+            click("music-next")
+            second = sample(press)[3]
+            assert second[0] == SECOND and second[2] and second[3] > 0, second
+            click("music-quiet")
+            click("music-play")
+            paused = sample(press)[3]
+            call("wait-frames", frames=18)
+            assert sample(press)[3] == paused and paused[0] == SECOND and not paused[2] and paused[3] > 0, paused
+            assert math.isclose(paused[1], volume / 100, abs_tol=1e-6), paused
+            saved_music = [1, False, volume, False, False, False]
+            assert preferences(profile) == saved_music and query_state(call)["audioStarts"] == 2
+            click("music-toggle")
+
+            click("timer-sound-toggle")
+            if index == 0:
+                click("timer-sound-start-volume")
+                press(269)
+                press(259)
+                press(259)
+                type_text("55")
+            click(f"timer-sound-start-{choice}")
+            click(f"timer-sound-finish-{choice}")
+            click("timer-sound-toggle")
+            saved_cues = [1, [choice, 55, 0, choice, 50, 0], [1, 50, 0, 1, 50, 0]]
+            assert slot(profile, "timer-sound-settings") == saved_cues
+            call("wait-frames", frames=26)
+            prior = dict(sample(press)[2])
+            observed = []
+            for button, cue in zip(("timer-toggle-button", "timer-toggle-button", "timer-end-button"),
+                                   (index, 3, index + 4), strict=True):
+                starts = query_state(call)["audioStarts"]
+                click(button)
+                counts = dict(sample(press)[2])
+                played = cues[cue][0]
+                assert counts == (prior | {played: prior[played] + 1}), (played, prior, counts)
+                assert query_state(call)["audioStarts"] == starts + 1
+                prior = counts
+                observed.append(played)
+
+            starts = query_state(call)["audioStarts"]
+            if index > 0:
+                assert slot(profile, "room-unlocks") == story
+                click("opening-story-log", wait=8)
+                click("opening-story-replay-1", wait=8)
+            else:
+                click("opening-story-start")
+            click("opening-story-auto", wait=8)
+            option = 2 if index != 1 else 1
+            click(f"opening-story-option-{option}", wait=15)
+            call("wait-frames", frames=58)
+            click("opening-story-next", wait=8)
+            story = wait_for_slot(profile, "room-unlocks", lambda data: data[1] == ["harbor-lights"], 8)
+            assert query_state(call)["audioStarts"] == starts
+        stderr = (phase / "stderr.log").read_text(encoding="utf-8")
+        for asset in [FIRST, SECOND, *observed]:
+            assert any(line.endswith(Path(asset).name) and "Decoded source:" in line for line in stderr.splitlines()), asset
+        assert f"Pipeline cache loaded: bytes={cache_payload}, state=loaded" in stderr
+        sessions.append({"pid": control["pid"], "client": control["extent"], "framebuffer": control["framebuffer"],
+                         "restoredMusic": restored_music, "restoredTimerCues": restored_cues,
+                         "musicSaved": saved_music, "timerCuesSaved": saved_cues,
+                         "warmCachePayloadBytes": cache_payload,
+                         "playedMusic": [first[0], second[0]], "pausedSeconds": paused[3],
+                         "playedTimerCues": observed, "chapterChoice": option,
+                         "chapterLogReplay": index > 0, "cleanExit": True})
+        write_json(output / "layout-progress.json", sessions)
+
+    assert len({row["pid"] for row in sessions}) == 3
+    assert len({asset for row in sessions for asset in row["playedTimerCues"]}) == len(CUE_NODES)
+    with player.open("rb") as program:
+        digest = hashlib.file_digest(program, "sha256").hexdigest()
+    result = {"playerSHA256": digest, "parsedPlaylist": tracks, "playableTracks": len(tracks),
+              "mountedWaveDurationsSeconds": inventory, "layouts": sessions, "chapterProgress": story,
+              "cleanExits": 3}
+    write_json(output / "replay.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("player", "resource-root", "output"):
@@ -484,10 +682,15 @@ if __name__ == "__main__":
     input_source.add_argument("--cold-room-from", type=Path, help="Replay and profile directory from an existing room run")
     parser.add_argument("--live-room", action="store_true", help="Replay music and timer audio in the project in place")
     parser.add_argument("--live-crossfade", action="store_true", help="Replay the existing music panel with two bound sources")
-    parser.add_argument("--warm-cache", type=Path, help="Seed the managed crossfade project's Vulkan cache")
+    parser.add_argument("--live-three-audio", action="store_true", help="Replay room audio on one profile at three window sizes")
+    parser.add_argument("--warm-cache", type=Path, help="Seed the managed project's Vulkan cache")
     args = parser.parse_args()
     player, resources, output = (value.resolve() for value in (args.player, args.resource_root, args.output))
-    if args.live_crossfade:
+    if args.live_three_audio:
+        if args.project is None or args.warm_cache is None or args.live_room or args.live_crossfade:
+            parser.error("--live-three-audio requires --project, --warm-cache, and a separate replay")
+        result = replay_live_three_audio(player, args.project.resolve(), resources, output, args.warm_cache.resolve())
+    elif args.live_crossfade:
         if args.project is None or args.live_room:
             parser.error("--live-crossfade requires --project and a separate replay")
         result = replay_live_crossfade(player, args.project.resolve(), resources, output, args.warm_cache)
