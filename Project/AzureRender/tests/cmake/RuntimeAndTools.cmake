@@ -152,7 +152,7 @@ add_test(NAME AzureRender.PropHingePlayer
         --probe $<TARGET_FILE:AzureAnimationPoseTests> --player $<TARGET_FILE:AzurePlayer>)
 set_tests_properties(AzureRender.PropHingePlayer PROPERTIES TIMEOUT 300 LABELS "gpu" RUN_SERIAL TRUE)
 add_executable(AzureThirdPersonGroundingProbe tools/measure_third_person_grounding.cpp)
-target_link_libraries(AzureThirdPersonGroundingProbe PRIVATE AzureRenderCore)
+target_link_libraries(AzureThirdPersonGroundingProbe PRIVATE AzureRenderCore AzureRuntime)
 add_executable(AzureNodeOpacityTests tests/NodeOpacityTests.cpp)
 target_include_directories(AzureNodeOpacityTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(AzureNodeOpacityTests PRIVATE AzureRenderCore)

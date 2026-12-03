@@ -1,0 +1,355 @@
+{
+  "window": 109,
+  "sourceBase": "2a6d35f4847778ae1d8657ab7ad7b25dcc2df3dc",
+  "level": "L2",
+  "run": "build/runs/20261203-134414-atrium-80-body-player-events-2861de",
+  "evidence": "build/maintenance/evidence/20261203-134414-atrium-80-body-player-events-2861de-382c8f2b24ff9bc2.zip",
+  "evidenceSHA256": "389691f2268abe17a549f8a185ca5d4b13556f22edac74483f19275c0fe181d5",
+  "totalSeconds": 315.077,
+  "batches": [
+    {
+      "id": 3999,
+      "state": "failed",
+      "seconds": 19.453
+    },
+    {
+      "id": 4000,
+      "state": "failed",
+      "seconds": 1.187
+    },
+    {
+      "id": 4001,
+      "state": "succeeded",
+      "seconds": 294.437
+    }
+  ],
+  "preflight": {
+    "first": "Stopped during CMake configuration before any shared SPIR-V write or Player launch",
+    "second": "Restart guard found the existing empty route directory",
+    "sharedSpirvWrites": 0,
+    "configuredTarget": "AzureThirdPersonGroundingProbe",
+    "playerRuns": 1
+  },
+  "project": {
+    "levelSHA256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+    "physicsSourceLevelSHA256": "aec3118d640ffa275ef129bdf2b21aa7d27dbf3627c2f92b28938ae32a15d778",
+    "previousLevelSHA256": "9734ef081d8d6b1744ce09dcd1a1cd330314f60a9fcfb0d6bdd94cf5aeb3c977",
+    "rigidBodies": 80,
+    "newBodies": 27,
+    "restoredFaces": 1594,
+    "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+    "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "materialSlots": 14,
+    "cacheCount": 816,
+    "cacheLogicalBytes": 1429985273,
+    "project": "assets_private/atrium-joint-verification-80/playable.azureproject",
+    "uniqueBytes": 5487172,
+    "scope": "Playable verification candidate; stepped support gates remain open."
+  },
+  "programs": {
+    "player": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "playerSourceBatch": 3985,
+    "probe": "ec3da250a14c393091ef386ee37f573dff3a8a8a578ac667e3917c91bbaae128",
+    "shaders": 1015,
+    "shaderInventory": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "route": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02"
+  },
+  "artifacts": {
+    "playerRuntimeSHA256": "2c89270516c9ec8ec7990d5385e52b8c3ac491c76185fb4906a1cd66708f1c37",
+    "nativeReadbackSHA256": "7793e6836edb6bde5c5e82ac348b92ac201e5eca870f38ffba0d5c165d319f96",
+    "framePNG": {
+      "1019": "e1fdcc40d7c881d616d2a6e80d335b732bcae0f2910f4377d2b0b716f1e05fa8",
+      "1111": "6a041f05043d590ceced07466541c136dee658ba2664ff6b9957401efe75ba3f"
+    }
+  },
+  "settings": {
+    "viewport": [
+      960,
+      540
+    ],
+    "fixedHz": 60,
+    "frames": 1640,
+    "actions": 87
+  },
+  "baseline": {
+    "positionDifferences": 0,
+    "groundedDifferences": 0,
+    "cameraDifferencesAfterInitialization": 0
+  },
+  "rendererAndRun": {
+    "playerSeconds": 122.859,
+    "validationScriptSteps": 5,
+    "buffersAfterUnload": 0,
+    "imagesAfterUnload": 0,
+    "gpuDevice": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "stopHorizontalDriftM": 0.0011051517701252012,
+  "lowSupportRuns": [
+    [
+      985,
+      1031
+    ]
+  ],
+  "camera": {
+    "worldPathHits": [],
+    "sightHits": [],
+    "capsuleHits": [],
+    "radiusM": 0.14000000059604645,
+    "nearCornerRadiusM": 0.12416639655666821,
+    "nearestBoomFrame": 1081,
+    "nearestBoomM": 0.8218436385970501,
+    "recoveredFrame": 1111,
+    "finalBoomM": 3.974959285614547,
+    "obstructedFrames": 137
+  },
+  "motion": {
+    "unsupportedFrames": [
+      176,
+      185,
+      219,
+      268,
+      280,
+      284,
+      285,
+      332,
+      333,
+      334,
+      335,
+      336,
+      337
+    ],
+    "returnHorizontalM": 8.933773431321518,
+    "walkMps": 1.1999133184501205,
+    "sprintMps": 0.0,
+    "walkWeight": 0.9997234344482422,
+    "sprintWeight": 4.091873506695265e-07,
+    "finalIdleWeight": 0.9995140433311462,
+    "activeClips": [
+      7,
+      8,
+      9
+    ]
+  },
+  "sole": {
+    "total": 123,
+    "failed": 20,
+    "windows": {
+      "descent": {
+        "samples": 16,
+        "failures": 1,
+        "minimumNetM": 0.0004997849464416504,
+        "maximumNetM": 0.012791931629180908
+      },
+      "low": {
+        "samples": 73,
+        "failures": 13,
+        "minimumNetM": 0.0004996964707970619,
+        "maximumNetM": 0.032953232526779175
+      },
+      "stop": {
+        "samples": 22,
+        "failures": 0,
+        "minimumNetM": 0.000499931862577796,
+        "maximumNetM": 0.009097011759877205
+      },
+      "ascent": {
+        "samples": 15,
+        "failures": 6,
+        "minimumNetM": -0.03255164623260498,
+        "maximumNetM": 0.029582440853118896
+      }
+    },
+    "failedSamples": [
+      {
+        "frame": 954,
+        "measured": 3594,
+        "minimumNetM": 0.012791931629180908,
+        "side": 0,
+        "vertices": 3594
+      },
+      {
+        "frame": 1068,
+        "measured": 3594,
+        "minimumNetM": 0.029582440853118896,
+        "side": 0,
+        "vertices": 3594
+      },
+      {
+        "frame": 989,
+        "measured": 3588,
+        "minimumNetM": 0.032757245004177094,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 990,
+        "measured": 3588,
+        "minimumNetM": 0.0160909965634346,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1000,
+        "measured": 3588,
+        "minimumNetM": 0.011034667491912842,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1001,
+        "measured": 3588,
+        "minimumNetM": 0.01209431141614914,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1002,
+        "measured": 3588,
+        "minimumNetM": 0.012702085077762604,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1003,
+        "measured": 3588,
+        "minimumNetM": 0.01290625799447298,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1004,
+        "measured": 3588,
+        "minimumNetM": 0.012748445384204388,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1005,
+        "measured": 3588,
+        "minimumNetM": 0.012317022308707237,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1006,
+        "measured": 3588,
+        "minimumNetM": 0.011638820171356201,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1007,
+        "measured": 3588,
+        "minimumNetM": 0.01072477363049984,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1027,
+        "measured": 3588,
+        "minimumNetM": 0.018951132893562317,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1028,
+        "measured": 3588,
+        "minimumNetM": 0.031240038573741913,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1029,
+        "measured": 3588,
+        "minimumNetM": 0.032953232526779175,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1050,
+        "measured": 3588,
+        "minimumNetM": -0.012067735195159912,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1051,
+        "measured": 3588,
+        "minimumNetM": -0.01206788420677185,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1052,
+        "measured": 615,
+        "minimumNetM": -0.012067675590515137,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1053,
+        "measured": 615,
+        "minimumNetM": -0.012067586183547974,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1054,
+        "measured": 615,
+        "minimumNetM": -0.03255164623260498,
+        "side": 1,
+        "vertices": 3588
+      }
+    ],
+    "fullCoverageRightAscent": [
+      {
+        "frame": 1050,
+        "measured": 3588,
+        "minimumNetM": -0.012067735195159912,
+        "side": 1,
+        "vertices": 3588
+      },
+      {
+        "frame": 1051,
+        "measured": 3588,
+        "minimumNetM": -0.01206788420677185,
+        "side": 1,
+        "vertices": 3588
+      }
+    ],
+    "largestObservedPenetrationM": 0.03255164623260498
+  },
+  "originalFrame930": {
+    "position": [
+      -16.70881462097168,
+      0.5914111137390137,
+      11.758249282836914
+    ],
+    "floor": 0.4506397247314453,
+    "soles": [
+      {
+        "measured": 3009,
+        "minimumNetM": 0.09093090891838074,
+        "side": 0,
+        "vertices": 3594
+      },
+      {
+        "measured": 591,
+        "minimumNetM": 0.16645368933677673,
+        "side": 1,
+        "vertices": 3588
+      }
+    ],
+    "actualLowerTreadGateEvaluated": false
+  },
+  "limits": {
+    "originalRouteAccepted": false,
+    "stepContactAccepted": false,
+    "jointFramePerformanceMeasured": false,
+    "distributableGamePackageDelivered": false
+  },
+  "storage": {
+    "sourceUnchanged": true,
+    "independentBytes": 24402923
+  }
+}
