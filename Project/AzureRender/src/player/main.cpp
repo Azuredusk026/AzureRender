@@ -12,6 +12,7 @@
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "runtime/Project.hpp"
+#include "runtime/ProjectRenderEnvironment.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/Level.hpp"
@@ -60,8 +61,10 @@ int main(int argc, char** argv) {
         initial.projectFile = projectPath;
         initial.runtimeReportPath = runtimeReport;
         if (!projectPath.empty()) {
+            std::filesystem::path environment;
             initial.projectStartup = std::make_shared<const azurerender::ProjectStartup>(
-                azurerender::Project::load(std::filesystem::u8path(projectPath)));
+                azurerender::loadProjectWithRenderEnvironment(std::filesystem::u8path(projectPath), environment));
+            initial.environmentPath = environment.u8string();
             const auto& project = initial.projectStartup->project();
             const auto& scene = initial.projectStartup->level().scene;
             initial.renderSettings = scene.renderSettings;

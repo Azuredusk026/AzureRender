@@ -1,0 +1,40 @@
+{
+  "window": 151,
+  "level": "L1",
+  "base": "ce42daa77d27b563285f493d818f045283739f6f",
+  "scope": "Player 项目环境图、场景反射探针、启动参数覆盖及发布挂载迁移。",
+  "managedRun": "build/runs/20261203-222330-laevat151-project-env-green-492aff",
+  "interruptedRun": "build/runs/20261203-182738-laevat-project-env-l1-3bae05",
+  "isolatedBuild": {"cppObjects": 2, "playerLinks": 1, "shaderCompiles": 0, "privateOutputHardlinkCount": 1},
+  "playerSha256": "b628a1880fbae3568d9ca5523b2be81debd61f501d99738bba1f1db24669a362",
+  "shaderModules": 1015,
+  "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "entrypoint": "tools/test_material_lighting_gpu.py --case project-env",
+  "batches": [
+    {"id": 4072, "seconds": null, "result": "宿主中断。红测日志确认旧 Player 对缺失的环境引用返回 0。"},
+    {"id": 4073, "seconds": 0.015, "result": "旧受管目录保留进程占用记录，调度拒绝启动。"},
+    {"id": 4074, "seconds": 65.781, "result": "隔离编译和链接完成。坏引用拒绝，衣料画面完成，首轮像素期望遗漏 Alpha 混合中的背景贡献。"},
+    {"id": 4075, "seconds": 21.093, "result": "复用候选程序和已更新的私有缓存，按 Alpha 混合公式复核衣料和道具。"},
+    {"id": 4076, "seconds": 15.688, "result": "省略项目环境图与命令行参数时，封存程序与候选程序输出相同画面。"},
+    {"id": 4077, "seconds": 1.235, "result": "项目环境图经打包器挂载复制函数迁移，文件摘要一致且通过项目校验。"}
+  ],
+  "recordedBatchSeconds": 103.812,
+  "firstFailureDiagnosisIntervalSeconds": 39.374,
+  "targetSeconds": 60,
+  "hardLimitSeconds": 180,
+  "privateBytesAfterChecks": 136304953,
+  "privateBytesConservativePeakBound": 285446925,
+  "privateByteLimit": 301989888,
+  "maximumAllowedLinearError": 0.008,
+  "badAssetCheckProjectExitCodes": {"missing": 1, "outsideMount": 1},
+  "cases": [
+    {"name": "原创蒙皮半透明衣料", "globalSource": "project", "localSource": "probe", "transparentTriangles": 4, "skinningDispatches": 1, "maximumLinearError": 0.001238032, "cacheHits": 64, "cacheRequests": 64, "exitCode": 0},
+    {"name": "独立道具与显式覆盖", "globalSource": "commandLine", "localSource": "probe", "maximumLinearError": 0.000655586, "cacheHits": 76, "cacheRequests": 80, "exitCode": 0},
+    {"name": "独立道具与缺省项目字段", "globalSource": "commandLine", "localSource": "probe", "maximumLinearError": 0.000655586, "cacheHits": 80, "cacheRequests": 80, "exitCode": 0}
+  ],
+  "defaultFrameSha256": "b7c3725ec536a0ade3612ae6dbaad6594154f79530169dd76e395f4191f157ea",
+  "mountRelocation": {"exitCode": 0, "assetSha256": "83197daa6169f2f2bae9e18bb119e981efa46ca5b9f693f9ea4bbc64d1b2f11f"},
+  "unloadedBuffers": 0,
+  "unloadedImages": 0,
+  "remainingAcceptance": "完整发布包的启动回放按 L2 审查范围执行。"
+}

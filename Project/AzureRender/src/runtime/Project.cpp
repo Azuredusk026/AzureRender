@@ -1,4 +1,5 @@
 #include "Project.hpp"
+#include "runtime/ProjectRenderEnvironment.hpp"
 #include "MaterialDocument.hpp"
 #include "runtime/Level.hpp"
 #include "runtime/ColorGradingLutBinding.hpp"
@@ -97,14 +98,37 @@ void Project::createGame(const std::filesystem::path& directory, const std::stri
         std::filesystem::rename(candidate, target);
     } catch (...) { std::filesystem::remove_all(candidate); throw; }
 }
-Project Project::load(const std::filesystem::path& path) {
+namespace {
+std::filesystem::path resolveProjectRenderEnvironment(const Project& project, const nlohmann::json& document) {
+    const auto binding = document.find("renderEnvironment");
+    if (binding == document.end()) return {};
+    if (!binding->is_object() || binding->size() != 2 || !binding->contains("schemaVersion") ||
+        !binding->at("schemaVersion").is_number_integer() || binding->at("schemaVersion") != 1 ||
+        !binding->contains("asset") || !binding->at("asset").is_string())
+        throw std::invalid_argument("renderEnvironment requires schemaVersion 1 and an asset reference");
+
+    const auto reference = binding->at("asset").get<std::string>();
+    const auto separator = reference.find(":/");
+    if (separator == std::string::npos || !project.mounts.count(reference.substr(0, separator)))
+        throw std::invalid_argument("renderEnvironment.asset requires a project mount: " + reference);
+    try {
+        const auto path = project.resolve(reference);
+        if (!std::filesystem::is_regular_file(path))
+            throw std::invalid_argument("Expected a regular environment image: " + reference);
+        return path;
+    } catch (const std::exception& error) {
+        throw std::invalid_argument(std::string("renderEnvironment.asset: ") + error.what());
+    }
+}
+
+Project loadProject(const std::filesystem::path& path, std::filesystem::path* environment) {
     try {
         std::ifstream input(path);
         if (!input) throw std::runtime_error("Cannot open project");
         nlohmann::json document;
         input >> document;
         if (!document.at("schemaVersion").is_number_integer() ||
-            document.at("schemaVersion") != kSchemaVersion)
+            document.at("schemaVersion") != Project::kSchemaVersion)
             throw std::runtime_error("Unsupported project schemaVersion");
         if(document.contains("engine")) {
             const auto& engine=document.at("engine");
@@ -149,10 +173,22 @@ Project Project::load(const std::filesystem::path& path) {
         project.startupScene = document.at("startupScene").get<std::string>();
         if (!std::filesystem::is_regular_file(project.resolve(project.startupScene)))
             throw std::runtime_error("startupScene missing");
+        auto resolvedEnvironment = resolveProjectRenderEnvironment(project, document);
+        if (environment) *environment = std::move(resolvedEnvironment);
         return project;
     } catch (const std::exception& error) {
         throw std::runtime_error("Project '" + path.u8string() + "': " + error.what());
     }
+}
+}  // namespace
+
+Project Project::load(const std::filesystem::path& path) {
+    return loadProject(path, nullptr);
+}
+
+Project loadProjectWithRenderEnvironment(const std::filesystem::path& path,
+                                        std::filesystem::path& environment) {
+    return loadProject(path, &environment);
 }
 SceneDocument Project::loadStartupScene() const {
     return loadScene(resolve(startupScene));
