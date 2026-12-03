@@ -1,7 +1,6 @@
 """Stage the Recovery Windows music library and room controls."""
 
 import argparse
-from html import escape
 import json
 import os
 from pathlib import Path
@@ -19,6 +18,8 @@ from tools.npr_room.skinned_mesh_export import UnityScene
 MUSIC_MASTER = "Assets/App/BulbulAssets/MasterData/ScriptableObjects/MusicMaster.asset"
 MUSIC_ACTIONS = ("toggle", "play", "previous", "next", "repeat", "shuffle", "quiet", "loud", "mute", "list",
                  "page-prev", "page-next")
+MUSIC_SELECTIONS = tuple(f"select-{row}" for row in range(1, 7))
+ROOM_MUSIC_CATALOG = "room-music-catalog.lua"
 SIZE_TAG = re.compile(r"</?size(?:=[\d.]+%?)?>", re.IGNORECASE)
 
 
@@ -55,49 +56,59 @@ def music_catalog(source, audio_catalog, audio_probe):
     return {"schemaVersion": 1, "sourceSHA256": digest(master), "tracks": tracks}
 
 
-def music_config(playlist):
+def music_config(playlist, *, library=False):
     rows = []
     for row in playlist["tracks"]:
-        if not row["locked"]:
+        if library or not row["locked"]:
             values = (row["uuid"], "assets:/" + row["asset"], row["displayTitle"], row["displayCredit"])
             values = ", ".join(json.dumps(value, ensure_ascii=False) for value in values)
-            rows.append(f"    {{{values}, {row['frames']} / {row['sampleRate']}}},")
-    return "local tracks = {\n" + "\n".join(rows) + "\n}\n"
+            locked = (", true" if row["locked"] else ", false") if library else ""
+            rows.append(f"    {{{values}, {row['frames']} / {row['sampleRate']}{locked}}},")
+    prefix = "room_music_autoplay = true\nroom_music_catalog" if library else "local tracks"
+    return prefix + " = {\n" + "\n".join(rows) + "\n}\n"
+
+
+def stage_legacy_controls(project, playlist):
+    example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
+    descriptor_path = project / "project.azureproject"
+    descriptor = json.loads(descriptor_path.read_bytes())
+    assets = project / "assets"
+    level_path, ui_path = assets / "room.azurelevel", assets / "timer.rml"
+    level = json.loads(level_path.read_bytes())
+    ui = ui_path.read_text(encoding="utf-8")
+    activate_room_control(descriptor, level, "music", (*MUSIC_ACTIONS, *MUSIC_SELECTIONS))
+    level["nodes"][-1]["components"]["azure.audio-source"] = {
+        "type": "azure.audio-source", "version": 1, "data": {"volume": .5},
+    }
+    listing = "\n".join(
+        f'<button id="music-{action}" data-action="music-{action}" style="display: none;"></button>'
+        for action in MUSIC_SELECTIONS
+    )
+    controls = (example / "music.rml").read_text(encoding="utf-8").replace("{{tracks}}", listing)
+    style, body = controls.split("</style>\n", 1)
+    ui = replace_once(ui, "</style>", style + "</style>")
+    ui = replace_once(ui, "</body>", body + "</body>")
+    write(descriptor_path, descriptor)
+    write(level_path, level)
+    ui_path.write_text(ui, encoding="utf-8", newline="\n")
+    script = music_config(playlist) + (example / "music.lua").read_text(encoding="utf-8")
+    (assets / "music.lua").write_text(script, encoding="utf-8", newline="\n")
 
 
 def stage_playlist(room, output, playlist, register_media):
-    example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
-    available = [row for row in playlist["tracks"] if not row["locked"]]
+    available = sum(not row["locked"] for row in playlist["tracks"])
     if not available:
         raise ValueError("The music library has no available tracks")
-    selections = [f"select-{index}" for index in range(1, len(available) + 1)]
-    descriptor = json.loads((room / "project.azureproject").read_bytes())
-
     with room_copy(room, output) as project:
         assets = project / "assets"
-        level_path, ui_path = assets / "room.azurelevel", assets / "timer.rml"
-        level = json.loads(level_path.read_bytes())
-        ui = ui_path.read_text(encoding="utf-8")
-        activate_room_control(descriptor, level, "music", (*MUSIC_ACTIONS, *selections))
-        level["nodes"][-1]["components"]["azure.audio-source"] = {
-            "type": "azure.audio-source", "version": 1, "data": {"volume": .5},
-        }
-        listing = "\n".join(
-            f'<button id="music-{action}" data-action="music-{action}">{escape(row["displayTitle"])}</button>'
-            for action, row in zip(selections, available, strict=True)
-        )
-        controls = (example / "music.rml").read_text(encoding="utf-8").replace("{{tracks}}", listing)
-        style, body = controls.split("</style>\n", 1)
-        ui = replace_once(ui, "</style>", style + "</style>")
-        ui = replace_once(ui, "</body>", body + "</body>")
         register_media(assets)
-        write(project / "project.azureproject", descriptor)
         write(project / "music-receipt.json", playlist)
-        write(level_path, level)
-        ui_path.write_text(ui, encoding="utf-8", newline="\n")
-        script = music_config(playlist) + (example / "music.lua").read_text(encoding="utf-8")
-        (assets / "music.lua").write_text(script, encoding="utf-8", newline="\n")
-    return {"tracks": len(playlist["tracks"]), "available": len(available),
+        catalog = assets / ROOM_MUSIC_CATALOG
+        if catalog.is_file():
+            catalog.write_text(music_config(playlist, library=True), encoding="utf-8", newline="\n")
+        else:
+            stage_legacy_controls(project, playlist)
+    return {"tracks": len(playlist["tracks"]), "available": available,
             "sourceSHA256": playlist["sourceSHA256"]}
 
 
@@ -108,6 +119,8 @@ def stage_music(room, output, source, audio_catalog, audio_probe):
 
 
 def mount_registered_music(room, registered, output):
+    if not (room / "assets" / ROOM_MUSIC_CATALOG).is_file():
+        raise ValueError("The room must declare the standard music catalog")
     playlist = json.loads((registered / "music-receipt.json").read_bytes())
     if playlist.get("schemaVersion") != 1:
         raise ValueError("Unsupported music receipt version")

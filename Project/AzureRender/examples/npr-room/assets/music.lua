@@ -1,3 +1,11 @@
+local tracks = tracks
+if room_music_catalog then
+    tracks = {}
+    for _, track in ipairs(room_music_catalog) do
+        if not track[6] then tracks[#tracks + 1] = track end
+    end
+end
+
 local slot = "music"
 local current = 1
 local order = {}
@@ -64,15 +72,19 @@ end
 local function showPage(direction)
     local pages = math.ceil(#tracks / pageSize)
     page = math.max(1, math.min(pages, page + direction))
-    local lower = (page - 1) * pageSize + 1
-    local upper = math.min(#tracks, lower + pageSize - 1)
-    for i = 1, #tracks do self:ui_visible("music-select-" .. i, i >= lower and i <= upper) end
+    local first = (page - 1) * pageSize
+    for row = 1, pageSize do
+        local track = tracks[first + row]
+        local id = "music-select-" .. row
+        self:ui_visible(id, track ~= nil)
+        if track then self:ui_text(id, track[3]) end
+    end
     self:ui_text("music-page", string.format("%d / %d", page, pages))
 end
 
 function init()
     local saved = self:read_save(slot)
-    local autoplay = true
+    local autoplay = room_music_autoplay ~= false
     if type(saved) == "table" and saved[1] == 1 and type(saved[2]) == "boolean"
         and type(saved[3]) == "number" and saved[3] >= 0 and saved[3] <= 100 and saved[3] % 1 == 0
         and type(saved[4]) == "boolean" and type(saved[5]) == "boolean" then
@@ -126,11 +138,12 @@ local function processControls()
             showPage(pageDirection)
             return false
         end
-        for i = 1, #tracks do
-            if self:pressed("music-select-" .. i) then
+        local first = (page - 1) * pageSize
+        for row = 1, math.min(pageSize, #tracks - first) do
+            if self:pressed("music-select-" .. row) then
                 shuffle = false
                 setOrder()
-                start(i)
+                start(first + row)
                 return true
             end
         end

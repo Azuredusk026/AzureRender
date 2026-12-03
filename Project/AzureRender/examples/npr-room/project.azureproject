@@ -146,7 +146,25 @@
       "room-cup-default-choice": [],
       "room-cup-offer": [],
       "room-cup-confirm": [],
-      "room-cup-cancel": []
+      "room-cup-cancel": [],
+      "music-toggle": [],
+      "music-play": [],
+      "music-previous": [],
+      "music-next": [],
+      "music-repeat": [],
+      "music-shuffle": [],
+      "music-quiet": [],
+      "music-loud": [],
+      "music-mute": [],
+      "music-list": [],
+      "music-page-prev": [],
+      "music-page-next": [],
+      "music-select-1": [],
+      "music-select-2": [],
+      "music-select-3": [],
+      "music-select-4": [],
+      "music-select-5": [],
+      "music-select-6": []
     },
     "systems": []
   }

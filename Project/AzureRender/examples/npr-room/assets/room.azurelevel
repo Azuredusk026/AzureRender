@@ -168,6 +168,21 @@
       }
     },
     {
+      "id": "room-music",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {"asset": "assets:/music.lua", "librarySet": "assets:/room-music.azlualibs"}
+        },
+        "azure.audio-source": {
+          "type": "azure.audio-source",
+          "version": 1,
+          "data": {"volume": 0.5}
+        }
+      }
+    },
+    {
       "id": "room-cup-shop",
       "components": {
         "azure.script": {

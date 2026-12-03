@@ -24,13 +24,19 @@
 
 本机工程位于 `assets_private/npr-room-dev/room-music-player`，画面位于 `reference-preview/music-playlist.png`。
 
-## 统一房间挂载
+## 统一房间入口
+
+Player 可直接打开仓库的 `examples/npr-room/project.azureproject`。从 Boot 进入 Room 后，音乐按钮打开曲库面板，公开工程提供《First Light》和《Evening Notes》两首自有曲目，默认由玩家按下播放。曲库复用六个选曲控件翻页。播放、暂停和音量继续写入版本为 1 的 `music` 存档。
+
+窗口 119 直接启动仓库项目，核对两首实际解码、杯类商店、计时统计以及停播与 45% 音量的冷重开。私有挂载使用同一关卡、界面、播放脚本和库清单，逐字节核对通过。挂载后共七页，实测第七页末项可播放。43 项及锁定标志按原目录保留。[窗口 119 验收记录](evidence/2026-12-03/room-standard-music-l1.json)
+
+## 本机曲库挂载
 
 统一房间从当前 `examples/npr-room/project.azureproject` 装配本机工程。启动流程、稳定项目 ID、计时界面和杯类商店随统一工程加载。曲库沿用本机登记的 43 个实时源文件及 UUID，媒体以硬链接挂载，项目内注册文件独立存放。普通曲库提供 42 首，Without You 保留锁定标志。
 
 窗口 112 的首次 Player 从 Boot 进入 Room，在杯类商店打开时通过音乐面板切换两首歌，两首均实际打开流式音源。暂停音乐并设置为 45% 音量后，冷重开的 Player 保持停播，音量按钮从 45% 增加至 50%。两次退出的缓冲与图像计数均归零。两段自有音轨通过同一装配入口登记。[窗口 112 验收记录](evidence/2026-12-03/unified-room-catalog-l1.json)
 
-本机统一工程位于 `assets_private/npr-room-dev/unified-room-music/project.azureproject`。
+当前本机统一工程位于 `assets_private/npr-room-dev/unified-room-music-standard/project.azureproject`。
 
 ```powershell
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $unifiedRoom
