@@ -24,6 +24,25 @@ int main(){
     if(earlyRefractionMaterial(other))return 55;
     other=glass;other.colorAdjustment.present=true;
     if(earlyRefractionMaterial(other))return 56;
+    auto emissive=glass;
+    emissive.materialFeatures=MaterialFeatureNeutralFallback|MaterialFeatureEmissiveMask;
+    emissive.doubleSided=true;
+    if(!earlyReadOnlyBlendMaterial(emissive)||earlyRefractionMaterial(emissive))return 57;
+    for(unsigned bit=0;bit<32;++bit){
+        auto changed=emissive;
+        changed.materialFeatures^=1U<<bit;
+        if(earlyReadOnlyBlendMaterial(changed))return 58;
+    }
+    other=emissive;other.referenceDepthStencil=AssetMaterial::ReferenceDepthStencil::Respect;
+    if(earlyReadOnlyBlendMaterial(other))return 59;
+    other=emissive;other.blendDepth.present=true;
+    if(earlyReadOnlyBlendMaterial(other))return 60;
+    other=emissive;other.coverageTexture.present=true;
+    if(earlyReadOnlyBlendMaterial(other))return 61;
+    other=emissive;other.doubleSided=false;
+    if(earlyReadOnlyBlendMaterial(other))return 62;
+    other=emissive;other.colorAdjustment.present=true;
+    if(earlyReadOnlyBlendMaterial(other))return 63;
     if(integralMaterialProgram("/resources_integral/shaders/mesh.frag.spv"))return 30;
     if(integralMaterialProgram(R"(D:\resources_integral\shaders\mesh.frag.spv)"))return 31;
     if(!integralMaterialProgram("/shaders/mesh_integral_object_bindless_clipmap_field.frag.spv"))return 32;

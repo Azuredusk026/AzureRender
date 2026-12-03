@@ -69,12 +69,17 @@ inline bool extendedMaterialLighting(const AssetMaterial& material) noexcept {
         ||(material.nprDiffuse.present&&(material.nprDiffuse.rampComposition!=NprRampComposition::MaskVisibility
             ||material.nprDiffuse.rimResponse==AssetMaterial::NprDiffuse::RimResponse::FaceMasked));
 }
-inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
-    // Emission changes radiance only. Keep every other feature opt-in.
+inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
+    const bool refraction = (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction;
+    const bool emissive = material.materialFeatures == (MaterialFeatureNeutralFallback | MaterialFeatureEmissiveMask)
+        && material.doubleSided && material.referenceDepthStencil == AssetMaterial::ReferenceDepthStencil::Ordinary;
     return material.materialClass == AssetMaterialClass::Generic && material.alphaMode == AssetAlphaMode::Blend
-        && (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction
+        && (refraction || emissive)
         && !material.blendDepth.present
         && !material.unlitTextureLayers.present && !material.coverageTexture.present && !extendedMaterialLighting(material);
+}
+inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
+    return (material.materialFeatures & MaterialFeatureSceneRefraction) != 0 && earlyReadOnlyBlendMaterial(material);
 }
 inline std::string sceneFragmentVariant(std::string file,bool multisampled,bool clipmap,bool field=false,bool lighting=false,bool coverage=false,bool earlyDepth=false){
     auto at=file.rfind(".frag.spv");

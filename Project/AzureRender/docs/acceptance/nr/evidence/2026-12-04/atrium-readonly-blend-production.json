@@ -1,0 +1,305 @@
+{
+  "window": 194,
+  "base": "3f61575123b80c8724b2eedcb2f125fea2e56860",
+  "run": "20261204-031646-atrium194-blend-production-b778c7",
+  "status": "passed-development",
+  "productionSources": {
+    "src/render/MaterialPipelinePolicy.hpp": "f162972a52d11c493c85dd7b4b399189b371bc86e81fb5c86474327ca4814945",
+    "src/scenes/CharacterMaterialSampling.inc": "e7d0d87be231f8eb0a8e6e04afaa7c1d203ce134e81573831b05fb663654d315",
+    "src/scenes/CharacterSceneRenderer.cpp": "16a4bdf00c63ef4c9bca7935dbe6242eda38d7cabeed486fdd9828597255051d",
+    "tests/MaterialPipelinePolicyTests.cpp": "b69a4a0793390cdfb3b70c46e6da88e084f7d9a52810109b2ccc10c88c495a7c"
+  },
+  "player": "1096f7ee6ef05a79c3da4ea41dedcef7a6a8e828aacd3e5303769fd00bc8f070",
+  "measurementLayer": "0f73e3f56c0a75f466aa8e56961bef5d31f0f47de782892180b5a62f251d607e",
+  "inputFingerprints": {
+    "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "levelSha256": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "projectSha256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "assetFiles": 807,
+    "assetBytes": 1429637143,
+    "original4027Modules": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "expectedEffectiveProfile": "cf27d33cb6a88825"
+  },
+  "effectiveRasterOverrideCount": 17,
+  "cacheProfile": "cf27d33cb6a88825",
+  "baselineCache": [
+    "[1796325779548][info][startup][code=0] Pipeline cache loaded: bytes=0, state=empty, profile=14927131747658795045",
+    "[1796325862433][info][startup][code=0] Pipeline cache saved: bytes=28881580, state=stored, requests=585, hits=443, feedback=585"
+  ],
+  "pairedCache": [
+    "[1796325873641][info][startup][code=0] Pipeline cache loaded: bytes=28881580, state=loaded, profile=14927131747658795045",
+    "[1796325929290][info][startup][code=0] Pipeline cache saved: bytes=0, state=retained, requests=585, hits=585, feedback=585"
+  ],
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "frameSize": [
+    1920,
+    1080
+  ],
+  "simulationHz": 60,
+  "framesPerLaunch": 112,
+  "fixedSteps": 111,
+  "replayedActions": 2,
+  "precisionValidationLayer": false,
+  "policyCTest": "AzureRender.MaterialPipelinePolicy 1/1",
+  "target": {
+    "indices": 2298,
+    "firstIndex": 0,
+    "instances": 1,
+    "vertexOffset": 0,
+    "firstInstance": 328,
+    "constantFlags": "0x28",
+    "materialId": 233,
+    "passedSamples": 0,
+    "sourceDrawsPerLaunch": 112,
+    "comparisonDraws": 112,
+    "interleavedDrawsIncludingControls": 256,
+    "colorAttachments": 3,
+    "fragmentDigests": [
+      [
+        "1b1ddcb724dc439aeecc51de37ba24754e82140a0ad03df8d3dad390b13b6de7",
+        "1b1ddcb724dc439aeecc51de37ba24754e82140a0ad03df8d3dad390b13b6de7"
+      ],
+      [
+        "1b1ddcb724dc439aeecc51de37ba24754e82140a0ad03df8d3dad390b13b6de7",
+        "b7b795a98b3c7d744ffa47a08dcfba5afaadccf672a3eb87eb14767132b937c3"
+      ]
+    ],
+    "earlyDepthState": "LESS / no write, bias or stencil / 1 sample"
+  },
+  "measurement": {
+    "method": "Same Vulkan command buffer, render pass, descriptors and draw arguments. Original or production-selected early pipeline at each timestamped draw. ABBA and BAAB balanced per in-flight slot. Four samples for each scored source draw. Same-state differences give control drift.",
+    "warmupFrames": [
+      1,
+      24
+    ],
+    "scoringFrames": [
+      25,
+      64
+    ],
+    "frames": 40,
+    "slots": {
+      "0": {
+        "pairs": 20,
+        "medianSavingMs": 1.68704,
+        "minSavingMs": 1.6235519999999999,
+        "maxObservedDriftMs": 0.5826560000000001,
+        "medianDriftMs": 0.040959999999999885,
+        "orderMediansMs": [
+          1.6586239999999999,
+          1.7000959999999998
+        ],
+        "originalInvocationRange": [
+          449563,
+          450486
+        ]
+      },
+      "1": {
+        "pairs": 20,
+        "medianSavingMs": 1.6852479999999999,
+        "minSavingMs": 1.61536,
+        "maxObservedDriftMs": 0.42803199999999997,
+        "medianDriftMs": 0.02867200000000003,
+        "orderMediansMs": [
+          1.6852479999999999,
+          1.6952319999999999
+        ],
+        "originalInvocationRange": [
+          449558,
+          450522
+        ]
+      }
+    },
+    "exactCrossLaunchControls": {
+      "0": {
+        "pairs": 4,
+        "medianSavingMs": 1.67424,
+        "minSavingMs": 1.6552959999999999,
+        "maxObservedDriftMs": 0.05119999999999991,
+        "medianDriftMs": 0.03225599999999995,
+        "orderMediansMs": [
+          1.6619519999999999,
+          1.69984
+        ],
+        "originalInvocationRange": [
+          449563,
+          450430
+        ]
+      },
+      "1": {
+        "pairs": 4,
+        "medianSavingMs": 1.64608,
+        "minSavingMs": 1.637376,
+        "maxObservedDriftMs": 0.42803199999999997,
+        "medianDriftMs": 0.05222400000000005,
+        "orderMediansMs": [
+          1.647616,
+          1.644544
+        ],
+        "originalInvocationRange": [
+          449565,
+          450470
+        ]
+      }
+    },
+    "exactCrossLaunchFrames": [
+      25,
+      26,
+      27,
+      28,
+      29,
+      58,
+      61,
+      62
+    ],
+    "timestampPeriodNs": 1.0,
+    "rawFile": "atrium-readonly-blend-abba.csv",
+    "rawSha256": "bcd95e92ba8bd2243db5bb2948f2a16ee356abf0d68f53197ac889092002e657",
+    "managedCsvSha256": "8e9534f728271187d8aef11475b756eee86c4c4e7d435a542f5b2c02c348cade",
+    "rawEncoding": "UTF-8, LF in Git"
+  },
+  "pixels": {
+    "RGB": {
+      "frame-110.png": "1f8633469b5923fd3d2287e8498f99534c78654c18370d308f6bcb459b653026",
+      "frame-35.png": "429f72f28d14268c19ab4adfd3a461cc6fe0577e70ea43f41371d95956e1f2f1",
+      "frame-59.png": "5687331be3aa6117f58d436af4d01375e15f9aad5ff60177268584359dab5d42"
+    },
+    "sameCompleteStateScreenshotFrames": [
+      110
+    ],
+    "exactRouteFrames": 26,
+    "differingLoadingFlags": 86,
+    "onlyDifference": "LevelSession::loading aggregate flag across the two launches",
+    "allOtherRouteFieldsEqual": true
+  },
+  "publicControls": {
+    "visible": {
+      "framesPerState": 4,
+      "passed": [
+        14884,
+        14884
+      ],
+      "originalInvocations": [
+        14884,
+        14884
+      ],
+      "earlyInvocations": [
+        14884,
+        14884
+      ],
+      "attachmentsFrame3": [
+        "e7b916b56eb9dea269f90b1170e35fbfc43ef44c7200c6945bc75be0a926b897",
+        "19d8e450b72e5f9f93d2d59aa89945fe521deb879150154e31927ad9a5258bb9",
+        "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+        "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+      ],
+      "rgbaAndDepthEqual": true,
+      "allFinalRgbEqual": true,
+      "sourceShaderPairs": [
+        [
+          [
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+            "05a83c4300e51f374df8281af43e29d1bec59601e40933343af9b90e34fca679"
+          ]
+        ],
+        [
+          [
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db"
+          ]
+        ]
+      ]
+    },
+    "covered": {
+      "framesPerState": 4,
+      "passed": [
+        0,
+        0
+      ],
+      "originalInvocations": [
+        14884,
+        14884
+      ],
+      "earlyInvocations": [
+        0,
+        0
+      ],
+      "attachmentsFrame3": [
+        "1ca8de0a0781f0895b41bd2de2cff60c52d614ebf38a2969de60fd46fbe00668",
+        "6dbdf5e9d8e407455cb4f1f7e943cd43b277cfee2a3f288eee73d79dcc15e761",
+        "901d0097f9c9ce874fa38cd902c8ff384865b8ea5b55b423597d48bc645eae6e",
+        "93c11643664e45d5c0698eb690c9162789f01ba58f36b09ba1bc9cd3b9d49603"
+      ],
+      "rgbaAndDepthEqual": true,
+      "allFinalRgbEqual": true,
+      "sourceShaderPairs": [
+        [
+          [
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+            "05a83c4300e51f374df8281af43e29d1bec59601e40933343af9b90e34fca679"
+          ]
+        ],
+        [
+          [
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db",
+            "cef113d13f0c359d765d8c3e4374384119f95850c864175db26b13c69c1d54db"
+          ]
+        ]
+      ]
+    }
+  },
+  "afterUnload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "environment": {
+    "powerCapReported": false,
+    "reason": "nvidia-smi live power.limit returned N/A; a separate initial multi-field command was rejected.",
+    "liveThermalObservations": [
+      "2026/12/04 03:25:13.728, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 54, 765, Not Active",
+      "2026/12/04 03:25:15.802, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 54, 705, Not Active",
+      "2026/12/04 03:25:17.888, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 54, 705, Not Active",
+      "2026/12/04 03:25:19.994, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 53, 750, Not Active",
+      "2026/12/04 03:25:22.085, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 53, 765, Not Active",
+      "2026/12/04 03:25:24.180, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 53, 945, Not Active",
+      "2026/12/04 03:25:26.286, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 76, 2535, Not Active",
+      "2026/12/04 03:25:28.364, NVIDIA GeForce RTX 4060 Laptop GPU, [N/A], 78, 2535, Not Active"
+    ],
+    "wholeFrameQualification": false
+  },
+  "bytesObserved": 95065707,
+  "dispatch": [
+    {
+      "id": 4158,
+      "status": "failed",
+      "seconds": 67.515
+    },
+    {
+      "id": 4159,
+      "status": "succeeded",
+      "seconds": 12.516
+    },
+    {
+      "id": 4160,
+      "status": "failed",
+      "seconds": 15.375
+    },
+    {
+      "id": 4161,
+      "status": "failed",
+      "seconds": 202.516
+    },
+    {
+      "id": 4162,
+      "status": "succeeded",
+      "seconds": 1.891
+    }
+  ],
+  "dispatchSeconds": 299.813,
+  "dispatchFindings": {
+    "4158": "Private cache locator include path; completed renderer and policy objects reused.",
+    "4160": "Escaped separators in raw tick stream; valid original visible control retained.",
+    "4161": "Cross-launch route JSON hash differed only in asynchronous loading flag. All runs completed.",
+    "4162": "Independent decode of raw tick and query data, attachment hashes, exact active-state comparison, full-state subset and drift qualification."
+  },
+  "formal780": false
+}

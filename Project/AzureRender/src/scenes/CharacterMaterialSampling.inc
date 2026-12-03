@@ -161,7 +161,7 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
     const auto depthPolicy=material.blendDepth.present
         ?(material.blendDepth.write?2U:0U)|(material.blendDepth.compare==AssetMaterial::BlendDepth::Compare::LessOrEqual?1U:0U)
         :(material.unlitTextureLayers.present&&material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual?1U:0U);
-    if(depthPolicy || earlyRefractionMaterial(material)) {
+    if(depthPolicy || earlyReadOnlyBlendMaterial(material)) {
         const auto it=std::find_if(materialDepthPipelines_.begin(),materialDepthPipelines_.end(),
             [&](const auto& variant){return variant.first==scene;});
         if(it!=materialDepthPipelines_.end() && it->second[depthPolicy]) scene=it->second[depthPolicy];

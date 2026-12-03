@@ -4039,7 +4039,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         materialDesc.depthWrite = false;
         bool needsBlend = false;
         bool needsVertexColorBlend = false;
-        bool needsEarlyRefraction = false;
+        bool needsEarlyReadOnlyBlend = false;
         bool additive = false;
         bool coloredAdditive = false;
         std::optional<std::uint32_t> blendClass;
@@ -4052,7 +4052,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 additive |= materialAdditive;
                 coloredAdditive |= materialAdditive && vertexColor;
                 if (material.alphaMode != AssetAlphaMode::Blend) continue;
-                needsEarlyRefraction |= earlyRefractionMaterial(material);
+                needsEarlyReadOnlyBlend |= earlyReadOnlyBlendMaterial(material);
                 const auto type = static_cast<std::uint32_t>(material.materialClass);
                 if (!blendClass) blendClass = type;
                 else if (*blendClass != type) blendClass = UINT32_MAX;
@@ -4094,7 +4094,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         }
         const bool strictRefraction = strictBlendModule != VK_NULL_HANDLE;
         if (strictBlendModule) rhi_->destroyShaderModule(strictBlendModule);
-        if (needsEarlyRefraction && blendDesc.depthTest && !blendDesc.depthWrite && !blendDesc.stencil
+        if (needsEarlyReadOnlyBlend && blendDesc.depthTest && !blendDesc.depthWrite && !blendDesc.depthBias && !blendDesc.stencil
             && blendDesc.depthCompare == VK_COMPARE_OP_LESS && blendDesc.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
             const auto path = sceneFragmentVariant(materialFragmentPath, false, false, false, false, false, true);
             auto code = readBinaryFile(path);
