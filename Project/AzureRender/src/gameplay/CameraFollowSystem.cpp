@@ -21,13 +21,16 @@ public:
         if(orbit_) { c.game.activateCamera(settings_,target_);return; }
         // Stable node identity determines which configured camera owns the view.
         std::string selected;
+        ecs::Entity actor=ecs::kInvalidEntity;
+        std::array<float,3> anchor{};
         c.runtime.world().each<game::ThirdPersonCamera>([&](auto entity,const auto& settings) {
             const auto node=c.runtime.nodeId(entity);const auto target=c.runtime.entity(settings.target);
             const auto* transform=c.runtime.world().tryGet<ecs::TransformComponent>(target);
             if(transform && !node.empty() && (selected.empty()||node<selected)) {
-                selected=node;settings_=settings;c.game.activateCamera(settings_,transform->translation);
+                selected=node;settings_=settings;actor=target;anchor=transform->translation;
             }
         });
+        if(actor!=ecs::kInvalidEntity)c.game.activateFollowCamera(settings_,anchor,actor);
     }
     void fixedStep(RuntimeSystemContext& c) override {
         if(orbit_) { c.game.updateCamera(target_,c.fixedStep);return; }

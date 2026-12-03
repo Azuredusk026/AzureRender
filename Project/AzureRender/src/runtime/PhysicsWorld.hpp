@@ -31,9 +31,11 @@ public:
     std::array<float,3> groundVelocity(ecs::Entity entity) const;
     void setMeshResolver(CollisionMeshResolver resolver){meshResolver_=std::move(resolver);}
     void validateScene(RuntimeLifecycle&) const;
+    void prepareSceneQueries(RuntimeLifecycle&);
     std::size_t constraintCount() const;
     std::optional<float> hingeAngle(ecs::Entity) const;
 private:
+    void synchronizeBodies(RuntimeLifecycle&, float dt);
     CollisionMeshResolver meshResolver_;
     struct Impl;
     std::uint64_t sceneRevision_ = 0;

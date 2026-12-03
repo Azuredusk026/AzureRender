@@ -1,0 +1,39 @@
+{
+  "window": 156,
+  "level": "L1",
+  "base": "6f75645d2f9d731747dc8370f7f5e030028c3a71",
+  "run": "build/runs/20261203-224426-controls156-startup-sight-l1-9eb71c",
+  "test": "AzureEngine.ThirdPerson",
+  "batches": [
+    {
+      "id": 4082,
+      "seconds": 43.953,
+      "result": "expected-failure",
+      "blockedSightFailures": 4,
+      "logSHA256": "65525e3896926536c95498b5af04157a7b77d17281d71b045bb9556c6f73b106"
+    },
+    {
+      "id": 4083,
+      "seconds": 43.172,
+      "result": "passed",
+      "startupSightPassed": 8,
+      "startupSightSamples": 8,
+      "logSHA256": "f1474e34b46c3e8af9a432d243359a7ec3d69b28724906f556607af54c068556"
+    }
+  ],
+  "totalSeconds": 87.125,
+  "maximumSeconds": 180,
+  "plannedBytes": 100663296,
+  "runPayloadBytes": 33753089,
+  "fixedStepsAtStartup": [0, 1],
+  "fixedStepsAtSceneChangeRelative": [0, 1],
+  "sightGate": {"sweepFractionMinimum": 0.9999, "clearSamples": 8},
+  "pendingPlayerEvidence": {
+    "referenceWindow": 150,
+    "routes": ["narrow-tread", "ramp-seam"],
+    "startupFramesPerRoute": [1, 2],
+    "supportNetGateM": [-0.002, 0.010],
+    "rampRouteEndZGreaterThanM": 0.60,
+    "historicAtriumFrames": [1050, 1051]
+  }
+}

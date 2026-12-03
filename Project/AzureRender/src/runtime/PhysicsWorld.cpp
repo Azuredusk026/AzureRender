@@ -229,8 +229,11 @@ void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
     validateSceneShapes(runtime, meshResolver_, hierarchy, nullptr, impl_->meshShapes, next);
     impl_->meshShapes = std::move(next);
 }
-std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
-    if (!std::isfinite(dt) || dt <= 0) throw std::invalid_argument("Physics dt must be finite and positive");
+void PhysicsWorld::prepareSceneQueries(RuntimeLifecycle& runtime) {
+    if (sceneRevision_ != runtime.sceneRevision()) synchronizeBodies(runtime,0);
+}
+
+void PhysicsWorld::synchronizeBodies(RuntimeLifecycle& runtime, float dt) {
     std::optional<ValidatedMeshShapes> validatedMeshes;
     if (sceneRevision_ != runtime.sceneRevision()) {
         const auto* reuse = std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
@@ -243,7 +246,8 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
         next->hierarchy = std::move(hierarchy);
         next->meshShapes = std::move(shapes);
         impl_ = std::move(next);
-        sceneRevision_ = runtime.sceneRevision();
+        // Query preparation does not consume the first fixed step's scene state.
+        if (dt>0) sceneRevision_ = runtime.sceneRevision();
     }
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for (auto it = p.characters.begin(); it != p.characters.end();) {
@@ -279,6 +283,12 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
         } else if (settings.kinematic) bi.MoveKinematic(existing->second.id,JPH::RVec3(vec(transform.translation)),rotation(transform.rotation),dt);
         else if (!settings.dynamic) bi.SetPositionAndRotation(existing->second.id, JPH::RVec3(vec(pose.position)), rotation(pose.angles), JPH::EActivation::DontActivate);
     });
+}
+
+std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
+    if (!std::isfinite(dt) || dt <= 0) throw std::invalid_argument("Physics dt must be finite and positive");
+    synchronizeBodies(runtime,dt);
+    auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for(auto it=p.hinges.begin();it!=p.hinges.end();)if(!world.has<game::Hinge>(it->first)||!p.bodies.count(it->second.a)||!p.bodies.count(it->second.b)){
         p.system.RemoveConstraint(it->second.value);it=p.hinges.erase(it);
     }else ++it;

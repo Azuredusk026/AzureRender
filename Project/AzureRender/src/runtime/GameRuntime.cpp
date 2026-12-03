@@ -75,6 +75,12 @@ void GameRuntime::cameraInput(float x,float y,float scroll) {
 void GameRuntime::activateCamera(const game::ThirdPersonCamera& settings,std::array<float,3> target) {
     cameraSettings_=settings;camera_.reset(target,settings);hasCamera_=true;cameraYaw_=camera_.yaw();
 }
+void GameRuntime::activateFollowCamera(const game::ThirdPersonCamera& settings,
+                                    std::array<float,3> target, ecs::Entity actor) {
+    physics_.prepareSceneQueries(runtime_);
+    activateCamera(settings,target);
+    updateCamera(target,0,actor);
+}
 void GameRuntime::updateCamera(std::array<float,3> target,double dt,ecs::Entity ignored) {
     if(!hasCamera_)return;
     const auto* followActor=runtime_.world().tryGet<game::Character>(ignored);

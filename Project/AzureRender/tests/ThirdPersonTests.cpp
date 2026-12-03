@@ -395,6 +395,85 @@ void observeProjectReplay(
     check(destination.good(), "Cannot write replay observation");
 }
 
+
+void checkVisibleFollowStartup() {
+    using Vector = ThirdPersonCamera::Vector;
+    constexpr double step = 1.0/60.0;
+    game::ThirdPersonCamera camera;
+    camera.distance = 5.5F;
+    camera.shoulder = .2F;
+    const auto sceneAt = [](float x, bool blocked) {
+        SceneDocument scene;
+        SceneNode hero; hero.id="hero"; hero.translation={x,0,0}; scene.nodes.push_back(hero);
+        SceneNode follow; follow.id="camera"; scene.nodes.push_back(follow);
+        SceneNode floor; floor.id="ground"; floor.translation={x,-.25F,0}; scene.nodes.push_back(floor);
+        if (blocked) {
+            SceneNode pier; pier.id="pier"; pier.translation={x,.9F,.68F}; scene.nodes.push_back(pier);
+        }
+        return scene;
+    };
+    const auto configure = [&](RuntimeLifecycle& runtime) {
+        game::Character actor; actor.centerOffset=.9F;
+        runtime.world().addComponent(runtime.entity("hero"),actor);
+        runtime.world().addComponent(runtime.entity("camera"),camera);
+        game::RigidBody floor; floor.halfExtent={6,.25F,8};
+        runtime.world().addComponent(runtime.entity("ground"),floor);
+        if (const auto pier=runtime.entity("pier"); pier!=ecs::kInvalidEntity) {
+            game::RigidBody body; body.halfExtent={.17F,.9F,.19F};
+            runtime.world().addComponent(pier,body);
+        }
+    };
+    bool allSightLinesClear=true;
+    for (const bool blockedAtStart : {true,false}) {
+        RuntimeLifecycle runtime;
+        const auto first=sceneAt(0,blockedAtStart);
+        const auto replacement=sceneAt(12,!blockedAtStart);
+        runtime.loadScene(first);configure(runtime);runtime.start();
+        GameRuntime game(runtime,application::systems(),application::explorationConfiguration());
+        const auto observe = [&](const SceneDocument& scene, float x, bool blocked) {
+            RuntimeLifecycle oracle;
+            oracle.loadScene(scene);configure(oracle);oracle.start();
+            PhysicsWorld physics;
+            physics.step(oracle,static_cast<float>(step),{});
+            const auto visible = [&](const Vector& from, const Vector& to) {
+                const auto ray=internal::subtract(to,from);
+                const auto hit=physics.sphereSweep(from,ray,camera.collisionRadius,oracle.entity("hero"),SweepTriangleFaces::Both);
+                return !hit || hit->fraction>=.9999F;
+            };
+            ThirdPersonCamera desired;
+            desired.reset({x,0,0},camera);
+            check(visible(desired.target(),desired.position())!=blocked,
+                  "The independent physics query must classify the fixture's requested boom");
+            const auto steps=game.steps();
+            const auto actor=runtime.entity("hero");
+            const auto position=runtime.world().tryGet<ecs::TransformComponent>(actor)->translation;
+            check(game.advance(0)==0 && game.steps()==steps &&
+                  runtime.world().tryGet<ecs::TransformComponent>(actor)->translation==position,
+                  "Publishing the starting view must not execute a physics step");
+            const auto firstView=game.renderCamera();
+            check(game.hasCamera() && firstView.view && firstView.node=="follow-camera" &&
+                  std::abs(firstView.view->target[0]-x)<1e-5F, "The starting view must follow the current scene");
+            check(game.advance(step)==step && game.steps()==steps+1,
+                  "The first normal fixed step must execute exactly once");
+            const auto secondView=game.renderCamera();
+            check(secondView.view.has_value(),"The follow camera remains active on the first fixed step");
+            const bool firstClear=visible(firstView.view->target,firstView.view->position);
+            const bool secondClear=visible(secondView.view->target,secondView.view->position);
+            std::cout << "Follow startup blocked=" << blocked << " currentSceneX=" << x
+                      << " first=" << firstClear << " second=" << secondClear << '\n';
+            allSightLinesClear &= firstClear && secondClear;
+            if (!blocked)
+                check(std::abs(internal::vectorLength(internal::subtract(firstView.view->position,firstView.view->target)) -
+                               internal::vectorLength(internal::subtract(desired.position(),desired.target())))<.031F,
+                      "The unobstructed entrance preserves the boom within the sweep margin");
+        };
+        observe(first,0,blockedAtStart);
+        runtime.replaceScene(replacement,configure);
+        observe(replacement,12,!blockedAtStart);
+    }
+    check(allSightLinesClear,"The original pillar must stay outside both visible startup sight lines");
+}
+
 int main(int argc, char** argv) { try {
     if (argc > 1) {
         const std::string_view mode(argv[1]);
@@ -409,6 +488,7 @@ int main(int argc, char** argv) { try {
                              argv[4], frameCount, std::filesystem::u8path(argv[6]), observeContacts);
         return 0;
     }
+    checkVisibleFollowStartup();
     checkObstructedBoomOutsideFollowCapsule();
     checkCameraSweepsAcrossFixedSteps();
     checkCameraAnticipatesSteadyOrbitAtCorner();

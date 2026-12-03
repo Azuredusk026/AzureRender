@@ -36,6 +36,7 @@ public:
     ThirdPersonCamera& camera() { return camera_; }
     float cameraYaw() const { return cameraYaw_; }
     void activateCamera(const game::ThirdPersonCamera& settings, std::array<float,3> target);
+    void activateFollowCamera(const game::ThirdPersonCamera& settings, std::array<float,3> target, ecs::Entity actor);
     void deactivateCamera() { hasCamera_=false; }
     void updateCamera(std::array<float,3> target, double dt, ecs::Entity ignored=ecs::kInvalidEntity);
     bool hasCamera() const { return hasCamera_; }
