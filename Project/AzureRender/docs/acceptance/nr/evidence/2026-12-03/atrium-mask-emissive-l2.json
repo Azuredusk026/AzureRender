@@ -1,0 +1,535 @@
+{
+  "window": 129,
+  "level": "L2",
+  "run": "20261203-154553-atrium129-mask-emissive-l2-bacf0b",
+  "method": {
+    "states": {
+      "A": "both off",
+      "B": "both on"
+    },
+    "warmupFrames": 300,
+    "samples": [
+      301,
+      780
+    ],
+    "extent": [
+      1920,
+      1080
+    ],
+    "percentile": "inclusive linear",
+    "scope": "Existing scene performance measurement only",
+    "selection": "One isolated Player link with three validation translation units. A uses reference coverage shader bytes and reference blend for eligible emissive glass. B uses all 17 verified coverage variants and the production early refraction choice.",
+    "cache": "Both processes loaded independent copies of the same Vulkan seed. Variant-specific misses during startup are recorded.",
+    "temperature": "Matched the startup median within 4 C. Both runs recorded software thermal slowdown, with no hardware thermal slowdown."
+  },
+  "source": {
+    "moduleInventory": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "modules": 1015,
+    "maskPairInventorySha256": "2588438de7663e5393850d06f98618fc251e5add0e38ace11a48c6bcfeab2a8b",
+    "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "levelSha256": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "projectSha256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "materialSlots": 14,
+    "sourcePlayerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "baselineProfile": "830cda7a2601658c",
+    "cacheSeedPath": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\cache\\vulkan\\vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-830cda7a2601658c.azpc",
+    "cacheSeedSha256": "7737ffdd56c7d74058bf5ffb1c01fbbcff10d67899c590e2edbaa486d008f560",
+    "cacheSeedBytes": 108112345,
+    "referenceEmissiveReceiptSha256": "3a0f335bbe5acc957539c49bd15f4ee93dd52601d5eed712928554c968aee896",
+    "files": 2424,
+    "cacheCount": 807,
+    "cacheBytes": 1429637143,
+    "metadataCopyBytes": 4677224
+  },
+  "playerSha256": "a8c479c24eb77fb767af9c55f297a9dd2b58039b71fccc8abbfb14f94938404f",
+  "sourceInputManifestSha256": "5ccc6875c5675c978a2d2011c36f3de1c1cdec506a804214389afbb7bacd6b78",
+  "margins": {
+    "gpuP95Ms": 16.6,
+    "cpuP95Ms": 8
+  },
+  "states": {
+    "A": {
+      "gpu": {
+        "mean": 23.0163,
+        "p95": 28.6877,
+        "max": 30.8258
+      },
+      "cpu": {
+        "mean": 8.7782,
+        "p95": 8.3692,
+        "max": 597.0911
+      },
+      "gpuOverBudgetFrames": 480,
+      "passes": {
+        "character-main": {
+          "mean": 14.5764,
+          "p95": 19.2793,
+          "max": 21.1538
+        },
+        "character-opaque-depth": {
+          "mean": 4.4156,
+          "p95": 5.344,
+          "max": 6.0436
+        },
+        "character-compute-reflection": {
+          "mean": 1.3563,
+          "p95": 1.4662,
+          "max": 1.5198
+        },
+        "character-shadow": {
+          "mean": 1.5344,
+          "p95": 1.6267,
+          "max": 1.7091
+        }
+      },
+      "refractionRange": [
+        {
+          "frame": 685,
+          "ms": 5.951488,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-reference": 8
+          }
+        },
+        {
+          "frame": 686,
+          "ms": 6.019072,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-reference": 8
+          }
+        },
+        {
+          "frame": 687,
+          "ms": 6.327296,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-reference": 8
+          }
+        },
+        {
+          "frame": 688,
+          "ms": 6.245376,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-reference": 8
+          }
+        }
+      ],
+      "opaqueTail": [
+        {
+          "frame": 685,
+          "ms": 1.626112,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-reference:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 686,
+          "ms": 6.213632,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-reference:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 687,
+          "ms": 1.697792,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-reference:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 688,
+          "ms": 6.540288,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-reference:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        }
+      ],
+      "actualBindings": [
+        {
+          "kind": "emissive-refraction",
+          "material": 3,
+          "program": "refraction-readonly-reference"
+        },
+        {
+          "kind": "standard-mask",
+          "material": 736,
+          "program": "mask-reference:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv"
+        }
+      ],
+      "zeroAfterUnload": true,
+      "validationLayerEnabled": false,
+      "cache": {
+        "seedBytes": 108112293,
+        "savedBytes": 108384384,
+        "saveState": "stored",
+        "requests": 669,
+        "hits": 668,
+        "feedback": 669
+      },
+      "thermal": {
+        "startTemperatureC": 59.0,
+        "temperatureRangeC": [
+          59.0,
+          87.0
+        ],
+        "seconds": 103.83662689999619,
+        "softwareSlowdown": 2,
+        "hardwareSlowdown": 0,
+        "driver": "595.79",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "powerLimitW": [
+          80.0
+        ]
+      },
+      "cpuOverBudgetFrames": 57,
+      "refractionRangeMeanMs": 6.135808,
+      "firstOpaque25Draws": [
+        {
+          "frame": 685,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 156381,
+          "passedSamples": 125788,
+          "ms": 1.430528
+        },
+        {
+          "frame": 686,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 604191,
+          "passedSamples": 130730,
+          "ms": 6.014976
+        },
+        {
+          "frame": 687,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 155589,
+          "passedSamples": 125131,
+          "ms": 1.491968
+        },
+        {
+          "frame": 688,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 603275,
+          "passedSamples": 130284,
+          "ms": 6.339583999999999
+        }
+      ],
+      "scenePipelineCreationMs": 4150.0854
+    },
+    "B": {
+      "gpu": {
+        "mean": 21.7295,
+        "p95": 26.8722,
+        "max": 29.7873
+      },
+      "cpu": {
+        "mean": 9.7381,
+        "p95": 11.4557,
+        "max": 565.9237
+      },
+      "gpuOverBudgetFrames": 480,
+      "passes": {
+        "character-main": {
+          "mean": 13.3847,
+          "p95": 17.7538,
+          "max": 20.2387
+        },
+        "character-opaque-depth": {
+          "mean": 4.3562,
+          "p95": 5.0357,
+          "max": 5.8143
+        },
+        "character-compute-reflection": {
+          "mean": 1.3436,
+          "p95": 1.4611,
+          "max": 1.9502
+        },
+        "character-shadow": {
+          "mean": 1.5152,
+          "p95": 1.6098,
+          "max": 1.7219
+        }
+      },
+      "refractionRange": [
+        {
+          "frame": 685,
+          "ms": 4.875264,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-early": 8
+          }
+        },
+        {
+          "frame": 686,
+          "ms": 4.960256,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-early": 8
+          }
+        },
+        {
+          "frame": 687,
+          "ms": 4.999168,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-early": 8
+          }
+        },
+        {
+          "frame": 688,
+          "ms": 4.941824,
+          "scope": "main.transparent chunk 1",
+          "refractionDraws": 8,
+          "bindings": {
+            "z0 blend1 cmp1 colors3 refraction-readonly-early": 8
+          }
+        }
+      ],
+      "opaqueTail": [
+        {
+          "frame": 685,
+          "ms": 1.557504,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-raster:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 686,
+          "ms": 6.31808,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-raster:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 687,
+          "ms": 1.605632,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-raster:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        },
+        {
+          "frame": 688,
+          "ms": 6.417408,
+          "maskDraws": {
+            "z1 blend0 cmp1 colors3 mask-raster:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv": 1
+          }
+        }
+      ],
+      "actualBindings": [
+        {
+          "kind": "emissive-refraction",
+          "material": 3,
+          "program": "refraction-readonly-early"
+        },
+        {
+          "kind": "standard-mask",
+          "material": 736,
+          "program": "mask-raster:mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv"
+        }
+      ],
+      "zeroAfterUnload": true,
+      "validationLayerEnabled": false,
+      "cache": {
+        "seedBytes": 108112293,
+        "savedBytes": 112295973,
+        "saveState": "stored",
+        "requests": 669,
+        "hits": 652,
+        "feedback": 669
+      },
+      "thermal": {
+        "startTemperatureC": 63.0,
+        "temperatureRangeC": [
+          58.0,
+          87.0
+        ],
+        "seconds": 158.39374520000274,
+        "softwareSlowdown": 3,
+        "hardwareSlowdown": 0,
+        "driver": "595.79",
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "powerLimitW": [
+          80.0
+        ]
+      },
+      "cpuOverBudgetFrames": 204,
+      "refractionRangeMeanMs": 4.944128,
+      "firstOpaque25Draws": [
+        {
+          "frame": 685,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 150250,
+          "passedSamples": 125788,
+          "ms": 1.373184
+        },
+        {
+          "frame": 686,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 596825,
+          "passedSamples": 130730,
+          "ms": 6.117376
+        },
+        {
+          "frame": 687,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 149457,
+          "passedSamples": 125131,
+          "ms": 1.408
+        },
+        {
+          "frame": 688,
+          "count": 25,
+          "iaPrimitives": 95710,
+          "clippedOutputPrimitives": 94398,
+          "fragmentInvocations": 595471,
+          "passedSamples": 130284,
+          "ms": 6.21568
+        }
+      ],
+      "scenePipelineCreationMs": 52415.1537
+    }
+  },
+  "deltaBMinusA": {
+    "gpuP95Ms": -1.8155,
+    "cpuP95Ms": 3.0865,
+    "passes": {
+      "character-main": {
+        "meanMs": -1.1917,
+        "p95Ms": -1.5255
+      },
+      "character-opaque-depth": {
+        "meanMs": -0.0594,
+        "p95Ms": -0.3083
+      },
+      "character-compute-reflection": {
+        "meanMs": -0.0127,
+        "p95Ms": -0.0051
+      },
+      "character-shadow": {
+        "meanMs": -0.0192,
+        "p95Ms": -0.0169
+      }
+    },
+    "transparentRangeMeanMs": -1.1917
+  },
+  "checks": {
+    "routeDifferences": {
+      "camera": 0,
+      "target": 0,
+      "cameraObstructed": 0,
+      "characters": 0,
+      "animations": 0,
+      "rigidBodies": 0
+    },
+    "images": {
+      "110": {
+        "changedPixels": 0,
+        "maxCodeValue": 0,
+        "sha256AB": [
+          "fed65cd5fc6f8eb2f1aa21f9fe4bae7db42d5cefc42190a6bf3d5299ebbdc12a",
+          "fed65cd5fc6f8eb2f1aa21f9fe4bae7db42d5cefc42190a6bf3d5299ebbdc12a"
+        ]
+      },
+      "240": {
+        "changedPixels": 0,
+        "maxCodeValue": 0,
+        "sha256AB": [
+          "c1de062569708033a2488c57bcac5106c7cc37dc76662b043634923f9e85d74d",
+          "c1de062569708033a2488c57bcac5106c7cc37dc76662b043634923f9e85d74d"
+        ]
+      },
+      "420": {
+        "changedPixels": 0,
+        "maxCodeValue": 0,
+        "sha256AB": [
+          "a3ba37085e5fcf02d93fdaba3065ecce3e707b137d48ceb2c770ee65fd330b6a",
+          "a3ba37085e5fcf02d93fdaba3065ecce3e707b137d48ceb2c770ee65fd330b6a"
+        ]
+      }
+    },
+    "performanceBudgetMet": false,
+    "imagesEqual": true,
+    "replaysEqual": true,
+    "unloadZero": true,
+    "functionalPairValid": true,
+    "gpuBudgetMet": false,
+    "cpuBudgetMet": false
+  },
+  "exclusiveBytes": 198739995,
+  "rawSha256": {
+    "A": {
+      "timing.json": "d57b111edb4f71609284a992e09cc1c7fbbc4ef1a25b84d255b2617106e55b0c",
+      "timing.csv": "ee5692418495023aa96713fc5c48c7b5c3e87b3bf3d5237bc8dfc923590c5958",
+      "timing.passes.jsonl": "92c75c4d042b7c507f9536f0aa0641a2750716836c8a16aa9ee688801d6cdb76",
+      "ranges.jsonl": "40b6d87e0641e27bfd8e4500f933b73f282cbd210b0426600c3a8f8295441be4",
+      "tail.jsonl": "fbfd65526c8c9bb98c22f6ae116c080ef40e461cbb59643afad97b329e513fb2",
+      "runtime.json": "9ba096a3f8bb657ac72aec158c401748b3ba8dc69699e8d344ea32990457fb83",
+      "player.log": "056655000f58a1eb189b8f51c176e31994688888654bd21e47a909270acbaec9",
+      "device.json": "6bc622f5385cf6342b908702e6afd8c71ed414ca9c82342f8da37496ca0873d1",
+      "bindings.jsonl": "30a8c7bc8f7140b2968c24e002e2b58c00546ec30e97de70fb22eff0e8d577a1",
+      "validation.json": "c8a5768c4d8e583317c30b1aba4957ab1d715eacc3a5e069e14b5bab78b92d68",
+      "command.json": "e00fffb3b088519b930543c76a6b6ba030f6b64d9d87785a95b6d2d945fae35c"
+    },
+    "B": {
+      "timing.json": "4b9872dc3c8c9303fe085b3cd45b1a0e88cd931809c602073bff0348094f5fca",
+      "timing.csv": "4b475c86a344c0b1bd1a3e9cf9d66411287d487aa70918ced832b4fbb419ad96",
+      "timing.passes.jsonl": "8912fff97cc8b6afcce9747874787735d1d37a1a826e1c85e3c9ebccca913558",
+      "ranges.jsonl": "55005bf524ef48bf80fb9176eb8e74def46c1de5dfc8df0327dfab98f6729c26",
+      "tail.jsonl": "16d8b8066d626544bea1a437610ffbaf5a9754779e3c204cbbe8bb4e9a38b877",
+      "runtime.json": "6ee419c766e54566289d6502164a080ed2213b74e1aca11109b05402ceb8dbdb",
+      "player.log": "adcd994ff2234c88360021daeb4bc4877a7359df419bdee8dc0b45b7b0b0cc8d",
+      "device.json": "a7a768352ea785dc1cfab33ddca82d6ac54648c13abbe74df8f28d7b01f6e412",
+      "bindings.jsonl": "c55384f585c4dfbf2921aba8560c1b311d2647f2699726ff966c4de3aa1cea53",
+      "validation.json": "e2a768d5b4d1f8a445c0c79a48787aae5219e52db526fd660ead1555f1476794",
+      "command.json": "4de6086ed4c45a33e9ccdba83ac210956d16543b2a3e127c90ca491966fc0e2c"
+    }
+  },
+  "base": "d921baa203d5b2c0d66c00ed5629306a64e0bacd",
+  "replaySourceBatch": 3985,
+  "reusedL1Batches": [
+    3996,
+    3997,
+    3998,
+    4014
+  ],
+  "dispatch": {
+    "id": 4027,
+    "estimatedSeconds": 320,
+    "limitSeconds": 600,
+    "runSeconds": 361.078,
+    "exitCode": 0,
+    "exclusiveLimitBytes": 402653184
+  },
+  "diagnosticScriptSha256": {
+    "batch129.py": "db70063f91bd8f78f0017b575c560686fd8a7df0cfaff95c74795417733a61de",
+    "prepare129.py": "8835f04cdb2075506273d760879402d43204f4f8a7ad11e30ad600bb5dd3b80d",
+    "binding.hpp": "fd382a1a8844b845cf0bc1fcb2bcfe09262abd792b9a9e0d59fe5ecd79f2bfd6",
+    "build.ninja": "f5c78f97e4142089531c3efb59a3174eb173a1593bea5e514c281a602547d029",
+    "CharacterSceneRenderer.cpp": "a4c237eb40057717702f9b253afb83e548fee7475f0255e35a80e8973df804a7",
+    "VulkanRhi.cpp": "785cb27103192a9463c432a544cac7ae7ea901852d1818e69ac09eceee17e5f8",
+    "AzureRenderApp.cpp": "0f5e64d15ca66d237868e05ca71c2edfa9879cd4c6ee77ee109c0211363c54a1",
+    "CharacterMaterialSampling.inc": "3372963c43df79a4f75f89ed106f8bb8fbce1dafed47f69b9b547d18dab07d15"
+  }
+}
