@@ -37,8 +37,28 @@
       "asset": "assets:/decor/cup-purchased.gltf"
     }
   ],
-  "lights": [],
+  "lights": [
+    {
+      "id": "room-daylight",
+      "nodeId": "room-daylight",
+      "color": [1, 0.92, 0.81],
+      "intensity": 1.4,
+      "shape": {
+        "type": "directional",
+        "direction": [-1, 0, 0],
+        "receivers": {"schemaVersion": 1, "surfaces": true, "characters": true}
+      }
+    }
+  ],
+  "renderSettings": {"sceneLighting": true},
   "nodes": [
+    {
+      "id": "room-daylight",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"rotation": [0, 26, 38]}},
+        "azure.script": {"type": "azure.script", "version": 1, "data": {"asset": "assets:/room-daylight.lua"}}
+      }
+    },
     {
       "id": "room-layered-character",
       "resourceId": "room-layered-character",

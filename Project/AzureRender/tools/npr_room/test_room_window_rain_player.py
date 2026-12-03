@@ -148,7 +148,7 @@ def check_room_rain(report, trace):
         clip = rain["clip"]
         assert state[SASH]["clip"] == nodes[SASH]["animation"]["clip"]
         assert (sky in nodes) != (coast in nodes), frame
-        if coast in nodes and "coast" not in timing:
+        if coast in nodes and "fadeIn" in timing and "coast" not in timing:
             timing["coast"] = frame
         if clip == 2 and "fadeIn" not in timing:
             timing["fadeIn"] = frame
@@ -195,8 +195,8 @@ def check_room_rain(report, trace):
                                     "fadeTerminalSteps": terminal_steps}
 
 
-def check_room_colors(captures, timing, frames_by_clip, cues):
-    assert len(captures) == FRAME_COUNT, len(captures)
+def check_room_colors(captures, timing, frames_by_clip, cues, *, frame_count=FRAME_COUNT):
+    assert len(captures) == frame_count, len(captures)
 
     def rgb(frame):
         with Image.open(captures[frame - 1]) as png:

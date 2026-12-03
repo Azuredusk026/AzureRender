@@ -101,6 +101,8 @@ python -B -m tools.npr_room.sound_cue_inventory --source $unitySource --inventor
 | 平台与账户 | 测试身份登录、离线与掉线，触发成就和同步 | 成就、消息、账户流程及同步结果明确 | `LoginFlow`、`SteamAchievements`、`SaveDataSync`。真实服务待验 | 平台适配与本地实现 |
 | 消息与外部内容 | 打开内置消息，触发远端消息及带图内容 | 内置和远端消息的阅读状态一致 | `ImageContent`、`NewsMaster`。远端输入待验 | 本地资源与授权服务 |
 
+[正式房间晨暮照明](room-daylight.md)登记晨暮、晴雨海岸、椅窗与杯具存档的合并验收和模块待验范围。
+
 剧情主表包含 610 个组和 2,289 条命令。
 命令值共有 44 种，按实际使用语义迁移。
 [剧情命令与跳转](story-routes.md)登记 90 个组内目标、选项区间、日期分支和循环台词入口。

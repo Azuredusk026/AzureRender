@@ -1,0 +1,468 @@
+{
+  "window": 197,
+  "level": "L2",
+  "baseline": "f29b0039a4f7c421baa9a19a0972f6f50d858833",
+  "managedRun": "20261204-034918-room197-daylight-l2-057c22",
+  "project": "examples/npr-room/project.azureproject",
+  "tool": "python -B -m tools.npr_room.test_room_daylight_player",
+  "toolSHA256": "c7ef6141f975abf9b7ea656b90c29cbc4566d574a9f7a7e857ef23775d404535",
+  "verifiedInputs": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "project": "e573fd3381e086d98edd11111711335a089a4f68e689878edc1e72587e71ff7b",
+    "level": "b5657ecaa407bc645af7450fd782ac294a5ae490f54e5015883896e486a66757",
+    "daylight": "85de03166ec9ca9e4e077ec3b9ae3e60bdc221a626ab89084c11f103944cd9b6",
+    "sharedShaderCount": 999,
+    "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347"
+  },
+  "sourceManifestSHA256": "d9908c4b91cebe591894837fe8a6ebe05ce2eda23052202f983fce175f9cdeec",
+  "inputRuns": {
+    "player": "20261203-231047-room164-eye-gaze-player-l2-11aaa7",
+    "cache": "20261204-014734-room180-rain-fade-l2-7c8e07",
+    "profile": "20261204-024350-room190-cup-window-cold-l2-846ead"
+  },
+  "builtTargets": [],
+  "contractChecks": {
+    "missingBindingAtBaseline": "expected failure",
+    "configuredBinding": "passed",
+    "window180EvidenceRecheck": "all original numeric checks matched"
+  },
+  "dispatch": {
+    "id": 4169,
+    "runSeconds": 64,
+    "exitCode": 0
+  },
+  "budget": {
+    "limitBytes": 134217728,
+    "sampledPeakBytes": 85410428,
+    "timeLimitSeconds": 360
+  },
+  "remainingCoverage": "docs/acceptance/npr-room/room-daylight.md#模块待验",
+  "measurements": {
+    "actionsSHA256": "dd99f12d5a61ac3f723d0a5231060af8bf141f7eb79b15487d88f0baea99365c",
+    "cacheProfile": "a88989ad5da215ff",
+    "cacheSeedSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cameraPose": [
+      [
+        0.0,
+        1.4500000476837158,
+        -0.49000000953674316
+      ],
+      [
+        1.0,
+        1.4500000476837158,
+        -0.4899999797344208
+      ]
+    ],
+    "cleanAllocatorExit": true,
+    "coldProfile": {
+      "cupBounds": {
+        "max": [
+          3.631999969482422,
+          0.9390000104904175,
+          -0.5139999985694885
+        ],
+        "min": [
+          3.5279998779296875,
+          0.8199999928474426,
+          -0.6520000100135803
+        ]
+      },
+      "initialScenery": "room-window-coastal-horizon",
+      "restoredSaveSHA256": {
+        "room-cup-layout": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+        "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+        "room-purchases": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+        "room-window-selection": "fc2a0a6ba848c73d51464bf956cfab0a2cdc1832659b563b99e0f7f184f351ef"
+      }
+    },
+    "cues": {
+      "actorClips": [
+        0,
+        2,
+        0,
+        3,
+        0,
+        2,
+        0
+      ],
+      "chairClips": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      "cues": [
+        {
+          "actor": 273,
+          "actorIdle": 320,
+          "chair": 287,
+          "sash": 287,
+          "sashSettled": 312
+        },
+        {
+          "actor": 333,
+          "actorIdle": 380,
+          "chair": 347,
+          "sash": 347,
+          "sashSettled": 372
+        },
+        {
+          "actor": 393,
+          "actorIdle": 440,
+          "chair": 407,
+          "sash": 407,
+          "sashSettled": 432
+        }
+      ],
+      "levelVisits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ],
+      "replayDelayedFrames": 159,
+      "sashClips": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2
+      ]
+    },
+    "daylight": {
+      "coastPaneMaxCodeDifference": 0,
+      "cupMaxCodeDifference": 31,
+      "cupMorningReturnMaxCodeDifference": 0,
+      "cupPixelsChangedBySixCodes": 868,
+      "frameSHA256": {
+        "549": "1b1b1d09551a00ee3b6828e4b03ec678f902e437f1b6a151027fa747f4d8c7d2",
+        "560": "60353f14d415c434b17a2d747b93b1de745434f3bf5dcd1dbab4c7224a835b4e",
+        "584": "ee852b557dc87148e7edbbba9b529641719460e999b803c9db8c5ce920b1df4f"
+      },
+      "frames": [
+        549,
+        560,
+        584
+      ]
+    },
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "poseTraceSHA256": "15f6beeda782e13edffcd0aa5ec31d0699cd6c0101edae8ab7a4a6cae8e98111",
+    "renderedFrames": 620,
+    "replayedActions": 28,
+    "reportSHA256": "07493849addebedd3f34f624f770f12246f40df0fe5afe3433bc55079732c139",
+    "weather": {
+      "checkedColorFrames": [
+        167,
+        169,
+        174,
+        175,
+        176,
+        177,
+        179,
+        180,
+        181,
+        182,
+        183,
+        185,
+        186,
+        187,
+        188,
+        249,
+        250,
+        251,
+        252,
+        254,
+        255,
+        256,
+        257,
+        258,
+        260,
+        261,
+        262,
+        263,
+        322,
+        328,
+        441,
+        442,
+        443,
+        444,
+        446,
+        447,
+        448,
+        449,
+        450,
+        452,
+        453,
+        454,
+        455,
+        516,
+        517,
+        518,
+        519,
+        521,
+        522,
+        523,
+        524,
+        525,
+        527,
+        528,
+        529,
+        530,
+        539,
+        541
+      ],
+      "coast": 325,
+      "coastSwitchLinearPaneDifference": 0.1134302215183183,
+      "dryNoisePixels": [
+        0,
+        0
+      ],
+      "fadeIn": 173,
+      "fadeInLinearRatio": [
+        0.2442180108940219,
+        0.5784920750184072,
+        0.8519837495048123
+      ],
+      "fadeOut": 515,
+      "fadeOutLinearRatio": [
+        0.8467914650887942,
+        0.572785875461403,
+        0.24007724974091144
+      ],
+      "fadeSampleFrames": [
+        17,
+        17
+      ],
+      "fadeTerminalSteps": [
+        18,
+        18
+      ],
+      "fallAcrossBoundaries": [
+        {
+          "frame": 190,
+          "stepMetres": -0.01267242431640625
+        },
+        {
+          "frame": 325,
+          "stepMetres": -0.012697279453277588
+        },
+        {
+          "frame": 515,
+          "stepMetres": -0.012666463851928711
+        },
+        {
+          "frame": 532,
+          "stepMetres": -0.012666463851928711
+        }
+      ],
+      "foregroundMaxCodeDifference": 0,
+      "matchedFadeInSamples": [
+        {
+          "expected": 0.11111111111111112,
+          "frame": 174,
+          "pixels": 1151,
+          "ratio": 0.14779534095011726,
+          "wetReference": 249
+        },
+        {
+          "expected": 0.16666666666666669,
+          "frame": 175,
+          "pixels": 1115,
+          "ratio": 0.2013384600822406,
+          "wetReference": 250
+        },
+        {
+          "expected": 0.22222222222222224,
+          "frame": 176,
+          "pixels": 1149,
+          "ratio": 0.2870975617058032,
+          "wetReference": 251
+        },
+        {
+          "expected": 0.2777777777777778,
+          "frame": 177,
+          "pixels": 1117,
+          "ratio": 0.33632172417813744,
+          "wetReference": 252
+        },
+        {
+          "expected": 0.38888888888888884,
+          "frame": 179,
+          "pixels": 1195,
+          "ratio": 0.45961581483986186,
+          "wetReference": 254
+        },
+        {
+          "expected": 0.4444444444444445,
+          "frame": 180,
+          "pixels": 1168,
+          "ratio": 0.527612665889913,
+          "wetReference": 255
+        },
+        {
+          "expected": 0.5,
+          "frame": 181,
+          "pixels": 1157,
+          "ratio": 0.5784920750184072,
+          "wetReference": 256
+        },
+        {
+          "expected": 0.5555555555555556,
+          "frame": 182,
+          "pixels": 1197,
+          "ratio": 0.6359098580427646,
+          "wetReference": 257
+        },
+        {
+          "expected": 0.611111111111111,
+          "frame": 183,
+          "pixels": 1192,
+          "ratio": 0.6727259622099264,
+          "wetReference": 258
+        },
+        {
+          "expected": 0.7222222222222222,
+          "frame": 185,
+          "pixels": 1231,
+          "ratio": 0.7799136071132282,
+          "wetReference": 260
+        },
+        {
+          "expected": 0.7777777777777777,
+          "frame": 186,
+          "pixels": 1224,
+          "ratio": 0.8316759177916533,
+          "wetReference": 261
+        },
+        {
+          "expected": 0.8333333333333333,
+          "frame": 187,
+          "pixels": 1197,
+          "ratio": 0.8722915812179712,
+          "wetReference": 262
+        },
+        {
+          "expected": 0.888888888888889,
+          "frame": 188,
+          "pixels": 1182,
+          "ratio": 0.916333349344667,
+          "wetReference": 263
+        }
+      ],
+      "matchedFadeOutSamples": [
+        {
+          "expected": 0.8888888888888888,
+          "frame": 516,
+          "pixels": 1222,
+          "ratio": 0.9166484674208251,
+          "wetReference": 441
+        },
+        {
+          "expected": 0.8333333333333333,
+          "frame": 517,
+          "pixels": 1226,
+          "ratio": 0.871267800162806,
+          "wetReference": 442
+        },
+        {
+          "expected": 0.7777777777777778,
+          "frame": 518,
+          "pixels": 1222,
+          "ratio": 0.8223151300147824,
+          "wetReference": 443
+        },
+        {
+          "expected": 0.7222222222222222,
+          "frame": 519,
+          "pixels": 1229,
+          "ratio": 0.7721093075120509,
+          "wetReference": 444
+        },
+        {
+          "expected": 0.6111111111111112,
+          "frame": 521,
+          "pixels": 1221,
+          "ratio": 0.6765292664024652,
+          "wetReference": 446
+        },
+        {
+          "expected": 0.5555555555555556,
+          "frame": 522,
+          "pixels": 1211,
+          "ratio": 0.61528090512741,
+          "wetReference": 447
+        },
+        {
+          "expected": 0.5,
+          "frame": 523,
+          "pixels": 1205,
+          "ratio": 0.572785875461403,
+          "wetReference": 448
+        },
+        {
+          "expected": 0.4444444444444444,
+          "frame": 524,
+          "pixels": 1197,
+          "ratio": 0.5254692470507458,
+          "wetReference": 449
+        },
+        {
+          "expected": 0.38888888888888895,
+          "frame": 525,
+          "pixels": 1186,
+          "ratio": 0.454600255964544,
+          "wetReference": 450
+        },
+        {
+          "expected": 0.2777777777777778,
+          "frame": 527,
+          "pixels": 1131,
+          "ratio": 0.32836672083995694,
+          "wetReference": 452
+        },
+        {
+          "expected": 0.22222222222222232,
+          "frame": 528,
+          "pixels": 1094,
+          "ratio": 0.27607597292079367,
+          "wetReference": 453
+        },
+        {
+          "expected": 0.16666666666666674,
+          "frame": 529,
+          "pixels": 1139,
+          "ratio": 0.20407852656102918,
+          "wetReference": 454
+        },
+        {
+          "expected": 0.11111111111111105,
+          "frame": 530,
+          "pixels": 1128,
+          "ratio": 0.1388810336282656,
+          "wetReference": 455
+        }
+      ],
+      "medianFallMetresPerFrame": -0.012666821479797363,
+      "movingPixels": [
+        2333,
+        2162
+      ],
+      "rainTraceFrames": 360,
+      "regularFallSteps": 359,
+      "wetPixels": [
+        1115,
+        1004
+      ],
+      "windowFrameMaxCodeDifference": 0
+    }
+  }
+}

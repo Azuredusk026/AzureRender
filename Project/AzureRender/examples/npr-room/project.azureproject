@@ -22,6 +22,7 @@
       "room-toggle-rain": [70],
       "room-cycle-window-view": [71],
       "room-open-window": [72],
+      "room-toggle-daylight": [74],
       "notes-toggle": [],
       "notes-prev": [],
       "notes-next": [],
