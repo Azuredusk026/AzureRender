@@ -9,11 +9,9 @@
 using namespace azurerender;
 void check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 
-void checkAudioGainFade(const std::filesystem::path& gameplayProject) {
+void checkAudioGainFade(AssetDatabase& assets) {
     const auto& registry = runtimeComponentRegistry();
     constexpr auto type = "azure.audio-source";
-    const auto root = gameplayProject.parent_path().parent_path().parent_path() / "examples/npr-room";
-    AssetDatabase assets(Project::load(root / "project.azureproject"));
     constexpr auto first = "assets:/music/original-room-01.wav";
     constexpr auto second = "assets:/music/original-room-02.wav";
 
@@ -87,10 +85,117 @@ void checkAudioGainFade(const std::filesystem::path& gameplayProject) {
     check(presentation.playing(entity) && presentation.audioPosition(entity) < 1, "The original loop must wrap");
 }
 
+void checkAudioCrossfade(AssetDatabase& assets, bool withCue) {
+    constexpr auto firstAsset = "assets:/music/original-room-01.wav";
+    constexpr auto secondAsset = "assets:/music/original-room-02.wav";
+    constexpr auto cueAsset = "assets:/cues/timer-start.wav";
+    constexpr float musicGain = .6F;
+    constexpr float cueGain = .3F;
+    constexpr std::uint32_t frames = 2400;
+    constexpr double seconds = static_cast<double>(frames) / 48000;
+
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    scene.nodes.emplace_back().id = "fade-first";
+    scene.nodes.emplace_back().id = "fade-second";
+    scene.nodes.emplace_back().id = "fade-cue";
+    runtime.loadScene(scene);
+    runtime.start();
+    auto& world = runtime.world();
+    const auto first = runtime.entity("fade-first");
+    const auto second = runtime.entity("fade-second");
+    const auto cue = runtime.entity("fade-cue");
+    world.addComponent(first, game::AudioSource{firstAsset, true, false, musicGain, true, 200});
+    world.addComponent(second, game::AudioSource{secondAsset, true, false, 0, true, 200});
+    if (withCue) world.addComponent(cue, game::AudioSource{cueAsset, false, false, cueGain, true});
+    auto& firstSource = *world.tryGet<game::AudioSource>(first);
+    auto& secondSource = *world.tryGet<game::AudioSource>(second);
+
+    PresentationRuntime presentation(runtime, assets, false);
+    AudioRuntime rawFirst(false);
+    AudioRuntime rawSecond(false);
+    AudioRuntime rawCue(false);
+    rawFirst.play(rawFirst.load(assets.resolveReference(firstAsset), true, 1));
+    presentation.play(first);
+    double cueEnergy = 0;
+    const auto compareMix = [&](float beginSecond, float endSecond, const char* message) {
+        const double before = presentation.mixedEnergy();
+        presentation.update(seconds);
+        const auto a = rawFirst.mix(frames);
+        const auto b = rawSecond.mix(frames);
+        const auto c = rawCue.mix(frames);
+        double expected = 0;
+        for (std::size_t i = 0; i < a.size(); ++i) {
+            const float fraction = static_cast<float>(i / 2) / frames;
+            const float gain = beginSecond + (endSecond - beginSecond) * fraction;
+            const double sample = (musicGain - gain) * a[i] + gain * b[i] + cueGain * c[i];
+            expected += sample * sample;
+            cueEnergy += c[i] * c[i];
+        }
+        const double actual = presentation.mixedEnergy() - before;
+        if (expected <= 0 || std::abs(actual - expected) > expected * .01)
+            throw std::runtime_error(std::string(message) + " (actual " +
+                                     std::to_string(actual) + ", expected " + std::to_string(expected) + ")");
+    };
+    compareMix(0, 0, "The first source must play at the configured gain before a switch");
+    presentation.play(second);
+    rawSecond.play(rawSecond.load(assets.resolveReference(secondAsset), true, 1));
+    if (withCue) {
+        presentation.play(cue);
+        rawCue.play(rawCue.load(assets.resolveReference(cueAsset), false, 1));
+    }
+    firstSource.volume = 0;
+    secondSource.volume = musicGain;
+    compareMix(0, .15F, "The first crossfade window must contain both sources");
+    compareMix(.15F, .3F, "Both gain ramps must advance with the mix");
+    if (withCue) {
+        compareMix(.3F, .45F, "The independent cue must keep its gain through the fade");
+        compareMix(.45F, musicGain, "The second loop must reach the configured gain");
+        compareMix(musicGain, musicGain, "The outgoing loop must be silent at the endpoint");
+        check(cueEnergy > 0 && presentation.audioStarts() == 3 && !presentation.playing(cue),
+              "The independent cue must play once and finish");
+        return;
+    }
+
+    presentation.pause(first, true);
+    presentation.pause(second, true);
+    const auto firstCursor = presentation.audioPosition(first);
+    const auto secondCursor = presentation.audioPosition(second);
+    const auto energy = presentation.mixedEnergy();
+    presentation.update(.2);
+    check(firstCursor > 0 && secondCursor > 0 && presentation.audioPosition(first) == firstCursor
+          && presentation.audioPosition(second) == secondCursor && presentation.mixedEnergy() == energy,
+          "Pausing both voices must freeze both cursors and the mix");
+    presentation.pause(first, false);
+    presentation.pause(second, false);
+    firstSource.volume = musicGain;
+    secondSource.volume = 0;
+    compareMix(.3F, .225F, "Reversal must begin at both current gains");
+    compareMix(.225F, .15F, "Reversal must advance without restarting either source");
+    compareMix(.15F, .075F, "The reversed ramp must advance on both sources");
+    compareMix(.075F, 0, "Reversal must reach the original gain");
+    check(presentation.audioStarts() == 2 && presentation.audioPosition(first) > firstCursor
+          && presentation.audioPosition(second) > secondCursor, "The crossfade must preserve both playback instances");
+
+    secondSource.asset = "assets:/music/unavailable-crossfade-track.wav";
+    bool rejected = false;
+    try { presentation.play(second); }
+    catch (const std::runtime_error&) { rejected = true; }
+    check(rejected && presentation.audioStarts() == 2 && presentation.soundCount() == 1
+          && presentation.playing(first) && !presentation.playing(second),
+          "An unavailable destination must leave the current source playing");
+    compareMix(0, 0, "An unavailable destination must preserve the original audible mix");
+}
+
 int main(int argc,char** argv){
  if(argc!=2)return 2;
  try{
-  checkAudioGainFade(std::filesystem::path(argv[1]));
+  const auto engine=std::filesystem::path(argv[1]).parent_path().parent_path().parent_path();
+  AssetDatabase roomAssets(Project::load(engine / "examples/npr-room/project.azureproject"));
+  checkAudioGainFade(roomAssets);
+  checkAudioCrossfade(roomAssets, false);
+  checkAudioCrossfade(roomAssets, true);
+  std::cout << "Two-source crossfade, reversal, failure fallback and independent cue passed\n";
   const auto graph=AnimationStateMachine::parse({{"schemaVersion",2},{"initial","idle"},
       {"states",{{{"name","idle"},{"clip",0}}}},{"transitions",nlohmann::json::array()},
       {"locomotion",{{"schemaVersion",1},{"samples",{

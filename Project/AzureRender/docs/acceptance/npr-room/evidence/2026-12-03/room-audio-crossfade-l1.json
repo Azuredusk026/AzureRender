@@ -1,0 +1,48 @@
+{
+  "level": "L1",
+  "window": 165,
+  "base": "ba2f78589e7adf46d62e88c69d04e5539cc06c0c",
+  "configuration": "MSVC Release",
+  "managedRun": "20261203-231403-ui165-audio-crossfade-31891c",
+  "dispatch": {
+    "id": 4096,
+    "seconds": 52.219,
+    "budgetSeconds": 180
+  },
+  "budgetBytes": 33554432,
+  "build": {
+    "ninjaActions": 15,
+    "shaderActions": 0,
+    "testTarget": "AzurePresentationRuntimeTests"
+  },
+  "ctest": {
+    "case": "AzureEngine.PresentationRuntime",
+    "passed": 1,
+    "seconds": 2.39
+  },
+  "validation": {
+    "comparison": "48 kHz two-channel offline mix energy against two independent decoded references and an optional cue",
+    "windowFrames": 2400,
+    "fadeMilliseconds": 200,
+    "energyRelativeTolerance": 0.01,
+    "music": [
+      "crossfade",
+      "pause and cursor continuity",
+      "mid-fade reversal",
+      "unavailable destination preserves original audible source"
+    ],
+    "ambience": [
+      "two looping sources",
+      "fade endpoint",
+      "independent cue gain and one-shot completion"
+    ]
+  },
+  "managedBytes": 6241590,
+  "testSHA256": "43076ad613e82940e80ad73e0af8418962105f409cba81191ee1cacd57bfa7be",
+  "audioInputs": {
+    "music/original-room-01.wav": "21f75ef2d06ea3b538a021afb8794c35342223ba6e8afb0ef6ccedd0764f1051",
+    "music/original-room-02.wav": "12483361bf74e9b5106e2c0cc68b9133d976982f3b35da833e5002cbe4c33420",
+    "cues/timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a"
+  },
+  "activePlayerHashMatched": true
+}
