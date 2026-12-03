@@ -1,0 +1,103 @@
+{
+  "window": 189,
+  "sourceWindow": 179,
+  "sourceBatch": 4127,
+  "level": "L2",
+  "result": "passed",
+  "base": "895acd84e8ff2bbe73e17db90c1161631b67285d",
+  "scope": "80 刚体联合工程的项目环境图与既有角色动作混合。",
+  "featureCommit": "a07df594ca6ceb18a2d122bbaf930f52543bb3b6",
+  "managedSource": "build/runs/20261204-013806-laevat179-atrium-render-attribution-l2-370489",
+  "sourceResultSha256": "ee0b3e096fc6b524695ca55123a4040a8cded28f08decd8051cebcbf1d4f50f2",
+  "sourceAssessmentSha256": "0e8c4ae0f7f7a0fe493e98662a7b7ef08f55bba6665d10ff99a2ce459188c78d",
+  "project": "assets_private/atrium-joint-verification-80/playable.azureproject",
+  "projectSha256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "levelSha256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+  "modelSha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+  "playerSha256": "b628a1880fbae3568d9ca5523b2be81debd61f501d99738bba1f1db24669a362",
+  "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "pipelineCacheSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+  "inputActionsSha256": "e5332792ddbf3af19c3bdc54d590c3d6d01369136b71cdeab777431e9892ffb3",
+  "configureInput": "project/environment.azureproject",
+  "prepareAndReplay": "paired.py",
+  "prepareAndReplaySha256": "8065fe476f081102b4a8152f299fae5dea42b361db422836246106bdc5cdbd75",
+  "command": "environment/command.json",
+  "commandSha256": "b3be439879d7ae62fcde149e0fa24176afe20b45d372c22b42321745324f4640",
+  "logSha256": "e16da2500a022946252b423d90575ff04a74081285f229dee5e2a30e45737b67",
+  "environment": {
+    "schemaVersion": 1,
+    "source": "project-mount",
+    "uri": "assets:/qa-owned-environment.azenv",
+    "imageSha256": "83197daa6169f2f2bae9e18bb119e981efa46ca5b9f693f9ea4bbc64d1b2f11f",
+    "format": "AZENV001",
+    "width": 2,
+    "height": 1,
+    "localProbeSha256": "be02661d0e6030f7c572a78805e096c27342bc12bb00aaeda26c92582ff1e0c7",
+    "localProbes": 12
+  },
+  "playback": {
+    "frames": 30,
+    "fixedHz": 60,
+    "actions": 5,
+    "exactPoseAndAnimationFrames": 30,
+    "blendedFrames": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30
+    ],
+    "clips": [
+      7,
+      8,
+      9
+    ],
+    "singleArmSeconds": 86.953,
+    "exitCode": 0,
+    "cacheHits": 584,
+    "cacheRequests": 584,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  },
+  "imageDifferencesAgainstDefault": {
+    "frame_000001": {
+      "differingPixels": 8641,
+      "maximumChannelDelta": 71
+    },
+    "frame_000010": {
+      "differingPixels": 6131,
+      "maximumChannelDelta": 48
+    },
+    "frame_000018": {
+      "differingPixels": 7204,
+      "maximumChannelDelta": 74
+    },
+    "frame_000027": {
+      "differingPixels": 5677,
+      "maximumChannelDelta": 52
+    }
+  }
+}

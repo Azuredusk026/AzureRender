@@ -1,0 +1,155 @@
+{
+  "window": 189,
+  "sourceWindow": 179,
+  "sourceBatch": 4127,
+  "level": "L2",
+  "result": "passed",
+  "base": "895acd84e8ff2bbe73e17db90c1161631b67285d",
+  "scope": "同一封存 Player 的计算材质选用开关，覆盖 80 刚体联合工程四张事件帧。",
+  "managedRun": "build/runs/20261204-023954-laevat189-computed-material-switch-l2-b6efcf",
+  "sourceResultSha256": "ee0b3e096fc6b524695ca55123a4040a8cded28f08decd8051cebcbf1d4f50f2",
+  "resultSha256": "cc6a7f2fe95752955b5edcd42aaedf9e8c2eee061dfff5cf3db17e6d6e61bb7e",
+  "batches": [
+    {
+      "id": 4145,
+      "seconds": 127.766,
+      "status": "succeeded",
+      "exitCode": 0
+    }
+  ],
+  "batchSeconds": 127.766,
+  "maximumSeconds": 180,
+  "privateBytesAfterChecks": 124608703,
+  "maximumPrivateBytes": 402653184,
+  "inputs": {
+    "playerSha256": "b628a1880fbae3568d9ca5523b2be81debd61f501d99738bba1f1db24669a362",
+    "rendererSha256": "0a18bf1e9ef52630647e49c112db14cf1e2b88e08d64963223fa2794ebc3ff74",
+    "rendererCommit": "d8292bbe13c941eb7f0305311a5cbed441018196",
+    "projectSha256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "levelSha256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+    "modelSha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "pipelineSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+    "actionSha256": "e5332792ddbf3af19c3bdc54d590c3d6d01369136b71cdeab777431e9892ffb3",
+    "priorRuntimeSha256": "8469c06cf1b435b8d548d532e45c1cbaf737e4d52bac9610f1c0dc977a87bb4b",
+    "pointerSha256": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "objectShadowAuthoringPage": 8,
+    "probeCount": 12,
+    "renderEnvironmentAuthored": false,
+    "assetCacheCount": 824,
+    "logicalSharedAssetCacheBytes": 1430316244,
+    "borrowedFiles": 3115,
+    "privatePipelineSeedBytes": 112296025,
+    "programs": {
+      "A": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "B": "b628a1880fbae3568d9ca5523b2be81debd61f501d99738bba1f1db24669a362"
+    },
+    "validationScriptSha256": "2a3b6aa4c0925133e7a8d4d86dd91d8a41c6b8d71c738fcaafa4fc0727b2433f",
+    "historicalValidationSha256": "50ef2c78a005ac11d4837b6b179092e56a1efd1eb3954561b6f06b3c7745e713",
+    "sameRuntimeDlls": 35
+  },
+  "toggle": {
+    "key": "AZURE_DISABLE_COMPUTED_MATERIAL_VIEW",
+    "value": "1"
+  },
+  "selectionBefore": {
+    "computedMaterialViewPipelines": 84,
+    "computedMaterialViewFrameEligible": true,
+    "computedMaterialViewRequestsTotal": 12604,
+    "computedMaterialViewSelectionsTotal": 11674,
+    "computedMaterialViewFallback": "ready"
+  },
+  "selectionAfter": {
+    "computedMaterialViewPipelines": 0,
+    "computedMaterialViewFrameEligible": false,
+    "computedMaterialViewRequestsTotal": 0,
+    "computedMaterialViewSelectionsTotal": 0,
+    "computedMaterialViewFallback": "disabled"
+  },
+  "playback": {
+    "exitCode": 0,
+    "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "isolation": "beauty",
+    "wallSeconds": 91.094,
+    "cacheReset": false,
+    "frames": 30,
+    "actions": 5,
+    "validationSteps": 10,
+    "render": {
+      "objectShadowPrepared": true,
+      "objectShadowPages": 1,
+      "computeSkinningPreparedDispatches": 11,
+      "computeSkinningPreparedVertices": 153494,
+      "skinnedVertices": 153494
+    },
+    "poseTraceRows": 30,
+    "cacheLoadedBytes": 112295973,
+    "cacheSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+    "cacheResultSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+    "cacheRequests": 581,
+    "cacheHits": 581,
+    "cacheFeedback": 581,
+    "cacheWrittenBytes": 0,
+    "cacheState": "retained",
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  },
+  "exactPoseFrames": 30,
+  "exactRasterTraceFrames": 30,
+  "frames": {
+    "frame_000001": {
+      "baselineResidualPixels": 907,
+      "changedBySwitchPixels": 907,
+      "overlappingPixels": 907,
+      "oldPixelsStillDifferent": 0,
+      "newOffVsBPixels": 0,
+      "exactSignedResidualMatches": 907,
+      "offVsBPixels": 0,
+      "offVsBMaximumChannelDelta": 0,
+      "offSha256": "b7106363a2fa463709fb505bb2ef3ebadbf2d01b84b5722d45fdb4a97f7cc2f1",
+      "candidateSha256": "b7106363a2fa463709fb505bb2ef3ebadbf2d01b84b5722d45fdb4a97f7cc2f1",
+      "referenceSha256": "8630be69fe300b69b3f11d5e64419dbaca26917b8cbf89bdabdf6316b2f4a400"
+    },
+    "frame_000010": {
+      "baselineResidualPixels": 651,
+      "changedBySwitchPixels": 651,
+      "overlappingPixels": 651,
+      "oldPixelsStillDifferent": 0,
+      "newOffVsBPixels": 0,
+      "exactSignedResidualMatches": 651,
+      "offVsBPixels": 0,
+      "offVsBMaximumChannelDelta": 0,
+      "offSha256": "90543de507944c579369e35caa4475bd223deb189ca2a357c323c8024989c12b",
+      "candidateSha256": "90543de507944c579369e35caa4475bd223deb189ca2a357c323c8024989c12b",
+      "referenceSha256": "d19e6e43f66798e0bb4925e9b02cdb55a627c24115299dded3a9a9115a3a1259"
+    },
+    "frame_000018": {
+      "baselineResidualPixels": 429,
+      "changedBySwitchPixels": 429,
+      "overlappingPixels": 429,
+      "oldPixelsStillDifferent": 0,
+      "newOffVsBPixels": 0,
+      "exactSignedResidualMatches": 429,
+      "offVsBPixels": 0,
+      "offVsBMaximumChannelDelta": 0,
+      "offSha256": "dca985cc442bf508fa2c8851fb2bfa290f365752ae14c453affff68c5c933b7f",
+      "candidateSha256": "dca985cc442bf508fa2c8851fb2bfa290f365752ae14c453affff68c5c933b7f",
+      "referenceSha256": "fedec210f9315d290fabaecf9167a4c1d4371c4da35c1f8a8b56540d76981a75"
+    },
+    "frame_000027": {
+      "baselineResidualPixels": 692,
+      "changedBySwitchPixels": 692,
+      "overlappingPixels": 692,
+      "oldPixelsStillDifferent": 0,
+      "newOffVsBPixels": 0,
+      "exactSignedResidualMatches": 692,
+      "offVsBPixels": 0,
+      "offVsBMaximumChannelDelta": 0,
+      "offSha256": "23914eb5ac99f8676e936aec81bc97e5b0dd8863e74003d8b99d7a2387c4baed",
+      "candidateSha256": "23914eb5ac99f8676e936aec81bc97e5b0dd8863e74003d8b99d7a2387c4baed",
+      "referenceSha256": "1c064930acb272b08443b2e6b88f85c8ad65962ef26d5574f121d6f6dd822dd0"
+    }
+  },
+  "zeroPixelDifferencesAgainst179B": true,
+  "allResidualsReproducedBySwitch": true
+}

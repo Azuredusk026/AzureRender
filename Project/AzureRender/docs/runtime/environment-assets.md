@@ -44,3 +44,5 @@ Player 按显式启动参数、项目环境图、程序环境的顺序选用全�
 将环境图放入可发布的项目挂载目录。打包器复制挂载内容并重写挂载位置，项目中的挂载引用随描述文件保留。使用 `AzurePlayer --project <file> --check-project` 校验项目引用。
 
 Windows 发布验收使用移动后的包内原生启动器，检查项目环境图、局部探针和启动参数覆盖。运行结果见[项目环境图发布验收](../acceptance/nr/evidence/2026-12-03/project-render-environment-package-l2.json)。
+
+80 刚体中庭联合工程使用项目自有环境图完成定步回放。待机、走路和跑步均沿用关卡的动作配置。角色和相机轨迹与缺省环境回放逐帧一致。输入摘要及混合帧记录见[联合工程环境图验收](../acceptance/nr/evidence/2026-12-04/atrium-environment-animation-l2.json)。
