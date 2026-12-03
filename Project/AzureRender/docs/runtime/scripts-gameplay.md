@@ -2,7 +2,7 @@
 
 > 文档类型：运行时说明
 > 状态：生效
-> 更新日期：2026-10-04
+> 更新日期：2026-12-03
 > 适用范围：Windows Player 项目运行
 > 源码入口：`src/runtime/ScriptRuntime.*`、`src/runtime/GameRuntime.*`
 > 关联测试：`AzureEngine.ScriptRuntime`、`AzureEngine.ScriptPlayer`
@@ -25,7 +25,10 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 
 脚本提供可选的 `init()`、`update(dt)` 与 `shutdown()`。事件回调为 `trigger(other, entered)` 和 `interact(actor)`。`dt` 单位为秒，当前为 1/60。事件参数使用稳定节点标识。
 
-每 500 ms 检查脚本源文本。候选先编译、校验回调并执行暂存状态下的 `init`。候选初始化成功后执行当前脚本的 `shutdown`，提交属性和延迟副作用。
+每 500 ms 检查入口、库清单和库源文件。
+宿主在同一候选环境依序执行库和入口，再校验回调。
+候选的 `init` 在暂存状态执行。
+初始化成功后，当前脚本执行 `shutdown`，宿主提交候选属性和副作用。
 
 候选失败保留当前代码、属性与关卡请求。跨实体属性和结构操作参与初始化事务。相同失败源文本仅尝试一次，再次修改后重试。关卡与渲染资产变化通过关卡事务提交。
 
@@ -70,7 +73,20 @@ Lua 状态、回调、重载和关卡请求均在主线程执行。脚本使用�
 
 ## 序列化与兼容
 
-`azure.script` 组件版本为 1，字段为 `asset` 和 `enabled`。脚本资产支持 UUID 与虚拟路径引用。Lua 环境中的局部变量属于当前运行，热重载通过 `init` 建立候选状态。
+`azure.script` 组件使用版本 2，入口由 `asset` 指定。
+`asset` 支持 UUID 和虚拟路径。
+`enabled` 控制该节点的脚本运行。
+版本 1 的组件以空库清单加载。
+
+可选字段 `librarySet` 引用 `.azlualibs` 资产。
+清单包含 `schemaVersion: 1` 和有序的 `libraries` 数组。
+数组可包含最多 16 个唯一的挂载内 `.lua` 引用。
+清单、库和入口合计最多 1 MiB。
+
+资产扫描记录关卡、清单与源文件的依赖。
+发布包复制项目挂载及这些资源。
+Player 和编辑器预览按清单顺序加载库。
+托管脚本资产使用 `.azscript`。
 
 ## 平台行为
 

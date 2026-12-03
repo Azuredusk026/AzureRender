@@ -1,6 +1,7 @@
 #include "runtime/AssetDatabase.hpp"
 #include "runtime/AssetSourceCache.hpp"
 #include "runtime/Level.hpp"
+#include "runtime/LuaLibrarySet.hpp"
 #include "assets/TextureImportSettings.hpp"
 #include "assets/Scene2D.hpp"
 #include "assets/AssetFormatRegistry.hpp"
@@ -207,9 +208,19 @@ std::vector<std::string> discoverAssetReferences(const Json& document,const std:
             references.push_back(reference);
         }
     }
+    if(extension==kLuaLibrarySetExtension)
+        return luaLibraryReferences(document);
     if(extension==".gltf" || extension==".azurelevel" || extension==".azureprefab" || extension==".azscene" || extension==".azurematerial") {
         const auto walk=[&](const Json& value,auto&& self)->void {
             if(value.is_object())for(const auto& field:value.items()) {
+                if(field.key()=="azure.script"&&field.value().is_object()) {
+                    const auto data=field.value().find("data");
+                    if(data!=field.value().end()&&data->is_object()){
+                        const auto librarySet=data->find("librarySet");
+                        if(librarySet!=data->end()&&librarySet->is_string())
+                            references.push_back(librarySet->get<std::string>());
+                    }
+                }
                 if((field.key()=="asset" || field.key()=="prefab")&&field.value().is_string())references.push_back(field.value().get<std::string>());
                 else if(field.key()=="reflectionProbe"&&field.value().is_object())references.push_back(field.value().at("texture").get<std::string>());
                 else if(field.key()=="materialSlots"&&field.value().is_object()){for(const auto& slot:field.value().items())references.push_back(slot.value().get<std::string>());}
@@ -250,7 +261,8 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
     };
     const auto readsDocument = [](std::string_view extension) {
         return extension == ".gltf" || extension == ".azurelevel" || extension == ".azureprefab"
-            || extension == ".azscript" || extension == ".azurematerial" || extension == ".azure2d";
+            || extension == ".azscript" || extension == kLuaLibrarySetExtension
+            || extension == ".azurematerial" || extension == ".azure2d";
     };
     const auto prepare = [&](const Entry& entry, const std::string& extension,
                              std::filesystem::file_time_type sourceTime, std::uintmax_t size,

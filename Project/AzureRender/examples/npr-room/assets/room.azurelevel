@@ -27,9 +27,10 @@
       "components": {
         "azure.script": {
           "type": "azure.script",
-          "version": 1,
+          "version": 2,
           "data": {
             "asset": "assets:/pomodoro.lua",
+            "librarySet": "assets:/work-calendar.azlualibs",
             "enabled": true
           }
         },

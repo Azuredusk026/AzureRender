@@ -1,0 +1,67 @@
+{
+  "level": "L1",
+  "window": 63,
+  "baseline": "37f7cfe8cf752534f66e16fb6ab2ccca523d983b",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "managedRun": "20261203-082629-room-calendar-lua-libraries-l1-56232f",
+  "plannedArtifactBytes": 67108864,
+  "batches": [
+    {
+      "id": 3903,
+      "seconds": 62.625,
+      "checks": [
+        "previous Release rejects the new component version"
+      ],
+      "failure": "MSVC development environment omitted"
+    },
+    {
+      "id": 3904,
+      "seconds": 53.5,
+      "status": "passed",
+      "checks": [
+        "incremental AzureScriptRuntimeTests build",
+        "AzureEngine.ScriptRuntime",
+        "work-calendar-timer.lua",
+        "habit-menu-exit.lua"
+      ]
+    }
+  ],
+  "component": {
+    "type": "azure.script",
+    "version": 2,
+    "entry": "assets:/pomodoro.lua",
+    "librarySet": "assets:/work-calendar.azlualibs",
+    "libraries": [
+      "assets:/habit-tracker.lua",
+      "assets:/habit-calendar-menu.lua",
+      "assets:/work-calendar.lua"
+    ]
+  },
+  "runtime": {
+    "sharedEntry": "ProjectStartup -> LevelSession -> application::scripts",
+    "ctestTimeSeconds": 3.8762,
+    "fixture": [
+      "v1 compatibility",
+      "dependency graph",
+      "ordered library loading",
+      "entity-local isolation",
+      "failed or missing library retains the active instance",
+      "library edit reloads and recovers"
+    ],
+    "formalRoom": [
+      "moved project mount",
+      "timer-stats",
+      "work-today",
+      "calendar-month",
+      "calendar-selected-date"
+    ],
+    "rmlActionBindings": 76,
+    "gpuFrames": 0
+  },
+  "pending": [
+    "build and publish standalone Player with component version 2",
+    "calendar RmlUi interaction and save reopen in Player",
+    "calendar editor preview"
+  ]
+}

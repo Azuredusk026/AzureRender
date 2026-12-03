@@ -112,7 +112,7 @@ if(AZURE_ENABLE_MANAGED_SCRIPT_PROTOTYPE)
     endforeach()
 endif()
 target_link_libraries(AzureScriptRuntimeTests PRIVATE AzureProjectRuntime)
-add_test(NAME AzureEngine.ScriptRuntime COMMAND AzureScriptRuntimeTests)
+add_test(NAME AzureEngine.ScriptRuntime COMMAND AzureScriptRuntimeTests "${CMAKE_CURRENT_SOURCE_DIR}/examples/npr-room")
 add_executable(AzurePropEventTrackTests tests/PropEventTrackTests.cpp)
 target_link_libraries(AzurePropEventTrackTests PRIVATE AzureProjectRuntime)
 add_test(NAME AzureEngine.PropEventTrack COMMAND AzurePropEventTrackTests

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "libraries": [
+    "assets:/habit-tracker.lua",
+    "assets:/habit-calendar-menu.lua",
+    "assets:/work-calendar.lua"
+  ]
+}

@@ -8,6 +8,7 @@
 #pragma warning(pop)
 #endif
 #include "runtime/ScriptRuntime.hpp"
+#include "runtime/LuaLibrarySet.hpp"
 #include "scripting/GeneratedBindings.hpp"
 #include "scripting/ScriptBindingHost.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -61,9 +62,25 @@ struct ScriptRuntime::Impl {
     sol::state lua;
     sol::protected_function objectMetadataFactory;
     sol::table readOnlyFields;
+    struct Chunk {
+        std::string reference, path, code;
+
+        bool operator==(const Chunk& other) const {
+            return reference==other.reference && path==other.path && code==other.code;
+        }
+    };
+    struct Program {
+        std::string manifest;
+        std::vector<Chunk> chunks;
+
+        bool operator!=(const Program& other) const {
+            return manifest!=other.manifest || chunks!=other.chunks;
+        }
+    };
     struct Entry {
         ScriptObject object;
-        std::string asset,attemptedSource;
+        std::string asset,librarySet;
+        Program attemptedSource;
         sol::environment environment;
         bool active=true;
     };
@@ -138,11 +155,31 @@ struct ScriptRuntime::Impl {
         }
         env["_G"]=env;env["self"]=objectTable(object);return env;
     }
-    std::string source(const std::string& reference) {
-        std::ifstream file(assets.resolveReference(reference),std::ios::binary);
+    Chunk readChunk(const std::string& reference, const char* extension=nullptr) {
+        const auto path=assets.resolveReference(reference);
+        if(extension&&path.extension()!=extension)throw std::invalid_argument("Unexpected Lua asset type: "+reference);
+        std::ifstream file(path,std::ios::binary);
         if(!file)throw std::runtime_error("Cannot read Lua asset: "+reference);
         std::string result{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
         if(result.size()>1024*1024)throw std::runtime_error("Lua source exceeds one MiB");
+        return {reference,path.generic_string(),std::move(result)};
+    }
+    Program source(const std::string& asset,const std::string& librarySet) {
+        Program result;
+        std::size_t bytes=0;
+        if(!librarySet.empty()) {
+            result.manifest=readChunk(librarySet,kLuaLibrarySetExtension).code;
+            bytes+=result.manifest.size();
+            for(const auto& reference:luaLibraryReferences(Json::parse(result.manifest))) {
+                auto library=readChunk(reference,".lua");
+                bytes+=library.code.size();
+                if(bytes>1024*1024)throw std::runtime_error("Lua library set exceeds one MiB: "+librarySet);
+                result.chunks.push_back(std::move(library));
+            }
+        }
+        auto entry=readChunk(asset);
+        if(bytes+entry.code.size()>1024*1024)throw std::runtime_error("Lua script and libraries exceed one MiB: "+asset);
+        result.chunks.push_back(std::move(entry));
         return result;
     }
     template<class... Args> bool call(Entry& entry,const std::string& name,Args&&... args) {
@@ -161,23 +198,26 @@ struct ScriptRuntime::Impl {
         }
         return true;
     }
-    bool reload(ecs::Entity entity,const std::string& asset,const std::string& code) {
+    bool reload(ecs::Entity entity,const std::string& asset,const std::string& librarySet,
+                const Program& source) {
         auto existing=entries.find(entity);
-        if(existing!=entries.end())existing->second.attemptedSource=code;
+        if(existing!=entries.end())existing->second.attemptedSource=source;
         const auto object=host.object(runtime.nodeId(entity));auto env=environment(object);
-        const sol::load_result loaded=lua.load(code,"@"+assets.resolveReference(asset).generic_string());
-        if(!loaded.valid()){const sol::error failure=loaded;error(asset+": "+failure.what(),object.node,asset);return false;}
-        sol::protected_function chunk=loaded;sol::set_environment(env,chunk);
-        lua_sethook(lua.lua_state(),instructionLimit,LUA_MASKCOUNT,100000);
-        const sol::protected_function_result result=chunk();lua_sethook(lua.lua_state(),nullptr,0,0);
-        if(!result.valid()){const sol::error failure=result;error(asset+": "+failure.what(),object.node,asset);return false;}
+        for(const auto& file:source.chunks) {
+            const sol::load_result loaded=lua.load(file.code,"@"+file.path);
+            if(!loaded.valid()){const sol::error failure=loaded;error(file.reference+": "+failure.what(),object.node,file.reference);return false;}
+            sol::protected_function chunk=loaded;sol::set_environment(env,chunk);
+            lua_sethook(lua.lua_state(),instructionLimit,LUA_MASKCOUNT,100000);
+            const sol::protected_function_result result=chunk();lua_sethook(lua.lua_state(),nullptr,0,0);
+            if(!result.valid()){const sol::error failure=result;error(file.reference+": "+failure.what(),object.node,file.reference);return false;}
+        }
         for(const char* name:{"init","update","trigger","interact","shutdown"}) {
             const sol::object callback=env[name];
             if(callback.get_type()!=sol::type::nil && callback.get_type()!=sol::type::function) {
                 error(asset+": invalid callback: "+name,object.node,asset);return false;
             }
         }
-        Entry candidate{object,asset,code,std::move(env),true};
+        Entry candidate{object,asset,librarySet,source,std::move(env),true};
         if(!call(candidate,"init"))return false;
         host.commitInitialization([&] {
             if(existing!=entries.end() && existing->second.active)call(existing->second,"shutdown");
@@ -197,15 +237,15 @@ struct ScriptRuntime::Impl {
         runtime.world().each<game::Script>([&](auto entity,const auto& script) {
             if(!script.enabled || script.asset.empty())return;
             const auto found=entries.find(entity);
-            if(found==entries.end() || found->second.asset!=script.asset) {
+            if(found==entries.end() || found->second.asset!=script.asset || found->second.librarySet!=script.librarySet) {
                 try {
-                    const auto code=source(script.asset);
-                    if(!reload(entity,script.asset,code) && !entries.count(entity))
-                        entries.emplace(entity,Entry{host.object(runtime.nodeId(entity)),script.asset,code,
+                    const auto code=source(script.asset,script.librarySet);
+                    if(!reload(entity,script.asset,script.librarySet,code) && !entries.count(entity))
+                        entries.emplace(entity,Entry{host.object(runtime.nodeId(entity)),script.asset,script.librarySet,code,
                             environment(host.object(runtime.nodeId(entity))),false});
                 }catch(const std::exception& failure) {
                     host.cancelInitialization();error(script.asset+": "+failure.what(),runtime.nodeId(entity),script.asset);
-                    if(!entries.count(entity))entries.emplace(entity,Entry{host.object(runtime.nodeId(entity)),script.asset,{},
+                    if(!entries.count(entity))entries.emplace(entity,Entry{host.object(runtime.nodeId(entity)),script.asset,script.librarySet,{},
                         environment(host.object(runtime.nodeId(entity))),false});
                 }
             }
@@ -214,7 +254,11 @@ struct ScriptRuntime::Impl {
     void reloadChanged() {
         synchronize();
         for(auto& entry:entries) {
-            try{const auto code=source(entry.second.asset);if(code!=entry.second.attemptedSource)reload(entry.first,entry.second.asset,code);}
+            try{
+                const auto code=source(entry.second.asset,entry.second.librarySet);
+                if(code!=entry.second.attemptedSource)
+                    reload(entry.first,entry.second.asset,entry.second.librarySet,code);
+            }
             catch(const std::exception& failure){host.cancelInitialization();error(entry.second.asset+": "+failure.what(),entry.second.object.node,entry.second.asset);}
         }
     }

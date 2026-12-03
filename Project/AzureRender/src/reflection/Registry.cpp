@@ -86,6 +86,10 @@ Registry makeRuntimeRegistry() {
     });
     registry.addMigration("azure.rigid-body", 1, [](Json data) { return data; });
     registry.addMigration("azure.rigid-body", 2, [](Json data) { data["kinematic"]=false;return data; });
+    registry.addMigration("azure.script", 1, [](Json data) {
+        if(data.contains("librarySet"))throw std::invalid_argument("Lua library sets require script component version two");
+        return data;
+    });
     registry.addMigration("azure.character", 1, [](Json data) { return data; });
     registry.addMigration("azure.character", 2, [](Json data) { data["sprintMultiplier"]=2.5F;return data; });
     registry.addMigration("azure.character", 3, [](Json data) { data["inputProfile"]="default";return data; });

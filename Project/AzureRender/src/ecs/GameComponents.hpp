@@ -145,13 +145,16 @@ struct TaskState {
     AZURE_FIELD("Completed", 0, 1)
     bool completed = false;
 };
-AZURE_TYPE("azure.script", 1)
+AZURE_TYPE("azure.script", 2)
 struct Script {
     AZURE_FIELD("Asset", 0, 0)
     AZURE_FIELD_REFERENCE("asset", "script", "")
     std::string asset;
     AZURE_FIELD("Enabled", 0, 1)
     bool enabled = true;
+    AZURE_FIELD("Lua library set", 0, 0)
+    AZURE_FIELD_REFERENCE("asset", "lua-library-set", "")
+    std::string librarySet;
 };
 AZURE_TYPE("azure.animator", 4)
 struct Animator {

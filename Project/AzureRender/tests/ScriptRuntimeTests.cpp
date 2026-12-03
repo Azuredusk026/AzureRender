@@ -1,6 +1,8 @@
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/ScriptRuntime.hpp"
 #include "runtime/LevelSession.hpp"
+#include "runtime/ProjectSaveStore.hpp"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -57,10 +59,95 @@ end)");
   if(!scripts.errors().empty())throw std::runtime_error(scripts.errors().front());
   check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
 }
-int main(){auto root=std::filesystem::temp_directory_path()/("azure_script_tests_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+void checkScriptLibraries(Project project) {
+    const auto& assets=project.mounts.at("assets");
+    const auto level=assets/"library-fixture.azurelevel";
+    const auto manifest=assets/"test.azlualibs";
+    const auto library=assets/"test-a.lua";
+    write(level,R"({"schemaVersion":1,"id":"library-fixture","resources":[],"nodes":[
+        {"id":"library-client","components":{"azure.script":{"type":"azure.script","version":2,
+        "data":{"asset":"assets:/test-entry.lua","librarySet":"assets:/test.azlualibs"}}}},
+        {"id":"standalone","components":{"azure.script":{"type":"azure.script","version":1,
+        "data":{"asset":"assets:/test-legacy.lua"}}}}
+    ]})");
+    write(manifest,R"({"schemaVersion":1,"libraries":["assets:/test-a.lua","assets:/test-b.lua"]})");
+    write(library,"function base() return 4 end");
+    write(assets/"test-b.lua","local start=base(); function value() return start+2 end");
+    write(assets/"test-entry.lua",R"(function update(dt)
+        self:set('azure.transform','translation',{value(),0,0})
+    end)");
+    write(assets/"test-legacy.lua",R"(function update(dt) assert(base==nil and value==nil) end)");
+    project.startupScene="assets:/library-fixture.azurelevel";
+
+    RuntimeLifecycle runtime;
+    runtime.start();
+    ProjectStartup startup(project);
+    LevelSession levels(startup,runtime);
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    auto scripts=application::scripts(project,runtime,game,levels.assets());
+    scripts->setLevelSession(levels);
+    const auto entity=runtime.entity("library-client");
+    const auto translation=[&] {
+        scripts->fixedStep(1.0/60.0);
+        return runtime.world().tryGet<ecs::TransformComponent>(entity)->translation[0];
+    };
+    check(translation()==6 && scripts->errors().empty() && scripts->activeCount()==2);
+    const auto& records=levels.assets().records();
+    const auto manifestId=levels.assets().idForPath("assets:/test.azlualibs");
+    const auto& levelDependencies=records.at(levels.assets().idForPath(project.startupScene)).dependencies;
+    check(std::find(levelDependencies.begin(),levelDependencies.end(),manifestId)!=levelDependencies.end());
+    check(records.at(manifestId).dependencies.size()==2);
+
+    write(library,"function base() return 9 end");
+    scripts->reloadChanged();
+    check(translation()==11 && scripts->errors().empty());
+    write(library,"function base(");
+    scripts->reloadChanged();
+    check(translation()==11 && scripts->activeCount()==2 && !scripts->errors().empty());
+    std::filesystem::remove(library);
+    scripts->reloadChanged();
+    check(translation()==11 && scripts->errors().back().find("test-a.lua")!=std::string::npos);
+    write(library,"function base() return 10 end");
+    scripts->reloadChanged();
+    check(translation()==12 && scripts->activeCount()==2);
+}
+void checkRoomCalendar(const std::filesystem::path& source,const std::filesystem::path& root) {
+    std::filesystem::create_directories(root);
+    std::filesystem::copy(source/"assets",root/"assets",std::filesystem::copy_options::recursive);
+    std::filesystem::copy_file(source/"project.azureproject",root/"project.azureproject");
+    const auto project=Project::load(root/"project.azureproject");
+    const ProjectStartup startup(project);
+    RuntimeLifecycle runtime;
+    runtime.start();
+    LevelSession levels(startup,runtime);
+    GameRuntime game(runtime,application::systems(),application::configuration(project));
+    std::map<std::string,std::string> labels;
+    auto scripts=application::scripts(project,runtime,game,levels.assets());
+    scripts->setLevelSession(levels);
+    scripts->setSaveStore(std::make_shared<ProjectSaveStore>(root/"profile",project.id));
+    scripts->setUiProvider([]{return static_cast<GameUi*>(nullptr);});
+    scripts->setUiHandler([&](std::string id,std::string text){labels.insert_or_assign(std::move(id),std::move(text));});
+    levels.request("assets:/room.azurelevel");
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while(levels.revision()==1 && levels.lastError().empty() && std::chrono::steady_clock::now()<deadline){
+        levels.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
+    scripts->fixedStep(1.0/60.0);
+    check(game.input().activate("timer-stats"));
+    scripts->fixedStep(1.0/60.0);
+    game.input().endStep();
+    if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
+    check(labels.count("work-today") && labels.count("calendar-month") && labels.count("calendar-selected-date"));
+    scripts->shutdown();
+}
+int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/("azure_script_tests_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  try {
   Project::create(root,"Scripts");auto project=Project::load(root/"project.azureproject");
   checkScriptLevelControl(project);
+  checkScriptLibraries(project);
+  if(argc==2)checkRoomCalendar(std::filesystem::u8path(argv[1]),root/"staged-room");
   write(root/"assets/good.lua",R"(function update(dt) self:set('azure.transform','translation',{3,4,5}) end
 function trigger(other, entered) if entered then self:load_level('assets:/startup.azscene') end end)");
   write(root/"assets/bad.lua","function update(dt) error('isolated error') end");
