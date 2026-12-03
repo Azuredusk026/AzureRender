@@ -1,0 +1,188 @@
+{
+  "level": "L2",
+  "window": 152,
+  "baseline": "a07df594ca6ceb18a2d122bbaf930f52543bb3b6",
+  "featureCommit": "8446960736236d91c2e7067ed1adec40579d11ad",
+  "configuration": "MSVC Release",
+  "managedRun": "20261203-222929-room152-layer-replay-l2-6f25ee",
+  "dispatch": {
+    "id": 4078,
+    "seconds": 69.094,
+    "state": "succeeded"
+  },
+  "budget": {
+    "seconds": 360,
+    "newBytes": 134217728
+  },
+  "ninja": {
+    "links": 1,
+    "compileActions": 0,
+    "shaderActions": 0,
+    "preflightSHA256": "c72caf236366b7b0808cf3b9c275e89450c6db74128bdb16f6b342d5f74b40d6"
+  },
+  "provenance": {
+    "linkInputInventorySHA256": "46c33327bfa2a5cbc51fc876ab9789b5e9963bb128a60a2866b9c1496438ec89",
+    "shaderFileInventorySHA256": "77298fc223f2931075f7a55dc1c07e444f8c881b6b3ddda96513fb1593a1e88b",
+    "linkDriverSHA256": "76fca991a5be0e7843d08748e95cd8b0742f329888f4c986ed5eca753de566fd",
+    "replayDriverSHA256": "a3254f37c2b689c30e526603f66ddc742c5ace40b33dd60fd9a42b1b9feac0d9",
+    "l1InputRun": "20261203-181026-room146-layer-restart-l1-fac4eb",
+    "operatorGraphSHA256": "2126b435ddf563bd3d95cb8e33de671e70ef3dfd9364a924c89c633657f582b8",
+    "operatorModelSHA256": "d5d36dedd1f73ffc1408642d0a1310d0ac0e5ca578237744eb19b542b61a2bd9",
+    "roomGraphSHA256": "cf734c80e27ab9b0f593cbc9e0f1b6bf8ace80f806826b99ba373ef9cd1f2383",
+    "roomActionsSHA256": "d2d6f82b103b79803037c7206a34733cab46f9f74c205cc84d610474fb02d617"
+  },
+  "measurements": {
+    "playerSHA256": "2cb9e70c05769a975a3a4b32aaea673ea7da95b8b0c6782d24c72fbeb179db4a",
+    "sourceSHA256": "01232af56ef5e8c1b21399e6774b0b398e55a62699a95cb30918022f1d91f273",
+    "stateMachineObjectSHA256": "96f95acac208ecf3000de4172a8a44162d5975eee66918f398bb61c22b26f5bd",
+    "savedLevelSHA256": "38a15522716334d03581b1161ea1bd244083e407d8f4097d75f2a669def3b6a9",
+    "verifiedLinkInputs": 53,
+    "shaderModules": 999,
+    "shaderInventory": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347",
+    "cacheProfile": "a88989ad5da215ff",
+    "passes": {
+      "operator-reentry": {
+        "renderedFrames": 218,
+        "poseFrames": 218,
+        "actions": 8,
+        "cacheLoadedBytes": 38257829,
+        "cacheWrittenBytes": 40815441,
+        "cacheHits": 30,
+        "cacheBeforeSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+        "cacheAfterSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+        "cacheWriteState": "stored",
+        "cacheSeed": "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-a88989ad5da215ff.azpc",
+        "cacheSeedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+        "poseTraceSHA256": "acaf1507d368e861af13e3266e9c200d503103bf7de9a49ea11fc1a5545cfb5c",
+        "cleanAllocatorExit": true,
+        "cacheRewriteEnvelopeBytes": 106057029
+      },
+      "operator-cold": {
+        "renderedFrames": 48,
+        "poseFrames": 48,
+        "actions": 2,
+        "cacheLoadedBytes": 40815441,
+        "cacheWrittenBytes": 0,
+        "cacheHits": 58,
+        "cacheBeforeSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+        "cacheAfterSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+        "cacheWriteState": "retained",
+        "cacheSeed": "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-a88989ad5da215ff.azpc",
+        "cacheSeedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+        "poseTraceSHA256": "7e4e9de261180c7f44f900bad24bc3def4576ecb3fad646acd438d195649e38d",
+        "cleanAllocatorExit": true,
+        "cacheRewriteEnvelopeBytes": 67980836
+      },
+      "room": {
+        "renderedFrames": 360,
+        "poseFrames": 192,
+        "actions": 21,
+        "cacheLoadedBytes": 40815441,
+        "cacheWrittenBytes": 0,
+        "cacheHits": 84,
+        "cacheBeforeSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+        "cacheAfterSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+        "cacheWriteState": "retained",
+        "cacheSeed": "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-a88989ad5da215ff.azpc",
+        "cacheSeedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+        "poseTraceSHA256": "2944f3942e6a528cc95ccf95a81d5065340b5639e91838c3822ee5873c869f02",
+        "cleanAllocatorExit": true,
+        "cacheRewriteEnvelopeBytes": 69181254
+      }
+    },
+    "maxObservedManagedBytes": 69181254,
+    "operator": {
+      "baseClips": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0
+      ],
+      "ventClips": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "entryPoseFrames": [
+        7,
+        151
+      ],
+      "entryRotations": [
+        [
+          0,
+          0,
+          0.025449974462389946,
+          0.9996761083602905
+        ],
+        [
+          0,
+          0,
+          0.025449974462389946,
+          0.9996761083602905
+        ]
+      ],
+      "companionRangeSeconds": [
+        0,
+        3.6166664931575214
+      ],
+      "companionMaxStepErrorSeconds": 4.553782599302225e-7
+    },
+    "cold": {
+      "baseClips": [
+        0,
+        1
+      ],
+      "ventClips": [
+        0,
+        1
+      ],
+      "entryPoseFrames": [
+        7
+      ],
+      "entryRotations": [
+        [
+          0,
+          0,
+          0.025449974462389946,
+          0.9996761083602905
+        ]
+      ],
+      "companionRangeSeconds": [
+        0,
+        0.7833333329993516
+      ],
+      "companionMaxStepErrorSeconds": 1.363490291263203e-7
+    },
+    "operatorColdEntryMaxErrorDegrees": 0,
+    "room": {
+      "levels": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ],
+      "baseClips": [
+        0,
+        2,
+        0,
+        3,
+        0
+      ],
+      "comparisonFrames": 94,
+      "overrideMaxErrorDegrees": 0.000004829673078902933,
+      "additiveMaxErrorDegrees": 0.0000024148365394514667
+    }
+  },
+  "space": {
+    "managedBeforeSealBytes": 69190565,
+    "sampledPeakBytes": 69181254,
+    "sampleIntervalMilliseconds": 100,
+    "conservativeCacheRewritePeakBytes": 106057029,
+    "reclaimedByBatchBytes": 0
+  }
+}

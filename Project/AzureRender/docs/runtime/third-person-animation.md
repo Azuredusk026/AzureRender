@@ -138,6 +138,12 @@ Player 和编辑器骨架预览使用这一采样顺序。
 [统一房间叠加层 L1 收据](../acceptance/npr-room/evidence/2026-12-03/room-additive-clip-layer-l1.json) 记录开关窗时的呼吸层相位和参考帧夹具。
 [片段层重启 L1 收据](../acceptance/npr-room/evidence/2026-12-03/animation-layer-restart-l1.json)记录机务员、阀门和双层时钟的定向验收。
 
+独立 Player 回放读取编辑器保存的机务员关卡。
+首次开阀、重入和冷开后的开阀姿态在首个取样步一致。
+旁层的取样时钟从零连续推进至 3.617 秒。
+公开 Room 的 94 帧同时核对左臂覆盖与胸部呼吸叠加。
+[片段层重启 L2 收据](../acceptance/npr-room/evidence/2026-12-03/animation-layer-restart-l2.json)记录实际程序、姿态、输入摘要和缓存占用。
+
 ## 角色与相机
 
 `azure.character` 使用版本 4，配置步行速度、冲刺倍率、加减速与转向。胶囊、中心偏移、坡度和台阶参数由角色组件保存。`controlled` 选择玩家输入驱动，`forwardYaw` 声明模型正向。`inputProfile` 选择项目的动作映射。
