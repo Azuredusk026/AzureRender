@@ -3,6 +3,7 @@
  "base": "74126a91333ee003c2f5f4e68b2dca6e79825a34",
  "run": "build/runs/20261204-051213-physics207-rear-faces-1c59e2",
  "baseline": "rear-reach.json",
+ "fixedEndpointFollowup": "rear-fixed-coverage.json",
  "controls": {
   "project": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/atrium/playable.azureproject",
   "rollback": "build/runs/20261204-040149-physics200-rear-reach-e634dd/atrium/playable.azureproject",
