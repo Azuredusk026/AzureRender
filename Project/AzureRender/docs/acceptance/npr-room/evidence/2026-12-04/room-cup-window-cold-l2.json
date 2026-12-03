@@ -1,0 +1,249 @@
+{
+  "window": 190,
+  "level": "L2",
+  "baseline": "97b96293f4f149224ee0239873a9851bebbbb260",
+  "managedRun": "20261204-024350-room190-cup-window-cold-l2-846ead",
+  "project": "examples/npr-room/project.azureproject",
+  "scope": "Two native Player starts through Room's ordinary boot path and a common isolated save root",
+  "inputPaths": {
+    "cup": "Native UI pointer route",
+    "scenery": "Project game action for switching the window"
+  },
+  "verifiedInputSHA256": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "project": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "level": "c9cca2e34156c55ac61e4fb51c0366b33b18f91d22ef3e8b27d87fc08aaa4dd7",
+    "cupController": "70c884db65b02969ecaa6d5743f967a7363c42a3dd5c7d7485ece3ee23671418",
+    "wallet": "20f79af4cbe234c39fa504f7b3102c24910d0094a9307a9dbb3ab0571daaa69b",
+    "windowController": "35f94e24b621217e33c7d49f4c118a84c8c82bb5dad9cf04ab44bf03f0786f3b",
+    "ui": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "defaultGeometry": "630e2c7d9a46d72a1d79daee42e1d4a5db1b6e2c435ced7d5e8e7714446a1119",
+    "purchasedGeometry": "40b5ffbc3f2a21b491857776ade3086c60794355c15c1e77433040fbed5e033f"
+  },
+  "sourceManifestSHA256": "f8c13fc94d67b8cd65a04b32ba316e958ef89601f051332e38a6539f159d8485",
+  "playerRun": "20261203-231047-room164-eye-gaze-player-l2-11aaa7",
+  "cacheRun": "20261204-014734-room180-rain-fade-l2-7c8e07",
+  "sharedShaderCount": 999,
+  "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347",
+  "builtTargets": 0,
+  "verificationToolSHA256": "a96731f12f9bf983ad78e8343d7001c49fb9d6b105a90b2488b6b1deab2f3f16",
+  "dispatches": [
+    {
+      "id": 4146,
+      "task": "room190-cup-window-cold-l2",
+      "state": "failed",
+      "seconds": 18.437
+    },
+    {
+      "id": 4147,
+      "task": "room190-cup-window-cold-resume",
+      "state": "failed",
+      "seconds": 12.188
+    },
+    {
+      "id": 4148,
+      "task": "room190-cup-window-offline-evidence",
+      "state": "succeeded",
+      "seconds": 2.312
+    }
+  ],
+  "dispatchSeconds": 32.937,
+  "budget": {
+    "limitBytes": 134217728,
+    "auditObservedBytes": 43492407
+  },
+  "measurements": {
+    "balanceAfterPurchase": 7000,
+    "balanceBeforePurchase": 10000,
+    "cacheAfterPurchaseSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cacheAfterReopenSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cacheSeedSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cleanAllocatorExits": 2,
+    "coldReplayRecovery": {
+      "cause": "Windows environment restoration dropped an empty Git config value during post-processing.",
+      "dispatch": 4147,
+      "reused": "Original cold startup, renderer pose, and unchanged save-file timestamps. Final checks ran offline."
+    },
+    "cupSelection": [
+      1,
+      "Cup_2A"
+    ],
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "purchase": {
+      "cacheLoadedBytes": 40815441,
+      "cacheProfile": "a88989ad5da215ff",
+      "cleanAllocatorExit": true,
+      "gameInputEvents": 3,
+      "nativeUiDrawCalls": 3676,
+      "observationSource": "Recovered from consecutive visible-entity spans in the original pose trace",
+      "observations": [
+        {
+          "cup": "room-cup-default",
+          "cupBounds": {
+            "max": [
+              3.623999834060669,
+              0.9210000038146973,
+              -0.5300000309944153
+            ],
+            "min": [
+              3.5360000133514404,
+              0.8199999928474426,
+              -0.6440000534057617
+            ]
+          },
+          "frame": 168,
+          "label": "initial",
+          "scenery": "room-window-open-sky"
+        },
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 217,
+          "label": "purchased",
+          "scenery": "room-window-open-sky"
+        },
+        {
+          "cup": "room-cup-default",
+          "cupBounds": {
+            "max": [
+              3.623999834060669,
+              0.9210000038146973,
+              -0.5300000309944153
+            ],
+            "min": [
+              3.5360000133514404,
+              0.8199999928474426,
+              -0.6440000534057617
+            ]
+          },
+          "frame": 231,
+          "label": "defaultAgain",
+          "scenery": "room-window-open-sky"
+        },
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 245,
+          "label": "equippedAgain",
+          "scenery": "room-window-open-sky"
+        },
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 269,
+          "label": "coastalSaved",
+          "scenery": "room-window-coastal-horizon"
+        }
+      ],
+      "poseFrames": 117,
+      "poseTraceSHA256": "a616b38d5dc90d9ab62aeafb65f6332b97940a1b01523fb8a2595db52abec4cd",
+      "runtimeReportSHA256": "12d20c90726bf7ada2260723522147b5827c26a7be2c588fbf0b35098663d955",
+      "visits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ]
+    },
+    "purchaseEntries": [
+      1,
+      [
+        [
+          "Cup_2A",
+          3000
+        ]
+      ]
+    ],
+    "reopen": {
+      "cacheLoadedBytes": 40815441,
+      "cacheProfile": "a88989ad5da215ff",
+      "cleanAllocatorExit": true,
+      "gameInputEvents": 0,
+      "nativeUiDrawCalls": 678,
+      "observations": [
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 178,
+          "label": "coldRestored",
+          "scenery": "room-window-coastal-horizon"
+        }
+      ],
+      "poseFrames": 16,
+      "poseTraceSHA256": "5efca03835aafb8589d3f9fcb247cb193fb96c4ea6e47c35c8f78aa1b2ccee5c",
+      "runtimeReportSHA256": "e3ec239fcf6d86bb0db7fe9659e15204ed148aef0d3d497400e188e76f97445b",
+      "saveLastWrittenBeforeLaunch": true,
+      "visits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ]
+    },
+    "saveSHA256": {
+      "room-cup-layout": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+      "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "room-purchases": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+      "room-window-selection": "fc2a0a6ba848c73d51464bf956cfab0a2cdc1832659b563b99e0f7f184f351ef"
+    },
+    "sharedSaveProfile": true,
+    "warmReplayRecovery": {
+      "cause": "Cache diagnostics appeared in stderr. Stdout reported normal unload.",
+      "dispatch": 4146,
+      "reused": "Original purchase, saved profile and rendered frames. Cold launch ran once."
+    },
+    "windowSelection": [
+      1,
+      "coastal-horizon"
+    ]
+  }
+}

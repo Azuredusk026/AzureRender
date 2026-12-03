@@ -26,8 +26,10 @@ Recovery 的 `UnlockEnvironmentMaster` 与 `UnlockDecorationMaster` 为每项内
 
 正式房间的 RmlUi 测试覆盖取消、购买、装备失败、重试与重开。
 独立钱包夹具覆盖 2,999 和 3,000 点的边界及首次发放。
-独立 Player 已通过项目校验，实机购买与画面待验收。
-[L1 验收收据](evidence/2026-12-03/room-cup-purchase-l1.json)
+独立 Player 通过杯具入口验证购买、换装和单次扣款。
+冷开从同一项目档恢复杯具和海岸窗景。
+姿态追踪记录实际绘制的杯具和窗景实体。
+[L1 验收收据](evidence/2026-12-03/room-cup-purchase-l1.json) · [Player 冷开验收收据](evidence/2026-12-04/room-cup-window-cold-l2.json)
 
 ## 复验
 
