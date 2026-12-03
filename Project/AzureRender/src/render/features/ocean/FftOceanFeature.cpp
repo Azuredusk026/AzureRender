@@ -202,7 +202,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
         {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,
         {std::cos(angle),std::sin(angle),float(context.renderExtent.width),float(context.renderExtent.height)},
-        {reflection?1.F:0.F,0,0,0},reflection?reflection->viewProjection:matrices.viewProjection,
+        {reflection?1.F:0.F,0,0,0},reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
         light?light->planetRadiusAndHeight:std::array<float,2>{}};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));

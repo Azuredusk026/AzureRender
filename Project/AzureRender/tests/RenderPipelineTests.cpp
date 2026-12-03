@@ -379,10 +379,52 @@ SampleRecording captureView(const RenderContext& context, RenderViewService::Fac
     return result;
 }
 
+class CloudReflectionProbe final : public IExecutableRenderFeature {
+public:
+    std::optional<internal::Matrix4> reflection;
+    internal::Matrix4 currentVP{};
+
+    std::string_view name() const noexcept override { return "test.cloud-reflection"; }
+    void attach(const RenderContext&) override {}
+    void prepare(const SceneFrameData&) override {}
+    void detach(const RenderContext&) noexcept override {}
+    void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
+                       RenderGraphBlackboard& board) override {
+        currentVP = board.require(RenderGraphKey<FeatureViewMatrices>{"view.projection-matrices"}).viewProjection;
+        const auto* field = board.find(cloudReflection);
+        reflection = field ? std::optional{field->currentWorldToPriorClip} : std::nullopt;
+    }
+};
+
+void checkCloudProjection(const internal::Matrix4& published, const internal::Matrix4& previous,
+                          const VolumetricCloudComponent& clouds, double dt) {
+    const double angle = clouds.windDirectionDegrees * std::acos(-1.) / 180.;
+    const double drift = clouds.windSpeedMetersPerSecond * dt;
+    const auto clip = [](const internal::Matrix4& m, const std::array<double,3>& p, int row) {
+        return m[row]*p[0] + m[4+row]*p[1] + m[8+row]*p[2] + m[12+row];
+    };
+    for(const std::array<double,3> point : {std::array<double,3>{360.,820.,-2800.}, {-180.,990.,-3500.}}) {
+        const std::array<double,3> old{point[0]-drift*std::cos(angle),point[1],point[2]-drift*std::sin(angle)};
+        for(int row=0;row<2;++row) {
+            const double actual = clip(published,point,row) / clip(published,point,3);
+            const double expected = clip(previous,old,row) / clip(previous,old,3);
+            require(std::abs(actual-expected)*(row==0?960.:540.)<=.01,
+                    "Reflected clouds must follow the previous wind-advected point within 0.01 px at 1080p");
+        }
+    }
+}
+
 void cloudReflectionLighting(const RenderContext& context) {
-    RenderViewService views(context, [](const std::string& renderer) {
-        return BuiltinRendererCatalog::createPipeline({renderer, {"environment.atmosphere",
-            "environment.fft-ocean", "environment.volumetric-clouds"}});
+    CloudReflectionProbe* probe = nullptr;
+    RenderViewService views(context, [&](const std::string& renderer) {
+        auto features = BuiltinRendererCatalog::createFeatureRegistry();
+        features.registerFactory({"test.cloud-reflection",1,{},{}}, [&] {
+            auto feature = std::make_unique<CloudReflectionProbe>();
+            probe = feature.get();
+            return feature;
+        });
+        return composeRenderPipeline([] { return std::make_unique<SampleSceneRenderer>(SampleSceneMode::ClearColor); },
+            features,{renderer,{"environment.atmosphere","environment.fft-ocean","environment.volumetric-clouds","test.cloud-reflection"}});
     }, [] {});
     RenderViewDescriptor descriptor;
     descriptor.rendererId="sample";
@@ -397,14 +439,20 @@ void cloudReflectionLighting(const RenderContext& context) {
     atmosphere.sunDirection=fallback.direction;
     atmosphere.solarIrradiance=fallback.irradiance;
     std::uint64_t serial=0;
-    auto checkFrame=[&](bool expected,const char* reason) {
+    VolumetricCloudComponent clouds;
+    double time = 0.;
+    auto checkFrame=[&](bool expected,const char* reason,double dt=1./60.) {
+        const auto previousVP = serial ? probe->currentVP : internal::Matrix4{};
         auto components=std::make_shared<scene::RenderComponentSet>();
         components->values.emplace(AtmosphereComponent::kTypeId,atmosphere);
+        components->values.emplace(VolumetricCloudComponent::kTypeId,clouds);
         auto snapshot=std::make_shared<scene::SceneDescription>();
         snapshot->nodes.emplace_back().renderComponents=components;
         SceneFrameData frame;
         frame.sceneSnapshot=snapshot;
-        frame.timeSeconds=double(++serial)/60.;
+        ++serial;
+        time += dt;
+        frame.timeSeconds=time;
         RenderGraph graph;
         views.request(handle);
         views.schedule(graph,frame,context,serial);
@@ -419,6 +467,10 @@ void cloudReflectionLighting(const RenderContext& context) {
             return !use.write && graph.resources().at(use.resource).name=="clouds.prior-color";
         });
         require(readsPrior==expected,reason);
+        if(expected){
+            require(probe->reflection.has_value(),"Cloud reflection transform is missing");
+            checkCloudProjection(*probe->reflection,previousVP,clouds,dt);
+        }
         const bool resolves=std::any_of(passes.begin(),passes.end(),[](const auto& pass) {
             return pass.name=="clouds.temporal-resolve";
         });
@@ -439,6 +491,14 @@ void cloudReflectionLighting(const RenderContext& context) {
     atmosphere.enabled=true;
     checkFrame(false,"Water reused standalone cloud lighting after atmosphere was enabled");
     checkFrame(true,"Water must recover after atmospheric clouds were submitted");
+    clouds.windDirectionDegrees=37.F;
+    checkFrame(false,"Wind direction change must invalidate old clouds");
+    views.setCamera(handle,{4,3,8},{0,2,-40});
+    checkFrame(true,"Oblique wind reprojects across camera motion",1./15.);
+    checkFrame(true,"A paused simulation has no wind displacement",0.);
+    clouds.windSpeedMetersPerSecond=0.F;
+    checkFrame(false,"Wind speed change must invalidate old clouds");
+    checkFrame(true,"Still clouds must retain the previous camera projection",1./15.);
     views.release(handle);
     views.complete(serial);
     const auto allocated=context.allocator->statistics();

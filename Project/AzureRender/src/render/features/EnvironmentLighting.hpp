@@ -13,7 +13,7 @@ struct CloudNoiseVolumes { FeatureImageBinding shape, detail, weather; };
 inline constexpr RenderGraphKey<CloudNoiseVolumes> cloudNoiseVolumes{"environment.cloud-noise"};
 struct CloudReflection {
     FeatureImageBinding radiance;
-    internal::Matrix4 viewProjection;
+    internal::Matrix4 currentWorldToPriorClip;
     bool usedAtmosphere{};
 };
 inline constexpr RenderGraphKey<CloudReflection> cloudReflection{"environment.cloud-reflection"};

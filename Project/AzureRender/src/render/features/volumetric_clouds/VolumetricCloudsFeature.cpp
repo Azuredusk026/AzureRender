@@ -114,8 +114,11 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
     for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})graph.use(pass,input,RenderGraphUsage::ComputeSampled,false);
     graph.use(pass,fields.parameters,RenderGraphUsage::Storage,false);
     graph.use(pass,shadow.resource,RenderGraphUsage::Storage,true);
-    if(reuse && color_[last_])
-        board.publish(cloudReflection,CloudReflection{color_[last_]->import(graph,"clouds.prior-color"),previous_.vp,previous_.temporal[3]>.5F});
+    if(reuse && color_[last_]){
+        const auto toPreviousCloud=internal::translation(-frame_.wind[0]*dt,0.F,-frame_.wind[1]*dt);
+        board.publish(cloudReflection,CloudReflection{color_[last_]->import(graph,"clouds.prior-color"),
+            internal::multiply(previous_.vp,toPreviousCloud),previous_.temporal[3]>.5F});
+    }
     board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail,fields.weather});
     board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters});
 }
