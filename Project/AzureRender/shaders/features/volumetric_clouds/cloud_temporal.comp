@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "cloud_frame.glsl"
+#include "cloud_view_ray.glsl"
 layout(local_size_x=8,local_size_y=8) in;
 layout(binding=1) uniform sampler2D currentColor;
 layout(binding=2) uniform sampler2D currentDepth;
@@ -13,9 +14,8 @@ void main() {
     vec4 color=texelFetch(currentColor,p,0);
     vec2 depth=texelFetch(currentDepth,p,0).rg;
     vec2 uv=(vec2(p)+.5)/vec2(size);
-    vec4 farPoint=cloud.inverseVP*vec4(uv*2.-1.,1.,1.);
-    vec3 ray=normalize(farPoint.xyz/farPoint.w-cloud.eyeTime.xyz);
-    vec3 point=cloud.eyeTime.xyz+ray*depth.y-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.temporal.y;
+    CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,1.);
+    vec3 point=ray.origin+ray.direction*depth.y-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.temporal.y;
     vec4 clip=cloud.previousVP*vec4(point,1.);
     if(cloud.temporal.x>0. && clip.w>0.) {
         vec2 old=clip.xy/clip.w*.5+.5;

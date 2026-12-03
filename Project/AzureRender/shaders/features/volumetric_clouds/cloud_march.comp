@@ -2,6 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 #include "features/atmosphere/sky_coordinates.glsl"
 #include "features/atmosphere/sampled_transmittance.glsl"
+#include "cloud_view_ray.glsl"
 #define WEATHER_BINDING 9
 #include "cloud_fields.glsl"
 layout(local_size_x=8,local_size_y=8) in;
@@ -30,11 +31,10 @@ void main(){
     if(any(greaterThanEqual(id,size)))return;
     vec2 uv=(vec2(id)+.5)/vec2(size);
     float depth=textureLod(sceneDepth,uv,0.).r;
-    vec4 world=cloud.inverseVP*vec4(uv*2.-1.,depth,1.);
-    vec3 offset=world.xyz/world.w-cloud.eyeTime.xyz;
-    vec3 ray=normalize(offset);
-    float limit=depth>=.999999?90000.:length(offset);
-    vec2 hit=slab(cloud.eyeTime.xyz,ray,min(limit,42000.));
+    CloudViewRay viewRay=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+    vec3 ray=viewRay.direction;
+    float limit=cloudSceneLimit(viewRay,depth);
+    vec2 hit=slab(viewRay.origin,ray,min(limit,42000.));
     float T=1.,weightedDistance=0.;vec3 radiance=vec3(0);
     vec3 ambient=cloud.temporal.w>.5?textureLod(skyView,vec2(.5,.85),0.).rgb:vec3(.28,.35,.46);
     vec2 skyCoord=skyUV(ray);
@@ -54,7 +54,7 @@ void main(){
                 // Scout the un-eroded field. Thin cloud edges can disappear
                 // between point samples of the fully eroded density.
                 vec3 unusedPoint;float unusedHeight;
-                vec3 start=cloud.eyeTime.xyz+ray*travel;
+                vec3 start=viewRay.origin+ray*travel;
                 float scout=.5+.30*(jitter-.5);
                 float base=cloudBase(start+ray*(ds*scout),unusedPoint,unusedHeight,false);
                 if(base>.0001){
@@ -65,7 +65,7 @@ void main(){
                 continue;
             }
             float sampleDistance=travel+ds*mix(.22,.78,jitter);
-            vec3 p=cloud.eyeTime.xyz+ray*sampleDistance;
+            vec3 p=viewRay.origin+ray*sampleDistance;
             float detailWeight=1.-smoothstep(5500.,22000.,travel);
             float rho=densityAt(p,detailWeight);
             if(rho>.0001){
