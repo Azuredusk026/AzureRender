@@ -1,0 +1,52 @@
+{
+  "level": "L1",
+  "window": 147,
+  "sourceCommit": "8446960736236d91c2e7067ed1adec40579d11ad",
+  "playerWindow": 140,
+  "reusedEvidenceWindow": 139,
+  "managedRun": "20261203-181501-ui147-native-room-ff36c4",
+  "runner": "tools/npr_room/test_room_window_light.py::room_regression",
+  "dispatch": {
+    "id": 4066,
+    "seconds": 15.984,
+    "budgetSeconds": 90
+  },
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "shaderSHA256": "7fd83a42595527764bcec95abc21133eac43db20f6acfa86bb4417e62dab716c",
+  "levels": [
+    "assets:/boot.azurelevel",
+    "assets:/asset-load.azurelevel",
+    "assets:/entry.azurelevel",
+    "assets:/transition.azurelevel",
+    "assets:/room.azurelevel"
+  ],
+  "actions": 21,
+  "weather": [
+    [
+      false,
+      false
+    ],
+    [
+      false,
+      true
+    ],
+    [
+      true,
+      true
+    ]
+  ],
+  "sashClips": [
+    0,
+    1,
+    2,
+    3,
+    0
+  ],
+  "poseFrames": 195,
+  "cleanAllocatorExit": true,
+  "renderedFrames": 360,
+  "managedBytes": 2880225,
+  "pipelinePoolDeltaBytes": 0,
+  "loadedCacheBytes": 38257829,
+  "candidate": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261203-172408-ui140-audio-gain-player-cda2c7\\candidate\\AzurePlayer.exe"
+}
