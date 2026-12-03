@@ -9,4 +9,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lua", type=Path, required=True)
     args = parser.parse_args()
-    run(args.lua, [Path("examples/npr-room/tests/music-preferences.lua")])
+    tests = Path("examples/npr-room/tests")
+    run(args.lua, [tests / "music-preferences.lua", tests / "music-crossfade.lua"])

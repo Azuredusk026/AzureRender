@@ -1,0 +1,145 @@
+{
+  "level": "L2",
+  "window": 181,
+  "baseline": "a9ae4344bce63cfbde669ce0c086b0361d1401d0",
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "playerVersion": "0.1.0-rc1",
+  "candidateWindow": 140,
+  "managedRun": "20261204-015433-ui181-live-crossfade-3b529e",
+  "project": "examples/npr-room/project.azureproject",
+  "projectMode": "Production Room descriptor and original music panel in a managed project copy",
+  "checks": {
+    "luaExpectedFailure": {
+      "id": 4130,
+      "seconds": 1.313
+    },
+    "luaPass": {
+      "id": 4131,
+      "seconds": 1.234
+    },
+    "playerReplay": {
+      "id": 4132,
+      "seconds": 28.843
+    },
+    "sourceReadingOrder": [
+      "original-room-01.wav",
+      "original-room-02.wav"
+    ],
+    "sampleColumns": [
+      "targetGain",
+      "isPlaying",
+      "cursorSeconds"
+    ],
+    "framebuffers": [
+      [
+        1280,
+        720
+      ],
+      [
+        1280,
+        720
+      ]
+    ],
+    "cleanGpuAllocatorExits": 2,
+    "pcmEvidence": "b2a50a7"
+  },
+  "playerReplay": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "extent": [
+      1280,
+      720
+    ],
+    "independentPlayers": 2,
+    "pids": [
+      8076,
+      9724
+    ],
+    "fadeMs": 200,
+    "coldAudioStarts": [
+      0,
+      2
+    ],
+    "audioStartsBeforeAndAfterReversal": [
+      3,
+      3
+    ],
+    "firstOverlap": [
+      [
+        0,
+        true,
+        0.45
+      ],
+      [
+        0.5,
+        true,
+        0.18
+      ]
+    ],
+    "reversedOverlap": [
+      [
+        0.5,
+        true,
+        1.29
+      ],
+      [
+        0,
+        true,
+        1.02
+      ]
+    ],
+    "pausedSources": [
+      [
+        0.5,
+        false,
+        1.47
+      ],
+      [
+        0,
+        false,
+        1.2
+      ]
+    ],
+    "independentTimerCueStarts": 1,
+    "coldPreferences": [
+      1,
+      false,
+      45,
+      false,
+      false,
+      false
+    ],
+    "coldOverlap": [
+      [
+        0,
+        true,
+        0.27
+      ],
+      [
+        0.44999998807907104,
+        true,
+        0.12
+      ]
+    ],
+    "cleanExits": 2
+  },
+  "inputsSHA256": {
+    "project.azureproject": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "assets/room.azurelevel": "c9cca2e34156c55ac61e4fb51c0366b33b18f91d22ef3e8b27d87fc08aaa4dd7",
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "assets/music.lua": "6841047e301b34601d9f41d9a79e628337c8e3528b4b05b448e6dd71bc02640a",
+    "assets/room-music-catalog.lua": "9ed5fd3480a30c97af4305dd00c4709306de177beeece104fc2a6d22e4bf4e4b",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/music/original-room-01.wav": "21f75ef2d06ea3b538a021afb8794c35342223ba6e8afb0ef6ccedd0764f1051",
+    "assets/music/original-room-02.wav": "12483361bf74e9b5106e2c0cc68b9133d976982f3b35da833e5002cbe4c33420",
+    "assets/cues/timer-start.wav": "38b995105506a37b22bb26ea8cb85c8b328a97440231cb61aacc291c8caf091a"
+  },
+  "cache": {
+    "seedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+    "loadedPayloadBytesPerLaunch": 38257829,
+    "pipelineRequestsPerLaunch": 80,
+    "pipelineHitsPerLaunch": 80,
+    "seedUnchanged": true
+  },
+  "managedBytesBeforeSeal": 98312063,
+  "plannedBytes": 150994944
+}

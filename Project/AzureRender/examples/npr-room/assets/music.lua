@@ -14,9 +14,30 @@ local open, listOpen, repeatOne = false, false, false
 local volume, muted, shuffle = 50, false, false
 local page, pageSize = 1, 6
 local pendingStart, playbackFailed = false, false
+local audio_source = "azure.audio-source"
+local voices, resident = nil, {}
 
 local function gain()
-    self:set("azure.audio-source", "volume", muted and 0 or volume / 100)
+    local target = muted and 0 or volume / 100
+    if voices then
+        for index, source in ipairs(voices) do
+            source:set(audio_source, "volume", started and index == current and target or 0)
+        end
+    else
+        self:set(audio_source, "volume", target)
+    end
+end
+
+local function selectedSource()
+    return voices and voices[current] or self
+end
+
+local function pauseSources(paused)
+    if voices then
+        for index in pairs(resident) do voices[index]:audio_pause(paused) end
+    else
+        self:audio_pause(paused)
+    end
 end
 
 local function applyPreferences()
@@ -51,12 +72,30 @@ local function updateDisplay()
     self:ui_text("music-shuffle", shuffle and "Shuffle on" or "Shuffle off")
 end
 
+local function crossfade(index)
+    local target = voices[index]
+    local canReuse = index ~= current and resident[index] and target:audio_position() < tracks[index][5]
+    if not canReuse then
+        target:set(audio_source, "volume", 0)
+        if not target:try_audio_play() then return false end
+        resident[index] = true
+    end
+    if started and not playing then pauseSources(false) end
+    current, playing, started = index, true, true
+    gain()
+    return true
+end
+
 local function start(index)
-    current = index
-    if started then self:audio_stop() end
-    self:set("azure.audio-source", "asset", tracks[current][2])
-    local ok = self:try_audio_play()
-    playing, started, playbackFailed = ok, ok, not ok
+    if voices then
+        playbackFailed = not crossfade(index)
+    else
+        current = index
+        if started then self:audio_stop() end
+        self:set(audio_source, "asset", tracks[current][2])
+        local ok = self:try_audio_play()
+        playing, started, playbackFailed = ok, ok, not ok
+    end
     self:ui_text("music-status", playbackFailed and "Music is unavailable. Press Play to retry." or "")
 end
 
@@ -83,6 +122,17 @@ local function showPage(direction)
 end
 
 function init()
+    if room_music_crossfade_sources then
+        voices = {}
+        local usedNodes = {}
+        for index, track in ipairs(tracks) do
+            local node = room_music_crossfade_sources[track[1]]
+            assert(type(node) == "string" and not usedNodes[node], "Expected a distinct music source for every track")
+            local source = assert(self:find(node), "Music source entity does not exist")
+            assert(source:get(audio_source, "asset") == track[2], "Music source asset does not match its track")
+            voices[index], usedNodes[node] = source, true
+        end
+    end
     local saved = self:read_save(slot)
     local autoplay = room_music_autoplay ~= false
     if type(saved) == "table" and saved[1] == 1 and type(saved[2]) == "boolean"
@@ -112,13 +162,13 @@ local function processControls()
         return false
     elseif self:pressed("music-play") then
         if started then
-            self:audio_pause(playing)
+            pauseSources(playing)
             playing = not playing
         else
             start(current)
         end
     elseif self:pressed("music-previous") then
-        if not started or self:audio_position() >= 5 then start(current) else move(-1) end
+        if not started or selectedSource():audio_position() >= 5 then start(current) else move(-1) end
     elseif self:pressed("music-next") then
         if started then move(1) else start(current) end
     elseif self:pressed("music-repeat") then
@@ -164,7 +214,8 @@ function update()
         applyPreferences()
         updateDisplay()
     end
-    if playing and not self:audio_playing() and self:audio_position() >= tracks[current][5] then
+    local source = selectedSource()
+    if playing and not source:audio_playing() and source:audio_position() >= tracks[current][5] then
         if repeatOne then start(current) else move(1) end
         updateDisplay()
     end

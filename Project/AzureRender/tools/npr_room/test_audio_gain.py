@@ -333,6 +333,148 @@ def replay_live_room(player, project, resources, output):
     return result
 
 
+DUAL_PROBE = """
+local sample = 0
+function update()
+    if not self:pressed("audio-gain-probe") then return end
+    local first = assert(self:find("music-crossfade-first"))
+    local second = assert(self:find("music-crossfade-second"))
+    local function read(source)
+        local kind = "azure.audio-source"
+        assert(source:get(kind, "gainFadeMs") == 200)
+        return {source:get(kind, "volume"), source:audio_playing(), source:audio_position()}
+    end
+    sample = sample + 1
+    assert(self:try_write_save("music-crossfade-probe", {sample, read(first), read(second)}))
+end
+"""
+
+
+def crossfade_fixture(project, output):
+    entry = fixture(project, output)
+    assets = entry.parent / "assets"
+    level_path = assets / "room.azurelevel"
+    level = json.loads(level_path.read_bytes())
+    controller, = (node for node in level["nodes"] if node["id"] == "room-music")
+    del controller["components"]["azure.audio-source"]
+    for label, asset in (("first", FIRST), ("second", SECOND)):
+        level["nodes"].append({"id": f"music-crossfade-{label}", "components": {
+            "azure.audio-source": {"type": "azure.audio-source", "version": 1,
+                                   "data": {"asset": asset, "volume": 0, "gainFadeMs": 200}},
+        }})
+    write_json(level_path, level)
+    catalog = assets / "room-music-catalog.lua"
+    with catalog.open("a", encoding="utf-8") as stream:
+        stream.write("""
+room_music_crossfade_sources = {
+    [room_music_catalog[1][1]] = "music-crossfade-first",
+    [room_music_catalog[2][1]] = "music-crossfade-second",
+}
+""")
+    (assets / "audio-gain-observer.lua").write_text(DUAL_PROBE, encoding="utf-8")
+    return entry
+
+
+def replay_live_crossfade(player, project, resources, output, warm_cache):
+    from test_story_player import slot, wait_for_slot
+
+    output.mkdir()
+    entry = crossfade_fixture(project, output / "room")
+    if warm_cache is not None:
+        install_marker = player.parent.parent / "share/AzureRender/runtime-build.json"
+        if not install_marker.is_file():
+            raise ValueError("The isolated Vulkan cache requires an installation layout")
+        cache_dir = entry.parent / ".azure/cache/vulkan"
+        cache_dir.mkdir(parents=True)
+        shutil.copyfile(warm_cache, cache_dir / warm_cache.name)
+    profile = output / "profile"
+    initial, cold = {}, {}
+
+    def ready(control):
+        def capture(window, call):
+            state_at(control, (1280, 720))(window, call)
+            assert process_image(window.pid).samefile(player)
+            assert json.loads(call("query", name="render.sampling"))["outputExtent"] == [1280, 720]
+            call("input", domain="game", event={"action": "focus", "focused": True})
+            call("wait-frames", frames=2)
+        return capture
+
+    def read_sources(press):
+        previous = slot(profile, "music-crossfade-probe")
+        press(PROBE_KEY, "game")
+        _, first, second = wait_for_slot(profile, "music-crossfade-probe",
+                                         lambda current: previous is None or current[0] != previous[0], 6)
+        return [first, second]
+
+    options = ("--width", "1280", "--height", "720")
+    with playing(player, entry, resources, profile, output / "initial", 3,
+                 on_ready=ready(initial), player_args=options) as (click, press, *_):
+        click("music-toggle")
+        click("music-play")
+        before = read_sources(press)
+        assert before[0][0:2] == [.5, True] and before[1][0:2] == [0, False], before
+        click("music-next")
+        overlap = read_sources(press)
+        assert overlap[0][0:2] == [0, True] and overlap[1][0:2] == [.5, True], overlap
+        assert overlap[0][2] > before[0][2] and overlap[1][2] > 0, overlap
+        assert query_state(initial["call"])["audioStarts"] == 2
+
+        click("music-toggle")
+        click("timer-toggle-button")
+        assert query_state(initial["call"])["audioStarts"] == 3
+        click("music-toggle")
+        click("music-next")
+        reversed_mix = read_sources(press)
+        assert reversed_mix[0][0:2] == [.5, True] and reversed_mix[1][0:2] == [0, True], reversed_mix
+        assert all(after[2] > prior[2] for after, prior in zip(reversed_mix, overlap)), reversed_mix
+        assert query_state(initial["call"])["audioStarts"] == 3, "Reversal restarted a source"
+
+        click("music-play")
+        paused = read_sources(press)
+        initial["call"]("wait-frames", frames=18)
+        held = read_sources(press)
+        assert paused == held and all(not source[1] and source[2] > 0 for source in paused), (paused, held)
+        click("music-quiet")
+        saved = [1, False, 45, False, False, False]
+        assert preferences(profile) == saved
+
+    with playing(player, entry, resources, profile, output / "cold-reopen", 2,
+                 on_ready=ready(cold), player_args=options) as (click, press, *_):
+        assert cold["pid"] != initial["pid"]
+        assert preferences(profile) == saved and query_state(cold["call"])["audioStarts"] == 0
+        restored = read_sources(press)
+        assert all(source == [0, False, 0] for source in restored), restored
+        click("music-toggle")
+        click("music-play")
+        click("music-next")
+        cold_overlap = read_sources(press)
+        assert cold_overlap[0][0:2] == [0, True] and cold_overlap[1][1], cold_overlap
+        assert abs(cold_overlap[1][0] - .45) < 1e-6, cold_overlap
+
+    for phase in ("initial", "cold-reopen"):
+        log = (output / phase / "stderr.log").read_text(encoding="utf-8")
+        expected = [Path(FIRST).name, Path(SECOND).name]
+        if phase == "initial":
+            expected.append("timer-start.wav")
+        if warm_cache is not None:
+            expected_bytes = warm_cache.stat().st_size - 52
+            assert f"Pipeline cache loaded: bytes={expected_bytes}, state=loaded" in log
+        for asset in expected:
+            assert any("Decoded source:" in line and asset in line for line in log.splitlines()), asset
+    with player.open("rb") as program:
+        digest = hashlib.file_digest(program, "sha256").hexdigest()
+    result = {
+        "playerSHA256": digest, "extent": initial["extent"], "independentPlayers": 2,
+        "pids": [initial["pid"], cold["pid"]], "fadeMs": 200,
+        "coldAudioStarts": [0, 2], "audioStartsBeforeAndAfterReversal": [3, 3],
+        "firstOverlap": overlap, "reversedOverlap": reversed_mix, "pausedSources": paused,
+        "independentTimerCueStarts": 1, "coldPreferences": saved, "coldOverlap": cold_overlap,
+        "cleanExits": 2,
+    }
+    write_json(output / "replay.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("player", "resource-root", "output"):
@@ -341,9 +483,15 @@ if __name__ == "__main__":
     input_source.add_argument("--project", type=Path)
     input_source.add_argument("--cold-room-from", type=Path, help="Replay and profile directory from an existing room run")
     parser.add_argument("--live-room", action="store_true", help="Replay music and timer audio in the project in place")
+    parser.add_argument("--live-crossfade", action="store_true", help="Replay the existing music panel with two bound sources")
+    parser.add_argument("--warm-cache", type=Path, help="Seed the managed crossfade project's Vulkan cache")
     args = parser.parse_args()
     player, resources, output = (value.resolve() for value in (args.player, args.resource_root, args.output))
-    if args.live_room:
+    if args.live_crossfade:
+        if args.project is None or args.live_room:
+            parser.error("--live-crossfade requires --project and a separate replay")
+        result = replay_live_crossfade(player, args.project.resolve(), resources, output, args.warm_cache)
+    elif args.live_room:
         if args.project is None:
             parser.error("--live-room requires --project")
         result = replay_live_room(player, args.project.resolve(), resources, output)

@@ -53,6 +53,23 @@ Player 从正式房间描述符启动，使用独立测试档案。
 python -B tools/npr_room/test_audio_gain.py --live-room --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay
 ```
 
+## 房间音乐双源换轨
+
+`room_music_crossfade_sources` 将每首曲目的标识绑定到独立音源实体。
+各实体配置与曲目对应的资源、零初始增益和 200 毫秒淡化时长。
+切换时先起播目标音源，成功后再交换两路增益。
+返回仍在播放的音源时沿用其游标。切换目标起播失败时保留当前曲目与增益。
+
+淡出的音源以静音播放至曲目结束。暂停冻结两路游标，场景卸载释放音源。
+回放在受管工程副本中操作现有音乐面板，核对双路重叠、反向、计时提示和冷重开。
+窗体回放记录两路播放状态、目标增益和游标。[双源回放收据](evidence/2026-12-04/room-live-crossfade-l2.json)
+混音采样见[离线收据](evidence/2026-12-03/room-audio-crossfade-l1.json)。
+使用安装布局时，可传入 `--warm-cache` 为受管工程副本预热 Vulkan 缓存。
+
+```powershell
+python -B tools/npr_room/test_audio_gain.py --live-crossfade --player $player --project examples/npr-room/project.azureproject --resource-root $resources --output $replay
+```
+
 ## 独立 Player 回放
 
 共享队列任务 1696 使用 Recovery 的 Aqua Room 和 ChilDream。Player 启动两次流式音源，第一首暂停在约 0.06 秒，暂停期间将音量从 50% 调为 25%。恢复后采样位置前进至约 0.09 秒，再停止并替换为第二首。退出释放所有缓冲区与图像。
