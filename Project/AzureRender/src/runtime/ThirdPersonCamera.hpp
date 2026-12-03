@@ -11,7 +11,7 @@ public:
     using Vector = std::array<float,3>;
     using Sweep = std::function<float(Vector,Vector,float)>;
     void reset(Vector target, const game::ThirdPersonCamera& settings) {
-        validate(settings); target_ = target; target_[1] += settings.targetHeight;
+        validate(settings); target_ = actorAnchor_ = target; target_[1] += settings.targetHeight;
         yaw_ = 0; pitch_ = std::clamp(15.0F,settings.minimumPitch,settings.maximumPitch);
         sampledOrbit_ = {yaw_,pitch_};
         previousOrbitStep_ = {};
@@ -27,12 +27,15 @@ public:
     void zoom(float amount, const game::ThirdPersonCamera& settings) {
         validate(settings); distance_ = std::clamp(distance_-amount*.5F,settings.minimumDistance,settings.maximumDistance);
     }
-    void update(Vector target, const game::ThirdPersonCamera& settings, float dt, const Sweep& sweep) {
+    void update(Vector target, const game::ThirdPersonCamera& settings, float dt, const Sweep& sweep,
+                const game::Character* followActor = nullptr) {
         using namespace internal;
         validate(settings); if (!std::isfinite(dt)||dt<0) throw std::invalid_argument("Invalid camera delta");
         if (!ready_) reset(target,settings);
         const auto previousEye=position_;
         const auto previousTarget=target_;
+        const auto previousActorAnchor=actorAnchor_;
+        actorAnchor_=target;
         const float previousDistance=actual_;
         const float response=1-std::exp(-settings.response*dt); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
@@ -76,10 +79,9 @@ public:
         }
         actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*response;
         place(settings);
-        if (!sweptPose_) {
-            sweptPose_=true;
-            return;
-        }
+        const bool firstPose=!sweptPose_;
+        sweptPose_=true;
+        if (firstPose && !followActor) return;
         const auto clear = [&](const Vector& from,const Vector& to) {
             const auto travel=subtract(to,from);
             return dot(travel,travel)<1e-8F || sweep(from,travel,settings.collisionRadius)>=.9999F;
@@ -91,15 +93,15 @@ public:
             return length<=maximum ? goal : addVectors(previousEye,scaleVector(travel,maximum/length));
         };
         const auto reachable = [&](const Vector& point) {
-            return clear(previousEye,point) && clear(target_,point);
+            return (firstPose || clear(previousEye,point)) && clear(target_,point);
         };
         const bool previousEyeVisible=clear(target_,previousEye);
         const bool occluded=allowed<distance_-.1F;
-        if (previousEyeVisible && (previousDistance<distance_-.1F || occluded)) {
+        if (!firstPose && previousEyeVisible && (previousDistance<distance_-.1F || occluded)) {
             const float speed=occluded ? contactSpeed : std::clamp(.85F*settings.response*distance_,contactSpeed,54.F);
             position_=boundedTravel(position_,speed);
         }
-        if (!reachable(position_)) {
+        if (!firstPose && !reachable(position_)) {
             const auto retreat=boundedTravel(target_,contactSpeed);
             if (previousEyeVisible && reachable(retreat)) {
                 position_=retreat;
@@ -119,12 +121,76 @@ public:
                 position_=previousEye;
             }
         }
+        if (followActor) {
+            const auto centerOffset=Vector{0.F,followActor->centerOffset,0.F};
+            const auto oldCenter=addVectors(previousActorAnchor,centerOffset);
+            const auto newCenter=addVectors(actorAnchor_,centerOffset);
+            const auto oldEye=subtract(previousEye,oldCenter);
+            const bool clearHistory=!firstPose &&
+                clearsFollowCapsule(oldEye,oldEye,followActor->halfHeight,followActor->radius);
+            const auto outsideActor = [&](const Vector& point) {
+                const auto eyeRelativeToActor=subtract(point,newCenter);
+                const auto from=clearHistory ? oldEye : eyeRelativeToActor;
+                return clearsFollowCapsule(from,eyeRelativeToActor,followActor->halfHeight,followActor->radius);
+            };
+            const auto safe = [&](const Vector& point) { return reachable(point) && outsideActor(point); };
+            if (!outsideActor(position_) || (firstPose && !reachable(position_))) {
+                if (!firstPose && safe(previousEye)) {
+                    // Keep the furthest valid point on the retreat from the last lens position.
+                    const auto travel=subtract(position_,previousEye);
+                    float low=0.F, high=1.F;
+                    for (unsigned attempt=0; attempt<12; ++attempt) {
+                        const float t=(low+high)*.5F;
+                        const auto point=addVectors(previousEye,scaleVector(travel,t));
+                        if (safe(point)) low=t;
+                        else high=t;
+                    }
+                    position_=addVectors(previousEye,scaleVector(travel,low));
+                } else {
+                    // The desired ray can be blocked before it leaves the capsule.
+                    float closest=0.F;
+                    for (const float rotation : {-45.F,45.F,-90.F,90.F,180.F}) {
+                        const auto ray=direction(settings,yaw_+rotation,pitch_);
+                        const auto alternate=addVectors(target_,scaleVector(ray,clearBoom(target_,ray)/distance_));
+                        const auto point=firstPose ? alternate : boundedTravel(alternate,contactSpeed);
+                        const float gap=vectorLength(subtract(point,target_));
+                        if (gap>closest && safe(point)) {
+                            position_=point;
+                            closest=gap;
+                        }
+                    }
+                }
+            }
+        }
         actual_=distance_*vectorLength(subtract(position_,target_))/vectorLength(offset);
     }
     float yaw() const { return yaw_; } float pitch() const { return pitch_; }
     float distance() const { return distance_; } float actualDistance() const { return actual_; }
     const Vector& position() const { return position_; } const Vector& target() const { return target_; }
 private:
+    static bool clearsFollowCapsule(const Vector& from, const Vector& to, float halfHeight, float radius) {
+        using namespace internal;
+        const auto travel = subtract(to, from);
+        const auto gapSquared = [&](float t) {
+            auto point = addVectors(from, scaleVector(travel, std::clamp(t, 0.F, 1.F)));
+            point[1] -= std::clamp(point[1], -halfHeight, halfHeight);
+            return dot(point, point);
+        };
+        float closest = std::min(gapSquared(0.F), gapSquared(1.F));
+        const float horizontalSquared = travel[0] * travel[0] + travel[2] * travel[2];
+        if (horizontalSquared > 0.F) {
+            const float projection = -(from[0] * travel[0] + from[2] * travel[2]);
+            closest = std::min(closest, gapSquared(projection / horizontalSquared));
+        }
+        const float travelSquared = dot(travel, travel);
+        if (travelSquared > 0.F) {
+            const float projection = -dot(from, travel);
+            const float cap = halfHeight * travel[1];
+            closest = std::min({closest, gapSquared((projection + cap) / travelSquared),
+                               gapSquared((projection - cap) / travelSquared)});
+        }
+        return closest >= radius * radius;
+    }
     static void validate(const game::ThirdPersonCamera& s) {
         if(s.minimumDistance>s.maximumDistance||s.distance<s.minimumDistance||s.distance>s.maximumDistance
             ||s.minimumPitch>s.maximumPitch||s.collisionRadius<=0||s.response<=0)throw std::invalid_argument("Invalid third-person camera settings");
@@ -141,7 +207,7 @@ private:
         const auto offset=direction(settings);
         for(unsigned i=0;i<3;++i)position_[i]=target_[i]+offset[i]*(actual_/distance_);
     }
-    Vector position_{},target_{},previousTargetStep_{};
+    Vector position_{},target_{},actorAnchor_{},previousTargetStep_{};
     std::array<float,2> sampledOrbit_{},previousOrbitStep_{};
     float yaw_=0,pitch_=15,distance_=4,actual_=4; bool ready_=false;
     bool sweptPose_=false;

@@ -165,7 +165,86 @@ void checkCameraAnticipatesSteadyTravelAtCorner() {
           "The camera contracts at the wall and recovers after walking past it");
 }
 
+void checkObstructedBoomOutsideFollowCapsule() {
+    using namespace azurerender::internal;
+    using Vector = ThirdPersonCamera::Vector;
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    SceneNode wall;
+    wall.id = "wall";
+    wall.translation = {0.F, 1.25F, .36F};
+    scene.nodes.push_back(wall);
+    runtime.loadScene(scene);
+    game::RigidBody body;
+    body.halfExtent = {.75F, 2.F, .01F};
+    runtime.world().addComponent(runtime.entity("wall"), body);
+    runtime.start();
+    PhysicsWorld physics;
+    constexpr float dt = 1.F / 60.F;
+    physics.step(runtime, dt, {});
+    game::ThirdPersonCamera settings;
+    settings.targetHeight = 1.F;
+    settings.shoulder = 0.F;
+    settings.collisionRadius = .14F;
+    game::Character actor;
+    actor.centerOffset = .9F;
+    const auto cast = [&](const Vector& origin, const Vector& displacement, float radius) {
+        const auto hit = physics.sphereSweep(origin, displacement, radius);
+        return hit ? hit->fraction : 1.F;
+    };
+    const auto lensGap = [&](const Vector& eye, const Vector& anchor) {
+        const float center = anchor[1] + actor.centerOffset;
+        const float axisY = std::clamp(eye[1], center - actor.halfHeight, center + actor.halfHeight);
+        return std::hypot(eye[0] - anchor[0], eye[1] - axisY, eye[2] - anchor[2]);
+    };
+    const auto verifyMovement = [&](const std::array<Vector, 6>& anchors, bool requireLegacyFailure) {
+        ThirdPersonCamera ordinary;
+        ThirdPersonCamera following;
+        ordinary.reset(anchors.front(), settings);
+        following.reset(anchors.front(), settings);
+        ordinary.orbit(90.F / settings.sensitivity, 0.F, settings);
+        following.orbit(90.F / settings.sensitivity, 0.F, settings);
+        ordinary.update(anchors.front(), settings, dt, cast);
+        following.update(anchors.front(), settings, dt, cast, &actor);
+        ordinary.orbit(-90.F / settings.sensitivity, 0.F, settings);
+        following.orbit(-90.F / settings.sensitivity, 0.F, settings);
+        auto oldAnchor = anchors.front();
+        float legacyGap = settings.distance;
+        for (std::size_t i = 0; i < 20; ++i) {
+            const auto& anchor = anchors[std::min(i, anchors.size() - 1)];
+            const auto before = following.position();
+            ordinary.update(anchor, settings, dt, cast);
+            following.update(anchor, settings, dt, cast, &actor);
+            const auto eye = following.position();
+            legacyGap = std::min(legacyGap, lensGap(ordinary.position(), anchor));
+            for (unsigned sample = 1; sample <= 4; ++sample) {
+                const float t = static_cast<float>(sample) / 4.F;
+                const auto lens = addVectors(before, scaleVector(subtract(eye, before), t));
+                const auto current = addVectors(oldAnchor, scaleVector(subtract(anchor, oldAnchor), t));
+                check(lensGap(lens, current) >= actor.radius - 1e-4F,
+                      "A blocked boom must keep the lens outside its moving follow capsule");
+            }
+            check(cast(before, subtract(eye, before), settings.collisionRadius) >= .9999F &&
+                  cast(following.target(), subtract(eye, following.target()), settings.collisionRadius) >= .9999F,
+                  "Follow capsule protection must retain both environment sweeps");
+            oldAnchor = anchor;
+        }
+        if (requireLegacyFailure) {
+            check(legacyGap < actor.radius - .02F, "The wall fixture must exercise unbounded retreat");
+        }
+    };
+    verifyMovement({}, true);
+    // Local displacements from the six consecutive actor samples around the atrium obstruction.
+    const std::array<Vector, 6> atriumMotion{{
+        {}, {-.0420837F,-.0023696F,-.0187330F}, {-.0834789F,-.0043063F,-.0383625F},
+        {-.1245832F,-.0055771F,-.0585365F}, {-.1682954F,-.0025778F,-.0734167F},
+        {-.2115388F,-.0000439F,-.0894041F}
+    }};
+    verifyMovement(atriumMotion, false);
+}
+
 int main() { try {
+    checkObstructedBoomOutsideFollowCapsule();
     checkCameraSweepsAcrossFixedSteps();
     checkCameraAnticipatesSteadyOrbitAtCorner();
     checkCameraAnticipatesSteadyTravelAtCorner();

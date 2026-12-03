@@ -77,10 +77,11 @@ void GameRuntime::activateCamera(const game::ThirdPersonCamera& settings,std::ar
 }
 void GameRuntime::updateCamera(std::array<float,3> target,double dt,ecs::Entity ignored) {
     if(!hasCamera_)return;
+    const auto* followActor=runtime_.world().tryGet<game::Character>(ignored);
     camera_.update(target,cameraSettings_,static_cast<float>(dt),[&](auto origin,auto displacement,float radius) {
         const auto hit = physics_.sphereSweep(origin, displacement, radius, ignored, SweepTriangleFaces::Both);
         return hit ? hit->fraction : 1.0F;
-    });
+    },followActor);
 }
 void GameRuntime::selectInteraction(ecs::Entity actor,const std::string& action) {
     const auto target=interactions_.select(runtime_,physics_,actor);

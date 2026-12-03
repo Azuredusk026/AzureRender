@@ -1,0 +1,64 @@
+{
+  "window": 81,
+  "sourceBase": "18ab55282d3b4520217a042dad4f866639bca562",
+  "level": "L1",
+  "run": "build/runs/20261203-102203-controls-follow-capsule-l1-43f4a5",
+  "evidence": "build/maintenance/evidence/20261203-102203-controls-follow-capsule-l1-43f4a5-29430293dbef2ea4.zip",
+  "evidenceSHA256": "b53d0084d83cd9a3989cc4985b2279054564ca512c2aee1b20ff98a721cbe205",
+  "sourceFailure": {
+    "batch": 3922,
+    "frame": 226,
+    "eyeToActorAxisM": 0.2549647788955044,
+    "actorRadiusM": 0.3
+  },
+  "dispatch": [
+    {
+      "id": 3935,
+      "state": "failed",
+      "seconds": 1.25
+    },
+    {
+      "id": 3936,
+      "state": "succeeded",
+      "seconds": 41.609
+    },
+    {
+      "id": 3937,
+      "state": "succeeded",
+      "seconds": 21.484
+    },
+    {
+      "id": 3938,
+      "state": "succeeded",
+      "seconds": 39.515
+    }
+  ],
+  "launcherFailure": "CMake unavailable in the bare dispatch environment; tools/msvc_env.bat initializes it.",
+  "tests": [
+    "AzureEngine.ThirdPerson",
+    "AzureTools.ThirdPersonCameraTrajectory"
+  ],
+  "checks": [
+    "stationary and moving capsule",
+    "four between-step samples",
+    "environment sweep and sightline",
+    "legacy ordinary target reproduces the near-wall lens intrusion"
+  ],
+  "actorMotionSource": {
+    "batch": 3922,
+    "firstFrame": 222,
+    "lastFrame": 227,
+    "mode": "local capsule displacements in Jolt wall fixture"
+  },
+  "fixedHz": 60,
+  "gpuRuns": 0,
+  "runOwnedBytes": 5673,
+  "productionReplayPending": true,
+  "finalVerification": {
+    "run": "build/runs/20261203-102431-controls-follow-capsule-recovery-l1-c07fb3",
+    "evidence": "build/maintenance/evidence/20261203-102431-controls-follow-capsule-recovery-l1-c07fb3-0c2d68469ebfa872.zip",
+    "evidenceSHA256": "50e201500d66767d71f315e1f1ce3dd653a92a287c7a7cfe1610084f880ade95",
+    "runOwnedBytes": 3807
+  },
+  "occupiedHistoryAllowsEscape": true
+}
