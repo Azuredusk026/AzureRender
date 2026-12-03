@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "initial": "morning",
+  "states": [
+    {
+      "name": "morning",
+      "clip": 0,
+      "loop": false
+    },
+    {
+      "name": "dimming",
+      "clip": 1,
+      "loop": false
+    },
+    {
+      "name": "dusk",
+      "clip": 2,
+      "loop": false
+    },
+    {
+      "name": "brightening",
+      "clip": 3,
+      "loop": false
+    }
+  ],
+  "transitions": [],
+  "timeline": [
+    {
+      "from": "dimming",
+      "to": "dusk",
+      "afterSeconds": 0.5,
+      "publishState": true
+    },
+    {
+      "from": "brightening",
+      "to": "morning",
+      "afterSeconds": 0.5,
+      "publishState": true
+    }
+  ]
+}

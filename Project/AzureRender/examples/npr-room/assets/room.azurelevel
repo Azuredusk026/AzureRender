@@ -17,6 +17,10 @@
       "asset": "assets:/window/coastal-horizon.gltf"
     },
     {
+      "id": "room-window-dusk",
+      "asset": "assets:/window/dusk.gltf"
+    },
+    {
       "id": "room-window-rain",
       "asset": "assets:/window/rain.gltf"
     },
@@ -57,6 +61,26 @@
       "components": {
         "azure.transform": {"type": "azure.transform", "version": 1, "data": {"rotation": [0, 26, 38]}},
         "azure.script": {"type": "azure.script", "version": 1, "data": {"asset": "assets:/room-daylight.lua"}}
+      }
+    },
+    {
+      "id": "room-daylight-morning",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"rotation": [0, 26, 38]}}
+      }
+    },
+    {
+      "id": "room-daylight-dusk",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"rotation": [0, -50, 12]}}
+      }
+    },
+    {
+      "id": "room-window-dusk",
+      "resourceId": "room-window-dusk",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [4.09, 0, 0]}},
+        "azure.animator": {"type": "azure.animator", "version": 3, "data": {"asset": "assets:/window/dusk-motion.json", "state": "morning"}}
       }
     },
     {

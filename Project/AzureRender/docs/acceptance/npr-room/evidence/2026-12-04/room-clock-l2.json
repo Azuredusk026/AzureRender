@@ -1,0 +1,311 @@
+{
+  "window": 204,
+  "level": "L2",
+  "baseline": "af5b70bfd71156357bfee1a3332d373314d5d51d",
+  "managedRun": "20261204-045404-room204-clock-l2-7b29d5",
+  "project": "examples/npr-room/project.azureproject",
+  "tool": "python -B -m tools.npr_room.test_room_daylight_player",
+  "toolSHA256": "d3fb90449d52667ee2bb5547f71d74206077b59d4f9caf3b382a1a6389b88859",
+  "luaFixtureSHA256": "9fb061357a40e27c0fc0c00215bedda1ae52867be38522535a1894d6727017ef",
+  "verifiedInputs": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "project": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "level": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "daylight": "d908a1196bf24a3e9bd1416901b3cc46fddff4db47c22ef6583c5f311e06f04b",
+    "dusk": "3d9580f14dcfad51e2222df8111f0b14dcd74cc470fe6e166069db6650ecc8d2",
+    "duskGraph": "40493dbeeb407a6a9370e92a4cb4605b280f131d278fe247e3ce8b597ce4514d",
+    "sharedShaderCount": 999,
+    "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347"
+  },
+  "dispatches": [
+    {
+      "id": 4196,
+      "seconds": 61.25,
+      "result": "Graph v5 requires named clip layers. The authored opacity graph uses v3."
+    },
+    {
+      "id": 4197,
+      "seconds": 57.016,
+      "result": "675 native frames and unload complete. Cache publication exceeded peak allowance."
+    },
+    {
+      "id": 4198,
+      "seconds": 50.657,
+      "result": "Verified 4197 captures and ran only the two cold launches.",
+      "exitCode": 0
+    }
+  ],
+  "budget": {
+    "limitBytes": 134217728,
+    "observedPeakBytesByDispatch": [
+      92988709,
+      138959106,
+      98166278
+    ],
+    "recoveryPeakBytes": 98166278,
+    "dispatchSeconds": 168.923,
+    "limitSeconds": 360
+  },
+  "warmCache": {
+    "fileSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "sourceDispatch": 4197,
+    "coldDispatch": 4198,
+    "projectRelativePath": "room/.azure/cache/vulkan/vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-a88989ad5da215ff.azpc"
+  },
+  "full": {
+    "actionsSHA256": "8bca6820a50c740135f050e1c1634e2756f90425b49fcad1723adf6ff4117cbc",
+    "cacheProfile": "a88989ad5da215ff",
+    "cameraPose": [
+      [
+        0.0,
+        1.4500000476837158,
+        -0.49000000953674316
+      ],
+      [
+        1.0,
+        1.4500000476837158,
+        -0.4899999797344208
+      ]
+    ],
+    "cleanAllocatorExit": true,
+    "daylightClips": [
+      [
+        163,
+        0
+      ],
+      [
+        343,
+        1
+      ],
+      [
+        372,
+        2
+      ],
+      [
+        382,
+        3
+      ],
+      [
+        411,
+        0
+      ],
+      [
+        549,
+        1
+      ],
+      [
+        578,
+        2
+      ],
+      [
+        589,
+        3
+      ],
+      [
+        618,
+        0
+      ],
+      [
+        634,
+        1
+      ],
+      [
+        663,
+        2
+      ]
+    ],
+    "poseTraceSHA256": "51c4c34ebbeffcce80b436613a58b4ff4d6b01d8a7353708ebcc436021bea99b",
+    "renderedFrames": 675,
+    "runtimeReportSHA256": "040d6cb074ea6d7726fc57f4b1805af66fd78d9f932a7c9e2dc1851b43d28a61"
+  },
+  "daylight": {
+    "cupPixelsChangedBySixCodes": 1497,
+    "frameSHA256": {
+      "376": "510b2e4a1e9b20c55113fec67ff9d85f677490fb81dbdfeb63803aff952f654b",
+      "379": "47eebee6bd501dee1e8782344704ed6a580a3251c63c3e971928013f263aee23",
+      "545": "dcb7a1099628c6d019944deed6cc11099dc0a099a334b85a2412f0c1b0ac9f53",
+      "563": "106ffc28928ab2c195aa16827ed7bf58f5fd3f215cc5c6470d37a679b549a42e",
+      "583": "2ecc44e7e4ef5864af57cd61aa21477bd97070754d0e8c45b986f54f2834a66b",
+      "623": "08727c90e066adcea41a393736f8ae25520e4ee1d4816b562f93a2a389a4531a"
+    },
+    "frames": [
+      545,
+      563,
+      583,
+      623
+    ],
+    "guardMaxCodeDifference": 0,
+    "halfTimeColorRatio": 0.44138087619613103,
+    "panePixelsChangedBySixCodes": 83847,
+    "returnMaxCodeDifference": 0,
+    "wetDuskFrames": [
+      376,
+      379
+    ],
+    "wetDuskMovingPixels": 1922
+  },
+  "manualCold": {
+    "actionsSHA256": "4244d972432028e282fd8cd15aecaf06b83f0352276b0b029f9b0b6b87437b96",
+    "cacheLoadedSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "cacheProfile": "a88989ad5da215ff",
+    "cameraPose": [
+      [
+        0.0,
+        1.4500000476837158,
+        -0.49000000953674316
+      ],
+      [
+        1.0,
+        1.4500000476837158,
+        -0.4899999797344208
+      ]
+    ],
+    "cleanAllocatorExit": true,
+    "cupBounds": {
+      "max": [
+        3.631999969482422,
+        0.9390000104904175,
+        -0.5139999985694885
+      ],
+      "min": [
+        3.5279998779296875,
+        0.8199999928474426,
+        -0.6520000100135803
+      ]
+    },
+    "daylightClips": [
+      [
+        163,
+        2
+      ],
+      [
+        184,
+        3
+      ],
+      [
+        213,
+        0
+      ],
+      [
+        225,
+        1
+      ],
+      [
+        254,
+        2
+      ]
+    ],
+    "initialFrame": 171,
+    "initialFrameSHA256": "fc38e582625affbdcbf28d3b7bdaaadd7a40b13cebf041e43d3cdd5abfaedb0e",
+    "poseTraceSHA256": "fd3f5b0e3ef19af0dccac36bf6f27908a83a4618bfc2649afd9a2b05d6de391e",
+    "renderedFrames": 270,
+    "replayedActions": 10,
+    "reportSHA256": "2640b41f51a26a2a877d42c3a8da155c1d91d1421638265e08648ea735a5bdd3",
+    "wallTime": [
+      "2026-12-04T04:59:11",
+      "2026-12-04T04:59:35"
+    ]
+  },
+  "automaticCold": {
+    "actionsSHA256": "8d1495c6f6700b1a0e8bcf2dc21f75b27066cddc5ccd4b5f160aebcc2c25ef64",
+    "cacheLoadedSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "cacheProfile": "a88989ad5da215ff",
+    "cameraPose": [
+      [
+        0.0,
+        1.4500000476837158,
+        -0.49000000953674316
+      ],
+      [
+        1.0,
+        1.4500000476837158,
+        -0.4899999797344208
+      ]
+    ],
+    "cleanAllocatorExit": true,
+    "cupBounds": {
+      "max": [
+        3.631999969482422,
+        0.9390000104904175,
+        -0.5139999985694885
+      ],
+      "min": [
+        3.5279998779296875,
+        0.8199999928474426,
+        -0.6520000100135803
+      ]
+    },
+    "daylightClips": [
+      [
+        163,
+        2
+      ]
+    ],
+    "initialFrame": 171,
+    "initialFrameSHA256": "fc38e582625affbdcbf28d3b7bdaaadd7a40b13cebf041e43d3cdd5abfaedb0e",
+    "poseTraceSHA256": "0f73ecfe96f7dcfb7d579d7c78f075302036b9354e2bedfdf6cec6bce6c9c7db",
+    "renderedFrames": 205,
+    "replayedActions": 6,
+    "reportSHA256": "75900610f3a1d008553930806faec6f9fda7fd68f88bb80ff2da39a543a69824",
+    "wallTime": [
+      "2026-12-04T04:59:36",
+      "2026-12-04T04:59:55"
+    ]
+  },
+  "weather": {
+    "fadeTerminalSteps": [
+      18,
+      18
+    ],
+    "rainTraceFrames": 360,
+    "medianFallMetresPerFrame": -0.012666821479797363,
+    "coastSwitchLinearPaneDifference": 0.1134302215183183,
+    "wetPixels": [
+      1115,
+      1004
+    ],
+    "movingPixels": [
+      2333,
+      2162
+    ],
+    "dryNoisePixels": [
+      0,
+      0
+    ],
+    "foregroundMaxCodeDifference": 0,
+    "windowFrameMaxCodeDifference": 0
+  },
+  "cues": [
+    {
+      "actor": 273,
+      "actorIdle": 320,
+      "chair": 287,
+      "sash": 287,
+      "sashSettled": 312
+    },
+    {
+      "actor": 333,
+      "actorIdle": 380,
+      "chair": 347,
+      "sash": 347,
+      "sashSettled": 372
+    },
+    {
+      "actor": 393,
+      "actorIdle": 440,
+      "chair": 407,
+      "sash": 407,
+      "sashSettled": 432
+    }
+  ],
+  "restoredSaveSHA256": {
+    "room-cup-layout": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+    "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+    "room-purchases": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+    "room-window-selection": "fc2a0a6ba848c73d51464bf956cfab0a2cdc1832659b563b99e0f7f184f351ef"
+  },
+  "fullVerificationSHA256": "96cb7f8c087b6fe269e8ef49f659bbd72b9ebb04fd4eee68a96b3fe0f4b44ab9"
+}

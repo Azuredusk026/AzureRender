@@ -1,0 +1,44 @@
+{
+  "asset": {"version":"2.0","generator":"AzureRender NPR Room"},
+  "extensionsUsed": [
+    "AZURE_node_opacity"
+  ],
+  "scene": 0,
+  "scenes": [
+    {"nodes":[0]}
+  ],
+  "nodes": [
+    {"name":"room-dusk-filter","mesh":0,"extensions":{"AZURE_node_opacity":{"schemaVersion":1,"opacity":0}}}
+  ],
+  "meshes": [
+    {"primitives":[{"attributes":{"POSITION":0},"material":0}]}
+  ],
+  "materials": [
+    {"name":"Twilight tint","doubleSided":true,"alphaMode":"BLEND","pbrMetallicRoughness":{"baseColorFactor":[0.34,0.14,0.23,0.45],"metallicFactor":0,"roughnessFactor":1},"extras":{"azureRenderMaterial":{"schemaVersion":2,"class":"overlay","features":["overlay"]}}}
+  ],
+  "animations": [
+    {"name":"morning","samplers":[{"input":1,"output":2,"interpolation":"LINEAR"}],"channels":[],"extensions":{"AZURE_node_opacity":{"schemaVersion":1,"channels":[{"node":0,"sampler":0}]}}},
+    {"name":"dimming","samplers":[{"input":1,"output":3,"interpolation":"LINEAR"}],"channels":[],"extensions":{"AZURE_node_opacity":{"schemaVersion":1,"channels":[{"node":0,"sampler":0}]}}},
+    {"name":"dusk","samplers":[{"input":1,"output":4,"interpolation":"LINEAR"}],"channels":[],"extensions":{"AZURE_node_opacity":{"schemaVersion":1,"channels":[{"node":0,"sampler":0}]}}},
+    {"name":"brightening","samplers":[{"input":1,"output":5,"interpolation":"LINEAR"}],"channels":[],"extensions":{"AZURE_node_opacity":{"schemaVersion":1,"channels":[{"node":0,"sampler":0}]}}}
+  ],
+  "buffers": [
+    {"uri":"data:application/octet-stream;base64,AAAAAOF6FD+amRnAAAAAAAAAQECamRnAAAAAAAAAQEDNzKw/AAAAAOF6FD+amRnAAAAAAAAAQEDNzKw/AAAAAOF6FD/NzKw/AAAAAAAAAD8AAAAAAAAAAAAAAAAAAIA/AACAPwAAgD8AAIA/AAAAAA==","byteLength":112}
+  ],
+  "bufferViews": [
+    {"buffer":0,"byteOffset":0,"byteLength":72,"target":34962},
+    {"buffer":0,"byteOffset":72,"byteLength":8},
+    {"buffer":0,"byteOffset":80,"byteLength":8},
+    {"buffer":0,"byteOffset":88,"byteLength":8},
+    {"buffer":0,"byteOffset":96,"byteLength":8},
+    {"buffer":0,"byteOffset":104,"byteLength":8}
+  ],
+  "accessors": [
+    {"bufferView":0,"componentType":5126,"count":6,"type":"VEC3","min":[0,0.58,-2.4],"max":[0,3,1.35]},
+    {"bufferView":1,"componentType":5126,"count":2,"type":"SCALAR","min":[0],"max":[0.5]},
+    {"bufferView":2,"componentType":5126,"count":2,"type":"SCALAR"},
+    {"bufferView":3,"componentType":5126,"count":2,"type":"SCALAR"},
+    {"bufferView":4,"componentType":5126,"count":2,"type":"SCALAR"},
+    {"bufferView":5,"componentType":5126,"count":2,"type":"SCALAR"}
+  ]
+}

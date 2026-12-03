@@ -1,6 +1,7 @@
-"""Verify Room daylight and weather in one standalone Player replay."""
+"""Verify NPR Room daylight, weather, and separate cold starts in Player."""
 
 import argparse
+from datetime import datetime
 from itertools import groupby
 import json
 import os
@@ -15,83 +16,171 @@ from PIL import Image
 from tools.bind_animation_actions import read_json
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
-from tools.npr_room.test_room_layer_restart import SASH, stage, verify_cues
+from tools.npr_room.test_room_layer_restart import LEVELS, SASH, clip_edges, stage, verify_cues
 from tools.npr_room.test_room_window_rain_player import (
-    CAPTURE_SIZE, DROP_JOINTS, GESTURES, PANE_ROOM, RAIN,
+    CAPTURE_SIZE, DROP_JOINTS, FOREGROUND_ROOM, FRAME_ROOM, GESTURES, PANE_ROOM, RAIN,
     check_room_colors, check_room_rain, room_actions,
 )
 
-FRAME_COUNT = 620
 SCENERY = ("room-window-open-sky", "room-window-coastal-horizon")
 CUPS = ("room-cup-default", "room-cup-purchased")
 SLOTS = ("room-first-points", "room-purchases", "room-cup-layout", "room-window-selection")
-ACTION = "room-toggle-daylight"
-DRY_SWITCHES = (394, 418)
-# Projection of the purchased cup from the fixed Room camera at 1280 x 720.
+SKY = "room-window-dusk"
+DAYLIGHT, AUTOMATIC = "room-toggle-daylight", "room-auto-daylight"
+PHASE_CLIP = {"morning": 0, "dusk": 2}
+FULL_FRAMES, MANUAL_FRAMES, AUTO_FRAMES = 675, 270, 205
+DRY_SWITCHES, WET_SWITCHES = (390, 430), (184, 223)
+AUTO_SWITCH = 66
 CUP_REGION = np.s_[505:560, 587:636]
+
+
+def daylight_phase(when):
+    return "morning" if 6 <= when.hour < 18 else "dusk"
 
 
 def verify_binding(project):
     level = read_json(project.parent / "assets/room.azurelevel")
-    lights = [light for light in level["lights"] if light["id"] == "room-daylight"]
-    assert len(lights) == 1, "Room must bind a single daylight emitter"
-    light, = lights
+    light, = (light for light in level["lights"] if light["id"] == "room-daylight")
     assert level["renderSettings"]["sceneLighting"] and light["shape"]["type"] == "directional"
-    node, = (node for node in level["nodes"] if node["id"] == light["nodeId"])
-    assert node["components"]["azure.script"]["data"]["asset"] == "assets:/room-daylight.lua"
+    nodes = {node["id"]: node["components"] for node in level["nodes"]}
+    assert nodes[light["nodeId"]]["azure.script"]["data"]["asset"] == "assets:/room-daylight.lua"
+    graph_ref = nodes[SKY]["azure.animator"]["data"]["asset"]
+    graph = read_json(project.parent / "assets" / graph_ref.removeprefix("assets:/"))
+    assert {state["name"]: state["clip"] for state in graph["states"] if state["name"] in PHASE_CLIP} == PHASE_CLIP
+    bindings = read_json(project)["runtime"]["input"]
+    for action in (DAYLIGHT, AUTOMATIC):
+        key, = bindings[action]
+        assert [name for name, codes in bindings.items() if key in codes] == [action]
+
+
+def add_keys(replay, project, extra):
     keys = read_json(project)["runtime"]["input"]
-    key, = keys[ACTION]
-    assert [name for name, codes in keys.items() if key in codes] == [ACTION]
-
-
-def replay_actions(project, destination):
-    room_actions(project, destination)
-    replay = read_json(destination)
-    binding = read_json(project)["runtime"]["input"]
-    for action, frames in (("room-cycle-window-view", (6,)), (ACTION, (52, 82, *DRY_SWITCHES))):
-        key, = binding[action]
-        for frame in frames:
-            replay["actions"].extend({"frame": frame + offset, "action": "key", "key": key,
-                                      "down": offset == 0} for offset in (0, 1))
+    for frame, action in extra:
+        key, = keys[action]
+        replay["actions"].extend({"frame": frame + offset, "action": "key", "key": key, "down": offset == 0}
+                                 for offset in (0, 1))
     replay["actions"].sort(key=lambda entry: entry["frame"])
-    write(destination, replay)
-    return len(replay["actions"])
+    return replay
 
 
 def save_inputs(profile):
     return {slot: next(profile.glob(f"project-*/save-{slot}.json")) for slot in SLOTS}
 
 
-def check_cold_profile(trace, profile, seeds):
+def profile_hashes(profile):
+    return {slot: digest(path) for slot, path in save_inputs(profile).items()}
+
+
+def read_daylight(profile):
+    path, = profile.glob("project-*/save-room-daylight.json")
+    return read_json(path)["payload"]
+
+
+def check_profile(trace, scenery):
     poses = [json.loads(line)["nodes"] for line in trace.read_bytes().splitlines()]
     scenes = [next(scene for scene in SCENERY if scene in nodes) for nodes in poses]
-    assert [scene for scene, _ in groupby(scenes)] == [SCENERY[1], SCENERY[0], SCENERY[1]]
+    assert [scene for scene, _ in groupby(scenes)] == [SCENERY[index] for index in scenery]
     assert all(CUPS[0] not in nodes and CUPS[1] in nodes for nodes in poses)
     bounds = poses[0][CUPS[1]]["worldBounds"]
     assert all(nodes[CUPS[1]]["worldBounds"] == bounds for nodes in poses)
-    restored = {slot: digest(path) for slot, path in save_inputs(profile).items()}
-    assert restored == seeds, restored
-    return {"restoredSaveSHA256": restored, "cupBounds": bounds, "initialScenery": scenes[0]}
+    return bounds
 
 
-def check_daylight(captures, delay):
-    samples = [DRY_SWITCHES[0] - 4, DRY_SWITCHES[0] + 7, DRY_SWITCHES[1] + 7]
-    frames = [frame + delay for frame in samples]
+def rgb(captures, frame):
+    with Image.open(captures[frame - 1]) as image:
+        assert image.size == CAPTURE_SIZE, image.size
+        return np.asarray(image.convert("RGB"), dtype=np.int16)
 
-    def rgb(frame):
-        with Image.open(captures[frame - 1]) as image:
-            assert image.size == CAPTURE_SIZE, image.size
-            return np.asarray(image.convert("RGB"), dtype=np.int16)
 
-    morning, dusk, restored = (rgb(frame) for frame in frames)
-    cup_delta = np.max(np.abs(morning[CUP_REGION] - dusk[CUP_REGION]), axis=-1)
-    cup_reset = int(np.max(np.abs(morning[CUP_REGION] - restored[CUP_REGION])))
-    pane_delta = max(int(np.max(np.abs(morning[PANE_ROOM] - frame[PANE_ROOM]))) for frame in (dusk, restored))
-    changed = int(np.count_nonzero(cup_delta >= 6))
-    assert changed >= 100 and cup_reset <= 1 and pane_delta <= 1, (changed, cup_reset, pane_delta)
-    return {"frames": frames, "cupPixelsChangedBySixCodes": changed, "cupMaxCodeDifference": int(cup_delta.max()),
-            "cupMorningReturnMaxCodeDifference": cup_reset, "coastPaneMaxCodeDifference": pane_delta,
-            "frameSHA256": {str(frame): digest(captures[frame - 1]) for frame in frames}}
+def check_daylight(captures, room, delay):
+    start, end = DRY_SWITCHES
+    frames = [frame + delay for frame in (start - 4, start + 14, start + 34, end + 34)]
+    morning, middle, dusk, restored = (rgb(captures, frame) for frame in frames)
+    cup = int(np.count_nonzero(np.max(np.abs(morning[CUP_REGION] - dusk[CUP_REGION]), axis=-1) >= 6))
+    pane = dusk[PANE_ROOM] - morning[PANE_ROOM]
+    pane_pixels = int(np.count_nonzero(np.max(np.abs(pane), axis=-1) >= 6))
+    ratio = float(np.sum((middle[PANE_ROOM] - morning[PANE_ROOM]).astype(float) * pane)
+                  / np.sum(pane.astype(float) ** 2))
+    assert cup >= 100 and pane_pixels >= pane.shape[0] * pane.shape[1] // 2, (cup, pane_pixels)
+    assert .2 < ratio < .8, ratio
+    returned = max(int(np.max(np.abs(morning[roi] - restored[roi]))) for roi in (CUP_REGION, PANE_ROOM))
+    guards = max(int(np.max(np.abs(morning[roi] - dusk[roi]))) for roi in (FOREGROUND_ROOM, FRAME_ROOM))
+    assert returned <= 1 and guards <= 1, (returned, guards)
+    wet = [delay + 217, delay + 220]
+    for frame in wet:
+        clips = {item["node"]: item["clip"] for item in room[frame]["animations"]}
+        assert clips[SKY] == PHASE_CLIP["dusk"] and clips[RAIN] == 3, clips
+    wet_motion = int(np.count_nonzero(np.max(np.abs(rgb(captures, wet[0])[PANE_ROOM]
+                                                   - rgb(captures, wet[1])[PANE_ROOM]), axis=-1) > 6))
+    assert wet_motion >= 80, wet_motion
+    return {"frames": frames, "cupPixelsChangedBySixCodes": cup, "panePixelsChangedBySixCodes": pane_pixels,
+            "halfTimeColorRatio": ratio, "returnMaxCodeDifference": returned, "guardMaxCodeDifference": guards,
+            "wetDuskFrames": wet, "wetDuskMovingPixels": wet_motion,
+            "frameSHA256": {str(frame): digest(captures[frame - 1]) for frame in (*frames, *wet)}}
+
+
+def capture(player, project, resources, profile, output, replay_data, frames, cache):
+    output.mkdir()
+    runtime, replay, request, trace, images = (output / name for name in
+        ("runtime.json", "actions.json", "pose-request.json", "pose-frames.jsonl", "frames"))
+    write(replay, replay_data)
+    nodes = [SASH, "room-window-frame", *SCENERY, *CUPS, SKY]
+    write(request, {"frameLimit": frames, "nodes": [
+        *({"id": name} for name in nodes), {"id": RAIN, "joints": DROP_JOINTS},
+    ]})
+    command = [player, "--project", project, "--resource-root", resources, "--save-root", profile,
+               "--runtime-report", runtime, "--game-actions", replay, "--capture-dir", images,
+               "--capture-frames", str(frames), "--capture-fps", "60",
+               "--width", str(CAPTURE_SIZE[0]), "--height", str(CAPTURE_SIZE[1]),
+               "--qa-camera", "scene", "--qa-light", "scene"]
+    write(output / "command.json", [str(value) for value in command])
+    env = dict(os.environ, PATH=str(resources) + os.pathsep + os.environ["PATH"],
+               AZURERENDER_RESOURCE_ROOT=str(resources), AZURE_RENDER_POSE_TRACE=str(request))
+    log = output / "player.log"
+    cache_bytes, cache_hash = cache.stat().st_size, digest(cache)
+    started = datetime.now()
+    with log.open("wb") as console:
+        subprocess.run(command, env=env, cwd=output, stdout=console, stderr=subprocess.STDOUT, timeout=110, check=True)
+    ended = datetime.now()
+    text = log.read_text(encoding="utf-8", errors="replace")
+    assert f"Rendered frames: {frames}" in text and "Allocator after unload: buffers=0 images=0" in text
+    assert not re.search(r"VUID-|Validation Error|\[error\]", text)
+    loaded = re.search(r"Pipeline cache loaded: bytes=(\d+), state=loaded, profile=(\d+)", text)
+    assert loaded and int(loaded[1]) == cache_bytes - 52
+    report = read_json(runtime)
+    assert report["replayedActions"] == len(replay_data["actions"])
+    rows = report["routeFrames"]
+    visits = tuple(dict.fromkeys(row["levelReference"] for row in rows))
+    assert len(rows) == frames and visits == LEVELS and report["scene"] == "room"
+    assert not report["scriptErrors"] and not report["presentationErrors"]
+    assert all(not any(row[name] for name in ("loadError", "scriptErrors", "presentationErrors")) for row in rows)
+    views = {(tuple(row["camera"]), tuple(row["target"])) for row in rows if row["levelReference"] == LEVELS[-1]}
+    assert len(views) == 1, views
+    captures = sorted(images.glob("frame_*.png"))
+    assert len(captures) == frames
+    proof = {"renderedFrames": frames, "cameraPose": list(views)[0],
+             "replayedActions": report["replayedActions"], "cleanAllocatorExit": True,
+             "cacheProfile": f"{int(loaded[2]):x}", "cacheLoadedSHA256": cache_hash, "reportSHA256": digest(runtime),
+             "poseTraceSHA256": digest(trace), "actionsSHA256": digest(replay),
+             "wallTime": [value.isoformat(timespec="seconds") for value in (started, ended)]}
+    return report, trace, captures, proof
+
+
+def check_cold(result, expected_start=None):
+    report, trace, captures, proof = result
+    bounds = check_profile(trace, (1,))
+    edges = clip_edges(report["routeFrames"], SKY)
+    assert edges[0][1] in PHASE_CLIP.values(), edges
+    if expected_start is not None:
+        assert edges[0][1] == PHASE_CLIP[expected_start], edges
+    frame = edges[0][0] + 8
+    assert all(switch > frame for switch, _ in edges[1:]), edges
+    return {**proof, "cupBounds": bounds, "daylightClips": edges, "initialFrame": frame,
+            "initialFrameSHA256": digest(captures[frame - 1])}
+
+
+def phase_candidates(proof):
+    return {PHASE_CLIP[daylight_phase(datetime.fromisoformat(stamp))] for stamp in proof["wallTime"]}
 
 
 def run(player, project, resources, output, cache_seed, save_seed):
@@ -99,63 +188,62 @@ def run(player, project, resources, output, cache_seed, save_seed):
     output.mkdir()
     staged, sources = stage(project, output / "room")
     profile = output / "profile"
-    inputs = save_inputs(save_seed)
-    seeds = {slot: digest(path) for slot, path in inputs.items()}
-    for path in inputs.values():
+    seeds = profile_hashes(save_seed)
+    for path in save_inputs(save_seed).values():
         destination = profile / path.relative_to(save_seed)
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, destination)
-
     cache = staged.parent / ".azure/cache/vulkan" / cache_seed.name
     cache.parent.mkdir(parents=True)
     shutil.copyfile(cache_seed, cache)
     seed_hash = digest(cache_seed)
-    runtime, replay, request, trace, images = (output / name for name in
-        ("runtime.json", "actions.json", "pose-request.json", "pose-frames.jsonl", "frames"))
-    action_count = replay_actions(project, replay)
-    nodes = [SASH, "room-window-frame", *SCENERY, *CUPS]
-    write(request, {"frameLimit": FRAME_COUNT, "nodes": [
-        *({"id": key} for key in nodes), {"id": RAIN, "joints": DROP_JOINTS},
-    ]})
-    command = [player, "--project", staged, "--resource-root", resources, "--save-root", profile,
-               "--runtime-report", runtime, "--game-actions", replay, "--capture-dir", images,
-               "--capture-frames", str(FRAME_COUNT), "--capture-fps", "60",
-               "--width", str(CAPTURE_SIZE[0]), "--height", str(CAPTURE_SIZE[1]),
-               "--qa-camera", "scene", "--qa-light", "scene"]
-    write(output / "command.json", [str(value) for value in command])
-    env = dict(os.environ, PATH=str(resources) + os.pathsep + os.environ["PATH"],
-               AZURERENDER_RESOURCE_ROOT=str(resources), AZURE_RENDER_POSE_TRACE=str(request))
-    log = output / "player.log"
-    with log.open("wb") as console:
-        subprocess.run(command, env=env, cwd=output, stdout=console, stderr=subprocess.STDOUT, timeout=110, check=True)
-    console = log.read_text(encoding="utf-8", errors="replace")
-    assert f"Rendered frames: {FRAME_COUNT}" in console and "Allocator after unload: buffers=0 images=0" in console
-    assert not re.search(r"VUID-|Validation Error|\[error\]", console)
-    loaded = re.search(r"Pipeline cache loaded: bytes=(\d+), state=loaded, profile=(\d+)", console)
-    assert loaded and int(loaded[1]) == cache_seed.stat().st_size - 52
-    assert digest(cache_seed) == seed_hash and all(digest(path) == seeds[slot] for slot, path in inputs.items())
-    assert all(digest(path) == sha for path, sha in sources.items())
 
-    report = read_json(runtime)
-    assert report["replayedActions"] == action_count
-    room_views = {(tuple(row["camera"]), tuple(row["target"])) for row in report["routeFrames"]
-                  if row["levelReference"] == "assets:/room.azurelevel"}
-    assert len(room_views) == 1, room_views
-    cues = verify_cues(report, frame_count=FRAME_COUNT, offsets=GESTURES)
-    timing, frames_by_clip, rain = check_room_rain(report, trace)
-    captures = sorted(images.glob("frame_*.png"))
-    colors = check_room_colors(captures, timing, frames_by_clip, cues["cues"], frame_count=FRAME_COUNT)
-    result = {"daylight": check_daylight(captures, report["replayDelayedFrames"]),
-              "coldProfile": check_cold_profile(trace, profile, seeds),
-              "weather": {**timing, **rain, **colors}, "cues": cues,
-              "renderedFrames": FRAME_COUNT, "cameraPose": list(room_views)[0],
-              "replayedActions": action_count, "cleanAllocatorExit": True, "playerSHA256": digest(player),
-              "cacheSeedSHA256": seed_hash, "cacheProfile": f"{int(loaded[2]):x}",
-              "reportSHA256": digest(runtime), "poseTraceSHA256": digest(trace), "actionsSHA256": digest(replay)}
+    raw_route = output / "baseline-actions.json"
+    room_actions(project, raw_route)
+    baseline = read_json(raw_route)
+    manual_phase = "dusk"
+    extra = [(6, "room-cycle-window-view"),
+             *((frame, DAYLIGHT) for frame in (*WET_SWITCHES, *DRY_SWITCHES, 475))]
+    actions = add_keys(baseline, project, extra)
+    report, trace, frames, full = capture(player, staged, resources, profile, output / "full",
+                                           actions, FULL_FRAMES, cache)
+    cues = verify_cues(report, frame_count=FULL_FRAMES, offsets=GESTURES)
+    timing, groups, rain = check_room_rain(report, trace)
+    weather = check_room_colors(frames, timing, groups, cues["cues"], frame_count=FULL_FRAMES)
+    room = {row["frame"]: row for row in report["routeFrames"] if row["levelReference"] == LEVELS[-1]}
+    visual = check_daylight(frames, room, report["replayDelayedFrames"])
+    bounds = check_profile(trace, (1, 0, 1))
+    full_edges = clip_edges(report["routeFrames"], SKY)
+    assert full_edges[0][1] == 0 and full_edges[-1][1] == PHASE_CLIP[manual_phase], full_edges
+    assert read_daylight(profile) == [1, "manual", manual_phase]
+    assert profile_hashes(profile) == seeds
+
+    startup = read_json(project.parent / "tests/room-window-replay.json")["actions"][:6]
+    auto_actions = [(AUTO_SWITCH, AUTOMATIC)]
+    if daylight_phase(datetime.now()) == manual_phase:
+        auto_actions.insert(0, (25, DAYLIGHT))
+    manual_route = add_keys({"schemaVersion": 1, "actions": list(startup)}, project, auto_actions)
+    manual = check_cold(capture(player, staged, resources, profile, output / "manual-cold",
+                                manual_route, MANUAL_FRAMES, cache), manual_phase)
+    assert manual["daylightClips"][-1][1] in phase_candidates(manual), manual
+    assert len(manual["daylightClips"]) >= 3, manual
+    assert read_daylight(profile) == [1, "automatic"]
+
+    auto_route = {"schemaVersion": 1, "actions": startup}
+    auto = check_cold(capture(player, staged, resources, profile, output / "automatic-cold",
+                              auto_route, AUTO_FRAMES, cache))
+    assert len(auto["daylightClips"]) == 1 and auto["daylightClips"][0][1] in phase_candidates(auto), auto
+    assert read_daylight(profile) == [1, "automatic"] and profile_hashes(profile) == seeds
+    assert manual["cupBounds"] == auto["cupBounds"] == bounds
+    assert profile_hashes(save_seed) == seeds and digest(cache_seed) == seed_hash
+    assert all(digest(path) == sha for path, sha in sources.items())
     write(output / "source-inputs.json", {str(path): sha for path, sha in sources.items()})
-    write(output / "verification.json", result)
-    print(json.dumps({"daylight": result["daylight"], "renderedFrames": FRAME_COUNT,
-                      "cleanAllocatorExit": True}))
+    write(output / "verification.json", {
+        "full": {**full, "daylightClips": full_edges}, "daylight": visual, "manualPhase": manual_phase,
+        "manualCold": manual, "automaticCold": auto, "restoredSaveSHA256": seeds, "cues": cues,
+        "weather": {**timing, **rain, **weather}, "playerSHA256": digest(player), "cacheSeedSHA256": seed_hash,
+    })
+    print(json.dumps({"daylight": visual, "manualCold": manual["daylightClips"], "automaticCold": auto["daylightClips"]}))
 
 
 if __name__ == "__main__":
