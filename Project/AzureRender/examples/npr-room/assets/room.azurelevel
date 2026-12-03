@@ -20,8 +20,12 @@
       "asset": "assets:/window/rain.gltf"
     },
     {
+      "id": "room-window-sash",
+      "asset": "assets:/window/sash.gltf"
+    },
+    {
       "id": "room-layered-character",
-      "asset": "engine:/assets_public/resource_validation/game/assets/character.gltf"
+      "asset": "assets:/room-character.gltf"
     }
   ],
   "lights": [],
@@ -33,7 +37,7 @@
         "azure.transform": {
           "type": "azure.transform",
           "version": 1,
-          "data": {"translation": [2.45, 1.02, 0.6], "rotation": [0, 90, 0], "scale": [0.42, 0.42, 0.42]}
+          "data": {"translation": [3.44, 1.02, 0.56], "rotation": [0, 90, 0], "scale": [0.42, 0.42, 0.42]}
         },
         "azure.animator": {
           "type": "azure.animator",
@@ -125,6 +129,16 @@
       }
     },
     {
+      "id": "room-window-operation",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {"asset": "assets:/room-window-operation.lua", "librarySet": "assets:/room-window-operation.azlualibs"}
+        }
+      }
+    },
+    {
       "id": "room-camera",
       "components": {
         "azure.transform": {
@@ -173,6 +187,22 @@
           "data": {
             "visible": true
           }
+        }
+      }
+    },
+    {
+      "id": "room-window-sash",
+      "resourceId": "room-window-sash",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {"translation": [3.68, 0, 0]}
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 3,
+          "data": {"asset": "assets:/window/sash-motion.json", "state": "closed"}
         }
       }
     },

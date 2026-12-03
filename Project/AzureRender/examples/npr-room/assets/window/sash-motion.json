@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "initial": "closed",
+  "states": [
+    {"name": "closed", "clip": 0},
+    {"name": "open", "clip": 1, "loop": false}
+  ],
+  "transitions": []
+}

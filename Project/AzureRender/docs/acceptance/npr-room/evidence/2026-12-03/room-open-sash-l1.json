@@ -1,0 +1,46 @@
+{
+  "level": "L1",
+  "window": 76,
+  "baseline": "d18b727d707beef7f4765b4bfde1042de7047ffb",
+  "project": "examples/npr-room/project.azureproject",
+  "configuration": "Release",
+  "playerSHA256": "6dde5cad6b0c6568b2e7ac5181dbf60bfccbe284dee4e8a912cb62feb8306a27",
+  "managedRun": "20261203-095253-room-open-sash-l1-060a3b",
+  "plannedArtifactBytes": 67108864,
+  "batches": {
+    "capturePathPreflight": {"id": 3926, "seconds": 6.782, "renderedFrames": 0},
+    "nativeCapture": {"id": 3927, "seconds": 14.734, "renderedFrames": 30},
+    "captureVerificationAndLua": {"id": 3928, "seconds": 1.203, "status": "passed"}
+  },
+  "startup": ["boot", "asset-load", "entry", "transition", "room"],
+  "framebuffer": [640, 360],
+  "roomPoseFrames": 10,
+  "actorClipEdges": [[0, "idle"], [4, "reach-window"], [7, "idle"]],
+  "sashClipEdges": [[0, "closed"], [5, "open"]],
+  "sashTravelMeters": 0.76,
+  "rightArmMaxReachDegrees": 75.125,
+  "leftArmMaximumClipSampleErrorDegrees": 0.000034,
+  "renderStates": [["open-sky", false], ["open-sky", true], ["coastal-horizon", true]],
+  "rainTraceIntervalSeconds": 0.25,
+  "cleanAllocatorExit": true,
+  "fixtures": {
+    "AzurePropEventTrackTests": "passed",
+    "room-window-operation.lua": "cue boundary, in-progress input gate and already-open input gate",
+    "test_pomodoro_runtime.py": "passed"
+  },
+  "nativeObservation": {
+    "firstOpenInput": "consumed",
+    "scheduledRepeat": "outside rendered frame budget",
+    "actorUpperBody": "timer panel overlaps at 640x360; animation observed in raster pose trace",
+    "sashAndScenery": "visible in capture"
+  },
+  "sourceReference": {
+    "version": "Recovery 1.17.3",
+    "layer": "Base Layer",
+    "sourceMotionTypes": [57, 58],
+    "chooser": "NextActionSelector and WindowController",
+    "scope": "reference for the role of the animation and window event",
+    "projectAssets": "original gesture, sash and public rig; no private assets loaded"
+  },
+  "pendingL2": ["rendered upper-body visibility at 1280x720", "repeated input in native Player", "close and reopen"]
+}

@@ -3,9 +3,13 @@
   "initial": "idle",
   "states": [
     {"name": "idle", "clip": 0},
-    {"name": "walk", "clip": 1}
+    {"name": "walk", "clip": 1},
+    {"name": "reach-window", "clip": 2, "loop": false}
   ],
   "transitions": [],
+  "timeline": [
+    {"from": "reach-window", "to": "idle", "afterSeconds": 0.8, "blendSeconds": 0.12, "publishState": true}
+  ],
   "clipLayers": [
     {
       "id": "left-arm-motion",

@@ -1,0 +1,241 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "AzureRender NPR Room"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "track",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "sash",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "sliding-sash",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "material": 0
+        },
+        {
+          "attributes": {
+            "POSITION": 1
+          },
+          "material": 1
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.5,
+          0.3,
+          0.18,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85
+      },
+      "extras": {
+        "azureRenderMaterial": {
+          "schemaVersion": 2,
+          "class": "overlay",
+          "features": [
+            "overlay"
+          ]
+        }
+      }
+    },
+    {
+      "doubleSided": true,
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          0.79,
+          0.58,
+          0.29,
+          1
+        ],
+        "metallicFactor": 0,
+        "roughnessFactor": 0.85
+      },
+      "extras": {
+        "azureRenderMaterial": {
+          "schemaVersion": 2,
+          "class": "overlay",
+          "features": [
+            "overlay"
+          ]
+        }
+      }
+    }
+  ],
+  "animations": [
+    {
+      "name": "closed",
+      "samplers": [
+        {
+          "input": 2,
+          "output": 3,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "translation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "open",
+      "samplers": [
+        {
+          "input": 4,
+          "output": 5,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "translation"
+          }
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 360,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 360,
+      "byteLength": 144,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 504,
+      "byteLength": 8
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 512,
+      "byteLength": 24
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 536,
+      "byteLength": 16
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 552,
+      "byteLength": 48
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 30,
+      "type": "VEC3",
+      "min": [
+        0,
+        1.05,
+        -0.14
+      ],
+      "max": [
+        0,
+        2.08,
+        0.78
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 12,
+      "type": "VEC3",
+      "min": [
+        -0.05,
+        1.52,
+        0.64
+      ],
+      "max": [
+        -0.045,
+        1.61,
+        0.75
+      ]
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 2,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        1
+      ]
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 2,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 4,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        0.43
+      ]
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC3"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "data:application/octet-stream;base64,AAAAAGZmhj8pXA++AAAAAGZmhj8Urkc/AAAAAHE9ij8Urkc/AAAAAGZmhj8pXA++AAAAAHE9ij8Urkc/AAAAAHE9ij8pXA++AAAAADMzA0ApXA++AAAAADMzA0AUrkc/AAAAALgeBUAUrkc/AAAAADMzA0ApXA++AAAAALgeBUAUrkc/AAAAALgeBUApXA++AAAAAHE9ij8pXA++AAAAAHE9ij+uR+G9AAAAADMzA0CuR+G9AAAAAHE9ij8pXA++AAAAADMzA0CuR+G9AAAAADMzA0ApXA++AAAAAHE9ij8AAEA/AAAAAHE9ij8Urkc/AAAAADMzA0AUrkc/AAAAAHE9ij8AAEA/AAAAADMzA0AUrkc/AAAAADMzA0AAAEA/AAAAAHE9yj+uR+G9AAAAAHE9yj8AAEA/AAAAAM3MzD8AAEA/AAAAAHE9yj+uR+G9AAAAAM3MzD8AAEA/AAAAAM3MzD+uR+G97FE4vVyPwj/D9Sg/7FE4vVyPwj8AAEA/7FE4vXsUzj8AAEA/7FE4vVyPwj/D9Sg/7FE4vXsUzj8AAEA/7FE4vXsUzj/D9Sg/zcxMvWZmxj8K1yM/zcxMvWZmxj9I4To/zcxMvXE9yj9I4To/zcxMvWZmxj8K1yM/zcxMvXE9yj9I4To/zcxMvXE9yj8K1yM/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtejPQAAgD72KNw+AAAAAAAAAAAAAAAAAAAAAAAAAACPwnW9AAAAAAAAAAC4HgW/AAAAAAAAAABcj0K/",
+      "byteLength": 600
+    }
+  ]
+}

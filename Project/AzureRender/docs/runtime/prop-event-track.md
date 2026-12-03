@@ -48,6 +48,12 @@
 窗节点的就绪状态由房间检查脚本管理。
 窗扇和杯子的动画槽位待接入。
 
+## 统一房间开窗
+
+在 [NPR Room 工程](../../examples/npr-room/project.azureproject)进入房间后，按 **H** 开窗。角色伸出右手，左臂遮罩层沿自己的相位播放。窗扇随动作事件滑开。角色回到待机后，窗扇保持开启。
+
+**G** 切换窗景，**F** 切换雨幕。三项操作分别使用项目输入和各自的节点状态。[开窗验收收据](../acceptance/npr-room/evidence/2026-12-03/room-open-sash-l1.json)
+
 ## 房间姿态预览
 
 `room-pose-study.azureproject` 使用同一集成房间和检查动作。
