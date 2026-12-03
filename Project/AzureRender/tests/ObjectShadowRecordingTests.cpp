@@ -66,9 +66,94 @@ void verify(const std::filesystem::path& shaders,bool indexed,bool compute,bool 
     renderer.onUnload(context);
     require(!backend.allocator().statistics().liveImages&&!backend.allocator().statistics().liveBuffers,"Object shadows must release all owned resources");
 }
+
+void verifyShadowOnlySkinning(const std::filesystem::path& shaders) {
+    rhi::NullRhi backend;
+    CharacterSceneRenderer renderer;
+    RenderContext context;
+    context.rhi = &backend;
+    context.allocator = &backend.allocator();
+    context.shaderDirectory = shaders.string();
+    context.renderExtent = {256, 192};
+    context.computeSkinning = true;
+    context.cullingEnabled = true;
+    auto& limits = context.descriptorLimits;
+    limits.maxImageDimension2D = 4096;
+    limits.maxPerStageResources = 4096;
+    limits.maxPerStageDescriptorSamplers = limits.maxDescriptorSetSamplers = 4096;
+    limits.maxPerStageDescriptorSampledImages = limits.maxDescriptorSetSampledImages = 4096;
+    const auto root = std::filesystem::path(AZURERENDER_TEST_SOURCE_DIR);
+    context.rampAtlasPath = (root / "assets_public/toon_ramp_atlas.ppm").string();
+    context.scene.resources.push_back({"rig", (root / "examples/npr-room/assets/room-character.gltf").string()});
+    scene::SceneNodeDesc node;
+    node.id = node.resourceId = "rig";
+    node.objectShadow = ecs::ObjectShadowComponent{};
+    context.scene.nodes.push_back(node);
+
+    RenderSettings settings;
+    settings.faceSdfFeature = false;
+    settings.showcasePlatformFeature = false;
+    settings.silhouetteOutlineEnabled = false;
+    settings.shadowDistance = 20;
+    context.renderSettings = &settings;
+    renderer.onLoad(context);
+
+    SceneFrameData frame;
+    frame.renderSettings = &settings;
+    frame.swapchainWidth = 256;
+    frame.swapchainHeight = 192;
+    frame.cameraPosition[2] = 8;
+    const auto record = [&](float x, bool objectShadow) {
+        auto scene = std::make_shared<scene::SceneDescription>(context.scene);
+        scene->nodes.front().translation[0] = x;
+        scene->nodes.front().objectShadow->enabled = objectShadow;
+        frame.sceneSnapshot = scene;
+        renderer.updateFrame(frame);
+        RenderGraph graph;
+        SceneGraphResources resources{graph.addResource("color"), graph.addResource("depth"),
+                                      graph.addResource("normal"), graph.addResource("shadow")};
+        renderer.registerPasses(graph, resources, context);
+        std::string error;
+        require(graph.compile(error), error.c_str());
+        return graph;
+    };
+    const auto countCommands = [](const RenderGraph& graph, const char* passName, const char* command) {
+        const auto& passes = graph.passes();
+        const auto pass = std::find_if(passes.begin(), passes.end(),
+                                      [passName](const auto& item) { return item.name == passName; });
+        if (pass == passes.end())
+            return std::ptrdiff_t{0};
+        rhi::NullCommandRecorder recorder;
+        pass->recordCommands(recorder);
+        return std::count_if(recorder.calls.begin(), recorder.calls.end(),
+                             [command](const auto& call) { return call.name == command; });
+    };
+
+    auto visible = record(0.F, true);
+    require(countCommands(visible, "character-main", "drawIndexed") > 0 &&
+            countCommands(visible, "object-shadow-atlas", "drawIndexed") > 0 &&
+            countCommands(visible, "character-skinning", "dispatch") == 1,
+            "The main view and object atlas must share one skinning dispatch for a visible rig");
+    auto shadowOnly = record(10000.F, true);
+    require(countCommands(shadowOnly, "character-main", "drawIndexed") == 0 &&
+            countCommands(shadowOnly, "character-shadow", "drawIndexed") == 0 &&
+            countCommands(shadowOnly, "object-shadow-atlas", "drawIndexed") > 0,
+            "The offscreen rig must draw exclusively into the object shadow atlas");
+    require(countCommands(shadowOnly, "character-skinning", "dispatch") == 1,
+            "The object shadow atlas requires current skinning for the offscreen rig");
+    auto culled = record(10000.F, false);
+    require(countCommands(culled, "object-shadow-atlas", "drawIndexed") == 0 &&
+            countCommands(culled, "character-skinning", "dispatch") == 0,
+            "An offscreen rig with no shadow consumers must remain culled");
+
+    renderer.onUnload(context);
+    require(!backend.allocator().statistics().liveImages && !backend.allocator().statistics().liveBuffers,
+            "The skinned object shadow fixture must release all owned resources");
+}
 }
 int main(int argc,char** argv)try{
     require(argc==2,"Expected shader directory");
+    verifyShadowOnlySkinning(argv[1]);
     for(bool exact:{false,true})for(bool indexed:{false,true})for(bool compute:{false,true})verify(argv[1],indexed,compute,exact);
     std::cout<<"Object shadow recording: lazy allocation, two mirrored/scaled instances, immutable graph, disable and release passed\n";
     return 0;

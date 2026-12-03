@@ -1,0 +1,44 @@
+{
+  "window": 132,
+  "base": "854bbe2c555059ea8b87d373936e356a4b22ca9c",
+  "level": "L1",
+  "scope": "Release 配置，使用 NullRhi 录制检查主视图、级联阴影、对象阴影和计算蒙皮命令。",
+  "managedRun": "build/runs/20261203-160054-laevat-object-shadow-skinning-l1-43253b",
+  "fixture": {
+    "asset": "examples/npr-room/assets/room-character.gltf",
+    "sha256": "55e376f6180ce5f35481681af2aec1287333ae1832d871f879b94fdf20db6e15",
+    "cases": [
+      {"case": "镜头内角色启用对象阴影", "mainDraw": true, "objectShadowDraw": true, "skinningDispatches": 1},
+      {"case": "主视图及级联阴影视锥外启用对象阴影", "mainDraw": false, "cascadeDraw": false, "objectShadowDraw": true, "skinningDispatches": 1},
+      {"case": "主视图及级联阴影视锥外关闭对象阴影", "objectShadowDraw": false, "skinningDispatches": 0}
+    ]
+  },
+  "batches": [
+    {"id": 4031, "seconds": 38.891, "result": "共享构建排入着色器编译，已中止并审计。"},
+    {"id": 4032, "seconds": 12.406, "result": "红测复现图集绘制且计算蒙皮派发缺失。"},
+    {"id": 4033, "seconds": 39.562, "result": "对象阴影候选链接成功，缓存的静态蒙皮测试对象引用旧版渲染图签名。"},
+    {"id": 4034, "seconds": 17.187, "result": "复用候选渲染器和对象阴影测试程序，重编静态蒙皮测试对象，两项录制检查通过。"}
+  ],
+  "totalBatchSeconds": 108.046,
+  "targetSeconds": 60,
+  "hardLimitSeconds": 180,
+  "managedPrivateBytesAfterChecks": 32304304,
+  "plannedPrivateBytes": 67108864,
+  "isolatedCheckEntrypoint": "check.py green",
+  "tests": {
+    "AzureRender.ObjectShadowRecording": {"result": "passed", "sha256": "3429c4f8ef4fd9b6cb7943536887250c304a5da44fb4f0a21d87e2273e5b9983"},
+    "AzureRender.StaticSkinningRecording": {"result": "passed", "sha256": "44745f4f94d8aa866fddaa7b8d718d5b6c5537781cb07335ca093f25dcf5394e"}
+  },
+  "shaderAudit": {
+    "sharedShadersWithUpdatedWriteTime": 309,
+    "byteChangesInAffectedFiles": 0,
+    "matchedBaselineModuleCount": 1015,
+    "matchedBaselineInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "activeReleaseHardlinkIntersections": 0,
+    "checkedFrozenThesisHardlinkIntersections": 0,
+    "hardlinkAuditSha256": "fc0b3142e75fe53e958c7c6c8e942ba190a2e199e77bbffcf6d84588551261fd",
+    "digestAuditSha256": "07027570810e4e7379070e4a1c52ce128bd398a9af52bf2ebe021e9eeb3b6bcc",
+    "preexistingArchiveDifference": "主颜色范围归因归档中的 ocean_surface.vert.spv 与记录摘要不同。该文件写入早于批次 4031，批次 4027 保有符合记录摘要的独立副本。"
+  },
+  "pending": "Player 生产路径的 12 帧 L2 回放待审。"
+}

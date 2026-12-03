@@ -952,7 +952,10 @@ void CharacterSceneRenderer::prepareInstancePoses() {
             shadowCascadeFrusta_.end(), [&](const scene::FrustumPlanes& frustum) {
                 return scene::boundsInsideFrustum(frustum, worldBounds.minimum, worldBounds.maximum);
             });
-        const bool consumed=!cullingEnabled_||requiredByMain||requiredByShadow;
+        const bool consumed = !cullingEnabled_ || requiredByMain || requiredByShadow ||
+            std::any_of(objectShadowPages_.begin(), objectShadowPages_.end(), [&](const ObjectShadowPage& page) {
+                return page.instanceIndex == instance.sourceIndex;
+            });
         const bool reusable=!mesh.hasSkin&&mesh.animations.empty()&&mesh.morphRanges.empty()
             &&animation==animationFrames_.end()&&morph[0]==0.F&&morph[1]==0.F
             &&!std::signbit(morph[0])&&!std::signbit(morph[1]);
@@ -1106,6 +1109,7 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         std::make_shared<const MaterialOriginInstances>(sceneInstances_,materialOriginNodes_);
     if(materialOriginInstances_&&materialOriginInstances_->gpuCount()>instanceCapacity_)
         throw std::length_error("Material origin instances exceed the allocated frame buffer");
+    prepareObjectShadows();
     prepareInstancePoses();
     if (gpuCullingEnabled_ && !sceneInstances_.empty()) {
         std::vector<GpuCullBounds> bounds;
@@ -1197,7 +1201,6 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         }
     }
 
-    prepareObjectShadows();
     if (sceneInstances_.empty() || instanceBuffers_.empty()) {
         return;
     }
