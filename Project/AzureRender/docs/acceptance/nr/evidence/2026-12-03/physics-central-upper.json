@@ -1,0 +1,365 @@
+{
+  "window": 114,
+  "status": "pending corrected character motion; candidate isolated, no rollout",
+  "continuation": {
+    "command": "AzureSceneImportTests --collision-coverage route-only.json",
+    "configSHA256": "bd1f556451575e17c9beb4cc9517e3bf98830eb2b80af97701022c2f2ce5f772",
+    "pending": [
+      "wall approach 12 frames",
+      "central 30 frames: abs(dx) <= 0.1 m, 9.9 <= dz <= 10.1 m"
+    ],
+    "queueStop": "4012 stopped before either corrected character result; no waiver"
+  },
+  "base": "e5f2e90ac372a9a272edbfca01de53e46f76dd51",
+  "level": "L2",
+  "run": "20261203-141706-physics-central-upper-bd573a",
+  "batches": [
+    [
+      4008,
+      "physics114-preflight",
+      "succeeded",
+      47.235
+    ],
+    [
+      4009,
+      "physics114-paired-cpp",
+      "succeeded",
+      39.594
+    ],
+    [
+      4010,
+      "physics114-paired-projects",
+      "failed",
+      263.031
+    ],
+    [
+      4011,
+      "physics114-installed-union",
+      "succeeded",
+      26.125
+    ],
+    [
+      4012,
+      "physics114-central-passage",
+      "budget-stopped",
+      220.093
+    ]
+  ],
+  "used": {
+    "queueSeconds": 596.078,
+    "managedAndPublishedExclusiveBytes": 20120427,
+    "compilerPeak": "not sampled"
+  },
+  "limits": {
+    "seconds": 600,
+    "bytes": 100663296
+  },
+  "nativeSHA256": "9b40ab8dc72eb6df95005584954c70e10498da6a16968adbd7179aa84ed6d2f3",
+  "tests": [
+    "AzureAssets.SceneImport: rejected second selection rolls back the first edit and import baseline",
+    "EditorSession.edits().executeBatch: two source packages, preserve unrelated edits, save/reopen, second batch has zero changes"
+  ],
+  "shaderTargets": 0,
+  "atrium": {
+    "candidateProject": "build/runs/20261203-141706-physics-central-upper-bd573a/production/atrium/playable.azureproject",
+    "acceptedProject": "assets_private/physics-residual-authoring/atrium/playable.azureproject",
+    "levelPath": "scene/playable.azurelevel",
+    "levelSHA256": "c1b8b4d2d7ab5024d545ad9ce600923412d7f123efce99e104d196dec90a28d2",
+    "inputLevelSHA256": "d935231e2668ce0901eab19519582bbafb3e4721792954397762f2440a108ba0",
+    "originalBodiesPreserved": 80,
+    "meshBodies": 106,
+    "distinctShapes": 102,
+    "counts": "[draws, unique visual models within category]",
+    "packages": {
+      "central": {
+        "path": "content-central/current-scene.azuresceneexchange",
+        "sourceSHA256": "eda66effef71319003784f7748a1812582c1ca08a3ccedce82e1a7526c28cb1b",
+        "candidateSHA256": "8c33e7fbb9c564c0b5396f208d4ef814e02cd059163174d5921842f70a303037",
+        "all": [
+          142,
+          60
+        ],
+        "live": [
+          105,
+          44
+        ],
+        "structural": [
+          23,
+          15
+        ],
+        "byDecision": {
+          "complete": [
+            4,
+            3
+          ],
+          "excluded": [
+            49,
+            16
+          ],
+          "existingProxyHeld": [
+            7,
+            2
+          ],
+          "missing": [
+            37,
+            17
+          ],
+          "passageHeld": [
+            2,
+            2
+          ],
+          "pending": [
+            33,
+            13
+          ],
+          "proxy": [
+            10,
+            8
+          ]
+        },
+        "changes": 14,
+        "distinctCollisionAssets": 13,
+        "repeatChanges": 0,
+        "originalAreaM2": 7709.03412,
+        "previouslyCoveredM2": 3385.9252,
+        "addedFaces": 9835,
+        "addedSurfaceM2": 2640.37316,
+        "unresolvedM2": 1682.73576
+      },
+      "upper": {
+        "path": "content-upper/current-scene.azuresceneexchange",
+        "sourceSHA256": "1d7762623942de327b62eb85ea8779433cf3251879efc4ac6fb5a80cb9f1ba19",
+        "candidateSHA256": "d99aa0033c1ba871e8f69ea5038544f04f645b433eb6a7153b24edf2cc753c8b",
+        "all": [
+          87,
+          48
+        ],
+        "live": [
+          37,
+          33
+        ],
+        "structural": [
+          12,
+          11
+        ],
+        "byDecision": {
+          "complete": [
+            5,
+            5
+          ],
+          "excluded": [
+            15,
+            13
+          ],
+          "missing": [
+            50,
+            21
+          ],
+          "pending": [
+            10,
+            9
+          ],
+          "proxy": [
+            7,
+            6
+          ]
+        },
+        "changes": 12,
+        "distinctCollisionAssets": 12,
+        "repeatChanges": 0,
+        "originalAreaM2": 2959.28578,
+        "previouslyCoveredM2": 0.0,
+        "addedFaces": 11981,
+        "addedSurfaceM2": 2891.38602,
+        "unresolvedM2": 67.3358
+      }
+    },
+    "existingContributors": [
+      "native-railing-collision",
+      "structural-collision"
+    ],
+    "passageConflicts": [
+      {
+        "source": "native-17853416-draw-1",
+        "status": "passage conflict awaiting author review",
+        "surfaceM2": 2211.939075,
+        "existingUnionM2": 924.639208,
+        "possiblyUnblockedM2": 1287.299866
+      },
+      {
+        "source": "native-17853416-draw-4",
+        "status": "passage conflict awaiting author review",
+        "surfaceM2": 381.149241,
+        "existingUnionM2": 21.642334,
+        "possiblyUnblockedM2": 359.506908
+      }
+    ],
+    "coverageMethod": "Batch 4011 contributor sets show the two removed proxies contributed only to their own two draws. Existing union on these draws comes from the frozen structural proxy alone.",
+    "heldRechecked": false,
+    "witnesses": [
+      {
+        "package": "central",
+        "source": "native-103109384-draw-0",
+        "face": 53,
+        "binding": "complete",
+        "prior": "clear",
+        "ray": 0.5000025629997253,
+        "sphere": 0.4166693389415741,
+        "neighbourRayAndSphere": "clear before and after",
+        "clearOrigin": [
+          7.909209107122868,
+          2.8621708186239174,
+          8.287643035673637
+        ]
+      },
+      {
+        "package": "central",
+        "source": "native-103109384-draw-1",
+        "face": 88,
+        "binding": "proxy",
+        "prior": "clear",
+        "ray": 0.5000041723251343,
+        "sphere": 0.4166682958602905,
+        "neighbourRayAndSphere": "clear before and after",
+        "clearOrigin": [
+          7.060147733032459,
+          0.9540475335051333,
+          8.859991573941285
+        ]
+      },
+      {
+        "package": "upper",
+        "source": "native-103745335-draw-0",
+        "face": 78,
+        "binding": "complete",
+        "prior": "clear",
+        "ray": 0.49998509883880615,
+        "sphere": 0.4166524112224579,
+        "neighbourRayAndSphere": "clear before and after",
+        "clearOrigin": [
+          22.296462616249897,
+          0.9364908217375314,
+          4.506029843005261
+        ]
+      },
+      {
+        "package": "upper",
+        "source": "native-14792679-draw-0",
+        "face": 0,
+        "binding": "proxy",
+        "prior": "clear",
+        "ray": 0.4999989867210388,
+        "sphere": 0.4166659116744995,
+        "neighbourRayAndSphere": "clear before and after",
+        "clearOrigin": [
+          -19.60507551934398,
+          -0.7023845100775359,
+          -0.7764785153915749
+        ]
+      }
+    ],
+    "expectedRay": 0.5,
+    "expectedSphere": 0.4166666666666667,
+    "fractionTolerance": 0.002,
+    "correctedNonMotionChecks": [
+      "ray 0.498964 passed=1",
+      "ray clear passed=1",
+      "sphere 0.308160 passed=1",
+      "sphere clear passed=1",
+      "selected authored camera=camera passed=1",
+      "follow boom=0.40373 requested=4 passed=1"
+    ],
+    "initialTrial": {
+      "batch": 4010,
+      "changes": [
+        16,
+        12
+      ],
+      "retainedUpper": 12,
+      "characterDxDz": [
+        -0.308157,
+        9.96824
+      ],
+      "lateralLimit": 0.1,
+      "reason": "Two complete secondary surface selections intruded into the capsule corridor. Restored the central package to the frozen baseline, retained upper, then re-applied the 14 corrected central selections using scene.collision-apply and saved/reopened with zero repeat edits.",
+      "held": [
+        "native-17853416-draw-1",
+        "native-17853416-draw-4"
+      ],
+      "candidateTriangleCountsInExpandedRouteBox": [
+        2,
+        12
+      ],
+      "stripXRangeM": [
+        0.003,
+        0.036
+      ],
+      "stripYM": 1.04,
+      "capsuleRadiusM": 0.3
+    },
+    "columns": [
+      "package",
+      "source",
+      "role",
+      "decision",
+      "sourceFaces",
+      "newFaces",
+      "previouslyCoveredM2",
+      "newMeshAreaM2",
+      "measuredCoverageGainM2",
+      "unresolvedM2"
+    ],
+    "review": [
+      ["central","native-103109384-draw-0","rail panel","complete",92,92,0.0,6.4983,6.4983,0.0],
+      ["central","native-103109384-draw-1","balustrade","proxy",221,210,3e-05,18.92971,18.92971,0.31742],
+      ["central","native-11078439-draw-0","rail panel","complete",92,92,0.0,6.4983,6.4983,0.0],
+      ["central","native-11078439-draw-1","balustrade","proxy",221,214,3e-05,18.381,18.381,0.86613],
+      ["central","native-119483005-draw-0","stairs","proxy",780,384,66.39265,18.30792,18.30792,0.91804],
+      ["central","native-126013726-draw-0","curved railing","existingProxyHeld",260,0,18.97141,0,0.0,0.76709],
+      ["central","native-17853416-draw-0","annular deck","proxy",3959,3243,1322.91487,124.1326,124.13259,16.73092],
+      ["central","native-17853416-draw-1","shaft and landing","passageHeld",5619,0,924.63921,0,0.0,1287.29987],
+      ["central","native-17853416-draw-3","platform slab","proxy",523,177,771.59784,17.1979,17.1979,5.58288],
+      ["central","native-17853416-draw-4","deck frame","passageHeld",7501,0,21.64233,0,0.0,359.50691],
+      ["central","native-25451994-draw-0","curved railing","existingProxyHeld",260,0,18.97142,0,0.0,0.76708],
+      ["central","native-34177901-draw-0","curved railing","existingProxyHeld",260,0,18.9714,0,0.0,0.76709],
+      ["central","native-44816204-draw-0","rail panel","complete",92,92,0.0,6.4983,6.4983,0.0],
+      ["central","native-44816204-draw-1","balustrade","proxy",221,212,3e-05,18.96563,18.96563,0.2815],
+      ["central","native-62689085-draw-2","ring wall","proxy",1918,1916,0.07051,1597.6295,1597.62949,0.0],
+      ["central","native-62689085-draw-3","perimeter wall","proxy",1908,1894,0.39053,723.27043,723.27043,1.5578],
+      ["central","native-70694755-draw-0","curved railing","existingProxyHeld",260,0,18.97149,0,0.0,0.76701],
+      ["central","native-78933169-draw-0","curved railing","existingProxyHeld",260,0,18.97144,0,0.0,0.76706],
+      ["central","native-84736012-draw-0","balustrade","existingProxyHeld",1920,0,90.66045,0,0.0,2.53328],
+      ["central","native-84972912-draw-0","stairs","proxy",780,384,73.78811,20.91472,20.91472,0.92839],
+      ["central","native-86464602-draw-0","lower rail","proxy",648,645,0.0,47.05494,47.05494,1.61024],
+      ["central","native-86464602-draw-1","rail panel","complete",280,280,0.0,16.09391,16.09391,0.0],
+      ["central","native-99133437-draw-0","curved railing","existingProxyHeld",260,0,18.97143,0,0.0,0.76706],
+      ["upper","native-103745335-draw-0","slab","complete",158,158,0.0,191.84499,191.84498,0.0],
+      ["upper","native-103745335-draw-3","outer slab","complete",85,85,0.0,109.15385,109.15384,0.0],
+      ["upper","native-14792679-draw-0","stairs","proxy",780,779,0.0,95.37221,95.37222,0.25895],
+      ["upper","native-21645163-draw-0","stairs","proxy",780,778,0.0,95.1134,95.11341,0.5179],
+      ["upper","native-37118211-draw-0","bulkhead","complete",3030,3030,0.0,1499.26227,1499.26215,0.0],
+      ["upper","native-53783019-draw-0","curved wall","proxy",1658,1633,0.0,144.9784,144.9784,23.00186],
+      ["upper","native-53783019-draw-1","wall fins","proxy",3223,3215,0.0,316.76316,316.76316,0.1111],
+      ["upper","native-53783019-draw-2","outer shell","proxy",603,563,0.0,86.71786,86.78512,20.44346],
+      ["upper","native-9212736-draw-0","landing sides","proxy",512,476,0.0,160.01903,160.01903,0.76103],
+      ["upper","native-9212736-draw-2","platform","proxy",472,468,0.0,149.86563,150.36248,22.24149],
+      ["upper","native-92665240-draw-0","balustrade","complete",592,592,0.0,24.27197,24.27196,0.0],
+      ["upper","native-92665240-draw-1","rail panel","complete",204,204,0.0,18.02323,18.02323,0.0]
+    ]
+  },
+  "room": {
+    "project": "assets_private/physics-authored-structure/room/project.azureproject",
+    "unchanged": true,
+    "window": [
+      "ray 0.500000 passed=1",
+      "sphere 0.413125 passed=1",
+      "selected authored camera=exchange-node-17948423897005466-332 passed=1",
+      "character dx=0.481 dz=0 passed=1"
+    ]
+  },
+  "scope": [
+    "Only explicitly reviewed structural source draws were measured. Area is per instance at 1 mm tolerance. Existing rail junctions retain their authored proxy.",
+    "The two package manifests carry author choices. No collision intent was inferred from the Default layer. Independent geometry plates and raw reports are external.",
+    "Probe pairs were recorded after the initial joint reload. All four tested bindings and their geometry remain in the corrected level. Rear main package and other unclassified meshes remain open."
+  ]
+}

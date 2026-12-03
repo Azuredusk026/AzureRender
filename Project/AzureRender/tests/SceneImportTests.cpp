@@ -160,14 +160,14 @@ void checkResidualSeam(){
     require(pos[0]>.95F,"Capsule snagged at a generated seam");
     std::cout<<"residual seam area="<<area<<" grounded=60 sphere=3 endX="<<pos[0]<<'\n';
 }
-Json sampleResiduals(const EditorContext& context,const Json& preview){
+Json sampleSurfaces(const EditorContext& context,const Json& preview){
     RuntimeLifecycle runtime;runtime.loadScene(context.scene());
     for(const auto& [node,c]:context.runtimeComponents())installComponents(runtime.world(),runtime.entity(node),c);
     runtime.start();
     PhysicsWorld physics;physics.setMeshResolver(collisionMeshAssets(context.assets()));physics.step(runtime,1.F/60,{});
     Json probes=Json::object();
     for(const auto& row:preview.at("members")){
-        if(row.at("state")!="extend")continue;
+        if(!row.contains("witness") || row.at("witness").is_null())continue;
         const auto id=row.at("node").get<std::string>();
         const auto t=row.at("witness").get<SurfaceTriangle>();
         std::array<float,3> n{},center{};
@@ -177,6 +177,15 @@ Json sampleResiduals(const EditorContext& context,const Json& preview){
             center[i]=static_cast<float>((t[0][i]+t[1][i]+t[2][i])/3);
         }
         const float length=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+        require(length>0,"Degenerate surface witness");
+        if(row.contains("clearCenter")){
+            const auto point=row.at("clearCenter").get<std::array<float,3>>();
+            std::array<float,3> clearDelta{};
+            for(int i=0;i<3;++i)clearDelta[i]=.12F*n[i]/length;
+            const auto ray=physics.raycast(point,clearDelta);
+            const auto sphere=physics.sphereSweep(point,clearDelta,.01F,ecs::kInvalidEntity,SweepTriangleFaces::Both);
+            require(!ray && !sphere,"Expected a clear ray and sphere beside the structural mesh");
+        }
         for(float sign:{1.F,-1.F}){
             std::array<float,3> start{},delta{};
             for(int i=0;i<3;++i){delta[i]=sign*.12F*n[i]/length;start[i]=center[i]-.5F*delta[i];}
@@ -204,7 +213,7 @@ void checkResidualProject(const std::filesystem::path& config){
         require(preview.at("reserved")==q.at("reserved"),"Authored passage selection changed");
         if(q.at("reserved")==0){
             require(preview.at("changes").get<int>()>0,"No geometry recovered");
-            initial=sampleResiduals(*context,preview);write(root/"initial.json",initial);
+            initial=sampleSurfaces(*context,preview);write(root/"initial.json",initial);
         }
         args["confirmation"]=preview.at("confirmation");
         applied=run(session,"scene.collision-residual-apply",args);write(root/"applied.json",applied);
@@ -235,7 +244,7 @@ void checkResidualProject(const std::filesystem::path& config){
     args["confirmation"]=repeat.at("confirmation");
     require(run(reopened,"scene.collision-residual-apply",args).at("changes")==0 && context->levelDocument()==saved,"Unexpected repeat edits");
     auto coverage=run(reopened,"scene.collision-coverage",q.at("coverage"));write(root/"final-coverage.json",coverage);
-    const auto final=sampleResiduals(*context,preview);write(root/"final.json",final);
+    const auto final=sampleSurfaces(*context,preview);write(root/"final.json",final);
     int restored=0;
     for(const auto& [id,values]:final.items()){
         for(size_t i=0;i<values.size();++i)if(initial.at(id)[i].at("clear") && values[i].at("matched")){++restored;break;}
@@ -281,6 +290,80 @@ void checkCoverageProject(const std::filesystem::path& config) {
     for (const auto& probe:q.value("probes",Json::array()))
         require(checkGeometry(*context,probe.at("node").get<std::string>(),probe),"Frozen physical probe failed");
     require(before==context->documentContent(),"Coverage review changed the project");
+}
+// Exercise the normal batch service with multiple independent source packages on one level.
+void checkPairedCollision(const std::filesystem::path& config) {
+    Json q;std::ifstream(config)>>q;
+    const auto root=config.parent_path(),project=root/q.at("project").get<std::string>(),level=root/q.at("level").get<std::string>();
+    auto context=EditorContext::openProject(project,level);
+    auto batch=[&](EditorSession& session){
+        auto& edits=session.edits();
+        const auto version=edits.version();
+        std::vector<EditRequest> requests;
+        for(const auto& item:q.at("packages")){
+            const auto path=root/item.at("source").get<std::string>();
+            requests.push_back({item.at("package").get<std::string>(),"scene.collision-apply",{{"path",path.u8string()}},version,{}});
+        }
+        const auto result=edits.executeBatch(requests);
+        if(!result)throw std::runtime_error("Collision package transaction: "+result.diagnostics.dump());
+        return result.value;
+    };
+    const auto before=context->levelDocument();
+    auto expected=before;
+    const auto initial=sampleSurfaces(*context,q);write(root/"initial.json",initial);
+    {
+        EditorSession session(context);
+        Json previews=Json::array();
+        for(const auto& item:q.at("packages")){
+            const auto path=root/item.at("source").get<std::string>();
+            const auto preview=run(session,"scene.collision-preview",{{"path",path.u8string()}});
+            require(preview.at("members").size()==item.at("members") && preview.at("changes")==item.at("changes"),
+                "Incomplete source selection");
+            require(preview.at("summary").at("deletedOrUnmapped").at("instances")==item.at("missing"),"Local deletions lost");
+            previews.push_back(preview);
+        }
+        require(context->levelDocument()==before,"Preview mutated level");
+        write(root/"preview.json",previews);
+        const auto applied=batch(session);write(root/"applied.json",applied);
+        const auto after=context->levelDocument();
+        auto findNode=[](auto& doc,const std::string& id)->auto&{
+            auto& nodes=doc.at("nodes");
+            const auto it=std::find_if(nodes.begin(),nodes.end(),[&](const Json& n){return n.at("id")==id;});
+            if(it==nodes.end())throw std::runtime_error("Local deletion recreated");
+            return *it;
+        };
+        for(size_t i=0;i<applied.size();++i){
+            const auto& item=q.at("packages").at(i);
+            const auto key=item.at("package").get<std::string>();
+            require(applied[i].at("members")==previews[i].at("members"),"Preview differs from committed source selection");
+            for(const auto& row:applied[i].at("members")){
+                if(row.at("status")!="bind")continue;
+                const auto id=row.at("node").get<std::string>();
+                const auto& body=findNode(after,id).at("components").at("azure.rigid-body");
+                require(body.at("data").at("mesh")==item.at("bindings").at(id),"Unexpected model or proxy");
+                findNode(expected,id)["components"]["azure.rigid-body"]=body;
+                expected["sceneImports"][key]["baseline"][id]["components"]["azure.rigid-body"]=body;
+            }
+        }
+        require(expected==after,"An unselected node, proxy or local edit changed");
+        run(session,"document.save");
+    }
+    context.reset();
+    context=EditorContext::openProject(project,level);EditorSession reopened(context);
+    const auto saved=context->levelDocument();
+    require(expected==saved,"Saved package state changed on reopen");
+    const auto repeat=batch(reopened);write(root/"repeat.json",repeat);
+    for(const auto& item:repeat)require(item.at("changes")==0,"Repeated package edit recreated a binding");
+    require(context->levelDocument()==saved,"Repeated edit changed the saved level");
+    const auto final=sampleSurfaces(*context,q);write(root/"final.json",final);
+    for(const auto& probe:q.at("members")){
+        const auto id=probe.at("node").get<std::string>();
+        bool restored=false;
+        for(size_t i=0;i<2;++i)restored|=initial.at(id)[i].at("clear") && final.at(id)[i].at("matched");
+        require(restored,"Expected an empty segment to gain a mesh ray and sphere hit");
+    }
+    std::cout<<"verified restored surfaces and neighbouring clear segments="<<q.at("members").size()<<'\n';
+    for(const auto& probe:q.at("probes"))require(checkGeometry(*context,probe.at("node"),probe),"Central passage regression");
 }
 void checkCollisionBatch(const std::filesystem::path& config) {
     Json q; std::ifstream(config)>>q;
@@ -459,6 +542,7 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 }
 int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
  if (argc==3) {
+     if (std::string_view(argv[1])=="--collision-paired") {checkPairedCollision(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-residual") {checkResidualProject(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-batch") {checkCollisionBatch(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-coverage") {checkCoverageProject(std::filesystem::absolute(argv[2]));return 0;}
@@ -580,6 +664,12 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
       auto missing=SceneImportService::collisionBindings(edited,selection,false);
       require(missing.at("summary").at("deletedOrUnmapped").at("instances")==1,"Deleted draw must remain absent");
   }
+  const auto version=session.edits().version();
+  const auto interrupted=session.edits().executeBatch({
+      {"valid","scene.collision-apply",selection,version,{}},
+      {"conflict","scene.collision-apply",invalidSelection,version,{}}});
+  require(!interrupted && context->documentContent()==saved && session.edits().version()==version,
+          "A rejected second selection must roll back the first collision edit and its baseline");
   run(session,"scene.collision-apply",selection);
   require(run(session,"scene.collision-preview",selection).at("changes")==0,"Repeated batch must be empty");
   run(session,"history.undo");
