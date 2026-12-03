@@ -1,0 +1,342 @@
+{
+  "level": "L2",
+  "window": 60,
+  "sourceBase": "d8eedbf79a0954aad604fcb3303e94dbec55c77d",
+  "run": "build/runs/20261203-080739-controls-height-route-l2-581d95",
+  "probeBuildBatch": 3897,
+  "replayBatch": 3898,
+  "replaySeconds": 204.735,
+  "referenceBatch": 3853,
+  "completeReplay": true,
+  "fullOriginalHighRoutePassed": false,
+  "historicalTargetEventCoverage": false,
+  "blockedByRouteDivergence": true,
+  "allocatorAfterUnload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "identity": {
+    "player": "7de02cd08d39ff0a66b1e3ebd31e4ece048a1119684c50c10575f94068b918b5",
+    "runtime": "142ff8a1efc44c371356fabec14837c9c47273e3070fd4a20418233ea9e0f607",
+    "inputs": {
+      "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+      "atlas": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+      "graph": "2cdd219f6271621fcb3439e740e592f85a46dd8acf5daadf8fe5a9cb9f64370c",
+      "route": "7ce463da49babe94853d931b7989f60ce9698ccb667653db541b2cb5f91b1ba0"
+    },
+    "projectInput": "build\\runs\\20261202-220325-atrium-planted-ankle-turn-c07507\\project\\playable.azureproject",
+    "trackedProjectFiles": 2487,
+    "cacheFiles": 829,
+    "cacheBytes": 2800752124,
+    "keyframe": 930,
+    "imageSHA256": "8a1855ae0ea1d2e250f2a57607b095188286d03715b0768b96ef6bb878efb157"
+  },
+  "geometryBasis": {
+    "parentNode": "captured-world-basis",
+    "scale": [
+      -1,
+      1,
+      1
+    ],
+    "floorBoxTriangles": 12
+  },
+  "trajectorySHA256": "62b84a9f5894f16751cf91406d98675bfd9d79c9d9483a31b92efaaa5ffd0d80",
+  "routeDivergence": {
+    "firstOver1Mm": {
+      "frame": 194,
+      "deltaM": 0.0038966541787178164
+    },
+    "frames": {
+      "777": {
+        "reference": [
+          15.079401016235352,
+          0.9794363975524902,
+          11.694344520568848
+        ],
+        "observed": [
+          13.895747184753418,
+          1.5042105913162231,
+          11.411018371582031
+        ]
+      },
+      "821": {
+        "reference": [
+          15.566282272338867,
+          0.9345648288726807,
+          11.688754081726074
+        ],
+        "observed": [
+          14.343079566955566,
+          1.5281885862350464,
+          11.432048797607422
+        ]
+      },
+      "822": {
+        "reference": [
+          15.586362838745117,
+          0.9328033924102783,
+          11.688688278198242
+        ],
+        "observed": [
+          14.363080024719238,
+          1.5281888246536255,
+          11.432048797607422
+        ]
+      },
+      "858": {
+        "reference": [
+          16.30649757385254,
+          0.7429022789001465,
+          11.68858814239502
+        ],
+        "observed": [
+          14.8287992477417,
+          1.269271969795227,
+          11.286938667297363
+        ]
+      },
+      "923": {
+        "reference": [
+          17.606969833374023,
+          0.14799010753631592,
+          11.688225746154785
+        ],
+        "observed": [
+          15.280553817749023,
+          1.0356712341308594,
+          10.670498847961426
+        ]
+      },
+      "930": {
+        "reference": [
+          17.746992111206055,
+          0.1170419454574585,
+          11.688209533691406
+        ],
+        "observed": [
+          15.32896614074707,
+          1.0356712341308594,
+          10.60390853881836
+        ]
+      },
+      "931": {
+        "reference": [
+          17.766992568969727,
+          0.10291814804077148,
+          11.688209533691406
+        ],
+        "observed": [
+          15.335881233215332,
+          1.035671353340149,
+          10.594395637512207
+        ]
+      },
+      "1083": {
+        "reference": [
+          16.42788314819336,
+          0.6004543304443359,
+          11.48183822631836
+        ],
+        "observed": [
+          12.963603019714355,
+          1.0356712341308594,
+          10.349272727966309
+        ]
+      }
+    }
+  },
+  "motion": {
+    "frames": 1640,
+    "actions": 87,
+    "lowFloorY": 1.0356712341308594,
+    "returnPlateauY": 1.0356712341308594,
+    "floorDeltaM": 0.0,
+    "stopOnSlopeM": 0.0,
+    "turnDegrees": 171.0,
+    "turnClimbM": -0.015931367874145508,
+    "returnToSpawnXZ_M": 2.0566657608158443,
+    "walkSpeedMps": 1.1298405698005909,
+    "sprintSpeedMps": 3.000925845405429,
+    "walkWeight": 0.8960274457931519,
+    "slopeIdleWeight": 0.9999629855155945,
+    "turnWalkWeight": 0.8339934945106506,
+    "sprintWeight": 0.9929875135421753,
+    "finalIdleWeight": 0.9844129681587219,
+    "maxAnimationWeightSumError": 4.470348358154297e-08,
+    "maxActiveClipStepSeconds": 0.07012984101626946,
+    "unsupportedFrames": [
+      858
+    ],
+    "lensInsideCharacterFrames": [],
+    "nearPlaneFrames": [],
+    "nearPlaneInterpolatedSamples": [],
+    "obstructedFrames": 355,
+    "shortestBoomFrame": 672,
+    "shortestBoomM": 0.9511814264922637,
+    "recoveryFrame": 698,
+    "recoveryBoomM": 3.9019787279218803,
+    "finalBoomM": 3.974958256330669,
+    "nearCornerRadiusM": 0.12416639692130939,
+    "minLensM": 0.1400945525106205,
+    "minLensSweepM": 0.14008059770253364,
+    "minSightlineM": 0.14008093523783594,
+    "minCapsuleAxisM": 0.2999823883550101,
+    "triangleCounts": {
+      "structural-collision.glb": 16718,
+      "native-railing-collision.glb": 5356
+    },
+    "runtimeSHA256": "142ff8a1efc44c371356fabec14837c9c47273e3070fd4a20418233ea9e0f607",
+    "passedOriginalHeightGates": false,
+    "subRadiusChords": [],
+    "recheckedChordsM": {
+      "821": 0.25,
+      "822": 0.25,
+      "1083": 0.25
+    }
+  },
+  "originalAnimationSamplesAndPhasesMatched": false,
+  "soleWindowResults": {
+    "775": {
+      "side": 0,
+      "netM": -0.005108465675831342,
+      "measuredVertices": 4792,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "776": {
+      "side": 0,
+      "netM": -0.006021460005704471,
+      "measuredVertices": 4792,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "777": {
+      "side": 0,
+      "netM": -0.005864753405449896,
+      "measuredVertices": 3280,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "778": {
+      "side": 0,
+      "netM": 0.011673380725648164,
+      "measuredVertices": 2376,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "779": {
+      "side": 0,
+      "netM": null,
+      "measuredVertices": 0,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "923": {
+      "side": 1,
+      "netM": 0.0005133064937372644,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "924": {
+      "side": 1,
+      "netM": 0.0005133064937372644,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "925": {
+      "side": 1,
+      "netM": 0.0005133064937372644,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "926": {
+      "side": 1,
+      "netM": 0.0005133064937372644,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "927": {
+      "side": 1,
+      "netM": 0.0005130664937373908,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "928": {
+      "side": 1,
+      "netM": 0.0005130664937373908,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "929": {
+      "side": 1,
+      "netM": 0.0005131864937373276,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "930": {
+      "side": 1,
+      "netM": 0.0005134264937374233,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    },
+    "931": {
+      "side": 1,
+      "netM": 0.0005131864937901742,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    }
+  },
+  "rightSoleObservedFrame930M": 0.0005134264937374233,
+  "reusedJoint": {
+    "batch": 3896,
+    "samePlayer": true,
+    "inputLevel": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "controlsFailure": "The rendered boom did not shorten and recover",
+    "observedObstructionFrames": 0,
+    "fullBoomCrossCheck": {
+      "frameWindow": [
+        233,
+        377
+      ],
+      "cameraRadiusM": 0.14,
+      "oldPathOldLocalGeometry": {
+        "belowRadius": 126,
+        "minimumM": 0
+      },
+      "newPathOldLocalGeometry": {
+        "belowRadius": 0,
+        "minimumMAtLeast": 0.25
+      },
+      "oldPathCurrentWorldGeometry": {
+        "belowRadius": 0,
+        "minimumMAtLeast": 0.25
+      },
+      "newPathCurrentWorldGeometry": {
+        "belowRadius": 0,
+        "minimumMAtLeast": 0.25
+      }
+    }
+  },
+  "cache": {
+    "matchingBytes": 2796967693,
+    "rebuildBudget": 176850,
+    "initialCacheFiles": 297,
+    "restoredByLink": 531,
+    "independentCacheBytesAtEndOfReplay": 176850,
+    "originalCacheMetadataUnchanged": true,
+    "unexpectedCachePaths": []
+  },
+  "projectCopies": 0,
+  "plannedBytes": 268435456,
+  "runUniqueBytes": 15999434
+}
