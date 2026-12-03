@@ -67,6 +67,53 @@ void checkLayeredGraph() {
     mustReject("Unknown blend modes must fail graph validation");
 }
 
+void checkLayerRestart() {
+    auto graph = layeredGraph;
+    graph["states"].push_back({{"name", "park"}, {"clip", 0}});
+    graph["timeline"] = nlohmann::json::array({
+        {{"from", "idle"}, {"to", "move"}, {"afterSeconds", .5}, {"blendSeconds", .25}}
+    });
+    graph["clipLayers"][0]["restartOn"] = {"move"};
+    graph["clipLayers"].push_back({{"id", "continuous"}, {"clip", 0}, {"rate", .5},
+                                 {"bones", {"root"}}});
+    auto machine = AnimationStateMachine::parse(graph);
+    machine.advance(.625);
+    check(machine.state() == "move" && machine.time() == .125 &&
+          machine.clipLayers()[0].time == .25 && machine.clipLayers()[1].time == .3125,
+          "Layer restart uses only the wall time after actual state entry");
+    auto split = AnimationStateMachine::parse(graph);
+    split.advance(.375);
+    split.advance(.25);
+    check(split.clipLayers()[0].time == machine.clipLayers()[0].time &&
+          split.clipLayers()[1].time == machine.clipLayers()[1].time,
+          "Crossing the entry in separate updates preserves both phases");
+    machine.select("move");
+    machine.advance(0, 0);
+    check(machine.clipLayers()[0].time == .25 && machine.clipLayers()[1].time == .3125,
+          "A repeated state request and presentation pause preserve the current phases");
+    machine.select("park", .25);
+    machine.advance(.125);
+    check(machine.state() == "park" && machine.clipLayers()[0].time == .5,
+          "Entering an unrelated state keeps the running layer phase");
+    machine.select("move");
+    check(machine.state() == "park" && machine.clipLayers()[0].time == .5,
+          "A queued request leaves the layer running until the transition commits");
+    machine.advance(.3125, 0);
+    check(machine.state() == "move" && machine.time() == 0 &&
+          machine.clipLayers()[0].time == .125 && machine.clipLayers()[1].time == .53125,
+          "Reentry resets the selected layer and its wall clock remains independent of the base rate");
+
+    for (const auto& invalid : {nlohmann::json("move"), nlohmann::json{"missing"},
+                                nlohmann::json{"move", "move"}, nlohmann::json{7}}) {
+        graph["clipLayers"][0]["restartOn"] = invalid;
+        bool rejected = false;
+        try { static_cast<void>(AnimationStateMachine::parse(graph)); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, "Layer restart entries must name distinct declared states");
+    }
+    std::cout << "Named layer restart uses actual state entry and preserves the independent clock\n";
+}
+
 void checkRoomLayer(const char* projectFile) {
     const auto project = Project::load(projectFile);
     AssetDatabase assets(project);
@@ -188,6 +235,7 @@ int main(int argc,char** argv){
   }
   if(argc!=2)return 2;
   checkLayeredGraph();
+  checkLayerRestart();
   checkReversibleClock();
   auto machine=AnimationStateMachine::parse(nlohmann::json::parse(R"({"schemaVersion":1,"initial":"idle","states":[{"name":"idle","clip":0},{"name":"run","clip":1}],"transitions":[{"from":"idle","to":"run","parameter":"moving","value":true},{"from":"run","to":"idle","parameter":"moving","value":false}]})"));
   machine.advance(0.25);check(machine.state()=="idle" && machine.time()==0.25,"Idle time must advance");

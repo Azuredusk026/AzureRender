@@ -4,6 +4,17 @@
 #include <set>
 #include <stdexcept>
 namespace azurerender {
+namespace {
+struct StateMachineClipLayer : AnimationClipLayer {
+    std::set<std::string> restartOn;
+};
+
+// The machine creates every layer definition. Render frames expose only its sampling data.
+const std::set<std::string>& restartStates(const AnimationClipLayerFrame& frame) {
+    return static_cast<const StateMachineClipLayer&>(*frame.layer).restartOn;
+}
+}
+
 AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& document) {
     const auto version=document.at("schemaVersion");
     if (version != 1 && version != 2 && version != 3 && version != 4 && version != 5)
@@ -24,7 +35,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             throw std::invalid_argument("Expected one to four named clip layers");
         std::set<std::string> ids;
         for (const auto& row : rows) {
-            auto layer = std::make_shared<AnimationClipLayer>();
+            auto layer = std::make_shared<StateMachineClipLayer>();
             layer->id = row.at("id").get<std::string>();
             const auto& clip = row.at("clip");
             layer->weight = row.value("weight", 1.F);
@@ -56,6 +67,15 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
                     throw std::invalid_argument("Invalid or duplicate animation clip layer bone");
                 layer->bones.push_back(std::move(path));
             }
+            if (row.contains("restartOn")) {
+                const auto& states = row.at("restartOn");
+                if (!states.is_array()) throw std::invalid_argument("Layer restartOn must be an array of states");
+                for (const auto& state : states) {
+                    if (!state.is_string() || state.get_ref<const std::string&>().empty() ||
+                        !layer->restartOn.insert(state.get_ref<const std::string&>()).second)
+                        throw std::invalid_argument("Invalid or duplicate animation layer restart state");
+                }
+            }
             machine.clipLayers_.push_back({std::move(layer)});
         }
     }
@@ -66,6 +86,10 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             || !machine.states_.emplace(name, State{clip.get<std::uint32_t>(), state.value("loop", true)}).second)
             throw std::invalid_argument("Invalid or duplicate animation state");
     }
+    for (const auto& frame : machine.clipLayers_)
+        for (const auto& state : restartStates(frame))
+            if (!machine.states_.count(state))
+                throw std::invalid_argument("Unknown animation layer restart state: " + state);
     machine.select(document.at("initial").get<std::string>());
     for (const auto& transition : document.at("transitions")) {
         Transition value{transition.at("from").get<std::string>(), transition.at("to").get<std::string>(),
@@ -150,7 +174,14 @@ void AnimationStateMachine::select(const std::string& state, double blendSeconds
 void AnimationStateMachine::selectState(const std::string& state, double blendSeconds) {
     if (state_ == state) { pending_.clear(); return; }
     if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }
-    if (state_ != state) { previous_ = state_; previousTime_ = time_; duration_ = blendSeconds; elapsed_ = 0; state_ = state; time_ = 0; }
+    previous_ = state_;
+    previousTime_ = time_;
+    duration_ = blendSeconds;
+    elapsed_ = 0;
+    state_ = state;
+    time_ = 0;
+    for (auto& frame : clipLayers_)
+        if (restartStates(frame).count(state_)) frame.time = 0;
 }
 bool AnimationStateMachine::advance(double delta, double playbackRate) {
     if (!std::isfinite(delta) || delta < 0) throw std::invalid_argument("Invalid animation time delta");
@@ -168,6 +199,8 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
         time_ += step * playbackRate;
         previousTime_ += step * playbackRate;
         elapsed_ += step;
+        for (auto& frame : clipLayers_)
+            if (!restartStates(frame).empty()) frame.time += step * frame.layer->rate;
     };
     if (!pending_.empty() && elapsed_ + delta >= duration_) {
         const auto step = std::min(delta, std::max(0.0, duration_ - elapsed_));
@@ -221,7 +254,9 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
         publishState = transition->publishState;
     }
     tick(delta);
-    for (auto& frame : clipLayers_) frame.time += layerDelta * frame.layer->rate;
+    // Continuous layers use the full wall step regardless of any base-state boundaries.
+    for (auto& frame : clipLayers_)
+        if (restartStates(frame).empty()) frame.time += layerDelta * frame.layer->rate;
     return publishState;
 }
 }

@@ -98,8 +98,77 @@ void checkCrossfadeLoops(const std::filesystem::path& source, const std::filesys
     }
     if (!failures.empty()) throw std::runtime_error("Wrong per-clip loop sampling:" + failures);
 }
+
+void checkOperatorLayerRestart(const std::filesystem::path& project) {
+    constexpr double tick = 1.0 / 60.0;
+    const auto near = [](double actual, double expected) { return std::abs(actual - expected) < 1e-8; };
+    {
+        EditorSession writer(EditorContext::openProject(project));
+        require(static_cast<bool>(writer.edit("document.save")), "Save the authored operator and vent");
+    }
+    auto context = EditorContext::openProject(project);
+    EditorSession editor(context);
+    require(static_cast<bool>(editor.edit("animation.seek", {
+        {"node", "operator"}, {"previous", "idle"}, {"state", "open"}, {"time", tick}
+    })), "Seek the gesture through the production editor operation after reopening");
+    const auto preview = editor.animations().frames().at(0);
+    require(preview.clipLayers.size() == 2 && near(preview.clipLayers[0].time, tick),
+            "Reopened seek must sample the gesture at the authored phase");
+
+    require(static_cast<bool>(editor.edit("preview.play")), "Start the production scene preview");
+    const auto frame = [&](const std::string& node) {
+        const auto& frames = editor.presentation()->animations();
+        const auto found = std::find_if(frames.begin(), frames.end(),
+                                        [&](const auto& sample) { return sample.node == node; });
+        require(found != frames.end() && editor.presentation()->errors().empty(), "Read a valid runtime pose");
+        return *found;
+    };
+    const auto advance = [&](int frames) {
+        for (int i = 0; i < frames; ++i) editor.advance(tick);
+    };
+    const auto request = [&](const char* action) {
+        require(editor.game()->input().activate(action), "Send the project's bound input");
+        advance(1);
+    };
+    advance(16);
+    request("open-vent");
+    const auto first = frame("operator");
+    require(first.clip == 1 && near(first.clipLayers[0].time, preview.clipLayers[0].time) &&
+            first.clipLayers[1].time > .25 && frame("vent").clip == 0,
+            "Opening enters gesture phase zero and keeps the delayed vent cue");
+    advance(8);
+    const auto beforeDuplicate = frame("operator");
+    request("open-vent");
+    require(near(frame("operator").clipLayers[0].time, beforeDuplicate.clipLayers[0].time + tick),
+            "A duplicate input during the same gesture preserves its phase");
+    advance(16);
+    require(frame("vent").clip == 1, "The original prop event track triggered the vent");
+    advance(45);
+    request("close-vent");
+    advance(55);
+    require(frame("vent").clip == 2, "The existing close route made the vent eligible to open again");
+    request("open-vent");
+    const auto repeated = frame("operator");
+    require(repeated.clip == 1 && near(repeated.clipLayers[0].time, first.clipLayers[0].time) &&
+            repeated.clipLayers[1].time > first.clipLayers[1].time + 1,
+            "Reopening repeats the gesture phase and retains the companion clock");
+    const auto rig = loadGltfAsset((project.parent_path() / "assets/operator.gltf").u8string());
+    const auto gesture = [&](const NodeAnimationFrame& sample) {
+        return samplePresentedAnimationPose(rig, sample).local.at(2).rotation;
+    };
+    require(gesture(preview) == gesture(first) && gesture(first) == gesture(repeated),
+            "Editor seek and both runtime entries must render the same gesture pose");
+    require(static_cast<bool>(editor.edit("preview.stop")), "Stop the production preview");
+    std::cout << "Cold save, seek and two vent entries share phase " << repeated.clipLayers[0].time
+              << "; companion clock " << first.clipLayers[1].time << " -> " << repeated.clipLayers[1].time << '\n';
 }
-int main(int argc,char** argv){if(argc!=2)return 2;try{
+}
+int main(int argc,char** argv){try{
+    if (argc == 3 && std::string(argv[1]) == "--layer-operator") {
+        checkOperatorLayerRestart(argv[2]);
+        return 0;
+    }
+    if(argc!=2)return 2;
     const auto root=std::filesystem::temp_directory_path()/("azure-animation-authoring-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::copy(argv[1],root,std::filesystem::copy_options::recursive);
     checkCrossfadeLoops(argv[1], root / "crossfade");

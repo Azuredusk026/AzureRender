@@ -1,0 +1,77 @@
+{
+  "level": "L1",
+  "window": 146,
+  "baseline": "afda3069153352e6be31587e4d72c799b5c6debc",
+  "configuration": "MSVC Release",
+  "managedRun": "20261203-181026-room146-layer-restart-l1-fac4eb",
+  "source": "src/runtime/AnimationStateMachine.cpp",
+  "sourceSHA256": "01232af56ef5e8c1b21399e6774b0b398e55a62699a95cb30918022f1d91f273",
+  "fixtureGenerator": "tools/prepare_layer_restart_fixture.py",
+  "fixtureGeneratorSHA256": "b82cc4a46747b0a6d4ed87ca09281ff5b8480bc92b8b543301c4b3093204529d",
+  "fixtureSHA256": {
+    "graph": "eafdfa707dfe461be62e4de0445b3a431f19f63384efadabfdb7f4c8097f6044",
+    "savedLevel": "38a15522716334d03581b1161ea1bd244083e407d8f4097d75f2a669def3b6a9"
+  },
+  "binariesSHA256": {
+    "stateMachineObject": "96f95acac208ecf3000de4172a8a44162d5975eee66918f398bb61c22b26f5bd",
+    "gameplayPresentation": "44d92e89dcc8b188cf2e113e969d500043a68a3c0eb7f56c2b3226ddf9f15510",
+    "animationAuthoring": "ce1a8d200dbba821e76f81081507912f0300cbf402e880f550ae0bcc96624e5b"
+  },
+  "dispatches": [
+    {
+      "id": 4064,
+      "seconds": 14.515,
+      "scope": "baseline build and expected mid-frame layer restart assertion failure",
+      "ninja": {
+        "objects": 1,
+        "links": 1
+      }
+    },
+    {
+      "id": 4065,
+      "seconds": 34.203,
+      "scope": "isolated state-machine object and the two directed test entries",
+      "ninja": {
+        "objects": 2,
+        "links": 2
+      }
+    }
+  ],
+  "totalDispatchSeconds": 48.718,
+  "ctest": {
+    "passed": 4,
+    "failed": 0,
+    "seconds": 7.86,
+    "cases": [
+      "AzureEngine.GameplayPresentation",
+      "AzureEngine.GameplayPresentation.RoomLayers",
+      "AzureEditor.AnimationAuthoring",
+      "AzureEditor.AnimationAuthoring.LayerRestart"
+    ]
+  },
+  "checks": {
+    "actualEntryAndSplitStep": true,
+    "queuedEntry": true,
+    "sameStateRepeatAndPause": true,
+    "invalidStateNamesAndDuplicatesRejected": true,
+    "operatorSaveReopenSeekAndPlay": true,
+    "ventOpensClosesAndReopens": true,
+    "equalGesturePoses": true,
+    "gesturePhaseSeconds": 0.016666666666666666,
+    "companionPhaseSeconds": [
+      0.2833333333333333,
+      2.4
+    ],
+    "legacyRoomBreathingSeconds": [
+      0.25,
+      0.5
+    ]
+  },
+  "protectedInputHashesUnchanged": 8,
+  "artifactBytes": {
+    "approved": 134217728,
+    "managedBeforeSeal": 30868541,
+    "temporaryPeakMeasured": null
+  },
+  "gpuPlayerReplay": "pending"
+}
