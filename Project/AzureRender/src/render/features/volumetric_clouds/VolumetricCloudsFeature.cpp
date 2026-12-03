@@ -120,7 +120,7 @@ void VolumetricCloudsFeature::declarePasses(RenderGraph& graph,const SceneGraphR
             internal::multiply(previous_.vp,toPreviousCloud),previous_.temporal[3]>.5F});
     }
     board.publish(cloudNoiseVolumes,CloudNoiseVolumes{fields.shape,fields.detail,fields.weather});
-    board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters});
+    board.publish(medium,fields);board.publish(cloudGroundShadow,CloudShadowBinding{shadow,settings_.shadowSpanMeters,settings_.baseAltitudeMeters,lighting.direction});
 }
 void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const FeatureImageBinding& shadow){
     const unsigned slot=context.currentFrame;

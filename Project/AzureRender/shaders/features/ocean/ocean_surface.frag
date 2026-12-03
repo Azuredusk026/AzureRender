@@ -152,9 +152,9 @@ void main(){
     R.y=max(.006,R.y);R=normalize(R);
     vec3 clearSky=p.sun.w>.5?texture(skyView,skyUV(R)).rgb:mix(vec3(.14,.24,.34),vec3(.07,.18,.37),R.y);
     vec3 cloudPoint=position+R*(max(1.,water.cloud.x-position.y)/R.y);
-    float cloud=1.-cloudVisibility(cloudPoint.xz-L.xz/max(.12,L.y)*water.cloud.x);
+    float cloud=1.-cloudVisibility(cloudPoint.xz-water.cloudProjection.yz);
     vec3 sky=mix(clearSky,vec3(.28,.32,.38),cloud*.62);
-    if(water.history.x>.5){
+    if(water.cloudProjection.x>.5){
         vec4 clip=water.cloudVP*vec4(cloudPoint,1.);
         vec2 uv=clip.xy/max(.001,clip.w)*.5+.5;
         float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));

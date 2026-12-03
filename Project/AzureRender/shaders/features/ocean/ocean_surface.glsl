@@ -2,7 +2,7 @@
 layout(std430,binding=4) readonly buffer SurfaceData {
     mat4 invViewProjection;
     GerstnerWave waves[6];
-    vec4 optics,tint,scattering,subsurface,fog,cloud,lengths,wind,history;
+    vec4 optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection; // history flag, then ground-to-cloud XZ offset in metres
     mat4 cloudVP;
     vec2 planetRadiusAndHeight;
 } water;

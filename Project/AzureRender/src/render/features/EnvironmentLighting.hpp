@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include "extensions/IExecutableRenderFeature.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
 #include "render/features/FeatureGpuResources.hpp"
@@ -17,6 +18,16 @@ struct CloudReflection {
     bool usedAtmosphere{};
 };
 inline constexpr RenderGraphKey<CloudReflection> cloudReflection{"environment.cloud-reflection"};
-struct CloudShadowBinding : FeatureImageBinding { float spanMeters,heightMeters; };
+struct CloudShadowBinding : FeatureImageBinding {
+    float spanMeters,heightMeters;
+    internal::Vector3 sunDirection;
+
+    std::array<float,2> groundToCloudOffsetXZ() const noexcept {
+        // Apply the normalized vertical floor to the same ray used to generate the shadow.
+        const float vertical=std::max(sunDirection[1],.12F*internal::vectorLength(sunDirection));
+        if(vertical<=0.F) return {};
+        return {sunDirection[0]/vertical*heightMeters,sunDirection[2]/vertical*heightMeters};
+    }
+};
 inline constexpr RenderGraphKey<CloudShadowBinding> cloudGroundShadow{"environment.cloud-shadow"};
 }

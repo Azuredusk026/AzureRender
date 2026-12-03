@@ -382,6 +382,7 @@ SampleRecording captureView(const RenderContext& context, RenderViewService::Fac
 class CloudReflectionProbe final : public IExecutableRenderFeature {
 public:
     std::optional<internal::Matrix4> reflection;
+    CloudShadowBinding shadow{};
     internal::Matrix4 currentVP{};
 
     std::string_view name() const noexcept override { return "test.cloud-reflection"; }
@@ -391,10 +392,23 @@ public:
     void declarePasses(RenderGraph&, const SceneGraphResources&, const RenderContext&,
                        RenderGraphBlackboard& board) override {
         currentVP = board.require(RenderGraphKey<FeatureViewMatrices>{"view.projection-matrices"}).viewProjection;
+        shadow = board.require(cloudGroundShadow);
         const auto* field = board.find(cloudReflection);
         reflection = field ? std::optional{field->currentWorldToPriorClip} : std::nullopt;
     }
 };
+
+void checkShadowProjection(const CloudShadowBinding& shadow,const internal::Vector3& source) {
+    require(shadow.sunDirection==source,"Cloud shadow lookup and generation must share the light direction");
+    const auto offset=shadow.groundToCloudOffsetXZ();
+    const double length=std::hypot(double(source[0]),double(source[1]),double(source[2]));
+    const double distance=shadow.heightMeters/std::max(.12,double(source[1])/length);
+    for(int axis : {0,1}){
+        const double projected=distance*source[axis*2]/length;
+        const double errorTexels=std::abs(projected-offset[axis])*128./shadow.spanMeters;
+        require(errorTexels<=.01,"Back-projected shadow UV misses the generating ray by over 0.01 texel");
+    }
+}
 
 void checkCloudProjection(const internal::Matrix4& published, const internal::Matrix4& previous,
                           const VolumetricCloudComponent& clouds, double dt) {
@@ -467,6 +481,7 @@ void cloudReflectionLighting(const RenderContext& context) {
             return !use.write && graph.resources().at(use.resource).name=="clouds.prior-color";
         });
         require(readsPrior==expected,reason);
+        checkShadowProjection(probe->shadow,atmosphere.enabled?atmosphere.sunDirection:fallback.direction);
         if(expected){
             require(probe->reflection.has_value(),"Cloud reflection transform is missing");
             checkCloudProjection(*probe->reflection,previousVP,clouds,dt);
@@ -499,6 +514,10 @@ void cloudReflectionLighting(const RenderContext& context) {
     clouds.windSpeedMetersPerSecond=0.F;
     checkFrame(false,"Wind speed change must invalidate old clouds");
     checkFrame(true,"Still clouds must retain the previous camera projection",1./15.);
+    atmosphere.sunDirection={.0899F,.291F,-.9525F};
+    checkFrame(false,"Authored sun changes cloud lighting");
+    atmosphere.sunDirection={.8F,.04F,-.55F};
+    checkFrame(false,"Low sun changes cloud lighting");
     views.release(handle);
     views.complete(serial);
     const auto allocated=context.allocator->statistics();
