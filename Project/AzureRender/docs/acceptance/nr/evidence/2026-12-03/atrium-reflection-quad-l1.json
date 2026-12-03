@@ -1,0 +1,143 @@
+{
+  "window": 73,
+  "base": "093943f4a71c54307219803b9936fb09776d0279",
+  "level": "L1",
+  "decision": "Retain the four independent reads. The candidate preserved the tested attachments and did not improve the isolated draw median.",
+  "batch": {
+    "id": 3921,
+    "seconds": 46.875,
+    "approvedBytes": 33554432,
+    "path": "build/runs/20261203-093456-atrium-quad-reflection-l1-ac9192",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU"
+  },
+  "productionInputs": {
+    "batch": 3896,
+    "drawExtent": [
+      1920,
+      1080
+    ],
+    "computedReflectionExtent": [
+      960,
+      540
+    ],
+    "computedMaterialViewSelections": 304352,
+    "publicMirrorFloorSha256": "ee538f281846a09d00795bcfeed28b646dd19d14919196772bb6b7fb68c71d6d"
+  },
+  "profiles": {
+    "mesh_object_bindless_clipmap_field_early.frag.spv": {
+      "reference": "bdf109112f9da5be95ac7431adbbdec4fe8e3a29058c4c95a0ef869306f82f30",
+      "candidate": "9d33849b13190e571aa55ab587e811cbc1b9bc1cc7d0f53e03240ff88643ec0a",
+      "staticSharedReadSites": 3
+    },
+    "mesh_object_bindless_clipmap_field_early_lighting.frag.spv": {
+      "reference": "e09872987b8cfb9992c106627c4a51230c22b21aa170fa42589c2801d225dd4e",
+      "candidate": "3345b508148cf6479e17a8a8b2e46b63aa42fa1256f7373ecc6180a9abfafa2e",
+      "staticSharedReadSites": 3
+    }
+  },
+  "mechanism": "Complete live aligned quad with in-bounds 3x3 footprint: each lane loads one corner and one edge; lane zero also loads center. Quad exchanges reconstruct each lane’s original four taps before the original mix. Ballot, quad control and reconvergence required.",
+  "raster": {
+    "extent": [
+      32,
+      32
+    ],
+    "color": "RGBA32F",
+    "depth": "D32_SFLOAT",
+    "comparison": "All attachment bytes, including clear pixels. Input radiance is spatially varying finite synthetic HDR. The public case uses the fixture floor geometry, index order and camera projection.",
+    "cases": [
+      {
+        "input": "aligned",
+        "fastQuads": 196,
+        "referenceLoads": 4096,
+        "candidateLoads": 2724,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "cdffebc1fd7b71189d5be10809551e71309d0f301468f7c1782fba4ebae4e633"
+      },
+      {
+        "input": "divergent demand",
+        "fastQuads": 78,
+        "referenceLoads": 3276,
+        "candidateLoads": 2730,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "0f4e6fe754a99033fbdb45609d8a9963b5bbd0e88231aabd56e73dbfb8b5f1b5"
+      },
+      {
+        "input": "odd destination width",
+        "fastQuads": 0,
+        "referenceLoads": 4096,
+        "candidateLoads": 4096,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "14bc2ddbf1db3ee159f87c763748b85f577740a5573fe254c37b640de949336a"
+      },
+      {
+        "input": "shifted footprint",
+        "fastQuads": 0,
+        "referenceLoads": 4096,
+        "candidateLoads": 4096,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "9357e25df21caebe126e0f2555852ca50bc1a78761557925262ab5f05f3c58f6"
+      },
+      {
+        "input": "ineligible material",
+        "fastQuads": 0,
+        "referenceLoads": 4096,
+        "candidateLoads": 4096,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "cdffebc1fd7b71189d5be10809551e71309d0f301468f7c1782fba4ebae4e633"
+      },
+      {
+        "input": "public mirror floor silhouette",
+        "fastQuads": 114,
+        "referenceLoads": 2600,
+        "candidateLoads": 1802,
+        "rgba32fMismatchedPixels": 0,
+        "d32Mismatch": false,
+        "colorSha256": "ebc56ad3967056ce1fdd4fbf87f0c8cae0017ed313a970095c41ce5e30daae96"
+      }
+    ]
+  },
+  "localGpuTiming": {
+    "extent": [
+      1920,
+      1080
+    ],
+    "input": [
+      960,
+      540
+    ],
+    "color": "RGBA32F",
+    "warmupDraws": 4,
+    "measuredSequence": "ABBA ABBA ABBA",
+    "referenceMs": [
+      0.193888,
+      0.19056,
+      0.19264,
+      0.19088,
+      0.196064,
+      0.193856
+    ],
+    "candidateMs": [
+      0.197952,
+      0.1952,
+      0.198944,
+      0.195488,
+      0.200544,
+      0.19264
+    ],
+    "medianReferenceMs": 0.193248,
+    "medianCandidateMs": 0.19672,
+    "medianDifferenceMs": 0.003472,
+    "scope": "Same-device fullscreen Vulkan render pass with color and depth, uninstrumented fragment variants, GPU timestamps outside the render pass. No Player scene or snapshot timing."
+  },
+  "sourceHashes": {
+    "mesh.frag": "b21efa09c2bccedc435dc1cda4da3903fa63b163e5692fe32681a7a0f6588026",
+    "quad.glsl": "0dff9663fdb63f5edd0d45b80aa9fd7957ff14d0b3240354e3ea5aedfb853611",
+    "work.py": "6b41a09a939722e4425b85be664a9d904bcdbc29547b7e4b86e19c45cbbd437d",
+    "bench.log": "abcac85dc9ad51812babca2b0ef499db2a5e3bc7df003c2180afd565f3d685f5"
+  }
+}
