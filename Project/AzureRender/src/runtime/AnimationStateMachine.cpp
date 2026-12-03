@@ -30,6 +30,16 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             layer->weight = row.value("weight", 1.F);
             layer->rate = row.value("rate", 1.0);
             layer->loop = row.value("loop", true);
+            const auto blendMode = row.value("blendMode", std::string("override"));
+            if (blendMode == "additive") layer->blendMode = AnimationClipLayerBlend::Additive;
+            else if (blendMode != "override") throw std::invalid_argument("Unknown animation clip layer blend mode");
+            if (row.contains("referenceSeconds")) {
+                if (layer->blendMode != AnimationClipLayerBlend::Additive)
+                    throw std::invalid_argument("A reference time requires an additive animation clip layer");
+                layer->referenceSeconds = row.at("referenceSeconds").get<float>();
+                if (!std::isfinite(layer->referenceSeconds) || layer->referenceSeconds < 0)
+                    throw std::invalid_argument("Invalid additive animation clip layer reference time");
+            }
             if (layer->id.empty() || !ids.insert(layer->id).second || !clip.is_number_integer() ||
                 clip.get<std::int64_t>() < 0 || clip.get<std::uint64_t>() > UINT32_MAX ||
                 !std::isfinite(layer->weight) || layer->weight < 0 || layer->weight > 1 ||

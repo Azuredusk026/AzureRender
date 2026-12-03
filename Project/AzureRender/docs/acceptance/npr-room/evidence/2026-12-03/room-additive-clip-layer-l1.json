@@ -1,0 +1,29 @@
+{
+  "level": "L1",
+  "window": 90,
+  "baseline": "2035d3d794a0c1a425efc518133aaf248e9cf509",
+  "configuration": "Release",
+  "managedRun": "20261203-111327-room-additive-clip-layer-l1-47ffb7",
+  "plannedArtifactBytes": 268435456,
+  "batches": {
+    "initialCompile": {"id": 3958, "seconds": 49.203, "failure": "Shared quaternion helper needed namespace qualification in ExpressionPose."},
+    "incrementalVerification": {"id": 3959, "seconds": 93.015, "status": "passed"}
+  },
+  "ctestPassed": ["AzureRender.AnimationPose", "AzureEngine.GameplayPresentation", "AzureRender.ExpressionPose"],
+  "ctestSeconds": 9.51,
+  "editorObjectsCompiled": ["AnimationPreviewService.cpp", "EditorProjectEditing.cpp"],
+  "pathTracingObjectCompiled": "TraceScene.cpp",
+  "project": "examples/npr-room/project.azureproject",
+  "projectCoverage": {
+    "entry": "Standard Room level loading, installed animator and CPU pose sampling",
+    "baseStates": ["idle", "reach-window", "draw-window-shut"],
+    "overlayOrder": ["left-arm-motion", "breathing"],
+    "additiveBones": ["hips/spine", "hips/spine/head"],
+    "additiveClockSeconds": [0.25, 0.375, 0.5]
+  },
+  "fixtureCoverage": ["local translation and scale offsets", "reference-relative quaternion composition", "unchanged unmasked sibling", "zero weight", "fixed reference at a looping clip endpoint", "invalid reference and mode", "existing default override behavior"],
+  "graphSHA256": "cf734c80e27ab9b0f593cbc9e0f1b6bf8ace80f806826b99ba373ef9cd1f2383",
+  "modelSHA256": "55e376f6180ce5f35481681af2aec1287333ae1832d871f879b94fdf20db6e15",
+  "runtimeProbeSHA256": "d7e2d3ff3aeb33fa6c78347c1cd5290b71dd5c3296ea1742724d5db5c8ae8f29",
+  "pendingL2": ["native Player and Editor visual sampling", "controlled multipart character mount", "remaining authored layer bindings"]
+}

@@ -20,6 +20,14 @@
       "rate": 0.75,
       "loop": true,
       "bones": ["hips/spine/left-arm", "hips/spine/left-arm/left-forearm"]
+    },
+    {
+      "id": "breathing",
+      "clip": 4,
+      "weight": 0.5,
+      "blendMode": "additive",
+      "referenceSeconds": 0,
+      "bones": ["hips/spine", "hips/spine/head"]
     }
   ]
 }

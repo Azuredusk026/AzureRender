@@ -27,6 +27,8 @@ void checkLayeredGraph() {
     check(machine.time() == 0 && machine.clipLayers().at(0).time == .75 &&
           !machine.clipLayers()[0].layer->loop,
           "The independent clip clock continues across a base fade and base-rate pause");
+    check(machine.clipLayers()[0].layer->blendMode == AnimationClipLayerBlend::Override,
+          "Existing named layers use override blending by default");
     machine.advance(0);
     check(machine.clipLayers()[0].time == .75, "Clock stays still while presentation time is paused");
     auto duplicate = layeredGraph;
@@ -41,6 +43,28 @@ void checkLayeredGraph() {
     try { static_cast<void>(AnimationStateMachine::parse(duplicate)); }
     catch (const std::invalid_argument&) { rejected = true; }
     check(rejected, "Older graph schemas must reject clip layer declarations");
+
+    auto additive = layeredGraph;
+    auto& layer = additive["clipLayers"][0];
+    layer["blendMode"] = "additive";
+    layer["referenceSeconds"] = .25;
+    const auto parsed = AnimationStateMachine::parse(additive);
+    check(parsed.clipLayers()[0].layer->blendMode == AnimationClipLayerBlend::Additive &&
+          parsed.clipLayers()[0].layer->referenceSeconds == .25F,
+          "The named additive layer keeps its authored clip reference");
+    const auto mustReject = [&](const char* reason) {
+        bool invalid = false;
+        try { static_cast<void>(AnimationStateMachine::parse(additive)); }
+        catch (const std::invalid_argument&) { invalid = true; }
+        check(invalid, reason);
+    };
+    layer["referenceSeconds"] = -.25;
+    mustReject("Reference times must be nonnegative");
+    layer["referenceSeconds"] = .25;
+    layer["blendMode"] = "override";
+    mustReject("A reference frame requires additive blending");
+    layer["blendMode"] = "unknown";
+    mustReject("Unknown blend modes must fail graph validation");
 }
 
 void checkRoomLayer(const char* projectFile) {
@@ -65,22 +89,37 @@ void checkRoomLayer(const char* projectFile) {
         return *found;
     };
     const auto& first = current();
-    const auto firstTime = first.clipLayers.at(0).time;
-    check(first.clipLayers.size() == 1 && first.clip == 0, "Room starts with the base and a single named overlay");
-    const auto model = loadGltfAsset(assets.resolveReference(
-        "engine:/assets_public/resource_validation/game/assets/character.gltf").u8string());
-    const auto base = sampleAnimationPose(model, first.clip, static_cast<float>(first.time), first.loop);
-    const auto pose = samplePresentedAnimationPose(model, first);
-    check(pose.local[1].translation == base.local[1].translation && pose.local[7].rotation == base.local[7].rotation,
-          "Room mask preserves the hips and the opposite arm");
-    check(pose.local[4].rotation != base.local[4].rotation, "Room overlay must affect the selected arm");
-    runtime.world().tryGet<game::Animator>(runtime.entity(actor))->state = "walk";
+    check(first.clipLayers.size() == 2 && first.clip == 0, "Room starts with the base and two named overlays");
+    const auto firstTime = first.clipLayers[1].time;
+    const auto resource = std::find_if(room.scene.resources.begin(), room.scene.resources.end(),
+                                       [&](const auto& item) { return item.id == actor; });
+    check(resource != room.scene.resources.end(), "Room layer checks use the actual level model");
+    const auto model = loadGltfAsset(resource->path.u8string());
+    const auto atPose = [&](const NodeAnimationFrame& sample) {
+        const auto base = sampleAnimationPose(model, sample.clip, static_cast<float>(sample.time), sample.loop);
+        const auto pose = samplePresentedAnimationPose(model, sample);
+        check(pose.local[1].translation == base.local[1].translation && pose.local[7].rotation == base.local[7].rotation,
+              "Room overlays preserve the hips and the gesturing arm's local rotation");
+        check(pose.local[4].rotation != base.local[4].rotation, "Room override layer affects the selected arm");
+        check(sample.clipLayers[1].layer->blendMode == AnimationClipLayerBlend::Additive &&
+              pose.local[2].rotation != base.local[2].rotation && pose.local[3].rotation != base.local[3].rotation,
+              "Room adds breathing on the chest and head while the base gesture is sampled");
+    };
+    atPose(first);
+    auto& animator = *runtime.world().tryGet<game::Animator>(runtime.entity(actor));
+    animator.state = "reach-window";
     presentation.update(.125);
-    const auto& next = current();
-    check(next.clip == 1 && next.clipLayers.at(0).time > firstTime,
-          "Room's standard animator switches the base without restarting its overlay");
-    std::cout << "Official Room layer: " << next.clipLayers[0].layer->id
-              << " has independent times " << firstTime << " -> " << next.clipLayers[0].time << '\n';
+    check(current().clip == 2 && current().clipLayers[1].time == firstTime + .125,
+          "Room opening continues the additive layer clock");
+    atPose(current());
+    animator.state = "draw-window-shut";
+    presentation.update(.125);
+    check(current().clip == 3 && current().clipLayers[1].time == firstTime + .25,
+          "Room closing continues the additive layer clock");
+    atPose(current());
+    std::cout << "Official Room additive layer: " << current().clipLayers[1].layer->id
+              << " continues through both window gestures, " << firstTime << " -> "
+              << current().clipLayers[1].time << '\n';
 }
 
 void checkReversibleClock() {

@@ -1,5 +1,6 @@
 #include "GltfLoader.hpp"
 #include "animation/MaskedAnimation.hpp"
+#include "animation/QuaternionMath.hpp"
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
@@ -3490,10 +3491,10 @@ const AssetAnimation& PreparedAssetAnimations::animation(const LoadedAsset& asse
     if(index>=animations_.size())throw std::runtime_error("Animation index is out of range");
     return animations_[index];
 }
-AssetPose sampleAnimationPose(const LoadedAsset& asset, std::size_t animationIndex, float time, bool loop, const PreparedAssetAnimations* prepared) {
+AssetPose sampleLocalAnimationPose(const LoadedAsset& asset, std::size_t animationIndex, float time, bool loop,
+                                 const PreparedAssetAnimations* prepared) {
     if (!prepared && animationIndex >= asset.animations.size()) throw std::runtime_error("Animation index is out of range");
     if (!std::isfinite(time)) throw std::invalid_argument("Animation time must be finite");
-    // Channels consume local input; the completed sample resolves its hierarchy.
     auto pose = localBindPose(asset);
     const auto& animation = prepared ? prepared->animation(asset,animationIndex) : asset.animations[animationIndex];
     const float duration = animation.endTime - animation.startTime;
@@ -3519,6 +3520,11 @@ AssetPose sampleAnimationPose(const LoadedAsset& asset, std::size_t animationInd
         else if (channel.path == AssetAnimationPath::Translation) std::copy_n(value.begin(), 3, node.translation.begin());
         else std::copy_n(value.begin(), 3, node.scale.begin());
     }
+    return pose;
+}
+AssetPose sampleAnimationPose(const LoadedAsset& asset, std::size_t animationIndex, float time, bool loop,
+                              const PreparedAssetAnimations* prepared) {
+    auto pose = sampleLocalAnimationPose(asset, animationIndex, time, loop, prepared);
     resolvePose(asset, pose);
     return pose;
 }
@@ -3564,6 +3570,12 @@ void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<A
         const auto& layer = *frame.layer;
         if (layer.clip >= asset.animations.size())
             throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
+        if (layer.blendMode == AnimationClipLayerBlend::Additive) {
+            const auto& clip = asset.animations[layer.clip];
+            if (!std::isfinite(layer.referenceSeconds) || layer.referenceSeconds < 0 ||
+                layer.referenceSeconds > clip.endTime - clip.startTime)
+                throw std::invalid_argument("Additive animation reference is outside the clip: " + layer.id);
+        }
         for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
     }
 }
@@ -3576,16 +3588,26 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
     for (const auto& frame : frames) {
         if (!active(frame)) continue;
         const auto& layer = *frame.layer;
-        const auto source = sampleAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
+        const auto source = sampleLocalAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
+        std::optional<AssetPose> reference;
+        if (layer.blendMode == AnimationClipLayerBlend::Additive)
+            reference = sampleLocalAnimationPose(asset, layer.clip, layer.referenceSeconds, false, prepared);
         for (const auto& path : layer.bones) {
             const auto index = maskedBone(asset, paths, path);
             auto& node = pose.local.at(index);
             const auto& sample = source.local[index];
+            const auto& origin = reference ? reference->local[index] : node;
             for (std::size_t axis = 0; axis < node.translation.size(); ++axis) {
-                node.translation[axis] += (sample.translation[axis] - node.translation[axis]) * layer.weight;
-                node.scale[axis] += (sample.scale[axis] - node.scale[axis]) * layer.weight;
+                node.translation[axis] += (sample.translation[axis] - origin.translation[axis]) * layer.weight;
+                node.scale[axis] += (sample.scale[axis] - origin.scale[axis]) * layer.weight;
             }
-            node.rotation = slerp(node.rotation, sample.rotation, layer.weight);
+            if (reference) {
+                constexpr std::array<float, 4> identity{0, 0, 0, 1};
+                const auto delta = quaternionProduct(quaternionConjugate(origin.rotation), sample.rotation);
+                node.rotation = normalizeQuaternion(quaternionProduct(node.rotation, slerp(identity, delta, layer.weight)));
+            } else {
+                node.rotation = slerp(node.rotation, sample.rotation, layer.weight);
+            }
         }
     }
     resolveAssetPose(asset, pose);

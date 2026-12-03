@@ -511,7 +511,7 @@ private:
     std::vector<AssetAnimation> animations_;
     std::vector<std::vector<std::optional<PreparedAnimationCurve>>> curves_;
     const AssetAnimation& animation(const LoadedAsset& asset,std::size_t index) const;
-    friend AssetPose sampleAnimationPose(const LoadedAsset&,std::size_t,float,bool,const PreparedAssetAnimations*);
+    friend AssetPose sampleLocalAnimationPose(const LoadedAsset&,std::size_t,float,bool,const PreparedAssetAnimations*);
     friend AssetPose sampleAnimationBlend(const LoadedAsset&,const std::vector<azurerender::AnimationClipSample>&,const PreparedAssetAnimations*);
 };
 [[nodiscard]] AssetPose bindAnimationPose(const LoadedAsset& asset);

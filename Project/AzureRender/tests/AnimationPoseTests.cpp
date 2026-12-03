@@ -110,6 +110,67 @@ void checkMaskedClipPose() {
     check(rejected, "The model binding must reject a missing bone even when the layer is disabled");
 }
 
+void checkAdditiveClipPose() {
+    using namespace azurerender;
+    auto model = loadEmbeddedGltfAsset(rigidFixture(), true);
+    model.nodes[0].name = "root";
+    model.nodes[1].name = "arm";
+    model.nodes[2].name = "sibling";
+    auto& clip = model.animations.front();
+    constexpr auto halfTurn = .707106781F;
+    AssetAnimationSampler rotation;
+    rotation.inputTimes = {0, 2};
+    rotation.outputValues = {{halfTurn, 0, 0, halfTurn}, {.5F, .5F, .5F, .5F}};
+    clip.channels.push_back({static_cast<std::uint32_t>(clip.samplers.size()), 0, AssetAnimationPath::Rotation});
+    clip.samplers.push_back(std::move(rotation));
+    const PreparedAssetAnimations prepared(model);
+
+    auto base = bindAnimationPose(model);
+    base.local[0].translation[0] = 6;
+    base.local[0].rotation = {0, 0, halfTurn, halfTurn};
+    base.local[1].scale = {2, 2, 2};
+    resolveAssetPose(model, base);
+    auto layer = std::make_shared<AnimationClipLayer>();
+    layer->id = "additive-study";
+    layer->bones = {"root", "root/arm"};
+    layer->blendMode = AnimationClipLayerBlend::Additive;
+    layer->referenceSeconds = 1;
+    layer->weight = .5F;
+    layer->loop = false;
+    const std::vector<AnimationClipLayerFrame> layers{{layer, 2}};
+    validateMaskedAnimationLayers(model, layers);
+    auto pose = base;
+    applyMaskedAnimationLayers(model, pose, layers, &prepared);
+    const auto near = [](float actual, float expected) { return std::abs(actual - expected) < 1e-5F; };
+    check(near(pose.local[0].translation[0], 6.5F) && near(pose.local[1].scale[0], 1.5F),
+          "An additive mask applies weighted translation and scale offsets to the existing pose");
+    constexpr auto sinHalfDelta = .195090322F;
+    constexpr auto cosHalfDelta = .980785280F;
+    const auto& q = pose.local[0].rotation;
+    check(near(q[0], -halfTurn * sinHalfDelta) && near(q[1], halfTurn * sinHalfDelta) &&
+          near(q[2], halfTurn * cosHalfDelta) && near(q[3], halfTurn * cosHalfDelta),
+          "The weighted reference-relative rotation is composed in the base pose's local space");
+    check(pose.nodeWorldMatrices[2] == base.nodeWorldMatrices[2] &&
+          pose.nodeWorldMatrices[1] != base.nodeWorldMatrices[1],
+          "Additive masks preserve an unmasked sibling and resolve affected descendants");
+
+    layer->referenceSeconds = 2;
+    layer->loop = true;
+    validateMaskedAnimationLayers(model, layers);
+    pose = base;
+    applyMaskedAnimationLayers(model, pose, layers, &prepared);
+    check(near(pose.local[0].translation[0], 5), "The additive reference stays fixed at the end of a looping clip");
+    layer->weight = 0;
+    pose = base;
+    applyMaskedAnimationLayers(model, pose, layers, &prepared);
+    check(pose.nodeWorldMatrices == base.nodeWorldMatrices, "A disabled additive layer preserves the pose exactly");
+    layer->referenceSeconds = 2.01F;
+    bool rejected = false;
+    try { validateMaskedAnimationLayers(model, layers); }
+    catch (const std::invalid_argument&) { rejected = true; }
+    check(rejected, "An additive reference outside the clip must fail model binding");
+}
+
 int main(int argc, char** argv) {
     try {
         if (argc == 5 && std::string(argv[1]) == "--sample") {
@@ -120,6 +181,7 @@ int main(int argc, char** argv) {
         using namespace azurerender;
         using namespace azurerender::internal;
         checkMaskedClipPose();
+        checkAdditiveClipPose();
         FootPlantState foot;
         const auto lock = advanceFootPlant(foot, {0, .15F, 0}, Vector3{0, .15F, 0}, .85F, true, .016);
         check(lock && lock->weight == 1 && foot.planted, "Support acquires a world-space anchor");

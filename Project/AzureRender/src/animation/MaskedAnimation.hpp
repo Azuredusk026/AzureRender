@@ -11,6 +11,8 @@ class PreparedAssetAnimations;
 
 namespace azurerender {
 
+enum class AnimationClipLayerBlend : std::uint8_t { Override, Additive };
+
 struct AnimationClipLayer {
     std::string id;
     std::vector<std::string> bones;
@@ -18,6 +20,8 @@ struct AnimationClipLayer {
     float weight = 1;
     double rate = 1;
     bool loop = true;
+    AnimationClipLayerBlend blendMode = AnimationClipLayerBlend::Override;
+    float referenceSeconds = 0;
 };
 
 struct AnimationClipLayerFrame {

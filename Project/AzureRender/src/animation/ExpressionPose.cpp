@@ -1,5 +1,6 @@
 #include "animation/ExpressionPose.hpp"
 #include "animation/MaskedAnimation.hpp"
+#include "animation/QuaternionMath.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -78,15 +79,7 @@ void validate(const ExpressionPose& value){
         }
     }
 }
-std::array<float,4> multiply(const std::array<float,4>& a,const std::array<float,4>& b){return {
-    a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
-    a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]};}
-
 using Rotation = std::array<float,4>;
-
-Rotation conjugate(Rotation q) {
-    return {-q[0], -q[1], -q[2], q[3]};
-}
 
 Rotation normalized(Rotation q) {
     const auto length = std::sqrt(std::inner_product(q.begin(), q.end(), q.begin(), 0.F));
@@ -101,11 +94,11 @@ float project(const Rotation& q, const std::array<float,3>& axis) {
 }
 
 Rotation applyHumanoidOffset(const Rotation& current, const ExpressionHumanoidRotation& joint, float weight) {
-    const auto relative = multiply(conjugate(joint.zero), current);
+    const auto relative = azurerender::quaternionProduct(azurerender::quaternionConjugate(joint.zero), current);
     const auto& twistAxis = joint.axes[2];
     const auto axial = project(relative, twistAxis);
     auto twist = normalized({axial*twistAxis[0], axial*twistAxis[1], axial*twistAxis[2], relative[3]});
-    const auto swing = multiply(relative, conjugate(twist));
+    const auto swing = azurerender::quaternionProduct(relative, azurerender::quaternionConjugate(twist));
     if (twist[3] < 0.F)
         for (auto& value : twist) value = -value;
 
@@ -130,7 +123,7 @@ Rotation applyHumanoidOffset(const Rotation& current, const ExpressionHumanoidRo
     const auto halfTwist = .5F * angles[2];
     const auto sine = std::sin(halfTwist);
     const Rotation rotatedTwist{sine*twistAxis[0], sine*twistAxis[1], sine*twistAxis[2], std::cos(halfTwist)};
-    return normalized(multiply(joint.zero, multiply(rotatedSwing, rotatedTwist)));
+    return normalized(azurerender::quaternionProduct(joint.zero, azurerender::quaternionProduct(rotatedSwing, rotatedTwist)));
 }
 
 }
@@ -247,7 +240,7 @@ AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,con
             } else {
                 delta = {0,0,0,1};
             }
-            local.rotation = multiply(local.rotation, delta);
+            local.rotation = azurerender::quaternionProduct(local.rotation, delta);
         }
     };
     applyBones(preset.bones, weight);
