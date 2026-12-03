@@ -1,0 +1,272 @@
+{
+  "window": 74,
+  "sourceBase": "aa4f6a7db7030dc405b4b7bb8c3a1052a5e953d7",
+  "level": "L2",
+  "batch": {
+    "id": 3922,
+    "seconds": 155.406,
+    "dispatchState": "succeeded"
+  },
+  "run": "build/runs/20261203-094030-controls-west-height-l2-9a1e66",
+  "evidence": "build/maintenance/evidence/20261203-094030-controls-west-height-l2-9a1e66-e0f645bdaa81b46d.zip",
+  "evidenceSHA256": "3456f6ba292dcb399652ad93f0143a7e12b66d3e2cc8739451f9858c881a746b",
+  "secondCases": {
+    "jointPlayer": 3896,
+    "nativeTreadProbe": [
+      3908,
+      3909
+    ]
+  },
+  "viewport": [
+    960,
+    540
+  ],
+  "fixedHz": 60,
+  "originalInputs": {
+    "source": "7ce463da49babe94853d931b7989f60ce9698ccb667653db541b2cb5f91b1ba0",
+    "candidate": "335649ab27377f2c21d5ecdf36fed920a1aa2822c7ed230eb55fa0c2c1486a7a",
+    "schemaVersion": 1,
+    "actions": 87,
+    "changed": {
+      "lateral": 12,
+      "cameraHorizontal": 60
+    },
+    "lastTimestamp": 1607,
+    "orderUnchanged": true,
+    "reflectionReversible": true
+  },
+  "identities": {
+    "player": "7de02cd08d39ff0a66b1e3ebd31e4ece048a1119684c50c10575f94068b918b5",
+    "runtime": "dbb7630a99de2f24efb59fa8e1302632e6f67a0b5513af29d9f5e28f924c3488",
+    "inputs": {
+      "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+      "level": "2ebfad6eff19cd4e9bf54a61311bbcbdcdf444ed0686afc62d5230327a93896e",
+      "atlas": "9143d47429a20fbc9b545745ff18b8d2f4f940206d602b7075d89192aef58898",
+      "graph": "2cdd219f6271621fcb3439e740e592f85a46dd8acf5daadf8fe5a9cb9f64370c",
+      "route": "335649ab27377f2c21d5ecdf36fed920a1aa2822c7ed230eb55fa0c2c1486a7a"
+    },
+    "projectInput": "build\\runs\\20261202-220325-atrium-planted-ankle-turn-c07507\\project\\playable.azureproject",
+    "trackedProjectFiles": 2487,
+    "cacheFiles": 829,
+    "cacheBytes": 2800752124,
+    "keyframe": 930,
+    "imageSHA256": "f3974acba24df7d124516a4f2c3b8a86ed30d929a5631dd4817de62d036bc450"
+  },
+  "storage": {
+    "reservedBytes": 268435456,
+    "runOwnedBytes": 15859576,
+    "matchingBytes": 2796967693,
+    "rebuildBudget": 176850,
+    "initialCacheFiles": 297,
+    "restoredByLink": 531,
+    "independentCacheBytesAtEndOfReplay": 176850,
+    "originalCacheMetadataUnchanged": true,
+    "unexpectedCachePaths": []
+  },
+  "result": {
+    "candidateAccepted": false,
+    "reachedWestNativeTreads": false,
+    "firstReferenceMirroredHorizontalDifferenceOverOneCmFrame": 214,
+    "westLowProbeXZ": [
+      -17.625,
+      11.72
+    ],
+    "distanceToWestLowProbeAt930M": 3.016596723861179,
+    "positionConstantFrom822Through991": true,
+    "productionCameraGatePassed": false,
+    "originalHeightGatesPassed": false,
+    "rightStepGateEvaluated": false,
+    "measuredFeetGatePassed": false,
+    "equivalentSupportPhases": false,
+    "zeroBuffersAndImagesOnUnload": true
+  },
+  "keyPositions": {
+    "672": [
+      -15.107223510742188,
+      0.21855413913726807,
+      10.058477401733398
+    ],
+    "777": [
+      -14.911235809326172,
+      0.34643030166625977,
+      10.047911643981934
+    ],
+    "821": [
+      -15.107223510742188,
+      0.21855425834655762,
+      10.058477401733398
+    ],
+    "822": [
+      -15.107223510742188,
+      0.21855425834655762,
+      10.058477401733398
+    ],
+    "930": [
+      -15.107223510742188,
+      0.21855425834655762,
+      10.058477401733398
+    ],
+    "1083": [
+      -12.920255661010742,
+      1.0330920219421387,
+      10.012335777282715
+    ],
+    "1194": [
+      -7.611915588378906,
+      1.6355468034744263,
+      9.837754249572754
+    ],
+    "1640": [
+      3.8291943073272705,
+      1.0811060667037964,
+      8.54487419128418
+    ]
+  },
+  "motion": {
+    "frames": 1640,
+    "actions": 87,
+    "lowFloorY": 0.21855425834655762,
+    "returnPlateauY": 1.6576119661331177,
+    "floorDeltaM": 1.43905770778656,
+    "stopOnSlopeM": 0.0,
+    "turnDegrees": 171.0,
+    "turnClimbM": 0.13245856761932373,
+    "returnToSpawnXZ_M": 3.8561468521085662,
+    "walkSpeedMps": 0.9502894804399136,
+    "sprintSpeedMps": 3.0000004246831153,
+    "walkWeight": 0.6611553430557251,
+    "slopeIdleWeight": 0.9999902844429016,
+    "turnWalkWeight": 0.5314342975616455,
+    "sprintWeight": 0.9999997615814209,
+    "finalIdleWeight": 0.9844129681587219,
+    "maxAnimationWeightSumError": 4.307366907596588e-08,
+    "maxActiveClipStepSeconds": 0.07012984101626946,
+    "lensInsideCharacterFrames": [
+      226
+    ],
+    "nearPlaneFrames": [],
+    "nearPlaneInterpolatedSamples": [],
+    "obstructedFrames": 71,
+    "shortestBoomFrame": 226,
+    "shortestBoomM": 7.939732458756787e-06,
+    "recoveryFrame": 246,
+    "recoveryBoomM": 3.9014477345311285,
+    "finalBoomM": 3.97495927370846,
+    "nearCornerRadiusM": 0.12416639692130939,
+    "minLensM": 0.14501485890423874,
+    "minLensSweepM": 0.1415994127147737,
+    "minSightlineM": 0.14501485890423874,
+    "minCapsuleAxisM": 0.2999823883550101,
+    "passedOriginalHeightGates": false,
+    "subRadiusChords": [],
+    "recheckedChordsM": {
+      "821": 0.25,
+      "822": 0.25,
+      "1083": 0.25
+    }
+  },
+  "unsupportedCount": 49,
+  "unsupportedFrameRanges": [
+    [
+      257,
+      257
+    ],
+    [
+      274,
+      275
+    ],
+    [
+      622,
+      623
+    ],
+    [
+      630,
+      630
+    ],
+    [
+      632,
+      632
+    ],
+    [
+      635,
+      635
+    ],
+    [
+      637,
+      637
+    ],
+    [
+      639,
+      639
+    ],
+    [
+      641,
+      641
+    ],
+    [
+      643,
+      645
+    ],
+    [
+      647,
+      648
+    ],
+    [
+      650,
+      651
+    ],
+    [
+      1404,
+      1434
+    ]
+  ],
+  "cameraNearTarget": {
+    "frame": 226,
+    "eyeToHeroAxisM": 0.2549647788955044,
+    "heroRadiusM": 0.3,
+    "actor": [
+      -6.85609769821167,
+      1.7112044095993042,
+      8.346790313720703
+    ],
+    "eye": [
+      -6.612278461456299,
+      2.7099878787994385,
+      8.421350479125977
+    ],
+    "target": [
+      -6.612278938293457,
+      2.7099857330322266,
+      8.421342849731445
+    ],
+    "boomM": 7.939732458756787e-06,
+    "sweepM": 0.17170933426577276
+  },
+  "soleSamples": {
+    "777": {
+      "side": 0,
+      "netM": 0.02752727503697422,
+      "measuredVertices": 4792,
+      "totalVertices": 4792,
+      "planted": false
+    },
+    "930": {
+      "side": 1,
+      "netM": -0.005257106745612722,
+      "measuredVertices": 4784,
+      "totalVertices": 4784,
+      "planted": true
+    }
+  },
+  "supportRanges": {
+    "0": null,
+    "1": [
+      818,
+      1032
+    ]
+  },
+  "supportDriftM": {
+    "0": null,
+    "1": 0.0015252031379622117
+  }
+}
