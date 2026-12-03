@@ -1,0 +1,262 @@
+{
+  "window": 169,
+  "level": "L2",
+  "base": "89fe066cd516638b4418f86133c22c3e4f687022",
+  "result": "两项角色门槛通过。原动作回放完成，跟随镜头与足底验收见范围说明。",
+  "run": "build/runs/20261204-001415-physics169-atrium-contact-a2aab7",
+  "inputs": {
+    "project": "build/runs/20261203-141706-physics-central-upper-bd573a/production/atrium/playable.azureproject",
+    "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "level": "scene/playable.azurelevel",
+    "levelSHA256": "c1b8b4d2d7ab5024d545ad9ce600923412d7f123efce99e104d196dec90a28d2",
+    "accepted80LevelSHA256": "d935231e2668ce0901eab19519582bbafb3e4721792954397762f2440a108ba0",
+    "comparison80LevelSHA256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+    "candidate114Cache": {
+      "files": 864,
+      "bytes": 1431553379
+    },
+    "preservedBodies": 80,
+    "installedMeshBodies": 106,
+    "authoredReferences": [
+      "structural-collision",
+      "native-railing-collision"
+    ],
+    "sourceLevelUnchanged": true,
+    "managedInputInventoryUnchanged": true
+  },
+  "programs": {
+    "sceneImport": "build/runs/20261203-163301-physics134-original-player-6d2423/host/AzureSceneImportTests.exe",
+    "sceneImportSHA256": "20ddf9a6187bf4ee7412989e2d85b9cefb2a31fb371355413de9ed81befb861b",
+    "player": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host/AzurePlayer.exe",
+    "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "shaderCount": 1015,
+    "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "groundingProbe": "build/ninja-msvc-release/AzureThirdPersonGroundingProbe.exe",
+    "groundingProbeSHA256": "4b9d1ef8b34e5ae3c550437534529cb20fefaca382cb29ddc17128166185ce23"
+  },
+  "contact": {
+    "config": "route-only.json",
+    "configSHA256": "bd1f556451575e17c9beb4cc9517e3bf98830eb2b80af97701022c2f2ce5f772",
+    "sourceNode": "structure-native-84073398-draw-0",
+    "entity": "exchange-node-17926049248405956-668",
+    "portalRayFraction": 0.498964,
+    "portalSphereFraction": 0.30816,
+    "clearCentralRay": true,
+    "clearCentralSphere": true,
+    "centralSweepRadiusM": 0.2,
+    "headOnSweepRadiusM": 0.14,
+    "capsuleRadiusM": 0.3,
+    "halfHeightM": 0.6,
+    "centerOffsetM": 0.9,
+    "wall12Frames": {
+      "dxM": 0.311727,
+      "dzM": -0.0418949,
+      "dxRangeM": [
+        0.1,
+        0.65
+      ],
+      "absDzMaxM": 0.1
+    },
+    "central30Frames": {
+      "dxM": 1.5506e-10,
+      "dzM": 10,
+      "absDxMaxM": 0.1,
+      "dzRangeM": [
+        9.9,
+        10.1
+      ]
+    },
+    "followComponentProbe": {
+      "actualM": 0.40373,
+      "requestedM": 4
+    },
+    "portalVisualFaces": 2549,
+    "portalProxyTriangles": 138
+  },
+  "projectedUnion": {
+    "method": "逐绘制可见面与已安装的106个刚体求投影并集。近面距离1毫米，法线点积绝对值至少0.99999。各组面积含重叠实例，单位为平方米。",
+    "totalReviewedDraws": 63,
+    "centralAndUpperRoles": {
+      "walls": {
+        "draws": 6,
+        "faces": 12340,
+        "areaM2": 4414.264033,
+        "coveredM2": 4369.149804,
+        "remainingM2": 45.114228
+      },
+      "stairs": {
+        "draws": 4,
+        "faces": 3120,
+        "areaM2": 372.512304,
+        "coveredM2": 369.889022,
+        "remainingM2": 2.623282
+      },
+      "rails": {
+        "draws": 17,
+        "faces": 6143,
+        "areaM2": 395.915388,
+        "coveredM2": 385.704434,
+        "remainingM2": 10.210954
+      },
+      "deck": {
+        "draws": 6,
+        "faces": 5709,
+        "areaM2": 2892.539861,
+        "coveredM2": 2847.223537,
+        "remainingM2": 45.316324
+      },
+      "heldMixed": {
+        "draws": 2,
+        "faces": 13120,
+        "areaM2": 2593.088316,
+        "coveredM2": 946.281542,
+        "remainingM2": 1646.806774
+      }
+    },
+    "portalPillar": {
+      "draws": 1,
+      "faces": 2549,
+      "areaM2": 712.976656,
+      "coveredM2": 69.955557,
+      "remainingM2": 643.021099
+    },
+    "rearCorridor": {
+      "draws": 27,
+      "faces": 2255,
+      "areaM2": 843.157917,
+      "coveredM2": 569.49334,
+      "remainingM2": 273.664576
+    },
+    "centralSubtotal": {
+      "draws": 23,
+      "faces": 28335,
+      "areaM2": 7709.034119,
+      "coveredM2": 6026.298354,
+      "remainingM2": 1682.735765
+    },
+    "upperSubtotal": {
+      "draws": 12,
+      "faces": 12097,
+      "areaM2": 2959.285782,
+      "coveredM2": 2891.949984,
+      "remainingM2": 67.335798
+    },
+    "heldSourceDraws": [
+      "native-17853416-draw-1",
+      "native-17853416-draw-4"
+    ],
+    "denominators": "中央与上层小计复用同一批35个结构绘制。另测门柱1个、后廊27个。地面组含平台侧面。门柱分母为单个源绘制的全部可见面。",
+    "reference107ResidualM2": 273.664577,
+    "fullLevelCoverage": "其余可见面及逐面碰撞意图待核。"
+  },
+  "route": {
+    "actions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+    "actionsSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "viewport": [
+      960,
+      540
+    ],
+    "frames": 1640,
+    "Hz": 60,
+    "steps": 1639,
+    "actionsDelivered": 87,
+    "delayedFrames": 0,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "unloadedBuffers": 0,
+    "unloadedImages": 0,
+    "motionAndStaticGeometry": {
+      "unsupportedAfterInitialization": [
+        176,
+        185,
+        219,
+        268,
+        280,
+        284,
+        285,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337
+      ],
+      "groundedDifferencesFrom80": 0,
+      "positionDifferencesFrom80": 1303,
+      "maxPositionDeltaM": 0.5172451176439087,
+      "maxPositionDeltaFrame": 1098,
+      "finalPositionDeltaM": 0.000469269787170318,
+      "cameraRadiusM": 0.20000000298023224,
+      "capsuleRadiusM": 0.30000001192092896,
+      "floorHitFrames": 1523,
+      "cameraChordHits": [],
+      "cameraSightHits": [],
+      "cameraInsideCapsule": [],
+      "cameraPoses": 1,
+      "cameraTargets": 1,
+      "boomRangeM": [
+        1.0000006646093962,
+        1.0000006646093962
+      ],
+      "start": [
+        0.0,
+        1.034999966621399,
+        9.0
+      ],
+      "end": [
+        -8.932655334472656,
+        1.0317745208740234,
+        8.890298843383789
+      ],
+      "lowSupport": [
+        [
+          1019,
+          1025
+        ]
+      ],
+      "footPlantFrames": 0
+    },
+    "comparison80LowSupportFrames": [
+      [
+        985,
+        1031
+      ]
+    ],
+    "lowSupportRule": "沿用窗口109的西侧踏面判据，同时检查脚下射线、角色高度、平面位置与接地标记。",
+    "geometryReadback": "以候选关卡和实际姿态复查询脚下支撑、眼点到胶囊轴及镜头球扫。80体模型与足部配置仅用于探针初始化，本次未采样鞋底。"
+  },
+  "limits": [
+    "作者相机在1640帧中仅有一个眼点和目标。首帧没有前一帧弦段。零命中限于该固定镜位的采样。",
+    "跟随镜头动态恢复、实际鞋底净距和人物操作手感仍待对应配置验收。",
+    "通路中的两处混合结构保留作者裁定。投影余量需结合具体通行意图及接触点判定。",
+    "接缝机制沿用窗口107公开夹具的60步接地与3次球扫。实景回放仅覆盖实际路线。"
+  ],
+  "rawSHA256": {
+    "contact.log": "af39fd521529ecb00d9af0a7afcd94ad86acb432b2f33ffd59d5b1bb8d0f2319",
+    "union.json": "667c63a0d9782e4b0b550a35f15ac9b63e561d78406d688f11f1040de4214833",
+    "runtime.json": "c812c1743a3580e85207c8b8864cb3aea51716fd100635ad81d771602e93263e",
+    "sweeps.json": "9015e27bbb8a9f4e20652fc937251f69d985e5ac467b5e0abeba763365b72a8c",
+    "player.log": "d029dd3c8b9e7ad1e511e86f087013d55494f0343c1917bf2e4221d5b5e6c931"
+  },
+  "budget": {
+    "jobs": [
+      {
+        "id": 4100,
+        "seconds": 50.594
+      },
+      {
+        "id": 4101,
+        "seconds": 139.75
+      },
+      {
+        "id": 4102,
+        "seconds": 31.75
+      }
+    ],
+    "totalSeconds": 222.094,
+    "maxSeconds": 600,
+    "maxBytes": 100663296,
+    "runExclusiveBytesAtReceipt": 17496729
+  }
+}
