@@ -75,8 +75,14 @@
 
 ## 房间雨幕
 
-在集成房间上运行装配工具并传入 `--rain-study`，生成同目录的 `room-weather-study.azureproject`。
-Player 沿房间启动流程进入晴朗状态。按 **F** 显示窗外雨幕，再按 **F** 恢复晴朗。
+正式房间沿正常启动流程进入晴空窗景。按 **F** 切换雨幕，淡入和淡出各持续 0.3 秒。
+雨幕的父节点采样 `AZURE_node_opacity`，落雨层随独立时钟推进。
+渐变期间的最后一次选择在当前渐变结束后生效。
 
-雨幕挂在窗节点下，透明雨线位于实体窗框后方。雨线沿竖直方向循环落下，各条雨线使用独立相位。
-[天气回放工具](../../tools/npr_room/test_room_window_rain_player.py) 采集晴、雨和恢复后的原生画面，核对窗面变化和窗框遮挡，再从渲染器姿态记录核对雨幕位置和雨线下落速度。
+透明雨线位于实体窗框后方，各自沿竖直方向循环下落。
+按 **G** 切换海岸窗景，雨幕继续沿当前相位下落。
+[房间回放收据](../acceptance/npr-room/evidence/2026-12-04/room-rain-fade-l2.json)记录玻璃区色差、前景色值和窗椅时序。
+
+装配工具通过 `--rain-study` 生成 `room-weather-study.azureproject`。
+两种工程共用雨幕资源生成函数与输入脚本。
+[天气回放工具](../../tools/npr_room/test_room_window_rain_player.py)支持正式房间和独立天气工程。

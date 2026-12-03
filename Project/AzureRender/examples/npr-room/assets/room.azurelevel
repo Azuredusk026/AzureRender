@@ -389,7 +389,7 @@
           "version": 3,
           "data": {
             "asset": "assets:/window/rain-motion.json",
-            "state": "rain"
+            "state": "dry"
           }
         }
       }

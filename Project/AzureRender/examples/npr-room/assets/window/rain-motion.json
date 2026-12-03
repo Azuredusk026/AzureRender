@@ -1,12 +1,85 @@
 {
-  "schemaVersion": 1,
-  "initial": "rain",
+  "schemaVersion": 5,
+  "initial": "dry",
   "states": [
     {
-      "name": "rain",
-      "clip": 0,
-      "loop": true
+      "name": "dry",
+      "clip": 1,
+      "loop": false
+    },
+    {
+      "name": "fading-in",
+      "clip": 2,
+      "loop": false
+    },
+    {
+      "name": "wet",
+      "clip": 3,
+      "loop": false
+    },
+    {
+      "name": "fading-out",
+      "clip": 4,
+      "loop": false
     }
   ],
-  "transitions": []
+  "transitions": [],
+  "timeline": [
+    {
+      "from": "fading-in",
+      "to": "wet",
+      "afterSeconds": 0.3,
+      "publishState": true
+    },
+    {
+      "from": "fading-out",
+      "to": "dry",
+      "afterSeconds": 0.3,
+      "publishState": true
+    }
+  ],
+  "clipLayers": [
+    {
+      "id": "rain-fall",
+      "clip": 0,
+      "bones": [
+        "rain-envelope/drop-01",
+        "rain-envelope/drop-02",
+        "rain-envelope/drop-03",
+        "rain-envelope/drop-04",
+        "rain-envelope/drop-05",
+        "rain-envelope/drop-06",
+        "rain-envelope/drop-07",
+        "rain-envelope/drop-08",
+        "rain-envelope/drop-09",
+        "rain-envelope/drop-10",
+        "rain-envelope/drop-11",
+        "rain-envelope/drop-12",
+        "rain-envelope/drop-13",
+        "rain-envelope/drop-14",
+        "rain-envelope/drop-15",
+        "rain-envelope/drop-16",
+        "rain-envelope/drop-17",
+        "rain-envelope/drop-18",
+        "rain-envelope/drop-19",
+        "rain-envelope/drop-20",
+        "rain-envelope/drop-21",
+        "rain-envelope/drop-22",
+        "rain-envelope/drop-23",
+        "rain-envelope/drop-24",
+        "rain-envelope/drop-25",
+        "rain-envelope/drop-26",
+        "rain-envelope/drop-27",
+        "rain-envelope/drop-28",
+        "rain-envelope/drop-29",
+        "rain-envelope/drop-30",
+        "rain-envelope/drop-31",
+        "rain-envelope/drop-32",
+        "rain-envelope/drop-33",
+        "rain-envelope/drop-34",
+        "rain-envelope/drop-35",
+        "rain-envelope/drop-36"
+      ]
+    }
+  ]
 }

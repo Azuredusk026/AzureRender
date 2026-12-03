@@ -11,6 +11,28 @@ PERIOD = 1.25
 BOTTOM, TOP = .98, 1.93
 FIRST_Z, LAST_Z = -1.82, .80
 SPEED = (TOP - BOTTOM) / PERIOD
+FADE_SECONDS = .3
+ENVELOPE = "rain-envelope"
+OPACITY = "AZURE_node_opacity"
+STATES = ("dry", "fading-in", "wet", "fading-out")
+
+
+def rain_graph():
+    return {
+        "schemaVersion": 5,
+        "initial": "dry",
+        "states": [{"name": name, "clip": index, "loop": False}
+                   for index, name in enumerate(STATES, 1)],
+        "transitions": [],
+        "timeline": [
+            {"from": "fading-in", "to": "wet", "afterSeconds": FADE_SECONDS, "publishState": True},
+            {"from": "fading-out", "to": "dry", "afterSeconds": FADE_SECONDS, "publishState": True},
+        ],
+        "clipLayers": [{
+            "id": "rain-fall", "clip": 0,
+            "bones": [f"{ENVELOPE}/drop-{index + 1:02}" for index in range(DROPS)],
+        }],
+    }
 
 
 def rain_asset():
@@ -59,12 +81,27 @@ def rain_asset():
         samplers.append({"input": seconds, "output": waypoints, "interpolation": "LINEAR"})
         channels.append({"sampler": index, "target": {"node": index, "path": "translation"}})
 
+    envelope = len(nodes)
+    nodes.append({"name": ENVELOPE, "children": list(range(DROPS)),
+                  "extensions": {OPACITY: {"schemaVersion": 1, "opacity": 0}}})
+    opacity_times = accessor("SCALAR", ((0,), (FADE_SECONDS,)), bounds=True)
+    animations = [{"name": "rain-fall", "samplers": samplers, "channels": channels}]
+    for name, (start, end) in zip(STATES, ((0, 0), (0, 1), (1, 1), (1, 0)), strict=True):
+        opacity = accessor("SCALAR", ((start,), (end,)))
+        animations.append({
+            "name": name,
+            "samplers": [{"input": opacity_times, "output": opacity, "interpolation": "LINEAR"}],
+            "channels": [],
+            "extensions": {OPACITY: {"schemaVersion": 1, "channels": [{"node": envelope, "sampler": 0}]}},
+        })
+
     encoded = base64.b64encode(payload).decode("ascii")
     return {
         "asset": {"version": "2.0", "generator": "AzureRender RoomScene Weather Study"},
-        "scene": 0, "scenes": [{"nodes": list(range(DROPS))}], "nodes": nodes,
+        "extensionsUsed": [OPACITY],
+        "scene": 0, "scenes": [{"nodes": [envelope]}], "nodes": nodes,
         "meshes": [{"primitives": [piece]}], "materials": [material],
-        "animations": [{"name": "rain-fall", "samplers": samplers, "channels": channels}],
+        "animations": animations,
         "buffers": [{"uri": "data:application/octet-stream;base64," + encoded, "byteLength": len(payload)}],
         "bufferViews": views, "accessors": accessors,
     }

@@ -1,0 +1,532 @@
+{
+  "window": 180,
+  "level": "L2",
+  "baseline": "8ec0d7fecc7cf4751401eb9f12eb79ce29d622b7",
+  "managedRun": "20261204-014734-room180-rain-fade-l2-7c8e07",
+  "project": "examples/npr-room/project.azureproject",
+  "fadeSeconds": 0.3,
+  "sourceInputs": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidate": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "project": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+    "level": "c9cca2e34156c55ac61e4fb51c0366b33b18f91d22ef3e8b27d87fc08aaa4dd7",
+    "asset": "b44620213d5347cf69cfe39d5859a45f51014ef25838494cc893f75f98aa2ffd",
+    "graph": "b7c94939b76d9ad85db2b8c1cd614124344b03bafa4e7e56c0c4c2b6551a01eb",
+    "script": "5997147b17490eed15cb1d42ef1f050d37543ff1512caeeefa2e9adfb65217b5"
+  },
+  "sourceManifestSHA256": "d2ad65d652cdfc8d2ff143ba3776500f5665280bf078941ccb44ee24864bddce",
+  "playerRun": "20261203-231047-room164-eye-gaze-player-l2-11aaa7",
+  "cacheRun": "20261203-222929-room152-layer-replay-l2-6f25ee",
+  "sharedShaderCount": 999,
+  "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347",
+  "builtTargets": 0,
+  "verificationToolSHA256": "957807db3a3639c19a264ab9283aaadd2899f6cd73c07ee4ccd14aacba62a799",
+  "contractChecks": {
+    "nodeOpacity": true,
+    "weatherLua": true,
+    "originalFallCurveAndGeometry": true
+  },
+  "dispatches": [
+    {
+      "id": 4128,
+      "task": "room180-rain-fade-l2",
+      "state": "failed",
+      "seconds": 21.562
+    },
+    {
+      "id": 4129,
+      "task": "room180-rain-fade-matched-color",
+      "state": "succeeded",
+      "seconds": 60.657
+    }
+  ],
+  "dispatchSeconds": 82.219,
+  "budget": {
+    "limitBytes": 134217728,
+    "sampledPeakBytes": 99155374
+  },
+  "compatibilityGroups": {
+    "fixedRoomReplay": {
+      "scope": "Existing startup, window/seat cues, independent animation layers, and pane/foreground color",
+      "acceptedLayerReplay": "room-layer-entry-restart-l2.json",
+      "currentAddition": "Rain fade across the authored clear and coastal views"
+    },
+    "nativeUiColdReopen": {
+      "existing": "Public cup offer/cancel replay, simulated purchase, and independent window-selection reopen",
+      "remaining": "Confirm purchase/equip with native UI and verify cup plus selected window after cold reopen"
+    },
+    "timeLinkedLighting": {
+      "existing": "Static qualified local lights and startup project environment binding",
+      "remaining": "Room-owned light presets and a supported runtime time-to-light control path"
+    },
+    "ocularGaze": "Formal Room uses an authored head pose. A rig with independent eye bones is required for ocular integration.",
+    "sourceBoundary": "Recovery acceptance categories guide the matrix; tests use the existing authored Room content."
+  },
+  "firstCapture": {
+    "dispatch": 4128,
+    "captureSize": [
+      640,
+      360
+    ],
+    "renderedFrames": 480,
+    "scope": "Pose, gesture order and unload passed. Timer covered most of the pane sampling region.",
+    "fadeInWholePaneLinearDifference": [
+      2.4102747963278045e-05,
+      3.7996428017333056e-05,
+      7.734526590627478e-05
+    ],
+    "fullRainWholePaneLinearDifference": 0.00012284091104285922,
+    "originalFrames": "first-replay/frames"
+  },
+  "measurements": {
+    "actionsSHA256": "cb250986f718bb781491091cad7b770d254362c824128caed77d55c0822bcea9",
+    "actorClips": [
+      0,
+      2,
+      0,
+      3,
+      0,
+      2,
+      0
+    ],
+    "cacheAfterSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cacheProfile": "a88989ad5da215ff",
+    "cacheSeedSHA256": "2bb562d2cd8a650266025bb81790ba390bd46a5a024b59269e7dc7b0b9ebd413",
+    "cameraPose": [
+      [
+        0.0,
+        1.4500000476837158,
+        -0.49000000953674316
+      ],
+      [
+        1.0,
+        1.4500000476837158,
+        -0.4899999797344208
+      ]
+    ],
+    "captureSize": [
+      1280,
+      720
+    ],
+    "chairClips": [
+      0,
+      1,
+      0,
+      2,
+      0,
+      1,
+      0
+    ],
+    "checkedColorFrames": [
+      167,
+      169,
+      174,
+      175,
+      176,
+      177,
+      179,
+      180,
+      181,
+      182,
+      183,
+      185,
+      186,
+      187,
+      188,
+      249,
+      250,
+      251,
+      252,
+      254,
+      255,
+      256,
+      257,
+      258,
+      260,
+      261,
+      262,
+      263,
+      322,
+      328,
+      441,
+      442,
+      443,
+      444,
+      446,
+      447,
+      448,
+      449,
+      450,
+      452,
+      453,
+      454,
+      455,
+      516,
+      517,
+      518,
+      519,
+      521,
+      522,
+      523,
+      524,
+      525,
+      527,
+      528,
+      529,
+      530,
+      539,
+      541
+    ],
+    "cleanAllocatorExit": true,
+    "coast": 325,
+    "coastSwitchLinearPaneDifference": 0.1134302215183183,
+    "cues": [
+      {
+        "actor": 273,
+        "actorIdle": 320,
+        "chair": 287,
+        "sash": 287,
+        "sashSettled": 312
+      },
+      {
+        "actor": 333,
+        "actorIdle": 380,
+        "chair": 347,
+        "sash": 347,
+        "sashSettled": 372
+      },
+      {
+        "actor": 393,
+        "actorIdle": 440,
+        "chair": 407,
+        "sash": 407,
+        "sashSettled": 432
+      }
+    ],
+    "dryNoisePixels": [
+      0,
+      0
+    ],
+    "fadeIn": 173,
+    "fadeInLinearRatio": [
+      0.2442180108940219,
+      0.5784920750184072,
+      0.8519837495048123
+    ],
+    "fadeOut": 515,
+    "fadeOutLinearRatio": [
+      0.8467914650887942,
+      0.572785875461403,
+      0.24007724974091144
+    ],
+    "fadeSampleFrames": [
+      17,
+      17
+    ],
+    "fadeTerminalSteps": [
+      18,
+      18
+    ],
+    "fallAcrossBoundaries": [
+      {
+        "frame": 190,
+        "stepMetres": -0.01267242431640625
+      },
+      {
+        "frame": 325,
+        "stepMetres": -0.012697279453277588
+      },
+      {
+        "frame": 515,
+        "stepMetres": -0.012666463851928711
+      },
+      {
+        "frame": 532,
+        "stepMetres": -0.012666463851928711
+      }
+    ],
+    "foregroundMaxCodeDifference": 0,
+    "levelVisits": [
+      "assets:/boot.azurelevel",
+      "assets:/asset-load.azurelevel",
+      "assets:/entry.azurelevel",
+      "assets:/transition.azurelevel",
+      "assets:/room.azurelevel"
+    ],
+    "matchedFadeInSamples": [
+      {
+        "expected": 0.11111111111111112,
+        "frame": 174,
+        "pixels": 1151,
+        "ratio": 0.14779534095011726,
+        "wetReference": 249
+      },
+      {
+        "expected": 0.16666666666666669,
+        "frame": 175,
+        "pixels": 1115,
+        "ratio": 0.2013384600822406,
+        "wetReference": 250
+      },
+      {
+        "expected": 0.22222222222222224,
+        "frame": 176,
+        "pixels": 1149,
+        "ratio": 0.2870975617058032,
+        "wetReference": 251
+      },
+      {
+        "expected": 0.2777777777777778,
+        "frame": 177,
+        "pixels": 1117,
+        "ratio": 0.33632172417813744,
+        "wetReference": 252
+      },
+      {
+        "expected": 0.38888888888888884,
+        "frame": 179,
+        "pixels": 1195,
+        "ratio": 0.45961581483986186,
+        "wetReference": 254
+      },
+      {
+        "expected": 0.4444444444444445,
+        "frame": 180,
+        "pixels": 1168,
+        "ratio": 0.527612665889913,
+        "wetReference": 255
+      },
+      {
+        "expected": 0.5,
+        "frame": 181,
+        "pixels": 1157,
+        "ratio": 0.5784920750184072,
+        "wetReference": 256
+      },
+      {
+        "expected": 0.5555555555555556,
+        "frame": 182,
+        "pixels": 1197,
+        "ratio": 0.6359098580427646,
+        "wetReference": 257
+      },
+      {
+        "expected": 0.611111111111111,
+        "frame": 183,
+        "pixels": 1192,
+        "ratio": 0.6727259622099264,
+        "wetReference": 258
+      },
+      {
+        "expected": 0.7222222222222222,
+        "frame": 185,
+        "pixels": 1231,
+        "ratio": 0.7799136071132282,
+        "wetReference": 260
+      },
+      {
+        "expected": 0.7777777777777777,
+        "frame": 186,
+        "pixels": 1224,
+        "ratio": 0.8316759177916533,
+        "wetReference": 261
+      },
+      {
+        "expected": 0.8333333333333333,
+        "frame": 187,
+        "pixels": 1197,
+        "ratio": 0.8722915812179712,
+        "wetReference": 262
+      },
+      {
+        "expected": 0.888888888888889,
+        "frame": 188,
+        "pixels": 1182,
+        "ratio": 0.916333349344667,
+        "wetReference": 263
+      }
+    ],
+    "matchedFadeOutSamples": [
+      {
+        "expected": 0.8888888888888888,
+        "frame": 516,
+        "pixels": 1222,
+        "ratio": 0.9166484674208251,
+        "wetReference": 441
+      },
+      {
+        "expected": 0.8333333333333333,
+        "frame": 517,
+        "pixels": 1226,
+        "ratio": 0.871267800162806,
+        "wetReference": 442
+      },
+      {
+        "expected": 0.7777777777777778,
+        "frame": 518,
+        "pixels": 1222,
+        "ratio": 0.8223151300147824,
+        "wetReference": 443
+      },
+      {
+        "expected": 0.7222222222222222,
+        "frame": 519,
+        "pixels": 1229,
+        "ratio": 0.7721093075120509,
+        "wetReference": 444
+      },
+      {
+        "expected": 0.6111111111111112,
+        "frame": 521,
+        "pixels": 1221,
+        "ratio": 0.6765292664024652,
+        "wetReference": 446
+      },
+      {
+        "expected": 0.5555555555555556,
+        "frame": 522,
+        "pixels": 1211,
+        "ratio": 0.61528090512741,
+        "wetReference": 447
+      },
+      {
+        "expected": 0.5,
+        "frame": 523,
+        "pixels": 1205,
+        "ratio": 0.572785875461403,
+        "wetReference": 448
+      },
+      {
+        "expected": 0.4444444444444444,
+        "frame": 524,
+        "pixels": 1197,
+        "ratio": 0.5254692470507458,
+        "wetReference": 449
+      },
+      {
+        "expected": 0.38888888888888895,
+        "frame": 525,
+        "pixels": 1186,
+        "ratio": 0.454600255964544,
+        "wetReference": 450
+      },
+      {
+        "expected": 0.2777777777777778,
+        "frame": 527,
+        "pixels": 1131,
+        "ratio": 0.32836672083995694,
+        "wetReference": 452
+      },
+      {
+        "expected": 0.22222222222222232,
+        "frame": 528,
+        "pixels": 1094,
+        "ratio": 0.27607597292079367,
+        "wetReference": 453
+      },
+      {
+        "expected": 0.16666666666666674,
+        "frame": 529,
+        "pixels": 1139,
+        "ratio": 0.20407852656102918,
+        "wetReference": 454
+      },
+      {
+        "expected": 0.11111111111111105,
+        "frame": 530,
+        "pixels": 1128,
+        "ratio": 0.1388810336282656,
+        "wetReference": 455
+      }
+    ],
+    "medianFallMetresPerFrame": -0.012666821479797363,
+    "movingPixels": [
+      2333,
+      2162
+    ],
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "poseTraceSHA256": "f1d1939fc7d630d31c78e8d57e71bd98ebbfd4c968c00434ea5dbeb7bf3fbe83",
+    "rainTraceFrames": 360,
+    "regularFallSteps": 359,
+    "renderedFrames": 560,
+    "replayDelayedFrames": 159,
+    "replayedActions": 18,
+    "runtimeReportSHA256": "af4332ab94975dac7ce33eeddeb642dcc616b4ab0a75e492941a0e67c6defccd",
+    "sampleFrameSHA256": {
+      "167": "7101869645ed2f32a121a58a3fa20e277383d4aa38c025c98df458072e9b2867",
+      "169": "4fa99701b9a027860dc7f479eb41ee6776691dd28b06a6bc06a44e5073edc1a7",
+      "174": "ce7ae4104ccfed4f1a96c364a39ee357536c63b1ae65ad84973be80006390dba",
+      "175": "9c72adcbcebaba9f41e2b5d5260bb4611ded781d9ca177075bd7cde1bbc2d11e",
+      "176": "7601f3e03ecd843969132d4ecf7037e1b8e9ec23b63f61ea5c71d333a15549fe",
+      "177": "37617bfd87f03311e815eadd80874ec29146acdff42fa581711d6becea74a191",
+      "179": "3dfb60aedcd6396db1eeab9e631ba86b4761743a24684718ce7e282d487152ae",
+      "180": "0c7b241b1a77d1c2931b2df1504c09f65aa73a142c39773870f81afe66bb78ef",
+      "181": "ce6bf2eaf3ea00a08c494a89be11c4c9fad7bdfee4cdc78c303a52254312ec8d",
+      "182": "423bb47e7d18bc3e6a56435a660f6d4cfad99408b87aaaa80cb1407f98943f10",
+      "183": "3234c1fda34560308a69633d5c7737508c08eb7d6ca81b32dbed8386ce68292f",
+      "185": "62ce96ecec827fa2386e97e06ef24e50587bc9a321bdfcc9bfe867b227c57016",
+      "186": "647d2c1e992bdb1ab7c5e0c45130a0db47c72bc5d2da55a039de64146b01932b",
+      "187": "109a44e931cbf4690a6a4497b55bd1e174a27e217681d15367692b8a93e4c170",
+      "188": "2a01f1bf3fdc480a2f6920a45a014742a88378967f68a6ec12d5a464b279c0a4",
+      "249": "d2221b1231120211803e78c53d2c0c4f3c98f6384b1cc3ec5c219b531217939a",
+      "250": "296d1e4fd1271e5f7ee0139874b5604c7c88c473f26285154bf37f45c299ec7e",
+      "251": "af8c22de5ffa82760d5a6e0c6c90c3127b09b06dce24357353cc195deb7cbf23",
+      "252": "620f72c1ae70294f3e930f6971f44899e94909d0aaae39400132c921357c3e00",
+      "254": "951d0aac7aa8860b911a4b72b31f50e3d808357c50169d6711ddfeee948a2693",
+      "255": "47cb57ab2a7acd707713693235e77ba932fd33cbc463d9232534c0d62f7143ef",
+      "256": "40e704e417e87b1b732825fee001ae86c055ef3979b3cc7280314804d47195e6",
+      "257": "a1543cd4cbc1368063cf3d221e3f09a9e3e66b288baf5030850a309c9914c762",
+      "258": "e02892af3f132b44ace5ab41765ebc14b4ed9f2acd187a3d049a658da47220e1",
+      "260": "efdbeee2aa9cb55492dbb1437094b9d701bced076b71dc727f1d163662f578f7",
+      "261": "3f3301896e79fb5e5e6ff64e542941a8831bf9c54acd787be05c67a271829765",
+      "262": "ea826bfb835c25750f27cddf0316ae3543bbd58995b3e0cb22b82deb2d9efd66",
+      "263": "4e42dae237e74202492a50ffa076848ad2c94c8ee8510d6af4839910cdd91f4d",
+      "322": "eedcad41612c19256e267d4f5d34c1a34a3f2cb84432af3da7e17436fa5b53c2",
+      "328": "f560ad7353d91006fccf6cc33c24b65da044f855f86120f974b7a5fcce8cc0ff",
+      "441": "537299b6e96fb36ad11efa03d6eee1de13f604abf5b4780c774e2d6b81f72fa6",
+      "442": "96c6bfca2069d4804c0532d7018b4e833bedf27377f640c4d6ac63c4d300bbfb",
+      "443": "0561c008cbe3209776d435ec48d221272ae5789f591a75ea27a671836d3fe2e8",
+      "444": "a17e700d61db8207eeda36acf63e071e96e4d5fd25879af26b33dbfd7763c8ab",
+      "446": "fc830d05f10ab35040be95487fcfc0d40af2b517f04f216b3a1e500b6988a3f8",
+      "447": "9edf27091c56a19960beaecaf26e991bcb04cdf97309f8fac8feec01c23c94a2",
+      "448": "2c869505a20de197536992427061d19d57729be73831c59d85294e4c47253ae0",
+      "449": "8539b3a198eb182d2db881dcb55dccb95238da87515b65e39d452ebab593edea",
+      "450": "7e398f31b2e90817f8a044af5f9233fae25ead68f01652e953fb6997e08bc65f",
+      "452": "886052d4029950e520888e2c1bb6e6fecf4c0c54b54cf8061db5baec72b0fa5b",
+      "453": "f3c2049f772899fa0f4cec5f1d52d30a865669dc8b5c3e718ca49b38431ad6bc",
+      "454": "037bcdaf7ef8e37104b725153bc5f8fc80fcbdde1581e3d7c1e3ac266fa23c15",
+      "455": "2bb05e844bb5c2d35b2890ba11f27eb0b8454f5ba447cc42dd0eb25c63748054",
+      "516": "46445feb987761b069a2896d2aceb6b5f75a508a238fb0f06d47945ab0fef077",
+      "517": "e44d19543da56cee49105e34fb56418e99753a6184d05b682b03a2ea42216bdb",
+      "518": "9daa994771435466608d8a7fe06167c493a0fac08f0f3d3dd34d47b64a0210c8",
+      "519": "e4c3a512400c14874b86866e416b97228ee61bb3be6b31aa7b45a7083c92b9ab",
+      "521": "10dac1a5a8b29eda3e8f58392ca82a912df9ab6281a152b0fc5aa1e0567b9257",
+      "522": "1c6c900b99fd1ae3af636277c75848a749217a9d452b0610aa5e6925311ac1e5",
+      "523": "05159f89040145b7954f9d703d3599946c1f45e02129d4950d39826617c8c10a",
+      "524": "25ef9da0af254606d065d232ac8e081de4c933d8c88c73cad092c6eb0943456d",
+      "525": "35f1dda2a33c0a60f41b800c5b3eff45775a16560b5a66ac24b0bba9fc9bce3d",
+      "527": "0c7f056fbb479388ac5068448983294e8cd5ebcbde369e4f69ccf1ebd352795f",
+      "528": "d9d82ae451a64450cbed723be8cfcb101a82d324a8824e7786d16c4a83162b41",
+      "529": "b1d0a3ddaf07134fce12989f01705495690daa7aff7e51812bda9b94fcd4d0d0",
+      "530": "dca7cbe6d0e6dcc59b4161d634d52ccc469114482b96150fda8bb20a23a5fa9b",
+      "539": "e315a62691fb281149ffbb8aadd29c15c27fb8668f1f8f5ba19119216eabdad5",
+      "541": "d5c72a6f123e001a4c2f42b79d77ab149943c25448af6c4485f907a3ef8401d2"
+    },
+    "sashClips": [
+      0,
+      1,
+      2,
+      3,
+      0,
+      1,
+      2
+    ],
+    "wetPixels": [
+      1115,
+      1004
+    ],
+    "windowFrameMaxCodeDifference": 0
+  }
+}

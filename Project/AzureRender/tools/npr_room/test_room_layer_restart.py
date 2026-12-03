@@ -69,9 +69,9 @@ def clip_edges(rows, node):
     return [(next(group)[0], clip) for clip, group in groupby(pairs, key=lambda pair: pair[1])]
 
 
-def verify_cues(report):
+def verify_cues(report, *, frame_count=FRAMES, offsets=(12, 88, REOPEN_FRAME)):
     route = report["routeFrames"]
-    assert len(route) == FRAMES
+    assert len(route) == frame_count
     visits = tuple(dict.fromkeys(row["levelReference"] for row in route))
     assert visits == LEVELS and report["scene"] == "room", visits
     assert not report["scriptErrors"] and not report["presentationErrors"]
@@ -83,7 +83,7 @@ def verify_cues(report):
     assert [clip for _, clip in sash] == [0, 1, 2, 3, 0, 1, 2], sash
     cues = []
     delays = report["replayDelayedFrames"]
-    for phase, offset in zip((1, 3, 5), (12, 88, REOPEN_FRAME), strict=True):
+    for phase, offset in zip((1, 3, 5), offsets, strict=True):
         start, chair_start, cue = actor[phase][0], chair[phase][0], sash[phase][0]
         assert abs(start - (offset + delays)) <= 2, (start, offset, delays)
         assert 13 <= chair_start - start <= 16 and 0 <= cue - chair_start <= 1, (start, chair_start, cue)

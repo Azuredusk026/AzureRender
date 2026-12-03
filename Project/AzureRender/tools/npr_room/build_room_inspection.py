@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 
 from tools.bind_animation_actions import TRACK, lua, read_json
-from tools.npr_room.window_rain import RAIN, WEATHER_INPUT, rain_asset
+from tools.npr_room.window_rain import RAIN, WEATHER_INPUT, rain_asset, rain_graph
 
 MOUNT = "inspection"
 VARIANT = "room-inspection"
@@ -134,7 +134,7 @@ def add_weather_study(room, window_id):
     room["resources"].append({"id": RAIN, "asset": reference("window-rain.gltf")})
     # Window-local plane just outside the integrated room's opaque frame.
     room["nodes"].append({"id": RAIN, "resourceId": RAIN, "parentId": window_id, "components": {
-        "azure.animator": component("azure.animator", version=3, asset=reference("weather.json"), state="rain"),
+        "azure.animator": component("azure.animator", version=3, asset=reference("weather.json"), state="dry"),
         "azure.renderable": component("azure.renderable", visible=False),
         "azure.transform": component("azure.transform", translation=[4.34, 0, 0]),
     }})
@@ -260,8 +260,7 @@ def install(project, chair_id, window_id, pose_report=None, *, weather=False):
                                             "states": [{"name": "idle", "clip": 0}], "transitions": []}
     if weather:
         files[extension / "window-rain.gltf"] = rain_asset()
-        files[extension / "weather.json"] = {"schemaVersion": 1, "initial": "rain", "transitions": [],
-                                             "states": [{"name": "rain", "clip": 0, "loop": True}]}
+        files[extension / "weather.json"] = rain_graph()
     files = {path: json.dumps(data, ensure_ascii=False) + "\n" for path, data in files.items()}
     files[extension / "driver.lua"] = driver
     files[extension / "startup-flow.lua"] = startup
