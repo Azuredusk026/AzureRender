@@ -16,8 +16,9 @@ $source = "$inputs/20261103-234012-character-reference-stages-5abe6c/skin-warm-p
 $project = "$run/production-project/playable.azureproject"
 $materials = 'examples/endfield-atrium/production-materials'
 $privateAssets = 'assets_private/laevat_skinned/production-assets'
+$animationAssets = 'examples/endfield-atrium/production-animations'
 if (!(Test-Path $project)) {
-    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials --asset-source $privateAssets
+    python tools/endfield_native/prepare_atrium_controls.py $source "$run/production-project" --material-source $materials --asset-source $privateAssets --asset-source $animationAssets
 }
 $player = python D:/Projects/FYP-coordination/tools/active_release.py player
 & $player --project $project
@@ -108,7 +109,7 @@ python tools/endfield_native/verify_atrium_controls.py "$capture/runtime.json"
 使用含完整中庭资产的工程作为输入，运行下列命令生成带校准物流箱的第三人称项目。
 
 ```powershell
-python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --asset-source $privateAssets --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
+python tools/endfield_native/prepare_atrium_controls.py $source $output --material-source $materials --asset-source $privateAssets --asset-source $animationAssets --logistics-patch docs/acceptance/nr/evidence/2026-11-26/atrium-logistics-phase/environment.patch.json
 & $player --project (Join-Path $output playable.azureproject)
 ```
 
@@ -121,7 +122,12 @@ python tools/endfield_native/prepare_atrium_controls.py $source $output --materi
 材质集的关卡、纹理绑定与真实画面见[联合验收收据](../acceptance/nr/evidence/2026-12-03/laevat-character-persistent-material-set.json)。
 完整原生动作、近景关键帧和固定机位记录见[联合角色材质与原生动作验收](../acceptance/nr/laevat-character-materials-l2.md)。
 
-`--asset-source` 按同一挂载结构安装私有资产及其 `.azmeta` 侧车。脸部材质通过纹理 UUID 读取九级 DDS，头部绑定见[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md)。
+`--asset-source` 可重复指定。每个来源根按项目挂载名组织资产及 `.azmeta` 侧车。同一目标路径的相同文件合并，内容冲突在工程发布前报告。
+脸部材质通过纹理 UUID 读取私有九级 DDS。角色的 `azure.animator` 从 `assets:/joint-playable-speed-blend.json` 读取原生待机、走跑速度采样和混合时间。[脸部距离场预制层级](../acceptance/nr/laevat-face-mask-mips.md) · [联合动作验收](../acceptance/nr/laevat-character-materials-l2.md)
+
+`--cloth-depth`、`--hair-shadow-depth` 和 `--body-base-color` 是兼容选项，各自选择对应的持久材质与侧车。历史字节复验按[封存批次与源文件](../acceptance/nr/laevat-character-materials-l2.md#历史字节复验)定位。
+
+运动图与批次 3910 使用的资产逐字节一致。批次 3925 用实际角色及其 86 份依赖完成播放器工程校验。联合工程的全资产扫描在 115 秒时限内超时，完整场景运行沿用批次 3910 的 515 帧收据。[运动图与兼容选项收据](../acceptance/nr/evidence/2026-12-03/laevat-locomotion-and-material-sources.json)
 
 ## 后向通道地面
 

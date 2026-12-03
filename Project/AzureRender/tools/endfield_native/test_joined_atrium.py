@@ -1,6 +1,5 @@
 import copy
 import json
-import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -56,25 +55,52 @@ class ClothDepthAssemblyTests(unittest.TestCase):
                                       "startupScene": "stage:/playable.azurelevel"}), encoding="utf-8")
         return source
 
-    def test_production_assembly_applies_depth_to_bound_fabric(self):
+    def test_legacy_switches_select_persistent_material_pairs(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
             original = self.material.read_bytes()
-            prepare(source, root / "output", cloth_depth=True)
-            target = root / "output" / self.material.relative_to(source.parent)
-            self.assertTrue(target.read_bytes().endswith(os.linesep.encode()))
-            material = json.loads(target.read_bytes())["surface"]["materials"][0]
-            self.assertEqual(material["extras"]["azureRenderMaterial"], {
-                **self.profile, "blendDepth": {"schemaVersion": 1, "write": True, "compare": "less-or-equal"}})
+            authored = Path(__file__).resolve().parents[2] / (
+                "examples/endfield-atrium/production-materials/candidate/linear-display-materials")
+            switches = {"cloth_depth": 3, "hair_shadow_depth": 10, "body_base_color": 0}
+            for switch, index in switches.items():
+                with self.subTest(switch=switch):
+                    project = prepare(source, root / switch, **{switch: True})
+                    folder = project.parent / "assets/linear-display-materials"
+                    for name in (f"material-{index}.azurematerial", f"material-{index}.azurematerial.azmeta"):
+                        self.assertEqual((folder / name).read_bytes(), (authored / name).read_bytes())
+                    missing = set(switches.values()) - {index, 3}
+                    self.assertTrue(all(not (folder / f"material-{j}.azurematerial").exists() for j in missing))
             self.assertEqual(self.material.read_bytes(), original)
 
-    def test_production_assembly_rejects_changed_slot_binding(self):
+    def test_multiple_asset_sources_coalesce_identical_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            source = self.make_project(root / "input", "different-material")
-            with self.assertRaisesRegex(ValueError, "服饰三材质绑定"):
-                prepare(source, root / "output", cloth_depth=True)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            roots = (root / "private", root / "public")
+            for directory in roots:
+                candidate = directory / "candidate"
+                candidate.mkdir(parents=True)
+                (candidate / "motion.json").write_bytes(b'{"motion": 1}')
+                (candidate / "motion.json.azmeta").write_bytes(b'{}')
+            (roots[0] / "candidate/mask.dds").write_bytes(b"DDS fixture payload")
+            (roots[0] / "candidate/mask.dds.azmeta").write_bytes(b'{}')
+            project = prepare(source, root / "output", asset_source=roots)
+            self.assertEqual((project.parent / "assets/motion.json").read_bytes(), b'{"motion": 1}')
+            self.assertEqual((project.parent / "assets/mask.dds").read_bytes(), b"DDS fixture payload")
+
+    def test_multiple_asset_sources_reject_differing_sidecars(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = self.make_project(root / "input", "17024246-ec8a-5c32-b68c-b6f1f9d8ff10")
+            roots = (root / "private", root / "public")
+            for index, directory in enumerate(roots):
+                candidate = directory / "candidate"
+                candidate.mkdir(parents=True)
+                (candidate / "motion.json").write_bytes(b'{"motion": 1}')
+                (candidate / "motion.json.azmeta").write_bytes(json.dumps({"id": index}).encode())
+            with self.assertRaisesRegex(ValueError, "Multiple sources for staged asset: .*motion.json.azmeta"):
+                prepare(source, root / "output", asset_source=roots)
             self.assertFalse((root / "output").exists())
 
     def test_material_source_installs_documents_without_rewriting_slots(self):
@@ -158,66 +184,6 @@ class ClothDepthAssemblyTests(unittest.TestCase):
             with patch.object(Path, "rename", rename_once_locked):
                 published = prepare(source, root / "output", cloth_depth=True)
             self.assertTrue(published.is_file())
-
-
-class BodyBaseColorAssemblyTests(unittest.TestCase):
-    def setUp(self):
-        self.material = {"name": "M_actor_laevat_body_01",
-                         "pbrMetallicRoughness": {"baseColorFactor": [.98, .93, .89, 1],
-                                                  "baseColorTexture": {"index": 0}},
-                         "extras": {"azureRenderMaterial": {"class": "skin"},
-                                    "nativeCharacterProfileSource": {"colors": {"_BaseColor": [1, 1, 1, 1]}}}}
-        self.document = {"schemaVersion": 3, "typeId": "azure.profile",
-                         "surface": {"materials": [self.material]}}
-        self.metadata = {"schemaVersion": 1, "id": "89d76420-10fe-5b1a-80a3-0880ad842506"}
-
-    def test_body_uses_provenance_color_and_preserves_other_material_fields(self):
-        from prepare_atrium_controls import apply_body_base_color
-
-        expected = copy.deepcopy(self.document)
-        expected["surface"]["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"] = [1, 1, 1, 1]
-        apply_body_base_color(self.document, self.metadata)
-        self.assertEqual(self.document, expected)
-
-    def test_body_rejects_unqualified_source_color_without_mutating_document(self):
-        from prepare_atrium_controls import apply_body_base_color
-
-        self.material["extras"]["nativeCharacterProfileSource"]["colors"]["_BaseColor"] = [.5, .5, .5, 1]
-        original = copy.deepcopy(self.document)
-        with self.assertRaisesRegex(ValueError, "体表底色"):
-            apply_body_base_color(self.document, self.metadata)
-        self.assertEqual(self.document, original)
-
-
-class HairShadowDepthAssemblyTests(unittest.TestCase):
-    def setUp(self):
-        self.material = {
-            "name": "M_hairshadow_common_04",
-            "alphaMode": "BLEND",
-            "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}},
-            "extras": {
-                "azureRenderMaterial": {"class": "overlay", "composite": {"schemaVersion": 1, "mode": "multiply"}},
-                "nativeCharacterProfileSource": {"floats": {"_EnablePreDepthPass": 1}},
-            },
-        }
-
-    def test_hair_shadow_uses_face_receiver_and_nearest_depth(self):
-        from prepare_atrium_controls import apply_hair_shadow_depth
-
-        expected = copy.deepcopy(self.material)
-        expected["extras"]["azureRenderMaterial"]["composite"].update(receiver="face", depthPrepass=True)
-        apply_hair_shadow_depth(self.material)
-        apply_hair_shadow_depth(self.material)
-        self.assertEqual(self.material, expected)
-
-    def test_missing_source_depth_opt_in_preserves_material(self):
-        from prepare_atrium_controls import apply_hair_shadow_depth
-
-        self.material["extras"]["nativeCharacterProfileSource"]["floats"]["_EnablePreDepthPass"] = 0
-        expected = copy.deepcopy(self.material)
-        with self.assertRaisesRegex(ValueError, "蒙皮发影"):
-            apply_hair_shadow_depth(self.material)
-        self.assertEqual(self.material, expected)
 
 
 class ControlReportTests(unittest.TestCase):

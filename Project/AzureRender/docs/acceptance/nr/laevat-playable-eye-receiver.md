@@ -13,7 +13,8 @@
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
 $privateAssets = 'assets_private/laevat_skinned/production-assets'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets
+$animationAssets = 'examples/endfield-atrium/production-animations'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets --asset-source $animationAssets
 ```
 
 持久眼周材质位于 `candidate:/linear-display-materials/material-7.azurematerial`。

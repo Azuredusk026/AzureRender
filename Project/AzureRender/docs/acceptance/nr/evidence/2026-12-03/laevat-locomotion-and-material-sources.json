@@ -1,0 +1,78 @@
+{
+  "level": "L1",
+  "baselineCommit": "7b1eeba2e2e5df16db6dc22be25965ff8ea79868",
+  "configuration": "Release",
+  "run": "20261203-094600-laevat-locomotion-and-material-sources-1de64b",
+  "batches": {
+    "assemblyAndPublicFixtures": 3923,
+    "characterPlayer": 3925
+  },
+  "assembly": {
+    "motionVirtualPath": "assets:/joint-playable-speed-blend.json",
+    "motionUuid": "15b18b29-e5c7-4996-9773-2adb4343b19d",
+    "motionSha256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "motionMetaSha256": "673cf36c5ba143b855bb5f715db52ce1018bd419a8bf09c04590c1d4e8e2a9f1",
+    "motionMatchesL2": true,
+    "stableSlots": 14,
+    "motionSamples": [
+      {
+        "clip": 9,
+        "speed": 0,
+        "duration": 2.5
+      },
+      {
+        "clip": 7,
+        "speed": 1.2,
+        "duration": 1.0666666666666667
+      },
+      {
+        "clip": 8,
+        "speed": 3,
+        "duration": 0.6666666666666666
+      }
+    ],
+    "headClipNames": [
+      "a_actor_laevat_idle_loop_closed",
+      "a_actor_lady_walk_loop_closed",
+      "a_actor_lady_run_loop_closed"
+    ],
+    "aliases": [
+      {
+        "asset": "material-3.azurematerial",
+        "uuid": "17024246-ec8a-5c32-b68c-b6f1f9d8ff10",
+        "sha256": "84887b2334908dfbea602f22cab325c2dc723351e5784303db0d86d5288d16d4"
+      },
+      {
+        "asset": "material-10.azurematerial",
+        "uuid": "033cb597-27a2-515e-9be9-471d50743988",
+        "sha256": "435cf0d1ba4a264cba7160432d09c21668c8bbf02241a9401372445af8a274d9"
+      },
+      {
+        "asset": "material-0.azurematerial",
+        "uuid": "89d76420-10fe-5b1a-80a3-0880ad842506",
+        "sha256": "0a860e097b51ee5adbc924619edce5a98c39a7349db5e1fbddc3d7a1d1c55a2a"
+      }
+    ]
+  },
+  "checks": {
+    "assemblyTestsPassed": 13,
+    "publicFixtures": [
+      "AzureEngine.LocomotionBlend",
+      "AzureEngine.PresentationRuntime"
+    ],
+    "publicFixturesPassed": 2,
+    "actualCharacterProjectPassed": true,
+    "actualCharacterProjectAssets": 86,
+    "wholeProjectScanTimeoutSeconds": 115,
+    "wholeProjectL2Batch": 3910,
+    "wholeProjectL2Frames": 515,
+    "playerSha256": "6dde5cad6b0c6568b2e7ac5181dbf60bfccbe284dee4e8a912cb62feb8306a27",
+    "isolatedCharacterCheckSeconds": 7.08
+  },
+  "storage": {
+    "reusedCacheFiles": 823,
+    "reusedCacheBytes": 1432472457,
+    "reusedCharacterCacheFiles": 99,
+    "exclusiveBytes": 5766152
+  }
+}

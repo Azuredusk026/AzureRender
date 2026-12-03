@@ -13,7 +13,8 @@ DDS 和生产 PNG 的第零层 RGBA 完全一致。
 ```powershell
 $materials = 'examples/endfield-atrium/production-materials'
 $privateAssets = 'assets_private/laevat_skinned/production-assets'
-python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets
+$animationAssets = 'examples/endfield-atrium/production-animations'
+python -B tools/endfield_native/prepare_atrium_controls.py $source $output --rear-floor --material-source $materials --asset-source $privateAssets --asset-source $animationAssets
 ```
 
 生产脸部材质读取 `Bip001_Head` 的姿态。

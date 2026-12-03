@@ -27,3 +27,16 @@
 960×540 路线的稳定 GPU 帧时中位数为 9.01 毫秒，第 95 百分位为 13.01 毫秒。另一路 1920×1080 联合帧耗见[中庭帧耗与性能收据](evidence/2026-12-03/atrium-joint-production-l2.json)。
 
 受管工程复用 823 份热缓存。运行目录独占约 12.3 MiB，共享 Vulkan 管线缓存增长约 25.5 MiB。[本线结构化收据](evidence/2026-12-03/laevat-character-materials-l2.json)记录程序、输入、固定参考和关键帧摘要，原始帧留在受管目录。
+
+## 历史字节复验
+
+按照下表从 Git 提交导出 `Project/AzureRender/tools/endfield_native/prepare_atrium_controls.py`，在新受管目录运行对应验证器副本。将副本的装配模块搜索路径指向导出的脚本所在目录，项目输入和原始图像使用封存运行目录中的文件。验证器副本与新输出统一存放在新受管目录。
+
+| 批次 | 装配脚本提交 | 封存运行目录 |
+| --- | --- | --- |
+| 3781 | `1f13226` | `20261202-164601-laevat-cloth03-production-depth-94e6ac` |
+| 3828 | `2f8e68b` | `20261202-193835-laevat-skinned-hair-production-8822cf` |
+| 3841–3843 | `f2f3d29` | `20261202-211259-laevat-body-native-base-revalidation-be0e02` |
+| 3861–3865 | `3576ce7` | `20261202-232702-laevat-playable-eye-receiver-0e0fff` |
+| 3876–3877 | `d286b43` | `20261203-065641-laevat-eye-persistent-material-df020b` |
+| 3896 | `d8eedbf` | `20261203-075453-atrium-joint-production-l2-031bb2` |
