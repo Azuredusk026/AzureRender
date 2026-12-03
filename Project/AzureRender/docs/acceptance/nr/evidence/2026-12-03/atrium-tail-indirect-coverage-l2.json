@@ -1,0 +1,313 @@
+{
+  "window": 101,
+  "base": "2a7cacd5de1f1005158ba6f60d77e539e9524b50",
+  "level": "L2",
+  "route": "3896 / RTX 4060 Laptop / 1920x1080 / 780 frames / fixed 60 Hz simulation",
+  "managedRun": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7",
+  "batch": {
+    "buildAndInputCheck": 3984,
+    "buildSeconds": 28.031,
+    "route": 3985,
+    "routeBatchSeconds": 128.406,
+    "totalSeconds": 156.437,
+    "approvedSeconds": 420,
+    "privateBytesAtAudit": 69310503,
+    "budgetBytes": 201326592
+  },
+  "inputs": {
+    "moduleInventory": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "sourcePlayer": "7de02cd08d39ff0a66b1e3ebd31e4ece048a1119684c50c10575f94068b918b5",
+    "rangePlayer": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "modules": 1015,
+    "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "levelSha256": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "cacheCount": 807,
+    "cacheLogicalBytes": 1429637143,
+    "copiedBytes": 4677224,
+    "materialSlots": 14
+  },
+  "recovery": {
+    "changedPath": "host/shaders/ocean_surface.vert.spv in frozen runs 3896 and 3953",
+    "observedSha256": "175dc013493cfa9e56c3a84d49615285505e40eb50e1833483165c0139c3b3db",
+    "restoredSha256": "c721658f8c49500265d3cab56d3842798e782c9ae6fc5d065b9146e2feefebf8",
+    "restoredPath": "recovered/ocean_surface.vert.spv",
+    "source": "8b147ca shaders/features/ocean/ocean_surface.vert, ocean_surface.glsl and gerstner_math.glsl",
+    "decision": "First batch stopped before launching Player. Rebuilt the module in the new run, validated SPIR-V, and matched all 1015 module identities before the single route run."
+  },
+  "publicOracle": {
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "records": 49160,
+    "offsetsBytes": [0, 20, 60],
+    "stridesBytes": [20, 40, 100],
+    "countPerSpan": 64,
+    "firstSpanZero": 50,
+    "firstSpanLive": 14
+  },
+  "method": {
+    "retirement": "GPU cull output and original argument buffer for the submitted slot. Compute shader write to HOST_READ barrier, signaled owning fence checked before reuse, allocator invalidation before mapped access.",
+    "coverage": "Each 25-draw interval uses pipeline statistics and precise occlusion in the recording command buffer. Fragment shader invocations count executions. Occlusion counts passing samples across draws and can revisit a pixel. Clipping primitives are hardware clipper output.",
+    "budget": "Only submissions 685 to 688 use the extra queries, per-draw command ledger and host barrier. There is no independent paired measurement of total instrumentation overhead.",
+    "productionShaders": "Frozen 3896 inventory with bounded computed material view. Window 94 source included in renderer."
+  },
+  "sampling": {
+    "measured": [301, 780],
+    "percentile": "inclusive linear percentile",
+    "current": {
+      "gpu": {
+        "mean": 21.9614,
+        "p95": 26.9486,
+        "max": 29.4729
+      },
+      "cpu": {
+        "mean": 7.5936,
+        "p95": 7.3709,
+        "max": 537.2631
+      },
+      "gpuAbove16_6": 480,
+      "passes": {
+        "character-main": {
+          "mean": 13.861,
+          "p95": 18.3098,
+          "max": 19.7304
+        },
+        "character-opaque-depth": {
+          "mean": 4.2007,
+          "p95": 4.8455,
+          "max": 5.8368
+        },
+        "character-shadow": {
+          "mean": 1.5026,
+          "p95": 1.5846,
+          "max": 1.6166
+        },
+        "character-compute-reflection": {
+          "mean": 1.3109,
+          "p95": 1.4155,
+          "max": 1.4428
+        }
+      }
+    },
+    "baseline3896": {
+      "gpu": {
+        "mean": 21.5853,
+        "p95": 26.4828,
+        "max": 29.3378
+      },
+      "cpu": {
+        "mean": 7.4914,
+        "p95": 7.5601,
+        "max": 498.8884
+      },
+      "gpuAbove16_6": 480,
+      "passes": {
+        "character-main": {
+          "mean": 13.6047,
+          "p95": 17.935,
+          "max": 19.6137
+        },
+        "character-opaque-depth": {
+          "mean": 4.1205,
+          "p95": 4.7119,
+          "max": 5.6607
+        },
+        "character-shadow": {
+          "mean": 1.4945,
+          "p95": 1.5702,
+          "max": 1.6282
+        },
+        "character-compute-reflection": {
+          "mean": 1.2952,
+          "p95": 1.3976,
+          "max": 2.1282
+        }
+      }
+    },
+    "thermal": {
+      "current": {
+        "samples": 19,
+        "temperatureC": [56.0, 87.0],
+        "powerW": [80.0],
+        "softwareSlowdown": 3,
+        "hardwareSlowdown": 0,
+        "driver": "595.79"
+      },
+      "3896": {
+        "samples": 24,
+        "temperatureC": [54.0, 86.0],
+        "powerW": [80.0],
+        "softwareSlowdown": 2,
+        "hardwareSlowdown": 0,
+        "driver": "595.79"
+      },
+      "3953": {
+        "samples": 20,
+        "temperatureC": [54.0, 87.0],
+        "powerW": [80.0],
+        "softwareSlowdown": 2,
+        "hardwareSlowdown": 0,
+        "driver": "595.79"
+      }
+    },
+    "cacheLoadedBytes": {
+      "3896": 0,
+      "3953": 72762338,
+      "3985": 72762338
+    },
+    "feedbackHits": 665,
+    "feedbackRequests": 665,
+    "cpuScreenshotFrame421Ms": 537.2631
+  },
+  "checks": {
+    "routeStateMismatches": {
+      "camera": 0,
+      "target": 0,
+      "cameraObstructed": 0,
+      "characters": 0,
+      "animations": 0,
+      "rigidBodies": 0
+    },
+    "images": {
+      "110": {
+        "max": 0,
+        "mean": 0.0,
+        "changedPixels": 0,
+        "sha256": "fed65cd5fc6f8eb2f1aa21f9fe4bae7db42d5cefc42190a6bf3d5299ebbdc12a",
+        "original": "fed65cd5fc6f8eb2f1aa21f9fe4bae7db42d5cefc42190a6bf3d5299ebbdc12a"
+      },
+      "240": {
+        "max": 0,
+        "mean": 0.0,
+        "changedPixels": 0,
+        "sha256": "c1de062569708033a2488c57bcac5106c7cc37dc76662b043634923f9e85d74d",
+        "original": "c1de062569708033a2488c57bcac5106c7cc37dc76662b043634923f9e85d74d"
+      },
+      "420": {
+        "max": 0,
+        "mean": 0.0,
+        "changedPixels": 0,
+        "sha256": "a3ba37085e5fcf02d93fdaba3065ecce3e707b137d48ceb2c770ee65fd330b6a",
+        "original": "a3ba37085e5fcf02d93fdaba3065ecce3e707b137d48ceb2c770ee65fd330b6a"
+      }
+    },
+    "materialSlotIdentities": 14,
+    "reflectionHistory": 780,
+    "shaderPolicy": {
+      "computedMaterialViewFrameEligible": true,
+      "computedMaterialViewSelectionsTotal": 304352,
+      "computedMaterialViewPipelines": 84,
+      "screenReflectionHistorySubmission": 780,
+      "conservativeOcclusionPrepared": false,
+      "conservativeOcclusionFallback": "static-work-range"
+    },
+    "validationScriptSteps": 9,
+    "releaseBuffers": 0,
+    "releaseImages": 0,
+    "releaseValidationLayer": false
+  },
+  "tail": {
+    "submissions": [685, 686, 687, 688],
+    "retirementSamples": [685, 686, 687, 688],
+    "inFlightSlots": [0, 1, 0, 1],
+    "drawsPerFrame": 99,
+    "directDraws": 4,
+    "directTriangles": 36149,
+    "indirectDraws": 95,
+    "indirectCommands": 99,
+    "nonzeroIndirectInstances": 99,
+    "indirectTriangles": 68689,
+    "decodedAndHardwareInputTriangles": 104838,
+    "sameOrderedDrawsAndCommandsInPairs": [
+      true,
+      true
+    ],
+    "clippingOutput": [95618, 95626, 95638, 95649],
+    "fragmentInvocations": [306868, 757237, 311184, 761537],
+    "passedSamples": [276275, 283776, 280726, 288546],
+    "ms": [1.554432, 5.888, 1.559552, 6.080512],
+    "previous3953Ms": [1.492992, 5.792768, 1.5104, 5.861376],
+    "mainMs": [14.547232, 19.117792, 14.777344, 19.27024],
+    "opaqueSnapshotMs": [4.1216, 5.392384, 4.135936, 5.466112],
+    "glassMs": [5.718016, 5.900288, 5.839872, 5.834752],
+    "previousGlassMs": [5.633024, 5.66272, 5.827584, 5.665792],
+    "bins": [
+      {
+        "first": 0,
+        "count": 25,
+        "inputTriangles": [95710, 95710, 95710, 95710],
+        "clipperOutput": [94398, 94398, 94398, 94398],
+        "fragmentInvocations": [156381, 604191, 155589, 603275],
+        "passedSamples": [125788, 130730, 125131, 130284],
+        "ms": [1.371136, 5.700608, 1.368064, 5.885952]
+      },
+      {
+        "first": 25,
+        "count": 25,
+        "inputTriangles": [2940, 2940, 2940, 2940],
+        "clipperOutput": [306, 314, 326, 337],
+        "fragmentInvocations": [61433, 61915, 62393, 62842],
+        "passedSamples": [61433, 61915, 62393, 62842],
+        "ms": [0.059392, 0.060416, 0.060416, 0.063488]
+      },
+      {
+        "first": 50,
+        "count": 25,
+        "inputTriangles": [1748, 1748, 1748, 1748],
+        "clipperOutput": [174, 174, 174, 174],
+        "fragmentInvocations": [27028, 28731, 30463, 32338],
+        "passedSamples": [27028, 28731, 30463, 32338],
+        "ms": [0.070656, 0.074752, 0.080896, 0.084992]
+      },
+      {
+        "first": 75,
+        "count": 24,
+        "inputTriangles": [4440, 4440, 4440, 4440],
+        "clipperOutput": [740, 740, 740, 740],
+        "fragmentInvocations": [62026, 62400, 62739, 63082],
+        "passedSamples": [62026, 62400, 62739, 63082],
+        "ms": [0.053248, 0.052224, 0.050176, 0.046079999999999996]
+      }
+    ],
+    "firstBinMaterials": [
+      "M_mod_map01_zmdbuliding+1_002_28",
+      "M_mod_map01_zmdbuliding+1_002_029",
+      "Captured-ring-5066",
+      "M_actor_laevat_body_01",
+      "M_actor_laevat_cloth_01",
+      "M_actor_laevat_cloth_02",
+      "M_actor_laevat_cloth_04",
+      "M_actor_laevat_cloth_05",
+      "M_actor_laevat_brow_01",
+      "M_actor_laevat_face_01",
+      "M_actor_laevat_hair_01",
+      "M_actor_laevat_iris_01",
+      "M_fx_laevat_toppotential_01",
+      "M_prop_base01_zmdmachine+1_001_02-baked"
+    ]
+  },
+  "findings": {
+    "slowPairs": "Within the first 25 draws, input and clipped primitives are identical in all four frames. The slow frames add 447810 / 447686 fragment invocations and 4942 / 5153 passing samples. This bin gains 4.329472 / 4.517888 ms. The other 74 draws together change by less than 0.014 ms in either pair.",
+    "scope": "The first bin mixes scenery, opaque skinned surfaces, independently masked hair and an effect material. Counters cannot attribute the excess to a particular material, shader instruction, or unique pixel. Slots coincide with the pairs, but the adjacent uninstrumented even submissions 684 and 690 are fast.",
+    "perturbation": "Tail duration exceeds the corresponding 3953 range by 0.049–0.219 ms. These are cross-run differences with different thermal state and renderer revisions. The four-frame result does not assign this difference to instrumentation.",
+    "glass": "Six source glass materials have unit RGB emissiveFactor. GltfLoader adds MaterialFeatureEmissiveMask after parsing the declared refraction bit. Window 94 requires exactly MaterialFeatureSceneRefraction. This excludes the imported combination by source policy. No production improvement for these draws was established.",
+    "next": "Test the standard alpha-masked color program with unchanged raster depth, preserving alpha discard and late depth updates. The first bin contains a masked material excluded from depth prefill and forced early opaque variants. Verify measured invocation reduction and exact color/depth/coverage in a controlled layered fixture before adoption."
+  },
+  "rawSha256": {
+    "tail.jsonl": "a309b7be699457b8b77b69c1cddd5b0c037bd8f880c2e09588f9f1accd298fd6",
+    "ranges.jsonl": "4fbe18aee242629255a3773a57762d1433fbb66c05110268d5d6ba638b216e92",
+    "timing.json": "c07eddb79aa2e94e99c588459bd9bf6d4dbaacd21ebc485b0b4fd42c9b244a0c",
+    "timing.csv": "a45f4088b18b2d85d09979a05352864334c311f60efa5788b9762e952f550bd6",
+    "timing.passes.jsonl": "22b3e4344d498e24e86c24cf4089abd60c373e9ecbbc392a53e32a7d94f85068",
+    "device.json": "44458791974d7a06cdc027cce3c340c1db760eebe562ca7fb2e8ffb0977a11d7",
+    "runtime.json": "cf26652bd061c31533cffbf5d05a11213eac0ca71b0edb5f9c953d0ae3d6e7d5",
+    "validation.json": "3dda32c98a05f102d487579e247d366961815da3010a0c9c07b57ed454a5fbac",
+    "identities.json": "56e339d08380370454794abfa7cc927d823828b4cd23b7ce87a2dfe151f46553",
+    "public.log": "ff8eb42f4e1ed7e0b5628dd10f43509c2d35854bf2d50f898e041cf083126876",
+    "player.log": "06b35b9f7c05d02c6c12de26e581de7275782235aa0b1ca47cf4b561acc20db0",
+    "probe.hpp": "58f42005e1ad58cdcbca101777c633fb3cbdb78065d94a97ab5cef970655b1ee",
+    "tail.hpp": "14a16e714a5a963d7825715955babcbd6ddcfe8c2133d8f9166186425b7f899f",
+    "prepare101.py": "4b4907ecb4e9110d96051cbb72d80d68ac90522756fc4173d28e9ce2ef880846",
+    "recovered/ocean_surface.vert.spv": "c721658f8c49500265d3cab56d3842798e782c9ae6fc5d065b9146e2feefebf8",
+    "public.cpp": "b9f55c0d5aaf4b8b1a4fb62b73a0b4c0d4f1a2473996a398d767dbedafe98cea",
+    "host/AzurePlayer.exe": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541"
+  }
+}
