@@ -1,0 +1,401 @@
+{
+  "level": "L2",
+  "baselineCommit": "f9c922662d69419fdc5c60d46e18f2b808e461bf",
+  "batch": 3972,
+  "batchSeconds": 421.485,
+  "run": "20261203-120526-laevat-combined-material-qualification-f4bd32",
+  "playerSha256": "b55445477e1ae72367ef9953ec9ac4e103e25ce98a864d51af630fc1d901ea9b",
+  "device": {
+    "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "vendorDevice": "10de:28e0",
+    "driver": "94d3c000",
+    "pipelineCacheUuid": "e5fd15ff5cca63387021a49388fd1dc4",
+    "profile": "c79171aa322ce5f0",
+    "textureAccess": "indexed"
+  },
+  "nativeFrame": 10401,
+  "nativeImageSha256": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5",
+  "fixedCamera": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "width": 2560,
+    "height": 1440,
+    "fps": 24,
+    "qaCamera": "scene",
+    "qaLight": "scene",
+    "qaCameraPosition": [
+      0,
+      0.880005,
+      3.29999
+    ],
+    "qaCameraTarget": [
+      0,
+      0.892616,
+      2.30007
+    ],
+    "cameraLens": {
+      "farPlane": 1000.0,
+      "nearPlane": 0.10000000149011612,
+      "offsetNdc": [
+        0.00019532594888005406,
+        0.00023145804880186915
+      ],
+      "projection": "perspective",
+      "schemaVersion": 1,
+      "verticalFovRadians": 0.6108652353286743
+    },
+    "gradeSettings": {
+      "schemaVersion": 2,
+      "exposureEv": 0,
+      "saturation": 1,
+      "contrast": 1,
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "toneMappingEnabled": false,
+      "lut": {
+        "schemaVersion": 1,
+        "asset": "",
+        "exposureMultiplier": 1,
+        "dimension": 0,
+        "inputDomain": "linear",
+        "outputDomain": "linear",
+        "fingerprintAlgorithm": "FNV-1a-64",
+        "fingerprint": ""
+      }
+    },
+    "bloomSettings": {
+      "schemaVersion": 1,
+      "enabled": false,
+      "threshold": 1.05,
+      "strength": 0.16
+    },
+    "qaIsolation": "beauty",
+    "renderSettingsVersion": 20
+  },
+  "runtimeInputs": {
+    "eye": {
+      "files": 121,
+      "logicalBytes": 441488473,
+      "fixedCandidateSha256": "a39fc9282406d9c1ff7167098e0bc29c702a353855e272e2213d9e7f85dc139f",
+      "jointCandidateSha256": "907fb7b6908888d743f045cff27a1d4c6b8055d6e76c783b89a367012d430636"
+    },
+    "cloth": {
+      "files": 123,
+      "logicalBytes": 462797969,
+      "fixedCandidateSha256": "963d1ad93dfdbdb07c23f03d2997559b4a09fb7b369a60457df39d51bbd3f0fc",
+      "jointCandidateSha256": "84fa345f353551a7a285c0d2dd1f05bd627fcc55aef6720fafc90e4f8a857449"
+    }
+  },
+  "clothReflectionSource": {
+    "nativeCube": {
+      "resource": 11467,
+      "rawCubeSha256": "2662bc3f35c5435ce3e62474eb3b1bdceb894434bc433d3034919c69b309acbd",
+      "nativeMipFacesIdentical": [
+        3,
+        4,
+        5
+      ],
+      "atlasMipPayloadsByteIdentical": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "rawBindings": {
+        "10401": {
+          "event": 868,
+          "slot": 19
+        },
+        "6834": {
+          "event": 853,
+          "slot": 19
+        }
+      }
+    },
+    "atlasSha256": "be02661d0e6030f7c572a78805e096c27342bc12bb00aaeda26c92582ff1e0c7",
+    "layer": 32,
+    "lod": {
+      "schemaVersion": 1,
+      "kind": "logarithmic",
+      "scale": 1.2,
+      "bias": 5,
+      "minimumRoughness": 0.001
+    },
+    "originalMaskSha256": "bc9e78fcf8e91589be6bccd76b2062d5e2c024aa1e04cc49e9a30e7b3b2250fd",
+    "visibilityProvenanceSha256": "73756a53706d7d85eee10b838dba5cf279ec1c7616d496a653989e69f5df5b70"
+  },
+  "fixedPairs": {
+    "eye": {
+      "qualifies": false,
+      "scores": {
+        "all": {
+          "pixels": 255,
+          "baselineOverOne": 52,
+          "candidateOverOne": 22,
+          "changed": 41,
+          "newOverOne": 2,
+          "baselinePeak": 20,
+          "candidatePeak": 15
+        },
+        "covered": {
+          "pixels": 94,
+          "baselineOverOne": 15,
+          "candidateOverOne": 15,
+          "changed": 0,
+          "newOverOne": 0,
+          "baselinePeak": 15,
+          "candidatePeak": 15
+        },
+        "bare": {
+          "pixels": 161,
+          "baselineOverOne": 37,
+          "candidateOverOne": 7,
+          "changed": 41,
+          "newOverOne": 2,
+          "baselinePeak": 20,
+          "candidatePeak": 12
+        }
+      },
+      "changedOutsideIris": 0,
+      "threshold": 1,
+      "framesSha256": {
+        "baseline": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+        "candidate": "489bcd75530f775b45b4413b7f3699f70f687d8306c652c0c33455eaaf28f942"
+      },
+      "scored": true,
+      "frames": {
+        "baseline": "eye/baseline-frames/frame_000000.png",
+        "candidate": "eye/candidate-frames/frame_000000.png"
+      },
+      "priorBaselineRgbChangedPixels": 0,
+      "newOverOnePoints": [
+        {
+          "xy": [
+            1310,
+            264
+          ],
+          "native": [
+            99,
+            66,
+            193
+          ],
+          "baseline": [
+            100,
+            66,
+            194
+          ],
+          "candidate": [
+            100,
+            66,
+            195
+          ]
+        },
+        {
+          "xy": [
+            1256,
+            265
+          ],
+          "native": [
+            94,
+            95,
+            205
+          ],
+          "baseline": [
+            93,
+            94,
+            205
+          ],
+          "candidate": [
+            94,
+            95,
+            207
+          ]
+        }
+      ]
+    },
+    "cloth": {
+      "qualifies": false,
+      "scores": {
+        "baseline": {
+          "ssim": 0.9324274835442596,
+          "peak": 46,
+          "mean": 3.4636668683645966,
+          "lumaRelativeError": 0.022858095384484814
+        },
+        "candidate": {
+          "ssim": 0.9224837472268941,
+          "peak": 50,
+          "mean": 6.403707574674074,
+          "lumaRelativeError": 0.3140163582346606
+        }
+      },
+      "protectedPixelsChanged": {
+        "cloth1": 0,
+        "cloth2": 0,
+        "cloth3": 0,
+        "cloth5": 0,
+        "face": 0,
+        "iris": 0,
+        "skin": 0,
+        "hair": 0
+      },
+      "changedOutsideCloth": 0,
+      "changedInMeasuredRegion": 17831,
+      "pixels": 18179,
+      "thresholds": {
+        "ssim": 0.95,
+        "lumaRelativeError": 0.1,
+        "peak": 46
+      },
+      "framesSha256": {
+        "baseline": "9e5f8e779ce53916f81d18ba002b357eab49dec47ef53ad365e18beae17da850",
+        "candidate": "868dfd529a54a4c03ba5d789d91ad48648f15556e40e922e38e6e75a8c680e1e"
+      },
+      "scored": true,
+      "frames": {
+        "baseline": "cloth/baseline-frames/frame_000000.png",
+        "candidate": "cloth/candidate-frames/frame_000000.png"
+      }
+    }
+  },
+  "renderProcesses": {
+    "eye/baseline": {
+      "seconds": 177.92,
+      "gpuPhaseElapsedSeconds": {
+        "Starting logical device": 0.0,
+        "Starting scene renderer": 1.034,
+        "Scene load CPU preparation": 12.292,
+        "Scene load descriptors": 14.449,
+        "Scene load pipelines": 169.709,
+        "Completed scene renderer": 169.713
+      },
+      "pipelinePreparationSeconds": 155.26,
+      "cache": {
+        "cacheLoaded": {
+          "bytes": 5067868,
+          "state": "loaded",
+          "profile": 14380400060970886640
+        },
+        "cacheSaved": {
+          "bytes": 31416601,
+          "state": "stored",
+          "requests": 418,
+          "hits": 302,
+          "feedback": 418
+        }
+      },
+      "allocatedAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "eye/candidate": {
+      "seconds": 21.58,
+      "gpuPhaseElapsedSeconds": {
+        "Starting logical device": 0.0,
+        "Starting scene renderer": 1.272,
+        "Scene load CPU preparation": 11.771,
+        "Scene load descriptors": 13.817,
+        "Scene load pipelines": 15.017,
+        "Completed scene renderer": 15.021
+      },
+      "pipelinePreparationSeconds": 1.2,
+      "cache": {
+        "cacheLoaded": {
+          "bytes": 31416601,
+          "state": "loaded",
+          "profile": 14380400060970886640
+        },
+        "cacheSaved": {
+          "bytes": 0,
+          "state": "retained",
+          "requests": 418,
+          "hits": 418,
+          "feedback": 418
+        }
+      },
+      "allocatedAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "cloth/baseline": {
+      "seconds": 186.3,
+      "gpuPhaseElapsedSeconds": {
+        "Starting logical device": 0.0,
+        "Starting scene renderer": 1.183,
+        "Scene load CPU preparation": 11.607,
+        "Scene load descriptors": 13.864,
+        "Scene load pipelines": 178.551,
+        "Completed scene renderer": 178.555
+      },
+      "pipelinePreparationSeconds": 164.687,
+      "cache": {
+        "cacheLoaded": {
+          "bytes": 31416601,
+          "state": "loaded",
+          "profile": 14380400060970886640
+        },
+        "cacheSaved": {
+          "bytes": 58566092,
+          "state": "stored",
+          "requests": 418,
+          "hits": 306,
+          "feedback": 418
+        }
+      },
+      "allocatedAfterUnload": [
+        0,
+        0
+      ]
+    },
+    "cloth/candidate": {
+      "seconds": 21.98,
+      "gpuPhaseElapsedSeconds": {
+        "Starting logical device": 0.0,
+        "Starting scene renderer": 1.16,
+        "Scene load CPU preparation": 11.719,
+        "Scene load descriptors": 13.877,
+        "Scene load pipelines": 15.273,
+        "Completed scene renderer": 15.277
+      },
+      "pipelinePreparationSeconds": 1.396,
+      "cache": {
+        "cacheLoaded": {
+          "bytes": 58566092,
+          "state": "loaded",
+          "profile": 14380400060970886640
+        },
+        "cacheSaved": {
+          "bytes": 0,
+          "state": "retained",
+          "requests": 418,
+          "hits": 418,
+          "feedback": 418
+        }
+      },
+      "allocatedAfterUnload": [
+        0,
+        0
+      ]
+    }
+  },
+  "motion": {
+    "status": "skipped-no-qualified-fixed-candidate",
+    "retainedBatch": 3910
+  },
+  "storage": {
+    "exclusiveBytesAtScoring": 7343111,
+    "sharedVulkanGrowthBytes": 53498224,
+    "reservedBytes": 201326592
+  },
+  "productionCandidatesQualified": []
+}
