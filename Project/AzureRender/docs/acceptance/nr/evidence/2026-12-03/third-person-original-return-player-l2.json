@@ -1,0 +1,304 @@
+{
+  "window": 167,
+  "level": "L2",
+  "base": "b2a50a747bf0d9658e25966b792a7c78182dd5a5",
+  "referenceWindow": 162,
+  "motionWindow": 166,
+  "run": "build/runs/20261203-232345-controls167-final-route-l2-fea776",
+  "batch": {
+    "id": 4099,
+    "seconds": 64.297,
+    "result": "passed"
+  },
+  "programs": {
+    "playerSHA256": "572cc37894c563e0f6ccafd1619bbb336588a4d9f7fb98a086cd827ac49b1aa0",
+    "probeSHA256": "8e72ba056199204e25e6a9998330343110af9702e636cba77ee526ce01238f3e",
+    "shaderModules": 999,
+    "shaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347",
+    "hostRecompiled": false
+  },
+  "inputs": {
+    "originalSHA256": "78372180080a03ddf6bfee25875b84dc46f4e237685a1b232816a845109d56e4",
+    "candidateSHA256": "d9c75f74ca1ab788fd4e48ec43ae2b6fd69695813904335bf3bb069e74d35d9e",
+    "originalReplay": {
+      "schemaVersion": 1,
+      "actions": [
+        {
+          "frame": 20,
+          "action": "key",
+          "key": 87,
+          "down": true
+        },
+        {
+          "frame": 180,
+          "action": "key",
+          "key": 87,
+          "down": false
+        },
+        {
+          "frame": 190,
+          "action": "camera",
+          "x": 1000,
+          "y": 0,
+          "scroll": 0
+        },
+        {
+          "frame": 210,
+          "action": "camera",
+          "x": -1000,
+          "y": 0,
+          "scroll": 0
+        },
+        {
+          "frame": 238,
+          "action": "key",
+          "key": 83,
+          "down": true
+        },
+        {
+          "frame": 375,
+          "action": "key",
+          "key": 83,
+          "down": false
+        },
+        {
+          "frame": 435,
+          "action": "key",
+          "key": 65,
+          "down": true
+        },
+        {
+          "frame": 459,
+          "action": "key",
+          "key": 65,
+          "down": false
+        },
+        {
+          "frame": 461,
+          "action": "key",
+          "key": 83,
+          "down": true
+        },
+        {
+          "frame": 472,
+          "action": "key",
+          "key": 340,
+          "down": true
+        },
+        {
+          "frame": 486,
+          "action": "key",
+          "key": 340,
+          "down": false
+        },
+        {
+          "frame": 510,
+          "action": "key",
+          "key": 83,
+          "down": false
+        },
+        {
+          "frame": 513,
+          "action": "key",
+          "key": 68,
+          "down": true
+        },
+        {
+          "frame": 561,
+          "action": "key",
+          "key": 68,
+          "down": false
+        },
+        {
+          "frame": 563,
+          "action": "key",
+          "key": 87,
+          "down": true
+        },
+        {
+          "frame": 602,
+          "action": "key",
+          "key": 87,
+          "down": false
+        }
+      ]
+    },
+    "candidateRule": {
+      "firstOriginalFrame": 435,
+      "offsetFrames": -54
+    },
+    "levelSHA256": {
+      "ramp": "6ccea90b430c494f95fd190c3222df85e45b250309d9f8c7b712265c33139bc8",
+      "platform": "4453de482b8770608853e1462f2da52476097a89da2af1a355e4c5d85e126304"
+    }
+  },
+  "resourceBudget": {
+    "limitBytes": 67108864,
+    "peakSampledBytes": 50374132,
+    "samplingIntervalSeconds": 0.05,
+    "sharedPrivateCacheBytes": 40109207,
+    "cacheSeedSHA256": "c32633686d419b8cf8bd3433dd17b52e84ce00cdb892f1f59032a68947920173"
+  },
+  "acceptance": {
+    "framesPerCase": 615,
+    "supportNetGateM": [
+      -0.002,
+      0.01
+    ],
+    "returnFrame": 430,
+    "returnThresholdGreaterThanM": 0.6,
+    "affectedFrames": [
+      381,
+      615
+    ],
+    "originalSupportReferenceSamples": 264,
+    "candidateAffectedSupportPassed": 336,
+    "capsuleSampleFrames": 470
+  },
+  "originalFailureRetained": {
+    "window": 162,
+    "rampFrame430ZM": -0.24861487746238708,
+    "rampReturnRangePassed": false,
+    "platformFrame430ZM": -0.24828475713729858
+  },
+  "results": {
+    "ramp": {
+      "frames": 615,
+      "firstCrossingFrame": 426,
+      "frame426Position": [
+        -0.808822751045227,
+        5.960464477539063e-08,
+        0.6286701560020447
+      ],
+      "frame430Position": [
+        -0.808822751045227,
+        1.1920928955078125e-07,
+        0.9620034098625183
+      ],
+      "cpuPositionMatchMaxM": 0.0,
+      "originalPrefixPositionDifferences": 0,
+      "groundedBypassFrames": 50,
+      "startupSight": [
+        true,
+        true
+      ],
+      "sightFailures": [],
+      "cameraPathFailures": [],
+      "cameraCapsuleFailures": [],
+      "recoveryFrame": 231,
+      "originalSupportEvidence": {
+        "samples": 240,
+        "passed": 240,
+        "beforeActionChange": 142,
+        "preChangeNativeReadbackDifferences": 0,
+        "referenceWindow": 162
+      },
+      "affectedCapsule": {
+        "frames": 235,
+        "minimumM": -7.152557368605983e-08,
+        "closestFrame": 391,
+        "pierMinimumM": 0.32805808067321773,
+        "penetratingFrames": [],
+        "floatingPointToleranceM": 1e-05
+      },
+      "affectedFootPhases": {
+        "support": {
+          "samples": 169,
+          "measuredSamples": 169,
+          "minimumM": 0.0004997290670871735,
+          "maximumM": 0.0005001164972782135
+        },
+        "release": {
+          "samples": 36,
+          "measuredSamples": 36,
+          "minimumM": 0.0002447366714477539,
+          "maximumM": 0.01446286216378212
+        },
+        "swing": {
+          "samples": 265,
+          "measuredSamples": 265,
+          "minimumM": 0.00034551508724689484,
+          "maximumM": 0.043355535715818405
+        }
+      },
+      "affectedSupportFailures": [],
+      "pipelineCache": [
+        "[1796311437318][info][startup][code=0] Pipeline cache loaded: bytes=40109155, state=loaded, profile=12144389247874504191",
+        "[1796311459687][info][startup][code=0] Pipeline cache saved: bytes=0, state=retained, requests=66, hits=66, feedback=66"
+      ],
+      "passed": true
+    },
+    "platform": {
+      "frames": 615,
+      "firstCrossingFrame": 426,
+      "frame426Position": [
+        -0.808822751045227,
+        0.0,
+        0.6290003061294556
+      ],
+      "frame430Position": [
+        -0.808822751045227,
+        5.960464477539063e-08,
+        0.9623335599899292
+      ],
+      "cpuPositionMatchMaxM": 0.0,
+      "originalPrefixPositionDifferences": 0,
+      "groundedBypassFrames": 50,
+      "startupSight": [
+        true,
+        true
+      ],
+      "sightFailures": [],
+      "cameraPathFailures": [],
+      "cameraCapsuleFailures": [],
+      "recoveryFrame": 231,
+      "originalSupportEvidence": {
+        "samples": 24,
+        "passed": 24,
+        "beforeActionChange": 24,
+        "preChangeNativeReadbackDifferences": 0,
+        "referenceWindow": 162
+      },
+      "affectedCapsule": {
+        "frames": 235,
+        "minimumM": -7.152557368605983e-08,
+        "closestFrame": 424,
+        "pierMinimumM": 0.32805808067321773,
+        "penetratingFrames": [],
+        "floatingPointToleranceM": 1e-05
+      },
+      "affectedFootPhases": {
+        "support": {
+          "samples": 167,
+          "measuredSamples": 167,
+          "minimumM": 0.0004997327923774719,
+          "maximumM": 0.0005001500248908997
+        },
+        "release": {
+          "samples": 36,
+          "measuredSamples": 36,
+          "minimumM": 0.0004998631775379181,
+          "maximumM": 0.021102145314216614
+        },
+        "swing": {
+          "samples": 267,
+          "measuredSamples": 267,
+          "minimumM": 6.731972098350525e-05,
+          "maximumM": 0.04021906480193138
+        }
+      },
+      "affectedSupportFailures": [],
+      "pipelineCache": [
+        "[1796311470326][info][startup][code=0] Pipeline cache loaded: bytes=40109155, state=loaded, profile=12144389247874504191",
+        "[1796311488634][info][startup][code=0] Pipeline cache saved: bytes=0, state=retained, requests=66, hits=66, feedback=66"
+      ],
+      "passed": true
+    }
+  },
+  "historicAtriumFramesPending": [
+    1050,
+    1051
+  ],
+  "productionReplayInputReplaced": false,
+  "logSHA256": "bcce997466664f73094761c56ff9ae4bc2bdddcfb0886c2c104625b63dbd8e18"
+}
