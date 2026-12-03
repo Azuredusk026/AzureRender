@@ -26,6 +26,14 @@
     {
       "id": "room-layered-character",
       "asset": "assets:/room-character.gltf"
+    },
+    {
+      "id": "room-cup-default",
+      "asset": "assets:/decor/cup-default.gltf"
+    },
+    {
+      "id": "room-cup-purchased",
+      "asset": "assets:/decor/cup-purchased.gltf"
     }
   ],
   "lights": [],
@@ -156,6 +164,36 @@
       "id": "opening-story-voice",
       "components": {
         "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {}}
+      }
+    },
+    {
+      "id": "room-cup-shop",
+      "components": {
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {"asset": "assets:/room-cup-shop.lua", "librarySet": "assets:/room-cup-shop.azlualibs"}
+        }
+      }
+    },
+    {
+      "id": "room-cup-default",
+      "resourceId": "room-cup-default",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform", "version": 1, "data": {"translation": [3.58, 0.82, -0.6]}
+        },
+        "azure.renderable": {"type": "azure.renderable", "version": 1, "data": {"visible": true}}
+      }
+    },
+    {
+      "id": "room-cup-purchased",
+      "resourceId": "room-cup-purchased",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform", "version": 1, "data": {"translation": [3.58, 0.82, -0.6]}
+        },
+        "azure.renderable": {"type": "azure.renderable", "version": 1, "data": {"visible": false}}
       }
     },
     {

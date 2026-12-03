@@ -1,4 +1,21 @@
-function new_room_wallet(host, catalog)
+function new_room_first_points(host, availableFrom, amount)
+    local slot = "room-first-points"
+    local grant = {}
+
+    function grant:credit()
+        local record = host:read_save(slot)
+        return type(record) == "table" and record[1] == 1 and record[2] == amount and amount or 0
+    end
+
+    function grant:ensure()
+        if host:read_save(slot) ~= nil or host:local_datetime() < availableFrom then return true end
+        return host:try_write_save(slot, {1, amount})
+    end
+
+    return grant
+end
+
+function new_room_wallet(host, catalog, additionalPoints)
     local wallet, entries, spent, owned = {}, nil, 0, {}
     local slot = "room-purchases"
 
@@ -38,7 +55,7 @@ function new_room_wallet(host, catalog)
     end
 
     function wallet:balance(gross)
-        return math.max(0, (gross or earnedPoints()) - spent)
+        return math.max(0, (gross or (earnedPoints() + (additionalPoints and additionalPoints() or 0))) - spent)
     end
 
     function wallet:owns(name)

@@ -39,3 +39,36 @@ assert(select(2, reopened:purchase("Horizon")) == "owned" and writes == 2)
 assert(reopened:balance() == 6000)
 ledger = {2, {{"City", 14000}}}
 assert(select(2, reopened:purchase("Horizon")) == "save-failed" and writes == 2)
+
+local records, blocked, now, grantWrites = {}, {}, "20251224235959", 0
+local store = {}
+function store:read_save(name) return records[name] end
+function store:local_datetime() return now end
+function store:try_write_save(name, value)
+    if blocked[name] then return false end
+    records[name] = value
+    if name == "room-first-points" then grantWrites = grantWrites + 1 end
+    return true
+end
+local firstPoints = new_room_first_points(store, "20251225000000", 10000)
+assert(firstPoints:ensure() and firstPoints:credit() == 0 and grantWrites == 0)
+now = "20251225000000"
+blocked["room-first-points"] = true
+assert(not firstPoints:ensure() and firstPoints:credit() == 0)
+blocked["room-first-points"] = false
+assert(firstPoints:ensure() and firstPoints:credit() == 10000 and grantWrites == 1)
+local later = new_room_first_points(store, "20251225000000", 10000)
+assert(later:ensure() and later:credit() == 10000 and grantWrites == 1)
+records["room-first-points"] = {2, 20000}
+assert(later:ensure() and later:credit() == 0 and records["room-first-points"][1] == 2)
+
+records["work-calendar"] = {2, {}, {1, 0, 2999}, 0}
+local cupCatalog = {Cup_2A = {3000, ""}}
+local cups = new_room_wallet(store, cupCatalog, function() return later:credit() end)
+assert(select(2, cups:purchase("Cup_2A")) == "insufficient")
+records["work-calendar"][3][3] = 3000
+blocked["room-purchases"] = true
+assert(select(2, cups:purchase("Cup_2A")) == "save-failed" and cups:balance() == 3000)
+blocked["room-purchases"] = false
+assert(cups:purchase("Cup_2A") and cups:balance() == 0)
+assert(select(2, cups:purchase("Cup_2A")) == "owned" and #records["room-purchases"][2] == 1)

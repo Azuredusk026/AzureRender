@@ -141,7 +141,12 @@
       "timer-sound-finish-2": [],
       "timer-sound-finish-3": [],
       "timer-sound-finish-mute": [],
-      "timer-sound-finish-volume": []
+      "timer-sound-finish-volume": [],
+      "room-cup-shop-toggle": [],
+      "room-cup-default-choice": [],
+      "room-cup-offer": [],
+      "room-cup-confirm": [],
+      "room-cup-cancel": []
     },
     "systems": []
   }

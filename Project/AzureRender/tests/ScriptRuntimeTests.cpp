@@ -126,6 +126,20 @@ class RoomUiRenderer final : public Rml::RenderInterface {
     void EnableScissorRegion(bool) override {}
     void SetScissorRegion(Rml::Rectanglei) override {}
 };
+void enterRoom(LevelSession& levels) {
+    levels.request("assets:/room.azurelevel");
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+    while(levels.revision()==1 && levels.lastError().empty() && std::chrono::steady_clock::now()<deadline){
+        levels.poll();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
+}
+bool cupVisible(RuntimeLifecycle& runtime,const char* id) {
+    const auto* renderable=runtime.world().tryGet<ecs::RenderableComponent>(runtime.entity(id));
+    if(!renderable)throw std::runtime_error(std::string("Missing room cup: ")+id);
+    return renderable->visible;
+}
 void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem::path& root) {
     std::filesystem::create_directories(root);
     std::filesystem::copy(source/"assets",root/"assets",std::filesystem::copy_options::recursive);
@@ -156,13 +170,7 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
         ui.setText(id,text);
         labels.insert_or_assign(std::move(id),std::move(text));
     });
-    levels.request("assets:/room.azurelevel");
-    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
-    while(levels.revision()==1 && levels.lastError().empty() && std::chrono::steady_clock::now()<deadline){
-        levels.poll();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    check(levels.revision()==2 && levels.current().scene.sceneId=="room" && levels.lastError().empty());
+    enterRoom(levels);
     game.setBeforeStep([&](double delta){scripts->fixedStep(delta);});
     const auto tick=[&]{
         const auto elapsed=game.advance(1.0/60.0);
@@ -199,6 +207,28 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
     click("timer-stats");
     check(labels.count("work-today") && labels.count("calendar-month") && labels.count("calendar-selected-date"));
     click("timer-stats");
+    click("room-cup-shop-toggle");
+    check(ui.text("room-cup-balance")=="10000 points");
+    const auto grant=nlohmann::json::parse("[1,10000]");
+    check(save->read("room-first-points")==grant);
+    check(cupVisible(runtime,"room-cup-default") && !cupVisible(runtime,"room-cup-purchased"));
+    click("room-cup-offer");
+    click("room-cup-cancel");
+    check(save->read("room-purchases").is_null());
+    const auto blockedLayout=nlohmann::json::parse(R"([2,"future layout"])");
+    save->write("room-cup-layout",blockedLayout);
+    click("room-cup-offer");
+    click("room-cup-confirm");
+    const auto purchase=nlohmann::json::parse(R"([1,[["Cup_2A",3000]]])");
+    check(save->read("room-purchases")==purchase && ui.text("room-cup-balance")=="7000 points");
+    check(save->read("room-cup-layout")==blockedLayout);
+    check(cupVisible(runtime,"room-cup-default") && !cupVisible(runtime,"room-cup-purchased"));
+    save->write("room-cup-layout",nlohmann::json::parse(R"([1,"MugCup_1"])"));
+    click("room-cup-offer");
+    const auto equipped=nlohmann::json::parse(R"([1,"Cup_2A"])");
+    check(save->read("room-cup-layout")==equipped && save->read("room-purchases")==purchase);
+    check(!cupVisible(runtime,"room-cup-default") && cupVisible(runtime,"room-cup-purchased"));
+    click("room-cup-shop-toggle");
     if(labels.count("timer-sound-toggle")!=1)
         throw std::runtime_error("Room timer did not initialize its sound menu");
     click("timer-sound-toggle");
@@ -235,6 +265,26 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
     click("opening-story-replay-1");
     check(ui.text("opening-story-line")!="At the pier, a small lamp marks the way home.");
     scripts->shutdown();
+
+    RuntimeLifecycle cold;
+    cold.start();
+    LevelSession coldLevels(project,cold);
+    GameRuntime coldGame(cold,application::systems(),application::configuration(project));
+    auto coldScripts=application::scripts(project,cold,coldGame,coldLevels.assets());
+    coldScripts->setLevelSession(coldLevels);
+    auto coldSave=std::make_shared<ProjectSaveStore>(root/"profile",project.id);
+    coldScripts->setSaveStore(coldSave);
+    coldScripts->setUiProvider([]{return static_cast<GameUi*>(nullptr);});
+    coldScripts->setUiHandler([](std::string,std::string){});
+    enterRoom(coldLevels);
+    coldGame.setBeforeStep([&](double delta){coldScripts->fixedStep(delta);});
+    coldGame.advance(1.0/60.0);
+    coldGame.advance(1.0/60.0);
+    if(!coldScripts->errors().empty())throw std::runtime_error(coldScripts->errors().front());
+    check(!cupVisible(cold,"room-cup-default") && cupVisible(cold,"room-cup-purchased"));
+    check(coldSave->read("room-first-points")==grant && coldSave->read("room-purchases")==purchase
+        && coldSave->read("room-cup-layout")==equipped);
+    std::cout<<"Room cup first grant, purchase, failed equip, retry and cold selection passed\n";
 }
 int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/("azure_script_tests_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  try {

@@ -1,0 +1,69 @@
+{
+  "level": "L1",
+  "window": 98,
+  "dispatchId": 3977,
+  "dispatchSeconds": 74.265,
+  "testSeconds": 27.8357,
+  "baseline": "b0825933b8221185349cb04155e9160e57e404d9",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "managedRun": "20261203-122037-room-cup-purchase-l1-1addc5",
+  "source": {
+    "unlockTable": "UnlockDecorationMaster.asset",
+    "default": "MugCup_1",
+    "purchasable": "Cup_2A",
+    "originalPrice": 3000,
+    "originalModel": 1002,
+    "modelEquivalent": "Project-owned ceramic geometry",
+    "firstPoints": {
+      "availableFrom": "2025-12-25",
+      "amount": 10000
+    }
+  },
+  "checks": {
+    "baselineWithoutGrant": "failed as expected",
+    "lua": [
+      "date boundary",
+      "once-only grant",
+      "write rejection",
+      "future version protection",
+      "2999/3000 point boundary",
+      "duplicate purchase"
+    ],
+    "room": {
+      "entry": "Production ProjectStartup, LevelSession, GameRuntime and RmlUi",
+      "afterGrant": 10000,
+      "afterPurchase": 7000,
+      "cancelledNoPurchase": true,
+      "blockedEquipmentKeptPurchase": true,
+      "retryWithoutSecondCharge": true,
+      "coldSceneRestored": true
+    },
+    "playerProjectCheck": "passed"
+  },
+  "save": {
+    "firstPoints": [
+      1,
+      10000
+    ],
+    "purchases": [
+      1,
+      [
+        [
+          "Cup_2A",
+          3000
+        ]
+      ]
+    ],
+    "selected": [
+      1,
+      "Cup_2A"
+    ]
+  },
+  "assetSHA256": {
+    "cup-default.gltf": "630e2c7d9a46d72a1d79daee42e1d4a5db1b6e2c435ced7d5e8e7714446a1119",
+    "cup-purchased.gltf": "40b5ffbc3f2a21b491857776ade3086c60794355c15c1e77433040fbed5e033f"
+  },
+  "pending": [
+    "Standalone Player native purchase input and visual verification"
+  ]
+}

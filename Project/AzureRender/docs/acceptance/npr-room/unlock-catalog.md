@@ -13,6 +13,22 @@ Recovery 的 `UnlockEnvironmentMaster` 与 `UnlockDecorationMaster` 为每项内
 
 两次独立提取得到 SHA-256 `326bb0be2016dbf1a3d8ba7f3e2b81c1de39c2e96a6762ae08da3121dca3afea`。本机报告位于 `assets_private/npr-room-dev/source-lock/unlock-catalog.json`。
 
+## 统一房间杯类购买
+
+房间的 `Cups` 入口提供默认杯和可购买杯。
+默认杯使用 `MugCup_1`，`Cup_2A` 标价 3,000 点。
+两款杯具均使用项目自有模型。
+
+自 2025 年 12 月 25 日起，进房时发放一次 10,000 点。
+首赠、购买权益和当前装备分别保存。
+购买成功后尝试装备，保存成功时切换杯具显示。
+装备保存失败时保留所有权，下次选择可以继续装备。
+
+正式房间的 RmlUi 测试覆盖取消、购买、装备失败、重试与重开。
+独立钱包夹具覆盖 2,999 和 3,000 点的边界及首次发放。
+独立 Player 已通过项目校验，实机购买与画面待验收。
+[L1 验收收据](evidence/2026-12-03/room-cup-purchase-l1.json)
+
 ## 复验
 
 ```powershell

@@ -81,6 +81,18 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 }
 #opening-story-line { display: block; margin-bottom: 8dp; font-size: 18dp; }
 #opening-story-options button { display: block; margin: 0 0 6dp; }
+#room-cup-shop-toggle, #room-cup-shop button {
+    display: inline-block; padding: 6dp 10dp; margin: 4dp 4dp 0 0;
+    color: white; background-color: #34434f;
+}
+#room-cup-shop-toggle:hover, #room-cup-shop button:hover { background-color: #506472; }
+#room-cup-shop-toggle { position: absolute; left: 16dp; bottom: 16dp; }
+#room-cup-shop {
+    position: absolute; left: 16dp; bottom: 56dp; width: 230dp;
+    padding: 12dp; background-color: #19232c;
+}
+#room-cup-balance, #room-cup-price, #room-cup-purchase, #room-cup-status { display: block; }
+#room-cup-status { color: #f0c58e; margin-top: 6dp; }
 </style>
 </head>
 <body>
@@ -308,6 +320,18 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <button id="opening-story-next" data-action="opening-story-next" style="display: none;">Next</button>
 <button id="opening-story-heroine" data-action="opening-story-heroine" style="display: none;">Continue</button>
 <button id="opening-story-auto" data-action="opening-story-auto" style="display: none;">Auto <span id="opening-story-auto-active" style="display: none;">on</span></button>
+</div>
+<button id="room-cup-shop-toggle" data-action="room-cup-shop-toggle" style="display: none;">Cups</button>
+<div id="room-cup-shop" style="display: none;">
+<span id="room-cup-balance"></span>
+<button id="room-cup-default-choice" data-action="room-cup-default-choice">Everyday cup</button>
+<button id="room-cup-offer" data-action="room-cup-offer">Studio cup</button>
+<div id="room-cup-purchase" style="display: none;">
+<span id="room-cup-price"></span>
+<button id="room-cup-confirm" data-action="room-cup-confirm" style="display: none;">Buy</button>
+<button id="room-cup-cancel" data-action="room-cup-cancel">Cancel</button>
+</div>
+<span id="room-cup-status"></span>
 </div>
 </body>
 </rml>
