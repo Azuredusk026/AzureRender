@@ -7,6 +7,7 @@
 #include "resources/ResourceLocator.hpp"
 #include <RmlUi/Core/RenderInterface.h>
 #include <algorithm>
+#include <cmath>
 #include <string_view>
 #include <fstream>
 #include <iostream>
@@ -160,6 +161,8 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
         emittedActions.push_back(std::move(action));
     });
     auto save=std::make_shared<ProjectSaveStore>(root/"profile",project.id);
+    const auto oldWork=nlohmann::json::parse(R"([1,[["2025",[["0102",42]]]]])");
+    save->write("work-calendar",oldWork);
     PresentationRuntime presentation(runtime,levels.assets(),false);
     auto scripts=application::scripts(project,runtime,game,levels.assets());
     scripts->setLevelSession(levels);
@@ -178,7 +181,7 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
         ui.update(elapsed);
         if(!scripts->errors().empty())throw std::runtime_error(scripts->errors().front());
     };
-    const auto click=[&](const char* id){
+    const auto click=[&](const char* id,const char* action=nullptr){
         ui.update(1.0/60.0);
         const auto bounds=ui.bounds(id);
         if(!(bounds[2]>0 && bounds[3]>0))
@@ -194,7 +197,7 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
             std::cout<<"Room sound input "<<id<<" bounds="<<nlohmann::json(bounds).dump()
                      <<" pointer="<<x<<","<<y<<" actions="<<nlohmann::json(emittedActions).dump()<<'\n';
         if(std::string_view(id)!="timer-sound-start-volume"
-            && std::find(emittedActions.begin(),emittedActions.end(),id)==emittedActions.end())
+            && std::find(emittedActions.begin(),emittedActions.end(),action?action:id)==emittedActions.end())
             throw std::runtime_error(std::string("Room UI input did not activate: ")+id);
         tick();
     };
@@ -228,6 +231,30 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
     const auto equipped=nlohmann::json::parse(R"([1,"Cup_2A"])");
     check(save->read("room-cup-layout")==equipped && save->read("room-purchases")==purchase);
     check(!cupVisible(runtime,"room-cup-default") && cupVisible(runtime,"room-cup-purchased"));
+    check(save->read("work-calendar")==oldWork);
+    click("timer-toggle-button","timer-toggle");
+    for(int step=0;step<120;++step)game.advance(0.25);
+    click("timer-toggle-button","timer-toggle");
+    for(int step=0;step<4;++step)game.advance(0.25);
+    click("timer-toggle-button","timer-toggle");
+    for(int step=0;step<120;++step)game.advance(0.25);
+    check(ui.text("room-cup-balance")=="7000 points");
+    click("timer-end-button","timer-reset");
+    for(int frame=0;frame<16;++frame)tick();
+    if(ui.text("room-cup-balance")!="7010 points")
+        throw std::runtime_error("Room cup balance did not include ten earned points: "+ui.text("room-cup-balance"));
+    const auto settledWork=save->read("work-calendar");
+    check(settledWork.at(0)==2 && settledWork.at(2).at(0)==2
+        && settledWork.at(2).at(2)==10 && settledWork.at(3)==0);
+    check(std::abs(settledWork.at(2).at(1).get<double>()-9.0)<1e-6);
+    check(settledWork.at(1).front()==oldWork.at(1).front());
+    double totalWork=0;
+    for(const auto& year:settledWork.at(1))
+        for(const auto& day:year.at(1))totalWork+=day.at(1).get<double>();
+    check(std::abs(totalWork-102.0)<1e-6);
+    check(game.input().activate("timer-reset"));
+    tick();
+    check(save->read("work-calendar")==settledWork && ui.text("room-cup-balance")=="7010 points");
     click("room-cup-shop-toggle");
     if(labels.count("timer-sound-toggle")!=1)
         throw std::runtime_error("Room timer did not initialize its sound menu");
@@ -270,21 +297,28 @@ void checkRoomGameplay(const std::filesystem::path& source,const std::filesystem
     cold.start();
     LevelSession coldLevels(project,cold);
     GameRuntime coldGame(cold,application::systems(),application::configuration(project));
+    std::map<std::string,std::string> coldLabels;
     auto coldScripts=application::scripts(project,cold,coldGame,coldLevels.assets());
     coldScripts->setLevelSession(coldLevels);
     auto coldSave=std::make_shared<ProjectSaveStore>(root/"profile",project.id);
     coldScripts->setSaveStore(coldSave);
     coldScripts->setUiProvider([]{return static_cast<GameUi*>(nullptr);});
-    coldScripts->setUiHandler([](std::string,std::string){});
+    coldScripts->setUiHandler([&](std::string id,std::string text){
+        coldLabels.insert_or_assign(std::move(id),std::move(text));
+    });
     enterRoom(coldLevels);
     coldGame.setBeforeStep([&](double delta){coldScripts->fixedStep(delta);});
     coldGame.advance(1.0/60.0);
+    coldGame.advance(1.0/60.0);
+    check(coldGame.input().activate("room-cup-shop-toggle"));
     coldGame.advance(1.0/60.0);
     if(!coldScripts->errors().empty())throw std::runtime_error(coldScripts->errors().front());
     check(!cupVisible(cold,"room-cup-default") && cupVisible(cold,"room-cup-purchased"));
     check(coldSave->read("room-first-points")==grant && coldSave->read("room-purchases")==purchase
         && coldSave->read("room-cup-layout")==equipped);
+    check(coldSave->read("work-calendar")==settledWork && coldLabels.at("room-cup-balance")=="7010 points");
     std::cout<<"Room cup first grant, purchase, failed equip, retry and cold selection passed\n";
+    std::cout<<"Room work calendar v1 migration and 7000 to 7010 balance passed on live and cold room\n";
 }
 int main(int argc,char** argv){auto root=std::filesystem::temp_directory_path()/("azure_script_tests_"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
  try {

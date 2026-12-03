@@ -16,3 +16,8 @@ expect(2, 248, 10, 60, 3, 8, 20)
 expect(32, 0, 5, 86400, 32, 0, 7205)
 local unrestricted = settle_work_reward(parameters, {32, 0, 5}, 86400, 31)
 assert(unrestricted[1] == 34 and unrestricted[2] == 1200 and unrestricted[3] == 7205)
+
+local simulatedMinute = 0
+for _ = 1, 3600 do simulatedMinute = simulatedMinute + 1 / 60 end
+assert(settle_work_reward(parameters, {2, 0, 0}, simulatedMinute, 0)[3] == 10)
+assert(settle_work_reward(parameters, {2, 0, 0}, 60 - 1 / 60, 0)[3] == 9)

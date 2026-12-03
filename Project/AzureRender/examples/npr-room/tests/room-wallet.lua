@@ -62,9 +62,10 @@ assert(later:ensure() and later:credit() == 10000 and grantWrites == 1)
 records["room-first-points"] = {2, 20000}
 assert(later:ensure() and later:credit() == 0 and records["room-first-points"][1] == 2)
 
-records["work-calendar"] = {2, {}, {1, 0, 2999}, 0}
+records["work-calendar"] = {2, {}, {1, 0, 2999.0}, 0}
 local cupCatalog = {Cup_2A = {3000, ""}}
 local cups = new_room_wallet(store, cupCatalog, function() return later:credit() end)
+assert(math.type(cups:balance()) == "integer")
 assert(select(2, cups:purchase("Cup_2A")) == "insufficient")
 records["work-calendar"][3][3] = 3000
 blocked["room-purchases"] = true

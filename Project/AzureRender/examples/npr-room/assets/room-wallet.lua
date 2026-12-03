@@ -22,8 +22,8 @@ function new_room_wallet(host, catalog, additionalPoints)
     local function earnedPoints()
         local value = host:read_save("work-calendar")
         local growth = type(value) == "table" and value[1] == 2 and value[3]
-        local points = type(growth) == "table" and tonumber(growth[3])
-        return points and math.tointeger(points) and math.max(0, points) or 0
+        local points = type(growth) == "table" and math.tointeger(growth[3])
+        return math.max(0, points or 0)
     end
 
     function wallet:refresh()

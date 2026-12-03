@@ -1,0 +1,56 @@
+{
+  "level": "L1",
+  "window": 105,
+  "baseline": "ddd7dc4b3b98caebb437f13542458654bdf55741",
+  "project": "Project/AzureRender/examples/npr-room/project.azureproject",
+  "budgetSeconds": 180,
+  "dispatchSeconds": 40.376,
+  "elapsedWithDiagnosisSeconds": 101.397,
+  "runs": [
+    {
+      "id": 3989,
+      "directory": "20261203-131329-room-work-reward-l1-980ae0",
+      "seconds": 31.266,
+      "result": "Incremental build and source/Lua checks passed. The room received the correct numeric balance, but displayed 7010.0 points."
+    },
+    {
+      "id": 3990,
+      "directory": "20261203-131458-room-work-reward-retry-l1-bb6fa8",
+      "seconds": 9.11,
+      "result": "Wallet regression and AzureEngine.ScriptRuntime passed using the existing build.",
+      "ctest": {"passed": 1, "failed": 0, "seconds": 6.67}
+    }
+  ],
+  "source": {
+    "table": "GameParameterMaster.asset",
+    "sha256": "269248d0e7058acb7331e26240c165b073d123b5c6fd599389691d871746c4d0",
+    "pointsPerMinute": 10,
+    "experiencePerMinute": 10,
+    "maxHoursPerSettlement": 12,
+    "maxPointsPerSettlement": 7200,
+    "levelThresholdsCompared": 37,
+    "mainEpisodeIdsCompared": 31
+  },
+  "lua": [
+    "work-progression",
+    "work-progression-calendar",
+    "work-calendar-timer",
+    "room-wallet"
+  ],
+  "room": {
+    "entry": "ProjectStartup, LevelSession, GameRuntime and RmlUi",
+    "input": "RmlUi pointer at 1280x720",
+    "balanceBeforeEnd": 7000,
+    "balanceAfterEnd": 7010,
+    "balanceAfterRepeatEnd": 7010,
+    "balanceAfterColdRuntime": 7010,
+    "oldSaveVersion": 1,
+    "settledSaveVersion": 2,
+    "savedHistoricalSeconds": 42,
+    "savedNewWorkSeconds": 60,
+    "excludedPausedSeconds": 1,
+    "pendingSecondsAfterEnd": 0,
+    "pointsAfterColdRuntime": 10,
+    "sameCalendarAndCupSaveAfterColdRuntime": true
+  }
+}

@@ -23,5 +23,5 @@ function settle_work_reward(config, previous, seconds, readEpisode)
         exp = exp - nextThreshold(level)
         level = level + 1
     end
-    return {level, exp, points + math.floor(linearReward(seconds, config.points))}
+    return {level, exp, points + math.floor(linearReward(seconds, config.points) + 1e-7)}
 end

@@ -3,6 +3,9 @@
   "libraries": [
     "assets:/habit-tracker.lua",
     "assets:/habit-calendar-menu.lua",
+    "assets:/story-progress.lua",
+    "assets:/work-progression.lua",
+    "assets:/room-work-rewards.lua",
     "assets:/work-calendar.lua",
     "assets:/room-timer-sound-labels.lua",
     "assets:/timer-sound-settings.lua",

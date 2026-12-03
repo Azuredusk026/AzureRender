@@ -1,5 +1,6 @@
 local wallet, firstPoints, cups
 local open, confirming, credited, retry = false, false, false, 0
+local refreshSeconds = 0
 local slot = "room-cup-layout"
 local default = "MugCup_1"
 local upgraded = "Cup_2A"
@@ -28,6 +29,7 @@ local function equip(name)
 end
 
 local function refresh()
+    refreshSeconds = 0.25
     wallet:refresh()
     self:ui_text("room-cup-balance", tostring(wallet:balance()) .. " points")
     self:ui_text("room-cup-offer", wallet:owns(upgraded) and "Equip studio cup" or "Studio cup")
@@ -97,6 +99,8 @@ function update(dt)
         confirming = false
         self:ui_text("room-cup-status", equip(default) and "Equipped" or "Cup selection could not be saved")
     else
+        refreshSeconds = refreshSeconds - dt
+        if refreshSeconds <= 0 then refresh() end
         return
     end
     refresh()
