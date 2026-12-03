@@ -33,7 +33,8 @@ struct FootPlantSettings {
 
 inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     const Vector3& animated, const std::optional<Vector3>& surface, float support,
-    bool grounded, double elapsed, const FootPlantSettings& settings = {}, bool settled = false) {
+    bool grounded, double elapsed, const FootPlantSettings& settings = {}, bool settled = false,
+    bool anchorInReach = true) {
     if (!grounded) {
         state = {};
         return {};
@@ -45,7 +46,8 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     }
     if (settled && state.weight == 0) state.requireSwing = false;
     const bool overreach = state.planted &&
-        internal::vectorLength(internal::subtract(state.anchor, animated)) > settings.maximumCorrection;
+        (!anchorInReach ||
+         internal::vectorLength(internal::subtract(state.anchor, animated)) > settings.maximumCorrection);
     if (overreach) {
         state.planted = false;
         state.requireSwing = true;
@@ -117,6 +119,20 @@ inline Vector3 untransformVector(const Matrix4& matrix, const Vector3& value) {
 
 inline Vector3 untransformPoint(const Matrix4& matrix, const Vector3& point) {
     return untransformVector(matrix, internal::subtract(point, origin(matrix)));
+}
+
+inline bool canReachAnchor(const AssetPose& pose, const std::array<std::size_t,3>& joints,
+    const Matrix4& model, const Vector3& anchor) {
+    using namespace internal;
+    const auto hip = origin(pose.nodeWorldMatrices[joints[0]]);
+    const auto knee = origin(pose.nodeWorldMatrices[joints[1]]);
+    const auto ankle = origin(pose.nodeWorldMatrices[joints[2]]);
+    const float upper = vectorLength(subtract(knee,hip));
+    const float lower = vectorLength(subtract(ankle,knee));
+    const float distance = vectorLength(subtract(untransformPoint(model,anchor),hip));
+    constexpr float tolerance = 1e-5F;
+    return std::min({upper,lower,distance}) >= tolerance &&
+        distance >= std::abs(upper-lower)-tolerance && distance <= upper+lower+tolerance;
 }
 
 inline Rotation multiply(const Rotation& a, const Rotation& b) {

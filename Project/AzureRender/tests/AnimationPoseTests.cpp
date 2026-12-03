@@ -171,6 +171,93 @@ void checkAdditiveClipPose() {
     check(rejected, "An additive reference outside the clip must fail model binding");
 }
 
+
+void checkFootPlantReach() {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    LoadedAsset asset;
+    asset.nodes.resize(3);
+    asset.nodes[0].translation = {.13F,.88F,0};
+    asset.nodes[1].parent = 0;
+    asset.nodes[1].translation = {0,-.4F,0};
+    asset.nodes[2].parent = 1;
+    asset.nodes[2].translation = {0,-.4F,0};
+    const auto bind = bindAnimationPose(asset);
+    constexpr std::array<std::size_t,3> joints{0,1,2};
+    constexpr double delta = 1.0 / 60.0;
+    FootPlantSettings settings;
+    settings.releaseSeconds = .11F;
+    settings.overreachReleaseSeconds = .22F;
+    const auto advance = [&](FootPlantState& state, const AssetPose& pose, const Matrix4& model,
+                             float confidence, std::optional<Vector3> floor = {}) {
+        const auto ankle = transformPosition(model,foot_plant::origin(pose.nodeWorldMatrices[joints.back()]));
+        auto locked = state.anchor;
+        locked[1] += .0005F;
+        const bool anchorInReach = !state.planted || foot_plant::canReachAnchor(pose,joints,model,locked);
+        return advanceFootPlant(state,ankle,floor,confidence,true,delta,settings,false,anchorInReach);
+    };
+
+    FootPlantState stairs;
+    const auto up = scene::composeTrs({0,.11F,-.10F},{0,24,0},{1.1F,.9F,1});
+    auto tread = transformPosition(up,foot_plant::origin(bind.nodeWorldMatrices[2]));
+    tread[1] += .04F;
+    const auto landed = advance(stairs,bind,up,1,tread);
+    const auto above = scene::composeTrs({0,.125F,-.12F},{0,24,0},{1.1F,.9F,1});
+    const auto held = advance(stairs,bind,above,1);
+    check(landed && landed->position == tread && held && held->weight == 1 &&
+          held->position == tread && stairs.planted,
+          "A reachable higher tread keeps the anchor through the next body step");
+    auto stepPose = bind;
+    const std::array<Vector3,2> axes{{{1,0,0},{0,1,0}}};
+    check(foot_plant::constrainLeg(asset,stepPose,joints,above,*held,axes) &&
+          vectorLength(subtract(transformPosition(above,foot_plant::origin(stepPose.nodeWorldMatrices[2])),tread))<1e-4F,
+          "A reachable tread is solved in model space with non-uniform actor scale");
+
+    FootPlantState oldLock;
+    const Vector3 anchor{.13F,.090075F,-.000449F};
+    const auto flat = advance(oldLock,bind,scene::identityMatrix(),1,anchor);
+    check(flat && flat->weight==1 && oldLock.planted,
+          "The flat stance acquires a reachable anchor before entering the ramp");
+    const std::array<std::array<float,5>,5> rampFrames{{
+        {.002176F,-.366453F,.889728F,-.160466F,1.F},
+        {.003624F,-.399604F,.892777F,-.220493F,1.F},
+        {.005071F,-.432755F,.894939F,-.277170F,1.F},
+        {.006518F,-.465906F,.896383F,-.330806F,.087537F},
+        {.007966F,-.499057F,.896967F,-.380224F,.074938F},
+    }};
+    std::array<float,5> weights{};
+    bool earlyRelease = false;
+    for (std::size_t i=0; i<rampFrames.size(); ++i) {
+        const auto [y,z,hipY,pitch,confidence] = rampFrames[i];
+        auto pose = bind;
+        pose.local[0].translation[1] = hipY;
+        pose.local[0].rotation = {std::sin(pitch*.5F),0,0,std::cos(pitch*.5F)};
+        resolveAssetPose(asset,pose);
+        const auto model = scene::composeTrs({0,y,z},{0,0,0},{1,1,1});
+        if (i==2) {
+            const auto hip = transformPosition(model,foot_plant::origin(pose.nodeWorldMatrices[0]));
+            const auto ankle = transformPosition(model,foot_plant::origin(pose.nodeWorldMatrices[2]));
+            check(vectorLength(subtract(hip,anchor))>.91F &&
+                  vectorLength(subtract(ankle,anchor))<settings.maximumCorrection,
+                  "Ramp frame 35 exceeds hip reach while remaining inside the ankle offset threshold");
+        }
+        const auto target = advance(oldLock,pose,model,confidence);
+        weights[i] = target ? target->weight : 0.F;
+        if (i==0) {
+            earlyRelease = !oldLock.planted && oldLock.requireSwing;
+            check(target && vectorLength(subtract(target->position,anchor))<1e-6F,
+                  "Release starts from the previous support anchor");
+        }
+    }
+    std::cout << "Ramp 33-37 support weights:";
+    for (float weight : weights) std::cout << ' ' << weight;
+    std::cout << '\n';
+    check(earlyRelease, "An unreachable ramp anchor enters overreach release before the walking phase ends");
+    for (std::size_t i=0; i<weights.size(); ++i)
+        check(std::abs(weights[i] - (1.F-static_cast<float>((i+1)*delta/settings.overreachReleaseSeconds)))<1e-5F,
+              "The overreach weight fades continuously across the authored phase boundary");
+}
+
 int main(int argc, char** argv) {
     try {
         if (argc == 5 && std::string(argv[1]) == "--sample") {
@@ -182,6 +269,7 @@ int main(int argc, char** argv) {
         using namespace azurerender::internal;
         checkMaskedClipPose();
         checkAdditiveClipPose();
+        checkFootPlantReach();
         FootPlantState foot;
         const auto lock = advanceFootPlant(foot, {0, .15F, 0}, Vector3{0, .15F, 0}, .85F, true, .016);
         check(lock && lock->weight == 1 && foot.planted, "Support acquires a world-space anchor");

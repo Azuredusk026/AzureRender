@@ -469,7 +469,24 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         }
                     }
                 }
-                auto target = advanceFootPlant(leg.state,animated,floorTarget,confidence,supported,delta,settings,settled);
+                const float contactStep = static_cast<float>(delta);
+                const auto contactHeight = [&](float y) {
+                    return footContactHeight(leg.heightAtContact,y,leg.timeInContact+contactStep,leg.heel.has_value());
+                };
+                const auto soleLiftAt = [&](float y) {
+                    return leg.soleAnkleFloor
+                        ? supportSoleLift(*leg.soleAnkleFloor,y,feet.footprint->maximumLift)
+                        : 0.F;
+                };
+                bool anchorInReach = true;
+                if (wasPlanted && supported && confidence >= settings.release) {
+                    auto locked = leg.state.anchor;
+                    locked[1] = contactHeight(locked[1]);
+                    locked[1] += soleLiftAt(locked[1]);
+                    anchorInReach = foot_plant::canReachAnchor(pose,leg.joints,model,locked);
+                }
+                auto target = advanceFootPlant(leg.state,animated,floorTarget,confidence,supported,delta,settings,
+                                               settled,anchorInReach);
                 bool corrected = false;
                 float supportGeometryLift = 0;
                 float swingLift = 0;
@@ -487,11 +504,9 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     leg.soleLift = 0;
                 }
                 if (target) {
-                    leg.timeInContact += static_cast<float>(delta);
-                    target->position[1] = footContactHeight(
-                        leg.heightAtContact,target->position[1],leg.timeInContact,leg.heel.has_value());
-                    if (leg.state.planted && leg.soleAnkleFloor)
-                        leg.soleLift = supportSoleLift(*leg.soleAnkleFloor,target->position[1],feet.footprint->maximumLift);
+                    target->position[1] = contactHeight(target->position[1]);
+                    leg.timeInContact += contactStep;
+                    if (leg.state.planted) leg.soleLift = soleLiftAt(target->position[1]);
                     target->position[1] += leg.soleLift;
                     corrected = foot_plant::constrainLeg(asset,pose,leg.joints,model,*target,leg.axes);
                     if (corrected && leg.toeJoint) {

@@ -1,0 +1,43 @@
+{
+  "window": 144,
+  "level": "L1",
+  "base": "38afb4cbe309c22699270ed820899dd75ded4ba1",
+  "run": "build/runs/20261203-180421-controls144-leg-reach-l1-f3b8c6",
+  "sourceEvidenceWindow": 135,
+  "batches": [
+    {
+      "id": 4060,
+      "seconds": 20.140,
+      "result": "expected-failure",
+      "testExitCode": 8,
+      "weights33To37": [1, 1, 1, 0.848485, 0.696970],
+      "logSHA256": "1da052388269e633e32538dc0b19c8216ebdc68b96df6e52bb9bb0526e699538"
+    },
+    {
+      "id": 4061,
+      "seconds": 19.078,
+      "result": "passed",
+      "test": "AzureRender.AnimationPose",
+      "testPassed": 1,
+      "testTotal": 1,
+      "weights33To37": [0.924242, 0.848485, 0.772727, 0.696970, 0.621212],
+      "logSHA256": "db7ee4a74df75259a6259912c186865496431cbcec133851a086826a83747fa9"
+    }
+  ],
+  "totalSeconds": 39.218,
+  "maximumSeconds": 180,
+  "plannedBytes": 100663296,
+  "runPayloadBytes": 23703815,
+  "coverage": {
+    "reachableFlatAnchor": true,
+    "higherTreadWithNonUniformScale": true,
+    "overreachFadeAcrossPhaseBoundary": true,
+    "isolatedPresentationRuntimeCompilation": true
+  },
+  "pending": {
+    "supportNetGateM": [-0.002, 0.010],
+    "routes": ["narrow-tread", "ramp-seam"],
+    "historicAtriumFrames": [1050, 1051],
+    "startupSight": {"referenceWindow": 135, "framesPerRoute": [1, 2], "routeCount": 2, "failedSamples": 4, "retested": false}
+  }
+}
