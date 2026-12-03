@@ -1,0 +1,294 @@
+{
+  "level": "L2",
+  "window": 212,
+  "baseline": "6c762e93cb98262cc5c53d088c55a4a5e96708f5",
+  "managedRun": "20261204-061425-ui212-room-three-keyboard-50a649",
+  "candidateWindow": 181,
+  "cacheWindow": 205,
+  "playerVersion": "0.1.0-rc1",
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "dispatch": {
+    "foregroundDiagnostic": {
+      "id": 4226,
+      "seconds": 18.735
+    },
+    "expectedFailure": {
+      "id": 4227,
+      "seconds": 16.328,
+      "task": [
+        2,
+        "检查桌面",
+        "",
+        "2028-02-29"
+      ]
+    },
+    "pass": {
+      "id": 4228,
+      "seconds": 47.282
+    },
+    "totalSeconds": 82.345,
+    "limitSeconds": 180
+  },
+  "project": "examples/npr-room/project.azureproject",
+  "checks": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "keyboardRoute": "Win32 window messages to GLFW and production RmlUi",
+    "layouts": [
+      {
+        "pid": 29836,
+        "client": [
+          1280,
+          720
+        ],
+        "framebuffer": [
+          1280,
+          720
+        ],
+        "restored": {
+          "notes": null,
+          "todo": null,
+          "timer-mode": null,
+          "countup-session": null
+        },
+        "notes": [
+          1,
+          2,
+          [
+            [
+              1,
+              "港边观察",
+              "检查窗边并记录灯光"
+            ]
+          ]
+        ],
+        "todo": [
+          1,
+          3,
+          [
+            [
+              1,
+              "房间巡检",
+              [
+                [
+                  2,
+                  "检查桌面",
+                  "20261204061637",
+                  "2028-02-29"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "timerMode": [
+          1,
+          1
+        ],
+        "countupSession": [
+          1,
+          0,
+          1
+        ],
+        "cachePayloadBytes": 41987265,
+        "cleanExit": true
+      },
+      {
+        "pid": 18408,
+        "client": [
+          1280,
+          800
+        ],
+        "framebuffer": [
+          1280,
+          800
+        ],
+        "restored": {
+          "notes": [
+            1,
+            2,
+            [
+              [
+                1,
+                "港边观察",
+                "检查窗边并记录灯光"
+              ]
+            ]
+          ],
+          "todo": [
+            1,
+            3,
+            [
+              [
+                1,
+                "房间巡检",
+                [
+                  [
+                    2,
+                    "检查桌面",
+                    "20261204061637",
+                    "2028-02-29"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "timer-mode": [
+            1,
+            1
+          ],
+          "countup-session": [
+            1,
+            0,
+            1
+          ]
+        },
+        "notes": [
+          1,
+          2,
+          [
+            [
+              1,
+              "港边观察",
+              "检查窗边并记录灯光 第2档"
+            ]
+          ]
+        ],
+        "todo": [
+          1,
+          3,
+          [
+            [
+              1,
+              "房间巡检",
+              [
+                [
+                  2,
+                  "检查桌面 第2档",
+                  "",
+                  "2028-02-29"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "timerMode": [
+          1,
+          0
+        ],
+        "countupSession": [
+          1,
+          0,
+          1
+        ],
+        "cachePayloadBytes": 41987265,
+        "cleanExit": true
+      },
+      {
+        "pid": 27708,
+        "client": [
+          1920,
+          1080
+        ],
+        "framebuffer": [
+          1920,
+          1080
+        ],
+        "restored": {
+          "notes": [
+            1,
+            2,
+            [
+              [
+                1,
+                "港边观察",
+                "检查窗边并记录灯光 第2档"
+              ]
+            ]
+          ],
+          "todo": [
+            1,
+            3,
+            [
+              [
+                1,
+                "房间巡检",
+                [
+                  [
+                    2,
+                    "检查桌面 第2档",
+                    "",
+                    "2028-02-29"
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "timer-mode": [
+            1,
+            0
+          ],
+          "countup-session": [
+            1,
+            0,
+            1
+          ]
+        },
+        "notes": [
+          1,
+          2,
+          [
+            [
+              1,
+              "港边观察",
+              "检查窗边并记录灯光 第2档 第3档"
+            ]
+          ]
+        ],
+        "todo": [
+          1,
+          3,
+          [
+            [
+              1,
+              "房间巡检",
+              [
+                [
+                  2,
+                  "检查桌面 第2档 第3档",
+                  "20261204061704",
+                  "2028-02-29"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "timerMode": [
+          1,
+          1
+        ],
+        "countupSession": [
+          1,
+          0,
+          1
+        ],
+        "cachePayloadBytes": 41987265,
+        "cleanExit": true
+      }
+    ],
+    "cleanExits": 3
+  },
+  "inputSHA256": {
+    "assets/notes.lua": "bcfddf3a7dc188829e7cfd9101b6f42e9c3f8d9b2d5fc55d8a6d792c3d2ff794",
+    "project.azureproject": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/todo.lua": "faa9138d8eeee744159e0e1293bfdb873e0d056b3ddfc880dda011a7e195f111",
+    "assets/room.azurelevel": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c"
+  },
+  "verifiedTimerRmlSHA256": "ce908486f9fcf310a3b64e905a57e5845b8a7020e14476e344c8736a4307cf5c",
+  "cache": {
+    "sourceSHA256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+    "managedSHA256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4"
+  },
+  "managedBytesBeforeSeal": 90076788,
+  "plannedBytes": 150994944
+}

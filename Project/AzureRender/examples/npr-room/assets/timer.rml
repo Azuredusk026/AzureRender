@@ -64,6 +64,7 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 #todo-toggle { position: absolute; left: 82dp; top: 16dp; padding: 6dp 10dp; color: white; background-color: #34434f; }
 #todo-panel { position: absolute; right: 16dp; top: 168dp; width: 316dp; max-height: 70%; overflow-y: auto; padding: 12dp; background-color: #19232c; }
 #todo-panel button { display: inline-block; padding: 4dp 6dp; margin-right: 3dp; margin-bottom: 6dp; color: white; background-color: #34434f; }
+#todo-toggle, #todo-panel button { tab-index: auto; }
 #todo-panel input { display: block; width: 288dp; padding: 4dp; margin-bottom: 6dp; color: white; background-color: #273541; }
 .todo-caption { display: block; margin-bottom: 4dp; }
 #todo-status { display: block; color: #f0c58e; }

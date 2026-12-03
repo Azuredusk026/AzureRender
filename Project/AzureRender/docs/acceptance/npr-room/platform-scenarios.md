@@ -256,6 +256,18 @@ python -B tools/npr_room/test_room_window_player.py --player $player --project $
 python -B tools/npr_room/test_room_profile_player.py --player $player --project $roomProject --resource-root $resources --output $profileReplay --warm-cache $warmCache
 ```
 
+### 三档键盘与档案
+
+待办入口及按钮使用 RmlUi 的 Tab 焦点顺序。
+从任务名称按 Tab 可进入到期日，再前进到完成按钮并按 Enter。
+同一档案依次经过三档原生窗口，核对笔记续写、待办状态与到期日。
+每档用 M 切换计时模式，后续启动核对上一档保存的模式与检查点。
+[三档键盘收据](evidence/2026-12-04/room-three-keyboard-profile-l2.json)
+
+```powershell
+python -B tools/npr_room/test_room_profile_player.py --three-keyboard --player $player --project $roomProject --resource-root $resources --output $profileReplay --warm-cache $warmCache
+```
+
 ## Windows 启动显示设置
 
 `runtime.windowMode` 采用窗口模式 0 或无边框全屏 1。`runtime.windowResolution` 使用 0、1、2 选择 1280×720、1600×900、1920×1080，或使用 3 保留自定义窗口尺寸。`runtime.alwaysOnTop` 接受布尔值。启动时通过 `--settings-file` 加载设置，命令行的同名 `--set` 优先。无边框窗口使用当前显示器范围，窗口模式恢复自定义位置、尺寸和边框。
