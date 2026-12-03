@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <atomic>
 #include <future>
+#include <fstream>
+#include <cmath>
 #include <set>
 namespace azurerender {
 namespace {
@@ -20,7 +22,12 @@ std::string portable(const EditorContext& context,const std::filesystem::path& p
  throw EditRejection("Place the complete scene exchange package inside a project asset mount before import");
 }
 Json nodeTable(const Json& document){auto table=Json::object();for(const auto& node:document.at("nodes"))table[node.at("id").get<std::string>()]=node;return table;}
-Json inspectCoverage(EditorContext& context,const Json& args) {
+struct ResidualPlan {
+    ResidualBatch pieces;
+    std::map<std::string,CollisionMesh> local;
+    std::map<std::filesystem::path,std::string> inputs;
+};
+Json inspectCoverage(EditorContext& context,const Json& args,ResidualPlan* plan=nullptr) {
     if (!context.isProject()) throw EditRejection("Mesh coverage requires an open project");
     const auto level=context.levelDocument();
     const auto& nodes=context.scene().nodes;
@@ -58,6 +65,10 @@ Json inspectCoverage(EditorContext& context,const Json& args) {
             if(!models.count(asset)){
                 if(std::filesystem::file_size(context.assets().resolveReference(asset))>32*1024*1024)
                     throw EditRejection("Mesh coverage model exceeds 32 MiB: "+asset);
+                if(plan){
+                    const auto file=context.assets().resolveReference(asset);
+                    plan->inputs.emplace(file,assetTransferFingerprint(file));
+                }
                 models.emplace(asset,resolver(asset));
             }
             const auto& local=models.at(asset);
@@ -82,8 +93,9 @@ Json inspectCoverage(EditorContext& context,const Json& args) {
     auto candidates=collect(args.at("nodes"),false);
     auto refs=collect(args.at("references"),true);
     if(candidates.empty())throw EditRejection("Select at least one visual mesh");
+    if(plan)plan->local=std::move(models);
     return measureSurfaceCoverage(candidates,refs,args.value("planeTolerance",.001),
-        args.value("workLimit",size_t{10000000}),args.value("includePeers",false));
+        args.value("workLimit",size_t{10000000}),args.value("includePeers",false),plan?&plan->pieces:nullptr);
 }
 }
 Json SceneImportService::apply(EditorContext& context,const SceneImportProposal& proposal){
@@ -258,6 +270,201 @@ Json SceneImportService::collisionBindings(EditorContext& context,const Json& ar
     }
     return result;
 }
+namespace {
+double twiceArea(const SurfaceTriangle& t) {
+    double sum=0;
+    for(int i=0;i<3;++i){
+        const auto j=(i+1)%3;
+        const double v=(t[1][i]-t[0][i])*(t[2][j]-t[0][j])-(t[2][i]-t[0][i])*(t[1][j]-t[0][j]);
+        sum+=v*v;
+    }
+    return std::sqrt(sum);
+}
+SurfaceTriangle localTriangle(const ResidualFace& piece,const CollisionMesh& visual) {
+    SurfaceTriangle result{};
+    const auto& original=visual.at(piece.source);
+    for(int j=0;j<3;++j)for(int k=0;k<3;++k){
+        double x=0;
+        for(int v=0;v<3;++v)x+=piece.weights[j][v]*original[v][k];
+        result[j][k]=static_cast<float>(x);
+    }
+    return result;
+}
+}
+Json SceneImportService::residualBindings(EditorContext& context,const Json& args,bool applyChanges) {
+    if(!context.isProject() || context.scenePath().extension()!=".azurelevel")
+        throw EditRejection("Residual authoring requires a project level");
+    const auto path=std::filesystem::weakly_canonical(std::filesystem::u8path(args.at("path").get<std::string>()));
+    const auto reference=portable(context,path);
+    const auto proposal=readSceneExchange(path,{},true);
+    const auto doc=context.levelDocument();
+    const auto& record=doc.at("sceneImports").at(proposal.sourceId);
+    if(record.at("source")!=reference)throw EditRejection("Source package has moved");
+    const auto current=nodeTable(doc);
+    const auto& mapping=record.at("nodeMap");
+    const auto policy=proposal.collisionImport.value_or(Json::object());
+    auto reserve=args.value("reserve",std::set<std::string>{});
+    std::set<std::string> selected;
+    for(const auto& key:args.at("nodes"))
+        if(!selected.insert(key.get<std::string>()).second)throw EditRejection("Repeated source selection");
+    if(selected.empty() || selected.size()>256)throw EditRejection("Select 1 to 256 source draws");
+    for(const auto& key:reserve)if(!selected.count(key))throw EditRejection("Reserved node outside selection");
+    for(const auto* field:{"excludeNodes","coveredNodes"})
+        for(const auto& id:policy.value(field,std::set<std::string>{}))reserve.insert(id);
+    constexpr auto body="azure.rigid-body";
+    auto targets=Json::array(),refs=Json::array(),rows=Json::array();
+    for(const auto& [id,n]:current.items()){
+        const auto& parts=n.at("components");
+        if(parts.contains(body) && parts.at(body).at("data").value("shape","")=="mesh")refs.push_back(id);
+    }
+    std::map<std::string,std::string> sourceFor,visualFor,models;
+    for(const auto& res:proposal.scene.resources)models[res.id]=context.assets().idForPath(portable(context,res.path));
+    const auto overrides=record.value("collisionOverrides",Json::object());
+    for(const auto& node:proposal.scene.nodes){
+        if(!selected.erase(node.id))continue;
+        const auto id=mapping.at(node.id).get<std::string>();
+        const auto& draw=current.at(id);
+        const auto& base=record.at("baseline").at(id);
+        if(reserve.count(node.id)){
+            rows.push_back({{"source",node.id},{"node",id},{"state","reserved"}});
+            continue;
+        }
+        const auto& components=draw.at("components");
+        const auto& original=base.at("components");
+        const auto authored=proposal.components.find(node.id);
+        if(node.resourceId.empty() || draw.at("resourceId")!=base.at("resourceId") ||
+           draw.at("resourceId")!=record.at("resourceMap").at(node.resourceId) ||
+           !original.contains(body) || !components.contains(body) || authored==proposal.components.end() ||
+           !authored->second.contains(body) || authored->second.at(body)!=original.at(body))
+            throw EditRejection("An explicit imported collision proxy is required: "+node.id);
+        const auto& rigid=components.at(body);
+        auto expected=original.at(body);
+        if(overrides.contains(id)){
+            const auto& owned=overrides.at(id);
+            expected["data"]["mesh"]=owned.at("asset");
+            if(assetTransferFingerprint(context.assets().resolveReference(owned.at("asset").get<std::string>()))!=owned.at("fingerprint"))
+                throw EditRejection("Generated proxy was edited: "+node.id);
+        }
+        if(rigid!=expected || rigid.at("data").value("shape","")!="mesh")
+            throw EditRejection("Local collision override conflicts with update: "+node.id);
+        for(auto parent=id;!parent.empty();parent=current.at(parent).value("parentId","")){
+            const auto& parts=current.at(parent).at("components");
+            if(parts.contains("azure.animator") || parts.contains("azure.character") || parts.contains("azure.script")
+                || (parts.contains(body) && (parts.at(body).at("data").value("dynamic",false) ||
+                    parts.at(body).at("data").value("kinematic",false))))
+                throw EditRejection("Moving subtree cannot receive a residual proxy");
+        }
+        targets.push_back(id);sourceFor[id]=node.id;visualFor[id]=models.at(node.resourceId);
+    }
+    if(!selected.empty())throw EditRejection("Unknown residual source draw");
+    const auto reserved=rows.size();
+    ResidualPlan plan;
+    plan.inputs=proposal.sourceFingerprints;
+    Json report;
+    if(!targets.empty())
+        report=inspectCoverage(context,{{"nodes",targets},{"references",refs},{"includePeers",true},{"workLimit",50000000}},&plan);
+    std::map<std::string,size_t> assetIndex;
+    std::map<std::string,size_t> output;
+    size_t bytes=0;
+    for(size_t i=0;i<targets.size();++i){
+        const auto id=targets[i].get<std::string>();
+        const auto& member=report.at("members").at(i);
+        if(member.at("model")!=visualFor.at(id))throw EditRejection("Visual model changed since import");
+        const auto& visual=plan.local.at(visualFor.at(id));
+        const auto old=current.at(id).at("components").at(body).at("data").at("mesh").get<std::string>();
+        std::vector<SurfaceTriangle> local;
+        for(const auto& tri:plan.local.at(old)){
+            SurfaceTriangle t{};
+            for(int j=0;j<3;++j)std::copy(tri[j].begin(),tri[j].end(),t[j].begin());
+            local.push_back(t);
+        }
+        const auto first=local.size();
+        std::vector<size_t> faces;
+        double area=0,largest=0;
+        Json witness=nullptr;
+        const auto& pieces=plan.pieces.at(i);
+        for(size_t begin=0;begin<pieces.size();){
+            size_t end=begin;
+            const auto start=local.size();
+            bool valid=true;
+            while(end<pieces.size() && pieces[end].source==pieces[begin].source){
+                auto t=localTriangle(pieces[end++],visual);
+                if(twiceArea(t)<1e-5)valid=false;
+                local.push_back(t);
+            }
+            if(!valid)local.resize(start);
+            else {
+                faces.push_back(pieces[begin].source);
+                for(size_t j=begin;j<end;++j){
+                    const double a=twiceArea(pieces[j].world)*.5;
+                    area+=a;
+                    if(a>largest){largest=a;witness=pieces[j].world;}
+                }
+            }
+            begin=end;
+        }
+        const bool changed=local.size()!=first;
+        rows.push_back({{"source",sourceFor.at(id)},{"node",id},{"state",changed?"extend":"unchanged"},
+            {"addedTriangles",local.size()-first},{"addedM2",area},{"witness",witness},
+            {"residualExcludingPeersM2",member.at("nearResidualM2")}});
+        if(!changed)continue;
+        const auto gltf=collisionProxyGltf(local,{{"version",1},{"visual",visualFor.at(id)},{"previous",old},
+            {"sourceFaces",faces},{"planeMeters",.001}});
+        const auto [it,inserted]=assetIndex.emplace(gltf,assetIndex.size());
+        if(inserted)bytes+=gltf.size();
+        if(bytes>32*1024*1024)throw EditRejection("Residual model output exceeds 32 MiB");
+        output[id]=it->second;
+    }
+    Json inputs=Json::object();
+    for(const auto& [file,hash]:plan.inputs)inputs[portable(context,file)]=hash;
+    const auto verify=[&]{
+        for(const auto& [file,hash]:plan.inputs)
+            if(assetTransferFingerprint(file)!=hash)throw EditRejection("Collision input changed during review");
+    };
+    verify();
+    const auto token=documentFingerprint({{"inputs",inputs},{"document",doc},{"members",rows},{"version",1}});
+    Json result={{"members",rows},{"reserved",reserved},{"changes",output.size()},{"assets",assetIndex.size()},{"confirmation",token}};
+    if(!applyChanges)return result;
+    if(args.at("confirmation")!=token)throw EditRejection("Residual preview is stale; review the current geometry");
+    if(output.empty())return result;
+    // Each publication owns a new directory. Previous proxies and their consumers remain immutable.
+    const auto dir=path.parent_path()/("collision-"+newDocumentIdentity());
+    EditTransaction transaction(context);
+    auto& edit=transaction.candidate();
+    if(!std::filesystem::create_directory(dir))throw EditRejection("Collision output already exists");
+    try {
+        std::map<size_t,std::filesystem::path> files;
+        for(const auto& [text,index]:assetIndex){
+            auto file=dir/(std::to_string(index)+".gltf");
+            std::ofstream out(file,std::ios::binary);
+            out.exceptions(std::ios::badbit|std::ios::failbit);
+            out<<text;out.close();
+            files[index]=file;
+        }
+        edit.assets().refresh();
+        for(const auto& [id,index]:output){
+            const auto& file=files.at(index);
+            const auto asset=edit.assets().idForPath(portable(edit,file));
+            if(asset.empty())throw EditRejection("Generated proxy has no asset identity");
+            edit.components_[id][body]["data"]["mesh"]=asset;
+            edit.sourceLevel_["sceneImports"][proposal.sourceId]["collisionOverrides"][id]={
+                {"asset",asset},{"fingerprint",assetTransferFingerprint(file)}};
+            result["bindings"][id]=asset;
+        }
+        RuntimeLifecycle runtime;
+        runtime.loadScene(edit.scene());
+        for(const auto& [id,c]:edit.runtimeComponents())installComponents(runtime.world(),runtime.entity(id),c);
+        const auto shapes=inspectCollisionShapes(runtime,collisionMeshAssets(edit.assets()));
+        result["meshBodies"]=shapes.first;result["distinctShapes"]=shapes.second;
+        edit.rebuildEntities();
+        verify();
+        transaction.commit({});
+    } catch(...) {
+        std::filesystem::remove_all(dir);
+        throw;
+    }
+    return result;
+}
 std::string SceneImportService::start(EditorSession& session,const std::filesystem::path& source){
  if(!session.context_->isProject()||session.playing()||session.building())throw EditRejection("Scene import requires an idle project");
  const auto captured=session.context_;const auto version=captured->documentVersion();const auto assetVersion=captured->assets().version();(void)portable(*captured,source);
@@ -280,7 +487,15 @@ void registerSceneImportOperations(EditRegistry& registry,EditorSession& session
      {"nodes",ids},{"references",ids},{"includePeers",{{"type","boolean"}}},
      {"planeTolerance",{{"type","number"},{"minimum",0},{"maximum",.01}}},
      {"workLimit",{{"type","integer"},{"minimum",1},{"maximum",50000000}}}}}};
- registry.add({"scene.collision-coverage",1,coverage,false,false,true},inspectCoverage);
+ registry.add({"scene.collision-coverage",1,coverage,false,false,true},[](EditorContext& c,const Json& a){return inspectCoverage(c,a);});
+ auto residual=schema;
+ residual["required"]={"path","nodes"};
+ residual["properties"]["nodes"]=ids;
+ residual["properties"]["reserve"]=ids;
+ registry.add({"scene.collision-residual-preview",1,residual,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::residualBindings(c,a,false);});
+ residual["required"].push_back("confirmation");
+ residual["properties"]["confirmation"]={{"type","string"}};
+ registry.add({"scene.collision-residual-apply",1,residual,true,false,true},[](EditorContext& c,const Json& a){return SceneImportService::residualBindings(c,a,true);});
  batchSchema["properties"]["nodes"]={{"type","array"},{"items",{{"type","string"}}}};
  registry.add({"scene.collision-preview",1,batchSchema,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,false);});
  registry.add({"scene.collision-apply",1,batchSchema,true,true,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,true);});

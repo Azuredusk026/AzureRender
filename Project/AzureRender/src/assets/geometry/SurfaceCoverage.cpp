@@ -1,5 +1,7 @@
 #include "SurfaceCoverage.hpp"
 #include <manifold/cross_section.h>
+#include <manifold/polygon.h>
+#include "assets/generators/ProceduralInternal.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -74,7 +76,8 @@ public:
 };
 }
 nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates,
-    const std::vector<SurfaceMesh>& references,double planeTolerance,std::size_t workLimit,bool includePeers) {
+    const std::vector<SurfaceMesh>& references,double planeTolerance,std::size_t workLimit,bool includePeers,
+    ResidualBatch* residual) {
     using Section=manifold::CrossSection;
     using Json=nlohmann::json;
     if (!std::isfinite(planeTolerance) || planeTolerance<0 || planeTolerance>.01 || !workLimit || workLimit>50000000)
@@ -89,8 +92,11 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
     ReferenceIndex index;index.add(references,false);if(includePeers)index.add(candidates,true);index.build();
     const double strict=std::min(1e-6,planeTolerance);
     size_t remaining=workLimit;
+    ResidualBatch output;
+    size_t generated=0;
     auto members=Json::array();
     for(const auto& mesh:candidates){
+        auto& pieces=output.emplace_back();
         double total=0,nearSum=0,strictSum=0;
         auto intact=Json::array();
         std::set<std::string> contributing;
@@ -126,6 +132,35 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
                 return paths.empty()?0.:std::clamp((source ^ Section(paths,Section::FillRule::NonZero)).Area(),0.,area);
             };
             const auto nearArea=unionArea(close),strictArea=unionArea(exact);
+            if(residual && area-nearArea>1e-5) {
+                const auto polygons=(source-Section(close,Section::FillRule::NonZero)).ToPolygons();
+                std::vector<manifold::vec2> vertices;
+                for(const auto& loop:polygons)vertices.insert(vertices.end(),loop.begin(),loop.end());
+                if(vertices.size()>4096 || vertices.size()*vertices.size()>remaining)
+                    throw std::invalid_argument("Residual triangulation exceeds work budget");
+                remaining-=vertices.size()*vertices.size();
+                const auto start=pieces.size();
+                double sum=0;
+                // Keep a source face pending as a unit if triangulation creates a sliver.
+                bool stable=true;
+                for(const auto& indices:manifold::Triangulate(polygons)){
+                    if(++generated>100000)throw std::invalid_argument("Residual output exceeds 100000 triangles");
+                    ResidualFace piece{i,{},{}};
+                    for(int j=0;j<3;++j){
+                        const auto& xy=vertices.at(indices[j]);
+                        const auto c=xy.y/dot(ac,v),b=(xy.x-c*dot(ac,u))/dot(ab,u);
+                        piece.weights[j]={1-b-c,b,c};
+                        for(int k=0;k<3;++k)piece.world[j][k]=t[0][k]+b*ab[k]+c*ac[k];
+                    }
+                    const auto& w=piece.world;
+                    const auto e=sub(w[1],w[0]),f=sub(w[2],w[0]),g=sub(w[2],w[1]);
+                    const auto twice=dot(cross(e,f),n);
+                    if(twice<2e-5 || twice<.00025*std::sqrt(std::max({dot(e,e),dot(f,f),dot(g,g)})))stable=false;
+                    sum+=twice*.5;
+                    pieces.push_back(piece);
+                }
+                if(!stable || std::abs(sum+nearArea-area)>std::max(1e-7,area*1e-6))pieces.resize(start);
+            }
             total+=area;nearSum+=nearArea;strictSum+=strictArea;
             if(close.empty())intact.push_back(i);
             if(area-nearArea>std::max(1e-10,area*1e-8)){
@@ -139,7 +174,24 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
             {"untouchedFaces",std::move(intact)},{"partialFaces",partial},{"degenerateFaces",degenerate},
             {"contributors",contributing},{"residualFaceBounds",residualBounds?Json({residualBounds->lo,residualBounds->hi}):Json(nullptr)}});
     }
+    if(residual)*residual=std::move(output);
     return {{"members",members},{"strictPlaneMeters",strict},{"nearPlaneMeters",planeTolerance},
         {"minimumAbsoluteNormalDot",.99999},{"includesPeerVisuals",includePeers},{"workUsed",workLimit-remaining},{"inputFaces",faceCount}};
+}
+std::string collisionProxyGltf(const std::vector<SurfaceTriangle>& local,const nlohmann::json& provenance) {
+    procedural::GltfWriter writer;
+    std::vector<float> points;
+    std::vector<std::uint32_t> indices;
+    for(const auto& t:local)for(const auto& p:t){
+        for(double x:p)points.push_back(static_cast<float>(x));
+        indices.push_back(static_cast<std::uint32_t>(indices.size()));
+    }
+    const auto pos=writer.accessor(points,3,"VEC3",true);
+    writer.data["asset"]["extras"]["collisionProxy"]=provenance;
+    writer.data["scenes"].push_back({{"nodes",{0}}});
+    writer.data["nodes"].push_back({{"mesh",0}});
+    writer.data["meshes"].push_back({{"primitives",nlohmann::json::array({
+        {{"attributes",{{"POSITION",pos}}},{"indices",writer.indices(indices)},{"mode",4}}})}});
+    return writer.finish();
 }
 }

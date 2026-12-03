@@ -111,6 +111,139 @@ void checkBinding(const EditorContext& ctx,const std::string& target,const Json&
     require(matchingBodies==1,"Expected a single collider for the selected source asset");
 }
 
+void checkResidualSeam(){
+    const SurfaceMesh floor{"floor","entire",{
+        {{{-3,0,-2},{-3,0,2},{3,0,2}}},{{{-3,0,-2},{3,0,2},{3,0,-2}}}}};
+    const SurfaceMesh left{"left","installed",{
+        {{{-3,0,-2},{-3,0,2},{0,0,2}}},{{{-3,0,-2},{0,0,2},{0,0,-2}}}}};
+    ResidualBatch batch;
+    auto report=measureSurfaceCoverage({floor},{left,left},.001,100000,true,&batch);
+    CollisionMesh installed,added;
+    auto append=[](CollisionMesh& out,const SurfaceTriangle& tri){
+        CollisionTriangle value{};
+        for(int j=0;j<3;++j)for(int k=0;k<3;++k)value[j][k]=static_cast<float>(tri[j][k]);
+        out.push_back(value);
+    };
+    for(const auto& tri:left.faces)append(installed,tri);
+    double area=0;
+    for(const auto& face:batch.at(0)){
+        const auto& t=face.world;
+        for(const auto& p:t)require(p[0]>=-1e-7,"Restored floor overlaps occupied half");
+        area+=.5*((t[1][2]-t[0][2])*(t[2][0]-t[0][0])-(t[2][2]-t[0][2])*(t[1][0]-t[0][0]));
+        append(added,t);
+    }
+    require(std::abs(area-12)<1e-6 && std::abs(report["members"][0]["nearCoveredM2"].get<double>()-12)<1e-6,
+            "Duplicate references must leave exactly the other half of the floor");
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    for(const auto* name:{"left","right","hero"}){SceneNode n;n.id=name;scene.nodes.push_back(n);}
+    scene.nodes.back().translation={-1,1,0};
+    runtime.loadScene(scene);
+    for(const auto* id:{"left","right"}){
+        game::RigidBody b;b.shape="mesh";b.mesh=id;runtime.world().addComponent(runtime.entity(id),b);
+    }
+    const auto hero=runtime.entity("hero");
+    runtime.world().addComponent(hero,game::Character{});runtime.start();
+    PhysicsWorld physics;
+    physics.setMeshResolver([&](const std::string& s){return s=="left"?installed:added;});
+    for(int i=0;i<25;++i)physics.step(runtime,1.F/60,{});
+    for(float x:{-.01F,0.F,.01F}){
+        auto hit=physics.sphereSweep({x,.5F,1.F},{0,-1,0},.12F,hero,SweepTriangleFaces::Both);
+        require(hit && std::abs(hit->fraction-.38F)<.002F,"Sphere lost contact at a generated seam");
+    }
+    const auto& pos=runtime.world().tryGet<ecs::TransformComponent>(hero)->translation;
+    const auto y=pos[1];
+    for(int i=0;i<60;++i){
+        physics.step(runtime,1.F/60,{{hero,{2,0,false,true}}});
+        require(physics.grounded(hero) && std::abs(pos[1]-y)<.005F,"Capsule lost support at a generated seam");
+    }
+    require(pos[0]>.95F,"Capsule snagged at a generated seam");
+    std::cout<<"residual seam area="<<area<<" grounded=60 sphere=3 endX="<<pos[0]<<'\n';
+}
+Json sampleResiduals(const EditorContext& context,const Json& preview){
+    RuntimeLifecycle runtime;runtime.loadScene(context.scene());
+    for(const auto& [node,c]:context.runtimeComponents())installComponents(runtime.world(),runtime.entity(node),c);
+    runtime.start();
+    PhysicsWorld physics;physics.setMeshResolver(collisionMeshAssets(context.assets()));physics.step(runtime,1.F/60,{});
+    Json probes=Json::object();
+    for(const auto& row:preview.at("members")){
+        if(row.at("state")!="extend")continue;
+        const auto id=row.at("node").get<std::string>();
+        const auto t=row.at("witness").get<SurfaceTriangle>();
+        std::array<float,3> n{},center{};
+        for(int i=0;i<3;++i){
+            const auto j=(i+1)%3,k=(i+2)%3;
+            n[i]=static_cast<float>((t[1][j]-t[0][j])*(t[2][k]-t[0][k])-(t[1][k]-t[0][k])*(t[2][j]-t[0][j]));
+            center[i]=static_cast<float>((t[0][i]+t[1][i]+t[2][i])/3);
+        }
+        const float length=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+        for(float sign:{1.F,-1.F}){
+            std::array<float,3> start{},delta{};
+            for(int i=0;i<3;++i){delta[i]=sign*.12F*n[i]/length;start[i]=center[i]-.5F*delta[i];}
+            const auto ray=physics.raycast(start,delta);
+            const auto sphere=physics.sphereSweep(start,delta,.01F,ecs::kInvalidEntity,SweepTriangleFaces::Both);
+            probes[id].push_back({{"origin",start},{"delta",delta},{"clear",!ray&&!sphere},
+                {"ray",ray?Json(ray->fraction):Json(nullptr)},{"sphere",sphere?Json(sphere->fraction):Json(nullptr)},
+                {"matched",ray && sphere && ray->entity==runtime.entity(id) && sphere->entity==runtime.entity(id)
+                    && std::abs(ray->fraction-.5F)<.002F && std::abs(sphere->fraction-5.F/12)<.002F}});
+        }
+    }
+    return probes;
+}
+void checkResidualProject(const std::filesystem::path& config){
+    Json q;std::ifstream(config)>>q;
+    const auto root=config.parent_path(),project=root/q.at("project").get<std::string>(),level=root/q.at("level").get<std::string>();
+    auto context=EditorContext::openProject(project,level);
+    const auto old=context->levelDocument();
+    Json args=q.at("args"),preview,applied,initial;
+    args["path"]=(root/q.at("source").get<std::string>()).u8string();
+    {
+        EditorSession session(context);
+        preview=run(session,"scene.collision-residual-preview",args);write(root/"preview.json",preview);
+        require(old==context->levelDocument() && preview.at("members").size()==args.at("nodes").size(),"Incomplete or mutating preview");
+        require(preview.at("reserved")==q.at("reserved"),"Authored passage selection changed");
+        if(q.at("reserved")==0){
+            require(preview.at("changes").get<int>()>0,"No geometry recovered");
+            initial=sampleResiduals(*context,preview);write(root/"initial.json",initial);
+        }
+        args["confirmation"]=preview.at("confirmation");
+        applied=run(session,"scene.collision-residual-apply",args);write(root/"applied.json",applied);
+        require(applied.at("members")==preview.at("members"),"Stale preview published");
+        if(q.at("reserved")!=0){
+            require(applied.at("changes")==0 && old==context->levelDocument(),"Reserved route was modified");
+            for(const auto& probe:q.at("probes"))require(checkGeometry(*context,probe.at("node"),probe),"Reserved passage failed");
+            return;
+        }
+        auto expected=old;
+        const auto now=context->levelDocument();
+        for(auto& node:expected.at("nodes")){
+            const auto id=node.at("id").get<std::string>();
+            if(applied.at("bindings").contains(id))node["components"]["azure.rigid-body"]["data"]["mesh"]=applied.at("bindings").at(id);
+        }
+        const auto pkg=q.at("package").get<std::string>();
+        expected["sceneImports"][pkg]["collisionOverrides"]=now.at("sceneImports").at(pkg).at("collisionOverrides");
+        require(expected==now,"Residual edit modified unrelated state");
+        run(session,"document.save");
+    }
+    context.reset();
+    context=EditorContext::openProject(project,level);
+    EditorSession reopened(context);
+    args.erase("confirmation");
+    const auto saved=context->levelDocument();
+    auto repeat=run(reopened,"scene.collision-residual-preview",args);write(root/"repeat.json",repeat);
+    require(repeat.at("changes")==0,"Residual update is not idempotent");
+    args["confirmation"]=repeat.at("confirmation");
+    require(run(reopened,"scene.collision-residual-apply",args).at("changes")==0 && context->levelDocument()==saved,"Unexpected repeat edits");
+    auto coverage=run(reopened,"scene.collision-coverage",q.at("coverage"));write(root/"final-coverage.json",coverage);
+    const auto final=sampleResiduals(*context,preview);write(root/"final.json",final);
+    int restored=0;
+    for(const auto& [id,values]:final.items()){
+        for(size_t i=0;i<values.size();++i)if(initial.at(id)[i].at("clear") && values[i].at("matched")){++restored;break;}
+    }
+    std::cout<<"restored physical witnesses="<<restored<<'\n';
+    require(restored>0,"No independently empty segment gained a blocking surface");
+    for(const auto& probe:q.at("probes"))require(checkGeometry(*context,probe.at("node"),probe),"Passage regression");
+}
 void checkSurfaceUnion() {
     const SurfaceTriangle whole{{{0,0,0},{2,0,0},{0,2,0}}};
     const SurfaceTriangle quarter{{{0,0,0},{1,0,0},{0,1,0}}};
@@ -326,6 +459,7 @@ void checkProjectCollision(const std::filesystem::path& root, ProjectCheck mode)
 }
 int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 2;const auto root=std::filesystem::temp_directory_path()/("azure-scene-exchange-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));const auto moved=std::filesystem::path(root.u8string()+"-moved");try{
  if (argc==3) {
+     if (std::string_view(argv[1])=="--collision-residual") {checkResidualProject(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-batch") {checkCollisionBatch(std::filesystem::absolute(argv[2]));return 0;}
      if (std::string_view(argv[1])=="--collision-coverage") {checkCoverageProject(std::filesystem::absolute(argv[2]));return 0;}
      const std::map<std::string,ProjectCheck> modes{{"--project-sync",ProjectCheck::SyncImport},
@@ -341,6 +475,7 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
      return 0;
  }
  checkSurfaceUnion();
+ checkResidualSeam();
  Project::create(root,"Exchange");std::filesystem::copy_file(argv[1],root/"assets/panel.gltf");const auto source=root/"assets/room.azuresceneexchange";auto data=fixture();write(source,data);
  const auto proposal=readSceneExchange(source);require(proposal.scene.nodes.size()==3&&proposal.scene.resources.size()==1,"Shared instance resources remain shared");require(proposal.scene.nodes[0].translation[0]==1&&proposal.scene.nodes[1].translation[1]==2&&proposal.scene.nodes[1].scale[0]==-1,"Units, hierarchy and mirrored scale preserved");
  {auto lit=data;lit["lights"]=Json::array({{{"id","sun"},{"node","root"},{"type","directional"},{"shape",{{"direction",{0,0,-1}}}}}});write(source,lit);auto imported=readSceneExchange(source);
@@ -399,6 +534,16 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>3)return 
   require(components.at(ids.at("proxy").get<std::string>()).at("azure.rigid-body").at("data").at("mesh")=="assets:/rigid.gltf","Explicit mesh binding takes precedence");
   for(const auto key:{"ignored","right","morph","movingChild"})require(!components.at(ids.at(key).get<std::string>()).contains("azure.rigid-body"),"Layer and node filtering excludes automatic collision");
   const auto saved=context->documentContent();
+  Json review={{"path",source.u8string()},{"nodes",{"proxy","ignored"}}};
+  auto residual=run(session,"scene.collision-residual-preview",review);
+  require(residual.at("changes")==0 && residual.at("reserved")==1 && context->documentContent()==saved,
+          "Existing geometry and author exclusions must remain intact");
+  review["confirmation"]=residual.at("confirmation");
+  auto revised=input;revised["nodes"][0]["name"]="Concurrent change";write(source,revised);
+  require(!session.edit("scene.collision-residual-apply",review) && context->documentContent()==saved,
+          "An obsolete residual preview must never publish");
+  write(source,input);
+  require(run(session,"scene.collision-residual-apply",review).at("changes")==0,"Unchanged proxies are idempotent");
   auto sharedSurface=run(session,"scene.collision-coverage",{{"nodes",{ids.at("left")}},{"references",{ids.at("proxy")}}});
   const auto& identical=sharedSurface.at("members").at(0);
   require(identical.at("areaM2").get<double>()>0 && identical.at("nearCoveredM2").get<double>()>0.999999*identical.at("areaM2").get<double>(),

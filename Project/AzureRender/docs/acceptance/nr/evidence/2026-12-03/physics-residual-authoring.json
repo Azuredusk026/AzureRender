@@ -1,0 +1,202 @@
+{
+  "window": 107,
+  "base": "af59d5445824f19ba0b8f57a7059e5e8a02d7243",
+  "level": "L2",
+  "run": "20261203-131856-physics-residual-authoring-57a32a",
+  "batches": [
+    [
+      3992,
+      "physics107-red",
+      "failed",
+      38.766
+    ],
+    [
+      3993,
+      "physics107-geometry",
+      "succeeded",
+      95.157
+    ],
+    [
+      3994,
+      "physics107-integration",
+      "succeeded",
+      281.796
+    ]
+  ],
+  "redReason": "No scene.collision-residual-preview operation",
+  "limits": {
+    "seconds": 600,
+    "bytes": 100663296
+  },
+  "used": {
+    "seconds": 415.719,
+    "managedAndPublishedExclusiveBytes": 19185750,
+    "compilerPeak": "not sampled"
+  },
+  "nativeSHA256": "1110d34095f6004c7f53820adc24d38b9b42d497cd8b11cd6eb2fe837a8d1a60",
+  "test": "AzureAssets.SceneImport",
+  "seamFixture": {
+    "occupiedHalfM2": 12,
+    "restoredHalfM2": 12,
+    "duplicateReferences": 2,
+    "groundedSteps": 60,
+    "thresholdVerticalDriftM": 0.005,
+    "expectedEndX": 1,
+    "actualEndX": 0.999822,
+    "sphereCenterOffsetsM": [
+      -0.01,
+      0,
+      0.01
+    ],
+    "expectedFraction": 0.38,
+    "tolerance": 0.002
+  },
+  "projects": {
+    "atrium": {
+      "project": "assets_private/physics-residual-authoring/atrium/playable.azureproject",
+      "source": "content-back/rear-corridor-v1/scene.azuresceneexchange",
+      "level": "scene/playable.azurelevel",
+      "published": {
+        "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+        "source": "43c17a2db727c86fbd06706f6b6df58bc8420985a8c1a37402f69ed45ffef206",
+        "level": "d935231e2668ce0901eab19519582bbafb3e4721792954397762f2440a108ba0"
+      }
+    },
+    "room": {
+      "project": "assets_private/physics-authored-structure/room/project.azureproject",
+      "source": "assets/RoomScene-WithCamera.azuresceneexchange",
+      "level": "assets/room.azurelevel",
+      "published": {
+        "project": "b302ab7634a89be350d2e6e75a3d1fc34e746dcb49c4e5e859f9f3124068eeef",
+        "source": "0b78710e6bf1158a0c49a169523c5cd417c73fec5384f3c0a99303293c313759",
+        "level": "3693b341fda65384181563cb423a98c6acff91ed460004cb25b9a89074692be4"
+      }
+    }
+  },
+  "frozen": "physics-surface-union.json",
+  "atrium": {
+    "checked": 27,
+    "updated": 22,
+    "newAssets": 22,
+    "meshBodies": 80,
+    "distinctShapes": 69,
+    "reserved": 0,
+    "baselineResidualM2": 334.501906,
+    "addedTriangles": 284,
+    "directAddedM2": 60.737651,
+    "remeasuredGainM2": 60.837329,
+    "unresolvedM2": 273.664577,
+    "peerOverlapHeldM2": 3.057086,
+    "unresolvedAfterPeerExclusionM2": 270.607491,
+    "independentPeerProjectionM2": {
+      "native-107608024-draw-0": 0.0996809526191186,
+      "native-120662563-draw-0": 5.503129818507091e-07
+    },
+    "peerContributionMethod": "Independent convex half-plane subtraction against original and same-node surfaces before subtracting other additions. Per-draw union gain includes contributions on adjacent draws.",
+    "peerSourcePairs": [
+      "native-107608024-draw-0 <- native-46437602-draw-0",
+      "native-120662563-draw-0 <- native-45382113-draw-0",
+      "native-120662563-draw-0 <- native-7069969-draw-0"
+    ],
+    "sweepAndRayClearToBlocked": 22,
+    "representative": {
+      "source": "native-6534516-draw-0",
+      "before": {
+        "clear": true,
+        "delta": [
+          -5.988663815514883e-06,
+          0.05993745103478432,
+          0.10395914316177368
+        ],
+        "matched": false,
+        "origin": [
+          6.466650485992432,
+          6.036754131317139,
+          119.60223388671875
+        ],
+        "ray": null,
+        "sphere": null
+      },
+      "after": {
+        "clear": false,
+        "delta": [
+          -5.988663815514883e-06,
+          0.05993745103478432,
+          0.10395914316177368
+        ],
+        "matched": true,
+        "origin": [
+          6.466650485992432,
+          6.036754131317139,
+          119.60223388671875
+        ],
+        "ray": 0.5000107884407043,
+        "sphere": 0.41667407751083374
+      }
+    },
+    "centralPassage": [
+      "ray 0.498964 passed=1",
+      "ray clear passed=1",
+      "sphere 0.308160 passed=1",
+      "sphere clear passed=1",
+      "selected authored camera=camera passed=1",
+      "follow boom=0.40373 requested=4 passed=1",
+      "character dx=0.311727 dz=-0.0418949 passed=1",
+      "character dx=1.5506e-10 dz=10 passed=1"
+    ],
+    "unchangedAfterReopen": true,
+    "columns": [
+      "source",
+      "addedTriangles",
+      "areaFromStoredVerticesM2",
+      "changeInProjectedUnionM2",
+      "unresolvedM2",
+      "clearToTargetRayAndSphere"
+    ],
+    "rows": [
+      ["native-6534516-draw-0",12,2.857497,2.857497,10.245529,true],
+      ["native-7014263-draw-0",3,3.08499,3.084989,11.814541,true],
+      ["native-105597329-draw-0",55,3.578297,3.578296,0.824236,true],
+      ["native-30474928-draw-0",19,4.71637,4.716369,15.569116,true],
+      ["native-127563572-draw-0",4,4.328035,4.328035,20.095787,true],
+      ["native-14921335-draw-0",4,4.328033,4.328033,20.095789,true],
+      ["native-59906319-draw-0",8,1.499603,1.499603,29.113309,true],
+      ["native-46437602-draw-0",52,0.828625,0.828625,1.034762,true],
+      ["native-123509580-draw-0",3,3.171863,3.171863,22.067235,true],
+      ["native-45382113-draw-0",6,2.972201,2.972202,33.834433,true],
+      ["native-109497715-draw-0",9,4.742704,4.742704,5.655205,true],
+      ["native-107608024-draw-0",19,2.105142,2.204822,23.5199,true],
+      ["native-7069969-draw-0",2,0.431318,0.431318,12.817043,true],
+      ["native-23332530-draw-1",0,0,0.0,4.06934,false],
+      ["native-83421773-draw-0",0,0,-0.0,9e-06,false],
+      ["native-83421773-draw-1",4,2.070523,2.070524,2.044609,true],
+      ["native-33098056-draw-0",0,0,-0.0,9e-06,false],
+      ["native-119545585-draw-1",9,4.057592,4.057592,1e-06,true],
+      ["native-61437758-draw-0",2,0.01447,0.01447,0.015526,true],
+      ["native-61437758-draw-1",6,2.068304,2.068304,1.990343,true],
+      ["native-92383796-draw-1",2,2.214489,2.214489,2.17193,true],
+      ["native-90618510-draw-1",5,4.236397,4.236396,12.399727,true],
+      ["native-17018301-draw-0",0,0,-0.0,22.591284,false],
+      ["native-17018301-draw-1",1,0.365497,0.365497,16.322873,true],
+      ["native-110118303-draw-0",0,0,-0.0,0.000545,false],
+      ["native-120662563-draw-0",31,6.510296,6.510296,4.569166,true],
+      ["native-16786391-draw-0",28,0.555405,0.555405,0.80233,true]
+    ]
+  },
+  "room": {
+    "reservedSource": "unity-batch-8255",
+    "changes": 0,
+    "reserved": 1,
+    "retained": [
+      "ray 0.500000 passed=1",
+      "sphere 0.413125 passed=1",
+      "selected authored camera=exchange-node-17948423897005466-332 passed=1",
+      "character dx=0.481 dz=0 passed=1"
+    ]
+  },
+  "scope": [
+    "Areas use per-draw source surfaces at 1 mm plane tolerance. A reserved route is not a measured area of missing collision.",
+    "Each extending instance samples its largest new triangle in both directions; a positive count requires both queries clear before and both hitting the target at the expected fraction after reload.",
+    "The seam test uses split production geometry on a controlled floor. Traversal coverage is limited to the recorded room and atrium routes."
+  ]
+}
