@@ -1,0 +1,167 @@
+{
+  "level": "L2",
+  "window": 198,
+  "baseline": "5004d51355e6400830d23907f00c7b9db5c6726e",
+  "managedRun": "20261204-035159-ui198-room-reward-wallet-3b7ce5",
+  "candidateWindow": 181,
+  "profileWindow": 191,
+  "purchasePathWindow": 190,
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "playerVersion": "0.1.0-rc1",
+  "project": "examples/npr-room/project.azureproject",
+  "dispatch": {
+    "id": 4170,
+    "seconds": 53.047,
+    "limitSeconds": 180
+  },
+  "balanceOrder": [
+    "starting",
+    "settled",
+    "purchased",
+    "cold"
+  ],
+  "verified": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "seedSaveSHA256": {
+      "save-countup-session.json": "3659d65b6a03008ebe1c67e477adcaf24c7bba63f65b115fff111b2b53134070",
+      "save-notes.json": "4e593a2a9d21a6a0c4ff301d1b39fee43e8e71997607203acd10557fa4c7779f",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-room-unlocks.json": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-todo.json": "740a7e3e2d8a2bef3254a151956ab526f7ff54ead008c27d081a701f33999980",
+      "save-work-calendar.json": "e61a7820342e5dfcfff78a4f0d6fde805fba3b233b04f34d77e223a322572701"
+    },
+    "finalSaveSHA256": {
+      "save-countup-session.json": "8741f5708a18fb24dacf492a138a92a0681cd47d6d360422fa8c72d3cbab71f3",
+      "save-notes.json": "4e593a2a9d21a6a0c4ff301d1b39fee43e8e71997607203acd10557fa4c7779f",
+      "save-room-cup-layout.json": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-room-purchases.json": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+      "save-room-unlocks.json": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-todo.json": "740a7e3e2d8a2bef3254a151956ab526f7ff54ead008c27d081a701f33999980",
+      "save-work-calendar.json": "77976c7a6792edf57e9055cf29db327518345d1d8bc143d1d6f7eec5f73bc55a"
+    },
+    "clock": {
+      "fixedFramesPerSecond": 30,
+      "paused": [
+        1,
+        61,
+        1
+      ],
+      "creditedSeconds": 61.316666666664545
+    },
+    "recoveredCalendar": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              3.0333333333333323
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        0.2527777777777777,
+        0
+      ],
+      0
+    ],
+    "settledCalendar": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              64.34999999999788
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        10.472222222221868,
+        10
+      ],
+      0
+    ],
+    "balances": [
+      10000,
+      10010,
+      7010,
+      7010
+    ],
+    "ledger": [
+      1,
+      [
+        [
+          "Cup_2A",
+          3000
+        ]
+      ]
+    ],
+    "equipment": [
+      1,
+      "Cup_2A"
+    ],
+    "chapterProgress": [
+      1,
+      [
+        "harbor-lights"
+      ],
+      [],
+      []
+    ],
+    "purchase": {
+      "pid": 640,
+      "extent": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "cup": "room-cup-purchased",
+      "warmCachePayloadBytes": 38257829
+    },
+    "cold": {
+      "pid": 24280,
+      "extent": [
+        1280,
+        720
+      ],
+      "framebuffer": [
+        1280,
+        720
+      ],
+      "cup": "room-cup-purchased",
+      "warmCachePayloadBytes": 38257829
+    },
+    "cleanExits": 2
+  },
+  "sourceSHA256": {
+    "assets/room-cup-shop.lua": "70c884db65b02969ecaa6d5743f967a7363c42a3dd5c7d7485ece3ee23671418",
+    "assets/room.azurelevel": "b5657ecaa407bc645af7450fd782ac294a5ae490f54e5015883896e486a66757",
+    "project.azureproject": "e573fd3381e086d98edd11111711335a089a4f68e689878edc1e72587e71ff7b",
+    "assets/room-work-rewards.lua": "9dc91fcc95e022c6e87ed76d8bfa9f8fac0471f79323aa82f2e3bb6daa9bf4a2",
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/work-calendar.lua": "f2aa7d4de42a2f27a42163f80951c3b4d84864735784df6399c774c477221b95",
+    "assets/room-story.lua": "6f3838ecf89291509a976aea3fbdc481a64fd009b9ae19d690f91b132ea6fe46",
+    "assets/timer.rml": "17b84c4289565d1810af2b00e7583577973abae000b026be49a10fc2ec07631c",
+    "assets/room-wallet.lua": "20f79af4cbe234c39fa504f7b3102c24910d0094a9307a9dbb3ab0571daaa69b",
+    "assets/work-progression.lua": "d5f9fb47372b0e635cdf9bb16229af7371dbc0f635f3a710ec203a298a354143"
+  },
+  "cache": {
+    "seedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e",
+    "managedSHA256": "52276a060d0e62c26048fbedb5d29408ce13db4fde4fd2011d896bf928f3dc2e"
+  },
+  "managedBytesBeforeSeal": 40304501,
+  "plannedBytes": 150994944
+}

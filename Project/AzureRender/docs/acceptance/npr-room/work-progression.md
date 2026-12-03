@@ -19,6 +19,20 @@
 
 ## 回放
 
+### 正式房间积分与杯具
+
+独立 Player 使用同一档案接续正计时、结算工时并购买杯具。
+回放每 30 个模拟帧推进一秒，按存档记录核对有效工时。
+杯具面板支持换回默认杯，再装备已购杯具。
+冷开核对首赠、工时、购买记录、装备及章节进度。
+[原生回放收据](evidence/2026-12-04/room-reward-wallet-l2.json)
+
+```powershell
+python -B tools/npr_room/test_room_reward_wallet_player.py --player $player --project $roomProject --resource-root $resources --output $walletReplay --warm-cache $warmCache --seed-profile $seedProfile
+```
+
+### 工时与退出恢复
+
 共享队列任务 1685 使用四个独立 Player。带有十秒历史工时的测试档在结束番茄钟后升至二级。关闭活动正计时后重开，工时保留，经验结算为约 0.594444。第四个进程打开同一档后，存档字节保持一致。
 可控时钟与数据测试覆盖旧档、写入失败重试、正计时恢复、积分计算和 32 级上限。同批次通过 850 帧启动及房间回归。
 
