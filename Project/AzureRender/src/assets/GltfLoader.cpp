@@ -3204,6 +3204,11 @@ bool decodeGltfImage(tinygltf::Image* image,int imageIndex,std::string* error,st
 }
 }
 LoadedAsset loadGltfAsset(const std::string& path) {
+    bool selfContained{};
+    return loadGltfAsset(path,selfContained);
+}
+LoadedAsset loadGltfAsset(const std::string& path,bool& selfContained) {
+    selfContained=true;
     tinygltf::TinyGLTF loader;
     loader.SetStoreOriginalJSONForExtrasAndExtensions(true);
     AuthoredImageMips authored;loader.SetImageLoader(decodeGltfImage,&authored);
@@ -3215,9 +3220,13 @@ LoadedAsset loadGltfAsset(const std::string& path) {
     std::transform(extension.begin(),extension.end(),extension.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
     // Observe the existing source read; external image/buffer reads remain unchanged.
     std::vector<bool> authoredAlpha;bool readRoot=false;
-    tinygltf::FsCallbacks fs{&tinygltf::FileExists,&tinygltf::ExpandFilePath,
+    tinygltf::FsCallbacks fs{[&](const std::string& file,void* user){
+            if(readRoot)selfContained=false;
+            return tinygltf::FileExists(file,user);
+        },&tinygltf::ExpandFilePath,
         [&](std::vector<unsigned char>* output,std::string* diagnostic,const std::string& file,void* user) {
             const bool success=tinygltf::ReadWholeFile(output,diagnostic,file,user);
+            if(readRoot)selfContained=false;
             if(success&&!readRoot) {
                 authoredAlpha=readAuthoredMaterialAlpha(output->data(),output->size(),extension==".glb");
                 readRoot=true;
@@ -3240,6 +3249,7 @@ LoadedAsset loadGltfAsset(const std::string& path) {
     for(std::size_t index=0;index<model.images.size();++index) {
         const auto& uri=model.images[index].uri;
         if(uri.empty()||uri.rfind("data:",0)==0)continue;
+        selfContained=false;
         const auto sidecar=filePath.parent_path()/std::filesystem::u8path(uri+".azmeta");
         if(!std::filesystem::exists(sidecar))continue;
         std::ifstream input(sidecar);nlohmann::json metadata;input>>metadata;

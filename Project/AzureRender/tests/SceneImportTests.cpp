@@ -726,6 +726,32 @@ int main(int argc,char** argv){std::cout<<std::unitbuf;if(argc<2||argc>4)return 
   auto preview=run(session,"scene.collision-preview",selection);
   require(context->documentContent()==saved && preview.at("changes")==1,"Preview should select only the unbound rigid instance");
   require(preview.at("summary").at("covered").at("instances")==1,"Covered mesh lost its reason");
+  {
+      auto changed=marked;
+      changed["nodes"][0]["name"]="Changed after batch preview";
+      write(source,changed);
+      EditorSession other(context);
+      run(other,"scene.collision-preview",selection);
+      require(!session.edit("scene.collision-apply",selection) && context->documentContent()==saved,
+              "A concurrent preview must not replace this session's obsolete collision snapshot");
+      write(source,marked);
+      run(session,"scene.collision-preview",selection);
+      const auto modelPath=root/"assets/rigid.gltf";
+      std::ofstream(modelPath,std::ios::app) << '\n';
+      require(!session.edit("scene.collision-apply",selection) && context->documentContent()==saved,
+              "A changed mesh must invalidate the preview before any binding is published");
+      auto external=rigidModel;
+      external["buffers"].push_back({{"byteLength",4},{"uri","batch-external.bin"}});
+      const auto buffer=root/"assets/batch-external.bin";
+      std::ofstream(buffer,std::ios::binary) << "abcd";
+      write(modelPath,external);
+      run(session,"scene.collision-preview",selection);
+      std::ofstream(buffer,std::ios::binary) << 'a';
+      require(!session.edit("scene.collision-apply",selection) && context->documentContent()==saved,
+              "A model with an external buffer requires complete validation on apply");
+      write(modelPath,rigidModel);
+      run(session,"scene.collision-preview",selection);
+  }
   auto invalidSelection=selection;
   invalidSelection["nodes"]={"right","absent"};
   require(!session.edit("scene.collision-apply",invalidSelection) && context->documentContent()==saved,

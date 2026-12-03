@@ -11,6 +11,10 @@ public:
  static nlohmann::json residualBindings(EditorContext& context,const nlohmann::json& args,bool apply);
  // Uses the editor task service: worker parsing, cancellation, main-thread commit.
  static std::string start(EditorSession& session,const std::filesystem::path& source);
+private:
+ struct CollisionPreview;
+ static nlohmann::json collisionBindings(EditorContext&,const nlohmann::json&,bool,CollisionPreview*);
+ friend void registerSceneImportOperations(EditRegistry&,EditorSession&);
 };
 void registerSceneImportOperations(EditRegistry& registry,EditorSession& session);
 }

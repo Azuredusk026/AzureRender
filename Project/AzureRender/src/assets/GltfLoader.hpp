@@ -479,6 +479,7 @@ struct LoadedAsset {
 };
 
 [[nodiscard]] LoadedAsset loadGltfAsset(const std::string& path);
+[[nodiscard]] LoadedAsset loadGltfAsset(const std::string& path,bool& selfContained);
 void validateOutlineMaterialInputs(const LoadedAsset& asset);
 struct AssetImage {std::vector<std::uint8_t> pixels;std::uint32_t width=0,height=0;std::vector<std::string> losses;std::vector<azurerender::ImageMipLevel> mipLevels;std::string sourceCompression;};
 [[nodiscard]] AssetImage loadAssetImage(const std::string& path);

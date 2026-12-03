@@ -19,4 +19,10 @@ struct SceneImportProposal {
 };
 SceneImportProposal readSceneExchange(const std::filesystem::path& path,
     const std::function<bool()>& cancelled={}, bool validateModels=false);
+struct CollisionModelReview {
+    std::string fingerprint;
+    bool rigid{};
+};
+using CollisionModelReviews=std::map<std::filesystem::path,CollisionModelReview>;
+SceneImportProposal readCollisionExchange(const std::filesystem::path& path,CollisionModelReviews& reviews);
 }

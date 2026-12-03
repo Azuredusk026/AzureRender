@@ -4,6 +4,8 @@
 #include "assets/AssetTransfer.hpp"
 #include <cmath>
 #include <fstream>
+#include <deque>
+#include <future>
 #include <set>
 namespace azurerender {
 namespace {
@@ -26,8 +28,14 @@ std::set<std::string> stringList(const nlohmann::json& options,const char* key) 
     return result;
 }
 
+struct ModelTraits { bool rigid, selfContained; };
+ModelTraits validateModel(const std::filesystem::path& file) {
+    bool selfContained{};
+    const auto model=loadGltfAsset(file.u8string(),selfContained);
+    return {!model.hasSkin && !model.morphTargetCount && model.animations.empty(),selfContained};
 }
-SceneImportProposal readSceneExchange(const std::filesystem::path& path,const std::function<bool()>& cancelled,bool validateModels){
+SceneImportProposal readExchange(const std::filesystem::path& path,const std::function<bool()>& cancelled,
+                                 bool validateModels,CollisionModelReviews* reviews){
  check(cancelled);if(std::filesystem::file_size(path)>16*1024*1024)throw std::invalid_argument("Scene exchange exceeds 16 MiB budget");
  const auto sourceFingerprint=assetTransferFingerprint(path,cancelled);
  std::ifstream input(path);nlohmann::json data;input>>data;
@@ -59,21 +67,42 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
      result.collisionImport=policy;
  }
  std::set<std::string> resources,nodes,lights;
+ struct PendingModel { std::string id; std::filesystem::path file; std::string fingerprint; std::future<ModelTraits> result; };
+ std::deque<PendingModel> pending;
+ const auto record=[&](const std::string& id,const std::filesystem::path& file,const std::string& fingerprint,ModelTraits traits){
+     if(traits.rigid)rigidResources.insert(id);
+     if(reviews && traits.selfContained)(*reviews)[file]={fingerprint,traits.rigid};
+ };
+ const auto finishFirst=[&]{
+     auto& next=pending.front();
+     record(next.id,next.file,next.fingerprint,next.result.get());
+     pending.pop_front();
+ };
  for(const auto& resource:data.at("resources")){
   check(cancelled);auto id=identity(resource,"id");if(!resources.insert(id).second)throw std::invalid_argument("Duplicate scene resource ID");
   const auto relative=std::filesystem::u8path(resource.at("path").get<std::string>());if(relative.empty()||relative.is_absolute())throw std::invalid_argument("Resource path must be package-relative");
   const auto resolved=std::filesystem::weakly_canonical(result.source.parent_path()/relative);const auto safe=resolved.lexically_relative(result.source.parent_path());
   if(safe.empty()||*safe.begin()==".."||!std::filesystem::is_regular_file(resolved))throw std::invalid_argument("Missing or escaping scene resource: "+relative.u8string());
   if(resolved.extension()!=".glb"&&resolved.extension()!=".gltf")throw std::invalid_argument("Scene mesh requires glTF resource");
-  if(std::filesystem::file_size(resolved)>512ULL*1024*1024)throw std::invalid_argument("Scene mesh exceeds 512 MiB budget");
-  result.sourceFingerprints[resolved]=assetTransferFingerprint(resolved,cancelled);
+  const auto bytes=std::filesystem::file_size(resolved);
+  if(bytes>512ULL*1024*1024)throw std::invalid_argument("Scene mesh exceeds 512 MiB budget");
+  const auto fingerprint=assetTransferFingerprint(resolved,cancelled);
+  const auto [previous,inserted]=result.sourceFingerprints.emplace(resolved,fingerprint);
+  if(!inserted && previous->second!=fingerprint)throw std::invalid_argument("Scene resource changed during parse");
   if (validateModels || automatic) {
-      const auto model=loadGltfAsset(resolved.u8string());
-      if (!model.hasSkin && !model.morphTargetCount && model.animations.empty())
-          rigidResources.insert(id);
+      if(reviews && reviews->count(resolved) && reviews->at(resolved).fingerprint==fingerprint){
+          if(reviews->at(resolved).rigid)rigidResources.insert(id);
+      }else if(reviews && bytes<=8*1024*1024 && data.at("resources").size()>=4){
+          if(pending.size()==4)finishFirst();
+          pending.push_back({id,resolved,fingerprint,std::async(std::launch::async,validateModel,resolved)});
+      }else{
+          while(!pending.empty())finishFirst();
+          record(id,resolved,fingerprint,validateModel(resolved));
+      }
   }
   result.scene.resources.push_back({id,"gltf",resolved});
  }
+ while(!pending.empty())finishFirst();
  for(const auto& entry:data.at("nodes")){
   check(cancelled);SceneNode node;node.id=identity(entry,"id");if(!nodes.insert(node.id).second)throw std::invalid_argument("Duplicate scene node ID");
   node.name=entry.value("name",node.id);node.parentId=entry.value("parent",std::string());node.resourceId=entry.value("meshRef",std::string());
@@ -145,5 +174,12 @@ SceneImportProposal readSceneExchange(const std::filesystem::path& path,const st
  }
  for(const auto& loss:data.value("losses",nlohmann::json::array()))result.diagnostics.push_back(loss);
  check(cancelled);if(assetTransferFingerprint(path,cancelled)!=sourceFingerprint)throw std::invalid_argument("Scene exchange changed during parse");return result;
+}
+}
+SceneImportProposal readSceneExchange(const std::filesystem::path& path,const std::function<bool()>& cancelled,bool validateModels){
+    return readExchange(path,cancelled,validateModels,nullptr);
+}
+SceneImportProposal readCollisionExchange(const std::filesystem::path& path,CollisionModelReviews& reviews){
+    return readExchange(path,{},true,&reviews);
 }
 }

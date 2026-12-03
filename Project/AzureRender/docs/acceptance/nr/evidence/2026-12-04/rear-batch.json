@@ -1,0 +1,573 @@
+{
+ "window": 193,
+ "base": "167d904605a1ef2c844d808e9667cb55516c0b09",
+ "status": "两块连接面批装、保存、实景通行及投影复核通过。正式交接以冷重开重复应用零改动为前置。",
+ "run": "build/runs/20261204-025754-physics193-rear-batch-36fce6",
+ "project": "build/runs/20261204-025754-physics193-rear-batch-36fce6/atrium/playable.azureproject",
+ "fallback": "build/runs/20261204-010630-physics175-rear-contact-6a2fd6/atrium/playable.azureproject",
+ "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+ "sourceLevelSHA256": "7738c4555bd56df8fc2caeab1e7797beca3b224afa32f557f6ecd513da2f7cad",
+ "candidateLevelSHA256": "14a95570db0541c5375f343a8613e63b368c8acf8b9d8869b81f8243f3e1529c",
+ "sourceExchangeSHA256": "49d08843cba143b051cdb14fc0ee6f53888ffa63a62ed433dea08521563775a9",
+ "candidateExchangeSHA256": "e17e00e3a095beaca4bbbb3691f74dc396f17a00bd1ae4595f37fee7cb7888e9",
+ "nativeSHA256": "617395024df9ca10f2f2e62ebd84f542854bf0e4ba2c6fd4e3c01bdf779cbdb2",
+ "coldReapply": {
+  "program": "noop/Check.exe",
+  "sha256": "606ee4eb7f6cb84b7e326042313c9704e9dbfd1fafc87cdac7f863b993c4db1a",
+  "arguments": [
+   "atrium/playable.azureproject",
+   "atrium/scene/playable.azurelevel",
+   "batch.json",
+   "新受管目录/reopened.json"
+  ],
+  "operation": "scene.collision-apply",
+  "gate": "changes==0 且内存关卡结构与磁盘关卡摘要保持一致"
+ },
+ "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+ "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+ "installed": {
+  "meshBodies": 108,
+  "boxes": 1,
+  "previous": 107,
+  "changes": [
+   {
+    "model": "94bda2a7-f81a-48b6-a337-0b0038724088",
+    "node": "exchange-node-17926049248404968-528",
+    "source": "structure-native-57279602-draw-0",
+    "status": "bind"
+   },
+   {
+    "model": "0df55674-dd19-43cf-815c-427b8189bd5d",
+    "node": "exchange-node-17926049248404972-529",
+    "source": "structure-native-57279602-draw-1",
+    "status": "bind"
+   }
+  ],
+  "exactDiff": "两个源节点的标准刚体及各自导入基线。编辑器保存时展开原盒默认字段与单精度坐标。验证等值后，候选保留该盒的原始记录。",
+  "editorSavedLevelSHA256": "0094ec6d5b0021a6bdfefc3c90b54f6bbeb834ee757be97ac718dbf632e95a93"
+ },
+ "metrics": {
+  "profiledModels": 224,
+  "totalModels": 257,
+  "sourceNodes": 1346,
+  "dependencyMs": 5819.815800000003,
+  "decodeMs": 86510.14450000002,
+  "targetModels": [
+   {
+    "decodeMs": 81.5907,
+    "faces": 20,
+    "joltMs": 0.0584,
+    "sample": 0
+   },
+   {
+    "decodeMs": 74.3732,
+    "faces": 52,
+    "joltMs": 0.0595,
+    "sample": 1
+   }
+  ],
+  "jsonTiming": "完整预览计时在到限时中止，源包 JSON 时长未单独落盘。",
+  "batchStartToPreviewApproxS": 35.992,
+  "l1": "旧会话错误地提交另一会话预览后的来源修改。热构建验证源包、网格和外部 BIN 失效均回滚，覆盖未知节点、动态祖先、迁移和重开。",
+  "cold": "4155 完成保存并进入重开验证。4157 用独立进程打开严格差异候选并执行 scene.collision-apply，调度到限，零改动报告尚缺。"
+ },
+ "geometry": {
+  "draws": 27,
+  "faces": 2255,
+  "areaM2": 843.157917,
+  "projectedM2": 569.49334,
+  "remainingM2": 273.664576,
+  "maxMemberChangeM2": 0.0,
+  "grouped": [
+   {
+    "role": "墙体组合面",
+    "route": "路线未进入绘制包围范围",
+    "draws": 14,
+    "residualM2": 207.489215
+   },
+   {
+    "role": "地面与低边",
+    "route": "进入包围范围，胶囊与原面横向分离",
+    "draws": 2,
+    "residualM2": 6.241269
+   },
+   {
+    "role": "地面与低边",
+    "route": "路线未进入绘制包围范围",
+    "draws": 10,
+    "residualM2": 59.933547
+   },
+   {
+    "role": "地面与低边",
+    "route": "足下原面高度匹配",
+    "draws": 1,
+    "residualM2": 0.000545
+   }
+  ],
+  "connector": [
+   {
+    "node": "exchange-node-17926049248404968-528",
+    "faces": 20,
+    "areaM2": 27.180027,
+    "beforeM2": 0.0,
+    "afterM2": 27.180027
+   },
+   {
+    "node": "exchange-node-17926049248404972-529",
+    "faces": 52,
+    "areaM2": 19.137144,
+    "beforeM2": 0.0,
+    "afterM2": 19.137143
+   }
+  ],
+  "combined29RemainingBeforeM2": 319.981746524,
+  "combined29RemainingAfterM2": 273.664576527,
+  "separateBoxTopM2": 23.4
+ },
+ "route": {
+  "actions": "rear-input.json",
+  "actionsSHA256": "faf5da8d74ce0940f7322f77beb3ecf0c9ba50f45179e40b9b5411bad4f5a55a",
+  "frames": 1470,
+  "replayedActions": 12,
+  "fixedSteps": 1469,
+  "delayed": 0,
+  "levelRevisions": 1,
+  "groundedFrames": 1469,
+  "grounded720ToEnd": 751,
+  "cameraPoses": 1,
+  "position785": [
+   -1.0599925381882258e-09,
+   0.8985269069671631,
+   43.78781509399414
+  ],
+  "finalPositionM": [
+   -0.001963527873158455,
+   0.8988610506057739,
+   77.42633819580078
+  ],
+  "unloadedBuffers": 0,
+  "unloadedImages": 0,
+  "band": {
+   "node": "exchange-node-17926112288212393-158",
+   "frames": [
+    927,
+    1180
+   ],
+   "centerlineLengthM": 12.641112005297082,
+   "projectedBandM2": 7.5846611022949455,
+   "insideVisibleSurfaceM2": 7.5846611022949455
+  },
+  "bandMethod": "第927至1180帧连续接地，足点至可见面高差在15毫米内。在相邻足点间按胶囊直径0.6米取水平带，裁剪至高度匹配的原面投影并集。数值表示实走投影带。",
+  "original1640": "107体工程由窗口187完成。109体候选的原87项动作与固定镜位复验待执行。"
+ },
+ "probes": {
+  "before": "rear-audit.json",
+  "points": {
+   "centerX": [
+    -1.15,
+    0,
+    1.15
+   ],
+   "edgeX": [
+    -2.2,
+    2.2
+   ],
+   "z": [
+    43.9,
+    47,
+    50.55
+   ],
+   "outerX": [
+    -3.3,
+    3.3
+   ],
+   "outerZ": 47
+  },
+  "after": "同一候选摘要下，15个支撑点的射线与半径0.04米球扫均命中目标实体。左右外侧向下均空，高1.6米横贯开口的0.2米镜头球扫通过。原生共40次断言。",
+  "transverseGrid": {
+   "xM": [
+    -14,
+    -8,
+    -4,
+    -2.62,
+    0,
+    2.62,
+    4,
+    8,
+    14
+   ],
+   "method": "各站参考角色位置 y=0.9 米，采用工程胶囊跨阶高度、半径和可支撑坡度查询静态地面。高 1.65 米沿 Z 轴前后各 0.5 米做镜头球扫。站点离散，连续可达性待路线验证。",
+   "sections": [
+    {
+     "zM": 43.9,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 47,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 50.75,
+     "support": [
+      [
+       -2.62,
+       1.01576
+      ],
+      [
+       0,
+       0.89855
+      ],
+      [
+       2.62,
+       1.01574
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 63.5,
+     "support": [
+      [
+       -2.62,
+       1.01593
+      ],
+      [
+       0,
+       0.89871
+      ],
+      [
+       2.62,
+       1.01593
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 69.5,
+     "support": [
+      [
+       -2.62,
+       1.01593
+      ],
+      [
+       0,
+       0.89871
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 71.55,
+     "support": [
+      [
+       -2.62,
+       1.01593
+      ],
+      [
+       0,
+       0.89871
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 78,
+     "support": [
+      [
+       -2.62,
+       1.01608
+      ],
+      [
+       0,
+       0.89886
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 86,
+     "support": [
+      [
+       -2.62,
+       1.01608
+      ],
+      [
+       0,
+       0.89886
+      ],
+      [
+       2.62,
+       1.01608
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 91,
+     "support": [
+      [
+       -2.62,
+       1.01608
+      ],
+      [
+       0,
+       0.89886
+      ],
+      [
+       2.62,
+       1.01608
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 99,
+     "support": [
+      [
+       -2.62,
+       1.01608
+      ],
+      [
+       0,
+       0.89886
+      ],
+      [
+       2.62,
+       1.01608
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 106,
+     "support": [
+      [
+       -2.62,
+       1.01608
+      ],
+      [
+       0,
+       0.89886
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 114,
+     "support": [
+      [
+       -4,
+       0.89869
+      ],
+      [
+       -2.62,
+       0.89869
+      ],
+      [
+       0,
+       0.89869
+      ],
+      [
+       2.62,
+       0.89869
+      ],
+      [
+       4,
+       0.89869
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 117,
+     "support": [
+      [
+       -4,
+       1.01582
+      ],
+      [
+       -2.62,
+       1.01581
+      ],
+      [
+       0,
+       1.0158
+      ],
+      [
+       2.62,
+       1.01579
+      ],
+      [
+       4,
+       1.01579
+      ]
+     ],
+     "blockedX": []
+    },
+    {
+     "zM": 118.5,
+     "support": [
+      [
+       -8,
+       1.01613
+      ],
+      [
+       -4,
+       1.01613
+      ],
+      [
+       -2.62,
+       1.01613
+      ],
+      [
+       0,
+       1.01613
+      ]
+     ],
+     "blockedX": [
+      -8,
+      -4,
+      0
+     ]
+    },
+    {
+     "zM": 121.5,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 130,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 145,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 159,
+     "support": [],
+     "blockedX": []
+    },
+    {
+     "zM": 163.5,
+     "support": [
+      [
+       -14,
+       0.89875
+      ],
+      [
+       0,
+       0.89876
+      ],
+      [
+       2.62,
+       0.89876
+      ],
+      [
+       4,
+       0.89876
+      ],
+      [
+       8,
+       0.89876
+      ]
+     ],
+     "blockedX": []
+    }
+   ]
+  },
+  "gridScope": "横断面的19×9离散位置与静态结果来自107体。109体本轮实测的新增支撑与开口按 points 登记。墙体及其余低边保留局部镜头与路线待验。"
+ },
+ "hashes": {
+  "saved-delta.json": "f199a9408f4e32850d10b690f019f9279affb3133e947935a573b6cb6c3cd4eb",
+  "preview.json": "f6b87c98be5a739ab6a894de8f90dab1ea0612829d402b579b22c4dc9a9cc15a",
+  "after-union.json": "926e9c44130c0e1b3fc991dd8cdbd37e26a45cf2c213eaedf85cb84d567a190f",
+  "after-survey.log": "0339609eb1c6db9a90511b813756bd5a1938a1a6958c88dbd7201abb6c5936eb",
+  "after-survey.json": "bb89806798e2fc525e3ee89650e62f5dd8f39a69864b5992f913cb424603c66f",
+  "rear/runtime.json": "ef347b80dea98ea697b4f2a85601194c52d0f4de28a39134b4fc6b5133144b66",
+  "route-members.json": "afd92c412d9309b391b381e66c9a2b420e860e412fe6f05d97b7ea544437830c",
+  "profile.jsonl": "24f3119d13f30b9305ba922e3efe56a68d5345cba090d0ebb8764058561a2192",
+  "green-test.log": "1845c0830f281afe6519cb49f571f300f733dd0ab9b2886c16a1618434e2aa55",
+  "red-test.log": "34bc35d719ce4918096d757c5f34f5540346a08e92164ab22bed3c3bd4256627",
+  "noop/reopen.log": "65936147fadeab583f22745462069ff2acb75a2a1ee0ff8cda941cc846a2d99d",
+  "batch-native.log": "4c90f2e5a8f1fb10c8516771d6bdea010825ac3f814b10f64670af1d6c5dabda"
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4152,
+    "task": "physics193-profile",
+    "state": "failed",
+    "seconds": 157.75
+   },
+   {
+    "id": 4153,
+    "task": "physics193-stale-red",
+    "state": "succeeded",
+    "seconds": 36.11
+   },
+   {
+    "id": 4154,
+    "task": "physics193-review-l1",
+    "state": "succeeded",
+    "seconds": 55.172
+   },
+   {
+    "id": 4155,
+    "task": "physics193-real-batch",
+    "state": "failed",
+    "seconds": 168.484
+   },
+   {
+    "id": 4156,
+    "task": "physics193-saved-route-coverage",
+    "state": "succeeded",
+    "seconds": 130.172
+   },
+   {
+    "id": 4157,
+    "task": "physics193-cold-reapply",
+    "state": "budget-stopped",
+    "seconds": 52.438
+   }
+  ],
+  "totalSeconds": 600.126,
+  "maxSeconds": 600,
+  "exclusiveBytesAtReceipt": 113141571,
+  "maxBytes": 805306368
+ },
+ "memberColumns": ["source", "node", "role", "reach", "areaM2", "coveredM2", "remainingM2", "deltaM2", "boxFrames", "firstLastBox", "groundMatchFrames", "firstLastMatch", "minCapsuleToBoundsM", "minHorizontalCenterToMeshM"],
+ "members":[
+  ["native-6534516-draw-0","exchange-node-17926112288211821-36","墙体组合面","路线未进入绘制包围范围",13.354806,3.109277,10.245529,0.0,0,[],0,[],40.686395,null],
+  ["native-7014263-draw-0","exchange-node-17926112288211889-50","墙体组合面","路线未进入绘制包围范围",26.318346,14.503806,11.814541,0.0,0,[],0,[],7.537954,null],
+  ["native-105597329-draw-0","exchange-node-17926112288211899-52","墙体组合面","路线未进入绘制包围范围",40.059027,39.234791,0.824236,0.0,0,[],0,[],21.794908,null],
+  ["native-30474928-draw-0","exchange-node-17926112288211906-54","墙体组合面","路线未进入绘制包围范围",40.059027,24.489911,15.569116,0.0,0,[],0,[],4.865836,null],
+  ["native-127563572-draw-0","exchange-node-17926112288211916-56","墙体组合面","路线未进入绘制包围范围",40.059027,19.963239,20.095787,0.0,0,[],0,[],2.601973,null],
+  ["native-14921335-draw-0","exchange-node-17926112288211924-58","墙体组合面","路线未进入绘制包围范围",40.059027,19.963238,20.095789,0.0,0,[],0,[],26.23287,null],
+  ["native-59906319-draw-0","exchange-node-17926112288211933-60","墙体组合面","路线未进入绘制包围范围",40.059329,10.94602,29.113309,0.0,0,[],0,[],40.313366,null],
+  ["native-46437602-draw-0","exchange-node-17926112288212090-98","墙体组合面","路线未进入绘制包围范围",26.318329,25.283566,1.034762,0.0,0,[],0,[],16.047562,null],
+  ["native-123509580-draw-0","exchange-node-17926112288212099-100","墙体组合面","路线未进入绘制包围范围",41.421007,19.353772,22.067235,0.0,0,[],0,[],12.865006,null],
+  ["native-45382113-draw-0","exchange-node-17926112288212107-102","墙体组合面","路线未进入绘制包围范围",40.059181,6.224748,33.834433,0.0,0,[],0,[],40.274175,null],
+  ["native-109497715-draw-0","exchange-node-17926112288212174-110","墙体组合面","路线未进入绘制包围范围",41.421007,35.765801,5.655205,0.0,0,[],0,[],21.294711,null],
+  ["native-107608024-draw-0","exchange-node-17926112288212183-112","墙体组合面","路线未进入绘制包围范围",41.421007,17.901107,23.5199,0.0,0,[],0,[],17.130273,null],
+  ["native-7069969-draw-0","exchange-node-17926112288212200-116","墙体组合面","路线未进入绘制包围范围",13.352057,0.535014,12.817043,0.0,0,[],0,[],40.491049,null],
+  ["native-23332530-draw-1","exchange-node-17926112288212237-126","地面与低边","进入包围范围，胶囊与原面横向分离",16.266369,12.19703,4.06934,0.0,47,[1424,1470],0,[],-0.117221,0.945881],
+  ["native-83421773-draw-0","exchange-node-17926112288212246-128","地面与低边","路线未进入绘制包围范围",23.270415,23.270406,9e-06,0.0,0,[],0,[],4.096728,null],
+  ["native-83421773-draw-1","exchange-node-17926112288212251-129","地面与低边","路线未进入绘制包围范围",16.234027,14.189418,2.044609,0.0,0,[],0,[],4.090285,null],
+  ["native-33098056-draw-0","exchange-node-17926112288212278-134","地面与低边","路线未进入绘制包围范围",23.270415,23.270406,9e-06,0.0,0,[],0,[],13.100551,null],
+  ["native-119545585-draw-1","exchange-node-17926112288212301-138","地面与低边","路线未进入绘制包围范围",16.234027,16.234026,1e-06,0.0,0,[],0,[],19.098395,null],
+  ["native-61437758-draw-0","exchange-node-17926112288212311-140","地面与低边","路线未进入绘制包围范围",23.270415,23.254889,0.015526,0.0,0,[],0,[],25.099651,null],
+  ["native-61437758-draw-1","exchange-node-17926112288212315-141","地面与低边","路线未进入绘制包围范围",16.234027,14.243684,1.990343,0.0,0,[],0,[],25.098535,null],
+  ["native-92383796-draw-1","exchange-node-17926112288212327-144","地面与低边","进入包围范围，胶囊与原面横向分离",17.366072,15.194143,2.17193,0.0,138,[1296,1433],0,[],-0.117223,0.952162],
+  ["native-90618510-draw-1","exchange-node-17926112288212365-153","地面与低边","路线未进入绘制包围范围",16.872843,4.473116,12.399727,0.0,0,[],0,[],83.785447,null],
+  ["native-17018301-draw-0","exchange-node-17926112288212378-155","地面与低边","路线未进入绘制包围范围",24.130709,1.539424,22.591284,0.0,0,[],0,[],84.410697,null],
+  ["native-17018301-draw-1","exchange-node-17926112288212383-156","地面与低边","路线未进入绘制包围范围",16.872843,0.54997,16.322873,0.0,0,[],0,[],83.378308,null],
+  ["native-110118303-draw-0","exchange-node-17926112288212393-158","地面与低边","足下原面高度匹配",107.243375,107.24283,0.000545,0.0,256,[926,1181],254,[927,1180],-6e-05,0.0],
+  ["native-120662563-draw-0","exchange-node-17926112288212409-161","地面与低边","路线未进入绘制包围范围",36.83406,32.264894,4.569166,0.0,0,[],0,[],31.098706,null],
+  ["native-16786391-draw-0","exchange-node-17926112288212443-168","墙体组合面","路线未进入绘制包围范围",45.097143,44.294813,0.80233,0.0,0,[],0,[],31.191376,null]
+ ]
+}

@@ -169,12 +169,25 @@ Json SceneImportService::apply(EditorContext& context,const SceneImportProposal&
  context.sourceLevel_["sceneImports"]=std::move(imports);
  return {{"sourceId",key},{"nodeMap",activeMap},{"resources",proposal.scene.resources.size()},{"diagnostics",proposal.diagnostics}};
 }
+struct SceneImportService::CollisionPreview {
+    Json selection;
+    std::map<std::filesystem::path,std::string> inputs;
+    CollisionModelReviews models;
+};
 Json SceneImportService::collisionBindings(EditorContext& context,const Json& args,bool applyChanges) {
+    return collisionBindings(context,args,applyChanges,nullptr);
+}
+Json SceneImportService::collisionBindings(EditorContext& context,const Json& args,bool applyChanges,CollisionPreview* preview) {
     if (!context.isProject() || context.scenePath().extension()!=".azurelevel")
         throw EditRejection("Collision authoring requires a project level");
     const auto path=std::filesystem::u8path(args.at("path").get<std::string>());
     const auto reference=portable(context,path);
-    const auto proposal=readSceneExchange(path,{},true);
+    const bool paired=applyChanges && preview && preview->selection==args;
+    CollisionPreview review;
+    if(paired)std::swap(review,*preview);
+    const auto proposal=readCollisionExchange(path,review.models);
+    if(paired && review.inputs!=proposal.sourceFingerprints)
+        throw EditRejection("Collision preview inputs changed; review the current source");
     const auto policy=proposal.collisionImport.value_or(Json::object());
     if (!policy.contains("includeLayers") && !policy.contains("includeRoots"))
         throw EditRejection("Mark the collision layers or source subtrees before applying a batch");
@@ -253,7 +266,10 @@ Json SceneImportService::collisionBindings(EditorContext& context,const Json& ar
     Json summary=Json::object();
     for (const auto& [state,count]:counts) summary[state]={{"instances",count},{"models",models[state].size()}};
     Json result={{"members",rows},{"summary",summary},{"changes",changes.size()}};
-    if (!applyChanges) return result;
+    if (!applyChanges) {
+        if(preview)*preview={args,proposal.sourceFingerprints,std::move(review.models)};
+        return result;
+    }
     if (counts.count("conflict")) throw EditRejection("Local mesh or collision edits conflict; inspect the batch preview");
     for (const auto& [file,fingerprint]:proposal.sourceFingerprints)
         if (assetTransferFingerprint(file)!=fingerprint) throw EditRejection("Collision source changed; retry");
@@ -497,8 +513,9 @@ void registerSceneImportOperations(EditRegistry& registry,EditorSession& session
  residual["properties"]["confirmation"]={{"type","string"}};
  registry.add({"scene.collision-residual-apply",1,residual,true,false,true},[](EditorContext& c,const Json& a){return SceneImportService::residualBindings(c,a,true);});
  batchSchema["properties"]["nodes"]={{"type","array"},{"items",{{"type","string"}}}};
- registry.add({"scene.collision-preview",1,batchSchema,false,false,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,false);});
- registry.add({"scene.collision-apply",1,batchSchema,true,true,true},[](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,true);});
+ auto collisionPreview=std::make_shared<SceneImportService::CollisionPreview>();
+ registry.add({"scene.collision-preview",1,batchSchema,false,false,true},[collisionPreview](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,false,collisionPreview.get());});
+ registry.add({"scene.collision-apply",1,batchSchema,true,true,true},[collisionPreview](EditorContext& c,const Json& a){return SceneImportService::collisionBindings(c,a,true,collisionPreview.get());});
  registry.add({"scene.import-start",1,schema,false,false,true},[&session](EditorContext&,const Json& args)->Json{return {{"task",SceneImportService::start(session,std::filesystem::u8path(args.at("path").get<std::string>()))}};});
 }
 }
