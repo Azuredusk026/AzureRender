@@ -1,0 +1,43 @@
+{
+  "level": "L1",
+  "window": 97,
+  "baseline": "75cd116b4484c1e8fc9402a0a7ab63ca8f53c4f1",
+  "project": "examples/npr-room/project.azureproject",
+  "managedRun": "20261203-121513-room-mounted-look-l1-435696",
+  "playerSHA256": "b55445477e1ae72367ef9953ec9ac4e103e25ce98a864d51af630fc1d901ea9b",
+  "batches": {
+    "mountAndColdCapture": {"id": 3973, "seconds": 20.671, "roomFrames": 5, "result": "Mount validated; cold first capture ended before all inputs."},
+    "earlyInputs": {"id": 3974, "seconds": 9.5, "roomFrames": 5, "result": "All inputs consumed; capture ended before the gaze phase."},
+    "nativeCapture": {"id": 3975, "seconds": 11.312, "renderedFrames": 40},
+    "traceVerification": {"id": 3976, "seconds": 1.281, "result": "passed"}
+  },
+  "entry": ["boot", "asset-load", "entry", "transition", "room"],
+  "resolution": [1280, 720],
+  "captureFps": 3,
+  "roomPoseFrames": 15,
+  "replayedActions": 12,
+  "mount": {
+    "name": "character",
+    "source": "assets_private/npr-room-dev/room-heroine/assets/heroine",
+    "modelRoles": ["body", "bottom", "face", "hair", "jacket", "socks", "top"],
+    "gazeRoles": ["body", "bottom", "face", "hair", "jacket", "top"],
+    "originalModelBytesMatch": true,
+    "baseClipIndex": 0
+  },
+  "gaze": {
+    "activeRoomFrames": [6, 7, 8],
+    "sharedWeights": [1, 1, 0.5],
+    "headPeakDegrees": 13.021,
+    "headRestoredDifferenceDegrees": 0.255,
+    "sashHeldOpenWhenGazeStarted": true,
+    "peakRasterFrame": 31,
+    "restoredRasterFrame": 34
+  },
+  "rainSampleIntervalSeconds": 0.25,
+  "exclusiveWindowScenery": true,
+  "cleanAllocatorExit": true,
+  "defaultRoleChecks": ["project-load", "skeleton-fingerprint", "expression-pose-evaluation", "Room Lua suite with two gaze targets", "AzureExpressionPoseTests"],
+  "poseTraceSHA256": "075143148c14c73c706be7eaffc86e4f289a7276337cb955242f0fce4ae18ad6",
+  "scope": "Project-authored gaze through standard expression poses. The mounted character used its available seated idle. A hidden project action clock operated the authored sash.",
+  "pending": ["seat support and position alignment", "matching multipart window action clips and shared prop cue graph", "eye morphs on the mounted rig"]
+}

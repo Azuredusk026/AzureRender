@@ -41,7 +41,8 @@ def main():
     args = parser.parse_args()
     example = Path(__file__).resolve().parents[2] / "examples/npr-room"
     prop_track = example.parents[1] / "assets_public/scene_inspector/assets/prop-event-track.lua"
-    run(args.lua, [prop_track, example / "assets/room-window-operation.lua", example / "tests/room-window-operation.lua"])
+    run(args.lua, [prop_track, example / "assets/room-character-binding.lua",
+                   example / "assets/room-window-operation.lua", example / "tests/room-window-operation.lua"])
     run(args.lua, [example / "assets/pomodoro.lua", example / "tests/pomodoro.lua"])
     run(args.lua, [example / "assets/timer-sound-settings.lua", example / "assets/timer-sound-menu.lua",
                    example / "tests/timer-sound-settings.lua"])

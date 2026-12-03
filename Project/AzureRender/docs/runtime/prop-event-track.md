@@ -54,6 +54,10 @@
 
 **G** 切换窗景，**F** 切换雨幕。三项操作分别使用项目输入和各自的节点状态。[固定输入回放](../../examples/npr-room/tests/room-window-replay.json) · [开关窗验收](../acceptance/npr-room/evidence/2026-12-03/room-reversible-sash-l2.json)
 
+窗扇到位且动作组回到待机后，角色短暂回望。回望使用同一个权重驱动各部件的表达姿态。权重归零后原姿态配置恢复。
+
+`room-character-binding.lua` 的 `actors` 登记身体动作节点，`look` 按节点登记回望表达姿态。多部件角色通过同一关卡的 Prefab 和项目相对挂载装配。角色模型沿用各自的 UUID，回望数据用完整骨骼路径和对应的骨架指纹校验。 [回望验收](../acceptance/npr-room/evidence/2026-12-03/room-mounted-look-l1.json)
+
 ## 房间姿态预览
 
 `room-pose-study.azureproject` 使用同一集成房间和检查动作。

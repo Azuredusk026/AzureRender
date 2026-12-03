@@ -1,4 +1,7 @@
 {
   "schemaVersion": 1,
-  "libraries": ["engine:/assets_public/scene_inspector/assets/prop-event-track.lua"]
+  "libraries": [
+    "engine:/assets_public/scene_inspector/assets/prop-event-track.lua",
+    "assets:/room-character-binding.lua"
+  ]
 }
