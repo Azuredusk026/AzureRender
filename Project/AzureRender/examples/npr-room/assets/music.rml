@@ -1,5 +1,5 @@
-#music-toggle { position: absolute; left: 16dp; bottom: 16dp; padding: 6dp 10dp; color: white; background-color: #34434f; }
-#music-panel { position: absolute; left: 16dp; bottom: 52dp; width: 318dp; padding: 12dp; color: white; background-color: #19232c; }
+#music-toggle { position: absolute; left: 278dp; bottom: 16dp; padding: 6dp 10dp; color: white; background-color: #34434f; }
+#music-panel { position: absolute; left: 278dp; bottom: 52dp; width: 318dp; padding: 12dp; color: white; background-color: #19232c; }
 #music-panel button { display: inline-block; padding: 4dp 6dp; margin: 0 4dp 5dp 0; color: white; background-color: #34434f; }
 #music-panel button:hover { background-color: #506472; }
 #music-title { display: block; font-size: 18dp; }

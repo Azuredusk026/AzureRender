@@ -1,0 +1,41 @@
+{
+  "level": "L1",
+  "window": 112,
+  "baseline": "9c8c036305e5cca20b7d761f4a7824f1fa51690e",
+  "managedRun": "20261203-140728-unified-room-catalog-l1-178f2c",
+  "dispatches": [
+    {"id": 4004, "seconds": 1.235, "result": "Expected baseline failure without the registered-room entry"},
+    {"id": 4005, "seconds": 29.953, "result": "Passed"}
+  ],
+  "verificationSeconds": 31.188,
+  "budgetSeconds": 180,
+  "exclusiveOutputBytes": 1813991,
+  "privateProject": "assets_private/npr-room-dev/unified-room-music/project.azureproject",
+  "projectSource": "examples/npr-room/project.azureproject",
+  "catalog": {
+    "registered": 43,
+    "playable": 42,
+    "locked": ["Without You"],
+    "audioHardLinks": 43,
+    "independentMetadataFiles": 43,
+    "receiptSHA256": "197c74a64cff10ba1a098375778b510733dcc5718b4aa89d3d6ba5f6b75ad620",
+    "priorReplay1708SHA256": "95bc14a341294a1629c148306d2d9facbdf199cf9711ebb362cbec0e9db8fa83"
+  },
+  "player": {
+    "existingBinarySHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+    "startsThroughBoot": 2,
+    "streamedTrackIds": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+      "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+    ],
+    "timerAndCupControls": true,
+    "storedOnClose": [1, false, 45, false, false, false],
+    "afterVolumeUpOnColdRestart": [1, false, 50, false, false, false],
+    "coldMusicStreams": 0,
+    "unloadAllocations": {"buffers": 0, "images": 0}
+  },
+  "independentFixture": {
+    "projectOwnedTracksThroughSameMount": 2,
+    "luaPreferenceAndRecoveryChecks": true
+  }
+}

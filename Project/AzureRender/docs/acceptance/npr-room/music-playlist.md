@@ -24,6 +24,18 @@
 
 本机工程位于 `assets_private/npr-room-dev/room-music-player`，画面位于 `reference-preview/music-playlist.png`。
 
+## 统一房间挂载
+
+统一房间从当前 `examples/npr-room/project.azureproject` 装配本机工程。启动流程、稳定项目 ID、计时界面和杯类商店随统一工程加载。曲库沿用本机登记的 43 个实时源文件及 UUID，媒体以硬链接挂载，项目内注册文件独立存放。普通曲库提供 42 首，Without You 保留锁定标志。
+
+窗口 112 的首次 Player 从 Boot 进入 Room，在杯类商店打开时通过音乐面板切换两首歌，两首均实际打开流式音源。暂停音乐并设置为 45% 音量后，冷重开的 Player 保持停播，音量按钮从 45% 增加至 50%。两次退出的缓冲与图像计数均归零。两段自有音轨通过同一装配入口登记。[窗口 112 验收记录](evidence/2026-12-03/unified-room-catalog-l1.json)
+
+本机统一工程位于 `assets_private/npr-room-dev/unified-room-music/project.azureproject`。
+
+```powershell
+python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $unifiedRoom
+```
+
 ## 复验
 
 ```powershell

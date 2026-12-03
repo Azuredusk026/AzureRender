@@ -3,16 +3,16 @@
 import argparse
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import shutil
-import tempfile
 from uuid import UUID
 
-from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
-from tools.npr_room.room_geometry import activate_room_control, copy_room_asset, stage_live_audio_media
+from tools.npr_room.room_geometry import activate_room_control, stage_live_audio_media
+from tools.npr_room.room_ui_project import replace_once, room_copy
 from tools.npr_room.skinned_mesh_export import UnityScene
 
 
@@ -65,17 +65,16 @@ def music_config(playlist):
     return "local tracks = {\n" + "\n".join(rows) + "\n}\n"
 
 
-def stage_music(room, output, source, audio_catalog, audio_probe):
+def stage_playlist(room, output, playlist, register_media):
     example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
-    playlist = music_catalog(source, audio_catalog, audio_probe)
     available = [row for row in playlist["tracks"] if not row["locked"]]
+    if not available:
+        raise ValueError("The music library has no available tracks")
     selections = [f"select-{index}" for index in range(1, len(available) + 1)]
     descriptor = json.loads((room / "project.azureproject").read_bytes())
 
-    with tempfile.TemporaryDirectory(prefix="room-music-", dir=output.parent) as parent:
-        project = Path(parent) / "project"
+    with room_copy(room, output) as project:
         assets = project / "assets"
-        shutil.copytree(room / "assets", assets, copy_function=copy_room_asset, ignore=shutil.ignore_patterns(".azure"))
         level_path, ui_path = assets / "room.azurelevel", assets / "timer.rml"
         level = json.loads(level_path.read_bytes())
         ui = ui_path.read_text(encoding="utf-8")
@@ -89,22 +88,76 @@ def stage_music(room, output, source, audio_catalog, audio_probe):
         )
         controls = (example / "music.rml").read_text(encoding="utf-8").replace("{{tracks}}", listing)
         style, body = controls.split("</style>\n", 1)
-        ui = ui.replace("</style>", style + "</style>", 1).replace("</body>", body + "</body>", 1)
-        stage_live_audio_media(source, playlist["tracks"], assets)
+        ui = replace_once(ui, "</style>", style + "</style>")
+        ui = replace_once(ui, "</body>", body + "</body>")
+        register_media(assets)
         write(project / "project.azureproject", descriptor)
         write(project / "music-receipt.json", playlist)
         write(level_path, level)
         ui_path.write_text(ui, encoding="utf-8", newline="\n")
         script = music_config(playlist) + (example / "music.lua").read_text(encoding="utf-8")
         (assets / "music.lua").write_text(script, encoding="utf-8", newline="\n")
-        publish_directory(project, output)
     return {"tracks": len(playlist["tracks"]), "available": len(available),
             "sourceSHA256": playlist["sourceSHA256"]}
 
 
+def stage_music(room, output, source, audio_catalog, audio_probe):
+    playlist = music_catalog(source, audio_catalog, audio_probe)
+    return stage_playlist(room, output, playlist,
+                          lambda assets: stage_live_audio_media(source, playlist["tracks"], assets))
+
+
+def mount_registered_music(room, registered, output):
+    playlist = json.loads((registered / "music-receipt.json").read_bytes())
+    if playlist.get("schemaVersion") != 1:
+        raise ValueError("Unsupported music receipt version")
+    registered_assets = (registered / "assets").resolve(strict=True)
+    entries = []
+    seen = set()
+    for row in playlist["tracks"]:
+        identity = str(UUID(row["uuid"]))
+        relative = Path(row["asset"])
+        if (row["uuid"] != identity or identity in seen or relative.parent != Path("music")
+                or relative.stem != identity or relative.suffix not in (".ogg", ".wav")
+                or type(row["locked"]) is not bool):
+            raise ValueError(f"Invalid registered track: {relative}")
+        source = (registered_assets / relative).resolve(strict=True)
+        if not source.is_relative_to(registered_assets) or not source.is_file():
+            raise ValueError(f"Invalid registered music source: {relative}")
+        meta = source.with_suffix(source.suffix + ".azmeta")
+        registration = json.loads(meta.read_bytes())
+        if (registration["schemaVersion"] != 1 or registration["id"] != identity
+                or registration["settings"]["retainSourceSnapshot"] is not False):
+            raise ValueError(f"Invalid music registration: {relative}")
+        seen.add(identity)
+        entries.append((relative, source, meta))
+
+    def register_media(assets):
+        (assets / "music").mkdir(exist_ok=True)
+        for relative, source, meta in entries:
+            destination = assets / relative
+            os.link(source, destination)
+            shutil.copyfile(meta, destination.with_suffix(destination.suffix + ".azmeta"))
+
+    return stage_playlist(room, output, playlist, register_media)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for argument in ("room", "output", "source", "audio-catalog", "audio-probe"):
+    for argument in ("room", "output"):
         parser.add_argument("--" + argument, type=Path, required=True)
+    selection = parser.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--source", type=Path)
+    selection.add_argument("--registered-room", type=Path)
+    parser.add_argument("--audio-catalog", type=Path)
+    parser.add_argument("--audio-probe", type=Path)
     args = parser.parse_args()
-    print(json.dumps(stage_music(args.room, args.output, args.source, args.audio_catalog, args.audio_probe)))
+    if args.registered_room:
+        if args.audio_catalog or args.audio_probe:
+            parser.error("Use the registered room receipt without a source catalog or probe")
+        result = mount_registered_music(args.room, args.registered_room, args.output)
+    else:
+        if not (args.audio_catalog and args.audio_probe):
+            parser.error("--source requires --audio-catalog and --audio-probe")
+        result = stage_music(args.room, args.output, args.source, args.audio_catalog, args.audio_probe)
+    print(json.dumps(result))
