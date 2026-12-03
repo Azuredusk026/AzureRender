@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "id": "window-light-exhibit",
+  "sceneType": "sample",
+  "resources": [
+    {"id": "block", "asset": "engine:/assets_public/scene_inspector/assets/cube.gltf"},
+    {"id": "explorer", "asset": "engine:/assets_public/resource_validation/game/assets/character.gltf"}
+  ],
+  "nodes": [
+    {
+      "id": "camera",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, 8]}},
+        "azure.camera": {"type": "azure.camera", "version": 1, "data": {"orthographic": true, "orthographicHeight": 4}}
+      }
+    },
+    {
+      "id": "gallery-back-wall",
+      "resourceId": "block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, -0.35], "scale": [3.95, 1.95, 0.2]}}
+      }
+    },
+    {
+      "id": "window-sill",
+      "resourceId": "block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-1.85, -0.25, 0.05], "scale": [0.8, 0.09, 0.3]}}
+      }
+    },
+    {
+      "id": "window-post",
+      "resourceId": "block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-2.65, 0.53, -0.03], "scale": [0.07, 0.76, 0.13]}}
+      }
+    },
+    {
+      "id": "exhibit-plinth",
+      "resourceId": "block",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-0.44, -1.55, 0.2], "scale": [0.61, 0.18, 0.37]}}
+      }
+    },
+    {
+      "id": "public-explorer",
+      "resourceId": "explorer",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [-0.44, -1.37, 0.2], "scale": [0.8, 0.8, 0.8]}}
+      }
+    },
+    {
+      "id": "window-fill-emitter",
+      "components": {
+        "azure.transform": {"type": "azure.transform", "version": 1, "data": {"translation": [0, 0, 3]}}
+      }
+    }
+  ],
+  "lights": [
+    {
+      "id": "window-fill",
+      "nodeId": "window-fill-emitter",
+      "color": [1, 0.84, 0.66],
+      "intensity": 9,
+      "radius": 12,
+      "enabled": true,
+      "shape": {
+        "type": "spot",
+        "direction": [0, 0, -1],
+        "innerCone": 0.38,
+        "outerCone": 0.95,
+        "influenceBox": {
+          "enabled": true,
+          "worldToBox": [[0.8333333, 0, 0, 0], [0, 0.5, 0, 0], [0, 0, 0.5, 0]],
+          "falloffThreshold": 0.8
+        }
+      }
+    }
+  ],
+  "renderSettings": {
+    "sceneLighting": true,
+    "skyIntensity": 0.15,
+    "stylized": false,
+    "background": false,
+    "platform": false,
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "antiAliasing": 0,
+    "bloomEnabled": false,
+    "toneMapping": false
+  }
+}

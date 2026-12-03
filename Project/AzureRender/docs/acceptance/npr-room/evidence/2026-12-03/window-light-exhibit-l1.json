@@ -1,0 +1,46 @@
+{
+  "level": "L1",
+  "window": 131,
+  "baseline": "d8292bbe13c941eb7f0305311a5cbed441018196",
+  "configuration": "MSVC Release",
+  "project": "examples/window-light/project.azureproject",
+  "fixtureAssets": [
+    "assets_public/resource_validation/game/assets/character.gltf",
+    "assets_public/scene_inspector/assets/cube.gltf"
+  ],
+  "fixtureAssetLicense": "CC0-1.0",
+  "levelSHA256": "9edf08c597f0a66133479f67d51b64c11ecb17a350e12b173fa2d1ea2e0d0792",
+  "playerSHA256": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+  "ctestExecutableSHA256": "939151a695bc6f02e66ca3be5914fa13ce2a57d24498d793d8bbf36698287e21",
+  "meshShaderSHA256": "d73561146d77f044215554267e95a9650fdb123980fd9df472e87f45da5ff99e",
+  "warmInputHashesUnchanged": true,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "ctest": {"name": "AzureRender.ClusteredLightGrid", "passed": 1, "failed": 0, "seconds": 3.26},
+  "runner": "tools/npr_room/test_room_window_light.py",
+  "managedRun": "20261203-161309-room131-window-light-l1-8a0cf8",
+  "dispatch": {"id": 4035, "status": "succeeded", "seconds": 17.266, "exitCode": 0},
+  "frameSize": [320, 160],
+  "framesPerCase": 10,
+  "insideBoxPixels": [172, 48, 185, 62],
+  "outsideBoxPixels": [236, 48, 249, 62],
+  "thresholds": {"minimumInsideMedianIncrease": 8, "maximumOutsideDifference": 1},
+  "measured": {"minInsideMedianIncrease": 147, "maxOutsideDifference": 0},
+  "clusteredLightCounts": {"off": 0, "on": 1},
+  "cleanAllocatorExits": 2,
+  "pipelineCache": {
+    "loadedBytesOff": 34035431,
+    "loadedBytesOn": 36610652,
+    "hitsOff": 28,
+    "hitsOn": 58,
+    "requestsPerCase": 58
+  },
+  "artifactBytes": {
+    "approved": 134217728,
+    "managedBeforeSeal": 337984,
+    "sharedPipelinePoolDelta": 2575221,
+    "pipelineCacheWriteBytes": 36610652,
+    "temporaryPeakMeasured": null,
+    "reclaimedByBatch": 0
+  },
+  "pendingL2": ["windowless alcove fixture", "editor Play replay", "existing Room regression"]
+}

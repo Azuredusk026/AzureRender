@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "c0fae329-4070-44b2-b368-63d98436c1a4",
+  "name": "窗边展柜",
+  "mounts": [{"name": "assets", "path": "."}],
+  "startupScene": "assets:/exhibit.azurelevel"
+}

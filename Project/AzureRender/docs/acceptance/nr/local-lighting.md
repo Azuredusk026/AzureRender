@@ -56,6 +56,28 @@
 源灯光适配器另有角度与非法形状测试。
 相等锥角的硬边界由独立 CPU 用例验证。
 
+## 窗边展柜
+
+[窗边展柜](../../../examples/window-light/project.azureproject)以原创几何构成独立室内场景。
+场景使用项目自有的 CC0 探索者和立方体。
+关卡启用显式场景照明，使用标准聚光灯和世界空间影响盒。
+墙面的两块采样区均位于聚光锥内，分别落在影响盒内外。
+
+验收脚本在同一机位分别采集灯亮和灯灭各十帧。
+通过条件为盒内亮度中位值至少增加八个色阶，盒外差值至多一个色阶。
+窗口 131 的盒内最低增量为 147 色阶，盒外差值为零。
+两次运行的缓冲区和图像均在退出时释放。
+
+在引擎目录运行定向用例和 Player 脚本。输出目录由产物管理工具分配。
+
+```powershell
+ctest --test-dir build/ninja-msvc-release -R '^AzureRender[.]ClusteredLightGrid$' --output-on-failure
+python -B tools/npr_room/test_room_window_light.py --player $player --output "$run/pair"
+```
+
+[短测收据](../npr-room/evidence/2026-12-03/window-light-exhibit-l1.json)记录程序摘要、命令范围和像素测量。
+第二场景及编辑器集成列入 L2。
+
 ## 原生场景待项
 
 灯组激活、色温、包围盒和接收层仍需完整接入。
