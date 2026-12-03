@@ -7,6 +7,13 @@ layout(std430,binding=4) readonly buffer SurfaceData {
     vec2 planetRadiusAndHeight;
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
+bool oceanOrthographicView(){
+    // An affine world-to-clip matrix has constant homogeneous W.
+    return all(equal(vec3(p.vp[0].w,p.vp[1].w,p.vp[2].w),vec3(0.)));
+}
+vec3 oceanParallelRay(){
+    return normalize(water.invViewProjection[2].xyz/water.invViewProjection[3].w);
+}
 float cascadeWeight(int layer,float distanceMeters){
     float start=layer==0?65.:(layer==1?300.:max(1500.,p.levels.w*.60));
     float end=layer==0?280.:(layer==1?1100.:max(4500.,p.levels.w*.98));

@@ -119,6 +119,11 @@ float contactAndPath(float distanceMeters,inout float path,float footprint){
 }
 void main(){
     float distanceMeters=length(p.eye.xyz-position);
+    vec3 V=normalize(p.eye.xyz-position);
+    if(oceanOrthographicView()){
+        V=-oceanParallelRay();
+        distanceMeters=abs(dot(p.eye.xyz-position,V));
+    }
     float footprint=max(length(dFdx(domain)),length(dFdy(domain)));
     vec2 slope=swellSlope.xy;
     float foam=0.,unresolvedVariance=0.;
@@ -135,7 +140,7 @@ void main(){
         foam=max(foam,foamWeights[i]*weight*nf.w);
     }
     if(distanceMeters<10.)slope+=microSlope(domain,footprint)*(1.-smoothstep(2.5,10.,distanceMeters));
-    vec3 N=normalize(vec3(slope.x,1,slope.y)),V=normalize(p.eye.xyz-position),L=normalize(p.sun.xyz);
+    vec3 N=normalize(vec3(slope.x,1,slope.y)),L=normalize(p.sun.xyz);
     float visibility=cloudVisibility(position.xz);
     float nv=clamp(dot(N,V),.018,1.),nl=max(0.,dot(N,L));
     vec3 H=normalize(V+L);
