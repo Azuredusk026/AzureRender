@@ -109,11 +109,49 @@
       ]
     },
     {
-      "name": "open",
+      "name": "opening",
       "samplers": [
         {
           "input": 4,
           "output": 5,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "translation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "open",
+      "samplers": [
+        {
+          "input": 6,
+          "output": 7,
+          "interpolation": "LINEAR"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 1,
+            "path": "translation"
+          }
+        }
+      ]
+    },
+    {
+      "name": "closing",
+      "samplers": [
+        {
+          "input": 8,
+          "output": 9,
           "interpolation": "LINEAR"
         }
       ],
@@ -159,6 +197,26 @@
     {
       "buffer": 0,
       "byteOffset": 552,
+      "byteLength": 48
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 600,
+      "byteLength": 8
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 608,
+      "byteLength": 24
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 632,
+      "byteLength": 16
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 648,
       "byteLength": 48
     }
   ],
@@ -230,12 +288,48 @@
       "componentType": 5126,
       "count": 4,
       "type": "VEC3"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 2,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        1
+      ]
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "count": 2,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 4,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        0.43
+      ]
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC3"
     }
   ],
   "buffers": [
     {
-      "uri": "data:application/octet-stream;base64,AAAAAGZmhj8pXA++AAAAAGZmhj8Urkc/AAAAAHE9ij8Urkc/AAAAAGZmhj8pXA++AAAAAHE9ij8Urkc/AAAAAHE9ij8pXA++AAAAADMzA0ApXA++AAAAADMzA0AUrkc/AAAAALgeBUAUrkc/AAAAADMzA0ApXA++AAAAALgeBUAUrkc/AAAAALgeBUApXA++AAAAAHE9ij8pXA++AAAAAHE9ij+uR+G9AAAAADMzA0CuR+G9AAAAAHE9ij8pXA++AAAAADMzA0CuR+G9AAAAADMzA0ApXA++AAAAAHE9ij8AAEA/AAAAAHE9ij8Urkc/AAAAADMzA0AUrkc/AAAAAHE9ij8AAEA/AAAAADMzA0AUrkc/AAAAADMzA0AAAEA/AAAAAHE9yj+uR+G9AAAAAHE9yj8AAEA/AAAAAM3MzD8AAEA/AAAAAHE9yj+uR+G9AAAAAM3MzD8AAEA/AAAAAM3MzD+uR+G97FE4vVyPwj/D9Sg/7FE4vVyPwj8AAEA/7FE4vXsUzj8AAEA/7FE4vVyPwj/D9Sg/7FE4vXsUzj8AAEA/7FE4vXsUzj/D9Sg/zcxMvWZmxj8K1yM/zcxMvWZmxj9I4To/zcxMvXE9yj9I4To/zcxMvWZmxj8K1yM/zcxMvXE9yj9I4To/zcxMvXE9yj8K1yM/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtejPQAAgD72KNw+AAAAAAAAAAAAAAAAAAAAAAAAAACPwnW9AAAAAAAAAAC4HgW/AAAAAAAAAABcj0K/",
-      "byteLength": 600
+      "uri": "data:application/octet-stream;base64,AAAAAGZmhj8pXA++AAAAAGZmhj8Urkc/AAAAAHE9ij8Urkc/AAAAAGZmhj8pXA++AAAAAHE9ij8Urkc/AAAAAHE9ij8pXA++AAAAADMzA0ApXA++AAAAADMzA0AUrkc/AAAAALgeBUAUrkc/AAAAADMzA0ApXA++AAAAALgeBUAUrkc/AAAAALgeBUApXA++AAAAAHE9ij8pXA++AAAAAHE9ij+uR+G9AAAAADMzA0CuR+G9AAAAAHE9ij8pXA++AAAAADMzA0CuR+G9AAAAADMzA0ApXA++AAAAAHE9ij8AAEA/AAAAAHE9ij8Urkc/AAAAADMzA0AUrkc/AAAAAHE9ij8AAEA/AAAAADMzA0AUrkc/AAAAADMzA0AAAEA/AAAAAHE9yj+uR+G9AAAAAHE9yj8AAEA/AAAAAM3MzD8AAEA/AAAAAHE9yj+uR+G9AAAAAM3MzD8AAEA/AAAAAM3MzD+uR+G97FE4vVyPwj/D9Sg/7FE4vVyPwj8AAEA/7FE4vXsUzj8AAEA/7FE4vVyPwj/D9Sg/7FE4vXsUzj8AAEA/7FE4vXsUzj/D9Sg/zcxMvWZmxj8K1yM/zcxMvWZmxj9I4To/zcxMvXE9yj9I4To/zcxMvWZmxj8K1yM/zcxMvXE9yj9I4To/zcxMvXE9yj8K1yM/AAAAAAAAgD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACtejPQAAgD72KNw+AAAAAAAAAAAAAAAAAAAAAAAAAACPwnW9AAAAAAAAAAC4HgW/AAAAAAAAAABcj0K/AAAAAAAAgD8AAAAAAAAAAFyPQr8AAAAAAAAAAFyPQr8AAAAAzczMPeF6lD72KNw+AAAAAAAAAABcj0K/AAAAAAAAAAAfhSu/AAAAAAAAAAA9Cle+AAAAAAAAAAAAAAAA",
+      "byteLength": 696
     }
   ]
 }

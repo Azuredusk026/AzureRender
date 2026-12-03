@@ -4,11 +4,13 @@
   "states": [
     {"name": "idle", "clip": 0},
     {"name": "walk", "clip": 1},
-    {"name": "reach-window", "clip": 2, "loop": false}
+    {"name": "reach-window", "clip": 2, "loop": false},
+    {"name": "draw-window-shut", "clip": 3, "loop": false}
   ],
   "transitions": [],
   "timeline": [
-    {"from": "reach-window", "to": "idle", "afterSeconds": 0.8, "blendSeconds": 0.12, "publishState": true}
+    {"from": "reach-window", "to": "idle", "afterSeconds": 0.8, "blendSeconds": 0.12, "publishState": true},
+    {"from": "draw-window-shut", "to": "idle", "afterSeconds": 0.8, "blendSeconds": 0.12, "publishState": true}
   ],
   "clipLayers": [
     {

@@ -16,7 +16,7 @@ end
 
 local actor, sash = animator("idle"), animator("closed")
 local nodes = {["room-layered-character"] = actor, ["room-window-sash"] = sash}
-local pressed = true
+local pressed = false
 self = {
     find = function(_, id) return assert(nodes[id]) end,
     pressed = function(_, action)
@@ -26,17 +26,29 @@ self = {
 }
 
 init()
-update(0.1)
-assert(actor.state == "reach-window" and actor.writes == 1 and sash.state == "closed")
-update(0.15)
-assert(actor.writes == 1 and sash.state == "closed" and sash.writes == 0)
-update(0.05)
-assert(sash.state == "open" and sash.writes == 1)
 
-pressed = false
-actor.state = "idle" -- The graph publishes idle at the end of the gesture.
-update(0.05)
-update(0.15)
-pressed = true
-update(0.05)
-assert(actor.state == "idle" and actor.writes == 1 and sash.state == "open" and sash.writes == 1)
+local function transition(before, gesture, motion, after, count)
+    assert(actor.state == "idle" and sash.state == before)
+    pressed = true
+    update(0.1)
+    assert(actor.state == gesture and actor.writes == count and sash.state == before)
+    update(0.15)
+    assert(actor.writes == count and sash.state == before and sash.writes == count - 1)
+    update(0.05)
+    assert(sash.state == motion and sash.writes == count)
+    update(0.5)
+    assert(actor.writes == count and sash.writes == count)
+
+    -- The runtime publishes the terminal states for both animators.
+    actor.state = "idle"
+    update(0.05)
+    update(0.15)
+    assert(actor.writes == count and sash.state == motion and sash.writes == count)
+    pressed = false
+    sash.state = after
+    update(0.05)
+end
+
+transition("closed", "reach-window", "opening", "open", 1)
+transition("open", "draw-window-shut", "closing", "closed", 2)
+transition("closed", "reach-window", "opening", "open", 3)

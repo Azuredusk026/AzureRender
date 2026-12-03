@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {"frame": 0, "action": "wait-level", "reference": "assets:/boot.azurelevel", "afterRevision": 0, "timeoutFrames": 220},
+    {"frame": 1, "action": "wait-level", "reference": "assets:/asset-load.azurelevel", "afterRevision": 1, "timeoutFrames": 220},
+    {"frame": 2, "action": "wait-level", "reference": "assets:/entry.azurelevel", "afterRevision": 2, "timeoutFrames": 220},
+    {"frame": 3, "action": "wait-level", "reference": "assets:/transition.azurelevel", "afterRevision": 3, "timeoutFrames": 220},
+    {"frame": 4, "action": "wait-level", "reference": "assets:/room.azurelevel", "afterRevision": 4, "timeoutFrames": 220},
+    {"frame": 5, "action": "focus", "focused": true},
+    {"frame": 7, "action": "key", "key": 70, "down": true},
+    {"frame": 8, "action": "key", "key": 70, "down": false},
+    {"frame": 12, "action": "key", "key": 72, "down": true},
+    {"frame": 17, "action": "key", "key": 72, "down": true},
+    {"frame": 43, "action": "key", "key": 72, "down": false},
+    {"frame": 48, "action": "key", "key": 72, "down": true},
+    {"frame": 49, "action": "key", "key": 72, "down": false},
+    {"frame": 53, "action": "key", "key": 72, "down": true},
+    {"frame": 54, "action": "key", "key": 72, "down": false},
+    {"frame": 62, "action": "key", "key": 71, "down": true},
+    {"frame": 63, "action": "key", "key": 71, "down": false},
+    {"frame": 88, "action": "key", "key": 72, "down": true},
+    {"frame": 89, "action": "key", "key": 72, "down": false},
+    {"frame": 96, "action": "key", "key": 72, "down": true},
+    {"frame": 97, "action": "key", "key": 72, "down": false}
+  ]
+}

@@ -1,9 +1,15 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "initial": "closed",
   "states": [
     {"name": "closed", "clip": 0},
-    {"name": "open", "clip": 1, "loop": false}
+    {"name": "opening", "clip": 1, "loop": false},
+    {"name": "open", "clip": 2},
+    {"name": "closing", "clip": 3, "loop": false}
   ],
-  "transitions": []
+  "transitions": [],
+  "timeline": [
+    {"from": "opening", "to": "open", "afterSeconds": 0.43, "publishState": true},
+    {"from": "closing", "to": "closed", "afterSeconds": 0.43, "publishState": true}
+  ]
 }

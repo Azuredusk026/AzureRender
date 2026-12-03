@@ -8,7 +8,15 @@ function init()
             afterSeconds = 0.8,
             blendSeconds = 0.12,
             requires = {node = "room-window-sash", states = {"closed"}},
-            events = {{time = 0.3, node = "room-window-sash", state = "open"}}
+            events = {{time = 0.3, node = "room-window-sash", state = "opening"}}
+        },
+        {
+            input = "room-open-window",
+            state = "draw-window-shut",
+            afterSeconds = 0.8,
+            blendSeconds = 0.12,
+            requires = {node = "room-window-sash", states = {"open"}},
+            events = {{time = 0.3, node = "room-window-sash", state = "closing"}}
         }
     })
 end

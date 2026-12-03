@@ -1,0 +1,46 @@
+{
+  "level": "L2",
+  "window": 83,
+  "baseline": "01dbb4e3d8d773d1bc5a8d5f77029aae4d8230a4",
+  "project": "examples/npr-room/project.azureproject",
+  "replay": "examples/npr-room/tests/room-window-replay.json",
+  "replaySHA256": "2889d5c5e8724935709de90e441a46e1b74f83a489543f0d879e44416da6bf3d",
+  "configuration": "Release",
+  "playerSHA256": "746b4059202e084052a22713e8661ae3d9da7bcc89224bedf861e740de42a7a1",
+  "managedRun": "20261203-103155-room-reversible-sash-l2-91c4b2",
+  "batches": {
+    "preflightWorkingDirectory": {"id": 3942, "seconds": 1.203, "renderedFrames": 0},
+    "releaseVerification": {"id": 3943, "seconds": 38.203, "status": "passed"}
+  },
+  "checks": ["Room Lua suite", "AzurePropEventTrackTests", "AzurePlayer --check-project", "native replay"],
+  "startup": ["boot", "asset-load", "entry", "transition", "room"],
+  "resolution": [1280, 720],
+  "captureFps": 30,
+  "renderedFrames": 340,
+  "firstRoomRasterFrame": 83,
+  "roomPoseFrames": 257,
+  "replayedActions": 21,
+  "extraGesturesFromRepeatedInputs": 0,
+  "gestureTimingRoomFrames": {
+    "columns": ["actorStart", "sashCue", "sashSettled", "actorIdle"],
+    "open": [8, 16, 28, 31],
+    "close": [44, 52, 64, 67],
+    "reopen": [84, 92, 104, 107]
+  },
+  "sashTravelMeters": [0.76, -0.76, 0.76],
+  "rightArmMaxReachDegrees": [82.125, 76.875, 82.125],
+  "leftArmMaximumSampleErrorDegrees": 0.000049,
+  "renderStates": [["open-sky", false], ["open-sky", true], ["coastal-horizon", true]],
+  "coastalSwitchRoomFrame": 58,
+  "rainSampleIntervalSeconds": 0.0333333333,
+  "savedWindowSelection": [1, "coastal-horizon"],
+  "renderVisibility": {
+    "timerPanel": "Upper body is below the timer at 1280x720.",
+    "actor": "Left arm and right shoulder are visible. The right forearm and hand partially overlap the torso silhouette as the arm reaches away from the fixed camera.",
+    "sash": "Sliding frame remains visible across the open, close and reopen sequence.",
+    "managedKeyframes": {"open-arm": 99, "close-arm": 135, "coast-rain": 141, "reopen-arm": 175, "open-again": 192}
+  },
+  "poseTraceSHA256": "f7448c4c455eba93303541e671b0d43bb98dfc110a5121e667697d97e8327f72",
+  "cleanAllocatorExit": true,
+  "assetScope": "Project-authored rig, gestures and sash. Recovery was a behavior reference."
+}

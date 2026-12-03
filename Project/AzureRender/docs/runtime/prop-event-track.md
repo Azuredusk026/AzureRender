@@ -50,9 +50,9 @@
 
 ## 统一房间开窗
 
-在 [NPR Room 工程](../../examples/npr-room/project.azureproject)进入房间后，按 **H** 开窗。角色伸出右手，左臂遮罩层沿自己的相位播放。窗扇随动作事件滑开。角色回到待机后，窗扇保持开启。
+在 [NPR Room 工程](../../examples/npr-room/project.azureproject)进入房间后，按 **H** 切换窗扇的开闭状态。角色伸出右手，左臂遮罩层沿自己的相位播放。窗扇随角色动作事件滑动，抵达目标位置后保持该状态。角色回到待机后可以再次操作。
 
-**G** 切换窗景，**F** 切换雨幕。三项操作分别使用项目输入和各自的节点状态。[开窗验收收据](../acceptance/npr-room/evidence/2026-12-03/room-open-sash-l1.json)
+**G** 切换窗景，**F** 切换雨幕。三项操作分别使用项目输入和各自的节点状态。[固定输入回放](../../examples/npr-room/tests/room-window-replay.json) · [开关窗验收](../acceptance/npr-room/evidence/2026-12-03/room-reversible-sash-l2.json)
 
 ## 房间姿态预览
 
