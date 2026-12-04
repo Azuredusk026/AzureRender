@@ -16,6 +16,7 @@ from tools.npr_room.reference_inventory import digest
 from tools.npr_room.skinned_mesh_export import UnityScene, read_morph_curves
 from tools.npr_room.story_body_morphs import BODY_RECEIPT, FACE, MORPH_RECEIPT
 from tools.npr_room.story_chapters import lua_value
+from tools.npr_room.story_face_probe import collect_sources, layer_state_records, motion_source
 
 ACTOR = "heroine-face"
 
@@ -35,8 +36,12 @@ def tracks(source, receipt, names):
     by_name = {Path(relative).stem: (source / relative, sha) for relative, sha in receipt["assets"].items()
                if Path(relative).suffix == ".anim"}
     slots = {name: index for index, name in enumerate(names, 1)}
-    def read(name):
-        path, sha = by_name[name]
+    def read(name, relative=None):
+        if relative is None:
+            path, sha = by_name[name]
+        else:
+            path, sha = source / relative, receipt["assets"][relative]
+            name = Path(relative).stem
         path = path.resolve(strict=True)
         if not path.is_relative_to(source / "Assets/AnimationClip") or digest(path) != sha:
             raise ValueError(f"Changed source face clip: {name}")
@@ -48,11 +53,35 @@ def tracks(source, receipt, names):
         keys = read_morph_curves(clip["m_FloatCurves"], "Character/Face", names, start)
         return {"seconds": stop - start, "loop": bool(settings["m_LoopTime"]),
                 "curves": [[slots[target], curve_values(keys[target])] for target in names if target in keys]}
-    facial = {number: read(row["name"]) for number, row in receipt["facialRoutes"].items()}
-    return facial, read("anim_face_talk")
+    facial = {number: read(row["name"], row.get("source")) for number, row in receipt["facialRoutes"].items()}
+    talk_source = receipt.get("talkingSource")
+    return facial, read("anim_face_talk", talk_source)
 
 
-def compile_catalog(source, receipt_path, graph_file, models, skeleton_file):
+def complete_face_receipt(source, receipt, graph):
+    source = source.resolve(strict=True)
+    if digest(source / graph["source"]) != graph["sourceSHA256"]:
+        raise ValueError("Facial graph no longer matches the serialized controller")
+    assets, routes = collect_sources(source, graph, None, ("Facial", "Talk"))
+    if 0 not in routes:
+        raise ValueError("The facial layer must have a neutral parameter")
+    _, talk = layer_state_records(graph, "Talk")
+    states = {}
+    for identity, state in talk.items():
+        guid, path = motion_source(graph, state)
+        states[state["m_Name"]] = {
+            "stateFileID": identity, "motionGuid": guid, "source": path, "sha256": assets[path],
+        }
+    if (len(talk) != 2 or set(states) != {"_None", "anim_face_talk"}
+            or states["_None"]["source"] != routes[0]["source"]):
+        raise ValueError("The talk layer must bind a speaking state and the source neutral clip")
+    routes = {str(number): {**route, "sha256": assets[route["source"]]} for number, route in routes.items()}
+    return {**receipt, "assets": {**receipt["assets"], **assets}, "facialRoutes": routes,
+            "talkingSource": states["anim_face_talk"]["source"], "talkRoutes": states}
+
+
+def compile_catalog(source, receipt_path, graph_file, models, skeleton_file, *, all_facial_states=False):
+    source = source.resolve(strict=True)
     receipt = load(receipt_path)
     graph = load(graph_file)
     if digest(graph_file) != receipt["graphSHA256"]:
@@ -61,10 +90,16 @@ def compile_catalog(source, receipt_path, graph_file, models, skeleton_file):
     model_receipt = load(models / MORPH_RECEIPT)
     if model_receipt["faceGlbSHA256"] != digest(mesh_file) or model_receipt["inputGlbSHA256"] != receipt["meshSHA256"]:
         raise ValueError("Facial layers require the sampled body binding")
+    if all_facial_states:
+        receipt = complete_face_receipt(source, receipt, graph)
     names, program = compile_face_program(source, receipt, graph, mesh_file, skeleton_file)
-    return {"schemaVersion": 1, "meshSHA256": digest(mesh_file), "sourceSHA256": digest(receipt_path),
-            "skeletonSHA256": digest(skeleton_file), "targets": names, "chaptersSHA256": receipt["chaptersSHA256"],
-            "program": program}
+    catalog = {"schemaVersion": 1, "meshSHA256": digest(mesh_file), "sourceSHA256": digest(receipt_path),
+               "skeletonSHA256": digest(skeleton_file), "targets": names, "chaptersSHA256": receipt["chaptersSHA256"],
+               "program": program}
+    if all_facial_states:
+        catalog["sourceLayers"] = {"Facial": receipt["facialRoutes"], "Talk": receipt["talkRoutes"]}
+        catalog["sourceControllerSHA256"] = graph["sourceSHA256"]
+    return catalog
 
 
 def compile_face_program(source, receipt, graph, mesh_file, skeleton_file):
@@ -188,9 +223,10 @@ if __name__ == "__main__":
     options = ("look-basis", "look-source-receipt", "expression-inspector")
     for name in options:
         parser.add_argument("--" + name, type=Path)
+    parser.add_argument("--all-facial-states", action="store_true")
     args = vars(parser.parse_args())
     paths = [args[name.replace("-", "_")].resolve() for name in names]
-    catalog = compile_catalog(*paths[:-1])
+    catalog = compile_catalog(*paths[:-1], all_facial_states=args["all_facial_states"])
     basis, receipt, inspector = [args[name.replace("-", "_")] for name in options]
     if any((basis, receipt, inspector)):
         if not all((basis, receipt, inspector)):

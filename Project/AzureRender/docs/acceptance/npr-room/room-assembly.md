@@ -21,8 +21,8 @@
 | --- | ---: | --- |
 | 身体基础层 | 366 | 动作资产、转场条件、坐姿和道具时序 |
 | 注视层 | 1 | 独立眼骨绑定、限角和头眼协同 |
-| 表情层 | 20 | 面部曲线、权重与混合 |
-| 说话层 | 2 | 语音起止和表情叠加 |
+| 表情层 | 20 | 20 个状态经私有角色面部形变回放与逐态采样 |
+| 说话层 | 2 | 说话、中性及表情叠加经私有角色回放 |
 | 附加动作层 | 1 | 叠加参考、掩码和独立相位 |
 
 参考控制器共 390 个序列化状态、504 条状态转场。统计以控制器序列化记录为准。正式工程按可达输入、有效姿态和道具反馈逐项验收。运行时版本五支持固定片段层，多层状态与转场需要独立验证。私有角色验收追踪骨架层级、蒙皮权重、动画采样与视线输出。运行时双眼凝视夹具提供通用接口证据。
@@ -44,6 +44,16 @@ Recovery 的角色骨架有两条眼部链。脸部原始网格的 3,914 个顶�
 按源片段摘要核对，身体基础层有 47 个状态引用可匹配到已装配片段。教程投影绑定 14 个可唯一定位的参考状态，实测发布其中 2 个。图中有 11 组同名状态。逐项装配以序列化标识和机器路径为准。
 
 [私有角色回放收据](evidence/2026-12-04/room-private-actor-player-l2.json)登记片段、形变、坐姿、资源释放和全量状态清单摘要。
+
+## 私有表情与说话层
+
+表情目录按源状态文件标识、动画资源 GUID 和整数参数绑定。20 个表情态共有 854 条脸部形变曲线。两个中性片段分别保留 3 条和 7 条曲线。说话态保留 9 条曲线，以启停信号与表情状态叠加。
+
+独立工程通过五个正式场景启动。七部件使用已登记的 36 片段模型，基础 Room 图的 34 个片段保留原索引。正式 Player 绘制 1,430 帧，其中 1,239 帧可读取私有脸部形变。20 个表情和 2 个说话态各取三个绘制样本，最大权重误差为 2.87 × 10⁻⁸。20 组表情采样彼此可区分，口型采样最大权重为 0.7982。收尾后连续 27 个抽查帧保持表情覆写清除。
+
+回放从只读发布清单核对程序和 999 个着色器，运行缓存、存档和角色模型副本位于独立受管目录。退出后缓冲和图像计数均为零。全量清单按状态标识保存 22 个表达状态的引用、可达性、原始曲线和绘制抽样。
+
+[表情与说话层收据](evidence/2026-12-04/room-complete-face-layers-l2.json)
 
 ## 参考窗景矩阵
 
@@ -84,6 +94,7 @@ Room 与 UI 使用同一个注册曲库作为只读输入。以正式项目为�
 
 ```powershell
 python -B -m tools.npr_room.animator_inventory --source $recoveryProject --output $workRoot/animation-graph.json
+python -B -m tools.npr_room.opening_face_layers --source $recoveryProject --source-receipt $faceSource --graph $workRoot/animation-graph.json --models $faceModels --skeleton $faceSkeleton --all-facial-states --output $workRoot/face-catalog.json
 python -B -m tools.npr_room.window_scene_inventory --source $recoveryProject --output $workRoot/window-scenes.json
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $workRoot/shared-room
 python -B -m tools.npr_room.assemble_room_window_catalog --room examples/npr-room --bindings $windowBindings --material-validator $materialValidator --output $workRoot/window-room

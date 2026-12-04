@@ -10,36 +10,70 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 
 
+def layer_state_records(controller, name):
+    layer, = [layer for layer in controller["layers"] if layer["m_Name"] == name]
+    machine = controller["machines"][str(layer["m_StateMachine"]["fileID"])]
+    records = {str(item["m_State"]["fileID"]): controller["states"][str(item["m_State"]["fileID"])]
+               for item in machine["m_ChildStates"]}
+    if len(records) != len(machine["m_ChildStates"]):
+        raise ValueError(f"Duplicate serialized state identity in {name}")
+    return machine, records
+
+
+def motion_source(controller, state):
+    pointer = state["m_Motion"]
+    guid = pointer.get("guid")
+    paths = controller["externalAssets"].get(guid, ())
+    if not pointer.get("fileID") or len(paths) != 1 or Path(paths[0]).suffix != ".anim":
+        raise ValueError(f"State requires one serialized animation clip: {state['m_Name']}")
+    return guid, paths[0]
+
+
+def collect_facial_routes(controller, machine, records, numbers):
+    routes = {}
+    selected = set()
+    for pointer in machine["m_AnyStateTransitions"]:
+        transition = controller["stateTransitions"][str(pointer["fileID"])]
+        condition, = transition["m_Conditions"]
+        number = condition["m_EventTreshold"]
+        if (condition["m_ConditionEvent"] != "Facial" or condition["m_ConditionMode"] != 6
+                or type(number) is not int or number < 0 or not transition["m_HasFixedDuration"]
+                or transition["m_HasExitTime"]):
+            raise ValueError("Expected a fixed-duration transition for the Facial integer")
+        if numbers is not None and number not in numbers:
+            continue
+        identity = str(transition["m_DstState"]["fileID"])
+        state = records[identity]
+        if number in routes or identity in selected:
+            raise ValueError(f"Ambiguous facial parameter or state identity: {number}")
+        guid, source = motion_source(controller, state)
+        metadata = {"stateFileID": identity, "motionGuid": guid, "source": source}
+        if numbers is not None:
+            metadata = {}
+        routes[number] = {"name": state["m_Name"], "blend": transition["m_TransitionDuration"], **metadata}
+        selected.add(identity)
+    if numbers is None and selected != set(records):
+        raise ValueError("Some facial states have no source parameter route")
+    if numbers is not None and set(routes) != numbers:
+        raise ValueError("Opening expressions do not resolve to the source graph")
+    return routes, selected
+
+
 def collect_sources(source, controller, numbers, layer_names):
+    source = source.resolve(strict=True)
     wanted = {controller["source"]: controller["sourceSHA256"]}
     routes = {}
-    state_layers = {row["m_Name"]: row for row in controller["layers"]}
     for name in layer_names:
-        layer = state_layers[name]
-        machine = controller["machines"][str(layer["m_StateMachine"]["fileID"])]
-        records = {str(item["m_State"]["fileID"]): controller["states"][str(item["m_State"]["fileID"])]
-                   for item in machine["m_ChildStates"]}
+        machine, records = layer_state_records(controller, name)
         if name == "Facial":
-            for pointer in machine["m_AnyStateTransitions"]:
-                edge = controller["stateTransitions"][str(pointer["fileID"])]
-                condition, = edge["m_Conditions"]
-                if (condition["m_ConditionEvent"] != "Facial" or condition["m_ConditionMode"] != 6
-                        or not edge["m_HasFixedDuration"] or edge["m_HasExitTime"]):
-                    raise ValueError("Expected the original Facial integer")
-                number = condition["m_EventTreshold"]
-                if number not in numbers:
-                    continue
-                state = records[str(edge["m_DstState"]["fileID"])]
-                routes[number] = {"name": state["m_Name"], "blend": edge["m_TransitionDuration"]}
-            selected = {row["name"] for row in routes.values()}
-            records = {key: value for key, value in records.items() if value["m_Name"] in selected}
+            routes, selected = collect_facial_routes(controller, machine, records, numbers)
+            records = {identity: record for identity, record in records.items() if identity in selected}
         for state in records.values():
-            motion = state["m_Motion"]
-            path, = controller["externalAssets"][motion["guid"]]
-            wanted[path] = digest(source / path)
-    if set(routes) != numbers:
-        raise ValueError("Opening expressions do not resolve to the source graph")
-
+            _, relative = motion_source(controller, state)
+            path = (source / relative).resolve(strict=True)
+            if not path.is_relative_to(source / "Assets/AnimationClip"):
+                raise ValueError(f"Animation clip is outside the source animation directory: {relative}")
+            wanted[relative] = digest(path)
     return wanted, routes
 
 
