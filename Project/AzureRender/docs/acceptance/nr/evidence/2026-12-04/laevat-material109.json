@@ -1,0 +1,149 @@
+{
+  "run": "20261204-181747-laevat302-sealed109-885993",
+  "jobs": [
+    4508,
+    4547
+  ],
+  "physics299": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+  "controls294": {
+    "run": "20261204-165014-controls294-swing-forecast-b992f3",
+    "level": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+    "receipt": "ff1c9003550711b984ddc8e130beb1a789f56d759039de69f78a26239a8850f9"
+  },
+  "iris": {
+    "frame": 10401,
+    "source": "20261204-154629-laevat288-full-precision-041d7d",
+    "program": "459b31367ef83415bdefdd988c51c57b3013b3fe52a87787b5fcb9503508ff8e",
+    "frameHashes": {
+      "baseline": "e6acce9c5016fffc93f5c9ee29d4ae08763078af66affd525e470f85607a34f0",
+      "candidate": "5fa5f9717187a2f9dc29f8570a98690f8d24451d7c292aa8a15a75c46596aec5"
+    },
+    "reference": "48afd6546c23cfa85099a765cc94ada4813a684538c695faf6d70d6daf2261b5",
+    "pixels": 255,
+    "withinOne": 254,
+    "covered": 94,
+    "coveredOverOne": 0,
+    "point": [
+      1308,
+      266
+    ],
+    "actual": [
+      93,
+      84,
+      166
+    ],
+    "target": [
+      93,
+      84,
+      168
+    ],
+    "outsideChanged": 0,
+    "clothChanged": {
+      "cloth-1-interior-10401.png": 0,
+      "cloth-2-interior-10401.png": 0,
+      "cloth-3-interior-10401.png": 0,
+      "cloth-4-interior-10401.png": 0,
+      "cloth-5-interior-10401.png": 0
+    },
+    "archivedSampling": {
+      "base": true,
+      "matcap": true,
+      "native": [
+        [
+          0.53173828125,
+          0.5319823622703552
+        ],
+        [
+          0.0028858184814453125,
+          0.002886771922931075
+        ]
+      ],
+      "player": [
+        [
+          0.5316239316239316,
+          0.5318681318681319
+        ],
+        [
+          0.002686202686202686,
+          0.0029304029304029304
+        ]
+      ]
+    },
+    "archivedMain": {
+      "point": [
+        1308,
+        266
+      ],
+      "encoded": [
+        105,
+        149,
+        86
+      ],
+      "beforeLow": 0.33821733821733824,
+      "beforeHigh": 0.3384615384615385,
+      "afterLow": 0.33821733821733824,
+      "afterHigh": 0.3384615384615385,
+      "nativeBefore": 0.3387451171875,
+      "nativeAfter": 0.3387451171875,
+      "nativeSameDeviceBefore": 0.3387451171875,
+      "nativeSameDeviceAfter": 0.3387451171875
+    },
+    "archivedPacking": {
+      "point": [
+        1308,
+        266
+      ],
+      "encoded": [
+        238,
+        199,
+        62
+      ],
+      "valueLow": 0.3904876708984375,
+      "valueHigh": 0.39049527049064636,
+      "nativeShaderBlue": 0.3910156190395355,
+      "difference": -0.0005279481410980225,
+      "playerPacked": 0.3828125,
+      "nativePacked": 0.390625,
+      "packedDiff": -0.0078125
+    },
+    "strictPass": false,
+    "visualEquivalence": true,
+    "unloaded": true
+  },
+  "cloth": {
+    "pixels": 18179,
+    "scores": {
+      "baseline": {
+        "ssim": 0.9324274835442596,
+        "peak": 46,
+        "mean": 3.4636668683645966,
+        "lumaRelativeError": 0.022858095384484814
+      },
+      "candidate": {
+        "ssim": 0.9224837472268941,
+        "peak": 50,
+        "mean": 6.403707574674074,
+        "lumaRelativeError": 0.3140163582346606
+      }
+    },
+    "binding": {
+      "live": "41aeae428b91633b9ecaab33f7cd54af3128efa859cd83e159d2016e1b1d6665",
+      "old": "41aeae428b91633b9ecaab33f7cd54af3128efa859cd83e159d2016e1b1d6665",
+      "candidate": "84fa345f353551a7a285c0d2dd1f05bd627fcc55aef6720fafc90e4f8a857449",
+      "sameDocument": true,
+      "settings": {
+        "schemaVersion": 1,
+        "diffuse": "global-environment",
+        "reflection": "global-environment",
+        "globalIntensity": 0.5
+      }
+    },
+    "framesSha256": {
+      "baseline": "9e5f8e779ce53916f81d18ba002b357eab49dec47ef53ad365e18beae17da850",
+      "candidate": "868dfd529a54a4c03ba5d789d91ad48648f15556e40e922e38e6e75a8c680e1e"
+    }
+  },
+  "selection": "baseline",
+  "strictBaseline": false,
+  "strictCandidate": false
+}
