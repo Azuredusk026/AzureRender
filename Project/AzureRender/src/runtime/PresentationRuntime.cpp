@@ -354,6 +354,7 @@ void PresentationRuntime::synchronize(){
                 validateMaskedAnimationLayers(loadGltfAsset(model->path.u8string()), machine.clipLayers());
             }
             if(machine.advance(value.startTime))value.state=machine.state();
+            if (value.startTime > 0) machine.takeEvents();
             LocomotionBlendState locomotion;
             if(machine.locomotionProfile())evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
             auto feet = graph.contains("footPlant") ? readFootPlant(graph.at("footPlant")) : nullptr;
@@ -438,6 +439,12 @@ void PresentationRuntime::update(double delta){
         }catch(const std::exception& error){const auto key=animation.node+value.state;if(failed_.insert(key).second)errors_.push_back(error.what());}
     }
     if(!audio_.hasDevice()&&delta>0){const auto samples=audio_.mix(static_cast<std::uint32_t>(std::min(delta,0.25)*48000));for(float sample:samples)energy_+=sample*sample;}
+}
+nlohmann::json PresentationRuntime::takeAnimationEvents(ecs::Entity entity) {
+    if (revision_ != runtime_.sceneRevision()) return nlohmann::json::array();
+    const auto found = animations_.find(entity);
+    if (found == animations_.end()) return nlohmann::json::array();
+    return found->second.machine.takeEvents();
 }
 std::string PresentationRuntime::uiDocument(){std::string result;runtime_.world().each<game::GameUiDocument>([&](auto,const auto& value){if(value.enabled&&result.empty())result=value.asset;});return result;}
 

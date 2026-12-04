@@ -175,3 +175,11 @@ python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --b
 ```
 
 `$registeredRoom` 指向只读统一曲库工程。天空使用 `room-time-sky/project.azureproject` 及同目录的 `window-time-receipt.json`。验证器将素材挂载到受管项目副本，再以独立 Player 进程核对首轮切换和存档冷开。
+
+## 源动画事件
+
+动画状态图可用 `eventTracks` 为原生片段编制事件，每条轨道登记 `clip`、`duration` 和按时间与源序号排列的 `events`。事件的 `seconds` 使用原生片段时钟，`sourceSeconds` 保存源时刻。状态进入时采集进入时刻的事件，随后采集每次推进越过的事件。同一时刻按源序号派发。循环跨越末帧时先派发末尾事件，再派发下一轮的起点事件。
+
+`take_animation_events()` 从当前动画实例取出并清空事件。每个事件数组按顺序提供方法名、源片段标识、源序号、源时刻、整数、浮点数、文本、文本存在标志、对象引用 JSON、消息选项、运行时状态、累计片段时刻、本轮片段时刻和原生片段索引。Room 由身体网格消费事件，其余六个部件共享姿态时钟。覆盖层和混合离场片段只参与姿态计算。
+
+在封存的 UI 联合工程副本中组装事件轨道。用 `room_source_events.compile_event_tracks` 从只读控制器、源清单和原生绑定编制轨道，再由受管工程的 `source-animation-bridge.lua` 将事件送到场景实例。回放、装配脚本和资源摘要随受管批次保存。[源事件派发收据](evidence/2026-12-05/room-source-events-l2.json)

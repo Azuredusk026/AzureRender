@@ -5,6 +5,7 @@
 #include "animation/PresentedPose.hpp"
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 using namespace azurerender;
@@ -17,6 +18,97 @@ const auto layeredGraph = nlohmann::json::parse(R"({
     "clipLayers":[{"id":"upper","clip":1,"weight":0.5,"rate":2,"loop":false,
                    "bones":["root/arm"]}]
 })");
+
+using EventJson = nlohmann::json;
+
+EventJson sourceCue(double at, int ordinal, const char* name) {
+    return {{"seconds", at}, {"sourceSeconds", at}, {"source", "demo-original"}, {"ordinal", ordinal},
+            {"name", name}, {"intParameter", 7}, {"floatParameter", .25}, {"data", "fixture"},
+            {"objectReferenceParameter", {{"fileID", 0}}}, {"messageOptions", 0}};
+}
+
+void checkAnimationEvents() {
+    const auto events = EventJson::array({sourceCue(0, 0, "begin"), sourceCue(.5, 1, "first"),
+                                          sourceCue(.5, 2, "second"), sourceCue(2, 3, "end")});
+    EventJson graph = {{"schemaVersion", 3}, {"initial", "loop"}, {"transitions", EventJson::array()},
+        {"timeline", EventJson::array()},
+        {"states", EventJson::array({{{"name","loop"},{"clip",0},{"loop",true}}})},
+        {"eventTracks", EventJson::array({{{"clip",0},{"duration",2},{"events",events}}})}};
+    auto machine = AnimationStateMachine::parse(graph);
+    const auto expect = [&](std::initializer_list<const char*> names) {
+        const auto observed = machine.takeEvents();
+        check(observed.size() == names.size(), "Expected exact animation event count");
+        std::size_t index = 0;
+        for (const auto name : names)
+            check(observed[index++][0] == name, "Animation event source order changed");
+        check(machine.takeEvents().empty(), "Drained cues must not repeat");
+    };
+    machine.advance(0);
+    expect({"begin"});
+    machine.advance(.5, .5);
+    expect({});
+    machine.advance(.5, .5);
+    expect({"first","second"});
+    machine.advance(1.5);
+    expect({"end","begin"});
+    machine.advance(0);
+    expect({});
+    machine.advance(.25, 2);
+    expect({"first","second"});
+
+    graph["states"][0]["loop"] = false;
+    graph["states"].push_back({{"name","target"},{"clip",1},{"loop",false}});
+    graph["timeline"].push_back({{"from","loop"},{"to","target"},{"afterSeconds",.5},{"startSeconds",.25}});
+    graph["eventTracks"].push_back({{"clip",1},{"duration",1},{"events", EventJson::array(
+        {sourceCue(.125,0,"skipped"), sourceCue(.25,1,"arrival"), sourceCue(.5,2,"next")})}});
+    machine = AnimationStateMachine::parse(graph);
+    machine.advance(.75);
+    expect({"begin","first","second","arrival","next"});
+    graph["eventTracks"][0]["events"][2]["ordinal"] = 1;
+    bool failed = false;
+    try { static_cast<void>(AnimationStateMachine::parse(graph)); }
+    catch (const std::invalid_argument&) { failed = true; }
+    check(failed, "An event source order must be strictly increasing");
+}
+
+void checkOriginalEventTracks(const char* file) {
+    std::ifstream stream(file);
+    const auto document = EventJson::parse(stream);
+    std::size_t total = 0, zero = 0, simultaneous = 0;
+    for (const auto& track : document.at("eventTracks")) {
+        auto machine = AnimationStateMachine::parse({
+            {"schemaVersion",1},{"initial","source"},{"transitions",EventJson::array()},
+            {"states",EventJson::array({{{"name","source"},{"clip",track.at("clip")},{"loop",false}}})},
+            {"eventTracks",EventJson::array({track})}
+        });
+        machine.advance(track.at("duration").get<double>());
+        const auto observed = machine.takeEvents();
+        const auto& expected = track.at("events");
+        check(observed.size() == expected.size(), "Original animation event count changed");
+        double previous = -1;
+        for (std::size_t index = 0; index < observed.size(); ++index) {
+            const auto& out = observed[index];
+            const auto& in = expected[index];
+            const auto& data = in.at("data");
+            check(out[0] == in.at("name") && out[1] == in.at("source") && out[2] == in.at("ordinal") &&
+                  out[3] == in.at("sourceSeconds") && out[4] == in.at("intParameter") &&
+                  out[5] == in.at("floatParameter") && out[6] == (data.is_null() ? EventJson("") : data) &&
+                  out[7] == data.is_string() && EventJson::parse(out[8].get<std::string>()) == in.at("objectReferenceParameter") &&
+                  out[9] == in.at("messageOptions") && out[12] == in.at("seconds") && out[13] == track.at("clip"),
+                  "An original animation event payload changed");
+            const auto time = out[3].get<double>();
+            zero += time == 0;
+            simultaneous += time == previous;
+            previous = time;
+        }
+        machine.advance(0);
+        check(machine.takeEvents().empty(), "Original one-shot animation events must not repeat");
+        total += observed.size();
+    }
+    check(total == 491 && zero == 83 && simultaneous == 2, "The loaded source event census changed");
+    std::cout << "ORIGINAL_EVENT_TRACKS " << document.at("eventTracks").size() << " " << total << " "
+              << zero << " " << simultaneous << '\n';
+}
 
 void checkLayeredGraph() {
     auto machine = AnimationStateMachine::parse(layeredGraph);
@@ -233,7 +325,12 @@ int main(int argc,char** argv){
       checkRoomLayer(argv[2]);
       return 0;
   }
+  if (argc == 3 && std::string(argv[1]) == "--room-events") {
+      checkOriginalEventTracks(argv[2]);
+      return 0;
+  }
   if(argc!=2)return 2;
+  checkAnimationEvents();
   checkLayeredGraph();
   checkLayerRestart();
   checkReversibleClock();

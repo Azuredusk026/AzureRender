@@ -90,6 +90,50 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         for (const auto& state : restartStates(frame))
             if (!machine.states_.count(state))
                 throw std::invalid_argument("Unknown animation layer restart state: " + state);
+    if (document.contains("eventTracks")) {
+        const auto& tracks = document.at("eventTracks");
+        if (!tracks.is_array()) throw std::invalid_argument("Animation event tracks must be an array");
+        std::set<std::uint32_t> usedClips;
+        for (const auto& state : machine.states_) usedClips.insert(state.second.clip);
+        for (const auto& row : tracks) {
+            const auto& index = row.at("clip");
+            const auto duration = row.at("duration").get<double>();
+            if (!index.is_number_integer() || index.get<std::int64_t>() < 0 ||
+                index.get<std::uint64_t>() > UINT32_MAX || !std::isfinite(duration) || duration <= 0)
+                throw std::invalid_argument("Invalid animation event track clip or duration");
+            const auto clip = index.get<std::uint32_t>();
+            const auto& events = row.at("events");
+            if (!usedClips.count(clip) || !events.is_array() || events.empty() || events.size() > 4096)
+                throw std::invalid_argument("Animation events require a bound clip and a bounded event track");
+            EventTrack track{duration, {}};
+            double time = -1;
+            std::int64_t ordinal = -1;
+            for (const auto& event : events) {
+                const auto at = event.at("seconds").get<double>();
+                const auto sourceTime = event.at("sourceSeconds").get<double>();
+                const auto& order = event.at("ordinal");
+                const auto& name = event.at("name").get_ref<const std::string&>();
+                const auto& source = event.at("source").get_ref<const std::string&>();
+                const auto& payload = event.at("data");
+                if (!std::isfinite(at) || at < 0 || at > duration || !std::isfinite(sourceTime) ||
+                    sourceTime < 0 || !order.is_number_integer() || order.get<std::int64_t>() <= ordinal ||
+                    at < time || name.empty() || source.empty() || !event.at("intParameter").is_number_integer() ||
+                    !std::isfinite(event.at("floatParameter").get<double>()) ||
+                    (!payload.is_string() && !payload.is_null()) || !event.at("objectReferenceParameter").is_object() ||
+                    !event.at("messageOptions").is_number_integer())
+                    throw std::invalid_argument("Invalid or out-of-order animation event");
+                time = at;
+                ordinal = order.get<std::int64_t>();
+                // The scripting bridge carries dense arrays in both languages.
+                track.events.push_back({at, nlohmann::json::array({name, source, ordinal, sourceTime,
+                    event.at("intParameter"), event.at("floatParameter"),
+                    payload.is_null() ? nlohmann::json("") : payload, payload.is_string(),
+                    event.at("objectReferenceParameter").dump(), event.at("messageOptions")})});
+            }
+            if (!machine.eventTracks_.emplace(clip, std::move(track)).second)
+                throw std::invalid_argument("Duplicate animation event track for a clip");
+        }
+    }
     machine.select(document.at("initial").get<std::string>());
     for (const auto& transition : document.at("transitions")) {
         Transition value{transition.at("from").get<std::string>(), transition.at("to").get<std::string>(),
@@ -180,8 +224,37 @@ void AnimationStateMachine::selectState(const std::string& state, double blendSe
     elapsed_ = 0;
     state_ = state;
     time_ = 0;
+    eventEntry_ = true;
     for (auto& frame : clipLayers_)
         if (restartStates(frame).count(state_)) frame.time = 0;
+}
+void AnimationStateMachine::gatherEvents(double from, double to) {
+    if (eventTracks_.empty()) return;
+    const bool entering = eventEntry_;
+    eventEntry_ = false;
+    const auto found = eventTracks_.find(clip());
+    if (found == eventTracks_.end()) return;
+    const auto& track = found->second;
+    const double first = loop() ? std::floor(from / track.duration) : 0.0;
+    const double last = loop() ? std::floor(to / track.duration) : 0.0;
+    if (!std::isfinite(to) || !std::isfinite(first) || !std::isfinite(last) ||
+        last - first > 4096 || last > 9007199254740991.0)
+        throw std::invalid_argument("Animation event clock exceeds its playback range");
+    for (std::size_t index = 0; index <= static_cast<std::size_t>(last - first); ++index) {
+        const double offset = (first + static_cast<double>(index)) * track.duration;
+        for (const auto& event : track.events) {
+            const double at = offset + event.seconds;
+            if (at > to) break;
+            if (at < from || (at == from && !entering)) continue;
+            if (eventQueue_.size() >= 4096) throw std::runtime_error("Animation event queue has not been consumed");
+            auto data = event.data;
+            data.push_back(state_);
+            data.push_back(at);
+            data.push_back(event.seconds);
+            data.push_back(clip());
+            eventQueue_.push_back(std::move(data));
+        }
+    }
 }
 bool AnimationStateMachine::advance(double delta, double playbackRate) {
     if (!std::isfinite(delta) || delta < 0) throw std::invalid_argument("Invalid animation time delta");
@@ -196,7 +269,9 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
             break;
         }
     const auto tick = [&](double step) {
-        time_ += step * playbackRate;
+        const auto nextTime = time_ + step * playbackRate;
+        gatherEvents(time_, nextTime);
+        time_ = nextTime;
         previousTime_ += step * playbackRate;
         elapsed_ += step;
         for (auto& frame : clipLayers_)

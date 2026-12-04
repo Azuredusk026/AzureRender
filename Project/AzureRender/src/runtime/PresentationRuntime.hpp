@@ -16,6 +16,7 @@ public:
     void update(double delta);
     void updateFootPlants(const scene::SceneDescription& scene, const PhysicsWorld& physics, double delta,
                           bool observe = false);
+    nlohmann::json takeAnimationEvents(ecs::Entity entity);
     nlohmann::json footPlantObservation(const std::string& node) const;
     void play(ecs::Entity entity);
     void stop(ecs::Entity entity);

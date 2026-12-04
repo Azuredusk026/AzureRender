@@ -11,6 +11,11 @@ namespace azurerender {
 class AnimationStateMachine {
 public:
     static AnimationStateMachine parse(const nlohmann::json& document);
+    std::vector<nlohmann::json> takeEvents() {
+        std::vector<nlohmann::json> result;
+        result.swap(eventQueue_);
+        return result;
+    }
     void set(const std::string& parameter, bool value) { parameters_[parameter] = value; }
     void select(const std::string& state, double blendSeconds = 0);
     // Returns whether the last timed transition publishes its resolved state.
@@ -26,6 +31,12 @@ public:
     const std::optional<LocomotionBlendProfile>& locomotionProfile() const noexcept { return locomotion_; }
     const std::vector<AnimationClipLayerFrame>& clipLayers() const noexcept { return clipLayers_; }
 private:
+    struct Event { double seconds; nlohmann::json data; };
+    struct EventTrack { double duration; std::vector<Event> events; };
+    void gatherEvents(double from, double to);
+    std::map<std::uint32_t, EventTrack> eventTracks_;
+    std::vector<nlohmann::json> eventQueue_;
+    bool eventEntry_ = true;
     void selectState(const std::string& state, double blendSeconds);
     struct State { std::uint32_t clip; bool loop; };
     struct Transition { std::string from, to, parameter; bool value; double blendSeconds; };

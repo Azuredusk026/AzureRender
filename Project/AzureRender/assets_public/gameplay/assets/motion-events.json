@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "initial": "idle",
+  "states": [{"name": "idle", "clip": 0, "loop": true}],
+  "transitions": [],
+  "eventTracks": [{"clip": 0, "duration": 1, "events": [
+    {"name":"start","source":"public-clock","ordinal":0,"seconds":0,"sourceSeconds":0,"intParameter":0,"floatParameter":0,"data":null,"objectReferenceParameter":{},"messageOptions":0},
+    {"name":"load","source":"public-clock","ordinal":1,"seconds":0.25,"sourceSeconds":0.25,"intParameter":0,"floatParameter":0,"data":null,"objectReferenceParameter":{},"messageOptions":0},
+    {"name":"later","source":"public-clock","ordinal":2,"seconds":0.5,"sourceSeconds":0.5,"intParameter":0,"floatParameter":0,"data":null,"objectReferenceParameter":{},"messageOptions":0},
+    {"name":"end","source":"public-clock","ordinal":3,"seconds":1,"sourceSeconds":1,"intParameter":0,"floatParameter":0,"data":null,"objectReferenceParameter":{},"messageOptions":0}
+  ]}]
+}

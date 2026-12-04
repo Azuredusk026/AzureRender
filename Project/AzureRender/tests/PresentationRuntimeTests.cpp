@@ -9,6 +9,40 @@
 using namespace azurerender;
 void check(bool condition,const char* message){if(!condition)throw std::runtime_error(message);}
 
+void checkEventLoadClock(AssetDatabase& assets) {
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    scene.nodes.emplace_back().id = "zero";
+    scene.nodes.emplace_back().id = "offset";
+    runtime.loadScene(scene);
+    runtime.start();
+    const auto zero = runtime.entity("zero");
+    const auto offset = runtime.entity("offset");
+    game::Animator animator{"assets:/motion-events.json", "idle"};
+    runtime.world().addComponent(zero, animator);
+    animator.startTime = .25F;
+    runtime.world().addComponent(offset, animator);
+
+    PresentationRuntime presentation(runtime, assets, false);
+    const auto expect = [&](ecs::Entity entity, std::initializer_list<const char*> names) {
+        const auto events = presentation.takeAnimationEvents(entity);
+        check(events.size() == names.size(), "Unexpected event count after loading animation clock");
+        std::size_t i = 0;
+        for (const auto name : names)
+            check(events[i++][0] == name, "Unexpected event order after loading animation clock");
+    };
+    presentation.update(0);
+    expect(zero, {"start"});
+    expect(offset, {});
+    presentation.update(.25);
+    expect(zero, {"load"});
+    expect(offset, {"later"});
+    presentation.update(.75);
+    expect(zero, {"later","end","start"});
+    expect(offset, {"end","start","load"});
+    expect(offset, {});
+}
+
 void checkAudioGainFade(AssetDatabase& assets) {
     const auto& registry = runtimeComponentRegistry();
     constexpr auto type = "azure.audio-source";
@@ -210,6 +244,7 @@ int main(int argc,char** argv){
       check(rejected,"Version one locomotion extensions and unsupported graph versions must reject");
   }
   RuntimeLifecycle runtime;LevelSession levels(Project::load(argv[1]),runtime);runtime.start();
+  checkEventLoadClock(levels.assets());
   AudioRuntime mixer(false);
   const auto handle=mixer.load(levels.assets().resolveReference("assets:/portal.wav"),true,0.5F);
   mixer.play(handle);

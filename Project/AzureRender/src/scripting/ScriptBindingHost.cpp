@@ -171,6 +171,10 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
     if(method=="velocity")return game_.physics().velocity(entity);
     if(method=="action")return game_.input().down(args[0].get<std::string>());
     if(method=="pressed")return game_.input().pressed(args[0].get<std::string>());
+    if(method=="take_animation_events") {
+        if(staging_)throw std::logic_error("Animation events require a running callback");
+        return transport_ ? transport_->takeAnimationEvents(entity) : Json::array();
+    }
     if(method=="audio_playing")return transport_ && transport_->playing(entity);
     if(method=="audio_position")return transport_ ? transport_->audioPosition(entity) : 0.0;
     if(method=="try_audio_play") {
