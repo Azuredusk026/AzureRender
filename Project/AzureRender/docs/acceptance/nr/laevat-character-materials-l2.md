@@ -114,3 +114,31 @@
 `shaders/mesh.frag` 的指定图层路径将 `sceneReflectionResponse` 与图集辐亮度相乘。
 复验应单独检查该处的逐片元可见度，沿用场景提供的 `specularFloor` 与 `shadowAmbientGain`。
 四个片元用于核对中间量，整区评分仍使用原有的 18,179 个像素。
+
+## 终版中庭角色接入
+
+物理窗口 313 的关卡 `932bc000` 含 109 个刚体。跟随镜头关卡 `4752bc22` 仅关闭固定相机，保留第三人称组件和原生速度混合图。
+[交付收据](evidence/2026-12-05/laevat-lighting-live.json)记录输入、输出和两臂实测摘要。[组合材质验收](laevat-fixed-material-qualification.md)列出着色条件、评分范围和残差。
+
+在引擎根目录使用当前 `shaders/mesh.frag` 构建独占输出。将 `$run` 设为新登记的受管目录，登记以下两个只读输入，在调度任务中执行装配。
+
+```powershell
+$source = 'build/runs/20261204-203228-physics313-region-batch-cd126f/atrium/playable.azureproject'
+$layer = 'build/runs/20261205-000640-laevat322-rim-1c3abc/layer'
+python -B tools/endfield_native/prepare_character_lighting.py $source "$layer/gi/captured-3534.azoa" "$layer/candidate/linear-display-materials/material-11.azurematerial" "$run/layer"
+python -B tools/endfield_native/prepare_atrium_controls.py $source "$run/playable" --asset-source "$run/layer" --link-immutable-inputs
+```
+
+操控入口为 `$run/playable/playable.azureproject`。独立层含服饰四、虹膜、反射图集和对应的三份元数据。
+服饰四保留全局漫反射与 0.5 的环境强度，使用场景反射第 32 层、`ggx-multiscatter-fit` 和 `r11g11b10-output`。
+图集第 32 层来自原作资源 11467，其余各层的所有层级逐字节一致。虹膜主光基底绑定 `Bip001_Head`。
+源缓存共 944 项。复用缓存时排除上述三项的资源标识目录，由播放器重新导入。两臂重建结果一致。
+
+批次 4680 各运行 90 帧，原生片段依次为待机 9、走 7、跑 8、待机 9，每段 939 个通道。
+第 16 帧待机、走、跑权重分别为 0.143988、0.284514、0.571497，第 89 帧待机权重为 0.999926。
+两臂姿态和路径一致，跟随镜头有 87 个不同位置。第 1、10、18、27 帧的 960×540 图像逐像素一致。
+计算材质视图开启时选中 34,950 次，共请求 37,650 次，关闭时选中零次。两臂均记录 11 次蒙皮调度、153,494 个顶点，卸载后图像和缓冲区计数均为零。
+
+开启臂冷缓存的 GPU 帧时中位数为 9.07 毫秒，第 95 百分位为 25.73 毫秒。关闭臂热缓存分别为 10.55 和 15.80 毫秒。
+缓存条件不同，数据仅供回放诊断。开启臂第 95 百分位超过每秒 60 帧的时间预算。
+批次 4682 独立编译并验证构建清单中的 726 个片元着色器变体。批次 4684 通过 18 项测试，并核对装配命令生成的六个文件与实景输入一致。

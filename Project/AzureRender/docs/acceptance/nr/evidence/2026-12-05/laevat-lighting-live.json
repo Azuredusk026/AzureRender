@@ -1,0 +1,556 @@
+{
+  "fixedRun": "20261205-000640-laevat322-rim-1c3abc",
+  "liveRun": "20261205-001947-laevat322-live-ad22e5",
+  "fixedReceipt": "0f366159eba1c795749911745568d7e1ef61d652f3a8770efe6921234d80555b",
+  "liveReceipt": "1b866c44837743f313f15a72d6b28c0ebb756e78621f92b6a3b5c1e6bce97288",
+  "replay": "4972cf30f608e5a95305358c13ae3d2969f500dc71b8989150f3f7b30f458359",
+  "assembly": "34f3607d13b4b232971993132749cdc8f8f4dc4f8a5845856d37e23c69a04c3d",
+  "qualification": {
+    "ownership": {
+      "baseline": {
+        "count": 18179,
+        "ssim": 0.9324274835442596,
+        "peak": 46,
+        "luma": -0.0228580953844848,
+        "worst": [
+          919,
+          826
+        ]
+      },
+      "atlas": {
+        "count": 18179,
+        "ssim": 0.9493260692232698,
+        "peak": 41,
+        "luma": 0.10798892894763323,
+        "worst": [
+          1554,
+          747
+        ]
+      },
+      "candidate": {
+        "count": 18179,
+        "ssim": 0.9501606722867479,
+        "peak": 41,
+        "luma": 0.08489598754132954,
+        "worst": [
+          1554,
+          747
+        ]
+      }
+    },
+    "full": {
+      "baseline": {
+        "count": 27372,
+        "ssim": 0.8860180676687944,
+        "peak": 112,
+        "luma": -0.051889501590621,
+        "worst": [
+          1565,
+          782
+        ]
+      },
+      "atlas": {
+        "count": 27372,
+        "ssim": 0.9058141887240603,
+        "peak": 112,
+        "luma": 0.08841907857713083,
+        "worst": [
+          1565,
+          782
+        ]
+      },
+      "candidate": {
+        "count": 27372,
+        "ssim": 0.9064273991171531,
+        "peak": 112,
+        "luma": 0.06450043271594108,
+        "worst": [
+          1565,
+          782
+        ]
+      }
+    },
+    "rimSegments": [
+      {
+        "count": 13043,
+        "direct": {
+          "mean": 0.4946459147946536,
+          "absolute": 0.7931968616627054,
+          "over10": 14
+        },
+        "rim": {
+          "mean": 0.3433259219504715,
+          "absolute": 0.47565744077282834,
+          "over10": 14
+        }
+      },
+      {
+        "count": 5136,
+        "direct": {
+          "mean": 5.250324506749741,
+          "absolute": 5.346508307372793,
+          "over10": 481
+        },
+        "rim": {
+          "mean": 4.090407580477674,
+          "absolute": 4.211902907580478,
+          "over10": 278
+        }
+      }
+    ],
+    "iris": [
+      {
+        "x": 1308,
+        "y": 266,
+        "target": [
+          93,
+          84,
+          168
+        ],
+        "actual": [
+          93,
+          84,
+          166
+        ]
+      }
+    ],
+    "irisOK": true,
+    "sameCandidate": true,
+    "rimOnly": {
+      "count": 18179,
+      "ssim": 0.9495612522144872,
+      "peak": 41,
+      "luma": 0.10798892894763323,
+      "worst": [
+        1554,
+        747
+      ]
+    },
+    "tint": [
+      {
+        "x": 850,
+        "y": 780,
+        "tint": [
+          0.8783068656921387,
+          0.9302293062210083,
+          1.1216931343078613
+        ],
+        "spec": [
+          0.031753525137901306,
+          0.02711368165910244,
+          0.028252065181732178
+        ],
+        "pre": [
+          0.07803421467542648,
+          0.0628211721777916,
+          0.07652747631072998
+        ],
+        "post": [
+          0.10592355579137802,
+          0.08804311603307724,
+          0.10821762681007385
+        ]
+      },
+      {
+        "x": 957,
+        "y": 821,
+        "tint": [
+          0.8783068656921387,
+          0.9302293062210083,
+          1.1216931343078613
+        ],
+        "spec": [
+          0.019840432330965996,
+          0.017895009368658066,
+          0.016821127384901047
+        ],
+        "pre": [
+          0.002368377987295389,
+          0.001983663532882929,
+          0.0025588476564735174
+        ],
+        "post": [
+          0.019794365391135216,
+          0.018630124628543854,
+          0.021426990628242493
+        ]
+      },
+      {
+        "x": 1484,
+        "y": 777,
+        "tint": [
+          0.8783068656921387,
+          0.9302293062210083,
+          1.1216931343078613
+        ],
+        "spec": [
+          0.005485078319907188,
+          0.004101761616766453,
+          0.004429749678820372
+        ],
+        "pre": [
+          0.024505771696567535,
+          0.01914518140256405,
+          0.02501644566655159
+        ],
+        "post": [
+          0.029323354363441467,
+          0.022960759699344635,
+          0.02998526580631733
+        ]
+      },
+      {
+        "x": 1660,
+        "y": 810,
+        "tint": [
+          0.8783068656921387,
+          0.9302293062210083,
+          1.1216931343078613
+        ],
+        "spec": [
+          0.05481840297579765,
+          0.05876990780234337,
+          0.06365936994552612
+        ],
+        "pre": [
+          0.9479724764823914,
+          0.9856643676757812,
+          1.0489522218704224
+        ],
+        "post": [
+          0.9961198568344116,
+          1.040333867073059,
+          1.1203584671020508
+        ]
+      }
+    ],
+    "guards": {
+      "cloth1": 0,
+      "cloth2": 0,
+      "cloth3": 0,
+      "cloth5": 0,
+      "face": 0,
+      "iris": 0,
+      "skin": 0,
+      "hair": 0
+    },
+    "outside": 0,
+    "thresholds": {
+      "ssim": 0.95,
+      "lumaRelativeError": 0.1,
+      "peak": 46
+    },
+    "hashes": {
+      "baseline": "3085b8e696d596b5864e8bcc738f53cea8809d42bdc7c93b2a7aed9d532065b1",
+      "candidate": "9dee30653ee424027b1777c7eb7f65174e7f180bf42ae015fdb3e08a29a62eaf"
+    },
+    "secondary": [
+      {
+        "event": 889,
+        "point": [
+          1161,
+          426
+        ],
+        "trace": "7f123b4dd5bdf2e793334af156082949d3bd8740ba1910d434bfc066625094b5",
+        "ao": 0.28772246837615967,
+        "lit": 0.0,
+        "view": 0.0202870462089777,
+        "shadow": 1.0,
+        "computed": 0.22000000804662712,
+        "measured": 0.2200000137090683
+      },
+      {
+        "event": 889,
+        "point": [
+          1399,
+          629
+        ],
+        "trace": "b3e85f79ad2876a9da4ac8ec199294659c6728b2056a55197dd9bb8a4c946cf1",
+        "ao": 0.28772246837615967,
+        "lit": 0.6640268564224243,
+        "view": 0.38427138328552246,
+        "shadow": 1.0,
+        "computed": 0.3395248408173955,
+        "measured": 0.3395248353481293
+      },
+      {
+        "event": 928,
+        "point": [
+          1322,
+          662
+        ],
+        "trace": "e8c18366e3060961f1646bc9b9255cf85035d3dec550ee93ae76d691418a3942",
+        "ao": 0.28772246837615967,
+        "lit": 0.6699931621551514,
+        "view": 0.37390604615211487,
+        "shadow": 1.0,
+        "computed": 0.3405987758368397,
+        "measured": 0.34059879183769226
+      },
+      {
+        "event": 928,
+        "point": [
+          1349,
+          803
+        ],
+        "trace": "5ba677ae0849473bd12e1bb387965fb4fe5c27273612df8183d92791a7a6e6bc",
+        "ao": 0.28772246837615967,
+        "lit": 0.09019608050584793,
+        "view": 0.03165134787559509,
+        "shadow": 1.0,
+        "computed": 0.23623530234951606,
+        "measured": 0.23623530566692352
+      }
+    ],
+    "fixedInputs": {
+      "production.py": "f67a1b96cb25bcfacc87767da94bd3f0908046f979d7a2b8bd74d66d72f41128",
+      "production.frag": "73023e331bc0b3f0163cbe89f35a6bf4a8f16d665392a08891c98cdf966c2f4c",
+      "productionInventory.json": "366778695e4463b822d8a7b8b333c482ca03c36cb6b26dfe814fac514f4297a0",
+      "production/candidate.command.json": "829af634afec6b7181ab29b67b048d29dc34097110c3c24f3f2f4857ed0f6044",
+      "productionReport.json": "8d3e93912aafb908c1d60240b22ea8589c1f8f4aeb66ba0f1930b6a24d36947b"
+    }
+  },
+  "scene": {
+    "layer": {
+      "candidate/linear-display-materials/material-11.azurematerial": "907fb7b6908888d743f045cff27a1d4c6b8055d6e76c783b89a367012d430636",
+      "candidate/linear-display-materials/material-11.azurematerial.azmeta": "118b58f0a259737126ea946f1b7e150bb5ab6b51953ad5383872c2a3a73427ed",
+      "candidate/linear-display-materials/material-4.azurematerial": "f3be6fc5613095978604772802ed56b97552329a75d380db5a4ac7f4199093de",
+      "candidate/linear-display-materials/material-4.azurematerial.azmeta": "994f3b15f5530bf97f0684b3d010ee4056e8100eb408f2be470032093156fac8",
+      "gi/captured-3534.azoa": "78561954ea55a03e9259a00545ecca205be9984eb6a727e761999d68019c6adc",
+      "gi/captured-3534.azoa.azmeta": "c74244e97715de60a328b3a4869cf99a98e5cf646650f201b698933176c9e1c7"
+    },
+    "graph": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "clips": {
+      "9": [
+        "a_actor_laevat_idle_loop_closed",
+        939
+      ],
+      "7": [
+        "a_actor_lady_walk_loop_closed",
+        939
+      ],
+      "8": [
+        "a_actor_lady_run_loop_closed",
+        939
+      ]
+    },
+    "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "inputLevel": "932bc00007121f28256f3db3e1545e74872c2be45bb0aadb957d1d1a5d862ea1",
+    "followLevel": "4752bc22bda327be36bf5d527ddf1dcae5b5d6c0eb25abf94df8b799d438e0ed",
+    "irisApplied": "907fb7b6908888d743f045cff27a1d4c6b8055d6e76c783b89a367012d430636",
+    "cloth": "f3be6fc5613095978604772802ed56b97552329a75d380db5a4ac7f4199093de",
+    "atlas": "78561954ea55a03e9259a00545ecca205be9984eb6a727e761999d68019c6adc",
+    "combo": "12aafb343b43ca2abb4f28655febfd1025b4f602cc5471c9dc11642273f6bf37",
+    "programCount": 36,
+    "programManifest": "e94d095309338df84644bc6f53079a90acb30266623f8e93cfb9fa3dc0048c3a",
+    "bodies": 109,
+    "cameraPoses": 87,
+    "poseFrames": 90,
+    "dominant": [
+      9,
+      7,
+      8,
+      9
+    ],
+    "weights": {
+      "0": {
+        "9": 1.0
+      },
+      "8": {
+        "9": 0.43739721179008484,
+        "7": 0.5626027584075928,
+        "8": 3.1594641569654414e-08
+      },
+      "16": {
+        "9": 0.14398810267448425,
+        "7": 0.2845143973827362,
+        "8": 0.5714974999427795
+      },
+      "19": {
+        "9": 0.09492281824350357,
+        "7": 0.29784807562828064,
+        "8": 0.6072291135787964
+      },
+      "24": {
+        "9": 0.38462093472480774,
+        "7": 0.3038913309574127,
+        "8": 0.31148773431777954
+      },
+      "29": {
+        "9": 0.6927093863487244,
+        "7": 0.1517486721277237,
+        "8": 0.15554195642471313
+      },
+      "89": {
+        "9": 0.9999261498451233,
+        "7": 3.647574703791179e-05,
+        "8": 3.738753730431199e-05
+      }
+    },
+    "frames": {
+      "frame_000001": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "dce77c6bfc2b2f1fa7fd7c6df3ac28d21ac0203fd3837d690540882c5fd9a347",
+          "dce77c6bfc2b2f1fa7fd7c6df3ac28d21ac0203fd3837d690540882c5fd9a347"
+        ]
+      },
+      "frame_000010": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "8dadc2d5bb7fc6f0f2b8fd2d3ff3ecc6c74f9e16af5a83bc8c2a7d6ee03c4575",
+          "8dadc2d5bb7fc6f0f2b8fd2d3ff3ecc6c74f9e16af5a83bc8c2a7d6ee03c4575"
+        ]
+      },
+      "frame_000018": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "17fef0bac5c3e20faa7d3147ca5345e12c7e946aee03886c544ce98e94327f45",
+          "17fef0bac5c3e20faa7d3147ca5345e12c7e946aee03886c544ce98e94327f45"
+        ]
+      },
+      "frame_000027": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "9f2173a20b6b7e27f0fc148f5b24a5738db05ef9e7f0c040c92306141cb5e66e",
+          "9f2173a20b6b7e27f0fc148f5b24a5738db05ef9e7f0c040c92306141cb5e66e"
+        ]
+      }
+    },
+    "exact": true,
+    "privateBytes": 589092173
+  },
+  "arms": {
+    "on": {
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "wallSeconds": 269.079,
+      "exitCode": 0,
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "cacheLoadedBytes": 0,
+      "cacheHits": 410,
+      "cacheRequests": 581,
+      "irisCache": {
+        "14146013129681359496.azcache": "1937c5f518920dc53985be2b59143d00e5baba51a4d4785486e412ada0f41ce7"
+      },
+      "extraCaches": {
+        "fe57daa9-d6e6-595a-a4d2-f9414f268e9a": [
+          "8463989662525912527.azcache"
+        ],
+        "860a9b0d-41a1-49b6-bfac-6d3c9895536f": [
+          "8881680722280774564.azcache"
+        ]
+      },
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "selection": {
+        "computedMaterialViewPipelines": 84,
+        "computedMaterialViewFrameEligible": true,
+        "computedMaterialViewRequestsTotal": 37650,
+        "computedMaterialViewSelectionsTotal": 34950,
+        "computedMaterialViewFallback": "ready"
+      },
+      "timing": {
+        "width": 960,
+        "height": 540,
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "samples": 90,
+        "totalP50Ms": 9.07392,
+        "totalP95Ms": 25.729837
+      },
+      "pipelineMs": 190634.3403,
+      "render": {
+        "computeSkinningPreparedVertices": 153494,
+        "computeSkinningPreparedDispatches": 11,
+        "objectShadowPages": 1
+      }
+    },
+    "off": {
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "wallSeconds": 78.547,
+      "exitCode": 0,
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "cacheLoadedBytes": 37921396,
+      "cacheHits": 497,
+      "cacheRequests": 497,
+      "irisCache": {
+        "14146013129681359496.azcache": "1937c5f518920dc53985be2b59143d00e5baba51a4d4785486e412ada0f41ce7"
+      },
+      "extraCaches": {
+        "fe57daa9-d6e6-595a-a4d2-f9414f268e9a": [
+          "8463989662525912527.azcache"
+        ],
+        "860a9b0d-41a1-49b6-bfac-6d3c9895536f": [
+          "8881680722280774564.azcache"
+        ]
+      },
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "selection": {
+        "computedMaterialViewPipelines": 0,
+        "computedMaterialViewFrameEligible": false,
+        "computedMaterialViewRequestsTotal": 0,
+        "computedMaterialViewSelectionsTotal": 0,
+        "computedMaterialViewFallback": "disabled"
+      },
+      "timing": {
+        "width": 960,
+        "height": 540,
+        "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+        "samples": 90,
+        "totalP50Ms": 10.545936,
+        "totalP95Ms": 15.800605
+      },
+      "pipelineMs": 1265.1039,
+      "render": {
+        "computeSkinningPreparedVertices": 153494,
+        "computeSkinningPreparedDispatches": 11,
+        "objectShadowPages": 1
+      }
+    }
+  },
+  "regression": {
+    "meshPrograms": 726,
+    "manifest": "8a4a9f8f4ca21074d53d2e2b909f0dbdf59c4e24587df2ae9f4f3952f1a0bb11",
+    "tests": 18,
+    "cli": "376017748f0b29e88453974a8d48c49ad43d01b4371cd463e487024223428c4e",
+    "cliMatchesLive": true
+  },
+  "batches": {
+    "rim": [
+      4669,
+      4670,
+      4671
+    ],
+    "tint": [
+      4672,
+      4673,
+      4674
+    ],
+    "production": [
+      4675,
+      4678
+    ],
+    "live": [
+      4680,
+      4681
+    ],
+    "regression": [
+      4682,
+      4684
+    ]
+  },
+  "retries": {
+    "4669": "native.json path resolved from sealed input in 4670",
+    "4676": "test before implementation",
+    "4679": "944 source cache entries verified in 4680",
+    "4683": "temporary check script corrected in 4684"
+  }
+}

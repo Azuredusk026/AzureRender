@@ -55,8 +55,8 @@ layout(depth_less) out float gl_FragDepth;
 #include "material_primary_uv.glsl"
 #if defined(AZURE_REFERENCE_MATERIAL_UV) && !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES)
 #define AZURE_HAIR_PRIMARY_MIP 1
-#include "texture_footprint.glsl"
 #endif
+#include "texture_footprint.glsl"
 #include "material_output_precision.glsl"
 #include "material_specialization.glsl"
 #include "fragment_sampling.glsl"
@@ -349,6 +349,37 @@ void azureWriteDisplayMask(float coverage) {
 ProjectedHairProfile loadProjectedHairSurfaceProfile(uint index) {
     PackedMaterialSurfaceProfile p=materialSurfaceProfiles.profiles[index];
     return ProjectedHairProfile(p.rows[0],p.rows[1],p.rows[2],p.rows[3],p.rows[4],p.rows[5]);
+}
+// Reconstruct the perspective-correct quad before projecting the radial normal.
+vec2 projectedMatcapUv(vec2 uv,vec3 normal,vec4 tangent,mat3 worldToView,float normalScale){
+    vec2 radial=fract(uv)*2.0-1.0;
+    vec3 local=vec3(-radial*normalScale,sqrt(max(1.0-dot(radial,radial),0.0)));
+    vec3 bitangent=cross(normal,tangent.xyz)*tangent.w;
+    vec3 viewNormal=characterEyeSafeNormalize(worldToView*mat3(tangent.xyz,bitangent,normal)*local);
+    return viewNormal.xy*.5+.5;
+}
+
+mat2 projectedMatcapGradients(vec2 uv,vec3 normal,vec4 tangent,mat3 transform,float normalScale,vec2 centerUv){
+    vec2 lane=vec2(ivec2(gl_FragCoord.xy)&ivec2(1));
+    vec2 offsets[3]=vec2[3](-lane,vec2(0,1)-lane,vec2(1,1)-lane);
+    float reciprocalW=gl_FragCoord.w;
+    vec2 uvOverW=uv*reciprocalW;
+    vec3 normalOverW=normal*reciprocalW;
+    vec4 tangentOverW=tangent*reciprocalW;
+    vec2 stepW=vec2(dFdxFine(reciprocalW),dFdyFine(reciprocalW));
+    mat2 uvStep=mat2(dFdxFine(uvOverW),dFdyFine(uvOverW));
+    mat2x3 normalStep=mat2x3(dFdxFine(normalOverW),dFdyFine(normalOverW));
+    mat2x4 tangentStep=mat2x4(dFdxFine(tangentOverW),dFdyFine(tangentOverW));
+    mat2 fallback=mat2(dFdxCoarse(centerUv),dFdyCoarse(centerUv));
+    vec2 coords[3];
+    for(int sampleIndex=0;sampleIndex<3;++sampleIndex){
+        vec2 offset=offsets[sampleIndex];
+        float w=reciprocalW+dot(stepW,offset);
+        if(w<=0.0)return fallback;
+        coords[sampleIndex]=projectedMatcapUv((uvOverW+uvStep*offset)/w,
+            (normalOverW+normalStep*offset)/w,(tangentOverW+tangentStep*offset)/w,transform,normalScale);
+    }
+    return mat2(coords[2]-coords[1],coords[1]-coords[0]);
 }
 struct EyeSurfaceProfile {
     vec4 shape,highlight,scattering,matcap,directWeights,uvScaleOffset;
@@ -957,6 +988,8 @@ void main()
     }
     if (AZURE_ALPHA_MODE != 2 && !azureNodeOpacityCovered(opacityCoordinate,material.nodeOpacity)) discard;
     bool eyeRadial=AZURE_MATERIAL_CLASS==6U&&materialFeatureEnabled(131072U)>.5;
+    bool framedEye=eyeRadial && materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6].y>.5;
+    vec4 projectedEyeMatcap=vec4(0);
     EyeSurfaceProfile eyeProfile;
     CharacterEyeCoordinates eyeCoordinates;
 #if defined(AZURE_GEOMETRY_SAMPLES)
@@ -984,7 +1017,17 @@ void main()
         mat3 worldToView=transpose(mat3(camera.cameraRight.xyz,camera.cameraUp.xyz,-camera.cameraForward.xyz));
         eyeCoordinates=characterEyeCoordinates(originalUv,camera.cameraPosition.xyz-worldPosition,
             worldNormal,worldTangent,worldToView,eyeProfile.shape.x,eyeProfile.shape.y);
-        baseColor=texture(AZ_TEX_BASE_COLOR,eyeCoordinates.baseUv);
+        if (framedEye) {
+            vec2 baseUv=eyeCoordinates.baseUv;
+            vec2 baseExtent=vec2(textureSize(AZ_TEX_BASE_COLOR,0));
+            float baseLod=azureAxisDiagonalMipLod(dFdxFine(baseUv)*baseExtent,dFdyFine(baseUv)*baseExtent);
+            baseColor=textureLod(AZ_TEX_BASE_COLOR,baseUv,floor(baseLod+.5));
+            mat2 footprint=projectedMatcapGradients(originalUv,worldNormal,worldTangent,worldToView,
+                eyeProfile.shape.y,eyeCoordinates.matcapUv);
+            projectedEyeMatcap=textureGrad(AZ_TEX_MATCAP,eyeCoordinates.matcapUv,footprint[0],footprint[1]);
+        } else {
+            baseColor=texture(AZ_TEX_BASE_COLOR,eyeCoordinates.baseUv);
+        }
     }
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
     bool eyeNpr=eyeRadial&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&camera.nprLightingParameters.x>.5
@@ -1326,8 +1369,15 @@ void main()
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     fittedEnvironment=fittedEnvironment||(environmentSources&4U)!=0U;
 #endif
+    float environmentRoughness=roughness;
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+    // Authored roughness and discrete probe levels belong to the fitted view-ramp path.
+    bool viewRampLayer=nprDiffuse && reflectionLayerPlusOne!=0U && (environmentSources&4U)!=0U
+        && materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[1].w==1.0;
+    if(viewRampLayer)environmentRoughness=clamp(packedMaterial.g,0.0,1.0);
+#endif
     vec3 environmentResponse=fittedEnvironment
-        ?ggxMultiscatterEnvironment(specularRamp?f0:mix(vec3(.04),baseColor.rgb,metallic),roughness,normalDotView)
+        ?ggxMultiscatterEnvironment(specularRamp?f0:mix(vec3(.04),baseColor.rgb,metallic),environmentRoughness,normalDotView)
         :fresnel;
     vec3 diffuseColor = baseColor.rgb * (1.0 - metallic) * projectedDiffuseScale;
     vec3 environmentDiffuse = textureLod(
@@ -1546,7 +1596,9 @@ void main()
     float eyeAlphaMultiplier=1;
     CharacterDiffuseResponse eyeDiffuseResponse;
     if(eyeRadial) {
-        eyeMatcap=eyeNpr?texture(AZ_TEX_MATCAP,eyeCoordinates.matcapUv):textureLod(AZ_TEX_MATCAP,eyeCoordinates.matcapUv,0.0);
+        eyeMatcap=eyeNpr
+            ? (framedEye ? projectedEyeMatcap : texture(AZ_TEX_MATCAP,eyeCoordinates.matcapUv))
+            : textureLod(AZ_TEX_MATCAP,eyeCoordinates.matcapUv,0.0);
         float viewCoordinate=dot(shadedNormal,-camera.cameraForward.xyz)*.5+.5;
         eyeViewRampAlpha=textureLod(AZ_TEX_STYLE_MASK,vec2(viewCoordinate,.5),0.0).a;
         eyeDiffuseMultiplier=characterEyeDiffuseMultiplier(baseColor,eyeCoordinates.whiteMask,
@@ -1632,7 +1684,11 @@ void main()
                     else
 #endif
                     sceneRim+=radiance*characterFacingRimResponse(transparentHairHighlights?baseColor.rgb:
-                        materialNprLitAlbedo(baseColor.rgb,shadedNormal,viewDirection),
+                        materialNprLitAlbedo(baseColor.rgb,shadedNormal,viewDirection)
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+                        *(viewRampLayer ? 1.0-metallic : 1.0)
+#endif
+                        ,
                         light.characterResponse.z,light.characterResponse.y,shadedNormal,viewDirection,
                         pointDirection,camera.cameraForward.xyz,radial);
                 }
@@ -2229,6 +2285,19 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         CharacterDiffuseIllumination illumination=characterDiffuseIllumination(indirectDiffuseNormal,incident,mainRadiance,
             camera.nprDirectionBias,camera.nprGainFloor,camera.nprComposition,camera.nprAmbientColor.a,
             physicalAo*camera.nprLightingParameters.z,response.litMask,visibility);
+
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+        if (viewRampLayer) {
+            float indirectWeight=clamp(physicalAo*camera.nprLightingParameters.z,0.5,1.5);
+            float viewMask=response.aoMask;
+            viewMask*=textureLod(AZ_TEX_STYLE_MASK,vec2(specularRampDot(shadedNormal,-camera.cameraForward.xyz)*.5+.5,.5),0).a;
+            float specularMask=mix(viewMask,response.litMask,visibility);
+            float specularVisibility=mix(camera.nprLightingParameters.w,1.0,specularMask);
+            sceneReflectionResponse*=indirectWeight*specularVisibility*camera.nprComposition.y;
+            vec4 localAmbient=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[10];
+            if(localAmbient.w>.5)sceneReflectionResponse*=localAmbient.rgb;
+        }
+#endif
         vec3 combinedAmbient=response.color*illumination.ambient;
         vec3 combinedDirect=response.color*illumination.direct+clusteredDiffuse-(projectedLighting?sceneMainDiffuse:vec3(0));
         if(eyeNpr) {
@@ -2369,10 +2438,11 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     ){
 #endif
         float lastMip=float(textureQueryLevels(reflectionProbeTexture)-1);
-        float lod=reflectionProbeLod(roughness,lastMip,vec3(camera.probeCenter.w,camera.probeHalfExtents.w,camera.probeCapture.w));
+        float lod=reflectionProbeLod(environmentRoughness,lastMip,vec3(camera.probeCenter.w,camera.probeHalfExtents.w,camera.probeCapture.w));
         vec3 radiance;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
         if(reflectionLayerPlusOne!=0U){
+            if(viewRampLayer)lod=floor(lod+.5);
             vec2 uv=octahedralEnvironmentUv(reflectionDirection,probeFieldRows[2],probeFieldRows[3].x>.5);
             radiance=textureLod(reflectionProbeTexture,vec3(uv,float(reflectionLayerPlusOne-1U)),lod).rgb;
         }else
@@ -2703,12 +2773,23 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         }
 #endif
         outputColor.rgb=mix(vec3(1.0),outputColor.rgb,compositeCoverage);
+#if !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES)
+        // Quantize the eye receiver product before fixed-function multiplication.
+        if (compositeProfile.x > 0.5 && compositeProfile.x < 1.5 && qaIsolationMode == 0) {
+            ivec2 pixel = ivec2(AZURE_FRAGMENT_COORD.xy);
+            vec3 receiver = texelFetch(opaqueSceneColor, pixel, 0).rgb;
+            vec3 stored = azureMaterialOutputPrecision(vec4(receiver * outputColor.rgb, 0), true).rgb;
+            outputColor.rgb = mix(outputColor.rgb, stored / max(receiver, vec3(1e-6)),
+                                 greaterThan(receiver, vec3(1e-6)));
+        }
+#endif
+
         outputColor.a=0.0;
     }
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
     azureWriteDisplayMask(outputColor.a);
 #endif
-    outputColor=azureMaterialOutputPrecision(outputColor,materialFeatureEnabled(67108864U)>.5);
+    outputColor=azureMaterialOutputPrecision(outputColor,materialFeatureEnabled(67108864U)>.5 || (framedEye&&qaIsolationMode==0));
     float innerOutlineParticipation =
         (1.0 - platformMask)
         * (overlayMaterial ? 0.0 : 1.0)
