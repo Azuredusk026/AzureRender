@@ -14,10 +14,23 @@ layout(binding=10) uniform sampler2D atmosphereTransmittance;
 float hg(float mu,float g) {
     return (1.-g*g)/(12.566371*pow(max(.001,1.+g*g-2.*g*mu),1.5));
 }
-float lightOpticalDepth(vec3 p,float detailWeight) {
+float lightOpticalDepth(vec3 p,float detailWeight,float localDensity) {
     int steps=int(cloud.curvature.w);
     float tau=0.,start=0.;
-    for(int j=0;j<steps;++j) {
+    int first=0;
+    if(steps==6){
+        // The first three intervals have the same detail weight. Reuse the
+        // view sample at zero and match the original three density moments.
+        const float lengthSum=175.;
+        const float firstMoment=25.*12.5+50.*50.+100.*125.;
+        const float secondMoment=25.*12.5*12.5+50.*50.*50.+100.*125.*125.;
+        const float offset=secondMoment/firstMoment;
+        const float weight=firstMoment/offset;
+        tau=(lengthSum-weight)*localDensity+weight*densityAt(p+cloud.sun.xyz*offset,detailWeight);
+        start=lengthSum;
+        first=3;
+    }
+    for(int j=first;j<steps;++j) {
         float end=25.*(exp2(6.*float(j+1)/float(steps))-1.);
         float path=end-start;
         float resolved=detailWeight*(1.-smoothstep(150.,600.,path));
@@ -80,7 +93,7 @@ RaySample fullTrace(ivec2 id,ivec2 size){
             float rho=densityAt(p,detailWeight);
             if(rho>.0001){
                 float delta=extinction(rho,ds);
-                float tau=lightOpticalDepth(p,detailWeight);
+                float tau=lightOpticalDepth(p,detailWeight,rho);
                 float scatter=cloud.scattering.y;
                 float direct=exp(-tau)*phase+scatter*exp(-.48*tau)*hg(mu,.38)
                            +scatter*scatter*exp(-.23*tau)*.0795775;

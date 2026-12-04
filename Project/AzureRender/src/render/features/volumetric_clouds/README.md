@@ -12,6 +12,7 @@
 视口尺寸变化或功能卸载时，功能释放追踪纹理并使历史失效。
 
 重建条件与海面反射见[双分辨率追踪与重建](../../../../docs/architecture/environment-features.md#双分辨率追踪与重建)。
+默认六段光照的采样位置和权重见[太阳光深积分](../../../../docs/architecture/environment-features.md#太阳光深积分)。
 
 ## 构建
 
