@@ -183,3 +183,7 @@ python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --b
 `take_animation_events()` 从当前动画实例取出并清空事件。每个事件数组按顺序提供方法名、源片段标识、源序号、源时刻、整数、浮点数、文本、文本存在标志、对象引用 JSON、消息选项、运行时状态、累计片段时刻、本轮片段时刻和原生片段索引。Room 由身体网格消费事件，其余六个部件共享姿态时钟。覆盖层和混合离场片段只参与姿态计算。
 
 在封存的 UI 联合工程副本中组装事件轨道。用 `room_source_events.compile_event_tracks` 从只读控制器、源清单和原生绑定编制轨道，再由受管工程的 `source-animation-bridge.lua` 将事件送到场景实例。回放、装配脚本和资源摘要随受管批次保存。[源事件派发收据](evidence/2026-12-05/room-source-events-l2.json)
+
+## 坐姿接触
+
+接触修正使用原片段时钟、腿骨长度和场景支撑面。足底按脚尖与脚跟校准，下装形状在椅面接触段生效。验收从绘制姿态核对足底间隙、衣物三角形和椅窗事件。[坐姿接触收据](evidence/2026-12-05/room-seated-contact-l2.json)
