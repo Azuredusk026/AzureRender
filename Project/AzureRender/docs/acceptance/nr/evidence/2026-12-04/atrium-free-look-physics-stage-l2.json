@@ -1,0 +1,938 @@
+{
+  "window": 245,
+  "base": "1b2bd5e509bd6b2a47989337056579c6f2e4b316",
+  "run": "build/runs/20261204-100006-controls245-atrium-physics-stage-435b20",
+  "result": "阶段回归通过。",
+  "fullAreaQualification": "待物理工作线完成全区碰撞交接。",
+  "handoffSHA256": "50870cf7e647613971ad83af64cea2ebcf46411c643dd789f82dd06f724411f0",
+  "nextPhysics": {
+    "commit": "1b2bd5e",
+    "levelSHA256": "8768c3486ba9d2e22dc560d6aba39e8399847537b52af4012eac42303cae68b6",
+    "pendingFixedFootpoints": [
+      37,
+      55
+    ],
+    "ownerWindow": 250
+  },
+  "plantedFootFollowUp": {
+    "80BodyFrames": [
+      1050,
+      1051
+    ],
+    "rightShoeSharedRiserEdgesPerFrame": 6
+  },
+  "fixtureRetry": {
+    "job": 4304,
+    "frames": 2540,
+    "distinctPoses": 1,
+    "reason": "独立写层采用历史漫游相机配置，关闭场景固定镜头。"
+  },
+  "cameraQueryScopes": {
+    "routeSphereRadiusM": 0.14,
+    "historicalFixedProbeSphereRadiusM": 0.2
+  },
+  "physicsReadinessAtHandoff": false,
+  "scope": "同一 2540 帧路线与 35 个历史跟随镜头点。配置沿用 0.14 米镜头半径与植足。",
+  "programs": {
+    "playerSHA256": "0ef789ffe6bcb63bb76f78a8fd3ddfd3b4b1a27c78ba9ca662ca4823e0d2f930",
+    "fixedProbeSourceSHA256": "97a50e98c1fbb51eeaf4c8dcd4babccad4ed5214834e3a1d4da8b50cd0df2082",
+    "nativeCameraProbeSHA256": "1edf2416abaeb54f0c09fcf2623b38b6c1c4dfa37d966dc543e9bab827c529ba"
+  },
+  "reproduction": [
+    "stage245.py prepare",
+    "stage245.py e0aab326",
+    "stage245.py 6a5c84b5"
+  ],
+  "jobs": [
+    {
+      "id": 4306,
+      "task": "controls245-6a5c84b5",
+      "state": "succeeded",
+      "run_seconds": 152.43799999999464
+    },
+    {
+      "id": 4305,
+      "task": "controls245-e0aab326-recheck",
+      "state": "succeeded",
+      "run_seconds": 146.76600000000326
+    },
+    {
+      "id": 4304,
+      "task": "controls245-e0aab326",
+      "state": "failed",
+      "run_seconds": 131.93799999999464
+    },
+    {
+      "id": 4303,
+      "task": "controls245-prepare",
+      "state": "succeeded",
+      "run_seconds": 8.921999999991385
+    }
+  ],
+  "seconds": 440.064,
+  "ownedBytes": 162387721,
+  "deltas": {
+    "maxActorDeltaM": 0.0,
+    "groundedDifferences": 0,
+    "maxCameraDeltaM": 0.0,
+    "maxLookTargetDeltaM": 0.0
+  },
+  "e0aab326": {
+    "source": {
+      "frames": 2540,
+      "actions": "c0fecdffa36822dfe0080cfd74e555eabf3bfb338649d82c399bcc53248439ba",
+      "sourceLevel": "e0aab3269061e6d30a21ad1dd86779459ff4f81fecec48a492facb5d214da7e8",
+      "stagedLevel": "b40535db7a45cb8630809001fb5f2170ebe755993121da3556ed42739cff4a20",
+      "actionsCount": 1000,
+      "assetCacheCount": 910,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "sourceProfileSHA256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+      "fixedCameraEnabled": false
+    },
+    "player": {
+      "seconds": 122.469,
+      "cameraPoses": 2536,
+      "frames": 2540,
+      "runtime": "952375af282ce71a47cddb2d54a819fa9078892cbd81c296cc7fa48d68d41b0c"
+    },
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 3.4756556633037747,
+      "shortestFrame": 1530,
+      "recovered": 1581,
+      "last": 3.9749582087806914
+    },
+    "rearCorridor": {
+      "first": 1605,
+      "last": 2476,
+      "count": 872,
+      "grounded": 872,
+      "maxZ": 77.41967010498047,
+      "minY": 0.8979940414428711,
+      "at1470": [
+        -0.001963527873158455,
+        0.8988610506057739,
+        77.42633819580078
+      ],
+      "final": [
+        -0.0024425082374364138,
+        1.0324448347091675,
+        33.1193733215332
+      ],
+      "finalGrounded": true
+    },
+    "measuredSoles": {
+      "535": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0005002021789550781,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.3491506576538086,
+          "locked": false
+        }
+      ],
+      "785": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.4685039520263672,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.2671079635620117,
+          "locked": false
+        }
+      ],
+      "927": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004996061325073242,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": -0.052127063274383545,
+          "locked": false
+        }
+      ],
+      "1180": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.13830965757369995,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.5348019599914551,
+          "locked": false
+        }
+      ],
+      "1470": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": -0.004153788089752197,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.017224669456481934,
+          "locked": false
+        }
+      ],
+      "1590": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004997849464416504,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.000500023365020752,
+          "locked": true
+        }
+      ],
+      "1600": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004998445510864258,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0004997849464416504,
+          "locked": true
+        }
+      ],
+      "1605": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0005000829696655273,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0005001425743103027,
+          "locked": true
+        }
+      ],
+      "2200": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.2668536305427551,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0004998445510864258,
+          "locked": true
+        }
+      ],
+      "2300": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004999041557312012,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.43653905391693115,
+          "locked": false
+        }
+      ],
+      "2476": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.34436655044555664,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.17895853519439697,
+          "locked": false
+        }
+      ]
+    },
+    "pairedHistoricalPoints": {
+      "inputSHA256": "a93b1a133b8aad8e53a36b1e7209dbca65abef62ccb062d791dfc0d338f64dbb",
+      "probeSHA256": "2e96383dc8bea782fd47fe944684df076715cf10bf1da9aa0a7c2faeee87a6b9",
+      "rawSHA256": "bfa0e17b40cadf47458771ea868838de77567f071cd01f62feab3cc5548a6fdf",
+      "results": {
+        "native-30474928-draw-0@163": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.49798739502706746,
+          "firstCollider": "exchange-node-17926112288211906-54",
+          "targetCollider": "exchange-node-17926112288211906-54"
+        },
+        "native-107608024-draw-0@210": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.22316223126262752,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@220": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.2242217606313236,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@222": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.22787216382987593,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@291": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3226334964958392,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@294": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3409446772020018,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@295": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3544433371787965,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@302": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.392207452534084,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@303": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35145330285084225,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@304": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.392221075647405,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@305": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35146373078540194,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@306": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35172156991291764,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@307": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.39241810516725906,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@308": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.34663722497357596,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@309": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.42377679741917706,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@310": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3699424859147382,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@312": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35841337896582437,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@313": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3999780242975984,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@321": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.42558069520075126,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@322": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3624401479879782,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@323": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.43228073712415227,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@324": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3893482188938141,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@333": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.37181679197207174,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@334": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4252256630597973,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@335": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4253421339597125,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@339": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4324879400300452,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@340": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.621080078633776,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@341": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.5005044174933381,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@343": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.43170869381696836,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@344": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.48047259674851683,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@346": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6317604167471289,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@348": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6644171864596481,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@349": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6001573799566797,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@392": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.49400469671251496,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@397": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.2634841919264809,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        }
+      }
+    },
+    "nativeSHA256": "a2dd931803295a5ca7fe962abee158cc0ae37507c05e881a051dfdccbb7e2c6d",
+    "unload": {
+      "buffers": 0,
+      "images": 0
+    },
+    "failures": []
+  },
+  "6a5c84b5": {
+    "source": {
+      "frames": 2540,
+      "actions": "c0fecdffa36822dfe0080cfd74e555eabf3bfb338649d82c399bcc53248439ba",
+      "sourceLevel": "6a5c84b5b0dc25f299ac5d15cc18b5b4049e0dbf1e3a4a03ad7c279827f58c3e",
+      "stagedLevel": "7f9622b907583eeb6305a4bac9be2ce86d9ae834033a5f31460346138a462cf3",
+      "actionsCount": 1000,
+      "assetCacheCount": 897,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "sourceProfileSHA256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+      "fixedCameraEnabled": false
+    },
+    "player": {
+      "seconds": 126.391,
+      "cameraPoses": 2536,
+      "frames": 2540,
+      "runtime": "9fab0ba4abe2440b647be40462f91602da076a7e383bd5ef8a85c9c063776c36"
+    },
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 3.4756556633037747,
+      "shortestFrame": 1530,
+      "recovered": 1581,
+      "last": 3.9749582087806914
+    },
+    "rearCorridor": {
+      "first": 1605,
+      "last": 2476,
+      "count": 872,
+      "grounded": 872,
+      "maxZ": 77.41967010498047,
+      "minY": 0.8979940414428711,
+      "at1470": [
+        -0.001963527873158455,
+        0.8988610506057739,
+        77.42633819580078
+      ],
+      "final": [
+        -0.0024425082374364138,
+        1.0324448347091675,
+        33.1193733215332
+      ],
+      "finalGrounded": true
+    },
+    "measuredSoles": {
+      "535": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0005002021789550781,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.3491506576538086,
+          "locked": false
+        }
+      ],
+      "785": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.4685039520263672,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.2671079635620117,
+          "locked": false
+        }
+      ],
+      "927": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004996061325073242,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": -0.052127063274383545,
+          "locked": false
+        }
+      ],
+      "1180": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.13830965757369995,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.5348019599914551,
+          "locked": false
+        }
+      ],
+      "1470": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": -0.004153788089752197,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.017224669456481934,
+          "locked": false
+        }
+      ],
+      "1590": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004997849464416504,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.000500023365020752,
+          "locked": true
+        }
+      ],
+      "1600": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004998445510864258,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0004997849464416504,
+          "locked": true
+        }
+      ],
+      "1605": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0005000829696655273,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0005001425743103027,
+          "locked": true
+        }
+      ],
+      "2200": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.2668536305427551,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.0004998445510864258,
+          "locked": true
+        }
+      ],
+      "2300": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.0004999041557312012,
+          "locked": true
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.43653905391693115,
+          "locked": false
+        }
+      ],
+      "2476": [
+        {
+          "vertices": 3594,
+          "covered": 3594,
+          "minimumNetM": 0.34436655044555664,
+          "locked": false
+        },
+        {
+          "vertices": 3588,
+          "covered": 3588,
+          "minimumNetM": 0.17895853519439697,
+          "locked": false
+        }
+      ]
+    },
+    "pairedHistoricalPoints": {
+      "inputSHA256": "a93b1a133b8aad8e53a36b1e7209dbca65abef62ccb062d791dfc0d338f64dbb",
+      "probeSHA256": "2e96383dc8bea782fd47fe944684df076715cf10bf1da9aa0a7c2faeee87a6b9",
+      "rawSHA256": "bfa0e17b40cadf47458771ea868838de77567f071cd01f62feab3cc5548a6fdf",
+      "results": {
+        "native-30474928-draw-0@163": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.49798739502706746,
+          "firstCollider": "exchange-node-17926112288211906-54",
+          "targetCollider": "exchange-node-17926112288211906-54"
+        },
+        "native-107608024-draw-0@210": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.22316223126262752,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@220": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.2242217606313236,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@222": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.22787216382987593,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@291": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3226334964958392,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@294": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3409446772020018,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@295": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3544433371787965,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@302": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.392207452534084,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@303": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35145330285084225,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@304": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.392221075647405,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@305": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35146373078540194,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@306": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35172156991291764,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@307": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.39241810516725906,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@308": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.34663722497357596,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@309": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.42377679741917706,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@310": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3699424859147382,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@312": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.35841337896582437,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@313": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3999780242975984,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@321": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.42558069520075126,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@322": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3624401479879782,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@323": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.43228073712415227,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@324": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.3893482188938141,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@333": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.37181679197207174,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@334": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4252256630597973,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@335": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4253421339597125,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@339": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.4324879400300452,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@340": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.621080078633776,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@341": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.5005044174933381,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@343": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.43170869381696836,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@344": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.48047259674851683,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@346": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6317604167471289,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@348": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6644171864596481,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@349": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.6001573799566797,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@392": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.49400469671251496,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        },
+        "native-107608024-draw-0@397": {
+          "blockedAtOrBeforeSource": true,
+          "afterPastPointM": -0.2634841919264809,
+          "firstCollider": "exchange-node-17926112288212183-112",
+          "targetCollider": "exchange-node-17926112288212183-112"
+        }
+      }
+    },
+    "nativeSHA256": "a2dd931803295a5ca7fe962abee158cc0ae37507c05e881a051dfdccbb7e2c6d",
+    "unload": {
+      "buffers": 0,
+      "images": 0
+    },
+    "failures": []
+  }
+}
