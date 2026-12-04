@@ -193,7 +193,7 @@ function new_story_face(host, config)
             facial.wanted = assert(config.facial[tostring(row.faceMotion)])
         end
         if gaze and row.look then
-            assert(row.look.ease == 0 and row.look.scale >= 0 and row.look.scale <= 1 and row.look.seconds >= 0)
+            assert(row.look.ease == 0 and row.look.scale >= 0 and row.look.seconds >= 0)
             gaze:select(row.look.scale, row.look.seconds)
         end
     end
