@@ -216,6 +216,11 @@ AZURE_TYPE("azure.screen-noise", 1)
 struct ScreenNoise {
     AZURE_FIELD("Opacity", 0, 1)
     float opacity = 0;
+    AZURE_FIELD("Instability", 0, 1)
+    float unstable = 0;
+    AZURE_FIELD("Instability timeline", 0, 0)
+    AZURE_FIELD_REFERENCE("asset", "texture", "")
+    std::string instabilityTimeline;
 };
 AZURE_TYPE("azure.screen-frame-hold", 1)
 struct ScreenFrameHold {

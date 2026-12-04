@@ -7,6 +7,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     if opening_ambient then effects[#effects + 1] = new_story_ambient(host, opening_ambient) end
     if opening_end_credits then effects[#effects + 1] = new_story_ending(host, opening_end_credits) end
     if new_story_frame_hold then effects[#effects + 1] = new_story_frame_hold(host) end
+    if opening_unstable_enabled then effects[#effects + 1] = new_story_unstable(host) end
     if new_story_scene_cues then
         local hasPanel = false
         for _, chapter in ipairs(chapters) do

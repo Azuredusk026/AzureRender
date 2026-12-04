@@ -36,6 +36,22 @@ class StoryChaptersTests(unittest.TestCase):
     def compile(self):
         return compile_chapters(self.story, self.names, self.media, self.native, ["tutorial"])
 
+    def test_group_instability_validates_its_source_parameters(self):
+        self.names[215] = "DirectionAdjustAllUnstable"
+        row = self.story["commands"][1]
+        for amount, seconds, ease in (("0", "0", "0"), ("1", "4", "isSine"), ("0.5", "1", "")):
+            with self.subTest(amount=amount, seconds=seconds, ease=ease):
+                row.update(Arg1=amount, Arg2=seconds, Arg3=ease)
+                chapters, _ = self.compile()
+                self.assertEqual(chapters[0]["commands"][1]["arguments"], [amount, seconds, ease, "0"])
+        for amount, seconds, ease in (("-0.1", "1", "0"), ("1.1", "1", "0"),
+                                      ("0.5", "", "0"), ("0.5", "nan", "0"),
+                                      ("0.5", "1", "unknown")):
+            with self.subTest(amount=amount, seconds=seconds, ease=ease):
+                row.update(Arg1=amount, Arg2=seconds, Arg3=ease)
+                with self.assertRaises(ValueError):
+                    self.compile()
+
     def test_source_row_ids_and_typed_voice_timings(self):
         chapters, assets = self.compile()
         chapter, = chapters

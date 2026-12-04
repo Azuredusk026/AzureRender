@@ -87,6 +87,7 @@ def main():
     run(args.lua, [example / "assets/story-ending.lua", example / "tests/story-ending.lua"])
     run(args.lua, [example / "assets/story-frame-hold.lua", example / "tests/story-frame-hold.lua"])
     run(args.lua, [example / "assets/story-scene-cues.lua", example / "tests/story-scene-cues.lua"])
+    run(args.lua, [example / "assets/story-noise.lua", example / "tests/story-unstable.lua"])
     run(args.lua, [example / "assets/story-camera.lua", example / "tests/story-camera.lua"])
     run(args.lua, [example / "assets/story-face.lua", example / "tests/story-face.lua"])
     run(args.lua, [example / "assets/story-face.lua", example / "tests/story-gaze.lua"])

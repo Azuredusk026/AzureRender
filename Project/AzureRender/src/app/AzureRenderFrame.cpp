@@ -1,4 +1,5 @@
 #include "assets/AssetDeformation.hpp"
+#include "assets/image/ImageCodec.hpp"
 #include "AzureRenderApp.hpp"
 #include "AzureRenderInternal.hpp"
 #include "app/ViewExecution.hpp"
@@ -924,15 +925,46 @@ void AzureRenderApp::recordCommandBuffer(
     };
     auto* spatial=showcaseDisplay ? nullptr : spatialAntiAliasing_.at(imageIndex).get();
     float noiseOpacity = 0;
+    bool samplesNoiseTimeline = false;
+    const auto unstableOpacity = [&](const azurerender::game::ScreenNoise& noise) {
+        if (noise.opacity <= 0.F || noise.unstable <= 0.F || noise.instabilityTimeline.empty())
+            return noise.opacity;
+        auto* assets = activeAssets();
+        if (!assets) throw std::logic_error("Screen noise requires the active scene asset database");
+        const auto path = assets->resolveReference(noise.instabilityTimeline);
+        auto found = screenNoiseTimelines_.find(path);
+        if (found == screenNoiseTimelines_.end()) {
+            std::array<float, 64> curve{};
+            const auto image = azurerender::decodeImageFile(path);
+            if (image.width != curve.size() || image.height != 1)
+                throw std::invalid_argument("Screen noise requires a 64-by-1 instability timeline");
+            const auto rgba = azurerender::imageLinearRgba(image);
+            for (std::size_t i = 0; i < curve.size(); ++i)
+                curve[i] = std::clamp(rgba[i * 4], 0.F, 1.F);
+            found = screenNoiseTimelines_.emplace(path, curve).first;
+        }
+        samplesNoiseTimeline = true;
+        const auto& curve = found->second;
+        // Linear repeat sampling follows texel centers for the time modulation curve.
+        const auto cycle = static_cast<float>(frame.timeSeconds) * .1F;
+        const auto length = static_cast<int>(curve.size());
+        const auto coordinate = (cycle - std::floor(cycle)) * float(length) - .5F;
+        const auto left = static_cast<int>(std::floor(coordinate));
+        const auto weight = coordinate - float(left);
+        const auto a = curve[(left + length) % length];
+        const auto b = curve[(left + length + 1) % length];
+        return noise.opacity * (1.F - std::min(noise.unstable, 1.F) * (a + weight * (b - a)));
+    };
     if (effectiveRenderSettings_.diagnosticView == 0) {
         if (const auto* runtime = activeRuntime()) {
             const auto* noise = runtime->world().findComponentArray<azurerender::game::ScreenNoise>();
             if (noise) {
                 for (const auto& value : noise->dense())
-                    noiseOpacity = std::max(noiseOpacity, value.opacity);
+                    noiseOpacity = std::max(noiseOpacity, unstableOpacity(value));
             }
         }
     }
+    if (!samplesNoiseTimeline) screenNoiseTimelines_.clear();
     std::optional<std::uint32_t> linearDisplay;
     if (spatial) {
         linearDisplay=importAttachment("linear-display",spatial->inputImage().image,VK_IMAGE_ASPECT_COLOR_BIT);

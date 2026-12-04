@@ -1,4 +1,4 @@
-function new_story_ratio(command, write)
+function new_story_ratio(command, write, prepareOpening)
     local current, now, pending, tween, prepared = 0, 0, {}, nil, {}
     local effect = {}
     local firstRun = {Text = true, ChangeMotion = true, AddTextLoop = true,
@@ -47,7 +47,7 @@ function new_story_ratio(command, write)
 
     function effect:begin(chapter, replay)
         self:finish()
-        if replay or chapter.category == 1 then
+        if prepareOpening ~= false and (replay or chapter.category == 1) then
             local start = 0
             for _, row in ipairs(chapter.commands) do
                 if firstRun[row.command] then break end
@@ -66,7 +66,7 @@ function new_story_ratio(command, write)
         assert(amount >= 0 and amount <= 1 and seconds >= 0 and delay >= 0)
         -- The source Ease enum has no IsSine value. ScenarioReader falls back to Linear.
         -- Numeric zero is Unset and DOTween uses its OutQuad default.
-        assert(ease == "issine" or ease == "linear" or ease == "0")
+        assert(ease == "" or ease == "issine" or ease == "linear" or ease == "0")
         local request = {at = now + delay, to = amount, seconds = seconds, outQuad = ease == "0"}
         local index = #pending + 1
         while index > 1 and pending[index - 1].at > request.at do index = index - 1 end
@@ -81,4 +81,20 @@ function new_story_noise(host)
     return new_story_ratio("DirectionMonochromeNoise", function(value)
         source:set("azure.screen-noise", "opacity", value)
     end)
+end
+
+function new_story_unstable(host)
+    local layers = {
+        {"opening-story-glitch", "azure.screen-glitch"},
+        {"opening-story-screen-move", "azure.screen-move"},
+        {"opening-story-blackout", "azure.screen-blackout"},
+        {"opening-story-noise", "azure.screen-noise"},
+        {"opening-story-chromatic", "azure.screen-chromatic"},
+    }
+    return new_story_ratio("DirectionAdjustAllUnstable", function(value)
+        for _, layer in ipairs(layers) do
+            local node = assert(host:find(layer[1]), "Missing story instability component: " .. layer[1])
+            node:set(layer[2], "unstable", value)
+        end
+    end, false)
 end

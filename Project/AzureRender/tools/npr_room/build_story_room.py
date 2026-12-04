@@ -206,7 +206,7 @@ def stage_scene_sounds(assets, source, story):
     return registered
 
 
-def stage(room, output, chapters, inventory, credits=None, sound_source=None):
+def stage(room, output, chapters, inventory, credits=None, sound_source=None, noise_timeline=None):
     config = configuration(room, chapters, inventory)
     if credits is not None:
         config["opening_end_credits"] = json.loads(credits.read_bytes())
@@ -222,6 +222,14 @@ def stage(room, output, chapters, inventory, credits=None, sound_source=None):
     if playlist_sources:
         config["opening_room_music_sources"] = playlist_sources
     sources = list(SOURCES)
+    has_instability = any(row["command"] == "DirectionAdjustAllUnstable"
+                          for chapter in config["room_story_chapters"] for row in chapter["commands"])
+    if has_instability:
+        if noise_timeline is None:
+            raise ValueError("Group instability requires the registered --noise-timeline")
+        config["opening_unstable_enabled"] = True
+        sources = [(name, kind, dict(data, instabilityTimeline="assets:/opening-noise-timeline.png")
+                    if kind == "azure.screen-noise" else data) for name, kind, data in sources]
     sources.extend(scene_sound_sources(config["room_story_chapters"]))
     if any(row["command"] == "CameraStop_1" for chapter in config["room_story_chapters"] for row in chapter["commands"]):
         sources.append(("opening-story-frame-hold", "azure.screen-frame-hold", {}))
@@ -276,6 +284,12 @@ end
         assets = project / "assets"
         shutil.copytree(room / "assets", assets, copy_function=copy_room_asset, ignore=shutil.ignore_patterns(".azure"))
         sounds = stage_scene_sounds(assets, sound_source, json.loads(chapters.read_bytes()))
+        if has_instability:
+            from PIL import Image
+            raw_timeline = noise_timeline.read_bytes()
+            if len(raw_timeline) != 64 * 4:
+                raise ValueError("The noise instability timeline requires 64 RGBA samples")
+            Image.frombytes("RGBA", (64, 1), raw_timeline).save(assets / "opening-noise-timeline.png")
         for receipt in room.glob("*-receipt.json"):
             shutil.copyfile(receipt, project / receipt.name)
         write(project / "project.azureproject", descriptor)
@@ -290,6 +304,9 @@ end
                   "documentSHA256": digest(assets / "timer.rml"), "tracks": config["opening_tracks"]}
         if sounds:
             report["sceneSoundSHA256"] = sounds
+        if has_instability:
+            report["noiseTimelineSourceSHA256"] = digest(noise_timeline)
+            report["noiseTimelineAssetSHA256"] = digest(assets / "opening-noise-timeline.png")
         write(project / "opening-story-room-receipt.json", report)
         publish_directory(project, output)
     return report
@@ -346,15 +363,18 @@ def main():
     parser.add_argument("--inventory", type=Path)
     parser.add_argument("--ending-credits", type=Path)
     parser.add_argument("--sound-source", type=Path)
+    parser.add_argument("--noise-timeline", type=Path)
     args = parser.parse_args()
     if args.refresh_module is not None:
-        if any(value is not None for value in (args.chapters, args.inventory, args.ending_credits, args.sound_source)):
+        if any(value is not None for value in
+               (args.chapters, args.inventory, args.ending_credits, args.sound_source, args.noise_timeline)):
             parser.error("Refresh commands use the room's existing story configuration")
         result = refresh_story_module(args.room, args.refresh_module)
     else:
         if args.chapters is None or args.inventory is None:
             parser.error("--output requires --chapters and --inventory")
-        result = stage(args.room, args.output, args.chapters, args.inventory, args.ending_credits, args.sound_source)
+        result = stage(args.room, args.output, args.chapters, args.inventory, args.ending_credits, args.sound_source,
+                       args.noise_timeline)
     print(json.dumps(result))
 
 

@@ -8,7 +8,7 @@ function new_room_story(driver, progress)
     local delayed = {DirectionMonochromeNoise = true, DirectionChromaticAberration = true,
                      DirectionGlitch1 = true, DirectionScreenMove = true, DirectionBlackOut = true,
                      DirectionGameStartCamera = true, CameraStop_1 = true,
-                     ScreenSharing_1_Play = true, ScreenSharing_1_End = true}
+                     ScreenSharing_1_Play = true, ScreenSharing_1_End = true, DirectionAdjustAllUnstable = true}
 
     local function seek(index)
         position, phase = index, "read"

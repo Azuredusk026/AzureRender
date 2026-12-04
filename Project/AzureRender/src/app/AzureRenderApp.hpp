@@ -37,6 +37,7 @@
 #include <GLFW/glfw3.h>
 
 #include <array>
+#include <unordered_map>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -549,6 +550,7 @@ private:
         void* userData);
     static void populateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo);
     VkPipeline screenNoisePipeline_ = VK_NULL_HANDLE;
+    std::unordered_map<std::filesystem::path, std::array<float, 64>> screenNoiseTimelines_;
     std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
     azurerender::FrameHold screenFrameHold_;
     std::unique_ptr<azurerender::ScreenEffectGpu> heldScreen_;

@@ -21,7 +21,7 @@ COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
                       "DirectionMonochromeNoise", "DirectionChromaticAberration", "VoiceDefectRatio",
                       "DirectionGameStartCamera", "BlackFadeOut", "StartEndCredits", "FinishEndCredits", "ChangeVolumeBGM",
-                      "CameraStop_1", "ScreenSharing_1_Play", "ScreenSharing_1_End", "PlaySE"}
+                      "CameraStop_1", "ScreenSharing_1_Play", "ScreenSharing_1_End", "PlaySE", "DirectionAdjustAllUnstable"}
 
 
 def translations(row):
@@ -125,6 +125,11 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                 compiled["holdSeconds"] = -1 if float(arguments[1]) == -1 else timing(arguments[1], position)
             elif command == "PlaySE":
                 compiled.update(scene_sound(arguments, position, voice_index, native_audio))
+            elif command == "DirectionAdjustAllUnstable":
+                ratio = timing(arguments[0], position)
+                timing(arguments[1], position)
+                if not all(arguments[:2]) or ratio > 1 or arguments[2].lower() not in ("", "linear", "issine", "0"):
+                    raise ValueError(f"Invalid group instability at row {position}")
             elif command == "ChangeVolumeBGM":
                 target = float(arguments[1])
                 if not arguments[0] or not math.isfinite(target):

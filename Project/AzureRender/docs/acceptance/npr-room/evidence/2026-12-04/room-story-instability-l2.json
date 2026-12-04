@@ -1,0 +1,184 @@
+{
+  "level": "L2",
+  "window": 290,
+  "baseline": "e2edd97cf49b0d8d022ad7687b49836d4cc12e1f",
+  "managedRun": "20261204-160047-ui290-room-instability-ae24dc",
+  "budget": {
+    "seconds": 420,
+    "exclusiveBytes": 402653184
+  },
+  "totalDispatchSeconds": 283.128,
+  "dispatches": [
+    {
+      "id": 4481,
+      "seconds": 1.25,
+      "result": "Expected failure before the controller was implemented"
+    },
+    {
+      "id": 4482,
+      "seconds": 1.328,
+      "result": "Compiled the registered room through main_31"
+    },
+    {
+      "id": 4483,
+      "seconds": 74.141,
+      "result": "Detached outputs and configured CMake; stopped at unconditional glob verification"
+    },
+    {
+      "id": 4484,
+      "seconds": 111.453,
+      "result": "Built and linked AzurePlayer from the audited C++ graph"
+    },
+    {
+      "id": 4485,
+      "seconds": 8.907,
+      "result": "Replay staging reported a manifest key typo"
+    },
+    {
+      "id": 4486,
+      "seconds": 8.516,
+      "result": "Confirmed the independent runtime required its public look data"
+    },
+    {
+      "id": 4487,
+      "seconds": 12.125,
+      "result": "Confirmed the independent runtime required its font assets"
+    },
+    {
+      "id": 4488,
+      "seconds": 14.0,
+      "result": "Confirmed the runtime required its room window script"
+    },
+    {
+      "id": 4489,
+      "seconds": 13.563,
+      "result": "Engine script asset had to be available in the first mounted public root"
+    },
+    {
+      "id": 4490,
+      "seconds": 23.704,
+      "result": "Passed both room scenes with the complete resource mount"
+    },
+    {
+      "id": 4491,
+      "seconds": 14.141,
+      "result": "Room Python and Lua regressions passed"
+    }
+  ],
+  "outputBytes": {
+    "managedExclusive": 183834533,
+    "managedSharedReferences": 5348380,
+    "activeSideDetach": 19858432,
+    "accountedExclusive": 203692965
+  },
+  "build": {
+    "auditedOutputsBefore": 4654,
+    "auditedOutputsAfter": 4655,
+    "detachedDlls": 35,
+    "sharedWritableOutputsAfter": 0,
+    "playerCxxGraphSteps": 51,
+    "shaderCompiles": 0,
+    "independentShaderCopiesVerified": 463
+  },
+  "privateRegistration": {
+    "chapters": 32,
+    "rows": [
+      [
+        "main_24",
+        1125,
+        "0.5",
+        "4",
+        "isSine"
+      ],
+      [
+        "main_25",
+        710,
+        "0.5",
+        "2",
+        "isSine"
+      ],
+      [
+        "main_26",
+        735,
+        "0.8",
+        "0",
+        "0"
+      ],
+      [
+        "main_27",
+        765,
+        "0.7",
+        "1",
+        "isSine"
+      ],
+      [
+        "main_29",
+        820,
+        "0.3",
+        "1",
+        "isSine"
+      ],
+      [
+        "main_29",
+        835,
+        "0.4",
+        "1",
+        "isSine"
+      ],
+      [
+        "main_30",
+        842,
+        "0.7",
+        "1",
+        "isSine"
+      ],
+      [
+        "main_31",
+        882,
+        "0.4",
+        "1",
+        "isSine"
+      ],
+      [
+        "main_31",
+        955,
+        "0",
+        "1",
+        "isSine"
+      ]
+    ],
+    "timelineSHA256": "91726e71c7b13ec2e056a58457fb1f1d554928716d4b19a81982c305fc43b565",
+    "chapterSHA256": "538fcb8dc0bd34dc4bcf03d9a26a48f5bb8504fb179dfb13d629e34e449144e9",
+    "sourceEaseUnrecognized": "isSine",
+    "sourceEaseFallback": "Linear",
+    "numericZeroDefault": "OutQuad"
+  },
+  "cpuChecks": {
+    "pythonRoomTests": 198,
+    "luaRoomSuite": "passed"
+  },
+  "publicPlayer": {
+    "playerSHA256": "9d712f32a2f0a354bf6786bda35c60548cbb965b63fc47bb69eb4d9986e2c4f3",
+    "intermediateValues": [
+      0.59375,
+      0.59375,
+      0.59375,
+      0.59375,
+      0.59375
+    ],
+    "intermediateValuesAfterSwitch": [
+      0.4270833432674408,
+      0.4270833432674408,
+      0.4270833432674408,
+      0.4270833432674408,
+      0.4270833432674408
+    ],
+    "noiseFractionBefore": 0.9093663194444445,
+    "noiseFractionAfter": 7.8125e-05,
+    "clearAfterCancelAndSwitch": true,
+    "cleanExits": 1,
+    "verificationSHA256": "53831b0d54fb8906ba4bb7cd692265cd245d564da74003e6322004318988a740",
+    "liveBuffersAtExit": 0,
+    "liveImagesAtExit": 0
+  }
+}

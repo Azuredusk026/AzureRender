@@ -248,6 +248,7 @@ void AzureRenderApp::clearRoomGlitch() {
     roomGlitchViews_.reset();
     roomGlitchView_ = 0;
     screenGlitch_.reset();
+    screenNoiseTimelines_.clear();
 }
 
 void AzureRenderApp::cleanupEditorViewportResources(
