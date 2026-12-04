@@ -1,0 +1,2766 @@
+{
+ "window": 292,
+ "base": "992c2ae55eb5339370af012eab8dccb324b7a96b",
+ "run": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf",
+ "parent": "rear-grid-sweeps.json",
+ "controls": {
+  "readyForFullRegion": false,
+  "project": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/playable.azureproject",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "scene": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/scene/playable.azurelevel",
+  "levelSHA256": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+  "rollback": "build/runs/20261204-122014-physics264-rear-sight-119779/atrium/playable.azureproject",
+  "rollbackLevelSHA256": "1d279af420741105f8daf0de3b15d82336e9cf5b92771782cea0da7f494f439d",
+  "player": "build/runs/20261204-122014-physics264-rear-sight-119779/runtime/AzurePlayer.exe",
+  "dllSearch": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host",
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "actions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+  "actionSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+  "fixedInput": "build/runs/20261204-141201-physics278-anchor-height-1e0240/corrected.json",
+  "fixedRunner": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/fixed/Contact.exe",
+  "returnInputs": [
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained37-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained55-in.json"
+  ],
+  "continuousRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/route/Contact.exe",
+  "regionInput": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/union-in.json",
+  "regionRunner": "build/runs/20261204-025754-physics193-rear-batch-36fce6/green/AzureSceneImportTests.exe",
+  "probe": "build/runs/20261204-122014-physics264-rear-sight-119779/probe/Rays.exe",
+  "rays": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/all-rays.json",
+  "pairedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/extra/sight-input.json",
+  "pairedRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/inspect/Audit.exe",
+  "walkProbe": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/ultra/Boundary.exe",
+  "walkInput": "build/runs/20261204-122014-physics264-rear-sight-119779/narrow-in.json",
+  "scope": "总控和操控按封存关卡、校正输入、父路线和实走网格复验。开放边缘、未测几何与鞋面动画各自验收。",
+  "originalFixedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/fixed-input.json",
+  "originalFixedInputSHA256": "4f6f8cd2055d38c981328f6f1329ae11e09cdca026739cdc2d8299d63f5cacdc",
+  "fixedInputSHA256": "1a1bdea8e06bb6803ff083a045a85327587c241a95a0ed25705d32690e3bdf69",
+  "fixedRunnerSHA256": "3b2912575587ffcc5eef2f8b3ce250476d93b7a1c23a02b81998781d8b53afa6",
+  "continuousRunnerSHA256": "24840c68f0ff1e1eb10b87a6333e1dfd06ec5cbf814c285e1f70c16df6741131",
+  "fixedPassed": true,
+  "mount": "以 --input-run 登记输入，核实 .finished、closed、无写入进程及清单摘要后，挂载只读源并复制到独立可写层。",
+  "fixedInputRuns": [
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433"
+  ],
+  "gridRunnerSHA256": "ab364cea09553dce0378966578cf2624db95a20cfab9d135ceb3b98fd6712d02",
+  "gridInputs": [
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part0-in.json",
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part1-in.json",
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part2-in.json"
+  ],
+  "gridReference": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part0.json",
+  "wideInput": "build/runs/20261204-122014-physics264-rear-sight-119779/wide-in.json",
+  "wideInputSHA256": "64c26ec162d1e69ac2c88eb8e2898c435bc2c0e099d7166fd8cd49df32c64cff",
+  "chipIndex": "build/runs/20261204-103419-physics250-fixed-planes-25bac6/domains.json",
+  "chipIndexSHA256": "a9439439cccee04f83502fa449da0a2e23a24763b39b44a3ecdb7c06888b768b",
+  "probeInput": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/local-in.json",
+  "wideGroups": [
+   "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/part0-in.json",
+   "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/part1-in.json",
+   "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/part2-in.json"
+  ],
+  "refinement": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/refined-in.json",
+  "handoffLock": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/handoff-lock.json",
+  "inputRuns": [
+   "20261204-162203-physics292-grid-pair-9d8dbf",
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-122014-physics264-rear-sight-119779",
+   "20261203-134414-atrium-80-body-player-events-2861de",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433",
+   "20261204-025754-physics193-rear-batch-36fce6",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-150857-physics285-grid-sweeps-5aedf0",
+   "20261204-103419-physics250-fixed-planes-25bac6",
+   "20261203-124937-atrium-tail-indirect-joint-l2-cea7a7"
+  ],
+  "script": "Boundary.exe <project> <input> <output>",
+  "routeScript": "Contact.exe <project> <input> <output>",
+  "reproduction": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/repro-in.json",
+  "heldInput": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/held-in.json",
+  "settleInput": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/hold-in.json",
+  "heldResults": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/held.json",
+  "verifiedCrossings": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/cross.json"
+ },
+ "checks": {
+  "coldChanges": 0,
+  "supportAndOpenings": 40,
+  "fixedSight": 228,
+  "original": {
+   "count": 29,
+   "reached": 26,
+   "maxSettledDisplacementM": 0.03661859035491951,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "airSteps": 0
+  },
+  "corrected": {
+   "count": 29,
+   "reached": 29,
+   "maxSettledDisplacementM": 0.03661859035491951,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "airSteps": 0
+  },
+  "requiredReached": 28,
+  "positionToleranceM": 0.06,
+  "returnLegs": 11,
+  "playerFrames": 1640,
+  "playerDeltas": {
+   "hero": 0.0,
+   "grounded": 0,
+   "camera": 0.0,
+   "target": 0.0
+  },
+  "connected": 2010,
+  "measured": 2010,
+  "routes": 1870,
+  "walkSamples": 27084,
+  "outsideOrOtherHeight": 3882,
+  "groundedSegments": 26810,
+  "footMinimumM": 0.018986503044430725,
+  "losses": 6,
+  "regained": 4,
+  "openDrops": [
+   {
+    "end": [
+     -6.750235557556152,
+     -9.412184715270996,
+     115.97207641601562
+    ],
+    "fall": 10.166971206665039,
+    "grounded": false,
+    "held": 82,
+    "original": 2,
+    "recheck": 1864,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   },
+   {
+    "end": [
+     6.747615337371826,
+     -9.433433532714844,
+     115.9719467163086
+    ],
+    "fall": 10.169111251831055,
+    "grounded": false,
+    "held": 85,
+    "original": 12,
+    "recheck": 1865,
+    "startingDelta": 8.596304041930125e-07,
+    "stop": "lostSupport"
+   }
+  ],
+  "swingAnimation": {
+   "receipt": "atrium-62c2ed40-swing-sole-recovery-l2.json",
+   "frames": [
+    1052,
+    1053,
+    1054
+   ],
+   "result": "leftSwing109"
+  }
+ },
+ "camera020": {
+  "radiusM": 0.2,
+  "groundedSegments": 26810,
+  "groups": [
+   {
+    "group": "part0",
+    "domains": 7166,
+    "splits": 12424,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 12424 segments 27057 narrow 22690374 full 0 hits 0"
+   },
+   {
+    "group": "part1",
+    "domains": 7165,
+    "splits": 18152,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 18152 segments 27057 narrow 22696958 full 0 hits 0"
+   },
+   {
+    "group": "part2",
+    "domains": 7165,
+    "splits": 16151,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 16151 segments 27057 narrow 22664421 full 0 hits 0"
+   }
+  ],
+  "splits": 46727,
+  "total": {
+   "chips": 21496,
+   "pairs": {
+    "excludedPairs": 508256007,
+    "blockedOrConePairs": 68051753,
+    "openPairs": 0,
+    "axisCandidates": 0
+   },
+   "counts": {
+    "shielded": 21496
+   },
+   "areaM2": {
+    "shielded": 42.56870410633883
+   },
+   "totalM2": 42.56870410633883
+  },
+  "sources": {
+   "native-105597329-draw-0": {
+    "chips": 80,
+    "pairs": {
+     "excludedPairs": 1949694,
+     "blockedOrConePairs": 195106,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 80
+    },
+    "areaM2": {
+     "shielded": 0.033229221072869373
+    },
+    "totalM2": 0.033229221072869373
+   },
+   "native-107608024-draw-0": {
+    "chips": 3320,
+    "pairs": {
+     "excludedPairs": 77547860,
+     "blockedOrConePairs": 11461340,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 3320
+    },
+    "areaM2": {
+     "shielded": 6.23152885030526
+    },
+    "totalM2": 6.23152885030526
+   },
+   "native-109497715-draw-0": {
+    "chips": 1064,
+    "pairs": {
+     "excludedPairs": 24518865,
+     "blockedOrConePairs": 4006975,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 1064
+    },
+    "areaM2": {
+     "shielded": 1.9130784044105116
+    },
+    "totalM2": 1.9130784044105116
+   },
+   "native-120662563-draw-0": {
+    "chips": 66,
+    "pairs": {
+     "excludedPairs": 1494367,
+     "blockedOrConePairs": 275093,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 66
+    },
+    "areaM2": {
+     "shielded": 0.025003801942314403
+    },
+    "totalM2": 0.025003801942314403
+   },
+   "native-123509580-draw-0": {
+    "chips": 483,
+    "pairs": {
+     "excludedPairs": 11379025,
+     "blockedOrConePairs": 1570205,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 483
+    },
+    "areaM2": {
+     "shielded": 0.2538920735155091
+    },
+    "totalM2": 0.2538920735155091
+   },
+   "native-127563572-draw-0": {
+    "chips": 349,
+    "pairs": {
+     "excludedPairs": 8431106,
+     "blockedOrConePairs": 925584,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 349
+    },
+    "areaM2": {
+     "shielded": 0.2606129288874292
+    },
+    "totalM2": 0.2606129288874292
+   },
+   "native-14921335-draw-0": {
+    "chips": 1735,
+    "pairs": {
+     "excludedPairs": 40739030,
+     "blockedOrConePairs": 5776320,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 1735
+    },
+    "areaM2": {
+     "shielded": 2.229225837380398
+    },
+    "totalM2": 2.229225837380398
+   },
+   "native-16786391-draw-0": {
+    "chips": 60,
+    "pairs": {
+     "excludedPairs": 1357876,
+     "blockedOrConePairs": 250724,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 60
+    },
+    "areaM2": {
+     "shielded": 0.043211228163923955
+    },
+    "totalM2": 0.043211228163923955
+   },
+   "native-45382113-draw-0": {
+    "chips": 3702,
+    "pairs": {
+     "excludedPairs": 86348230,
+     "blockedOrConePairs": 12902390,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 3702
+    },
+    "areaM2": {
+     "shielded": 12.939724369072271
+    },
+    "totalM2": 12.939724369072271
+   },
+   "native-59906319-draw-0": {
+    "chips": 5592,
+    "pairs": {
+     "excludedPairs": 130994707,
+     "blockedOrConePairs": 18926813,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 5592
+    },
+    "areaM2": {
+     "shielded": 10.59740744167374
+    },
+    "totalM2": 10.59740744167374
+   },
+   "native-6534516-draw-0": {
+    "chips": 2312,
+    "pairs": {
+     "excludedPairs": 57083869,
+     "blockedOrConePairs": 4900851,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 2312
+    },
+    "areaM2": {
+     "shielded": 4.371187987231126
+    },
+    "totalM2": 4.371187987231126
+   },
+   "native-7014263-draw-0": {
+    "chips": 284,
+    "pairs": {
+     "excludedPairs": 6869806,
+     "blockedOrConePairs": 744234,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 284
+    },
+    "areaM2": {
+     "shielded": 0.15891784549764634
+    },
+    "totalM2": 0.15891784549764634
+   },
+   "native-7069969-draw-0": {
+    "chips": 2449,
+    "pairs": {
+     "excludedPairs": 59541572,
+     "blockedOrConePairs": 6116118,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 2449
+    },
+    "areaM2": {
+     "shielded": 3.5116841171873046
+    },
+    "totalM2": 3.5116841171873046
+   }
+  },
+  "witnesses": []
+ },
+ "camera014": {
+  "radiusM": 0.14,
+  "groundedSegments": 26810,
+  "groups": [
+   {
+    "group": "refined",
+    "domains": 512,
+    "splits": 192092,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 192092 segments 27057 narrow 1990356 full 91 hits 0"
+   }
+  ],
+  "splits": 192092,
+  "total": {
+   "chips": 512,
+   "pairs": {
+    "excludedPairs": 11734316,
+    "blockedOrConePairs": 1992373,
+    "openPairs": 31,
+    "axisCandidates": 0
+   },
+   "counts": {
+    "shielded": 488,
+    "pending": 24
+   },
+   "areaM2": {
+    "shielded": 0.002593395419653198,
+    "pending": 0.00012754403703212414
+   },
+   "totalM2": 0.0027209394566853223
+  },
+  "sources": {
+   "native-14921335-draw-0": {
+    "chips": 512,
+    "pairs": {
+     "excludedPairs": 11734316,
+     "blockedOrConePairs": 1992373,
+     "openPairs": 31,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 488,
+     "pending": 24
+    },
+    "areaM2": {
+     "shielded": 0.002593395419653198,
+     "pending": 0.00012754403703212414
+    },
+    "totalM2": 0.0027209394566853223
+   }
+  },
+  "witnesses": [],
+  "parents": [
+   {
+    "chip": 3546,
+    "areaM2": 0.0006802348641713288,
+    "children": 128,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   },
+   {
+    "chip": 3728,
+    "areaM2": 0.0006802348641713288,
+    "children": 128,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   },
+   {
+    "chip": 3769,
+    "areaM2": 0.0006802348641713288,
+    "children": 128,
+    "openPairs": 31,
+    "axisCandidates": 0,
+    "crossings": 0
+   },
+   {
+    "chip": 4092,
+    "areaM2": 0.0006802348641713288,
+    "children": 128,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   }
+  ],
+  "previousOpenPairs": 5,
+  "examples": [
+   [
+    324,
+    153,
+    14,
+    true,
+    5.121400833129883,
+    -0.821617603302002,
+    -0.25825148820877075,
+    [
+     4.432271957397461,
+     3.2009406089782715,
+     100.93656921386719
+    ],
+    [
+     4.500242710113525,
+     1.878331184387207,
+     105.88377380371094
+    ],
+    "exchange-node-17926112288211943-62"
+   ],
+   [
+    325,
+    153,
+    14,
+    true,
+    5.119512557983398,
+    -0.7768349647521973,
+    -0.2583467364311218,
+    [
+     4.432271957397461,
+     3.2009406089782715,
+     100.93656921386719
+    ],
+    [
+     4.49896764755249,
+     1.878331184387207,
+     105.8818359375
+    ],
+    "exchange-node-17926112288211943-62"
+   ],
+   [
+    337,
+    153,
+    14,
+    true,
+    5.130250930786133,
+    -0.791938304901123,
+    -0.2578060030937195,
+    [
+     4.432271957397461,
+     3.2009406089782715,
+     100.93656921386719
+    ],
+    [
+     4.49896764755249,
+     1.878331184387207,
+     105.89295196533203
+    ],
+    "exchange-node-17926112288211943-62"
+   ]
+  ],
+  "conservativeMisses": 7
+ },
+ "held": {
+  "source": "native-14921335-draw-0",
+  "face": 44,
+  "node": "exchange-node-17926112288211924-58",
+  "parent": 3769,
+  "route": 153,
+  "routeId": "native-105597329-draw-0-boundary@3528",
+  "walk": [
+   [
+    153,
+    13,
+    [
+     4.365645885467529,
+     2.1113452911376953,
+     100.90213012695312
+    ],
+    true
+   ],
+   [
+    153,
+    14,
+    [
+     4.41006326675415,
+     2.1023030281066895,
+     100.92508697509766
+    ],
+    true
+   ],
+   [
+    153,
+    15,
+    [
+     4.4544806480407715,
+     2.099578380584717,
+     100.94804382324219
+    ],
+    true
+   ]
+  ],
+  "pitchRange": [
+   -15.0,
+   65.0
+  ],
+  "holdFrames": 60,
+  "settlingSteps": 18,
+  "settleLimitM": 0.06,
+  "placements": 17,
+  "accepted": 17,
+  "settled": [
+   {
+    "step": 13.0,
+    "initial": [
+     4.369012355804443,
+     2.108079433441162,
+     100.90213012695312
+    ],
+    "displacementM": 0.004690303723995648,
+    "stop": "reached"
+   },
+   {
+    "step": 13.125,
+    "initial": [
+     4.375278472900391,
+     2.107546806335449,
+     100.90499877929688
+    ],
+    "displacementM": 0.004875222591054061,
+    "stop": "reached"
+   },
+   {
+    "step": 13.25,
+    "initial": [
+     4.381758689880371,
+     2.1068649291992188,
+     100.90786743164062
+    ],
+    "displacementM": 0.0054785049604662815,
+    "stop": "reached"
+   },
+   {
+    "step": 13.375,
+    "initial": [
+     4.388242721557617,
+     2.106048107147217,
+     100.91073608398438
+    ],
+    "displacementM": 0.006238841018469089,
+    "stop": "reached"
+   },
+   {
+    "step": 13.5,
+    "initial": [
+     4.39472770690918,
+     2.1050968170166016,
+     100.91360473632812
+    ],
+    "displacementM": 0.007086863865503343,
+    "stop": "reached"
+   },
+   {
+    "step": 13.625,
+    "initial": [
+     4.40120267868042,
+     2.104010581970215,
+     100.9164810180664
+    ],
+    "displacementM": 0.007975458926870018,
+    "stop": "reached"
+   },
+   {
+    "step": 13.75,
+    "initial": [
+     4.407662391662598,
+     2.102789878845215,
+     100.91934967041016
+    ],
+    "displacementM": 0.008882158061831999,
+    "stop": "reached"
+   },
+   {
+    "step": 13.875,
+    "initial": [
+     4.414100646972656,
+     2.101435661315918,
+     100.9222183227539
+    ],
+    "displacementM": 0.00979554251238328,
+    "stop": "reached"
+   },
+   {
+    "step": 14.0,
+    "initial": [
+     4.42050838470459,
+     2.0999503135681152,
+     100.92508697509766
+    ],
+    "displacementM": 0.010706808800880447,
+    "stop": "reached"
+   },
+   {
+    "step": 14.125,
+    "initial": [
+     4.42668342590332,
+     2.098385810852051,
+     100.9279556274414
+    ],
+    "displacementM": 0.011631460191348001,
+    "stop": "reached"
+   },
+   {
+    "step": 14.25,
+    "initial": [
+     4.432788848876953,
+     2.096710205078125,
+     100.93082427978516
+    ],
+    "displacementM": 0.012616778571259445,
+    "stop": "reached"
+   },
+   {
+    "step": 14.375,
+    "initial": [
+     4.438871383666992,
+     2.094910144805908,
+     100.9336929321289
+    ],
+    "displacementM": 0.013720574542555961,
+    "stop": "reached"
+   },
+   {
+    "step": 14.5,
+    "initial": [
+     4.445170879364014,
+     2.0929064750671387,
+     100.93656921386719
+    ],
+    "displacementM": 0.015196414971951738,
+    "stop": "reached"
+   },
+   {
+    "step": 14.625,
+    "initial": [
+     4.451453685760498,
+     2.090763568878174,
+     100.93943786621094
+    ],
+    "displacementM": 0.016808381519774825,
+    "stop": "reached"
+   },
+   {
+    "step": 14.75,
+    "initial": [
+     4.457718849182129,
+     2.0884809494018555,
+     100.94230651855469
+    ],
+    "displacementM": 0.018559015453238008,
+    "stop": "reached"
+   },
+   {
+    "step": 14.875,
+    "initial": [
+     4.463965892791748,
+     2.086055278778076,
+     100.94517517089844
+    ],
+    "displacementM": 0.020453016931292627,
+    "stop": "reached"
+   },
+   {
+    "step": 15.0,
+    "initial": [
+     4.470192909240723,
+     2.0834860801696777,
+     100.94804382324219
+    ],
+    "displacementM": 0.022490826678078273,
+    "stop": "reached"
+   }
+  ],
+  "attempts": {
+   "recorded": {
+    "0.14": 65,
+    "0.2": 65
+   },
+   "interpolated": {
+    "0.14": 336,
+    "0.2": 336
+   },
+   "settled": {
+    "0.14": 638,
+    "0.2": 638
+   }
+  },
+  "crossings": {
+   "recorded": {
+    "0.14": 0,
+    "0.2": 0
+   },
+   "interpolated": {
+    "0.14": 12,
+    "0.2": 0
+   },
+   "settled": {
+    "0.14": 10,
+    "0.2": 0
+   }
+  },
+  "rawCrosses": 22,
+  "confirmed": 22,
+  "childrenWithWitness": [
+   345,
+   346,
+   353,
+   357,
+   358,
+   361,
+   366
+  ],
+  "childrenWithoutWitness": [
+   324,
+   325,
+   337,
+   340,
+   341,
+   342,
+   343,
+   344,
+   347,
+   350,
+   352,
+   356,
+   359,
+   360,
+   367,
+   378,
+   379
+  ],
+  "examples": {
+   "recorded": [],
+   "interpolated": [
+    {
+     "id": "458",
+     "mode": "step",
+     "step": 14.125,
+     "child": 353,
+     "sample": 0,
+     "foot": [
+      4.415615439414978,
+      2.101962447166443,
+      100.92795658111572
+     ],
+     "target": [
+      4.49896764755249,
+      1.878331184387207,
+      105.87071990966797
+     ],
+     "normal": [
+      -8.742277603113862e-08,
+      -0.9999999999999923,
+      8.742280123490552e-08
+     ],
+     "radius": 0.14,
+     "pitch": -14.994341555837961,
+     "lens": [
+      4.54546594619751,
+      1.1399414539337158,
+      108.6280517578125
+     ],
+     "firstM": 8.0024995803833,
+     "pastM": 2.8548660278320312,
+     "local": [
+      [
+       "",
+       1.0
+      ],
+      [
+       "",
+       1.0
+      ]
+     ],
+     "barycentric": [
+      0.07550769591924489,
+      0.6885708557746193,
+      0.2359214483061358
+     ],
+     "hit": [
+      4.498967735766083,
+      1.8783312256265645,
+      105.87072215826238
+     ],
+     "hitBody": ""
+    }
+   ],
+   "settled": [
+    {
+     "id": "1344",
+     "mode": "settled",
+     "step": 13.875,
+     "child": 366,
+     "sample": 0,
+     "foot": [
+      4.414100646972656,
+      2.101435661315918,
+      100.9222183227539
+     ],
+     "target": [
+      4.498967170715332,
+      1.878331184387207,
+      105.86886596679688
+     ],
+     "normal": [
+      -8.742277603113862e-08,
+      -0.9999999999999923,
+      8.742280123490552e-08
+     ],
+     "radius": 0.14,
+     "pitch": -14.977330000628449,
+     "lens": [
+      4.5462164878845215,
+      1.1416943073272705,
+      108.62290954589844
+     ],
+     "firstM": 8.0024995803833,
+     "pastM": 2.8512492179870605,
+     "local": [
+      [
+       "",
+       1.0
+      ],
+      [
+       "",
+       1.0
+      ]
+     ],
+     "barycentric": [
+      0.0755074128793245,
+      0.6879542580753442,
+      0.23653832904533137
+     ],
+     "hit": [
+      4.49896715451654,
+      1.8783312254645113,
+      105.86886790899156
+     ],
+     "hitBody": ""
+    }
+   ]
+  },
+  "scope": "按原轨迹相邻位置的八等分插值和静置落脚结果分别查询。只计镜臂线段换侧且交点位于第 44 面内部的样本。一个交点只证实该次贯穿。",
+  "deduplication": "按探针读取的单精度脚点、目标与半径去重。",
+  "uniqueTests": {
+   "recorded": {
+    "0.14": 53,
+    "0.2": 53
+   },
+   "interpolated": {
+    "0.14": 268,
+    "0.2": 268
+   },
+   "settled": {
+    "0.14": 485,
+    "0.2": 485
+   }
+  },
+  "uniqueThrough": {
+   "recorded": {
+    "0.14": 0,
+    "0.2": 0
+   },
+   "interpolated": {
+    "0.14": 8,
+    "0.2": 0
+   },
+   "settled": {
+    "0.14": 8,
+    "0.2": 0
+   }
+  },
+  "uniqueCount": 1612,
+  "uniqueThroughCount": 16,
+  "verifiedStep": {
+   "start": [
+    4.41006326675415,
+    2.1023030281066895,
+    100.92508697509766
+   ],
+   "initial": [
+    4.42050838470459,
+    2.0999503135681152,
+    100.92508697509766
+   ],
+   "settleM": 0.010706808800880447,
+   "stepsAfterSettling": 0,
+   "goal": [
+    4.41006326675415,
+    2.1023030281066895,
+    100.92508697509766
+   ],
+   "narrow": {
+    "id": "1394",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 346,
+    "sample": 0,
+    "foot": [
+     4.42050838470459,
+     2.0999503135681152,
+     100.92508697509766
+    ],
+    "target": [
+     4.497692108154297,
+     1.878331184387207,
+     105.88360595703125
+    ],
+    "normal": [
+     -8.742277603113862e-08,
+     -0.9999999999999923,
+     8.742280123490552e-08
+    ],
+    "radius": 0.14,
+    "pitch": -14.927420723123646,
+    "lens": [
+     4.540407180786133,
+     1.1469221115112305,
+     108.62774658203125
+    ],
+    "firstM": 8.0024995803833,
+    "pastM": 2.8402628898620605,
+    "local": [
+     [
+      "",
+      1.0
+     ],
+     [
+      "",
+      1.0
+     ]
+    ],
+    "barycentric": [
+     0.07488609561814319,
+     0.6928555627293925,
+     0.2322583416524643
+    ],
+    "hit": [
+     4.497692194072328,
+     1.8783312268645262,
+     105.8836072451578
+    ],
+    "hitBody": ""
+   },
+   "wide": {
+    "cross": false,
+    "firstM": 1.5446243286132812,
+    "hit": "exchange-node-17926112288211943-62",
+    "id": "1395",
+    "lens": [
+     4.443286895751953,
+     2.8099145889282227,
+     102.38844299316406
+    ],
+    "local": [
+     [
+      "",
+      1.0
+     ],
+     [
+      "",
+      1.0
+     ]
+    ],
+    "pastM": -3.6175918579101562
+   }
+  },
+  "distinctWitnesses": [
+   {
+    "id": "458",
+    "mode": "step",
+    "step": 14.125,
+    "child": 353,
+    "pastM": 2.8548660278320312
+   },
+   {
+    "id": "460",
+    "mode": "step",
+    "step": 14.125,
+    "child": 353,
+    "pastM": 2.854857921600342
+   },
+   {
+    "id": "472",
+    "mode": "step",
+    "step": 14.125,
+    "child": 366,
+    "pastM": 2.856651782989502
+   },
+   {
+    "id": "474",
+    "mode": "step",
+    "step": 14.125,
+    "child": 366,
+    "pastM": 2.8566441535949707
+   },
+   {
+    "id": "518",
+    "mode": "step",
+    "step": 14.25,
+    "child": 346,
+    "pastM": 2.8453826904296875
+   },
+   {
+    "id": "528",
+    "mode": "step",
+    "step": 14.25,
+    "child": 357,
+    "pastM": 2.8507461547851562
+   },
+   {
+    "id": "530",
+    "mode": "step",
+    "step": 14.25,
+    "child": 357,
+    "pastM": 2.8507542610168457
+   },
+   {
+    "id": "532",
+    "mode": "step",
+    "step": 14.25,
+    "child": 358,
+    "pastM": 2.856119155883789
+   },
+   {
+    "id": "1344",
+    "mode": "settled",
+    "step": 13.875,
+    "child": 366,
+    "pastM": 2.8512492179870605
+   },
+   {
+    "id": "1394",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 346,
+    "pastM": 2.8402628898620605
+   },
+   {
+    "id": "1404",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 357,
+    "pastM": 2.84562349319458
+   },
+   {
+    "id": "1406",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 357,
+    "pastM": 2.8456320762634277
+   },
+   {
+    "id": "1408",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 358,
+    "pastM": 2.8510022163391113
+   },
+   {
+    "id": "1416",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 361,
+    "pastM": 2.8563661575317383
+   },
+   {
+    "id": "1418",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 361,
+    "pastM": 2.8563661575317383
+   },
+   {
+    "id": "1442",
+    "mode": "settled",
+    "step": 14.0,
+    "child": 345,
+    "pastM": 2.8348946571350098
+   }
+  ]
+ },
+ "geometry": {
+  "first11": {
+   "beforeM2": 138.35603078,
+   "addedCoverageM2": 24.151472710106205,
+   "afterM2": 114.20455807051931,
+   "disconnectedM2": 51.31388416562552,
+   "barrierM2": 22.67868940636674,
+   "pendingM2": 40.21198449852706,
+   "testedIntersectionM2": 34.43223864148516,
+   "outsideChipSetM2": 5.779745277294726,
+   "clippingResidualM2": 5.797471833574042e-07
+  },
+  "all27": {
+   "beforeM2": 167.91634895800001,
+   "addedCoverageM2": 43.73300231058768,
+   "afterM2": 124.18334664894348,
+   "disconnectedM2": 51.31388416562552,
+   "barrierM2": 31.29255167524952,
+   "pendingM2": 41.57691080806844,
+   "testedIntersectionM2": 34.71935993607353,
+   "outsideChipSetM2": 6.857548705546887,
+   "clippingResidualM2": 2.166448018332776e-06
+  },
+  "limitM": 0.12,
+  "boundary": {
+   "boxZ": [
+    33.8,
+    43.55
+   ],
+   "meshes": 108,
+   "triangles": 51175,
+   "gridCount": 2010,
+   "gridMaxZ": 118.0,
+   "gapZ": [
+    121.49614088362458,
+    157.60399396977127
+   ],
+   "maxWorldY": 43.292606353759766,
+   "supportZ": [
+    42.0,
+    166.5
+   ],
+   "gridEdges": [
+    [
+     117.5,
+     [
+      [
+       -6.0,
+       6.0
+      ]
+     ],
+     [
+      [
+       -6.0,
+       6.0
+      ]
+     ]
+    ],
+    [
+     118.0,
+     [
+      [
+       -6.0,
+       6.0
+      ]
+     ],
+     [
+      [
+       -6.0,
+       6.0
+      ]
+     ]
+    ],
+    [
+     118.5,
+     [
+      [
+       -8.0,
+       6.5
+      ]
+     ],
+     []
+    ],
+    [
+     119.0,
+     [],
+     []
+    ],
+    [
+     160.0,
+     [],
+     []
+    ],
+    [
+     160.5,
+     [
+      [
+       -10.5,
+       -8.0
+      ]
+     ],
+     []
+    ],
+    [
+     161.0,
+     [
+      [
+       -10.5,
+       -8.0
+      ]
+     ],
+     []
+    ]
+   ],
+   "maxNearY": 43.292606353759766,
+   "freeFallTimeS": 3.138444254635528,
+   "speed": 3.0,
+   "limitZ": 140.11397325702816
+  },
+  "draws": [
+   {
+    "source": "native-17018301-draw-0",
+    "node": "exchange-node-17926112288212378-155",
+    "beforeM2": 22.59128433,
+    "afterM2": 22.591284330288058,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     162.10284511352864,
+     165.73790907954043
+    ],
+    "residualFaces": [
+     4,
+     5,
+     14,
+     15
+    ],
+    "integrationM2": 22.591284319014164,
+    "disconnectedM2": 22.591284330288058,
+    "barrierM2": 0.0,
+    "pendingM2": 0.0,
+    "gapM": 21.98887185650048,
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 0.0
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "node": "exchange-node-17926112288212107-102",
+    "beforeM2": 19.231137475,
+    "afterM2": 18.328250617634428,
+    "addedCoverageM2": 0.9028868573655728,
+    "sourceZ": [
+     118.00003029053815,
+     121.49609486884064
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "integrationM2": 18.328250562455604,
+    "disconnectedM2": 0.0,
+    "barrierM2": 3.7661396181550804,
+    "pendingM2": 14.562110999479348,
+    "certificates": 1343,
+    "maxBarrierDistanceM": 0.11999548265562786,
+    "openFaces": [
+     14,
+     16,
+     18,
+     19,
+     26,
+     27,
+     28,
+     45
+    ],
+    "testedIntersectionM2": 12.939724369072323,
+    "outsideChipSetM2": 1.6223865752281994,
+    "clippingResidualM2": 5.517882550876152e-08
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "node": "exchange-node-17926112288211933-60",
+    "beforeM2": 17.267318868,
+    "afterM2": 12.014047909044741,
+    "addedCoverageM2": 5.253270958955259,
+    "sourceZ": [
+     118.00003029053755,
+     121.49610403760259
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     27,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "integrationM2": 12.014047774332386,
+    "disconnectedM2": 0.0,
+    "barrierM2": 3.7555596106710105,
+    "pendingM2": 8.25848829837373,
+    "certificates": 1224,
+    "maxBarrierDistanceM": 0.11988154762357739,
+    "openFaces": [
+     3,
+     14,
+     27,
+     28,
+     45,
+     47
+    ],
+    "testedIntersectionM2": 7.571843685782738,
+    "outsideChipSetM2": 0.6866444778785957,
+    "clippingResidualM2": 1.347123975703468e-07
+   },
+   {
+    "source": "native-17018301-draw-1",
+    "node": "exchange-node-17926112288212383-156",
+    "beforeM2": 16.32287311,
+    "afterM2": 16.322873110369322,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     161.07037215404821,
+     166.7703813740056
+    ],
+    "residualFaces": [
+     4,
+     5,
+     10,
+     11,
+     18,
+     19,
+     24,
+     25,
+     30,
+     31,
+     36,
+     37,
+     42,
+     43,
+     48,
+     49
+    ],
+    "integrationM2": 16.32287310305484,
+    "disconnectedM2": 16.322873110369322,
+    "barrierM2": 0.0,
+    "pendingM2": 0.0,
+    "gapM": 20.95639889702005,
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 0.0
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "node": "exchange-node-17926112288212183-112",
+    "beforeM2": 14.763838951,
+    "afterM2": 10.463525856444079,
+    "addedCoverageM2": 4.300313094555921,
+    "sourceZ": [
+     94.63056448831321,
+     97.74003585296627
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     27,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "integrationM2": 10.46352576588705,
+    "disconnectedM2": 0.0,
+    "barrierM2": 5.047644695667898,
+    "pendingM2": 5.4158811607761805,
+    "certificates": 1799,
+    "maxBarrierDistanceM": 0.11999019923318056,
+    "openFaces": [
+     3,
+     10,
+     16,
+     17,
+     27,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     43,
+     47
+    ],
+    "testedIntersectionM2": 4.35012705781311,
+    "outsideChipSetM2": 1.0657540124060705,
+    "clippingResidualM2": 9.055699967674968e-08
+   },
+   {
+    "source": "native-90618510-draw-1",
+    "node": "exchange-node-17926112288212365-153",
+    "beforeM2": 12.399726725,
+    "afterM2": 12.39972672496814,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     161.07037215404821,
+     166.7703813740056
+    ],
+    "residualFaces": [
+     4,
+     5,
+     10,
+     11,
+     18,
+     19,
+     24,
+     25,
+     30,
+     31,
+     36,
+     37,
+     42,
+     43,
+     48,
+     49
+    ],
+    "integrationM2": 12.399726687866286,
+    "disconnectedM2": 12.39972672496814,
+    "barrierM2": 0.0,
+    "pendingM2": 0.0,
+    "gapM": 20.95639889702005,
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 0.0
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "node": "exchange-node-17926112288211821-36",
+    "beforeM2": 8.681773541,
+    "afterM2": 6.9477228333862,
+    "addedCoverageM2": 1.7340507076138003,
+    "sourceZ": [
+     118.00003044206245,
+     121.49610427601996
+    ],
+    "residualFaces": [
+     0,
+     1,
+     16,
+     17,
+     18,
+     24,
+     25,
+     26,
+     27,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "integrationM2": 6.947722851795857,
+    "disconnectedM2": 0.0,
+    "barrierM2": 2.2560824346841613,
+    "pendingM2": 4.691640398702038,
+    "certificates": 772,
+    "maxBarrierDistanceM": 0.11997647323269388,
+    "openFaces": [
+     32,
+     36,
+     39,
+     51,
+     66,
+     67,
+     69,
+     70,
+     71
+    ],
+    "testedIntersectionM2": 4.15552861489401,
+    "outsideChipSetM2": 0.5361118022176962,
+    "clippingResidualM2": -1.840966790123133e-08
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "node": "exchange-node-17926112288212200-116",
+    "beforeM2": 8.481737196,
+    "afterM2": 6.60715383451843,
+    "addedCoverageM2": 1.8745833614815695,
+    "sourceZ": [
+     118.00004570086618,
+     121.49611012762995
+    ],
+    "residualFaces": [
+     0,
+     1,
+     6,
+     7,
+     15,
+     16,
+     17,
+     18,
+     24,
+     25,
+     26,
+     27,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71
+    ],
+    "integrationM2": 6.607153806842084,
+    "disconnectedM2": 0.0,
+    "barrierM2": 2.296516645842332,
+    "pendingM2": 4.310637188676098,
+    "certificates": 1168,
+    "maxBarrierDistanceM": 0.11964953739665943,
+    "openFaces": [
+     35,
+     46,
+     47,
+     50,
+     55,
+     56,
+     57,
+     59,
+     60,
+     61,
+     68
+    ],
+    "testedIntersectionM2": 3.3869730759803156,
+    "outsideChipSetM2": 0.9236640850194231,
+    "clippingResidualM2": 2.767635898237586e-08
+   },
+   {
+    "source": "native-14921335-draw-0",
+    "node": "exchange-node-17926112288211924-58",
+    "beforeM2": 7.693335459,
+    "afterM2": 4.858202253081728,
+    "addedCoverageM2": 2.8351332059182717,
+    "sourceZ": [
+     103.80003245566232,
+     106.80726076395136
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "integrationM2": 4.858202074191088,
+    "disconnectedM2": 0.0,
+    "barrierM2": 2.123012473119804,
+    "pendingM2": 2.7351897799619245,
+    "certificates": 796,
+    "maxBarrierDistanceM": 0.11997387449830113,
+    "openFaces": [
+     29,
+     44,
+     46
+    ],
+    "testedIntersectionM2": 2.028041837942657,
+    "outsideChipSetM2": 0.707147763128624,
+    "clippingResidualM2": 1.788906434097015e-07
+   },
+   {
+    "source": "native-109497715-draw-0",
+    "node": "exchange-node-17926112288212174-110",
+    "beforeM2": 5.655205329,
+    "afterM2": 1.0754145489998237,
+    "addedCoverageM2": 4.5797907800001765,
+    "sourceZ": [
+     98.8386180771804,
+     101.94808944183346
+    ],
+    "residualFaces": [
+     4,
+     5,
+     11,
+     12,
+     14,
+     15,
+     42,
+     43,
+     44,
+     45
+    ],
+    "integrationM2": 1.0754144923203552,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.9477862454452349,
+    "pendingM2": 0.12762830355458876,
+    "certificates": 297,
+    "maxBarrierDistanceM": 0.11993919473841945,
+    "openFaces": [
+     14,
+     15
+    ],
+    "testedIntersectionM2": 0.0,
+    "outsideChipSetM2": 0.1276282468751185,
+    "clippingResidualM2": 5.667947025611575e-08
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "node": "exchange-node-17926112288211889-50",
+    "beforeM2": 5.267799796,
+    "afterM2": 2.596356051784369,
+    "addedCoverageM2": 2.6714437442156314,
+    "sourceZ": [
+     84.7072772504932,
+     86.71065259926642
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10,
+     11,
+     13,
+     15,
+     16,
+     17,
+     20,
+     21,
+     23,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     74,
+     75,
+     77,
+     78,
+     79
+    ],
+    "integrationM2": 2.596355997322224,
+    "disconnectedM2": 0.0,
+    "barrierM2": 2.4859476827812146,
+    "pendingM2": 0.11040836900315432,
+    "certificates": 654,
+    "maxBarrierDistanceM": 0.11998674840016776,
+    "openFaces": [
+     2,
+     6,
+     8,
+     10,
+     11,
+     16,
+     25,
+     26
+    ],
+    "testedIntersectionM2": 0.0,
+    "outsideChipSetM2": 0.11040831454099846,
+    "clippingResidualM2": 5.446215585458436e-08
+   },
+   {
+    "source": "native-120662563-draw-0",
+    "node": "exchange-node-17926112288212409-161",
+    "beforeM2": 4.468203992,
+    "afterM2": 0.018933312779438438,
+    "addedCoverageM2": 4.449270679220562,
+    "sourceZ": [
+     108.82451188910463,
+     118.01759004472167
+    ],
+    "residualFaces": [
+     282,
+     283,
+     412,
+     413,
+     469,
+     470,
+     471,
+     472,
+     475,
+     476,
+     478,
+     479,
+     482
+    ],
+    "integrationM2": 0.01893312948318834,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.01893312948318834,
+    "pendingM2": 1.8329625009819162e-07,
+    "certificates": 145,
+    "maxBarrierDistanceM": 0.03772971033975811,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 1.8329625009819162e-07
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "node": "exchange-node-17926112288211906-54",
+    "beforeM2": 4.273404828,
+    "afterM2": 4.18987531122837,
+    "addedCoverageM2": 0.08352951677163034,
+    "sourceZ": [
+     81.7000263521467,
+     84.70725466043574
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     28,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     46
+    ],
+    "integrationM2": 4.189875225014469,
+    "disconnectedM2": 0.0,
+    "barrierM2": 3.9566393575648937,
+    "pendingM2": 0.23323595366347627,
+    "certificates": 798,
+    "maxBarrierDistanceM": 0.11999439026412446,
+    "openFaces": [
+     1,
+     2,
+     15,
+     16,
+     18,
+     19,
+     24,
+     32,
+     33,
+     46
+    ],
+    "testedIntersectionM2": 0.0,
+    "outsideChipSetM2": 0.23323586744958563,
+    "clippingResidualM2": 8.621389063767637e-08
+   },
+   {
+    "source": "native-123509580-draw-0",
+    "node": "exchange-node-17926112288212099-100",
+    "beforeM2": 4.21773974,
+    "afterM2": 3.2874742315900107,
+    "addedCoverageM2": 0.9302655084099891,
+    "sourceZ": [
+     90.29056815042259,
+     93.40003951507565
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     46,
+     47
+    ],
+    "integrationM2": 3.2874740489748677,
+    "disconnectedM2": 0.0,
+    "barrierM2": 2.420640733054022,
+    "pendingM2": 0.8668334985359887,
+    "certificates": 829,
+    "maxBarrierDistanceM": 0.1190245037813372,
+    "openFaces": [
+     15,
+     28,
+     29
+    ],
+    "testedIntersectionM2": 0.2538920735155064,
+    "outsideChipSetM2": 0.6129412424053455,
+    "clippingResidualM2": 1.8261513679007635e-07
+   },
+   {
+    "source": "native-23332530-draw-1",
+    "node": "exchange-node-17926112288212237-126",
+    "beforeM2": 4.069339522,
+    "afterM2": 6.064415138951063e-07,
+    "addedCoverageM2": 4.069338915558486,
+    "sourceZ": [
+     75.80047363186264,
+     81.8128235365247
+    ],
+    "residualFaces": [
+     4,
+     5
+    ],
+    "integrationM2": 5.409802370582998e-07,
+    "disconnectedM2": 0.0,
+    "barrierM2": 5.409802370582998e-07,
+    "pendingM2": 6.546127683680648e-08,
+    "certificates": 25,
+    "maxBarrierDistanceM": 0.00039723708207270474,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 6.546127683680648e-08
+   },
+   {
+    "source": "native-127563572-draw-0",
+    "node": "exchange-node-17926112288211916-56",
+    "beforeM2": 4.002603718,
+    "afterM2": 0.5750951026379809,
+    "addedCoverageM2": 3.4275086153620187,
+    "sourceZ": [
+     76.7000263521467,
+     79.70725466043574
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     28,
+     29,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47
+    ],
+    "integrationM2": 0.5750948733571802,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.5750948733571802,
+    "pendingM2": 2.292808006787439e-07,
+    "certificates": 366,
+    "maxBarrierDistanceM": 0.11001381385952742,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 2.292808006787439e-07
+   },
+   {
+    "source": "native-92383796-draw-1",
+    "node": "exchange-node-17926112288212327-144",
+    "beforeM2": 2.171929761,
+    "afterM2": 3.835421154008145e-07,
+    "addedCoverageM2": 2.1719293774578845,
+    "sourceZ": [
+     69.38184296130356,
+     75.80221709171099
+    ],
+    "residualFaces": [
+     4,
+     5
+    ],
+    "integrationM2": 3.0325970471922707e-07,
+    "disconnectedM2": 0.0,
+    "barrierM2": 3.0325970471922707e-07,
+    "pendingM2": 8.028241068158744e-08,
+    "certificates": 24,
+    "maxBarrierDistanceM": 4.71100295299357e-05,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 8.028241068158744e-08
+   },
+   {
+    "source": "native-83421773-draw-1",
+    "node": "exchange-node-17926112288212251-129",
+    "beforeM2": 2.043246085,
+    "afterM2": 0.05631404371426285,
+    "addedCoverageM2": 1.986932041285737,
+    "sourceZ": [
+     81.8128170967102,
+     87.8131664571556
+    ],
+    "residualFaces": [
+     4,
+     5
+    ],
+    "integrationM2": 0.05631397736663456,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.05631397736663456,
+    "pendingM2": 6.634762829416108e-08,
+    "certificates": 45,
+    "maxBarrierDistanceM": 0.028642580929947658,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 6.634762829416108e-08
+   },
+   {
+    "source": "native-61437758-draw-1",
+    "node": "exchange-node-17926112288212315-141",
+    "beforeM2": 1.990342766,
+    "afterM2": 0.08531152386914798,
+    "addedCoverageM2": 1.905031242130852,
+    "sourceZ": [
+     102.82421541213989,
+     108.82456477258529
+    ],
+    "residualFaces": [
+     4,
+     5
+    ],
+    "integrationM2": 0.08531145790632017,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.08531145790632017,
+    "pendingM2": 6.596282781101692e-08,
+    "certificates": 52,
+    "maxBarrierDistanceM": 0.0247772579523347,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 6.596282781101692e-08
+   },
+   {
+    "source": "native-105597329-draw-0",
+    "node": "exchange-node-17926112288211899-52",
+    "beforeM2": 0.824235512,
+    "afterM2": 0.8242355116464921,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     99.32971080038888,
+     102.33693910867792
+    ],
+    "residualFaces": [
+     2,
+     3,
+     6,
+     7,
+     8,
+     9,
+     16,
+     17,
+     28,
+     29,
+     36,
+     37,
+     38,
+     39,
+     46
+    ],
+    "integrationM2": 0.8242354218325607,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.5669169749944533,
+    "pendingM2": 0.25731853665203885,
+    "certificates": 201,
+    "maxBarrierDistanceM": 0.11971814652023453,
+    "openFaces": [
+     29
+    ],
+    "testedIntersectionM2": 0.03322922107286867,
+    "outsideChipSetM2": 0.22408922576524037,
+    "clippingResidualM2": 8.981392979334757e-08
+   },
+   {
+    "source": "native-16786391-draw-0",
+    "node": "exchange-node-17926112288212443-168",
+    "beforeM2": 0.80233012,
+    "afterM2": 0.46711575520259174,
+    "addedCoverageM2": 0.3352143647974083,
+    "sourceZ": [
+     108.7931668318233,
+     112.29633676917251
+    ],
+    "residualFaces": [
+     99,
+     100,
+     101,
+     241,
+     242,
+     251,
+     253,
+     263,
+     321,
+     322,
+     323,
+     428,
+     429,
+     430,
+     431,
+     432,
+     467,
+     468,
+     469,
+     470,
+     471,
+     534,
+     535
+    ],
+    "integrationM2": 0.4671156028040362,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.4654278010297158,
+    "pendingM2": 0.0016879541728759273,
+    "certificates": 181,
+    "maxBarrierDistanceM": 0.11965493552472953,
+    "openFaces": [
+     101
+    ],
+    "testedIntersectionM2": 0.0,
+    "outsideChipSetM2": 0.0016878017743198353,
+    "clippingResidualM2": 1.5239855609200034e-07
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "node": "exchange-node-17926112288212090-98",
+    "beforeM2": 0.680851743,
+    "afterM2": 0.45834240351310385,
+    "addedCoverageM2": 0.2225093394868961,
+    "sourceZ": [
+     93.5326650134639,
+     95.53603851318464
+    ],
+    "residualFaces": [
+     0,
+     1,
+     2,
+     3,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     38,
+     39,
+     42,
+     43,
+     45,
+     48,
+     49,
+     52,
+     53,
+     55,
+     56,
+     57,
+     58,
+     59,
+     61,
+     62,
+     63,
+     64,
+     65,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77,
+     78,
+     79
+    ],
+    "integrationM2": 0.4583422724167359,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.45249298155906603,
+    "pendingM2": 0.0058494219540378145,
+    "certificates": 510,
+    "maxBarrierDistanceM": 0.11986012191648886,
+    "openFaces": [
+     2,
+     3,
+     24,
+     28,
+     30,
+     63,
+     74,
+     75,
+     78,
+     79
+    ],
+    "testedIntersectionM2": 0.0,
+    "outsideChipSetM2": 0.005849290857669341,
+    "clippingResidualM2": 1.3109636847353362e-07
+   },
+   {
+    "source": "native-61437758-draw-0",
+    "node": "exchange-node-17926112288212311-140",
+    "beforeM2": 0.015526203,
+    "afterM2": 0.015526203288739993,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     102.82421779632568,
+     108.82456203609763
+    ],
+    "residualFaces": [
+     0,
+     1,
+     8,
+     9,
+     10,
+     11,
+     18,
+     19
+    ],
+    "integrationM2": 0.015526150033905483,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.015526150033905483,
+    "pendingM2": 5.3254834509255944e-08,
+    "certificates": 28,
+    "maxBarrierDistanceM": 0.07598308603382922,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 5.3254834509255944e-08
+   },
+   {
+    "source": "native-110118303-draw-0",
+    "node": "exchange-node-17926112288212393-158",
+    "beforeM2": 0.000545148,
+    "afterM2": 0.0005451475708184716,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     50.68933868408203,
+     63.38448238372803
+    ],
+    "residualFaces": [
+     14,
+     15,
+     26,
+     27
+    ],
+    "integrationM2": 0.0005451037030550418,
+    "disconnectedM2": 0.0,
+    "barrierM2": 0.0005451037030550418,
+    "pendingM2": 4.386776342982408e-08,
+    "certificates": 14,
+    "maxBarrierDistanceM": 0.00015747492011001512,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 4.386776342982408e-08
+   },
+   {
+    "source": "native-83421773-draw-0",
+    "node": "exchange-node-17926112288212246-128",
+    "beforeM2": 9.116e-06,
+    "afterM2": 9.116453632884713e-06,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     81.812819480896,
+     87.81316372066794
+    ],
+    "residualFaces": [
+     0,
+     1,
+     8,
+     9,
+     10,
+     18,
+     19
+    ],
+    "integrationM2": 9.075329695267937e-06,
+    "disconnectedM2": 0.0,
+    "barrierM2": 9.075329695267937e-06,
+    "pendingM2": 4.11239376167766e-08,
+    "certificates": 20,
+    "maxBarrierDistanceM": 3.5534016265710056e-06,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 4.11239376167766e-08
+   },
+   {
+    "source": "native-33098056-draw-0",
+    "node": "exchange-node-17926112288212278-134",
+    "beforeM2": 9.116e-06,
+    "afterM2": 9.116453632884713e-06,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     90.82353115081787,
+     96.82387539058982
+    ],
+    "residualFaces": [
+     0,
+     1,
+     8,
+     9,
+     10,
+     18,
+     19
+    ],
+    "integrationM2": 9.075372477601182e-06,
+    "disconnectedM2": 0.0,
+    "barrierM2": 9.075372477601182e-06,
+    "pendingM2": 4.108115528353142e-08,
+    "certificates": 20,
+    "maxBarrierDistanceM": 2.09858727048734e-06,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 4.108115528353142e-08
+   },
+   {
+    "source": "native-119545585-draw-1",
+    "node": "exchange-node-17926112288212301-138",
+    "beforeM2": 8.08e-07,
+    "afterM2": 8.084922988871313e-07,
+    "addedCoverageM2": 0.0,
+    "sourceZ": [
+     96.82387208938599,
+     102.82422144983138
+    ],
+    "residualFaces": [
+     4,
+     5
+    ],
+    "integrationM2": 7.338882309382889e-07,
+    "disconnectedM2": 0.0,
+    "barrierM2": 7.338882309382889e-07,
+    "pendingM2": 7.460406794884231e-08,
+    "certificates": 26,
+    "maxBarrierDistanceM": 2.392073222635518e-07,
+    "openFaces": [],
+    "testedIntersectionM2": 0,
+    "outsideChipSetM2": 0,
+    "clippingResidualM2": 7.460406794884231e-08
+   }
+  ],
+  "scope": "单个碰撞三角形到子片三个顶点的最大距离至多 0.12 米时，该凸子片整体落在相同距离范围内。对剩余面按源三角形与镜头实测子片逐片求交。投影相交只说明被测范围，开放组合单独登记。"
+ },
+ "runtime": {
+  "program": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/ultra/Boundary.exe",
+  "sha256": "ab364cea09553dce0378966578cf2624db95a20cfab9d135ceb3b98fd6712d02",
+  "sourceDiff": {
+   "src/ecs/GameComponents.hpp": {
+    "measured": "0ac775e577048e401cd6845b414a58d9673da7911de6dc63604c1ba0a619d526",
+    "main": "b4b265c3489177f0f388037a5b96da8294085aa2a5fddf5e488d3e315ec711d0"
+   }
+  },
+  "scope": "复用封存的物理与相机探针。主干差异限于 ScreenNoise 组件字段，物理和相机源码摘要一致。",
+  "shaderCount": 1015,
+  "activeOverlap": 0
+ },
+ "delivery": {
+  "fullRegionPassed": false,
+  "forReview": true,
+  "confirmedCameraCrossing": true,
+  "blocker": "第 153 条路线第 14 步静置落脚后，半径 0.14 米的镜头贯穿第 44 面。待修复并复测，正式交接未放行。",
+  "scope": "供总控及操控复验。开放边缘、鞋面动画、镜头实测交点与未证范围分别登记。"
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4493,
+    "task": "physics292-pair",
+    "state": "succeeded",
+    "seconds": 371.312
+   },
+   {
+    "id": 4494,
+    "task": "physics292-aperture",
+    "state": "succeeded",
+    "seconds": 141.172
+   }
+  ],
+  "seconds": 512.484,
+  "maxSeconds": 600,
+  "maxBytes": 167772160,
+  "cacheFilesPerLayer": 937,
+  "cacheBytesPerLayer": 1436595321,
+  "layers": 4,
+  "reclaimedBytes": 0,
+  "peakMethod": "统计保留文件独占字节，进程临时文件未单独采样。",
+  "retainedPeakBytes": 53178899,
+  "exclusiveBytes": 53178899
+ },
+ "hashes": {
+  "repro-in.json": "207889a6668880952e27fb6008c4394b2508846ffca08294e059facf70bac1e9",
+  "prepare.py": "660b94e07019d6c3fc305db45f09f728a7c7e8221506876f25f6fdea47400b67",
+  "common.py": "8b61d458ff767712213ffbc49ae735397db367e92bd7949906c4ad5847a0119b",
+  "geometry.py": "b33d00743eba28659f83499c70be90b2509387270a05a2e555154e11833b39e7",
+  "clip.py": "3c7ede99696e77eb98b3f2445a6fb7705bbb1c334440b2ed55ac8a93fce66bf5",
+  "account.py": "d53ff3231133a427e4446e1c37cde46e6cdf410245d9c02c858c18d5301a6d52",
+  "handoff.py": "51212ba34e7b17b9aebfedfaf60dd4ad0de1bd460ba013eaf35e60818799faff",
+  "probe.py": "f9a4bb642b6e34f37ee1cea6131ac9ed252462afef455ec5fbdc6b7c9b4140df",
+  "supplement.py": "9dc49424dbb1f64a03e1fcf3c0c029cd4527147841aa8896bc462dd753327934",
+  "receipt.py": "7fa46f0c88fbc45745bfe9de9979ed6d255cc5cc84e31360cb0159bf01bf0743",
+  "boundary.json": "79fbe00919f4b80879a0feff2351781ad4edd2fb9fb3b601e2d7bb24726a00c6",
+  "account.json": "11f5ca36b270f7fbfa51214d35108a7adf258432ffe06e9d27905f5bc566b7db",
+  "triangles.json.gz": "e2d589663fd0f1c9df1c521b47f62e78daa6ea6fef844e462f9cb5b345517527",
+  "partial.json.gz": "4294650e85afb5edac14e0db9c5baebbd9304c383bf8e050ee5902d45d291164",
+  "footprint.json": "5d0f1d6bac11774ced7f67f3311a66f77c3e6537b1c2e21f94ee487d2f9a2c73",
+  "input-lock.json": "797dbd9fe508820915399a04cfa6ae838582a546d3210177dbf879fd76b97f27",
+  "handoff-lock.json": "7da08d960cd885f003ecd9bd11fc57ba8440dd419357421cb5d00f5a1cb8609e",
+  "sources.json": "64ca09de7001900ff2fdc667fc335d98beb6fde2ef82dc3442472ba20b5cca18",
+  "hold-in.json": "30f665d4d6bc5153cd611819b70c4d2fa098caf084d1cf6bc4d20d5eabd29cc2",
+  "hold.json": "c816c5b135fc2f2c65843ed8e4697236d905b08b54ed9aec90a9ef9587e0a533",
+  "held-in.json": "ad6cad573dee4122c371bf9b470d52554b8a797224765707099a93bf592573a2",
+  "held.json": "e7b1e6a06aca6183923248bf72d5ca57789fcb5ab360cd58451eea5b140c248f",
+  "cross.json": "9e95e9f5e3f649e77943f3a1a397b51879151a2fc3a123b1dd2174026f6e1a1b",
+  "part0-in.json": "76b91d28b4765d51947bb6ea8f8c63f452179bcd73fc5429631cc8e2bab7261c",
+  "part0.log": "801bb6090645a317499fb48d0a89c7d57fc06139e3d3064678468b9698f32d0b",
+  "part0.json": "3ac763aae30aa5536dc3f6da25b6b1a0206c078325694ad5c7a29413eda46a28",
+  "part1-in.json": "be2c881090e7585486cb58478ad3ea80de4afb6224667f0994ee771294e9d08f",
+  "part1.log": "3e141426d06b60cc1efc90729b88903dfc225633b48b5346601bfaf749a1bb4d",
+  "part1.json": "158a25c021331166d6f5ff5ef7a58cfdae9965bc4b466ee676c1e6814b85113f",
+  "part2-in.json": "54c283ae1843b13496aee03efddda9f3e7bb8eb9186982742156d98ef62713f2",
+  "part2.log": "1fcc27d27d8903a85fceaca8a08cd4cbfcfbfcbb013805de47a22c1247b9608a",
+  "part2.json": "4d903cf27601c7058065034e1461fc650ee1478ed0f7fef689e4a955505da66b",
+  "refined-in.json": "ddb8c74f7203086f0dfadf5937ea363e67aa189d1d3d7635cf942e9f01d17417",
+  "refined.log": "b85c894929c2c529b7153c4abd50a4386d015222e53a7a98ae4fe2173335fb31",
+  "refined.json": "e5eb0c4fadfaa7fccd56efce4c3bba7327700cb6efc121a471abe8fe419151ae"
+ }
+}
