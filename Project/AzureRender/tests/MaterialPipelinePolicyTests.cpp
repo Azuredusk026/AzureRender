@@ -40,6 +40,69 @@ int main(){
         if (earlyDepthWritingBlendMaterial(changed)) return 89;
     }
 
+    {
+        AssetMaterial cloth;
+        cloth.materialProfileVersion = 2;
+        cloth.materialClass = AssetMaterialClass::Fabric;
+        cloth.alphaMode = AssetAlphaMode::Opaque;
+        cloth.materialFeatures = MaterialFeatureNprDiffuse;
+        cloth.mainLightShadow = MaterialMainLightShadow::ObjectShadow;
+        if (!specializedLitSurface(cloth)) return 93;
+        if (!reusableFabric(cloth,1.F) || reusableFabric(cloth,.999F)) return 101;
+        auto copy = cloth;
+        copy.outlineSurface.projectSurface = true;
+        if (reusableFabric(copy,1.F)) return 102;
+        copy = cloth;
+        copy.blendDepth.present = true;
+        if (reusableFabric(copy,1.F)) return 103;
+        copy = cloth;
+        copy.coverageTexture.present = true;
+        if (reusableFabric(copy,1.F)) return 104;
+        copy = cloth;
+        copy.nprDiffuse.screenLightingNormal = true;
+        if (reusableFabric(copy,1.F)) return 105;
+        copy = cloth;
+        copy.materialFeatures |= MaterialFeatureMultiplyComposite;
+        if (reusableFabric(copy,1.F)) return 106;
+        copy = cloth;
+        copy.materialFeatures |= MaterialFeatureSceneTint;
+        if (reusableFabric(copy,1.F)) return 107;
+        copy = cloth;
+        copy.alphaMode = AssetAlphaMode::Mask;
+        if (reusableFabric(copy,1.F)) return 108;
+        copy = cloth;
+        copy.materialFeatures |= MaterialFeatureSceneRefraction;
+        if (reusableFabric(copy,1.F)) return 109;
+        copy = cloth;
+        copy.materialFeatures |= MaterialFeatureR11G11B10Output;
+        if (reusableFabric(copy,1.F)) return 110;
+
+        auto altered = cloth;
+        altered.alphaMode = AssetAlphaMode::Blend;
+        if (specializedLitSurface(altered)) return 94;
+        altered = cloth;
+        altered.materialProfileVersion = 1;
+        if (specializedLitSurface(altered)) return 95;
+        altered = cloth;
+        altered.environmentLighting.reflectionLayer = 1;
+        if (litSurfaceKey(altered) == litSurfaceKey(cloth)) return 96;
+        altered = cloth;
+        altered.mainLightShadow = MaterialMainLightShadow::Scene;
+        if (litSurfaceKey(altered) == litSurfaceKey(cloth) || specializedLitSurface(altered)) return 97;
+        AssetMaterial hair;
+        hair.materialProfileVersion = 2;
+        hair.materialClass = AssetMaterialClass::Hair;
+        hair.alphaMode = AssetAlphaMode::Mask;
+        hair.materialFeatures = MaterialFeatureHairAnisotropy | MaterialFeatureIndependentCoverage;
+        hair.coverageTexture.present = true;
+        if (!specializedLitSurface(hair)) return 98;
+        hair.coverageTexture.present = false;
+        if (specializedLitSurface(hair)) return 99;
+        hair.coverageTexture.present = true;
+        hair.materialFeatures |= MaterialFeatureMirroredCoarseUv;
+        if (specializedLitSurface(hair)) return 100;
+    }
+
     AssetMaterial glass;
     glass.materialClass=AssetMaterialClass::Generic;
     glass.alphaMode=AssetAlphaMode::Blend;

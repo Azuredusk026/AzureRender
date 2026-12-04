@@ -192,14 +192,27 @@ layout(constant_id=0) const bool azureOrdinaryOpaque=false;
 layout(constant_id=1) const uint azureFixedMaterialClass=0xffffffffU;
 layout(constant_id=2) const uint azureFixedMaterialFeatureMask=0U;
 layout(constant_id=3) const uint azureFixedMaterialFeatureValue=0U;
+#define AZURE_SCENE_LIGHTING (azureLitSurface?1.0:camera.clusterLighting.x)
+#define AZURE_NPR_LIGHTING (azureLitSurface?1.0:camera.nprLightingParameters.x)
+// The renderer selects this variant only for a lit version-two character material
+// with matching environment and shadow ownership, outside diagnostic modes.
+#if (defined(AZURE_ORDINARY_EARLY_DEPTH) && defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && !defined(AZURE_INDEPENDENT_COVERAGE)) || (!defined(AZURE_ORDINARY_EARLY_DEPTH) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && defined(AZURE_INDEPENDENT_COVERAGE))
+layout(constant_id=5) const bool azureLitSurface=false;
+layout(constant_id=6) const uint azureEnvironmentSources=0U;
+layout(constant_id=7) const uint azureObjectShadow=0U;
+#else
+const bool azureLitSurface=false;
+const uint azureEnvironmentSources=0U;
+const uint azureObjectShadow=0U;
+#endif
 #if defined(AZURE_STATIC_ISOLATION)
 layout(constant_id=4) const float azureStaticIsolation=0.0;
 #define AZURE_QA_ISOLATION azureStaticIsolation
 #else
-#define AZURE_QA_ISOLATION camera.qaParameters.x
+#define AZURE_QA_ISOLATION (azureLitSurface?0.0:camera.qaParameters.x)
 #endif
 #define AZURE_MATERIAL_CLASS (azureOrdinaryOpaque?0U:(azureFixedMaterialClass!=0xffffffffU?azureFixedMaterialClass:material.materialClass))
-#define AZURE_ALPHA_MODE (azureOrdinaryOpaque?0:material.alphaMode)
+#define AZURE_ALPHA_MODE (azureLitSurface?(azureFixedMaterialClass==3U?1:0):(azureOrdinaryOpaque?0:material.alphaMode))
 // View-owned temporal sampling and coverage remain dynamic.
 #define AZURE_MATERIAL_FEATURES azureSpecializedMaterialFeatures(azureOrdinaryOpaque,(material.materialFeatures&~azureFixedMaterialFeatureMask)|azureFixedMaterialFeatureValue)
 
@@ -826,18 +839,18 @@ float sampleShadowMap(float normalDotLight) {
     // Legacy lighting and the explicit QA key retain their cascade provider.
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5)) && camera.mainLightDirection.w<.5)return 1.0;
+    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)) && camera.mainLightDirection.w<.5)return 1.0;
     float depth=shadowReceiverDepth;
     int c=shadowReceiverCascade;
     float result=sampleCascadeShadow(c,normalDotLight,selectedShadowReceiver.currentGradient,shadowReceiverCurvature,selectedShadowReceiver.currentPosition);
 #else
-    if(camera.clusterLighting.x>.5 && camera.mainLightDirection.w<.5)return 1.0;
+    if(AZURE_SCENE_LIGHTING>.5 && camera.mainLightDirection.w<.5)return 1.0;
     float depth=shadowReceiverDepth;
     int c=shadowReceiverCascade;
     float result=sampleCascadeShadow(c,normalDotLight,selectedShadowReceiver.currentGradient,shadowReceiverCurvature,selectedShadowReceiver.currentPosition);
 #endif
 #else
-    if(camera.clusterLighting.x>.5 && camera.mainLightDirection.w<.5)return 1.0;
+    if(AZURE_SCENE_LIGHTING>.5 && camera.mainLightDirection.w<.5)return 1.0;
     float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
     int c=depth<=camera.cascadeSplits.x?0:(depth<=camera.cascadeSplits.y?1:(depth<=camera.cascadeSplits.z?2:3));
     float result=sampleCascadeShadow(c,normalDotLight,shadowReceiverGradients[c],shadowReceiverCurvature);
@@ -1030,9 +1043,9 @@ void main()
         }
     }
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool eyeNpr=eyeRadial&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&camera.nprLightingParameters.x>.5
+    bool eyeNpr=eyeRadial&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&AZURE_NPR_LIGHTING>.5
 #else
-    bool eyeNpr=eyeRadial&&camera.clusterLighting.x>.5&&camera.nprLightingParameters.x>.5
+    bool eyeNpr=eyeRadial&&AZURE_SCENE_LIGHTING>.5&&AZURE_NPR_LIGHTING>.5
 #endif
         &&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6].w>.5;
     bool multiplyComposite = materialFeatureEnabled(32768U) > 0.5;
@@ -1135,9 +1148,9 @@ void main()
         &&loadProjectedHairSurfaceProfile(material.materialPadding>>1U).secondaryColor.w>.5;
     uint projectedHairFlags=uint(materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[6].w+.5);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool projectedLighting=strandDiffuse&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&camera.nprLightingParameters.x>.5
+    bool projectedLighting=strandDiffuse&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&AZURE_NPR_LIGHTING>.5
 #else
-    bool projectedLighting=strandDiffuse&&camera.clusterLighting.x>.5&&camera.nprLightingParameters.x>.5
+    bool projectedLighting=strandDiffuse&&AZURE_SCENE_LIGHTING>.5&&AZURE_NPR_LIGHTING>.5
 #endif
         &&(projectedHairFlags&3U)!=0U;
     float projectedDiffuseScale=projectedHair
@@ -1165,11 +1178,11 @@ void main()
     float styleStrength = camera.renderingParameters.y;
     float diffuseBandThreshold = camera.renderingParameters.z;
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool sceneCharacter=(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))
+    bool sceneCharacter=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
 #else
-    bool sceneCharacter=camera.clusterLighting.x>.5
+    bool sceneCharacter=AZURE_SCENE_LIGHTING>.5
 #endif
-        && sceneCharacterSurface(AZURE_MATERIAL_CLASS,material.materialProfileVersion);
+        && sceneCharacterSurface(AZURE_MATERIAL_CLASS,(azureLitSurface?2U:material.materialProfileVersion));
     if(sceneCharacter && diffuseBandThreshold<0.0)diffuseBandThreshold=.40;
     float bandEnabled = step(0.0, diffuseBandThreshold);
     float styleMask = smoothstep(
@@ -1207,10 +1220,10 @@ void main()
     }
     if(strandDiffuse)metallic=0.0;
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    int qaEffectMode = azureOrdinaryOpaque?0:int(floor(camera.qaParameters.y + 0.5));
+    int qaEffectMode = azureOrdinaryOpaque?0:int(floor((azureLitSurface?0.0:camera.qaParameters.y) + 0.5));
     bool qaEffectDisabled = azureOrdinaryOpaque?false:camera.qaParameters.z < 0.5;
 #else
-    int qaEffectMode = int(floor(camera.qaParameters.y + 0.5));
+    int qaEffectMode = int(floor((azureLitSurface?0.0:camera.qaParameters.y) + 0.5));
     bool qaEffectDisabled = camera.qaParameters.z < 0.5;
 #endif
 #if defined(AZURE_OPAQUE_SNAPSHOT)
@@ -1222,9 +1235,9 @@ void main()
 #endif
 #endif
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool nprDiffuse=(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&materialFeatureEnabled(524288U)>.5
+    bool nprDiffuse=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&materialFeatureEnabled(524288U)>.5
 #else
-    bool nprDiffuse=camera.clusterLighting.x>.5&&materialFeatureEnabled(524288U)>.5
+    bool nprDiffuse=AZURE_SCENE_LIGHTING>.5&&materialFeatureEnabled(524288U)>.5
 #endif
         &&!(qaEffectMode==1&&qaEffectDisabled);
     if(nprDiffuse) {
@@ -1251,13 +1264,13 @@ void main()
     }
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     vec4 lightingInputs=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[21];
-    uint environmentSources=uint(lightingInputs.y+.5);
+    uint environmentSources=azureLitSurface?azureEnvironmentSources:uint(lightingInputs.y+.5);
     uint reflectionLayerPlusOne=environmentSources>>3U;
     bool globalDiffuseEnvironment=(environmentSources&1U)!=0U;
     bool globalReflectionEnvironment=(environmentSources&2U)!=0U;
     float globalEnvironmentIntensity=environmentSources!=0U&&lightingInputs.z>=0.0
         ?lightingInputs.z:camera.clusterLighting.y;
-    bool objectMainShadow=lightingInputs.w>.5;
+    bool objectMainShadow=azureLitSurface?azureObjectShadow!=0U:lightingInputs.w>.5;
     bool characterLightReceiver=sceneCharacter||nprDiffuse||objectMainShadow;
 #endif
     vec3 lightDirection = showcasePreset == 1.0
@@ -1268,15 +1281,15 @@ void main()
     bool independentNprMain=false;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if(characterLightReceiver&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))
+    if(characterLightReceiver&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
 #else
-    if(characterLightReceiver&&camera.clusterLighting.x>.5
+    if(characterLightReceiver&&AZURE_SCENE_LIGHTING>.5
 #endif
 #else
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((sceneCharacter||nprDiffuse)&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))
+    if((sceneCharacter||nprDiffuse)&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))
 #else
-    if((sceneCharacter||nprDiffuse)&&camera.clusterLighting.x>.5
+    if((sceneCharacter||nprDiffuse)&&AZURE_SCENE_LIGHTING>.5
 #endif
 #endif
         &&camera.nprLightingParameters.y>=0&&camera.nprLightingParameters.y<camera.clusterGrid.w){
@@ -1361,9 +1374,9 @@ void main()
         f0 + (1.0 - f0) * pow(1.0 - normalDotView, 5.0);
     if(strandDiffuse)fresnel=vec3(0);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    bool fittedEnvironment=(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&camera.clusterLighting.w>.5
+    bool fittedEnvironment=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&camera.clusterLighting.w>.5
 #else
-    bool fittedEnvironment=camera.clusterLighting.x>.5&&camera.clusterLighting.w>.5
+    bool fittedEnvironment=AZURE_SCENE_LIGHTING>.5&&camera.clusterLighting.w>.5
 #endif
         &&AZURE_MATERIAL_CLASS==0U;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
@@ -1517,7 +1530,7 @@ void main()
     }
     vec3 nprAmbientResponse=nprDiffuse
         ?materialNprDiffuse(baseColor,metallic,classRampRgba,nprBaseAo,nprMainShadowVisibility,nprMainShadowVisibility,shadedNormal,viewDirection):diffuseColor;
-    float characterSceneVisibility=camera.nprLightingParameters.x>.5
+    float characterSceneVisibility=AZURE_NPR_LIGHTING>.5
         ?mix(nprMainShadowVisibility,1.0,camera.nprGainFloor.z):shadowVisibility;
     vec3 localCharacterDiffuse=diffuseColor;
     bool localCharacterResponseReady=false;
@@ -1612,9 +1625,9 @@ void main()
             localCharacterDiffuse=eyeDiffuseResponse.color;localCharacterResponseReady=true;
         }
     }
-    bool attenuateEmission=camera.nprLightingParameters.x>.5&&materialFeatureEnabled(16777216U)>.5
+    bool attenuateEmission=AZURE_NPR_LIGHTING>.5&&materialFeatureEnabled(16777216U)>.5
         &&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[15].w>1.5;
-    bool characterLightComposition=(nprDiffuse||projectedLighting||eyeNpr)&&camera.nprLightingParameters.x>.5;
+    bool characterLightComposition=(nprDiffuse||projectedLighting||eyeNpr)&&AZURE_NPR_LIGHTING>.5;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     uint baseReceiverBit=characterLightReceiver?2U:1U;
 #else
@@ -1754,9 +1767,9 @@ void main()
             dot(wrapNormal,pointDirection),localResponse,characterSceneVisibility):radiance;
         if(!specularOnly) {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if(eyeRadial&&!eyeNpr&&(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))) {
+        if(eyeRadial&&!eyeNpr&&(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))) {
 #else
-        if(eyeRadial&&!eyeNpr&&camera.clusterLighting.x>.5) {
+        if(eyeRadial&&!eyeNpr&&AZURE_SCENE_LIGHTING>.5) {
 #endif
             // This host adapter is independent from the unbound native NPR globals.
             vec4 ramp=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(shadedNormal,pointDirection)*.5+.5,.5),0.0);
@@ -1811,7 +1824,7 @@ void main()
             // Color selection and incident-energy visibility are independent.
             // The native illumination expression gates its main-light term
             // with scene visibility even when color selects an indoor tint.
-            bool composedMain=camera.nprLightingParameters.x>.5&&float(lightIndex)==camera.nprLightingParameters.y;
+            bool composedMain=AZURE_NPR_LIGHTING>.5&&float(lightIndex)==camera.nprLightingParameters.y;
             if(!composedMain)clusteredDiffuse+=response*radiance;
         } else {
             vec3 contribution=diffuseColor* radiance*localDiffuseResponse*diffuseScale;
@@ -1830,7 +1843,7 @@ void main()
                 ? directSurfaceSpecular(f0, roughness, pointDiffuse, normalDotView,
                     max(dot(shadedNormal, pointHalfDirection), 0.0), max(dot(viewDirection, pointHalfDirection), 0.0))
                 : f0 * pointSpecular * pointDiffuse * mix(0.7, 0.12, roughness);
-            bool composedRamp=specularRamp&&camera.nprLightingParameters.x>.5
+            bool composedRamp=specularRamp&&AZURE_NPR_LIGHTING>.5
                 &&float(lightIndex)==camera.nprLightingParameters.y;
             if(!composedRamp)clusteredSpecular += pointResponse * radiance * light.boxParameters.z;
         }
@@ -2188,9 +2201,9 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
         outputAlpha = 0.0;
     }
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if ((azureOrdinaryOpaque?true:(camera.clusterLighting.x > .5))) {
+    if ((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING > .5))) {
 #else
-    if (camera.clusterLighting.x > .5) {
+    if (AZURE_SCENE_LIGHTING > .5) {
 #endif
         // Scene mode consumes only declared light/environment contributions.
         // Specialized native character passes are selected separately.
@@ -2276,7 +2289,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
 #endif
 #endif
     }
-    if((nprDiffuse||projectedLighting||eyeNpr)&&camera.nprLightingParameters.x>.5){
+    if((nprDiffuse||projectedLighting||eyeNpr)&&AZURE_NPR_LIGHTING>.5){
         float visibility=mix(nprMainShadowVisibility,1.0,camera.nprGainFloor.z);
         CharacterDiffuseResponse response;
         vec3 incident=camera.nprAmbientColor.rgb;
@@ -2411,9 +2424,9 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     }
     if(projectedHair&&materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[8].z>.5
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        &&((azureOrdinaryOpaque?false:(camera.clusterLighting.x<.5))||camera.mainLightDirection.w>.5)){
+        &&((azureOrdinaryOpaque?false:(AZURE_SCENE_LIGHTING<.5))||camera.mainLightDirection.w>.5)){
 #else
-        &&(camera.clusterLighting.x<.5||camera.mainLightDirection.w>.5)){
+        &&(AZURE_SCENE_LIGHTING<.5||camera.mainLightDirection.w>.5)){
 #endif
         vec2 line;projectedHairResponse(viewDirection,lightDirection,true,true,line);
         vec3 dark=ambientDiffuse*line.x;
@@ -2421,9 +2434,9 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         beautyColor+=adjusted-ambientDiffuse;ambientDiffuse=adjusted;
         if(materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[8].w>.5) {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-            vec3 mainDiffuse=(azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))?sceneMainDiffuse:directDiffuse;
+            vec3 mainDiffuse=(azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))?sceneMainDiffuse:directDiffuse;
 #else
-            vec3 mainDiffuse=camera.clusterLighting.x>.5?sceneMainDiffuse:directDiffuse;
+            vec3 mainDiffuse=AZURE_SCENE_LIGHTING>.5?sceneMainDiffuse:directDiffuse;
 #endif
             vec3 adjustedMain=characterDiffuseSaturation(mainDiffuse*line.x,line.y);
             sceneMainDiffuse=adjustedMain;
@@ -2431,7 +2444,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             directDiffuse+=difference;beautyColor+=difference;
         }
     }
-    if(projectedLighting&&(projectedHairFlags&8U)!=0U&&camera.nprLightingParameters.x>.5) {
+    if(projectedLighting&&(projectedHairFlags&8U)!=0U&&AZURE_NPR_LIGHTING>.5) {
         vec3 mainColor=ambientDiffuse+sceneMainDiffuse+mainHairPrimary+mainHairSecondary;
         float saturation=characterMainBrightnessSaturation(mainColor);
         beautyColor+=characterDiffuseSaturation(mainColor,saturation)-mainColor;
@@ -2480,10 +2493,10 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         if(sceneCharacter)blended*=material.styleParameters.z*dielectricSpecularWeight;
         if(qaEffectMode==5&&qaEffectDisabled)blended=vec3(0);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5)))blended=sceneReflectionResponse*radiance;
+        if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)))blended=sceneReflectionResponse*radiance;
 if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;}else{        beautyColor+=blended-ambientSpecular;ambientSpecular=blended;}
 #else
-        if(camera.clusterLighting.x>.5)blended=sceneReflectionResponse*radiance;
+        if(AZURE_SCENE_LIGHTING>.5)blended=sceneReflectionResponse*radiance;
 #if defined(AZURE_STATIC_ISOLATION)
         beautyColor=azureBeautyReplace(beautyColor,blended,ambientSpecular);ambientSpecular=blended;
 #else
@@ -2520,9 +2533,9 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             if(qaEffectMode==5 && qaEffectDisabled)localSpecular=vec3(0);
             vec3 blended=mix(ambientSpecular,localSpecular,weight);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-            if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))){
+            if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))){
 #else
-            if(camera.clusterLighting.x>.5){
+            if(AZURE_SCENE_LIGHTING>.5){
 #endif
                 vec3 localRadiance=textureLod(reflectionProbeTexture,direction,probeLod).rgb*camera.probeParameters.y;
                 sceneReflectionRadiance=mix(sceneReflectionRadiance,localRadiance,weight);
@@ -2541,7 +2554,7 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
         }
     }
 #endif
-#if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT)
+#if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     storeOpaqueSurface(beautyColor, sceneReflectionResponse, ambientSpecular,
         microfacetSurface && !overlayMaterial && !eyeRadial && !multiplyComposite
         && characterBlend.a == 1.0 && outputAlpha == 1.0);
@@ -2552,15 +2565,15 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
+    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
 #else
-    if(camera.clusterLighting.x>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
+    if(AZURE_SCENE_LIGHTING>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface&&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
 #endif
 #else
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface
+    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5))&&(azureOrdinaryOpaque?true:(camera.screenReflectionTrace.x>.5))&&microfacetSurface
 #else
-    if(camera.clusterLighting.x>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface
+    if(AZURE_SCENE_LIGHTING>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface
 #endif
 #endif
 #if defined(AZURE_REFRACTION_ENDPOINT)
@@ -2634,9 +2647,9 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     }
     if(eyeRadial) {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-        if((azureOrdinaryOpaque?false:(camera.clusterLighting.x<.5))) {
+        if((azureOrdinaryOpaque?false:(AZURE_SCENE_LIGHTING<.5))) {
 #else
-        if(camera.clusterLighting.x<.5) {
+        if(AZURE_SCENE_LIGHTING<.5) {
 #endif
             vec4 ramp=textureLod(AZ_TEX_STYLE_MASK,vec2(dot(shadedNormal,lightDirection)*.5+.5,.5),0.0);
             vec3 illumination=keyColor*camera.showcaseParameters.y*keyVisibility*max(dot(shadedNormal,lightDirection),0.0);
@@ -2816,6 +2829,24 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     azureWriteDisplayMask(outputColor.a);
 #endif
     outputColor=azureMaterialOutputPrecision(outputColor,materialFeatureEnabled(67108864U)>.5 || (framedEye&&qaIsolationMode==0));
+#if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT) && defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+    // The snapshot already includes the character blend, rim and radiance scale.
+    // A nonlinear colour adjustment after reflection requires the full path.
+    bool screen = microfacetSurface && !globalReflectionEnvironment && reflectionLayerPlusOne == 0U;
+    uint surface = material.materialPadding >> 1U;
+    vec4 adjustment = materialSurfaceProfiles.profiles[surface].rows[13];
+    bool linear = adjustment.w <= .5 || (all(equal(adjustment.xyz,vec3(1.0)))
+        && materialSurfaceProfiles.profiles[surface].rows[14].a == 0.0);
+    uint pixel;
+    uvec4 key;
+    if (!gl_HelperInvocation && opaqueSurfaceAddress(pixel,key)) {
+        storeOpaqueRecord(pixel, key, outputColor.rgb,
+            screen ? sceneReflectionResponse * characterBlend.a * radianceScale : vec3(0.0),
+            screen ? ambientSpecular : vec3(0.0),
+            opaqueSurfaceEnabled() && sceneCharacter && (!screen || linear)
+            && !overlayMaterial && !eyeRadial && !multiplyComposite && outputColor.a == 1.0);
+    }
+#endif
     float innerOutlineParticipation =
         (1.0 - platformMask)
         * (overlayMaterial ? 0.0 : 1.0)
@@ -2825,9 +2856,9 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             0.68,
             max(hairActive, clamp(material.matcapColor.a, 0.0, 1.0)));
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
-    if((azureOrdinaryOpaque?true:(camera.clusterLighting.x>.5)) && !sceneCharacter)innerOutlineParticipation=0.0;
+    if((azureOrdinaryOpaque?true:(AZURE_SCENE_LIGHTING>.5)) && !sceneCharacter)innerOutlineParticipation=0.0;
 #else
-    if(camera.clusterLighting.x>.5 && !sceneCharacter)innerOutlineParticipation=0.0;
+    if(AZURE_SCENE_LIGHTING>.5 && !sceneCharacter)innerOutlineParticipation=0.0;
 #endif
     vec3 innerOutlineNormal = geometricNormal;
 #if defined(AZURE_OPAQUE_SNAPSHOT)

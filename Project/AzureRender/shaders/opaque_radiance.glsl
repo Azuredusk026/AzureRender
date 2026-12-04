@@ -16,7 +16,11 @@ bool opaqueSurfaceAddress(out uint pixel, out uvec4 key) {
 }
 
 bool opaqueSurfaceEnabled() {
-    return azureOrdinaryOpaque && material.nodeOpacity == 1.0 && surfaceRadianceDrawSlot == material.textureBase
+    return (azureOrdinaryOpaque
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+        || (azureLitSurface && azureFixedMaterialClass == 4U)
+#endif
+        ) && material.nodeOpacity == 1.0 && surfaceRadianceDrawSlot == material.textureBase
         && camera.clusterLighting.x > .5 && camera.screenReflectionTrace.x > 1.5
         && int(floor(camera.qaParameters.x + .5)) == 0 && int(floor(camera.qaParameters.y + .5)) == 0
         && (material.materialPadding & AZURE_SELECTED_PADDING) == 0u;
@@ -48,7 +52,12 @@ bool writeOpaqueSurface() {
     outputColor = vec4(resolveOpaqueRecord(pixel, reflection), 1.0);
     vec3 normal = normalize(worldNormal);
     if (!gl_FrontFacing) normal = -normal;
-    outputNormal = vec4(normal * .5 + .5, 0.0);
+    float outline = 0.0;
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+    outline = (1.0 - clamp(material.showcasePlatform, 0.0, 1.0)) * material.featureParameters.x
+        * mix(1.0, 0.68, clamp(material.matcapColor.a, 0.0, 1.0));
+#endif
+    outputNormal = vec4(normal * .5 + .5, outline);
     azureWriteDisplayMask(1.0);
     return true;
 }

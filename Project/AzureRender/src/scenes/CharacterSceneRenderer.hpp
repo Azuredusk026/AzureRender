@@ -185,7 +185,17 @@ private:
         std::array<VkShaderModule,4> defaultIsolation{};
     };
     std::vector<MaterialShaderVariant> materialShaderVariants_;
-    std::vector<std::pair<VkPipeline,std::array<VkPipeline,3>>> materialLightingPipelines_;
+    struct MaterialLightingGroup {
+        VkPipeline first;
+        std::array<VkPipeline,3> second;
+        struct Variant {
+            LitSurfaceKey first;
+            VkPipeline second{};
+            VkPipeline reuse{};
+        };
+        std::vector<Variant> lit;
+    };
+    std::vector<MaterialLightingGroup> materialLightingPipelines_;
     std::vector<std::pair<VkPipeline,VkPipeline>> defaultIsolationPipelines_;
     VkRenderPass defaultIsolationRenderPass_=VK_NULL_HANDLE;
     std::string defaultIsolationFallback_;

@@ -89,6 +89,36 @@ inline bool earlyDepthWritingBlendMaterial(const AssetMaterial& material) noexce
         && (material.materialFeatures & ~allowed) == 0;
 }
 
+// Match only the shader families with a lighting or a coverage attachment variant.
+inline bool specializedLitSurface(const AssetMaterial& m) noexcept {
+    if (m.materialProfileVersion != 2 || m.unlitTextureLayers.present ||
+        (m.materialFeatures & (MaterialFeatureHairPixelIntegral | MaterialFeatureMirroredCoarseUv |
+            MaterialFeatureSceneTint | MaterialFeatureMultiplyComposite)) != 0) return false;
+    if (m.materialClass == AssetMaterialClass::Fabric)
+        return fullyCoveredClassMaterial(m, 1.F) && !m.coverageTexture.present && extendedMaterialLighting(m);
+    return m.materialClass == AssetMaterialClass::Hair && m.alphaMode == AssetAlphaMode::Mask
+        && m.coverageTexture.present && !extendedMaterialLighting(m);
+}
+struct LitSurfaceKey {
+    std::uint32_t features, environment, objectShadow;
+    bool operator==(const LitSurfaceKey& other) const noexcept {
+        return features == other.features && environment == other.environment && objectShadow == other.objectShadow;
+    }
+};
+inline LitSurfaceKey litSurfaceKey(const AssetMaterial& m) {
+    return {m.materialFeatures & 0x3fffffffU, materialEnvironmentFlags(m.environmentLighting),
+        static_cast<std::uint32_t>(m.mainLightShadow)};
+}
+
+inline bool reusableFabric(const AssetMaterial& material, float opacity) noexcept {
+    return material.materialClass == AssetMaterialClass::Fabric && opacity == 1.F
+        && specializedLitSurface(material) && !material.blendDepth.present
+        && !material.outlineSurface.projectSurface
+        && !(material.materialFeatures & (MaterialFeatureSceneRefraction | MaterialFeatureOverlay
+            | MaterialFeatureBrowOverlay | MaterialFeatureUnlitSurface | MaterialFeatureEyeRadialSurface
+            | MaterialFeatureR11G11B10Output | MaterialFeatureIndependentCoverage));
+}
+
 inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
     const bool refraction = (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction;
     const bool emissive = material.materialFeatures == (MaterialFeatureNeutralFallback | MaterialFeatureEmissiveMask)

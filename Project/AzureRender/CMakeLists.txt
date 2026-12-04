@@ -813,6 +813,10 @@ set(_opaque_radiance_defines AZURE_ORDINARY_EARLY_DEPTH=1 AZURE_PROBE_FIELD=1 AZ
     AZURE_OBJECT_SHADOW=1 AZURE_BINDLESS=1 AZURE_OPAQUE_RADIANCE=1)
 compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines} OUTPUT_NAME opaque_radiance.frag)
 compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines} AZURE_OPAQUE_SNAPSHOT=1 OUTPUT_NAME opaque_radiance_snapshot.frag)
+compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines}
+    AZURE_EXTENDED_MATERIAL_LIGHTING=1 OUTPUT_NAME opaque_lit.frag)
+compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines}
+    AZURE_OPAQUE_SNAPSHOT=1 AZURE_EXTENDED_MATERIAL_LIGHTING=1 OUTPUT_NAME opaque_lit_snapshot.frag)
 unset(_opaque_radiance_defines)
 add_custom_target(AzureRenderShaders ALL DEPENDS ${COMPILED_SHADERS})
 find_program(AZURE_DXC_EXECUTABLE NAMES dxc HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")

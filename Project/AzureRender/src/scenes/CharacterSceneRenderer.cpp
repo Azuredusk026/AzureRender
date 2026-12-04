@@ -3337,7 +3337,8 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,co
                 }
                 if(surfaceRadiance_&&!referenceDepth){const auto first=primitive.firstIndex<=UINT32_MAX&&primitive.indexCount<=UINT32_MAX-primitive.firstIndex
                     ?static_cast<std::uint32_t>(primitive.firstIndex):UINT32_MAX;std::memcpy(&morph.weights[0],&first,4);}
-                if (opaqueRadianceActive_ && ordinaryColor && opaqueRadianceMaterial(m,run.opacity)) {
+                if (opaqueRadianceActive_ && ((ordinaryColor && opaqueRadianceMaterial(m,run.opacity))
+                    || (classColor && reusableFabric(m,run.opacity)))) {
                     const std::uint32_t firstIndex = primitive.firstIndex;
                     std::memcpy(&morph.weights[0],&firstIndex,4);
                     std::memcpy(&morph.weights[1],&outlineMaskViewExtent_.width,4);
@@ -5420,7 +5421,8 @@ void CharacterSceneRenderer::drawPrimitive(
     morphConstants.gizmoTransform=primitiveGizmoTransform(gizmo,&primitive-mesh.primitives.data());
     if(surfaceRadiance_||shadowHistory_){const auto first=primitive.firstIndex<=UINT32_MAX&&primitive.indexCount<=UINT32_MAX-primitive.firstIndex
         ?static_cast<std::uint32_t>(primitive.firstIndex):UINT32_MAX;std::memcpy(&morphConstants.weights[0],&first,4);}
-    if (opaqueRadianceActive_ && opaqueRadianceMaterial(material,run.opacity) && !projectedHistoryLayer && !surfaceOverlay) {
+    if (opaqueRadianceActive_ && !projectedHistoryLayer && !surfaceOverlay
+        && (opaqueRadianceMaterial(material,run.opacity) || (classPipeline && reusableFabric(material,run.opacity)))) {
         std::memcpy(&morphConstants.weights[0],&firstIndexOffset,4);
         std::memcpy(&morphConstants.weights[1],&outlineMaskViewExtent_.width,4);
     }

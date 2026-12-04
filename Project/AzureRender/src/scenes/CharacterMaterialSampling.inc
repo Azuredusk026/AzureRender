@@ -88,7 +88,7 @@ VkPipeline CharacterSceneRenderer::createMaterialGraphicsPipeline(const rhi::Gra
                 for(std::size_t i=2;i<extended.colorWriteMasks.size();++i)extended.colorWriteMasks[i]=0;
             variants[policy-1]=createMaterialDepthPipeline(extended);
         }
-        materialLightingPipelines_.emplace_back(scene,variants);
+        materialLightingPipelines_.push_back({scene,variants,{}});
     }catch(...){for(auto pipeline:variants)if(pipeline)rhi_->destroyPipeline(pipeline);rhi_->destroyPipeline(scene);throw;}
     return scene;
 }
@@ -187,6 +187,16 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
             [&](const auto& variant){return variant.first==scene;});
         if(it==materialLightingPipelines_.end()||!it->second[policy-1])throw std::logic_error("Explicit material lighting/coverage pipeline is unavailable");
         scene=it->second[policy-1];
+        if (!it->lit.empty() && renderSettings_ && renderSettings_->sceneLightingEnabled
+            && renderSettings_->nprLighting.enabled && !qaIsolationMode_ && !qaEffectMode_
+            && specializedLitSurface(material)) {
+            const auto key = litSurfaceKey(material);
+            for (const auto& entry : it->lit) if (entry.first == key && entry.second) {
+                scene = opaqueRadianceActive_ && entry.reuse && reusableFabric(material,1.F)
+                    ? entry.reuse : entry.second;
+                break;
+            }
+        }
     }
     const auto depthPolicy=material.blendDepth.present
         ?(material.blendDepth.write?2U:0U)|(material.blendDepth.compare==AssetMaterial::BlendDepth::Compare::LessOrEqual?1U:0U)
@@ -219,6 +229,11 @@ void CharacterSceneRenderer::destroyMaterialLightingPipelines() noexcept {
             }
         for(const auto& variant:materialDepthPipelines_)for(auto pipeline:variant.second)if(pipeline)rhi_->destroyPipeline(pipeline);
         for(const auto& variant:materialLightingPipelines_)for(auto pipeline:variant.second)if(pipeline)rhi_->destroyPipeline(pipeline);
+        for (const auto& group : materialLightingPipelines_)
+            for (const auto& item : group.lit) {
+                if (item.reuse) rhi_->destroyPipeline(item.reuse);
+                if (item.second) rhi_->destroyPipeline(item.second);
+            }
         for(const auto& variant:materialShaderVariants_){
             if(variant.lighting)destroyUvShaderModule(variant.lighting);
             if(variant.coverage)destroyUvShaderModule(variant.coverage);
@@ -401,6 +416,69 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                     for(std::size_t i=2;i<covered.colorWriteMasks.size();++i)covered.colorWriteMasks[i]=0xf;}
                 createVariant(ordinaryEarlyDepthSnapshotPipelines_[facing], covered);}
         }
+        // Only specialize observed feature sets. The class pipeline stays available
+        // for fades, alternate lighting settings and uncommon material combinations.
+        const auto prepareLit = [&](VkPipeline base, const rhi::GraphicsPipelineDesc& desc,
+                                    unsigned index, unsigned facing, bool early) {
+            const auto type = static_cast<AssetMaterialClass>(index);
+            const bool cloth = type == AssetMaterialClass::Fabric && early;
+            const bool hair = type == AssetMaterialClass::Hair && !early;
+            if (workers || (!cloth && !hair) || rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT || !base) return;
+            auto group = std::find_if(materialLightingPipelines_.begin(), materialLightingPipelines_.end(),
+                [&](const auto& item) { return item.first == base; });
+            auto shader = std::find_if(materialShaderVariants_.begin(), materialShaderVariants_.end(),
+                [&](const auto& item) { return item.scene == desc.fragmentShader; });
+            if (group == materialLightingPipelines_.end() || shader == materialShaderVariants_.end()) return;
+            const auto module = cloth ? shader->lighting : shader->coverage;
+            if (!module) return;
+            const auto visit = [&](const LoadedAsset& asset) {
+                for (const auto& m : asset.materials) {
+                    if (m.materialClass != type || m.doubleSided != (facing >= 2) || !specializedLitSurface(m)) continue;
+                    auto& entries = group->lit;
+                    if (entries.size() >= 4) return;
+                    const auto key = litSurfaceKey(m);
+                    if (std::any_of(entries.begin(), entries.end(), [&](const auto& item) { return item.first == key; })) continue;
+                    auto fixed = desc;
+                    fixed.fragmentShader = module;
+                    fixed.fragmentSpecialization = {{1,index}, {2,0x3fffffffU}, {3,key.features}, {5,VK_TRUE},
+                        {6,key.environment}, {7,key.objectShadow}};
+                    entries.push_back({key});
+                    try {
+                        entries.back().second = rhi_->createGraphicsPipeline(fixed);
+                        const bool snapshotPass = desc.colorAttachmentCount == 2;
+                        const auto file = std::filesystem::path(shader->path).filename();
+                        if (cloth && opaqueRadiance_ && vertexPath == shaderDirectory_ + "/mesh_object_compute.vert.spv"
+                            && fixed.depthTest && fixed.depthWrite && fixed.depthCompare == VK_COMPARE_OP_LESS
+                            && !fixed.alphaBlend && (snapshotPass || desc.colorAttachmentCount == 3)
+                            && file == (snapshotPass ? "character_snapshot_object_bindless_clipmap_field_early.frag.spv"
+                                                     : "mesh_object_bindless_clipmap_field_early.frag.spv")) {
+                            const auto directory = std::filesystem::path(shaderDirectory_);
+                            const auto fragment = directory / (snapshotPass ? "opaque_lit_snapshot.frag.spv" : "opaque_lit.frag.spv");
+                            auto vertex = rhi_->createShaderModule(readBinaryFile(shaderDirectory_ + "/opaque_radiance.vert.spv"));
+                            VkShaderModule pixel{};
+                            try {
+                                pixel = rhi_->createShaderModule(readBinaryFile(fragment.string()));
+                                fixed.vertexShader = vertex;
+                                fixed.fragmentShader = pixel;
+                                entries.back().reuse = rhi_->createGraphicsPipeline(fixed);
+                            } catch (...) {
+                                if (pixel) rhi_->destroyShaderModule(pixel);
+                                rhi_->destroyShaderModule(vertex);
+                                throw;
+                            }
+                            rhi_->destroyShaderModule(pixel);
+                            rhi_->destroyShaderModule(vertex);
+                        }
+
+                    } catch (const std::exception& error) {
+                        RuntimeDiagnostics::instance().info("render", std::string("Lit surface fallback: ") + error.what());
+                    }
+                }
+            };
+            visit(asset_);
+            for (const auto& resource : additionalResources_) visit(resource->asset);
+        };
+
         for(unsigned index=0;index<classes.size();++index)if(classes[index]){
             const auto policy=fixedMaterialFeatures(intersections[index],combined[index]);
             materialClassFeatureSpecializations_[index]=policy;
@@ -410,15 +488,21 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
                 createVariant(materialClassPipelines_[index][facing], desc);
+                prepareLit(materialClassPipelines_[index][facing], desc, index, facing, false);
                 if(early&&coveredClasses[index]){auto covered=desc;covered.fragmentShader=earlyColorModule;
-                    createVariant(materialClassEarlyDepthPipelines_[index][facing], covered);}
+                    createVariant(materialClassEarlyDepthPipelines_[index][facing], covered);
+                    prepareLit(materialClassEarlyDepthPipelines_[index][facing], covered, index, facing, true);
+                }
                 desc=snapshot;
                 desc.frontFace=(facing&1U)?VK_FRONT_FACE_CLOCKWISE:VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 desc.cullMode=facing>=2?VK_CULL_MODE_NONE:context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
                 desc.fragmentSpecialization={{1,index},{2,policy.fixedMask},{3,policy.fixedValue}};
                 createVariant(materialClassSnapshotPipelines_[index][facing], desc);
+                prepareLit(materialClassSnapshotPipelines_[index][facing], desc, index, facing, false);
                 if(early&&coveredClasses[index]){auto covered=desc;covered.fragmentShader=earlySnapshotModule;
-                    createVariant(materialClassEarlyDepthSnapshotPipelines_[index][facing], covered);}
+                    createVariant(materialClassEarlyDepthSnapshotPipelines_[index][facing], covered);
+                    prepareLit(materialClassEarlyDepthSnapshotPipelines_[index][facing], covered, index, facing, true);
+                }
             }
         }
         if (!pending.empty()) workers->runWithCaller(std::move(pending));
