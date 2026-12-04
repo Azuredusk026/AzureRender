@@ -7,17 +7,25 @@ vec3 spatialEdgeResolve(sampler2D source,vec2 uv){
     vec2 pixel=1.0/vec2(textureSize(source,0));
     vec3 center=textureLod(source,uv,0).rgb;
     float m=spatialLuma(center);
-    float n=spatialLumaAt(source,uv+vec2(0,-pixel.y));
-    float s=spatialLumaAt(source,uv+vec2(0,pixel.y));
-    float w=spatialLumaAt(source,uv+vec2(-pixel.x,0));
-    float e=spatialLumaAt(source,uv+vec2(pixel.x,0));
+    vec3 cn=textureLod(source,uv+vec2(0,-pixel.y),0).rgb;
+    float n=spatialLuma(cn);
+    vec3 cs=textureLod(source,uv+vec2(0,pixel.y),0).rgb;
+    float s=spatialLuma(cs);
+    vec3 cw=textureLod(source,uv+vec2(-pixel.x,0),0).rgb;
+    float w=spatialLuma(cw);
+    vec3 ce=textureLod(source,uv+vec2(pixel.x,0),0).rgb;
+    float e=spatialLuma(ce);
     float low=min(m,min(min(n,s),min(w,e))),high=max(m,max(max(n,s),max(w,e)));
     float range=high-low;
     if(range<max(.0312,high*.125))return center;
-    float nw=spatialLumaAt(source,uv-pixel);
-    float ne=spatialLumaAt(source,uv+vec2(pixel.x,-pixel.y));
-    float sw=spatialLumaAt(source,uv+vec2(-pixel.x,pixel.y));
-    float se=spatialLumaAt(source,uv+pixel);
+    vec3 cnw=textureLod(source,uv-pixel,0).rgb;
+    float nw=spatialLuma(cnw);
+    vec3 cne=textureLod(source,uv+vec2(pixel.x,-pixel.y),0).rgb;
+    float ne=spatialLuma(cne);
+    vec3 csw=textureLod(source,uv+vec2(-pixel.x,pixel.y),0).rgb;
+    float sw=spatialLuma(csw);
+    vec3 cse=textureLod(source,uv+pixel,0).rgb;
+    float se=spatialLuma(cse);
     // After reversing the middle term, both signed sums are identical:
     // corners + 4*m - 2*(n+s+w+e). When all six terms share a sign,
     // absolute scores tie exactly, even if FP32 accumulation disagrees.
@@ -58,6 +66,21 @@ vec3 spatialEdgeResolve(sampler2D source,vec2 uv){
     // subpixel smoothing where neighboring rows/columns reveal a stair step.
     float tangentContrast=alongX?max(abs(nw-ne),abs(sw-se)):max(abs(nw-sw),abs(ne-se));
     subpixel*=clamp(tangentContrast/range,0,1);
-    return textureLod(source,uv+across*max(edgeOffset,subpixel),0).rgb;
+    float offset=max(edgeOffset,subpixel);
+    vec3 directional=textureLod(source,uv+across*offset,0).rgb;
+    // Only local extrema across both axes have ambiguous edge coverage.
+    // A straight edge has a matching axial neighbor and zero isolation.
+    float lower=min(min(n,s),min(w,e)),upper=max(max(n,s),max(w,e));
+    float isolated=max(0.,max(lower-m,m-upper))/range;
+    float agreement=min(horizontal,vertical)/max(max(horizontal,vertical),1e-6);
+    float blend=isolated*agreement*agreement;
+    // A separable tent integrated over a pixel has weights [1,6,1]/8.
+    // Scale its off-center mass by separation from all eight neighbors.
+    lower=min(lower,min(min(nw,ne),min(sw,se)));
+    upper=max(upper,max(max(nw,ne),max(sw,se)));
+    float separation=max(0.,max(lower-m,m-upper))/range;
+    vec3 ring=(6.*(cn+cs+cw+ce)+cnw+cne+csw+cse)/28.;
+    vec3 balanced=mix(directional,mix(center,ring,offset),blend);
+    return mix(balanced,ring,(7./16.)*separation*agreement);
 }
 #endif
