@@ -11,6 +11,14 @@ from tools.npr_room import build_music_room as music
 
 
 class MusicPlaylistTests(unittest.TestCase):
+    def test_legacy_catalog_buttons_are_reduced_to_six_page_slots(self):
+        entries = [f'<button id="music-select-{i}" data-action="music-select-{i}">Track {i}</button>\n'
+                   for i in range(1, 43)]
+        unrelated = '<button id="other-select-42" data-action="other-select-42">Keep</button>\n'
+        menu = music.paged_music_markup("".join(entries) + unrelated)
+        self.assertEqual(menu, "".join(entries[:6]) + unrelated)
+        self.assertEqual(music.paged_music_markup(menu), menu)
+
     def test_original_order_and_typed_identity_select_only_unlocked_tracks(self):
         with TemporaryDirectory() as holder:
             root = Path(holder)

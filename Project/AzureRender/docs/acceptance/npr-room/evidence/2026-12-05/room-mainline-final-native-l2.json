@@ -1,0 +1,596 @@
+{
+  "pythonTests": 221,
+  "window": 328,
+  "level": "L2",
+  "baseline": "dacdd9b006fce3ba38c1435b5cd5a73d890b6be2",
+  "managedRun": "20261205-010910-ui328-mainline-native-ending-a76af0",
+  "inputRun": "20261204-220601-ui318-mainline-earned-four-eight-3cb19c",
+  "playerSHA256": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+  "budget": {
+    "seconds": 840,
+    "exclusiveBytes": 335544320
+  },
+  "outputBytes": {
+    "exclusive": 211176211,
+    "sharedReferences": 1559642493
+  },
+  "dispatchSeconds": 636.295,
+  "dispatches": [
+    {
+      "id": 4715,
+      "task": "ui328-representative13-14",
+      "state": "succeeded",
+      "seconds": 257.265
+    },
+    {
+      "id": 4716,
+      "task": "ui328-representative29",
+      "state": "succeeded",
+      "seconds": 173.656
+    },
+    {
+      "id": 4717,
+      "task": "ui328-ending-cold-song",
+      "state": "failed",
+      "seconds": 156.859
+    },
+    {
+      "id": 4718,
+      "task": "ui328-cold-song-retry",
+      "state": "succeeded",
+      "seconds": 32.625
+    },
+    {
+      "id": 4719,
+      "task": "ui328-python-suite",
+      "state": "succeeded",
+      "seconds": 15.89
+    }
+  ],
+  "sourceProfileUnchanged": true,
+  "startingSlotSHA256": {
+    "room-unlocks": "6da0164c5cde3131b7e981002c98092759419f66bf29c3cc044a2d08b0e2bd57",
+    "work-calendar": "9af1baaee3aac33f488a3758657f10eb2c0de7bd81ab8622b1a310cf724dfebb",
+    "countup-session": "18b9dc4e9b3876e8cc6287180c801402fc5226c7f666e67843d08743402cb19a",
+    "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+  },
+  "mounted": {
+    "cameraSHA256": "adaad1c95cec3313b8472840fbc81df8e42646c87f2028932e120da42be45242",
+    "effects": [
+      {
+        "materialSHA256": "dba0abae7a68e0970a80e573748b5696c76a484201621611d32aa3e4c97d39a2",
+        "media": {
+          "opening-blackout-ramp.png": "12c235188d7b2356ff8106a3a1375419735faa82413edbd725795832a5c4e1ed",
+          "opening-blackout-timeline.png": "454b4ba97731139e37666bfc1a437d821bdf831640041bfc4f53e95ca5bd5cab"
+        },
+        "schemaVersion": 1,
+        "sourceLockSHA256": "364c55422025e1ebaa19579062ecb0c497dc79a11aa79996abd033d25188c5ba"
+      },
+      {
+        "materialSHA256": "6b742577831558f13fe1553bd0078e868e1c62d9d2625c3c92b60a8610a19a7e",
+        "media": {
+          "opening-chromatic-noise.png": "5ceff9f856c60ccdb0b623a9ba064733b053009cca19db1891e38d8553daa0d4",
+          "opening-chromatic-timeline.png": "454b4ba97731139e37666bfc1a437d821bdf831640041bfc4f53e95ca5bd5cab"
+        },
+        "schemaVersion": 1,
+        "sourceLockSHA256": "364c55422025e1ebaa19579062ecb0c497dc79a11aa79996abd033d25188c5ba"
+      },
+      {
+        "materialSHA256": "d4b2bdcf24f871332bcefc2e464c9ec5a1f28d00f1870a2bf732f065cf86c68b",
+        "media": {
+          "opening-screen-move-bands.png": "b7b5b18cc13897f1c37e360905885128191229acf34cb06690a531cd7aea411b",
+          "opening-screen-move-flow.png": "24bf67111508005efe0c24b72367531482f1243f6bf706b1d12a7d619fa48370",
+          "opening-screen-move-instability.png": "454b4ba97731139e37666bfc1a437d821bdf831640041bfc4f53e95ca5bd5cab",
+          "opening-screen-move-timeline.png": "17f9133b65aaa52354db05cd5cd0ef39426d5121ba7316b2e9fcd47f50615152"
+        },
+        "schemaVersion": 1,
+        "sourceLockSHA256": "364c55422025e1ebaa19579062ecb0c497dc79a11aa79996abd033d25188c5ba"
+      },
+      {
+        "cameraSHA256": "33276ab96da21860571c585a0a61d0c12067d9ee3ac534b5ad932c24be316c36",
+        "materialSHA256": "cc7e222461df466784490e11644aa612e748bc5e4875c285d6445cf672fb9ed8",
+        "media": {
+          "opening-glitch-timeline.png": "454b4ba97731139e37666bfc1a437d821bdf831640041bfc4f53e95ca5bd5cab"
+        },
+        "schemaVersion": 1,
+        "sourceLockSHA256": "364c55422025e1ebaa19579062ecb0c497dc79a11aa79996abd033d25188c5ba"
+      }
+    ],
+    "levelSHA256": "4e0586df436fbae705ca6ed65cb69b4e0f57e0e9eb046fb3a0a783fd48fc889f",
+    "originalLevelSHA256": "e372d008ea00b68c336601e489a16eb7695ae09ec2a0408083d5e9f10877a6f9",
+    "originalScriptSHA256": "b5beb905646fb0f2c9ae525e54c15038d40f43086e70a74eff314ac0dfe73e67",
+    "schemaVersion": 1,
+    "scriptSHA256": "4662bd43f5a6d972119385fbe544513052db59a26899128f9a3306b548e42176",
+    "sourceLockSHA256": "364c55422025e1ebaa19579062ecb0c497dc79a11aa79996abd033d25188c5ba"
+  },
+  "bridgeScope": "Unvoiced continuation uses original calendar and story callbacks with native Player save APIs",
+  "dateScope": "Independent replay calendar dates advance at a daily limit of 84000 simulated seconds",
+  "bridges": [
+    {
+      "name": "bridge-twelve",
+      "afterChapter": "main_12",
+      "workLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                17766.599999999395
+              ],
+              [
+                "1205",
+                18720
+              ]
+            ]
+          ]
+        ],
+        [
+          14,
+          0.09999999989486241,
+          6079
+        ],
+        0
+      ],
+      "wallSeconds": 33.780999999988126,
+      "simulatedDates": [
+        "20261205"
+      ],
+      "actualGameSeconds": 18720,
+      "completedGroups": [
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12"
+      ],
+      "verificationSHA256": "aa17a3da26cdfc562fd3694a28dbffe0fa1ca053fb8191a834ae71f6e73ad4d6"
+    },
+    {
+      "name": "bridge-fourteen-gate",
+      "afterChapter": "main_13",
+      "workLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                17766.599999999395
+              ],
+              [
+                "1205",
+                20520
+              ]
+            ]
+          ]
+        ],
+        [
+          15,
+          0.09999999989486241,
+          6379
+        ],
+        0
+      ],
+      "wallSeconds": 29.0,
+      "simulatedDates": [
+        "20261205"
+      ],
+      "actualGameSeconds": 1800,
+      "completedGroups": [],
+      "verificationSHA256": "1da3c63269e57e49d98b98b33a007e5e7b4b3076712628c1afcc9a027fa7270c"
+    },
+    {
+      "name": "bridge-twenty-eight",
+      "afterChapter": "main_28",
+      "workLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                17766.599999999395
+              ],
+              [
+                "1205",
+                82620
+              ],
+              [
+                "1206",
+                22800
+              ]
+            ]
+          ]
+        ],
+        [
+          30,
+          0.09999999989486241,
+          20529
+        ],
+        0
+      ],
+      "wallSeconds": 39.23399999999674,
+      "simulatedDates": [
+        "20261205",
+        "20261206"
+      ],
+      "actualGameSeconds": 84900,
+      "completedGroups": [
+        "main_15",
+        "main_16",
+        "main_17",
+        "main_18",
+        "main_19",
+        "main_20",
+        "main_21",
+        "main_22",
+        "main_23",
+        "main_24",
+        "main_25",
+        "main_26",
+        "main_27",
+        "main_28"
+      ],
+      "verificationSHA256": "086800ca0e0c09aba5819796a0b6bf03dd6a30aea7f84bdb3bd189180f67384f"
+    },
+    {
+      "name": "bridge-thirty-one",
+      "afterChapter": "main_31",
+      "workLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                17766.599999999395
+              ],
+              [
+                "1205",
+                82620
+              ],
+              [
+                "1206",
+                41101
+              ]
+            ]
+          ]
+        ],
+        [
+          33,
+          0.16666666666662877,
+          23579
+        ],
+        0
+      ],
+      "wallSeconds": 35.015999999974156,
+      "simulatedDates": [
+        "20261206"
+      ],
+      "actualGameSeconds": 18301,
+      "completedGroups": [
+        "main_30",
+        "main_31"
+      ],
+      "verificationSHA256": "6a73272228195779ac2b7f9af229dcac9e2da93e2607000ce0b354c13885b100"
+    }
+  ],
+  "representativePlayer": {
+    "main13": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12",
+        "main_13"
+      ],
+      "voiceRows": [
+        387,
+        391,
+        395,
+        398,
+        399,
+        400,
+        401,
+        402,
+        403,
+        404,
+        405,
+        411,
+        414,
+        415,
+        416
+      ],
+      "ledgerSHA256": "0440c274c99b1f7a18528835a22d920ba8ccb80a8f0fa3567730761665888cec",
+      "wallSeconds": 99.43799999999464,
+      "effects": {
+        "hold": [
+          [
+            51.93333333333167,
+            1.3999999999999204
+          ]
+        ]
+      }
+    },
+    "main14": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12",
+        "main_13",
+        "main_14"
+      ],
+      "voiceRows": [
+        420,
+        424,
+        425,
+        428,
+        431,
+        432,
+        433,
+        434
+      ],
+      "ledgerSHA256": "1747953237d8b28c5f91e51dc1d28d4b0fa4540fe41e6a0cc286cac248545b96",
+      "wallSeconds": 66.26600000000326,
+      "effects": {
+        "sharePixels": [
+          0,
+          2324,
+          0
+        ]
+      }
+    },
+    "main29": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12",
+        "main_13",
+        "main_14",
+        "main_15",
+        "main_16",
+        "main_17",
+        "main_18",
+        "main_19",
+        "main_20",
+        "main_21",
+        "main_22",
+        "main_23",
+        "main_24",
+        "main_25",
+        "main_26",
+        "main_27",
+        "main_28",
+        "main_29"
+      ],
+      "voiceRows": [
+        813,
+        814,
+        815,
+        816,
+        817,
+        818,
+        819,
+        825,
+        826,
+        827,
+        828,
+        832,
+        833,
+        834,
+        837,
+        838
+      ],
+      "ledgerSHA256": "6f405af34e7030e36d65f9d1b5ae9665339cb6bfc38c8fa559836e1752656418",
+      "wallSeconds": 97.15600000001723,
+      "effects": {
+        "unstable": [
+          [
+            28.266666666666342,
+            40.999999999997684,
+            0.4000000059604645,
+            0,
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "main32": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03",
+        "main_04",
+        "main_05",
+        "main_06",
+        "main_07",
+        "main_08",
+        "main_09",
+        "main_10",
+        "main_11",
+        "main_12",
+        "main_13",
+        "main_14",
+        "main_15",
+        "main_16",
+        "main_17",
+        "main_18",
+        "main_19",
+        "main_20",
+        "main_21",
+        "main_22",
+        "main_23",
+        "main_24",
+        "main_25",
+        "main_26",
+        "main_27",
+        "main_28",
+        "main_29",
+        "main_30",
+        "main_31",
+        "main_32"
+      ],
+      "voiceRows": [
+        985,
+        998,
+        1006,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012,
+        1013,
+        1014,
+        1015,
+        1016,
+        1027
+      ],
+      "ledgerSHA256": "3038a208cbb7a20bc8fdc17fba250fb3a9d1e7b0ffa805eee685f5a8f30b1a9b",
+      "wallSeconds": 123.78099999998813,
+      "effects": {
+        "credits": {
+          "screenshotSHA256": "92956d1a8f11a80e556c46506078dadd3ae383c666165bb720535b543d38b74d",
+          "luminance": 0.8855432581018519,
+          "brightPixels": 745
+        },
+        "directionMusic": [
+          [
+            18.550000000000228,
+            "assets:/story-music/1fceae1d-e7dc-bf94-7b44-a912bddd4593.ogg",
+            true,
+            123,
+            123.01,
+            0,
+            false
+          ],
+          [
+            70.9333333333306,
+            "assets:/story-music/1fceae1d-e7dc-bf94-7b44-a912bddd4593.ogg",
+            true,
+            0,
+            0,
+            0.0020000000949949026,
+            false
+          ],
+          [
+            85.43333333332977,
+            "assets:/story-music/1fceae1d-e7dc-bf94-7b44-a912bddd4593.ogg",
+            true,
+            0,
+            14.51,
+            0.5950000286102295,
+            false
+          ]
+        ],
+        "effectRatioPeaks": {
+          "opening-story-glitch": 0,
+          "opening-story-screen-move": 1,
+          "opening-story-blackout": 0.5,
+          "opening-story-noise": 0.20000000298023224,
+          "opening-story-chromatic": 0.20000000298023224
+        },
+        "cameraExcursionMetres": 0.02012459852908213
+      }
+    }
+  },
+  "endingMusicSeparateFromCatalog": "1fceae1d-e7dc-bf94-7b44-a912bddd4593",
+  "mountedCreditCards": 2,
+  "cold": {
+    "groups": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03",
+      "main_04",
+      "main_05",
+      "main_06",
+      "main_07",
+      "main_08",
+      "main_09",
+      "main_10",
+      "main_11",
+      "main_12",
+      "main_13",
+      "main_14",
+      "main_15",
+      "main_16",
+      "main_17",
+      "main_18",
+      "main_19",
+      "main_20",
+      "main_21",
+      "main_22",
+      "main_23",
+      "main_24",
+      "main_25",
+      "main_26",
+      "main_27",
+      "main_28",
+      "main_29",
+      "main_30",
+      "main_31",
+      "main_32"
+    ],
+    "song": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+    "nativeStreams": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+      "428d0ecc-81d7-1c75-09bf-0970e0608b5f"
+    ],
+    "pageEightSHA256": "9f0e544190912a9a0ba601511e026f1d0009568d158df5dc4194815f90caa3f9",
+    "selectedSongSHA256": "42e1ed266086688b41bf9ae79498dfa0ba4bed1fb55ca34a83153d13e8f3d381",
+    "audioStartsBeforeSelect": 1,
+    "audioStartsAfterSelect": 2,
+    "saveSHA256": {
+      "room-unlocks": "c215efdfeb2cd001969827808f43aa3d98317b60cba2c231024cb7c5975c99c9",
+      "work-calendar": "3038a208cbb7a20bc8fdc17fba250fb3a9d1e7b0ffa805eee685f5a8f30b1a9b",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "countup-session": "18b9dc4e9b3876e8cc6287180c801402fc5226c7f666e67843d08743402cb19a"
+    }
+  },
+  "cleanPlayerExits": 9,
+  "musicMenuRepair": {
+    "legacyStaticRows": 42,
+    "activePageRows": 6,
+    "failure": "Legacy rows pushed the selected button outside the viewport"
+  }
+}

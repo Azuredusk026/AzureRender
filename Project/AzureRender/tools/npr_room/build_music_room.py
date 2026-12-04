@@ -12,7 +12,7 @@ from uuid import UUID
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_geometry import activate_room_control, stage_live_audio_media
-from tools.npr_room.room_ui_project import replace_once, room_copy
+from tools.npr_room.room_ui_project import replace_once, room_copy, update_ui_receipts
 from tools.npr_room.skinned_mesh_export import UnityScene
 
 
@@ -136,6 +136,29 @@ def playlist_with_story_unlocks(playlist):
     return playlist
 
 
+
+def paged_music_markup(document):
+    entries = re.compile(
+        r'^[ \t]*<button id="music-select-(\d+)" data-action="music-select-\1"[^>]*>[^\n]*?</button>[ \t]*\n?',
+        re.MULTILINE,
+    )
+    return entries.sub(lambda entry: entry[0] if int(entry[1]) <= len(MUSIC_SELECTIONS) else "", document)
+
+
+def normalize_music_page(room):
+    path = room / "assets/timer.rml"
+    if not path.is_file():
+        return
+    current = path.read_text(encoding="utf-8")
+    paged = paged_music_markup(current)
+    if paged != current:
+        if path.stat().st_nlink != 1:
+            raise ValueError('Music menu requires an independently writable file')
+        before = digest(path)
+        path.write_text(paged, encoding="utf-8", newline="\n")
+        update_ui_receipts(room, documentSHA256=(before, digest(path)))
+
+
 def stage_playlist(room, output, playlist, register_media):
     playlist = playlist_with_story_unlocks(playlist)
     available = sum(not row["locked"] for row in playlist["tracks"])
@@ -149,6 +172,7 @@ def stage_playlist(room, output, playlist, register_media):
         standard = catalog.is_file()
         if not standard:
             stage_legacy_controls(project)
+        normalize_music_page(project)
         level_path = assets / "room.azurelevel"
         level = json.loads(level_path.read_bytes())
         config = music_config(playlist, library=True) + stage_music_sources(level, playlist["tracks"])
