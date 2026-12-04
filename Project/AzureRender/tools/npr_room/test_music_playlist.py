@@ -64,5 +64,39 @@ class MusicPlaylistTests(unittest.TestCase):
                 music.stage_live_audio_media(source, rows, output)
 
 
+    def test_standard_room_binds_every_source_and_retains_the_original_unlock(self):
+        with TemporaryDirectory() as holder:
+            root = Path(holder)
+            room = root / "room"
+            assets = room / "assets"
+            assets.mkdir(parents=True)
+            (room / "project.azureproject").write_text("{}", encoding="utf-8")
+            (assets / music.ROOM_MUSIC_CATALOG).write_text("room_music_catalog = {}", encoding="utf-8")
+            (assets / "room.azurelevel").write_text(json.dumps({"nodes": [{"id": "room-music", "components": {
+                "azure.audio-source": {"type": "azure.audio-source", "version": 1, "data": {"gainFadeMs": 200}},
+                "azure.script": {"type": "azure.script", "version": 2, "data": {"asset": "assets:/music.lua"}},
+            }}]}), encoding="utf-8")
+            regular = str(UUID(int=1))
+            rule, = music.STORY_UNLOCKS
+            tracks = [{"uuid": identity, "asset": f"music/{identity}.ogg", "displayTitle": title,
+                       "displayCredit": "Room", "frames": 96000, "sampleRate": 48000, "locked": locked}
+                      for identity, title, locked in ((regular, "First", False), (rule, "Finale", True))]
+            destination = root / "mounted"
+            music.stage_playlist(room, destination, {"schemaVersion": 1, "sourceSHA256": "fixture", "tracks": tracks},
+                                 lambda assets: None)
+            level = json.loads((destination / "assets/room.azurelevel").read_bytes())
+            controller, *sources = level["nodes"]
+            self.assertNotIn("azure.audio-source", controller["components"])
+            self.assertEqual([node["id"] for node in sources], [music.music_source_name(id) for id in (regular, rule)])
+            self.assertTrue(all(node["components"]["azure.audio-source"]["data"] ==
+                                {"asset": "", "volume": 0, "gainFadeMs": 200} for node in sources))
+            receipt = json.loads((destination / "music-receipt.json").read_bytes())
+            self.assertEqual(receipt["tracks"][1]["unlockChapter"], "main_32")
+            self.assertNotIn("unlockChapter", tracks[1])
+            configured = (destination / "assets" / music.ROOM_MUSIC_CATALOG).read_text(encoding="utf-8")
+            self.assertIn('true, "main_32"', configured)
+            self.assertIn(music.music_source_name(rule), configured)
+
+
 if __name__ == "__main__":
     unittest.main()

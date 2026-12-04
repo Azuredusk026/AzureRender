@@ -1,0 +1,117 @@
+{
+  "level": "L2",
+  "window": 283,
+  "baseline": "bd4b3cad27ad323a2a8c9759949585b920a1d92f",
+  "managedRun": "20261204-145652-ui283-production-music-cacc5f",
+  "dispatches": [
+    {
+      "id": 4452,
+      "seconds": 1.218,
+      "result": "expected failure before accepting empty lazy sources"
+    },
+    {
+      "id": 4453,
+      "seconds": 28.75,
+      "result": "initial full suite reached the batch cap"
+    },
+    {
+      "id": 4454,
+      "seconds": 2.218,
+      "result": "focused Python and Lua regression passed"
+    },
+    {
+      "id": 4455,
+      "seconds": 2.281,
+      "result": "replay harness lacked its per-case output directory"
+    },
+    {
+      "id": 4456,
+      "seconds": 71.953,
+      "result": "private crossfade and public normal chapter unlock and cold reopen passed"
+    },
+    {
+      "id": 4457,
+      "seconds": 14.64,
+      "result": "197 Python tests and both Lua suites passed"
+    },
+    {
+      "id": 4458,
+      "seconds": 25,
+      "result": "existing controls and preferences replay passed with read-only rendering inputs"
+    }
+  ],
+  "totalDispatchSeconds": 146.06,
+  "budget": {
+    "seconds": 240,
+    "exclusiveBytes": 150994944
+  },
+  "outputBytes": {
+    "exclusive": 22187950,
+    "sharedHardLinks": 772819276
+  },
+  "pythonRoomTests": 197,
+  "luaRoomAndMusicSuites": "passed",
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "playerReportSHA256": "f3432e04d067b72feb3acfd0565e75c873059540efb87d17a935a01deb9f0918",
+  "privateCatalog": {
+    "registered": 43,
+    "verifiedMediaDigests": 43,
+    "generatedSources": 43,
+    "fadeMilliseconds": 200,
+    "initiallySelectable": 42,
+    "pages": 7,
+    "nativePlayed": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+      "2eb21060-f50a-04e6-f18b-72b3060762a7"
+    ],
+    "positionsBefore": [
+      1.18,
+      0
+    ],
+    "positionsDuring": [
+      1.45,
+      0.11
+    ],
+    "positionsAfterReverse": [
+      1.73,
+      0.39
+    ],
+    "reverseAudioStarts": 2,
+    "coldAudioStarts": 0,
+    "coldVolumePercent": 45,
+    "cleanExits": 2
+  },
+  "sceneTransport": {
+    "nativelyOpenedThroughProductionRoom": true,
+    "chapterPausesAllPlayingPlaylistSources": true,
+    "pauseResumeRegression": "Lua"
+  },
+  "originalUnlock": {
+    "trackUUID": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+    "catalogNumber": 35,
+    "unlockChapter": "main_32",
+    "priorChapter": "main_31",
+    "minimumLevel": 33,
+    "originalRuleSHA256": "d7fc7e4fe5b11023434fd146ae5aff4d13931ffb7b67c2d9b41d66b2e25fb441",
+    "freshPrivateProfileLocked": true,
+    "privateActualChapterCompletion": "pending"
+  },
+  "publicStory": {
+    "group": "harbor-lights",
+    "normalPlayableBranch": true,
+    "availableTracks": [
+      1,
+      2
+    ],
+    "coldUnlockedTrackPlays": true,
+    "progressSaveSHA256": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+    "cleanExits": 2
+  },
+  "establishedMusicControls": {
+    "actualAudioStarts": [
+      3,
+      2
+    ],
+    "cleanExits": 2
+  }
+}

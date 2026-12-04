@@ -1,6 +1,7 @@
 """Stage the Recovery Windows music library and room controls."""
 
 import argparse
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,9 @@ MUSIC_ACTIONS = ("toggle", "play", "previous", "next", "repeat", "shuffle", "qui
                  "page-prev", "page-next")
 MUSIC_SELECTIONS = tuple(f"select-{row}" for row in range(1, 7))
 ROOM_MUSIC_CATALOG = "room-music-catalog.lua"
+STORY_UNLOCKS = {"428d0ecc-81d7-1c75-09bf-0970e0608b5f": "main_32"}
+GAIN_FADE_MS = 200
+MUSIC_SOURCE_PREFIX = "room-music-source-"
 SIZE_TAG = re.compile(r"</?size(?:=[\d.]+%?)?>", re.IGNORECASE)
 
 
@@ -63,12 +67,14 @@ def music_config(playlist, *, library=False):
             values = (row["uuid"], "assets:/" + row["asset"], row["displayTitle"], row["displayCredit"])
             values = ", ".join(json.dumps(value, ensure_ascii=False) for value in values)
             locked = (", true" if row["locked"] else ", false") if library else ""
+            if library and row.get("unlockChapter"):
+                locked += ", " + json.dumps(row["unlockChapter"])
             rows.append(f"    {{{values}, {row['frames']} / {row['sampleRate']}{locked}}},")
     prefix = "room_music_autoplay = true\nroom_music_catalog" if library else "local tracks"
     return prefix + " = {\n" + "\n".join(rows) + "\n}\n"
 
 
-def stage_legacy_controls(project, playlist):
+def stage_legacy_controls(project):
     example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
     descriptor_path = project / "project.azureproject"
     descriptor = json.loads(descriptor_path.read_bytes())
@@ -91,11 +97,42 @@ def stage_legacy_controls(project, playlist):
     write(descriptor_path, descriptor)
     write(level_path, level)
     ui_path.write_text(ui, encoding="utf-8", newline="\n")
-    script = music_config(playlist) + (example / "music.lua").read_text(encoding="utf-8")
-    (assets / "music.lua").write_text(script, encoding="utf-8", newline="\n")
+
+
+def music_source_name(track_id):
+    return MUSIC_SOURCE_PREFIX + str(UUID(track_id))
+
+
+def stage_music_sources(level, tracks):
+    controller, = (node for node in level["nodes"] if node["id"] == "room-music")
+    controller["components"].pop("azure.audio-source")
+    existing = {node["id"] for node in level["nodes"]}
+    bindings = []
+    for track in tracks:
+        identity = track["uuid"]
+        node = music_source_name(identity)
+        if node in existing:
+            raise ValueError(f"Duplicate room music source: {node}")
+        existing.add(node)
+        level["nodes"].append({"id": node, "components": {"azure.audio-source": {
+            "type": "azure.audio-source", "version": 1,
+            "data": {"asset": "", "volume": 0, "gainFadeMs": GAIN_FADE_MS},
+        }}})
+        bindings.append(f"    [{json.dumps(identity)}] = {json.dumps(node)},")
+    return "room_music_crossfade_sources = {\n" + "\n".join(bindings) + "\n}\n"
 
 
 def stage_playlist(room, output, playlist, register_media):
+    playlist = deepcopy(playlist)
+    for row in playlist["tracks"]:
+        original = STORY_UNLOCKS.get(row["uuid"])
+        if original:
+            if not row["locked"] or row.get("unlockChapter", original) != original:
+                raise ValueError(f"Invalid original music unlock: {row['uuid']}")
+            row["unlockChapter"] = original
+        chapter = row.get("unlockChapter")
+        if chapter is not None and (not row["locked"] or not isinstance(chapter, str) or not chapter):
+            raise ValueError(f"Invalid story condition for music: {row['uuid']}")
     available = sum(not row["locked"] for row in playlist["tracks"])
     if not available:
         raise ValueError("The music library has no available tracks")
@@ -104,10 +141,18 @@ def stage_playlist(room, output, playlist, register_media):
         register_media(assets)
         write(project / "music-receipt.json", playlist)
         catalog = assets / ROOM_MUSIC_CATALOG
-        if catalog.is_file():
-            catalog.write_text(music_config(playlist, library=True), encoding="utf-8", newline="\n")
+        standard = catalog.is_file()
+        if not standard:
+            stage_legacy_controls(project)
+        level_path = assets / "room.azurelevel"
+        level = json.loads(level_path.read_bytes())
+        config = music_config(playlist, library=True) + stage_music_sources(level, playlist["tracks"])
+        write(level_path, level)
+        if standard:
+            catalog.write_text(config, encoding="utf-8", newline="\n")
         else:
-            stage_legacy_controls(project, playlist)
+            example = Path(__file__).resolve().parents[2] / "examples/npr-room/assets/music.lua"
+            (assets / "music.lua").write_text(config + example.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     return {"tracks": len(playlist["tracks"]), "available": available,
             "sourceSHA256": playlist["sourceSHA256"]}
 
@@ -137,6 +182,8 @@ def mount_registered_music(room, registered, output):
         source = (registered_assets / relative).resolve(strict=True)
         if not source.is_relative_to(registered_assets) or not source.is_file():
             raise ValueError(f"Invalid registered music source: {relative}")
+        if digest(source) != row["sha256"]:
+            raise ValueError(f"Registered music source digest differs: {relative}")
         meta = source.with_suffix(source.suffix + ".azmeta")
         registration = json.loads(meta.read_bytes())
         if (registration["schemaVersion"] != 1 or registration["id"] != identity

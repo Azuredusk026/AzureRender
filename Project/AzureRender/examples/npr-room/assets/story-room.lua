@@ -1,5 +1,5 @@
 function new_story_room(host, chapters, tracks, speeds, labels, language, level, books, body, desk, camera, face, ...)
-    local music = new_story_music(host, tracks)
+    local music = new_story_music(host, tracks, opening_room_music_sources)
     local noise = new_story_noise(host)
     local dialogue = new_story_dialogue(host, speeds, language)
     local presentation = {}

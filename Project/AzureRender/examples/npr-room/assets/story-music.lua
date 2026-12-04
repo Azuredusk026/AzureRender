@@ -1,8 +1,24 @@
-function new_story_music(host, tracks)
-    local playlist = assert(host:find("room-music"))
+function new_story_music(host, tracks, playlistSources)
+    local playlist = {}
+    for i, name in ipairs(playlistSources or {"room-music"}) do playlist[i] = assert(host:find(name)) end
     local source = assert(host:find("opening-story-music"))
     local music = {}
-    local gain, fade, activeTrack, resumePlaylist = 0, nil, nil, false
+    local gain, fade, activeTrack = 0, nil, nil
+    local suspended = {}
+
+    local function pausePlaylist()
+        for _, voice in ipairs(playlist) do
+            if voice:audio_playing() then
+                voice:audio_pause(true)
+                suspended[#suspended + 1] = voice
+            end
+        end
+    end
+
+    local function resumePlaylist()
+        for _, voice in ipairs(suspended) do voice:audio_pause(false) end
+        suspended = {}
+    end
 
     local function volume(value)
         gain = value
@@ -25,15 +41,14 @@ function new_story_music(host, tracks)
         if activeTrack then
             source:audio_stop()
         else
-            resumePlaylist = playlist:audio_playing()
-            if resumePlaylist then playlist:audio_pause(true) end
+            pausePlaylist()
         end
         activeTrack = arguments[1]
         source:set("azure.audio-source", "asset", asset)
         volume(0)
         if not source:try_audio_play() then
-            if resumePlaylist then playlist:audio_pause(false) end
-            activeTrack, resumePlaylist, fade = nil, false, nil
+            resumePlaylist()
+            activeTrack, fade = nil, nil
             return false
         end
         transition(ratio == 0 and 1 or math.max(0, math.min(1, ratio)), seconds == 0 and 1.5 or seconds)
@@ -60,8 +75,8 @@ function new_story_music(host, tracks)
         fade = nil
         if finished then
             source:audio_stop()
-            if resumePlaylist then playlist:audio_pause(false) end
-            activeTrack, resumePlaylist = nil, false
+            resumePlaylist()
+            activeTrack = nil
         end
     end
 

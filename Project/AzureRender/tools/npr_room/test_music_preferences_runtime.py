@@ -11,3 +11,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     tests = Path("examples/npr-room/tests")
     run(args.lua, [tests / "music-preferences.lua", tests / "music-crossfade.lua"])
+    run(args.lua, [tests / "music-unlock.lua"])

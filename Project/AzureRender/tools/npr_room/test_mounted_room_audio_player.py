@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import sys
 
+from tools.npr_room.build_music_room import music_source_name
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.startup_chain_inventory import build_report
 from tools.npr_room.test_unified_room_music import verify_mount
@@ -20,7 +21,7 @@ from test_room_profile_player import profile_hashes
 from test_story_player import slot, wait_for_slot
 
 
-def bind_crossfade(project, tracks):
+def add_music_observer(project, tracks):
     assets = project.parent / "assets"
     descriptor = json.loads(project.read_bytes())
     inputs = descriptor["runtime"]["input"]
@@ -29,28 +30,17 @@ def bind_crossfade(project, tracks):
 
     level_path = assets / "room.azurelevel"
     level = json.loads(level_path.read_bytes())
-    music, = (node for node in level["nodes"] if node["id"] == "room-music")
-    fade = music["components"].pop("azure.audio-source")["data"]["gainFadeMs"]
-    assert fade == 200
-    bindings = ["room_music_crossfade_sources = {"]
-    for index, track in enumerate(tracks):
-        node = "music-crossfade-first" if index == 0 else (
-            "music-crossfade-second" if index == len(tracks) - 1 else f"music-crossfade-track-{index + 1}")
-        level["nodes"].append({"id": node, "components": {
-            "azure.audio-source": {"type": "azure.audio-source", "version": 1,
-                                   "data": {"asset": "assets:/" + track["asset"], "volume": 0, "gainFadeMs": fade}},
-        }})
-        bindings.append(f'    ["{track["uuid"]}"] = "{node}",')
-    bindings.append("}")
+    first, last = (music_source_name(track["uuid"]) for track in (tracks[0], tracks[-1]))
+    scene = {node["id"]: node["components"] for node in level["nodes"]}
+    assert all(scene[name]["azure.audio-source"]["data"]["gainFadeMs"] == 200 for name in (first, last))
+    observer = DUAL_PROBE.replace("music-crossfade-first", first).replace("music-crossfade-second", last)
     level["nodes"].append({"id": "audio-gain-observer", "components": {
         "azure.script": {"type": "azure.script", "version": 2,
                          "data": {"asset": "assets:/audio-gain-observer.lua"}},
     }})
     write_json(project, descriptor)
     write_json(level_path, level)
-    (assets / "audio-gain-observer.lua").write_text(DUAL_PROBE, encoding="utf-8")
-    with (assets / "room-music-catalog.lua").open("a", encoding="utf-8") as stream:
-        stream.write("\n" + "\n".join(bindings) + "\n")
+    (assets / "audio-gain-observer.lua").write_text(observer, encoding="utf-8")
 
 
 def sample_sources(profile, press):
@@ -138,7 +128,7 @@ def replay(player, room, registered, recovery, source_inventory, resources, warm
     shutil.copyfile(warm_cache, cache)
     startup = replay_startup(player, project, output / "startup", resources,
                              expect_music=True, exercise_timer=False)
-    bind_crossfade(project, tracks)
+    add_music_observer(project, tracks)
     route = build_report(recovery, source_inventory, project)
     write_json(output / "startup-chain.json", route)
     shutil.copyfile(warm_cache, cache)

@@ -10,6 +10,7 @@ import shutil
 import tempfile
 from uuid import UUID
 
+from tools.npr_room.build_music_room import MUSIC_SOURCE_PREFIX
 from tools.npr_room.build_work_calendar import integrate_calendar, replace_calendar_module
 from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.pbr_materials import write
@@ -216,6 +217,10 @@ def stage(room, output, chapters, inventory, credits=None, sound_source=None):
         raise ValueError("The room already has opening actions")
     descriptor["runtime"]["input"].update(bindings)
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
+    playlist_sources = [node["id"] for node in level["nodes"] if node["id"].startswith(MUSIC_SOURCE_PREFIX)
+                        and "azure.audio-source" in node["components"]]
+    if playlist_sources:
+        config["opening_room_music_sources"] = playlist_sources
     sources = list(SOURCES)
     sources.extend(scene_sound_sources(config["room_story_chapters"]))
     if any(row["command"] == "CameraStop_1" for chapter in config["room_story_chapters"] for row in chapter["commands"]):

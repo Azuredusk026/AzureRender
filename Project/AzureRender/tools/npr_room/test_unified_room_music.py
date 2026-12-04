@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from uuid import UUID
 
-from tools.npr_room.build_music_room import MUSIC_MASTER, mount_registered_music
+from tools.npr_room.build_music_room import MUSIC_MASTER, mount_registered_music, music_source_name
 from tools.npr_room.skinned_mesh_export import UnityScene
 
 
@@ -37,9 +37,20 @@ def verify_mount(room, registered, recovery, output):
     assert [row["displayTitle"] for row in tracks if row["locked"]] == ["Without You"]
 
     mount_registered_music(room, registered, output)
-    for name in ("project.azureproject", "assets/room.azurelevel", "assets/timer.rml",
+    for name in ("project.azureproject", "assets/timer.rml",
                  "assets/music.lua", "assets/room-music.azlualibs"):
         assert (room / name).read_bytes() == (output / name).read_bytes(), name
+    original_room = json.loads((room / "assets/room.azurelevel").read_bytes())
+    mounted = json.loads((output / "assets/room.azurelevel").read_bytes())
+    controller, = (node for node in original_room["nodes"] if node["id"] == "room-music")
+    del controller["components"]["azure.audio-source"]
+    expected = {music_source_name(row["uuid"]) for row in tracks}
+    actual = {node["id"]: node["components"]["azure.audio-source"]["data"] for node in mounted["nodes"]
+              if node["id"] in expected}
+    assert actual.keys() == expected and all(data == {"asset": "", "volume": 0, "gainFadeMs": 200}
+                                            for data in actual.values())
+    mounted["nodes"] = [node for node in mounted["nodes"] if node["id"] not in expected]
+    assert mounted == original_room
     for row in tracks:
         source = registered / "assets" / row["asset"]
         linked = output / "assets" / row["asset"]
@@ -52,7 +63,9 @@ def verify_mount(room, registered, recovery, output):
         assert meta["id"] == row["uuid"] and meta["settings"]["retainSourceSnapshot"] is False
     config = (output / "assets/room-music-catalog.lua").read_text(encoding="utf-8")
     assert all(row["uuid"] in config for row in tracks)
-    return receipt
+    mounted_receipt = json.loads((output / "music-receipt.json").read_bytes())
+    assert [row.get("unlockChapter") for row in mounted_receipt["tracks"] if row["locked"]] == ["main_32"]
+    return mounted_receipt
 
 
 def verify_public(player, project, resources, output):

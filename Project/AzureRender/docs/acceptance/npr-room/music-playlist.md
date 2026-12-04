@@ -32,11 +32,11 @@ Player 可直接打开仓库的 `examples/npr-room/project.azureproject`。从 B
 
 ## 本机曲库挂载
 
-统一房间从当前 `examples/npr-room/project.azureproject` 装配本机工程。启动流程、稳定项目 ID、计时界面和杯类商店随统一工程加载。曲库沿用本机登记的 43 个实时源文件及 UUID，媒体以硬链接挂载，项目内注册文件独立存放。普通曲库提供 42 首，Without You 保留锁定标志。
+统一房间从当前 `examples/npr-room/project.azureproject` 装配本机工程。启动流程、稳定项目 ID、计时界面和杯类商店随统一工程加载。曲库沿用本机登记的 43 个实时源文件及 UUID，媒体以硬链接挂载，项目内注册文件独立存放。装配器为每首曲目生成独立音源，选曲时按需打开音频。切换使用 200 毫秒淡化。
 
 窗口 112 的首次 Player 从 Boot 进入 Room，在杯类商店打开时通过音乐面板切换两首歌，两首均实际打开流式音源。暂停音乐并设置为 45% 音量后，冷重开的 Player 保持停播，音量按钮从 45% 增加至 50%。两次退出的缓冲与图像计数均归零。两段自有音轨通过同一装配入口登记。[窗口 112 验收记录](evidence/2026-12-03/unified-room-catalog-l1.json)
 
-当前本机统一工程位于 `assets_private/npr-room-dev/unified-room-music-standard/project.azureproject`。
+只读曲库登记位于 `assets_private/npr-room-dev/unified-room-music-standard`。装配后的工程写入独立输出目录。
 
 ```powershell
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $unifiedRoom
@@ -44,7 +44,7 @@ python -B -m tools.npr_room.build_music_room --room examples/npr-room --register
 
 ## 私有曲库回放
 
-窗口 240 使用共用只读曲库和独立的房间装配目录。
+窗口 240 使用共用只读曲库和受管回放目录。双路音源由该窗口的回放工具装配。
 Player 依次通过五个启动场景，再经 Transition 返回 Room。
 43 个音频文件的内容摘要与注册清单一致。
 
@@ -52,14 +52,21 @@ Player 依次通过五个启动场景，再经 Transition 返回 Room。
 回放跨页播放首末两首，并以 200 毫秒淡化切换。
 反向切换沿用两路游标，冷开恢复停播与 45% 音量。
 
-《Without You》按 Recovery 的 `main_32` 剧情完成记录解锁。
-本次回放核对该曲的注册和锁定标记。
+该窗口核对《Without You》的注册和锁定标记。
 公开双曲使用相同淡化时长，覆盖反向、暂停和冷开。
 [五场景及曲库收据](evidence/2026-12-04/room-mounted-catalog-l2.json)
 
 ```powershell
 python -B -m tools.npr_room.test_mounted_room_audio_player --player $player --room examples/npr-room --registered $registeredRoom --recovery $unitySource --source-inventory $sourceInventory --resources $resources --warm-cache $cache --seed-profile $seedProfile --output $replay
 ```
+
+## 剧情曲目解锁
+
+播放控制器读取版本为 1 的 `room-unlocks` 剧情完成记录。《Without You》随 `main_32` 完成解锁，曲目进入原目录的第 35 位。初始曲库提供 42 首。完成记录更新后，曲库刷新选项并保留当前歌曲及播放游标。冷开重新读取完成记录。
+
+正式曲库回放使用装配器生成的音源核对私有首末曲反向切换。公开工程通过常规分支完成《Harbor Lights》，验证对应测试曲目开放、单次写档及冷开恢复。
+私有实景已核对锁定标志与原始解锁条件。第 32 章的完整回放待前置章节装配和正式进度到达等级 33 后执行。
+[正式曲库装配收据](evidence/2026-12-04/room-production-music-l2.json)
 
 ## 复验
 

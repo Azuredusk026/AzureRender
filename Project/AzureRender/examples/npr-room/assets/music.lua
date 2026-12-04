@@ -1,14 +1,8 @@
-local tracks = tracks
-if room_music_catalog then
-    tracks = {}
-    for _, track in ipairs(room_music_catalog) do
-        if not track[6] then tracks[#tracks + 1] = track end
-    end
-end
+local tracks = room_music_catalog or tracks
 
 local slot = "music"
 local current = 1
-local order = {}
+local order, available = {}, {}
 local playing, started = false, false
 local open, listOpen, repeatOne = false, false, false
 local volume, muted, shuffle = 50, false, false
@@ -16,6 +10,10 @@ local page, pageSize = 1, 6
 local pendingStart, playbackFailed = false, false
 local audio_source = "azure.audio-source"
 local voices, resident = nil, {}
+local watchChapters, refreshRemaining = false, 0
+for _, track in ipairs(tracks) do
+    watchChapters = watchChapters or (track[6] and type(track[7]) == "string")
+end
 
 local function gain()
     local target = muted and 0 or volume / 100
@@ -40,6 +38,13 @@ local function pauseSources(paused)
     end
 end
 
+local function releaseSource(index)
+    local source = voices[index]
+    source:audio_stop()
+    source:set(audio_source, "asset", "")
+    resident[index] = nil
+end
+
 local function applyPreferences()
     gain()
     local saved = self:read_save(slot)
@@ -52,9 +57,14 @@ local function applyPreferences()
 end
 
 local function setOrder()
-    for i = 1, #tracks do order[i] = i end
+    order = {}
+    local selection = 1
+    for i, track in ipairs(available) do
+        order[i] = track
+        if track == current then selection = i end
+    end
     if not shuffle then return end
-    order[1], order[current] = order[current], order[1]
+    order[1], order[selection] = order[selection], order[1]
     for i = #order, 3, -1 do
         local j = math.random(2, i)
         order[i], order[j] = order[j], order[i]
@@ -76,8 +86,15 @@ local function crossfade(index)
     local target = voices[index]
     local canReuse = index ~= current and resident[index] and target:audio_position() < tracks[index][5]
     if not canReuse then
+        local asset = target:get(audio_source, "asset")
+        local previousGain = target:get(audio_source, "volume")
         target:set(audio_source, "volume", 0)
-        if not target:try_audio_play() then return false end
+        if asset == "" then target:set(audio_source, "asset", tracks[index][2]) end
+        if not target:try_audio_play() then
+            target:set(audio_source, "volume", previousGain)
+            if asset == "" then target:set(audio_source, "asset", "") end
+            return false
+        end
         resident[index] = true
     end
     if started and not playing then pauseSources(false) end
@@ -109,16 +126,51 @@ local function move(direction)
 end
 
 local function showPage(direction)
-    local pages = math.ceil(#tracks / pageSize)
+    local pages = math.ceil(#available / pageSize)
     page = math.max(1, math.min(pages, page + direction))
     local first = (page - 1) * pageSize
     for row = 1, pageSize do
-        local track = tracks[first + row]
+        local track = tracks[available[first + row]]
         local id = "music-select-" .. row
         self:ui_visible(id, track ~= nil)
         if track then self:ui_text(id, track[3]) end
     end
     self:ui_text("music-page", string.format("%d / %d", page, pages))
+end
+
+local function refreshAvailability()
+    local finished = {}
+    if watchChapters then
+        local history = self:read_save("room-unlocks")
+        if type(history) == "table" and history[1] == 1 and type(history[2]) == "table" then
+            for _, chapter in ipairs(history[2]) do
+                if type(chapter) == "string" then finished[chapter] = true end
+            end
+        end
+    end
+    refreshRemaining = 1
+    local visible, allowed = {}, {}
+    local changed = false
+    for index, track in ipairs(tracks) do
+        if not track[6] or finished[track[7]] then
+            visible[#visible + 1] = index
+            allowed[index] = true
+            changed = changed or visible[#visible] ~= available[#visible]
+        end
+    end
+    if not changed and #visible == #available then return end
+    available = visible
+    assert(#available > 0, "The room requires at least one available music track")
+    if not allowed[current] then
+        pendingStart = playing
+        if started then
+            if voices then releaseSource(current) else self:audio_stop() end
+        end
+        current, started, playing = available[1], false, false
+    end
+    setOrder()
+    if listOpen then showPage(0) end
+    updateDisplay()
 end
 
 function init()
@@ -129,7 +181,8 @@ function init()
             local node = room_music_crossfade_sources[track[1]]
             assert(type(node) == "string" and not usedNodes[node], "Expected a distinct music source for every track")
             local source = assert(self:find(node), "Music source entity does not exist")
-            assert(source:get(audio_source, "asset") == track[2], "Music source asset does not match its track")
+            local asset = source:get(audio_source, "asset")
+            assert(asset == "" or asset == track[2], "Music source asset does not match its track")
             voices[index], usedNodes[node] = source, true
         end
     end
@@ -141,7 +194,7 @@ function init()
         autoplay, volume, muted, shuffle = saved[2], saved[3], saved[4], saved[5]
         repeatOne = saved[6] == true
     end
-    setOrder()
+    refreshAvailability()
     gain()
     pendingStart = autoplay
     self:ui_visible("music-panel", false)
@@ -153,12 +206,16 @@ local function processControls()
     if self:pressed("music-toggle") then
         open = not open
         self:ui_visible("music-panel", open)
+        if open and watchChapters then refreshAvailability() end
     end
     if not open then return false end
     if self:pressed("music-list") then
         listOpen = not listOpen
         self:ui_visible("music-list-box", listOpen)
-        if listOpen then showPage(0) end
+        if listOpen then
+            if watchChapters then refreshAvailability() end
+            showPage(0)
+        end
         return false
     elseif self:pressed("music-play") then
         if started then
@@ -189,11 +246,11 @@ local function processControls()
             return false
         end
         local first = (page - 1) * pageSize
-        for row = 1, math.min(pageSize, #tracks - first) do
+        for row = 1, math.min(pageSize, #available - first) do
             if self:pressed("music-select-" .. row) then
                 shuffle = false
                 setOrder()
-                start(first + row)
+                start(available[first + row])
                 return true
             end
         end
@@ -204,7 +261,7 @@ local function processControls()
     return true
 end
 
-function update()
+function update(dt)
     if pendingStart then
         pendingStart = false
         start(current)
@@ -214,9 +271,21 @@ function update()
         applyPreferences()
         updateDisplay()
     end
+    if watchChapters and open then
+        refreshRemaining = refreshRemaining - (dt or 0)
+        if refreshRemaining <= 0 then refreshAvailability() end
+    end
     local source = selectedSource()
     if playing and not source:audio_playing() and source:audio_position() >= tracks[current][5] then
         if repeatOne then start(current) else move(1) end
         updateDisplay()
+    end
+    if voices and playing then
+        for index in pairs(resident) do
+            local voice = voices[index]
+            if index ~= current and not voice:audio_playing() and voice:audio_position() >= tracks[index][5] then
+                releaseSource(index)
+            end
+        end
     end
 end

@@ -78,3 +78,26 @@ assert(close(gain, .4))
 music:finish()
 music:update(1.5)
 assert(gain == 0 and not musicPlaying and playlistPlaying)
+
+local outgoingPlaying = true
+local outgoing = {
+    audio_playing = function() return outgoingPlaying end,
+    audio_pause = function(_, paused) outgoingPlaying = not paused end,
+}
+local inactive = {
+    audio_playing = function() return false end,
+    audio_pause = function() error("An idle playlist source must stay idle") end,
+}
+local crossfadeHost = {
+    find = function(_, id)
+        return ({["room-music-first"] = playlist, ["room-music-second"] = outgoing,
+                 ["room-music-idle"] = inactive, ["opening-story-music"] = source})[id]
+    end,
+}
+local fromCrossfade = new_story_music(crossfadeHost, {NEWings = "assets:/music/first.ogg"},
+    {"room-music-first", "room-music-second", "room-music-idle"})
+assert(fromCrossfade:play({"NEWings", "0.6", "0", "0"}))
+assert(not playlistPlaying and not outgoingPlaying)
+fromCrossfade:finish()
+fromCrossfade:update(1.5)
+assert(playlistPlaying and outgoingPlaying and not musicPlaying)

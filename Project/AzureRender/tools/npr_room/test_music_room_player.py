@@ -26,7 +26,11 @@ def replay(player, project, resources, output):
     catalog = json.loads(project.with_name("music-receipt.json").read_bytes())
     tracks = [row["uuid"] for row in catalog["tracks"] if not row["locked"]]
     assert len(tracks) == 42 and len(catalog["tracks"]) == 43
-    with playing(player, project, resources, profile, output / "write", 4) as (click, _, _, screenshot):
+    level = json.loads((project.parent / "assets/room.azurelevel").read_bytes())
+    controller, = (node for node in level["nodes"] if node["id"] == "room-music")
+    bound = "azure.audio-source" not in controller["components"]
+    first_starts = 3 if bound else 4
+    with playing(player, project, resources, profile, output / "write", first_starts) as (click, _, _, screenshot):
         click("music-toggle")
         click("music-play")
         assert preferences(profile) == [1, False, 50, False, False, False]
@@ -47,7 +51,8 @@ def replay(player, project, resources, output):
         screenshot()
         click("music-play")
         assert preferences(profile) == [1, False, 40, True, False, True]
-    assert opened_tracks(output / "write") == [tracks[index] for index in (0, 1, 0, 2)]
+    expected = (0, 1, 2) if bound else (0, 1, 0, 2)
+    assert opened_tracks(output / "write") == [tracks[index] for index in expected]
 
     with playing(player, project, resources, profile, output / "reopen", 2) as (click, _, _, _):
         click("music-toggle")
@@ -57,7 +62,7 @@ def replay(player, project, resources, output):
         click("music-previous")
         assert preferences(profile) == [1, True, 40, False, False, True]
     assert opened_tracks(output / "reopen") == [tracks[0], tracks[-1]]
-    report = {"independentPlayers": 2, "originalTracks": len(tracks), "audioStarts": [4, 2],
+    report = {"independentPlayers": 2, "originalTracks": len(tracks), "audioStarts": [first_starts, 2],
               "manualTracks": opened_tracks(output / "write"), "reopenedTracks": opened_tracks(output / "reopen"),
               "preferences": preferences(profile)}
     (output / "music-replay.json").write_text(json.dumps(report), encoding="utf-8")
