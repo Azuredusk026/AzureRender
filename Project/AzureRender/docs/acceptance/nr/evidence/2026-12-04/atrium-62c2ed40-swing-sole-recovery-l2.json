@@ -1,0 +1,1429 @@
+{
+  "window": 287,
+  "base": "ed28e14c1d142c26929113fd233a2c2aa9702d5e",
+  "run": "build/runs/20261204-153312-controls287-swing-tread-21e09d",
+  "programs": {
+    "player": "dee455a460b04a16d050300c353e2154f3bd750c5185496217c9bd78b532460b",
+    "presentation": "224a02053ee0191d39d3fd89e7c6975062ea232c53d6e088a2bf8922d1458c81",
+    "footPlant": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+    "footSole": "be32dfcfffed1138bfe4db44014092404b8bd8277f2358328eebab4a065b8ffb",
+    "physicsSource": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+    "physicsHeader": "f7df8a6f0ba48b2607be8ee23e7bb91f8bf91c1cc661b872cfe04ece735a9a8b",
+    "priorPhysicsAndCamera": {
+      "GameRuntime178.obj": "1f6753798c41bba25bd62d597b1bae24aa40a3a1dea7411592bc04659834cbed",
+      "CameraFollowSystem178.obj": "59b379dbf32d3378126cae09e38f7cb45d2517da9c41f81de65b96b0304adedf"
+    },
+    "hot": {
+      "AzurePlayer.exe": "459b31367ef83415bdefdd988c51c57b3013b3fe52a87787b5fcb9503508ff8e",
+      "AzureRuntime.lib": "b06eee56cc8506f05f528ca7a89ebf2059b03a69b0d6a15e38db2c642235c756",
+      "AzureGameplay.lib": "ef1132f133299d6f38a064e882e6be6c6a8a723957e3ddbb51c24b2114627403",
+      "AzurePlayerHost.lib": "0c3aebe7aaea801ada86dfc30e05fa595faa6c47d8ef8397a1476b82831a5822",
+      "AzureRenderCore.lib": "b6866816a9670cb054d8cf89f38c5d6bc0b4d6056bfa5590240dd39de6434694",
+      "build.ninja": "550ff86df09caf3ce05d82459f70e8e9b8f5ddd8fa27ba8c95ed0d926cacf593"
+    }
+  },
+  "shaderProvenance": {
+    "count": 1015,
+    "inventorySHA256": "6110f56456aa04db3133a0b5859834ea5cb5de2d855aebfd0926e110e6584ad2",
+    "sealedInventory": "build/maintenance/sealed/20261204-123648-controls266-planted-tangent-l2-386f43-2558a12718a17441.json",
+    "sealSHA256": "5ce60142d1d2e18ff386bd659ca936019b790189513b72338c88b8aa77423958",
+    "playerSHA256": "bc50d5e3c7ae40e405bdf6ad1442b4587b1b29172b0b63ea06ed3f41029d86e4",
+    "activeAliasCount": 0
+  },
+  "checks": {
+    "leftSwing109": false,
+    "rightLock109": true,
+    "historical80": true,
+    "actorAndCamera": true,
+    "budget": true,
+    "ctest": true
+  },
+  "failing109Frames": [
+    "1052",
+    "1053",
+    "1054"
+  ],
+  "baseline109": {
+    "measurements": {
+      "off": {
+        "1051": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": 0.1105380654335022,
+          "lowestSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1052": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.029991865158081055,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 105
+        },
+        "1053": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.026119709014892578,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1054": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.016660630702972412,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": null
+        }
+      },
+      "on": {
+        "1051": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": 0.1105380654335022,
+          "lowestSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1052": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.029991865158081055,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 105
+        },
+        "1053": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.026119709014892578,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1054": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.016660630702972412,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": null
+        }
+      }
+    },
+    "edgeScope": "第 1052 帧的可见立面与结构碰撞立面鞋边交点按 0.05 毫米空间容差配对。",
+    "phase": "第 1052–1054 帧左足未锁定，权重均为零。"
+  },
+  "results": {
+    "109": {
+      "input": {
+        "archive": "20261204-142642-controls280-stair-pair-4484e3",
+        "level": "3ae3cebd11fe93d1c60d27917cdc4722740dfe42c81682e2f36cba0903af376f",
+        "profile": "aa3ae6fa80e9f4f082bf972893cc11961ae3b509d981405c79318d06812327d0",
+        "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+        "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+        "pipelineCaches": 1
+      },
+      "player": {
+        "frames": 1640,
+        "seconds": 153.75,
+        "cameraPoses": 1488,
+        "runtimeSHA256": "db3d5e307aa02546e643fff13ce96a4bece76367cf1178185bcde41f440e93ad",
+        "tangentOffsetsByFrame": {},
+        "unload": {
+          "buffers": 0,
+          "images": 0
+        }
+      },
+      "nativeReportSHA256": "9e401413c954c1af865253e11b24b97312e1b706c8c8a68e87433fe9c03f4816",
+      "camera": {
+        "path": [],
+        "sight": [],
+        "capsule": []
+      },
+      "trajectoryDelta": {
+        "camera": 0.0,
+        "target": 0.0,
+        "actor": 0.0,
+        "grounded": 0
+      },
+      "frames": {
+        "1048": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2608734369277954,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999637603759766,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1049": [
+          {
+            "native": {
+              "covered": 984,
+              "vertices": 3594,
+              "minimumNetM": 0.08873742818832397,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999935626983643,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1051": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.1105380654335022,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999637603759766,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1052": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.029991865158081055,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 105,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 825,
+              "vertices": 3588,
+              "minimumNetM": 0.0004998445510864258,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1053": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.026119709014892578,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 1143,
+              "vertices": 3588,
+              "minimumNetM": 0.0039667487144470215,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.8791727423667908,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1054": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.016660630702972412,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 2730,
+              "vertices": 3588,
+              "minimumNetM": 0.016636133193969727,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.7583454847335815,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1055": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.009934306144714355,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3576,
+              "vertices": 3588,
+              "minimumNetM": 0.029986798763275146,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.6375182271003723,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ]
+      }
+    },
+    "80": {
+      "input": {
+        "archive": "20261204-123648-controls266-planted-tangent-l2-386f43",
+        "level": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+        "profile": "635b490e8ce684e1f4c12eee3b17584c242eefaaaf82421f0ff46f8ddcff7a48",
+        "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+        "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+        "pipelineCaches": 1
+      },
+      "player": {
+        "frames": 1640,
+        "seconds": 138.468,
+        "cameraPoses": 1509,
+        "runtimeSHA256": "65dc5ca206303cc25d448b2bd5897967db0a3b592201457b63ffaac6007c6732",
+        "tangentOffsetsByFrame": {
+          "1050": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1051": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1052": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1053": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          }
+        },
+        "unload": {
+          "buffers": 0,
+          "images": 0
+        }
+      },
+      "nativeReportSHA256": "6b036fd9f2f415b1364e5bc4e78d0e9ee7198ecf41335ebee973c36405a348a6",
+      "camera": {
+        "path": [],
+        "sight": [],
+        "capsule": []
+      },
+      "trajectoryDelta": {
+        "camera": 0.0,
+        "target": 0.0,
+        "actor": 0.0,
+        "grounded": 0
+      },
+      "frames": {
+        "930": [
+          {
+            "native": {
+              "covered": 3009,
+              "vertices": 3594,
+              "minimumNetM": 0.09093090891838074,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 591,
+              "vertices": 3588,
+              "minimumNetM": 0.16645368933677673,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1047": [
+          {
+            "native": {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 1914,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999339580535889,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0055505698546767235,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1048": [
+          {
+            "native": {
+              "covered": 1299,
+              "vertices": 3594,
+              "minimumNetM": 0.21812766790390015,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0005001425743103027,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.008202082477509975,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1049": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2094414234161377,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": -0.13339108228683472,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1050": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.20198312401771545,
+              "lowestSupport": {
+                "heightM": 0.3006381690502167,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500023365020752,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1051": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0472491979598999,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500112771987915,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "sameHistoricalSole": true
+          }
+        ]
+      }
+    }
+  },
+  "physics285": {
+    "receiptSHA256": "8229fbb4f0f7126c9ae4750e25642799feab8c25e3f64e89014d8204f9f588bd",
+    "level": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+    "readyForFullRegion": false,
+    "openEdgeFalls": [
+      {
+        "path": 2,
+        "fallM": 10.166971206665039,
+        "grounded": false
+      },
+      {
+        "path": 12,
+        "fallM": 10.169111251831055,
+        "grounded": false
+      }
+    ],
+    "footSphereClearance": [
+      {
+        "path": 2,
+        "gapM": 0.058133636120001775,
+        "nearest": [
+          "exchange-node-17926112288212414-162",
+          22,
+          0,
+          0.0
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 12,
+        "gapM": 0.020001620234050443,
+        "nearest": [
+          "exchange-node-17926112288212414-162",
+          32,
+          1,
+          0.017960294193163858
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 19,
+        "gapM": 0.019624188399685827,
+        "nearest": [
+          "exchange-node-17926112288211906-54",
+          43,
+          3,
+          0.49970007949998557
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 23,
+        "gapM": 0.01999981174219867,
+        "nearest": [
+          "exchange-node-17926112288211924-58",
+          38,
+          6,
+          1.0
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 82,
+        "gapM": 0.018986503044430725,
+        "nearest": [
+          "exchange-node-17926112288211889-50",
+          29,
+          1,
+          0.6913358574371509
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 85,
+        "gapM": 0.019195975219568395,
+        "nearest": [
+          "exchange-node-17926112288211906-54",
+          39,
+          0,
+          0.28681210133649154
+        ],
+        "overlapFaces": []
+      }
+    ],
+    "camera014": {
+      "radiusM": 0.14,
+      "counts": {
+        "shielded": 21492,
+        "pending": 4
+      },
+      "areasM2": {
+        "shielded": 42.56598316688215,
+        "pending": 0.0027209394566853153
+      }
+    },
+    "camera020": {
+      "complete": false,
+      "timeoutSeconds": 381,
+      "reason": "网格阶段记录 2010 个连通点，整批镜头查询超时，缺少逐片结果。"
+    }
+  },
+  "reproduce": [
+    "stage287.py prepare",
+    "build287.py",
+    "test287.py green",
+    "stage287.py 109",
+    "stage287.py 80",
+    "verify287.py"
+  ],
+  "jobs": [
+    {
+      "id": 4473,
+      "task": "controls287-earlier-projection",
+      "state": "succeeded",
+      "run_seconds": 8.75
+    },
+    {
+      "id": 4472,
+      "task": "controls287-geometry",
+      "state": "succeeded",
+      "run_seconds": 24.062000000005355
+    },
+    {
+      "id": 4471,
+      "task": "controls287-80",
+      "state": "succeeded",
+      "run_seconds": 161.25
+    },
+    {
+      "id": 4470,
+      "task": "controls287-109",
+      "state": "succeeded",
+      "run_seconds": 184.17200000000594
+    },
+    {
+      "id": 4469,
+      "task": "controls287-prepare-green",
+      "state": "succeeded",
+      "run_seconds": 52.703999999997905
+    },
+    {
+      "id": 4468,
+      "task": "controls287-build",
+      "state": "succeeded",
+      "run_seconds": 26.48399999999674
+    },
+    {
+      "id": 4467,
+      "task": "controls287-red",
+      "state": "succeeded",
+      "run_seconds": 22.84299999999348
+    }
+  ],
+  "seconds": 480.265,
+  "exclusiveBytes": 193271000,
+  "failures": [
+    "leftSwing109"
+  ],
+  "structuralDiagnostic": {
+    "method": "以窗口播放器鞋姿和结构网格复算分段。端点以刚体抬升近似，以 0.5 毫米间距采样球心。净距估计与原生查询分别登记。",
+    "109Left": [
+      {
+        "frame": 1051,
+        "estimatedPatchDepthM": 0.0,
+        "estimatedLiftM": 0.0,
+        "reportedSwingLiftM": 0.0,
+        "reportedBlockingSegment": "fromTread",
+        "reportedDetour": false,
+        "nearbyStructuralTriangles": []
+      },
+      {
+        "frame": 1052,
+        "estimatedPatchDepthM": 0.02999129467090611,
+        "estimatedLiftM": 0.03249129467090611,
+        "reportedSwingLiftM": 0.0,
+        "reportedBlockingSegment": "fromTread",
+        "reportedDetour": false,
+        "nearbyStructuralTriangles": [
+          {
+            "patchPoint": 1,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.0031702656691854755,
+                "firstSampleGapM": -0.0031702656691854755,
+                "closestFraction": 0.0,
+                "meshTriangle": 1311
+              }
+            }
+          }
+        ]
+      },
+      {
+        "frame": 1053,
+        "estimatedPatchDepthM": 0.02611916352926469,
+        "estimatedLiftM": 0.028619163529264687,
+        "reportedSwingLiftM": 0.0,
+        "reportedBlockingSegment": "fromTread",
+        "reportedDetour": false,
+        "nearbyStructuralTriangles": [
+          {
+            "patchPoint": 0,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.009996093598303035,
+                "firstSampleGapM": 0.00899129467090525,
+                "closestFraction": 0.5507246376811594,
+                "meshTriangle": 1315
+              }
+            }
+          },
+          {
+            "patchPoint": 1,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.009793549521243118,
+                "firstSampleGapM": -0.006730402699454697,
+                "closestFraction": 0.0603448275862069,
+                "meshTriangle": 1315
+              }
+            }
+          },
+          {
+            "patchPoint": 2,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.009814207633533953,
+                "firstSampleGapM": -0.009191549030253968,
+                "closestFraction": 0.017241379310344827,
+                "meshTriangle": 1315
+              }
+            }
+          }
+        ]
+      },
+      {
+        "frame": 1054,
+        "estimatedPatchDepthM": 0.016659966324574116,
+        "estimatedLiftM": 0.019159966324574115,
+        "reportedSwingLiftM": 0.0,
+        "reportedBlockingSegment": "fromTread",
+        "reportedDetour": false,
+        "nearbyStructuralTriangles": [
+          {
+            "patchPoint": 0,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.00980958200339452,
+                "firstSampleGapM": 0.005119163529264033,
+                "closestFraction": 0.5,
+                "meshTriangle": 1315
+              }
+            }
+          },
+          {
+            "patchPoint": 3,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.009788077845322513,
+                "firstSampleGapM": -0.005771406858502496,
+                "closestFraction": 0.14516129032258066,
+                "meshTriangle": 1315
+              }
+            }
+          },
+          {
+            "patchPoint": 4,
+            "stages": {
+              "raise": {
+                "minimumGapM": -0.009962017097216525,
+                "firstSampleGapM": -0.0060548027287063546,
+                "closestFraction": 0.13114754098360656,
+                "meshTriangle": 1315
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "80Right": [
+      {
+        "frame": 1049,
+        "estimatedPatchDepthM": 0.13177623381542114,
+        "estimatedLiftM": 0.13427623381542114,
+        "reportedSwingLiftM": 0.0,
+        "reportedBlockingSegment": "fromTread",
+        "reportedDetour": false,
+        "nearbyStructuralTriangles": []
+      }
+    ],
+    "oneFrameEarlierLift": {
+      "destination1052M": 0.0325,
+      "branch": "第 1050 帧至第 1051 帧提前抬升，再到第 1052 帧。固定已记录的鞋姿水平位置，以刚体抬升近似采样球扫。",
+      "measurements": [
+        {
+          "lift1051M": 0.0,
+          "minimumGap1050to1051M": -0.0031702656691854755,
+          "minimumGap1051to1052M": -0.0031702656691854755
+        },
+        {
+          "lift1051M": 0.012,
+          "minimumGap1050to1051M": -0.0031702656691854755,
+          "minimumGap1051to1052M": -0.0031702656691854755
+        },
+        {
+          "lift1051M": 0.02,
+          "minimumGap1050to1051M": -0.0031702656691854755,
+          "minimumGap1051to1052M": -0.0031702656691854755
+        },
+        {
+          "lift1051M": 0.03,
+          "minimumGap1050to1051M": 0.001649688853053971,
+          "minimumGap1051to1052M": 0.001649688853053971
+        },
+        {
+          "lift1051M": 0.04,
+          "minimumGap1050to1051M": 0.025348323553127786,
+          "minimumGap1051to1052M": 0.003508705329093389
+        },
+        {
+          "lift1051M": 0.05,
+          "minimumGap1050to1051M": 0.09594486315124584,
+          "minimumGap1051to1052M": 0.003508705329093389
+        },
+        {
+          "lift1051M": 0.06,
+          "minimumGap1050to1051M": 0.09594486315124584,
+          "minimumGap1051to1052M": 0.003508705329093389
+        },
+        {
+          "lift1051M": 0.08,
+          "minimumGap1050to1051M": 0.09594486315124584,
+          "minimumGap1051to1052M": 0.003508705329093389
+        },
+        {
+          "lift1051M": 0.1,
+          "minimumGap1050to1051M": 0.09594486315124584,
+          "minimumGap1051to1052M": 0.003508705329093389
+        },
+        {
+          "lift1051M": 0.12,
+          "minimumGap1050to1051M": 0.09594486315124584,
+          "minimumGap1051to1052M": 0.003508705329093389
+        }
+      ]
+    }
+  },
+  "result": "候选阶段复验有未通过项，实景记录保留。",
+  "candidatePatchSHA256": "b65cb76ffad99fd8faad1498599d4e241a25a82210da9fb429d3d28225703afc",
+  "acceptedDetoursOnRoute": {
+    "109": [
+      {
+        "frame": 153,
+        "side": 1,
+        "liftM": 0.0969076156616211
+      },
+      {
+        "frame": 154,
+        "side": 1,
+        "liftM": 0.09580105543136597
+      },
+      {
+        "frame": 155,
+        "side": 1,
+        "liftM": 0.0880613923072815
+      },
+      {
+        "frame": 156,
+        "side": 1,
+        "liftM": 0.04085082188248634
+      },
+      {
+        "frame": 528,
+        "side": 1,
+        "liftM": 0.007021489553153515
+      },
+      {
+        "frame": 917,
+        "side": 0,
+        "liftM": 0.0705367922782898
+      },
+      {
+        "frame": 918,
+        "side": 0,
+        "liftM": 0.06679439544677734
+      },
+      {
+        "frame": 919,
+        "side": 0,
+        "liftM": 0.059022191911935806
+      },
+      {
+        "frame": 920,
+        "side": 0,
+        "liftM": 0.05153406038880348
+      },
+      {
+        "frame": 921,
+        "side": 0,
+        "liftM": 0.044789258390665054
+      },
+      {
+        "frame": 922,
+        "side": 0,
+        "liftM": 0.03906375542283058
+      },
+      {
+        "frame": 923,
+        "side": 0,
+        "liftM": 0.03415906801819801
+      },
+      {
+        "frame": 924,
+        "side": 0,
+        "liftM": 0.033825043588876724
+      },
+      {
+        "frame": 925,
+        "side": 0,
+        "liftM": 0.030812682583928108
+      },
+      {
+        "frame": 926,
+        "side": 0,
+        "liftM": 0.047290507704019547
+      },
+      {
+        "frame": 1324,
+        "side": 1,
+        "liftM": 0.0791434645652771
+      }
+    ],
+    "80": [
+      {
+        "frame": 153,
+        "side": 1,
+        "liftM": 0.0969076156616211
+      },
+      {
+        "frame": 154,
+        "side": 1,
+        "liftM": 0.09580105543136597
+      },
+      {
+        "frame": 155,
+        "side": 1,
+        "liftM": 0.0880613923072815
+      },
+      {
+        "frame": 156,
+        "side": 1,
+        "liftM": 0.04085082188248634
+      },
+      {
+        "frame": 497,
+        "side": 0,
+        "liftM": 0.050264302641153336
+      },
+      {
+        "frame": 498,
+        "side": 0,
+        "liftM": 0.04499310627579689
+      },
+      {
+        "frame": 499,
+        "side": 0,
+        "liftM": 0.04746050015091896
+      },
+      {
+        "frame": 500,
+        "side": 0,
+        "liftM": 0.04401988163590431
+      },
+      {
+        "frame": 501,
+        "side": 0,
+        "liftM": 0.05824369564652443
+      },
+      {
+        "frame": 528,
+        "side": 1,
+        "liftM": 0.009564819745719433
+      },
+      {
+        "frame": 908,
+        "side": 0,
+        "liftM": 0.05668920651078224
+      },
+      {
+        "frame": 909,
+        "side": 0,
+        "liftM": 0.06693226099014282
+      },
+      {
+        "frame": 910,
+        "side": 0,
+        "liftM": 0.07231539487838745
+      },
+      {
+        "frame": 911,
+        "side": 0,
+        "liftM": 0.07440453767776489
+      },
+      {
+        "frame": 912,
+        "side": 0,
+        "liftM": 0.07255786657333374
+      },
+      {
+        "frame": 913,
+        "side": 0,
+        "liftM": 0.0672597885131836
+      },
+      {
+        "frame": 914,
+        "side": 0,
+        "liftM": 0.06127769127488136
+      },
+      {
+        "frame": 915,
+        "side": 0,
+        "liftM": 0.05784374848008156
+      },
+      {
+        "frame": 916,
+        "side": 0,
+        "liftM": 0.051901284605264664
+      },
+      {
+        "frame": 917,
+        "side": 0,
+        "liftM": 0.052573565393686295
+      },
+      {
+        "frame": 918,
+        "side": 0,
+        "liftM": 0.048297230154275894
+      },
+      {
+        "frame": 919,
+        "side": 0,
+        "liftM": 0.05470019951462746
+      },
+      {
+        "frame": 920,
+        "side": 0,
+        "liftM": 0.05959827080368996
+      },
+      {
+        "frame": 921,
+        "side": 0,
+        "liftM": 0.05245596542954445
+      },
+      {
+        "frame": 1053,
+        "side": 0,
+        "liftM": 0.08181852102279663
+      },
+      {
+        "frame": 1054,
+        "side": 0,
+        "liftM": 0.06991887092590332
+      },
+      {
+        "frame": 1055,
+        "side": 0,
+        "liftM": 0.06167889013886452
+      },
+      {
+        "frame": 1056,
+        "side": 0,
+        "liftM": 0.05568069592118263
+      },
+      {
+        "frame": 1057,
+        "side": 0,
+        "liftM": 0.05240112915635109
+      },
+      {
+        "frame": 1058,
+        "side": 0,
+        "liftM": 0.053044144064188004
+      }
+    ]
+  }
+}

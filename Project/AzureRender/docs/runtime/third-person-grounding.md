@@ -70,3 +70,5 @@
 [109 体补装关卡环视与足端收据](../acceptance/nr/evidence/2026-12-04/atrium-free-look-62c2ed40-l2.json)
 
 [109 体同踏面锁脚与摆动足配对收据](../acceptance/nr/evidence/2026-12-04/atrium-62c2ed40-planted-tangent-pair-l2.json)
+
+[109 体摆动足回退路径复验收据](../acceptance/nr/evidence/2026-12-04/atrium-62c2ed40-swing-sole-recovery-l2.json)
