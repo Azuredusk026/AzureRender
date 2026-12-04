@@ -101,6 +101,10 @@ inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
 inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
     return (material.materialFeatures & MaterialFeatureSceneRefraction) != 0 && earlyReadOnlyBlendMaterial(material);
 }
+// Early refraction accepts both emissive and non-emissive glass. View bits stay dynamic.
+inline constexpr MaterialFeatureSpecialization refractionBlendFeatures() noexcept {
+    return fixedMaterialFeatures(MaterialFeatureSceneRefraction, MaterialFeatureSceneRefraction | MaterialFeatureEmissiveMask);
+}
 inline std::string sceneFragmentVariant(std::string file,bool multisampled,bool clipmap,bool field=false,bool lighting=false,bool coverage=false,bool earlyDepth=false){
     auto at=file.rfind(".frag.spv");
     if(at==std::string::npos||at+9!=file.size())throw std::invalid_argument("Expected a fragment SPIR-V program");

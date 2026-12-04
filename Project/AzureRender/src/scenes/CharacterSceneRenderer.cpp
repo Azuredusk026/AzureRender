@@ -4102,6 +4102,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         bool needsBlend = false;
         bool needsVertexColorBlend = false;
         bool needsEarlyReadOnlyBlend = false;
+        std::array<bool,2> needsRefraction{};
         bool additive = false;
         bool coloredAdditive = false;
         std::optional<std::uint32_t> blendClass;
@@ -4115,6 +4116,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 coloredAdditive |= materialAdditive && vertexColor;
                 if (material.alphaMode != AssetAlphaMode::Blend) continue;
                 needsEarlyReadOnlyBlend |= earlyReadOnlyBlendMaterial(material);
+                if (earlyRefractionMaterial(material)) needsRefraction[material.doubleSided] = true;
                 const auto type = static_cast<std::uint32_t>(material.materialClass);
                 if (!blendClass) blendClass = type;
                 else if (*blendClass != type) blendClass = UINT32_MAX;
@@ -4171,10 +4173,21 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                     auto slot = std::find_if(materialDepthPipelines_.begin(), materialDepthPipelines_.end(),
                         [&](const auto& entry) { return entry.first == reference; });
                     if (slot == materialDepthPipelines_.end()) {
-                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,6>{});
+                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,7>{});
                         slot = std::prev(materialDepthPipelines_.end());
                     }
                     slot->second[0] = rhi_->createGraphicsPipeline(early);
+                    if (needsRefraction[facing / 2]) {
+                        auto glass = early;
+                        constexpr auto policy = refractionBlendFeatures();
+                        glass.fragmentSpecialization = {{1, static_cast<std::uint32_t>(AssetMaterialClass::Generic)},
+                            {2, policy.fixedMask}, {3, policy.fixedValue}};
+                        try {
+                            slot->second[6] = rhi_->createGraphicsPipeline(glass);
+                        } catch (const std::exception& error) {
+                            RuntimeDiagnostics::instance().info("render", std::string("Refraction specialization fallback: ") + error.what());
+                        }
+                    }
                 }
             } catch (...) {
                 rhi_->destroyShaderModule(early.fragmentShader);

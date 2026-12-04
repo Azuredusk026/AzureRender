@@ -97,7 +97,7 @@ VkPipeline CharacterSceneRenderer::createMaterialDepthPipeline(const rhi::Graphi
     prepareDefaultIsolationPipeline(scene,desc);
     if(!desc.alphaBlend||!desc.depthTest
         ||desc.depthWrite||desc.depthCompare!=VK_COMPARE_OP_LESS)return scene;
-    std::array<VkPipeline,6> variants{};
+    std::array<VkPipeline,7> variants{};
     try {
         for(unsigned policy=1;policy<4;++policy)if(materialDepthPoliciesNeeded_[policy]) {
             auto variant=desc;variant.depthWrite=(policy&2U)!=0;
@@ -198,6 +198,7 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
             const auto early = depthPolicy >= 2 && earlyDepthWritingBlendMaterial(material)
                 ? it->second[depthPolicy + 2] : VK_NULL_HANDLE;
             scene = early ? early : it->second[depthPolicy];
+            if (it->second[6] && earlyRefractionMaterial(material)) scene = it->second[6];
         }
         else if(depthPolicy) throw std::logic_error("Explicit surface depth pipeline is unavailable");
     }

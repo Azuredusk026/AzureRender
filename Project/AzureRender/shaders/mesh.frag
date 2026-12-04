@@ -1625,6 +1625,32 @@ void main()
     uvec2 lightRange=azureClusterLightRange(clusterIndex,receiverRange);
     vec4 characterBlend=vec4(0,0,0,1);
     uint sceneLightCount = uint(max(camera.clusterGrid.w, 0.0));
+#if defined(AZURE_REFRACTION_ENDPOINT)
+    // Generic glass with full background weight only consumes diffuse light.
+    // Keep implicit derivatives outside this per-fragment branch.
+    if (azureFixedMaterialFeatureValue == 1024U && skipReflectedLight && !sceneCharacter && !nprDiffuse && !eyeRadial
+        && !dualFaceSdf && !projectedLighting && !attenuateEmission && !characterLightComposition) {
+        if (any(notEqual(diffuseColor,vec3(0)))) {
+            for (uint slot=0U; slot<lightRange.y; ++slot) {
+                uint id=clusterIndexData.indices[lightRange.x+slot];
+                if (id>=sceneLightCount) continue;
+                ClusterLight light=sceneLightData.lights[id];
+                if ((uint(light.boxParameters.w)&baseReceiverBit)==0U) continue;
+                float response=light.characterResponse.x;
+                if (response==2.0 || response==3.0 || response==4.0 || response==5.0 || response==6.0) continue;
+                SceneLightSample incident=sampleSceneLight(light,worldPosition,false);
+                if (incident.attenuation==0.0) continue;
+                float cosine=max(dot(shadedNormal,incident.direction),0.0);
+                vec3 radiance=light.colorIntensity.rgb*light.colorIntensity.w*incident.attenuation;
+                if (light.coneType.y>1.5 && light.directionOuter.w>.5) radiance*=shadowVisibility;
+                vec3 contribution=diffuseColor*radiance*vec3(cosine)*diffuseScale;
+                clusteredDiffuse+=contribution;
+                if (float(id)==camera.nprLightingParameters.y) sceneMainDiffuse=contribution;
+            }
+        }
+    } else
+#endif
+
     for (uint lightOffset = 0U; lightOffset < lightRange.y; ++lightOffset) {
         uint lightIndex = clusterIndexData.indices[lightRange.x + lightOffset];
         if (lightIndex >= sceneLightCount) {

@@ -65,6 +65,17 @@ int main(){
     emissive.materialFeatures=MaterialFeatureNeutralFallback|MaterialFeatureEmissiveMask;
     emissive.doubleSided=true;
     if(!earlyReadOnlyBlendMaterial(emissive)||earlyRefractionMaterial(emissive))return 57;
+    const auto refraction = refractionBlendFeatures();
+    if (refraction.matches(emissive.materialFeatures) || refraction.matches(0)) return 90;
+    for (auto flags : {0U, 0x40000000U, 0x80000000U, 0xc0000000U}) {
+        for (auto features : {std::uint32_t(MaterialFeatureSceneRefraction), glass.materialFeatures}) {
+            const auto submitted = features | flags;
+            if (!refraction.matches(submitted) || ((submitted & ~refraction.fixedMask) | refraction.fixedValue) != submitted) return 91;
+        }
+    }
+    if (refraction.fixedValue != MaterialFeatureSceneRefraction
+        || refraction.fixedMask != (0x3fffffffU & ~std::uint32_t{MaterialFeatureEmissiveMask})) return 92;
+
     for(unsigned bit=0;bit<32;++bit){
         auto changed=emissive;
         changed.materialFeatures^=1U<<bit;
