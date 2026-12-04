@@ -18,9 +18,16 @@ vec3 spatialEdgeResolve(sampler2D source,vec2 uv){
     float ne=spatialLumaAt(source,uv+vec2(pixel.x,-pixel.y));
     float sw=spatialLumaAt(source,uv+vec2(-pixel.x,pixel.y));
     float se=spatialLumaAt(source,uv+pixel);
-    float horizontal=abs(nw+sw-2*w)+2*abs(n+s-2*m)+abs(ne+se-2*e);
-    float vertical=abs(nw+ne-2*n)+2*abs(w+e-2*m)+abs(sw+se-2*s);
-    bool alongX=horizontal>=vertical;
+    // After reversing the middle term, both signed sums are identical:
+    // corners + 4*m - 2*(n+s+w+e). When all six terms share a sign,
+    // absolute scores tie exactly, even if FP32 accumulation disagrees.
+    vec3 row=vec3(nw+sw-2*w,-2*(n+s-2*m),ne+se-2*e);
+    vec3 column=vec3(nw+ne-2*n,-2*(w+e-2*m),sw+se-2*s);
+    bool tie=all(greaterThanEqual(min(row,column),vec3(0))) ||
+             all(lessThanEqual(max(row,column),vec3(0)));
+    float horizontal=abs(row.x)+abs(row.y)+abs(row.z);
+    float vertical=abs(column.x)+abs(column.y)+abs(column.z);
+    bool alongX=tie || horizontal>=vertical;
     float negative=alongX?n:w,positive=alongX?s:e;
     float gradientNegative=abs(negative-m),gradientPositive=abs(positive-m);
     bool chooseNegative=gradientNegative>=gradientPositive;
