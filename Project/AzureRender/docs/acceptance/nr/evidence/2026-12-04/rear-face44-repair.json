@@ -1,0 +1,1533 @@
+{
+ "window": 299,
+ "base": "3f951e14e9897f8b9be07a36873f170636b067dd",
+ "run": "build/runs/20261204-173457-physics299-face44-cf6e0a",
+ "parent": "rear-grid-pair.json",
+ "controls": {
+  "readyForFullRegion": false,
+  "project": "build/runs/20261204-173457-physics299-face44-cf6e0a/atrium/playable.azureproject",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "scene": "build/runs/20261204-173457-physics299-face44-cf6e0a/atrium/scene/playable.azurelevel",
+  "levelSHA256": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+  "rollback": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/playable.azureproject",
+  "rollbackLevelSHA256": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+  "player": "build/runs/20261204-122014-physics264-rear-sight-119779/runtime/AzurePlayer.exe",
+  "dllSearch": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host",
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "actions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+  "actionSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+  "fixedInput": "build/runs/20261204-141201-physics278-anchor-height-1e0240/corrected.json",
+  "fixedRunner": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/fixed/Contact.exe",
+  "returnInputs": [
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained37-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained55-in.json"
+  ],
+  "continuousRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/route/Contact.exe",
+  "regionRunner": "build/runs/20261204-025754-physics193-rear-batch-36fce6/green/AzureSceneImportTests.exe",
+  "probe": "build/runs/20261204-122014-physics264-rear-sight-119779/probe/Rays.exe",
+  "rays": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/all-rays.json",
+  "pairedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/extra/sight-input.json",
+  "pairedRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/inspect/Audit.exe",
+  "walkProbe": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/ultra/Boundary.exe",
+  "walkInput": "build/runs/20261204-122014-physics264-rear-sight-119779/narrow-in.json",
+  "scope": "候选关卡供复验。区域检查先将工程和关卡路径映射到独立可写层。全域镜头和原回放单独核验。",
+  "originalFixedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/fixed-input.json",
+  "originalFixedInputSHA256": "4f6f8cd2055d38c981328f6f1329ae11e09cdca026739cdc2d8299d63f5cacdc",
+  "fixedInputSHA256": "1a1bdea8e06bb6803ff083a045a85327587c241a95a0ed25705d32690e3bdf69",
+  "fixedRunnerSHA256": "3b2912575587ffcc5eef2f8b3ce250476d93b7a1c23a02b81998781d8b53afa6",
+  "continuousRunnerSHA256": "24840c68f0ff1e1eb10b87a6333e1dfd06ec5cbf814c285e1f70c16df6741131",
+  "fixedPassed": true,
+  "mount": "以 --input-run 登记输入，核实 .finished、closed、无写入进程及清单摘要后，挂载只读源并复制到独立可写层。",
+  "fixedInputRuns": [
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433"
+  ],
+  "gridRunnerSHA256": "ab364cea09553dce0378966578cf2624db95a20cfab9d135ceb3b98fd6712d02",
+  "wideInput": "build/runs/20261204-122014-physics264-rear-sight-119779/wide-in.json",
+  "wideInputSHA256": "64c26ec162d1e69ac2c88eb8e2898c435bc2c0e099d7166fd8cd49df32c64cff",
+  "chipIndex": "build/runs/20261204-103419-physics250-fixed-planes-25bac6/domains.json",
+  "chipIndexSHA256": "a9439439cccee04f83502fa449da0a2e23a24763b39b44a3ecdb7c06888b768b",
+  "probeInput": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/local-in.json",
+  "script": "Boundary.exe <project> <input> <output>",
+  "routeScript": "Contact.exe <project> <input> <output>",
+  "reproduction": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/repro-in.json",
+  "heldInput": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/held-in.json",
+  "settleInput": "build/runs/20261204-162203-physics292-grid-pair-9d8dbf/hold-in.json",
+  "regionInput": "build/runs/20261204-173457-physics299-face44-cf6e0a/union-in.json",
+  "heldResults": "build/runs/20261204-173457-physics299-face44-cf6e0a/after.json",
+  "gridReference": "build/runs/20261204-173457-physics299-face44-cf6e0a/same.json",
+  "gridInputs": [
+   "build/runs/20261204-173457-physics299-face44-cf6e0a/same-in.json"
+  ],
+  "residualInput": "build/runs/20261204-173457-physics299-face44-cf6e0a/residual.json.gz",
+  "inputRuns": [
+   "20261204-173457-physics299-face44-cf6e0a",
+   "20261204-162203-physics292-grid-pair-9d8dbf",
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-122014-physics264-rear-sight-119779",
+   "20261203-134414-atrium-80-body-player-events-2861de",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433",
+   "20261204-025754-physics193-rear-batch-36fce6",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-150857-physics285-grid-sweeps-5aedf0",
+   "20261204-103419-physics250-fixed-planes-25bac6",
+   "20261203-124937-atrium-tail-indirect-joint-l2-cea7a7"
+  ]
+ },
+ "repair": {
+  "bodyCount": 109,
+  "changedBindings": 1,
+  "sourceFace": 44,
+  "member": {
+   "addedM2": 3.0788324679291135,
+   "addedTriangles": 4,
+   "drawDeferredWorldSliverM2": 0.003962124479920216,
+   "node": "exchange-node-17926112288211924-58",
+   "residualExcludingPeersM2": 4.858202253081728,
+   "source": "native-14921335-draw-0",
+   "state": "extend",
+   "witness": [
+    [
+     4.344023147397788,
+     1.8783310584420663,
+     103.80341034865664
+    ],
+    [
+     6.302822478229118,
+     1.878330887198346,
+     103.80340988790905
+    ],
+    [
+     4.3489533409612715,
+     1.8783313199844478,
+     106.80003589908273
+    ]
+   ]
+  },
+  "containment": [
+   {
+    "face": 44,
+    "distanceM": 1e-09,
+    "normalDot": 1.0
+   },
+   {
+    "face": 44,
+    "distanceM": 1.7e-08,
+    "normalDot": 1.0
+   },
+   {
+    "face": 44,
+    "distanceM": 1.7e-08,
+    "normalDot": 1.0
+   },
+   {
+    "face": 44,
+    "distanceM": 1.7e-08,
+    "normalDot": 1.0
+   }
+  ],
+  "beforeMinM": 0.16865813269117452,
+  "beforeMaxM": 0.17045540513933022,
+  "afterMaxM": 3.137680095828341e-16,
+  "union": {
+   "beforeM2": 124.18334664894348,
+   "afterM2": 121.10451416241082,
+   "gainM2": 3.0788324865326615,
+   "changes": [
+    {
+     "node": "exchange-node-17926112288211924-58",
+     "beforeM2": 4.858202253081728,
+     "afterM2": 1.7793697665490527,
+     "coveredM2": 3.0788324865326757
+    }
+   ]
+  },
+  "bounds": [
+   {
+    "group": "outside",
+    "count": 593,
+    "covered": 593,
+    "worstM": 0.07278177361885972,
+    "protectedM2": 0.4323732782271149,
+    "pendingM2": 0.0
+   },
+   {
+    "group": "refined",
+    "count": 512,
+    "covered": 512,
+    "worstM": 3.961240098891514e-16,
+    "protectedM2": 0.0027209394566853223,
+    "pendingM2": 0.0
+   }
+  ]
+ },
+ "held": {
+  "raw": 2078,
+  "distinct": 1612,
+  "pairedPerRadius": 806,
+  "radiiM": [
+   0.14,
+   0.2
+  ],
+  "holdFrames": 60,
+  "beforeRaw": 22,
+  "beforeDistinct": 16,
+  "after": 0,
+  "matchedBody": 16,
+  "bothSidesWithin3mm": 16,
+  "nearestRetreatM": 0.5711154937744141,
+  "retested": [
+   {
+    "id": "458",
+    "placement": "step",
+    "step": 14.125,
+    "beforePastM": 2.8548660278320312,
+    "afterPastM": -0.5713143348693848,
+    "firstM": 4.576320648193359,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "460",
+    "placement": "step",
+    "step": 14.125,
+    "beforePastM": 2.854857921600342,
+    "afterPastM": -0.5713062286376953,
+    "firstM": 4.576326847076416,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "472",
+    "placement": "step",
+    "step": 14.125,
+    "beforePastM": 2.856651782989502,
+    "afterPastM": -0.5711154937744141,
+    "firstM": 4.574719429016113,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "474",
+    "placement": "step",
+    "step": 14.125,
+    "beforePastM": 2.8566441535949707,
+    "afterPastM": -0.5711231231689453,
+    "firstM": 4.57472562789917,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "518",
+    "placement": "step",
+    "step": 14.25,
+    "beforePastM": 2.8453826904296875,
+    "afterPastM": -0.5724554061889648,
+    "firstM": 4.584659576416016,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "528",
+    "placement": "step",
+    "step": 14.25,
+    "beforePastM": 2.8507461547851562,
+    "afterPastM": -0.5718817710876465,
+    "firstM": 4.579861640930176,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "530",
+    "placement": "step",
+    "step": 14.25,
+    "beforePastM": 2.8507542610168457,
+    "afterPastM": -0.5718822479248047,
+    "firstM": 4.579854965209961,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "532",
+    "placement": "step",
+    "step": 14.25,
+    "beforePastM": 2.856119155883789,
+    "afterPastM": -0.5713167190551758,
+    "firstM": 4.5750579833984375,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1344",
+    "placement": "settled",
+    "step": 13.875,
+    "beforePastM": 2.8512492179870605,
+    "afterPastM": -1.4615716934204102,
+    "firstM": 4.57935905456543,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1394",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8402628898620605,
+    "afterPastM": -0.5736746788024902,
+    "firstM": 4.588552474975586,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1404",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.84562349319458,
+    "afterPastM": -0.5731172561645508,
+    "firstM": 4.583755016326904,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1406",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8456320762634277,
+    "afterPastM": -0.5731091499328613,
+    "firstM": 4.583747863769531,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1408",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8510022163391113,
+    "afterPastM": -0.5725440979003906,
+    "firstM": 4.57895040512085,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1416",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8563661575317383,
+    "afterPastM": -0.5719790458679199,
+    "firstM": 4.574153900146484,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1418",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8563661575317383,
+    "afterPastM": -0.5719790458679199,
+    "firstM": 4.574153900146484,
+    "firstBody": "exchange-node-17926112288211924-58"
+   },
+   {
+    "id": "1442",
+    "placement": "settled",
+    "step": 14.0,
+    "beforePastM": 2.8348946571350098,
+    "afterPastM": -0.5742483139038086,
+    "firstM": 4.593350410461426,
+    "firstBody": "exchange-node-17926112288211924-58"
+   }
+  ],
+  "controlWideUnchanged": true
+ },
+ "fixed": {
+  "original": {
+   "reached": 26,
+   "total": 29,
+   "required": 28,
+   "failed": [
+    "31 native-45382113-draw-0@4",
+    "37 native-23332530-draw-1@3",
+    "55 native-120662563-draw-0@33"
+   ],
+   "matched": 29,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "maxSettledM": 0.03661859035491951
+  },
+  "corrected": {
+   "reached": 29,
+   "total": 29,
+   "required": 28,
+   "failed": [],
+   "matched": 29,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "maxSettledM": 0.03661859035491951
+  }
+ },
+ "coldChanges": 0,
+ "supportAndOpeningChecks": 40,
+ "grid": {
+  "connected": 2010,
+  "measured": 2010,
+  "routes": 1870,
+  "samples": 27084,
+  "outsideOrOtherHeight": 3882,
+  "matched285": {
+   "cells": true,
+   "walkSamples": true,
+   "paths": true,
+   "losses": true
+  },
+  "openDrops": [
+   {
+    "end": [
+     -6.750235557556152,
+     -9.412184715270996,
+     115.97207641601562
+    ],
+    "fall": 10.166971206665039,
+    "grounded": false,
+    "held": 82,
+    "original": 2,
+    "recheck": 1864,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   },
+   {
+    "end": [
+     6.747615337371826,
+     -9.433433532714844,
+     115.9719467163086
+    ],
+    "fall": 10.169111251831055,
+    "grounded": false,
+    "held": 85,
+    "original": 12,
+    "recheck": 1865,
+    "startingDelta": 8.596304041930125e-07,
+    "stop": "lostSupport"
+   }
+  ],
+  "prior512": {
+   "total": 512,
+   "openChips": 0,
+   "openPairs": 0,
+   "axisCandidates": 0,
+   "crossings": 0
+  },
+  "remainingSameSource": [
+   {
+    "face": 44,
+    "upperM2": 0.4323732782271127,
+    "total": 680,
+    "openChips": 0,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   },
+   {
+    "face": 29,
+    "upperM2": 0.20453951877286947,
+    "total": 504,
+    "openChips": 0,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   },
+   {
+    "face": 46,
+    "upperM2": 0.0702349661286356,
+    "total": 202,
+    "openChips": 0,
+    "openPairs": 0,
+    "axisCandidates": 0,
+    "crossings": 0
+   }
+  ],
+  "through": 0,
+  "log": [
+   "grid 2010 original 196 routes 1870 samples 27084 outside 3882",
+   "splits 15431 segments 27057 narrow 6412613 full 0 hits 0"
+  ]
+ },
+ "residual": {
+  "beforeM2": 6.857548705546828,
+  "sameBodyM2": 0.7071477631286177,
+  "otherM2": 6.150400942418209,
+  "otherFaces": 84,
+  "otherDomains": 14431,
+  "priority": [
+   {
+    "source": "native-14921335-draw-0",
+    "face": 44,
+    "count": 593,
+    "outsideM2": 0.4323732782271127,
+    "lowerBoundM": 1.1775907178639842,
+    "possiblePivots": 5034,
+    "sameBody": true,
+    "begin": 0,
+    "end": 680
+   },
+   {
+    "source": "native-14921335-draw-0",
+    "face": 29,
+    "count": 504,
+    "outsideM2": 0.20453951877286947,
+    "lowerBoundM": 3.5714201770182115,
+    "possiblePivots": 3243,
+    "sameBody": true,
+    "begin": 680,
+    "end": 1184
+   },
+   {
+    "source": "native-14921335-draw-0",
+    "face": 46,
+    "count": 198,
+    "outsideM2": 0.0702349661286356,
+    "lowerBoundM": 1.1175297862887255,
+    "possiblePivots": 4405,
+    "sameBody": true,
+    "begin": 1184,
+    "end": 1386
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 27,
+    "count": 664,
+    "outsideM2": 0.53173946611331,
+    "lowerBoundM": 1.9317892639992664,
+    "possiblePivots": 4014,
+    "sameBody": false,
+    "begin": 1386,
+    "end": 2050
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 28,
+    "count": 819,
+    "outsideM2": 0.48488020151358546,
+    "lowerBoundM": 2.2605957723586707,
+    "possiblePivots": 4795,
+    "sameBody": false,
+    "begin": 2050,
+    "end": 2869
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 45,
+    "count": 549,
+    "outsideM2": 0.36317370301030855,
+    "lowerBoundM": 1.2918810520725448,
+    "possiblePivots": 5516,
+    "sameBody": false,
+    "begin": 2869,
+    "end": 3418
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 26,
+    "count": 448,
+    "outsideM2": 0.3587640327791853,
+    "lowerBoundM": 1.897820306974694,
+    "possiblePivots": 4592,
+    "sameBody": false,
+    "begin": 3418,
+    "end": 3866
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 27,
+    "count": 457,
+    "outsideM2": 0.3435855794242144,
+    "lowerBoundM": 1.9031542653578981,
+    "possiblePivots": 4248,
+    "sameBody": false,
+    "begin": 3866,
+    "end": 4323
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 27,
+    "count": 453,
+    "outsideM2": 0.34076341494150947,
+    "lowerBoundM": 1.8978774219644095,
+    "possiblePivots": 4593,
+    "sameBody": false,
+    "begin": 4323,
+    "end": 4776
+   },
+   {
+    "source": "native-123509580-draw-0",
+    "face": 29,
+    "count": 512,
+    "outsideM2": 0.30988983165115114,
+    "lowerBoundM": 2.4638157043969264,
+    "possiblePivots": 3780,
+    "sameBody": false,
+    "begin": 4776,
+    "end": 5288
+   },
+   {
+    "source": "native-123509580-draw-0",
+    "face": 28,
+    "count": 671,
+    "outsideM2": 0.28161658164687614,
+    "lowerBoundM": 2.1962633526418203,
+    "possiblePivots": 3987,
+    "sameBody": false,
+    "begin": 5288,
+    "end": 5970
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 46,
+    "count": 432,
+    "outsideM2": 0.25897756768110985,
+    "lowerBoundM": 1.9612417477121937,
+    "possiblePivots": 2955,
+    "sameBody": false,
+    "begin": 5970,
+    "end": 6538
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 47,
+    "count": 418,
+    "outsideM2": 0.25641911829220193,
+    "lowerBoundM": 1.9612520635974278,
+    "possiblePivots": 2991,
+    "sameBody": false,
+    "begin": 6538,
+    "end": 7079
+   },
+   {
+    "source": "native-105597329-draw-0",
+    "face": 29,
+    "count": 418,
+    "outsideM2": 0.22408922576524007,
+    "lowerBoundM": 2.446837554721056,
+    "possiblePivots": 2902,
+    "sameBody": false,
+    "begin": 7079,
+    "end": 7497
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 67,
+    "count": 354,
+    "outsideM2": 0.22346341614195137,
+    "lowerBoundM": 2.143916188309844,
+    "possiblePivots": 2684,
+    "sameBody": false,
+    "begin": 7497,
+    "end": 7906
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 69,
+    "count": 343,
+    "outsideM2": 0.18431242372721324,
+    "lowerBoundM": 1.3512900299248978,
+    "possiblePivots": 3353,
+    "sameBody": false,
+    "begin": 7906,
+    "end": 8265
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 68,
+    "count": 347,
+    "outsideM2": 0.18326258839386408,
+    "lowerBoundM": 1.3742946675374288,
+    "possiblePivots": 3739,
+    "sameBody": false,
+    "begin": 8265,
+    "end": 8635
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 28,
+    "count": 269,
+    "outsideM2": 0.16675819385891352,
+    "lowerBoundM": 2.000164298982462,
+    "possiblePivots": 4190,
+    "sameBody": false,
+    "begin": 8635,
+    "end": 8904
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 32,
+    "count": 489,
+    "outsideM2": 0.12993614659490832,
+    "lowerBoundM": 0.8674871752819246,
+    "possiblePivots": 5520,
+    "sameBody": false,
+    "begin": 8904,
+    "end": 9393
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 45,
+    "count": 253,
+    "outsideM2": 0.11504454756166314,
+    "lowerBoundM": 1.341669506617705,
+    "possiblePivots": 5131,
+    "sameBody": false,
+    "begin": 9393,
+    "end": 9646
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 33,
+    "count": 398,
+    "outsideM2": 0.0973171903587857,
+    "lowerBoundM": 0.8640673301686667,
+    "possiblePivots": 5520,
+    "sameBody": false,
+    "begin": 9646,
+    "end": 10044
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 29,
+    "count": 169,
+    "outsideM2": 0.09447800955223984,
+    "lowerBoundM": 2.6777172014235835,
+    "possiblePivots": 3870,
+    "sameBody": false,
+    "begin": 10044,
+    "end": 10213
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 50,
+    "count": 149,
+    "outsideM2": 0.09422043596730265,
+    "lowerBoundM": 3.0109520889222874,
+    "possiblePivots": 2720,
+    "sameBody": false,
+    "begin": 10213,
+    "end": 10364
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 36,
+    "count": 826,
+    "outsideM2": 0.0927761927329943,
+    "lowerBoundM": 0.6404316439367325,
+    "possiblePivots": 5552,
+    "sameBody": false,
+    "begin": 10364,
+    "end": 11191
+   },
+   {
+    "source": "native-109497715-draw-0",
+    "face": 14,
+    "count": 185,
+    "outsideM2": 0.07130318868885294,
+    "lowerBoundM": 2.1180358388643614,
+    "possiblePivots": 4867,
+    "sameBody": false,
+    "begin": 11191,
+    "end": 11517
+   },
+   {
+    "source": "native-109497715-draw-0",
+    "face": 15,
+    "count": 159,
+    "outsideM2": 0.05632505818626571,
+    "lowerBoundM": 2.136750813416368,
+    "possiblePivots": 4214,
+    "sameBody": false,
+    "begin": 11517,
+    "end": 11677
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 51,
+    "count": 115,
+    "outsideM2": 0.055516995739324844,
+    "lowerBoundM": 2.927588073388754,
+    "possiblePivots": 2392,
+    "sameBody": false,
+    "begin": 11677,
+    "end": 11792
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 24,
+    "count": 121,
+    "outsideM2": 0.053254996138033715,
+    "lowerBoundM": 3.7488381444976775,
+    "possiblePivots": 2983,
+    "sameBody": false,
+    "begin": 11792,
+    "end": 11913
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 60,
+    "count": 152,
+    "outsideM2": 0.04868427290465337,
+    "lowerBoundM": 0.8679354347502893,
+    "possiblePivots": 4072,
+    "sameBody": false,
+    "begin": 11913,
+    "end": 12112
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 66,
+    "count": 92,
+    "outsideM2": 0.04805399640502105,
+    "lowerBoundM": 2.139409950229181,
+    "possiblePivots": 2701,
+    "sameBody": false,
+    "begin": 12112,
+    "end": 12274
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 33,
+    "count": 156,
+    "outsideM2": 0.04209329865192241,
+    "lowerBoundM": 0.8642254021365139,
+    "possiblePivots": 4486,
+    "sameBody": false,
+    "begin": 12274,
+    "end": 12430
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 3,
+    "count": 101,
+    "outsideM2": 0.04183003466283952,
+    "lowerBoundM": 1.0565316515800611,
+    "possiblePivots": 5499,
+    "sameBody": false,
+    "begin": 12430,
+    "end": 12531
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 16,
+    "count": 81,
+    "outsideM2": 0.04169911754516918,
+    "lowerBoundM": 3.707443302365718,
+    "possiblePivots": 2751,
+    "sameBody": false,
+    "begin": 12531,
+    "end": 12612
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 32,
+    "count": 76,
+    "outsideM2": 0.03994380116716037,
+    "lowerBoundM": 0.8701966824311957,
+    "possiblePivots": 4214,
+    "sameBody": false,
+    "begin": 12612,
+    "end": 12688
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 3,
+    "count": 121,
+    "outsideM2": 0.039721939097286475,
+    "lowerBoundM": 1.014803991544391,
+    "possiblePivots": 5084,
+    "sameBody": false,
+    "begin": 12688,
+    "end": 12809
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 18,
+    "count": 50,
+    "outsideM2": 0.03267169963734321,
+    "lowerBoundM": 2.394470372374592,
+    "possiblePivots": 3282,
+    "sameBody": false,
+    "begin": 12809,
+    "end": 12859
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 59,
+    "count": 129,
+    "outsideM2": 0.03184441338877896,
+    "lowerBoundM": 0.7856667506213918,
+    "possiblePivots": 4078,
+    "sameBody": false,
+    "begin": 12859,
+    "end": 12992
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 37,
+    "count": 227,
+    "outsideM2": 0.029639008779807244,
+    "lowerBoundM": 0.6444122755087718,
+    "possiblePivots": 5578,
+    "sameBody": false,
+    "begin": 12992,
+    "end": 13269
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 18,
+    "count": 45,
+    "outsideM2": 0.029404085168424274,
+    "lowerBoundM": 2.3933601677813225,
+    "possiblePivots": 4219,
+    "sameBody": false,
+    "begin": 13269,
+    "end": 13314
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 19,
+    "count": 44,
+    "outsideM2": 0.028713050371245837,
+    "lowerBoundM": 2.4814526674442536,
+    "possiblePivots": 3295,
+    "sameBody": false,
+    "begin": 13314,
+    "end": 13358
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 19,
+    "count": 44,
+    "outsideM2": 0.02871235448725426,
+    "lowerBoundM": 2.3932235328299787,
+    "possiblePivots": 4855,
+    "sameBody": false,
+    "begin": 13358,
+    "end": 13402
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 57,
+    "count": 110,
+    "outsideM2": 0.02821717589098652,
+    "lowerBoundM": 0.7049535428277673,
+    "possiblePivots": 3935,
+    "sameBody": false,
+    "begin": 13402,
+    "end": 13512
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 2,
+    "count": 55,
+    "outsideM2": 0.022837619178703875,
+    "lowerBoundM": 1.104490604161335,
+    "possiblePivots": 4109,
+    "sameBody": false,
+    "begin": 13512,
+    "end": 13567
+   },
+   {
+    "source": "native-123509580-draw-0",
+    "face": 15,
+    "count": 100,
+    "outsideM2": 0.02143482910731913,
+    "lowerBoundM": 2.2688279416947306,
+    "possiblePivots": 3894,
+    "sameBody": false,
+    "begin": 13567,
+    "end": 13722
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 47,
+    "count": 166,
+    "outsideM2": 0.018599896207186575,
+    "lowerBoundM": 1.0233704219936925,
+    "possiblePivots": 5285,
+    "sameBody": false,
+    "begin": 13722,
+    "end": 13968
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 25,
+    "count": 79,
+    "outsideM2": 0.018065690766766875,
+    "lowerBoundM": 0.8767685462732979,
+    "possiblePivots": 3908,
+    "sameBody": false,
+    "begin": 13968,
+    "end": 14047
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 16,
+    "count": 31,
+    "outsideM2": 0.01493785038301618,
+    "lowerBoundM": 2.2058059044312492,
+    "possiblePivots": 4346,
+    "sameBody": false,
+    "begin": 14047,
+    "end": 14091
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 14,
+    "count": 37,
+    "outsideM2": 0.014550099539475125,
+    "lowerBoundM": 2.1160253620603706,
+    "possiblePivots": 4473,
+    "sameBody": false,
+    "begin": 14091,
+    "end": 14128
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 11,
+    "count": 32,
+    "outsideM2": 0.01394080838487971,
+    "lowerBoundM": 2.4076096975749994,
+    "possiblePivots": 3039,
+    "sameBody": false,
+    "begin": 14128,
+    "end": 14160
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 2,
+    "count": 25,
+    "outsideM2": 0.013412024306714582,
+    "lowerBoundM": 1.1537600593210668,
+    "possiblePivots": 3902,
+    "sameBody": false,
+    "begin": 14160,
+    "end": 14185
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 10,
+    "count": 29,
+    "outsideM2": 0.01262754890272406,
+    "lowerBoundM": 2.439535526008644,
+    "possiblePivots": 2905,
+    "sameBody": false,
+    "begin": 14185,
+    "end": 14214
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 14,
+    "count": 30,
+    "outsideM2": 0.012085596258138842,
+    "lowerBoundM": 2.142204024098777,
+    "possiblePivots": 4526,
+    "sameBody": false,
+    "begin": 14214,
+    "end": 14244
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 70,
+    "count": 27,
+    "outsideM2": 0.012040454075489026,
+    "lowerBoundM": 0.907187194037352,
+    "possiblePivots": 3235,
+    "sameBody": false,
+    "begin": 14244,
+    "end": 14271
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 56,
+    "count": 48,
+    "outsideM2": 0.011337785714127666,
+    "lowerBoundM": 0.6708804775562867,
+    "possiblePivots": 4023,
+    "sameBody": false,
+    "begin": 14271,
+    "end": 14334
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 6,
+    "count": 21,
+    "outsideM2": 0.010437538023209658,
+    "lowerBoundM": 2.1190371038063422,
+    "possiblePivots": 3141,
+    "sameBody": false,
+    "begin": 14334,
+    "end": 14355
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 71,
+    "count": 22,
+    "outsideM2": 0.00980839314148927,
+    "lowerBoundM": 1.0919880322689448,
+    "possiblePivots": 3492,
+    "sameBody": false,
+    "begin": 14355,
+    "end": 14377
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 43,
+    "count": 82,
+    "outsideM2": 0.009658164497538627,
+    "lowerBoundM": 0.9646295652993816,
+    "possiblePivots": 5326,
+    "sameBody": false,
+    "begin": 14377,
+    "end": 14619
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 61,
+    "count": 34,
+    "outsideM2": 0.008411071086240377,
+    "lowerBoundM": 0.9086932146919755,
+    "possiblePivots": 3848,
+    "sameBody": false,
+    "begin": 14619,
+    "end": 14660
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 15,
+    "count": 22,
+    "outsideM2": 0.008386721132212473,
+    "lowerBoundM": 2.324333074600583,
+    "possiblePivots": 3088,
+    "sameBody": false,
+    "begin": 14660,
+    "end": 14682
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "face": 47,
+    "count": 11,
+    "outsideM2": 0.007340526112807494,
+    "lowerBoundM": 1.1640485543251278,
+    "possiblePivots": 5257,
+    "sameBody": false,
+    "begin": 14682,
+    "end": 14693
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 17,
+    "count": 14,
+    "outsideM2": 0.005426724298140215,
+    "lowerBoundM": 2.2174688482395823,
+    "possiblePivots": 4093,
+    "sameBody": false,
+    "begin": 14693,
+    "end": 14707
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 46,
+    "count": 6,
+    "outsideM2": 0.004014275399835031,
+    "lowerBoundM": 1.1642842378574043,
+    "possiblePivots": 3868,
+    "sameBody": false,
+    "begin": 14707,
+    "end": 14713
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 24,
+    "count": 57,
+    "outsideM2": 0.003036353125170254,
+    "lowerBoundM": 0.8641132433040489,
+    "possiblePivots": 4891,
+    "sameBody": false,
+    "begin": 14713,
+    "end": 14770
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "face": 16,
+    "count": 4,
+    "outsideM2": 0.002138683788437515,
+    "lowerBoundM": 2.118168573698314,
+    "possiblePivots": 4843,
+    "sameBody": false,
+    "begin": 14770,
+    "end": 14774
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 36,
+    "count": 4,
+    "outsideM2": 0.002033268625290403,
+    "lowerBoundM": 2.0991572258474855,
+    "possiblePivots": 2834,
+    "sameBody": false,
+    "begin": 14774,
+    "end": 14778
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 35,
+    "count": 4,
+    "outsideM2": 0.002032870176906643,
+    "lowerBoundM": 2.1550210298000145,
+    "possiblePivots": 3162,
+    "sameBody": false,
+    "begin": 14778,
+    "end": 14782
+   },
+   {
+    "source": "native-16786391-draw-0",
+    "face": 101,
+    "count": 4,
+    "outsideM2": 0.0016878017743198353,
+    "lowerBoundM": 4.926791508621331,
+    "possiblePivots": 2845,
+    "sameBody": false,
+    "begin": 14782,
+    "end": 14786
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 2,
+    "count": 25,
+    "outsideM2": 0.001486846427534667,
+    "lowerBoundM": 1.014844246690669,
+    "possiblePivots": 4832,
+    "sameBody": false,
+    "begin": 14786,
+    "end": 14811
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 16,
+    "count": 2,
+    "outsideM2": 0.001319879975358439,
+    "lowerBoundM": 2.4134909847848567,
+    "possiblePivots": 3089,
+    "sameBody": false,
+    "begin": 14811,
+    "end": 14813
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 38,
+    "count": 47,
+    "outsideM2": 0.0011659684096461127,
+    "lowerBoundM": 0.6785834205594435,
+    "possiblePivots": 5084,
+    "sameBody": false,
+    "begin": 14813,
+    "end": 14860
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 39,
+    "count": 2,
+    "outsideM2": 0.0008816522194548891,
+    "lowerBoundM": 2.2435672907761814,
+    "possiblePivots": 2346,
+    "sameBody": false,
+    "begin": 14860,
+    "end": 14862
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 78,
+    "count": 18,
+    "outsideM2": 0.000859794783199803,
+    "lowerBoundM": 1.0234011765761444,
+    "possiblePivots": 4639,
+    "sameBody": false,
+    "begin": 14862,
+    "end": 14880
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 34,
+    "count": 6,
+    "outsideM2": 0.0003573483895870094,
+    "lowerBoundM": 0.8577577515023551,
+    "possiblePivots": 5216,
+    "sameBody": false,
+    "begin": 14880,
+    "end": 14963
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 75,
+    "count": 8,
+    "outsideM2": 0.00027753863881691503,
+    "lowerBoundM": 1.0129659567292206,
+    "possiblePivots": 4645,
+    "sameBody": false,
+    "begin": 14963,
+    "end": 14971
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "face": 55,
+    "count": 9,
+    "outsideM2": 0.0002567855232493981,
+    "lowerBoundM": 0.664250803347124,
+    "possiblePivots": 4100,
+    "sameBody": false,
+    "begin": 14971,
+    "end": 15011
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 8,
+    "count": 3,
+    "outsideM2": 0.0002223790571632853,
+    "lowerBoundM": 2.111644469352952,
+    "possiblePivots": 3220,
+    "sameBody": false,
+    "begin": 15011,
+    "end": 15039
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 28,
+    "count": 6,
+    "outsideM2": 0.00013669699605082676,
+    "lowerBoundM": 0.6965784841588313,
+    "possiblePivots": 5098,
+    "sameBody": false,
+    "begin": 15039,
+    "end": 15097
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 3,
+    "count": 4,
+    "outsideM2": 2.044298847216015e-05,
+    "lowerBoundM": 1.0148442472751316,
+    "possiblePivots": 4832,
+    "sameBody": false,
+    "begin": 15097,
+    "end": 15101
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 79,
+    "count": 4,
+    "outsideM2": 1.6469560595359007e-05,
+    "lowerBoundM": 1.0234011765761444,
+    "possiblePivots": 4639,
+    "sameBody": false,
+    "begin": 15101,
+    "end": 15105
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 74,
+    "count": 4,
+    "outsideM2": 9.420533743289374e-06,
+    "lowerBoundM": 1.0227321258054822,
+    "possiblePivots": 4639,
+    "sameBody": false,
+    "begin": 15105,
+    "end": 15109
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 30,
+    "count": 3,
+    "outsideM2": 3.814773998596992e-06,
+    "lowerBoundM": 0.6633838863190958,
+    "possiblePivots": 4925,
+    "sameBody": false,
+    "begin": 15109,
+    "end": 15112
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "face": 26,
+    "count": 5,
+    "outsideM2": 3.20755437107928e-06,
+    "lowerBoundM": 0.8731018079244312,
+    "possiblePivots": 4055,
+    "sameBody": false,
+    "begin": 15112,
+    "end": 15229
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "face": 63,
+    "count": 3,
+    "outsideM2": 1.9130300874710762e-06,
+    "lowerBoundM": 0.7694636881335756,
+    "possiblePivots": 5005,
+    "sameBody": false,
+    "begin": 15229,
+    "end": 15245
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "face": 32,
+    "count": 2,
+    "outsideM2": 1.2021424557280018e-06,
+    "lowerBoundM": 1.1614528960127466,
+    "possiblePivots": 3468,
+    "sameBody": false,
+    "begin": 15245,
+    "end": 15250
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "face": 1,
+    "count": 2,
+    "outsideM2": 5.257977702892186e-07,
+    "lowerBoundM": 1.1811581138003502,
+    "possiblePivots": 4838,
+    "sameBody": false,
+    "begin": 15250,
+    "end": 15574
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 35,
+    "count": 1,
+    "outsideM2": 1.0349843799725271e-07,
+    "lowerBoundM": 0.7334488450973063,
+    "possiblePivots": 5573,
+    "sameBody": false,
+    "begin": 15574,
+    "end": 15655
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "face": 10,
+    "count": 2,
+    "outsideM2": 3.493177513329162e-09,
+    "lowerBoundM": 0.7621821342421661,
+    "possiblePivots": 5603,
+    "sameBody": false,
+    "begin": 15655,
+    "end": 15817
+   }
+  ],
+  "scope": "按 292 窗口中超出实测镜头子片的面积计量。扫掠覆盖包含该余量的完整三角形。先查同一刚体，再按可达范围和面积排序。"
+ },
+ "runtime": {
+  "sourceDiff": {
+   "src/ecs/GameComponents.hpp": {
+    "measured": "0ac775e577048e401cd6845b414a58d9673da7911de6dc63604c1ba0a619d526",
+    "main": "a77d3c20b19d8e5ae377537f990620673848788e7650e089047692010023ba28"
+   },
+   "src/runtime/PresentationRuntime.cpp": {
+    "measured": "d1207d4d79c3c120694645041f347cb4fcc774e5a8cb741c581ce4470011421e",
+    "main": "e8bdd2a3ca0fd5b1b0b1c0d56d16a44f98efb7d874b7eafdac1662056abd8fcc"
+   }
+  },
+  "scope": "封存程序配原始关卡格式。主干差异涉及屏幕噪声和音频播放，物理世界与相机源码摘要一致。"
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4529,
+    "task": "physics299-repair",
+    "state": "failed",
+    "seconds": 229.437
+   },
+   {
+    "id": 4530,
+    "task": "physics299-resume",
+    "state": "succeeded",
+    "seconds": 191.625
+   },
+   {
+    "id": 4531,
+    "task": "physics299-player",
+    "state": "succeeded",
+    "seconds": 138.172
+   }
+  ],
+  "seconds": 559.234,
+  "maxSeconds": 600,
+  "maxBytes": 167772160,
+  "cache": {
+   "added": ".azure/cache/8974aa4d-0625-47ff-a3c6-66f900fe22c5/9883176539790552342.azcache",
+   "sha256": "e7b63fa34a714be8d71ab23af20932e6d6893cde9d24d33d4b6abd990874a8d4",
+   "size": 200479,
+   "retained": 939,
+   "isolatedCopies": 4
+  },
+  "cacheFilesPerLayer": 940,
+  "cacheBytesPerLayer": 1437007419,
+  "layers": 4,
+  "reclaimedBytes": 0,
+  "peakMethod": "按保留文件独占字节核算，进程临时文件未单独采样。",
+  "diagnosis": "首次打开生成一项新缓存，其他工程层启动前检出清单变化。核实原清单和新增文件后分离副本，仅补跑尚未启动的检查。",
+  "retainedPeakBytes": 51172352,
+  "exclusiveBytes": 51172352
+ },
+ "hashes": {
+  "prepare.py": "be49c1bcf9ee2ea8e47ecff853c35bb517a1f22ef7879faa1e63d23f757900b3",
+  "common.py": "d0143db15a3456a7fef001fd67d3781aa650921b5212ae15777036647918219e",
+  "geometry.py": "b33d00743eba28659f83499c70be90b2509387270a05a2e555154e11833b39e7",
+  "review.py": "af3dcb50e641accf4b492a90f9d50d8e1b94d45712c0fbeb275da1442093e6b1",
+  "apply.py": "a49d41e704a99bad57cda695e6cc7f9a262ebfc696395df40b05859b0d49251b",
+  "containment.py": "c63a983c763999481a85049f12d26ffd14d173455c76513bc44fd9b02c116e2c",
+  "group.py": "133813098113e315fdb26c483d23c3fe09d09f5128652ffb4e727fa028bbd7ad",
+  "bounds.py": "36a4460a07fe29a79572499d115bc2858ba4fa1f365446f2067d30a6130bfb9a",
+  "extra.py": "1ea87366945c4f1acd95c19bf56f366a8f9ddecef8adf291f0da6fe08cae7f6b",
+  "resume.py": "da0d0edd92a964485cdfb3892900733ca292a7defa3fe670b02413da54dffe1f",
+  "receipt.py": "f57e41a3b474df982a5278dea4f93742651793673bc08f7581797e5b3923221d",
+  "sources.json": "ea056c3e12d6c21e07edc8dd0a66ddd6b9cdace0d2957765520a9b95babff158",
+  "input-lock.json": "2fcff2371d89417558def1dcf44bf16ff8fe9f9a92ad4c0620f073255a9448d3",
+  "review-cache.json": "e28975d8fa46f7e7fda530303e5dbde9f622595a8a0ad8546b2db83c8e684c82",
+  "cache-delta.json": "06085ffac9f9d79e286d9c8804cc105c6379a4e4812d9f19f826847112e56540",
+  "verified-cache.json": "a1e967ec7a02b7595fa856958fc73e9658817727072c310bb45f451eb394ed47",
+  "evidence.json": "e264161f8114625da5a27c31979e37393a8cf2297836838fe9700e163b287963",
+  "approved-groups.json": "bde870abaafee9275d1f5b54008ac5745f30500ce65801d555a91f021c43f11e",
+  "selection.json": "b6348bc5a58c9115509d156eaaf1780c0ad2f7b6ccde797a587f01078c75d7e5",
+  "preview.json": "b5bb0352fb8158c0fbca9cc0e799b1f2a9eb8bc98787e9154609292047ed49cb",
+  "apply-input.json": "cfb5599e1faa44bdaefb12bc18e5451074647fdb9acbcf7e4eefaf0516873c10",
+  "applied.json": "baf2018037e8ca02c4864bf4bb5a4ab11760a90fc6f8473d3c2119a26f561571",
+  "write-state.json": "4dbbd9e555d9ced6634acdbdfc750a6900e01840a3467ebe4f2c18b0b1e9f1e7",
+  "containment.json": "d86c258458a10a3e6c74dc66b3d1b118536c575c3402fbfb23c66f80bf629afa",
+  "near.json": "921a1df2473aa0cc42f10a329ee94723a704283a5a39d508dbe1803039555a09",
+  "after.json": "d379cb03d20cbfc7674d5b1791d351df9bf1f264134f9bb6dbf8d65e91bf492f",
+  "cold-in.json": "6b837e5649340f020fec6e5e98ef9c3f9b28e864d6a526e03fc0fe49e4d15807",
+  "cold.json": "a0911cd0c547bc06dcf04d60d4ff9589b541f3b57068f831dbf1c8abfb29268d",
+  "union-in.json": "a5701d2fe97a57427f9a708920deced88ce5e81b457afd631ca803e2a55586e9",
+  "union.log": "23b7b010f61c7be62e7b307a202c44b2ddc005f2b44414fe354f594a448e4d81",
+  "post-union.json": "491d52fa26eca47d5d506b631b36bbf863fd204205422bc2a69d8d69f030c0c6",
+  "corrected.json": "83d1e771edaa0215b13edf2651910c29e25c2fdfca559d3bcfe90a8ac183ff79",
+  "original.json": "081e084a3f7cfbdd516caa96da83308ae130775d2a640c214e68a43ae43a770f",
+  "face-bounds.json": "fb8073756282b16259cc6fdfda625196494855bdbb4dce7c1d23a57f33afb652",
+  "groups.json": "fc3132e4dcec2f5176fa4b502f16e5617adc4e78888dff9c2afbccf85eb70a38",
+  "priorities.json": "6c8a369e89f017e6eb686abf24aca12b223292f34ecf918d0b77ec91e9245a9a",
+  "residual.json.gz": "99c078e35da2b7f917a63c7ae5b52e035c445dff05fefb6da82b9e2c626f53e1",
+  "same-in.json": "c38ab01d7147eab4a209b6496e45de7c7e36dd19ba37de46bbcfbe5abd0d2f00",
+  "same.json": "3ec9df70160e377cbaef9ecdef73db10f1474711fa60de7be8c2078d601a9233",
+  "same.log": "f79c86988deea0d1779fdea7c5592a04af786ddc42dfe7a46601954b31ff93e3",
+  "first.log": "c62b1f01c868f1cbc51d9138cbc4b1520909144950efe7196043b5e34ed12032",
+  "player.py": "940b39b242483e18f9b3de090154e4c7c3b17d639e0e784f719d1859ad424ac4",
+  "handoff-lock.json": "7da08d960cd885f003ecd9bd11fc57ba8440dd419357421cb5d00f5a1cb8609e",
+  "regression/original-metrics.json": "b4882daf183a550a042117b41e73b00b648d27cb976683adc249d65ad254bdf1",
+  "regression/original/runtime.json": "5ee8c2e3035eda9ebdd6fd1d46bf8d275faefcd2ac3e228933d7b2a42130972b"
+ },
+ "player": {
+  "levelSHA256": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+  "frames": 1640,
+  "maxZ": 11.81821346282959,
+  "last": [
+   -8.932655334472656,
+   1.0317745208740234,
+   8.890298843383789
+  ],
+  "air": 14,
+  "minY": 0.11707258224487305,
+  "distant": 0,
+  "deltas": {
+   "hero": 0.0,
+   "grounded": 0,
+   "camera": 0.0,
+   "target": 0.0
+  },
+  "unloaded": true,
+  "matchedShaders": 1015,
+  "activeOverlap": 0
+ }
+}
