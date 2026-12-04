@@ -95,11 +95,12 @@ def work(player, room, resources, profile, output, seconds):
     actions, frames = work_actions("assets:/room.azurelevel", descriptor["runtime"]["input"],
                                    change_mode=slot(profile, "timer-mode") != [1, 1], duration=seconds)
     request = (output / "inputs.json").resolve()
+    runtime_report = (output / "runtime.json").resolve()
     save_report(request, actions)
     started = time.monotonic()
     with playing(player, room, resources, profile, output / "player",
                  player_args=("--fixed-frame-step", "--capture-fps", "4", "--set", "runtime.maxFrameRate=60",
-                              "--game-actions", str(request))):
+                              "--game-actions", str(request), "--runtime-report", str(runtime_report))):
         countup = wait_for_slot(
             profile, "countup-session",
             lambda value: value[1] == 0 and abs(value[2] - seconds) <= 1 and
@@ -113,10 +114,45 @@ def work(player, room, resources, profile, output, seconds):
         assert slot(profile, "room-unlocks") == progress
         assert slot(profile, "timer-mode") == [1, 1]
     ledger_path, = profile.glob("project-*/save-work-calendar.json")
+    runtime = json.loads(runtime_report.read_bytes())
+    assert runtime["replayedActions"] == len(actions["actions"])
+    rendered, = [int(line.rsplit(" ", 1)[1]) for line in (output / "player/stdout.log").read_text(
+        encoding="utf-8").splitlines() if "Rendered frames: " in line]
     save_report(output / "verification.json", {
         "scheduledGameSeconds": seconds, "settledGameSeconds": spent, "nominalWorkRenderFrames": frames,
+        "renderedFrames": rendered, "roomReadyReplayDelayFrames": runtime["replayDelayedFrames"],
+        "fixedSimulationSteps": runtime["fixedSteps"], "replayedActions": runtime["replayedActions"],
         "wallSeconds": time.monotonic() - started, "countup": countup, "ledger": ledger,
         "ledgerSHA256": digest(ledger_path), "groups": progress[1],
+    })
+
+
+def read_chapter(player, room, resources, profile, chapters, group, output):
+    output.mkdir()
+    ordered = [chapter["group"] for chapter in chapters]
+    index = ordered.index(group)
+    chapter = chapters[index]
+    assert index > 0 and chapter["category"] == 1
+    assert not any(row["command"] in ("Selection", "TutorialSelection", "StartTextLoop")
+                   for row in chapter["commands"]), "Use the authored choice sequence for this chapter"
+    assert slot(profile, "room-unlocks")[1] == ordered[:index]
+    ledger, = profile.glob("project-*/save-work-calendar.json")
+    expected_ledger = digest(ledger)
+    assert slot(profile, "work-calendar")[2][0] >= chapter["unlockLevel"]
+    voices = [row["row"] for row in chapter["commands"] if row.get("audioGuid")]
+    player_logs = output / "player"
+    started = time.monotonic()
+    with playing(player, room, resources, profile, player_logs,
+                 player_args=("--set", "runtime.maxFrameRate=60")) as (click, *_):
+        click(PREFIX + "start", wait=8)
+        wait_for_slot(profile, "room-unlocks", lambda item: item[1] == ordered[:index + 1], 180)
+        assert digest(ledger) == expected_ledger
+    compare_voices(player_logs, chapters, voices)
+    after, = profile.glob("project-*/save-room-unlocks.json")
+    assert digest(ledger) == expected_ledger
+    save_report(output / "verification.json", {
+        "groups": ordered[:index + 1], "voiceRows": voices, "roomUnlocksSHA256": digest(after),
+        "wallSeconds": time.monotonic() - started, "ledgerSHA256": expected_ledger,
     })
 
 
@@ -127,11 +163,17 @@ if __name__ == "__main__":
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--chapters", type=Path)
     choice.add_argument("--work-seconds", type=float)
+    parser.add_argument("--chapter")
     args = parser.parse_args()
+    if args.chapter and not args.chapters:
+        parser.error("--chapter requires --chapters")
     paths = [getattr(args, name).resolve() for name in ("player", "room", "resources", "profile")]
     os.environ["AZURERENDER_RESOURCE_ROOT"] = str(paths[2])
     if args.chapters:
         chapters = json.loads(args.chapters.read_bytes())["chapters"]
-        tutorial(*paths, chapters, args.output.resolve())
+        if args.chapter:
+            read_chapter(*paths, chapters, args.chapter, args.output.resolve())
+        else:
+            tutorial(*paths, chapters, args.output.resolve())
     else:
         work(*paths, args.output.resolve(), args.work_seconds)

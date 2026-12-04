@@ -1,0 +1,165 @@
+{
+  "level": "L2",
+  "window": 304,
+  "baseline": "3eabb01d22a41b7b038d21eb8c3728ab0df8a38d",
+  "managedRun": "20261204-184651-ui304-mainline-first-real-settlement-0133cd",
+  "inputRun": "20261204-171321-ui297-main32-direction-music-9b4210",
+  "playerSHA256": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+  "startupScene": "assets:/boot.azurelevel",
+  "roomScene": "assets:/room.azurelevel",
+  "startingProfile": "empty",
+  "profileRoot": "profile",
+  "dispatchSeconds": 286.405,
+  "budget": {
+    "seconds": 420,
+    "exclusiveBytes": 201326592
+  },
+  "outputBytes": {
+    "exclusive": 166019816,
+    "sharedReferences": 519644632
+  },
+  "dispatches": [
+    {
+      "id": 4554,
+      "seconds": 171.531,
+      "result": "Stage and verify the retained inputs, then finish the original tutorial"
+    },
+    {
+      "id": 4555,
+      "seconds": 80.343,
+      "result": "Settle real count-up work and cold-open the first main chapter"
+    },
+    {
+      "id": 4556,
+      "seconds": 34.531,
+      "result": "Cold-check the next chapter gate and all four save digests, then run Python regressions"
+    }
+  ],
+  "tutorial": {
+    "groups": [
+      "tutorial_01"
+    ],
+    "voiceRows": [
+      9,
+      24,
+      30,
+      39,
+      44,
+      45,
+      46,
+      48,
+      57,
+      59,
+      62,
+      64,
+      67,
+      69,
+      72,
+      73,
+      74,
+      75,
+      76,
+      80,
+      85,
+      86
+    ],
+    "roomUnlocksSHA256": "a21eeb13b927699496b7c81d38235213b7092fa5445365621391e588ee589cfd",
+    "wallSeconds": 157.90600000000268,
+    "pace": "ordinary Player"
+  },
+  "settlement": {
+    "scheduledGameSeconds": 12.5,
+    "settledGameSeconds": 12.733333333333546,
+    "nominalWorkRenderFrames": 50,
+    "renderedFrames": 289,
+    "roomReadyReplayDelayFrames": 192,
+    "fixedSimulationSteps": 4320,
+    "replayedActions": 8,
+    "wallSeconds": 20.062000000005355,
+    "countup": [
+      1,
+      0,
+      12
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              12.733333333333546
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        1.1222222222222573,
+        2
+      ],
+      0
+    ],
+    "ledgerSHA256": "c5d101e90bf28cf489a8fa065d5a1e7ac6b53fa3c911bbfb014b5dc60b5b880d",
+    "groups": [
+      "tutorial_01"
+    ]
+  },
+  "firstChapter": {
+    "groups": [
+      "tutorial_01",
+      "main_01"
+    ],
+    "voiceRows": [
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      105,
+      106,
+      107,
+      108
+    ],
+    "roomUnlocksSHA256": "f645c8c6687fa141f63125a15986a908cac4981c356b6746a29ce7c584825322",
+    "wallSeconds": 55.953000000008615,
+    "ledgerSHA256": "c5d101e90bf28cf489a8fa065d5a1e7ac6b53fa3c911bbfb014b5dc60b5b880d"
+  },
+  "cold": {
+    "groups": [
+      "tutorial_01",
+      "main_01"
+    ],
+    "level": 2,
+    "main02LockedAtLevelTwo": true,
+    "slotSHA256": {
+      "room-unlocks": "f645c8c6687fa141f63125a15986a908cac4981c356b6746a29ce7c584825322",
+      "work-calendar": "c5d101e90bf28cf489a8fa065d5a1e7ac6b53fa3c911bbfb014b5dc60b5b880d",
+      "countup-session": "1d1054bb48aad3f1be7d3ae403b1cc81501a915190ab7bee914b599b1f335913",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+    }
+  },
+  "cleanPlayerExits": 4,
+  "pythonTests": 205,
+  "originalWindowCommands": {
+    "tutorial": {
+      "row": 7,
+      "view": "Sunset",
+      "active": true
+    },
+    "main_01": {
+      "row": 91,
+      "view": "Night",
+      "active": true
+    },
+    "main_02": {
+      "row": 111,
+      "view": "Night",
+      "active": false,
+      "sourceEffect": "no change"
+    },
+    "verifiedScope": "Source semantics; the matching room weather/time mounts are pending"
+  }
+}
