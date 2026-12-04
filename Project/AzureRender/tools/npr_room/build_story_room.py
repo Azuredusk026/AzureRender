@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 import shutil
 import tempfile
+from uuid import UUID
 
 from tools.npr_room.build_work_calendar import integrate_calendar, replace_calendar_module
 from tools.npr_room.catalog_storage import publish_directory
@@ -158,7 +159,53 @@ def ending_markup(base, chapters, config):
         "</body>", controls + "</body>")
 
 
-def stage(room, output, chapters, inventory, credits=None):
+def scene_sound_sources(chapters):
+    rows = dict.fromkeys(row["row"] for chapter in chapters for row in chapter["commands"]
+                         if row["command"] == "PlaySE")
+    return [(f"story-se-{row}", "azure.audio-source", {"volume": 1}) for row in rows]
+
+
+def scene_cue_markup(base, chapters):
+    if not any(row["command"] in ("ScreenSharing_1_Play", "ScreenSharing_1_End")
+               for chapter in chapters for row in chapter["commands"]):
+        return base
+    if base.count("</style>") != 1 or base.count("</body>") != 1 or 'id="story-screen-sharing"' in base:
+        raise ValueError("Expected a room document without a story screen-sharing panel")
+    style, controls = (EXAMPLE / "story-scene-cues.rml").read_text(encoding="utf-8").split("</style>", 1)
+    return base.replace("</style>", style + "</style>").replace("</body>", controls + "</body>")
+
+
+def stage_scene_sounds(assets, source, story):
+    expected = {row["sceneSoundGuid"]: row["soundAsset"] for chapter in story["chapters"]
+                for row in chapter["commands"] if row["command"] == "PlaySE"}
+    registered = {}
+    for clip in story.get("sceneSounds", []):
+        guid = clip["guid"]
+        if guid in registered or expected.get(guid) != clip["asset"]:
+            raise ValueError(f"Unexpected story sound registration: {guid}")
+        if source is None:
+            raise ValueError("Story sound registration requires --sound-source")
+        root = source.resolve(strict=True)
+        payload = (root / clip["source"]).resolve(strict=True)
+        identity = str(UUID(guid))
+        relative = f"story-se/{identity}.ogg"
+        if (clip["asset"] != relative or not payload.is_relative_to(root / "Assets")
+                or payload.suffix.lower() != ".ogg" or digest(payload) != clip["sha256"]):
+            raise ValueError(f"Story sound identity differs: {guid}")
+        destination = assets / relative
+        sidecar = destination.with_suffix(".ogg.azmeta")
+        if destination.exists() or sidecar.exists():
+            raise ValueError(f"Story sound destination is already registered: {relative}")
+        destination.parent.mkdir(exist_ok=True)
+        shutil.copyfile(payload, destination)
+        write(sidecar, {"schemaVersion": 1, "id": identity, "settings": {"retainSourceSnapshot": False}})
+        registered[guid] = clip["sha256"]
+    if registered.keys() != expected.keys():
+        raise ValueError("Story sound media is missing from the chapter inventory")
+    return registered
+
+
+def stage(room, output, chapters, inventory, credits=None, sound_source=None):
     config = configuration(room, chapters, inventory)
     if credits is not None:
         config["opening_end_credits"] = json.loads(credits.read_bytes())
@@ -170,6 +217,7 @@ def stage(room, output, chapters, inventory, credits=None):
     descriptor["runtime"]["input"].update(bindings)
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
     sources = list(SOURCES)
+    sources.extend(scene_sound_sources(config["room_story_chapters"]))
     if any(row["command"] == "CameraStop_1" for chapter in config["room_story_chapters"] for row in chapter["commands"]):
         sources.append(("opening-story-frame-hold", "azure.screen-frame-hold", {}))
     for chapter in config["room_story_chapters"]:
@@ -202,6 +250,7 @@ def stage(room, output, chapters, inventory, credits=None):
     content = ending_markup(story_markup, config["room_story_chapters"], config.get("opening_end_credits"))
     if content != story_markup:
         config.setdefault("opening_end_credits", {})
+    content = scene_cue_markup(content, config["room_story_chapters"])
     lua = "\n".join(f"local {name} = {lua_value(value)}" for name, value in config.items()).encode()
     factory = b'''
 local function new_room_opening(roomLanguage, level)
@@ -215,12 +264,13 @@ end
     script = b"\n".join((prefix, lua, (room / "assets/opening-dialogue-program.lua").read_bytes(),
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
                            "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua",
-                           "story-ending.lua", "story-frame-hold.lua", "story-room.lua")), factory,
+                           "story-ending.lua", "story-frame-hold.lua", "story-scene-cues.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:
         project = Path(parent) / "project"
         assets = project / "assets"
         shutil.copytree(room / "assets", assets, copy_function=copy_room_asset, ignore=shutil.ignore_patterns(".azure"))
+        sounds = stage_scene_sounds(assets, sound_source, json.loads(chapters.read_bytes()))
         for receipt in room.glob("*-receipt.json"):
             shutil.copyfile(receipt, project / receipt.name)
         write(project / "project.azureproject", descriptor)
@@ -233,6 +283,8 @@ end
                   "startupScene": descriptor["startupScene"], "roomScene": "assets:/room.azurelevel",
                   "levelSHA256": digest(assets / "room.azurelevel"), "scriptSHA256": digest(assets / "pomodoro.lua"),
                   "documentSHA256": digest(assets / "timer.rml"), "tracks": config["opening_tracks"]}
+        if sounds:
+            report["sceneSoundSHA256"] = sounds
         write(project / "opening-story-room-receipt.json", report)
         publish_directory(project, output)
     return report
@@ -288,15 +340,16 @@ def main():
     parser.add_argument("--chapters", type=Path)
     parser.add_argument("--inventory", type=Path)
     parser.add_argument("--ending-credits", type=Path)
+    parser.add_argument("--sound-source", type=Path)
     args = parser.parse_args()
     if args.refresh_module is not None:
-        if args.chapters is not None or args.inventory is not None or args.ending_credits is not None:
+        if any(value is not None for value in (args.chapters, args.inventory, args.ending_credits, args.sound_source)):
             parser.error("Refresh commands use the room's existing story configuration")
         result = refresh_story_module(args.room, args.refresh_module)
     else:
         if args.chapters is None or args.inventory is None:
             parser.error("--output requires --chapters and --inventory")
-        result = stage(args.room, args.output, args.chapters, args.inventory, args.ending_credits)
+        result = stage(args.room, args.output, args.chapters, args.inventory, args.ending_credits, args.sound_source)
     print(json.dumps(result))
 
 

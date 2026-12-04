@@ -1,0 +1,118 @@
+{
+  "level": "L2",
+  "window": 269,
+  "baseline": "2e93d7a5fd20cb830fa554c1951221bd9c92dcd3",
+  "managedRun": "20261204-130000-ui269-room-scene-cues-bd63df",
+  "dispatches": [
+    {
+      "id": 4394,
+      "seconds": 1.25,
+      "result": "expected failure before adding scene cue commands"
+    },
+    {
+      "id": 4395,
+      "seconds": 0.203,
+      "result": "budget runner rejected the resource junction, which was removed"
+    },
+    {
+      "id": 4396,
+      "seconds": 9.359,
+      "result": "initial Python and Lua regression passed"
+    },
+    {
+      "id": 4397,
+      "seconds": 52.703,
+      "result": "isolated shaders lacked the character object snapshot variant"
+    },
+    {
+      "id": 4398,
+      "seconds": 30.359,
+      "result": "isolated shaders lacked the matching early variant"
+    },
+    {
+      "id": 4399,
+      "seconds": 30.984,
+      "result": "isolated shaders lacked the matching depth variant"
+    },
+    {
+      "id": 4400,
+      "seconds": 12.156,
+      "result": "the two-chapter fixture lacked a second log entry"
+    },
+    {
+      "id": 4401,
+      "seconds": 13.969,
+      "result": "player exposed unsupported RmlUi border shorthand"
+    },
+    {
+      "id": 4402,
+      "seconds": 14.187,
+      "result": "player exposed a stale panel when scenes shared one UI document"
+    },
+    {
+      "id": 4403,
+      "seconds": 41.375,
+      "result": "independent Player scene switch, completion, release and cold reopen passed"
+    },
+    {
+      "id": 4404,
+      "seconds": 8.39,
+      "result": "final Python and Lua regression passed"
+    }
+  ],
+  "totalDispatchSeconds": 214.935,
+  "budget": {
+    "seconds": 240,
+    "exclusiveBytes": 150994944
+  },
+  "outputBytes": {
+    "exclusive": 147011010,
+    "sharedHardLinks": 7487732
+  },
+  "resources": {
+    "source": "build/ninja-msvc-release/shaders",
+    "independentShaderCopies": 463,
+    "shaderCopyBytes": 90611908,
+    "rebuilt": false
+  },
+  "cpuChecks": {
+    "pythonRoomTests": 193,
+    "luaRoomSuite": "passed"
+  },
+  "privateRegistration": {
+    "compiledChapters": 24,
+    "highestMainEpisode": 23,
+    "group": "main_14",
+    "sourceRows": [
+      421,
+      422,
+      429
+    ],
+    "soundGuid": "6283ea96db98f574a9a309fbcb7d8692",
+    "audioSHA256": "452b69e6d20fb4d7ba426f03dd077931371998e8296fabd7508344bb6cf1201c",
+    "frames": 67620,
+    "sampleRate": 48000,
+    "loop": false,
+    "startDelaySeconds": 0,
+    "stopAfterSeconds": 2,
+    "independentCopy": true
+  },
+  "publicPlayer": {
+    "sha256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "reportSHA256": "fb934a9a8c229cb90608e1a38c29c0f15eff0b417b693f19679264b17335966e",
+    "panelPixels": {
+      "before": 0,
+      "active": 2324,
+      "afterSceneSwitch": 0,
+      "afterCompletion": 0
+    },
+    "startedSceneSounds": 3,
+    "releasedSourcePairs": 3,
+    "sceneSwitchCancelledWithoutSave": true,
+    "coldCompletedGroups": [
+      "community-scene-cue",
+      "community-stage-cue"
+    ],
+    "cleanExits": 3
+  }
+}

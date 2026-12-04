@@ -7,6 +7,19 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     if opening_ambient then effects[#effects + 1] = new_story_ambient(host, opening_ambient) end
     if opening_end_credits then effects[#effects + 1] = new_story_ending(host, opening_end_credits) end
     if new_story_frame_hold then effects[#effects + 1] = new_story_frame_hold(host) end
+    if new_story_scene_cues then
+        local hasPanel = false
+        for _, chapter in ipairs(chapters) do
+            for _, row in ipairs(chapter.commands) do
+                if row.command == "ScreenSharing_1_Play" or row.command == "ScreenSharing_1_End" then
+                    hasPanel = true
+                    break
+                end
+            end
+            if hasPanel then break end
+        end
+        effects[#effects + 1] = new_story_scene_cues(host, hasPanel)
+    end
     local focus
     local highlights = {TutorialFocusPomodoro = "opening-focus-clock",
         TutorialFocusTodo = "opening-focus-todo", TutorialFocusNote = "opening-focus-notes"}

@@ -107,6 +107,34 @@ class StoryChaptersTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.compile()
 
+    def test_scene_cues_compile_original_audio_timing(self):
+        commands = self.story["commands"]
+        commands[0]["Command"] = "300"
+        commands[1].update(Command="301", Arg1="cue", Arg2="0", Arg3=".15", Arg4="2")
+        commands[2]["Command"] = "302"
+        self.names.update({300: "ScreenSharing_1_Play", 301: "PlaySE", 302: "ScreenSharing_1_End"})
+        sound_guid = "eb6dc2b4e76745fc8925790d33e401aa"
+        self.media[sound_guid] = {"source": "Assets/Audio/SE/cue.ogg", "sha256": self.checksum}
+
+        chapters, voices = self.compile()
+        start, cue, end, *_ = chapters[0]["commands"]
+        self.assertEqual((start["command"], end["command"]), ("ScreenSharing_1_Play", "ScreenSharing_1_End"))
+        self.assertEqual((cue["sceneSoundGuid"], cue["soundAsset"], cue["frames"], cue["sampleRate"]),
+                         (sound_guid, "story-se/eb6dc2b4-e767-45fc-8925-790d33e401aa.ogg", 96000, 48000))
+        self.assertEqual((cue["loop"], cue["delaySeconds"], cue["stopSeconds"]), (False, .15, 2))
+        self.assertEqual([row["guid"] for row in voices], [self.guid])
+
+        commands[1].update(Arg2="1", Arg4="-1")
+        cue = self.compile()[0][0]["commands"][1]
+        self.assertEqual((cue["loop"], cue["stopSeconds"]), (True, -1))
+        for field, value in (("Arg1", "missing"), ("Arg2", "2"), ("Arg3", "-1"), ("Arg4", "-2")):
+            with self.subTest(field=field):
+                old = commands[1][field]
+                commands[1][field] = value
+                with self.assertRaises(ValueError):
+                    self.compile()
+                commands[1][field] = old
+
     def test_text_can_have_an_empty_source_voice(self):
         self.story["localization"][-1]["Voice"] = ""
         chapters, assets = self.compile()

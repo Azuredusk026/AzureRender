@@ -5,6 +5,7 @@ from collections import Counter
 import json
 import math
 from pathlib import Path
+from uuid import UUID
 
 from tools.npr_room.build_ambient_room import AMBIENT_ENUM, ambient_names
 from tools.npr_room.build_voice_room import LANGUAGES, lua_string, voice_source_index, voiced_audio
@@ -20,7 +21,7 @@ COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
                       "DirectionMonochromeNoise", "DirectionChromaticAberration", "VoiceDefectRatio",
                       "DirectionGameStartCamera", "BlackFadeOut", "StartEndCredits", "FinishEndCredits", "ChangeVolumeBGM",
-                      "CameraStop_1"}
+                      "CameraStop_1", "ScreenSharing_1_Play", "ScreenSharing_1_End", "PlaySE"}
 
 
 def translations(row):
@@ -44,6 +45,22 @@ def motion_commands(row, position):
     if after:
         steps.append(dict(command="WaitForSeconds", row=position, seconds=after))
     return steps
+
+
+def scene_sound(arguments, position, sources, native):
+    name, loop_value, delay, stop = arguments
+    loop = float(loop_value or 0)
+    matches = sources.get(name, [])
+    if len(matches) != 1 or loop not in (0, 1):
+        raise ValueError(f"Invalid story sound at row {position}: {name}")
+    guid, clip = matches[0]
+    sample = native.get(clip["sha256"] + ".ogg", {})
+    frames, rate = sample.get("frames", 0), sample.get("sampleRate", 0)
+    if frames <= 0 or rate <= 0:
+        raise ValueError(f"Missing original audio duration for story sound at row {position}: {name}")
+    return {"sceneSoundGuid": guid, "soundAsset": f"story-se/{UUID(guid)}.ogg",
+            "frames": frames, "sampleRate": rate, "loop": loop == 1, "delaySeconds": timing(delay, position),
+            "stopSeconds": -1 if float(stop or 0) == -1 else timing(stop, position)}
 
 
 def compile_chapters(story, names, audio_catalog, native_audio, selected):
@@ -106,6 +123,8 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                 compiled["seconds"] = timing(arguments[0], position)
             elif command == "CameraStop_1":
                 compiled["holdSeconds"] = -1 if float(arguments[1]) == -1 else timing(arguments[1], position)
+            elif command == "PlaySE":
+                compiled.update(scene_sound(arguments, position, voice_index, native_audio))
             elif command == "ChangeVolumeBGM":
                 target = float(arguments[1])
                 if not arguments[0] or not math.isfinite(target):
@@ -133,8 +152,9 @@ def main_chapters(groups, last_episode):
 def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
     command_enum, reader = source / COMMAND_ENUM, source / SCENARIO_READER
     story = json.loads(inventory.read_bytes())
+    audio = json.loads(audio_catalog.read_bytes())["slots"]
     chapters, media = compile_chapters(story,
-        command_names(command_enum.read_text(encoding="utf-8-sig")), json.loads(audio_catalog.read_bytes())["slots"],
+        command_names(command_enum.read_text(encoding="utf-8-sig")), audio,
         json.loads(audio_probe.read_bytes())["files"], main_chapters(story["groups"], last_episode))
     commands = Counter(row["command"] for chapter in chapters for row in chapter["commands"])
     ambient = {}
@@ -148,6 +168,11 @@ def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
         "chapters": chapters, "media": media, "commandCounts": dict(commands)}
     if ambient:
         result.update(ambientIDs=ambient, ambientEnumSHA256=digest(source / AMBIENT_ENUM))
+    sounds = {row["sceneSoundGuid"]: row["soundAsset"] for chapter in chapters for row in chapter["commands"]
+              if row["command"] == "PlaySE"}
+    if sounds:
+        result["sceneSounds"] = [{"guid": guid, "asset": asset, "source": audio[guid]["source"],
+                                  "sha256": audio[guid]["sha256"]} for guid, asset in sounds.items()]
     return result
 
 
