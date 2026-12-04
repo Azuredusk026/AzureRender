@@ -8,6 +8,17 @@ from pathlib import Path
 from tools.npr_room.reference_inventory import digest
 
 
+def authored_timed_edge(source, target, source_duration, target_duration, transition):
+    edge = {"from": source, "to": target,
+            "afterSeconds": source_duration * transition["m_ExitTime"],
+            "blendSeconds": transition["m_TransitionDuration"],
+            "startSeconds": target_duration * transition["m_TransitionOffset"]}
+    if not all(math.isfinite(edge[field]) and edge[field] >= 0
+               for field in ("afterSeconds", "blendSeconds", "startSeconds")):
+        raise ValueError(f"Invalid original transition timing: {source}")
+    return edge
+
+
 def compile_timeline(graph, catalog, receipt):
     if graph["schemaVersion"] not in (1, 2):
         raise ValueError("Expected the assembled room's animation graph")
@@ -39,13 +50,7 @@ def compile_timeline(graph, catalog, receipt):
                 if not transition["m_HasFixedDuration"] or transition["m_InterruptionSource"] or transition["m_Solo"]:
                     raise ValueError(f"Expected fixed, non-interruptible direct transition: {name}")
                 target_duration = clips[Path(states[target]["clip"]).stem]["seconds"]
-                edge = {"from": "story-" + name, "to": "story-" + target,
-                        "afterSeconds": duration * transition["m_ExitTime"],
-                        "blendSeconds": transition["m_TransitionDuration"],
-                        "startSeconds": target_duration * transition["m_TransitionOffset"]}
-                if not all(math.isfinite(edge[field]) and edge[field] >= 0
-                           for field in ("afterSeconds", "blendSeconds", "startSeconds")):
-                    raise ValueError(f"Invalid original transition timing: {name}")
+                edge = authored_timed_edge("story-" + name, "story-" + target, duration, target_duration, transition)
                 if emitted.setdefault(name, edge) != edge:
                     raise ValueError(f"Multiple direct timed transitions from {name}")
     return {**graph, "schemaVersion": 3, "timeline": [emitted[name] for name in sorted(emitted)]}

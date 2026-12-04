@@ -19,7 +19,7 @@
 
 | 参考层 | 序列化状态数 | 正式项目验收范围 |
 | --- | ---: | --- |
-| 身体基础层 | 366 | 动作资产、转场条件、坐姿和道具时序 |
+| 身体基础层 | 366 | 按原标识挂载 47 个状态，逐项登记转场与片段依赖 |
 | 注视层 | 1 | 独立眼骨绑定、限角和头眼协同 |
 | 表情层 | 20 | 20 个状态经私有角色面部形变回放与逐态采样 |
 | 说话层 | 2 | 说话、中性及表情叠加经私有角色回放 |
@@ -44,6 +44,14 @@ Recovery 的角色骨架有两条眼部链。脸部原始网格的 3,914 个顶�
 按源片段摘要核对，身体基础层有 47 个状态引用可匹配到已装配片段。教程投影绑定 14 个可唯一定位的参考状态，实测发布其中 2 个。图中有 11 组同名状态。逐项装配以序列化标识和机器路径为准。
 
 [私有角色回放收据](evidence/2026-12-04/room-private-actor-player-l2.json)登记片段、形变、坐姿、资源释放和全量状态清单摘要。
+
+## 身体基础状态
+
+身体状态使用源文件编号和机器路径定位。47 个已匹配状态共用七部件的原生片段索引与时钟。9 条直接定时转场保留原混合时长、归一化退出时刻和目标偏移。全量清单保存原转场条件与行为编号。尚待转换片段的状态有 317 个，源控制器另有 2 个状态未引用动作片段。
+
+正式 Player 的 1,190 帧回放覆盖两条定时链和两个名称相同的相机循环状态。七部件各有 760 个同步样本，实际发布了 7 个源状态编号。相机循环的两个编号分别进入同一片段，并各自从起始时刻播放。三条定时转场在第 205、276 和 469 帧生效。带偏移转场按源时刻 3.2477 秒起播，首个绘制样本为 3.2494 秒。
+
+待机阶段的 90 个同帧样本同时记录角色和椅子。左右膝内角分别约为 65.17 度和 61.96 度，左右大腿与水平面的夹角最大分别约为 0.79 度和 1.43 度。Player 退出后的缓冲和图像计数均为零。[身体状态装配与回放收据](evidence/2026-12-04/room-private-body-graph-l2.json)
 
 ## 私有表情与说话层
 
@@ -95,6 +103,7 @@ Room 与 UI 使用同一个注册曲库作为只读输入。以正式项目为�
 ```powershell
 python -B -m tools.npr_room.animator_inventory --source $recoveryProject --output $workRoot/animation-graph.json
 python -B -m tools.npr_room.opening_face_layers --source $recoveryProject --source-receipt $faceSource --graph $workRoot/animation-graph.json --models $faceModels --skeleton $faceSkeleton --all-facial-states --output $workRoot/face-catalog.json
+python -B -m tools.npr_room.compile_room_body_states --graph $bodyGraph --controller $workRoot/animation-graph.json --assembly $roomStateInventory --clips $bodyClipInputs --output $workRoot/body-graph.json --receipt $workRoot/body-bindings.json
 python -B -m tools.npr_room.window_scene_inventory --source $recoveryProject --output $workRoot/window-scenes.json
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $workRoot/shared-room
 python -B -m tools.npr_room.assemble_room_window_catalog --room examples/npr-room --bindings $windowBindings --material-validator $materialValidator --output $workRoot/window-room
