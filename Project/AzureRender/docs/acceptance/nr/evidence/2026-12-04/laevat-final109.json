@@ -1,0 +1,271 @@
+{
+  "run": "20261204-195140-laevat309-replay109-fd7dd1",
+  "jobs": [
+    4586,
+    4587
+  ],
+  "base": "77ab5969a492bcefd745b9254c35fb2f185f7fd4",
+  "physics299": "20261204-173457-physics299-face44-cf6e0a",
+  "controls294": {
+    "run": "20261204-165014-controls294-swing-forecast-b992f3",
+    "level": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+    "receipt": "ff1c9003550711b984ddc8e130beb1a789f56d759039de69f78a26239a8850f9"
+  },
+  "shaderSource": "20261204-181747-laevat302-sealed109-885993",
+  "commands": {
+    "final.py": "8fcbb98d15f651e8c24e7172592aa6dbbc83413fd779a5a02f014d83c2d19025",
+    "programs.json": "bbbfcae397e37bc4e9eefc0ea0078c6335258dbf0f3083bc0b56c878d95c3545",
+    "repairs.json": "b62e2ac2536b9a20874205389fbb46ce828b8ed19aa51ca84a95bc48103aaaf7",
+    "on/command.json": "380b000f88c61ba4dafe69038dcbd8ae413ad5054e76692bb7fbc00498a602d2",
+    "off/command.json": "3ec837c5a5f27378de2e317659989f44296af164a425cc1537cfa7c0f9b2b701"
+  },
+  "receiptScript": "0b4f36b49b3b40d7bf6972909b8f6fe1fc64e8996bb8d17d02da928c067e9c16",
+  "manifest": "d9ef0302ca0c0d7c00c3210d82addae9036e81d7d473a03c66d94cef7af2f30a",
+  "input": {
+    "actionSha256": "e5332792ddbf3af19c3bdc54d590c3d6d01369136b71cdeab777431e9892ffb3",
+    "validationScriptSha256": "2a3b6aa4c0925133e7a8d4d86dd91d8a41c6b8d71c738fcaafa4fc0727b2433f",
+    "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb"
+  },
+  "binding": {
+    "inputLevel": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+    "followLevel": "9fec5ee3cc5ff305bb75d9609c047038096ebfe5f045943ff8e77e0bdb03ceb3",
+    "bodies": 109,
+    "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "graph": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "clips": {
+      "9": [
+        "a_actor_laevat_idle_loop_closed",
+        939
+      ],
+      "7": [
+        "a_actor_lady_walk_loop_closed",
+        939
+      ],
+      "8": [
+        "a_actor_lady_run_loop_closed",
+        939
+      ]
+    },
+    "captured": [
+      "captured-vfx",
+      "captured-vfx-extended",
+      "captured-vfx-depth-fade",
+      "captured-vfx-vertex-color",
+      "captured-vfx-view-coverage",
+      "captured-logistics-boxes",
+      "captured-glyph",
+      "captured-remaining",
+      "captured-distortion",
+      "captured-central-glyph",
+      "captured-fog",
+      "captured-late-glyph",
+      "captured-opaque-rings"
+    ],
+    "irisSource": "1ecbd7a27dbe34824753d8710a2a8fcadcf618cd0325532354cf8064cd1eb906",
+    "irisApplied": "907fb7b6908888d743f045cff27a1d4c6b8055d6e76c783b89a367012d430636",
+    "cloth": "41aeae428b91633b9ecaab33f7cd54af3128efa859cd83e159d2016e1b1d6665",
+    "combo": "674a356752267af08360d80dbf511e07a116cc3a1a57148b910381e0b033d10e",
+    "programCount": 36,
+    "programManifest": "bbbfcae397e37bc4e9eefc0ea0078c6335258dbf0f3083bc0b56c878d95c3545"
+  },
+  "motion": {
+    "cameraPoses": 87,
+    "poseFrames": 90,
+    "dominant": [
+      9,
+      7,
+      8,
+      9
+    ],
+    "weights": {
+      "0": {
+        "9": 1.0
+      },
+      "8": {
+        "9": 0.43739721179008484,
+        "7": 0.5626027584075928,
+        "8": 3.1594641569654414E-08
+      },
+      "16": {
+        "9": 0.14398810267448425,
+        "7": 0.2845143973827362,
+        "8": 0.5714974999427795
+      },
+      "19": {
+        "9": 0.09492281824350357,
+        "7": 0.29784807562828064,
+        "8": 0.6072291135787964
+      },
+      "24": {
+        "9": 0.38462093472480774,
+        "7": 0.3038913309574127,
+        "8": 0.31148773431777954
+      },
+      "29": {
+        "9": 0.6927093863487244,
+        "7": 0.1517486721277237,
+        "8": 0.15554195642471313
+      },
+      "89": {
+        "9": 0.9999261498451233,
+        "7": 3.647574703791179E-05,
+        "8": 3.738753730431199E-05
+      }
+    }
+  },
+  "frames": {
+    "frame_000001": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "643107cae8ed1c4fc78f545364cdb72df3ba4c23a79ee95b1e4d4e8c4d6f87cb",
+        "643107cae8ed1c4fc78f545364cdb72df3ba4c23a79ee95b1e4d4e8c4d6f87cb"
+      ]
+    },
+    "frame_000010": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "6e25f121d1fbeedc4134d5097fa20ea8e041248bce893c7be38ce364f60d215d",
+        "6e25f121d1fbeedc4134d5097fa20ea8e041248bce893c7be38ce364f60d215d"
+      ]
+    },
+    "frame_000018": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "06ba3c21799314506b430f93809eca697455e0f3d4dedbf374779e901a5798c8",
+        "06ba3c21799314506b430f93809eca697455e0f3d4dedbf374779e901a5798c8"
+      ]
+    },
+    "frame_000027": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "6b39ec0fecc9cb2536c5ae6008ada07e7f911a449cde913d44769d3c87fd7b31",
+        "6b39ec0fecc9cb2536c5ae6008ada07e7f911a449cde913d44769d3c87fd7b31"
+      ]
+    }
+  },
+  "exact": true,
+  "timing": {
+    "on": {
+      "rendererSetupMs": 237243.0,
+      "pipelineDuringSetupMs": 184476.4593,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "width": 960,
+      "height": 540,
+      "samples": 90,
+      "totalAverageMs": 13.387888,
+      "totalP50Ms": 9.839136,
+      "totalP95Ms": 13.275381
+    },
+    "off": {
+      "rendererSetupMs": 53388.0,
+      "pipelineDuringSetupMs": 1166.9847,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "width": 960,
+      "height": 540,
+      "samples": 90,
+      "totalAverageMs": 13.653207,
+      "totalP50Ms": 10.35888,
+      "totalP95Ms": 14.318827
+    }
+  },
+  "arms": {
+    "on": {
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "exitCode": 0,
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "wallSeconds": 307.375,
+      "cacheProfile": "4435945992461251602",
+      "cacheLoadedBytes": 0,
+      "cacheRequests": 581,
+      "cacheHits": 410,
+      "selection": {
+        "computedMaterialViewPipelines": 84,
+        "computedMaterialViewFrameEligible": true,
+        "computedMaterialViewRequestsTotal": 37650,
+        "computedMaterialViewSelectionsTotal": 34950,
+        "computedMaterialViewFallback": "ready"
+      },
+      "irisCache": {
+        "14146013129681359496.azcache": "1937c5f518920dc53985be2b59143d00e5baba51a4d4785486e412ada0f41ce7"
+      },
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "render": {
+        "computeSkinningPreparedDispatches": 11,
+        "computeSkinningPreparedVertices": 153494,
+        "objectShadowPages": 1
+      }
+    },
+    "off": {
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "exitCode": 0,
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "wallSeconds": 98.016,
+      "cacheProfile": "4435945992461251602",
+      "cacheLoadedBytes": 37584568,
+      "cacheRequests": 497,
+      "cacheHits": 497,
+      "selection": {
+        "computedMaterialViewPipelines": 0,
+        "computedMaterialViewFrameEligible": false,
+        "computedMaterialViewRequestsTotal": 0,
+        "computedMaterialViewSelectionsTotal": 0,
+        "computedMaterialViewFallback": "disabled"
+      },
+      "irisCache": {
+        "14146013129681359496.azcache": "1937c5f518920dc53985be2b59143d00e5baba51a4d4785486e412ada0f41ce7"
+      },
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "render": {
+        "computeSkinningPreparedDispatches": 11,
+        "computeSkinningPreparedVertices": 153494,
+        "objectShadowPages": 1
+      }
+    }
+  },
+  "strictCloth": false,
+  "sourcePreserved": true,
+  "exclusiveBytesAtReplayEnd": 508940844,
+  "inputRuns": [
+    "20261204-173457-physics299-face44-cf6e0a",
+    "20261204-131528-physics271-rear-aperture-790b0e",
+    "20261204-165014-controls294-swing-forecast-b992f3",
+    "20261204-101207-laevat246-independent-coverage-6178a1",
+    "20261204-105701-laevat253-follow109-25f07a",
+    "20261204-114626-laevat260-fixed-qualification-f282b7",
+    "20261204-124546-laevat267-iris-precision-559e05",
+    "20261204-144110-laevat281-iris-combination-626ada",
+    "20261204-154629-laevat288-full-precision-041d7d",
+    "20261204-170434-laevat295-blue-check-2d5038",
+    "20261204-023954-laevat189-computed-material-switch-l2-b6efcf",
+    "20261204-013806-laevat179-atrium-render-attribution-l2-370489",
+    "20261204-003657-laevat174-atrium-object-shadow-l2-585b1c",
+    "20261203-222330-laevat151-project-env-green-492aff",
+    "20261203-160054-laevat-object-shadow-skinning-l1-43253b",
+    "20261203-154553-atrium129-mask-emissive-l2-bacf0b",
+    "20261203-144616-laevat-cloth02-formal-pair-a610a9",
+    "20261203-081647-laevat-face-sdf-persistent-assembly-3cae70",
+    "20261203-124937-atrium-tail-indirect-joint-l2-cea7a7",
+    "20261203-120526-laevat-combined-material-qualification-f4bd32",
+    "20261204-094204-physics243-support-rays-cbf1db",
+    "20261202-232702-laevat-playable-eye-receiver-0e0fff",
+    "20261203-085223-laevat-character-persistent-materials-l2-4f984b",
+    "20261203-110813-laevat-iris-primary-head-frame-2a8817",
+    "20261203-102558-laevat-cloth04-reflection-layer-16f0c2",
+    "20261103-234012-character-reference-stages-5abe6c",
+    "20261026-062121-cloth-specular-ramp-capture-0e33fc",
+    "20261101-143507-native-cloth-variants-d877ef",
+    "20261204-181747-laevat302-sealed109-885993",
+    "20261204-115323-ui262-frame-hold-f85a69",
+    "20261204-163216-atrium293-aa-joint-ca4b4b"
+  ]
+}
