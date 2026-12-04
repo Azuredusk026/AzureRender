@@ -1,0 +1,367 @@
+{
+  "run": "20261204-223302-atrium320-demand-69541e",
+  "base": "a00c53c",
+  "animation": "77ab596",
+  "diagnosticComparison": "20261204-191854-atrium307-source-aa-76d2ae",
+  "glass": "20261204-205802-atrium314-glass-b1b73b",
+  "dispatch": {
+    "4657": [
+      "atrium320-cold-l2",
+      "succeeded",
+      192.313
+    ],
+    "4658": [
+      "atrium320-build",
+      "succeeded",
+      49.969
+    ],
+    "4659": [
+      "atrium320-shaders",
+      "succeeded",
+      10.125
+    ],
+    "4660": [
+      "atrium320-maps",
+      "budget-stopped",
+      214.969
+    ],
+    "4661": [
+      "atrium320-maps2",
+      "succeeded",
+      257.125
+    ],
+    "4662": [
+      "atrium320-score",
+      "succeeded",
+      17.078
+    ]
+  },
+  "player": "a2ee6c2b743b2b736fadfdda38548406b16e54fe304b45dd62aa9e4d03ed1e60",
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "hz": 60,
+  "shaders": 1019,
+  "assets": 807,
+  "formalP95": null,
+  "raw": {
+    "allFrames": {
+      "gpu": {
+        "count": 780,
+        "mean": 20.01995007179487,
+        "median": 19.854048,
+        "p95": 22.036284799999997,
+        "maximum": 79.889696
+      },
+      "cpu": {
+        "count": 780,
+        "mean": 6.284783076923097,
+        "median": 5.695300000000374,
+        "p95": 6.800094999999494,
+        "maximum": 224.63760000000124
+      }
+    },
+    "gpu": {
+      "count": 480,
+      "mean": 20.48619233333333,
+      "median": 20.503824,
+      "p95": 22.138734399999997,
+      "maximum": 23.072864
+    },
+    "cpu": {
+      "count": 480,
+      "mean": 6.241791250000029,
+      "median": 5.75039999999996,
+      "p95": 6.85071000000127,
+      "maximum": 224.63760000000124
+    },
+    "gpuAbove": 480,
+    "cpuAbove": 8,
+    "source": {
+      "command.json": "d7fdbdf3a364f76120649fe71ae10fa8b5eabc26330d87ea3777b346e09a6eec",
+      "timing.json": "587c19b28872601e92ebf84313424e9d108e2695e847a8cb1261a986699b36c0",
+      "timing.csv": "841f7ed9ad6e41539dee442b4d90cc5b9c7f45c6bd5719ca354f9864a7910760"
+    },
+    "deltaGpu": 5.538734399999996,
+    "deltaCpu": -1.1492899999987296,
+    "environment": {
+      "errors": [
+        "at least three startup observations are required",
+        "run observation 14: software thermal slowdown is active",
+        "run observation 15: driver relative thermal headroom is insufficient",
+        "run observation 15: software thermal slowdown is active",
+        "run observation 16: software thermal slowdown is active"
+      ],
+      "startupMedian": null,
+      "startupUtilization": [],
+      "peak": 87.0,
+      "driver": "595.79",
+      "powerLimit": [
+        80.0
+      ],
+      "telemetry": "eb54d96202f7b120a713b0c4c038afad9b215384fe465134274ad8942cb16b7e"
+    },
+    "official": false
+  },
+  "idle": [
+    24.0,
+    30.0,
+    32.0,
+    25.0,
+    63.0,
+    29.0,
+    29.0,
+    30.0,
+    24.0,
+    50.0,
+    30.0,
+    37.0
+  ],
+  "frames": [
+    [
+      32,
+      37
+    ],
+    [
+      57,
+      62
+    ],
+    [
+      678,
+      697
+    ]
+  ],
+  "planes": [
+    "glass",
+    "glass17",
+    "glass27",
+    "SSR",
+    "producer",
+    "consumer",
+    "overlay",
+    "fallback"
+  ],
+  "median": {
+    "first": {
+      "frames": 6,
+      "reads": [
+        3901586.0,
+        79636.0,
+        3748088.0,
+        386310.0,
+        1958743.5,
+        1865597.5,
+        0.0,
+        0.0
+      ],
+      "unique": [
+        492763.5,
+        11341.5,
+        479715.5,
+        300556.0,
+        1958743.5,
+        1865597.5,
+        0.0,
+        0.0
+      ],
+      "1": {
+        "read": 692952.0,
+        "producerSkipped": 1286251.0,
+        "recomputed": 1206570.5,
+        "netSkipped": 80345.5,
+        "historyMiss": 83073,
+        "historyMissTile": 83073
+      },
+      "8": {
+        "read": 1217728.0,
+        "producerSkipped": 807231.5,
+        "recomputed": 760054.5,
+        "netSkipped": 47422.0,
+        "historyMiss": 12848,
+        "historyMissTile": 144640
+      },
+      "16": {
+        "read": 1527040.0,
+        "producerSkipped": 527833.5,
+        "recomputed": 499898.5,
+        "netSkipped": 27485.5,
+        "historyMiss": 4607,
+        "historyMissTile": 152832
+      }
+    },
+    "moving": {
+      "frames": 6,
+      "reads": [
+        4015830.0,
+        79198.0,
+        3853342.0,
+        394841.5,
+        1965930.5,
+        1874399.5,
+        0.0,
+        0.0
+      ],
+      "unique": [
+        510789.5,
+        11285.5,
+        496127.5,
+        310294.0,
+        1965930.5,
+        1874399.5,
+        0.0,
+        0.0
+      ],
+      "1": {
+        "read": 699005.0,
+        "producerSkipped": 1286000.5,
+        "recomputed": 1206571.0,
+        "netSkipped": 79485.0,
+        "historyMiss": 84920,
+        "historyMissTile": 84920
+      },
+      "8": {
+        "read": 1240768.0,
+        "producerSkipped": 780706.5,
+        "recomputed": 731111.0,
+        "netSkipped": 49595.5,
+        "historyMiss": 8777,
+        "historyMissTile": 133376
+      },
+      "16": {
+        "read": 1548544.0,
+        "producerSkipped": 503473.0,
+        "recomputed": 472255.5,
+        "netSkipped": 30797.0,
+        "historyMiss": 2714,
+        "historyMissTile": 137216
+      }
+    },
+    "near": {
+      "frames": 20,
+      "reads": [
+        5375402.0,
+        86464.0,
+        5191444.0,
+        464927.5,
+        1958267.5,
+        1891705.0,
+        0.0,
+        0.0
+      ],
+      "unique": [
+        687166.5,
+        11918.0,
+        671152.5,
+        370619.0,
+        1958267.5,
+        1891705.0,
+        0.0,
+        0.0
+      ],
+      "1": {
+        "read": 894097.0,
+        "producerSkipped": 1084760.5,
+        "recomputed": 1042281.0,
+        "netSkipped": 42081.5,
+        "historyMiss": 46270,
+        "historyMissTile": 46270
+      },
+      "8": {
+        "read": 1549568.0,
+        "producerSkipped": 471198.5,
+        "recomputed": 457769.5,
+        "netSkipped": 13547.0,
+        "historyMiss": 4747,
+        "historyMissTile": 80576
+      },
+      "16": {
+        "read": 1837184.0,
+        "producerSkipped": 213317.0,
+        "recomputed": 208517.5,
+        "netSkipped": 4935.0,
+        "historyMiss": 871,
+        "historyMissTile": 50816
+      }
+    },
+    "all": {
+      "frames": 32,
+      "reads": [
+        5361496.0,
+        85482.0,
+        5186706.0,
+        458751.5,
+        1959123.0,
+        1889805.0,
+        0.0,
+        0.0
+      ],
+      "unique": [
+        685504.5,
+        11703.0,
+        670635.5,
+        364314.0,
+        1959123.0,
+        1889805.0,
+        0.0,
+        0.0
+      ],
+      "1": {
+        "read": 891647.0,
+        "producerSkipped": 1085783.0,
+        "recomputed": 1044067.5,
+        "netSkipped": 42492.0,
+        "historyMiss": 56188,
+        "historyMissTile": 56188
+      },
+      "8": {
+        "read": 1543936.0,
+        "producerSkipped": 475658.5,
+        "recomputed": 462807.5,
+        "netSkipped": 13763.5,
+        "historyMiss": 5247,
+        "historyMissTile": 90368
+      },
+      "16": {
+        "read": 1834112.0,
+        "producerSkipped": 216048.0,
+        "recomputed": 210950.5,
+        "netSkipped": 5394.0,
+        "historyMiss": 1047,
+        "historyMissTile": 59648
+      }
+    }
+  },
+  "uniformCostEstimate": {
+    "1": {
+      "medianFraction": 0.021714574594739834,
+      "maxFraction": 0.04147912701615795,
+      "uniformMs": 0.15310946546751059,
+      "uniformMaxMs": 0.29246932459092967,
+      "withGlassIllustrativeMs": 0.8307414654675105,
+      "missFrames": 29
+    },
+    "8": {
+      "medianFraction": 0.0070259242984250445,
+      "maxFraction": 0.025703946353972384,
+      "uniformMs": 0.04953979222819499,
+      "uniformMaxMs": 0.18123852574185928,
+      "withGlassIllustrativeMs": 0.7271717922281948,
+      "missFrames": 29
+    },
+    "16": {
+      "medianFraction": 0.002756318790816018,
+      "maxFraction": 0.01741755465186519,
+      "uniformMs": 0.019434803794043744,
+      "uniformMaxMs": 0.12281117785030145,
+      "withGlassIllustrativeMs": 0.6970668037940436,
+      "missFrames": 29
+    }
+  },
+  "referenceIdentical": 9,
+  "legacyAbove1": 3,
+  "boundsErrors": 0,
+  "creditMs": 0,
+  "qualification": "f26f3ae70d36709b0b9f98bc72ab42d44f199dc5051ef4491fd6df9e199c4559"
+}
