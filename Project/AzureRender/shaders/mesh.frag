@@ -1514,6 +1514,18 @@ void main()
     vec3 clusteredDiffuse = vec3(0.0);
     vec3 sceneMainDiffuse = vec3(0.0);
     vec3 clusteredSpecular = vec3(0.0);
+#if defined(AZURE_ORDINARY_EARLY_DEPTH) && !defined(AZURE_OPAQUE_SNAPSHOT) && \
+    !defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && !defined(AZURE_INDEPENDENT_COVERAGE) && \
+    !defined(AZURE_SURFACE_RADIANCE_REUSE) && !defined(AZURE_PROJECTED_HISTORY_LAYER) && \
+    !defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_STATIC_ISOLATION)
+#define AZURE_REFRACTION_ENDPOINT
+    // The early blend policy admits generic glass with optional emission.
+    // Use the sampled alpha, including temporal filtering, before node opacity.
+    bool skipReflectedLight = AZURE_ALPHA_MODE == 2 && AZURE_MATERIAL_CLASS == 0U
+        && (AZURE_MATERIAL_FEATURES & ~(0xc0000000U | 8U)) == 1024U
+        && qaEffectMode == 0 && int(floor(AZURE_QA_ISOLATION + 0.5)) == 0
+        && sceneRefractionWeight(baseColor.a, material.hairParameters.x) == 1.0;
+#endif
     vec3 sceneHairPrimary=vec3(0),sceneHairSecondary=vec3(0),sceneRim=vec3(0);
     vec3 mainHairPrimary=vec3(0),mainHairSecondary=vec3(0);
     bool mainHairAvailable=false;
@@ -1715,16 +1727,21 @@ void main()
             if(float(lightIndex)==camera.nprLightingParameters.y)sceneMainDiffuse=contribution;
         }
         }
-        vec3 pointHalfDirection = normalize(pointDirection + viewDirection);
-        float pointSpecular = pow(
-            max(dot(shadedNormal, pointHalfDirection), 0.0), specularPower);
-        vec3 pointResponse = microfacetSurface
-            ? directSurfaceSpecular(f0, roughness, pointDiffuse, normalDotView,
-                max(dot(shadedNormal, pointHalfDirection), 0.0), max(dot(viewDirection, pointHalfDirection), 0.0))
-            : f0 * pointSpecular * pointDiffuse * mix(0.7, 0.12, roughness);
-        bool composedRamp=specularRamp&&camera.nprLightingParameters.x>.5
-            &&float(lightIndex)==camera.nprLightingParameters.y;
-        if(!composedRamp)clusteredSpecular += pointResponse * radiance * light.boxParameters.z;
+#if defined(AZURE_REFRACTION_ENDPOINT)
+        if (!skipReflectedLight)
+#endif
+        {
+            vec3 pointHalfDirection = normalize(pointDirection + viewDirection);
+            float pointSpecular = pow(
+                max(dot(shadedNormal, pointHalfDirection), 0.0), specularPower);
+            vec3 pointResponse = microfacetSurface
+                ? directSurfaceSpecular(f0, roughness, pointDiffuse, normalDotView,
+                    max(dot(shadedNormal, pointHalfDirection), 0.0), max(dot(viewDirection, pointHalfDirection), 0.0))
+                : f0 * pointSpecular * pointDiffuse * mix(0.7, 0.12, roughness);
+            bool composedRamp=specularRamp&&camera.nprLightingParameters.x>.5
+                &&float(lightIndex)==camera.nprLightingParameters.y;
+            if(!composedRamp)clusteredSpecular += pointResponse * radiance * light.boxParameters.z;
+        }
         if(sceneCharacter && hairActive>0.0 && !(qaEffectMode==3 && qaEffectDisabled)) {
             vec3 hairRadiance=(characterLight||specularOnly)?characterRadiance*pointDiffuse*light.boxParameters.z:radiance;
             if(projectedHair) {
@@ -2107,6 +2124,9 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
             directionToEquirectangular(envNormal),lastMip).rgb * camera.clusterLighting.y;
 #endif
 #endif
+#if defined(AZURE_REFRACTION_ENDPOINT)
+        if (!skipReflectedLight)
+#endif
         sceneReflectionRadiance=textureLod(AZ_TEX_ENVIRONMENT,
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
             directionToEquirectangular(envReflection),roughness*lastMip).rgb*(globalReflectionEnvironment?globalEnvironmentIntensity:camera.clusterLighting.y);
@@ -2332,7 +2352,11 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     }
     if(camera.probeParameters.x>.5&&!globalReflectionEnvironment){
 #else
-    if(camera.probeParameters.x>.5){
+    if(camera.probeParameters.x>.5
+#if defined(AZURE_REFRACTION_ENDPOINT)
+        && !skipReflectedLight
+#endif
+    ){
 #endif
         float lastMip=float(textureQueryLevels(reflectionProbeTexture)-1);
         float lod=reflectionProbeLod(roughness,lastMip,vec3(camera.probeCenter.w,camera.probeHalfExtents.w,camera.probeCapture.w));
@@ -2365,7 +2389,11 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
     if(camera.probeParameters.x>.5&&!globalReflectionEnvironment){
 #else
-    if(camera.probeParameters.x>.5){
+    if(camera.probeParameters.x>.5
+#if defined(AZURE_REFRACTION_ENDPOINT)
+        && !skipReflectedLight
+#endif
+    ){
 #endif
         vec3 edge=camera.probeHalfExtents.xyz-abs(worldPosition-camera.probeCenter.xyz);
         float distanceToEdge=min(edge.x,min(edge.y,edge.z));
@@ -2423,6 +2451,11 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
 #else
     if(camera.clusterLighting.x>.5&&camera.screenReflectionTrace.x>.5&&microfacetSurface
 #endif
+#endif
+#if defined(AZURE_REFRACTION_ENDPOINT)
+        // Only the computed path uses image loads. Keep implicit derivatives
+        // in the fragment tracing fallback independent of per-pixel alpha.
+        && (camera.screenReflectionTrace.x <= 1.5 || !skipReflectedLight)
 #endif
         &&!overlayMaterial&&!(qaEffectMode==5&&qaEffectDisabled)){
         vec4 screenReflection;
