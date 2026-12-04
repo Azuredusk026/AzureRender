@@ -1,0 +1,1011 @@
+{
+  "window": 273,
+  "base": "5e0a5a408bc4b09bb8afa152cfbda892a7bc18df",
+  "run": "build/runs/20261204-133518-controls273-62c2ed40-replay-099f9a",
+  "result": "109 体继承路线回归通过。",
+  "checks": {
+    "nativeCameraQueries": true,
+    "completeReturn": true,
+    "endAndReturnOrbits": true,
+    "lockedShoeSamples": true,
+    "boundedTangent": true,
+    "observedTangentCoverage": true,
+    "windowBudget": true
+  },
+  "failures": [],
+  "jobs": [
+    {
+      "id": 4417,
+      "task": "controls273-targeted-scope",
+      "state": "succeeded",
+      "run_seconds": 9.093999999997322
+    },
+    {
+      "id": 4416,
+      "task": "controls273-replay",
+      "state": "succeeded",
+      "run_seconds": 239.71899999999732
+    },
+    {
+      "id": 4415,
+      "task": "controls273-prepare",
+      "state": "succeeded",
+      "run_seconds": 28.452999999994063
+    }
+  ],
+  "seconds": 277.266,
+  "exclusiveBytes": 80111771,
+  "source": {
+    "sourceLevel": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+    "stagedLevel": "3ae3cebd11fe93d1c60d27917cdc4722740dfe42c81682e2f36cba0903af376f",
+    "frames": 3562,
+    "actionsCount": 256,
+    "sourceFrames": 3280,
+    "sourceActions": "00239bfbecbd7d0bf051e80ebfa234187a99f9dc7f07a44aa08f977ea1215db9",
+    "maximumTangentOffsetM": 0.012,
+    "actions": "00239bfbecbd7d0bf051e80ebfa234187a99f9dc7f07a44aa08f977ea1215db9",
+    "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+    "assetCacheCount": 937,
+    "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "sourceProfileSHA256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "profileSHA256": "c97469250254e47f4933c5d4ca045ea40f215116d60b199995b80e37c4becc18",
+    "fixedCameraEnabled": false,
+    "cameraRadiusM": 0.14,
+    "endpointOrbit": [
+      2392,
+      2511
+    ],
+    "returnOrbit": [
+      3413,
+      3532
+    ],
+    "returnKeyStart": 2542,
+    "returnKeyRelease": 3382
+  },
+  "player": {
+    "seconds": 209.734,
+    "cameraPoses": 3435,
+    "frames": 3562,
+    "runtime": "7ab1172cbe9ccacf3e9eaa7f3ba0f5eff0309726b9acb0255ed9e3a563a57ea7"
+  },
+  "shaders": {
+    "manifest": "build/maintenance/sealed/20261204-123648-controls266-planted-tangent-l2-386f43-2558a12718a17441.json",
+    "manifestSHA256": "5ce60142d1d2e18ff386bd659ca936019b790189513b72338c88b8aa77423958",
+    "inventorySHA256": "6110f56456aa04db3133a0b5859834ea5cb5de2d855aebfd0926e110e6584ad2",
+    "fileCount": 1015,
+    "activeFileIdentityOverlap": 0,
+    "borrowedFrom": "controls266",
+    "playerSHA256": "bc50d5e3c7ae40e405bdf6ad1442b4587b1b29172b0b63ea06ed3f41029d86e4"
+  },
+  "nativeSHA256": "5b6999ef4a812916f114cb9954642b1f172db51b5bf29351990d3bf25204537f",
+  "runtime": {
+    "cameraRadiusM": 0.14000000059604645,
+    "cameraFrames": 3562,
+    "hitFrames": {
+      "path": [],
+      "sight": [],
+      "capsule": []
+    },
+    "endpointOrbit": {
+      "frames": [
+        2392,
+        2511
+      ],
+      "distinctCameraPoses": 120,
+      "lensAzimuthTravelDegrees": 356.9961712531912,
+      "lensAzimuthSignedDegrees": -356.9961712531912,
+      "maxActorHorizontalDeltaM": 0.0,
+      "boomMinM": 1.2934972178456887,
+      "boomAfterM": 1.2934973779645251
+    },
+    "returnOrbit": {
+      "frames": [
+        3413,
+        3532
+      ],
+      "distinctCameraPoses": 120,
+      "lensAzimuthTravelDegrees": 357.0047461622881,
+      "lensAzimuthSignedDegrees": 357.0047461622881,
+      "maxActorHorizontalDeltaM": 0.0,
+      "boomMinM": 3.9749439879276336,
+      "boomAfterM": 3.9749583009470606
+    },
+    "return": {
+      "frames": [
+        2542,
+        3382
+      ],
+      "startM": [
+        -0.002134008565917611,
+        1.0159790515899658,
+        118.29080963134766
+      ],
+      "finishedM": [
+        -0.002325840527191758,
+        0.8988614082336426,
+        76.3443832397461
+      ],
+      "longitudinalM": 41.94642639160156,
+      "horizontalM": 41.94642639204021,
+      "airFrames": [],
+      "finalGrounded": true
+    },
+    "minimumArm": {
+      "meters": 1.2934972178456887,
+      "frame": 2392
+    },
+    "nearestSamplesToPriorPhysicsFaces": [
+      {
+        "index": 37,
+        "face": 4,
+        "distanceXZFromPlayerM": 2.3304319189660863,
+        "closestSampleFrame": 1486
+      },
+      {
+        "index": 37,
+        "face": 5,
+        "distanceXZFromPlayerM": 2.630424789845582,
+        "closestSampleFrame": 1486
+      },
+      {
+        "index": 55,
+        "face": 283,
+        "distanceXZFromPlayerM": 1.6451969454644166,
+        "closestSampleFrame": 2553
+      }
+    ],
+    "tangent": {
+      "activeFrames": {},
+      "sampledFrames": []
+    }
+  },
+  "previous3562FramesDeltas": {
+    "actorsM": 0.0,
+    "cameraM": 0.0,
+    "targetM": 0.0,
+    "grounded": 0
+  },
+  "feet": {
+    "samples": {
+      "720": {
+        "actorSupport": {
+          "heightM": 0.8985000252723694,
+          "node": "rear-corridor-floor-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004998445510864258,
+            "surfaceCounts": {
+              "rear-corridor-floor-collision": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "rear-corridor-floor-collision": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "847": {
+        "actorSupport": {
+          "heightM": 0.8985259532928467,
+          "node": "exchange-node-17926049248404968-528",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004997849464416504,
+            "surfaceCounts": {
+              "exchange-node-17926049248404968-528": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.031039655208587646,
+            "surfaceCounts": {
+              "exchange-node-17926049248404968-528": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "1470": {
+        "actorSupport": {
+          "heightM": 0.8988608121871948,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.44664472341537476,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.21221238374710083,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "1486": {
+        "actorSupport": {
+          "heightM": 0.8988605737686157,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.08880126476287842,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2280": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.07793843746185303,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.04879540205001831,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 2070,
+              "exchange-node-17926112288212409-161": 1518
+            },
+            "planted": false,
+            "weight": 0.5485396981239319,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2389": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005003213882446289,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2394": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000499725341796875,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2450": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2512": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.000499725341796875,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2541": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2542": {
+        "actorSupport": {
+          "heightM": 1.0159740447998047,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2547": {
+        "actorSupport": {
+          "heightM": 1.0158772468566895,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2553": {
+        "actorSupport": {
+          "heightM": 1.0159003734588623,
+          "node": "exchange-node-17926112288212409-161",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.20029151439666748,
+            "surfaceCounts": {
+              "exchange-node-17926112288212409-161": 3594
+            },
+            "planted": false,
+            "weight": 0.3057291507720947,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.07894515991210938,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 279,
+              "exchange-node-17926112288212107-102": 3177,
+              "exchange-node-17926112288212409-161": 132
+            },
+            "planted": false,
+            "weight": 0.24242430925369263,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2570": {
+        "actorSupport": {
+          "heightM": 1.0158028602600098,
+          "node": "exchange-node-17926112288212409-161",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.10334205627441406,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3594
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.09719693660736084,
+            "surfaceCounts": {
+              "exchange-node-17926112288212409-161": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "2700": {
+        "actorSupport": {
+          "heightM": 0.8986909985542297,
+          "node": "exchange-node-17926112288212414-162",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": -0.0007523894309997559,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3594
+            },
+            "planted": false,
+            "weight": 0.8484848737716675,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.4928332567214966,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3000": {
+        "actorSupport": {
+          "heightM": 0.898858904838562,
+          "node": "exchange-node-17926112288212278-134",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.22837620973587036,
+            "surfaceCounts": {
+              "exchange-node-17926112288212278-134": 3594
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212278-134": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3260": {
+        "actorSupport": {
+          "heightM": 0.8988609313964844,
+          "node": "exchange-node-17926112288212246-128",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": -0.0008437037467956543,
+            "surfaceCounts": {
+              "exchange-node-17926112288212246-128": 3594
+            },
+            "planted": false,
+            "weight": 0.8484848737716675,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.4926620125770569,
+            "surfaceCounts": {
+              "exchange-node-17926112288212246-128": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3382": {
+        "actorSupport": {
+          "heightM": 0.898861289024353,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.03388988971710205,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": false,
+            "weight": 0.5454546213150024,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.517074465751648,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3412": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004997849464416504,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3450": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3532": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0004998445510864258,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      },
+      "3562": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0,
+            "tangentOffsetM": null
+          }
+        ]
+      }
+    },
+    "lockedSamples": 27,
+    "fullyCoveredLockedSamples": 27,
+    "minimumLockedNetM": 0.000499725341796875,
+    "sampledTangentLockedShoes": 0,
+    "lockedOutliers": [],
+    "tangentScope": {
+      "enabledLimitM": 0.012,
+      "activationFrames": 0,
+      "positiveReference": "窗口 266 的 80 体锁脚台阶回放实测触发校正。"
+    },
+    "scope": "满权重锁脚按原生探针高度带统计。"
+  },
+  "physics": {
+    "receiptSHA256": "50250e513d784ad7c24b6923d5630e9ac8db0f2975831b02f6b1cc23c1b7a0f4",
+    "readyForFullRegion": false,
+    "originalPlacement": {
+      "reached": 26,
+      "total": 29,
+      "required": 28,
+      "toleranceM": 0.06,
+      "initialFailures": [
+        {
+          "id": "31 native-45382113-draw-0@4",
+          "start": [
+            -1.099965215,
+            1.016392946,
+            118.860015869
+          ],
+          "settled": [
+            -1.118795514,
+            1.015975833,
+            118.286720276
+          ],
+          "goal": [
+            -2.124654055,
+            1.228900909,
+            118.917190552
+          ],
+          "correctionM": 0.573604909
+        },
+        {
+          "id": "37 native-23332530-draw-1@3",
+          "start": [
+            2.67835021,
+            0.895672917,
+            78.684043884
+          ],
+          "settled": [
+            2.67835021,
+            1.016082048,
+            78.684043884
+          ],
+          "goal": [
+            2.629627705,
+            1.016082048,
+            81.375259399
+          ],
+          "correctionM": 0.120409131
+        },
+        {
+          "id": "55 native-120662563-draw-0@33",
+          "start": [
+            -1.099965215,
+            0.949950099,
+            117.804626465
+          ],
+          "settled": [
+            -1.099965215,
+            1.015895963,
+            117.804618835
+          ],
+          "goal": [
+            -1.79128015,
+            1.015898228,
+            117.869827271
+          ],
+          "correctionM": 0.065945864
+        }
+      ]
+    },
+    "pairedStops": 228,
+    "assembly": {
+      "bodies": 109,
+      "bindings": 9,
+      "faces": 21,
+      "addedTriangles": 35,
+      "addedM2": 16.864331026,
+      "union": {
+        "beforeM2": 141.181372351,
+        "afterM2": 124.183346649,
+        "gainM2": 16.998025702
+      }
+    },
+    "targeted": {
+      "new014": {
+        "samples": 971,
+        "through": 0,
+        "targetFirst": 971,
+        "both": 951,
+        "maxPastM": -0.17789793
+      },
+      "parent014": {
+        "samples": 218,
+        "through": 0,
+        "targetFirst": 218,
+        "both": 218,
+        "maxPastM": -0.202727795
+      },
+      "parent020": {
+        "samples": 2,
+        "through": 0,
+        "targetFirst": 2,
+        "both": 2,
+        "maxPastM": -0.238111973
+      }
+    },
+    "targetedApplicability": {
+      "physicalProbeInputSHA256": "3b207326fc7e59918bc7b00b572d1cc1cd61235ccc52b874722e8e96d999c8d2",
+      "physicsReceiptSHA256": "50250e513d784ad7c24b6923d5630e9ac8db0f2975831b02f6b1cc23c1b7a0f4",
+      "physicsTargetedSamples": {
+        "samples": 971,
+        "through": 0,
+        "targetFirst": 971,
+        "both": 951,
+        "maxPastM": -0.17789793
+      },
+      "visibleDraws": 9,
+      "visibleSourceFaces": 21,
+      "physicsMethod": "定向探针用 0.14 米球，自给定脚点朝指定源面，保持目标朝向 60 帧。",
+      "runtimeMethod": "独立按 Player 实际枢轴、镜位与胶囊测量 3,562 帧。",
+      "spatialComparison": {
+        "targetedFootpoints": 971,
+        "groundedReplayFrames": 3561,
+        "horizontalToleranceM": 0.25,
+        "verticalToleranceM": 0.06,
+        "nearGroundedTrajectory": 263,
+        "nearestHorizontalRangeM": [
+          0.014451042185628265,
+          6.548067596550897
+        ],
+        "scope": "邻近只描述站位，镜头朝向、镜距和停留时间按各自输入记录。"
+      }
+    },
+    "correctedPlacement": {
+      "window": 278,
+      "scope": "物理线独立复验可见地面校正路线。"
+    },
+    "scope": "物理线按原始脚点及校正脚点分别验收。"
+  },
+  "reproduction": [
+    "run273.py prepare",
+    "run273.py replay",
+    "scope273.py",
+    "run273.py shader-audit"
+  ]
+}
