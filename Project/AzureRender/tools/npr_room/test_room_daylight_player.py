@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+from statistics import median
 import subprocess
 
 import numpy as np
@@ -16,6 +17,7 @@ from PIL import Image
 from tools.bind_animation_actions import read_json
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
+from tools.npr_room.window_rain import FADE_SECONDS, SPEED
 from tools.npr_room.test_room_layer_restart import LEVELS, SASH, clip_edges, stage, verify_cues
 from tools.npr_room.test_room_window_rain_player import (
     CAPTURE_SIZE, DROP_JOINTS, FOREGROUND_ROOM, FRAME_ROOM, GESTURES, PANE_ROOM, RAIN,
@@ -119,7 +121,7 @@ def check_daylight(captures, room, delay):
             "frameSHA256": {str(frame): digest(captures[frame - 1]) for frame in (*frames, *wet)}}
 
 
-def capture(player, project, resources, profile, output, replay_data, frames, cache):
+def capture(player, project, resources, profile, output, replay_data, frames, cache, *, engine_resources=None):
     output.mkdir()
     runtime, replay, request, trace, images = (output / name for name in
         ("runtime.json", "actions.json", "pose-request.json", "pose-frames.jsonl", "frames"))
@@ -135,7 +137,7 @@ def capture(player, project, resources, profile, output, replay_data, frames, ca
                "--qa-camera", "scene", "--qa-light", "scene"]
     write(output / "command.json", [str(value) for value in command])
     env = dict(os.environ, PATH=str(resources) + os.pathsep + os.environ["PATH"],
-               AZURERENDER_RESOURCE_ROOT=str(resources), AZURE_RENDER_POSE_TRACE=str(request))
+               AZURERENDER_RESOURCE_ROOT=str(engine_resources or resources), AZURE_RENDER_POSE_TRACE=str(request))
     log = output / "player.log"
     cache_bytes, cache_hash = cache.stat().st_size, digest(cache)
     started = datetime.now()
@@ -183,7 +185,7 @@ def phase_candidates(proof):
     return {PHASE_CLIP[daylight_phase(datetime.fromisoformat(stamp))] for stamp in proof["wallTime"]}
 
 
-def run(player, project, resources, output, cache_seed, save_seed):
+def run(player, project, resources, output, cache_seed, save_seed, *, engine_resources=None):
     verify_binding(project)
     output.mkdir()
     staged, sources = stage(project, output / "room")
@@ -206,7 +208,7 @@ def run(player, project, resources, output, cache_seed, save_seed):
              *((frame, DAYLIGHT) for frame in (*WET_SWITCHES, *DRY_SWITCHES, 475))]
     actions = add_keys(baseline, project, extra)
     report, trace, frames, full = capture(player, staged, resources, profile, output / "full",
-                                           actions, FULL_FRAMES, cache)
+                                           actions, FULL_FRAMES, cache, engine_resources=engine_resources)
     cues = verify_cues(report, frame_count=FULL_FRAMES, offsets=GESTURES)
     timing, groups, rain = check_room_rain(report, trace)
     weather = check_room_colors(frames, timing, groups, cues["cues"], frame_count=FULL_FRAMES)
@@ -224,14 +226,14 @@ def run(player, project, resources, output, cache_seed, save_seed):
         auto_actions.insert(0, (25, DAYLIGHT))
     manual_route = add_keys({"schemaVersion": 1, "actions": list(startup)}, project, auto_actions)
     manual = check_cold(capture(player, staged, resources, profile, output / "manual-cold",
-                                manual_route, MANUAL_FRAMES, cache), manual_phase)
+                                manual_route, MANUAL_FRAMES, cache, engine_resources=engine_resources), manual_phase)
     assert manual["daylightClips"][-1][1] in phase_candidates(manual), manual
     assert len(manual["daylightClips"]) >= 3, manual
     assert read_daylight(profile) == [1, "automatic"]
 
     auto_route = {"schemaVersion": 1, "actions": startup}
     auto = check_cold(capture(player, staged, resources, profile, output / "automatic-cold",
-                              auto_route, AUTO_FRAMES, cache))
+                              auto_route, AUTO_FRAMES, cache, engine_resources=engine_resources))
     assert len(auto["daylightClips"]) == 1 and auto["daylightClips"][0][1] in phase_candidates(auto), auto
     assert read_daylight(profile) == [1, "automatic"] and profile_hashes(profile) == seeds
     assert manual["cupBounds"] == auto["cupBounds"] == bounds
@@ -246,8 +248,163 @@ def run(player, project, resources, output, cache_seed, save_seed):
     print(json.dumps({"daylight": visual, "manualCold": manual["daylightClips"], "automaticCold": auto["daylightClips"]}))
 
 
+def weather_matrix(report, trace, *, cold=False):
+    room = [row for row in report["routeFrames"] if row["levelReference"] == LEVELS[-1]]
+    poses = [json.loads(line)["nodes"] for line in trace.read_bytes().splitlines()]
+    assert len(room) == len(poses) and poses
+    cases, switches, steps, dry_handoffs = {}, [], [], []
+    prior, previous_clip = None, None
+    for route, nodes in zip(room, poses, strict=True):
+        frame = route["frame"]
+        tracks = {animation["node"]: animation for animation in route["animations"]}
+        view, = (label for label, node in zip(("sky", "coast"), SCENERY, strict=True) if node in nodes)
+        phase = {0: "morning", 2: "dusk"}.get(tracks[SKY]["clip"])
+        clip = tracks[RAIN]["clip"]
+        weather = {1: "dry", 3: "wet"}.get(clip)
+        dry_handoff = clip == 1 and RAIN in nodes
+        if dry_handoff:
+            # The zero-opacity dry clip is published one update before node hiding.
+            assert previous_clip == 4, (frame, previous_clip)
+            dry_handoffs.append(frame)
+        else:
+            assert (RAIN in nodes) == (clip != 1), (frame, clip)
+        previous_clip = clip
+        if phase and weather and not dry_handoff:
+            key = f"{view}-{phase}-{weather}"
+            cell = cases.setdefault(key, {"firstFrame": frame, "frames": 0})
+            cell["frames"] += 1
+        if RAIN not in nodes:
+            prior = None
+            continue
+        bounds = nodes[RAIN]["worldBounds"]
+        assert bounds["min"][0] - nodes["room-window-frame"]["worldBounds"]["max"][0] > .01
+        drops = nodes[RAIN]["joints"]
+        assert [drop["index"] for drop in drops] == DROP_JOINTS
+        current = [drop["world"][13] for drop in drops]
+        assert abs(nodes[RAIN]["animation"]["seconds"] - tracks[RAIN]["time"]) < 1e-6
+        if prior:
+            old_frame, old_view, old_clip, before = prior
+            assert frame == old_frame + 1
+            step = median(y - x for x, y in zip(before, current, strict=True))
+            steps.append(step)
+            if view != old_view:
+                assert old_clip == clip == 3 and abs(step + SPEED / 60) < .0008
+                switches.append({"frame": frame, "phase": phase, "from": old_view, "to": view, "verticalStep": step})
+        prior = frame, view, clip, current
+    edges = clip_edges(room, RAIN)
+    if cold:
+        assert set(cases) == {"coast-dusk-wet"} and [clip for _, clip in edges] == [3], (cases, edges)
+        assert next(iter(cases.values()))["firstFrame"] == room[0]["frame"]
+    else:
+        expected = {f"{view}-{phase}-{weather}" for view in ("sky", "coast")
+                    for phase in ("morning", "dusk") for weather in ("dry", "wet")}
+        assert cases.keys() == expected, (cases.keys(), expected)
+        assert next(iter(cases)) == "coast-morning-dry", cases
+        assert [clip for _, clip in edges] == [1, 2, 3, 4, 1, 2, 3], edges
+        assert {(row["phase"], row["from"], row["to"]) for row in switches} == {
+            (phase, start, end) for phase in ("morning", "dusk") for start, end in (("sky", "coast"), ("coast", "sky"))}
+    fades = [edges[index + 1][0] - start + 1 for index, (start, clip) in enumerate(edges) if clip in (2, 4)]
+    assert all(length == round(FADE_SECONDS * 60) for length in fades), fades
+    regular = [value for value in steps if abs(value + SPEED / 60) < .0008]
+    assert steps and len(regular) >= .95 * len(steps), (len(regular), len(steps))
+    return {"cells": cases, "rainClips": edges, "fadeSteps": fades, "dryVisibilityHandoffFrames": dry_handoffs,
+            "wetScenerySwitches": switches, "rainMotionSteps": len(steps),
+            "medianVerticalStep": median(regular)}
+
+
+def run_weather_matrix(player, source, resources, output, cache_seed, save_seed, engine_resources):
+    from tools.npr_room.test_room_cup_window_player import (
+        COAST, DEFAULT, PRICE, SELECTED, mark, session, slot, verify_balance, verify_rendered,
+    )
+    from tools.npr_room.test_room_layer_restart import ACTOR, GROUP_OFFSETS, verify_pose
+
+    verify_binding(source)
+    output.mkdir()
+    project, sources = stage(source, output / "room")
+    profile = output / "profile"
+    seeds = profile_hashes(save_seed)
+    for path in save_inputs(save_seed).values():
+        target = profile / path.relative_to(save_seed)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+    assert slot(profile, "room-weather") is None
+    cache = project.parent / ".azure/cache/vulkan" / cache_seed.name
+    cache.parent.mkdir(parents=True)
+    shutil.copyfile(cache_seed, cache)
+    cache_hash = digest(cache_seed)
+    model = read_json(project.parent / "assets/room-character.gltf")
+    graph = read_json(project.parent / "assets/room-character-motion.json")
+    joints = [index for index, node in enumerate(model["nodes"]) if node["name"] in ("left-arm", "spine", "head")]
+    trace_nodes = [{"id": SKY}, {"id": RAIN, "joints": DROP_JOINTS}, {"id": ACTOR, "joints": joints}]
+    startup = read_json(source.parent / "tests/room-window-replay.json")["actions"][:6]
+    actions = [(frame, "room-open-window") for frame in GROUP_OFFSETS]
+    actions += [(frame, "room-cycle-window-view") for frame in (8, 154, 215, 227, 277, 292)]
+    actions += [(frame, "room-toggle-rain") for frame in (36, 122, 176)]
+    actions += [(frame, DAYLIGHT) for frame in (77, 239, 305)]
+    route = add_keys({"schemaVersion": 1, "actions": list(startup)}, source, actions)
+    primary = output / "matrix"
+    observations = []
+    with session(player, resources, project, profile, primary, actions=route["actions"], trace_nodes=trace_nodes,
+                 engine_resources=engine_resources) as (click, _, call):
+        call("wait-frames", frames=440, timeoutMs=20000)
+        assert slot(profile, "room-weather") == [1, "wet"] and slot(profile, "room-window-selection") == COAST
+        assert read_daylight(profile) == [1, "manual", "dusk"]
+        mark(call, observations, "ownedCupInDuskRain", 1, 1)
+        click("room-cup-shop-toggle")
+        click("room-cup-default-choice")
+        assert slot(profile, "room-cup-layout") == DEFAULT and verify_balance(profile, PRICE) == 7000
+        mark(call, observations, "defaultCupInDuskRain", 0, 1)
+        click("room-cup-offer")
+        assert slot(profile, "room-cup-layout") == SELECTED and verify_balance(profile, PRICE) == 7000
+        mark(call, observations, "ownedCupReselected", 1, 1)
+        click("room-cup-shop-toggle")
+    write(primary / "observations.json", observations)
+    rendered = verify_rendered(primary, observations)
+    assert rendered["gameInputEvents"] == len(route["actions"])
+    assert rendered["cacheLoadedBytes"] == cache_seed.stat().st_size - 52
+    report = read_json(primary / "runtime.json")
+    trace = primary / "pose-frames.jsonl"
+    cases = weather_matrix(report, trace)
+    cues = verify_cues(report, frame_count=len(report["routeFrames"]), offsets=GROUP_OFFSETS)
+    pose = verify_pose(trace, model, graph, gesture_count=4, check_glance=True)
+    assert profile_hashes(profile) == seeds
+
+    reopen = output / "cold"
+    restored = []
+    with session(player, resources, project, profile, reopen, actions=startup, trace_nodes=trace_nodes,
+                 engine_resources=engine_resources) as (_, _, call):
+        mark(call, restored, "coldDuskRainCoast", 1, 1)
+        call("wait-frames", frames=18)
+    write(reopen / "observations.json", restored)
+    cold = verify_rendered(reopen, restored)
+    assert cold["gameInputEvents"] == len(startup)
+    cold_matrix = weather_matrix(read_json(reopen / "runtime.json"), reopen / "pose-frames.jsonl", cold=True)
+    assert slot(profile, "room-weather") == [1, "wet"] and read_daylight(profile) == [1, "manual", "dusk"]
+    assert slot(profile, "room-window-selection") == COAST and verify_balance(profile, PRICE) == 7000
+    assert profile_hashes(profile) == profile_hashes(save_seed) == seeds
+    assert digest(cache_seed) == cache_hash and all(digest(path) == sha for path, sha in sources.items())
+    weather, = profile.glob("project-*/save-room-weather.json")
+    write(output / "source-inputs.json", {str(path): sha for path, sha in sources.items()})
+    result = {"matrix": cases, "firstRun": rendered, "cold": cold, "coldMatrix": cold_matrix,
+              "cues": cues, "pose": pose, "balance": 7000, "saveSHA256": seeds,
+              "weatherSaveSHA256": digest(weather), "cacheSeedSHA256": cache_hash,
+              "privateCacheSHA256": digest(cache), "playerSHA256": digest(player)}
+    write(output / "verification.json", result)
+    print(json.dumps({"matrix": cases, "cold": cold_matrix, "balance": 7000}))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("player", "project", "resources", "output", "cache-seed", "save-seed"):
         parser.add_argument("--" + arg, type=lambda value: Path(value).resolve(), required=True)
-    run(**vars(parser.parse_args()))
+    parser.add_argument("--weather-matrix", action="store_true")
+    parser.add_argument("--engine-resources", type=lambda p: Path(p).resolve(strict=True))
+    arguments = vars(parser.parse_args())
+    matrix = arguments.pop("weather_matrix")
+    engine_resources = arguments.pop("engine_resources")
+    if matrix:
+        run_weather_matrix(player=arguments["player"], source=arguments["project"], resources=arguments["resources"],
+                           output=arguments["output"], cache_seed=arguments["cache_seed"],
+                           save_seed=arguments["save_seed"], engine_resources=engine_resources)
+    else:
+        run(**arguments, engine_resources=engine_resources)

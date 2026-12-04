@@ -77,12 +77,14 @@
 
 ## 房间雨幕
 
-正式房间沿正常启动流程进入晴空窗景。按 **F** 切换雨幕，淡入和淡出各持续 0.3 秒。
+正式房间按存档选择晴空或海岸窗景。按 **F** 切换雨幕，淡入和淡出各持续 0.3 秒。
+天气槽 `room-weather` 保存干燥或落雨目标。缺省使用关卡状态，冷开恢复已选稳态。
 雨幕的父节点采样 `AZURE_node_opacity`，落雨层随独立时钟推进。
 渐变期间的最后一次选择在当前渐变结束后生效。
 
 透明雨线位于实体窗框后方，各自沿竖直方向循环下落。
 按 **G** 切换海岸窗景，雨幕继续沿当前相位下落。
+[天气同档回放](../acceptance/npr-room/evidence/2026-12-04/room-weather-matrix-player-l2.json)记录两种窗景、晨暮、干湿八种组合，以及冷开的落雨、暮景和海岸。
 [房间回放收据](../acceptance/npr-room/evidence/2026-12-04/room-rain-fade-l2.json)记录玻璃区色差、前景色值和窗椅时序。
 
 装配工具通过 `--rain-study` 生成 `room-weather-study.azureproject`。

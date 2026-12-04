@@ -1,0 +1,455 @@
+{
+  "window": 225,
+  "level": "L2",
+  "baseline": "32859b1003cb6b4b81bbbd543fc3f62cadc9fedc",
+  "managedRun": "20261204-075849-room225-weather-matrix-l2-d8687d",
+  "project": "examples/npr-room/project.azureproject",
+  "tool": "python -B -m tools.npr_room.test_room_daylight_player --weather-matrix --engine-resources",
+  "toolSHA256": "8fb05670497399dde490ea1e67b9c95870780320bc9f6099b5b1e09c2586027e",
+  "verifiedInputs": {
+    "activeRelease": "f0657bfddd8f87069a2343c982480cf60253a7d0426023aacfd16b0b42b48b0c",
+    "activePlayer": "83ef14b5c47752c93a511eea8f4a606038354b55a006248254a600c9204ccc7e",
+    "candidatePlayer": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "cacheSeed": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "project": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "level": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "daylight": "d908a1196bf24a3e9bd1416901b3cc46fddff4db47c22ef6583c5f311e06f04b",
+    "dusk": "3d9580f14dcfad51e2222df8111f0b14dcd74cc470fe6e166069db6650ecc8d2",
+    "duskGraph": "40493dbeeb407a6a9370e92a4cb4605b280f131d278fe247e3ce8b597ce4514d",
+    "animationGraph": "7411f66cda0af1f704143f727fbc74e099e87bab141fcb28fd362d6586694812",
+    "character": "55e376f6180ce5f35481681af2aec1287333ae1832d871f879b94fdf20db6e15",
+    "windowOperation": "efcf0cb91023a8b169c8c65c5f28c989101715ddd03466cec8120da27cf2b365",
+    "weather": "a0a945411a3b7ec9b51e249d40ef8886bc6c2c0aa403b1c4ac286f57a02592ab",
+    "actionSource": "465e5aaa750ea05c5dcf8c2da1948ad4b389e361ea7e62a202ce1e2fb9d38bbc",
+    "privateActionSource": "465e5aaa750ea05c5dcf8c2da1948ad4b389e361ea7e62a202ce1e2fb9d38bbc",
+    "installedActionSource": "50b3db13e9840c5127b06122026b09f0dda242db0a30c3cd72a614e815de6faf",
+    "sharedShaderCount": 999,
+    "sharedShaderInventorySHA256": "410eafb3292c16964380e83a159d50fdb1e3a829818dd3d287020bae8b972347"
+  },
+  "checks": {
+    "luaBaseline": "failed on missing weather write as expected",
+    "luaSaveRestore": "passed",
+    "legacyRoomStart": "dry",
+    "previousWeatherSourceSHA256": "5997147b17490eed15cb1d42ef1f050d37543ff1512caeeefa2e9adfb65217b5",
+    "rainVisibilityHandoff": "Dry clip 1 has zero opacity. The renderer records its handoff frame before the next update hides the node."
+  },
+  "dispatches": [
+    {
+      "id": 4260,
+      "runSeconds": 23.297,
+      "result": "Completed primary native replay. The verifier stopped on the dry visibility handoff."
+    },
+    {
+      "id": 4261,
+      "runSeconds": 12.36,
+      "exitCode": 0,
+      "result": "Reverified primary evidence and ran only the cold restore."
+    }
+  ],
+  "budget": {
+    "limitBytes": 134217728,
+    "sampledPeakBytes": 50388408,
+    "timeLimitSeconds": 360
+  },
+  "renderedFrames": {
+    "matrix": 662,
+    "cold": 201
+  },
+  "scope": {
+    "mountedScenery": [
+      "open-sky",
+      "coastal-horizon"
+    ],
+    "availableWeather": [
+      "dry",
+      "wet"
+    ],
+    "remaining": "Other scenery and weather combinations require mounted project-owned assets."
+  },
+  "measurements": {
+    "balance": 7000,
+    "cacheSeedSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "cold": {
+      "cacheLoadedBytes": 44544879,
+      "cacheProfile": "a88989ad5da215ff",
+      "cleanAllocatorExit": true,
+      "gameInputEvents": 6,
+      "nativeUiDrawCalls": 1158,
+      "observations": [
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 179,
+          "label": "coldDuskRainCoast",
+          "scenery": "room-window-coastal-horizon"
+        }
+      ],
+      "poseFrames": 36,
+      "poseTraceSHA256": "d0816d0bd47981ee40966a2832400db4dbe61ebb6eff532aa6890b01d1c1cc14",
+      "runtimeReportSHA256": "69b2d0ac13dbe426c86722e7d0e8765cf5c46d06f11f329608035c221d3243b9",
+      "visits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ]
+    },
+    "coldMatrix": {
+      "cells": {
+        "coast-dusk-wet": {
+          "firstFrame": 166,
+          "frames": 36
+        }
+      },
+      "dryVisibilityHandoffFrames": [],
+      "fadeSteps": [],
+      "medianVerticalStep": -0.012689769268035889,
+      "rainClips": [
+        [
+          166,
+          3
+        ]
+      ],
+      "rainMotionSteps": 35,
+      "wetScenerySwitches": []
+    },
+    "cues": {
+      "actorClips": [
+        0,
+        2,
+        0,
+        3,
+        0,
+        2,
+        0,
+        3,
+        0
+      ],
+      "chairClips": [
+        0,
+        1,
+        0,
+        2,
+        0,
+        1,
+        0,
+        2,
+        0
+      ],
+      "cues": [
+        {
+          "actor": 174,
+          "actorIdle": 221,
+          "chair": 188,
+          "sash": 188,
+          "sashSettled": 213
+        },
+        {
+          "actor": 250,
+          "actorIdle": 297,
+          "chair": 264,
+          "sash": 264,
+          "sashSettled": 289
+        },
+        {
+          "actor": 367,
+          "actorIdle": 414,
+          "chair": 381,
+          "sash": 381,
+          "sashSettled": 406
+        },
+        {
+          "actor": 487,
+          "actorIdle": 534,
+          "chair": 501,
+          "sash": 501,
+          "sashSettled": 526
+        }
+      ],
+      "levelVisits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ],
+      "replayDelayedFrames": 162,
+      "sashClips": [
+        0,
+        1,
+        2,
+        3,
+        0,
+        1,
+        2,
+        3,
+        0
+      ]
+    },
+    "firstRun": {
+      "cacheLoadedBytes": 44544879,
+      "cacheProfile": "a88989ad5da215ff",
+      "cleanAllocatorExit": true,
+      "gameInputEvents": 38,
+      "nativeUiDrawCalls": 12439,
+      "observations": [
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 168,
+          "label": "ownedCupAtStart",
+          "scenery": "room-window-coastal-horizon"
+        },
+        {
+          "cup": "room-cup-default",
+          "cupBounds": {
+            "max": [
+              3.623999834060669,
+              0.9210000038146973,
+              -0.5300000309944153
+            ],
+            "min": [
+              3.5360000133514404,
+              0.8199999928474426,
+              -0.6440000534057617
+            ]
+          },
+          "frame": 631,
+          "label": "defaultCupInDuskRain",
+          "scenery": "room-window-coastal-horizon"
+        },
+        {
+          "cup": "room-cup-purchased",
+          "cupBounds": {
+            "max": [
+              3.631999969482422,
+              0.9390000104904175,
+              -0.5139999985694885
+            ],
+            "min": [
+              3.5279998779296875,
+              0.8199999928474426,
+              -0.6520000100135803
+            ]
+          },
+          "frame": 643,
+          "label": "ownedCupReselected",
+          "scenery": "room-window-coastal-horizon"
+        }
+      ],
+      "poseFrames": 497,
+      "poseTraceSHA256": "008550b0dbb2c3581ac5e4319fa57e8ccd16e45b6607e01f71839f52fb25b1ea",
+      "runtimeReportSHA256": "92fa4298b7970314999d7df51d244e61b060a7e1ab88297f4c1b4969fcf7b521",
+      "visits": [
+        "assets:/boot.azurelevel",
+        "assets:/asset-load.azurelevel",
+        "assets:/entry.azurelevel",
+        "assets:/transition.azurelevel",
+        "assets:/room.azurelevel"
+      ]
+    },
+    "matrix": {
+      "cells": {
+        "coast-dusk-dry": {
+          "firstFrame": 316,
+          "frames": 22
+        },
+        "coast-dusk-wet": {
+          "firstFrame": 355,
+          "frames": 201
+        },
+        "coast-morning-dry": {
+          "firstFrame": 166,
+          "frames": 4
+        },
+        "coast-morning-wet": {
+          "firstFrame": 430,
+          "frames": 22
+        },
+        "sky-dusk-dry": {
+          "firstFrame": 302,
+          "frames": 14
+        },
+        "sky-dusk-wet": {
+          "firstFrame": 268,
+          "frames": 28
+        },
+        "sky-morning-dry": {
+          "firstFrame": 170,
+          "frames": 28
+        },
+        "sky-morning-wet": {
+          "firstFrame": 215,
+          "frames": 39
+        }
+      },
+      "dryVisibilityHandoffFrames": [
+        301
+      ],
+      "fadeSteps": [
+        18,
+        18,
+        18
+      ],
+      "medianVerticalStep": -0.012666821479797363,
+      "rainClips": [
+        [
+          166,
+          1
+        ],
+        [
+          198,
+          2
+        ],
+        [
+          215,
+          3
+        ],
+        [
+          284,
+          4
+        ],
+        [
+          301,
+          1
+        ],
+        [
+          338,
+          2
+        ],
+        [
+          355,
+          3
+        ]
+      ],
+      "rainMotionSteps": 427,
+      "wetScenerySwitches": [
+        {
+          "frame": 377,
+          "from": "coast",
+          "phase": "dusk",
+          "to": "sky",
+          "verticalStep": -0.012666702270507812
+        },
+        {
+          "frame": 389,
+          "from": "sky",
+          "phase": "dusk",
+          "to": "coast",
+          "verticalStep": -0.012666583061218262
+        },
+        {
+          "frame": 439,
+          "from": "coast",
+          "phase": "morning",
+          "to": "sky",
+          "verticalStep": -0.012666463851928711
+        },
+        {
+          "frame": 454,
+          "from": "sky",
+          "phase": "morning",
+          "to": "coast",
+          "verticalStep": -0.012666463851928711
+        }
+      ]
+    },
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "pose": {
+      "armPhaseMaxErrorDegrees": 2.4148365394514667e-06,
+      "closeEntryArmAngleDifferenceDegrees": 1.7075472925031877e-06,
+      "closeEntryPoseFrames": [
+        84,
+        321
+      ],
+      "comparisonFrames": 188,
+      "continuousBreathingMaxErrorDegrees": 2.4148365394514667e-06,
+      "entryArmAngleDifferenceDegrees": 1.7075472925031877e-06,
+      "entryArmRotations": [
+        [
+          -0.01013556495308876,
+          0.0,
+          0.0,
+          0.9999486804008484
+        ],
+        [
+          -0.01013556495308876,
+          0.0,
+          0.0,
+          0.9999486804008484
+        ]
+      ],
+      "freeRunningEntryDifferenceDegrees": 11.947016299002529,
+      "headGlance": {
+        "baseSettledPoseFrames": [
+          63,
+          139,
+          256,
+          376
+        ],
+        "firstFrameBlends": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "peakDegrees": [
+          24.000001925858847,
+          24.000001925858847,
+          24.000001925858847,
+          24.000001925858847
+        ],
+        "restoredMaxDegrees": 1.7075472925031877e-06,
+        "restoredPhases": 3,
+        "startPoseFrames": [
+          64,
+          140,
+          257,
+          377
+        ]
+      },
+      "noCloseResetDifferenceDegrees": 2.3060035244413943,
+      "openEntryPoseFrames": [
+        8,
+        201
+      ],
+      "openToCloseFrames": [
+        76,
+        120
+      ],
+      "poseFrames": 497
+    },
+    "privateCacheSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13",
+    "saveSHA256": {
+      "room-cup-layout": "c2211026faaa14add8b208faa97358d2c7a76e66f9188be9047002d4f2a6f868",
+      "room-first-points": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "room-purchases": "27afb13c098d6ebe7480c19f3134376501d7951f2cd28d617f519687511f632a",
+      "room-window-selection": "fc2a0a6ba848c73d51464bf956cfab0a2cdc1832659b563b99e0f7f184f351ef"
+    },
+    "weatherSaveSHA256": "d6f622695aa5c6b7b1d08c52742f21ec0bab9ca9abc7d56263bf7c7438ba2a30"
+  },
+  "fullVerificationSHA256": "7313071c6e5f5c00c177157beeaeb7504e7c0d9619e0a06bdc540d5083abee2f"
+}
