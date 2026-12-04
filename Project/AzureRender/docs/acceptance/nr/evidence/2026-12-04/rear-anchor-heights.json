@@ -1,0 +1,770 @@
+{
+ "window": 278,
+ "base": "e6c77b639978e5c64294c31cd2bbb34904aa9fdc",
+ "run": "build/runs/20261204-141201-physics278-anchor-height-1e0240",
+ "parent": "rear-narrow-batch.json",
+ "controls": {
+  "readyForFullRegion": false,
+  "project": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/playable.azureproject",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "scene": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/scene/playable.azurelevel",
+  "levelSHA256": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+  "rollback": "build/runs/20261204-122014-physics264-rear-sight-119779/atrium/playable.azureproject",
+  "rollbackLevelSHA256": "1d279af420741105f8daf0de3b15d82336e9cf5b92771782cea0da7f494f439d",
+  "player": "build/runs/20261204-122014-physics264-rear-sight-119779/runtime/AzurePlayer.exe",
+  "dllSearch": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host",
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "actions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+  "actionSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+  "fixedInput": "build/runs/20261204-141201-physics278-anchor-height-1e0240/corrected.json",
+  "fixedRunner": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/fixed/Contact.exe",
+  "returnInputs": [
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained37-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained55-in.json"
+  ],
+  "continuousRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/route/Contact.exe",
+  "regionInput": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/union-in.json",
+  "regionRunner": "build/runs/20261204-025754-physics193-rear-batch-36fce6/green/AzureSceneImportTests.exe",
+  "probe": "build/runs/20261204-122014-physics264-rear-sight-119779/probe/Rays.exe",
+  "rays": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/all-rays.json",
+  "pairedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/extra/sight-input.json",
+  "pairedRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/inspect/Audit.exe",
+  "walkProbe": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/ultra/Boundary.exe",
+  "walkInput": "build/runs/20261204-122014-physics264-rear-sight-119779/narrow-in.json",
+  "scope": "固定起点校正与原目标往返通过。连通网格及镜臂覆盖单独验收。",
+  "originalFixedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/fixed-input.json",
+  "originalFixedInputSHA256": "4f6f8cd2055d38c981328f6f1329ae11e09cdca026739cdc2d8299d63f5cacdc",
+  "fixedInputSHA256": "1a1bdea8e06bb6803ff083a045a85327587c241a95a0ed25705d32690e3bdf69",
+  "fixedRunnerSHA256": "3b2912575587ffcc5eef2f8b3ce250476d93b7a1c23a02b81998781d8b53afa6",
+  "continuousRunnerSHA256": "24840c68f0ff1e1eb10b87a6333e1dfd06ec5cbf814c285e1f70c16df6741131",
+  "fixedPassed": true,
+  "mount": "以 --input-run 登记输入，核实 .finished、closed、无写入进程及清单摘要后，挂载只读源并复制到独立可写层。",
+  "fixedInputRuns": [
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433"
+  ]
+ },
+ "geometry": {
+  "draws": 681,
+  "visibleTriangles": 339582,
+  "units": "m",
+  "radius": 0.3,
+  "halfHeight": 0.6,
+  "centerOffset": 0.9,
+  "padding": 0.02,
+  "maxSlopeDegrees": 45,
+  "contactToleranceM": 1e-05,
+  "formula": "footY = groundY + (radius + padding) / normal.y - (centerOffset - halfHeight + padding)",
+  "selection": "原点胶囊与可见面相交且固定回放落脚失败。按原水平位置取满足坡度、双网格切点和整轴净空的最低支撑。face 为竖直投影面，supportMeshFace 为实际切点所在可见面。"
+ },
+ "fixed": {
+  "settlingTicks": 18,
+  "positionToleranceM": 0.06,
+  "goalToleranceXZ_M": 0.025,
+  "minimumReached": 28,
+  "unchangedRows": 26,
+  "original": {
+   "count": 29,
+   "reached": 26,
+   "maxSettledDisplacementM": 0.03661859035491951,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "airSteps": 0
+  },
+  "corrected": {
+   "count": 29,
+   "reached": 29,
+   "maxSettledDisplacementM": 0.03661859035491951,
+   "maxGoalErrorXZ_M": 0.022633077000009452,
+   "airSteps": 0
+  },
+  "heights": [
+   {
+    "id": 31,
+    "node": "exchange-node-17926112288212107-102",
+    "source": "native-45382113-draw-0",
+    "face": 40,
+    "proxyFace": 42,
+    "groundY": 1.7686245049016653,
+    "normal": [
+     4.5131845110773034e-08,
+     0.8016532065114842,
+     -0.5977893746879863
+    ],
+    "supportPoint": [
+     -1.0999652291714994,
+     1.9112705802219112,
+     119.05130846904078
+    ],
+    "proxyErrorM": 1.0762854021408369e-08,
+    "raw": [
+     -1.099965214729309,
+     1.0163929462432861,
+     118.86001586914062
+    ],
+    "corrected": [
+     -1.099965214729309,
+     1.8477996063055862,
+     118.86001586914062
+    ],
+    "goal": [
+     -2.1246540546417236,
+     1.2289009094238281,
+     118.91719055175781
+    ],
+    "deltaY": 0.8314066600623,
+    "oldClearance": {
+     "clearanceM": -0.3,
+     "axisFraction": 0.3601929655486493,
+     "node": "exchange-node-17926112288212107-102",
+     "face": 40
+    },
+    "newClearance": {
+     "clearanceM": 0.020000000000000018,
+     "axisFraction": 0.0,
+     "node": "exchange-node-17926112288212107-102",
+     "face": 41
+    },
+    "verticalFaceContactGapM": 0.08435482065683365,
+    "supportMeshGapM": 2.380511100185531e-15,
+    "supportMeshFace": 41,
+    "originalReplay": {
+     "initial": [
+      -1.1187955141067505,
+      1.015975832939148,
+      118.2867202758789
+     ],
+     "settleM": 0.5736049088104622,
+     "stop": "anchorMismatch",
+     "steps": 0,
+     "end": [
+      -1.1187955141067505,
+      1.015975832939148,
+      118.2867202758789
+     ],
+     "goalErrorXZ_M": 1.1871159051811118
+    },
+    "correctedReplay": {
+     "initial": [
+      -1.099965214729309,
+      1.8302875757217407,
+      118.83653259277344
+     ],
+     "settleM": 0.029293980982678016,
+     "stop": "reached",
+     "steps": 21,
+     "end": [
+      -2.1246540546417236,
+      1.8845309019088745,
+      118.90927124023438
+     ],
+     "goalErrorXZ_M": 0.0079193115234375
+    }
+   },
+   {
+    "id": 37,
+    "node": "exchange-node-17926112288212237-126",
+    "source": "native-23332530-draw-1",
+    "face": 5,
+    "proxyFace": 57,
+    "groundY": 1.0160821644948417,
+    "normal": [
+     -4.300211157568668e-08,
+     0.999999999999997,
+     6.218526471680358e-08
+    ],
+    "supportPoint": [
+     2.678350223950495,
+     1.0160821644948435,
+     78.68404386437805
+    ],
+    "proxyErrorM": 1.331028684140218e-09,
+    "raw": [
+     2.6783502101898193,
+     0.8956729173660278,
+     78.68404388427734
+    ],
+    "corrected": [
+     2.6783502101898193,
+     1.0160821644948426,
+     78.68404388427734
+    ],
+    "goal": [
+     2.6296277046203613,
+     1.0160820484161377,
+     81.37525939941406
+    ],
+    "deltaY": 0.12040924712881473,
+    "oldClearance": {
+     "clearanceM": -0.10040924712881438,
+     "axisFraction": 0.0,
+     "node": "exchange-node-17926112288212237-126",
+     "face": 5
+    },
+    "newClearance": {
+     "clearanceM": 0.020000000000000018,
+     "axisFraction": 0.0,
+     "node": "exchange-node-17926112288212237-126",
+     "face": 5
+    },
+    "verticalFaceContactGapM": 8.428301505544801e-17,
+    "supportMeshGapM": 8.428301505544801e-17,
+    "supportMeshFace": 5,
+    "originalReplay": {
+     "initial": [
+      2.6783502101898193,
+      1.0160820484161377,
+      78.68404388427734
+     ],
+     "settleM": 0.12040913105010986,
+     "stop": "anchorMismatch",
+     "steps": 0,
+     "end": [
+      2.6783502101898193,
+      1.0160820484161377,
+      78.68404388427734
+     ],
+     "goalErrorXZ_M": 2.691656521821007
+    },
+    "correctedReplay": {
+     "initial": [
+      2.6783502101898193,
+      1.0160820484161377,
+      78.68404388427734
+     ],
+     "settleM": 1.1920928955078125e-07,
+     "stop": "reached",
+     "steps": 54,
+     "end": [
+      2.6296277046203613,
+      1.0160820484161377,
+      81.37525939941406
+     ],
+     "goalErrorXZ_M": 0.0
+    }
+   },
+   {
+    "id": 55,
+    "node": "exchange-node-17926112288212409-161",
+    "source": "native-120662563-draw-0",
+    "face": 283,
+    "proxyFace": 510,
+    "groundY": 1.0158959254279145,
+    "normal": [
+     -2.4107034631081834e-08,
+     0.9999999961731828,
+     -8.748504951001812e-05
+    ],
+    "supportPoint": [
+     -1.099965207015058,
+     1.0158959278770776,
+     117.8046544600596
+    ],
+    "proxyErrorM": 1.1780671708366908e-10,
+    "raw": [
+     -1.099965214729309,
+     0.949950098991394,
+     117.80462646484375
+    ],
+    "corrected": [
+     -1.099965214729309,
+     1.015895926652496,
+     117.80462646484375
+    ],
+    "goal": [
+     -1.7912801504135132,
+     1.0158982276916504,
+     117.86982727050781
+    ],
+    "deltaY": 0.06594582766110202,
+    "oldClearance": {
+     "clearanceM": -0.04594582740873926,
+     "axisFraction": 0.0,
+     "node": "exchange-node-17926112288212409-161",
+     "face": 283
+    },
+    "newClearance": {
+     "clearanceM": 0.020000000000000073,
+     "axisFraction": 0.0,
+     "node": "exchange-node-17926112288212409-161",
+     "face": 283
+    },
+    "verticalFaceContactGapM": 2.184039913517221e-17,
+    "supportMeshGapM": 2.184039913517221e-17,
+    "supportMeshFace": 283,
+    "originalReplay": {
+     "initial": [
+      -1.099965214729309,
+      1.015895962715149,
+      117.80461883544922
+     ],
+     "settleM": 0.06594586416508401,
+     "stop": "anchorMismatch",
+     "steps": 0,
+     "end": [
+      -1.099965214729309,
+      1.015895962715149,
+      117.80461883544922
+     ],
+     "goalErrorXZ_M": 0.6943835253682551
+    },
+    "correctedReplay": {
+     "initial": [
+      -1.099965214729309,
+      1.015895962715149,
+      117.80462646484375
+     ],
+     "settleM": 0.0,
+     "stop": "reached",
+     "steps": 14,
+     "end": [
+      -1.7912801504135132,
+      1.0159016847610474,
+      117.86982727050781
+     ],
+     "goalErrorXZ_M": 0.0
+    }
+   }
+  ]
+ },
+ "returns": [
+  {
+   "id": 31,
+   "input": "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery-in.json",
+   "sha256": "d9abd044961c9c35f5d3c15f6f0a19ab197a224dbb0405412b39ab16ea4920c4",
+   "entry": [
+    -1.100000023841858,
+    0.8986908197402954,
+    115.97207641601562
+   ],
+   "legs": [
+    {
+     "name": "old-start-xz",
+     "stop": "reached",
+     "steps": 62,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.01071929931640625,
+     "end": [
+      -1.099965214729309,
+      1.8398057222366333,
+      118.84929656982422
+     ]
+    },
+    {
+     "name": "unchanged-goal",
+     "stop": "reached",
+     "steps": 21,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.00713348388671875,
+     "end": [
+      -2.1246540546417236,
+      1.8851162195205688,
+      118.9100570678711
+     ]
+    },
+    {
+     "name": "return-to-entry",
+     "stop": "reached",
+     "steps": 62,
+     "airSteps": 1,
+     "goalErrorXZ_M": 0.012725298773189115,
+     "end": [
+      -1.104188323020935,
+      0.8986908197402954,
+      115.98409271240234
+     ]
+    }
+   ],
+   "reference": "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery.json",
+   "referenceSHA256": "0f9dee5c79ec3df24e8ae930ff4122ff94ff89b4f5f631ca0f1b6e87c7684228",
+   "airContext": [
+    [
+     2,
+     7,
+     [
+      -2.0093960762023926,
+      1.6191598176956177,
+      118.57958221435547
+     ],
+     true
+    ],
+    [
+     2,
+     8,
+     [
+      -1.9929306507110596,
+      1.5557273626327515,
+      118.5323715209961
+     ],
+     false
+    ],
+    [
+     2,
+     9,
+     [
+      -1.9764652252197266,
+      1.4909392595291138,
+      118.48516082763672
+     ],
+     true
+    ]
+   ],
+   "equalAirContext": true
+  },
+  {
+   "id": 37,
+   "input": "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained37-in.json",
+   "sha256": "215b03c77533ce74ed79574d6f484a0cafa7d9db6e3f12a3ba7b317bd99eee81",
+   "entry": [
+    -0.001963527873158455,
+    0.8988605737686157,
+    78.6764144897461
+   ],
+   "legs": [
+    {
+     "name": "enter",
+     "stop": "reached",
+     "steps": 55,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      2.6783502101898193,
+      1.0160821676254272,
+      78.68404388427734
+     ]
+    },
+    {
+     "name": "goal",
+     "stop": "reached",
+     "steps": 54,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      2.6296277046203613,
+      1.0160820484161377,
+      81.37525939941406
+     ]
+    },
+    {
+     "name": "reverse",
+     "stop": "reached",
+     "steps": 54,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      2.6783502101898193,
+      1.0160821676254272,
+      78.68404388427734
+     ]
+    },
+    {
+     "name": "return",
+     "stop": "reached",
+     "steps": 54,
+     "airSteps": 0,
+     "goalErrorXZ_M": 1.862645149230957e-09,
+     "end": [
+      -0.001963529735803604,
+      0.8988605737686157,
+      78.6764144897461
+     ]
+    }
+   ]
+  },
+  {
+   "id": 55,
+   "input": "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained55-in.json",
+   "sha256": "107be8e513fb93632204e3573bdb0b15362199fd51b7561ea04cda8fa8257f3c",
+   "entry": [
+    -1.100000023841858,
+    0.8986908197402954,
+    115.97207641601562
+   ],
+   "legs": [
+    {
+     "name": "enter",
+     "stop": "reached",
+     "steps": 37,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.002693176311744171,
+     "end": [
+      -1.0999647378921509,
+      1.0158956050872803,
+      117.80193328857422
+     ]
+    },
+    {
+     "name": "goal",
+     "stop": "reached",
+     "steps": 14,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      -1.7912801504135132,
+      1.0159015655517578,
+      117.86982727050781
+     ]
+    },
+    {
+     "name": "reverse",
+     "stop": "reached",
+     "steps": 14,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      -1.099965214729309,
+      1.015895962715149,
+      117.80462646484375
+     ]
+    },
+    {
+     "name": "return",
+     "stop": "reached",
+     "steps": 37,
+     "airSteps": 0,
+     "goalErrorXZ_M": 0.0,
+     "end": [
+      -1.100000023841858,
+      0.898690938949585,
+      115.97207641601562
+     ]
+    }
+   ]
+  }
+ ],
+ "footSweeps": [
+  {
+   "id": 31,
+   "leg": "old-start-xz",
+   "segments": 62,
+   "minimumGapM": 0.01602769133742693,
+   "witness": {
+    "node": "exchange-node-17926112288212107-102",
+    "face": 9,
+    "step": 47,
+    "fraction": 0.502309269901861
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 31,
+   "leg": "unchanged-goal",
+   "segments": 21,
+   "minimumGapM": 0.019998606911332317,
+   "witness": {
+    "node": "exchange-node-17926112288212107-102",
+    "face": 41,
+    "step": 5,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 31,
+   "leg": "return-to-entry",
+   "segments": 62,
+   "minimumGapM": 0.018074926470879493,
+   "witness": {
+    "node": "exchange-node-17926112288212107-102",
+    "face": 39,
+    "step": 6,
+    "fraction": 0.4938836332992409
+   },
+   "airEdgeGapM": 0.01955606400691695,
+   "overlaps": 0
+  },
+  {
+   "id": 37,
+   "leg": "enter",
+   "segments": 55,
+   "minimumGapM": 0.019999904930108336,
+   "witness": {
+    "node": "exchange-node-17926112288212237-126",
+    "face": 42,
+    "step": 44,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 37,
+   "leg": "goal",
+   "segments": 54,
+   "minimumGapM": 0.019999887069192146,
+   "witness": {
+    "node": "exchange-node-17926112288212237-126",
+    "face": 5,
+    "step": 0,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 37,
+   "leg": "reverse",
+   "segments": 54,
+   "minimumGapM": 0.019999899123284093,
+   "witness": {
+    "node": "exchange-node-17926112288212237-126",
+    "face": 5,
+    "step": 48,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 37,
+   "leg": "return",
+   "segments": 54,
+   "minimumGapM": 0.019999886062374128,
+   "witness": {
+    "node": "exchange-node-17926112288212237-126",
+    "face": 5,
+    "step": 0,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 55,
+   "leg": "enter",
+   "segments": 37,
+   "minimumGapM": 0.018383004490866994,
+   "witness": {
+    "node": "exchange-node-17926112288212409-161",
+    "face": 271,
+    "step": 14,
+    "fraction": 0.4948296545794891
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 55,
+   "leg": "goal",
+   "segments": 14,
+   "minimumGapM": 0.019999873496305443,
+   "witness": {
+    "node": "exchange-node-17926112288212409-161",
+    "face": 283,
+    "step": 10,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 55,
+   "leg": "reverse",
+   "segments": 14,
+   "minimumGapM": 0.019999904461190654,
+   "witness": {
+    "node": "exchange-node-17926112288212409-161",
+    "face": 283,
+    "step": 5,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  },
+  {
+   "id": 55,
+   "leg": "return",
+   "segments": 37,
+   "minimumGapM": 0.019999923902998706,
+   "witness": {
+    "node": "exchange-node-17926112288212409-161",
+    "face": 271,
+    "step": 13,
+    "fraction": 1.0
+   },
+   "airEdgeGapM": null,
+   "overlaps": 0
+  }
+ ],
+ "player": {
+  "levelSHA256": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+  "frames": 1640,
+  "maxZ": 11.81821346282959,
+  "last": [
+   -8.932655334472656,
+   1.0317745208740234,
+   8.890298843383789
+  ],
+  "air": 14,
+  "minY": 0.11707258224487305,
+  "distant": 0,
+  "deltas": {
+   "hero": 0.0,
+   "grounded": 0,
+   "camera": 0.0,
+   "target": 0.0
+  },
+  "unloaded": true,
+  "reference": "build/runs/20261204-094204-physics243-support-rays-cbf1db/extra/original/runtime.json",
+  "referenceSHA256": "4a50b09d7ffc873984f5ad6833f7136748b431e9d0e75409e46cf91a9b12ab1d",
+  "shaders": {
+   "count": 1015,
+   "digest": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+   "activeOverlap": 0,
+   "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541"
+  }
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4432,
+    "task": "physics278-paired",
+    "state": "succeeded",
+    "seconds": 270.219
+   },
+   {
+    "id": 4433,
+    "task": "physics278-foot",
+    "state": "succeeded",
+    "seconds": 23.375
+   }
+  ],
+  "seconds": 293.594,
+  "maxSeconds": 600,
+  "maxBytes": 167772160,
+  "reclaimedBytes": 0,
+  "cacheFilesPerLayer": 937,
+  "cacheBytesPerLayer": 1436595321,
+  "layers": 3,
+  "peakMethod": "按三层保留文件独占字节核算，未单独采样进程临时文件。",
+  "retainedPeakBytes": 29697603,
+  "exclusiveBytes": 29697603
+ },
+ "hashes": {
+  "foot.json": "1b2b434f1440eb86b890e223d575c5ee7381ceb0deb92d80404d6a1a23b569a8",
+  "foot.py": "767ae18811dce1458fab9a8f66c044f6eef75bdb9357556d91602b7f3539163a",
+  "prepare.py": "9fc4ff1ba9c7b9b93587082b5ca3a3786913f03e52784da7adb65bf564d5fbb0",
+  "geometry-check.py": "c9f310980d131e0647c913249350a4d5162f08722daeec625b023cc66ff5edcb",
+  "geometry.py": "b33d00743eba28659f83499c70be90b2509387270a05a2e555154e11833b39e7",
+  "common.py": "b8d1cbcca344e40719bb86026c21cb02ff8bc6f1ba7859fb6940ecf1b7cbf8ad",
+  "play.py": "b2763bb42769bf3b75b1ac237af1825261b3fa65ce063bd2333fa08e39bc0b97",
+  "receipt.py": "79bf1111f44f5013411b5d099ddcd03dbda53227b6e90b28a197b100077da4f7",
+  "input-lock.json": "36b6cc629ef35d3bf6186a713b7954e8ca31eda9acd2d088bccdeb3ed57ed857",
+  "shader-audit.json": "1c83d31d0a347f1f64fc4d0c591694f1bf9860497a2edb9ba96426933556f039",
+  "corrected.json": "1a1bdea8e06bb6803ff083a045a85327587c241a95a0ed25705d32690e3bdf69",
+  "support.json": "655d8e7a2f67fd529651887137ed29b43d501230469ef2076a362913df7645a0",
+  "original-result.json": "081e084a3f7cfbdd516caa96da83308ae130775d2a640c214e68a43ae43a770f",
+  "corrected-result.json": "83d1e771edaa0215b13edf2651910c29e25c2fdfca559d3bcfe90a8ac183ff79",
+  "31.json": "405fc531aced8b9cfb3fc8d70e794ac82de151c68d9ec732ad559764dcb4e4ed",
+  "37.json": "11ef14e846ab5bda9d8b24c0ed392502b315f3f7aab4ca678e676b6bceae7034",
+  "55.json": "d0d5eebe27fc52e2278e7e596f753ffbbb9abefedb78690d0ab68f983b8d15f3",
+  "original/runtime.json": "1301cd91d8db99f96cb7f5f41a33c49ec9cd3683ae1d15911f0744fabfcfb6d2",
+  "original-metrics.json": "47b8e0c818f8ad0335121ced407a19f50b577e5ea6972583cd104fa519805115"
+ }
+}
