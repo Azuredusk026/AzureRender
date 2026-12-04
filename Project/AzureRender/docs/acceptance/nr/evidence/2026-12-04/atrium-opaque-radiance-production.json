@@ -1,0 +1,412 @@
+{
+  "base": "e79b31d706328cc4bca1bbfc7ff578284f9f8eb2",
+  "compiledBase": "3e87d96cbb5932056ad4ebecc8316d9992544070",
+  "run": "20261204-151935-atrium286-opaque-production-c5e968",
+  "buildRun": "20261204-141815-atrium279-opaque-graph-2ba2a4",
+  "patch": "c662f3204ee548ee9c8a9a39ee90626a7161794415342daef4dbdf2da4901e4b",
+  "sourceSha256": {
+    "src/app/AzureRenderDevice.cpp": "0f2639ad2d4ac86947fe45ae38762cf2b7beadcc5c1cdf57e06026446c7987ec",
+    "src/render/MaterialPipelinePolicy.hpp": "e7ca8ef7dd6bc64df6790e59cb036d5cbe3fe630a465f107af479960ba491af7",
+    "src/scenes/CharacterMaterialSampling.inc": "1c3103a59c4c8762f44e8ad27f4982fb91f7c637fc3a93a42521eadec6ea58c4",
+    "src/scenes/CharacterSceneRenderer.cpp": "72bf8300a14b534ce31e73f70ea95ff120a86cac30e423749c86077cdea6d205",
+    "src/scenes/CharacterSceneRenderer.hpp": "63093c1f62605133102700e49e251ec397d4a376ab560c4713e4d137db1eae76",
+    "tests/MaterialPipelinePolicyTests.cpp": "222fb2c39a6dc8ee4820a61f680ab22574c7d525bc59709893c346906ff060fc"
+  },
+  "dispatch": {
+    "4463": 334.781,
+    "4464": 169.218,
+    "4465": 81.328,
+    "4466": 1.844
+  },
+  "seconds": 587.171,
+  "ctestBuildWindow": [
+    4435
+  ],
+  "ctest": [
+    "MaterialPipelinePolicy",
+    "SurfaceRadianceCache",
+    "OpaqueRadianceCacheGpu",
+    "RenderGraph"
+  ],
+  "native": {
+    "player": "0fe6f3f54fa8fccfbe04638971dd409c19b51a4468873489667b184657d4387a",
+    "frames": 112,
+    "captures": {
+      "frame-18.png": true,
+      "frame-35.png": true,
+      "frame-59.png": true
+    },
+    "released": true,
+    "bytesCaptured": 10426887
+  },
+  "player": "b897dde1e9db999f4fc287b3554cfb8febdf7a10e2f8dc00ba9b7f3dc59eb3a0",
+  "route": "7ad89fa2df687fd21771796bfb22ee47ff82cd5e6187975ba01244838a61ec08",
+  "modules": 1019,
+  "manifest": "13978c220161656e8999dac78cc3e746771f1eac6cfbca95427392b9c56c60b6",
+  "level": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+  "assetCount": 807,
+  "postProcess": {
+    "verifiedSource": "3e87d96",
+    "module": "spatial_antialiasing.frag.spv",
+    "evidence": {
+      "actual": "cb04a3a35e63a10ad325a881e244d07333bd9a5c61f53bc76814d498b3e4ced1",
+      "variants": {
+        "3e87d96": {
+          "include": "b448c2c1661f114bbb6817035cf77fe48ac80a8426dfb7b43618c06aebcbe441",
+          "spv": "cb04a3a35e63a10ad325a881e244d07333bd9a5c61f53bc76814d498b3e4ced1"
+        },
+        "7ad6ad0": {
+          "include": "6cc9504a6b3d70f45602420637b438917de4e9b1a49550accfd1ba3ba74deae8",
+          "spv": "33a9ba9e553fea3829b6f44e25d29b841e11986a11b4f36da486bb4c48dccb24"
+        }
+      }
+    },
+    "pendingJointReview": {
+      "commit": "7ad6ad0",
+      "scope": [
+        "1080p fixed and lateral camera",
+        "glass rail, left and right edges, bright struts, tower and silhouette",
+        "49 image checks and peak errors",
+        "ABBA and BAAB with cache clear and SSR history",
+        "native release"
+      ]
+    }
+  },
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "extent": [
+    1920,
+    1080
+  ],
+  "slots": 2,
+  "bytes": 182476800,
+  "scored": [
+    705,
+    1088
+  ],
+  "framesPerArm": 8,
+  "cyclesPerSlot": 12,
+  "fullReplayP95": null,
+  "visual": {
+    "full": {
+      "minPSNR": 79.00208817441313,
+      "minSSIM": 0.9999948505646206,
+      "peak": 22
+    },
+    "glassRail": {
+      "minPSNR": 73.80631405070558,
+      "minSSIM": 0.9999928834697301,
+      "peak": 22
+    },
+    "leftEdge": {
+      "minPSNR": 73.63138191142642,
+      "minSSIM": 0.9999926126651508,
+      "peak": 22
+    },
+    "rightEdge": {
+      "minPSNR": 75.48492687017774,
+      "minSSIM": 0.9999941498403668,
+      "peak": 17
+    },
+    "brightStruts": {
+      "minPSNR": 80.56641020992713,
+      "minSSIM": 0.9999986230092937,
+      "peak": 7
+    },
+    "tower": {
+      "minPSNR": 73.42733642441388,
+      "minSSIM": 0.9999918566262392,
+      "peak": 12
+    },
+    "silhouette": {
+      "minPSNR": 77.74056252966203,
+      "minSSIM": 0.9999927683364814,
+      "peak": 20
+    }
+  },
+  "peak": {
+    "frame-110.png": {
+      "x": 392,
+      "y": 568,
+      "peak": 21,
+      "above8": 1,
+      "above32": 0,
+      "before": [
+        30,
+        31,
+        25
+      ],
+      "after": [
+        51,
+        50,
+        44
+      ]
+    },
+    "frame-18.png": {
+      "x": 1145,
+      "y": 720,
+      "peak": 20,
+      "above8": 6,
+      "above32": 0,
+      "before": [
+        83,
+        25,
+        26
+      ],
+      "after": [
+        103,
+        24,
+        26
+      ]
+    },
+    "frame-24.png": {
+      "x": 1231,
+      "y": 200,
+      "peak": 13,
+      "above8": 6,
+      "above32": 0,
+      "before": [
+        21,
+        21,
+        18
+      ],
+      "after": [
+        34,
+        34,
+        26
+      ]
+    },
+    "frame-27.png": {
+      "x": 264,
+      "y": 300,
+      "peak": 14,
+      "above8": 5,
+      "above32": 0,
+      "before": [
+        73,
+        72,
+        62
+      ],
+      "after": [
+        59,
+        58,
+        51
+      ]
+    },
+    "frame-35.png": {
+      "x": 1073,
+      "y": 188,
+      "peak": 10,
+      "above8": 1,
+      "above32": 0,
+      "before": [
+        60,
+        58,
+        45
+      ],
+      "after": [
+        70,
+        68,
+        54
+      ]
+    },
+    "frame-59.png": {
+      "x": 174,
+      "y": 214,
+      "peak": 22,
+      "above8": 2,
+      "above32": 0,
+      "before": [
+        80,
+        75,
+        66
+      ],
+      "after": [
+        58,
+        55,
+        47
+      ]
+    },
+    "frame-686.png": {
+      "x": 772,
+      "y": 809,
+      "peak": 18,
+      "above8": 3,
+      "above32": 0,
+      "before": [
+        160,
+        39,
+        36
+      ],
+      "after": [
+        178,
+        38,
+        37
+      ]
+    }
+  },
+  "forward": {
+    "clearFrames": 896,
+    "clearMs": 0.037472,
+    "total": {
+      "net": 1.7218220000000013,
+      "drift": 0.9229039999999991,
+      "base": 23.030722,
+      "candidate": 21.377036,
+      "positive": 24,
+      "pairs": 24
+    },
+    "slot0": {
+      "net": 1.7218220000000013,
+      "drift": 0.9476960000000005,
+      "base": 23.153366000000002,
+      "candidate": 21.415008,
+      "positive": 12,
+      "pairs": 12
+    },
+    "slot1": {
+      "net": 1.7477040000000006,
+      "drift": 0.9062239999999981,
+      "base": 22.947882,
+      "candidate": 21.308508,
+      "positive": 12,
+      "pairs": 12
+    },
+    "main": {
+      "net": 1.8119180000000004,
+      "drift": 0.607088000000001,
+      "base": 12.901872000000001,
+      "candidate": 11.131710000000002,
+      "positive": 24,
+      "pairs": 24
+    },
+    "character-opaque-depth": {
+      "net": -0.17145599999999983,
+      "drift": 0.4106239999999999,
+      "base": 5.652736,
+      "candidate": 5.7854719999999995,
+      "positive": 6,
+      "pairs": 24
+    },
+    "character-compute-reflection": {
+      "net": 0.010790000000000022,
+      "drift": 0.22323199999999987,
+      "base": 1.5463680000000002,
+      "candidate": 1.510494,
+      "positive": 14,
+      "pairs": 24
+    },
+    "pairedNetMs": [
+      2.300328,
+      3.0741,
+      2.396928,
+      2.068756,
+      0.79826,
+      2.108464,
+      1.813608,
+      1.513,
+      1.378236,
+      1.275448,
+      2.34898,
+      2.554652,
+      1.466824,
+      1.982408,
+      0.967768,
+      0.992988,
+      1.03232,
+      1.232728,
+      1.6363,
+      0.67408,
+      1.807344,
+      2.41026,
+      2.348444,
+      1.221652
+    ],
+    "pipelineLoadMs": 191805.2447,
+    "rawTiming": "0ce89ba87d3ac98138b276c90d987424c6b7264ee8d43769639c1e695acb7b3b",
+    "passes": "529daf73fcb9b413429f750e3de1166036462bfefa565b27af6c7a0f1a35e400"
+  },
+  "reverse": {
+    "clearFrames": 192,
+    "clearMs": 0.037888,
+    "total": {
+      "net": 1.6639240000000015,
+      "drift": 0.5380599999999998,
+      "base": 23.26813,
+      "candidate": 21.772972,
+      "positive": 24,
+      "pairs": 24
+    },
+    "slot0": {
+      "net": 1.6850840000000007,
+      "drift": 0.3859159999999999,
+      "base": 23.441746,
+      "candidate": 21.650204,
+      "positive": 12,
+      "pairs": 12
+    },
+    "slot1": {
+      "net": 1.5430919999999997,
+      "drift": 0.6237319999999986,
+      "base": 23.193542,
+      "candidate": 21.781233999999998,
+      "positive": 12,
+      "pairs": 12
+    },
+    "main": {
+      "net": 2.0676820000000005,
+      "drift": 0.3881640000000006,
+      "base": 13.305456,
+      "candidate": 11.308184,
+      "positive": 24,
+      "pairs": 24
+    },
+    "character-opaque-depth": {
+      "net": -0.2750079999999999,
+      "drift": 0.34175999999999984,
+      "base": 5.637696,
+      "candidate": 5.935168,
+      "positive": 3,
+      "pairs": 24
+    },
+    "character-compute-reflection": {
+      "net": 0.03728400000000004,
+      "drift": 0.23019999999999985,
+      "base": 1.53802,
+      "candidate": 1.542068,
+      "positive": 14,
+      "pairs": 24
+    },
+    "pairedNetMs": [
+      1.310232,
+      1.662908,
+      1.51012,
+      1.372184,
+      2.758268,
+      2.459488,
+      1.266016,
+      1.8157,
+      1.478772,
+      1.423276,
+      1.66494,
+      1.862752,
+      1.654792,
+      1.277316,
+      1.796648,
+      1.159824,
+      1.774356,
+      1.34154,
+      2.190204,
+      1.84454,
+      1.781428,
+      0.779048,
+      1.705228,
+      1.732036
+    ],
+    "pipelineLoadMs": 1368.5188,
+    "rawTiming": "db1b02539623fdccbba6f948f5b0feaffb834879f031ff6fc590a9bc87fece78",
+    "passes": "6174658a1983decd2b63a05cb20ce275c2afc0ca52a23fa5bd1e8cbdb34e7945"
+  },
+  "metricsSha256": "c3125dfe4cb895aebc5ad4f1090771efb335a16575c0dd6fdd56842f9647935e",
+  "released": true,
+  "minimumNetMs": 1.6639240000000015
+}

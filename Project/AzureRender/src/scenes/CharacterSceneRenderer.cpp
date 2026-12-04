@@ -604,6 +604,21 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
         &&ShadowHistoryCache::fits(context.renderExtent,2,1);
 #endif
     bindlessTextures_ = access.mode==ResourceAccessMode::Indexed;
+    opaqueRadianceCapable_ = false;
+#if !defined(AZURE_SURFACE_RADIANCE_PROGRAMS) && !defined(AZURE_SHADOW_HISTORY_PROGRAMS)
+    if (context.physicalDevice && context.fragmentStorageAtomics && context.fragmentPrimitiveIdentity
+        && bindlessTextures_ && objectShadowPrepared_ && irradianceClipmapActive_ && probeFieldActive_
+        && context.renderSettings && context.renderSettings->sceneLightingEnabled
+        && context.renderSettings->screenSpaceReflection.enabled && context.displayMaskEnabled
+        && !referenceCameraPrepared_) {
+        auto cacheRequirements = objectRequirements;
+        ++cacheRequirements.fragmentBuffers;
+        ++cacheRequirements.descriptorSetBuffers;
+        opaqueRadianceCapable_ = limits.maxPerStageDescriptorStorageBuffers >= cacheRequirements.fragmentBuffers
+            && limits.maxDescriptorSetStorageBuffers >= cacheRequirements.descriptorSetBuffers
+            && ResourceAccessProfile::select(capabilities,cacheRequirements).mode == access.mode;
+    }
+#endif
     azurerender::RuntimeDiagnostics::instance().info(
         "render", "Character texture access: "
             + std::string(bindlessTextures_ ? "indexed" : "fixed")
@@ -1594,10 +1609,25 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     const auto snapshotColor=graph.importImage(kCameraOpaqueColorResource,snapshotState);
     rhi::ImageBarrierDesc depthState{};depthState.image=overlayDepthAttachments_[context.currentFrame].image;depthState.aspectMask=VK_IMAGE_ASPECT_DEPTH_BIT;
     const auto snapshotDepth=graph.importImage("character-opaque-hardware-depth",depthState);
+    std::optional<RenderGraph::ResourceId> opaqueStorage;
+    if (opaqueRadianceActive_) {
+        const auto slot = static_cast<unsigned>(context.currentFrame);
+        const auto& buffer = opaqueRadiance_->buffer(slot);
+        rhi::BufferBarrierDesc state{};
+        state.buffer = buffer.buffer;
+        state.size = buffer.size;
+        state.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        state.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+        opaqueStorage = graph.importBuffer("character-opaque-radiance",state);
+        const auto clear = graph.addCommandPass("character-opaque-radiance-clear",
+            [this,slot](rhi::ICommandRecorder& commands) { opaqueRadiance_->recordClear(commands,slot); });
+        graph.use(clear,*opaqueStorage,RenderGraphUsage::Storage,true);
+    }
     const auto prepass=graph.addGraphicsPass("character-opaque-depth",overlayBegin,[this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){
         recordOverlayDepth(*frozenContext,*frozenInstances,commands);
     });
     useReferenceVisibility(prepass);
+    if (opaqueStorage) graph.use(prepass,*opaqueStorage,RenderGraphUsage::FragmentStorage,true);
 
     if(snapshotMultisampling_){
         for(unsigned i=0;i<3;++i)graph.attachment(prepass,snapshotSources[i],i==1?RenderGraphUsage::DepthAttachment:RenderGraphUsage::ColorAttachment,
@@ -1748,6 +1778,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     graph.use(main, overlayDepth,RenderGraphUsage::Sampled,false);
     graph.use(main,snapshotColor,RenderGraphUsage::Sampled,false);
     if(radianceStatisticsResource)graph.use(main,*radianceStatisticsResource,RenderGraphUsage::FragmentStorage,true);
+    if (opaqueStorage) graph.use(main,*opaqueStorage,RenderGraphUsage::FragmentStorage,false);
     if(surfaceRadiance_)for(auto resource:radianceResources)graph.use(main,resource,RenderGraphUsage::Sampled,false);
     if(reflectionResource)graph.read(main,*reflectionResource);
     if(fogResource){
@@ -1856,6 +1887,7 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     context.commands->bufferBarrier({bounds->buffer().buffer,0,bounds->depthBoundsBytes(),VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_SHADER_READ_BIT,VK_ACCESS_SHADER_WRITE_BIT});
     bounds->record(*context.commands);
     recordShadowHistoryReady(*context.commands,static_cast<unsigned>(context.currentFrame));
+    if (opaqueRadianceActive_) opaqueRadiance_->recordClear(*context.commands,static_cast<unsigned>(context.currentFrame));
     context.commands->bufferBarrier({bounds->buffer().buffer,0,bounds->depthBoundsBytes(),VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_SHADER_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
     if(objectShadowPrepared_)context.commands->bufferBarrier({bounds->buffer().buffer,bounds->objectRecordsOffset(),bounds->buffer().size-bounds->objectRecordsOffset(),
         VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
@@ -1863,6 +1895,7 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     VkClearValue color{};VkClearValue linear{};linear.color.float32[0]=100000;VkClearValue depth{};depth.depthStencil={1,0};begin.clearValues=snapshotMultisampling_?std::vector<VkClearValue>{color,depth,linear}:std::vector<VkClearValue>{color,linear,depth};
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)begin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));
     context.commands->beginRenderPass(begin);recordOverlayDepth(context,*instanceSnapshot_,*context.commands);context.commands->endRenderPass();
+    if (opaqueRadianceActive_) opaqueRadiance_->recordPublish(*context.commands,static_cast<unsigned>(context.currentFrame));
     if(snapshotMultisampling_)snapshotMultisampling_->recordResolve(*context.commands,context.currentFrame,context.currentFrame);
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
         context.commands->imageBarrier({surfaceRadiance_->texture(context.currentFrame,kind).image.image,
@@ -2047,6 +2080,9 @@ void CharacterSceneRenderer::appendCaptureManifestFields(
         if(!first)json << ',';first=false;json << '[';for(unsigned i=0;i<record.size();++i){if(i)json << ',';json << record[i];}json << ']';}}
     json << "]" << ", \"overflow\": " << (statistics.overflow?"true":"false") << "},\n";
     json << "  \"uniqueMeshes\": " << additionalResources_.size()+1 << ",\n"
+         << "  \"opaqueRadiancePrepared\": " << (opaqueRadiance_?"true":"false") << ",\n"
+         << "  \"opaqueRadianceActive\": " << (opaqueRadianceActive_?"true":"false") << ",\n"
+         << "  \"opaqueRadianceBytes\": " << (opaqueRadiance_?opaqueRadiance_->buffer(0).size*kMaxFramesInFlight:0) << ",\n"
          << "  \"surfaceRadiancePrepared\": " << (surfaceRadiance_?"true":"false") << ",\n"
          << "  \"surfaceRadianceBytes\": " << (surfaceRadiance_?surfaceRadiance_->bytes():0) << ",\n"
          << "  \"surfaceRadianceIdentityVersion\": 1,\n"
@@ -3054,6 +3090,18 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
         }
     }
     createScreenReflectionResources(context);
+    const auto slots = static_cast<unsigned>(kMaxFramesInFlight);
+    const auto range = context.descriptorLimits.maxStorageBufferRange;
+    if (opaqueRadianceCapable_ && screenReflectionPrepared() && computeSkinningEnabled_
+        && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT
+        && OpaqueRadianceCache::fits(context.renderExtent,slots,range)) {
+        try {
+            opaqueRadiance_ = std::make_unique<OpaqueRadianceCache>(*rhi_,context.renderExtent,slots,range,
+                readBinaryFile(shaderDirectory_ + "/shadow_history_clear.comp.spv"));
+        } catch (const std::exception& error) {
+            RuntimeDiagnostics::instance().info("render",std::string("Opaque radiance storage fallback: ") + error.what());
+        }
+    }
     if(objectShadowPrepared_){
         constexpr auto format=VK_FORMAT_R32_UINT;
         referenceObjectIdFallback_=allocator_->createImage2D(1,1,format,VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT);
@@ -3141,6 +3189,8 @@ void CharacterSceneRenderer::destroyOverlayDepth(){
     snapshotMultisampling_.reset();
     releaseSnapshotAttachments();
     surfaceRadiance_.reset();
+    opaqueRadiance_.reset();
+    opaqueRadianceActive_ = false;
     if(overlayDepthPass_)rhi_->destroyRenderPass(overlayDepthPass_);overlayDepthPass_=VK_NULL_HANDLE;
     if(outlineMaskPass_)rhi_->destroyRenderPass(outlineMaskPass_);outlineMaskPass_=VK_NULL_HANDLE;
 }
@@ -3287,6 +3337,11 @@ void CharacterSceneRenderer::recordDepthCoverage(const RenderContext& context,co
                 }
                 if(surfaceRadiance_&&!referenceDepth){const auto first=primitive.firstIndex<=UINT32_MAX&&primitive.indexCount<=UINT32_MAX-primitive.firstIndex
                     ?static_cast<std::uint32_t>(primitive.firstIndex):UINT32_MAX;std::memcpy(&morph.weights[0],&first,4);}
+                if (opaqueRadianceActive_ && ordinaryColor && opaqueRadianceMaterial(m,run.opacity)) {
+                    const std::uint32_t firstIndex = primitive.firstIndex;
+                    std::memcpy(&morph.weights[0],&firstIndex,4);
+                    std::memcpy(&morph.weights[1],&outlineMaskViewExtent_.width,4);
+                }
                 morph.nodeOpacity=run.opacity;
                 commands.pushConstants(pipelineLayout_,VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(material),&morph,sizeof(morph));
                 if(validation){
@@ -3337,7 +3392,7 @@ void CharacterSceneRenderer::createDescriptorPool() {
              frameCount * (textureSlots + 4 + (surfaceRadianceCapable_?(kSurfaceRadianceFrameSelection?5U:4U):0U) + (irradianceClipmapActive_?6U:0U) + (viewFog_?2U:0U) + (outlineProjectionEnabled_?static_cast<std::uint32_t>(totalMaterialCount()):0))},
             {VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, frameCount*(objectShadowPrepared_?4U:1U)},
             {VK_DESCRIPTOR_TYPE_SAMPLER, frameCount},
-            {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, frameCount * ((outlineProjectionEnabled_?12U:11U)+(probeFieldActive_?1U:0U)+(viewFog_?1U:0U)+(surfaceRadianceCapable_&&kSurfaceRadianceDiagnostics?1U:0U)+(surfaceRadianceCapable_&&kSurfaceRadianceFrameSelection?1U:0U)+(shadowHistory_?3U:0U))},
+            {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, frameCount * ((outlineProjectionEnabled_?12U:11U)+(probeFieldActive_?1U:0U)+(viewFog_?1U:0U)+(surfaceRadianceCapable_&&kSurfaceRadianceDiagnostics?1U:0U)+(surfaceRadianceCapable_&&kSurfaceRadianceFrameSelection?1U:0U)+(opaqueRadianceCapable_?1U:0U)+(shadowHistory_?3U:0U))},
         };
         poolDesc.sizes.push_back({VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,frameCount});
         poolDesc.maxSets = frameCount;
@@ -3416,6 +3471,7 @@ void CharacterSceneRenderer::createDescriptorSetLayout() {
             bindings.push_back({31,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,static_cast<std::uint32_t>(totalMaterialCount()),VK_SHADER_STAGE_VERTEX_BIT});
         }
         bindings.push_back({37,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_FRAGMENT_BIT});
+        if (opaqueRadianceCapable_) bindings.push_back({38,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         if(surfaceRadianceCapable_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
             bindings.push_back({38U+kind,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         if(surfaceRadianceCapable_&&kSurfaceRadianceDiagnostics)bindings.push_back({42,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
@@ -3500,7 +3556,13 @@ void CharacterSceneRenderer::createDescriptorSets() {
         }
     };
     const auto& irradianceData=irradianceClipmap_?irradianceClipmap_->parameters():irradianceBuffer_;
-    const auto writeRadiance=[&](VkDescriptorSet set,unsigned frame){writeShadowHistoryDescriptors(set,frame);if(!surfaceRadiance_)return;
+    const auto writeRadiance=[&](VkDescriptorSet set,unsigned frame){
+        writeShadowHistoryDescriptors(set,frame);
+        if (opaqueRadiance_) {
+            const auto& buffer = opaqueRadiance_->buffer(frame);
+            rhi_->writeDescriptorBuffer({set,38,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,buffer.buffer,buffer.size});
+        }
+        if(!surfaceRadiance_)return;
         for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
             rhi_->writeDescriptorImage({set,38U+kind,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,surfaceRadiance_->texture(frame,kind).view,surfaceRadiance_->sampler(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         if(surfaceRadiance_->statisticsEnabled()){const auto& buffer=surfaceRadiance_->statisticsBuffer(frame);
@@ -4735,6 +4797,9 @@ void CharacterSceneRenderer::updateUniformBuffer(
         cameraForward[0], cameraForward[1], cameraForward[2], 0.0F,
     };
     reflectionShadingActive_[currentFrame_]=reflectionActive;reflectionActive_[currentFrame_]=reflectionActive&&reflectionComputed;
+    opaqueRadianceActive_ = opaqueRadiance_ && reflectionActive_[currentFrame_] && !referenceCamera_ && !gizmoActive_
+        && qaIsolationMode_ == 0 && qaEffectMode_ == 0
+        && std::any_of(opaqueRadianceColor_.begin(),opaqueRadianceColor_.end(),[](VkPipeline p){ return p != VK_NULL_HANDLE; });
     reflectionSettings_[currentFrame_]=reflection;
     auto& traceView=reflectionViews_[currentFrame_];traceView.projection=samplingProjectionMatrix_;traceView.worldToClip=uniform.screenReflectionWorldToClip;
     for(unsigned axis=0;axis<3;++axis){traceView.position[axis]=uniform.cameraPosition[axis];traceView.right[axis]=uniform.cameraRight[axis];
@@ -5342,6 +5407,10 @@ void CharacterSceneRenderer::drawPrimitive(
     morphConstants.gizmoTransform=primitiveGizmoTransform(gizmo,&primitive-mesh.primitives.data());
     if(surfaceRadiance_||shadowHistory_){const auto first=primitive.firstIndex<=UINT32_MAX&&primitive.indexCount<=UINT32_MAX-primitive.firstIndex
         ?static_cast<std::uint32_t>(primitive.firstIndex):UINT32_MAX;std::memcpy(&morphConstants.weights[0],&first,4);}
+    if (opaqueRadianceActive_ && opaqueRadianceMaterial(material,run.opacity) && !projectedHistoryLayer && !surfaceOverlay) {
+        std::memcpy(&morphConstants.weights[0],&firstIndexOffset,4);
+        std::memcpy(&morphConstants.weights[1],&outlineMaskViewExtent_.width,4);
+    }
 
     commands.pushConstants(
         pipelineLayout_,

@@ -195,6 +195,48 @@ void CharacterSceneRenderer::destroyMaterialLightingPipelines() noexcept {
     materialDepthPipelines_.clear();materialLightingPipelines_.clear();materialShaderVariants_.clear();
     defaultIsolationPipelines_.clear();defaultIsolationFallback_.clear();defaultIsolationRenderPass_=VK_NULL_HANDLE;
 }
+void CharacterSceneRenderer::destroyOpaqueRadiancePipelines() noexcept {
+    for (auto* set : {&opaqueRadianceColor_, &opaqueRadianceSnapshot_}) {
+        for (auto& pipeline : *set) {
+            if (pipeline) rhi_->destroyPipeline(pipeline);
+            pipeline = VK_NULL_HANDLE;
+        }
+    }
+}
+
+void CharacterSceneRenderer::createOpaqueRadiancePipelines(const rhi::GraphicsPipelineDesc& color,
+        const rhi::GraphicsPipelineDesc& snapshot, unsigned facings, bool cull) {
+    const auto compatible = [](const auto& desc) {
+        return desc.depthTest && desc.depthWrite && desc.depthCompare == VK_COMPARE_OP_LESS && !desc.alphaBlend;
+    };
+    if (!compatible(color) || !compatible(snapshot) || color.colorAttachmentCount != 3 ||
+        snapshot.colorAttachmentCount != 2) return;
+    std::array<VkShaderModule,3> programs{};
+    try {
+        const std::array<const char*,3> names{
+            "/opaque_radiance.vert.spv", "/opaque_radiance.frag.spv", "/opaque_radiance_snapshot.frag.spv"};
+        for (unsigned i=0; i<programs.size(); ++i)
+            programs[i] = rhi_->createShaderModule(readBinaryFile(shaderDirectory_ + names[i]));
+        for (unsigned facing=0; facing<4; ++facing) {
+            if (!(facings & (1U << facing))) continue;
+            auto create = [&](rhi::GraphicsPipelineDesc desc, VkShaderModule fragment) {
+                desc.vertexShader = programs[0];
+                desc.fragmentShader = fragment;
+                desc.fragmentSpecialization = {{0,VK_TRUE}};
+                desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                desc.cullMode = facing>=2 || !cull ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                return rhi_->createGraphicsPipeline(desc);
+            };
+            opaqueRadianceColor_[facing] = create(color,programs[1]);
+            opaqueRadianceSnapshot_[facing] = create(snapshot,programs[2]);
+        }
+    } catch (const std::exception& error) {
+        destroyOpaqueRadiancePipelines();
+        RuntimeDiagnostics::instance().info("render",std::string("Opaque radiance pipeline fallback: ") + error.what());
+    }
+    for (auto module : programs) if (module) rhi_->destroyShaderModule(module);
+}
+
 void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContext& context,
     const rhi::GraphicsPipelineDesc& color,const rhi::GraphicsPipelineDesc& snapshot,const std::string& vertexPath) {
     VkShaderModule identityVertex=VK_NULL_HANDLE;
@@ -236,6 +278,8 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             &&rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT;
         const auto earlyColorModule=early?earlyModule(color.fragmentShader):VK_NULL_HANDLE;
         const auto earlySnapshotModule=early?earlyModule(snapshot.fragmentShader):VK_NULL_HANDLE;
+        if (opaqueRadiance_ && needed && early && vertexPath == shaderDirectory_ + "/mesh_object_compute.vert.spv")
+            createOpaqueRadiancePipelines(color,snapshot,ordinaryFacings,context.faceCullingEnabled);
         VkShaderModule historyColor=VK_NULL_HANDLE;
         if(needed&&early&&shadowHistory_){
             auto vertex=vertexPath;const auto at=vertex.rfind(".vert.spv");
@@ -351,6 +395,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
 void CharacterSceneRenderer::destroyMaterialClassPipelines() noexcept {
     materialClassFeatureSpecializations_={};
     if(!rhi_)return;
+    destroyOpaqueRadiancePipelines();
     if(radianceDepthCopyPipeline_)rhi_->destroyPipeline(radianceDepthCopyPipeline_);radianceDepthCopyPipeline_=VK_NULL_HANDLE;
     if(radianceCommitPipeline_)rhi_->destroyPipeline(radianceCommitPipeline_);radianceCommitPipeline_=VK_NULL_HANDLE;
     for(auto* variants:{&materialClassPipelines_,&materialClassSnapshotPipelines_,&materialClassEarlyDepthPipelines_,&materialClassEarlyDepthSnapshotPipelines_})
@@ -363,6 +408,10 @@ void CharacterSceneRenderer::destroyMaterialClassPipelines() noexcept {
 
 VkPipeline CharacterSceneRenderer::ordinaryOpaquePipeline(const AssetMaterial& material,bool mirrored,bool snapshot,float nodeOpacity) const noexcept {
     const auto facing=surfaceFacingIndex(material.doubleSided,mirrored);
+    if (opaqueRadianceActive_ && opaqueRadianceMaterial(material,nodeOpacity)) {
+        const auto cached = (snapshot ? opaqueRadianceSnapshot_ : opaqueRadianceColor_)[facing];
+        if (cached) return cached;
+    }
     if(rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT&&fullyCoveredOrdinaryMaterial(material,nodeOpacity))
         return (snapshot?ordinaryEarlyDepthSnapshotPipelines_:ordinaryEarlyDepthPipelines_)[facing];
     return (snapshot?ordinaryOpaqueSnapshotPipelines_:ordinaryOpaquePipelines_)[facing];

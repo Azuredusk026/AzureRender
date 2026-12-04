@@ -69,6 +69,11 @@ inline bool extendedMaterialLighting(const AssetMaterial& material) noexcept {
         ||(material.nprDiffuse.present&&(material.nprDiffuse.rampComposition!=NprRampComposition::MaskVisibility
             ||material.nprDiffuse.rimResponse==AssetMaterial::NprDiffuse::RimResponse::FaceMasked));
 }
+inline bool opaqueRadianceMaterial(const AssetMaterial& material, float opacity) noexcept {
+    return fullyCoveredOrdinaryMaterial(material,opacity) && !extendedMaterialLighting(material)
+        && !material.coverageTexture.present && !material.blendDepth.present
+        && !material.unlitTextureLayers.present && !material.outlineSurface.projectSurface;
+}
 inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
     const bool refraction = (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction;
     const bool emissive = material.materialFeatures == (MaterialFeatureNeutralFallback | MaterialFeatureEmissiveMask)

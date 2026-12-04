@@ -7,6 +7,7 @@
 #include "diagnostics/GpuCapabilityReport.hpp"
 #include "platform/GlfwFrontend.hpp"
 #include "render/RenderContext.hpp"
+#include "render/SurfaceRadianceCache.hpp"
 #include <algorithm>
 #include <iostream>
 #include <set>
@@ -228,6 +229,16 @@ void AzureRenderApp::createLogicalDevice() {
 #if defined(AZURE_SURFACE_RADIANCE_PROGRAMS) || defined(AZURE_SHADOW_HISTORY_PROGRAMS)
     fragmentPrimitiveIdentity_=supportedSampler.geometryShader==VK_TRUE;
     deviceFeatures.geometryShader=fragmentPrimitiveIdentity_?VK_TRUE:VK_FALSE;
+#else
+    VkPhysicalDeviceSubgroupProperties subgroup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
+    VkPhysicalDeviceProperties2 radianceProperties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+    radianceProperties.pNext = &subgroup;
+    vkGetPhysicalDeviceProperties2(physicalDevice_, &radianceProperties);
+    fragmentPrimitiveIdentity_ = !runOptions_.qaDisableSurfaceRadianceReuse
+        && azurerender::OpaqueRadianceCache::supportsShaders(subgroup,
+            supportedSampler.geometryShader == VK_TRUE, supportedSampler.fragmentStoresAndAtomics == VK_TRUE);
+    deviceFeatures.geometryShader = fragmentPrimitiveIdentity_ ? VK_TRUE : VK_FALSE;
+    deviceFeatures.fragmentStoresAndAtomics = deviceFeatures.geometryShader;
 #endif
     deviceFeatures.drawIndirectFirstInstance = indirectFirstInstanceSupported_ ? VK_TRUE : VK_FALSE;
     deviceFeatures.multiDrawIndirect = multiDrawIndirectSupported_ ? VK_TRUE : VK_FALSE;

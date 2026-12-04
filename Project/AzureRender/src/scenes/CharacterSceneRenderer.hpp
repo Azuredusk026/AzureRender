@@ -201,6 +201,7 @@ private:
     std::array<VkPipeline,4> ordinaryOpaquePipelines_{};
     std::array<VkPipeline,4> ordinaryOpaqueSnapshotPipelines_{};
     std::array<VkPipeline,4> ordinaryEarlyDepthPipelines_{},ordinaryEarlyDepthSnapshotPipelines_{};
+    std::array<VkPipeline,4> opaqueRadianceColor_{},opaqueRadianceSnapshot_{};
     std::array<VkPipeline,4> ordinaryRadiancePipelines_{},ordinaryRadianceValidationPipelines_{};
     VkPipeline ordinaryOpaquePipeline(const AssetMaterial&,bool mirrored,bool snapshot,float nodeOpacity) const noexcept;
     static constexpr unsigned kMaterialClassVariantCount=unsigned(AssetMaterialClass::Showcase)+1;
@@ -541,6 +542,12 @@ private:
     RecordingWorkerPool* preparationWorkers_=nullptr;
     bool surfaceRadianceCapable_=false;
     std::unique_ptr<SurfaceRadianceCache> surfaceRadiance_;
+    bool opaqueRadianceCapable_ = false;
+    bool opaqueRadianceActive_ = false;
+    std::unique_ptr<OpaqueRadianceCache> opaqueRadiance_;
+    void createOpaqueRadiancePipelines(const rhi::GraphicsPipelineDesc& color,
+        const rhi::GraphicsPipelineDesc& snapshot, unsigned facings, bool cull);
+    void destroyOpaqueRadiancePipelines() noexcept;
     bool shadowHistoryCapable_=false,shadowHistoryRecorded_=false;
     std::unique_ptr<ShadowHistoryCache> shadowHistory_;
     std::array<rhi::GpuBuffer,kMaxFramesInFlight> shadowHistoryInputs_{};

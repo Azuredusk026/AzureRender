@@ -88,6 +88,16 @@ int main(){
     if(sceneFragmentVariant("mesh.frag.spv",true,true,true,true,true)
         !="mesh_samples_clipmap_field_lighting_coverage.frag.spv")return 35;
     if(!ordinaryOpaqueMaterial(material))return 1;
+    if(!opaqueRadianceMaterial(material,1.F) || opaqueRadianceMaterial(material,.75F))return 61;
+    material.coverageTexture.present=true;
+    if(opaqueRadianceMaterial(material,1.F))return 62;
+    material.coverageTexture.present=false;
+    material.environmentLighting.fittedSpecular=true;
+    if(opaqueRadianceMaterial(material,1.F))return 63;
+    material.environmentLighting.fittedSpecular=false;
+    material.materialFeatures=MaterialFeatureEmissiveMask|MaterialFeatureNeutralFallback;
+    if(!opaqueRadianceMaterial(material,1.F))return 64;
+    material.materialFeatures=0;
     material.colorAdjustment.present=true;
     if(ordinaryOpaqueMaterial(material)||!extendedMaterialLighting(material))return 38;
     material.colorAdjustment.present=false;
