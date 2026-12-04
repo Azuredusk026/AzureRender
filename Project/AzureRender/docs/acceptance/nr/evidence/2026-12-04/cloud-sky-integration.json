@@ -1,0 +1,309 @@
+{
+  "base": "776292c0e9e7c4590241dbee2fb2082773dcc92b",
+  "batches": [
+    4492
+  ],
+  "referenceBatches": [
+    4405,
+    4431
+  ],
+  "viewport": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "profiles": [
+    "OceanClouds",
+    "OceanCloudsMesh"
+  ],
+  "regions": [
+    "full",
+    "sky",
+    "water",
+    "buoy",
+    "glint"
+  ],
+  "binary": {
+    "AzurePlayer.exe": "77b95ced5c8e50344d473d3404e02aacfba6bf55eb48a168715453ea95779606",
+    "base.comp.spv": "3413ed03733f04a7185ce54d9df3ee6336c3247fb5e1e099d48e9a6c88e6f2ea",
+    "count.comp.spv": "1699a876a8a2ffe0d82fc040432ed7cadb5d592ce7bb553a6c6bb639859c6fa3",
+    "ocean.frag.spv": "2a3c29920bee8d27fc4b10bcb19935382aa6a62ada2339fff5d21e75825a2993",
+    "sky.comp.spv": "d8395bf2716946985d558f48e6dabc62d51eb31093235bde59d2d47401d6d3b1",
+    "stable.frag.spv": "33a9ba9e553fea3829b6f44e25d29b841e11986a11b4f36da486bb4c48dccb24",
+    "t.comp.spv": "b5319c6b93384cbf93b3e09d81cfa69711526d8035ffbbe5ddeb45d26ac0a71c"
+  },
+  "moments": {
+    "target": [
+      625.0,
+      195312.5,
+      72894531.25
+    ],
+    "offset": 373.22,
+    "weights": [
+      101.68265366271908,
+      523.3173463372809
+    ]
+  },
+  "comparison": [
+    {
+      "name": "pure-fixed-candidate",
+      "peak": [
+        110.62460327148438,
+        110.62460327148438
+      ],
+      "strong": [
+        59.28204111391915,
+        59.27454116455986
+      ],
+      "psnrMin": [
+        51.371,
+        47.455,
+        57.109,
+        53.198,
+        53.999
+      ],
+      "cloudEdge": [
+        0.11256419184988849,
+        0.10939296066340015
+      ],
+      "strongPSNR": 51.12328338623047,
+      "strongP99": 0.92779541015625
+    },
+    {
+      "name": "pure-motion-candidate",
+      "peak": [
+        14.191394805908203,
+        14.263595581054688
+      ],
+      "strong": [
+        104.17840823471839,
+        104.17188331065962
+      ],
+      "psnrMin": [
+        51.518,
+        50.272,
+        54.231,
+        51.377,
+        48.995
+      ],
+      "cloudEdge": [
+        0.13462428366536333,
+        0.131728301260504
+      ],
+      "strongPSNR": 53.513145446777344,
+      "strongP99": 0.92779541015625
+    },
+    {
+      "name": "mesh-fixed-candidate",
+      "peak": [
+        110.62460327148438,
+        110.62460327148438
+      ],
+      "strong": [
+        59.20218677147282,
+        59.19562612811152
+      ],
+      "psnrMin": [
+        51.397,
+        47.455,
+        57.003,
+        53.566,
+        54.0
+      ],
+      "cloudEdge": [
+        0.11256419184988849,
+        0.10939296066340015
+      ],
+      "strongPSNR": 51.12328338623047,
+      "strongP99": 0.92779541015625
+    },
+    {
+      "name": "mesh-motion-candidate",
+      "peak": [
+        14.191394805908203,
+        14.263595581054688
+      ],
+      "strong": [
+        103.37310994666615,
+        103.36766256579904
+      ],
+      "psnrMin": [
+        51.57,
+        50.272,
+        54.356,
+        51.628,
+        48.995
+      ],
+      "cloudEdge": [
+        0.13462428366536333,
+        0.131728301260504
+      ],
+      "strongPSNR": 53.513145446777344,
+      "strongP99": 0.92779541015625
+    }
+  ],
+  "counterBasis": "批次 4405 的采样和透射率日志按复编字节码摘要复核。双景固定前三帧和横移七帧统计读取及误收，透射率按固定和横移各七帧复核。",
+  "workload": [
+    {
+      "name": "pure-fixed",
+      "base": 110060035,
+      "actual": 92874935,
+      "reduction": 0.15614296324728594,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "pure-motion",
+      "base": 252730289,
+      "actual": 214420343,
+      "reduction": 0.15158430812382762,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "mesh-fixed",
+      "base": 110060035,
+      "actual": 92874935,
+      "reduction": 0.15614296324728594,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "mesh-motion",
+      "base": 252394771,
+      "actual": 214135757,
+      "reduction": 0.15158401993993764,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    }
+  ],
+  "transmittance": {
+    "pure-fixed": {
+      "groups": 57120,
+      "digest": "0f307777bcfe356895805af083ec05941d279dd21cb01c0d9ae4a74d89c0ea6e",
+      "match": true
+    },
+    "pure-motion": {
+      "groups": 57120,
+      "digest": "c042b35ef8e32fb8600a1931e26220fe8974dedadb6ec852d41a560082876a7e",
+      "match": true
+    },
+    "mesh-fixed": {
+      "groups": 57120,
+      "digest": "0f307777bcfe356895805af083ec05941d279dd21cb01c0d9ae4a74d89c0ea6e",
+      "match": true
+    },
+    "mesh-motion": {
+      "groups": 57120,
+      "digest": "28b65b218c3f03f3fdb74fb284600fec76095f66eba712c0049f93104d0d948d",
+      "match": true
+    }
+  },
+  "timingOrder": [
+    "A",
+    "B",
+    "A2"
+  ],
+  "framesPerTimingRun": 90,
+  "cloudTimingFrames": 60,
+  "timing": {
+    "pure": {
+      "A": {
+        "p50": 8.732192,
+        "p95": 10.793469,
+        "cloudP50": 6.366111999999999,
+        "cloudP95": 7.826691199999999,
+        "stageP95": {
+          "clouds.quarter-trace": 3.837487999999999,
+          "clouds.ray-march": 4.8094719999999995,
+          "ocean.projected-grid": 1.8789375999999998
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "B": {
+        "p50": 6.837776,
+        "p95": 8.793202,
+        "cloudP50": 4.131168,
+        "cloudP95": 5.826553599999999,
+        "stageP95": {
+          "clouds.quarter-trace": 2.7121599999999995,
+          "clouds.ray-march": 3.6770687999999985,
+          "ocean.projected-grid": 1.1954175999999985
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "A2": {
+        "p50": 7.645184,
+        "p95": 9.130757,
+        "cloudP50": 4.750768,
+        "cloudP95": 6.522526399999999,
+        "stageP95": {
+          "clouds.quarter-trace": 3.2109791999999993,
+          "clouds.ray-march": 3.8212415999999996,
+          "ocean.projected-grid": 1.1807231999999999
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      }
+    },
+    "mesh": {
+      "A": {
+        "p50": 8.196816,
+        "p95": 9.945896,
+        "cloudP50": 5.402191999999999,
+        "cloudP95": 6.6618416,
+        "stageP95": {
+          "clouds.quarter-trace": 3.3548848,
+          "clouds.ray-march": 4.295676799999999,
+          "ocean.projected-grid": 1.471334399999999
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "B": {
+        "p50": 7.35208,
+        "p95": 8.857859,
+        "cloudP50": 4.415744,
+        "cloudP95": 5.993473599999999,
+        "stageP95": {
+          "clouds.quarter-trace": 2.8875919999999997,
+          "clouds.ray-march": 3.6730831999999998,
+          "ocean.projected-grid": 1.613568
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "A2": {
+        "p50": 8.51608,
+        "p95": 10.024499,
+        "cloudP50": 5.581008000000001,
+        "cloudP95": 6.824856,
+        "stageP95": {
+          "clouds.quarter-trace": 3.8607328,
+          "clouds.ray-march": 3.8956159999999995,
+          "ocean.projected-grid": 1.6184832
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      }
+    }
+  },
+  "unloads": 14,
+  "verification": [
+    "glslc",
+    "spirv-val",
+    "AzurePlayer"
+  ],
+  "dedicatedTestsRerun": false,
+  "releaseNote": "批次 4492 完成双景对照和热测后暂停新增实跑。流水线、云传输及海面专项测试待复验。",
+  "sourceSha256": "0c75bf2028659a41e1892c1081b329432fc588230e4446e9467f2da2bc3578a2"
+}

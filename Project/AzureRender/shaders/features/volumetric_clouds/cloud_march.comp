@@ -39,6 +39,17 @@ float lightOpticalDepth(vec3 p,float detailWeight,float localDensity) {
     }
     return tau*cloud.layer.w;
 }
+float skyOpticalDepth(vec3 p,float detailWeight,float localDensity) {
+    // Reuse the view density and preserve moments up to degree two
+    // of the vertical 165 m and 460 m midpoint samples.
+    const float lengthSum=165.+460.;
+    const float firstMoment=165.*82.5+460.*395.;
+    const float secondMoment=165.*82.5*82.5+460.*395.*395.;
+    const float offset=secondMoment/firstMoment;
+    const float weight=firstMoment/offset;
+    float above=densityAt(p+vec3(0.,offset,0.),detailWeight);
+    return cloud.layer.w*((lengthSum-weight)*localDensity+weight*above);
+}
 layout(constant_id=0) const uint resolutionPass=0u;
 layout(binding=4) uniform sampler2D historyColor;
 layout(binding=5) uniform sampler2D priorMedium;
@@ -102,7 +113,7 @@ RaySample fullTrace(ivec2 id,ivec2 size){
                 direct*=1.+cloud.scattering.x*powder*(1.-max(mu,0.));
                 float h=clamp((altitude(p)-cloud.layer.x)/cloud.layer.y,0.,1.);
                 vec3 skylight=mix(vec3(.032,.052,.092),ambient*.75+vec3(.12,.16,.21),smoothstep(.08,.80,h));
-                float skyDepth=cloud.layer.w*(165.*densityAt(p+vec3(0.,82.5,0.),detailWeight)+460.*densityAt(p+vec3(0.,395.,0.),detailWeight));
+                float skyDepth=skyOpticalDepth(p,detailWeight,rho);
                 vec3 sunTint=mix(vec3(1.,.77,.57),vec3(1.),smoothstep(.1,.76,cloud.sun.y));
                 if (cloud.temporal.w>.5) {
                     vec2 shell=cloud.atmosphereShell;
