@@ -80,3 +80,7 @@
 [步态预测提前抬升双关卡验收收据](../acceptance/nr/evidence/2026-12-04/atrium-62c2ed40-swing-forecast-l2.json)
 
 [低踏面续接及释放双关卡验收收据](../acceptance/nr/evidence/2026-12-04/atrium-32d0f858-tread-continuation-l2.json)
+
+终版实景验收使用 109 体碰撞关卡和角色绑定，覆盖 3,562 帧自由跟随、双环视和接地回程。原生复验记录台阶净距、原位与校正脚点、陡坡滑移及开放边缘下落。
+
+[109 体终版联合漫游收据](../acceptance/nr/evidence/2026-12-04/atrium-free-look-932bc000-l2.json)
