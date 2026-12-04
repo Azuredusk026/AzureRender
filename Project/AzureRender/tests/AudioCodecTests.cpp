@@ -87,6 +87,23 @@ int main(int argc,char** argv){const auto root=std::filesystem::temp_directory_p
     vorbis(root/"long.ogg",tone(rate*31));require(validateAudioFile(root/"long.ogg").streaming,"Long Vorbis validates all frames with bounded PCM blocks");
     {unsigned checks=0;rejects([&]{validateAudioFile(root/"long.ogg",[&]{return ++checks>12;});},"Cancellation interrupts full stream validation");require(checks>12,"Cancellation reaches ongoing work");}
     {AudioRuntime runtime(false);const auto handle=runtime.load(root/"long.ogg",true,.5F);require(runtime.description(handle).streaming,"Long Vorbis uses actual runtime streaming");runtime.play(handle);require(rms(runtime.mix(4096))>.07,"Vorbis stream supplies decoded samples");runtime.release(handle);require(!runtime.playing(handle),"Vorbis stream releases ownership");}
+    {
+        AudioRuntime runtime(false);
+        const auto handle = runtime.load(root / "long.ogg", false, .5F);
+        runtime.play(handle, 23);
+        const auto samples = runtime.mix(4096);
+        const auto cursor = runtime.position(handle);
+        require(cursor >= 23 * rate && cursor < 24 * rate && rms(samples) > .07,
+                "Vorbis stream starts at a configured in-file offset");
+        rejects([&]{runtime.play(handle, -1);}, "Negative playback offsets are rejected");
+        rejects([&]{runtime.play(handle, 31);}, "Playback offsets at EOF are rejected");
+        require(runtime.position(handle) == cursor, "Rejected offsets preserve the current cursor");
+        runtime.stop(handle);
+        runtime.play(handle);
+        runtime.mix(4096);
+        require(runtime.position(handle) < rate, "Default playback starts at the beginning");
+        runtime.release(handle);
+    }
     {AudioRuntime runtime(false);const auto handle=runtime.load(root/"long.wav",false,.5F);require(runtime.description(handle).streaming,"Runtime owns an actual streaming data source for long audio");runtime.play(handle);require(rms(runtime.mix(4096))>.07,"Long stream supplies actual offline samples");runtime.pauseAll(true);require(!runtime.playing(handle),"Streaming sound participates in pause");runtime.pauseAll(false);require(runtime.playing(handle),"Streaming pause resumes sound ownership");runtime.release(handle);}
     const auto unicode=root/std::filesystem::u8path(u8"🎵 音频 样本.FLAC");std::filesystem::copy_file(root/"tone.flac",unicode);require(decodeAudioFile(unicode).samples==wave.samples,"Audio codec accepts Unicode uppercase paths");
     {AudioRuntime runtime(false);const auto handle=runtime.load(unicode,false,1);runtime.play(handle);require(rms(runtime.mix(4096))>.14,"Production audio load accepts Unicode paths");runtime.release(handle);}

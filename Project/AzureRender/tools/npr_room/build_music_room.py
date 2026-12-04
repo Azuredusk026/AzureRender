@@ -122,7 +122,7 @@ def stage_music_sources(level, tracks):
     return "room_music_crossfade_sources = {\n" + "\n".join(bindings) + "\n}\n"
 
 
-def stage_playlist(room, output, playlist, register_media):
+def playlist_with_story_unlocks(playlist):
     playlist = deepcopy(playlist)
     for row in playlist["tracks"]:
         original = STORY_UNLOCKS.get(row["uuid"])
@@ -133,6 +133,11 @@ def stage_playlist(room, output, playlist, register_media):
         chapter = row.get("unlockChapter")
         if chapter is not None and (not row["locked"] or not isinstance(chapter, str) or not chapter):
             raise ValueError(f"Invalid story condition for music: {row['uuid']}")
+    return playlist
+
+
+def stage_playlist(room, output, playlist, register_media):
+    playlist = playlist_with_story_unlocks(playlist)
     available = sum(not row["locked"] for row in playlist["tracks"])
     if not available:
         raise ValueError("The music library has no available tracks")

@@ -301,6 +301,13 @@ foot_plant::Rotation blendRotation(const foot_plant::Rotation& authored, foot_pl
 }
 }
 
+namespace {
+std::string audioFailureKey(const game::AudioSource& source) {
+    return source.asset + std::to_string(source.volume) + std::to_string(source.loop)
+        + (source.autoplay ? std::to_string(source.startOffsetSeconds) : std::string{});
+}
+}
+
 PresentationRuntime::PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device):runtime_(runtime),assets_(assets),audio_(device){}
 PresentationRuntime::~PresentationRuntime()=default;
 void PresentationRuntime::synchronize(){
@@ -351,11 +358,18 @@ void PresentationRuntime::synchronize(){
         }catch(const std::exception& error){failure(key,error);}
     });
     runtime_.world().each<game::AudioSource>([&](auto entity,const auto& value){
-        const auto key=value.asset+std::to_string(value.volume)+std::to_string(value.loop);
+        const auto key=audioFailureKey(value);
         if(!value.enabled||value.asset.empty()||sounds_.count(entity)||failed_.count(key))return;
-        try{auto handle=audio_.load(assets_.resolveReference(value.asset),value.loop,value.volume);sounds_.emplace(entity,Sound{value.asset,runtime_.nodeId(entity),handle,value.volume,value.loop});
-            if(value.autoplay){audio_.play(handle);++starts_;}
-        }catch(const std::exception& error){failure(key,error);}
+        AudioRuntime::Handle handle = 0;
+        try {
+            handle = audio_.load(assets_.resolveReference(value.asset), value.loop, value.volume);
+            if (value.autoplay) audio_.play(handle, value.startOffsetSeconds);
+            sounds_.emplace(entity, Sound{value.asset, runtime_.nodeId(entity), handle, value.volume, value.loop});
+            if (value.autoplay) ++starts_;
+        } catch (const std::exception& error) {
+            if (handle) audio_.release(handle);
+            failure(key, error);
+        }
     });
 }
 AudioRuntime::Handle PresentationRuntime::requireAudioSource(ecs::Entity entity) {
@@ -366,9 +380,10 @@ AudioRuntime::Handle PresentationRuntime::requireAudioSource(ecs::Entity entity)
 }
 void PresentationRuntime::play(ecs::Entity entity) {
     // Explicit playback retries the current source; frame synchronization stays bounded.
-    if (const auto* source=runtime_.world().tryGet<game::AudioSource>(entity))
-        failed_.erase(source->asset+std::to_string(source->volume)+std::to_string(source->loop));
-    audio_.play(requireAudioSource(entity));
+    const auto* source = runtime_.world().tryGet<game::AudioSource>(entity);
+    if (source) failed_.erase(audioFailureKey(*source));
+    const auto handle = requireAudioSource(entity);
+    audio_.play(handle, source ? source->startOffsetSeconds : 0);
     ++starts_;
 }
 void PresentationRuntime::stop(ecs::Entity entity) {

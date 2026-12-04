@@ -11,7 +11,7 @@ public:
     explicit AudioRuntime(bool device = true);
     ~AudioRuntime();
     Handle load(const std::filesystem::path& path, bool loop, float volume);
-    void play(Handle handle);
+    void play(Handle handle, double startSeconds = 0);
     void stop(Handle handle);
     void setPaused(Handle handle, bool paused);
     void setVolume(Handle handle, float volume, std::uint32_t fadeMs = 0);

@@ -33,6 +33,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     end
 
     function presentation:begin(chapter, replay)
+        if music.begin then music:begin(chapter) end
         host:ui_visible("opening-story-input-mask", true)
         if labels["speaker-name"] then
             host:ui_visible("opening-room-facilities", false)

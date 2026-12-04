@@ -1,0 +1,255 @@
+{
+  "level": "L2",
+  "window": 297,
+  "baseline": "a652a2a7c249c633c8e153ecd7d50712482cc9e7",
+  "managedRun": "20261204-171321-ui297-main32-direction-music-9b4210",
+  "totalDispatchSeconds": 407.971,
+  "budget": {
+    "seconds": 420,
+    "exclusiveBytes": 402653184
+  },
+  "outputBytes": {
+    "exclusive": 254220275,
+    "sharedReferences": 1024661442
+  },
+  "dispatches": [
+    {
+      "id": 4515,
+      "seconds": 1.219,
+      "state": "failed",
+      "result": "Expected failure before the chapter playback start contract"
+    },
+    {
+      "id": 4516,
+      "seconds": 64.703,
+      "state": "succeeded",
+      "result": "Built Player and the native audio tests from 45 audited C++ graph steps"
+    },
+    {
+      "id": 4517,
+      "seconds": 43.75,
+      "state": "succeeded",
+      "result": "Compiled, registered, and assembled the tutorial plus all 32 main chapters"
+    },
+    {
+      "id": 4518,
+      "seconds": 17.969,
+      "state": "succeeded",
+      "result": "Native audio tests plus 201 Python tests and the Lua room suite passed"
+    },
+    {
+      "id": 4519,
+      "seconds": 1.625,
+      "state": "failed",
+      "result": "The managed replay wrapper had an incomplete Python import path"
+    },
+    {
+      "id": 4520,
+      "seconds": 14.672,
+      "state": "failed",
+      "result": "Fixed the baseline track startup in the test driver"
+    },
+    {
+      "id": 4521,
+      "seconds": 21.391,
+      "state": "succeeded",
+      "result": "Both the public WAV and the registered Vorbis cue passed native playback"
+    },
+    {
+      "id": 4522,
+      "seconds": 47.079,
+      "state": "succeeded",
+      "result": "The assembled private room passed two cold starts with late entries locked"
+    },
+    {
+      "id": 4523,
+      "seconds": 28.453,
+      "state": "succeeded",
+      "result": "The public original chapter earned and cold-reopened its music unlock"
+    },
+    {
+      "id": 4524,
+      "seconds": 103.5,
+      "state": "failed",
+      "result": "The ordinary tutorial replay reached ten voice rows; a hidden choice retained pointer bounds"
+    },
+    {
+      "id": 4525,
+      "seconds": 47.11,
+      "state": "succeeded",
+      "result": "Observed the first visible private choice and four preceding source voice rows"
+    },
+    {
+      "id": 4526,
+      "seconds": 16.5,
+      "state": "succeeded",
+      "result": "Final native, Python and Lua tests plus deterministic input schedule passed"
+    }
+  ],
+  "build": {
+    "writableTargetsBefore": 4655,
+    "writableTargetsAfter": 4655,
+    "sharedWritableTargets": 0,
+    "shaderCompiles": 0,
+    "verifiedShaderCopies": 463,
+    "graphSteps": 45
+  },
+  "playerSHA256": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+  "cpu": {
+    "pythonRoomTests": 201,
+    "luaRoomSuite": "passed",
+    "nativeAudio": "passed"
+  },
+  "privateAssembly": {
+    "chapters": 33,
+    "replayControls": 33,
+    "firstMusicRow": 1007,
+    "unlockLevel": 33,
+    "cue": {
+      "asset": "story-music/1fceae1d-e7dc-bf94-7b44-a912bddd4593.ogg",
+      "frames": 8505755,
+      "guid": "1fceae1de7dcbf947b44a912bddd4593",
+      "sampleRate": 48000,
+      "sha256": "f9a239d0d1bbebc22e64ee67f9447c0a0114fee8b8a99487c240ca34c6848c81",
+      "source": "Assets/App/BulbulAssets/Audio/Music/Without You_main32_full.ogg"
+    },
+    "libraryGuid": "81f3d12bc2ddf4640a5d1a69e257d33a",
+    "librarySHA256": "c54dfb3661d0ad61ccf6c170e92dcb5686d992f15aca84a9e4bf3fdea7f83a89",
+    "chapterSourceSHA256": {
+      "audioCatalog": "dafee766e3018037a7aff0e19611cdd5e78c77a50de5a964cb59172668b2c6f4",
+      "audioProbe": "fa7472b040d9bc0c6dbac84aff786b1de9a438cffe8d452a4400f745c861a08a",
+      "commandEnum": "fee6e58393e60418b679c7ab33062b3b06c630cfe5bb32e7ba1cd2296830bf4a",
+      "directionMusicMaster": "fad1e9ddc1f18de3f5c3b5e1ce739a5d826e2ceb2655ec5b30907b39ad2c1ebe",
+      "inventory": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+      "reader": "a7a028293b9262d6e0400e40482a5beae54706e8943b77c31cac4ef7160addb2"
+    },
+    "generatedChapterSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+    "registeredVoiceAssets": 494,
+    "privateCold": [
+      {
+        "index": 0,
+        "completed": null,
+        "inactiveLateControls": 4
+      },
+      {
+        "index": 1,
+        "completed": null,
+        "inactiveLateControls": 4
+      }
+    ],
+    "audioCommands": [
+      [
+        1007,
+        "PlayBGM",
+        [
+          "main32_Music",
+          "0.6",
+          "123",
+          "25"
+        ]
+      ],
+      [
+        1019,
+        "PlayBGM",
+        [
+          "main32_Music",
+          "0.6",
+          "0",
+          "5"
+        ]
+      ],
+      [
+        1022,
+        "ChangeVolumeBGM",
+        [
+          "main32_Music",
+          "0",
+          "2",
+          "0"
+        ]
+      ]
+    ],
+    "credits": "Project-owned registration for the assembled room"
+  },
+  "privateProgress": {
+    "visibleChoiceProbe": {
+      "voiceRows": [
+        9,
+        24,
+        30,
+        39
+      ],
+      "completionWritten": false
+    },
+    "tutorial": "No verified result in this window",
+    "work": "No verified result in this window"
+  },
+  "offsetCases": {
+    "public": {
+      "cueSHA256": "beda0140a5efad981f7412a6c9e1b076ba836379678d7bb3d87b19e56ead2d28",
+      "first": [
+        false,
+        0.16,
+        true,
+        123.6,
+        0.06639999896287918,
+        false
+      ],
+      "restarted": [
+        false,
+        0.16,
+        true,
+        0.54,
+        0.32199999690055847,
+        false
+      ],
+      "finished": [
+        true,
+        0.51,
+        false,
+        0.96,
+        0,
+        false
+      ],
+      "cleanExit": true
+    },
+    "source": {
+      "cueSHA256": "f9a239d0d1bbebc22e64ee67f9447c0a0114fee8b8a99487c240ca34c6848c81",
+      "first": [
+        false,
+        0.21,
+        true,
+        123.54,
+        0.06639999896287918,
+        false
+      ],
+      "restarted": [
+        false,
+        0.21,
+        true,
+        0.51,
+        0.3019999861717224,
+        false
+      ],
+      "finished": [
+        true,
+        0.57,
+        false,
+        0.94,
+        0,
+        false
+      ],
+      "cleanExit": true
+    }
+  },
+  "publicUnlock": {
+    "arc": "harbor-lights",
+    "availableBefore": 1,
+    "availableAfter": 2,
+    "writtenOnce": true,
+    "coldActivated": true,
+    "unchangedChapterSaveSHA256": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+    "cleanExits": 2
+  },
+  "originalMain32Completion": "pending sequential production play"
+}

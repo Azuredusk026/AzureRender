@@ -203,6 +203,9 @@ struct AudioSource {
     bool enabled = true;
     AZURE_FIELD("Gain fade (ms)", 0, 10000)
     std::uint32_t gainFadeMs = 0;
+    AZURE_FIELD("Start offset", 0, 3.402823466e38)
+    AZURE_FIELD_EDITOR("s", 3, false)
+    float startOffsetSeconds = 0;
 };
 AZURE_TYPE("azure.game-ui", 1)
 struct GameUiDocument {

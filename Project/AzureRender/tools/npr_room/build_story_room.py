@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from uuid import UUID
 
-from tools.npr_room.build_music_room import MUSIC_SOURCE_PREFIX
+from tools.npr_room.build_music_room import MUSIC_SOURCE_PREFIX, music_config, playlist_with_story_unlocks, stage_music_sources
 from tools.npr_room.build_work_calendar import integrate_calendar, replace_calendar_module
 from tools.npr_room.catalog_storage import publish_directory
 from tools.npr_room.pbr_materials import write
@@ -46,9 +46,17 @@ def configuration(room, chapters, inventory):
     titles.update(row["track"] for chapter in story["chapters"] for row in chapter["commands"]
                   if row["command"] == "ChangeVolumeBGM")
     playlist = json.loads((room / "music-receipt.json").read_bytes())["tracks"]
+    direction_music = story.get("directionMusic", {})
     tracks = {}
     for title in sorted(titles):
-        track, = (track for track in playlist if track["title"] == title)
+        candidates = [track for track in playlist if track["title"] == title]
+        if not candidates:
+            clip = direction_music.get(title)
+            if not clip:
+                raise ValueError(f"No registered music for story cue: {title}")
+            tracks[title] = "assets:/" + clip["asset"]
+            continue
+        track, = candidates
         if digest(room / "assets" / track["asset"]) != track["sha256"]:
             raise ValueError(f"Original music asset differs: {title}")
         tracks[title] = "assets:/" + track["asset"]
@@ -77,7 +85,7 @@ def configuration(room, chapters, inventory):
     config.update(room_story_chapters=story["chapters"], opening_tracks=tracks, opening_tags=list(FIELDS),
                   opening_labels=labels)
     last_episode = max(int(group["EpisodeNumber"]) for group in catalog["groups"] if int(group["Scenario"]) == 1)
-    config["room_main_groups"] = main_chapters(catalog["groups"], min(last_episode, 31))[1:]
+    config["room_main_groups"] = main_chapters(catalog["groups"], min(last_episode, 32))[1:]
     return config
 
 
@@ -206,8 +214,36 @@ def stage_scene_sounds(assets, source, story):
     return registered
 
 
+def stage_direction_music(assets, source, direction_music, tracks):
+    registered = {}
+    for title, clip in direction_music.items():
+        identity = str(UUID(clip["guid"]))
+        relative = f"story-music/{identity}.ogg"
+        if clip["asset"] != relative:
+            raise ValueError(f"Invalid direction music asset path: {title}")
+        if tracks[title] != "assets:/" + relative:
+            continue
+        if source is None:
+            raise ValueError("Direction music registration requires --sound-source")
+        root = source.resolve(strict=True)
+        payload = (root / clip["source"]).resolve(strict=True)
+        if (not payload.is_relative_to(root / "Assets") or payload.suffix.lower() != ".ogg"
+                or digest(payload) != clip["sha256"]):
+            raise ValueError(f"Direction music identity differs: {title}")
+        destination = assets / relative
+        sidecar = destination.with_suffix(".ogg.azmeta")
+        if destination.exists() or sidecar.exists():
+            raise ValueError(f"Direction music is already registered: {title}")
+        destination.parent.mkdir(exist_ok=True)
+        shutil.copyfile(payload, destination)
+        write(sidecar, {"schemaVersion": 1, "id": identity, "settings": {"retainSourceSnapshot": False}})
+        registered[title] = clip["sha256"]
+    return registered
+
+
 def stage(room, output, chapters, inventory, credits=None, sound_source=None, noise_timeline=None):
     config = configuration(room, chapters, inventory)
+    story = json.loads(chapters.read_bytes())
     if credits is not None:
         config["opening_end_credits"] = json.loads(credits.read_bytes())
     descriptor = json.loads((room / "project.azureproject").read_bytes())
@@ -219,6 +255,14 @@ def stage(room, output, chapters, inventory, credits=None, sound_source=None, no
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
     playlist_sources = [node["id"] for node in level["nodes"] if node["id"].startswith(MUSIC_SOURCE_PREFIX)
                         and "azure.audio-source" in node["components"]]
+    playlist = None
+    if story.get("directionMusic") and not playlist_sources:
+        playlist = playlist_with_story_unlocks(json.loads((room / "music-receipt.json").read_bytes()))
+        for item in playlist["tracks"]:
+            if digest(room / "assets" / item["asset"]) != item["sha256"]:
+                raise ValueError(f"Original music asset differs: {item['title']}")
+        legacy_music = music_config(playlist, library=True) + stage_music_sources(level, playlist["tracks"])
+        playlist_sources = [node["id"] for node in level["nodes"] if node["id"].startswith(MUSIC_SOURCE_PREFIX)]
     if playlist_sources:
         config["opening_room_music_sources"] = playlist_sources
     sources = list(SOURCES)
@@ -254,9 +298,9 @@ def stage(room, output, chapters, inventory, credits=None, sound_source=None, no
     # The normal timer and the work-choice controller share the work/break API.
     prefix = timer.split(marker)[0]
     choice = (EXAMPLE / "work-choice.lua").read_text(encoding="utf-8").rstrip()
-    prefix, count = re.subn(r"^function new_work_choice\([^\n]*\).*?^end$", lambda _: choice, prefix,
+    prefix, replacements = re.subn(r"^function new_work_choice\([^\n]*\).*?^end$", lambda _: choice, prefix,
                             flags=re.MULTILINE | re.DOTALL)
-    if count != 1:
+    if replacements != 1:
         raise ValueError("Expected one room work-choice controller")
     prefix = prefix.encode("utf-8")
     story_markup = markup(document, count)
@@ -283,7 +327,8 @@ end
         project = Path(parent) / "project"
         assets = project / "assets"
         shutil.copytree(room / "assets", assets, copy_function=copy_room_asset, ignore=shutil.ignore_patterns(".azure"))
-        sounds = stage_scene_sounds(assets, sound_source, json.loads(chapters.read_bytes()))
+        sounds = stage_scene_sounds(assets, sound_source, story)
+        music = stage_direction_music(assets, sound_source, story.get("directionMusic", {}), config["opening_tracks"])
         if has_instability:
             from PIL import Image
             raw_timeline = noise_timeline.read_bytes()
@@ -292,6 +337,10 @@ end
             Image.frombytes("RGBA", (64, 1), raw_timeline).save(assets / "opening-noise-timeline.png")
         for receipt in room.glob("*-receipt.json"):
             shutil.copyfile(receipt, project / receipt.name)
+        if playlist is not None:
+            (assets / "music.lua").write_text(legacy_music + (EXAMPLE / "music.lua").read_text(encoding="utf-8"),
+                                              encoding="utf-8", newline="\n")
+            write(project / "music-receipt.json", playlist)
         write(project / "project.azureproject", descriptor)
         write(assets / "room.azurelevel", level)
         (assets / "pomodoro.lua").write_bytes(script)
@@ -304,6 +353,8 @@ end
                   "documentSHA256": digest(assets / "timer.rml"), "tracks": config["opening_tracks"]}
         if sounds:
             report["sceneSoundSHA256"] = sounds
+        if music:
+            report["directionMusicSHA256"] = music
         if has_instability:
             report["noiseTimelineSourceSHA256"] = digest(noise_timeline)
             report["noiseTimelineAssetSHA256"] = digest(assets / "opening-noise-timeline.png")

@@ -116,9 +116,13 @@ AudioRuntime::Handle AudioRuntime::load(const std::filesystem::path& path,bool l
     try{RuntimeDiagnostics::instance().info("audio",std::string(description(handle).streaming?"Streaming source: ":"Decoded source: ")+path.u8string());}
     catch(...){release(handle);throw;}return handle;
 }
-void AudioRuntime::play(Handle handle) {
+void AudioRuntime::play(Handle handle, double startSeconds) {
     auto& entry = *impl_->sounds.at(handle);
-    ma_sound_seek_to_pcm_frame(&entry.sound, 0);
+    const auto startFrame = std::floor(startSeconds * entry.source.sampleRate);
+    if (!std::isfinite(startFrame) || startFrame < 0 || startFrame >= static_cast<double>(entry.source.frames))
+        throw std::invalid_argument("Audio playback offset must be inside the source");
+    if (ma_sound_seek_to_pcm_frame(&entry.sound, static_cast<std::uint64_t>(startFrame)) != MA_SUCCESS)
+        throw std::runtime_error("Audio playback could not seek to its start offset");
     if (!impl_->paused && ma_sound_start(&entry.sound) != MA_SUCCESS)
         throw std::runtime_error("Audio playback failed");
     entry.paused = false;

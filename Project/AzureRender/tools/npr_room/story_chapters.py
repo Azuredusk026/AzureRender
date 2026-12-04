@@ -10,10 +10,12 @@ from uuid import UUID
 from tools.npr_room.build_ambient_room import AMBIENT_ENUM, ambient_names
 from tools.npr_room.build_voice_room import LANGUAGES, lua_string, voice_source_index, voiced_audio
 from tools.npr_room.reference_inventory import digest
+from tools.npr_room.skinned_mesh_export import UnityScene
 from tools.npr_room.story_routes import COMMAND_ENUM, SCENARIO_READER, command_names
 
 
 OPENING_CHAPTERS = ("tutorial_01", "main_01")
+DIRECTION_MUSIC_MASTER = "Assets/App/BulbulAssets/MasterData/ScriptableObjects/DirectionMusicMaster.asset"
 BRANCHES = {"Jump", "Selection", "TutorialSelection"}
 COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds", "PlayBGM", "ChangeWindowView", "EndScenario", "StartSelectOnce",
                       "TutorialFocusPomodoro", "TutorialFocusTodo", "TutorialFocusNote", "ChangeMotion",
@@ -136,11 +138,17 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                     raise ValueError(f"Invalid story music gain at row {position}")
                 compiled.update(track=arguments[0], gain=max(0.0, min(1.0, target)),
                                 seconds=timing(arguments[2], position))
+            elif command in {"PlayBGM", "TalkLogOnlyPlayBGM"}:
+                if not arguments[0] or not math.isfinite(float(arguments[1])):
+                    raise ValueError(f"Invalid story music at row {position}")
+                timing(arguments[2], position)
+                timing(arguments[3], position)
             commands.append(compiled)
         category, episode, level = (int(group[key]) for key in ("Scenario", "EpisodeNumber", "UnlockLevel"))
         if category not in {1, 18} or episode < 1 or level < 0:
             raise ValueError(f"Unexpected opening story progression: {identity}")
         chapters.append({"group": identity, "category": category, "episode": episode, "unlockLevel": level,
+                         "musicLoop": identity != "main_32",
                          "title": translations(localization[group["TitleLocalizationID"]]),
                          "subtitle": translations(localization[group["SubtitleLocalizationID"]]), "commands": commands})
     return chapters, list(media.values())
@@ -154,13 +162,42 @@ def main_chapters(groups, last_episode):
     return [OPENING_CHAPTERS[0], *(identity for _, identity in ordered)]
 
 
+def direction_music_catalog(master, chapters, audio, playback):
+    titles = {row["arguments"][0] for chapter in chapters for row in chapter["commands"]
+              if row["command"] in {"PlayBGM", "TalkLogOnlyPlayBGM"}}
+    catalog = {}
+    for row in UnityScene(master).read(11400000)["AudioCollection"]:
+        name = row["Title"]
+        if name not in titles:
+            continue
+        reference = row["AudioClip"]
+        guid = UUID(reference["guid"])
+        clip = audio[guid.hex]
+        duration = playback[clip["sha256"] + ".ogg"]
+        frames, rate = duration["frames"], duration["sampleRate"]
+        if (reference["fileID"] != 8300000 or reference["type"] != 3 or name in catalog
+                or frames <= 0 or rate <= 0 or Path(clip["source"]).suffix.lower() != ".ogg"):
+            raise ValueError(f"Invalid original direction music: {name}")
+        catalog[name] = dict(guid=guid.hex, asset=f"story-music/{guid}.ogg", source=clip["source"],
+                             sha256=clip["sha256"], frames=frames, sampleRate=rate)
+    for chapter in chapters:
+        for row in chapter["commands"]:
+            if row["command"] in {"PlayBGM", "TalkLogOnlyPlayBGM"}:
+                name = row["arguments"][0]
+                clip = catalog.get(name)
+                if clip and float(row["arguments"][2]) * clip["sampleRate"] >= clip["frames"]:
+                    raise ValueError(f"Story music offset outside the original recording at row {row['row']}")
+    return catalog
+
+
 def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
     command_enum, reader = source / COMMAND_ENUM, source / SCENARIO_READER
     story = json.loads(inventory.read_bytes())
     audio = json.loads(audio_catalog.read_bytes())["slots"]
+    playback = json.loads(audio_probe.read_bytes())["files"]
     chapters, media = compile_chapters(story,
         command_names(command_enum.read_text(encoding="utf-8-sig")), audio,
-        json.loads(audio_probe.read_bytes())["files"], main_chapters(story["groups"], last_episode))
+        playback, main_chapters(story["groups"], last_episode))
     commands = Counter(row["command"] for chapter in chapters for row in chapter["commands"])
     ambient = {}
     if "PlayAmbientBGM" in commands:
@@ -178,6 +215,12 @@ def extract(source, inventory, audio_catalog, audio_probe, last_episode=1):
     if sounds:
         result["sceneSounds"] = [{"guid": guid, "asset": asset, "source": audio[guid]["source"],
                                   "sha256": audio[guid]["sha256"]} for guid, asset in sounds.items()]
+    master = source / DIRECTION_MUSIC_MASTER
+    if master.is_file():
+        tracks = direction_music_catalog(master, chapters, audio, playback)
+        if tracks:
+            result["directionMusic"] = tracks
+            result["sourceSHA256"]["directionMusicMaster"] = digest(master)
     return result
 
 

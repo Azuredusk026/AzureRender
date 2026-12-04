@@ -1,5 +1,6 @@
 local playlistPlaying, playlistPosition, gain = true, 37, nil
 local musicPlaying, currentAsset = false, nil
+local offset, looping, trackStarts = 0, true, 0
 local transitions = {}
 local available = true
 local playlist = {
@@ -12,6 +13,8 @@ local source = {
         assert(component == "azure.audio-source")
         if property == "asset" then currentAsset = value
         elseif property == "volume" then gain = value
+        elseif property == "loop" then looping = value
+        elseif property == "startOffsetSeconds" then offset = value
         else error(property) end
     end,
     audio_play = function()
@@ -20,7 +23,9 @@ local source = {
     end,
     try_audio_play = function()
         if not available then return false end
-        assert(currentAsset and gain == 0); musicPlaying = true; return true
+        assert(currentAsset and gain == 0)
+        musicPlaying, trackStarts = true, trackStarts + 1
+        return true
     end,
     audio_stop = function() musicPlaying = false end,
 }
@@ -101,3 +106,21 @@ assert(not playlistPlaying and not outgoingPlaying)
 fromCrossfade:finish()
 fromCrossfade:update(1.5)
 assert(playlistPlaying and outgoingPlaying and not musicPlaying)
+
+music:begin({musicLoop = false})
+assert(music:play({"NEWings", ".6", "123", "25"}))
+local initialStarts = trackStarts
+assert(not looping and offset == 123)
+music:update(12.5)
+assert(close(gain, .3))
+assert(music:play({"NEWings", ".6", "0", "5"}))
+music:update(.75)
+assert(close(gain, .15) and trackStarts == initialStarts and offset == 123)
+music:update(1.25)
+assert(trackStarts == initialStarts + 1 and offset == 0 and not looping)
+assert(close(gain, .06))
+music:update(4.5)
+assert(close(gain, .6))
+music:finish()
+music:update(1.5)
+assert(playlistPlaying and not musicPlaying)

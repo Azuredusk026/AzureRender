@@ -3,7 +3,8 @@ function new_story_music(host, tracks, playlistSources)
     for i, name in ipairs(playlistSources or {"room-music"}) do playlist[i] = assert(host:find(name)) end
     local source = assert(host:find("opening-story-music"))
     local music = {}
-    local gain, fade, activeTrack = 0, nil, nil
+    local gain, fade, activeTrack, queued = 0, nil, nil, nil
+    local loop = true
     local suspended = {}
 
     local function pausePlaylist()
@@ -25,58 +26,80 @@ function new_story_music(host, tracks, playlistSources)
         source:set("azure.audio-source", "volume", value)
     end
 
-    local function transition(to, seconds, stop)
+    local function transition(to, seconds, action)
         if seconds == 0 then
             fade = nil
             volume(to)
         else
-            fade = {from = gain, to = to, duration = seconds, elapsed = 0, stop = stop}
+            fade = {from = gain, to = to, duration = seconds, elapsed = 0, action = action}
         end
     end
 
-    function music:play(arguments)
-        local asset = assert(tracks[arguments[1]])
-        local ratio, offset, seconds = tonumber(arguments[2]), tonumber(arguments[3]), tonumber(arguments[4])
-        assert(offset == 0 and seconds >= 0)
-        if activeTrack then
-            source:audio_stop()
-        else
-            pausePlaylist()
-        end
-        activeTrack = arguments[1]
-        source:set("azure.audio-source", "asset", asset)
+    local function start(request)
+        source:set("azure.audio-source", "asset", request.asset)
+        source:set("azure.audio-source", "loop", request.loop)
+        source:set("azure.audio-source", "startOffsetSeconds", request.offset)
         volume(0)
         if not source:try_audio_play() then
             resumePlaylist()
             activeTrack, fade = nil, nil
             return false
         end
-        transition(ratio == 0 and 1 or math.max(0, math.min(1, ratio)), seconds == 0 and 1.5 or seconds)
+        activeTrack = request.track
+        transition(request.gain, request.duration)
         return true
     end
 
+    function music:begin(chapter)
+        loop = chapter.musicLoop ~= false
+    end
+
+    function music:play(arguments)
+        local track = arguments[1]
+        local asset = assert(tracks[track])
+        local ratio, offset, seconds = tonumber(arguments[2]), tonumber(arguments[3]), tonumber(arguments[4])
+        assert(ratio and offset >= 0 and seconds >= 0)
+        local request = {track = track, asset = asset, offset = offset, loop = loop,
+            gain = ratio == 0 and 1 or math.max(0, math.min(1, ratio)),
+            duration = seconds == 0 and 1.5 or seconds}
+        if activeTrack then
+            queued = request
+            if not fade or fade.action ~= "replace" then transition(0, 1.5, "replace") end
+            return true
+        end
+        pausePlaylist()
+        return start(request)
+    end
+
     function music:changeVolume(track, target, seconds)
-        if track ~= activeTrack then return false end
+        if track ~= activeTrack or queued then return false end
         transition(target, seconds)
         return true
     end
 
     function music:finish()
-        if activeTrack then transition(0, 1.5, true) end
+        queued = nil
+        if activeTrack then transition(0, 1.5, "stop") end
     end
 
     function music:update(dt)
-        if not fade then return end
-        fade.elapsed = math.min(fade.duration, fade.elapsed + dt)
-        local progress = fade.elapsed / fade.duration
-        volume(fade.from + (fade.to - fade.from) * progress)
-        if progress < 1 then return end
-        local finished = fade.stop
-        fade = nil
-        if finished then
-            source:audio_stop()
-            resumePlaylist()
-            activeTrack = nil
+        while fade do
+            local step = math.min(dt, fade.duration - fade.elapsed)
+            fade.elapsed = fade.elapsed + step
+            local progress = fade.elapsed / fade.duration
+            volume(fade.from + (fade.to - fade.from) * progress)
+            if progress < 1 then return end
+            local action = fade.action
+            fade = nil
+            if action then
+                source:audio_stop()
+                activeTrack = nil
+                local request = queued
+                queued = nil
+                if request then start(request) else resumePlaylist() end
+            end
+            dt = dt - step
+            if dt <= 0 then return end
         end
     end
 
