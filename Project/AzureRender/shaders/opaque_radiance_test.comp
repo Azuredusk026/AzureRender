@@ -1,0 +1,32 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#define AZURE_RADIANCE_BINDING 0
+#define AZURE_RADIANCE_TEST 1
+#include "opaque_radiance_record.glsl"
+layout(local_size_x = 64) in;
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    uint count = opaquePixelCount();
+    if (gl_NumWorkGroups.x == 1u) {
+        for (uint p = i; p < count; p += gl_WorkGroupSize.x) {
+            uvec4 key = uvec4(0u, 1u, p, 3u);
+            bool expected = p % 3u == 1u;
+            bool valid = matchesOpaqueRecord(p, key) == expected;
+            if (expected) {
+                for (uint j = 0u; j < 4u; ++j) {
+                    uvec4 other = key;
+                    ++other[j];
+                    valid = valid && !matchesOpaqueRecord(p, other);
+                }
+                vec3 result = resolveOpaqueRecord(p, vec4(4.0, 2.0, 0.0, 0.5));
+                valid = valid && all(equal(result, vec3(1.5, 2.0, 2.5)));
+            }
+            if (!valid) opaqueRadiance.words[p] = 42u;
+        }
+        return;
+    }
+    if (i >= 2u * count) return;
+    uint pixel = i % count;
+    if (pixel % 3u == 0u || (pixel % 3u == 1u && i >= count)) return;
+    storeOpaqueRecord(pixel, uvec4(0u, 1u, i, 3u), vec3(1.0, 2.0, 3.0), vec3(0.5), vec3(1.0), true);
+}

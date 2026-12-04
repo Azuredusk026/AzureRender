@@ -1,0 +1,72 @@
+{
+  "base": "e100d73c2d7c2ae6b3114a09cd5c9949268d21f8",
+  "run": "20261204-133156-atrium272-opaque-storage-df545e",
+  "dispatch": [
+    4412,
+    4413,
+    4414
+  ],
+  "seconds": 48.486,
+  "shaderValidation": "glslc + spirv-val",
+  "compiled": 27,
+  "unchangedComparedWith241": 22,
+  "programs": {
+    "opaque_radiance.frag.spv": "a47d64faaee8b4101953caf3dfe557e0b5a5aa0dac82ae475ed71ec22f5b8748",
+    "opaque_radiance.vert.spv": "2c5e2c9ac04aa299d2d9a247a68443caa4d73c270fc27da0a63ea95824cf0901",
+    "opaque_radiance_snapshot.frag.spv": "f2c82ba120b29b462b8e3d060e750879c4784a3a32976b6f48c2e3f7d2cd7ff4",
+    "opaque_radiance_test.comp.spv": "9a6805a8356c02bc520cc18a7795fd433dfa5bb93c818d862b389c325f2443b5",
+    "shadow_history_clear.comp.spv": "a337c907f0317479871ec6480180b6c7fa9bb88950048b01c6407d22fb103e46"
+  },
+  "ctest": [
+    "SurfaceRadianceCache",
+    "MaterialPipelinePolicy",
+    "OpaqueRadianceCacheGpu"
+  ],
+  "fixture": {
+    "extent": [
+      17,
+      9
+    ],
+    "slots": [
+      0,
+      1,
+      0,
+      1
+    ],
+    "pixelsPerCase": 51,
+    "identityMismatchFields": 4,
+    "conflict": "invalidate",
+    "unloadLiveBuffers": 0
+  },
+  "bytesPerPixel": 44,
+  "bytesPer1080pSlot": 91238400,
+  "maxBytes": 268435456,
+  "prototype": {
+    "run": "20261204-123020-atrium265-opaque-coverage-b63059",
+    "dispatch": [
+      "4378",
+      "4379"
+    ],
+    "forward": {
+      "net": 1.2819060000000002,
+      "drift": 0.9166559999999997,
+      "base": 22.402464000000002,
+      "candidate": 21.141466,
+      "positive": 24,
+      "pairs": 24
+    },
+    "reverse": {
+      "net": 1.1451200000000012,
+      "drift": 0.6459759999999992,
+      "base": 22.527354000000003,
+      "candidate": 21.276519999999998,
+      "positive": 24,
+      "pairs": 24
+    },
+    "qualityChecks": 49,
+    "peak": 22,
+    "creditsMs": 0
+  },
+  "productionEnabled": false,
+  "formalP95": null
+}

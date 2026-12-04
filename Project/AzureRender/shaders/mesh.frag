@@ -1,4 +1,7 @@
 #version 450
+#if defined(AZURE_OPAQUE_RADIANCE) && !defined(AZURE_OPAQUE_SNAPSHOT)
+#extension GL_KHR_shader_subgroup_vote : require
+#endif
 #if defined(AZURE_OBJECT_SHADOW)
 #extension GL_EXT_samplerless_texture_functions : require
 #endif
@@ -176,6 +179,9 @@ layout(push_constant) uniform MaterialData {
     uint materialFeatures;
     uint materialProfileVersion;
     uint materialPadding;
+#if defined(AZURE_OPAQUE_RADIANCE)
+    layout(offset = 132) uint opaqueRowWidth;
+#endif
 #if defined(AZURE_BINDLESS)
     layout(offset = 136) uint textureBase;
 #endif
@@ -893,6 +899,9 @@ float dualFaceRampCoordinate(vec3 direction, vec3 normal, out vec4 distanceSampl
 #include "beauty_composition.glsl"
 #endif
 #endif
+#if defined(AZURE_OPAQUE_RADIANCE)
+#include "opaque_radiance.glsl"
+#endif
 void main()
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
 #if 1
@@ -904,6 +913,9 @@ void main()
 #endif
 #endif
 {
+#if defined(AZURE_OPAQUE_RADIANCE) && !defined(AZURE_OPAQUE_SNAPSHOT)
+    if (writeOpaqueSurface()) return;
+#endif
 #if defined(AZURE_FACE_RECEIVER_DEPTH)
     gl_FragDepth = gl_FragCoord.z;
 #endif
@@ -2432,6 +2444,11 @@ if(azureOrdinaryOpaque){            beautyColor=azureBeautyReplace(beautyColor,b
             ambientSpecular=blended;
         }
     }
+#endif
+#if defined(AZURE_OPAQUE_RADIANCE) && defined(AZURE_OPAQUE_SNAPSHOT)
+    storeOpaqueSurface(beautyColor, sceneReflectionResponse, ambientSpecular,
+        microfacetSurface && !overlayMaterial && !eyeRadial && !multiplyComposite
+        && characterBlend.a == 1.0 && outputAlpha == 1.0);
 #endif
 #if defined(AZURE_SURFACE_RADIANCE_REUSE) && defined(AZURE_OPAQUE_SNAPSHOT)
     azureStoreSurfaceRadiance(beautyColor,sceneReflectionResponse,sceneReflectionRadiance,ambientSpecular,characterBlend);

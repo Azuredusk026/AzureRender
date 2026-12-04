@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace azurerender {
@@ -17,6 +18,30 @@ inline SurfaceRadianceIdentity surfaceRadianceIdentity(float depth,std::uint32_t
     if(!std::isfinite(depth)||firstIndex==UINT32_MAX||triangle>(UINT32_MAX-1-firstIndex)/3)return result;
     std::memcpy(&result.words[0],&depth,4);result.words[1]=instance;result.words[2]=firstIndex+triangle*3;result.words[3]=material;return result;
 }
+// One frame-local owner word, four identity words and six radiance words per pixel.
+// Frame slots are retired by the caller before reuse or destruction.
+class OpaqueRadianceCache final {
+public:
+    static constexpr std::uint64_t kBytesPerPixel = 44;
+    static constexpr std::uint64_t kMaximumBytes = 256ULL * 1024 * 1024;
+    static bool supportsShaders(const VkPhysicalDeviceSubgroupProperties& subgroup,
+                                bool primitiveIdentity, bool fragmentStorageAtomics) noexcept;
+    static bool fits(VkExtent2D extent, unsigned slots, VkDeviceSize maxStorageBufferRange,
+                     std::uint64_t byteLimit = kMaximumBytes) noexcept;
+    OpaqueRadianceCache(rhi::IRhi&, VkExtent2D, unsigned slots, VkDeviceSize maxStorageBufferRange,
+                        const std::vector<char>& clearShader, std::uint64_t byteLimit = kMaximumBytes);
+    ~OpaqueRadianceCache();
+    OpaqueRadianceCache(const OpaqueRadianceCache&) = delete;
+    OpaqueRadianceCache& operator=(const OpaqueRadianceCache&) = delete;
+    const rhi::GpuBuffer& buffer(unsigned slot) const;
+    void recordClear(rhi::ICommandRecorder&, unsigned slot) const;
+    void recordPublish(rhi::ICommandRecorder&, unsigned slot) const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
 class SurfaceRadianceCache final {
 public:
     struct Statistics {

@@ -805,6 +805,15 @@ foreach(_uv_base IN LISTS _uv_base_programs)
     string(REGEX REPLACE "\\.frag\\.spv$" "_uvquad.frag" _uv_output "${_uv_output}")
     compile_shader("${SHADER_SOURCE_DIR}/${_uv_source}" DEFINES ${_uv_defines} OUTPUT_NAME "${_uv_output}")
 endforeach()
+# Same-frame storage uses the ordinary single-sample pipeline and computed SSR.
+compile_shader("${SHADER_SOURCE_DIR}/opaque_radiance_test.comp")
+compile_shader("${SHADER_SOURCE_DIR}/mesh.vert" DEFINES AZURE_OBJECT_SHADOW=1 AZURE_COMPUTE_SKINNING=1
+    AZURE_SURFACE_RADIANCE_REUSE=1 AZURE_OPAQUE_RADIANCE=1 OUTPUT_NAME opaque_radiance.vert)
+set(_opaque_radiance_defines AZURE_ORDINARY_EARLY_DEPTH=1 AZURE_PROBE_FIELD=1 AZURE_IRRADIANCE_CLIPMAP=1
+    AZURE_OBJECT_SHADOW=1 AZURE_BINDLESS=1 AZURE_OPAQUE_RADIANCE=1)
+compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines} OUTPUT_NAME opaque_radiance.frag)
+compile_shader("${SHADER_SOURCE_DIR}/mesh.frag" DEFINES ${_opaque_radiance_defines} AZURE_OPAQUE_SNAPSHOT=1 OUTPUT_NAME opaque_radiance_snapshot.frag)
+unset(_opaque_radiance_defines)
 add_custom_target(AzureRenderShaders ALL DEPENDS ${COMPILED_SHADERS})
 find_program(AZURE_DXC_EXECUTABLE NAMES dxc HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
 if(AZURE_DXC_EXECUTABLE)

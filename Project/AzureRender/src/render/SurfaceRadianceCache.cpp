@@ -2,6 +2,111 @@
 #include <stdexcept>
 #include <algorithm>
 namespace azurerender {
+bool OpaqueRadianceCache::supportsShaders(const VkPhysicalDeviceSubgroupProperties& subgroup,
+                                          bool primitiveIdentity, bool fragmentStorageAtomics) noexcept {
+    constexpr auto required = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_VOTE_BIT;
+    return primitiveIdentity && fragmentStorageAtomics && (subgroup.supportedStages & VK_SHADER_STAGE_FRAGMENT_BIT)
+        && (subgroup.supportedOperations & required) == required;
+}
+
+bool OpaqueRadianceCache::fits(VkExtent2D extent, unsigned slots, VkDeviceSize range,
+                               std::uint64_t limit) noexcept {
+    if (!extent.width || !extent.height || !slots || slots > 8) return false;
+    const auto pixels = std::uint64_t(extent.width) * extent.height;
+    return pixels <= range / kBytesPerPixel &&
+           pixels <= std::min(limit, kMaximumBytes) / (kBytesPerPixel * slots);
+}
+
+struct OpaqueRadianceCache::Impl {
+    struct Frame {
+        rhi::GpuBuffer storage{};
+        VkDescriptorSet clearSet{};
+    };
+    rhi::IRhi& backend;
+    std::vector<Frame> frames;
+    VkDescriptorSetLayout descriptors{};
+    VkDescriptorPool pool{};
+    VkPipelineLayout layout{};
+    VkPipeline pipeline{};
+    explicit Impl(rhi::IRhi& rhi) : backend(rhi) {}
+    ~Impl() {
+        if (pipeline) backend.destroyPipeline(pipeline);
+        if (layout) backend.destroyPipelineLayout(layout);
+        if (pool) backend.destroyDescriptorPool(pool);
+        if (descriptors) backend.destroyDescriptorSetLayout(descriptors);
+        for (auto& frame : frames) {
+            if (frame.storage.buffer) backend.allocator().destroyBuffer(frame.storage);
+        }
+    }
+};
+
+OpaqueRadianceCache::OpaqueRadianceCache(rhi::IRhi& backend, VkExtent2D extent, unsigned slots,
+                                         VkDeviceSize range, const std::vector<char>& clearShader,
+                                         std::uint64_t limit)
+    : impl_(std::make_unique<Impl>(backend)) {
+    if (!fits(extent, slots, range, limit))
+        throw std::invalid_argument("Opaque radiance storage exceeds the view or buffer budget");
+    std::uint32_t magic = 0;
+    if (clearShader.size() >= 4) std::memcpy(&magic, clearShader.data(), 4);
+    if (clearShader.size() < 20 || clearShader.size() % 4 || magic != 0x07230203U)
+        throw std::invalid_argument("Opaque radiance clear requires SPIR-V");
+    auto& cache = *impl_;
+    cache.descriptors = backend.createDescriptorSetLayout({
+        {0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT}});
+    cache.layout = backend.createPipelineLayout(cache.descriptors, nullptr);
+    const auto shader = backend.createShaderModule(clearShader);
+    try {
+        cache.pipeline = backend.createComputePipeline({shader, cache.layout});
+    } catch (...) {
+        backend.destroyShaderModule(shader);
+        throw;
+    }
+    backend.destroyShaderModule(shader);
+    rhi::DescriptorPoolDesc desc;
+    desc.maxSets = slots;
+    desc.sizes = {{VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, slots}};
+    cache.pool = backend.createDescriptorPool(desc);
+    const auto sets = backend.allocateDescriptorSets(cache.pool, cache.descriptors, slots);
+    const auto pixels = VkDeviceSize(extent.width) * extent.height;
+    cache.frames.resize(slots);
+    for (unsigned i = 0; i < slots; ++i) {
+        auto& frame = cache.frames[i];
+        frame.clearSet = sets.at(i);
+        frame.storage = backend.allocator().createBuffer(
+            pixels * kBytesPerPixel, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, false);
+        // The compute descriptor exposes only owners. Payload stays unreadable until claimed.
+        backend.writeDescriptorBuffer({frame.clearSet, 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+                                       frame.storage.buffer, pixels * sizeof(std::uint32_t)});
+    }
+}
+
+OpaqueRadianceCache::~OpaqueRadianceCache() = default;
+
+const rhi::GpuBuffer& OpaqueRadianceCache::buffer(unsigned slot) const {
+    return impl_->frames.at(slot).storage;
+}
+
+void OpaqueRadianceCache::recordClear(rhi::ICommandRecorder& commands, unsigned slot) const {
+    const auto& frame = impl_->frames.at(slot);
+    const auto& storage = frame.storage;
+    commands.bufferBarrier({storage.buffer, 0, storage.size, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+        VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT,
+        VK_ACCESS_SHADER_WRITE_BIT});
+    commands.bindComputePipeline(impl_->pipeline);
+    commands.bindComputeDescriptorSet(impl_->layout, frame.clearSet);
+    const auto pixels = storage.size / kBytesPerPixel;
+    commands.dispatch(static_cast<std::uint32_t>(std::min<VkDeviceSize>((pixels + 63) / 64, 65535)), 1, 1);
+    commands.bufferBarrier({storage.buffer, 0, storage.size, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT,
+        VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT});
+}
+
+void OpaqueRadianceCache::recordPublish(rhi::ICommandRecorder& commands, unsigned slot) const {
+    const auto& storage = buffer(slot);
+    commands.bufferBarrier({storage.buffer, 0, storage.size, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT});
+}
+
 namespace {constexpr VkImageUsageFlags usage=VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT;}
 bool SurfaceRadianceCache::supported(rhi::IRhi& backend,VkExtent2D extent,unsigned slots,std::uint64_t byteLimit){
     if(!extent.width||!extent.height||!slots||slots>8)return false;

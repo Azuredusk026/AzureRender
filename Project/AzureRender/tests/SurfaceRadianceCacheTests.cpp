@@ -6,6 +6,46 @@ using namespace azurerender;
 namespace {void require(bool value,const char* text){if(!value)throw std::runtime_error(text);}}
 int main()try{
     rhi::NullRhi backend;
+    constexpr std::uint64_t nativeBytes = 1920ULL * 1080 * 44;
+    require(OpaqueRadianceCache::fits({1920,1080},2,nativeBytes,2*nativeBytes),"Exact opaque budget fits");
+    require(!OpaqueRadianceCache::fits({1920,1080},2,nativeBytes-1),"Descriptor range bounds each slot");
+    require(!OpaqueRadianceCache::fits({1920,1080},2,nativeBytes,2*nativeBytes-1),"All slots count toward the budget");
+    require(!OpaqueRadianceCache::fits({3840,2160},2,UINT64_MAX,UINT64_MAX),"Hard limit survives caller override");
+    require(!OpaqueRadianceCache::fits({UINT32_MAX,UINT32_MAX},8,UINT64_MAX),"Opaque pixel count cannot wrap");
+    require(!OpaqueRadianceCache::fits({0,9},2,4096) && !OpaqueRadianceCache::fits({1,1},0,4096)
+        && !OpaqueRadianceCache::fits({1,1},9,4096),"Invalid slot and extent bounds");
+    VkPhysicalDeviceSubgroupProperties subgroup{};
+    subgroup.supportedStages = VK_SHADER_STAGE_FRAGMENT_BIT;
+    subgroup.supportedOperations = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_VOTE_BIT;
+    require(OpaqueRadianceCache::supportsShaders(subgroup,true,true),"Fragment vote, primitive identity and atomics");
+    require(!OpaqueRadianceCache::supportsShaders(subgroup,false,true) &&
+            !OpaqueRadianceCache::supportsShaders(subgroup,true,false),"Missing identity or storage atomics falls back");
+    subgroup.supportedStages = VK_SHADER_STAGE_COMPUTE_BIT;
+    require(!OpaqueRadianceCache::supportsShaders(subgroup,true,true),"Compute-only vote falls back");
+    subgroup.supportedStages = VK_SHADER_STAGE_FRAGMENT_BIT;
+    subgroup.supportedOperations = VK_SUBGROUP_FEATURE_BASIC_BIT;
+    require(!OpaqueRadianceCache::supportsShaders(subgroup,true,true),"Missing subgroup vote falls back");
+    const auto live = backend.allocator().statistics().liveBuffers;
+    {
+        std::vector<char> code(20);
+        code[0]=3; code[1]=2; code[2]=35; code[3]=7;
+        OpaqueRadianceCache cache(backend,{17,9},2,65536,code);
+        require(cache.buffer(0).buffer != cache.buffer(1).buffer,"Opaque frame slots are independent");
+        require(cache.buffer(1).size == 17*9*44,"Odd view sizes have exact storage");
+        rhi::NullCommandRecorder commands;
+        cache.recordClear(commands,0);
+        cache.recordPublish(commands,0);
+        unsigned barriers=0, dispatches=0;
+        for(const auto& call : commands.calls) {
+            barriers += call.name=="bufferBarrier";
+            dispatches += call.name=="dispatch";
+        }
+        require(barriers==3 && dispatches==1,"Clear and publish order all readers");
+        bool rejected=false;
+        try { cache.recordClear(commands,2); } catch(const std::out_of_range&) { rejected=true; }
+        require(rejected,"Reject stale slot indices");
+    }
+    require(backend.allocator().statistics().liveBuffers==live,"Opaque storage released");
     require(SurfaceRadianceCache::supported(backend,{1920,1080},2),"Native attachments fit");
     require(SurfaceRadianceCache::supported(backend,{2560,1440},2),"Frozen image attachments fit");
     require(!SurfaceRadianceCache::supported(backend,{3840,2160},2),"Large view uses full shading");
