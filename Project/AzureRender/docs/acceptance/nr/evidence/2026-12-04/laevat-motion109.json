@@ -1,0 +1,373 @@
+{
+  "graph": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+  "clips": {
+    "9": [
+      "a_actor_laevat_idle_loop_closed",
+      939
+    ],
+    "7": [
+      "a_actor_lady_walk_loop_closed",
+      939
+    ],
+    "8": [
+      "a_actor_lady_run_loop_closed",
+      939
+    ]
+  },
+  "materials": {
+    "iris": "1ecbd7a27dbe34824753d8710a2a8fcadcf618cd0325532354cf8064cd1eb906",
+    "name:M_actor_laevat_body_01": "14d304b0f39380a4189ed7c27bcbb118f34ae80214ca39193082fb12404bf596",
+    "name:M_actor_laevat_brow_01": "43f446d28921e7bc3aa14b7cf7fd23252f141ddab75a09bbfb57424cd5b8bc6a",
+    "name:M_actor_laevat_cloth_01": "136bab27374a91845eb461486c92032fe27f63a1353b1ad2f7fab70d93b239c1",
+    "name:M_actor_laevat_cloth_02": "29ebd517ba711af0dc84bd17447cf51cfebba2eeefa73b01b81091e78119dce4",
+    "name:M_actor_laevat_cloth_03": "54a4d63638e25462137da79bd9701932458fc1c885901561b96c407a5ee562d0",
+    "name:M_actor_laevat_cloth_04": "41aeae428b91633b9ecaab33f7cd54af3128efa859cd83e159d2016e1b1d6665",
+    "name:M_actor_laevat_cloth_05": "91f8a344be45d879622e6b5db390a89528a11a1f6da3d3a6e0410215ac0e0acd",
+    "name:M_actor_laevat_face_01": "eda060bb74915b70beeeb8a29e70b956633ad72612d1d8229377a8730f9db195",
+    "name:M_actor_laevat_hair_01": "261fe90554255d9b26f3264364d44663f2c08b1bc9e30bb2cd59bf2007f28b7b",
+    "name:M_eyewhiteshadow_common_01": "37330f67d1f6f9f5ba6113a3786b85cfdf45f2993aea883e8e8a4d5fd3f54940",
+    "name:M_fx_laevat_toppotential_01": "6d15cfb1329e6b348d21d550c1a020935412a435191eacecccc10bd8c9e1146a",
+    "name:M_hairshadow_common_04": "c99017bfae92a2cb697aa976a54018240779deb01541a292a7a137e6bad1359e",
+    "name:captured-hair-front-blend": "c6f6c58d084302114c0f1d6efe5ba9f88f23346e95f58bd4f256d48274493cc8"
+  },
+  "bodies": 109,
+  "inputLevel": "8768c3486ba9d2e22dc560d6aba39e8399847537b52af4012eac42303cae68b6",
+  "module": "ce6386312cf87a3f11f81e9261a209f64b79a1e326a5f81a709649c86c32712b",
+  "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+  "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "captured": [
+    "captured-vfx",
+    "captured-vfx-extended",
+    "captured-vfx-depth-fade",
+    "captured-vfx-vertex-color",
+    "captured-vfx-view-coverage",
+    "captured-logistics-boxes",
+    "captured-glyph",
+    "captured-remaining",
+    "captured-distortion",
+    "captured-central-glyph",
+    "captured-fog",
+    "captured-late-glyph",
+    "captured-opaque-rings"
+  ],
+  "followLevel": "35d8b483a846d16fd9e94c14ea864b05dbc53a3a74bd92afabaa46acf971a6db",
+  "cameraPoses": 87,
+  "weights": {
+    "0": {
+      "9": 1.0
+    },
+    "8": {
+      "9": 0.43739721179008484,
+      "7": 0.5626027584075928,
+      "8": 3.1594641569654414E-08
+    },
+    "16": {
+      "9": 0.14398810267448425,
+      "7": 0.2845143973827362,
+      "8": 0.5714974999427795
+    },
+    "19": {
+      "9": 0.09492281824350357,
+      "7": 0.29784807562828064,
+      "8": 0.6072291135787964
+    },
+    "24": {
+      "9": 0.38462093472480774,
+      "7": 0.3038913309574127,
+      "8": 0.31148773431777954
+    },
+    "29": {
+      "9": 0.6927093863487244,
+      "7": 0.1517486721277237,
+      "8": 0.15554195642471313
+    },
+    "89": {
+      "9": 0.9999261498451233,
+      "7": 3.647574703791179E-05,
+      "8": 3.738753730431199E-05
+    }
+  },
+  "dominant": [
+    9,
+    7,
+    8,
+    9
+  ],
+  "arms": {
+    "on": {
+      "exitCode": 0,
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "isolation": "beauty",
+      "wallSeconds": 85.016,
+      "cacheReset": false,
+      "cacheProfile": "4876169580553183212",
+      "cacheLoad": "Pipeline cache loaded: bytes=0, state=empty, profile=4876169580553183212",
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "render": {
+        "objectShadowPrepared": true,
+        "objectShadowPages": 1,
+        "computeSkinningPreparedDispatches": 11,
+        "computeSkinningPreparedVertices": 153494,
+        "skinnedVertices": 153494
+      },
+      "poseTraceRows": 90,
+      "cacheLoadedBytes": 0,
+      "cacheSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+      "cacheRequests": 581,
+      "cacheHits": 410,
+      "cacheFeedback": 581,
+      "cacheWrittenBytes": 36325257,
+      "cacheState": "stored",
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "selection": {
+        "computedMaterialViewPipelines": 84,
+        "computedMaterialViewFrameEligible": true,
+        "computedMaterialViewRequestsTotal": 37650,
+        "computedMaterialViewSelectionsTotal": 34950,
+        "computedMaterialViewFallback": "ready"
+      }
+    },
+    "off": {
+      "exitCode": 0,
+      "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+      "isolation": "beauty",
+      "wallSeconds": 77.484,
+      "cacheReset": false,
+      "cacheProfile": "4876169580553183212",
+      "cacheLoad": "Pipeline cache loaded: bytes=36325257, state=loaded, profile=4876169580553183212",
+      "frames": 90,
+      "actions": 5,
+      "validationSteps": 10,
+      "render": {
+        "objectShadowPrepared": true,
+        "objectShadowPages": 1,
+        "computeSkinningPreparedDispatches": 11,
+        "computeSkinningPreparedVertices": 153494,
+        "skinnedVertices": 153494
+      },
+      "poseTraceRows": 90,
+      "cacheLoadedBytes": 36325257,
+      "cacheSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+      "cacheRequests": 497,
+      "cacheHits": 497,
+      "cacheFeedback": 497,
+      "cacheWrittenBytes": 0,
+      "cacheState": "retained",
+      "unloadedBuffers": 0,
+      "unloadedImages": 0,
+      "selection": {
+        "computedMaterialViewPipelines": 0,
+        "computedMaterialViewFrameEligible": false,
+        "computedMaterialViewRequestsTotal": 0,
+        "computedMaterialViewSelectionsTotal": 0,
+        "computedMaterialViewFallback": "disabled"
+      }
+    }
+  },
+  "frames": {
+    "frame_000001": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "fb4802ae52c84664eedd41149daf2ef017a809200b2aa045c66e789983ae87aa",
+        "fb4802ae52c84664eedd41149daf2ef017a809200b2aa045c66e789983ae87aa"
+      ]
+    },
+    "frame_000010": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "98ba1a864655b7bd13e2f1907ba0783e31e85b21bb930136050e673fa29b38ef",
+        "98ba1a864655b7bd13e2f1907ba0783e31e85b21bb930136050e673fa29b38ef"
+      ]
+    },
+    "frame_000018": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "06ba3c21799314506b430f93809eca697455e0f3d4dedbf374779e901a5798c8",
+        "06ba3c21799314506b430f93809eca697455e0f3d4dedbf374779e901a5798c8"
+      ]
+    },
+    "frame_000027": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "sha256": [
+        "a3ea3577aebe5bf09828f343210602f8c686469dbaf6bda2e721d04584139ba1",
+        "a3ea3577aebe5bf09828f343210602f8c686469dbaf6bda2e721d04584139ba1"
+      ]
+    }
+  },
+  "exact": true,
+  "poseFrames": 90,
+  "privateBytes": 170413846,
+  "seconds": 192.21899999999732,
+  "sourceRun": "20261204-094204-physics243-support-rays-cbf1db/rescan",
+  "base": "a064b422cabb7304e0274520e2f144767758c6bf",
+  "dispatch": [
+    4323,
+    4324,
+    4325
+  ],
+  "fixed": {
+    "run": "20261204-105236-laevat253-motion109-24831c",
+    "frames": {
+      "frame_000001": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "e6b3f96096bf3e82a454d2300a5d124526f826fba97e8319008f60a3ef443dd2",
+          "e6b3f96096bf3e82a454d2300a5d124526f826fba97e8319008f60a3ef443dd2"
+        ]
+      },
+      "frame_000010": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "bcd389ddc54588b707070993318f585d663cfad5bea4723aa2e783c6f57cc49c",
+          "bcd389ddc54588b707070993318f585d663cfad5bea4723aa2e783c6f57cc49c"
+        ]
+      },
+      "frame_000018": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "314038e8e5c7e15044a7b974bd0344a73c0d502f6e3cca00135aaea35300055b",
+          "314038e8e5c7e15044a7b974bd0344a73c0d502f6e3cca00135aaea35300055b"
+        ]
+      },
+      "frame_000027": {
+        "differingPixels": 0,
+        "maxDelta": 0,
+        "sha256": [
+          "da6fd12a6a10d78c6e2bb682372384ab0df536aec8ec75baa4e3ec92cd1505ff",
+          "da6fd12a6a10d78c6e2bb682372384ab0df536aec8ec75baa4e3ec92cd1505ff"
+        ]
+      }
+    },
+    "poseFrames": 90,
+    "characterInView": false
+  },
+  "followRun": "20261204-105701-laevat253-follow109-25f07a",
+  "references": {
+    "shaderReferences": [
+      {
+        "file": "EndfieldBody_FS.hlsl",
+        "sha256": "a406c6f00848c12026040b4763b7462f75beb592b1fa70c305d8c5e8d7d8785e"
+      },
+      {
+        "file": "EndfieldBody_VS.hlsl",
+        "sha256": "825548ed01ac0c256e96c59b5389f4a357eb4bb8fe4a0e34e0f48933e1cd9cbd"
+      },
+      {
+        "file": "EndfieldCommon.hlsl",
+        "sha256": "af79f1e2a0781159598b86592f4166008954d404e4ec041179958f3f6692f20f"
+      },
+      {
+        "file": "EndfieldEyelash_FS.hlsl",
+        "sha256": "344020ae08897be4da5ee6782012f0c388f73d7e790870b39e8fc4ee267c067d"
+      },
+      {
+        "file": "EndfieldEyelash_VS.hlsl",
+        "sha256": "58945ffa8b05ee4d77dbf4d56a897f68c5fde06b52a5a12a36ee8e324d6c2e62"
+      },
+      {
+        "file": "EndfieldEyeShadow_FS.hlsl",
+        "sha256": "e569e54b09a9a42e4d782218e8faf80228da2d4271a150cf5d39c1b5b18d215e"
+      },
+      {
+        "file": "EndfieldFace_FS.hlsl",
+        "sha256": "75a171f15cb25f3fb00acfb1e110874e3d729fc32c06b829b55d1cbc5a68d400"
+      },
+      {
+        "file": "EndfieldHair_FS.hlsl",
+        "sha256": "50366779fcdd546f887fa14405752a8e826302b2039b712b0668c06a3051c9e1"
+      },
+      {
+        "file": "EndfieldHairShadow_FS.hlsl",
+        "sha256": "86e490729dc81484a90f3542c809fb7a53faf2afc440a12ca61ecbdd718b0f04"
+      },
+      {
+        "file": "EndfieldHairShadow_VS.hlsl",
+        "sha256": "de15718f07c85420b8342b2046d87bc04d555f7416e8674cf7d2325afa959927"
+      },
+      {
+        "file": "EndfieldIris_FS.hlsl",
+        "sha256": "580356262b05d449b5e58ef7e4e038a3612ab2d4678db323db31513a87ec6d8d"
+      },
+      {
+        "file": "EndfieldIris_VS.hlsl",
+        "sha256": "67da3e6345c6aab6bd61fd8b3bb5dc92a3201f22faf5b88f85b9163411ebb034"
+      },
+      {
+        "file": "EndfieldOutline_FS.hlsl",
+        "sha256": "3099d5099fc42c1de5747362055474360a4bedf197aadaeafe56c551714e8f9e"
+      },
+      {
+        "file": "EndfieldOutline_VS.hlsl",
+        "sha256": "f10029acf24d0de75ed6ceb34f6986cbe18423c2ff6bdf68e5f33cd22b50c03e"
+      },
+      {
+        "file": "EndfieldPBR_FS.hlsl",
+        "sha256": "23048e537eb90859033d01e4bd567fcda27eb987a53de551a8cbbdb5665c0600"
+      }
+    ],
+    "validationKind": "retargeted",
+    "validationClip": "idle",
+    "validationSources": [
+      {
+        "file": "laevat_repaired_v2.glb",
+        "sha256": "4fbb2431d85d73015b44a3ffef260455123ed6593ba6b7b1fc7129ab77fa6753",
+        "matches": true
+      },
+      {
+        "file": "laevat_g5_source_animated.glb",
+        "sha256": "95ef2d22c9ef061817073e7076c2924fdd3d6e06ccaf87405fd251bed0fbe892",
+        "matches": true
+      }
+    ]
+  },
+  "actions": {
+    "schemaVersion": 1,
+    "actions": [
+      {
+        "frame": 0,
+        "action": "focus",
+        "focused": true
+      },
+      {
+        "frame": 3,
+        "action": "key",
+        "key": 68,
+        "down": true
+      },
+      {
+        "frame": 10,
+        "action": "key",
+        "key": 340,
+        "down": true
+      },
+      {
+        "frame": 19,
+        "action": "key",
+        "key": 68,
+        "down": false
+      },
+      {
+        "frame": 19,
+        "action": "key",
+        "key": 340,
+        "down": false
+      }
+    ]
+  },
+  "inputHashes": {
+    "actionSha256": "e5332792ddbf3af19c3bdc54d590c3d6d01369136b71cdeab777431e9892ffb3",
+    "validationScriptSha256": "2a3b6aa4c0925133e7a8d4d86dd91d8a41c6b8d71c738fcaafa4fc0727b2433f",
+    "shaderInventorySha256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+    "pipelineSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df"
+  }
+}
