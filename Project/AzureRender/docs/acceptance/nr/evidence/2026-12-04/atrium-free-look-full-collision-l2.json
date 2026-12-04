@@ -1,0 +1,1166 @@
+{
+  "window": 259,
+  "base": "6181f70de683b1a99eca5f8685763ef40da6bb1d",
+  "result": "全装候选阶段回放通过。",
+  "fullRegion": "原起点放置冲突待裁定。",
+  "failedStageChecks": [],
+  "run": "build/runs/20261204-114158-controls259-full-collision-free-look-caa09a",
+  "jobs": [
+    {
+      "id": 4350,
+      "task": "controls259-f8-live",
+      "state": "succeeded",
+      "run_seconds": 157.76600000000326
+    },
+    {
+      "id": 4349,
+      "task": "controls259-prepare",
+      "state": "succeeded",
+      "run_seconds": 3.9680000000080327
+    }
+  ],
+  "seconds": 161.734,
+  "exclusiveBytes": 79992666,
+  "source": {
+    "sourceLevel": "f8cc6c8bba7883aaea61b48c9eca31eb8997c3526c52dffe5df3af872f2c6910",
+    "stagedLevel": "a858d8dd3783c5d088ff78900a58cb736b9f09407a9dddbab7b571f00dcfc11c",
+    "frames": 3562,
+    "actionsCount": 256,
+    "sourceFrames": 3280,
+    "sourceActions": "d02905b6c95366db722d7dba56a80d99045b023d5dd0a13dece363c667d3635f",
+    "actions": "00239bfbecbd7d0bf051e80ebfa234187a99f9dc7f07a44aa08f977ea1215db9",
+    "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+    "assetCacheCount": 922,
+    "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+    "sourceProfileSHA256": "37e77ff008b2196255b5f627fcb4215797ff8200555f08f3da08b7f4a1eb1228",
+    "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+    "fixedCameraEnabled": false,
+    "cameraRadiusM": 0.14,
+    "endpointOrbit": [
+      2392,
+      2511
+    ],
+    "returnOrbit": [
+      3413,
+      3532
+    ],
+    "returnKeyStart": 2542,
+    "returnKeyRelease": 3382
+  },
+  "player": {
+    "seconds": 148.704,
+    "cameraPoses": 3435,
+    "frames": 3562,
+    "runtime": "2612ee5c2b90f33e7743382206454b661a0899c17f3e833501758cb845ecb500",
+    "sha256": "0ef789ffe6bcb63bb76f78a8fd3ddfd3b4b1a27c78ba9ca662ca4823e0d2f930",
+    "unload": {
+      "buffers": 0,
+      "images": 0
+    }
+  },
+  "probe": {
+    "sha256": "1edf2416abaeb54f0c09fcf2623b38b6c1c4dfa37d966dc543e9bab827c529ba",
+    "nativeReportSHA256": "5b6999ef4a812916f114cb9954642b1f172db51b5bf29351990d3bf25204537f"
+  },
+  "runtime": {
+    "cameraRadiusM": 0.14000000059604645,
+    "cameraFrames": 3562,
+    "hitFrames": {
+      "path": [],
+      "sight": [],
+      "capsule": []
+    },
+    "endpointOrbit": {
+      "frames": [
+        2392,
+        2511
+      ],
+      "distinctCameraPoses": 120,
+      "lensAzimuthTravelDegrees": 356.9961712531912,
+      "lensAzimuthSignedDegrees": -356.9961712531912,
+      "maxActorHorizontalDeltaM": 0.0,
+      "boomMinM": 1.2934972178456887,
+      "boomAfterM": 1.2934973779645251
+    },
+    "returnOrbit": {
+      "frames": [
+        3413,
+        3532
+      ],
+      "distinctCameraPoses": 120,
+      "lensAzimuthTravelDegrees": 357.0047461622881,
+      "lensAzimuthSignedDegrees": 357.0047461622881,
+      "maxActorHorizontalDeltaM": 0.0,
+      "boomMinM": 3.9749439879276336,
+      "boomAfterM": 3.9749583009470606
+    },
+    "return": {
+      "frames": [
+        2542,
+        3382
+      ],
+      "startM": [
+        -0.002134008565917611,
+        1.0159790515899658,
+        118.29080963134766
+      ],
+      "finishedM": [
+        -0.002325840527191758,
+        0.8988614082336426,
+        76.3443832397461
+      ],
+      "longitudinalM": 41.94642639160156,
+      "horizontalM": 41.94642639204021,
+      "airFrames": [],
+      "finalGrounded": true
+    },
+    "minimumArm": {
+      "meters": 1.2934972178456887,
+      "frame": 2392
+    },
+    "nearestSamplesToPhysicsFaces": [
+      {
+        "index": 37,
+        "face": 4,
+        "distanceXZFromPlayerM": 2.3304319189660863,
+        "closestSampleFrame": 1486
+      },
+      {
+        "index": 37,
+        "face": 5,
+        "distanceXZFromPlayerM": 2.630424789845582,
+        "closestSampleFrame": 1486
+      },
+      {
+        "index": 55,
+        "face": 283,
+        "distanceXZFromPlayerM": 1.6451969454644166,
+        "closestSampleFrame": 2553
+      }
+    ]
+  },
+  "sourceKeyRouteComparison": {
+    "maxActorDeltaAgainstPhysicalKeyRouteM": 0.0,
+    "groundedFrameDifference": 0
+  },
+  "feet": {
+    "samples": {
+      "720": {
+        "actorSupport": {
+          "heightM": 0.8985000252723694,
+          "node": "rear-corridor-floor-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004998445510864258,
+            "surfaceCounts": {
+              "rear-corridor-floor-collision": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "rear-corridor-floor-collision": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "847": {
+        "actorSupport": {
+          "heightM": 0.8985259532928467,
+          "node": "exchange-node-17926049248404968-528",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004997849464416504,
+            "surfaceCounts": {
+              "exchange-node-17926049248404968-528": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.031039655208587646,
+            "surfaceCounts": {
+              "exchange-node-17926049248404968-528": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "1470": {
+        "actorSupport": {
+          "heightM": 0.8988608121871948,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.44664472341537476,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": false,
+            "weight": 0.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.21221238374710083,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "1486": {
+        "actorSupport": {
+          "heightM": 0.8988605737686157,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.08880126476287842,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "2280": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.07793843746185303,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": false,
+            "weight": 0.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.04879540205001831,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 2070,
+              "exchange-node-17926112288212409-161": 1518
+            },
+            "planted": false,
+            "weight": 0.5485396981239319
+          }
+        ]
+      },
+      "2389": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005003213882446289,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2394": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000499725341796875,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2450": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2512": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.000499725341796875,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2541": {
+        "actorSupport": {
+          "heightM": 1.0159788131713867,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2542": {
+        "actorSupport": {
+          "heightM": 1.0159740447998047,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2547": {
+        "actorSupport": {
+          "heightM": 1.0158772468566895,
+          "node": "exchange-node-17926112288211851-42",
+          "normalY": 0.9999997615814209
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005002021789550781,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "2553": {
+        "actorSupport": {
+          "heightM": 1.0159003734588623,
+          "node": "exchange-node-17926112288212409-161",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.20029151439666748,
+            "surfaceCounts": {
+              "exchange-node-17926112288212409-161": 3594
+            },
+            "planted": false,
+            "weight": 0.3057291507720947
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.07894515991210938,
+            "surfaceCounts": {
+              "exchange-node-17926112288211851-42": 279,
+              "exchange-node-17926112288212107-102": 3177,
+              "exchange-node-17926112288212409-161": 132
+            },
+            "planted": false,
+            "weight": 0.24242430925369263
+          }
+        ]
+      },
+      "2570": {
+        "actorSupport": {
+          "heightM": 1.0158028602600098,
+          "node": "exchange-node-17926112288212409-161",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.10334205627441406,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3594
+            },
+            "planted": false,
+            "weight": 0.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": -0.09719693660736084,
+            "surfaceCounts": {
+              "exchange-node-17926112288212409-161": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "2700": {
+        "actorSupport": {
+          "heightM": 0.8986909985542297,
+          "node": "exchange-node-17926112288212414-162",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": -0.0007523894309997559,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3594
+            },
+            "planted": false,
+            "weight": 0.8484848737716675
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.4928332567214966,
+            "surfaceCounts": {
+              "exchange-node-17926112288212414-162": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "3000": {
+        "actorSupport": {
+          "heightM": 0.898858904838562,
+          "node": "exchange-node-17926112288212278-134",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.22837620973587036,
+            "surfaceCounts": {
+              "exchange-node-17926112288212278-134": 3594
+            },
+            "planted": false,
+            "weight": 0.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212278-134": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "3260": {
+        "actorSupport": {
+          "heightM": 0.8988609313964844,
+          "node": "exchange-node-17926112288212246-128",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": -0.0008437037467956543,
+            "surfaceCounts": {
+              "exchange-node-17926112288212246-128": 3594
+            },
+            "planted": false,
+            "weight": 0.8484848737716675
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.4926620125770569,
+            "surfaceCounts": {
+              "exchange-node-17926112288212246-128": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "3382": {
+        "actorSupport": {
+          "heightM": 0.898861289024353,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.03388988971710205,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": false,
+            "weight": 0.5454546213150024
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.517074465751648,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": false,
+            "weight": 0.0
+          }
+        ]
+      },
+      "3412": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004997849464416504,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0005000829696655273,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "3450": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.000500023365020752,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "3532": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999637603759766,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0004998445510864258,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      },
+      "3562": {
+        "actorSupport": {
+          "heightM": 0.8988613486289978,
+          "node": "exchange-node-17926112288212233-125",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "covered": 3594,
+            "vertices": 3594,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3594
+            },
+            "planted": true,
+            "weight": 1.0
+          },
+          {
+            "covered": 3588,
+            "vertices": 3588,
+            "minimumNetM": 0.0004999041557312012,
+            "surfaceCounts": {
+              "exchange-node-17926112288212233-125": 3588
+            },
+            "planted": true,
+            "weight": 1.0
+          }
+        ]
+      }
+    },
+    "fullyCoveredLockedSamples": 27,
+    "allLockedSamples": 27,
+    "lockedSamplesBelowTolerance": []
+  },
+  "physicsHandoff": {
+    "receiptSHA256": "77833bf6033ad31c7fb8964b3d2a2d6dadc1354bd6eb9ed286e81a0209f4c83d",
+    "fixedCameraRadiusM": 0.2,
+    "fixedCameraObstructions": 228,
+    "invalidInitial": [
+      {
+        "id": "31 native-45382113-draw-0@4",
+        "from": [
+          -1.099965215,
+          1.016392946,
+          118.860015869
+        ],
+        "goal": [
+          -2.124654055,
+          1.228900909,
+          118.917190552
+        ],
+        "initial": [
+          -1.118795514,
+          1.015975833,
+          118.286720276
+        ],
+        "stop": "anchorMismatch",
+        "end": [
+          -1.118795514,
+          1.015975833,
+          118.286720276
+        ],
+        "airSteps": 0
+      },
+      {
+        "id": "37 native-23332530-draw-1@3",
+        "from": [
+          2.67835021,
+          0.895672917,
+          78.684043884
+        ],
+        "goal": [
+          2.629627705,
+          1.016082048,
+          81.375259399
+        ],
+        "initial": [
+          2.67835021,
+          1.016082048,
+          78.684043884
+        ],
+        "stop": "anchorMismatch",
+        "end": [
+          2.67835021,
+          1.016082048,
+          78.684043884
+        ],
+        "airSteps": 0
+      },
+      {
+        "id": "55 native-120662563-draw-0@33",
+        "from": [
+          -1.099965215,
+          0.949950099,
+          117.804626465
+        ],
+        "goal": [
+          -1.79128015,
+          1.015898228,
+          117.869827271
+        ],
+        "initial": [
+          -1.099965215,
+          1.015895963,
+          117.804618835
+        ],
+        "stop": "anchorMismatch",
+        "end": [
+          -1.099965215,
+          1.015895963,
+          117.804618835
+        ],
+        "airSteps": 0
+      }
+    ],
+    "threeFaceContactProbes": [
+      {
+        "arm": "all",
+        "index": 37,
+        "source": "native-23332530-draw-1",
+        "face": 4,
+        "initialGapM": -0.072177694,
+        "continuous": {
+          "minimum": {
+            "path": 3,
+            "step": 6,
+            "t": 1.0,
+            "gapM": 0.019999899,
+            "foot": [
+              2.328352213,
+              1.016082048,
+              78.683029175
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "scan": {
+          "minimum": {
+            "path": 21,
+            "step": 49,
+            "t": 1.0,
+            "gapM": 0.019999895,
+            "foot": [
+              2.428351402,
+              1.016082048,
+              78.683494568
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "player": {
+          "minimum": null,
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        }
+      },
+      {
+        "arm": "all",
+        "index": 37,
+        "source": "native-23332530-draw-1",
+        "face": 5,
+        "initialGapM": -0.100409247,
+        "continuous": {
+          "minimum": {
+            "path": 3,
+            "step": 0,
+            "t": 1.0,
+            "gapM": 0.019999886,
+            "foot": [
+              2.628350496,
+              1.016082048,
+              78.683898926
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "scan": {
+          "minimum": {
+            "path": 21,
+            "step": 54,
+            "t": 1.0,
+            "gapM": 0.019999884,
+            "foot": [
+              2.678349972,
+              1.016082048,
+              78.684181213
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "player": {
+          "minimum": null,
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        }
+      },
+      {
+        "arm": "all",
+        "index": 55,
+        "source": "native-120662563-draw-0",
+        "face": 283,
+        "initialGapM": -0.045945827,
+        "continuous": {
+          "minimum": {
+            "path": 1,
+            "step": 10,
+            "t": 1.0,
+            "gapM": 0.019999873,
+            "foot": [
+              -1.647330761,
+              1.015900254,
+              117.855690002
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "scan": {
+          "minimum": {
+            "path": 138,
+            "step": 0,
+            "t": 0.0,
+            "gapM": 0.019999855,
+            "foot": [
+              -4.957159519,
+              1.01587677,
+              117.588371277
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        },
+        "player": {
+          "minimum": {
+            "path": 0,
+            "step": 2269,
+            "t": 1.0,
+            "gapM": 0.019999988,
+            "foot": [
+              -0.002134022,
+              1.015895486,
+              117.799423218
+            ]
+          },
+          "overlapSegments": 0,
+          "deepSegments": 0,
+          "axisCrossings": 0,
+          "paths": [],
+          "first": null
+        }
+      }
+    ],
+    "footProbeScope": "所列三面穿入结果来自物理窗口 250 的分段足端探针。自由漫游收据记录其邻近采样。",
+    "readyForFullRegion": false,
+    "separateVisibleSourceChecks": {
+      "receiptSHA256": "370001d0a6e0e4a7c94b6f182a0df800be16f6efb95d9946f76b732a86d211a1",
+      "scope": "物理窗口 257 的定向可见源面探测。Player 路线收据按实际碰撞查询记载。",
+      "smallRadiusFace29": {
+        "radiusM": 0.140000001,
+        "hits": 164,
+        "bySource": {
+          "native-127563572-draw-0#29": 164
+        },
+        "examples": {
+          "native-127563572-draw-0#29": {
+            "id": 893,
+            "beyondM": 0.195354063,
+            "alpha": 0.0,
+            "barycentric": [
+              0.335750104,
+              0.336716338,
+              0.327533558
+            ],
+            "desired": [
+              5.251686096,
+              5.946794033,
+              78.114898682
+            ],
+            "entity": "exchange-node-17926112288211916-56",
+            "firstHit": [
+              5.250013351,
+              5.855194092,
+              78.344215393
+            ],
+            "ground": true,
+            "hit": [
+              5.248488426,
+              5.771588326,
+              78.553512573
+            ],
+            "lens": [
+              5.249812126,
+              5.844053745,
+              78.37210083
+            ],
+            "path": 149,
+            "pivot": [
+              5.197471142,
+              2.978330374,
+              85.546272278
+            ],
+            "step": 26
+          }
+        },
+        "rangeM": [
+          0.125530646,
+          0.195354063
+        ],
+        "paths": [
+          149
+        ]
+      },
+      "smallRadiusFace40": {
+        "radiusM": 0.140000001,
+        "hits": 54,
+        "bySource": {
+          "native-6534516-draw-0#40": 54
+        },
+        "examples": {
+          "native-6534516-draw-0#40": {
+            "id": 2284,
+            "beyondM": 0.377478647,
+            "alpha": 0.0,
+            "barycentric": [
+              0.081693154,
+              0.900012624,
+              0.018294222
+            ],
+            "desired": [
+              7.069993973,
+              5.691756248,
+              120.153747559
+            ],
+            "entity": "",
+            "firstHit": [
+              7.069993973,
+              5.691756248,
+              120.153747559
+            ],
+            "ground": true,
+            "hit": [
+              6.787508011,
+              5.503694057,
+              119.928138733
+            ],
+            "lens": [
+              7.049174786,
+              5.677895546,
+              120.137123108
+            ],
+            "path": 1432,
+            "pivot": [
+              1.522659779,
+              1.99869144,
+              115.723358154
+            ],
+            "step": 5
+          }
+        },
+        "rangeM": [
+          0.000615455,
+          0.377478647
+        ],
+        "paths": [
+          1385,
+          1408,
+          1410,
+          1412,
+          1432,
+          1434
+        ]
+      }
+    }
+  },
+  "reproduction": [
+    "f8runner.py prepare",
+    "f8runner.py replay"
+  ]
+}

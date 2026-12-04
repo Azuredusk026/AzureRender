@@ -56,3 +56,5 @@
 [摆动足分段球扫回放收据](../acceptance/nr/evidence/2026-12-04/atrium-swing-sole-sweep-l2.json)
 
 [109 体自由视角阶段回放收据](../acceptance/nr/evidence/2026-12-04/atrium-free-look-physics-stage-l2.json)
+
+[全装候选环视与回程收据](../acceptance/nr/evidence/2026-12-04/atrium-free-look-full-collision-l2.json)
