@@ -6,6 +6,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     local effects = {...}
     if opening_ambient then effects[#effects + 1] = new_story_ambient(host, opening_ambient) end
     if opening_end_credits then effects[#effects + 1] = new_story_ending(host, opening_end_credits) end
+    if new_story_frame_hold then effects[#effects + 1] = new_story_frame_hold(host) end
     local focus
     local highlights = {TutorialFocusPomodoro = "opening-focus-clock",
         TutorialFocusTodo = "opening-focus-todo", TutorialFocusNote = "opening-focus-notes"}

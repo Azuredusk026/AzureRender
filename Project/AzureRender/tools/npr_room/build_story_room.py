@@ -170,6 +170,8 @@ def stage(room, output, chapters, inventory, credits=None):
     descriptor["runtime"]["input"].update(bindings)
     level = json.loads((room / "assets/room.azurelevel").read_bytes())
     sources = list(SOURCES)
+    if any(row["command"] == "CameraStop_1" for chapter in config["room_story_chapters"] for row in chapter["commands"]):
+        sources.append(("opening-story-frame-hold", "azure.screen-frame-hold", {}))
     for chapter in config["room_story_chapters"]:
         for row in chapter["commands"]:
             if row["command"] == "PlayAmbientBGM":
@@ -213,7 +215,7 @@ end
     script = b"\n".join((prefix, lua, (room / "assets/opening-dialogue-program.lua").read_bytes(),
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
                            "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua",
-                           "story-ending.lua", "story-room.lua")), factory,
+                           "story-ending.lua", "story-frame-hold.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:
         project = Path(parent) / "project"

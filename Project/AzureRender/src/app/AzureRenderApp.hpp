@@ -18,6 +18,7 @@
 #include "render/RenderSettings.hpp"
 #include "render/ColorGradingLutGpu.hpp"
 #include "render/ScreenBlackoutGpu.hpp"
+#include "render/FrameHold.hpp"
 #include "render/ScreenEffectGpu.hpp"
 #include "render/RenderViewService.hpp"
 #include "render/SpatialAntiAliasing.hpp"
@@ -549,6 +550,10 @@ private:
     static void populateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo);
     VkPipeline screenNoisePipeline_ = VK_NULL_HANDLE;
     std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
+    azurerender::FrameHold screenFrameHold_;
+    std::unique_ptr<azurerender::ScreenEffectGpu> heldScreen_;
+    std::uint64_t heldScreenSubmission_ = 0;
+    bool heldScreenReady_ = false;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenChromatic_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenMove_;
     bool screenMovePrecedingBand_ = false;

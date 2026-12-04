@@ -217,6 +217,11 @@ struct ScreenNoise {
     AZURE_FIELD("Opacity", 0, 1)
     float opacity = 0;
 };
+AZURE_TYPE("azure.screen-frame-hold", 1)
+struct ScreenFrameHold {
+    AZURE_FIELD("Active", 0, 1)
+    bool active = false;
+};
 AZURE_TYPE("azure.screen-blackout", 1)
 struct ScreenBlackout {
     AZURE_FIELD("Ratio", 0, 1)

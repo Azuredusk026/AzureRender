@@ -122,6 +122,7 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     result.setPresentation("azure.audio-source",{"音频源","呈现"});
     result.setPresentation("azure.game-ui",{"游戏界面文档","呈现"});
     result.setPresentation("azure.screen-noise",{"单色屏幕噪声","呈现"});
+    result.setPresentation("azure.screen-frame-hold",{"场景帧保持","呈现"});
     result.setPresentation("azure.screen-blackout",{"屏幕黑场","呈现"});
     result.setPresentation("azure.screen-chromatic",{"屏幕色差","呈现"});
     result.setPresentation("azure.screen-move",{"屏幕偏移","呈现"});

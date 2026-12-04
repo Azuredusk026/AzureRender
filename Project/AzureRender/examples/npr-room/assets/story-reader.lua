@@ -7,7 +7,7 @@ function new_room_story(driver, progress)
     local choices = {Selection = true, TutorialSelection = true}
     local delayed = {DirectionMonochromeNoise = true, DirectionChromaticAberration = true,
                      DirectionGlitch1 = true, DirectionScreenMove = true, DirectionBlackOut = true,
-                     DirectionGameStartCamera = true}
+                     DirectionGameStartCamera = true, CameraStop_1 = true}
 
     local function seek(index)
         position, phase = index, "read"

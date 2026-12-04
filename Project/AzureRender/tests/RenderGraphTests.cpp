@@ -1,4 +1,5 @@
 #include "render/RenderGraph.hpp"
+#include "render/FrameHold.hpp"
 #include "rhi/NullRhi.hpp"
 
 #include <iostream>
@@ -12,6 +13,22 @@ static void check(bool value, const char* message) {
 int main() {
     try {
         using namespace azurerender;
+        {
+            FrameHold hold;
+            const FrameHoldView first{17, 1280, 720};
+            const FrameHoldView resize{17, 1920, 1080};
+            const FrameHoldView other{18, 1920, 1080};
+            check(hold.plan(false, first) == FrameHoldAction::Live, "Active view should draw normally");
+            check(hold.plan(true, first) == FrameHoldAction::Capture, "First enabled frame captures");
+            hold.captured(first);
+            check(hold.plan(true, first) == FrameHoldAction::Replay, "Held view replays its capture");
+            check(hold.plan(true, resize) == FrameHoldAction::Capture, "Resize discards incompatible pixels");
+            hold.captured(resize);
+            check(hold.plan(true, other) == FrameHoldAction::Capture, "Scene change discards prior view pixels");
+            check(hold.plan(true, {18, 0, 1080}) == FrameHoldAction::Live, "Invalid extent skips capture");
+            check(hold.plan(false, resize) == FrameHoldAction::Live, "Cancelled request restores live output");
+            check(hold.plan(true, resize) == FrameHoldAction::Capture, "New request may not reuse cancelled pixels");
+        }
         {
             RenderGraph graph;
             rhi::ImageBarrierDesc initial{};

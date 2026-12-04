@@ -976,6 +976,44 @@ void AzureRenderApp::recordCommandBuffer(
     };
     auto displayTarget = output;
     const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : presentationOutputLayout();
+    const auto* holdRuntime = activeRuntime();
+    bool holdRequested = false;
+    if (holdRuntime && effectiveRenderSettings_.diagnosticView == 0) {
+        if (const auto* holds = holdRuntime->world().findComponentArray<azurerender::game::ScreenFrameHold>()) {
+            for (const auto& hold : holds->dense()) holdRequested = holdRequested || hold.active;
+        }
+    }
+    const azurerender::FrameHoldView holdView{
+        holdRuntime ? holdRuntime->sceneRevision() : 0, renderExtent_.width, renderExtent_.height,
+        reinterpret_cast<std::uintptr_t>(holdRuntime)};
+    const auto holdAction = screenFrameHold_.plan(holdRequested, holdView);
+    const bool captureHold = holdAction == azurerender::FrameHoldAction::Capture;
+    const bool replayHold = holdAction == azurerender::FrameHoldAction::Replay;
+    std::optional<azurerender::RenderGraph::ResourceId> heldColor;
+    if (captureHold || replayHold) {
+        if (!heldScreen_) {
+            heldScreen_ = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
+                swapchainFormat_, renderExtent_, 1, screenAttachmentSampler_,
+                resourceLocator_.shaderDirectory() / "temporal_copy.frag.spv",
+                std::initializer_list<azurerender::ScreenEffectTexture>{});
+        }
+        azurerender::rhi::ImageBarrierDesc heldState{};
+        heldState.image = heldScreen_->inputImage(0);
+        heldState.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        if (heldScreenReady_) {
+            heldState.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            heldState.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+            heldState.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        }
+        heldColor = graph.importImage("held-scene-color", heldState);
+        heldScreenSubmission_ = graphicsSubmission_ + 1;
+    } else if (heldScreen_ && heldScreenSubmission_ <= graphicsCompleted_) {
+        heldScreen_.reset();
+        heldScreenReady_ = false;
+    }
+    const auto displayImage = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : swapchainImages_[imageIndex];
+    if (editorUiEnabled_ && (chromatic || screenMove || heldColor))
+        displayTarget = importAttachment("viewport-display-color", displayImage, VK_IMAGE_ASPECT_COLOR_BIT);
     std::optional<azurerender::RenderGraph::ResourceId> chromaticInput;
     std::optional<azurerender::RenderGraph::ResourceId> movementInput;
     const float seconds = static_cast<float>(frame.timeSeconds);
@@ -988,9 +1026,7 @@ void AzureRenderApp::recordCommandBuffer(
     if (chromatic || screenMove) {
         auto* assets = activeAssets();
         if (!assets) throw std::logic_error("Opening effects require the active room asset database");
-        const auto source = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : swapchainImages_[imageIndex];
-        if (editorUiEnabled_)
-            displayTarget = importAttachment("viewport-display-color", source, VK_IMAGE_ASPECT_COLOR_BIT);
+        const auto source = displayImage;
         const auto prepareColor = graph.addPass("post-process-display-color", [&] {
             beginDisplayPass();
             drawDisplay();
@@ -1057,6 +1093,11 @@ void AzureRenderApp::recordCommandBuffer(
     }
     const auto composite=graph.addPass("post-process-hud",[&]{
     beginDisplayPass();
+    if (replayHold) {
+        heldScreen_->record(commandRecorder, 0, {});
+        vkCmdEndRenderPass(commandBuffer);
+        return;
+    }
     if (movementInput) {
         screenMove_->record(commandRecorder, sceneContext.currentFrame, {seconds, screenMove->ratio,
             screenMove->speed, screenMove->unstable, width, height, screenMovePrecedingBand_ ? 1.F : 0.F});
@@ -1094,7 +1135,7 @@ void AzureRenderApp::recordCommandBuffer(
             0, sizeof(noise), noise.data());
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
     }
-    if ((hudEnabled_ || runOptions_.technicalSequence) &&
+    if (!captureHold && (hudEnabled_ || runOptions_.technicalSequence) &&
         hudVertexCounts_[currentFrame_] > 0) {
         vkCmdBindPipeline(
             commandBuffer,
@@ -1114,23 +1155,43 @@ void AzureRenderApp::recordCommandBuffer(
             0,
             0);
     }
-    if(gameUiRenderer_ && gameUi_){const auto before=gameUiRenderer_->drawCalls();gameUiRenderer_->record(commandRecorder);uiDrawCalls_+=gameUiRenderer_->drawCalls()-before;}
+    if(!captureHold && gameUiRenderer_ && gameUi_){const auto before=gameUiRenderer_->drawCalls();gameUiRenderer_->record(commandRecorder);uiDrawCalls_+=gameUiRenderer_->drawCalls()-before;}
     vkCmdEndRenderPass(commandBuffer);
     });
     const auto effectInput = movementInput ? movementInput : chromaticInput;
-    if (effectInput) {
+    if (replayHold) {
+        graph.use(composite, *heldColor, azurerender::RenderGraphUsage::Sampled, false);
+        graph.attachment(composite, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
+    } else if (effectInput) {
         graph.use(composite, *effectInput, azurerender::RenderGraphUsage::Sampled, false);
         graph.attachment(composite, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
     } else {
         displayInputs(composite);
-        graph.write(composite, output);
+        if (captureHold && editorUiEnabled_)
+            graph.attachment(composite, displayTarget, azurerender::RenderGraphUsage::ColorAttachment, displayLayout);
+        else graph.write(composite, output);
     }
     if (opaqueColor) graph.use(composite,*opaqueColor,azurerender::RenderGraphUsage::Sampled,false);
     if (glitchInput) graph.use(composite,glitchInput->resource,azurerender::RenderGraphUsage::Sampled,false);
+    if (captureHold) {
+        const auto copy = graph.addPass("hold-scene-color", [&] {
+            VkImageCopy region{};
+            region.srcSubresource = region.dstSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+            region.extent = {renderExtent_.width, renderExtent_.height, 1};
+            vkCmdCopyImage(commandBuffer, displayImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                heldScreen_->inputImage(0), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        });
+        graph.use(copy, displayTarget, azurerender::RenderGraphUsage::TransferSrc, false);
+        graph.use(copy, *heldColor, azurerender::RenderGraphUsage::TransferDst, true);
+        const auto ready = graph.addPass("held-scene-color-ready");
+        graph.use(ready, *heldColor, azurerender::RenderGraphUsage::Sampled, false);
+        screenFrameHold_.captured(holdView);
+        heldScreenReady_ = true;
+    }
     const auto editor = graph.addPass("editor-ui", [&] {
         applicationFrontend_->recordInterface(commandBuffer,imageIndex);
     });
-    if (effectInput && editorUiEnabled_)
+    if ((effectInput || heldColor) && editorUiEnabled_)
         graph.use(editor, displayTarget, azurerender::RenderGraphUsage::Sampled, false);
     graph.write(editor, output);
     const auto capture = graph.addPass("capture", [&] {
@@ -1148,13 +1209,13 @@ void AzureRenderApp::recordCommandBuffer(
     });
     if (screenshotBuffer != VK_NULL_HANDLE) {
         graph.use(capture, output, azurerender::RenderGraphUsage::TransferSrc, false);
-        if (usesWindowSurface()) {
-            const auto present = graph.addPass("present");
-            graph.use(present, output, azurerender::RenderGraphUsage::Present, false);
-            graph.dependsOn(present, capture);
-        }
     } else {
         graph.read(capture, output);
+    }
+    if (usesWindowSurface() && (screenshotBuffer != VK_NULL_HANDLE || captureHold)) {
+        const auto present = graph.addPass("present");
+        graph.use(present, output, azurerender::RenderGraphUsage::Present, false);
+        graph.dependsOn(present, capture);
     }
     if (!viewGraphPool_) viewGraphPool_ = std::make_unique<azurerender::TransientResourcePool>(gpuAllocator_);
     azurerender::ViewRecordingRequest request{};

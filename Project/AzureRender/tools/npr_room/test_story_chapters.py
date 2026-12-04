@@ -94,6 +94,19 @@ class StoryChaptersTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compile()
 
+    def test_camera_stop_is_an_optional_timed_frame_hold(self):
+        command = self.story["commands"][0]
+        command.update(Command="300", Arg2="1.4")
+        self.names[300] = "CameraStop_1"
+        for authored, expected in (("1.4", 1.4), ("0", 0), ("-1", -1)):
+            command["Arg2"] = authored
+            chapters, _ = self.compile()
+            self.assertEqual(chapters[0]["commands"][0]["holdSeconds"], expected)
+        for invalid in ("-2", "nan", "inf"):
+            command["Arg2"] = invalid
+            with self.assertRaises(ValueError):
+                self.compile()
+
     def test_text_can_have_an_empty_source_voice(self):
         self.story["localization"][-1]["Voice"] = ""
         chapters, assets = self.compile()

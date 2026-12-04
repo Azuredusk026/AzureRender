@@ -19,7 +19,8 @@ COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds",
                       "TalkLogOnlyPlayBGM", "ChangeLayout", "ReadNextForScript", "DeactivateNormalText", "PlayAmbientBGM",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
                       "DirectionMonochromeNoise", "DirectionChromaticAberration", "VoiceDefectRatio",
-                      "DirectionGameStartCamera", "BlackFadeOut", "StartEndCredits", "FinishEndCredits", "ChangeVolumeBGM"}
+                      "DirectionGameStartCamera", "BlackFadeOut", "StartEndCredits", "FinishEndCredits", "ChangeVolumeBGM",
+                      "CameraStop_1"}
 
 
 def translations(row):
@@ -103,6 +104,8 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                 compiled["seconds"] = timing(arguments[0], position)
             elif command == "BlackFadeOut":
                 compiled["seconds"] = timing(arguments[0], position)
+            elif command == "CameraStop_1":
+                compiled["holdSeconds"] = -1 if float(arguments[1]) == -1 else timing(arguments[1], position)
             elif command == "ChangeVolumeBGM":
                 target = float(arguments[1])
                 if not arguments[0] or not math.isfinite(target):

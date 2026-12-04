@@ -1,0 +1,106 @@
+{
+  "level": "L2",
+  "window": 262,
+  "baseline": "5b12435f7ca566fc07332d2ed09bbc41fd7ae02a",
+  "managedRun": "20261204-115323-ui262-frame-hold-f85a69",
+  "requiredRecoveryRun": "20261204-120402-ui262-shader-recovery-e8c2a4",
+  "dispatches": [
+    {
+      "id": 4357,
+      "seconds": 4.281,
+      "result": "expected failure before introducing the frame hold contract"
+    },
+    {
+      "id": 4358,
+      "seconds": 98.813,
+      "result": "build passed; unexpected reconfiguration rebuilt linked outputs"
+    },
+    {
+      "id": 4359,
+      "seconds": 27.578,
+      "result": "detached shader and isolated Player replay passed"
+    },
+    {
+      "id": 4360,
+      "seconds": 24.359,
+      "result": "held image, live UI suppression, resize and scene switch passed"
+    }
+  ],
+  "totalDispatchSeconds": 155.031,
+  "managedExclusiveBytes": 110235420,
+  "budget": {
+    "seconds": 480,
+    "replayExclusiveBytes": 201326592,
+    "extraDispositionBytes": 402653184
+  },
+  "cpuChecks": {
+    "registeredRenderGraph": 1,
+    "pythonRoomTests": 190,
+    "roomLuaSuite": "passed"
+  },
+  "player": {
+    "sha256": "459b31367ef83415bdefdd988c51c57b3013b3fe52a87787b5fcb9503508ff8e",
+    "vulkanValidation": true,
+    "scenes": [
+      "room",
+      "hold-second"
+    ],
+    "resizedOutput": [
+      1100,
+      700
+    ],
+    "equalHeldPairs": 3,
+    "scriptAdvancedFrames": [
+      51,
+      48,
+      49
+    ],
+    "liveOverlayHidden": true,
+    "liveAfterCancelAndSwitch": true,
+    "cleanExits": 1,
+    "reportSHA256": "014e43fc45a8c143fd1fc615d5b607d2da4dd75e5bc7c3447549c19df2ef5bdb"
+  },
+  "privateStatic": [
+    {
+      "chapter": "main_13",
+      "sourceRow": 409,
+      "seconds": 1.4,
+      "chapterCompiled": true
+    },
+    {
+      "chapter": "main_23",
+      "sourceRow": 688,
+      "seconds": 0.1,
+      "chapterCompiled": true
+    },
+    {
+      "chapter": "main_31",
+      "sourceRow": 908,
+      "seconds": 0,
+      "verifiedSourceParameter": true
+    }
+  ],
+  "buildImpact": {
+    "activeRoot": "build/ninja-msvc-release",
+    "command": "cmd.exe /d /c tools\\msvc_env.bat cmake --build build/ninja-msvc-release --target AzurePlayer AzureRenderRenderGraphTests --parallel 8",
+    "rewrittenSpirvFiles": 726,
+    "changedSpirvFiles": 34,
+    "changedSpirvWithPrivateRoomAliases": 32,
+    "protectedRunAliases": 0,
+    "originalSetSHA256": "3e1c975008de82b3f238c99b4a1416876e41968419bbd3aadf59ec040f90ebd1",
+    "recompiledSetSHA256": "fef09ca330bf3891ebcd72752ff5c4c686e4fe037df0fba5f5cbac988dbac62d",
+    "detachedSpirvFiles": 999,
+    "detachedSpirvBytes": 310065192,
+    "originalVersionsBackedUp": 34,
+    "originalShaderBytes": 14446832,
+    "detachedPlayerBytes": 7858688,
+    "shaderImpactSHA256": "97c7138e469d7cfda2af4838ff7f3e2f541fe89dab0ea6ca394f5909eb2267ae",
+    "shaderDetachSHA256": "fdbaa6e032153e82e3a3624a2039fd6e91c657f414a54f7f7b524ea118f32b71",
+    "requiredRecoveryInputSHA256": "dd54b9d1741f10b3d9ce008bd908d082a928c219585031de61c662b62f9bb1a0",
+    "playerLinkImpactSHA256": "dbc81953cc3de571cd7b7b46c739e599cb13b96abdaf3c9a305a77840e2ca486",
+    "activePlayerDetached": true,
+    "affectedHistoricalPlayerBeforeSHA256": "b55445477e1ae72367ef9953ec9ac4e103e25ce98a864d51af630fc1d901ea9b",
+    "affectedHistoricalPlayerRecovery": "exact old binary pending",
+    "sharedShaderRecovery": "requires authorization for protected aliases"
+  }
+}
