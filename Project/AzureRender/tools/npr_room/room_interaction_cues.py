@@ -45,6 +45,36 @@ def vector_curve(binding, axes):
                    for key in keys]) for axis in axes)
 
 
+def serialize_curve_keys(binding, axes):
+    def slopes(key, field):
+        values = [float(key[field][axis]) for axis in axes]
+        if any(math.isnan(value) for value in values):
+            raise ValueError("An authored curve contains a NaN tangent")
+        return [str(value) if math.isinf(value) else value for value in values]
+
+    vector_curve(binding, axes)
+    return [[key["time"], [key["value"][axis] for axis in axes],
+             slopes(key, "inSlope"), slopes(key, "outSlope")] for key in binding["curve"]["m_Curve"]]
+
+
+def authored_transform(path, mappings, loop):
+    document = UnityScene(path).read(7400000)
+    settings = document["m_AnimationClipSettings"]
+    if settings["m_StartTime"] != 0 or settings["m_StopTime"] <= 0 or loop != bool(settings["m_LoopTime"]):
+        raise ValueError(f"Unsupported authored interaction timing: {path}")
+    channels = {"translation": ("m_PositionCurves", "xyz"), "rotation": ("m_RotationCurves", "xyzw"),
+                "scale": ("m_ScaleCurves", "xyz")}
+    targets = {}
+    for mapping in mappings:
+        field = mapping["channel"]
+        source, axes = channels[field]
+        binding, = (row for row in document[source] if row["path"] == mapping["sourcePath"])
+        keys = serialize_curve_keys(binding, axes)
+        assert len(keys) == mapping["authoredKeys"], mapping
+        targets.setdefault(mapping["nativeNode"], {})[field] = keys
+    return {"authored": True, "seconds": settings["m_StopTime"], "loop": loop, "targets": targets}
+
+
 def sampled_transforms(path, targets):
     clip = UnityScene(path).read(7400000)
     settings = clip["m_AnimationClipSettings"]

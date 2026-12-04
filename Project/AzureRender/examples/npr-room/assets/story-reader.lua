@@ -177,6 +177,7 @@ function new_room_story(driver, progress)
 
     function story:update(dt, input)
         if not chapter then return end
+        if input == "skip" then finish(true); return end
         if input == "auto" then auto = not auto end
         if phase == "persist" and input == "next" then finish(true); return end
         if phase == "script" and input == "script" then seek(position + 1) end

@@ -57,6 +57,7 @@ local driver = {
     finish = function(_, chapter, replay) ended[#ended + 1] = {chapter, replay} end,
 }
 local story = new_room_story(driver, progress)
+assert(story:state() == "idle")
 assert(story:start(tutorial, 1, false))
 story:update(0, "next")
 assert(#effects == 0 and story:state() == "wait")
@@ -148,6 +149,33 @@ do
     assert(lines[#lines] == 5 and not complete)
     reader:update(.1, "next")
     assert(complete and reader:state() == "idle")
+end
+
+do
+    local writes, exits, blocked = 0, 0, true
+    local selected = {group = "skip-check", commands = {{command = "Text", hold = 2}}}
+    local progress = {canStart=function() return true end, complete=function()
+        writes = writes + 1
+        return not blocked
+    end}
+    local reader = new_room_story({
+        begin=function() end,
+        motion=function() end,
+        text=function() end,
+        finish=function(_, chapter, replay, completed)
+            assert(chapter == selected and completed)
+            exits = exits + 1
+        end,
+    }, progress)
+    assert(reader:start(selected, 1, false))
+    reader:update(0, "skip")
+    assert(reader:state() == "persist" and writes == 1 and exits == 0)
+    blocked = false
+    reader:update(0, "skip")
+    assert(reader:state() == "idle" and writes == 2 and exits == 1)
+    assert(reader:start(selected, 1, true))
+    reader:update(0, "skip")
+    assert(reader:state() == "idle" and writes == 2 and exits == 2)
 end
 
 do

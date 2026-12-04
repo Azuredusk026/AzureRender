@@ -10,6 +10,7 @@
     "assets:/room-timer-sound-labels.lua",
     "assets:/timer-sound-settings.lua",
     "assets:/timer-sound-menu.lua",
-    "assets:/room-toolbar.lua"
+    "assets:/room-toolbar.lua",
+    "assets:/room-timer-presets.lua"
   ]
 }

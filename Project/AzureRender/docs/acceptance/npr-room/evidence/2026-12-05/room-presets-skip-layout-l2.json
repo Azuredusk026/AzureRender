@@ -1,0 +1,588 @@
+{
+  "schemaVersion": 1,
+  "window": 346,
+  "baseline": "cf3259b64b6cffe9caf8f5fa171e3cd075047a06",
+  "run": "20261205-054526-ui346-room-cold-and-tools-15d2d5",
+  "reading": {
+    "sourceRun": "20261205-051905-room345-source-callback-ledger-02ab29",
+    "handoffSHA256": "fd4a928fcef13ebe0256949cf027d344d371649f902e2d38a121aea2200a2962",
+    "officialProfileSource": "20261205-044809-ui343-room-toolbar-7b2224",
+    "playerSHA256": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+    "roomSHA256": "95412bd4fcec7210cc28e81df27fc57680b0bbcb78be35aca3a56bb7a75199e3",
+    "sourceRoomSHA256": "4dd66bb801a2cec9bbcfe7513e8af5382823038bf3f2cfba4867380fcd11f885",
+    "observerSHA256": "03904b976df63828b1c9a7f411406429f8bcf6ac1f93d022f196954a9f5058a8"
+  },
+  "sha256": {
+    "room/assets/pomodoro.lua": "73024d65eaccb25c35e700505664ac7c0fe7c55bf4a6152e912e36417c3054a4",
+    "room/assets/timer.rml": "064c0389fd777d79b3f600bdde7164b1fca8060feec5158e8cf3f779e47f20aa",
+    "room/assets/room.azurelevel": "4dd66bb801a2cec9bbcfe7513e8af5382823038bf3f2cfba4867380fcd11f885",
+    "room/project.azureproject": "48de4f60b120f01ae91497349ab5dad3272383315e9a3a04177c62d99ea51ee1",
+    "runtime/bin/AzurePlayer.exe": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+    "runtime/share/AzureRender/runtime-build.json": "85862ca66cc3630b0c84cb9db924499f46c898ec08a2ba3db93f0bd119fdbe2f"
+  },
+  "productionLuaBytes": 960948,
+  "lua": {
+    "storyChapters": 33,
+    "storyRows": 1089,
+    "bytesSavedInStory": 129574,
+    "authoredKeys": 944,
+    "curves": 12,
+    "scriptBytes": 954653,
+    "exactStoryRuntimeComparison": true,
+    "candidateSHA256": "343e21746301f9d6c9adbb8ef161f44a2b0e56b45f26a3f0b043c1d084a5a3af",
+    "sourceMathProof": "AUTHORED_CURVE_NATIVE_LUA\t3039\t1.1368683772162e-13"
+  },
+  "cold": {
+    "extent": [
+      1920,
+      1080
+    ],
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "track": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+    "playback": [
+      1,
+      2
+    ],
+    "preservedSlots": [
+      "countup-session",
+      "notes",
+      "room-sky",
+      "room-unlocks",
+      "room-window-selection",
+      "timer-mode",
+      "todo",
+      "work-calendar"
+    ],
+    "cleanExit": true,
+    "trackObservation": [
+      1,
+      "assets:/music/428d0ecc-81d7-1c75-09bf-0970e0608b5f.ogg",
+      0.31
+    ]
+  },
+  "chapterDeltas": {
+    "native-baseline": [
+      {
+        "pace": "fixed",
+        "chapter": "main_23",
+        "sourceRows": [
+          669
+        ],
+        "decodedVoice": [
+          "77ab56fb-219a-4704-cb79-b8a2844351c4.ogg"
+        ],
+        "clipSpans": {
+          "0": {
+            "firstFrame": 590,
+            "lastFrame": 676,
+            "time": [
+              4.083333333333336,
+              11.25000000000001
+            ]
+          }
+        },
+        "sampleCount": 21,
+        "cleanExit": true
+      },
+      {
+        "pace": "fixed",
+        "chapter": "main_32",
+        "sourceRows": [
+          985,
+          986,
+          987,
+          988
+        ],
+        "decodedVoice": [
+          "5d36c5d4-fae7-44e4-0a62-5e40f0ab7dbe.ogg"
+        ],
+        "clipSpans": {
+          "0": {
+            "firstFrame": 625,
+            "lastFrame": 728,
+            "time": [
+              5.7499999999999964,
+              14.333333333333366
+            ]
+          }
+        },
+        "sampleCount": 28,
+        "cleanExit": true
+      },
+      {
+        "pace": "normal",
+        "chapter": "main_23",
+        "sourceRows": [
+          669
+        ],
+        "decodedVoice": [
+          "77ab56fb-219a-4704-cb79-b8a2844351c4.ogg"
+        ],
+        "clipSpans": {
+          "243": {
+            "firstFrame": 585,
+            "lastFrame": 686,
+            "time": [
+              0.18333333333333332,
+              1.933333333333332
+            ]
+          }
+        },
+        "sampleCount": 21,
+        "cleanExit": true
+      },
+      {
+        "pace": "normal",
+        "chapter": "main_32",
+        "sourceRows": [
+          985,
+          986,
+          987,
+          988
+        ],
+        "decodedVoice": [
+          "5d36c5d4-fae7-44e4-0a62-5e40f0ab7dbe.ogg"
+        ],
+        "clipSpans": {
+          "255": {
+            "firstFrame": 611,
+            "lastFrame": 869,
+            "time": [
+              0.13333333333333333,
+              4.799999999999989
+            ]
+          }
+        },
+        "sampleCount": 55,
+        "cleanExit": true
+      }
+    ],
+    "native-repair": [
+      {
+        "pace": "fixed",
+        "chapter": "main_23",
+        "sourceRows": [
+          669
+        ],
+        "decodedVoice": [
+          "77ab56fb-219a-4704-cb79-b8a2844351c4.ogg"
+        ],
+        "clipSpans": {
+          "243": {
+            "firstFrame": 558,
+            "lastFrame": 657,
+            "time": [
+              0.6666666666666666,
+              8.91666666666666
+            ]
+          }
+        },
+        "sampleCount": 22,
+        "cleanExit": true
+      },
+      {
+        "pace": "fixed",
+        "chapter": "main_32",
+        "sourceRows": [
+          985,
+          986,
+          987,
+          988
+        ],
+        "decodedVoice": [
+          "5d36c5d4-fae7-44e4-0a62-5e40f0ab7dbe.ogg"
+        ],
+        "clipSpans": {
+          "255": {
+            "firstFrame": 599,
+            "lastFrame": 711,
+            "time": [
+              0.5833333333333333,
+              9.916666666666668
+            ]
+          }
+        },
+        "sampleCount": 28,
+        "cleanExit": true
+      }
+    ]
+  },
+  "layouts": [
+    {
+      "extent": [
+        1280,
+        720
+      ],
+      "locale": 1,
+      "preset": 1,
+      "settings": [
+        1,
+        3,
+        1,
+        2
+      ],
+      "presets": [
+        1,
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "coldPresets": [
+        1,
+        [
+          [
+            2,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "chapterReplaySkip": true,
+      "workSeconds": 4.133333333331393,
+      "unchangedUnlocks": true,
+      "screenshots": [
+        "93d9a5e32cd50a7178d26b6d3dd38e782ca8954675dd30aaadefe82feb0cc891",
+        "5b056eebadaac27aa9fcb91b48f801082759bd6cc135c1895e6883efc9e0001a",
+        "2e607ac72dd77d60c703e26465d7e259a407845faab0b6a8c961b8634ace33b8"
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "cleanExit": true
+    },
+    {
+      "extent": [
+        1280,
+        800
+      ],
+      "locale": 4,
+      "preset": 2,
+      "settings": [
+        1,
+        4,
+        1,
+        2
+      ],
+      "presets": [
+        1,
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            4,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "coldPresets": [
+        1,
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "chapterReplaySkip": true,
+      "workSeconds": 4.383333333331393,
+      "unchangedUnlocks": true,
+      "screenshots": [
+        "dafa8a3c28bc7f74c9432071fb5aa49d496c151a1039951e48b66aea7a99cb44",
+        "a783e4dddf121aabacce32c645d738a0f3aeb4dedb0ee6cee8e1152a25da83e7",
+        "6b8c30326df2b09b5edc21355d9764c970f55cae9bfdff4f5afd25511d33a534"
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "cleanExit": true
+    },
+    {
+      "extent": [
+        1920,
+        1080
+      ],
+      "locale": 3,
+      "preset": 3,
+      "settings": [
+        1,
+        5,
+        1,
+        2
+      ],
+      "presets": [
+        1,
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            4,
+            1,
+            2
+          ],
+          [
+            5,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "coldPresets": [
+        1,
+        [
+          [
+            3,
+            1,
+            2
+          ],
+          [
+            4,
+            1,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ],
+          [
+            25,
+            5,
+            2
+          ]
+        ]
+      ],
+      "chapterReplaySkip": true,
+      "workSeconds": 4.199999999982538,
+      "unchangedUnlocks": true,
+      "screenshots": [
+        "ac18a874ba4fdd523383ad7e80e733fe40edfa7cdcd27ae1d2ad6d9c580b2caf",
+        "97786c86f7fff364a9a02e01e6fd829a49985085e69f154e882e80ae2592cbfe",
+        "6b1d745931a84135cfa3f376275b70174394ff14406367132aa38d68e925ef6d"
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "cleanExit": true
+    }
+  ],
+  "sourceClipFixture": {
+    "clips": [
+      "desk-FromBookToPc",
+      "desk-FromBookToReport",
+      "desk-FromPcToBook",
+      "desk-FromPcToReport",
+      "desk-FromReportToBook",
+      "desk-FromReportToPc",
+      "desk-PutWorkBook",
+      "desk-TakeWorkBook",
+      "pen-EndSpinning",
+      "pen-LoopSpinning",
+      "pen-PickupDroppedPen",
+      "pen-StartSpinning"
+    ],
+    "renderedFrames": 1932,
+    "transport": {
+      "already-playing": 1,
+      "audio-start-queued": 8,
+      "chair": 1,
+      "desktop-camera-unchanged": 1,
+      "interaction-transform": 13,
+      "interaction-visibility": 1
+    }
+  },
+  "visualReference": {
+    "source": "Evidence/UiResolutionManual/1280x720.png",
+    "sha256": "348c30fca25dcc22c794734496ec9f81e4626ad4efec69b9595b985bfb0df65a",
+    "covered": "Tools on right, countup/pomodoro controls, actual opened panel and localized captions",
+    "pending": "Same weather, costume, locale and timer display for matched source frames"
+  },
+  "dispatchSeconds": 800.9539999999688,
+  "dispatches": [
+    {
+      "id": 4884,
+      "task": "ui346-independent-earned-music",
+      "state": "succeeded",
+      "run_seconds": 73.43700000000536,
+      "exit_code": 0
+    },
+    {
+      "id": 4885,
+      "task": "ui346-source-entry-baseline",
+      "state": "succeeded",
+      "run_seconds": 207.89099999997416,
+      "exit_code": 0
+    },
+    {
+      "id": 4886,
+      "task": "ui346-source-entry-fixed",
+      "state": "succeeded",
+      "run_seconds": 101.23499999998603,
+      "exit_code": 0
+    },
+    {
+      "id": 4887,
+      "task": "ui346-three-layout-room-controls",
+      "state": "failed",
+      "run_seconds": 46.530999999988126,
+      "exit_code": 1
+    },
+    {
+      "id": 4888,
+      "task": "ui346-localized-room-controls",
+      "state": "failed",
+      "run_seconds": 57.437999999994645,
+      "exit_code": 1
+    },
+    {
+      "id": 4889,
+      "task": "ui346-presets-tools-and-skip",
+      "state": "failed",
+      "run_seconds": 59.375,
+      "exit_code": 1
+    },
+    {
+      "id": 4890,
+      "task": "ui346-room-controls-hit-routing",
+      "state": "succeeded",
+      "run_seconds": 182.85900000002584,
+      "exit_code": 0
+    },
+    {
+      "id": 4891,
+      "task": "ui346-authored-transforms-native",
+      "state": "succeeded",
+      "run_seconds": 72.18799999999464,
+      "exit_code": 0
+    }
+  ],
+  "artifact": {
+    "independentBytes": 274538164,
+    "independentFiles": 2973,
+    "immutableLinkedBytes": 726605308,
+    "immutableLinkedFiles": 1243,
+    "manifestSHA256": "48b2d384a594865549a4de3d9fcda640e8ea85c0a16109f62f12e71486975d64",
+    "evidenceSHA256": "f56de954610fa7b70af36c81ada56d2b14927d2f595f88d804fc382d2dd6355b"
+  },
+  "pythonRegressionCount": 237,
+  "luaRegression": true
+}

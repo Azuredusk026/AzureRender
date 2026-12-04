@@ -116,7 +116,7 @@ def room_tools(player, project, resources, profile, output, extent):
             "workSeconds": ledger_delta(initial["work-calendar"], completed), "cleanExit": True}
 
 
-def cold(player, project, resources, profile, output):
+def cold(player, project, resources, profile, output, *, observation=None):
     observed, existing = {}, snapshot(profile)
 
     def ready(window, call):
@@ -135,9 +135,12 @@ def cold(player, project, resources, profile, output):
         wait_for(lambda: ENDING_TRACK in opened_tracks(output))
         after = json.loads(call("query", name="game.state"))["audioStarts"]
         assert after == before + 1 and Path(ENDING_CUE).stem not in opened_tracks(output)
+        if observation is not None:
+            observed["trackObservation"] = observation(call)
     assert snapshot(profile) == existing
     return {"extent": [1920, 1080], "scenes": observed["scenes"], "track": ENDING_TRACK,
-            "playback": [before, after], "preservedSlots": sorted(existing), "cleanExit": True}
+            "playback": [before, after], "preservedSlots": sorted(existing), "cleanExit": True,
+            **({"trackObservation": observed["trackObservation"]} if observation is not None else {})}
 
 
 def verify(directory, heights, attempt, generic, cold_boot):

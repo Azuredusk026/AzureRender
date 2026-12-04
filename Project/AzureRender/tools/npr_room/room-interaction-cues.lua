@@ -27,8 +27,59 @@ local function new_room_interaction_cues(host, catalog, achievements)
         return origin + step * decoded
     end
 
+    local function authoredValue(keys, clock)
+        if clock <= keys[1][1] then return keys[1][2] end
+        if clock >= keys[#keys][1] then return keys[#keys][2] end
+        local left, right = 1, #keys
+        while right - left > 1 do
+            local middle = (left + right) // 2
+            if keys[middle][1] <= clock then left = middle else right = middle end
+        end
+        local a, b = keys[left], keys[right]
+        if clock == a[1] then return a[2] end
+        local span = b[1] - a[1]
+        local phase = (clock - a[1]) / span
+        local p2, p3 = phase * phase, phase * phase * phase
+        local value = {}
+        for axis, start in ipairs(a[2]) do
+            local incoming, outgoing = b[3][axis], a[4][axis]
+            value[axis] = start
+            if type(incoming) == "number" and type(outgoing) == "number" then
+                value[axis] = (2 * p3 - 3 * p2 + 1) * start + (p3 - 2 * p2 + phase) * outgoing * span
+                    + (3 * p2 - 2 * p3) * b[2][axis] + (p3 - p2) * incoming * span
+            end
+        end
+        return value
+    end
+
+    local function authoredRotation(value)
+        local x, y, z, w = -value[1], -value[2], value[3], value[4]
+        local n = math.sqrt(x*x + y*y + z*z + w*w)
+        assert(n > 0, "Invalid authored interaction rotation")
+        x, y, z, w = x/n, y/n, z/n, w/n
+        return {math.deg(math.atan(2 * (w*x - y*z), 1 - 2 * (x*x + y*y))),
+                math.deg(math.asin(math.max(-1, math.min(1, 2 * (x*z + w*y))))),
+                math.deg(math.atan(2 * (w*z - x*y), 1 - 2 * (y*y + z*z)))}
+    end
+
+    local function sampleAuthored(clip, clock)
+        for id, channels in pairs(clip.targets) do
+            local target = object(id)
+            for field, keys in pairs(channels) do
+                local value = authoredValue(keys, clock)
+                if field == "rotation" then
+                    value = authoredRotation(value)
+                elseif field == "translation" then
+                    value = {value[1], value[2], -value[3]}
+                end
+                target:set("azure.transform", field, value)
+            end
+        end
+    end
+
     local function sample(playing)
         local clip, clock = playing.clip, playing.clock
+        if clip.authored then return sampleAuthored(clip, clock) end
         local index = math.min(math.floor(clock * 60) + 1, clip.count - 1)
         local from = (index - 1) / 60
         local to = index == clip.count - 1 and clip.seconds or index / 60

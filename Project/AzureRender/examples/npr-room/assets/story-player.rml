@@ -10,6 +10,7 @@
 .opening-story-used { color: #b3bbc3; padding-right: 7dp; }
 #opening-story-next { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 0; border-width: 0; background-color: transparent; z-index: 1; }
 #opening-story-auto, #opening-story-options { z-index: 2; }
+#opening-story-skip { position: absolute; right: 25%; bottom: 54dp; z-index: 13; }
 #opening-story-auto { position: absolute; left: 25%; bottom: 54dp; }
 #opening-story-auto-active { padding-right: 7dp; }
 #opening-story-heroine { position: absolute; left: 46%; top: 31%; height: 38%; width: 14%; color: white; background-color: transparent; }
@@ -30,4 +31,5 @@
 </div>
 <button id="opening-story-auto" class="opening-story-button" data-action="opening-story-auto" style="display: none;"><span id="opening-story-auto-active">✓</span><span id="opening-story-auto-label"></span></button>
 <button id="opening-story-next" aria-label="Continue" data-action="opening-story-next" style="display: none;"></button>
+<button id="opening-story-skip" class="opening-story-button" data-action="opening-story-skip" style="display: none;">Skip</button>
 <button id="opening-story-heroine" data-action="opening-story-heroine" aria-label="Satone" style="display: none;"></button>

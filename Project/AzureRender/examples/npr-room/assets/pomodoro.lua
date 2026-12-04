@@ -33,6 +33,7 @@ local roomOpening, timerVoiceActive
 local roomAchievements, timerAchievementSaved, timerAchievementRetry
 local timerSounds, timerSoundMenu
 local roomToolbar
+local roomPresets
 
 local function durationText(value)
     local seconds = math.floor(value + 1e-7)
@@ -253,6 +254,15 @@ local function adjustSettings()
     end
 end
 
+local function startPomodoro()
+    phase = "work"
+    if workChoice then workChoice:resetWindow() end
+    round = 1
+    setHeroineState("report")
+    playCue("timer-start")
+    announceTimer("work", true)
+end
+
 function init()
     settings = loadSettings()
     roomToolbar = new_room_toolbar and new_room_toolbar(self)
@@ -265,6 +275,17 @@ function init()
         roomLanguage = new_room_language(room_language_config)
         translate = function(value) return roomLanguage:text(value) end
     end
+    if new_room_timer_presets then
+        roomPresets = new_room_timer_presets(self, translate or function(labels) return labels[2] end,
+            function(value)
+                if not tryWriteTimerRecord(slot, {1, value[1], value[2], value[3]}) then return false end
+                settings = value
+                remaining = settings[1] * 60
+                startPomodoro()
+                return true
+            end)
+    end
+    if roomToolbar then roomToolbar:localize(translate) end
     if timer_sound_labels and new_timer_sound_settings and new_timer_sound_menu then
         timerSounds = new_timer_sound_settings(self)
         timerSoundMenu = new_timer_sound_menu(self, timerSounds, function(value)
@@ -315,6 +336,7 @@ function update(dt)
         if countupSaveRetry <= 0 then publishCountup() end
     end
     local languageChanged = roomLanguage and roomLanguage:update()
+    if roomToolbar and languageChanged then roomToolbar:localize(function(value) return roomLanguage:text(value) end) end
     if selfTalk then selfTalk:menu(languageChanged) end
     if birthday then birthday:update(languageChanged) end
     if workCalendar then workCalendar:recover() end
@@ -325,10 +347,15 @@ function update(dt)
     if roomOpening and not birthdaySpeaking and not smallSpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
                                          languageChanged) then
         if roomToolbar then roomToolbar:update(true) end
+        if roomPresets then roomPresets(false, settings, languageChanged) end
         if selfTalk then selfTalk:interrupted() end
         return
     end
     if roomToolbar then roomToolbar:update(not not (birthdaySpeaking or smallSpeaking or choiceSpeaking)) end
+    if roomPresets and roomPresets(phase == "idle" and not countupMode, settings, languageChanged) then
+        updateDisplay()
+        return
+    end
     local voicedWork = 0
     if (workCalendar or workChoice or timerVoice) and phase ~= "idle" then
         local working = phase == "work" and not paused and not self:pressed("timer-toggle")
@@ -353,12 +380,7 @@ function update(dt)
         finish(true)
     elseif self:pressed("timer-toggle") then
         if phase == "idle" then
-            phase = "work"
-            if workChoice then workChoice:resetWindow() end
-            round = 1
-            setHeroineState("report")
-            playCue("timer-start")
-            announceTimer("work", true)
+            startPomodoro()
         else
             paused = not paused
             playCue(paused and "timer-pause" or "timer-start")

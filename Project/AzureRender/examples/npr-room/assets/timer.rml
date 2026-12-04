@@ -120,6 +120,21 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 #room-exit-panel { position: absolute; right: 16dp; bottom: 50dp; padding: 14dp; background-color: #19232c; }
 #room-exit-title { display: block; margin-bottom: 8dp; }
 /* End room toolbar */
+/* Room tools and presets */
+#notes-toggle, #todo-toggle { left: auto; top: auto; right: 16dp; min-width: 72dp; }
+#notes-toggle { bottom: 89dp; }
+#todo-toggle { bottom: 54dp; }
+#room-toolbar { bottom: 126dp; }
+#todo-panel { right: 140dp; }
+.room-tool-hint { display: none; position: absolute; right: 100%; top: 0; white-space: nowrap; padding: 6dp; background-color: #19232c; }
+#notes-toggle:hover .room-tool-hint, #todo-toggle:hover .room-tool-hint,
+#notes-toggle:focus .room-tool-hint, #todo-toggle:focus .room-tool-hint { display: block; }
+#timer-presets-panel { position: absolute; top: 100%; right: 0; padding: 9dp; background-color: #19232c; z-index: 3; }
+#timer-presets-toggle, #timer-presets-panel button { padding: 4dp 7dp; margin: 2dp; color: white; background-color: #34434f; }
+#timer-presets-panel button:hover, #timer-presets-toggle:hover { background-color: #506472; }
+.timer-preset-row { white-space: nowrap; }
+.timer-preset-row span { display: inline-block; width: 94dp; }
+/* End room tools and presets */
 </style>
 </head>
 <body>
@@ -132,6 +147,15 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <button id="timer-mode-button" data-action="timer-mode">Mode · M</button>
 <button id="timer-toggle-button" data-action="timer-toggle">Start/Pause · T</button>
 <button id="timer-end-button" data-action="timer-reset">End · R</button>
+<button id="timer-presets-toggle" data-action="timer-presets-toggle" style="display: none;">Presets</button>
+<div id="timer-presets-panel" style="display: none;">
+<div class="timer-preset-row"><span id="timer-preset-label-1"></span><button id="timer-preset-save-1" data-action="timer-preset-save-1">Save</button><button id="timer-preset-run-1" data-action="timer-preset-run-1">Start</button></div>
+<div class="timer-preset-row"><span id="timer-preset-label-2"></span><button id="timer-preset-save-2" data-action="timer-preset-save-2">Save</button><button id="timer-preset-run-2" data-action="timer-preset-run-2">Start</button></div>
+<div class="timer-preset-row"><span id="timer-preset-label-3"></span><button id="timer-preset-save-3" data-action="timer-preset-save-3">Save</button><button id="timer-preset-run-3" data-action="timer-preset-run-3">Start</button></div>
+<div class="timer-preset-row"><span id="timer-preset-label-4"></span><button id="timer-preset-save-4" data-action="timer-preset-save-4">Save</button><button id="timer-preset-run-4" data-action="timer-preset-run-4">Start</button></div>
+<div class="timer-preset-row"><span id="timer-preset-label-5"></span><button id="timer-preset-save-5" data-action="timer-preset-save-5">Save</button><button id="timer-preset-run-5" data-action="timer-preset-run-5">Start</button></div>
+<button id="timer-presets-close" data-action="timer-presets-close">Close</button>
+</div>
 <button id="timer-stats" data-action="timer-stats" style="display: none;">Statistics</button>
 </div>
 <!-- unified-timer-sounds-start -->
@@ -289,7 +313,7 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <!-- work-calendar-end -->
 </div>
 </div>
-<button id="notes-toggle" data-action="notes-toggle" style="display: none;">Notes</button>
+<button id="notes-toggle" data-action="notes-toggle" style="display: none;"><span id="room-note-tool-label">Notes</span><span class="room-tool-hint" id="room-note-tool-hint">Open notebook</span></button>
 <div id="notes-panel" style="display: none;">
 <span id="note-page"></span>
 <button id="note-prev" data-action="notes-prev">Previous</button>
@@ -305,7 +329,7 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 </div>
 <span id="note-status"></span>
 </div>
-<button id="todo-toggle" data-action="todo-toggle" style="display: none;">Tasks</button>
+<button id="todo-toggle" data-action="todo-toggle" style="display: none;"><span id="room-todo-tool-label">Tasks</span><span class="room-tool-hint" id="room-todo-tool-hint">Open task list</span></button>
 <div id="todo-panel" style="display: none;">
 <span class="todo-caption">List <span id="todo-list-position"></span></span>
 <input id="todo-list-title" placeholder="List title" />

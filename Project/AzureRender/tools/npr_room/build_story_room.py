@@ -19,6 +19,7 @@ from tools.npr_room.room_ui_sprites import stage_images, tile_panel
 from tools.npr_room.room_geometry import copy_room_asset
 from tools.npr_room.room_language import FIELDS, calendar_config, calendar_strings
 from tools.npr_room.story_chapters import lua_value, main_chapters, translations
+from tools.npr_room.story_lua_layout import encode_story_chapters
 
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
@@ -29,6 +30,7 @@ DIALOGUE_IMAGES = (
     ("7aebf365434972246bfc5d6dc7ecb267", "story-choice-hover.png"),
 )
 PREFIX = "opening-story-"
+SKIP_LABELS = dict(zip(FIELDS, ("スキップ", "Skip", "跳过", "略過", "Pular", "건너뛰기", "Пропустить"), strict=True))
 SOURCES = (
     ("opening-story-voice", "azure.audio-source", {"volume": .5}),
     ("opening-story-music", "azure.audio-source", {"volume": 0, "loop": True}),
@@ -82,6 +84,7 @@ def configuration(room, chapters, inventory):
     config = {}
     if ambient:
         config["opening_ambient"] = ambient
+    labels["skip"] = SKIP_LABELS
     config.update(room_story_chapters=story["chapters"], opening_tracks=tracks, opening_tags=list(FIELDS),
                   opening_labels=labels)
     last_episode = max(int(group["EpisodeNumber"]) for group in catalog["groups"] if int(group["Scenario"]) == 1)
@@ -90,7 +93,7 @@ def configuration(room, chapters, inventory):
 
 
 def actions(count):
-    controls = ["start", "log", "next", "auto", "heroine", *(f"option-{i}" for i in range(1, 5)),
+    controls = ["start", "log", "next", "auto", "heroine", "skip", *(f"option-{i}" for i in range(1, 5)),
                 *(f"replay-{i}" for i in range(1, count + 1))]
     if count > 6:
         controls.extend(("log-previous", "log-next"))
@@ -308,7 +311,8 @@ def stage(room, output, chapters, inventory, credits=None, sound_source=None, no
     if content != story_markup:
         config.setdefault("opening_end_credits", {})
     content = scene_cue_markup(content, config["room_story_chapters"])
-    lua = "\n".join(f"local {name} = {lua_value(value)}" for name, value in config.items()).encode()
+    lua = "\n".join(encode_story_chapters(value) if name == "room_story_chapters" else f"local {name} = {lua_value(value)}"
+                    for name, value in config.items()).encode()
     factory = b'''
 local function new_room_opening(roomLanguage, level)
     if work_reward_config then

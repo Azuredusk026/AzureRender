@@ -120,6 +120,7 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
         local state = story:state()
         if state == lastState then return end
         lastState = state
+        if labels.skip then visible("skip", state ~= "idle") end
         visible("auto", state ~= "idle" and state ~= "script")
         visible("next", state == "text" or state == "persist")
         visible("heroine", state == "script")
@@ -128,6 +129,7 @@ function new_story_player(host, chapters, dialogue, currentLanguage, currentLeve
 
     local function storyInput()
         local state = story:state()
+        if labels.skip and host:pressed(prefix .. "skip") then return "skip" end
         if state == "script" then
             if host:pressed(prefix .. "heroine") then return "script" end
         elseif options then

@@ -1,9 +1,18 @@
 import unittest
 
-from tools.npr_room.room_interaction_cues import compact_motion, event_partition
+from tools.npr_room.room_interaction_cues import compact_motion, event_partition, serialize_curve_keys
 
 
 class RoomInteractionCueTests(unittest.TestCase):
+    def test_authored_keys_keep_times_values_and_both_tangents(self):
+        keys = [{"time": 0., "value": {"x": -0.0},
+                 "inSlope": {"x": .125}, "outSlope": {"x": -.25}, "weightedMode": 0},
+                {"time": .0833333358, "value": {"x": 1.25},
+                 "inSlope": {"x": 2.}, "outSlope": {"x": 3.}, "weightedMode": 0}]
+        result = serialize_curve_keys({"curve": {"m_Curve": keys}}, "x")
+        self.assertEqual(repr(result[0]), "[0.0, [-0.0], [0.125], [-0.25]]")
+        self.assertEqual(result[1], [.0833333358, [1.25], [2.0], [3.0]])
+
     def test_compact_motion_preserves_held_keys_and_fast_rotation(self):
         translation = [[1, 2, 0], [1, 2, 0], [1.7, 2, 1.6], [1.9, 2, 3.5], [1.9, 2, 3.5]]
         rotation = [[0, 0, 0], [0, 0, 0], [180.3, 28.2, 0], [359.9, 45.1, 0], [359.9, 45.1, 0]]
