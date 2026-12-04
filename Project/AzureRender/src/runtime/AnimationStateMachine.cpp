@@ -7,6 +7,7 @@ namespace azurerender {
 namespace {
 struct StateMachineClipLayer : AnimationClipLayer {
     std::set<std::string> restartOn;
+    std::string timeParameter;
 };
 
 // The machine creates every layer definition. Render frames expose only its sampling data.
@@ -41,6 +42,12 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             layer->weight = row.value("weight", 1.F);
             layer->rate = row.value("rate", 1.0);
             layer->loop = row.value("loop", true);
+            if (row.contains("timeParameter")) {
+                layer->timeParameter = row.at("timeParameter").get<std::string>();
+                if (layer->timeParameter.empty() || layer->timeParameter.size() > 64 || layer->loop ||
+                    row.contains("restartOn"))
+                    throw std::invalid_argument("A keyed clip layer needs a nonlooping, independently held time");
+            }
             const auto blendMode = row.value("blendMode", std::string("override"));
             if (blendMode == "additive") layer->blendMode = AnimationClipLayerBlend::Additive;
             else if (blendMode != "override") throw std::invalid_argument("Unknown animation clip layer blend mode");
@@ -215,6 +222,27 @@ void AnimationStateMachine::select(const std::string& state, double blendSeconds
     freshSignal_ = false;
     selectState(state, blendSeconds);
 }
+void validateAnimationClipLayerTimes(const nlohmann::json& layerTimes) {
+    if (!layerTimes.is_object() || layerTimes.size() > 4)
+        throw std::invalid_argument("Expected up to four named clip layer times");
+    for (const auto& [name, time] : layerTimes.items()) {
+        if (!time.is_number() || !std::isfinite(time.get<double>()) ||
+            time.get<double>() < 0 || time.get<double>() > 600)
+            throw std::invalid_argument("Invalid clip layer time: " + name);
+    }
+}
+
+std::vector<AnimationClipLayerFrame> AnimationStateMachine::presentationClipLayers(
+        const nlohmann::json* layerTimes) const {
+    if (layerTimes) validateAnimationClipLayerTimes(*layerTimes);
+    auto result = clipLayers_;
+    for (auto& frame : result) {
+        const auto& name = static_cast<const StateMachineClipLayer&>(*frame.layer).timeParameter;
+        if (!name.empty()) frame.time = layerTimes ? layerTimes->value(name, 0.0) : 0.0;
+    }
+    return result;
+}
+
 void AnimationStateMachine::selectState(const std::string& state, double blendSeconds) {
     if (state_ == state) { pending_.clear(); return; }
     if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }

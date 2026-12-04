@@ -3598,6 +3598,7 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
     for (const auto& frame : frames) {
         if (!active(frame)) continue;
         const auto& layer = *frame.layer;
+        const auto& clip = asset.animations.at(layer.clip);
         const auto source = sampleLocalAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
         std::optional<AssetPose> reference;
         if (layer.blendMode == AnimationClipLayerBlend::Additive)
@@ -3617,6 +3618,15 @@ void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
                 node.rotation = normalizeQuaternion(quaternionProduct(node.rotation, slerp(identity, delta, layer.weight)));
             } else {
                 node.rotation = slerp(node.rotation, sample.rotation, layer.weight);
+            }
+            auto& weights = pose.morphWeights.at(index);
+            if (!weights.empty() && std::any_of(clip.channels.begin(), clip.channels.end(), [index](const auto& channel) {
+                    return channel.nodeIndex == index && channel.path == AssetAnimationPath::Weights;
+                })) {
+                const auto& next = source.morphWeights.at(index);
+                const auto& baseline = reference ? reference->morphWeights.at(index) : weights;
+                for (std::size_t target = 0; target < weights.size(); ++target)
+                    weights[target] += (next.at(target) - baseline.at(target)) * layer.weight;
             }
         }
     }

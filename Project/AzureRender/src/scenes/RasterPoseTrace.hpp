@@ -38,6 +38,13 @@ public:
                 {"previousClip",animation->previousClip},{"previousSeconds",animation->previousTime},
                 {"blend",animation->blend},{"expressionActive",static_cast<bool>(animation->expression)},
                 {"expressionWeight",animation->expressionWeight}};
+            if (!animation->clipLayers.empty()) {
+                auto& layers = row["animation"]["clipLayers"] = nlohmann::json::array();
+                for (const auto& frame : animation->clipLayers) {
+                    const auto& layer = *frame.layer;
+                    layers.push_back({{"id",layer.id},{"clip",layer.clip},{"seconds",frame.time},{"weight",layer.weight}});
+                }
+            }
         }
         for (const auto index : request.joints) {
             if (index >= asset.nodes.size() || index >= pose.nodeWorldMatrices.size()) {

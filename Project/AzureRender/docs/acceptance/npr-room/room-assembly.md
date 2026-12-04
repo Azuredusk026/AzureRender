@@ -192,3 +192,9 @@ python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --b
 ## 源回调装配
 
 椅子按源控制器状态、触发条件和退出时间执行。直接音效使用原声音主表的片段与音量，停止事件使用同一发声实例。手持杯笔按原始骨骼和局部变换挂载。回放分别记录派发、道具显示、椅子轨迹和音频进度。[回调批量验收](evidence/2026-12-05/room-source-callback-batch-l2.json)
+
+## 原始覆盖层
+
+版本五动画图通过 `clipLayers` 登记片段、权重、骨骼路径与加法参考时刻。带 `timeParameter` 的非循环层从 `azure.animator` 的 `expression.clipLayerTimes` 读取同名秒数，缺省时停在首帧。加法层把骨骼变换与原片段形变轨道的参考差值应用到基础姿态。
+
+Room 的 `LookPlayer` 由源 `LookScale` 控制采样位置，保持权重 1。`plankshake` 以权重 0.5 独立循环。逐态回放核对身体片段、逻辑条件、表情与口型，并检查绘制时钟和覆盖层姿态。[源状态回放收据](evidence/2026-12-05/room-source-state-replay-l2.json)

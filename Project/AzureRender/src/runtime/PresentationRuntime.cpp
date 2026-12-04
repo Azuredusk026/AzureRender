@@ -426,7 +426,15 @@ void PresentationRuntime::update(double delta){
             frames_.push_back({animation.node,animation.machine.clip(),animation.machine.time(),animation.machine.loop(),
                 animation.machine.previousClip(),animation.machine.previousTime(),animation.machine.blend(),animation.machine.previousLoop(),{value.morph0,value.morph1}});
             auto& frame=frames_.back();frame.morphOverrides=morphOverridesFromJson(value.morphOverrides);
-            frame.clipLayers = animation.machine.clipLayers();
+            std::optional<nlohmann::json> expression;
+            const nlohmann::json* layerTimes = nullptr;
+            if (!value.expression.empty()) {
+                expression.emplace(nlohmann::json::parse(value.expression));
+                if (const auto found = expression->find("clipLayerTimes"); found != expression->end())
+                    layerTimes = &*found;
+            }
+            if (!animation.machine.clipLayers().empty())
+                frame.clipLayers = animation.machine.presentationClipLayers(layerTimes);
             if(value.locomotion&&animation.machine.locomotionProfile()){
                 frame.samples=evaluateLocomotion(*animation.machine.locomotionProfile(),value.locomotionSpeed,
                     delta,animation.locomotion).samples;
@@ -434,7 +442,8 @@ void PresentationRuntime::update(double delta){
                     [](const auto& a,const auto& b){return a.weight<b.weight;});
                 frame.clip=dominant->clip;frame.time=dominant->time;frame.loop=true;frame.blend=1;
             }else animation.locomotion={};
-            if(!value.expression.empty())frame.expression=std::make_shared<ExpressionPose>(expressionPoseFromJson(nlohmann::json::parse(value.expression)));
+            if (expression && (!layerTimes || expression->size() != 1))
+                frame.expression = std::make_shared<ExpressionPose>(expressionPoseFromJson(*expression));
             frame.expressionWeight=value.expressionWeight;
         }catch(const std::exception& error){const auto key=animation.node+value.state;if(failed_.insert(key).second)errors_.push_back(error.what());}
     }

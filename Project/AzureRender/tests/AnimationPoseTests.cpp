@@ -111,6 +111,38 @@ void checkMaskedClipPose() {
     check(rejected, "The model binding must reject a missing bone even when the layer is disabled");
 }
 
+void checkMaskedMorphPose() {
+    using namespace azurerender;
+    auto asset = loadEmbeddedGltfAsset(rigidFixture(), true);
+    asset.nodes[0].name = "root";
+    asset.nodes[1].name = "arm";
+    asset.nodes[2].name = "sibling";
+    asset.defaultMorphWeights = {{.2F, .1F}, {.7F, .9F}, {.4F, .6F}};
+    auto& clip = asset.animations.front();
+    AssetAnimationSampler morph;
+    morph.curve = {{0, 2}, {.1F, .4F, .9F, .6F}, 2};
+    clip.channels.push_back({static_cast<std::uint32_t>(clip.samplers.size()), 0, AssetAnimationPath::Weights});
+    clip.samplers.push_back(std::move(morph));
+    const PreparedAssetAnimations prepared(asset);
+
+    auto pose = bindAnimationPose(asset);
+    pose.morphWeights[0] = {.4F, .8F};
+    pose.morphWeights[1] = {.3F, .2F};
+    auto layer = std::make_shared<AnimationClipLayer>();
+    layer->id = "additive-face";
+    layer->bones = {"root", "root/arm"};
+    layer->blendMode = AnimationClipLayerBlend::Additive;
+    layer->weight = .5F;
+    layer->loop = false;
+    applyMaskedAnimationLayers(asset, pose, {{layer, 1.5}}, &prepared);
+    check(std::abs(pose.morphWeights[0][0] - .7F) < 1e-5F &&
+          std::abs(pose.morphWeights[0][1] - .875F) < 1e-5F,
+          "An additive layer must apply authored morph deltas to the base weights");
+    check(pose.morphWeights[1] == MorphWeightState{.3F, .2F} &&
+          pose.morphWeights[2] == asset.defaultMorphWeights[2],
+          "A layer must preserve morph weights on nodes without an authored weight track");
+}
+
 void checkAdditiveClipPose() {
     using namespace azurerender;
     auto model = loadEmbeddedGltfAsset(rigidFixture(), true);
@@ -372,6 +404,7 @@ int main(int argc, char** argv) {
         using namespace azurerender;
         using namespace azurerender::internal;
         checkMaskedClipPose();
+        checkMaskedMorphPose();
         checkAdditiveClipPose();
         checkFootPlantReach();
         checkSaturatedPlanarSupport();

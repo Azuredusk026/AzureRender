@@ -1,5 +1,6 @@
 #include "scene/RenderComponentSet.hpp"
 #include "runtime/ComponentRegistry.hpp"
+#include "runtime/AnimationStateMachine.hpp"
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/EnvironmentComponentRegistration.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
@@ -117,7 +118,12 @@ ComponentRegistry makeRuntimeComponentRegistry() {
     result.addValidation("azure.animator",[](const Json& value){
         static_cast<void>(morphOverridesFromJson(value.value("morphOverrides",std::string())));
         const auto expression=value.value("expression",std::string());
-        if(!expression.empty())static_cast<void>(expressionPoseFromJson(Json::parse(expression)));
+        if (expression.empty()) return;
+        const auto document = Json::parse(expression);
+        const auto times = document.find("clipLayerTimes");
+        if (times != document.end()) validateAnimationClipLayerTimes(*times);
+        if (times == document.end() || document.size() != 1)
+            static_cast<void>(expressionPoseFromJson(document));
     });
     result.setPresentation("azure.audio-source",{"音频源","呈现"});
     result.setPresentation("azure.game-ui",{"游戏界面文档","呈现"});

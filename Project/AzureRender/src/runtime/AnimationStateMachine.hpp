@@ -8,6 +8,8 @@
 #include "animation/LocomotionBlend.hpp"
 #include "animation/MaskedAnimation.hpp"
 namespace azurerender {
+void validateAnimationClipLayerTimes(const nlohmann::json& layerTimes);
+
 class AnimationStateMachine {
 public:
     static AnimationStateMachine parse(const nlohmann::json& document);
@@ -30,6 +32,7 @@ public:
     float blend() const { return duration_ > 0 ? static_cast<float>(std::min(elapsed_ / duration_, 1.0)) : 1.0F; }
     const std::optional<LocomotionBlendProfile>& locomotionProfile() const noexcept { return locomotion_; }
     const std::vector<AnimationClipLayerFrame>& clipLayers() const noexcept { return clipLayers_; }
+    std::vector<AnimationClipLayerFrame> presentationClipLayers(const nlohmann::json* layerTimes) const;
 private:
     struct Event { double seconds; nlohmann::json data; };
     struct EventTrack { double duration; std::vector<Event> events; };
