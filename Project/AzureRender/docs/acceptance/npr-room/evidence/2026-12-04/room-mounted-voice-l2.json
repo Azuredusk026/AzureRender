@@ -1,0 +1,37 @@
+{
+  "level": "L2",
+  "window": 248,
+  "baseline": "96671bb797e1403d1acea28bae1f8a8a480e7ec1",
+  "managedRun": "20261204-102115-ui248-room-private-voice-c90bcb",
+  "dispatches": [
+    {"id": 4311, "seconds": 122.781, "result": "initial route passed; cold replay harness stopped on an undefined name"},
+    {"id": 4312, "seconds": 102.593, "result": "cold branch, persisted tutorial and first-chapter unlock passed"},
+    {"id": 4313, "seconds": 13.468, "result": "public voice decoded; time budget reached before the return and save checks"}
+  ],
+  "totalDispatchSeconds": 238.842,
+  "budget": {"seconds": 240, "exclusiveBytes": 201326592},
+  "outputBytes": {"exclusive": 104257796, "sharedHardLinks": 494111563},
+  "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+  "private": {
+    "verifiedMediaDigests": 33,
+    "tutorialVoices": 23,
+    "firstChapterVoices": 10,
+    "tutorialVoicedRowsPerRoute": 22,
+    "selectedVoiceRows": [80, 83],
+    "replayedFromColdChapterLog": true,
+    "replayPreservedLedger": true,
+    "returnedToNotes": true,
+    "firstChapterLockedBeforeCountup": true,
+    "levelAfterCountup": 2,
+    "unlockedFirstChapterVoiceRow": 96,
+    "simulationFramesPerSecond": 12,
+    "cleanExits": 2,
+    "reportSHA256": "7ad57b6ade500661d28bf42e70cb08b55f88a644190e826c232b9ba4ced6032e"
+  },
+  "public": {
+    "syntheticVoiceDecodes": 2,
+    "returnedToRoom": "unverified",
+    "completionSave": "unverified",
+    "cleanExit": "unverified"
+  }
+}

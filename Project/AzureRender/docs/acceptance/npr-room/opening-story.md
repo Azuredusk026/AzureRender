@@ -22,6 +22,22 @@ Lua 脚本使用编译后的源组执行两条完整路线。两条路线各覆�
 
 本机 `room-opening-voices-verified` 挂载 33 段原始语音，逐段核对 SHA-256。字幕按原 `TalkSpeedData` 读取七种语言的基础字符间隔。日语、简体中文和繁体中文为 0.13 秒，英语、葡萄牙语和俄语为 0.02 秒，韩语为 0.05 秒。快速显示的基础间隔为 0.01 秒。
 
+### 教学语音分支与冷开
+
+窗口 248 在常规房间的独立副本中回放教学。
+两条分支各播放 22 段语音，分别到达源行 80 和 83。
+首轮写入教学完成记录。冷开后从章节日志重播，档案摘要和写入时间保持一致。
+
+两条路线均可回到笔记入口。
+正计时结算升到等级 2，第一章正常起播源行 96。
+剧情模拟按 12 步每秒推进，语音按设备播放游标等待。
+公开回放解码两段合成音，回房和进度确认待复验。
+[教学语音收据](evidence/2026-12-04/room-mounted-voice-l2.json)
+
+```powershell
+python -B -m tools.npr_room.test_mounted_room_voice_player --player $player --room $playableRoom --registered $registeredVoices --resources $resources --chapters $chapters --inventory $storyInventory --warm-cache $cache --output $replay
+```
+
 原生任务 1810 通过房间内按钮分别触发教学源行 30 和第一章源行 96，日志记录两段对应的原 OGG 文件。由简体中文切换到俄语时，语音启动计数保持为 1，语言设置写入测试档。字幕框内有 4,123 个像素改变，进入第一章样本时有 4,286 个像素改变。图片和 `dialogue-replay.json` 位于挂载目录的 `validation/`。任务 1811 使用两个独立 Player，回归了多行笔记、排序、删除、重开和未来版本保护。
 
 ## 房间输入与章节解锁
