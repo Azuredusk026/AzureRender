@@ -556,6 +556,31 @@ int main(int argc, char** argv) {
               !swingStepRaisedPathClear(nearRiser,upperTread,.15F,riser) &&
               !swingStepRaisedPathClear(beforeRiser,upperTread,.12F,riser),
               "A raised path needs a clear and reachable rise from the last applied sole");
+        const std::array<Vector3,1> overLowerTread {{{-.05F,.14F,0}}};
+        const std::array<Vector3,1> ontoLowerTread {{{.10F,.03F,0}}};
+        const auto overhang = [](const Vector3& from,const Vector3& move,float radius) {
+            constexpr float wall=.04F;
+            const float end=from[0]+move[0];
+            return std::min(from[0],end)<=wall+radius && std::max(from[0],end)>=wall-radius &&
+                   std::max(from[1],from[1]+move[1])+radius>=.08F;
+        };
+        check(swingStepTreadPathClear(overLowerTread,ontoLowerTread,overhang) &&
+              !swingStepTreadPathClear(ontoLowerTread,overLowerTread,
+                  [](const Vector3&,const Vector3&,float) {return true;}),
+              "A lower tread remains reachable by settling before a blocked traverse");
+        const std::array<Vector3,1> upperBlocked{{{.075F,.20F,0}}};
+        const std::array<Vector3,1> behindFace{{{-.05F,.105F,0}}};
+        const auto stackedTreads = [](const Vector3& point,float ceiling) -> std::optional<float> {
+            for (const float height : {.25F,.12F})
+                if (height<=ceiling && height>=point[1]) return height;
+            return {};
+        };
+        const auto retained = swingStepPriorTread(upperBlocked,.12F,stackedTreads);
+        check(retained && std::abs(*retained-.12F)<1e-6F &&
+              std::abs(solePatchDepth(behindFace,[&](const Vector3& point) {
+                  return stackedTreads(point,*retained+.006F);
+              })-.0155F)<1e-6F,
+              "A retained prior tread supplies support below an unreachable next step");
         const auto flatOffset=plantedTangentOffset({1,0,0},{0,1,0},.004F,[](const Vector3& offset) {
             const Vector3 heel{-.004F+offset[0],.1213F+offset[1],0};
             const Vector3 toe{.004F+offset[0],.1173F+offset[1],0};

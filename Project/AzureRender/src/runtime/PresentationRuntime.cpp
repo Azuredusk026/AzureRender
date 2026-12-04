@@ -23,6 +23,10 @@ struct RuntimeFootPlant {
         struct SwingSample {
             Vector3 ankle;
             std::array<Vector3,5> patch;
+            Vector3 appliedAnkle{};
+            std::array<Vector3,2> appliedAxes{};
+            bool raisedPath = false;
+            bool held = false;
         };
         std::optional<SwingSample> previousSwing;
         struct Landing {
@@ -636,7 +640,9 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                 bool swingStepBlocked = false;
                 SwingStepBlock swingStepBlock = SwingStepBlock::None;
                 bool swingStepDetour = false;
+                bool swingStepHeld = false;
                 float swingStepForecast = 0;
+                std::optional<float> swingStepRetainedTread;
                 if (leg.state.planted && !wasPlanted) {
                     leg.axes = {internal::normalize(foot_plant::basis(world,0)),
                                 internal::normalize(foot_plant::basis(world,1))};
@@ -827,7 +833,8 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                             lift = swingLead;
                         }
                         if (supported) swingSample = RuntimeFootPlant::Leg::SwingSample{freeAnkle,patch};
-                        if (grounded && !landingRecovery && lift > 0) {
+                        const bool wasHeld = leg.previousSwing && leg.previousSwing->held;
+                        if (grounded && !landingRecovery && (lift > 0 || wasHeld)) {
                             const auto& position = transform->translation;
                             const Vector3 belowCapsule{position[0],capsuleBase-std::max(.09F,character->stepHeight),position[2]};
                             const auto tread = physics.staticFloorHeight(belowCapsule,capsuleBase+.015F,normalY);
@@ -845,33 +852,66 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                                 swingStepBlocked = clearedLift < lift;
                                 lift = clearedLift;
                                 swingLead = std::min(swingLead,lift);
-                                if (swingStepBlocked && previous) {
+                                if ((swingStepBlocked || wasHeld) && previous) {
                                     const auto regions = soleContactPatch<true>(asset,pose,model,frame->morph,leg.soleVertices);
                                     const float depth = solePatchDepth(regions,groundBelow);
                                     swingStepForecast = swingStepForecastDepth(regions,
                                         internal::subtract(freeAnkle,leg.previousSwing->ankle),swing,groundBelow);
                                     const float required = std::max(depth,swingStepForecast);
                                     constexpr float poseMargin = .002F;
-                                    if (required > treadLift+poseMargin && required+poseMargin <= swing.maximumLift) {
-                                        const auto ankleWorld = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
-                                        const std::array<Vector3,2> axes{
-                                            internal::normalize(foot_plant::basis(ankleWorld,0)),
-                                            internal::normalize(foot_plant::basis(ankleWorld,1))};
-                                        const float lastTrial = std::min(swing.maximumLift,required+.012F);
-                                        for (float detourLift=required+poseMargin; detourLift<=lastTrial; detourLift+=.0025F) {
-                                            auto goal = freeAnkle;
-                                            goal[1] += detourLift;
-                                            if (!foot_plant::canReachAnchor(pose,leg.joints,model,goal)) continue;
-                                            auto candidate = pose;
-                                            if (!foot_plant::constrainLeg(asset,candidate,leg.joints,model,{goal,1},axes) ||
-                                                solePatchDepth(soleContactPatch<true>(asset,candidate,model,frame->morph,leg.soleVertices),
-                                                               groundBelow) > .0001F ||
-                                                !swingStepRaisedPathClear(*previous,
-                                                    soleContactPatch(asset,candidate,model,frame->morph,leg.soleVertices),
-                                                    swing.maximumLift,blocked)) continue;
-                                            pose = std::move(candidate);
-                                            lift = detourLift;
-                                            swingStepDetour = true;
+                                    const auto ankleWorld = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
+                                    const std::array<Vector3,2> axes{
+                                        internal::normalize(foot_plant::basis(ankleWorld,0)),
+                                        internal::normalize(foot_plant::basis(ankleWorld,1))};
+                                    const auto tryPose = [&](const Vector3& goal,const std::array<Vector3,2>& basis,
+                                                             const auto& floor,bool lowerPath) {
+                                        if (!foot_plant::canReachAnchor(pose,leg.joints,model,goal)) return false;
+                                        auto candidate = pose;
+                                        if (!foot_plant::constrainLeg(asset,candidate,leg.joints,model,{goal,1},basis) ||
+                                            solePatchDepth(soleContactPatch<true>(asset,candidate,model,frame->morph,leg.soleVertices),
+                                                           floor) > .0001F) return false;
+                                        const auto end = soleContactPatch(asset,candidate,model,frame->morph,leg.soleVertices);
+                                        const bool clear = lowerPath ? swingStepTreadPathClear(*previous,end,blocked) :
+                                            swingStepRaisedPathClear(*previous,end,swing.maximumLift,blocked);
+                                        if (!clear) return false;
+                                        pose = std::move(candidate);
+                                        lift = std::max(0.F,goal[1]-freeAnkle[1]);
+                                        swingStepDetour = true;
+                                        return true;
+                                    };
+                                    const auto tryLift = [&](float needed,const auto& floor,bool lowerPath) {
+                                        const float lastTrial = std::min(swing.maximumLift,needed+.012F);
+                                        for (float trial=needed+poseMargin; trial<=lastTrial; trial+=.0025F) {
+                                            auto goal=freeAnkle;
+                                            goal[1] += trial;
+                                            if (tryPose(goal,axes,floor,lowerPath)) return true;
+                                        }
+                                        return false;
+                                    };
+                                    if (required > treadLift+poseMargin) tryLift(required,groundBelow,false);
+                                    if (!swingStepDetour && leg.previousSwing->raisedPath &&
+                                        (wasHeld || required+poseMargin>swing.maximumLift)) {
+                                        swingStepRetainedTread = swingStepPriorTread(*previous,swing.maximumLift,
+                                            [&](const Vector3& sample,float top) {
+                                                return physics.staticFloorHeight(sample,std::min(top,ceiling),normalY);
+                                            });
+                                    }
+                                    const auto endpointFloor = [&](const Vector3& point) {
+                                        if (!swingStepRetainedTread) return groundBelow(point);
+                                        const auto& ankle=leg.previousSwing->ankle;
+                                        const float distance=std::hypot(point[0]-ankle[0],point[2]-ankle[2]);
+                                        const float top=*swingStepRetainedTread+.006F+distance*swing.maximumGrade;
+                                        return physics.staticFloorHeight(point,std::min(top,ceiling),normalY);
+                                    };
+                                    if (swingStepRetainedTread && !tryLift(solePatchDepth(regions,endpointFloor),endpointFloor,true)) {
+                                        const auto& last = *leg.previousSwing;
+                                        auto advance = internal::subtract(freeAnkle,last.appliedAnkle);
+                                        advance[1] = 0;
+                                        for (const float fraction : {.75F,.5F,.25F,0.F}) {
+                                            const auto goal = internal::addVectors(last.appliedAnkle,internal::scaleVector(advance,fraction));
+                                            if (internal::vectorLength(internal::subtract(goal,freeAnkle)) > settings.maximumCorrection ||
+                                                !tryPose(goal,last.appliedAxes,endpointFloor,true)) continue;
+                                            swingStepHeld = true;
                                             break;
                                         }
                                     }
@@ -883,7 +923,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         if (lowest.position[1] < capsuleBase+.09F)
                             lift = swingSoleLift(lowest.position,swing,surfaceHeight);
                     }
-                    if (lift > 0 || landingOffset > 0) {
+                    if (lift > 0 || landingOffset > 0 || swingStepDetour) {
                         const auto freeAnkle = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
                         const std::array<Vector3,2> axes{internal::normalize(foot_plant::basis(freeAnkle,0)),
                                                         internal::normalize(foot_plant::basis(freeAnkle,1))};
@@ -894,8 +934,15 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                             corrected = true;
                             if (leg.landing)
                                 leg.landing->ankleY = foot_plant::origin(internal::multiply(model,pose.nodeWorldMatrices[ankle]))[1];
-                            if (swingSample)
+                            if (swingSample) {
                                 swingSample->patch = soleContactPatch(asset,pose,model,frame->morph,leg.soleVertices);
+                                const auto applied = internal::multiply(model,pose.nodeWorldMatrices[ankle]);
+                                swingSample->appliedAnkle = foot_plant::origin(applied);
+                                swingSample->appliedAxes = {internal::normalize(foot_plant::basis(applied,0)),
+                                                            internal::normalize(foot_plant::basis(applied,1))};
+                                swingSample->raisedPath = swingStepDetour;
+                                swingSample->held = swingStepHeld;
+                            }
                         }
                     }
                     leg.previousSwing = swingSample;
@@ -927,6 +974,9 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                         swingStepBlock == SwingStepBlock::FromTread ? "fromTread" : "fromPrevious";
                 if (observe && swingStepDetour) diagnostics["feet"].back()["swingStepDetour"] = true;
                 if (observe && swingStepForecast>0) diagnostics["feet"].back()["swingStepForecast"] = swingStepForecast;
+                if (observe && swingStepDetour && swingStepRetainedTread)
+                    diagnostics["feet"].back()["swingStepRetainedTread"] = *swingStepRetainedTread;
+                if (observe && swingStepHeld) diagnostics["feet"].back()["swingStepHeld"] = true;
             }
             if (!layer->bones.empty()) {
                 auto overlay = std::make_shared<ExpressionPose>();

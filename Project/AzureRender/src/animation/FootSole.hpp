@@ -264,6 +264,19 @@ std::optional<internal::Vector3> plantedTangentOffset(const internal::Vector3& r
 
 enum class SwingStepBlock { None, FromTread, FromPrevious };
 
+template<std::size_t N, class FloorAt>
+std::optional<float> swingStepPriorTread(const std::array<internal::Vector3,N>& patch,
+    float reach, FloorAt floorAt) {
+    std::optional<float> tread;
+    for (const auto& point : patch) {
+        auto below = point;
+        below[1] -= reach;
+        if (const auto floor = floorAt(below,point[1]+.001F))
+            tread = tread ? std::max(*tread,*floor) : *floor;
+    }
+    return tread;
+}
+
 template<std::size_t N, class Sweep>
 float swingStepSweepLift(const std::array<internal::Vector3,N>& patch,
     const std::array<internal::Vector3,N>* previous, float candidateLift, float treadLift, Sweep sweep,
@@ -314,6 +327,30 @@ bool swingStepRaisedPathClear(const std::array<internal::Vector3,N>& previous,
         if (blocked(start,aboveStart) || blocked(aboveStart,aboveEnd) || blocked(aboveEnd,end)) return false;
     }
     return true;
+}
+
+template<std::size_t N, class Sweep>
+bool swingStepTreadPathClear(const std::array<internal::Vector3,N>& previous,
+    const std::array<internal::Vector3,N>& destination, Sweep sweep) {
+    constexpr float radius = .01F;
+    const internal::Vector3 soleToCenter{0,radius+.001F,0};
+    const auto blocked = [&](const auto& from, const auto& to) {
+        const auto travel = internal::subtract(to,from);
+        return internal::vectorLength(travel)>1e-6F && sweep(from,travel,radius);
+    };
+    const auto clear = [&](bool settleFirst) {
+        for (std::size_t i=0; i<N; ++i) {
+            const auto start = internal::addVectors(previous[i],soleToCenter);
+            const auto end = internal::addVectors(destination[i],soleToCenter);
+            if (settleFirst) {
+                auto settled = start;
+                settled[1] = end[1];
+                if (blocked(start,settled) || blocked(settled,end)) return false;
+            } else if (blocked(start,end)) return false;
+        }
+        return true;
+    };
+    return clear(true) || clear(false);
 }
 
 template<class SurfaceHeight>

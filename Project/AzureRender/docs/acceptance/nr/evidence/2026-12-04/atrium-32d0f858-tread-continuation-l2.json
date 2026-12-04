@@ -1,0 +1,2600 @@
+{
+  "window": 315,
+  "run": "build/runs/20261204-211233-controls315-tread-carry-0005ba",
+  "checks": {
+    "lowTread109": true,
+    "earlierFrames109": true,
+    "historical80": true,
+    "heldRelease": true,
+    "oppositeSole": true,
+    "noMovedPenetration": true,
+    "trajectory": true,
+    "budget": true,
+    "jobs": true,
+    "ctest": true,
+    "candidateIdentity": true
+  },
+  "109": {
+    "input": {
+      "archive": "20261204-142642-controls280-stair-pair-4484e3",
+      "level": "a97772ba1255ae27e77d087d27c01e934a0546a229066c5367c4ba39b0f5259f",
+      "profile": "aa3ae6fa80e9f4f082bf972893cc11961ae3b509d981405c79318d06812327d0",
+      "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+      "pipelineCaches": 1,
+      "sourceLevel": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+      "collisionSealSHA256": "4954a4f2f470141d2aaacf888195e7f1abc66dd84ec5627961de74e92680cb7f"
+    },
+    "frames": {
+      "1049": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "baselineLowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.45063966512680054,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 984,
+              "vertices": 3594,
+              "minimumNetM": 0.08873742818832397,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999935626983643,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1050": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "baselineLowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.45063966512680054,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.09603583812713623,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999041557312012,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1051": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "baselineLowerTread": {
+          "coverage": 0,
+          "minimumM": null
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.1520015001296997,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.04146343469619751
+            },
+            {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999637603759766,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1052": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 975,
+          "minimumM": 0.002500393270938983
+        },
+        "baselineLowerTread": {
+          "coverage": 975,
+          "minimumM": 0.002500393270938983
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0024997591972351074,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.032491862773895264
+            },
+            {
+              "covered": 825,
+              "vertices": 3588,
+              "minimumNetM": 0.0004998445510864258,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1053": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 2805,
+          "minimumM": 0.0025004528501364476
+        },
+        "baselineLowerTread": {
+          "coverage": 2805,
+          "minimumM": 0.0025004528501364476
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.002499818801879883,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.028619706630706787
+            },
+            {
+              "covered": 1143,
+              "vertices": 3588,
+              "minimumNetM": 0.0039667487144470215,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.8791727423667908,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1054": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.09743942831536057
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.09743942831536057
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.45063966512680054,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.09743881225585938,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.11409962177276611
+            },
+            {
+              "covered": 2730,
+              "vertices": 3588,
+              "minimumNetM": 0.016636133193969727,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.7583454847335815,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1055": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.0025004814069236048
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": -0.009933888551217018
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0024999380111694336,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": 0.6006412506103516,
+              "held": false,
+              "appliedLiftM": 0.012434303760528564
+            },
+            {
+              "covered": 3576,
+              "vertices": 3588,
+              "minimumNetM": 0.029986798763275146,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.6375182271003723,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1056": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.002500529399280471
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": -0.009638573558551022
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0024999380111694336,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": 0.6006412506103516,
+              "held": true,
+              "appliedLiftM": 0.012535452842712402
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.03921389579772949,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.5166909694671631,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1057": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 30,
+          "onTread": 0,
+          "onRiser": 30,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1294,
+              "shoeEdges": 18
+            },
+            {
+              "visibleTriangle": 129,
+              "collisionTriangle": 1294,
+              "shoeEdges": 12
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.0025006555909155015
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.0005011015322303747
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.002499997615814209,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": 0.6006412506103516,
+              "held": true,
+              "appliedLiftM": 0.024725914001464844
+            },
+            {
+              "covered": 0,
+              "vertices": 3588,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.39586371183395386,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.012000000104308128
+            }
+          ]
+        }
+      },
+      "1058": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 105,
+          "onTread": 0,
+          "onRiser": 105,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 27
+            },
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1294,
+              "shoeEdges": 33
+            },
+            {
+              "visibleTriangle": 129,
+              "collisionTriangle": 1294,
+              "shoeEdges": 45
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.002500190485332454
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.0005005934087142228
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006413102149963,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0024997591972351074,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": 0.6006412506103516,
+              "held": true,
+              "appliedLiftM": 0.011708378791809082
+            },
+            {
+              "covered": 417,
+              "vertices": 3588,
+              "minimumNetM": 0.0004997849464416504,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.27503645420074463,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.07847968488931656
+            }
+          ]
+        }
+      },
+      "1059": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745589309960704
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745589309960704
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015659928321838379,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 648,
+              "vertices": 3588,
+              "minimumNetM": 0.0005001425743103027,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.1542092114686966,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.039781905710697174
+            }
+          ]
+        }
+      },
+      "1060": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.1374553926965657
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.1374553926965657
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015666484832763672,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 72,
+              "vertices": 3588,
+              "minimumNetM": 0.13184690475463867,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.03338196873664856,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1061": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.1374559253479638
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.1374559253479638
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015660524368286133,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 0,
+              "vertices": 3588,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1062": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745574248870507
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745574248870507
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015662908554077148,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 0,
+              "vertices": 3588,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1063": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745571314876515
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745571314876515
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006411910057068,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015662312507629395,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 0,
+              "vertices": 3588,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1064": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.137455838382065
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.137455838382065
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006411910057068,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015662312507629395,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 0,
+              "vertices": 3588,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1065": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745575652902953
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745575652902953
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.001566171646118164,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 39,
+              "vertices": 3588,
+              "minimumNetM": 0.4780687093734741,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1066": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745583000232742
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745583000232742
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.0015660524368286133,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 1341,
+              "vertices": 3588,
+              "minimumNetM": 0.5303522348403931,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1067": {
+        "current": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 39,
+          "onTread": 30,
+          "onRiser": 21,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 21
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 30
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745581796957373
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13745581796957373
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.7506427764892578,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.001566171646118164,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 2610,
+              "vertices": 3588,
+              "minimumNetM": 0.5266404151916504,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1068": {
+        "current": {
+          "allMatchedEdges": 24,
+          "onTread": 24,
+          "onRiser": 24,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 24
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 24
+            }
+          ]
+        },
+        "baseline": {
+          "allMatchedEdges": 24,
+          "onTread": 24,
+          "onRiser": 24,
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 128,
+              "collisionTriangle": 1293,
+              "shoeEdges": 24
+            },
+            {
+              "visibleTriangle": 171,
+              "collisionTriangle": 1297,
+              "shoeEdges": 24
+            }
+          ]
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13748678408133075
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.13748678408133075
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.001983642578125,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.8484848737716675,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.5800975561141968,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1069": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.16786934276079146
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.16786934276079146
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.03254622220993042,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.696969747543335,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.6177434921264648,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1070": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.18189343823283788
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.18189343823283788
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.18189281225204468,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.5454546213150024,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.6348400115966797,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1071": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.20303088299581729
+        },
+        "baselineLowerTread": {
+          "coverage": 3594,
+          "minimumM": 0.20303088299581729
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.20303034782409668,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.39393946528434753,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.5928653478622437,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1072": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3066,
+          "minimumM": 0.2567356852228957
+        },
+        "baselineLowerTread": {
+          "coverage": 3066,
+          "minimumM": 0.2567356852228957
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.24242430925369263,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 744,
+              "vertices": 3588,
+              "minimumNetM": 0.5634596347808838,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1073": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 2727,
+          "minimumM": 0.34350291511496656
+        },
+        "baselineLowerTread": {
+          "coverage": 2727,
+          "minimumM": 0.34350291511496656
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.750642716884613,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.09090915322303772,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 1899,
+              "vertices": 3588,
+              "minimumNetM": 0.5575153827667236,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1074": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 2208,
+          "minimumM": 0.4379577810074198
+        },
+        "baselineLowerTread": {
+          "coverage": 2208,
+          "minimumM": 0.4379577810074198
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.7506427764892578,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 2985,
+              "vertices": 3588,
+              "minimumNetM": 0.48172807693481445,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      },
+      "1075": {
+        "current": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "baseline": {
+          "allMatchedEdges": 0,
+          "onTread": 0,
+          "onRiser": 0,
+          "matchedFacePairs": []
+        },
+        "lowerTread": {
+          "coverage": 3045,
+          "minimumM": 0.4828548084878782
+        },
+        "baselineLowerTread": {
+          "coverage": 3045,
+          "minimumM": 0.4828548084878782
+        },
+        "native": {
+          "actorSupport": {
+            "heightM": 0.7506427764892578,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.4415464401245117,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "collisions": {
+      "path": [],
+      "sight": [],
+      "capsule": []
+    },
+    "delta": {
+      "cameraM": 0.0,
+      "targetM": 0.0,
+      "actorM": 0.0,
+      "groundedChanges": 0
+    },
+    "held": [
+      1056,
+      1057,
+      1058
+    ],
+    "releaseFrame": 1059,
+    "released": true,
+    "oppositeSoleChanges": [],
+    "regressions": {},
+    "nativeReportSHA256": "09097d754bb63b5fdbb1be242bdf6671e70f1043864c03d09b9519b649a8f656"
+  },
+  "80": {
+    "input": {
+      "archive": "20261204-123648-controls266-planted-tangent-l2-386f43",
+      "level": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+      "profile": "635b490e8ce684e1f4c12eee3b17584c242eefaaaf82421f0ff46f8ddcff7a48",
+      "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+      "pipelineCaches": 1
+    },
+    "frames": {
+      "930": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3009,
+              "vertices": 3594,
+              "minimumNetM": 0.09093090891838074,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 591,
+              "vertices": 3588,
+              "minimumNetM": 0.16645368933677673,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3009,
+              "vertices": 3594,
+              "minimumNetM": 0.09093090891838074,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 591,
+              "vertices": 3588,
+              "minimumNetM": 0.16645368933677673,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      },
+      "1047": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 1914,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999339580535889,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0055505698546767235
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 1914,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999339580535889,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      },
+      "1048": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 1299,
+              "vertices": 3594,
+              "minimumNetM": 0.21812766790390015,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0005001425743103027,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.008202082477509975
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 1299,
+              "vertices": 3594,
+              "minimumNetM": 0.21812766790390015,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0005001425743103027,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      },
+      "1049": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.3006383180618286,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2094414234161377,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": -0.13339108228683472,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.3006383180618286,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2094414234161377,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": -0.13339108228683472,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      },
+      "1050": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.20198312401771545,
+              "lowestSupport": {
+                "heightM": 0.3006381690502167,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500023365020752,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ],
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.30063819885253906,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.20198312401771545,
+              "lowestSupport": {
+                "heightM": 0.3006381690502167,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500023365020752,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      },
+      "1051": {
+        "native": {
+          "actorSupport": {
+            "heightM": 0.3006381392478943,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0472491979598999,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null,
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500112771987915,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ],
+              "retainedTreadM": null,
+              "held": false,
+              "appliedLiftM": 0.0
+            }
+          ]
+        },
+        "expected": {
+          "actorSupport": {
+            "heightM": 0.3006381392478943,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "feet": [
+            {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0472491979598999,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500112771987915,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            }
+          ]
+        },
+        "riserMatches": [
+          0,
+          0
+        ]
+      }
+    },
+    "collisions": {
+      "path": [],
+      "sight": [],
+      "capsule": []
+    },
+    "delta": {
+      "cameraM": 0.0,
+      "targetM": 0.0,
+      "actorM": 0.0,
+      "groundedChanges": 0
+    },
+    "nativeReportSHA256": "1cc3a2fe19d5897d2dec902cac3fe5b5e8a4d12fe3ef179f14100556581f0e46"
+  },
+  "programs": {
+    "player": "b7e7bf2b2eb3cf06d29f793932af4dd3d1151dcca15d9e7b1963b0e2f0bfa3c6",
+    "presentation": "0a87b39b03a232d73c2a8b66d6c882d5658d917324987443413e5297f11e322d",
+    "footPlant": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+    "footSole": "542f9a3811496f88483181db5927943c83ed2bf001ee26458e2fc6af77519829",
+    "physicsSource": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+    "physicsHeader": "f7df8a6f0ba48b2607be8ee23e7bb91f8bf91c1cc661b872cfe04ece735a9a8b",
+    "priorPhysicsAndCamera": {
+      "GameRuntime178.obj": "1f6753798c41bba25bd62d597b1bae24aa40a3a1dea7411592bc04659834cbed",
+      "CameraFollowSystem178.obj": "59b379dbf32d3378126cae09e38f7cb45d2517da9c41f81de65b96b0304adedf"
+    },
+    "hot": {
+      "AzurePlayer.exe": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+      "AzureRuntime.lib": "877afad139b056ed240693236bb25f28dc7b75e3ddf247008a3f4627b3916e3d",
+      "AzureGameplay.lib": "453c55b1bc91114b4fe77d6f50a6f6f7a2c07c693d49b670b7a4d3112078123c",
+      "AzurePlayerHost.lib": "2d3ece265c1fe51494d8d99f9c5b70a6403063f539737f4a20580998244355ec",
+      "AzureRenderCore.lib": "07754cb9abb62d27680dca5cd0613e36e0f58a08a40eb41f006b6bc53061752d",
+      "build.ninja": "e0c001dede590c86de218c31f3997af018429da659c3f355e6828a5842737746"
+    }
+  },
+  "inputs": {
+    "input": "20261204-193404-controls308-tread-sink-59472a",
+    "sealSHA256": "0ddd9b24a1407cf339ac4b5dfe6060f13e38e67ecb343e077f5b5cdb51d09065",
+    "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02"
+  },
+  "shaders": {
+    "count": 1019,
+    "inventory": "0fc8125525c2d631a63ce07089d876818ac86796e3e7b4152516cba4d95738aa",
+    "originalSealSHA256": "e06c2c72b98bc0fc185e5a927968bd5c617a404de0824eb4d9efa7ca8f48cd81",
+    "stageReferenceSealSHA256": "0ddd9b24a1407cf339ac4b5dfe6060f13e38e67ecb343e077f5b5cdb51d09065",
+    "activeAliases": 0
+  },
+  "baseline308": "be8085446d5fb8cfcaff63e1c30c1ea46a48bf96f75b8049db902f789ba27f5f",
+  "jobs": [
+    {
+      "id": 4622,
+      "task": "controls315-geometry-retry",
+      "state": "succeeded",
+      "run_seconds": 14.26500000001397
+    },
+    {
+      "id": 4621,
+      "task": "controls315-geometry",
+      "state": "failed",
+      "run_seconds": 11.39000000001397
+    },
+    {
+      "id": 4620,
+      "task": "controls315-80",
+      "state": "succeeded",
+      "run_seconds": 117.71899999998277
+    },
+    {
+      "id": 4619,
+      "task": "controls315-109",
+      "state": "succeeded",
+      "run_seconds": 133.59299999999348
+    },
+    {
+      "id": 4618,
+      "task": "controls315-build-green",
+      "state": "succeeded",
+      "run_seconds": 16.48399999999674
+    },
+    {
+      "id": 4617,
+      "task": "controls315-prepare-red",
+      "state": "succeeded",
+      "run_seconds": 23.60899999999674
+    }
+  ],
+  "seconds": 317.06,
+  "exclusiveBytes": 287896114,
+  "visual": {
+    "1054": {
+      "file": "109/m-candidate/candidate-foot-1054.png",
+      "sha256": "4f4163ffe26c13b36ee90791946e423a11dff3d2fa86a11089a4d1f4ed85cb41"
+    },
+    "1055": {
+      "file": "109/m-candidate/candidate-foot-1055.png",
+      "sha256": "b656cc6d9bcfcad957d95830a093e1ff418a0011a059e73f9e7cec4c102f64d6"
+    },
+    "1056": {
+      "file": "109/m-candidate/candidate-foot-1056.png",
+      "sha256": "f54710bcc35b36ded805121cccabc9341aef61593a28ff38098a0c2423b7e941"
+    },
+    "1057": {
+      "file": "109/m-candidate/candidate-foot-1057.png",
+      "sha256": "e2a7a371e04ee89eec832e5ed06aa3c2a75f1c0af032236a680390b9ee7642f2"
+    },
+    "verification": "在原键轨对应帧同步采集鞋姿图和原生报告。投影量与鞋边交点各自登记。"
+  },
+  "terminalPhysics": {
+    "levelSHA256": "932bc00007121f28256f3db3e1545e74872c2be45bb0aadb957d1d1a5d862ea1",
+    "receiptSHA256": "e7515e239fddf3c4093e728ea6e199349f0fa66795f4ccb37934730bf5d08001",
+    "readyForFullRegion": true
+  },
+  "base": "05a209fa0d4a4c089f468fa11fb7ab51d22cc986",
+  "failures": [],
+  "result": "低踏面续接及释放通过双关卡回归。"
+}
