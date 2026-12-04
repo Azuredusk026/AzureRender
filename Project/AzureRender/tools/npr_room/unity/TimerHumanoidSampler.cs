@@ -18,7 +18,7 @@ public static class TimerHumanoidSampler
 
     [Serializable] public sealed class Rig
     {
-        public int animatorNode;
+        public int animatorNode, maxFramesPerChunk;
         public string avatar;
         public string[] clips;
         public RigNode[] nodes;
@@ -46,6 +46,22 @@ public static class TimerHumanoidSampler
         public ClipResult[] clips;
     }
 
+    [Serializable] public sealed class SampleChunk
+    {
+        public string file, sha256;
+        public int frames;
+        public string[] clips;
+        public long bytes, managedBytes;
+        public double encodeMilliseconds;
+    }
+
+    [Serializable] public sealed class SampleIndex
+    {
+        public int schemaVersion = 1, frameLimit;
+        public string version;
+        public List<SampleChunk> chunks = new List<SampleChunk>();
+    }
+
     public static void Run()
     {
         string project = Path.GetDirectoryName(Application.dataPath);
@@ -68,59 +84,115 @@ public static class TimerHumanoidSampler
         animator.applyRootMotion = false;
         animator.fireEvents = false;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        var results = new Result { version = Application.unityVersion, clips = new ClipResult[input.clips.Length] };
-        for (int i = 0; i < input.clips.Length; ++i)
+        int limit = input.maxFramesPerChunk;
+        if (limit < 0)
+            throw new InvalidOperationException("Expected a nonnegative sample frame limit");
+        animator.Rebind();
+        string[] bones = Array.ConvertAll(new[] { HumanBodyBones.Hips, HumanBodyBones.Head, HumanBodyBones.LeftHand,
+                                                  HumanBodyBones.RightFoot }, bone => animator.GetBoneTransform(bone).name);
+        var index = new SampleIndex { version = Application.unityVersion, frameLimit = limit };
+        var pending = new List<ClipResult>();
+        int frames = 0;
+        string outputStem = "timer-voice-samples-" + batch;
+        foreach (string source in input.clips)
         {
-            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/" + input.clips[i]);
-            if (!clip || !clip.humanMotion || clip.length <= 0)
-                throw new InvalidOperationException("Recovery clip failed Humanoid import: " + input.clips[i]);
-            Restore(input, transforms);
-            animator.Rebind();
-            PlayableGraph graph = PlayableGraph.Create("Recovery original poses");
-            try
+            AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/" + source);
+            if (!clip || !clip.humanMotion || clip.length <= 0 || clip.frameRate <= 0)
+                throw new InvalidOperationException("Recovery clip failed Humanoid import: " + source);
+            int intervals = (int)Math.Ceiling(clip.length * (double)clip.frameRate - 1e-4);
+            if (limit > 0)
             {
-                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-                AnimationClipPlayable playable = AnimationClipPlayable.Create(graph, clip);
-                playable.SetApplyFootIK(false);
-                playable.SetApplyPlayableIK(false);
-                AnimationPlayableOutput.Create(graph, clip.name, animator).SetSourcePlayable(playable);
-                graph.Play();
-                var result = new ClipResult { name = clip.name, length = clip.length, rate = clip.frameRate, human = clip.humanMotion };
-                var sampling = System.Diagnostics.Stopwatch.StartNew();
-                int intervals = (int)Math.Ceiling(clip.length * (double)clip.frameRate - 1e-4);
-                for (int key = 0; key <= intervals; ++key)
+                if (intervals + 1 > limit)
+                    throw new InvalidOperationException("Source clip exceeds the chunk frame limit: " + source);
+                if (frames + intervals + 1 > limit)
                 {
-                    double sampleTime = key == intervals ? clip.length : key / (double)clip.frameRate;
-                    var frame = new Frame { time = sampleTime, positions = new Vector3[transforms.Length],
-                                           rotations = new Quaternion[transforms.Length], scales = new Vector3[transforms.Length] };
-                    playable.SetTime(frame.time);
-                    graph.Evaluate(0);
-                    for (int j = 0; j < transforms.Length; ++j)
-                    {
-                        frame.positions[j] = transforms[j].localPosition;
-                        frame.rotations[j] = transforms[j].localRotation;
-                        frame.scales[j] = transforms[j].localScale;
-                    }
-                    result.frames.Add(frame);
+                    WriteChunk(project, outputStem, bones, pending, frames, index);
+                    frames = 0;
                 }
-                sampling.Stop();
-                Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "Azure Humanoid sample: {0} frames={1} elapsedMs={2:F3}",
-                    result.name, result.frames.Count, sampling.Elapsed.TotalMilliseconds));
-                results.clips[i] = result;
             }
-            finally
-            {
-                graph.Destroy();
-            }
+            pending.Add(Sample(input, transforms, animator, clip, intervals));
+            frames += intervals + 1;
         }
-        results.controlBones = Array.ConvertAll(new[] { HumanBodyBones.Hips, HumanBodyBones.Head, HumanBodyBones.LeftHand,
-                                                      HumanBodyBones.RightFoot },
-            bone => animator.GetBoneTransform(bone).name);
-        using (var target = new FileStream(Path.Combine(project, "timer-voice-samples-" + batch + ".json.gz"), FileMode.CreateNew))
+        if (limit == 0)
+        {
+            WriteSamples(Path.Combine(project, outputStem + ".json.gz"), bones, pending);
+            return;
+        }
+        WriteChunk(project, outputStem, bones, pending, frames, index);
+        using (var target = new FileStream(Path.Combine(project, outputStem + ".chunks.json"), FileMode.CreateNew))
+        using (var writer = new StreamWriter(target, new System.Text.UTF8Encoding(false)))
+            writer.Write(JsonUtility.ToJson(index, false));
+    }
+
+    private static ClipResult Sample(Rig input, Transform[] transforms, Animator animator, AnimationClip clip, int intervals)
+    {
+        Restore(input, transforms);
+        animator.Rebind();
+        PlayableGraph graph = PlayableGraph.Create("Recovery original poses");
+        try
+        {
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            AnimationClipPlayable playable = AnimationClipPlayable.Create(graph, clip);
+            playable.SetApplyFootIK(false);
+            playable.SetApplyPlayableIK(false);
+            AnimationPlayableOutput.Create(graph, clip.name, animator).SetSourcePlayable(playable);
+            graph.Play();
+            var result = new ClipResult { name = clip.name, length = clip.length, rate = clip.frameRate, human = clip.humanMotion };
+            var sampling = System.Diagnostics.Stopwatch.StartNew();
+            for (int key = 0; key <= intervals; ++key)
+            {
+                double sampleTime = key == intervals ? clip.length : key / (double)clip.frameRate;
+                var frame = new Frame { time = sampleTime, positions = new Vector3[transforms.Length],
+                                       rotations = new Quaternion[transforms.Length], scales = new Vector3[transforms.Length] };
+                playable.SetTime(frame.time);
+                graph.Evaluate(0);
+                for (int j = 0; j < transforms.Length; ++j)
+                {
+                    frame.positions[j] = transforms[j].localPosition;
+                    frame.rotations[j] = transforms[j].localRotation;
+                    frame.scales[j] = transforms[j].localScale;
+                }
+                result.frames.Add(frame);
+            }
+            sampling.Stop();
+            Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "Azure Humanoid sample: {0} frames={1} elapsedMs={2:F3}",
+                result.name, result.frames.Count, sampling.Elapsed.TotalMilliseconds));
+            return result;
+        }
+        finally
+        {
+            graph.Destroy();
+        }
+    }
+
+    private static void WriteChunk(string project, string stem, string[] bones, List<ClipResult> clips,
+                                   int frames, SampleIndex index)
+    {
+        if (clips.Count == 0)
+            throw new InvalidOperationException("Expected sampled clips in each chunk");
+        string file = stem + "-" + index.chunks.Count.ToString("D4", System.Globalization.CultureInfo.InvariantCulture) + ".json.gz";
+        string path = Path.Combine(project, file);
+        var encoding = System.Diagnostics.Stopwatch.StartNew();
+        WriteSamples(path, bones, clips);
+        encoding.Stop();
+        string sha256;
+        using (var input = File.OpenRead(path))
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            sha256 = BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "").ToLowerInvariant();
+        index.chunks.Add(new SampleChunk { file = file, frames = frames, sha256 = sha256,
+            clips = clips.ConvertAll(clip => clip.name).ToArray(), bytes = new FileInfo(path).Length,
+            encodeMilliseconds = encoding.Elapsed.TotalMilliseconds, managedBytes = GC.GetTotalMemory(false) });
+        clips.Clear();
+    }
+
+    private static void WriteSamples(string path, string[] bones, List<ClipResult> clips)
+    {
+        using (var target = new FileStream(path, FileMode.CreateNew))
         using (var compressed = new System.IO.Compression.GZipStream(target, System.IO.Compression.CompressionLevel.Optimal))
         using (var output = new StreamWriter(compressed, new System.Text.UTF8Encoding(false)))
-            output.Write(JsonUtility.ToJson(results, false));
+            output.Write(JsonUtility.ToJson(new Result { version = Application.unityVersion, controlBones = bones,
+                                                         clips = clips.ToArray() }, false));
     }
 
     private static void Restore(Rig rig, Transform[] transforms)

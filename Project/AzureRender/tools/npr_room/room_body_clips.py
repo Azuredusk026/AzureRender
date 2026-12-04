@@ -8,7 +8,7 @@ from pathlib import Path
 
 from tools.build_face_sdf import parse_glb, write_glb
 from tools.npr_room.compile_room_body_states import compile_body_states
-from tools.npr_room.humanoid_clip_export import export_model
+from tools.npr_room.humanoid_clip_export import append_humanoid_clip, bind_source_nodes
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import META_GUID, digest
 from tools.npr_room.room_geometry import HEROINE_PARTS
@@ -60,13 +60,18 @@ def source_clips(source, controller, assembly, selected):
     return result
 
 
-def prepare(source, graph_path, assembly_path, selected, rig, layout, output, batch):
+def prepare(source, graph_path, assembly_path, selected, rig, layout, output, batch, *, frame_limit=0):
+    if type(frame_limit) is not int or frame_limit < 0:
+        raise ValueError("Expected a nonnegative sample frame limit")
     origin = source_clips(source, read(graph_path), read(assembly_path), selected)
     avatar = read(rig)["avatar"]
     avatar_path = source / "Assets/Avatar" / Path(avatar).name
     if not avatar_path.resolve(strict=True).is_relative_to(source.resolve() / "Assets/Avatar"):
         raise ValueError("Avatar must resolve within the registered source asset directory")
     avatar_sha = prepare_pose_batch(source, [row["source"] for row in origin.values()], rig, layout, output, batch)
+    if frame_limit:
+        settings_path = output / f"timer-voice-rig-{batch}.json"
+        write(settings_path, {**read(settings_path), "maxFramesPerChunk": frame_limit})
     result = {"rigSHA256": digest(rig), "avatarSHA256": avatar_sha,
               "avatarMetadataSHA256": digest(avatar_path.with_name(avatar + ".meta")),
               "controllerIndexSHA256": digest(graph_path), "sourceAssemblySHA256": digest(assembly_path),
@@ -98,25 +103,71 @@ def verified_samples(samples, records, version):
     return clips
 
 
-def append_parts(current, candidate, rig, clips):
-    order, parts = None, {}
+def sample_batches(path, records, version):
+    if not records:
+        raise ValueError("Expected source records for the body samples")
+    if path.suffix == ".gz":
+        with gzip.open(path, "rt", encoding="utf-8") as stream:
+            clips = verified_samples(json.load(stream), records, version)
+        yield {"file": path.name, "sha256": digest(path)}, clips
+        return
+
+    index = read(path)
+    limit = index["frameLimit"]
+    if index["schemaVersion"] != 1 or index["version"] != version or type(limit) is not int or limit < 1:
+        raise ValueError("Invalid body sample chunk index")
+    root = path.resolve(strict=True).parent
+    remaining = dict(records)
+    for batch in index["chunks"]:
+        file = (root / batch["file"]).resolve(strict=True)
+        names = batch["clips"]
+        if (file.parent != root or file.name != batch["file"] or file.suffix != ".gz"
+                or file.stat().st_size != batch["bytes"] or digest(file) != batch["sha256"]):
+            raise ValueError(f"Changed body sample chunk: {batch['file']}")
+        if not names or len(set(names)) != len(names) or not remaining.keys() >= set(names):
+            raise ValueError("Body sample chunk has repeated or unexpected clips")
+        with gzip.open(file, "rt", encoding="utf-8") as stream:
+            clips = verified_samples(json.load(stream), {name: remaining.pop(name) for name in names}, version)
+        frames = sum(len(clip["frames"]) for clip in clips)
+        if [clip["name"] for clip in clips] != names or frames != batch["frames"] or frames > limit:
+            raise ValueError("Body sample chunk order or size differs from its index")
+        yield {"file": file.name, "sha256": batch["sha256"]}, clips
+        del clips
+    if remaining:
+        raise ValueError("Body sample chunks are incomplete")
+
+
+def append_parts(current, candidate, rig, batches, sources):
+    order, models, parts, motions, evidence = None, {}, {}, {}, []
     digest_map = read(current / "face-runtime-bindings.json")
     for part in HEROINE_PARTS:
         relative = Path("assets/heroine") / (part + ".glb")
         original = current / relative
         if digest(original) != digest_map[part]:
             raise ValueError(f"Changed source actor part: {part}")
-        document, _ = parse_glb(original)
+        document, payload = parse_glb(original)
         animations = [row["name"] for row in document["animations"]]
         if order is not None and order != animations:
             raise ValueError("Character parts require matching clip orders")
         order = animations
-        output = candidate / relative
+        models[part] = (document, bytearray(payload), bind_source_nodes(document, rig), candidate / relative)
+        parts[part] = {"channels": {}}
+    for batch, clips in batches:
+        evidence.append(batch)
+        for clip in clips:
+            name = clip["name"]
+            motions[name] = {**sources[name], "clipIndex": len(order) + len(motions),
+                             "name": name, "seconds": clip["length"], "sampleCount": len(clip["frames"])}
+            for part, (document, binary, mapping, _) in models.items():
+                parts[part]["channels"][name] = append_humanoid_clip(document, binary, mapping, clip)
+        del clip, clips
+    for part, (document, binary, _, output) in models.items():
+        document["buffers"][0]["byteLength"] = len(binary)
         temporary = output.with_suffix(".new")
-        channels = export_model(original, temporary, rig, clips)
+        write_glb(temporary, document, bytes(binary))
         temporary.replace(output)
-        parts[part] = {"sha256": digest(output), "channels": channels}
-    return len(order), parts
+        parts[part]["sha256"] = digest(output)
+    return len(order), parts, motions, evidence
 
 
 def complete_face(source, candidate, motions):
@@ -156,23 +207,16 @@ def assemble(source, current, graph_path, assembly_path, existing_clips, rig_pat
             or receipt["sourceAssemblySHA256"] != digest(assembly_path)
             or receipt["rigSHA256"] != digest(rig_path)):
         raise ValueError("Inputs differ from the body sampling receipt")
-    samples = json.loads(gzip.decompress(samples_path.read_bytes()))
-    clips = verified_samples(samples, receipt["sources"], unity_version)
     assembly = deepcopy(read(assembly_path))
     rig = read(rig_path)["nodes"]
     with room_copy(current, output) as candidate:
-        first_index, parts = append_parts(current, candidate, rig, clips)
-        motions = {}
-        for index, clip in enumerate(clips, first_index):
-            name = clip["name"]
-            source_clip = receipt["sources"][name]
-            motions[name] = {**source_clip, "clipIndex": index, "name": name, "seconds": clip["length"],
-                             "sampleCount":len(clip["frames"])}
+        batches = sample_batches(samples_path, receipt["sources"], unity_version)
+        first_index, parts, motions, evidence = append_parts(current, candidate, rig, batches, receipt["sources"])
         face = complete_face(source, candidate, motions)
         parts["face"]["sha256"] = digest(candidate / "assets/heroine/face.glb")
         write(candidate / "body-new-pose-receipt.json",
               {"rigSHA256": receipt["rigSHA256"], "parts": parts, "motions": motions,
-               "sampleBatches": [{"file": samples_path.name, "sha256": digest(samples_path)}]})
+               "sampleBatches": evidence})
         verified = verify(candidate, samples_path.parent, rig_path, "body-new-pose-receipt.json")
         write(candidate / "face-runtime-bindings.json", {part: fields["sha256"] for part, fields in parts.items()})
         rows = assembly["layers"]["Base Layer"]
@@ -198,7 +242,7 @@ def assemble(source, current, graph_path, assembly_path, existing_clips, rig_pat
         summary["nativeMountedBySourceIdentity"] = sum(row["status"] == "mounted" for row in evidence.values())
         summary["nativeTimeMappedEdges"] = sum("native" in edge for row in evidence.values()
                                                for edge in row["sourceTransitions"])
-        refresh_body_counts(assembly, first_index + len(clips))
+        refresh_body_counts(assembly, first_index + len(motions))
         write(graph, compiled)
         write(candidate / "room-390-body-assembly.json", assembly)
         result = {"motions": motions, "parts": parts, "bodyPoseComparison": verified, "faceCurves": face,
