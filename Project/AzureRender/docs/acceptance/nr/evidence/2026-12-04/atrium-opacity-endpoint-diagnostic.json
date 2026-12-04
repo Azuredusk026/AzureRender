@@ -1,0 +1,696 @@
+{
+  "run": "20261204-174539-atrium300-opacity-2ea448",
+  "base": "8b30d5c658cc19a5f1cf78ce5e66fafb1555a0de",
+  "previous": "20261204-163216-atrium293-aa-joint-ca4b4b",
+  "dispatch": {
+    "4532": 66.671,
+    "4533": 17,
+    "4534": 53.516,
+    "4535": 105.859,
+    "4536": 126.079,
+    "4537": 133.203,
+    "4538": 134.187,
+    "4539": 91.094
+  },
+  "seconds": 727.609,
+  "assetCache": 807,
+  "manifest": "590070a579c724ee4b4a4287c5614fea88eb86bf1d0a53e41e9f366e086c1940",
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "baseline": "0fe6f3f54fa8fccfbe04638971dd409c19b51a4468873489667b184657d4387a",
+  "moduleCount": 1019,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fixedHz": 60,
+  "cold": {
+    "startupLoad": [
+      28.0,
+      45.0,
+      30.0,
+      22.0,
+      29.0,
+      29.0,
+      31.0,
+      48.0,
+      26.0,
+      33.0
+    ],
+    "device": "b6146c531dbf943c5f9fcdb49b89e407ea01f4f7b7fd0b06c211a9eb0118d8a3",
+    "qualified": false
+  },
+  "formalP95": null,
+  "productionChange": false,
+  "credit": 0,
+  "tests": [
+    "NodeOpacity",
+    "AnimationPose",
+    "MaterialPipelinePolicy"
+  ],
+  "files": {
+    "AnimationBlend.cpp": "db89c348102819951ea370f883ec76ebdf5ddfe649dde2695097b56654dae591",
+    "CandidatePlayer.exe": "a2ee6c2b743b2b736fadfdda38548406b16e54fe304b45dd62aa9e4d03ed1e60",
+    "ctest.log": "eb7943c70be8bc9c3123e3ba0079c599ec5b525ccd3add0154050cc2adf285c5",
+    "NodeOpacityTests.cpp": "1c69389360ad5ed283245bbb7e9aae8d1cbb3668ada487ff761a6ddbead85437",
+    "TimingPlayer.exe": "b338c41645a388b58d5cc38a900805cfcb64dc584dccb66e22da0cc95c3c316e"
+  },
+  "diagnostic": {
+    "affected": [
+      301,
+      302,
+      303,
+      313,
+      315,
+      316,
+      327,
+      329,
+      330,
+      331,
+      339,
+      349,
+      353,
+      357,
+      366,
+      378,
+      544,
+      611,
+      616,
+      641,
+      655,
+      662,
+      682,
+      686,
+      688,
+      697,
+      704,
+      707,
+      708,
+      710,
+      718,
+      723,
+      728,
+      743,
+      744,
+      746,
+      769
+    ],
+    "matchesPriorMainAbove14": true,
+    "record": "82adf761f45fa8804f55caba2243dfa7cadb7adf36a6ef1375eb7db6da8dfd39",
+    "raw": "7c1b3910cabd7093b191516d2de5fbce2d58d0478359034dd01c5390bc058430",
+    "frames": {
+      "683": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 0.876544,
+        "glass": 3.551232
+      },
+      "684": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 0.861184,
+        "glass": 3.5952640000000002
+      },
+      "685": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 0.8806400000000001,
+        "glass": 3.497984
+      },
+      "686": {
+        "local": 0.99999994,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 327,
+        "world": 0.9999998807907104,
+        "pipelines": [
+          152,
+          152
+        ],
+        "cloth": 4.94592,
+        "glass": 3.530752
+      },
+      "687": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 0.848896,
+        "glass": 3.526656
+      },
+      "688": {
+        "local": 0.99999994,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 327,
+        "world": 0.9999998807907104,
+        "pipelines": [
+          152,
+          152
+        ],
+        "cloth": 4.885504,
+        "glass": 3.616768
+      },
+      "689": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 0.85504,
+        "glass": 3.520512
+      },
+      "690": {
+        "local": 1.0,
+        "nodes": 327,
+        "faded": 0,
+        "affected": 0,
+        "world": 1.0,
+        "pipelines": [
+          156,
+          156
+        ],
+        "cloth": 1.860608,
+        "glass": 3.5686400000000003
+      }
+    }
+  },
+  "ab": {
+    "forward2": {
+      "mean": {
+        "arms": [
+          22.714880733333334,
+          22.037557733333333,
+          22.1039552,
+          22.664026533333335
+        ],
+        "net": 0.618697166666669,
+        "drift": 0.06639746666666824,
+        "count": 480
+      },
+      "slots": [
+        {
+          "arms": [
+            22.7338992,
+            22.028611333333334,
+            22.120645733333333,
+            22.711280666666667
+          ],
+          "net": 0.647961399999998,
+          "drift": 0.0920343999999993,
+          "count": 240
+        },
+        {
+          "arms": [
+            22.695862266666666,
+            22.046504133333332,
+            22.087264666666666,
+            22.6167724
+          ],
+          "net": 0.5894329333333346,
+          "drift": 0.07908986666666706,
+          "count": 240
+        }
+      ],
+      "pairs": {
+        "count": 480,
+        "positive": 250,
+        "net": 0.04132800000000092,
+        "drift": 1.1558720000000005,
+        "p95Net": 7.187954399999999,
+        "p95Drift": 0.3257855999999961,
+        "armsP95": [
+          30.806912,
+          23.4360752,
+          23.476054400000002,
+          30.481126400000004
+        ],
+        "mean": 0.6186971666666669
+      },
+      "affected": {
+        "count": 37,
+        "positive": 37,
+        "net": 8.716592000000006,
+        "drift": 1.2484479999999998,
+        "p95Net": 9.141222400000002,
+        "p95Drift": 0.7146623999999946,
+        "armsP95": [
+          33.1579968,
+          23.408320000000003,
+          23.910566399999997,
+          32.443334400000005
+        ],
+        "mean": 8.877401945945946
+      },
+      "unaffected": {
+        "count": 443,
+        "positive": 213,
+        "net": -0.058527999999999025,
+        "drift": 1.1521919999999994,
+        "p95Net": -0.08985279999999918,
+        "p95Drift": 0.23924479999999448,
+        "armsP95": [
+          23.467187199999998,
+          23.431212799999997,
+          23.443622400000002,
+          23.227942400000003
+        ],
+        "mean": -0.07108178781038384
+      },
+      "natural": {
+        "count": 480,
+        "mean": 20.469027133333334,
+        "median": 20.47728,
+        "p95": 22.3998448,
+        "maximum": 24.277408
+      },
+      "trace": "26012e58333a3e1aafab9cc6bd775e735970bb3c0187431be2330ee2719c393b",
+      "main": {
+        "count": 37,
+        "positive": 37,
+        "net": 6.427616,
+        "drift": 1.0341759999999987,
+        "p95Net": 6.921600000000001,
+        "p95Drift": 0.9251967999999984,
+        "armsP95": [
+          19.9510144,
+          12.295539199999999,
+          12.8380928,
+          19.0258176
+        ],
+        "mean": 6.482902486486486
+      },
+      "snapshot": {
+        "count": 37,
+        "positive": 37,
+        "net": 2.418687999999998,
+        "drift": 0.9431039999999999,
+        "p95Net": 2.5067519999999996,
+        "p95Drift": 0.12206079999999986,
+        "armsP95": [
+          9.6792576,
+          7.1196672,
+          7.1032832,
+          9.5571968
+        ],
+        "mean": 2.4785089729729735
+      }
+    },
+    "reverse": {
+      "mean": {
+        "arms": [
+          22.974807666666667,
+          22.250718466666665,
+          22.1955558,
+          22.975922933333333
+        ],
+        "net": 0.7522281666666668,
+        "drift": 0.05516266666666425,
+        "count": 480
+      },
+      "slots": [
+        {
+          "arms": [
+            22.9538844,
+            22.257789733333333,
+            22.2143996,
+            22.9009892
+          ],
+          "net": 0.691342133333336,
+          "drift": 0.052895199999998255,
+          "count": 240
+        },
+        {
+          "arms": [
+            22.995730933333334,
+            22.2436472,
+            22.176712,
+            23.050856666666668
+          ],
+          "net": 0.8131142000000011,
+          "drift": 0.06693520000000319,
+          "count": 240
+        }
+      ],
+      "pairs": {
+        "count": 480,
+        "positive": 275,
+        "net": 0.16811999999999916,
+        "drift": 1.171088000000001,
+        "p95Net": 6.850599199999998,
+        "p95Drift": 0.3270976000000019,
+        "armsP95": [
+          30.779808,
+          23.7095008,
+          23.8218192,
+          30.452710399999997
+        ],
+        "mean": 0.7522281666666667
+      },
+      "affected": {
+        "count": 37,
+        "positive": 37,
+        "net": 9.020815999999996,
+        "drift": 1.0337919999999983,
+        "p95Net": 9.203446400000004,
+        "p95Drift": 0.3150720000000007,
+        "armsP95": [
+          32.9195136,
+          23.4204736,
+          23.735545600000002,
+          32.6433984
+        ],
+        "mean": 8.926456648648651
+      },
+      "unaffected": {
+        "count": 443,
+        "positive": 238,
+        "net": 0.11375999999999742,
+        "drift": 1.1923840000000006,
+        "p95Net": 0.07876320000000092,
+        "p95Drift": 0.2722752000000064,
+        "armsP95": [
+          23.7050752,
+          23.7066592,
+          23.81824,
+          23.977350400000006
+        ],
+        "mean": 0.06950479458239268
+      },
+      "natural": {
+        "count": 480,
+        "mean": 21.245011533333333,
+        "median": 20.882512,
+        "p95": 27.235676799999997,
+        "maximum": 30.962976
+      },
+      "trace": "b6d199efa4c05f35c545f879aae0988f831d452a45aeb16adf2201862712c3ff",
+      "main": {
+        "count": 37,
+        "positive": 37,
+        "net": 6.368288,
+        "drift": 0.8823999999999987,
+        "p95Net": 6.890556800000001,
+        "p95Drift": 0.37751039999999847,
+        "armsP95": [
+          19.1811328,
+          12.2916544,
+          12.667008,
+          19.5586432
+        ],
+        "mean": 6.550880864864864
+      },
+      "snapshot": {
+        "count": 37,
+        "positive": 37,
+        "net": 2.378240000000001,
+        "drift": 0.7874559999999997,
+        "p95Net": 2.354380799999998,
+        "p95Drift": 0.392601599999999,
+        "armsP95": [
+          9.771622399999998,
+          7.288012800000001,
+          7.153868800000001,
+          9.3790208
+        ],
+        "mean": 2.4306577297297296
+      }
+    }
+  },
+  "rgb": {
+    "quality": {
+      "source": "a5c8bad2f8d800da6f21175707b98e2c059dac8d523f63af42bb9316b8659c07",
+      "changedPixels": 43,
+      "above1": 3,
+      "peak": 6,
+      "peaks": {
+        "frame-18.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-316.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-35.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-59.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-682.png": [
+          13,
+          6,
+          698,
+          823
+        ],
+        "frame-686.png": [
+          13,
+          3,
+          1578,
+          774
+        ],
+        "frame-697.png": [
+          16,
+          3,
+          874,
+          791
+        ],
+        "frame-735.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-743.png": [
+          1,
+          1,
+          1004,
+          397
+        ]
+      }
+    },
+    "native-control": {
+      "source": "8e993135ef5c1eaaa0e050386f7cc3d886cbe0008d891685b0c7291a46770c5b",
+      "changedPixels": 4,
+      "above1": 0,
+      "peak": 1,
+      "peaks": {
+        "frame-18.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-316.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-35.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-59.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-682.png": [
+          1,
+          1,
+          16,
+          504
+        ],
+        "frame-686.png": [
+          1,
+          1,
+          30,
+          245
+        ],
+        "frame-697.png": [
+          1,
+          1,
+          24,
+          495
+        ],
+        "frame-735.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-743.png": [
+          1,
+          1,
+          1004,
+          397
+        ]
+      }
+    },
+    "native-match": {
+      "source": "ac8c6c75720598cab2c2a3d6c650a71e475b3863275d995927e8cf1b744f5f9f",
+      "changedPixels": 45,
+      "above1": 3,
+      "peak": 6,
+      "peaks": {
+        "frame-18.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-316.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-35.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-59.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-682.png": [
+          14,
+          6,
+          698,
+          823
+        ],
+        "frame-686.png": [
+          14,
+          3,
+          1578,
+          774
+        ],
+        "frame-697.png": [
+          17,
+          3,
+          874,
+          791
+        ],
+        "frame-735.png": [
+          0,
+          0,
+          null,
+          null
+        ],
+        "frame-743.png": [
+          0,
+          0,
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "runs": {
+    "diagnose": {
+      "command.json": "795e567e3523f39d1d573dac56d172f6446b5f291c79af834b35eb4855f73dba",
+      "timing.csv": "201bad43436f401c5f8f760359f24ec5dbbdedbd3985da4bf83189fa5eac13d5",
+      "timing.json": "11482a6bb4d90dc12116a80875cf9faa85a7dd3de38564d0f69886bef063a9ef",
+      "timing.passes.jsonl": "176741d89ad78f739cbad67c95951548f2d29669440d0f8a32726cdbf77bdce4",
+      "player.log": "223f471a06a5507eebd0ef81789a041e1838f88782fed3f21bf078db854df222"
+    },
+    "forward2": {
+      "command.json": "35acdd488228f160213c11dc49f021ef0884fca965032d60bdea26c9d93ffd94",
+      "timing.csv": "8f1855a7f53033ac0c70077b28c32b029d4ba5b3c21c8f21b5a9a85bb3a3f463",
+      "timing.json": "1c5f6e72eadacf5a4520d18705bc181ce8537f22917b62be3e42e091f967cc18",
+      "timing.passes.jsonl": "9f0ae09fb8e8358ad18578d12395a31603386b30a3ee70f81f1bf728619863bc",
+      "player.log": "91b51968936b20fe2f3e7430b86ba8407bb222b3510bab7eedb2bebc71d7ba59"
+    },
+    "reverse": {
+      "command.json": "8ecfac1178c363846734b0c3fc2ac6bf7255bdc2de5b8ed027b61a008686fad1",
+      "timing.csv": "7f91b0231451b844634d297d4474f1bc787234518f03894e1e6bc637bb9c88d4",
+      "timing.json": "44b7e1161e3fe986dbd7b502305b955cb16401ce7e2fe424cd478b073ae3aedb",
+      "timing.passes.jsonl": "e7588f58a8b2f59209ca15360f258b4eb0e1477c72886ab9ac6bedef97ed1f17",
+      "player.log": "3ddf93abce451a1b098ee27f1cb6f22e6527792f2e8f9d2027d5298fd78da42c"
+    },
+    "production": {
+      "command.json": "e23487772852d493015b4b5797b367d29607f829546c67355e4bacb29a7bc8cd",
+      "timing.csv": "21e7d897d2bd1bb1cf53ff63cba55475f031c4fdfba4416bb6d18df23b4f4006",
+      "timing.json": "766624d40e43cdce1be84a7674bc2ce2c2bb2f5e98f807df79647bc5b7475c40",
+      "timing.passes.jsonl": "5cab813ac229c329f10ec8079d6fda0989ca888ccace743f317d907f6e24690c",
+      "player.log": "db06fd821a7ec159a62d2ccc949d18d568358d05388dd85fb82b777cf46f0d63"
+    }
+  },
+  "candidateDiagnostic": {
+    "gpu": {
+      "count": 480,
+      "mean": 20.752481066666668,
+      "median": 20.882255999999998,
+      "p95": 22.750207999999997,
+      "maximum": 24.170944
+    },
+    "cpu": {
+      "count": 480,
+      "mean": 12.99601750000002,
+      "median": 6.036799999999434,
+      "p95": 7.786950000000884,
+      "maximum": 541.9275000000002
+    },
+    "main": {
+      "count": 480,
+      "mean": 10.590412599999999,
+      "median": 10.497872,
+      "p95": 12.140264,
+      "maximum": 13.55776
+    }
+  },
+  "inputs": {
+    "play.py": "8040a0078a5277b2b81e8e9506508a4c1f6ea2255ba0d2b96c989d7f8cd01ce6",
+    "layer/draw_layer.dll": "d9a9533bdd74154b56f5527bb5aaa2b6c9fc006ac441567df3bcc30bbe714fc4"
+  },
+  "fullDigest": "7506b9c6dce35cf736c4a647371bd4a802ed818783878bdb9fa154c05c79042f"
+}
