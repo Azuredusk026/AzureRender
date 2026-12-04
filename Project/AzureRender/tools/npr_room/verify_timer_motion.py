@@ -63,6 +63,8 @@ def verify(room, sample_root, rig_path, receipt_name="timer-motion-receipt.json"
             tracks = {}
             for channel in animation["channels"]:
                 target = channel["target"]
+                if target["path"] == "weights":
+                    continue
                 sampler = animation["samplers"][channel["sampler"]]
                 length = 4 if target["path"] == "rotation" else 3
                 times = accessor(document, binary, sampler["input"], 1)
