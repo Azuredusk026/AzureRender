@@ -1,10 +1,12 @@
-"""Run the original tutorial and a deterministic work settlement in the formal room."""
+"""Replay the formal tutorial, work settlements, and consecutive main chapters."""
 
 import argparse
 import json
 import math
 import os
 from pathlib import Path
+import re
+import subprocess
 import sys
 import time
 
@@ -79,12 +81,12 @@ def work_actions(level, bindings, *, change_mode, duration):
     return {"schemaVersion": 1, "actions": actions}, frames
 
 
-def work(player, room, resources, profile, output, seconds):
+def work(player, room, resources, profile, output, seconds, headless=False):
     output.mkdir()
     descriptor = json.loads(room.read_bytes())
     assert descriptor["startupScene"] == "assets:/boot.azurelevel"
     progress = slot(profile, "room-unlocks")
-    assert progress is not None and progress[1][0] == "tutorial_01"
+    assert progress is not None and progress[1] and progress[1][0] == "tutorial_01"
     previous = slot(profile, "work-calendar")
     previous_last = slot(profile, "countup-session")
     if previous is not None:
@@ -92,15 +94,8 @@ def work(player, room, resources, profile, output, seconds):
 
     def total(ledger):
         return sum(value for _, days in ledger[1] for _, value in days) if ledger else 0
-    actions, frames = work_actions("assets:/room.azurelevel", descriptor["runtime"]["input"],
-                                   change_mode=slot(profile, "timer-mode") != [1, 1], duration=seconds)
-    request = (output / "inputs.json").resolve()
-    runtime_report = (output / "runtime.json").resolve()
-    save_report(request, actions)
-    started = time.monotonic()
-    with playing(player, room, resources, profile, output / "player",
-                 player_args=("--fixed-frame-step", "--capture-fps", "4", "--set", "runtime.maxFrameRate=60",
-                              "--game-actions", str(request), "--runtime-report", str(runtime_report))):
+
+    def settlement():
         countup = wait_for_slot(
             profile, "countup-session",
             lambda value: value[1] == 0 and abs(value[2] - seconds) <= 1 and
@@ -109,22 +104,55 @@ def work(player, room, resources, profile, output, seconds):
         )
         ledger = wait_for_slot(profile, "work-calendar", lambda value: value[0] == 2 and value[3] == 0
                                and total(value) > total(previous), 8)
-        spent = total(ledger) - total(previous)
-        assert abs(spent - seconds) <= 1, (spent, seconds)
-        assert slot(profile, "room-unlocks") == progress
-        assert slot(profile, "timer-mode") == [1, 1]
+        return countup, ledger
+
+    actions, frames = work_actions("assets:/room.azurelevel", descriptor["runtime"]["input"],
+                                   change_mode=slot(profile, "timer-mode") != [1, 1], duration=seconds)
+    request = (output / "inputs.json").resolve()
+    runtime_report = (output / "runtime.json").resolve()
+    save_report(request, actions)
+    arguments = ("--fixed-frame-step", "--capture-fps", "4", "--game-actions", str(request),
+                 "--runtime-report", str(runtime_report))
+    started = time.monotonic()
+    logs = output / "player"
+    if headless:
+        logs.mkdir()
+        # Give asynchronous room assembly a paced startup budget before the input sequence.
+        smoke_frames = actions["actions"][-1]["frame"] + 2400
+        command = [str(player), "--project", str(room), "--resource-root", str(resources),
+                   "--save-root", str(profile), "--headless", "--width", "640", "--height", "360",
+                   "--smoke-frames", str(smoke_frames), "--set", "runtime.maxFrameRate=180", *arguments]
+        save_report(output / "player-command.json", command)
+        with ((logs / "stdout.log").open("w", encoding="utf-8") as stdout,
+              (logs / "stderr.log").open("w", encoding="utf-8") as stderr):
+            subprocess.run(command, cwd=logs, stdout=stdout, stderr=stderr, check=True)
+        assert "Allocator after unload: buffers=0 images=0" in (logs / "stdout.log").read_text(encoding="utf-8")
+        countup, ledger = settlement()
+    else:
+        with playing(player, room, resources, profile, logs,
+                     player_args=("--set", "runtime.maxFrameRate=60", *arguments)):
+            countup, ledger = settlement()
+    spent = total(ledger) - total(previous)
+    assert abs(spent - seconds) <= 1, (spent, seconds)
+    assert slot(profile, "room-unlocks") == progress
+    assert slot(profile, "timer-mode") == [1, 1]
     ledger_path, = profile.glob("project-*/save-work-calendar.json")
     runtime = json.loads(runtime_report.read_bytes())
     assert runtime["replayedActions"] == len(actions["actions"])
-    rendered, = [int(line.rsplit(" ", 1)[1]) for line in (output / "player/stdout.log").read_text(
+    assert not runtime["scriptErrors"] and not runtime["presentationErrors"]
+    assert runtime["scene"] == "room" and not runtime["routeFrames"][-1]["loadError"]
+    rendered, = [int(line.rsplit(" ", 1)[1]) for line in (logs / "stdout.log").read_text(
         encoding="utf-8").splitlines() if "Rendered frames: " in line]
-    save_report(output / "verification.json", {
-        "scheduledGameSeconds": seconds, "settledGameSeconds": spent, "nominalWorkRenderFrames": frames,
-        "renderedFrames": rendered, "roomReadyReplayDelayFrames": runtime["replayDelayedFrames"],
+    report = {
+        "headless": headless, "scheduledGameSeconds": seconds, "settledGameSeconds": spent,
+        "nominalWorkRenderFrames": frames, "renderedFrames": rendered,
+        "roomReadyReplayDelayFrames": runtime["replayDelayedFrames"],
         "fixedSimulationSteps": runtime["fixedSteps"], "replayedActions": runtime["replayedActions"],
         "wallSeconds": time.monotonic() - started, "countup": countup, "ledger": ledger,
         "ledgerSHA256": digest(ledger_path), "groups": progress[1],
-    })
+    }
+    save_report(output / "verification.json", report)
+    return report
 
 
 def read_chapter(player, room, resources, profile, chapters, group, output):
@@ -156,6 +184,68 @@ def read_chapter(player, room, resources, profile, chapters, group, output):
     })
 
 
+def work_reward_rules(room):
+    script = (room.parent / "assets/pomodoro.lua").read_text(encoding="utf-8")
+    config, = re.findall(r"^work_reward_config = \{\n(.*?)\n\}", script, re.MULTILINE | re.DOTALL)
+    thresholds, = re.findall(r"levelThresholds = \{([\d, ]+)\}", config)
+    rate_fields = r" = \{maxHours = (\d+), minutes = (\d+), perBlock = (\d+)\}"
+
+    def rule(name):
+        (hours, minutes, reward), = re.findall(name + rate_fields, config)
+        return int(hours) * 3600, int(reward) / (int(minutes) * 60)
+
+    return [int(field) for field in thresholds.split(",")], rule("exp"), rule("points")
+
+
+def ledger_days(ledger):
+    return {(year, day): value for year, days in ledger[1] for day, value in days}
+
+
+def advance_chapters(player, room, resources, profile, chapters, destination, output):
+    history = slot(profile, "room-unlocks")
+    completed = history[1]
+    ordered = [chapter["group"] for chapter in chapters]
+    assert completed and completed == ordered[:len(completed)]
+    pending = chapters[len(completed):ordered.index(destination) + 1]
+    assert pending and all(chapter["category"] == 1 for chapter in pending)
+    branching = {"Selection", "TutorialSelection", "StartTextLoop"}
+    assert all(row["command"] not in branching for chapter in pending for row in chapter["commands"]), (
+        "Use the authored choice sequence for a chapter with dialogue options"
+    )
+    thresholds, (exp_cap, exp_rate), (points_cap, points_rate) = work_reward_rules(room)
+    output.mkdir()
+    for chapter in pending:
+        group = chapter["group"]
+        target_level = chapter["unlockLevel"]
+        phase = output / group
+        phase.mkdir()
+        before = slot(profile, "work-calendar")
+        level, experience, points = before[2]
+        assert before[3] == 0 and level in (target_level - 1, target_level)
+        earned = None
+        if level < target_level:
+            target = thresholds[level - 1]
+            seconds = math.ceil((target - experience) / exp_rate + .25)
+            assert 0 < seconds < min(exp_cap, points_cap)
+            earned = work(player, room, resources, profile, phase / "work", seconds, headless=True)
+            settled = earned["settledGameSeconds"]
+            after = earned["ledger"]
+            new_level, new_experience, new_points = after[2]
+            assert new_level == target_level and new_points - points == math.floor(settled * points_rate)
+            assert math.isclose(new_experience, experience + settled * exp_rate - target, abs_tol=1e-7)
+            old_days, new_days = ledger_days(before), ledger_days(after)
+            assert old_days.keys() <= new_days.keys()
+            changed = [(year, day, value - old_days.get((year, day), 0))
+                       for (year, day), value in new_days.items() if value != old_days.get((year, day), 0)]
+            (_, _, credited), = changed
+            assert math.isclose(credited, settled, abs_tol=1e-7)
+        read_chapter(player, room, resources, profile, chapters, group, phase / "story")
+        save_report(phase / "verification.json", {
+            "group": group, "previousLedger": before, "nextLedger": slot(profile, "work-calendar"),
+            "work": earned, "story": json.loads((phase / "story/verification.json").read_bytes()),
+        })
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("player", "room", "resources", "profile", "output"):
@@ -163,17 +253,24 @@ if __name__ == "__main__":
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--chapters", type=Path)
     choice.add_argument("--work-seconds", type=float)
-    parser.add_argument("--chapter")
+    chapters_action = parser.add_mutually_exclusive_group()
+    chapters_action.add_argument("--chapter")
+    chapters_action.add_argument("--through", help="earn and read each main chapter through this group")
+    parser.add_argument("--headless", action="store_true", help="use the offscreen Player for work settlement")
     args = parser.parse_args()
-    if args.chapter and not args.chapters:
-        parser.error("--chapter requires --chapters")
+    if (args.chapter or args.through) and not args.chapters:
+        parser.error("--chapter and --through require --chapters")
+    if args.headless and args.work_seconds is None:
+        parser.error("--headless requires --work-seconds")
     paths = [getattr(args, name).resolve() for name in ("player", "room", "resources", "profile")]
     os.environ["AZURERENDER_RESOURCE_ROOT"] = str(paths[2])
     if args.chapters:
         chapters = json.loads(args.chapters.read_bytes())["chapters"]
-        if args.chapter:
+        if args.through:
+            advance_chapters(*paths, chapters, args.through, args.output.resolve())
+        elif args.chapter:
             read_chapter(*paths, chapters, args.chapter, args.output.resolve())
         else:
             tutorial(*paths, chapters, args.output.resolve())
     else:
-        work(*paths, args.output.resolve(), args.work_seconds)
+        work(*paths, args.output.resolve(), args.work_seconds, args.headless)

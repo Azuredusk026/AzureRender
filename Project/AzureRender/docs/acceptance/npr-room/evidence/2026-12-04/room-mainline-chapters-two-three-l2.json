@@ -1,0 +1,359 @@
+{
+  "level": "L2",
+  "window": 311,
+  "baseline": "b4b2700289fcc20043a9f30165d796747cb4c105",
+  "managedRun": "20261204-201318-ui311-mainline-earned-two-three-756e02",
+  "inputRun": "20261204-184651-ui304-mainline-first-real-settlement-0133cd",
+  "playerSHA256": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+  "chaptersSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+  "profileRoot": "profile",
+  "startupScene": "assets:/boot.azurelevel",
+  "roomScene": "assets:/room.azurelevel",
+  "budget": {
+    "seconds": 600,
+    "exclusiveBytes": 201326592
+  },
+  "outputBytes": {
+    "exclusive": 160131296,
+    "sharedReferences": 519644632
+  },
+  "dispatchSeconds": 545.328,
+  "dispatches": [
+    {
+      "id": 4594,
+      "seconds": 1.219,
+      "state": "failed",
+      "result": "Windows command shell rejected forward slashes in the batch path before Player start"
+    },
+    {
+      "id": 4595,
+      "seconds": 83.11,
+      "state": "failed",
+      "result": "Unpaced Player reached the smoke-frame cap in transition; no input or save was applied"
+    },
+    {
+      "id": 4596,
+      "seconds": 34.453,
+      "state": "succeeded",
+      "result": "Paced offscreen Player settled the calibration work and exited cleanly"
+    },
+    {
+      "id": 4597,
+      "seconds": 140.671,
+      "state": "failed",
+      "result": "The level-three work settlement committed; an overlapping save read interrupted the chapter assertion"
+    },
+    {
+      "id": 4598,
+      "seconds": 249.109,
+      "state": "succeeded",
+      "result": "The level-three checkpoint completed the original second chapter and proceeded through the third"
+    },
+    {
+      "id": 4599,
+      "seconds": 36.766,
+      "state": "succeeded",
+      "result": "Cold-opened the fourth-chapter gate and ran Python regressions"
+    }
+  ],
+  "pacedCalibration": {
+    "headless": true,
+    "scheduledGameSeconds": 60.0,
+    "settledGameSeconds": 60.2333333333312,
+    "nominalWorkRenderFrames": 240,
+    "renderedFrames": 2672,
+    "roomReadyReplayDelayFrames": 367,
+    "fixedSimulationSteps": 40065,
+    "replayedActions": 6,
+    "wallSeconds": 31.046999999991385,
+    "countup": [
+      1,
+      0,
+      60
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              72.96666666666475
+            ]
+          ]
+        ]
+      ],
+      [
+        2,
+        11.161111111110793,
+        12
+      ],
+      0
+    ],
+    "ledgerSHA256": "3a55e1ea108bb3ae64ba564638af876dc271bb22fc40956d2251693924c92cff",
+    "groups": [
+      "tutorial_01",
+      "main_01"
+    ]
+  },
+  "main02": {
+    "work": {
+      "headless": true,
+      "scheduledGameSeconds": 1434,
+      "settledGameSeconds": 1434.233333333283,
+      "nominalWorkRenderFrames": 5736,
+      "renderedFrames": 8168,
+      "roomReadyReplayDelayFrames": 397,
+      "fixedSimulationSteps": 122505,
+      "replayedActions": 6,
+      "wallSeconds": 65.85899999999674,
+      "countup": [
+        1,
+        0,
+        1434
+      ],
+      "ledger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                1507.1999999999477
+              ]
+            ]
+          ]
+        ],
+        [
+          3,
+          0.19999999999126317,
+          251
+        ],
+        0
+      ],
+      "ledgerSHA256": "24f400d5776a6e7968d2a26322742ad97f212e3697344dfeec57ed2eaacdad58",
+      "groups": [
+        "tutorial_01",
+        "main_01"
+      ]
+    },
+    "story": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02"
+      ],
+      "voiceRows": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ],
+      "roomUnlocksSHA256": "345e0283b649ce1896a48e3f847026afec11b7fed5680cf6e8e7e1992493131f",
+      "wallSeconds": 72.25,
+      "ledgerSHA256": "24f400d5776a6e7968d2a26322742ad97f212e3697344dfeec57ed2eaacdad58"
+    }
+  },
+  "main03": {
+    "group": "main_03",
+    "previousLedger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              1507.1999999999477
+            ]
+          ]
+        ]
+      ],
+      [
+        3,
+        0.19999999999126317,
+        251
+      ],
+      0
+    ],
+    "nextLedger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              3607.4333333332033
+            ]
+          ]
+        ]
+      ],
+      [
+        4,
+        0.23888888886790483,
+        601
+      ],
+      0
+    ],
+    "work": {
+      "headless": true,
+      "scheduledGameSeconds": 2100,
+      "settledGameSeconds": 2100.2333333332554,
+      "nominalWorkRenderFrames": 8400,
+      "renderedFrames": 10832,
+      "roomReadyReplayDelayFrames": 378,
+      "fixedSimulationSteps": 162465,
+      "replayedActions": 6,
+      "wallSeconds": 83.03100000001723,
+      "countup": [
+        1,
+        0,
+        2100
+      ],
+      "ledger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                3607.4333333332033
+              ]
+            ]
+          ]
+        ],
+        [
+          4,
+          0.23888888886790483,
+          601
+        ],
+        0
+      ],
+      "ledgerSHA256": "911cb304cdfe9a72a1834bca7dc68a3dfc90866f1f9bbb256622de6dc1d625e4",
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02"
+      ]
+    },
+    "story": {
+      "groups": [
+        "tutorial_01",
+        "main_01",
+        "main_02",
+        "main_03"
+      ],
+      "voiceRows": [
+        131,
+        132,
+        133,
+        134,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147
+      ],
+      "roomUnlocksSHA256": "f0eba8d33ead0f35f69a5165bf5cc59011020c1abaccb754ae1cadb2e181fb85",
+      "wallSeconds": 89.86000000001513,
+      "ledgerSHA256": "911cb304cdfe9a72a1834bca7dc68a3dfc90866f1f9bbb256622de6dc1d625e4"
+    }
+  },
+  "cold": {
+    "groups": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03"
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              3607.4333333332033
+            ]
+          ]
+        ]
+      ],
+      [
+        4,
+        0.23888888886790483,
+        601
+      ],
+      0
+    ],
+    "lockedChapter": "main_04",
+    "slotSHA256": {
+      "room-unlocks": "f0eba8d33ead0f35f69a5165bf5cc59011020c1abaccb754ae1cadb2e181fb85",
+      "work-calendar": "911cb304cdfe9a72a1834bca7dc68a3dfc90866f1f9bbb256622de6dc1d625e4",
+      "countup-session": "f22e2cb68024031437ab6ab80e8873ec9e81d28557ba0a019557902813a73993",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+    }
+  },
+  "nativeReports": {
+    "calibration/runtime.json.gz": {
+      "sha256": "4336e31f4022b575b1af776fc0d685a7644abfe399f97d0d880e478d3f995c2d",
+      "uncompressedBytes": 830928,
+      "scene": "transition",
+      "replayedActions": 0
+    },
+    "calibration-paced/runtime.json.gz": {
+      "sha256": "dcabc95d423324b84c6416bced8ae50fd17edcea1457b1db03869acba84e9aa3",
+      "uncompressedBytes": 7122379,
+      "scene": "room",
+      "replayedActions": 6
+    },
+    "advance/main_02/work/runtime.json.gz": {
+      "sha256": "205dff38fa53ea94228bc28375e59e9c640d79714610f987e7adf878f9897b3f",
+      "uncompressedBytes": 23278066,
+      "scene": "room",
+      "replayedActions": 6
+    },
+    "resume/main_03/work/runtime.json.gz": {
+      "sha256": "2f84fed3ef2bf6213dedde9f6859909e02391302b07ba0bb8ebead1f6a57272a",
+      "uncompressedBytes": 23353376,
+      "scene": "room",
+      "replayedActions": 6
+    }
+  },
+  "cleanPlayerExits": 7,
+  "pythonTests": 208,
+  "windowsSaveReader": "ReplaceFileW published the next snapshot while the validation handle read the previous one",
+  "windowViewCommands": [
+    {
+      "group": "main_02",
+      "row": 111,
+      "view": "Night",
+      "active": false
+    },
+    {
+      "group": "main_03",
+      "row": 127,
+      "view": "Night",
+      "active": true
+    }
+  ],
+  "viewportParity": "Source command readback; the tested room has no matching night-scene mount"
+}

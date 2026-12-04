@@ -1,11 +1,17 @@
 """Replay the opening chapter controls, original captions, and completion in native Players."""
 
 import argparse
+import ctypes
+from ctypes import wintypes
 from contextlib import contextmanager
 import json
+import os
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import time
+import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -92,14 +98,74 @@ def route_fixture(room, chapters, inventory):
             path.unlink()
 
 
+def read_save_bytes(path):
+    if sys.platform != "win32":
+        return path.read_bytes()
+    import msvcrt
+
+    # Let ReplaceFileW publish a new snapshot while this handle reads the old one.
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel.CreateFileW
+    create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+                            wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create_file.restype = wintypes.HANDLE
+    generic_read = 0x80000000
+    share_read_write_delete = 1 | 2 | 4
+    open_existing = 3
+    handle = create_file(str(path), generic_read, share_read_write_delete, None, open_existing, 0, None)
+    if handle == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel.CloseHandle(handle)
+        raise
+    with os.fdopen(fd, "rb") as stream:
+        return stream.read()
+
+
 def slot(profile, name):
     files = list(profile.glob(f"project-*/save-{name}.json"))
     if not files:
         return None
     path, = files
-    data = json.loads(path.read_bytes())
+    try:
+        data = json.loads(read_save_bytes(path))
+    except OSError as error:
+        if isinstance(error, FileNotFoundError) or getattr(error, "winerror", None) in (5, 32, 33):
+            return None
+        raise
     assert data["schemaVersion"] == 1
     return data["payload"]
+
+
+@unittest.skipUnless(sys.platform == "win32", "Windows save snapshot replacement")
+class SaveSnapshotReadTests(unittest.TestCase):
+    def test_read_handle_allows_player_to_replace_save(self):
+        import msvcrt
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        replace = kernel.ReplaceFileW
+        replace.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR,
+                            wintypes.DWORD, ctypes.c_void_p, ctypes.c_void_p]
+        replace.restype = wintypes.BOOL
+        open_handle = msvcrt.open_osfhandle
+
+        with TemporaryDirectory() as folder:
+            current = Path(folder) / "current.json"
+            candidate = Path(folder) / "candidate.json"
+            current.write_bytes(b'{"payload":"previous"}')
+            candidate.write_bytes(b'{"payload":"next"}')
+
+            def publish_while_reader_is_open(handle, flags):
+                if not replace(str(current), str(candidate), None, 0, None, None):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                return open_handle(handle, flags)
+
+            with patch("msvcrt.open_osfhandle", side_effect=publish_while_reader_is_open):
+                self.assertEqual(read_save_bytes(current), b'{"payload":"previous"}')
+            self.assertEqual(current.read_bytes(), b'{"payload":"next"}')
 
 
 def wait_for_slot(profile, name, predicate, wait, on_wait=None):
