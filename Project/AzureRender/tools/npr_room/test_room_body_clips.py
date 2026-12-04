@@ -98,7 +98,12 @@ class BodySourceAliases(unittest.TestCase):
                 index["states"][identity] = {"m_Motion": {"fileID": 7400000, "guid": guid}}
                 index["externalAssets"][guid] = [asset.relative_to(root).as_posix()]
                 rows.append({"id": identity, "clipReference": guid, "bodyNativeAssembly": {"status": "clip-pending"}})
-            result = source_clips(root, index, {"layers": {"Base Layer": rows}}, ["1", "2"])
+            assembly = {"layers": {"Base Layer": rows}}
+            result = source_clips(root, index, assembly, ["1", "2"])
+            reserved = source_clips(root, index, assembly, ["1", "2"], reserved_labels=("shared",))
+            alias = "shared-" + "1" * 32
+            self.assertEqual(list(reserved), [alias, "shared_0"])
+            self.assertEqual(reserved[alias], result["shared"])
 
         self.assertEqual(list(result), ["shared", "shared_0"])
         self.assertEqual([row["sourceClipName"] for row in result.values()], ["shared", "shared"])

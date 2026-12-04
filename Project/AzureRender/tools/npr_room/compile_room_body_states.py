@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from math import isfinite
+from math import isclose, isfinite
 from pathlib import Path
 
 from tools.npr_room.story_body_timeline import authored_timed_edge
@@ -63,11 +63,26 @@ def compile_body_states(graph, controller, rows, clips):
         }
         if clip is None:
             continue
-        if state["m_Speed"] != 1 or any(state.get(field) for field in (
+        if any(state.get(field) for field in (
                 "m_SpeedParameterActive", "m_TimeParameterActive", "m_CycleOffsetParameterActive",
                 "m_MirrorParameterActive", "m_CycleOffset", "m_Mirror")):
             evidence[identity]["status"] = "source-state-settings"
             continue
+        speed = state["m_Speed"]
+        if speed != 1:
+            variant = row.get("speedClip")
+            if variant is None:
+                evidence[identity]["status"] = "source-state-settings"
+                continue
+            alias = clips[variant["clipIndex"]]
+            if (not isfinite(speed) or speed <= 0 or variant["rate"] != speed
+                    or variant["sourceClipIndex"] != clip["clipIndex"] or alias["loop"] != clip["loop"]
+                    or alias["sourceSHA256"] != clip["sourceSHA256"] or alias["source"] != clip["source"]
+                    or alias["clipIndex"] != variant["clipIndex"] or alias["clipIndex"] == clip["clipIndex"]
+                    or not isclose(alias["seconds"], clip["seconds"]/speed, abs_tol=1e-6)):
+                raise ValueError(f"Invalid constant speed variant: {row['path']}")
+            evidence[identity]["speedClip"] = variant
+            clip = alias
         mounted[identity] = {"name": name, "clip": clip["clipIndex"], "loop": clip["loop"]}
         evidence[identity].update(status="mounted", nativeState=name, clipIndex=clip["clipIndex"])
 

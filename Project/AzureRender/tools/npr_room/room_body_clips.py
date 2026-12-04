@@ -76,12 +76,14 @@ def read_body_clip(path, *, face=False):
     return next(iter(yaml.load(protected_guids, Loader=SCENE_LOADER).values()))
 
 
-def source_clips(source, controller, assembly, selected):
+def source_clips(source, controller, assembly, selected, *, reserved_labels=()):
     source = source.resolve(strict=True)
     if digest(source / controller["source"]) != controller["sourceSHA256"]:
         raise ValueError("The registered body controller changed")
     rows = {row["id"]: row for row in assembly["layers"]["Base Layer"]}
     result = {}
+    reserved = set(reserved_labels)
+    filenames = set()
     for state in selected:
         row = rows[state]
         motion = controller["states"][state]["m_Motion"]
@@ -99,8 +101,12 @@ def source_clips(source, controller, assembly, selected):
         clip = read_body_clip(path)
         clock = clip["m_AnimationClipSettings"]
         name, source_name = path.stem, clip["m_Name"]
-        if name in result or not isinstance(source_name, str) or not source_name:
+        if name in reserved:
+            name += "-" + guid
+        if (path.name in filenames or name in result or name in reserved
+                or not isinstance(source_name, str) or not source_name):
             raise ValueError(f"Duplicate or ambiguous body motion name: {relative}")
+        filenames.add(path.name)
         result[name] = {
             "stateFileID": state, "guid": guid, "source": relative, "sourceSHA256": digest(path),
             "sourceClipName": source_name,
@@ -114,10 +120,10 @@ def source_clips(source, controller, assembly, selected):
     return result
 
 
-def prepare(source, graph_path, assembly_path, selected, rig, layout, output, batch, *, frame_limit=0):
+def prepare(source, graph_path, assembly_path, selected, rig, layout, output, batch, *, frame_limit=0, reserved_labels=()):
     if type(frame_limit) is not int or frame_limit < 0:
         raise ValueError("Expected a nonnegative sample frame limit")
-    origin = source_clips(source, read(graph_path), read(assembly_path), selected)
+    origin = source_clips(source, read(graph_path), read(assembly_path), selected, reserved_labels=reserved_labels)
     avatar = read(rig)["avatar"]
     avatar_path = source / "Assets/Avatar" / Path(avatar).name
     if not avatar_path.resolve(strict=True).is_relative_to(source.resolve() / "Assets/Avatar"):
@@ -144,8 +150,9 @@ def verified_samples(samples, records, version):
         source = records[clip["name"]]
         source_name = source.get("sourceClipName", clip["name"])
         imported = clip.get("sourceName")
-        if (source_name != clip["name"] and not imported
-                or imported is not None and imported not in (source_name, clip["name"])):
+        allowed_names = (source_name, clip["name"], Path(source.get("source", "")).stem)
+        if ((source_name != clip["name"] and not imported)
+                or (imported is not None and imported not in allowed_names)):
             raise ValueError(f"Changed imported clip name: {clip['name']}")
         times = [frame["time"] for frame in clip["frames"]]
         if (not clip["human"] or not isfinite(clip["rate"]) or clip["rate"] <= 0

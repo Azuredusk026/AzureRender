@@ -106,7 +106,7 @@ public static class TimerHumanoidSampler
                 throw new InvalidOperationException("Recovery clip failed Humanoid import: " + source);
             string label = labeled ? input.clipLabels[i] : clip.name;
             if (labeled && (string.IsNullOrEmpty(label) ||
-                            (clip.name != input.sourceClipNames[i] && clip.name != label)))
+                            (clip.name != input.sourceClipNames[i] && clip.name != Path.GetFileNameWithoutExtension(source))))
                 throw new InvalidOperationException("Imported clip does not match the source label: " + source);
             int intervals = (int)Math.Ceiling(clip.length * (double)clip.frameRate - 1e-4);
             if (limit > 0)
