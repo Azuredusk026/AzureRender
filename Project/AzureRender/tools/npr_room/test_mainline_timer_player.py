@@ -1,6 +1,7 @@
 """Replay the formal tutorial, work settlements, and consecutive main chapters."""
 
 import argparse
+from datetime import date
 import json
 import math
 import os
@@ -9,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+import unittest
 
 from tools.npr_room.reference_inventory import digest
 
@@ -114,6 +116,7 @@ def work(player, room, resources, profile, output, seconds, headless=False):
     arguments = ("--fixed-frame-step", "--capture-fps", "4", "--game-actions", str(request),
                  "--runtime-report", str(runtime_report))
     started = time.monotonic()
+    first_date = date.today()
     logs = output / "player"
     if headless:
         logs.mkdir()
@@ -132,8 +135,10 @@ def work(player, room, resources, profile, output, seconds, headless=False):
         with playing(player, room, resources, profile, logs,
                      player_args=("--set", "runtime.maxFrameRate=60", *arguments)):
             countup, ledger = settlement()
+    last_date = date.today()
     spent = total(ledger) - total(previous)
     assert abs(spent - seconds) <= 1, (spent, seconds)
+    credit_dates = verify_credit_dates(previous, ledger, spent, first_date, last_date)
     assert slot(profile, "room-unlocks") == progress
     assert slot(profile, "timer-mode") == [1, 1]
     ledger_path, = profile.glob("project-*/save-work-calendar.json")
@@ -150,6 +155,7 @@ def work(player, room, resources, profile, output, seconds, headless=False):
         "fixedSimulationSteps": runtime["fixedSteps"], "replayedActions": runtime["replayedActions"],
         "wallSeconds": time.monotonic() - started, "countup": countup, "ledger": ledger,
         "ledgerSHA256": digest(ledger_path), "groups": progress[1],
+        "localDateRange": [first_date.isoformat(), last_date.isoformat()], "creditDates": credit_dates,
     }
     save_report(output / "verification.json", report)
     return report
@@ -198,7 +204,22 @@ def work_reward_rules(room):
 
 
 def ledger_days(ledger):
-    return {(year, day): value for year, days in ledger[1] for day, value in days}
+    return {(year, day): value for year, days in ledger[1] for day, value in days} if ledger else {}
+
+
+def verify_credit_dates(before, after, seconds, first_date, last_date):
+    previous, current = ledger_days(before), ledger_days(after)
+    assert previous.keys() <= current.keys()
+    changes = []
+    for (year, day), value in current.items():
+        credited = value - previous.get((year, day), 0)
+        if not credited:
+            continue
+        recorded = date(int(year), int(day[:2]), int(day[2:]))
+        assert credited > 0 and first_date <= recorded <= last_date, (recorded, credited)
+        changes.append({"date": recorded.isoformat(), "gameSeconds": credited})
+    assert changes and math.isclose(sum(entry["gameSeconds"] for entry in changes), seconds, abs_tol=1e-7)
+    return changes
 
 
 def advance_chapters(player, room, resources, profile, chapters, destination, output):
@@ -233,17 +254,27 @@ def advance_chapters(player, room, resources, profile, chapters, destination, ou
             new_level, new_experience, new_points = after[2]
             assert new_level == target_level and new_points - points == math.floor(settled * points_rate)
             assert math.isclose(new_experience, experience + settled * exp_rate - target, abs_tol=1e-7)
-            old_days, new_days = ledger_days(before), ledger_days(after)
-            assert old_days.keys() <= new_days.keys()
-            changed = [(year, day, value - old_days.get((year, day), 0))
-                       for (year, day), value in new_days.items() if value != old_days.get((year, day), 0)]
-            (_, _, credited), = changed
-            assert math.isclose(credited, settled, abs_tol=1e-7)
         read_chapter(player, room, resources, profile, chapters, group, phase / "story")
         save_report(phase / "verification.json", {
             "group": group, "previousLedger": before, "nextLedger": slot(profile, "work-calendar"),
             "work": earned, "story": json.loads((phase / "story/verification.json").read_bytes()),
         })
+
+
+class WorkCreditDateTests(unittest.TestCase):
+    def test_one_settlement_across_a_local_year_boundary(self):
+        before = [2, [["2026", [["1231", 45]]]], [4, 0, 0], 0]
+        after = [2, [["2026", [["1231", 50]]], ["2027", [["0101", 15]]]], [4, 0, 0], 0]
+        self.assertEqual(
+            verify_credit_dates(before, after, 20, date(2026, 12, 31), date(2027, 1, 1)),
+            [{"date": "2026-12-31", "gameSeconds": 5}, {"date": "2027-01-01", "gameSeconds": 15}],
+        )
+
+    def test_rejects_credit_outside_the_player_session(self):
+        before = [2, [], [4, 0, 0], 0]
+        after = [2, [["2026", [["1204", 20]]]], [4, 0, 0], 0]
+        with self.assertRaises(AssertionError):
+            verify_credit_dates(before, after, 20, date(2026, 12, 5), date(2026, 12, 5))
 
 
 if __name__ == "__main__":

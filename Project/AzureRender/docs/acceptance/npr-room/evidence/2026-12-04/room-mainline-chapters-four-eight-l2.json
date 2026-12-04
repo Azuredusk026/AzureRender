@@ -1,0 +1,843 @@
+{
+  "level": "L2",
+  "window": 318,
+  "baseline": "98de231827879c0a49c4bd6b6ef7e8b37af39d8f",
+  "managedRun": "20261204-220601-ui318-mainline-earned-four-eight-3cb19c",
+  "inputRun": "20261204-201318-ui311-mainline-earned-two-three-756e02",
+  "playerSHA256": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+  "chaptersSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+  "startupScene": "assets:/boot.azurelevel",
+  "roomScene": "assets:/room.azurelevel",
+  "profileRoot": "profile",
+  "startingCheckpoint": {
+    "groups": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03"
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              3607.4333333332033
+            ]
+          ]
+        ]
+      ],
+      [
+        4,
+        0.23888888886790483,
+        601
+      ],
+      0
+    ],
+    "lockedChapter": "main_04",
+    "slotSHA256": {
+      "room-unlocks": "f0eba8d33ead0f35f69a5165bf5cc59011020c1abaccb754ae1cadb2e181fb85",
+      "work-calendar": "911cb304cdfe9a72a1834bca7dc68a3dfc90866f1f9bbb256622de6dc1d625e4",
+      "countup-session": "f22e2cb68024031437ab6ab80e8873ec9e81d28557ba0a019557902813a73993",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+    }
+  },
+  "rollbackRoot": "checkpoint-after-main06",
+  "rollback": {
+    "level": 7,
+    "groups": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03",
+      "main_04",
+      "main_05",
+      "main_06"
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              11167.13333333297
+            ]
+          ]
+        ]
+      ],
+      [
+        7,
+        0.18888888882332822,
+        1860
+      ],
+      0
+    ],
+    "slotSHA256": {
+      "room-unlocks": "b41fbdd0d6fb005c323d0d8fb98146381a45c571b47e6f97b0dbfda4d29befd9",
+      "work-calendar": "74ed694f03006267853059e8351beb3fd89ab9bec9683330f3279d3cc99be80f",
+      "countup-session": "e11b602ce3cf30192e7c081afa7e49bfd0c1e9d67dfd28d48cd78857ffe29527",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+    }
+  },
+  "cold": {
+    "groups": [
+      "tutorial_01",
+      "main_01",
+      "main_02",
+      "main_03",
+      "main_04",
+      "main_05",
+      "main_06",
+      "main_07",
+      "main_08"
+    ],
+    "ledger": [
+      2,
+      [
+        [
+          "2026",
+          [
+            [
+              "1204",
+              17766.599999999395
+            ]
+          ]
+        ]
+      ],
+      [
+        9,
+        0.09999999989486241,
+        2959
+      ],
+      0
+    ],
+    "lockedChapter": "main_09",
+    "registeredReplayEntries": 33,
+    "earnedReplayEntries": 9,
+    "openReplayPages": 2,
+    "lastReplayGroup": "main_08",
+    "lastReplayFirstVoiceRow": 265,
+    "slotSHA256": {
+      "room-unlocks": "6da0164c5cde3131b7e981002c98092759419f66bf29c3cc044a2d08b0e2bd57",
+      "work-calendar": "9af1baaee3aac33f488a3758657f10eb2c0de7bd81ab8622b1a310cf724dfebb",
+      "countup-session": "18b9dc4e9b3876e8cc6287180c801402fc5226c7f666e67843d08743402cb19a",
+      "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+    },
+    "replayPageCaptures": [
+      {
+        "page": 1,
+        "visibleEpisodes": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "sha256": "d689b3bcb65174e4f7358b5dc1f1f0015ac9a7a268f5e0f818828789e162ebf5"
+      },
+      {
+        "page": 2,
+        "visibleEpisodes": [
+          6,
+          7,
+          8
+        ],
+        "sha256": "d7cde6a09611fd544c8a35378822ccce12488c6dd45dde4cc2bf62409436adec"
+      }
+    ]
+  },
+  "phases": [
+    {
+      "group": "main_04",
+      "previousLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                3607.4333333332033
+              ]
+            ]
+          ]
+        ],
+        [
+          4,
+          0.23888888886790483,
+          601
+        ],
+        0
+      ],
+      "nextLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                5886.666666666463
+              ]
+            ]
+          ]
+        ],
+        [
+          5,
+          0.11111111107686611,
+          980
+        ],
+        0
+      ],
+      "work": {
+        "headless": true,
+        "scheduledGameSeconds": 2279,
+        "settledGameSeconds": 2279.23333333326,
+        "nominalWorkRenderFrames": 9116,
+        "renderedFrames": 11548,
+        "roomReadyReplayDelayFrames": 391,
+        "fixedSimulationSteps": 173205,
+        "replayedActions": 6,
+        "wallSeconds": 100.82800000000861,
+        "countup": [
+          1,
+          0,
+          2279
+        ],
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  5886.666666666463
+                ]
+              ]
+            ]
+          ],
+          [
+            5,
+            0.11111111107686611,
+            980
+          ],
+          0
+        ],
+        "ledgerSHA256": "dcb60c1b62ffeb4413bac09460d398142097876469f775bf887d630a37afdd28",
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03"
+        ],
+        "creditDates": [
+          {
+            "date": "2026-12-04",
+            "gameSeconds": 2279.23333333326
+          }
+        ]
+      },
+      "story": {
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04"
+        ],
+        "voiceRows": [
+          151,
+          152,
+          153,
+          154,
+          155,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171
+        ],
+        "roomUnlocksSHA256": "92d7a27bc2d13fc886eba0c271f41f1f4741e1615124ddc80ae703e6fa4fb4f7",
+        "wallSeconds": 70.23400000002584,
+        "ledgerSHA256": "dcb60c1b62ffeb4413bac09460d398142097876469f775bf887d630a37afdd28"
+      },
+      "nativeReport": {
+        "path": "advance-four-six/main_04/work/runtime.json.gz",
+        "sha256": "f2dc620911aa45b7504e06090ca5fd22010ca508d6e1c1eff3d54050b32068ad",
+        "uncompressedBytes": 23324338
+      }
+    },
+    {
+      "group": "main_05",
+      "previousLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                5886.666666666463
+              ]
+            ]
+          ]
+        ],
+        [
+          5,
+          0.11111111107686611,
+          980
+        ],
+        0
+      ],
+      "nextLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                8466.899999999718
+              ]
+            ]
+          ]
+        ],
+        [
+          6,
+          0.14999999995046664,
+          1410
+        ],
+        0
+      ],
+      "work": {
+        "headless": true,
+        "scheduledGameSeconds": 2580,
+        "settledGameSeconds": 2580.2333333332544,
+        "nominalWorkRenderFrames": 10320,
+        "renderedFrames": 12752,
+        "roomReadyReplayDelayFrames": 410,
+        "fixedSimulationSteps": 191265,
+        "replayedActions": 6,
+        "wallSeconds": 94.42199999999139,
+        "countup": [
+          1,
+          0,
+          2580
+        ],
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  8466.899999999718
+                ]
+              ]
+            ]
+          ],
+          [
+            6,
+            0.14999999995046664,
+            1410
+          ],
+          0
+        ],
+        "ledgerSHA256": "9361b67f356f5e36a21ad86af9d6245fd921140cae0dc99cea82c5414ccef3d6",
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04"
+        ],
+        "creditDates": [
+          {
+            "date": "2026-12-04",
+            "gameSeconds": 2580.2333333332544
+          }
+        ]
+      },
+      "story": {
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05"
+        ],
+        "voiceRows": [
+          176,
+          177,
+          178,
+          179,
+          188,
+          189,
+          190,
+          191,
+          195,
+          202,
+          204,
+          205,
+          206,
+          207
+        ],
+        "roomUnlocksSHA256": "e536e21e7784faa362e59ec1ecad30fd17c9ee9a64045f3144cb495435d7c1ad",
+        "wallSeconds": 78.875,
+        "ledgerSHA256": "9361b67f356f5e36a21ad86af9d6245fd921140cae0dc99cea82c5414ccef3d6"
+      },
+      "nativeReport": {
+        "path": "advance-four-six/main_05/work/runtime.json.gz",
+        "sha256": "d1321b98731b91b09311d8c0d2f4f797727979a0af378b72efb2043bdcd0c3fc",
+        "uncompressedBytes": 23336028
+      }
+    },
+    {
+      "group": "main_06",
+      "previousLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                8466.899999999718
+              ]
+            ]
+          ]
+        ],
+        [
+          6,
+          0.14999999995046664,
+          1410
+        ],
+        0
+      ],
+      "nextLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                11167.13333333297
+              ]
+            ]
+          ]
+        ],
+        [
+          7,
+          0.18888888882332822,
+          1860
+        ],
+        0
+      ],
+      "work": {
+        "headless": true,
+        "scheduledGameSeconds": 2700,
+        "settledGameSeconds": 2700.2333333332517,
+        "nominalWorkRenderFrames": 10800,
+        "renderedFrames": 13232,
+        "roomReadyReplayDelayFrames": 424,
+        "fixedSimulationSteps": 198465,
+        "replayedActions": 6,
+        "wallSeconds": 97.53099999998813,
+        "countup": [
+          1,
+          0,
+          2700
+        ],
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  11167.13333333297
+                ]
+              ]
+            ]
+          ],
+          [
+            7,
+            0.18888888882332822,
+            1860
+          ],
+          0
+        ],
+        "ledgerSHA256": "74ed694f03006267853059e8351beb3fd89ab9bec9683330f3279d3cc99be80f",
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05"
+        ],
+        "creditDates": [
+          {
+            "date": "2026-12-04",
+            "gameSeconds": 2700.2333333332517
+          }
+        ]
+      },
+      "story": {
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06"
+        ],
+        "voiceRows": [
+          211,
+          212,
+          213,
+          214,
+          215,
+          220,
+          221,
+          222,
+          224,
+          225,
+          226,
+          227,
+          228,
+          229,
+          230
+        ],
+        "roomUnlocksSHA256": "b41fbdd0d6fb005c323d0d8fb98146381a45c571b47e6f97b0dbfda4d29befd9",
+        "wallSeconds": 78.9539999999979,
+        "ledgerSHA256": "74ed694f03006267853059e8351beb3fd89ab9bec9683330f3279d3cc99be80f"
+      },
+      "nativeReport": {
+        "path": "advance-four-six/main_06/work/runtime.json.gz",
+        "sha256": "aea844a0bc54ddbbb718320c5f1e011b871593e373e01f7833ab738e9698d64e",
+        "uncompressedBytes": 23250317
+      }
+    },
+    {
+      "group": "main_07",
+      "previousLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                11167.13333333297
+              ]
+            ]
+          ]
+        ],
+        [
+          7,
+          0.18888888882332822,
+          1860
+        ],
+        0
+      ],
+      "nextLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                14467.366666666203
+              ]
+            ]
+          ]
+        ],
+        [
+          8,
+          0.22777777769238128,
+          2410
+        ],
+        0
+      ],
+      "work": {
+        "headless": true,
+        "scheduledGameSeconds": 3300,
+        "settledGameSeconds": 3300.2333333332335,
+        "nominalWorkRenderFrames": 13200,
+        "renderedFrames": 15632,
+        "roomReadyReplayDelayFrames": 395,
+        "fixedSimulationSteps": 234465,
+        "replayedActions": 6,
+        "wallSeconds": 112.85999999998603,
+        "countup": [
+          1,
+          0,
+          3300
+        ],
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  14467.366666666203
+                ]
+              ]
+            ]
+          ],
+          [
+            8,
+            0.22777777769238128,
+            2410
+          ],
+          0
+        ],
+        "ledgerSHA256": "469f9a14f393e023c95a39f6109145c75628b77db9d36fce667a087bb0ccf881",
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06"
+        ],
+        "localDateRange": [
+          "2026-12-04",
+          "2026-12-04"
+        ],
+        "creditDates": [
+          {
+            "date": "2026-12-04",
+            "gameSeconds": 3300.2333333332335
+          }
+        ]
+      },
+      "story": {
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06",
+          "main_07"
+        ],
+        "voiceRows": [
+          235,
+          236,
+          237,
+          238,
+          239,
+          240,
+          249,
+          250,
+          251,
+          252,
+          253,
+          254,
+          255,
+          256,
+          259,
+          260
+        ],
+        "roomUnlocksSHA256": "13b906143f86f701ca8c03c99145f0ee36fd772ba2fadf1f27d90254b3e5bdd8",
+        "wallSeconds": 91.125,
+        "ledgerSHA256": "469f9a14f393e023c95a39f6109145c75628b77db9d36fce667a087bb0ccf881"
+      },
+      "nativeReport": {
+        "path": "advance-seven-eight/main_07/work/runtime.json.gz",
+        "sha256": "c03ad4453389da4bc873b149559ff202324c57febf9e1832cea17f4932bdf0d1",
+        "uncompressedBytes": 23315250
+      }
+    },
+    {
+      "group": "main_08",
+      "previousLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                14467.366666666203
+              ]
+            ]
+          ]
+        ],
+        [
+          8,
+          0.22777777769238128,
+          2410
+        ],
+        0
+      ],
+      "nextLedger": [
+        2,
+        [
+          [
+            "2026",
+            [
+              [
+                "1204",
+                17766.599999999395
+              ]
+            ]
+          ]
+        ],
+        [
+          9,
+          0.09999999989486241,
+          2959
+        ],
+        0
+      ],
+      "work": {
+        "headless": true,
+        "scheduledGameSeconds": 3299,
+        "settledGameSeconds": 3299.2333333331917,
+        "nominalWorkRenderFrames": 13196,
+        "renderedFrames": 15628,
+        "roomReadyReplayDelayFrames": 426,
+        "fixedSimulationSteps": 234405,
+        "replayedActions": 6,
+        "wallSeconds": 112.875,
+        "countup": [
+          1,
+          0,
+          3299
+        ],
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  17766.599999999395
+                ]
+              ]
+            ]
+          ],
+          [
+            9,
+            0.09999999989486241,
+            2959
+          ],
+          0
+        ],
+        "ledgerSHA256": "9af1baaee3aac33f488a3758657f10eb2c0de7bd81ab8622b1a310cf724dfebb",
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06",
+          "main_07"
+        ],
+        "localDateRange": [
+          "2026-12-04",
+          "2026-12-04"
+        ],
+        "creditDates": [
+          {
+            "date": "2026-12-04",
+            "gameSeconds": 3299.2333333331917
+          }
+        ]
+      },
+      "story": {
+        "groups": [
+          "tutorial_01",
+          "main_01",
+          "main_02",
+          "main_03",
+          "main_04",
+          "main_05",
+          "main_06",
+          "main_07",
+          "main_08"
+        ],
+        "voiceRows": [
+          265,
+          266,
+          267,
+          268,
+          269,
+          270,
+          271,
+          280,
+          281,
+          282,
+          283,
+          284
+        ],
+        "roomUnlocksSHA256": "6da0164c5cde3131b7e981002c98092759419f66bf29c3cc044a2d08b0e2bd57",
+        "wallSeconds": 75.82800000000861,
+        "ledgerSHA256": "9af1baaee3aac33f488a3758657f10eb2c0de7bd81ab8622b1a310cf724dfebb"
+      },
+      "nativeReport": {
+        "path": "advance-seven-eight/main_08/work/runtime.json.gz",
+        "sha256": "d9da70989d0f754c27e8f2a365e852fce1ddf8696a850848a191b96b60003eff",
+        "uncompressedBytes": 23245986
+      }
+    }
+  ],
+  "earnedGameSeconds": 14159.166666666191,
+  "earnedVoiceRows": 70,
+  "cleanPlayerExits": 11,
+  "budget": {
+    "seconds": 1200,
+    "exclusiveBytes": 335544320
+  },
+  "outputBytes": {
+    "exclusive": 162351427,
+    "sharedReferences": 519644632
+  },
+  "dispatchSeconds": 981.796,
+  "dispatches": [
+    {
+      "id": 4651,
+      "seconds": 548.718,
+      "task": "ui318-main04-main06"
+    },
+    {
+      "id": 4652,
+      "seconds": 394.375,
+      "task": "ui318-main07-main08"
+    },
+    {
+      "id": 4653,
+      "seconds": 38.703,
+      "task": "ui318-cold-regression"
+    }
+  ],
+  "pythonTests": 213,
+  "dateBoundaryRegression": "Local year transition split and outside-session credit rejection",
+  "liveDateSpan": [
+    "2026-12-04"
+  ]
+}
