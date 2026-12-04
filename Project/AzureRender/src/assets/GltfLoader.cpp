@@ -1170,7 +1170,7 @@ void loadMaterialComposite(const tinygltf::Material& material, AssetMaterial& re
 }
 
 int loadSceneRefraction(const tinygltf::Material& material,
-    const tinygltf::Model& model, AssetMaterial& result) {
+    const tinygltf::Model& model, AssetMaterial& result,int& flowImage) {
     if(!material.extras.IsObject() || !material.extras.Has("azureRenderMaterial"))return -1;
     const auto& profile=material.extras.Get("azureRenderMaterial");
     const bool enabled=(result.materialFeatures&MaterialFeatureSceneRefraction)!=0;
@@ -1208,14 +1208,46 @@ int loadSceneRefraction(const tinygltf::Material& material,
     for(float c:result.matcapColor)if(c<0)throw std::invalid_argument("Refraction tint must be nonnegative");
     result.hairParameters={scalar("contribution",.8F,1),scalar("brightness",1,64),scalar("distortionStrength",0,1),0};
     result.featureParameters={0,0,0,0};
-    if(!glass.Has("texture"))throw std::invalid_argument("sceneRefraction requires a distortion texture");
-    const auto& texture=glass.Get("texture");
-    const double index=texture.IsNumber()?texture.GetNumberAsDouble():-1;
-    if(!std::isfinite(index)||index<0||std::floor(index)!=index||index>=model.textures.size())
-        throw std::invalid_argument("Invalid sceneRefraction texture index");
-    const int image=model.textures[static_cast<std::size_t>(index)].source;
-    if(image<0||static_cast<std::size_t>(image)>=model.images.size())
-        throw std::invalid_argument("sceneRefraction distortion image is missing");
+    const auto distortionImage=[&](const tinygltf::Value& entry) {
+        if(!entry.Has("texture"))throw std::invalid_argument("sceneRefraction requires a distortion texture");
+        const auto& texture=entry.Get("texture");
+        const double index=texture.IsNumber()?texture.GetNumberAsDouble():-1;
+        if(!std::isfinite(index)||index<0||std::floor(index)!=index||index>=model.textures.size())
+            throw std::invalid_argument("Invalid sceneRefraction texture index");
+        const int image=model.textures[static_cast<std::size_t>(index)].source;
+        if(image<0||static_cast<std::size_t>(image)>=model.images.size())
+            throw std::invalid_argument("sceneRefraction distortion image is missing");
+        return image;
+    };
+    const int image=distortionImage(glass);
+    if(glass.Has("flow")) {
+        const auto& flow=glass.Get("flow");
+        if(!flow.IsObject()||flow.Keys().size()!=4||!flow.Has("secondaryStrength"))
+            throw std::invalid_argument("sceneRefraction.flow requires two velocities, a texture and a strength");
+        const auto velocity=[&](const char* key,int start) {
+            if(!flow.Has(key))throw std::invalid_argument("Missing sceneRefraction flow velocity");
+            const auto& value=flow.Get(key);
+            if(!value.IsArray()||value.ArrayLen()!=2)
+                throw std::invalid_argument("sceneRefraction flow velocity requires two components");
+            for(int axis=0;axis<2;++axis) {
+                const auto& component=value.Get(axis);
+                const double speed=component.IsNumber()?component.GetNumberAsDouble():std::numeric_limits<double>::infinity();
+                if(!std::isfinite(speed)||std::abs(speed)>64)
+                    throw std::invalid_argument("sceneRefraction flow velocity is invalid");
+                result.featureParameters[start+axis]=static_cast<float>(speed);
+            }
+        };
+        velocity("primaryVelocity",0);
+        velocity("secondaryVelocity",2);
+        const auto& value=flow.Get("secondaryStrength");
+        const double strength=value.IsNumber()?value.GetNumberAsDouble():-1;
+        if(!std::isfinite(strength)||strength<0||strength>1)
+            throw std::invalid_argument("sceneRefraction flow strength is invalid");
+        flowImage=distortionImage(flow);
+        result.textureSettings[6].usage="linear";
+        // Zero keeps the static packed-normal interpretation. Flow encodes 1 + the secondary scale.
+        result.hairParameters[3]=1.F+static_cast<float>(strength);
+    }
     return image;
 }
 
@@ -1944,7 +1976,7 @@ AssetMaterial loadMaterial(
                 result.textureSettings[2].usage="mask";
             }
         }
-        const int distortionImage=loadSceneRefraction(*material,model,result);
+        const int distortionImage=loadSceneRefraction(*material,model,result,hairDataImage);
         if(distortionImage>=0)styleMaskImage=distortionImage;
         projectedHairParameterImage=loadProjectedHairRamp(*material,model,result,matcapImage);
         loadEyeSurface(*material,model,result,styleMaskImage,matcapImage);

@@ -44,6 +44,12 @@ layout(depth_less) out float gl_FragDepth;
 #define AZURE_SEPARATE_SHADOW_SAMPLER 1
 #include "shadow_compare.glsl"
 #include "surface_response.glsl"
+vec2 refractionHeightSlope(sampler2D heightMap,vec2 uv) {
+    vec2 texel=1.0/vec2(textureSize(heightMap,0));
+    float h=texture(heightMap,uv).r;
+    return vec2(texture(heightMap,uv+vec2(texel.x,0)).r-h,
+                texture(heightMap,uv+vec2(0,texel.y)).r-h);
+}
 #include "character_diffuse.glsl"
 #include "specular_ramp.glsl"
 #include "environment_specular.glsl"
@@ -2608,7 +2614,15 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
     if(materialFeatureEnabled(1024U)>.5) {
         vec2 uv=AZURE_FRAGMENT_COORD.xy/camera.clusterDepth.zw;
         vec2 mapUv=textureCoordinate*material.styleParameters.xy+material.styleParameters.zw;
-        vec2 offset=sceneRefractionOffset(texture(AZ_TEX_STYLE_MASK,mapUv).rg,material.hairParameters.z);
+        vec2 offset;
+        if(material.hairParameters.w>=1.0) {
+            float seconds=camera.unlitTimeExposure.x;
+            vec2 primary=refractionHeightSlope(AZ_TEX_STYLE_MASK,mapUv+fract(material.featureParameters.xy*seconds));
+            vec2 secondary=refractionHeightSlope(AZ_TEX_HAIR_DATA,mapUv+fract(material.featureParameters.zw*seconds));
+            offset=(primary+secondary*(material.hairParameters.w-1.0))*material.hairParameters.z;
+        } else {
+            offset=sceneRefractionOffset(texture(AZ_TEX_STYLE_MASK,mapUv).rg,material.hairParameters.z);
+        }
         float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
         float fullDepth=texture(overlaySceneDepth,sceneRefractionMirrorUv(uv+offset)).r;
         float quarterDepth=texture(overlaySceneDepth,sceneRefractionMirrorUv(uv+offset*.25)).r;

@@ -175,6 +175,23 @@ int main(){const auto root=std::filesystem::temp_directory_path()/("azure-textur
  if(!(g.materialFeatures&1024U)||g.styleMaskPixels!=linearAsset.materials[0].normalPixels
      ||std::abs(g.hairParameters[0]-.8F)>1e-6F||std::abs(g.hairParameters[1]-.271F)>1e-6F||g.styleParameters[0]!=.7F)
      throw std::runtime_error("Named scene refraction must preserve linear distortion pixels and typed parameters");
+ auto flowing=source;
+ const auto flowImage=flowing["images"].size();
+ const auto flowTexture=flowing["textures"].size();
+ flowing["images"].push_back({{"uri","normal.png"}});
+ flowing["textures"].push_back({{"source",flowImage}});
+ auto& flow=flowing["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"]["flow"];
+ flow={{"texture",flowTexture},{"primaryVelocity",{0.F,.1F}},{"secondaryVelocity",{0.F,-5.F}},{"secondaryStrength",.25F}};
+ std::ofstream(root/"flowing-glass.gltf")<<flowing.dump();
+ const auto moving=loadGltfAsset((root/"flowing-glass.gltf").u8string());
+ const auto& m=moving.materials[0];
+ if(m.styleMaskPixels!=g.styleMaskPixels||m.hairDataPixels!=asset.materials[0].normalPixels
+     ||m.hairParameters[3]!=1.25F||m.featureParameters!=std::array<float,4>{0.F,.1F,0.F,-5.F})
+     throw std::runtime_error("Flowing glass requires two independent height maps and velocities");
+ flow["texture"]=-1;
+ std::ofstream(root/"invalid-flowing-glass.gltf")<<flowing.dump();bool flowRejected=false;
+ try{(void)loadGltfAsset((root/"invalid-flowing-glass.gltf").u8string());}catch(const std::exception&){flowRejected=true;}
+ if(!flowRejected)throw std::runtime_error("Flowing glass requires a valid second texture");
  for(const auto bad:nlohmann::json::array({-1,2,"wrong"})) {
      auto invalid=source;invalid["materials"][0]["extras"]["azureRenderMaterial"]["sceneRefraction"]["contribution"]=bad;
      std::ofstream(root/"invalid-glass.gltf")<<invalid.dump();bool rejected=false;

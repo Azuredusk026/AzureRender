@@ -43,6 +43,21 @@
 表面输出透明度采用源基色纹理与因子的 Alpha。
 材质对象、队列、索引及数值错误进入导入诊断。
 
+### 双层流动折射
+
+`sceneRefraction.flow` 提供两张线性高度图的独立流动。主图沿用 `sceneRefraction.texture`，第二张图由 `flow.texture` 指定。两层共用 `uvTransform`。阿尔法混合、场景颜色快照和深度保护沿用折射表面的规则。
+
+```json
+{
+  "texture": 1,
+  "primaryVelocity": [0, 0.1],
+  "secondaryVelocity": [0, 5],
+  "secondaryStrength": 0.75
+}
+```
+
+速度使用每秒 UV 单位，每个分量的绝对值至多 64。第二层强度范围为零至一。渲染器从两张高度图的红色通道取前向梯度，以各自速度和场景时钟推进采样坐标，再按强度合成屏幕偏移。流动高度图使用重复寻址。
+
 ## 消费公式
 
 ```text
@@ -93,6 +108,8 @@ surface = diffuseLighting + lerp(specularLighting, background, weight) + emissio
 四组捕获覆盖无遮挡、透射、亮度响应及固定描述符。
 无偏移且亮度为一时，透射与无遮挡背景逐像素相等。
 固定描述符与索引描述符的四帧检查均无校验错误。
+
+`tools/test_flowing_scene_refraction_gpu.py` 以固定时间步分别回放静止、仅主层、仅第二层和双层流动。夹具采样可见玻璃和不透明前景内部，核对两条流动通道的独立响应及前景遮挡。
 
 本机证据根为 `build/runs/20261017-175206-nr-playable-integration-d4e789/`。
 公开夹具收据为 `public-scene-refraction-v2/summary.json`。
