@@ -73,5 +73,89 @@ class BodySampleChunks(unittest.TestCase):
             self.read_chunks()
 
 
+class BodySourceAliases(unittest.TestCase):
+    def test_same_serialized_name_preserves_two_source_identities(self):
+        from tools.npr_room.room_body_clips import source_clips
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            animation_dir = root / "Assets/AnimationClip"
+            animation_dir.mkdir(parents=True)
+            controller = root / "controller"
+            controller.write_bytes(b"fixture")
+            index = {"source": "controller", "sourceSHA256": sha256(b"fixture").hexdigest(),
+                     "states": {}, "externalAssets": {}}
+            rows = []
+            for i, label in enumerate(("shared", "shared_0"), 1):
+                identity = str(i)
+                guid = str(i) * 32
+                asset = animation_dir / (label + ".anim")
+                asset.write_text(
+                    "--- !u!74 &7400000\nAnimationClip:\n  m_Name: shared\n  m_SampleRate: 30\n"
+                    "  m_AnimationClipSettings: {m_StartTime: 0, m_StopTime: 1, m_LoopTime: 0}\n"
+                    "  m_Events: []\n", encoding="utf-8")
+                asset.with_suffix(".anim.meta").write_text("guid: " + guid + "\n", encoding="utf-8")
+                index["states"][identity] = {"m_Motion": {"fileID": 7400000, "guid": guid}}
+                index["externalAssets"][guid] = [asset.relative_to(root).as_posix()]
+                rows.append({"id": identity, "clipReference": guid, "bodyNativeAssembly": {"status": "clip-pending"}})
+            result = source_clips(root, index, {"layers": {"Base Layer": rows}}, ["1", "2"])
+
+        self.assertEqual(list(result), ["shared", "shared_0"])
+        self.assertEqual([row["sourceClipName"] for row in result.values()], ["shared", "shared"])
+        self.assertEqual([row["guid"] for row in result.values()], ["1" * 32, "2" * 32])
+
+    def test_rejects_an_unrelated_imported_name_for_an_alias(self):
+        clips = {"version": "fixture", "clips": [sampled("shared_0", 30, range(31))]}
+        clips["clips"][0]["sourceName"] = "unrelated"
+        sources = {"shared_0": {"rate": 30, "seconds": 1, "sourceClipName": "shared"}}
+        with self.assertRaisesRegex(ValueError, "Changed imported clip name"):
+            verified_samples(clips, sources, "fixture")
+
+
+class BodyClipProjection(unittest.TestCase):
+    def test_metadata_and_face_projection_match_the_full_serialized_clip(self):
+        from tools.npr_room.room_body_clips import read_body_clip
+        from tools.npr_room.skinned_mesh_export import UnityScene
+
+        with TemporaryDirectory() as directory:
+            asset = Path(directory) / "fixture.anim"
+            asset.write_text("""--- !u!74 &7400000
+AnimationClip:
+  m_Name: fixture
+  m_FloatCurves:
+  - serializedVersion: 2
+    curve: {m_Curve: [{time: 0, value: 1}]}
+    attribute: muscle
+    path: Character
+  - serializedVersion: 2
+    curve: {m_Curve: [{time: 0, value: 20}]}
+    attribute: "blendShape.face"
+    path: Character/Face
+  m_SampleRate: 60
+  m_ClipBindingConstant: {genericBindings: []}
+  m_AnimationClipSettings: {m_StartTime: 0, m_StopTime: 1, m_LoopTime: 0}
+  m_Events: [{functionName: TestEvent, time: 0.5}]
+""", encoding="utf-8")
+            original = UnityScene(asset).read(7400000)
+            metadata = read_body_clip(asset)
+            face = read_body_clip(asset, face=True)
+        self.assertEqual(metadata, {k: original[k] for k in
+                         ("m_Name", "m_SampleRate", "m_AnimationClipSettings", "m_Events")})
+        self.assertEqual(face["m_FloatCurves"], original["m_FloatCurves"][1:])
+        self.assertEqual(face["m_ClipBindingConstant"], original["m_ClipBindingConstant"])
+
+    def test_legacy_compressed_bundle_preserves_both_rates(self):
+        from tools.npr_room.room_body_clips import sample_batches
+
+        with TemporaryDirectory() as directory:
+            data = {"version": "fixture", "clips": [sampled("a", 30, range(31)), sampled("b", 60, range(61))]}
+            raw = Path(directory) / "legacy.json.gz"
+            raw.write_bytes(gzip.compress(json.dumps(data).encode("utf-8")))
+            records = {"a": {"rate": 30, "seconds": 1}, "b": {"rate": 60, "seconds": 1}}
+            rows = list(sample_batches(raw, records, "fixture"))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1], data["clips"])
+
+
 if __name__ == "__main__":
     unittest.main()

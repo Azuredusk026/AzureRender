@@ -5,7 +5,7 @@ import gzip
 import json
 import math
 from pathlib import Path
-from struct import unpack_from
+from struct import iter_unpack
 
 from tools.build_face_sdf import parse_glb
 from tools.npr_room.humanoid_clip_export import CHANNELS, bind_source_nodes
@@ -13,11 +13,18 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 
 
-def accessor(document, binary, index, width):
+def accessor_bytes(document, binary, index, width):
     record = document["accessors"][index]
     view = document["bufferViews"][record["bufferView"]]
     start = view.get("byteOffset", 0) + record.get("byteOffset", 0)
-    return [unpack_from("<" + "f" * width, binary, start + 4 * width * row) for row in range(record["count"])]
+    size = 4 * width * record["count"]
+    if start < 0 or start + size > len(binary):
+        raise ValueError("Animation accessor exceeds its buffer")
+    return binary[start:start + size]
+
+
+def accessor(document, binary, index, width):
+    return list(iter_unpack("<" + "f" * width, accessor_bytes(document, binary, index, width)))
 
 
 def angle(first, second):
@@ -29,31 +36,43 @@ def angle(first, second):
     return math.degrees(4 * math.atan2(math.dist(first, second), math.hypot(*(x + y for x, y in zip(first, second)))))
 
 
-def compare_clip(result, document, binary, mapping, motion, frames):
+def compare_clip(result, document, binary, mapping, motion, frames, verified_tracks):
     animation = document["animations"][motion["clipIndex"]]
     assert animation["name"] == motion["name"]
     tracks = {}
+    checked_inputs = set()
     for channel in animation["channels"]:
         target = channel["target"]
         if target["path"] == "weights":
             continue
         sampler = animation["samplers"][channel["sampler"]]
         length = 4 if target["path"] == "rotation" else 3
-        times = accessor(document, binary, sampler["input"], 1)
-        result["timeMaxSeconds"] = max(result["timeMaxSeconds"],
-            *(abs(time[0] - frame["time"]) for time, frame in zip(times, frames, strict=True)))
-        tracks[target["node"], target["path"]] = accessor(document, binary, sampler["output"], length)
+        if sampler["input"] not in checked_inputs:
+            times = accessor(document, binary, sampler["input"], 1)
+            result["timeMaxSeconds"] = max(result["timeMaxSeconds"],
+                *(abs(time[0] - frame["time"]) for time, frame in zip(times, frames, strict=True)))
+            checked_inputs.add(sampler["input"])
+        track = accessor_bytes(document, binary, sampler["output"], length)
+        if len(track) != 4 * length * len(frames):
+            raise ValueError("Animation transform values differ from sample count")
+        tracks[target["node"], target["path"]] = track
     for node, original in mapping.items():
         base = document["nodes"][node]
         for path, field, default, axes in CHANNELS:
-            values = tracks.get((node, path))
+            track = tracks.get((node, path))
+            reference = tuple(base.get(path, default))
+            identity = original, field, track if track is not None else reference
+            if identity in verified_tracks:
+                continue
+            verified_tracks.add(identity)
             measurement = {"rotation": "rotationMaxDegrees", "translation": "translationMax", "scale": "scaleMax"}
+            key = measurement[path]
             compare = angle if path == "rotation" else math.dist
-            for index, frame in enumerate(frames):
+            values = iter_unpack("<" + "f" * len(axes), track) if track is not None else None
+            for frame in frames:
                 source = frame[field][original]
-                expected = [source[key] * sign for key, sign in zip("xyzw", axes)]
-                actual = values[index] if values is not None else base.get(path, default)
-                key = measurement[path]
+                expected = [source[axis] * sign for axis, sign in zip("xyzw", axes)]
+                actual = next(values) if values is not None else reference
                 result[key] = max(result[key], compare(actual, expected))
         result["comparedLocalTransforms"] += len(frames)
 
@@ -91,9 +110,10 @@ def verify(room, sample_root, rig_path, receipt_name="timer-motion-receipt.json"
             if name in seen:
                 raise ValueError(f"Repeated sampled motion: {name}")
             seen.add(name)
+            verified_tracks = set()
             for motion in motions.get(name, ()):
                 for document, binary, mapping in models:
-                    compare_clip(result, document, binary, mapping, motion, clip["frames"])
+                    compare_clip(result, document, binary, mapping, motion, clip["frames"], verified_tracks)
             del clip
         del clips
     if not seen >= motions.keys():

@@ -5,6 +5,9 @@ import gzip
 import json
 from math import ceil, isfinite, isclose
 from pathlib import Path
+import re
+
+import yaml
 
 from tools.build_face_sdf import parse_glb, write_glb
 from tools.npr_room.compile_room_body_states import compile_body_states
@@ -13,7 +16,7 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import META_GUID, digest
 from tools.npr_room.room_geometry import HEROINE_PARTS
 from tools.npr_room.room_ui_project import room_copy
-from tools.npr_room.skinned_mesh_export import UnityScene
+from tools.npr_room.skinned_mesh_export import GUID_SCALAR, SCENE_LOADER, UnityScene
 from tools.npr_room.smalltalk_room import prepare_pose_batch
 from tools.npr_room.story_body_morphs import append_weights
 from tools.npr_room.verify_timer_motion import verify
@@ -21,6 +24,56 @@ from tools.npr_room.verify_timer_motion import verify
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+CLIP_FIELD = re.compile(r"(?m)^  ([A-Za-z_][A-Za-z_0-9]*):")
+FLOAT_ITEM = re.compile(r"(?m)^  - ")
+FLOAT_ATTRIBUTE = re.compile(r"(?m)^    attribute: (.+)$")
+
+
+def face_curve_block(block):
+    items = list(FLOAT_ITEM.finditer(block))
+    if not items:
+        return block
+    selected = []
+    for i, item in enumerate(items):
+        end = items[i+1].start() if i+1 < len(items) else len(block)
+        value = block[item.start():end]
+        attribute = FLOAT_ATTRIBUTE.search(value)
+        if attribute is None:
+            return block
+        name = attribute[1]
+        if name.startswith(("'", '"')):
+            name = yaml.load(name, Loader=SCENE_LOADER)
+        if not isinstance(name, str):
+            return block
+        if name.startswith("blendShape."):
+            selected.append(value)
+    return "  m_FloatCurves:\n" + "".join(selected) if selected else "  m_FloatCurves: []\n"
+
+
+def read_body_clip(path, *, face=False):
+    scene = UnityScene(path)
+    _, start, end = scene.documents[7400000]
+    source = scene.serialized[start:end]
+    fields = list(CLIP_FIELD.finditer(source))
+    required = {"m_Name", "m_SampleRate", "m_AnimationClipSettings"}
+    required.update(("m_FloatCurves", "m_ClipBindingConstant") if face else ("m_Events",))
+    blocks = {}
+    for i, field in enumerate(fields):
+        name = field[1]
+        if name not in required:
+            continue
+        stop = fields[i+1].start() if i+1 < len(fields) else len(source)
+        block = source[field.start():stop]
+        if name in blocks:
+            return scene.read(7400000)
+        blocks[name] = face_curve_block(block) if name == "m_FloatCurves" else block
+    if blocks.keys() != required:
+        return scene.read(7400000)
+    projection = source[:fields[0].start()] + "".join(blocks.values())
+    protected_guids = GUID_SCALAR.sub(lambda match: '"' + match[1] + '"', projection)
+    return next(iter(yaml.load(protected_guids, Loader=SCENE_LOADER).values()))
 
 
 def source_clips(source, controller, assembly, selected):
@@ -43,13 +96,14 @@ def source_clips(source, controller, assembly, selected):
         identity = META_GUID.search(meta.read_text(encoding="utf-8-sig"))
         if not identity or identity[1].lower() != guid or row["clipReference"] != guid:
             raise ValueError(f"Moved body source identifier: {relative}")
-        clip = UnityScene(path).read(7400000)
+        clip = read_body_clip(path)
         clock = clip["m_AnimationClipSettings"]
-        name = clip["m_Name"]
-        if name in result or path.stem != name:
+        name, source_name = path.stem, clip["m_Name"]
+        if name in result or not isinstance(source_name, str) or not source_name:
             raise ValueError(f"Duplicate or ambiguous body motion name: {relative}")
         result[name] = {
             "stateFileID": state, "guid": guid, "source": relative, "sourceSHA256": digest(path),
+            "sourceClipName": source_name,
             "metadataSHA256": digest(meta), "loop": bool(clock["m_LoopTime"]),
             "seconds": clock["m_StopTime"] - clock["m_StartTime"], "rate": clip["m_SampleRate"],
             "sourceEvents": [{"name": event["functionName"], "seconds": event["time"]}
@@ -69,9 +123,10 @@ def prepare(source, graph_path, assembly_path, selected, rig, layout, output, ba
     if not avatar_path.resolve(strict=True).is_relative_to(source.resolve() / "Assets/Avatar"):
         raise ValueError("Avatar must resolve within the registered source asset directory")
     avatar_sha = prepare_pose_batch(source, [row["source"] for row in origin.values()], rig, layout, output, batch)
-    if frame_limit:
-        settings_path = output / f"timer-voice-rig-{batch}.json"
-        write(settings_path, {**read(settings_path), "maxFramesPerChunk": frame_limit})
+    settings_path = output / f"timer-voice-rig-{batch}.json"
+    write(settings_path, {**read(settings_path), "maxFramesPerChunk": frame_limit,
+                          "clipLabels": list(origin),
+                          "sourceClipNames": [row["sourceClipName"] for row in origin.values()]})
     result = {"rigSHA256": digest(rig), "avatarSHA256": avatar_sha,
               "avatarMetadataSHA256": digest(avatar_path.with_name(avatar + ".meta")),
               "controllerIndexSHA256": digest(graph_path), "sourceAssemblySHA256": digest(assembly_path),
@@ -87,6 +142,11 @@ def verified_samples(samples, records, version):
         raise ValueError("Expected the locked Unity sampler and requested body clips")
     for clip in clips:
         source = records[clip["name"]]
+        source_name = source.get("sourceClipName", clip["name"])
+        imported = clip.get("sourceName")
+        if (source_name != clip["name"] and not imported
+                or imported is not None and imported not in (source_name, clip["name"])):
+            raise ValueError(f"Changed imported clip name: {clip['name']}")
         times = [frame["time"] for frame in clip["frames"]]
         if (not clip["human"] or not isfinite(clip["rate"]) or clip["rate"] <= 0
                 or clip["rate"] != source["rate"] or not isfinite(clip["length"]) or clip["length"] <= 0
@@ -158,8 +218,10 @@ def append_parts(current, candidate, rig, batches, sources):
             name = clip["name"]
             motions[name] = {**sources[name], "clipIndex": len(order) + len(motions),
                              "name": name, "seconds": clip["length"], "sampleCount": len(clip["frames"])}
+            track_cache = {}
             for part, (document, binary, mapping, _) in models.items():
-                parts[part]["channels"][name] = append_humanoid_clip(document, binary, mapping, clip)
+                parts[part]["channels"][name] = append_humanoid_clip(document, binary, mapping, clip,
+                                                                    track_cache=track_cache)
         del clip, clips
     for part, (document, binary, _, output) in models.items():
         document["buffers"][0]["byteLength"] = len(binary)
@@ -179,8 +241,11 @@ def complete_face(source, candidate, motions):
         raw = source / row["source"]
         if digest(raw) != row["sourceSHA256"]:
             raise ValueError(f"Changed body clip face curves: {name}")
-        clip = UnityScene(raw).read(7400000)
-        report[name] = append_weights(gltf, binary, gltf["animations"][row["clipIndex"]], clip, target)
+        clip = read_body_clip(raw, face=True)
+        if clip["m_Name"] != row.get("sourceClipName", name):
+            raise ValueError(f"Changed face curve source identity: {name}")
+        report[name] = append_weights(gltf, binary, gltf["animations"][row["clipIndex"]],
+                                      {**clip, "m_Name": name}, target)
     gltf["buffers"][0]["byteLength"] = len(binary)
     temporary = path.with_suffix(".new")
     write_glb(temporary, gltf, bytes(binary))

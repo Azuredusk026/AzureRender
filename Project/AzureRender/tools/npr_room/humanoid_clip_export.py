@@ -62,7 +62,15 @@ def local_samples(frames, origin, field, axes, default):
     return output
 
 
-def append_humanoid_clip(document, binary, mapping, clip, *, require_motion=True):
+def packed_track(frames, origin, field, axes, reference):
+    values = local_samples(frames, origin, field, axes, reference)
+    if all(max(abs(a - b) for a, b in zip(value, reference)) <= 1e-7 for value in values):
+        return b""
+    width = len(axes)
+    return b"".join(pack(f"<{width}f", *value) for value in values)
+
+
+def append_humanoid_clip(document, binary, mapping, clip, *, require_motion=True, track_cache=None):
     if any(animation["name"] == clip["name"] for animation in document.get("animations", ())):
         raise ValueError(f"Motion name already exists: {clip['name']}")
     frames = clip["frames"]
@@ -77,13 +85,17 @@ def append_humanoid_clip(document, binary, mapping, clip, *, require_motion=True
     animation = {"name": clip["name"], "samplers": [], "channels": []}
     for node, origin in mapping.items():
         for path, field, default, axes in CHANNELS:
-            reference = document["nodes"][node].get(path, default)
-            values = local_samples(frames, origin, field, axes, reference)
-            if all(max(abs(a - b) for a, b in zip(value, reference)) <= 1e-7 for value in values):
+            reference = tuple(document["nodes"][node].get(path, default))
+            if track_cache is None:
+                data = packed_track(frames, origin, field, axes, reference)
+            else:
+                key = origin, field, reference
+                if key not in track_cache:
+                    track_cache[key] = packed_track(frames, origin, field, axes, reference)
+                data = track_cache[key]
+            if not data:
                 continue
-            width = len(axes)
-            data = b"".join(pack(f"<{width}f", *value) for value in values)
-            output = add_accessor(document, binary, data, len(times), f"VEC{width}", 5126)
+            output = add_accessor(document, binary, data, len(times), f"VEC{len(axes)}", 5126)
             animation["channels"].append({"sampler": len(animation["samplers"]), "target": {"node": node, "path": path}})
             animation["samplers"].append({"input": time_access, "output": output, "interpolation": "LINEAR"})
     if not animation["channels"] and require_motion:

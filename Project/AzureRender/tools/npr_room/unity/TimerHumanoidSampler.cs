@@ -20,13 +20,13 @@ public static class TimerHumanoidSampler
     {
         public int animatorNode, maxFramesPerChunk;
         public string avatar;
-        public string[] clips;
+        public string[] clips, clipLabels, sourceClipNames;
         public RigNode[] nodes;
     }
 
     [Serializable] public sealed class ClipResult
     {
-        public string name;
+        public string name, sourceName;
         public float length, rate;
         public bool human;
         public List<Frame> frames = new List<Frame>();
@@ -50,7 +50,7 @@ public static class TimerHumanoidSampler
     {
         public string file, sha256;
         public int frames;
-        public string[] clips;
+        public string[] clips, clipLabels, sourceClipNames;
         public long bytes, managedBytes;
         public double encodeMilliseconds;
     }
@@ -94,11 +94,20 @@ public static class TimerHumanoidSampler
         var pending = new List<ClipResult>();
         int frames = 0;
         string outputStem = "timer-voice-samples-" + batch;
-        foreach (string source in input.clips)
+        bool labeled = (input.clipLabels?.Length ?? 0) > 0;
+        if (labeled && (input.clipLabels.Length != input.clips.Length ||
+                        input.sourceClipNames?.Length != input.clips.Length))
+            throw new InvalidOperationException("Expected one sample label and source name for each clip");
+        for (int i = 0; i < input.clips.Length; ++i)
         {
+            string source = input.clips[i];
             AnimationClip clip = AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/" + source);
             if (!clip || !clip.humanMotion || clip.length <= 0 || clip.frameRate <= 0)
                 throw new InvalidOperationException("Recovery clip failed Humanoid import: " + source);
+            string label = labeled ? input.clipLabels[i] : clip.name;
+            if (labeled && (string.IsNullOrEmpty(label) ||
+                            (clip.name != input.sourceClipNames[i] && clip.name != label)))
+                throw new InvalidOperationException("Imported clip does not match the source label: " + source);
             int intervals = (int)Math.Ceiling(clip.length * (double)clip.frameRate - 1e-4);
             if (limit > 0)
             {
@@ -110,7 +119,7 @@ public static class TimerHumanoidSampler
                     frames = 0;
                 }
             }
-            pending.Add(Sample(input, transforms, animator, clip, intervals));
+            pending.Add(Sample(input, transforms, animator, clip, label, intervals));
             frames += intervals + 1;
         }
         if (limit == 0)
@@ -124,7 +133,7 @@ public static class TimerHumanoidSampler
             writer.Write(JsonUtility.ToJson(index, false));
     }
 
-    private static ClipResult Sample(Rig input, Transform[] transforms, Animator animator, AnimationClip clip, int intervals)
+    private static ClipResult Sample(Rig input, Transform[] transforms, Animator animator, AnimationClip clip, string label, int intervals)
     {
         Restore(input, transforms);
         animator.Rebind();
@@ -137,7 +146,7 @@ public static class TimerHumanoidSampler
             playable.SetApplyPlayableIK(false);
             AnimationPlayableOutput.Create(graph, clip.name, animator).SetSourcePlayable(playable);
             graph.Play();
-            var result = new ClipResult { name = clip.name, length = clip.length, rate = clip.frameRate, human = clip.humanMotion };
+            var result = new ClipResult { name = label, sourceName = clip.name, length = clip.length, rate = clip.frameRate, human = clip.humanMotion };
             var sampling = System.Diagnostics.Stopwatch.StartNew();
             for (int key = 0; key <= intervals; ++key)
             {
