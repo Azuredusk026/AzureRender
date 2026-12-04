@@ -1,0 +1,307 @@
+{
+  "run": "20261205-005106-atrium326-resolve-6bab72",
+  "base": "514d4a8be888a0234518184de931bdb50efc1e0e",
+  "inputs": [
+    "20261204-174539-atrium300-opacity-2ea448",
+    "20261204-205802-atrium314-glass-b1b73b",
+    "20261204-223302-atrium320-demand-69541e",
+    "20261203-154553-atrium129-mask-emissive-l2-bacf0b"
+  ],
+  "jobs": {
+    "4697": [
+      "atrium326-build",
+      "succeeded",
+      41.235
+    ],
+    "4698": [
+      "atrium326-programs",
+      "failed",
+      1.75
+    ],
+    "4699": [
+      "atrium326-programs",
+      "succeeded",
+      8.422
+    ],
+    "4700": [
+      "atrium326-forward",
+      "succeeded",
+      263.109
+    ],
+    "4701": [
+      "atrium326-reverse",
+      "succeeded",
+      89.985
+    ],
+    "4702": [
+      "atrium326-quality",
+      "succeeded",
+      11.266
+    ],
+    "4703": [
+      "atrium326-second",
+      "succeeded",
+      14.203
+    ],
+    "4704": [
+      "atrium326-seal",
+      "succeeded",
+      3.188
+    ]
+  },
+  "graphics": {
+    "player": "d611e900e7d522149923d965bdf6024f84769fb4b9010b4bb959eb3b0b3db846",
+    "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "hold": "7ad89fa2df687fd21771796bfb22ee47ff82cd5e6187975ba01244838a61ec08",
+    "mesh": "12aafb343b43ca2abb4f28655febfd1025b4f602cc5471c9dc11642273f6bf37",
+    "modules": 19,
+    "aa": {
+      "spv": "0006fd2a83351ae3da266f6e3db5858fc9f8a96bab581ae1f85a982c326dd273",
+      "include": "100059685dcecb8696d9bd434cde9e251388418eecc4d80861622c02fffb40c3"
+    },
+    "candidate": {
+      "resolve326_full.frag.spv": "e0dd8ed7398789372148fb07c8d513e25aa2eda4b89136f1a1cc35bf6f7a1501",
+      "resolve326_snapshot.frag.spv": "509275587f35ba6389fe51756c298de0547e5d148592b9b95dca7cd4071bdeba"
+    },
+    "assets": 807
+  },
+  "fixture": {
+    "tests": 4,
+    "publicProject": "window-light",
+    "fallback": true,
+    "identical": 2,
+    "framesPerArm": 32
+  },
+  "historical": {
+    "run": "20261204-174539-atrium300-opacity-2ea448",
+    "frames": [
+      683,
+      690
+    ],
+    "sha": {
+      "draws.tsv": "7c1b3910cabd7093b191516d2de5fbce2d58d0478359034dd01c5390bc058430",
+      "pipelines.tsv": "8550092d946a2b7f34485125602ad542f3a04844a83259380749f80d04ee4cfc",
+      "timing.passes.jsonl": "176741d89ad78f739cbad67c95951548f2d29669440d0f8a32726cdbf77bdce4"
+    },
+    "medianMs": {
+      "character-main/depth": 0.196608,
+      "character-opaque-depth/depth": 0.157184,
+      "character-main/shaded": 9.230848,
+      "character-main/other": 0.415744,
+      "character-opaque-depth/cached": 3.585024,
+      "character-opaque-depth/shaded": 2.432,
+      "character-main/cached": 1.088,
+      "character-opaque-depth/other": 0.002048
+    },
+    "top5": [
+      {
+        "draw": "character-main/27/3/mesh_object_bindless_clipmap_field_early.frag.spv",
+        "ms": 2.662912
+      },
+      {
+        "draw": "character-main/730/16/mesh_object_bindless_clipmap_field_lighting.frag.spv",
+        "ms": 1.352704
+      },
+      {
+        "draw": "character-opaque-depth/45/185/opaque_radiance_snapshot.frag.spv",
+        "ms": 1.046016
+      },
+      {
+        "draw": "character-main/744/18/mesh_object_bindless_clipmap_field.frag.spv",
+        "ms": 0.823808
+      },
+      {
+        "draw": "character-main/671/2/mesh_object_bindless_clipmap_field.frag.spv",
+        "ms": 0.485376
+      }
+    ]
+  },
+  "size": [
+    1920,
+    1080
+  ],
+  "hz": 60,
+  "windows": [
+    705,
+    1088
+  ],
+  "armLength": 8,
+  "forward": "ABBA",
+  "reverse": "BAAB",
+  "sameProcessPerOrder": true,
+  "passOrderFrames": 2176,
+  "timing": {
+    "forward": {
+      "frame": {
+        "net": 0.22482200000000052,
+        "drift": 0.579267999999999,
+        "base": 20.627542000000002,
+        "candidate": 20.321004000000002,
+        "positive": 20,
+        "pairs": 24
+      },
+      "main": {
+        "net": 0.2843800000000001,
+        "drift": 0.3602039999999995,
+        "base": 10.676134,
+        "candidate": 10.31767,
+        "positive": 20,
+        "pairs": 24
+      },
+      "character-opaque-depth": {
+        "net": -0.017855999999999872,
+        "drift": 0.23193599999999925,
+        "base": 5.757248,
+        "candidate": 5.74187,
+        "positive": 10,
+        "pairs": 24
+      },
+      "character-compute-reflection": {
+        "net": 0.009908000000000083,
+        "drift": 0.09364800000000006,
+        "base": 1.454988,
+        "candidate": 1.452492,
+        "positive": 13,
+        "pairs": 24
+      },
+      "character-shadow": {
+        "net": 0.006734000000000129,
+        "drift": 0.13779600000000014,
+        "base": 1.474142,
+        "candidate": 1.4839659999999997,
+        "positive": 13,
+        "pairs": 24
+      },
+      "settings": {
+        "opaqueRadianceBytes": 182476800,
+        "opaqueRadianceActive": true,
+        "mainDepthSplitRecorded": false,
+        "gpuTransparentSortingPrepared": true,
+        "screenReflectionAlgorithm": "linear",
+        "screenReflectionProducer": "linear-temporal",
+        "screenReflectionHistorySubmission": 1088,
+        "screenReflectionHistoryInputSubmission": 1087,
+        "screenReflectionWidth": 960,
+        "screenReflectionHeight": 540,
+        "transparentTriangles": 25083
+      }
+    },
+    "reverse": {
+      "frame": {
+        "net": 0.0799139999999996,
+        "drift": 0.48296399999999906,
+        "base": 20.867615999999998,
+        "candidate": 20.710715999999998,
+        "positive": 13,
+        "pairs": 24
+      },
+      "main": {
+        "net": 0.08560599999999852,
+        "drift": 0.36272799999999883,
+        "base": 10.80223,
+        "candidate": 10.549375999999999,
+        "positive": 16,
+        "pairs": 24
+      },
+      "character-opaque-depth": {
+        "net": 0.052415999999999796,
+        "drift": 0.22310399999999975,
+        "base": 5.8769279999999995,
+        "candidate": 5.846016,
+        "positive": 13,
+        "pairs": 24
+      },
+      "character-compute-reflection": {
+        "net": 0.012415999999999983,
+        "drift": 0.07988800000000007,
+        "base": 1.4754939999999999,
+        "candidate": 1.4567359999999998,
+        "positive": 16,
+        "pairs": 24
+      },
+      "character-shadow": {
+        "net": -0.018269999999999953,
+        "drift": 0.11027200000000015,
+        "base": 1.446886,
+        "candidate": 1.4627139999999998,
+        "positive": 11,
+        "pairs": 24
+      },
+      "settings": {
+        "opaqueRadianceBytes": 182476800,
+        "opaqueRadianceActive": true,
+        "mainDepthSplitRecorded": false,
+        "gpuTransparentSortingPrepared": true,
+        "screenReflectionAlgorithm": "linear",
+        "screenReflectionProducer": "linear-temporal",
+        "screenReflectionHistorySubmission": 1088,
+        "screenReflectionHistoryInputSubmission": 1087,
+        "screenReflectionWidth": 960,
+        "screenReflectionHeight": 540,
+        "transparentTriangles": 25083
+      }
+    }
+  },
+  "rgb": {
+    "changed": 155,
+    "peak": 2,
+    "above1": 1,
+    "psnr": 96.8377681885716,
+    "ssim": 0.9999999601868907,
+    "passed": 49
+  },
+  "captures": {
+    "18": [
+      32,
+      1,
+      0
+    ],
+    "24": [
+      29,
+      1,
+      0
+    ],
+    "27": [
+      26,
+      1,
+      0
+    ],
+    "35": [
+      28,
+      1,
+      0
+    ],
+    "59": [
+      13,
+      1,
+      0
+    ],
+    "110": [
+      18,
+      2,
+      1
+    ],
+    "686": [
+      9,
+      1,
+      0
+    ]
+  },
+  "frame110XYCandidateReference": [
+    [
+      1099,
+      631,
+      30,
+      27,
+      19,
+      28,
+      26,
+      18
+    ]
+  ],
+  "creditMs": 0,
+  "formalP95": null,
+  "qualification": "bf048f76a7b3483dcb18c7462ed8ddae4ca4dc4d1b5c675c91b12cd1cacd6210",
+  "dispatchSeconds": 433.158,
+  "exclusiveBytesAtSeal": 241660397
+}
