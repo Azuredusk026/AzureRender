@@ -486,6 +486,22 @@ void cloudReflectionLighting(const RenderContext& context) {
             require(probe->reflection.has_value(),"Cloud reflection transform is missing");
             checkCloudProjection(*probe->reflection,previousVP,clouds,dt);
         }
+        const auto trace=std::find_if(passes.begin(),passes.end(),[](const auto& pass) {
+            return pass.name=="clouds.quarter-trace";
+        });
+        const auto march=std::find_if(passes.begin(),passes.end(),[](const auto& pass) {
+            return pass.name=="clouds.ray-march";
+        });
+        require(trace!=passes.end() && march!=passes.end() && trace<march,
+                "Missing quarter-resolution cloud transport");
+        for(const auto* name:{"clouds.quarter-scattering","clouds.quarter-distance"}) {
+            const auto output=std::find_if(trace->uses.begin(),trace->uses.end(),[&](const auto& use) {
+                return use.write && graph.resources().at(use.resource).name==name;
+            });
+            require(output!=trace->uses.end() && std::any_of(march->uses.begin(),march->uses.end(),[&](const auto& use) {
+                return !use.write && use.resource==output->resource;
+            }),"Cloud reconstruction must consume both current transport images");
+        }
         const bool resolves=std::any_of(passes.begin(),passes.end(),[](const auto& pass) {
             return pass.name=="clouds.temporal-resolve";
         });

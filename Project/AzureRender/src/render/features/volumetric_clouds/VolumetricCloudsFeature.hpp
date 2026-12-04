@@ -35,7 +35,7 @@ private:
     void receiver(RenderGraph&,const SceneGraphResources&,const RenderContext&,const FeatureImageBinding&);
     void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const AtmosphereLighting*,const CloudReflection*);
     std::array<std::unique_ptr<FeatureTexture>,2> noise_,color_,distance_;
-    std::unique_ptr<FeatureTexture> shadow_,weather_,rawColor_;
+    std::unique_ptr<FeatureTexture> shadow_,weather_,rawColor_,traceColor_,traceDepth_;
     std::vector<std::unique_ptr<FeatureBuffer>> parameters_;
     std::unique_ptr<FeatureSampler> linear_,repeat_,nearest_;
     std::unique_ptr<FeatureBindings> noiseSets_,shadowSets_,marchSets_,temporalSets_,receiverSets_,compositeSets_;

@@ -4,6 +4,15 @@
 
 射线方向在积分前归一化。可见区间由云体边界、相机位置和不透明表面的米制距离共同决定。正无穷距离表示天空。积分使用中点密度和 Beer–Lambert 透射，步预算分配到整个可见区间。输出包含线性 RGB 散射辐亮度和标量透射率。
 
+## 视口资源
+
+`VolumetricCloudsFeature` 持有两张低分辨率追踪纹理。
+每个在途帧分别绑定追踪和重建的输入输出。
+渲染图负责追踪写入与重建采样之间的同步。
+视口尺寸变化或功能卸载时，功能释放追踪纹理并使历史失效。
+
+重建条件与海面反射见[双分辨率追踪与重建](../../../../docs/architecture/environment-features.md#双分辨率追踪与重建)。
+
 ## 构建
 
 集成端以 `add_subdirectory(src/render/features/volumetric_clouds)` 注册目标，使用 `AzureRender::VolumetricClouds` 链接。模块也可独立配置。

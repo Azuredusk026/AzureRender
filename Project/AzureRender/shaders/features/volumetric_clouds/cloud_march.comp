@@ -26,9 +26,19 @@ float lightOpticalDepth(vec3 p,float detailWeight) {
     }
     return tau*cloud.layer.w;
 }
-void main(){
-    ivec2 id=ivec2(gl_GlobalInvocationID.xy),size=imageSize(outputColor);
-    if(any(greaterThanEqual(id,size)))return;
+layout(constant_id=0) const uint resolutionPass=0u;
+layout(binding=4) uniform sampler2D historyColor;
+layout(binding=5) uniform sampler2D priorMedium;
+layout(binding=11) uniform sampler2D anchors;
+layout(binding=12) uniform sampler2D anchorDepth;
+// medium contains scene limit, scattering distance, transmittance and history-applied flag.
+struct RaySample {vec4 color;vec4 medium;};
+ivec2 phase(){
+    int index=int(cloud.temporal.z)&3;
+    return ivec2(index&1,index>>1);
+}
+ivec2 anchorRay(ivec2 q,ivec2 size){return min(2*q+phase(),size-1);}
+RaySample fullTrace(ivec2 id,ivec2 size){
     vec2 uv=(vec2(id)+.5)/vec2(size);
     float depth=textureLod(sceneDepth,uv,0.).r;
     CloudViewRay viewRay=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
@@ -102,7 +112,106 @@ void main(){
         }
     }
     float distance=(1.-T)>.01?weightedDistance/(1.-T):max(1.,(hit.x+hit.y)*.5);
-    vec4 result=vec4(radiance,T);
-    imageStore(outputColor,id,result);
-    imageStore(outputDistance,id,vec4(limit,distance,0.,1.));
+    return RaySample(vec4(radiance,T),vec4(limit,distance,T,0.));
 }
+shared uint rejectTile;
+bool rangesOverlap(vec2 a,vec2 b){
+    return all(lessThan(abs(a-b),max(vec2(4.,100.),vec2(.025,.08)*a)));
+}
+bool inHistory(ivec2 p,ivec2 size){return all(greaterThanEqual(p,ivec2(0))) && all(lessThan(p,size));}
+bool historyPixel(CloudViewRay ray,float scatterDistance,ivec2 size,out vec2 p){
+    vec3 position=ray.origin+ray.direction*scatterDistance-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.temporal.y;
+    vec4 clip=cloud.previousVP*vec4(position,1.);
+    if(clip.w<=0.)return false;
+    p=(clip.xy/clip.w*.5+.5)*vec2(size)-.5;
+    return all(greaterThanEqual(p,vec2(1.))) && all(lessThan(p,vec2(size)-2.));
+}
+// Each half-resolution lane checks its opaque limit and reprojected medium.
+// One mismatch invalidates reconstruction for the entire workgroup.
+bool compatibleHistory(vec2 prevPixel,vec2 depths,float freshT,ivec2 size){
+    ivec2 p=ivec2(floor(prevPixel+.5));
+    const ivec2 crossTap[5]=ivec2[5](ivec2(0),ivec2(-1,0),ivec2(1,0),ivec2(0,-1),ivec2(0,1));
+    for(int i=0;i<5;++i){
+        ivec2 tap=p+crossTap[i];
+        if(!inHistory(tap,size))return false;
+        vec4 m=texelFetch(priorMedium,tap,0);
+        if(1.-m.z<=.22 || !rangesOverlap(depths,m.xy))return false;
+    }
+    return 1.-freshT>.22;
+}
+RaySample reconstruct(ivec2 id,ivec2 size,vec2 old,vec2 depths,ivec2 qSize) {
+    vec2 grid=(vec2(id-phase()))*.5;
+    ivec2 first=ivec2(floor(grid));
+    vec2 fraction=fract(grid);
+    vec4 lo=vec4(1e20),hi=vec4(-1e20),fresh=vec4(0.);
+    float scatterDistance=0.,total=0.;
+    for(int y=0;y<=1;++y)for(int x=0;x<=1;++x){
+        ivec2 q=clamp(first+ivec2(x,y),ivec2(0),qSize-1);
+        vec4 v=texelFetch(anchors,q,0),m=texelFetch(anchorDepth,q,0);
+        float w=(x==1?fraction.x:1.-fraction.x)*(y==1?fraction.y:1.-fraction.y);
+        vec2 e=abs(depths-m.xy)/max(vec2(4.,100.),depths*vec2(.025,.08));
+        w*=exp(-dot(e,e));
+        fresh+=w*v;scatterDistance+=w*m.y;total+=w;
+        lo=min(lo,v);hi=max(hi,v);
+    }
+    if(total<.0001)return fullTrace(id,size);
+    fresh/=total;scatterDistance/=total;
+    vec4 previous=vec4(0.);float support=0.;
+    ivec2 origin=ivec2(floor(old+.5));
+    const ivec2 crossTap[5]=ivec2[5](ivec2(0),ivec2(-1,0),ivec2(1,0),ivec2(0,-1),ivec2(0,1));
+    for(int i=0;i<5;++i){
+        ivec2 p=origin+crossTap[i];vec4 m=texelFetch(priorMedium,p,0);
+        vec2 e=abs(depths-m.xy)/max(vec2(4.,100.),depths*vec2(.025,.08));
+        float t=abs(fresh.a-m.z)/max(hi.a-lo.a,1./255.);
+        vec2 offset=vec2(p)-old;
+        float w=exp(-.5*dot(offset,offset)-dot(e,e)-t*t);
+        previous+=w*texelFetch(historyColor,p,0);support+=w;
+    }
+    if(support<.0001)return fullTrace(id,size);
+    vec4 reconstructed=mix(fresh,clamp(previous/support,lo,hi),cloud.temporal.x);
+    return RaySample(reconstructed,vec4(depths.x,scatterDistance,reconstructed.a,1.));
+}
+void renderRay(){
+    ivec2 p=ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size=textureSize(priorMedium,0);
+    if(resolutionPass==0u){
+        if(any(greaterThanEqual(p,imageSize(outputColor))))return;
+        RaySample sampleRay=fullTrace(anchorRay(p,size),size);
+        imageStore(outputColor,p,sampleRay.color);imageStore(outputDistance,p,sampleRay.medium);
+        return;
+    }
+    ivec2 qSize=textureSize(anchors,0),id=min(p,size-1);
+    // Padded lanes participate in both barriers even at odd viewport sizes.
+    uint lane=gl_LocalInvocationIndex;
+    if(lane==0u)rejectTile=0u;
+    barrier();
+    bool allow=cloud.temporal.x>0.;
+    vec2 old=vec2(0.);vec4 guide=texelFetch(anchorDepth,id/2,0);
+    vec2 uv=(vec2(id)+.5)/vec2(size);float depth=textureLod(sceneDepth,uv,0.).r;
+    CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+    vec2 depths=vec2(cloudSceneLimit(ray,depth),guide.y);
+    if(allow){
+        allow=historyPixel(ray,guide.y,size,old);
+        if(allow)allow=compatibleHistory(old,depths,guide.z,size);
+        // A one-anchor border adds two half-resolution pixels of fresh support.
+        if(lane<36u){
+            ivec2 q=ivec2(gl_WorkGroupID.xy)*4+ivec2(int(lane)%6-1,int(lane)/6-1);
+            if(!inHistory(q,qSize))allow=false;
+            else{
+                vec4 m=texelFetch(anchorDepth,q,0);
+                if(1.-m.z<=.22 || !rangesOverlap(depths,m.xy))allow=false;
+            }
+        }
+    }
+    if(!allow)atomicOr(rejectTile,1u);
+    barrier();
+    if(any(greaterThanEqual(p,size)))return;
+    RaySample result;
+    if(all(equal(id,anchorRay(id/2,size)))){
+        result=RaySample(texelFetch(anchors,id/2,0),guide);
+    }else if(rejectTile!=0u){
+        result=fullTrace(id,size);
+    }else result=reconstruct(id,size,old,depths,qSize);
+    imageStore(outputColor,id,result.color);imageStore(outputDistance,id,result.medium);
+}
+void main(){renderRay();}

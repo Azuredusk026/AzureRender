@@ -22,7 +22,7 @@ void VolumetricCloudsFeature::attach(const RenderContext& context){
     nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
     noiseSets_=makeBindings(context,{storageImage},3,VK_SHADER_STAGE_COMPUTE_BIT,4);
     shadowSets_=makeBindings(context,{buffer,sampled,sampled,storageImage,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
-    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled,sampled,sampled},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
+    marchSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,sampled,storageImage,storageImage,sampled,sampled,sampled,sampled,sampled},2*slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
     temporalSets_=makeBindings(context,{buffer,sampled,sampled,sampled,sampled,storageImage},slots,VK_SHADER_STAGE_COMPUTE_BIT,4);
     compositeSets_=makeBindings(context,{sampled,sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
     receiverSets_=makeBindings(context,{sampled,sampled},slots,VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush));
@@ -36,24 +36,21 @@ void VolumetricCloudsFeature::attach(const RenderContext& context){
     shadow_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,VkExtent3D{128,128,1},VK_FORMAT_R16G16B16A16_SFLOAT);
     for(unsigned i=0;i<slots;++i){
         parameters_.push_back(std::make_unique<FeatureBuffer>(*context.allocator,sizeof(FrameParameters),true));
-        for(auto* sets:{shadowSets_.get(),marchSets_.get()}){
-            sets->buffer(i,0,parameters_.back()->value());
-            sets->image(i,1,noise_[0]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-            sets->image(i,2,noise_[1]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        }
+        shadowSets_->buffer(i,0,parameters_.back()->value());
+        shadowSets_->image(i,1,noise_[0]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        shadowSets_->image(i,2,noise_[1]->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         temporalSets_->buffer(i,0,parameters_.back()->value());
         shadowSets_->image(i,4,weather_->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        marchSets_->image(i,9,weather_->view(),repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         shadowSets_->image(i,3,shadow_->view());
     }
     noiseKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_noise.comp.spv",noiseSets_->layout(),2);
     weatherKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_weather.comp.spv",noiseSets_->layout(),1);
     temporalKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_temporal.comp.spv",temporalSets_->layout(),1);
     shadowKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_shadow.comp.spv",shadowSets_->layout(),1);
-    marchKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_march.comp.spv",marchSets_->layout(),1);
+    marchKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/cloud_march.comp.spv",marchSets_->layout(),2);
 }
 void VolumetricCloudsFeature::resize(const RenderContext&){
-    receiverPass_.reset();compositePass_.reset();rawColor_.reset();
+    receiverPass_.reset();compositePass_.reset();rawColor_.reset();traceColor_.reset();traceDepth_.reset();
     for(auto& image:color_)image.reset();
     for(auto& image:distance_)image.reset();
     hasHistory_=pendingHistory_=false;
@@ -133,6 +130,13 @@ void VolumetricCloudsFeature::receiver(RenderGraph& graph,const SceneGraphResour
 void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResources& res,const RenderContext& context,const Medium& fields,const AtmosphereLighting* lighting,const CloudReflection* reflection){
     const unsigned slot=context.currentFrame,next=1-last_;
     const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
+    const VkExtent3D quarter{(half.width+1)/2,(half.height+1)/2,1};
+    if(!traceColor_){
+        traceColor_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,quarter,VK_FORMAT_R16G16B16A16_SFLOAT);
+        traceDepth_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,quarter,VK_FORMAT_R32G32B32A32_SFLOAT);
+    }
+    const auto traced=traceColor_->import(graph,"clouds.quarter-scattering");
+    const auto tracedDepth=traceDepth_->import(graph,"clouds.quarter-distance");
     if(!color_[0])for(unsigned i=0;i<2;++i){
         color_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R16G16B16A16_SFLOAT);
         distance_[i]=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32G32B32A32_SFLOAT);
@@ -153,23 +157,48 @@ void VolumetricCloudsFeature::integrate(RenderGraph& graph,const SceneGraphResou
     const auto depth=graph.imageView(res.depth);
     const auto& mapped=parameters_.at(slot)->value();
     std::memcpy(mapped.mapped,&frame_,sizeof(frame_));context.allocator->flush(mapped,0,sizeof(frame_));
-    marchSets_->image(slot,8,lighting?lighting->skyView.view:prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,10,lighting?lighting->transmittance.view:prior.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,4,prior.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);marchSets_->image(slot,5,priorDepth.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    marchSets_->image(slot,6,marchColor.view);marchSets_->image(slot,7,dist.view);
-    auto march=graph.addCommandPass("clouds.ray-march",[this,slot,half](auto& cmd){
-        marchKernel_->dispatch(cmd,0,marchSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
-    });
-    graph.setQueue(march,RenderGraphQueue::AsyncCompute);
-    graph.use(march,fields.parameters,RenderGraphUsage::Storage,false);
-    for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource})
-        graph.use(march,input,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,lighting?lighting->skyView.resource:prior.resource,RenderGraphUsage::ComputeSampled,false);
-    if (lighting) graph.use(march,lighting->transmittance.resource,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,res.depth,RenderGraphUsage::ComputeSampled,false);
-    graph.use(march,marchColor.resource,RenderGraphUsage::Storage,true);graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
     const auto readOnly=VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    // Each in-flight frame binds separate trace and reconstruction outputs.
+    const unsigned anchorSlot=slot+context.maxFramesInFlight;
+    const auto bindMarch=[&](unsigned index,const FeatureImageBinding& out,const FeatureImageBinding& distance,
+                             const FeatureImageBinding& guide,const FeatureImageBinding& guideDepth){
+        marchSets_->buffer(index,0,mapped);
+        marchSets_->image(index,1,fields.shape.view,repeat_->get(),readOnly);
+        marchSets_->image(index,2,fields.detail.view,repeat_->get(),readOnly);
+        marchSets_->image(index,3,depth,nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+        marchSets_->image(index,4,prior.view,nearest_->get(),readOnly);
+        marchSets_->image(index,5,priorDepth.view,nearest_->get(),readOnly);
+        marchSets_->image(index,6,out.view);marchSets_->image(index,7,distance.view);
+        marchSets_->image(index,8,lighting?lighting->skyView.view:prior.view,linear_->get(),readOnly);
+        marchSets_->image(index,9,fields.weather.view,repeat_->get(),readOnly);
+        marchSets_->image(index,10,lighting?lighting->transmittance.view:prior.view,nearest_->get(),readOnly);
+        marchSets_->image(index,11,guide.view,nearest_->get(),readOnly);
+        marchSets_->image(index,12,guideDepth.view,nearest_->get(),readOnly);
+    };
+    bindMarch(anchorSlot,traced,tracedDepth,prior,priorDepth);
+    bindMarch(slot,marchColor,dist,traced,tracedDepth);
+    auto trace=graph.addCommandPass("clouds.quarter-trace",[this,anchorSlot,quarter](auto& cmd){
+        marchKernel_->dispatch(cmd,0,marchSets_->set(anchorSlot),0u,(quarter.width+7)/8,(quarter.height+7)/8);
+    });
+    auto march=graph.addCommandPass("clouds.ray-march",[this,slot,half](auto& cmd){
+        marchKernel_->dispatch(cmd,1,marchSets_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+    });
+    for(auto pass:{trace,march}){
+        graph.setQueue(pass,RenderGraphQueue::AsyncCompute);
+        graph.use(pass,fields.parameters,RenderGraphUsage::Storage,false);
+        for(auto input:{fields.shape.resource,fields.detail.resource,fields.weather.resource,prior.resource,priorDepth.resource,res.depth})
+            graph.use(pass,input,RenderGraphUsage::ComputeSampled,false);
+        if(lighting){
+            graph.use(pass,lighting->skyView.resource,RenderGraphUsage::ComputeSampled,false);
+            graph.use(pass,lighting->transmittance.resource,RenderGraphUsage::ComputeSampled,false);
+        }
+    }
+    for(auto img:{traced.resource,tracedDepth.resource}){
+        graph.use(trace,img,RenderGraphUsage::Storage,true);
+        graph.use(march,img,RenderGraphUsage::ComputeSampled,false);
+    }
+    graph.use(march,marchColor.resource,RenderGraphUsage::Storage,true);
+    graph.use(march,dist.resource,RenderGraphUsage::Storage,true);
     if(resolveHistory){
         temporalSets_->image(slot,1,marchColor.view,nearest_->get(),readOnly);
         temporalSets_->image(slot,2,dist.view,nearest_->get(),readOnly);

@@ -1,0 +1,198 @@
+{
+  "base": "2d41dec5e07960d5ccbb999e300464b810cc8d1e",
+  "player": "77b95ced5c8e50344d473d3404e02aacfba6bf55eb48a168715453ea95779606",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "psnrRegionsXYXY": [
+    [
+      0,
+      0,
+      1920,
+      1080
+    ],
+    [
+      960,
+      228,
+      1776,
+      420
+    ],
+    [
+      96,
+      650,
+      1800,
+      1000
+    ],
+    [
+      600,
+      550,
+      1350,
+      840
+    ],
+    [
+      722,
+      682,
+      789,
+      749
+    ]
+  ],
+  "spv": {
+    "cloud_march.comp.spv": "5026df3a073618814b98071843c3ec0faef93b97ca3c66921f60c39c09d3faac",
+    "cloud_temporal.comp.spv": "8a3576d34099ce3c041dc08d9a20c8915cc4583c173507fa427a59c0d261132c"
+  },
+  "measures": {
+    "pure-fixed": {
+      "psnrMin": [
+        57.198,
+        55.793,
+        59.163,
+        53.067,
+        45.72
+      ],
+      "strongFrameDelta": [
+        0.09693853115185343,
+        0.11918692896796454
+      ],
+      "peak": [
+        110.62460327148438,
+        110.62460327148438
+      ],
+      "net3D": 0.28123857595038537,
+      "countFrames": 3,
+      "thin": 0,
+      "depth": 0,
+      "strongInspectFrames": [
+        4,
+        5
+      ],
+      "strongEdgePSNR": 58.128,
+      "strongTemporalResidualP99": 0.78739994764328,
+      "strongTemporalResidualMax": 2.2126002311706543,
+      "frameDigest": "49c73efb0aa791f6dcfdca3c7a4828c06ec1df05e3623248e435aec3712c86f6"
+    },
+    "pure-motion": {
+      "psnrMin": [
+        57.301,
+        53.923,
+        57.429,
+        51.983,
+        57.686
+      ],
+      "strongFrameDelta": [
+        0.09700153273893371,
+        0.14120973034033257
+      ],
+      "peak": [
+        14.191394805908203,
+        14.191394805908203
+      ],
+      "net3D": 0.3807841163826694,
+      "countFrames": 7,
+      "thin": 0,
+      "depth": 0,
+      "strongInspectFrames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "strongEdgePSNR": 56.055,
+      "strongTemporalResidualP99": 1.0,
+      "strongTemporalResidualMax": 4.927800178527832,
+      "frameDigest": "e72d77681d54c7c6ad5e354c5cc6318d39aec2d93c0b4ae75b1e5aca4fc80d63"
+    },
+    "mesh-fixed": {
+      "psnrMin": [
+        57.369,
+        55.793,
+        59.194,
+        53.338,
+        45.752
+      ],
+      "strongFrameDelta": [
+        0.09693853115185343,
+        0.11918692896796454
+      ],
+      "peak": [
+        110.62460327148438,
+        110.62460327148438
+      ],
+      "net3D": 0.28123857595038537,
+      "countFrames": 3,
+      "thin": 0,
+      "depth": 0,
+      "strongInspectFrames": [
+        4,
+        5
+      ],
+      "strongEdgePSNR": 58.128,
+      "strongTemporalResidualP99": 0.78739994764328,
+      "strongTemporalResidualMax": 2.2126002311706543,
+      "frameDigest": "a879cf5a4cb7b373ffd278fc30ebc529d909648fa5320189ebd88f9fa50a926c"
+    },
+    "mesh-motion": {
+      "psnrMin": [
+        57.392,
+        53.923,
+        57.286,
+        52.272,
+        57.686
+      ],
+      "strongFrameDelta": [
+        0.09700153273893371,
+        0.14120973034033257
+      ],
+      "peak": [
+        14.191394805908203,
+        14.191394805908203
+      ],
+      "net3D": 0.38109404470077757,
+      "countFrames": 7,
+      "thin": 0,
+      "depth": 0,
+      "strongInspectFrames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "strongEdgePSNR": 56.055,
+      "strongTemporalResidualP99": 1.0,
+      "strongTemporalResidualMax": 4.927800178527832,
+      "frameDigest": "46ef76fd80bc6c43f712d6593c7c9fb721e243844878c65ca5fd57b6e2be8b0f"
+    }
+  },
+  "odd": {
+    "viewport": [
+      959,
+      541
+    ],
+    "traced": [
+      240,
+      136
+    ],
+    "reconstructed": [
+      480,
+      271
+    ],
+    "source": "GPU imageSize and scene depth textureSize on each dispatch"
+  },
+  "unloads": 11,
+  "motionP95Ms": {
+    "pure": 10.862854,
+    "mesh": 11.629786
+  },
+  "recoveredWater": {
+    "count": 4187,
+    "unequal": 6,
+    "vsStockUnequal": 352
+  }
+}
