@@ -1,0 +1,232 @@
+{
+  "run": "20261204-205802-atrium314-glass-b1b73b",
+  "base": "ebf82d5",
+  "player": "a2ee6c2b743b2b736fadfdda38548406b16e54fe304b45dd62aa9e4d03ed1e60",
+  "shaders": 1019,
+  "cachedAssets": 807,
+  "route": "7ad89fa2df687fd21771796bfb22ee47ff82cd5e6187975ba01244838a61ec08",
+  "baseline": "91e10f7fc9b8e9b54102f18bb0776236c7e007c334dbaaf9a767e3f659feda88",
+  "tested": "e22314f98c634f56bbc2e1b82bf42f31e3e729405b0d8cb66da39908683027e3",
+  "source": "0dcbc75594ddcf727888000c24daefaf8c3fd89cb61b7f87f10880f6c973b451",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "dispatch": {
+    "4608": [
+      "atrium314-build",
+      "succeeded",
+      68.64
+    ],
+    "4609": [
+      "atrium314-diag",
+      "failed",
+      104.593
+    ],
+    "4610": [
+      "atrium314-diag2",
+      "succeeded",
+      94.938
+    ],
+    "4611": [
+      "atrium314-compact",
+      "succeeded",
+      27.938
+    ],
+    "4612": [
+      "atrium314-forward",
+      "succeeded",
+      115.765
+    ],
+    "4613": [
+      "atrium314-reverse",
+      "succeeded",
+      108.968
+    ],
+    "4614": [
+      "atrium314-images",
+      "succeeded",
+      5.203
+    ],
+    "4615": [
+      "atrium314-segment",
+      "succeeded",
+      108.14
+    ]
+  },
+  "probeColumns": [
+    "production",
+    "fullWeight",
+    "zeroDiffuse",
+    "withoutShadow",
+    "withoutShadowAndCluster"
+  ],
+  "probe": {
+    "3": {
+      "samples": [
+        297937,
+        293824,
+        0,
+        293824,
+        293824
+      ],
+      "ms": [
+        0.073728,
+        0.113152,
+        0.064512,
+        0.060416,
+        0.019968
+      ],
+      "frames": 16
+    },
+    "17": {
+      "samples": [
+        350671,
+        345682,
+        0,
+        345682,
+        345682
+      ],
+      "ms": [
+        0.093184,
+        0.083968,
+        0.07731199999999999,
+        0.082432,
+        0.022528
+      ],
+      "frames": 16
+    },
+    "27": {
+      "samples": [
+        20783219,
+        20460172,
+        0,
+        20460172,
+        20460172
+      ],
+      "ms": [
+        3.64032,
+        3.982336,
+        3.303936,
+        3.0909440000000004,
+        1.537536
+      ],
+      "frames": 16
+    },
+    "151": {
+      "samples": [
+        67556,
+        64410,
+        0,
+        64410,
+        64410
+      ],
+      "ms": [
+        0.037376,
+        0.021504,
+        0.031744,
+        0.01536,
+        0.01024
+      ],
+      "frames": 16
+    }
+  },
+  "short": {
+    "forward": {
+      "frame": {
+        "net": 0.7076080000000005,
+        "drift": 1.3707999999999991,
+        "base": 22.705192,
+        "candidate": 22.111072,
+        "positive": 72,
+        "pairs": 96
+      },
+      "main": {
+        "net": 0.8702080000000003,
+        "drift": 1.25664,
+        "base": 11.926376000000001,
+        "candidate": 11.115759999999998,
+        "positive": 76,
+        "pairs": 96
+      },
+      "material": {
+        "net": 0.6776319999999999,
+        "drift": 0.08908799999999983,
+        "base": 3.7847039999999996,
+        "candidate": 3.103232,
+        "positive": 96,
+        "pairs": 96
+      }
+    },
+    "reverse": {
+      "frame": {
+        "net": 0.6060960000000017,
+        "drift": 1.1496479999999991,
+        "base": 22.207248,
+        "candidate": 21.628304,
+        "positive": 79,
+        "pairs": 96
+      },
+      "main": {
+        "net": 0.7489120000000007,
+        "drift": 1.1185440000000009,
+        "base": 11.666455999999998,
+        "candidate": 10.761136,
+        "positive": 86,
+        "pairs": 96
+      }
+    }
+  },
+  "segment": {
+    "705": {
+      "frame": {
+        "net": 0.6841619999999997,
+        "drift": 0.645088000000003,
+        "base": 22.492948,
+        "candidate": 21.741172,
+        "positive": 22,
+        "pairs": 24
+      },
+      "main": {
+        "net": 0.6229000000000005,
+        "drift": 0.5915680000000005,
+        "base": 11.658719999999999,
+        "candidate": 10.945838,
+        "positive": 23,
+        "pairs": 24
+      }
+    },
+    "1089": {
+      "frame": {
+        "net": 0.3675899999999981,
+        "drift": 0.7137119999999992,
+        "base": 22.729490000000002,
+        "candidate": 22.41554,
+        "positive": 17,
+        "pairs": 24
+      },
+      "main": {
+        "net": 0.5689059999999992,
+        "drift": 0.4734399999999992,
+        "base": 11.777795999999999,
+        "candidate": 11.334586,
+        "positive": 21,
+        "pairs": 24
+      }
+    }
+  },
+  "images": {
+    "changed": 0,
+    "peak": 0,
+    "above1": 0,
+    "psnr": 999.0,
+    "ssim": 1.0,
+    "passed": 49
+  },
+  "tests": 3,
+  "productionChange": false,
+  "creditMs": 0,
+  "formalP95": null,
+  "qualification": "df8f02f40512acfa971a76df3b0caabc9aeb450f341b3531f59440e0a0eed15b"
+}
