@@ -3,6 +3,43 @@
 #include <limits>
 using namespace azurerender;
 int main(){
+    for (const auto type : {AssetMaterialClass::Hair, AssetMaterialClass::Fabric}) {
+        AssetMaterial lit;
+        lit.alphaMode = AssetAlphaMode::Blend;
+        lit.materialClass = type;
+        lit.materialProfileVersion = 2;
+        lit.blendDepth.present = lit.blendDepth.write = true;
+        lit.materialFeatures = MaterialFeatureStylizedShadow | MaterialFeatureDiffuseRamp;
+        lit.materialFeatures |= type == AssetMaterialClass::Hair
+            ? MaterialFeatureHairAnisotropy | MaterialFeatureHairProjectedRamp | MaterialFeatureExplicitHairFrame
+            : MaterialFeatureNprDiffuse | MaterialFeatureSqrtAlphaShadow;
+        if (!earlyDepthWritingBlendMaterial(lit)) return 80;
+        lit.blendDepth.compare = AssetMaterial::BlendDepth::Compare::LessOrEqual;
+        if (!earlyDepthWritingBlendMaterial(lit)) return 81;
+        for (const auto feature : {MaterialFeatureIndependentCoverage, MaterialFeatureMultiplyComposite,
+                 MaterialFeatureHairPixelIntegral, MaterialFeatureMirroredCoarseUv, MaterialFeatureSceneRefraction,
+                 MaterialFeatureUnlitSurface, MaterialFeatureOverlay, MaterialFeatureSceneTint}) {
+            auto unsafe = lit;
+            unsafe.materialFeatures |= feature;
+            if (earlyDepthWritingBlendMaterial(unsafe)) return 82;
+        }
+        auto changed = lit;
+        changed.blendDepth.write = false;
+        if (earlyDepthWritingBlendMaterial(changed)) return 83;
+        changed = lit; changed.alphaMode = AssetAlphaMode::Mask;
+        if (earlyDepthWritingBlendMaterial(changed)) return 84;
+        changed = lit; changed.coverageTexture.present = true;
+        if (earlyDepthWritingBlendMaterial(changed)) return 85;
+        changed = lit; changed.unlitTextureLayers.present = true;
+        if (earlyDepthWritingBlendMaterial(changed)) return 86;
+        changed = lit; changed.materialClass = AssetMaterialClass::Eye;
+        if (earlyDepthWritingBlendMaterial(changed)) return 87;
+        changed = lit; changed.materialProfileVersion = 1;
+        if (earlyDepthWritingBlendMaterial(changed)) return 88;
+        changed = lit; changed.blendDepth.present = false;
+        if (earlyDepthWritingBlendMaterial(changed)) return 89;
+    }
+
     AssetMaterial glass;
     glass.materialClass=AssetMaterialClass::Generic;
     glass.alphaMode=AssetAlphaMode::Blend;

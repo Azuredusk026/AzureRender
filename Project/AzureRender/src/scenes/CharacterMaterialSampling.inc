@@ -25,6 +25,10 @@ void CharacterSceneRenderer::prepareMaterialLightingPipelines() {
             materialDepthPoliciesNeeded_[1]=true;
         if(material.blendDepth.present)materialDepthPoliciesNeeded_[(material.blendDepth.write?2U:0U)
             |(material.blendDepth.compare==AssetMaterial::BlendDepth::Compare::LessOrEqual?1U:0U)]=true;
+        if (earlyDepthWritingBlendMaterial(material)) {
+            const bool inclusive = material.blendDepth.compare == AssetMaterial::BlendDepth::Compare::LessOrEqual;
+            materialDepthPoliciesNeeded_[inclusive ? 5 : 4] = true;
+        }
         if(!extendedMaterialLighting(material))continue;
         const bool integral=(material.materialFeatures&MaterialFeatureHairPixelIntegral)!=0;
         if(integral&&rasterizationSamples_!=VK_SAMPLE_COUNT_4_BIT)lightingIntegralNeeded_=true;
@@ -93,13 +97,39 @@ VkPipeline CharacterSceneRenderer::createMaterialDepthPipeline(const rhi::Graphi
     prepareDefaultIsolationPipeline(scene,desc);
     if(!desc.alphaBlend||!desc.depthTest
         ||desc.depthWrite||desc.depthCompare!=VK_COMPARE_OP_LESS)return scene;
-    std::array<VkPipeline,4> variants{};
+    std::array<VkPipeline,6> variants{};
     try {
         for(unsigned policy=1;policy<4;++policy)if(materialDepthPoliciesNeeded_[policy]) {
             auto variant=desc;variant.depthWrite=(policy&2U)!=0;
             variant.depthCompare=(policy&1U)?VK_COMPARE_OP_LESS_OR_EQUAL:VK_COMPARE_OP_LESS;
             variants[policy]=createMaterialUvGraphicsPipeline(variant);
         }
+        // Keep the authored depth variants for mixed scenes and optional shader fallbacks.
+        if ((materialDepthPoliciesNeeded_[4] || materialDepthPoliciesNeeded_[5])
+            && desc.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT && !desc.depthBias && !desc.stencil) {
+            const auto source = std::find_if(materialShaderVariants_.begin(), materialShaderVariants_.end(),
+                [&](const auto& item) { return desc.fragmentShader == item.scene || desc.fragmentShader == item.lighting; });
+            if (source != materialShaderVariants_.end() && !integralMaterialProgram(source->path)) {
+                VkShaderModule early = VK_NULL_HANDLE;
+                try {
+                    const auto path = sceneFragmentVariant(source->path, false, false, false,
+                        source->lighting == desc.fragmentShader, false, true);
+                    early = rhi_->createShaderModule(readBinaryFile(path));
+                    for (unsigned slot = 4; slot < 6; ++slot) {
+                        if (!materialDepthPoliciesNeeded_[slot]) continue;
+                        auto variant = desc;
+                        variant.fragmentShader = early;
+                        variant.depthWrite = true;
+                        variant.depthCompare = slot == 5 ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_LESS;
+                        variants[slot] = rhi_->createGraphicsPipeline(variant);
+                    }
+                } catch (const std::exception& error) {
+                    RuntimeDiagnostics::instance().info("render", std::string("Early blend depth fallback: ") + error.what());
+                }
+                if (early) rhi_->destroyShaderModule(early);
+            }
+        }
+
         if(std::any_of(variants.begin(),variants.end(),[](auto value){return value!=VK_NULL_HANDLE;}))
             materialDepthPipelines_.emplace_back(scene,variants);
     }catch(...) {
@@ -164,7 +194,11 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
     if(depthPolicy || earlyReadOnlyBlendMaterial(material)) {
         const auto it=std::find_if(materialDepthPipelines_.begin(),materialDepthPipelines_.end(),
             [&](const auto& variant){return variant.first==scene;});
-        if(it!=materialDepthPipelines_.end() && it->second[depthPolicy]) scene=it->second[depthPolicy];
+        if (it != materialDepthPipelines_.end() && it->second[depthPolicy]) {
+            const auto early = depthPolicy >= 2 && earlyDepthWritingBlendMaterial(material)
+                ? it->second[depthPolicy + 2] : VK_NULL_HANDLE;
+            scene = early ? early : it->second[depthPolicy];
+        }
         else if(depthPolicy) throw std::logic_error("Explicit surface depth pipeline is unavailable");
     }
     if(qaIsolationMode_==0){

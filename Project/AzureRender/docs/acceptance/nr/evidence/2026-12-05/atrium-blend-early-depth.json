@@ -1,0 +1,382 @@
+{
+  "run": "20261205-020229-atrium332-early-97f460",
+  "base": "ac7fc66082de7a4ebb4c32ff3dda2b54d6397be7",
+  "prior": [
+    "20261205-005106-atrium326-resolve-6bab72",
+    "20261205-012448-atrium329-quad-7b61c3"
+  ],
+  "player": "2a68a4a402b8604b43db580100932f555e5b90d46157dcd28bd1ceb6a60600f4",
+  "timed": "52f5c25c52bea7884f509e793e9aba7fc08fb30cabb77a94c3668547d0636702",
+  "sources": {
+    "src/scenes/CharacterSceneRenderer.cpp": "3c2c75be162b12588044b1e68f009eb32338e5da8a351951f32eb8d9a486dbb5",
+    "src/scenes/CharacterSceneRenderer.hpp": "6ac9ee93367b3382d818b801ef0c809198605edb81323012dc8ac8cf5f2c78d7",
+    "src/scenes/CharacterMaterialSampling.inc": "d214e315c15a119cc5a75ff41c0527c3e8d039e1a87a228a6cd47a687e1beb84",
+    "src/render/MaterialPipelinePolicy.hpp": "831fe7a67e751ce9fc60e809d3d484f8fd622a1958196bfbee1e8391f7181f08",
+    "tests/MaterialPipelinePolicyTests.cpp": "a05b8de216b77c321ce4919600d68a32f89aeacac75d51e18402b790d2bbd004"
+  },
+  "aa": {
+    "spv": "0006fd2a83351ae3da266f6e3db5858fc9f8a96bab581ae1f85a982c326dd273",
+    "include": "100059685dcecb8696d9bd434cde9e251388418eecc4d80861622c02fffb40c3"
+  },
+  "assets": 807,
+  "hold": "7ad89fa2df687fd21771796bfb22ee47ff82cd5e6187975ba01244838a61ec08",
+  "jobs": {
+    "4747": [
+      "atrium332-red",
+      "succeeded",
+      14.703
+    ],
+    "4748": [
+      "atrium332-timed",
+      "succeeded",
+      19.25
+    ],
+    "4749": [
+      "atrium332-diagB",
+      "succeeded",
+      95.61
+    ],
+    "4750": [
+      "atrium332-diagA",
+      "succeeded",
+      77.265
+    ],
+    "4751": [
+      "atrium332-forward",
+      "succeeded",
+      91.453
+    ],
+    "4752": [
+      "atrium332-reverse",
+      "succeeded",
+      91.25
+    ],
+    "4753": [
+      "atrium332-images",
+      "succeeded",
+      5.859
+    ],
+    "4754": [
+      "atrium332-production",
+      "failed",
+      1.828
+    ],
+    "4755": [
+      "atrium332-production",
+      "succeeded",
+      20.906
+    ],
+    "4756": [
+      "atrium332-stock",
+      "succeeded",
+      84.547
+    ],
+    "4757": [
+      "atrium332-compare",
+      "succeeded",
+      3.141
+    ],
+    "4758": [
+      "atrium332-overlap",
+      "succeeded",
+      351.828
+    ],
+    "4759": [
+      "atrium332-seal",
+      "succeeded",
+      3.297
+    ]
+  },
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "near": {
+    "730": {
+      "pairs": 32,
+      "samplesEqual": true,
+      "medianA": {
+        "ms": 1.29536,
+        "coverage": 218.0,
+        "invocations": 91329.5,
+        "count": 1.0,
+        "n": 20
+      },
+      "medianB": {
+        "ms": 0.039936,
+        "coverage": 218.0,
+        "invocations": 218.0,
+        "count": 1.0,
+        "n": 20
+      },
+      "faster": 32
+    },
+    "744": {
+      "pairs": 32,
+      "samplesEqual": true,
+      "medianA": {
+        "ms": 0.69888,
+        "coverage": 62.0,
+        "invocations": 38318.5,
+        "count": 1.0,
+        "n": 20
+      },
+      "medianB": {
+        "ms": 0.290304,
+        "coverage": 62.0,
+        "invocations": 62.0,
+        "count": 1.0,
+        "n": 20
+      },
+      "faster": 30
+    }
+  },
+  "measured": [
+    678,
+    697
+  ],
+  "captureFrames": [
+    [
+      32,
+      37
+    ],
+    [
+      57,
+      62
+    ],
+    [
+      678,
+      697
+    ]
+  ],
+  "fixture": {
+    "red": 80,
+    "policy": true,
+    "classes": true,
+    "overlap": 24,
+    "descriptorExact": true,
+    "maxLinearError": 0.002281122465554869
+  },
+  "timing": {
+    "forward": {
+      "frame": {
+        "total": {
+          "net": 1.7563299999999975,
+          "drift": 0.6952480000000012,
+          "base": 20.805044,
+          "candidate": 19.450604000000002,
+          "positive": 24,
+          "pairs": 24
+        },
+        "slot0": {
+          "net": 1.620085999999997,
+          "drift": 0.6143640000000037,
+          "base": 20.870863999999997,
+          "candidate": 19.450604000000002,
+          "positive": 12,
+          "pairs": 12
+        },
+        "slot1": {
+          "net": 1.8103799999999994,
+          "drift": 0.7154000000000007,
+          "base": 20.760222,
+          "candidate": 19.423001999999997,
+          "positive": 12,
+          "pairs": 12
+        }
+      },
+      "main": {
+        "total": {
+          "net": 1.619758,
+          "drift": 0.43239999999999856,
+          "base": 10.815728,
+          "candidate": 9.26813,
+          "positive": 24,
+          "pairs": 24
+        },
+        "slot0": {
+          "net": 1.6537120000000005,
+          "drift": 0.3981679999999992,
+          "base": 10.840499999999999,
+          "candidate": 9.283855999999998,
+          "positive": 12,
+          "pairs": 12
+        },
+        "slot1": {
+          "net": 1.5941999999999994,
+          "drift": 0.43483199999999833,
+          "base": 10.767748,
+          "candidate": 9.262232,
+          "positive": 12,
+          "pairs": 12
+        }
+      }
+    },
+    "reverse": {
+      "frame": {
+        "total": {
+          "net": 1.6613640000000016,
+          "drift": 0.9459000000000017,
+          "base": 21.104931999999998,
+          "candidate": 19.387576000000003,
+          "positive": 24,
+          "pairs": 24
+        },
+        "slot0": {
+          "net": 1.70261,
+          "drift": 0.9022320000000015,
+          "base": 21.096342,
+          "candidate": 19.448936,
+          "positive": 12,
+          "pairs": 12
+        },
+        "slot1": {
+          "net": 1.6482140000000003,
+          "drift": 0.9964080000000024,
+          "base": 21.108658,
+          "candidate": 19.360872,
+          "positive": 12,
+          "pairs": 12
+        }
+      },
+      "main": {
+        "total": {
+          "net": 1.6258639999999995,
+          "drift": 0.5353039999999991,
+          "base": 10.908914,
+          "candidate": 9.152816000000001,
+          "positive": 24,
+          "pairs": 24
+        },
+        "slot0": {
+          "net": 1.6605080000000005,
+          "drift": 0.6048599999999986,
+          "base": 10.83579,
+          "candidate": 9.229729999999998,
+          "positive": 12,
+          "pairs": 12
+        },
+        "slot1": {
+          "net": 1.6248659999999986,
+          "drift": 0.5353039999999991,
+          "base": 10.969588,
+          "candidate": 9.152816000000001,
+          "positive": 12,
+          "pairs": 12
+        }
+      }
+    }
+  },
+  "frames": [
+    705,
+    1088
+  ],
+  "armLength": 8,
+  "images": {
+    "forward": {
+      "info": {
+        "changed": 2,
+        "peak": 1,
+        "above1": 0,
+        "psnr": 108.19015512105273,
+        "ssim": 0.999999982661713,
+        "passed": 91
+      },
+      "frames": [
+        18,
+        24,
+        27,
+        31,
+        35,
+        39,
+        43,
+        59,
+        110,
+        680,
+        683,
+        686,
+        689
+      ],
+      "differences": {
+        "680": [
+          41,
+          253,
+          [
+            [
+              28,
+              26,
+              21
+            ],
+            [
+              27,
+              26,
+              21
+            ]
+          ]
+        ],
+        "686": [
+          30,
+          245,
+          [
+            [
+              29,
+              28,
+              22
+            ],
+            [
+              28,
+              28,
+              22
+            ]
+          ]
+        ]
+      },
+      "externalReference": {
+        "680": [
+          15,
+          1
+        ],
+        "683": [
+          14,
+          1
+        ],
+        "686": [
+          13,
+          3
+        ],
+        "689": [
+          12,
+          1
+        ]
+      }
+    },
+    "stock": {
+      "info": {
+        "changed": 0,
+        "peak": 0,
+        "above1": 0,
+        "psnr": 999.0,
+        "ssim": 1.0,
+        "passed": 49
+      },
+      "frames": [
+        18,
+        24,
+        27,
+        35,
+        59,
+        110,
+        686
+      ],
+      "differences": {},
+      "externalReference": {}
+    }
+  },
+  "creditMs": 1.6613640000000016,
+  "cumulativeShortMs": 4.834364000000002,
+  "formalP95": null,
+  "qualification": "1e706db352bfbfbc4ef47707179502aae82dd97b0d255b3ab1c5e5873fb2d6aa",
+  "dispatchSeconds": 860.937,
+  "exclusiveBytesAtSeal": 446056205
+}

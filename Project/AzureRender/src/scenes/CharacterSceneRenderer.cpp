@@ -4171,7 +4171,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                     auto slot = std::find_if(materialDepthPipelines_.begin(), materialDepthPipelines_.end(),
                         [&](const auto& entry) { return entry.first == reference; });
                     if (slot == materialDepthPipelines_.end()) {
-                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,4>{});
+                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,6>{});
                         slot = std::prev(materialDepthPipelines_.end());
                     }
                     slot->second[0] = rhi_->createGraphicsPipeline(early);

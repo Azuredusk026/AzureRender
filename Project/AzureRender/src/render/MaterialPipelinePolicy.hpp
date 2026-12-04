@@ -74,6 +74,21 @@ inline bool opaqueRadianceMaterial(const AssetMaterial& material, float opacity)
         && !material.coverageTexture.present && !material.blendDepth.present
         && !material.unlitTextureLayers.present && !material.outlineSurface.projectSurface;
 }
+// Explicit lit BLEND has no alpha cutoff or node-coverage discard. Only the
+// ordinary, single-sample material programs can use unchanged fragment depth.
+inline bool earlyDepthWritingBlendMaterial(const AssetMaterial& material) noexcept {
+    constexpr std::uint32_t allowed = MaterialFeatureStylizedShadow | MaterialFeatureHairAnisotropy
+        | MaterialFeatureEmissiveMask | MaterialFeatureSurfaceAo | MaterialFeatureHairRamp
+        | MaterialFeatureShadowColorLut | MaterialFeatureDiffuseRamp | MaterialFeatureSilhouetteOutline
+        | MaterialFeatureHairProjectedRamp | MaterialFeatureNprDiffuse | MaterialFeatureExplicitHairFrame
+        | MaterialFeatureShadowCoverageMask;
+    return material.materialProfileVersion == 2 && material.alphaMode == AssetAlphaMode::Blend
+        && (material.materialClass == AssetMaterialClass::Hair || material.materialClass == AssetMaterialClass::Fabric)
+        && material.blendDepth.present && material.blendDepth.write
+        && !material.coverageTexture.present && !material.unlitTextureLayers.present
+        && (material.materialFeatures & ~allowed) == 0;
+}
+
 inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
     const bool refraction = (material.materialFeatures & ~std::uint32_t{MaterialFeatureEmissiveMask}) == MaterialFeatureSceneRefraction;
     const bool emissive = material.materialFeatures == (MaterialFeatureNeutralFallback | MaterialFeatureEmissiveMask)

@@ -191,9 +191,9 @@ private:
     std::string defaultIsolationFallback_;
     bool independentCoverageNeeded_=false;
     bool ellipseCoverageNeeded_=false;
-    std::array<bool,4> materialDepthPoliciesNeeded_{};
-    // Slot zero holds read-only early refraction. Slots 1–3 hold authored depth policies.
-    std::vector<std::pair<VkPipeline,std::array<VkPipeline,4>>> materialDepthPipelines_;
+    std::array<bool,6> materialDepthPoliciesNeeded_{};
+    // Slot 0 is read-only early depth, 1-3 are authored states, 4-5 are early versions of 2-3.
+    std::vector<std::pair<VkPipeline,std::array<VkPipeline,6>>> materialDepthPipelines_;
     std::array<VkPipeline,3> outlineMaskCoveragePipelines_{};
     std::array<VkPipeline,2> outlineCoveragePipelines_{},outlineDepthCoveragePipelines_{};
     bool lightingOrdinaryNeeded_=false,lightingBlendNeeded_=false;
