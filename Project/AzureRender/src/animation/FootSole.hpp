@@ -219,6 +219,28 @@ struct SwingLandingCorrection {
     float lift;
 };
 
+template<std::size_t N, class Sweep>
+float swingStepSweepLift(const std::array<internal::Vector3,N>& patch,
+    const std::array<internal::Vector3,N>* previous, float candidateLift, float treadLift, Sweep sweep) {
+    if (candidateLift <= treadLift) return candidateLift;
+    constexpr float radius = .01F;
+    const internal::Vector3 soleToCenter{0,radius+.001F,0};
+    for (std::size_t i=0; i<N; ++i) {
+        const auto center = internal::addVectors(patch[i],soleToCenter);
+        auto fromTread = center;
+        fromTread[1] += treadLift;
+        auto candidate = center;
+        candidate[1] += candidateLift;
+        if (sweep(fromTread,internal::subtract(candidate,fromTread),radius)) return treadLift;
+        if (previous) {
+            const auto from = internal::addVectors((*previous)[i],soleToCenter);
+            const auto travel = internal::subtract(candidate,from);
+            if (internal::vectorLength(travel)>1e-6F && sweep(from,travel,radius)) return treadLift;
+        }
+    }
+    return candidateLift;
+}
+
 template<class SurfaceHeight>
 SwingLandingCorrection swingLandingCorrection(const std::array<internal::Vector3,5>& patch,
     const internal::Vector3& forward, float previousOffset, float releaseLift, float elapsed,

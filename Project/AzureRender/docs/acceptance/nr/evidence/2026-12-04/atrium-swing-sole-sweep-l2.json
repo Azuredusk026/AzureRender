@@ -1,0 +1,479 @@
+{
+  "window": 237,
+  "base": "424bd8d22f920cb29e5654136374c39f6f173daa",
+  "run": "build/runs/20261204-090952-controls237-segmented-swing-2d55f3",
+  "state": "定向检查及 80 体、107 体历史路线回归通过。",
+  "reproduction": {
+    "build": "run237.py build",
+    "replay": [
+      "run237.py 80",
+      "run237.py 107"
+    ],
+    "playerCommands": [
+      "player-80-command.json",
+      "player-107-command.json"
+    ],
+    "nativeCommands": [
+      "80/native-80-command.json",
+      "107/native-107-command.json",
+      "107/f2581-fringe-223-command.json"
+    ],
+    "inputMode": "只读内容引用及独立工程写层"
+  },
+  "notes": {
+    "1049": "高踏面的垂直投影覆盖 30 个顶点。鞋边及关键顶点的跨帧通路未与立面相交。",
+    "1050-1051": "每帧右鞋 6 条鞋边与立面相交。全鞋覆盖与最小净距维持历史门槛。"
+  },
+  "jobs": [
+    {
+      "id": 4281,
+      "task": "controls237-107",
+      "state": "succeeded",
+      "run_seconds": 154.0
+    },
+    {
+      "id": 4280,
+      "task": "controls237-80",
+      "state": "succeeded",
+      "run_seconds": 136.54699999999139
+    },
+    {
+      "id": 4279,
+      "task": "controls237-build",
+      "state": "succeeded",
+      "run_seconds": 39.48500000000058
+    },
+    {
+      "id": 4278,
+      "task": "controls237-red",
+      "state": "failed",
+      "run_seconds": 13.468000000008033
+    }
+  ],
+  "seconds": 343.5,
+  "ownedBytes": 202673097,
+  "borrowedBytes": 6373178141,
+  "budget": {
+    "seconds": 600,
+    "exclusiveMiB": 512
+  },
+  "programs": {
+    "player": "0ef789ffe6bcb63bb76f78a8fd3ddfd3b4b1a27c78ba9ca662ca4823e0d2f930",
+    "presentation": "8d5dc5c38cbd5d4a523f05d8b101079294e39e7060a1c16d0840a2bb9456093b",
+    "footPlant": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+    "footSole": "9b63f25c656b6c1b3e64fb5e3bf6d4d30bfc674af4ae02d865926972b9263f72",
+    "priorPhysicsAndCamera": {
+      "GameRuntime178.obj": "1f6753798c41bba25bd62d597b1bae24aa40a3a1dea7411592bc04659834cbed",
+      "PhysicsWorld178.obj": "e593d557057373b5193cbab39bce60f54b4de907397ffa848cf1986c416413f2",
+      "CameraFollowSystem178.obj": "59b379dbf32d3378126cae09e38f7cb45d2517da9c41f81de65b96b0304adedf"
+    },
+    "hot": {
+      "AzurePlayer.exe": "76fba312fcb133d18a02f2b5bbbebb6fd8de3f84e5c39ca5a449db5321f7a762",
+      "AzureRuntime.lib": "b6fec435ebc143db4fd3e24a820560b6815f0745813ab1b9c81d3544a3408022",
+      "AzureGameplay.lib": "582530e6923a1acfb7b1c308d492f8411d11cee6dbcdc0e9920ecf65aaa26eb6",
+      "AzurePlayerHost.lib": "c1f294dad3ed5306cf2ecc7bd8670b15817600f5b8e75c15551a093148ab9ef7",
+      "AzureRenderCore.lib": "4b491ea259ad775492d23b0042d792e0e277766f09521d25610300badb873c49",
+      "build.ninja": "550ff86df09caf3ce05d82459f70e8e9b8f5ddd8fa27ba8c95ed0d926cacf593"
+    }
+  },
+  "shaders": {
+    "count": 1015,
+    "inventorySHA256": "6110f56456aa04db3133a0b5859834ea5cb5de2d855aebfd0926e110e6584ad2"
+  },
+  "animationPose": {
+    "passes": 2,
+    "redAssertion": "An upward sole sweep beside a riser retains the verified tread lift",
+    "redLogSHA256": "573ba36f96941fffcc91be1421f408e118963b447a4fd9b6da4f80e06083dde3",
+    "greenLogSHA256": "2b77d83d908fea2fce9f47095a17c87a0e4d1fe1bff12cc13c3cab8a46a6d0e8"
+  },
+  "80": {
+    "input": {
+      "frames": 1640,
+      "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+      "sourceLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+      "stagedLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+      "actionsCount": 87,
+      "assetCacheCount": 824,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "originalProfileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "profileSHA256": "225af2e4a4d0526af0927563e5a76176a58cd9355d4c75f5105cc9a2b7260602",
+      "swingClearance": {
+        "maximumLift": 0.12,
+        "probeRadius": 0.1,
+        "maximumGrade": 0.05,
+        "stepAware": true
+      }
+    },
+    "result": {
+      "seconds": 107.453,
+      "cameraPoses": 1509,
+      "frames": 1640,
+      "runtime": "d27c7f549d4e9fbe9308abe4f05593a10f2f7fcb511ea836e397c0c090fb4e74"
+    },
+    "nativeReportSHA256": "c3a52c6476c9bbb09190a149b8010a2b25b65ac5eea93349efa7b00f13db972c",
+    "probeSHA256": "1edf2416abaeb54f0c09fcf2623b38b6c1c4dfa37d966dc543e9bab827c529ba",
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 0.8218436385970501,
+      "shortestFrame": 1081,
+      "recovered": 1111,
+      "last": 3.974959285614547
+    },
+    "actorMaxDeltaM": 0.0,
+    "riser": {
+      "feetOrder": [
+        "left",
+        "right"
+      ],
+      "visibleAndCollisionRiserMatches": {
+        "930": [
+          0,
+          0
+        ],
+        "1047": [
+          0,
+          0
+        ],
+        "1048": [
+          0,
+          0
+        ],
+        "1049": [
+          0,
+          0
+        ],
+        "1050": [
+          0,
+          6
+        ],
+        "1051": [
+          0,
+          6
+        ]
+      },
+      "priorCandidateRiserMatches": {
+        "930": [
+          0,
+          0
+        ],
+        "1047": [
+          0,
+          0
+        ],
+        "1048": [
+          0,
+          0
+        ],
+        "1049": [
+          0,
+          66
+        ],
+        "1050": [
+          0,
+          6
+        ],
+        "1051": [
+          0,
+          6
+        ]
+      },
+      "frameSet": [
+        930,
+        1047,
+        1048,
+        1049,
+        1050,
+        1051
+      ]
+    },
+    "frames": {
+      "930": {
+        "support": {
+          "heightM": 0.4506397247314453,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              3009,
+              3594
+            ],
+            "minimumNetM": 0.09093090891838074,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              591,
+              3588
+            ],
+            "minimumNetM": 0.16645368933677673,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          }
+        ]
+      },
+      "1047": {
+        "support": {
+          "heightM": 0.30063819885253906,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              0,
+              3594
+            ],
+            "minimumNetM": null,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              1914,
+              3588
+            ],
+            "minimumNetM": 0.0004999339580535889,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0055505698546767235,
+            "stepBlocked": false
+          }
+        ]
+      },
+      "1048": {
+        "support": {
+          "heightM": 0.30063819885253906,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              1299,
+              3594
+            ],
+            "minimumNetM": 0.21812766790390015,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              3588,
+              3588
+            ],
+            "minimumNetM": 0.0005001425743103027,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.008202082477509975,
+            "stepBlocked": false
+          }
+        ]
+      },
+      "1049": {
+        "support": {
+          "heightM": 0.3006383180618286,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              3594,
+              3594
+            ],
+            "minimumNetM": 0.2094414234161377,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              3588,
+              3588
+            ],
+            "minimumNetM": -0.13339108228683472,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": true
+          }
+        ]
+      },
+      "1050": {
+        "support": {
+          "heightM": 0.30063819885253906,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              3594,
+              3594
+            ],
+            "minimumNetM": 0.20198312401771545,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              3588,
+              3588
+            ],
+            "minimumNetM": 0.0004998445510864258,
+            "planted": true,
+            "weight": 1.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          }
+        ]
+      },
+      "1051": {
+        "support": {
+          "heightM": 0.3006381392478943,
+          "node": "structural-collision",
+          "normalY": 1.0
+        },
+        "feet": [
+          {
+            "coverage": [
+              3594,
+              3594
+            ],
+            "minimumNetM": 0.0472491979598999,
+            "planted": false,
+            "weight": 0.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          },
+          {
+            "coverage": [
+              3588,
+              3588
+            ],
+            "minimumNetM": 0.0005002021789550781,
+            "planted": true,
+            "weight": 1.0,
+            "swingLiftM": 0.0,
+            "stepBlocked": false
+          }
+        ]
+      }
+    },
+    "1049": {
+      "upperTreadProjectedNetM": -0.13339103575296862,
+      "visibleAndCollisionEdgeMatches": 0,
+      "upperTreadProjectedVertices": 30
+    }
+  },
+  "107": {
+    "input": {
+      "frames": 3170,
+      "actions": "1d5866af06aa195ac13f4717cf6831939e4c2776dcc299d6451aa763aab63879",
+      "sourceLevel": "c6f5e9d7003cd6eae59b83eeebd9230887dcb3bb8fe3fd026ee6922d04010225",
+      "stagedLevel": "c6f5e9d7003cd6eae59b83eeebd9230887dcb3bb8fe3fd026ee6922d04010225",
+      "actionsCount": 215,
+      "assetCacheCount": 867,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "originalProfileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "swingClearance": null
+    },
+    "result": {
+      "seconds": 137.359,
+      "cameraPoses": 2889,
+      "frames": 3170,
+      "runtime": "3017a32e457a471164f2b4cd901fc7616e23809f95de39d1f1670182f4c2ba5b"
+    },
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 0.6424134318240446,
+      "shortestFrame": 2879,
+      "recovered": 2955,
+      "last": 3.9749593164296884
+    },
+    "2581": {
+      "originalCovered": 3582,
+      "supplementalCovered": 12,
+      "totalCovered": 3594,
+      "vertices": 3594,
+      "minimumGapM": 0.0009619593620300293,
+      "candidateFrameIdentityEquals209": true,
+      "negativeQueries": [
+        {
+          "hit": {
+            "heightM": 1.0265859365463257,
+            "node": "exchange-node-17925932836137207-137",
+            "normalY": 0.9601041078567505
+          },
+          "label": "supported-side-of-seam",
+          "mappedY": 1.0265844165,
+          "point": [
+            -13.766376495361328,
+            1.0265843868255615,
+            10.240395545959473
+          ]
+        },
+        {
+          "hit": {
+            "heightM": 1.03350031375885,
+            "node": "structural-collision",
+            "normalY": 0.9999998807907104
+          },
+          "label": "outside-slope-boundary",
+          "mappedY": 1.033216,
+          "point": [
+            -13.726901054382324,
+            1.0332159996032715,
+            10.246851921081543
+          ]
+        },
+        {
+          "hit": null,
+          "label": "suspended-right-sole",
+          "mappedY": 0.919960737,
+          "point": [
+            -14.542874336242676,
+            0.9199607372283936,
+            10.067394256591797
+          ]
+        },
+        {
+          "hit": null,
+          "label": "incorrect-step-plane",
+          "mappedY": 0.6765202279186,
+          "point": [
+            -14.418740272521973,
+            0.8017380833625793,
+            10.104532241821289
+          ]
+        }
+      ],
+      "collisionNode": "exchange-node-17925932836137207-137",
+      "probeSHA256": "c78cb962cba9a8ef79bb1de775ca42ae55f66a92309073aba35237288646c79e",
+      "nativeReportSHA256": "9dd53e2466ce86b98776966990abbaf2c8df7cffd02fbd6e056755d5fdf45aa1"
+    }
+  }
+}

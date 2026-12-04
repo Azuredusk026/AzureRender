@@ -14,6 +14,8 @@
 
 `stepAware` 缺省为 `false`。启用后，从鞋底最低点及四个轮廓极点向下查询静态地面。法线和角色跨步高度共同限制命中。前向探测范围受探测半径限制，单帧预抬上限为 12 毫米。
 
+跨级抬升先核验胶囊支撑踏面。鞋底采样点从踏面校正位置向候选位置扫掠，并复核上一帧至候选位置的通路。球扫半径为 10 毫米，距离以世界单位计。通路受阻时，应用已核验踏面的抬升量。
+
 角色腾空、锁脚或瞬移时清除摆动前向探测数据。
 
 ## 下台阶落地
@@ -50,3 +52,5 @@
 [下台阶落地验收收据](../acceptance/p6/evidence/2026-11-28/landing-transfer-mainline.json)
 
 [连续坡面植足与实景回放收据](../acceptance/nr/evidence/2026-12-04/atrium-planar-foot-continuity-l2.json)
+
+[摆动足分段球扫回放收据](../acceptance/nr/evidence/2026-12-04/atrium-swing-sole-sweep-l2.json)

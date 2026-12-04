@@ -521,6 +521,27 @@ int main(int argc, char** argv) {
               "Support samples actual sole vertices over the narrow tread and ramp seam");
         check(std::abs(swingPatchLift(straddling,swing,upperEdge)-.0735F)<1e-6F,
               "The actual overlapping sole corner clears a ledge even when the lowest corner is beyond it");
+        const std::array<Vector3,1> nearRiser{{{.036F,.03F,0}}};
+        const std::array<Vector3,1> beyondRiser{{{.10F,.03F,0}}};
+        const std::array<Vector3,1> beforeRiser{{{-.03F,.03F,0}}};
+        const std::array<Vector3,1> aboveRiser{{{-.03F,.16F,0}}};
+        const auto riser = [](const Vector3& origin, const Vector3& move, float radius) {
+            // A finite riser at x=.04, from .07 to .13 metres above the lower tread.
+            constexpr float x=.04F;
+            const float end=origin[0]+move[0];
+            if (std::max(origin[0],end)<x-radius || std::min(origin[0],end)>x+radius) return false;
+            const float first = move[0] > 0 ? std::clamp((x-radius-origin[0])/move[0],0.F,1.F) : 0.F;
+            const float last = move[0] > 0 ? std::clamp((x+radius-origin[0])/move[0],0.F,1.F) : 1.F;
+            return origin[1]+first*move[1]-radius<=.13F && origin[1]+last*move[1]+radius>=.07F;
+        };
+        check(swingStepSweepLift(nearRiser,&nearRiser,.13F,.012F,riser)==.012F,
+              "An upward sole sweep beside a riser retains the verified tread lift");
+        check(swingStepSweepLift(beyondRiser,&beforeRiser,.13F,.012F,riser)==.012F,
+              "A blocked inter-frame sole sweep retains the verified tread lift");
+        check(swingStepSweepLift(beyondRiser,&aboveRiser,.13F,.012F,riser)==.13F,
+              "An arc above the riser retains the full swing lift");
+        check(swingStepSweepLift(nearRiser,&nearRiser,.012F,.012F,riser)==.012F,
+              "The verified tread lift stays available on the same tread");
         std::array<Vector3,5> approaching;
         approaching.fill({0,.14F,-.03F});
         check(swingStepLead(approaching,{0,0,.05F},swing,upperEdge)>.009F &&
