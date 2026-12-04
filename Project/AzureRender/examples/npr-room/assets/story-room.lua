@@ -5,6 +5,7 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
     local presentation = {}
     local effects = {...}
     if opening_ambient then effects[#effects + 1] = new_story_ambient(host, opening_ambient) end
+    if opening_end_credits then effects[#effects + 1] = new_story_ending(host, opening_end_credits) end
     local focus
     local highlights = {TutorialFocusPomodoro = "opening-focus-clock",
         TutorialFocusTodo = "opening-focus-todo", TutorialFocusNote = "opening-focus-notes"}
@@ -59,10 +60,19 @@ function new_story_room(host, chapters, tracks, speeds, labels, language, level,
         if body and body.effect then body:effect(row) end
         if camera then camera:effect(row) end
         noise:effect(row, delay)
-        for _, effect in ipairs(effects) do effect:effect(row, delay) end
+        local ready
+        for _, effect in ipairs(effects) do
+            local pending = effect:effect(row, delay)
+            if pending then
+                assert(not ready, "More than one story effect is waiting for the same command")
+                ready = pending
+            end
+        end
         if row.command == "PlayBGM" or row.command == "TalkLogOnlyPlayBGM" then music:play(row.arguments) end
+        if row.command == "ChangeVolumeBGM" then music:changeVolume(row.track, row.gain, row.seconds) end
+        if ready then dialogue:clear() end
         local id = highlights[row.command]
-        if not id then return end
+        if not id then return ready end
         clearFocus()
         dialogue:clear()
         local active = {id = id, remaining = 3.5}

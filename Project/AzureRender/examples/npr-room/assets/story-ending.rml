@@ -1,0 +1,25 @@
+#story-ending-veil, #story-ending-credits {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+#story-ending-veil { z-index: 20; background-color: #000; }
+#story-ending-credits { z-index: 21; }
+#story-ending-credit {
+    position: absolute;
+    top: 46%;
+    left: 15%;
+    width: 70%;
+    text-align: center;
+    color: #efede8;
+    font-size: 4vh;
+    opacity: 0;
+}
+</style>
+<div id="story-ending-veil" style="display: none;"></div>
+<div id="story-ending-credits" style="display: none;">
+    <div id="story-ending-credit"></div>
+</div>

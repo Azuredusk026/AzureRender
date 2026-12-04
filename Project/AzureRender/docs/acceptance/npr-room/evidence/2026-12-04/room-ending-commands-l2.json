@@ -1,0 +1,79 @@
+{
+  "level": "L2",
+  "window": 255,
+  "baseline": "20e8c29255bfcafe30f7ecb19fd77c367c149339",
+  "managedRun": "20261204-111111-ui255-room-ending-ec9792",
+  "dispatches": [
+    {
+      "id": 4331,
+      "seconds": 16.016,
+      "result": "public branch voice decoded, returned and saved"
+    },
+    {
+      "id": 4332,
+      "seconds": 36.5,
+      "result": "ending flow passed; the credit font warning required a visual correction"
+    },
+    {
+      "id": 4333,
+      "seconds": 35.547,
+      "result": "credit font and visible text passed"
+    },
+    {
+      "id": 4334,
+      "seconds": 35.485,
+      "result": "final ending cancellation, completion and cold reopen passed"
+    }
+  ],
+  "totalDispatchSeconds": 123.548,
+  "budget": {
+    "seconds": 360,
+    "exclusiveBytes": 201326592
+  },
+  "outputBytes": {
+    "exclusive": 172609757,
+    "sharedHardLinks": 4278704
+  },
+  "pythonRoomTests": 187,
+  "roomLuaSuite": "passed",
+  "privateStatic": {
+    "group": "main_32",
+    "requiredLevel": 33,
+    "previousChapterRequired": "main_31",
+    "compiledRows": 52,
+    "voiceReferences": 16,
+    "endingRows": [
+      1017,
+      1021,
+      1022,
+      1024
+    ],
+    "priorChaptersPendingCommands": [
+      "CameraStop_1",
+      "ScreenSharing_1_Play",
+      "PlaySE",
+      "ScreenSharing_1_End",
+      "DirectionAdjustAllUnstable"
+    ],
+    "actualRouteAndUnlock": "pending production content and an organically earned profile"
+  },
+  "publicEnding": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "roomLuminance": 186.77243561921296,
+    "creditsLuminance": 1.0139286747685186,
+    "brightCreditPixels": 878,
+    "interruptedWithoutSave": true,
+    "coldChapterProgress": [
+      "community-ending"
+    ],
+    "cleanExits": 3,
+    "reportSHA256": "60484ca7e2b433aaa3d222820086f6a6425f8de50c72fda55b4e1efee2c7ece2"
+  },
+  "publicVoice": {
+    "decoded": 2,
+    "returnedToRoom": true,
+    "persistedChapter": "harbor-lights",
+    "cleanExits": 1,
+    "reportSHA256": "d70948449b27ece15319597760f301590bdd0a6e1914f08a0fb4d7d5b78f7488"
+  }
+}

@@ -19,7 +19,7 @@ COMMANDS = BRANCHES | {"AddTextLoop", "StartTextLoop", "Text", "WaitForSeconds",
                       "TalkLogOnlyPlayBGM", "ChangeLayout", "ReadNextForScript", "DeactivateNormalText", "PlayAmbientBGM",
                       "SetDirectionDelaySeconds", "DirectionGlitch1", "DirectionScreenMove", "DirectionBlackOut",
                       "DirectionMonochromeNoise", "DirectionChromaticAberration", "VoiceDefectRatio",
-                      "DirectionGameStartCamera"}
+                      "DirectionGameStartCamera", "BlackFadeOut", "StartEndCredits", "FinishEndCredits", "ChangeVolumeBGM"}
 
 
 def translations(row):
@@ -101,6 +101,14 @@ def compile_chapters(story, names, audio_catalog, native_audio, selected):
                     media[audio["guid"]] = audio
             if command == "WaitForSeconds":
                 compiled["seconds"] = timing(arguments[0], position)
+            elif command == "BlackFadeOut":
+                compiled["seconds"] = timing(arguments[0], position)
+            elif command == "ChangeVolumeBGM":
+                target = float(arguments[1])
+                if not arguments[0] or not math.isfinite(target):
+                    raise ValueError(f"Invalid story music gain at row {position}")
+                compiled.update(track=arguments[0], gain=max(0.0, min(1.0, target)),
+                                seconds=timing(arguments[2], position))
             commands.append(compiled)
         category, episode, level = (int(group[key]) for key in ("Scenario", "EpisodeNumber", "UnlockLevel"))
         if category not in {1, 18} or episode < 1 or level < 0:

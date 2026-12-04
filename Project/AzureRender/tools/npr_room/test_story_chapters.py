@@ -75,6 +75,25 @@ class StoryChaptersTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "target"):
             self.compile()
 
+    def test_ending_commands_preserve_timing_track_and_gain(self):
+        commands = self.story["commands"]
+        commands[0].update(Command="90", Arg1="2.5", Arg3="0")
+        commands[1]["Command"] = "91"
+        commands[2].update(Command="40", Arg1="Closing theme", Arg2="0", Arg3="2")
+        commands[3]["Command"] = "92"
+        self.names.update({90: "BlackFadeOut", 91: "StartEndCredits",
+                           40: "ChangeVolumeBGM", 92: "FinishEndCredits"})
+
+        chapters, _ = self.compile()
+        curtain, credits, music, return_to_room, end = chapters[0]["commands"]
+        self.assertEqual((curtain["command"], curtain["seconds"]), ("BlackFadeOut", 2.5))
+        self.assertEqual(credits["command"], "StartEndCredits")
+        self.assertEqual((music["track"], music["gain"], music["seconds"]), ("Closing theme", 0, 2))
+        self.assertEqual((return_to_room["command"], end["command"]), ("FinishEndCredits", "EndScenario"))
+        commands[2]["Arg3"] = "-1"
+        with self.assertRaises(ValueError):
+            self.compile()
+
     def test_text_can_have_an_empty_source_voice(self):
         self.story["localization"][-1]["Voice"] = ""
         chapters, assets = self.compile()

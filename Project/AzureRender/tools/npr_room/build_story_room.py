@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -40,6 +41,8 @@ def configuration(room, chapters, inventory):
         raise ValueError("The opening story and localized dialogue must share the same source")
     titles = {row["arguments"][0] for chapter in story["chapters"] for row in chapter["commands"]
               if row["command"] in ("PlayBGM", "TalkLogOnlyPlayBGM")}
+    titles.update(row["track"] for chapter in story["chapters"] for row in chapter["commands"]
+                  if row["command"] == "ChangeVolumeBGM")
     playlist = json.loads((room / "music-receipt.json").read_bytes())["tracks"]
     tracks = {}
     for title in sorted(titles):
@@ -115,8 +118,50 @@ def markup(base, count=2):
         "</body>", "</div>\n" + language + room_controls + controls + "</body>")
 
 
-def stage(room, output, chapters, inventory):
+def credit_animations(config):
+    cards = config.get("cards") if isinstance(config, dict) else None
+    if not isinstance(cards, list) or not cards or any(not isinstance(card, str) or not card.strip() for card in cards):
+        raise ValueError("Ending credits require nonempty credit cards")
+    seconds = [config.get(key) for key in ("fadeIn", "hold", "fadeOut", "gap")]
+    if (any(type(value) not in (float, int) or not math.isfinite(value) or value < 0 for value in seconds)
+            or seconds[0] == 0 or seconds[2] == 0):
+        raise ValueError("Invalid credit card timing")
+    duration = sum(seconds)
+    fade_in, hold, fade_out, _ = [value * 100 / duration for value in seconds]
+    animations = []
+    for item in ("odd", "even"):
+        name = f"story-ending-{item}"
+        animations.append(f"#story-ending-credits.{name} #story-ending-credit "
+                          f"{{ animation: {duration:.9g}s linear {name}; }}")
+        animations.append(f"@keyframes {name} {{ 0% {{ opacity: 0; }} {fade_in:.9g}%, "
+                          f"{fade_in + hold:.9g}% {{ opacity: 1; }} "
+                          f"{fade_in + hold + fade_out:.9g}%, 100% {{ opacity: 0; }} }}")
+    return animations
+
+
+def ending_markup(base, chapters, config):
+    commands = [row for chapter in chapters for row in chapter["commands"]
+                if row["command"] in ("BlackFadeOut", "StartEndCredits", "FinishEndCredits")]
+    if not commands and config is None:
+        return base
+    uses_credits = config is not None or any(row["command"] != "BlackFadeOut" for row in commands)
+    animations = credit_animations(config) if uses_credits else []
+    style, controls = (EXAMPLE / "story-ending.rml").read_text(encoding="utf-8").split("</style>", 1)
+    if base.count("</style>") != 1 or base.count("</body>") != 1 or 'id="story-ending-veil"' in base:
+        raise ValueError("Expected a room document without ending controls")
+    for row in commands:
+        if row["command"] == "BlackFadeOut" and row["seconds"] > 0:
+            name = f"story-ending-fade-{row['row']}"
+            animations.append(f"#story-ending-veil.{name} {{ animation: {row['seconds']:.9g}s linear {name}; }}")
+            animations.append(f"@keyframes {name} {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}")
+    return base.replace("</style>", style + "\n".join(animations) + "\n</style>").replace(
+        "</body>", controls + "</body>")
+
+
+def stage(room, output, chapters, inventory, credits=None):
     config = configuration(room, chapters, inventory)
+    if credits is not None:
+        config["opening_end_credits"] = json.loads(credits.read_bytes())
     descriptor = json.loads((room / "project.azureproject").read_bytes())
     count = len(config["room_story_chapters"])
     bindings = actions(count)
@@ -151,6 +196,10 @@ def stage(room, output, chapters, inventory):
     if count != 1:
         raise ValueError("Expected one room work-choice controller")
     prefix = prefix.encode("utf-8")
+    story_markup = markup(document, count)
+    content = ending_markup(story_markup, config["room_story_chapters"], config.get("opening_end_credits"))
+    if content != story_markup:
+        config.setdefault("opening_end_credits", {})
     lua = "\n".join(f"local {name} = {lua_value(value)}" for name, value in config.items()).encode()
     factory = b'''
 local function new_room_opening(roomLanguage, level)
@@ -163,9 +212,9 @@ end
 '''
     script = b"\n".join((prefix, lua, (room / "assets/opening-dialogue-program.lua").read_bytes(),
                          *((EXAMPLE / file).read_bytes() for file in ("story-progress.lua", "story-reader.lua",
-                           "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua", "story-room.lua")), factory,
+                           "story-player.lua", "story-music.lua", "story-noise.lua", "story-ambient.lua",
+                           "story-ending.lua", "story-room.lua")), factory,
                          (EXAMPLE / "pomodoro.lua").read_bytes()))
-    content = markup(document, count)
     with tempfile.TemporaryDirectory(prefix="story-room-", dir=output.parent) as parent:
         project = Path(parent) / "project"
         assets = project / "assets"
@@ -236,15 +285,16 @@ def main():
     mode.add_argument("--refresh-dialogue", dest="refresh_module", action="store_const", const="dialogue")
     parser.add_argument("--chapters", type=Path)
     parser.add_argument("--inventory", type=Path)
+    parser.add_argument("--ending-credits", type=Path)
     args = parser.parse_args()
     if args.refresh_module is not None:
-        if args.chapters is not None or args.inventory is not None:
+        if args.chapters is not None or args.inventory is not None or args.ending_credits is not None:
             parser.error("Refresh commands use the room's existing story configuration")
         result = refresh_story_module(args.room, args.refresh_module)
     else:
         if args.chapters is None or args.inventory is None:
             parser.error("--output requires --chapters and --inventory")
-        result = stage(args.room, args.output, args.chapters, args.inventory)
+        result = stage(args.room, args.output, args.chapters, args.inventory, args.ending_credits)
     print(json.dumps(result))
 
 

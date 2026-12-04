@@ -34,6 +34,10 @@ Lua 脚本使用编译后的源组执行两条完整路线。两条路线各覆�
 公开回放解码两段合成音，回房和进度确认待复验。
 [教学语音收据](evidence/2026-12-04/room-mounted-voice-l2.json)
 
+窗口 255 在公开房间复演原创分支。
+两段合成音完成解码，回房后可打开章节日志。
+完成记录写入同一档案。[公开语音回房](evidence/2026-12-04/room-ending-commands-l2.json)
+
 ```powershell
 python -B -m tools.npr_room.test_mounted_room_voice_player --player $player --room $playableRoom --registered $registeredVoices --resources $resources --chapters $chapters --inventory $storyInventory --warm-cache $cache --output $replay
 ```
