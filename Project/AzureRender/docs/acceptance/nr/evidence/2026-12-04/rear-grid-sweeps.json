@@ -1,0 +1,1780 @@
+{
+ "window": 285,
+ "base": "7ad6ad0b88b72bde0102314287cda04d4a499648",
+ "run": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0",
+ "parent": "rear-anchor-heights.json",
+ "controls": {
+  "readyForFullRegion": false,
+  "project": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/playable.azureproject",
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "scene": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/atrium/scene/playable.azurelevel",
+  "levelSHA256": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+  "rollback": "build/runs/20261204-122014-physics264-rear-sight-119779/atrium/playable.azureproject",
+  "rollbackLevelSHA256": "1d279af420741105f8daf0de3b15d82336e9cf5b92771782cea0da7f494f439d",
+  "player": "build/runs/20261204-122014-physics264-rear-sight-119779/runtime/AzurePlayer.exe",
+  "dllSearch": "build/runs/20261203-124937-atrium-tail-indirect-joint-l2-cea7a7/host",
+  "playerSHA256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+  "shaderInventorySHA256": "3976c0d23d73246e3a549a5c4400f6e7df39eac827b79a37b4cf52bfef9cc4cb",
+  "actions": "build/runs/20261203-134414-atrium-80-body-player-events-2861de/route/input.json",
+  "actionSHA256": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+  "fixedInput": "build/runs/20261204-141201-physics278-anchor-height-1e0240/corrected.json",
+  "fixedRunner": "build/runs/20261204-051213-physics207-rear-faces-1c59e2/fixed/Contact.exe",
+  "returnInputs": [
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/recovery-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained37-in.json",
+   "build/runs/20261204-094204-physics243-support-rays-cbf1db/retained55-in.json"
+  ],
+  "continuousRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/route/Contact.exe",
+  "regionInput": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/union-in.json",
+  "regionRunner": "build/runs/20261204-025754-physics193-rear-batch-36fce6/green/AzureSceneImportTests.exe",
+  "probe": "build/runs/20261204-122014-physics264-rear-sight-119779/probe/Rays.exe",
+  "rays": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/all-rays.json",
+  "pairedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/extra/sight-input.json",
+  "pairedRunner": "build/runs/20261204-062347-physics214-fixed-reach-a81433/inspect/Audit.exe",
+  "walkProbe": "build/runs/20261204-131528-physics271-rear-aperture-790b0e/ultra/Boundary.exe",
+  "walkInput": "build/runs/20261204-122014-physics264-rear-sight-119779/narrow-in.json",
+  "scope": "可复验原版、校正版和已测连通网格。全区验收待完成。",
+  "originalFixedInput": "build/runs/20261204-094204-physics243-support-rays-cbf1db/fixed-input.json",
+  "originalFixedInputSHA256": "4f6f8cd2055d38c981328f6f1329ae11e09cdca026739cdc2d8299d63f5cacdc",
+  "fixedInputSHA256": "1a1bdea8e06bb6803ff083a045a85327587c241a95a0ed25705d32690e3bdf69",
+  "fixedRunnerSHA256": "3b2912575587ffcc5eef2f8b3ce250476d93b7a1c23a02b81998781d8b53afa6",
+  "continuousRunnerSHA256": "24840c68f0ff1e1eb10b87a6333e1dfd06ec5cbf814c285e1f70c16df6741131",
+  "fixedPassed": true,
+  "mount": "以 --input-run 登记输入，核实 .finished、closed、无写入进程及清单摘要后，挂载只读源并复制到独立可写层。",
+  "fixedInputRuns": [
+   "20261204-131528-physics271-rear-aperture-790b0e",
+   "20261204-141201-physics278-anchor-height-1e0240",
+   "20261204-094204-physics243-support-rays-cbf1db",
+   "20261204-051213-physics207-rear-faces-1c59e2",
+   "20261204-062347-physics214-fixed-reach-a81433"
+  ],
+  "gridRunnerSHA256": "ab364cea09553dce0378966578cf2624db95a20cfab9d135ceb3b98fd6712d02",
+  "gridInputs": [
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part0-in.json",
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part1-in.json",
+   "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part2-in.json"
+  ],
+  "gridReference": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/part0.json",
+  "wideInput": "build/runs/20261204-122014-physics264-rear-sight-119779/wide-in.json",
+  "wideInputSHA256": "64c26ec162d1e69ac2c88eb8e2898c435bc2c0e099d7166fd8cd49df32c64cff",
+  "chipIndex": "build/runs/20261204-103419-physics250-fixed-planes-25bac6/domains.json",
+  "chipIndexSHA256": "a9439439cccee04f83502fa449da0a2e23a24763b39b44a3ecdb7c06888b768b",
+  "probeInput": "build/runs/20261204-150857-physics285-grid-sweeps-5aedf0/local-in.json"
+ },
+ "grid": {
+  "boundsXZ": [
+   [
+    -24,
+    42
+   ],
+   [
+    20,
+    169.5
+   ]
+  ],
+  "spacingM": 0.5,
+  "heightM": [
+   0.3,
+   1.5
+  ],
+  "horizontalToleranceM": 0.25,
+  "heightToleranceM": 0.06,
+  "supported": 2717,
+  "connected": 2010,
+  "measuredBefore": 343,
+  "measuredAfter": 2010,
+  "edgeCells": 659,
+  "rimLinks": 711,
+  "dropLinks": 222,
+  "borderLinks": 5,
+  "goals": 190,
+  "original": {
+   "reached": 78,
+   "blocked": 69,
+   "lostSupport": 6,
+   "anchorMismatch": 25,
+   "limit": 18
+  },
+  "added": {
+   "reached": 1667,
+   "anchorMismatch": 1
+  },
+  "lossRechecks": {
+   "lostSupport": 5,
+   "anchorMismatch": 1
+  },
+  "routes": 1870,
+  "walkSamples": 27084,
+  "groundedExtents": [
+   [
+    -6.550234794616699,
+    0.782036542892456,
+    40.70298767089844
+   ],
+   [
+    7.156043529510498,
+    2.403294086456299,
+    119.5942611694336
+   ]
+  ],
+  "outsideOrOtherHeight": 3882,
+  "sameAs264": {
+   "walkSamples": false,
+   "paths": false,
+   "cells": false,
+   "losses": false,
+   "outside": false
+  },
+  "losses": [
+   {
+    "end": [
+     -6.750235557556152,
+     -9.412184715270996,
+     115.97207641601562
+    ],
+    "fall": 10.166971206665039,
+    "grounded": false,
+    "held": 82,
+    "original": 2,
+    "recheck": 1864,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   },
+   {
+    "end": [
+     6.747615337371826,
+     -9.433433532714844,
+     115.9719467163086
+    ],
+    "fall": 10.169111251831055,
+    "grounded": false,
+    "held": 85,
+    "original": 12,
+    "recheck": 1865,
+    "startingDelta": 8.596304041930125e-07,
+    "stop": "lostSupport"
+   },
+   {
+    "original": 19,
+    "recheck": 1866,
+    "startingDelta": 2.886324167251587,
+    "stop": "anchorMismatch"
+   },
+   {
+    "end": [
+     3.370201587677002,
+     1.4847100973129272,
+     103.96411895751953
+    ],
+    "fall": 0.08958959579467773,
+    "grounded": true,
+    "held": 7,
+    "original": 23,
+    "recheck": 1867,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   },
+   {
+    "end": [
+     3.345341682434082,
+     1.4108279943466187,
+     85.52162170410156
+    ],
+    "fall": 0.08789587020874023,
+    "grounded": true,
+    "held": 7,
+    "original": 82,
+    "recheck": 1868,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   },
+   {
+    "end": [
+     3.3812057971954346,
+     1.4893845319747925,
+     84.12109375
+    ],
+    "fall": 0.02978992462158203,
+    "grounded": true,
+    "held": 4,
+    "original": 85,
+    "recheck": 1869,
+    "startingDelta": 0.0,
+    "stop": "lostSupport"
+   }
+  ],
+  "scope": "以入口连续实走锚点派生路线。固定起点双版独立验收。网格高度范围外、断连和其他高度样本单列。",
+  "addedPoints": [
+   [
+    -3.0,
+    1.0159518718719482,
+    109.0
+   ],
+   [
+    -3.0,
+    1.0159515142440796,
+    109.5
+   ],
+   [
+    2.5,
+    1.0158771276474,
+    109.5
+   ]
+  ],
+  "removedPoints": [],
+  "reheighted": 0,
+  "unmeasured": [],
+  "continued19": {
+   "held": 4,
+   "end": [
+    4.6514811515808105,
+    1.878330111503601,
+    83.26969909667969
+   ],
+   "grounded": true,
+   "matchedPrefix": 20
+  },
+  "footSweeps": [
+   {
+    "path": 2,
+    "gapM": 0.058133636120001775,
+    "nearest": [
+     "exchange-node-17926112288212414-162",
+     22,
+     0,
+     0.0
+    ],
+    "overlapFaces": []
+   },
+   {
+    "path": 12,
+    "gapM": 0.020001620234050443,
+    "nearest": [
+     "exchange-node-17926112288212414-162",
+     32,
+     1,
+     0.017960294193163858
+    ],
+    "overlapFaces": []
+   },
+   {
+    "path": 19,
+    "gapM": 0.019624188399685827,
+    "nearest": [
+     "exchange-node-17926112288211906-54",
+     43,
+     3,
+     0.49970007949998557
+    ],
+    "overlapFaces": []
+   },
+   {
+    "path": 23,
+    "gapM": 0.01999981174219867,
+    "nearest": [
+     "exchange-node-17926112288211924-58",
+     38,
+     6,
+     1.0
+    ],
+    "overlapFaces": []
+   },
+   {
+    "path": 82,
+    "gapM": 0.018986503044430725,
+    "nearest": [
+     "exchange-node-17926112288211889-50",
+     29,
+     1,
+     0.6913358574371509
+    ],
+    "overlapFaces": []
+   },
+   {
+    "path": 85,
+    "gapM": 0.019195975219568395,
+    "nearest": [
+     "exchange-node-17926112288211906-54",
+     39,
+     0,
+     0.28681210133649154
+    ],
+    "overlapFaces": []
+   }
+  ]
+ },
+ "camera014": {
+  "radiusM": 0.14,
+  "groundedSegments": 26810,
+  "groups": [
+   {
+    "group": "part0",
+    "domains": 7166,
+    "splits": 1045423,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 1045423 segments 27057 narrow 22637719 full 2 hits 0"
+   },
+   {
+    "group": "part1",
+    "domains": 7165,
+    "splits": 1067406,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 1067406 segments 27057 narrow 22642226 full 1 hits 0"
+   },
+   {
+    "group": "part2",
+    "domains": 7165,
+    "splits": 950121,
+    "limit": 9500000,
+    "hitLimit": false,
+    "diagnostic": "splits 950121 segments 27057 narrow 22617258 full 1 hits 0"
+   }
+  ],
+  "splits": 3062950,
+  "total": {
+   "chips": 21496,
+   "pairs": {
+    "excludedPairs": 508256007,
+    "blockedOrConePairs": 68051748,
+    "openPairs": 5,
+    "axisCandidates": 0
+   },
+   "counts": {
+    "shielded": 21492,
+    "pending": 4
+   },
+   "areaM2": {
+    "shielded": 42.56598316688215,
+    "pending": 0.0027209394566853153
+   },
+   "totalM2": 42.568704106338835
+  },
+  "sources": {
+   "native-105597329-draw-0": {
+    "chips": 80,
+    "pairs": {
+     "excludedPairs": 1949694,
+     "blockedOrConePairs": 195106,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 80
+    },
+    "areaM2": {
+     "shielded": 0.033229221072869373
+    },
+    "totalM2": 0.033229221072869373
+   },
+   "native-107608024-draw-0": {
+    "chips": 3320,
+    "pairs": {
+     "excludedPairs": 77547860,
+     "blockedOrConePairs": 11461340,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 3320
+    },
+    "areaM2": {
+     "shielded": 6.23152885030526
+    },
+    "totalM2": 6.23152885030526
+   },
+   "native-109497715-draw-0": {
+    "chips": 1064,
+    "pairs": {
+     "excludedPairs": 24518865,
+     "blockedOrConePairs": 4006975,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 1064
+    },
+    "areaM2": {
+     "shielded": 1.9130784044105116
+    },
+    "totalM2": 1.9130784044105116
+   },
+   "native-120662563-draw-0": {
+    "chips": 66,
+    "pairs": {
+     "excludedPairs": 1494367,
+     "blockedOrConePairs": 275093,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 66
+    },
+    "areaM2": {
+     "shielded": 0.025003801942314403
+    },
+    "totalM2": 0.025003801942314403
+   },
+   "native-123509580-draw-0": {
+    "chips": 483,
+    "pairs": {
+     "excludedPairs": 11379025,
+     "blockedOrConePairs": 1570205,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 483
+    },
+    "areaM2": {
+     "shielded": 0.2538920735155091
+    },
+    "totalM2": 0.2538920735155091
+   },
+   "native-127563572-draw-0": {
+    "chips": 349,
+    "pairs": {
+     "excludedPairs": 8431106,
+     "blockedOrConePairs": 925584,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 349
+    },
+    "areaM2": {
+     "shielded": 0.2606129288874292
+    },
+    "totalM2": 0.2606129288874292
+   },
+   "native-14921335-draw-0": {
+    "chips": 1735,
+    "pairs": {
+     "excludedPairs": 40739030,
+     "blockedOrConePairs": 5776315,
+     "openPairs": 5,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 1731,
+     "pending": 4
+    },
+    "areaM2": {
+     "shielded": 2.226504897923713,
+     "pending": 0.0027209394566853153
+    },
+    "totalM2": 2.2292258373803984
+   },
+   "native-16786391-draw-0": {
+    "chips": 60,
+    "pairs": {
+     "excludedPairs": 1357876,
+     "blockedOrConePairs": 250724,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 60
+    },
+    "areaM2": {
+     "shielded": 0.043211228163923955
+    },
+    "totalM2": 0.043211228163923955
+   },
+   "native-45382113-draw-0": {
+    "chips": 3702,
+    "pairs": {
+     "excludedPairs": 86348230,
+     "blockedOrConePairs": 12902390,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 3702
+    },
+    "areaM2": {
+     "shielded": 12.939724369072271
+    },
+    "totalM2": 12.939724369072271
+   },
+   "native-59906319-draw-0": {
+    "chips": 5592,
+    "pairs": {
+     "excludedPairs": 130994707,
+     "blockedOrConePairs": 18926813,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 5592
+    },
+    "areaM2": {
+     "shielded": 10.59740744167374
+    },
+    "totalM2": 10.59740744167374
+   },
+   "native-6534516-draw-0": {
+    "chips": 2312,
+    "pairs": {
+     "excludedPairs": 57083869,
+     "blockedOrConePairs": 4900851,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 2312
+    },
+    "areaM2": {
+     "shielded": 4.371187987231126
+    },
+    "totalM2": 4.371187987231126
+   },
+   "native-7014263-draw-0": {
+    "chips": 284,
+    "pairs": {
+     "excludedPairs": 6869806,
+     "blockedOrConePairs": 744234,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 284
+    },
+    "areaM2": {
+     "shielded": 0.15891784549764634
+    },
+    "totalM2": 0.15891784549764634
+   },
+   "native-7069969-draw-0": {
+    "chips": 2449,
+    "pairs": {
+     "excludedPairs": 59541572,
+     "blockedOrConePairs": 6116118,
+     "openPairs": 0,
+     "axisCandidates": 0
+    },
+    "counts": {
+     "shielded": 2449
+    },
+    "areaM2": {
+     "shielded": 3.5116841171873046
+    },
+    "totalM2": 3.5116841171873046
+   }
+  },
+  "witnesses": [],
+  "unresolved": [
+   {
+    "id": 3546,
+    "source": "native-14921335-draw-0",
+    "face": 44,
+    "areaM2": 0.0006802348641713288,
+    "openPairs": 1,
+    "axisCandidates": 0
+   },
+   {
+    "id": 4092,
+    "source": "native-14921335-draw-0",
+    "face": 44,
+    "areaM2": 0.0006802348641713288,
+    "openPairs": 1,
+    "axisCandidates": 0
+   },
+   {
+    "id": 3769,
+    "source": "native-14921335-draw-0",
+    "face": 44,
+    "areaM2": 0.0006802348641713288,
+    "openPairs": 2,
+    "axisCandidates": 0
+   },
+   {
+    "id": 3728,
+    "source": "native-14921335-draw-0",
+    "face": 44,
+    "areaM2": 0.0006802348641713288,
+    "openPairs": 1,
+    "axisCandidates": 0
+   }
+  ]
+ },
+ "camera020": {
+  "complete": false,
+  "timeoutSeconds": 381,
+  "reason": "网格阶段记录 2010 个连通点，整批镜头查询超时，缺少逐片结果。"
+ },
+ "local": {
+  "source": "native-14921335-draw-0",
+  "face": 28,
+  "samples": 20,
+  "initial": {
+   "firstBodies": {
+    "exchange-node-17926112288211924-58": 40
+   },
+   "zeroTravel": 0,
+   "probes": 40,
+   "targetFirst": 40,
+   "maxAbsSourceGapM": 0.00011446809768718381,
+   "maxAbsProxyGapM": 0.0001144813671538113,
+   "sourceFaces": {
+    "28": 20,
+    "15": 20
+   },
+   "proxyFaces": {
+    "72": 5,
+    "67": 20,
+    "71": 15
+   },
+   "outside3mm": 0
+  },
+  "originalOutside3mm": 20,
+  "maxTargetDistanceM": 8.583053148674089e-16,
+  "scales": [
+   {
+    "radiusM": 0.002,
+    "reachM": 0.08,
+    "firstBodies": {
+     "exchange-node-17926112288211924-58": 40
+    },
+    "zeroTravel": 0,
+    "probes": 40,
+    "targetFirst": 40,
+    "maxAbsSourceGapM": 9.350571758726329e-05,
+    "maxAbsProxyGapM": 9.351003856628275e-05,
+    "sourceFaces": {
+     "28": 20,
+     "15": 20
+    },
+    "proxyFaces": {
+     "72": 5,
+     "67": 20,
+     "71": 15
+    },
+    "outside3mm": 0
+   },
+   {
+    "radiusM": 0.002,
+    "reachM": 0.36,
+    "firstBodies": {
+     "exchange-node-17926112288211943-62": 20,
+     "exchange-node-17926112288211924-58": 20
+    },
+    "zeroTravel": 0,
+    "probes": 40,
+    "targetFirst": 20,
+    "maxAbsSourceGapM": 5.111648451916646e-06,
+    "maxAbsProxyGapM": 5.111648451916646e-06,
+    "sourceFaces": {
+     "16": 40
+    },
+    "proxyFaces": {
+     "16": 20,
+     "24": 20
+    },
+    "outside3mm": 0
+   },
+   {
+    "radiusM": 0.01,
+    "reachM": 0.08,
+    "firstBodies": {
+     "exchange-node-17926112288211924-58": 40
+    },
+    "zeroTravel": 0,
+    "probes": 40,
+    "targetFirst": 40,
+    "maxAbsSourceGapM": 4.119872954851632e-05,
+    "maxAbsProxyGapM": 4.12030263346793e-05,
+    "sourceFaces": {
+     "28": 20,
+     "15": 20
+    },
+    "proxyFaces": {
+     "72": 5,
+     "67": 20,
+     "71": 15
+    },
+    "outside3mm": 0
+   },
+   {
+    "radiusM": 0.01,
+    "reachM": 0.36,
+    "firstBodies": {
+     "exchange-node-17926112288211943-62": 20,
+     "exchange-node-17926112288211924-58": 20
+    },
+    "zeroTravel": 0,
+    "probes": 40,
+    "targetFirst": 20,
+    "maxAbsSourceGapM": 4.270913343975766e-06,
+    "maxAbsProxyGapM": 4.270913343975766e-06,
+    "sourceFaces": {
+     "16": 39,
+     "7": 1
+    },
+    "proxyFaces": {
+     "16": 19,
+     "24": 20,
+     "7": 1
+    },
+    "outside3mm": 0
+   },
+   {
+    "radiusM": 0.04,
+    "reachM": 0.08,
+    "firstBodies": {
+     "exchange-node-17926112288211924-58": 40
+    },
+    "zeroTravel": 20,
+    "probes": 40,
+    "targetFirst": 40,
+    "maxAbsSourceGapM": 0.013802988816292498,
+    "maxAbsProxyGapM": 0.0138029815955393,
+    "sourceFaces": {
+     "28": 20,
+     "15": 20
+    },
+    "proxyFaces": {
+     "72": 5,
+     "67": 20,
+     "71": 15
+    },
+    "outside3mm": 20
+   },
+   {
+    "radiusM": 0.04,
+    "reachM": 0.36,
+    "firstBodies": {
+     "exchange-node-17926112288211943-62": 20,
+     "exchange-node-17926112288211924-58": 20
+    },
+    "zeroTravel": 0,
+    "probes": 40,
+    "targetFirst": 20,
+    "maxAbsSourceGapM": 4.32621627589197e-06,
+    "maxAbsProxyGapM": 4.32621627589197e-06,
+    "sourceFaces": {
+     "7": 8,
+     "16": 32
+    },
+    "proxyFaces": {
+     "7": 8,
+     "24": 20,
+     "16": 12
+    },
+    "outside3mm": 0
+   }
+  ],
+  "early": [
+   {
+    "id": "narrow-4526",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.015417806625366211,
+    "earlyM": 0.00558219337463379,
+    "sourceFace": 15,
+    "sourceGapM": 6.33099949502551e-07,
+    "proxyFace": 67,
+    "proxyGapM": 6.472103532598715e-07
+   },
+   {
+    "id": "narrow-4527",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.014990851879119874,
+    "earlyM": 0.006009148120880128,
+    "sourceFace": 15,
+    "sourceGapM": 5.992542899042365e-07,
+    "proxyFace": 67,
+    "proxyGapM": 6.133250342816102e-07
+   },
+   {
+    "id": "narrow-4528",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.014884473323822022,
+    "earlyM": 0.0061155266761779795,
+    "sourceFace": 15,
+    "sourceGapM": 4.7294191139182415e-07,
+    "proxyFace": 67,
+    "proxyGapM": 4.860417835155124e-07
+   },
+   {
+    "id": "narrow-4529",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.01616533899307251,
+    "earlyM": 0.00483466100692749,
+    "sourceFace": 15,
+    "sourceGapM": 5.74010862332882e-07,
+    "proxyFace": 67,
+    "proxyGapM": 5.872297127148055e-07
+   },
+   {
+    "id": "narrow-4530",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.0156859245300293,
+    "earlyM": 0.005314075469970703,
+    "sourceFace": 15,
+    "sourceGapM": 2.3826443314080986e-07,
+    "proxyFace": 67,
+    "proxyGapM": 2.5191923580265146e-07
+   },
+   {
+    "id": "narrow-4531",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.015098679542541505,
+    "earlyM": 0.005901320457458496,
+    "sourceFace": 15,
+    "sourceGapM": 2.513542779534854e-07,
+    "proxyFace": 67,
+    "proxyGapM": 2.6447404021662235e-07
+   },
+   {
+    "id": "narrow-4532",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.01605896759033203,
+    "earlyM": 0.004941032409667971,
+    "sourceFace": 15,
+    "sourceGapM": 4.453579436872364e-07,
+    "proxyFace": 67,
+    "proxyGapM": 4.5952789696438595e-07
+   },
+   {
+    "id": "narrow-4584",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.017124166488647462,
+    "earlyM": 0.003875833511352539,
+    "sourceFace": 15,
+    "sourceGapM": 4.3074474425849885e-07,
+    "proxyFace": 67,
+    "proxyGapM": 4.445215623745044e-07
+   },
+   {
+    "id": "narrow-4585",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.0164888334274292,
+    "earlyM": 0.0045111665725708,
+    "sourceFace": 15,
+    "sourceGapM": 3.9759034867452997e-07,
+    "proxyFace": 67,
+    "proxyGapM": 4.108361047160114e-07
+   },
+   {
+    "id": "narrow-4586",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016787554264068603,
+    "earlyM": 0.004212445735931398,
+    "sourceFace": 15,
+    "sourceGapM": 6.005619508741948e-07,
+    "proxyFace": 67,
+    "proxyGapM": 6.138311163367792e-07
+   },
+   {
+    "id": "narrow-4587",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.017109596729278566,
+    "earlyM": 0.0038904032707214355,
+    "sourceFace": 15,
+    "sourceGapM": 3.2790654934389263e-07,
+    "proxyFace": 67,
+    "proxyGapM": 3.4192286113869305e-07
+   },
+   {
+    "id": "narrow-4588",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016338742733001708,
+    "earlyM": 0.0046612572669982935,
+    "sourceFace": 15,
+    "sourceGapM": 5.350831790017392e-07,
+    "proxyFace": 67,
+    "proxyGapM": 5.483171697652327e-07
+   },
+   {
+    "id": "narrow-4589",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.017342745780944826,
+    "earlyM": 0.0036572542190551754,
+    "sourceFace": 15,
+    "sourceGapM": 2.2050154870056904e-07,
+    "proxyFace": 67,
+    "proxyGapM": 2.3453613505475257e-07
+   },
+   {
+    "id": "narrow-4590",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016405773639678954,
+    "earlyM": 0.004594226360321047,
+    "sourceFace": 15,
+    "sourceGapM": 3.6797050687520025e-07,
+    "proxyFace": 67,
+    "proxyGapM": 3.812097535181927e-07
+   },
+   {
+    "id": "narrow-4591",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016579181671142577,
+    "earlyM": 0.004420818328857424,
+    "sourceFace": 15,
+    "sourceGapM": 3.2763833437586196e-07,
+    "proxyFace": 67,
+    "proxyGapM": 3.4185370903234286e-07
+   },
+   {
+    "id": "narrow-4592",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016695756912231446,
+    "earlyM": 0.004304243087768556,
+    "sourceFace": 15,
+    "sourceGapM": 2.73701785486781e-07,
+    "proxyFace": 67,
+    "proxyGapM": 2.8792629748258455e-07
+   },
+   {
+    "id": "narrow-4593",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016724897861480712,
+    "earlyM": 0.004275102138519289,
+    "sourceFace": 15,
+    "sourceGapM": 4.789100213351341e-07,
+    "proxyFace": 67,
+    "proxyGapM": 4.926555460939112e-07
+   },
+   {
+    "id": "narrow-4594",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.016928905963897706,
+    "earlyM": 0.0040710940361022956,
+    "sourceFace": 15,
+    "sourceGapM": 1.6629686389263779e-07,
+    "proxyFace": 67,
+    "proxyGapM": 1.805396504473908e-07
+   },
+   {
+    "id": "narrow-4595",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.017213058471679688,
+    "earlyM": 0.003786941528320313,
+    "sourceFace": 15,
+    "sourceGapM": 2.6596228329400784e-07,
+    "proxyFace": 67,
+    "proxyGapM": 2.804679730661862e-07
+   },
+   {
+    "id": "narrow-4596",
+    "firstBody": "exchange-node-17926112288211924-58",
+    "radiusM": 0.003,
+    "reachM": 0.024,
+    "side": 1,
+    "sameBody": true,
+    "travelM": 0.01644657897949219,
+    "earlyM": 0.004553421020507813,
+    "sourceFace": 15,
+    "sourceGapM": 1.8437431039720897e-07,
+    "proxyFace": 67,
+    "proxyGapM": 1.9857929431377208e-07
+   }
+  ],
+  "positiveTravel": {
+   "firstBodies": {
+    "exchange-node-17926112288211924-58": 160,
+    "exchange-node-17926112288211943-62": 60
+   },
+   "zeroTravel": 0,
+   "probes": 220,
+   "targetFirst": 160,
+   "maxAbsSourceGapM": 9.350571758726329e-05,
+   "maxAbsProxyGapM": 9.351003856628275e-05,
+   "sourceFaces": {
+    "28": 60,
+    "15": 40,
+    "16": 111,
+    "7": 9
+   },
+   "proxyFaces": {
+    "72": 15,
+    "67": 40,
+    "16": 51,
+    "24": 60,
+    "7": 9,
+    "71": 45
+   },
+   "outside3mm": 0
+  },
+  "initialOverlap": {
+   "firstBodies": {
+    "exchange-node-17926112288211924-58": 20
+   },
+   "zeroTravel": 20,
+   "probes": 20,
+   "targetFirst": 20,
+   "maxAbsSourceGapM": 0.013802988816292498,
+   "maxAbsProxyGapM": 0.0138029815955393,
+   "sourceFaces": {
+    "15": 20
+   },
+   "proxyFaces": {
+    "67": 20
+   },
+   "outside3mm": 20
+  },
+  "otherFirst": "native-11763163-draw-0",
+  "scope": "源面编号按首次命中刚体的可见三角形计。原 20 个提前接触保持第 28 面平面判据失败。第 15 面与代理第 67 面对应实际切点。零行程单列初始重叠。"
+ },
+ "geometry": {
+  "first11": {
+   "startM2": 138.35603078,
+   "installedM2": 24.151472709480686,
+   "residualM2": 114.20455807051931,
+   "priorDisconnectedM2": 51.313884165,
+   "prior180mmBarrierM2": 37.306737012999996,
+   "testedChips": 20458
+  },
+  "all27": {
+   "startM2": 167.91634895800001,
+   "installedM2": 43.733002309056545,
+   "residualM2": 124.18334664894348,
+   "priorDisconnectedM2": 51.313884165,
+   "prior180mmBarrierM2": 48.62828675299999,
+   "testedChips": 21496
+  },
+  "draws": [
+   {
+    "source": "native-17018301-draw-0",
+    "node": "exchange-node-17926112288212378-155",
+    "startM2": 22.59128433,
+    "installedM2": -2.880575777908234e-10,
+    "residualM2": 22.591284330288058,
+    "priorDisconnectedM2": 22.59128433,
+    "prior180mmBarrierM2": 0.0,
+    "residualBounds": [
+     [
+      -8.627090269814298,
+      0.6906551867723465,
+      162.1028451143802
+     ],
+     [
+      -2.389726006345141,
+      0.8987563343252987,
+      165.73790907954043
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-45382113-draw-0",
+    "node": "exchange-node-17926112288212107-102",
+    "startM2": 19.231137475,
+    "installedM2": 0.9028868573655728,
+    "residualM2": 18.328250617634428,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 5.389026744,
+    "residualBounds": [
+     [
+      -3.207232674796775,
+      0.935018964111805,
+      118.00003029053815
+     ],
+     [
+      -0.1999971306329246,
+      7.173927903175354,
+      121.49609486884064
+     ]
+    ],
+    "testedChips": 3702
+   },
+   {
+    "source": "native-59906319-draw-0",
+    "node": "exchange-node-17926112288211933-60",
+    "startM2": 17.267318868,
+    "installedM2": 5.253270958955259,
+    "residualM2": 12.014047909044741,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 6.278102488,
+    "residualBounds": [
+     [
+      1.792759945080487,
+      0.935018964111805,
+      118.00003029053755
+     ],
+     [
+      4.800003376006156,
+      7.173927903175354,
+      121.49610403760259
+     ]
+    ],
+    "testedChips": 5592
+   },
+   {
+    "source": "native-17018301-draw-1",
+    "node": "exchange-node-17926112288212383-156",
+    "startM2": 16.32287311,
+    "installedM2": -3.6932235047970607e-10,
+    "residualM2": 16.322873110369322,
+    "priorDisconnectedM2": 16.32287311,
+    "prior180mmBarrierM2": 0.0,
+    "residualBounds": [
+     [
+      -8.627093119054186,
+      0.8779290299862623,
+      161.07037215404821
+     ],
+     [
+      -2.3897253153429503,
+      1.0159770920872688,
+      166.7703813740056
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-107608024-draw-0",
+    "node": "exchange-node-17926112288212183-112",
+    "startM2": 14.763838951,
+    "installedM2": 4.300313094555921,
+    "residualM2": 10.463525856444079,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 7.745380231,
+    "residualBounds": [
+     [
+      -6.2960563888674415,
+      0.9345265105366707,
+      94.63056448831321
+     ],
+     [
+      -2.8000032901763916,
+      7.17343544960022,
+      97.74003585296627
+     ]
+    ],
+    "testedChips": 3320
+   },
+   {
+    "source": "native-90618510-draw-1",
+    "node": "exchange-node-17926112288212365-153",
+    "startM2": 12.399726725,
+    "installedM2": 3.186073627148289e-11,
+    "residualM2": 12.39972672496814,
+    "priorDisconnectedM2": 12.399726725,
+    "prior180mmBarrierM2": 0.0,
+    "residualBounds": [
+     [
+      -14.841929239659654,
+      0.8779286723583937,
+      161.07037215404821
+     ],
+     [
+      -8.604561435948419,
+      1.0159767344594002,
+      166.7703813740056
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-6534516-draw-0",
+    "node": "exchange-node-17926112288211821-36",
+    "startM2": 8.681773541,
+    "installedM2": 1.7340507076138003,
+    "residualM2": 6.9477228333862,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 4.16038447,
+    "residualBounds": [
+     [
+      5.799768063327419,
+      0.9350190833210945,
+      118.00003044206245
+     ],
+     [
+      6.799968206520029,
+      7.1739280223846436,
+      121.49610427601996
+     ]
+    ],
+    "testedChips": 2312
+   },
+   {
+    "source": "native-7069969-draw-0",
+    "node": "exchange-node-17926112288212200-116",
+    "startM2": 8.481737196,
+    "installedM2": 1.8745833614815695,
+    "residualM2": 6.60715383451843,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 4.077886974,
+    "residualBounds": [
+     [
+      -5.2072332161933135,
+      0.935018964111805,
+      118.00004570086618
+     ],
+     [
+      -4.207188892354361,
+      7.173927903175354,
+      121.49611012762995
+     ]
+    ],
+    "testedChips": 2449
+   },
+   {
+    "source": "native-14921335-draw-0",
+    "node": "exchange-node-17926112288211924-58",
+    "startM2": 7.693335459,
+    "installedM2": 2.8351332059182717,
+    "residualM2": 4.858202253081728,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 4.127856151,
+    "residualBounds": [
+     [
+      2.9000017572381602,
+      0.9349333718419208,
+      103.80003271135489
+     ],
+     [
+      6.396056605451293,
+      7.1738424696446526,
+      106.80726076395136
+     ]
+    ],
+    "testedChips": 1735
+   },
+   {
+    "source": "native-109497715-draw-0",
+    "node": "exchange-node-17926112288212174-110",
+    "startM2": 5.655205329,
+    "installedM2": 4.5797907800001765,
+    "residualM2": 1.0754145489998237,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 2.352608952,
+    "residualBounds": [
+     [
+      -6.299054740918223,
+      0.9345265105366707,
+      98.8386180771804
+     ],
+     [
+      -2.803001642227173,
+      5.278047800064087,
+      101.94808944183346
+     ]
+    ],
+    "testedChips": 1064
+   },
+   {
+    "source": "native-7014263-draw-0",
+    "node": "exchange-node-17926112288211889-50",
+    "startM2": 5.267799796,
+    "installedM2": 2.6714437442156314,
+    "residualM2": 2.596356051784369,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 3.175491003,
+    "residualBounds": [
+     [
+      2.9000091482133485,
+      0.9349333718416407,
+      84.7072772504932
+     ],
+     [
+      6.3028296291262835,
+      7.173842381885945,
+      86.71065259926642
+     ]
+    ],
+    "testedChips": 284
+   },
+   {
+    "source": "native-120662563-draw-0",
+    "node": "exchange-node-17926112288212409-161",
+    "startM2": 4.468203992,
+    "installedM2": 4.449270679220562,
+    "residualM2": 0.018933312779438438,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.291057649,
+    "residualBounds": [
+     [
+      -6.266485574911058,
+      0.8712138757109642,
+      108.82451188910463
+     ],
+     [
+      6.428762584140864,
+      1.016051933169365,
+      118.01759004472167
+     ]
+    ],
+    "testedChips": 66
+   },
+   {
+    "source": "native-30474928-draw-0",
+    "node": "exchange-node-17926112288211906-54",
+    "startM2": 4.273404828,
+    "installedM2": 0.08352951677163034,
+    "residualM2": 4.18987531122837,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 4.192681566,
+    "residualBounds": [
+     [
+      2.9000093866326915,
+      0.9349333718419208,
+      81.70002660783926
+     ],
+     [
+      6.3960642348458245,
+      7.173842206741728,
+      84.70725466043574
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-123509580-draw-0",
+    "node": "exchange-node-17926112288212099-100",
+    "startM2": 4.21773974,
+    "installedM2": 0.9302655084099891,
+    "residualM2": 3.2874742315900107,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 3.033581975,
+    "residualBounds": [
+     [
+      -6.29604875947291,
+      0.9349322989583015,
+      90.29056815042259
+     ],
+     [
+      -2.7999956607818604,
+      7.173841238021851,
+      93.40003951507565
+     ]
+    ],
+    "testedChips": 483
+   },
+   {
+    "source": "native-23332530-draw-1",
+    "node": "exchange-node-17926112288212237-126",
+    "startM2": 4.069339522,
+    "installedM2": 4.069338915558486,
+    "residualM2": 6.064415138951063e-07,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.0,
+    "residualBounds": [
+     [
+      -2.7715251019690186,
+      0.8780342917889357,
+      75.80047363186264
+     ],
+     [
+      2.9284780025482178,
+      1.0160823538899422,
+      81.81282320371295
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-127563572-draw-0",
+    "node": "exchange-node-17926112288211916-56",
+    "startM2": 4.002603718,
+    "installedM2": 3.4275086153620187,
+    "residualM2": 0.5750951026379809,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 1.504351109,
+    "residualBounds": [
+     [
+      2.9000093866326915,
+      0.9349333718419208,
+      76.70002660783926
+     ],
+     [
+      6.3960642348458245,
+      7.1738424696446526,
+      79.70725466043574
+     ]
+    ],
+    "testedChips": 349
+   },
+   {
+    "source": "native-92383796-draw-1",
+    "node": "exchange-node-17926112288212327-144",
+    "startM2": 2.171929761,
+    "installedM2": 2.1719293774578845,
+    "residualM2": 3.835421154008145e-07,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 3.03e-07,
+    "residualBounds": [
+     [
+      -2.777803139993921,
+      0.8778793197125196,
+      69.38184296130356
+     ],
+     [
+      2.9221999645233154,
+      1.0159273818135262,
+      75.80221673631318
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-83421773-draw-1",
+    "node": "exchange-node-17926112288212251-129",
+    "startM2": 2.043246085,
+    "installedM2": 1.986932041285737,
+    "residualM2": 0.05631404371426285,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.056313977,
+    "residualBounds": [
+     [
+      -2.771526532480493,
+      0.878033934161067,
+      81.81281852722168
+     ],
+     [
+      2.928476572036743,
+      1.0160819962620735,
+      87.8131664571556
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-61437758-draw-1",
+    "node": "exchange-node-17926112288212315-141",
+    "startM2": 1.990342766,
+    "installedM2": 1.905031242130852,
+    "residualM2": 0.08531152386914798,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.085311458,
+    "residualBounds": [
+     [
+      -2.7715322545263916,
+      0.8780325036495924,
+      102.82421684265137
+     ],
+     [
+      2.9284708499908447,
+      1.016080565750599,
+      108.82456477258529
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-105597329-draw-0",
+    "node": "exchange-node-17926112288211899-52",
+    "startM2": 0.824235512,
+    "installedM2": 3.535078896277355e-10,
+    "residualM2": 0.8242355116464921,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.791006201,
+    "residualBounds": [
+     [
+      2.901001207921754,
+      0.9372503235936298,
+      99.32971105608145
+     ],
+     [
+      5.320552606041629,
+      5.978986672286402,
+      102.33693910867792
+     ]
+    ],
+    "testedChips": 80
+   },
+   {
+    "source": "native-16786391-draw-0",
+    "node": "exchange-node-17926112288212443-168",
+    "startM2": 0.80233012,
+    "installedM2": 0.3352143647974083,
+    "residualM2": 0.46711575520259174,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.75911874,
+    "residualBounds": [
+     [
+      -6.295661806026748,
+      0.9340918585658073,
+      108.79855059878109
+     ],
+     [
+      -2.799966974251656,
+      7.173842549324036,
+      112.2963367691725
+     ]
+    ],
+    "testedChips": 60
+   },
+   {
+    "source": "native-46437602-draw-0",
+    "node": "exchange-node-17926112288212090-98",
+    "startM2": 0.680851743,
+    "installedM2": 0.2225093394868961,
+    "residualM2": 0.45834240351310385,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.592036624,
+    "residualBounds": [
+     [
+      -6.20282182760667,
+      0.9345266297459602,
+      93.5326650134639
+     ],
+     [
+      -2.800003051757784,
+      7.173435568809509,
+      95.53603851318464
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-61437758-draw-0",
+    "node": "exchange-node-17926112288212311-140",
+    "startM2": 0.015526203,
+    "installedM2": -2.8873999198542055e-10,
+    "residualM2": 0.015526203288739993,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.01552615,
+    "residualBounds": [
+     [
+      -1.739060401916504,
+      0.6907585859298706,
+      102.82421779632568
+     ],
+     [
+      1.8959991931915283,
+      0.8988598079886287,
+      108.82456203609763
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-110118303-draw-0",
+    "node": "exchange-node-17926112288212393-158",
+    "startM2": 0.000545148,
+    "installedM2": 4.29181528315524e-10,
+    "residualM2": 0.0005451475708184716,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 0.000545104,
+    "residualBounds": [
+     [
+      -6.269731760025024,
+      0.69045090675354,
+      50.6938796043396
+     ],
+     [
+      1.8297057151794434,
+      0.8985543858725578,
+      63.38448238372803
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-83421773-draw-0",
+    "node": "exchange-node-17926112288212246-128",
+    "startM2": 9.116e-06,
+    "installedM2": -4.5363288471297013e-10,
+    "residualM2": 9.116453632884713e-06,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 9.075e-06,
+    "residualBounds": [
+     [
+      -1.7390546798706055,
+      0.6907600164413452,
+      81.812819480896
+     ],
+     [
+      1.8960049152374268,
+      0.8988612385001034,
+      87.81316372066794
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-33098056-draw-0",
+    "node": "exchange-node-17926112288212278-134",
+    "startM2": 9.116e-06,
+    "installedM2": -4.5363288471297013e-10,
+    "residualM2": 9.116453632884713e-06,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 9.075e-06,
+    "residualBounds": [
+     [
+      -1.7390575408935547,
+      0.6907593011856079,
+      90.82353115081787
+     ],
+     [
+      1.8960020542144775,
+      0.898860523244366,
+      96.82387539058982
+     ]
+    ],
+    "testedChips": 0
+   },
+   {
+    "source": "native-119545585-draw-1",
+    "node": "exchange-node-17926112288212301-138",
+    "startM2": 8.08e-07,
+    "installedM2": -4.9229888713122e-10,
+    "residualM2": 8.084922988871313e-07,
+    "priorDisconnectedM2": 0.0,
+    "prior180mmBarrierM2": 7.34e-07,
+    "residualBounds": [
+     [
+      -2.771530824014917,
+      0.878032861277461,
+      96.82387351989746
+     ],
+     [
+      2.9284722805023193,
+      1.0160809233784676,
+      102.82422144983138
+     ]
+    ],
+    "testedChips": 0
+   }
+  ],
+  "scope": "按 271 合并投影复核 27 项。断连和 180 毫米距离证据来自 250，只作历史索引。镜头子片与新增碰撞覆盖有重叠，面积分别核算。"
+ },
+ "archive": {
+  "fixedPair": "rear-anchor-heights.json",
+  "localEvidence": true,
+  "gridEvidence": true,
+  "fullRegionPassed": false,
+  "remaining": [
+   "0.14 米镜臂的 4 个待证子片和 0.20 米镜臂分组复验",
+   "按最小镜头半径重新分解整区几何余量，核实轨迹外与离地范围",
+   "两侧边缘开放下落的场景边界与恢复规则",
+   "摆动鞋面与角色胶囊分别验收，参见 atrium-62c2ed40-planted-tangent-pair-l2.json"
+  ]
+ },
+ "budget": {
+  "jobs": [
+   {
+    "id": 4461,
+    "task": "physics285-sweep",
+    "state": "failed",
+    "seconds": 455.094
+   },
+   {
+    "id": 4462,
+    "task": "physics285-boundary",
+    "state": "succeeded",
+    "seconds": 81.343
+   }
+  ],
+  "seconds": 536.437,
+  "maxSeconds": 600,
+  "maxBytes": 167772160,
+  "cacheFilesPerLayer": 937,
+  "cacheBytesPerLayer": 1436595321,
+  "layers": 4,
+  "reclaimedBytes": 0,
+  "peakMethod": "按保留文件独占字节核算，未单独采样进程临时文件。",
+  "retainedPeakBytes": 46791138,
+  "exclusiveBytes": 46791138
+ },
+ "hashes": {
+  "prepare.py": "b36701145378183ffea7b201c820aaabbf65bc303cc8f1ae63837bd2f72afde5",
+  "common.py": "98959576f2a01a6e412416bceafb39828d3beb77b570fa22e1ec673494ad0232",
+  "geometry.py": "b33d00743eba28659f83499c70be90b2509387270a05a2e555154e11833b39e7",
+  "audit.py": "84aa7b3d2ab6a5dbb5248f3f3ffa27a4c03746b2a570948cfc447dffb2a5ceca",
+  "local-check.py": "5e92843bbf5472a2ac038c0e1b4638e4754e8a0083a397ab18aa19ea3478b938",
+  "actual.py": "3d448134db816b9a21bbaa9b4c8dba3465aea3e78d87a0b933139aceab95c324",
+  "caps.py": "bb5fe5c4fe04aee246887bd200ea63f84c76ef3a5f8ee8340dcc7de47cc3a115",
+  "check.py": "8540ba0fc979f953af15aaa5c777a44d58b83b582aa7b964af37b17689577f49",
+  "receipt.py": "f506b0f958444482a59d3d36c05c3f2b4f798349c32fd98d48414a349c954f73",
+  "sources.json": "2502349ed3cc736747a62cad96f0850cf487abd0db27c325fc737d02eef0c88b",
+  "input-lock.json": "958e5cf198ce35bfa461fe95b6f0c3c6aa72953a2ea936581dba3f3881421d84",
+  "wide.log": "cd32fed092525f432edb0e7d71b7d4ee48a0893284b4529dba7c74a853e6d456",
+  "first.log": "b2556d2b21b960ce0099057d17ef02768c92a0251f8c8ef4e016a177ec97bf97",
+  "loss-bound-in.json": "e6dc76739fc8c953f2c2d129d6708e52182f9ffab9811ace8e1ba63ec0e8ced9",
+  "loss-bound.json": "1556b72d9a2bf2223d24754d667d80c71bbc9261d474ce5a4f073687a1b18ed7",
+  "caps.json": "e0fdc784ce5c7c05818a38b98dbe5e8f0d414a22d080906d71f0053702ecc83d",
+  "local-in.json": "8e50803d92f79c9e9050d5de03bbad549c23486cf31d4b3ee1398c1096fe67c2",
+  "local.json": "19480affb65cb640ccf6961490a366fc68394ae3aa46e07b29f7f60082a55226",
+  "local-surfaces.json": "d67a3c9c7226ca559dfec7d11249c5deb18ef1ed33a7ca0714cb11d0c30b1bbf",
+  "actual.json": "2c8e738d7f6514de61e22a1ff4254fbd3bcd060cdd6e667a2dbb8ed485974368",
+  "part0-in.json": "5b965cd3a76792eef1f2f1ea2530d2814927e4847633ac9327d2bbbca89e51ea",
+  "part0.json": "241c15411b610c792adf20c1f65db3a0f342b05935be19d5dcc86007df1e79c9",
+  "part0.log": "24b4bc2e48dae0d7cfd09c98e1a16c3e8a92bcd90a13804085d36023a58e6a92",
+  "part1-in.json": "bb8740ec74352a29b1928d13d84c0c9a4f8d7be2fce2f2690f211fd6c8511b7e",
+  "part1.json": "187c5c0a7a3ba82da53163fffae057bdff5e132749f1bf491107e8ac36e92b31",
+  "part1.log": "1bc3a203ea057406da9762c0a2a6e61873b1c922fc8b4fcf1552b42973be2747",
+  "part2-in.json": "5c7e377b323624027c2ac00369c34a34eb04039d9e5ab2c95fb0821f1d30ae85",
+  "part2.json": "d7f52244481b91becaa83fcdcd8d1b959cc67562d62307f482fa90d24dacc3d8",
+  "part2.log": "88f29525924f1fc1cfc4a88e6b0ea3801374d3f1ca7c29bf6cfa50a5873e8c10"
+ }
+}
