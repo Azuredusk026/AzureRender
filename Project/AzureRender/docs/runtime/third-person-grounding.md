@@ -18,6 +18,12 @@
 
 角色腾空、锁脚或瞬移时清除摆动前向探测数据。
 
+## 锁脚切向校正
+
+`soleFootprint.maximumTangentOffset` 控制世界空间内的最大切向位移。取值为 0 至 0.02 米，缺省为 0。正值允许满权重锁脚沿踏面移开立面。
+
+解算根据踏面和立面法线求切向。候选先通过腿链可达性检查，再复核鞋边、原支撑和鞋底净距。持续锁脚时优先复核已取得的偏移。候选受阻时保留现有锁脚目标。
+
 ## 下台阶落地
 
 在 `swingClearance` 中启用 `landingTransfer` 需要同时启用 `stepAware`。
@@ -54,6 +60,8 @@
 [连续坡面植足与实景回放收据](../acceptance/nr/evidence/2026-12-04/atrium-planar-foot-continuity-l2.json)
 
 [摆动足分段球扫回放收据](../acceptance/nr/evidence/2026-12-04/atrium-swing-sole-sweep-l2.json)
+
+[锁脚切向校正回放收据](../acceptance/nr/evidence/2026-12-04/atrium-planted-tangent-l2.json)
 
 [109 体自由视角阶段回放收据](../acceptance/nr/evidence/2026-12-04/atrium-free-look-physics-stage-l2.json)
 

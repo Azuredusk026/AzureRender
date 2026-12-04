@@ -17,6 +17,8 @@ struct RuntimeFootPlant {
         std::array<std::size_t, 3> joints{};
         std::optional<std::size_t> toeJoint;
         std::vector<std::size_t> soleVertices;
+        BoundShoeEdges shoeEdges;
+        std::optional<Vector3> tangentOffset;
         std::optional<float> soleAnkleFloor;
         struct SwingSample {
             Vector3 ankle;
@@ -53,6 +55,7 @@ struct RuntimeFootPlant {
     struct Footprint {
         float minimumWeight, bindBand, maximumLift;
         std::optional<SwingSoleSettings> swing;
+        float maximumTangentOffset = 0;
     };
     std::optional<Footprint> footprint;
     std::string meshPath;
@@ -78,9 +81,11 @@ std::shared_ptr<RuntimeFootPlant> readFootPlant(const nlohmann::json& config) {
     if (config.contains("soleFootprint")) {
         const auto& source = config.at("soleFootprint");
         RuntimeFootPlant::Footprint values{source.at("minimumWeight"),source.at("bindBand"),source.at("maximumLift"),{}};
+        values.maximumTangentOffset = source.value("maximumTangentOffset",0.F);
         if (!(values.minimumWeight > .5F && values.minimumWeight <= 1.F &&
               values.bindBand > 0 && values.bindBand <= .20F &&
-              values.maximumLift > 0 && values.maximumLift <= .20F))
+              values.maximumLift > 0 && values.maximumLift <= .20F &&
+              values.maximumTangentOffset >= 0 && values.maximumTangentOffset <= .02F))
             throw std::invalid_argument("Invalid footPlant sole footprint limits");
         if (source.contains("swingClearance")) {
             const auto& swing = source.at("swingClearance");
@@ -171,13 +176,101 @@ void bindFootPlant(RuntimeFootPlant& feet) {
         }
         if (feet.footprint) {
             const auto& footprint = *feet.footprint;
-            leg.soleVertices = bindFootSole(asset,*bind,leg.joints.back(),leg.toeJoint,
-                footprint.minimumWeight,footprint.bindBand).sole;
+            auto bound = bindFootSole(asset,*bind,leg.joints.back(),leg.toeJoint,
+                footprint.minimumWeight,footprint.bindBand);
+            leg.soleVertices = std::move(bound.sole);
+            if (footprint.maximumTangentOffset > 0)
+                leg.shoeEdges = bindShoeEdges(asset,std::move(bound.shoe));
             if (leg.soleVertices.size()<4) throw std::invalid_argument("footPlant sole footprint requires four vertices");
         }
     }
     for (const auto& entry : feet.phases)
         if (entry.first >= asset.animations.size()) throw std::invalid_argument("Unknown footPlant clip");
+}
+
+template<class ApplyCandidate>
+std::optional<Vector3> correctPlantedRiser(const LoadedAsset& asset, AssetPose& pose,
+    const internal::Matrix4& model, const std::array<float,2>& morph, const RuntimeFootPlant::Leg& leg,
+    const PhysicsWorld& physics, float floorReach, float floorNormalY, float limit, ApplyCandidate applyCandidate) {
+    using namespace internal;
+    if (leg.shoeEdges.edges.empty()) return {};
+    const auto floorAt = [&](const Vector3& point) {
+        constexpr float rise = .012F;
+        return physics.staticSurfaceCrossing({point[0],point[1]+rise,point[2]}, {0,-floorReach-rise,0},floorNormalY,1.001F);
+    };
+    const auto patch = soleContactPatch<true>(asset,pose,model,morph,leg.soleVertices);
+    std::optional<StaticSurfaceHit> support;
+    float referenceGap = std::numeric_limits<float>::infinity();
+    float lowestSupport = std::numeric_limits<float>::infinity();
+    float highestSupport = -lowestSupport;
+    std::size_t referenceCoverage = 0;
+    for (const auto& point : patch) {
+        if (const auto hit = floorAt(point)) {
+            ++referenceCoverage;
+            lowestSupport = std::min(lowestSupport,hit->position[1]);
+            highestSupport = std::max(highestSupport,hit->position[1]);
+            const float gap = point[1]-hit->position[1];
+            if (gap<referenceGap) {
+                referenceGap=gap;
+                support=hit;
+            }
+        }
+    }
+    if (!support || referenceGap < -.002F || referenceGap > .01F) return {};
+    const auto riser = [&](const Vector3& start, const Vector3& end) {
+        const auto displacement = subtract(end,start);
+        if (vectorLength(displacement)<1e-6F) return std::optional<StaticSurfaceHit>{};
+        return physics.staticSurfaceCrossing(start,displacement,-.3F,.3F,SweepTriangleFaces::Both);
+    };
+    const auto faceUnderPatch = [&] {
+        auto start = support->position;
+        start[1] -= .004F;
+        for (auto point : patch) {
+            point[1] = start[1];
+            if (riser(start,point)) return true;
+        }
+        return false;
+    };
+    if (!leg.tangentOffset && highestSupport-lowestSupport<.04F && !faceUnderPatch()) return {};
+    const auto shoeCrossing = [&](const AssetPose& shape) -> std::optional<StaticSurfaceHit> {
+        std::vector<Vector3> vertices;
+        vertices.reserve(leg.shoeEdges.vertices.size());
+        for (const auto index : leg.shoeEdges.vertices)
+            vertices.push_back(transformPosition(model,deformedVertexPosition(asset,index,&shape,morph)));
+        for (const auto& edge : leg.shoeEdges.edges) {
+            const auto& a=vertices[edge[0]];
+            const auto& b=vertices[edge[1]];
+            if (std::min(a[1],b[1]) > support->position[1]+.006F ||
+                std::max(a[1],b[1]) < support->position[1]-.04F) continue;
+            if (const auto hit = riser(a,b)) return hit;
+        }
+        return {};
+    };
+    const auto accept = [&](const Vector3& offset) {
+        auto candidate = pose;
+        if (!applyCandidate(candidate,offset)) return false;
+        const auto adjusted = soleContactPatch<true>(asset,candidate,model,morph,leg.soleVertices);
+        float gap = std::numeric_limits<float>::infinity();
+        std::size_t coverage = 0;
+        bool heldSupport = false;
+        for (const auto& point : adjusted) {
+            if (const auto hit = floorAt(point)) {
+                ++coverage;
+                gap = std::min(gap,point[1]-hit->position[1]);
+                const auto separation = subtract(hit->position,support->position);
+                heldSupport |= hit->entity==support->entity && std::abs(dot(separation,support->normal))<=.006F &&
+                    std::abs(point[1]-hit->position[1]-referenceGap)<=.002F;
+            }
+        }
+        if (!heldSupport || coverage<referenceCoverage || std::abs(gap-referenceGap)>.0001F ||
+            shoeCrossing(candidate)) return false;
+        pose = std::move(candidate);
+        return true;
+    };
+    if (leg.tangentOffset && accept(*leg.tangentOffset)) return leg.tangentOffset;
+    if (const auto blocked = shoeCrossing(pose))
+        return plantedTangentOffset(blocked->normal,support->normal,limit,accept);
+    return {};
 }
 
 float contactWeight(const RuntimeFootPlant& feet, const NodeAnimationFrame& frame, std::size_t leg) {
@@ -348,6 +441,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
             for (auto& leg : feet.legs) {
                 leg.state = {};
                 leg.previousSwing.reset();
+                leg.tangentOffset.reset();
             }
             continue;
         }
@@ -368,6 +462,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     leg.state = {};
                     leg.previousSwing.reset();
                     leg.landing.reset();
+                    leg.tangentOffset.reset();
                 }
                 for (const auto& other : animations_) {
                     const auto& source = other.second.feet;
@@ -392,6 +487,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     leg.state = {};
                     leg.previousSwing.reset();
                     leg.landing.reset();
+                    leg.tangentOffset.reset();
                 }
             }
             feet.previousRoot = root;
@@ -532,8 +628,11 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     leg.soleAnkleFloor = ankleFloor;
                     leg.soleLift = 0;
                     leg.patchOffset.reset();
+                    leg.tangentOffset.reset();
                 }
                 if (!target || !leg.state.planted) leg.planarContact.reset();
+                if (!target || !leg.state.planted || leg.planarContact || target->weight<.999F)
+                    leg.tangentOffset.reset();
                 if (!target) leg.patchOffset.reset();
                 if (target) {
                     const bool releasingPatch = !leg.state.planted && leg.patchOffset.has_value();
@@ -630,6 +729,25 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                             adjusted.position[1] += lift;
                             axes = leg.axes;
                             aligned = foot_plant::constrainLeg(asset,pose,leg.joints,model,adjusted,axes);
+                        }
+                        const float tangentLimit = feet.footprint->maximumTangentOffset;
+                        if (character && tangentLimit>0 && target->weight>=.999F && !leg.planarContact) {
+                            const auto goal = aligned ? adjusted : *target;
+                            const float floorNormalY = std::cos(character->maximumSlope*.01745329252F);
+                            leg.tangentOffset = correctPlantedRiser(asset,pose,model,frame->morph,leg,physics,
+                                std::max(.09F,character->stepHeight),floorNormalY,tangentLimit,
+                                [&](AssetPose& candidate, const Vector3& offset) {
+                                    auto shifted = goal;
+                                    shifted.position = internal::addVectors(shifted.position,offset);
+                                    return internal::vectorLength(internal::subtract(shifted.position,animated)) <= settings.maximumCorrection &&
+                                        foot_plant::canReachAnchor(candidate,leg.joints,model,shifted.position) &&
+                                        apply(candidate,shifted,axes);
+                                });
+                            if (leg.tangentOffset) {
+                                adjusted = goal;
+                                adjusted.position = internal::addVectors(adjusted.position,*leg.tangentOffset);
+                                aligned = true;
+                            }
                         }
                         if (aligned) {
                             leg.patchOffset = internal::subtract(adjusted.position,target->position);
@@ -754,6 +872,7 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
                     {"anchor",leg.state.anchor},{"animatedSole",sole},
                     {"sole",internal::transformPosition(internal::multiply(model,pose.nodeWorldMatrices[ankle]),leg.sole)}});
                 if (observe && swingStepBlocked) diagnostics["feet"].back()["swingStepBlocked"] = true;
+                if (observe && leg.tangentOffset) diagnostics["feet"].back()["plantedTangentOffset"] = *leg.tangentOffset;
             }
             if (!layer->bones.empty()) {
                 auto overlay = std::make_shared<ExpressionPose>();

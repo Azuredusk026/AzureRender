@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <mutex>
 #include <set>
 #include <string_view>
@@ -399,17 +400,19 @@ std::optional<RayHit> PhysicsWorld::raycast(const std::array<float, 3>& origin, 
     if (!impl_->system.GetNarrowPhaseQuery().CastRay(JPH::RRayCast(JPH::RVec3(vec(origin)), vec(displacement)), result)) return {};
     return RayHit{static_cast<ecs::Entity>(impl_->system.GetBodyInterface().GetUserData(result.mBodyID)), result.mFraction};
 }
-std::optional<float> PhysicsWorld::staticFloorHeight(
-    const std::array<float,3>& point, float ceilingY, float minimumNormalY) const {
-    if (ceilingY <= point[1]) return {};
+std::optional<StaticSurfaceHit> PhysicsWorld::staticSurfaceCrossing(
+    const std::array<float,3>& origin, const std::array<float,3>& displacement,
+    float minimumNormalY, float maximumNormalY, SweepTriangleFaces triangleFaces) const {
     const struct StaticObjects final : JPH::BodyFilter {
         bool ShouldCollideLocked(const JPH::Body& body) const override {
             return !body.IsSensor() && body.GetMotionType()==JPH::EMotionType::Static;
         }
     } filter;
-    const JPH::RRayCast ray(JPH::RVec3(point[0],ceilingY,point[2]),JPH::Vec3(0,point[1]-ceilingY,0));
+    const JPH::RRayCast ray(JPH::RVec3(vec(origin)),vec(displacement));
     JPH::RayCastSettings settings;
     settings.mTreatConvexAsSolid = false;
+    if (triangleFaces == SweepTriangleFaces::Both)
+        settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
     JPH::AllHitCollisionCollector<JPH::CastRayCollector> hits;
     impl_->system.GetNarrowPhaseQuery().CastRay(ray,settings,hits,{},{},filter);
     hits.Sort();
@@ -417,9 +420,21 @@ std::optional<float> PhysicsWorld::staticFloorHeight(
         const JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(),hit.mBodyID);
         if (!lock.Succeeded()) continue;
         const auto position = ray.GetPointOnRay(hit.mFraction);
-        if (lock.GetBody().GetWorldSpaceSurfaceNormal(hit.mSubShapeID2,position).GetY() >= minimumNormalY)
-            return static_cast<float>(position.GetY());
+        const auto& body = lock.GetBody();
+        const auto normal = body.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2,position);
+        if (normal.GetY() >= minimumNormalY && normal.GetY() <= maximumNormalY)
+            return StaticSurfaceHit{static_cast<ecs::Entity>(body.GetUserData()),
+                {static_cast<float>(position.GetX()),static_cast<float>(position.GetY()),static_cast<float>(position.GetZ())},
+                array(normal)};
     }
+    return {};
+}
+std::optional<float> PhysicsWorld::staticFloorHeight(
+    const std::array<float,3>& point, float ceilingY, float minimumNormalY) const {
+    if (ceilingY <= point[1]) return {};
+    if (const auto hit = staticSurfaceCrossing({point[0],ceilingY,point[2]}, {0,point[1]-ceilingY,0},
+            minimumNormalY,std::numeric_limits<float>::infinity()))
+        return hit->position[1];
     return {};
 }
 std::array<float,3> PhysicsWorld::velocity(ecs::Entity entity) const {

@@ -542,6 +542,24 @@ int main(int argc, char** argv) {
               "An arc above the riser retains the full swing lift");
         check(swingStepSweepLift(nearRiser,&nearRiser,.012F,.012F,riser)==.012F,
               "The verified tread lift stays available on the same tread");
+        const auto flatOffset=plantedTangentOffset({1,0,0},{0,1,0},.004F,[](const Vector3& offset) {
+            const Vector3 heel{-.004F+offset[0],.1213F+offset[1],0};
+            const Vector3 toe{.004F+offset[0],.1173F+offset[1],0};
+            const float atRiser = heel[1]+(toe[1]-heel[1])*(-heel[0])/(toe[0]-heel[0]);
+            return atRiser>.12F && std::abs(offset[1])<1e-6F;
+        });
+        check(flatOffset && std::abs((*flatOffset)[0]-.0015F)<1e-6F,
+              "A planted edge uses the smallest clear offset along the tread");
+        const auto slopeNormal=normalize(Vector3{.4F,1,0});
+        const auto reverseOffset=plantedTangentOffset({1,0,0},slopeNormal,.003F,[&](const Vector3& offset) {
+            return offset[0]<-.001F && std::abs(dot(offset,slopeNormal))<1e-6F;
+        });
+        check(reverseOffset && (*reverseOffset)[0]<0 && (*reverseOffset)[1]>0,
+              "A sloped tread can accept a clear offset on the opposite side");
+        check(!plantedTangentOffset({1,0,0},{0,1,0},.001F,[](const Vector3& offset) {
+                  return offset[0]>=.0014F;
+              }) && !plantedTangentOffset({0,1,0},{0,1,0},.004F,[](const Vector3&) {return true;}),
+              "A planted shoe retains its pose when no bounded tangent is feasible");
         std::array<Vector3,5> approaching;
         approaching.fill({0,.14F,-.03F});
         check(swingStepLead(approaching,{0,0,.05F},swing,upperEdge)>.009F &&

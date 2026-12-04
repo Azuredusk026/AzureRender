@@ -1,0 +1,743 @@
+{
+  "window": 266,
+  "base": "c7180220785f75404410df7fa69eafa953eafb75",
+  "result": "锁脚切向生产回放通过。",
+  "run": "build/runs/20261204-123648-controls266-planted-tangent-l2-386f43",
+  "jobs": [
+    {
+      "id": 4384,
+      "task": "controls266-held-coverage",
+      "state": "succeeded",
+      "run_seconds": 8.718999999997322
+    },
+    {
+      "id": 4383,
+      "task": "controls266-107",
+      "state": "succeeded",
+      "run_seconds": 156.59399999999732
+    },
+    {
+      "id": 4382,
+      "task": "controls266-80",
+      "state": "succeeded",
+      "run_seconds": 139.5
+    },
+    {
+      "id": 4381,
+      "task": "controls266-build",
+      "state": "succeeded",
+      "run_seconds": 46.03100000000268
+    },
+    {
+      "id": 4380,
+      "task": "controls266-red",
+      "state": "succeeded",
+      "run_seconds": 15.078000000008615
+    }
+  ],
+  "seconds": 365.922,
+  "exclusiveBytes": 220177110,
+  "checks": {
+    "80 and 107 camera queries": true,
+    "80 actor route": true,
+    "930 baseline": true,
+    "1047–1049 swing baseline": true,
+    "80 riser edges": true,
+    "held interval whole structural projection": true,
+    "original planted riser edges": true,
+    "planted shoe full coverage and gap": true,
+    "planted runtime offset": true,
+    "107 slope": true,
+    "red AnimationPose": true,
+    "green AnimationPose": true,
+    "600 seconds and 512 MiB": true
+  },
+  "programs": {
+    "player": "bc50d5e3c7ae40e405bdf6ad1442b4587b1b29172b0b63ea06ed3f41029d86e4",
+    "presentation": "d1207d4d79c3c120694645041f347cb4fcc774e5a8cb741c581ce4470011421e",
+    "footPlant": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+    "footSole": "470597630c601f5176622b98be03f9b8490d27426785656515cb2c2417eb1f39",
+    "physicsSource": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+    "physicsHeader": "f7df8a6f0ba48b2607be8ee23e7bb91f8bf91c1cc661b872cfe04ece735a9a8b",
+    "priorPhysicsAndCamera": {
+      "GameRuntime178.obj": "1f6753798c41bba25bd62d597b1bae24aa40a3a1dea7411592bc04659834cbed",
+      "CameraFollowSystem178.obj": "59b379dbf32d3378126cae09e38f7cb45d2517da9c41f81de65b96b0304adedf"
+    },
+    "hot": {
+      "AzurePlayer.exe": "459b31367ef83415bdefdd988c51c57b3013b3fe52a87787b5fcb9503508ff8e",
+      "AzureRuntime.lib": "b06eee56cc8506f05f528ca7a89ebf2059b03a69b0d6a15e38db2c642235c756",
+      "AzureGameplay.lib": "ef1132f133299d6f38a064e882e6be6c6a8a723957e3ddbb51c24b2114627403",
+      "AzurePlayerHost.lib": "0c3aebe7aaea801ada86dfc30e05fa595faa6c47d8ef8397a1476b82831a5822",
+      "AzureRenderCore.lib": "b6866816a9670cb054d8cf89f38c5d6bc0b4d6056bfa5590240dd39de6434694",
+      "build.ninja": "550ff86df09caf3ce05d82459f70e8e9b8f5ddd8fa27ba8c95ed0d926cacf593"
+    }
+  },
+  "shaderProvenance": {
+    "originalSealedManifest": "build/maintenance/sealed/20261204-090952-controls237-segmented-swing-2d55f3-01e9d2e63fb29776.json",
+    "sourceArchive": "build/runs/20261204-090952-controls237-segmented-swing-2d55f3/resources/shaders",
+    "manifestSHA256": "42271f6dd92a89133fe1ad137791779df13128c9777ee707e76c8bb235e8ccff",
+    "sourceIncidentManifestSHA256": "426844d99cee9a16dd89c157a8902f35109a8c6b8c0ce4b83a201381c1c26600",
+    "activeCountAllExclusive": 999,
+    "verifiedInventorySHA256": "6110f56456aa04db3133a0b5859834ea5cb5de2d855aebfd0926e110e6584ad2",
+    "verifiedFileCount": 1015,
+    "matchingHistoricalReferences": 983,
+    "restoredToOwnCopy": [
+      {
+        "file": "mesh_bindless_clipmap_coverage.frag.spv",
+        "originalSHA256": "183b81efc3db196e0b0e47acddb67c6f2d8538655ba19e3ed1923ee62c00c375",
+        "observedHistoricalSHA256": "aad33574aead0b7628bf27c586e7f5344ebc3137d7482a0354e2be0c3a2d3cf4",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_clipmap_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_clipmap_early.frag.spv",
+        "originalSHA256": "232feb693a546dad92994fdfe033f84e0fa1b6a0eb2e6e966d48765af067ddd7",
+        "observedHistoricalSHA256": "0a4a626c86381c7277b1c55be1cb51d0d464e5bff9322c689746a7d02827d32d",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_clipmap_early.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_clipmap_field_coverage.frag.spv",
+        "originalSHA256": "d930c6fecafc916cf8bdd0a093bfdb1f4486da59ae74947e0c511102bd38e648",
+        "observedHistoricalSHA256": "b990d2c10d873f58ae54fea45472476865e84acf48297949a4571521eb4f63c5",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_clipmap_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_clipmap_field_early.frag.spv",
+        "originalSHA256": "2a54c6f379d270f74a351f2614cbac7beed18ce5a0ef85fd394f26b4b939f5de",
+        "observedHistoricalSHA256": "20aa698b97bca41044222cdc94c4d86ab5ddfc3cf683fce7e24940c2b751358a",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_clipmap_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_coverage.frag.spv",
+        "originalSHA256": "518cb437e6635fc3b2b39f9ca5581e7fa44f586783d310ca5a2e1043d7f425ad",
+        "observedHistoricalSHA256": "2ea7d5a58b47bd81439d4e258347467424463de6db97f7cddb8e4556ae2a1e3a",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_early.frag.spv",
+        "originalSHA256": "034562356e3d99a3e5df08f6af3f4e511c27d131229039fca5852c5b999d7cf5",
+        "observedHistoricalSHA256": "17cbee78a00dc7e4acd394b135a27466d8076f242291823b38c8c417754a257e",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_early.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_field_coverage.frag.spv",
+        "originalSHA256": "f1f91f06ffa764098c93b39b3ed7e3b97d82b20386aae6a117f069cb5ec87f73",
+        "observedHistoricalSHA256": "ac6ac5d3ef49969cb11d054fa951d7919497b3f673617429ce31dea3cba19054",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_bindless_field_early.frag.spv",
+        "originalSHA256": "fa580c6c69d77274066055995eff9c431c82ff769181a910eb1f2f3e59828c44",
+        "observedHistoricalSHA256": "74e573770d2712a3d2d5959171541c035f52671c995fc2e6410eba0ffa019131",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_bindless_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_clipmap_coverage.frag.spv",
+        "originalSHA256": "ea2137fffbaf4d4c7724334428fb79ac5c36eedc2a5a94f374a4798a907b519d",
+        "observedHistoricalSHA256": "b3fb84aff908231f0f871ef77b90d2a3653e44c55ccd204a6c64c2f91412fa58",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_clipmap_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_clipmap_early.frag.spv",
+        "originalSHA256": "eada164beee1f7cb8021411a095e87ebadcd9ab455616df1ccf2e2159a02f899",
+        "observedHistoricalSHA256": "2695a4e47798f3c367fb14cff5aca2353feea99b6162ff535b9770a53c6fe205",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_clipmap_early.frag.spv"
+      },
+      {
+        "file": "mesh_clipmap_field_coverage.frag.spv",
+        "originalSHA256": "be7526d7fb3d8b46f83aeeb13af98b58b5eb73dd5c96480325eabe1d9a0806f5",
+        "observedHistoricalSHA256": "55715dc7454fff4a344a47f9091554660db08180ccc83a30b521436d46a4844c",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_clipmap_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_clipmap_field_early.frag.spv",
+        "originalSHA256": "908636e801ab1e19a4466cc677d656f656afa23e2a27ca8982b152389f8e68c7",
+        "observedHistoricalSHA256": "96ccf5d134ee9e0d8b58c7c09bce114d9197ca3c246136ce2d9807bd78a62253",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_clipmap_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_coverage.frag.spv",
+        "originalSHA256": "61eabc3b74c6657d14b3f3171f0412b83386b44776089998c0d3bc13efed6838",
+        "observedHistoricalSHA256": "a4fc1570ac4751a799d042bb78453d481d79843822c61be3c310b2490c55ffd9",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_early.frag.spv",
+        "originalSHA256": "043748d93f79b4322d3724cc5b1c03de29311927a315b48d2ad2ad0547a14550",
+        "observedHistoricalSHA256": "5e9c59c000ea06e857796ea5065013f61d4706a792d7a11af01a183e141a8372",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_early.frag.spv"
+      },
+      {
+        "file": "mesh_field_coverage.frag.spv",
+        "originalSHA256": "8533824caa37d1a4d42e855570d00413eab595f630e0e51ca3060b4c3e09ca59",
+        "observedHistoricalSHA256": "ce561080b32b81df96dbdfb535d63e78f2aeeaeb0871f6adbf17017a032d86ba",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_field_early.frag.spv",
+        "originalSHA256": "fc8d43521da1744a2b2f01359914adec80136a08f0f801b18f6e2c08189cd715",
+        "observedHistoricalSHA256": "6a98f5a9cc17325d1a973a056b064d9c76c50d3eea6ad4c6840c8e4a45aa8d49",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_clipmap_coverage.frag.spv",
+        "originalSHA256": "ab4a9894511144ae30ec996789ce16578936ad0fa4805c09a672954989ad42bd",
+        "observedHistoricalSHA256": "92f3feedbc3b6a50e1815c8ee1b798caa31152402e7579bccaa88fdfe494ac35",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_clipmap_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_clipmap_early.frag.spv",
+        "originalSHA256": "ce1842f39797e41c236bc26f74caa820b07b40187475bfda96e79efdc562794a",
+        "observedHistoricalSHA256": "c27ce9f89eb61341f67311569d24604d8ead5b3bfd21f9bc79e43320bbd46680",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_clipmap_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_clipmap_field_coverage.frag.spv",
+        "originalSHA256": "e35a225546e45484089c3cc88cae966b398d0b3de86e72be566efe45700f3948",
+        "observedHistoricalSHA256": "e2e0d6656e008d71aa85a634ff2fb74156c184e6858c1db20e3d26440b07cf2a",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_clipmap_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_clipmap_field_early.frag.spv",
+        "originalSHA256": "1b1ddcb724dc439aeecc51de37ba24754e82140a0ad03df8d3dad390b13b6de7",
+        "observedHistoricalSHA256": "91e10f7fc9b8e9b54102f18bb0776236c7e007c334dbaaf9a767e3f659feda88",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_clipmap_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_coverage.frag.spv",
+        "originalSHA256": "531bd1c8adb2b7d4e288bf594c670be418783711eb16ad7027f3d7e2a36aec1e",
+        "observedHistoricalSHA256": "54bd399f4712f32f699d3afea877e6a68e1d141e2dbeaf6f0f7fed6885c42956",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_early.frag.spv",
+        "originalSHA256": "4fe40cc4f5f210ff3cfc9dbe483cb0ee74aceac2d7b4334fc07e362294031ddd",
+        "observedHistoricalSHA256": "fa227a1a06cd2cf137a49d846784c201010fb12816d401d7e977488ded32eeee",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_field_coverage.frag.spv",
+        "originalSHA256": "65e20d423e417427ba268c5afb8d511548b6c1967bb68fffa64ab3c0b25dbf75",
+        "observedHistoricalSHA256": "5b49b7788f5d8720e9c675e28f3ed7f025b428360d563eed9b0181d2d49abc1e",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_bindless_field_early.frag.spv",
+        "originalSHA256": "f015f7914205133dd92c36f366c30f18fea7888870926fe41af24df1826e337f",
+        "observedHistoricalSHA256": "66d78bb4cb1d96d084032ed4390e1113c85a4f28049a1126a213b2dba94a8cf8",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_bindless_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_clipmap_coverage.frag.spv",
+        "originalSHA256": "dec2bab54a041c78de93e0494a7e70ff7c4ca600dd16f6c55450b3e5ac5a9a7a",
+        "observedHistoricalSHA256": "25712a11baa178d294367603309992f780dd2c5c9bfc800788c407d6a583ee85",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_clipmap_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_clipmap_early.frag.spv",
+        "originalSHA256": "a2b0005754efebaafcf808ebf57ca4af7f9acf27ce3e0f83f8be4b2a5e5f4093",
+        "observedHistoricalSHA256": "6a0183d48980e9b141f2cc8fb104cb42f75763ff0ead905541b35eca509a4357",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_clipmap_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_clipmap_field_coverage.frag.spv",
+        "originalSHA256": "a2d30f8b6c6c9ca3fa77d876386691f081406cc32fc9ac9539a8d5775dcab98f",
+        "observedHistoricalSHA256": "8b79e7122f284cd8870553a7a8d6d4a9483cc3b5f0e5ffbb9fdd73c01c88b2f0",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_clipmap_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_clipmap_field_early.frag.spv",
+        "originalSHA256": "e19aa91887623d4c47082568c065c65d4d64d774b8b1372516da00c8306494a9",
+        "observedHistoricalSHA256": "da20ea2396aa1c31751a5be6b77d4e6ee7ac70442c5ed831d2fd567cd176e0a9",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_clipmap_field_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_coverage.frag.spv",
+        "originalSHA256": "515a8f20d6accbad4743a0f67d7ff07286d5ab440a4c0a44d4cc2e88636e762b",
+        "observedHistoricalSHA256": "d060bf90488b1b437b7415d5311e2fa5dcabae32c32228a818f0324977cf4fb2",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_early.frag.spv",
+        "originalSHA256": "b945c441df52764253a20f17638165e95bfc8ba7fa5d00c9ea10897fe97ca7e9",
+        "observedHistoricalSHA256": "d0a6758e8b951269b006b05f94bff5adc8d5f0231252fdc318b9b4274f5582bf",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_early.frag.spv"
+      },
+      {
+        "file": "mesh_object_field_coverage.frag.spv",
+        "originalSHA256": "28d696032a501a8dbdf88e29fa477ac4b2b0e49d7d01a5ad8516a12e6f0ebb60",
+        "observedHistoricalSHA256": "7377f164dffa1f322a36701a63c86a4189a578863ee01d063a3c0297da57857f",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_field_coverage.frag.spv"
+      },
+      {
+        "file": "mesh_object_field_early.frag.spv",
+        "originalSHA256": "38314ec822f1cfb2dbc3ad134485250e0f5fffe2c659d01020583fd970746b1d",
+        "observedHistoricalSHA256": "d7de38e0a144f8a2a14cfe5e2727ca525a3b2ac25eac8f1817816b0ec455a261",
+        "recoverySource": "build/runs/20261202-004401-consolidation-delivery-77b778/engine/share/AzureRender/shaders/mesh_object_field_early.frag.spv"
+      }
+    ]
+  },
+  "reproduction": [
+    "prepare266.py",
+    "run266.py build",
+    "run266.py 80",
+    "run266.py 107",
+    "held266.py",
+    "shader266.py audit"
+  ],
+  "80": {
+    "input": {
+      "frames": 1640,
+      "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+      "sourceLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+      "stagedLevel": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+      "actionsCount": 87,
+      "assetCacheCount": 824,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "originalProfileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "profileSHA256": "635b490e8ce684e1f4c12eee3b17584c242eefaaaf82421f0ff46f8ddcff7a48",
+      "swingClearance": {
+        "maximumLift": 0.12,
+        "probeRadius": 0.1,
+        "maximumGrade": 0.05,
+        "stepAware": true
+      },
+      "maximumTangentOffset": 0.012
+    },
+    "player": {
+      "seconds": 109.797,
+      "cameraPoses": 1509,
+      "frames": 1640,
+      "runtime": "22b571c53ec517731be1326bc3e23d6259bed1186342b45caa308352ff3c1b7e"
+    },
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 0.8218436385970501,
+      "shortestFrame": 1081,
+      "recovered": 1111,
+      "last": 3.974959285614547
+    },
+    "originalRiserEdges": {
+      "930": [
+        0,
+        0
+      ],
+      "1047": [
+        0,
+        0
+      ],
+      "1048": [
+        0,
+        0
+      ],
+      "1049": [
+        0,
+        0
+      ],
+      "1050": [
+        0,
+        6
+      ],
+      "1051": [
+        0,
+        6
+      ]
+    },
+    "currentRiserEdges": {
+      "930": [
+        0,
+        0
+      ],
+      "1047": [
+        0,
+        0
+      ],
+      "1048": [
+        0,
+        0
+      ],
+      "1049": [
+        0,
+        0
+      ],
+      "1050": [
+        0,
+        0
+      ],
+      "1051": [
+        0,
+        0
+      ]
+    },
+    "nativeSHA256": "596aa79d98406ba5ce55712f21a443e78fd36e6f4884b3d0c1cb9ef3a6540e4d",
+    "heldInterval": {
+      "prior": {
+        "1050": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0004998006750773221,
+          "treadGroups": {
+            "0.301": 2973,
+            "0.451": 615
+          },
+          "nativeHeightBandCoverage": 3588,
+          "nativeHeightBand": [
+            0.281195011138916,
+            0.601195011138916
+          ],
+          "visibleAndCollisionRiserEdges": 6
+        },
+        "1051": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.000500101689526411,
+          "treadGroups": {
+            "0.301": 2973,
+            "0.451": 615
+          },
+          "nativeHeightBandCoverage": 3588,
+          "nativeHeightBand": [
+            0.28901585578918454,
+            0.6090158557891846
+          ],
+          "visibleAndCollisionRiserEdges": 6
+        },
+        "1052": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0004999035032606791,
+          "treadGroups": {
+            "0.301": 2973,
+            "0.451": 615
+          },
+          "nativeHeightBandCoverage": 615,
+          "nativeHeightBand": [
+            0.31700333595275876,
+            0.6370033359527588
+          ],
+          "visibleAndCollisionRiserEdges": 6
+        },
+        "1053": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0004998883978027946,
+          "treadGroups": {
+            "0.301": 2973,
+            "0.451": 615
+          },
+          "nativeHeightBandCoverage": 615,
+          "nativeHeightBand": [
+            0.3505946063995361,
+            0.6705946063995362
+          ],
+          "visibleAndCollisionRiserEdges": 6
+        }
+      },
+      "candidate": {
+        "1050": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0005000033743037258,
+          "treadGroups": {
+            "0.301": 2976,
+            "0.451": 612
+          },
+          "nativeHeightBandCoverage": 3588,
+          "nativeHeightBand": [
+            0.281195011138916,
+            0.601195011138916
+          ],
+          "visibleAndCollisionRiserEdges": 0
+        },
+        "1051": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0005000105451051229,
+          "treadGroups": {
+            "0.301": 2976,
+            "0.451": 612
+          },
+          "nativeHeightBandCoverage": 3588,
+          "nativeHeightBand": [
+            0.28901585578918454,
+            0.6090158557891846
+          ],
+          "visibleAndCollisionRiserEdges": 0
+        },
+        "1052": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0005001031525495581,
+          "treadGroups": {
+            "0.301": 2976,
+            "0.451": 612
+          },
+          "nativeHeightBandCoverage": 612,
+          "nativeHeightBand": [
+            0.31700333595275876,
+            0.6370033359527588
+          ],
+          "visibleAndCollisionRiserEdges": 0
+        },
+        "1053": {
+          "wholeStructuralProjectionCoverage": 3588,
+          "minimumNetM": 0.0004999235912689359,
+          "treadGroups": {
+            "0.301": 2976,
+            "0.451": 612
+          },
+          "nativeHeightBandCoverage": 612,
+          "nativeHeightBand": [
+            0.3505946063995361,
+            0.6705946063995362
+          ],
+          "visibleAndCollisionRiserEdges": 0
+        }
+      },
+      "scope": "统计所有受检结构踏面投影，并保留原生探针高度带计数。"
+    },
+    "samples": {
+      "930": [
+        {
+          "coverage": [
+            3009,
+            3594
+          ],
+          "minimumNetM": 0.09093090891838074,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            591,
+            3588
+          ],
+          "minimumNetM": 0.16645368933677673,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        }
+      ],
+      "1047": [
+        {
+          "coverage": [
+            0,
+            3594
+          ],
+          "minimumNetM": null,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            1914,
+            3588
+          ],
+          "minimumNetM": 0.0004999339580535889,
+          "locked": false,
+          "swingLiftM": 0.0055505698546767235,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        }
+      ],
+      "1048": [
+        {
+          "coverage": [
+            1299,
+            3594
+          ],
+          "minimumNetM": 0.21812766790390015,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            3588,
+            3588
+          ],
+          "minimumNetM": 0.0005001425743103027,
+          "locked": false,
+          "swingLiftM": 0.008202082477509975,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        }
+      ],
+      "1049": [
+        {
+          "coverage": [
+            3594,
+            3594
+          ],
+          "minimumNetM": 0.2094414234161377,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            3588,
+            3588
+          ],
+          "minimumNetM": -0.13339108228683472,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": true
+        }
+      ],
+      "1050": [
+        {
+          "coverage": [
+            3594,
+            3594
+          ],
+          "minimumNetM": 0.20198312401771545,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            3588,
+            3588
+          ],
+          "minimumNetM": 0.000500023365020752,
+          "locked": true,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": [
+            -0.0011645214399322867,
+            0.0,
+            -0.0009454574901610613
+          ],
+          "stepBlocked": false
+        }
+      ],
+      "1051": [
+        {
+          "coverage": [
+            3594,
+            3594
+          ],
+          "minimumNetM": 0.0472491979598999,
+          "locked": false,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": null,
+          "stepBlocked": false
+        },
+        {
+          "coverage": [
+            3588,
+            3588
+          ],
+          "minimumNetM": 0.000500112771987915,
+          "locked": true,
+          "swingLiftM": 0.0,
+          "tangentOffsetM": [
+            -0.0011645214399322867,
+            0.0,
+            -0.0009454574901610613
+          ],
+          "stepBlocked": false
+        }
+      ]
+    }
+  },
+  "107": {
+    "input": {
+      "frames": 3170,
+      "actions": "1d5866af06aa195ac13f4717cf6831939e4c2776dcc299d6451aa763aab63879",
+      "sourceLevel": "c6f5e9d7003cd6eae59b83eeebd9230887dcb3bb8fe3fd026ee6922d04010225",
+      "stagedLevel": "c6f5e9d7003cd6eae59b83eeebd9230887dcb3bb8fe3fd026ee6922d04010225",
+      "actionsCount": 215,
+      "assetCacheCount": 867,
+      "pipelineSeed": "1f4f48c291aae208e67c05bb044d8ea6dd2e333919616d6c8795a358f628e5aa",
+      "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "originalProfileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "profileSHA256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "swingClearance": null,
+      "maximumTangentOffset": null
+    },
+    "player": {
+      "seconds": 139.578,
+      "cameraPoses": 2889,
+      "frames": 3170,
+      "runtime": "62e03f24d90f31ebd5117900c97eef468191ad593788d19616ffee714bf1bebd"
+    },
+    "camera": {
+      "pathHits": [],
+      "sightHits": [],
+      "capsuleHits": [],
+      "radius": 0.14000000059604645,
+      "shortest": 0.6424134318240446,
+      "shortestFrame": 2879,
+      "recovered": 2955,
+      "last": 3.9749593164296884
+    },
+    "2581": {
+      "originalCovered": 3582,
+      "supplementalCovered": 12,
+      "totalCovered": 3594,
+      "vertices": 3594,
+      "minimumGapM": 0.0009619593620300293,
+      "candidateFrameIdentityEquals209": true,
+      "negativeQueries": [
+        {
+          "hit": {
+            "heightM": 1.0265859365463257,
+            "node": "exchange-node-17925932836137207-137",
+            "normalY": 0.9601041078567505
+          },
+          "label": "supported-side-of-seam",
+          "mappedY": 1.0265844165,
+          "point": [
+            -13.766376495361328,
+            1.0265843868255615,
+            10.240395545959473
+          ]
+        },
+        {
+          "hit": {
+            "heightM": 1.03350031375885,
+            "node": "structural-collision",
+            "normalY": 0.9999998807907104
+          },
+          "label": "outside-slope-boundary",
+          "mappedY": 1.033216,
+          "point": [
+            -13.726901054382324,
+            1.0332159996032715,
+            10.246851921081543
+          ]
+        },
+        {
+          "hit": null,
+          "label": "suspended-right-sole",
+          "mappedY": 0.919960737,
+          "point": [
+            -14.542874336242676,
+            0.9199607372283936,
+            10.067394256591797
+          ]
+        },
+        {
+          "hit": null,
+          "label": "incorrect-step-plane",
+          "mappedY": 0.6765202279186,
+          "point": [
+            -14.418740272521973,
+            0.8017380833625793,
+            10.104532241821289
+          ]
+        }
+      ],
+      "collisionNode": "exchange-node-17925932836137207-137",
+      "probeSHA256": "c78cb962cba9a8ef79bb1de775ca42ae55f66a92309073aba35237288646c79e",
+      "nativeReportSHA256": "9dd53e2466ce86b98776966990abbaf2c8df7cffd02fbd6e056755d5fdf45aa1"
+    }
+  }
+}

@@ -48,6 +48,29 @@ struct FootSolePoint {
     internal::Vector3 position{0, std::numeric_limits<float>::infinity(), 0};
 };
 
+struct BoundShoeEdges {
+    std::vector<std::size_t> vertices;
+    std::vector<std::array<std::size_t,2>> edges;
+};
+
+inline BoundShoeEdges bindShoeEdges(const LoadedAsset& asset, std::vector<std::size_t> shoe) {
+    BoundShoeEdges result{std::move(shoe),{}};
+    constexpr auto absent = std::numeric_limits<std::size_t>::max();
+    std::vector<std::size_t> shoeIndex(asset.vertices.size(),absent);
+    for (std::size_t i=0; i<result.vertices.size(); ++i)
+        shoeIndex[result.vertices[i]]=i;
+    for (std::size_t i=0; i+2<asset.indices.size(); i+=3) {
+        const auto a=shoeIndex[asset.indices[i]], b=shoeIndex[asset.indices[i+1]], c=shoeIndex[asset.indices[i+2]];
+        if (a==absent || b==absent || c==absent) continue;
+        if (a!=b) result.edges.push_back({std::min(a,b),std::max(a,b)});
+        if (b!=c) result.edges.push_back({std::min(b,c),std::max(b,c)});
+        if (c!=a) result.edges.push_back({std::min(c,a),std::max(c,a)});
+    }
+    std::sort(result.edges.begin(),result.edges.end());
+    result.edges.erase(std::unique(result.edges.begin(),result.edges.end()),result.edges.end());
+    return result;
+}
+
 inline FootSolePoint lowestFootSole(const LoadedAsset& asset, const AssetPose& pose,
     const internal::Matrix4& model, const std::array<float,2>& morph, const std::vector<std::size_t>& vertices) {
     FootSolePoint result;
@@ -218,6 +241,26 @@ struct SwingLandingCorrection {
     float forward;
     float lift;
 };
+
+template<class Accept>
+std::optional<internal::Vector3> plantedTangentOffset(const internal::Vector3& riserNormal,
+    const internal::Vector3& supportNormal, float limit, Accept accept) {
+    using namespace internal;
+    const auto tangent = subtract(riserNormal,scaleVector(supportNormal,dot(riserNormal,supportNormal)));
+    const float length = vectorLength(tangent);
+    if (limit <= 0 || length < 1e-5F) return {};
+    constexpr float increment = .0005F;
+    const auto axis = scaleVector(tangent,1.F/length);
+    const auto count = static_cast<int>(std::ceil(limit/increment));
+    for (int step=1; step<=count; ++step) {
+        const float distance = std::min(step*increment,limit);
+        for (const float sign : {1.F,-1.F}) {
+            const auto offset = scaleVector(axis,distance*sign);
+            if (accept(offset)) return offset;
+        }
+    }
+    return std::nullopt;
+}
 
 template<std::size_t N, class Sweep>
 float swingStepSweepLift(const std::array<internal::Vector3,N>& patch,

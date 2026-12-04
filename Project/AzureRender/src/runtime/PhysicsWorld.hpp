@@ -8,6 +8,7 @@
 namespace azurerender {
 struct PhysicsEvent { ecs::Entity trigger, other; bool entered; };
 struct RayHit { ecs::Entity entity; float fraction; };
+struct StaticSurfaceHit { ecs::Entity entity; std::array<float,3> position, normal; };
 enum class SweepTriangleFaces { Front, Both };
 struct CharacterMotion { float x = 0, z = 0; bool jump = false; bool velocity = false; };
 class PhysicsWorld {
@@ -22,6 +23,9 @@ public:
     std::optional<RayHit> raycast(const std::array<float, 3>& origin, const std::array<float, 3>& displacement) const;
     std::optional<RayHit> sphereSweep(const std::array<float,3>& origin, const std::array<float,3>& displacement,
         float radius, ecs::Entity ignore = ecs::kInvalidEntity, SweepTriangleFaces triangleFaces = SweepTriangleFaces::Front) const;
+    std::optional<StaticSurfaceHit> staticSurfaceCrossing(const std::array<float,3>& origin,
+        const std::array<float,3>& displacement, float minimumNormalY, float maximumNormalY,
+        SweepTriangleFaces triangleFaces = SweepTriangleFaces::Front) const;
     std::optional<float> staticFloorHeight(const std::array<float,3>& point, float ceilingY, float minimumNormalY) const;
     std::array<float,3> velocity(ecs::Entity entity) const;
     // World-space displacement / dt from the last completed physics step.
