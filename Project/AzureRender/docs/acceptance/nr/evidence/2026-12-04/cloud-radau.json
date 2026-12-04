@@ -1,0 +1,420 @@
+{
+  "base": "11c0fe6779963682bc12e394509b85ff01b35a03",
+  "batches": [
+    4600,
+    4601,
+    4602
+  ],
+  "referenceBatches": [
+    4527,
+    4528
+  ],
+  "productionRegression": {
+    "AzureRenderPipelineTests": {
+      "exe": "dd273d475096eb26b3dd8903b4606458bbd61200e3b8047aac98ca19e38f53ef",
+      "log": "5c128690b4399214b2515ac32cc8316d0168632da1ed55ab16bab4c4fee89e3f",
+      "shader": "b24a2f101da88b3f1661eed7b23018aaf79a2a77316d7d353030f3dfadbbe0b1"
+    },
+    "AzureCloudTransportGpuTests": {
+      "exe": "6cbd6e76ae0d444dc01030d3b03f6d77d4185293c5f717121fe00f59efbe6704",
+      "log": "38a180f5a32be0364df4fc06fa489f0ec129363579176ee12b3a10f10691c8d6",
+      "shader": "b24a2f101da88b3f1661eed7b23018aaf79a2a77316d7d353030f3dfadbbe0b1"
+    },
+    "AzureFftOceanGpuTests": {
+      "exe": "51f8d9e8cc5e5d5304a7aca68cb5af23ca4ab77a3c59d0d43d31d8f95e7819d3",
+      "log": "7e89f22b2da050067c9656903c145a427b3376a0cbee40c8719bb1aadd68fb81",
+      "shader": "b24a2f101da88b3f1661eed7b23018aaf79a2a77316d7d353030f3dfadbbe0b1"
+    }
+  },
+  "firstCloudSunTransmittance": {
+    "pure": {
+      "all": {
+        "samples": 5323,
+        "mean": [
+          0.562424558274501,
+          0.5955349613320595
+        ],
+        "mae": 0.07601402456104912,
+        "absoluteP95": 0.2497255983369464,
+        "max": 0.6332041158704796
+      },
+      "near": {
+        "samples": 2492,
+        "mean": [
+          0.535098549885931,
+          0.5602905298427907
+        ],
+        "mae": 0.06631655794267975,
+        "absoluteP95": 0.2456552630937079,
+        "max": 0.6332041158704796
+      },
+      "mixed": {
+        "samples": 2324,
+        "mean": [
+          0.5992718582090869,
+          0.6381490852655635
+        ],
+        "mae": 0.08645708123962793,
+        "absoluteP95": 0.25030897999467994,
+        "max": 0.5486532262591998
+      },
+      "far": {
+        "samples": 507,
+        "mean": [
+          0.5278353824487394,
+          0.5734321985111426
+        ],
+        "mae": 0.07580973085682674,
+        "absoluteP95": 0.252150491335438,
+        "max": 0.3519300902760981
+      }
+    },
+    "mesh": {
+      "all": {
+        "samples": 5312,
+        "mean": [
+          0.5627484987712206,
+          0.5958032843765462
+        ],
+        "mae": 0.07597548555596723,
+        "absoluteP95": 0.24918963999950064,
+        "max": 0.6332041158704796
+      },
+      "near": {
+        "samples": 2492,
+        "mean": [
+          0.535098549885931,
+          0.5602905298427906
+        ],
+        "mae": 0.06631655794267975,
+        "absoluteP95": 0.2456552630937079,
+        "max": 0.6332041158704796
+      },
+      "mixed": {
+        "samples": 2324,
+        "mean": [
+          0.5992718582090868,
+          0.6381490852655635
+        ],
+        "mae": 0.08645708123962795,
+        "absoluteP95": 0.25030897999467994,
+        "max": 0.5486532262591998
+      },
+      "far": {
+        "samples": 496,
+        "mean": [
+          0.5305375820142454,
+          0.5758156695217923
+        ],
+        "mae": 0.07539245983718679,
+        "absoluteP95": 0.24851845273051595,
+        "max": 0.3519300902760981
+      }
+    }
+  },
+  "viewport": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "profiles": [
+    "OceanClouds",
+    "OceanCloudsMesh"
+  ],
+  "regions": [
+    "full",
+    "sky",
+    "water",
+    "buoy",
+    "glint"
+  ],
+  "binary": {
+    "AzurePlayer.exe": "77b95ced5c8e50344d473d3404e02aacfba6bf55eb48a168715453ea95779606",
+    "base.comp.spv": "b24a2f101da88b3f1661eed7b23018aaf79a2a77316d7d353030f3dfadbbe0b1",
+    "count.comp.spv": "147c1b1ba75e11e413efc69af12a5ea008e3cea3cc8050f48ce88538c7e1182c",
+    "ocean.frag.spv": "2a3c29920bee8d27fc4b10bcb19935382aa6a62ada2339fff5d21e75825a2993",
+    "sky.comp.spv": "de11923cbf50c5e5106436af33e0d19869a182713b1a2c3a0c85e04f1c583b0f",
+    "stable.frag.spv": "33a9ba9e553fea3829b6f44e25d29b841e11986a11b4f36da486bb4c48dccb24",
+    "t.comp.spv": "865ef5ffcb40937137c12ad896e5c6a43d468f22906e6bea093bfb5f4365c881"
+  },
+  "quadrature": {
+    "sourceMoments": [
+      1575.0,
+      1240312.5,
+      1253566406.25,
+      1378192236328.125,
+      1569794024047851.5
+    ],
+    "distance": [
+      0,
+      426.07821886431606,
+      1164.086666812521
+    ],
+    "weight": [
+      125.91409382991696,
+      605.0731311816543,
+      844.0127749884288
+    ],
+    "detailMass": 534.9451303155006,
+    "detailFraction": 0.676002643989136
+  },
+  "comparison": [
+    {
+      "name": "pure-fixed-candidate",
+      "peak": [
+        110.41200256347656,
+        110.62460327148438
+      ],
+      "strong": [
+        59.21381717147648,
+        59.21015528326152
+      ],
+      "psnrMin": [
+        48.373,
+        45.283,
+        52.521,
+        47.272,
+        43.825
+      ],
+      "cloudEdge": [
+        0.11999075305826075,
+        0.11863465690986115
+      ],
+      "strongPSNR": 45.63445281982422,
+      "strongP99": 0.9278106689453125
+    },
+    {
+      "name": "pure-motion-candidate",
+      "peak": [
+        14.263595581054688,
+        15.191398620605469
+      ],
+      "strong": [
+        103.95712594299455,
+        103.91839206163289
+      ],
+      "psnrMin": [
+        47.205,
+        45.969,
+        48.877,
+        44.195,
+        45.166
+      ],
+      "cloudEdge": [
+        0.13396326798234592,
+        0.13403242450604064
+      ],
+      "strongPSNR": 45.8466682434082,
+      "strongP99": 0.9278106689453125
+    },
+    {
+      "name": "mesh-fixed-candidate",
+      "peak": [
+        110.41200256347656,
+        110.62460327148438
+      ],
+      "strong": [
+        59.135529774254636,
+        59.13145743631341
+      ],
+      "psnrMin": [
+        48.462,
+        45.283,
+        52.586,
+        47.71,
+        43.825
+      ],
+      "cloudEdge": [
+        0.11999075305826075,
+        0.11863465690986115
+      ],
+      "strongPSNR": 45.63445281982422,
+      "strongP99": 0.9278106689453125
+    },
+    {
+      "name": "mesh-motion-candidate",
+      "peak": [
+        14.263595581054688,
+        15.191398620605469
+      ],
+      "strong": [
+        103.15868004641635,
+        103.12020612121589
+      ],
+      "psnrMin": [
+        47.314,
+        45.969,
+        48.844,
+        44.687,
+        45.166
+      ],
+      "cloudEdge": [
+        0.13396326798234592,
+        0.13403242450604064
+      ],
+      "strongPSNR": 45.8466682434082,
+      "strongP99": 0.9278106689453125
+    }
+  ],
+  "counterBasis": "候选实测计数与批次 4527 的太阳远段积分结果、批次 4265 的全追踪掩码对照。双景固定前三帧和横移七帧统计读取及误收，透射率按固定和横移各七帧复核。",
+  "workload": [
+    {
+      "name": "pure-fixed",
+      "base": 80252865,
+      "actual": 60826461,
+      "reduction": 0.24206492814929415,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "pure-motion",
+      "base": 186441670,
+      "actual": 142706409,
+      "reduction": 0.23457878810032118,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "mesh-fixed",
+      "base": 80252865,
+      "actual": 60826461,
+      "reduction": 0.24206492814929415,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    },
+    {
+      "name": "mesh-motion",
+      "base": 186198988,
+      "actual": 142520533,
+      "reduction": 0.23457944357893068,
+      "thin": 0,
+      "depth": 0,
+      "maskIdentical": true,
+      "thinMaskIdentical": true,
+      "depthIdentical": true
+    }
+  ],
+  "transmittance": {
+    "pure-fixed": {
+      "groups": 57120,
+      "digest": "0f307777bcfe356895805af083ec05941d279dd21cb01c0d9ae4a74d89c0ea6e",
+      "match": true
+    },
+    "pure-motion": {
+      "groups": 57120,
+      "digest": "c042b35ef8e32fb8600a1931e26220fe8974dedadb6ec852d41a560082876a7e",
+      "match": true
+    },
+    "mesh-fixed": {
+      "groups": 57120,
+      "digest": "0f307777bcfe356895805af083ec05941d279dd21cb01c0d9ae4a74d89c0ea6e",
+      "match": true
+    },
+    "mesh-motion": {
+      "groups": 57120,
+      "digest": "28b65b218c3f03f3fdb74fb284600fec76095f66eba712c0049f93104d0d948d",
+      "match": true
+    }
+  },
+  "timingOrder": [
+    "A",
+    "B",
+    "A2"
+  ],
+  "framesPerTimingRun": 90,
+  "cloudTimingFrames": 60,
+  "timing": {
+    "pure": {
+      "A": {
+        "p50": 6.982416,
+        "p95": 8.042746,
+        "cloudP50": 4.299616,
+        "cloudP95": 5.2770848,
+        "stageP95": {
+          "clouds.quarter-trace": 2.8118575999999993,
+          "clouds.ray-march": 3.4738336,
+          "ocean.projected-grid": 1.7584639999999998
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "B": {
+        "p50": 5.94128,
+        "p95": 7.021533,
+        "cloudP50": 3.0730399999999998,
+        "cloudP95": 4.1125392,
+        "stageP95": {
+          "clouds.quarter-trace": 1.8905039999999997,
+          "clouds.ray-march": 2.493900799999999,
+          "ocean.projected-grid": 1.3132287999999999
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "A2": {
+        "p50": 6.600576,
+        "p95": 8.060358,
+        "cloudP50": 3.694016,
+        "cloudP95": 4.8568576,
+        "stageP95": {
+          "clouds.quarter-trace": 2.5313295999999994,
+          "clouds.ray-march": 3.2984319999999996,
+          "ocean.projected-grid": 1.6404991999999998
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      }
+    },
+    "mesh": {
+      "A": {
+        "p50": 6.904976,
+        "p95": 7.866627,
+        "cloudP50": 3.5595039999999996,
+        "cloudP95": 4.7078576,
+        "stageP95": {
+          "clouds.quarter-trace": 2.1035871999999984,
+          "clouds.ray-march": 3.0789375999999993,
+          "ocean.projected-grid": 1.5817215999999998
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "B": {
+        "p50": 6.433088,
+        "p95": 7.631587,
+        "cloudP50": 3.0928959999999996,
+        "cloudP95": 4.4268176,
+        "stageP95": {
+          "clouds.quarter-trace": 2.3518559999999997,
+          "clouds.ray-march": 2.9515503999999995,
+          "ocean.projected-grid": 1.5605247999999996
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      },
+      "A2": {
+        "p50": 7.022688,
+        "p95": 8.176741,
+        "cloudP50": 3.6310399999999996,
+        "cloudP95": 4.603164799999999,
+        "stageP95": {
+          "clouds.quarter-trace": 2.0199775999999994,
+          "clouds.ray-march": 3.0554319999999997,
+          "ocean.projected-grid": 1.4799359999999997
+        },
+        "track": "fa65c627986bfdb3b82703624daf1b71fe2b7228baae093985af8480885c51fa"
+      }
+    }
+  },
+  "unloads": 24,
+  "regression": [
+    "AzureRenderPipelineTests",
+    "AzureCloudTransportGpuTests",
+    "AzureFftOceanGpuTests"
+  ]
+}
