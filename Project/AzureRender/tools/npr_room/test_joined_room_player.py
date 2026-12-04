@@ -52,7 +52,8 @@ def start_scene_order(project, logs):
     return [SCENES[0], *commits[:4]]
 
 
-def record_layout(player, project, resources, profile, story, phase, extent, index, earlier, report):
+def record_layout(player, project, resources, profile, story, phase, extent, index, earlier, report,
+                  *, story_probe=None, pacing=None, countup_frames=36, activity_label=None):
     checks = report["checks"]
     before = snapshot(profile)
     assert before == earlier, "A native cold-start profile changed before opening"
@@ -80,8 +81,9 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
         checks[name] = {"status": "passed", "result": value}
         return value
 
+    fixed_default = ("--fixed-frame-step", "--capture-fps", "4")
     options = ("--width", str(extent[0]), "--height", str(extent[1]),
-               "--fixed-frame-step", "--capture-fps", "4", "--set", "runtime.maxFrameRate=60")
+               "--set", "runtime.maxFrameRate=60", *(fixed_default if pacing is None else pacing))
     with physical_client_pixels(), playing(player, project, resources, profile, phase, on_ready=ready,
                  player_args=options) as (click, press, enter_text, capture):
         call = session["call"]
@@ -113,7 +115,7 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
         verified("environment", environment)
 
         def notes_todo():
-            label = f"Joint {extent[0]}x{extent[1]}"
+            label = activity_label or f"Joint {extent[0]}x{extent[1]}"
             today = date.today()
             deadline = (today + timedelta(days=1)).isoformat()
             click("notes-toggle")
@@ -166,7 +168,8 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
                     click("timer-mode-button")
                 mode = wait_for_slot(profile, "timer-mode", lambda value: value == [1, 1], 8)
                 click("timer-toggle-button")
-                call("wait-frames", frames=36, timeoutMs=10000)
+                timeout = 10000 if countup_frames == 36 else 16000
+                call("wait-frames", frames=countup_frames, timeoutMs=timeout)
                 click("timer-end-button")
                 finished = wait_for_slot(profile, "work-calendar", lambda row: row[3] == 0
                                          and ledger_delta(ledger, row) > 3, 10)
@@ -204,6 +207,8 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
         verified("earnedMusic", music)
 
         def story_replay():
+            if story_probe is not None:
+                return story_probe(call, click, press, capture)
             indices = (2, 15, 33)
             entry = indices[index]
             chapter = story[entry - 1]
