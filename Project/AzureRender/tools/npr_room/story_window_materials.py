@@ -29,12 +29,14 @@ def checked_source(root, path, sha256):
         raise ValueError(f"Material asset digest does not match: {path.name}")
 
 
-def stage_materials(assets, root, entries, validator, scratch):
+def stage_materials(assets, root, entries, validator, scratch, *, bundle=BUNDLE):
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", bundle):
+        raise ValueError("Expected a portable material bundle name")
     if not isinstance(entries, list) or not entries:
         raise ValueError("Expected an array of registered material assets")
     ids = {json.loads(path.read_bytes())["id"] for path in assets.rglob("*.azmeta")}
     references = set()
-    directory = assets / BUNDLE
+    directory = assets / bundle
     directory.mkdir()
     documents, paths, receipt = {}, {}, []
     for entry in entries:
@@ -74,7 +76,7 @@ def stage_materials(assets, root, entries, validator, scratch):
             documents[asset_id] = target
         else:
             paths[asset_id] = str(target)
-        receipt.append({**entry, "id": asset_id, "asset": f"assets:/{BUNDLE}/{name}"})
+        receipt.append({**entry, "id": asset_id, "asset": f"assets:/{bundle}/{name}"})
 
     virtual_paths = {f"assets:/{path.relative_to(assets).as_posix()}"
                      for path in assets.rglob("*") if path.is_file() and path.suffix != ".azmeta"}
