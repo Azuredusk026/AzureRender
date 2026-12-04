@@ -13,7 +13,10 @@ from tools.npr_room.skinned_mesh_export import add_accessor
 RECORD = struct.Struct("<Ii13f4B")
 
 
-def read_samples(path):
+def read_samples(path, *, max_retained=128):
+    """Read source particle frames with an explicit per-renderer sample bound."""
+    if type(max_retained) is not int or not 1 <= max_retained <= 4096:
+        raise ValueError("Room particle sample retention must be between 1 and 4096")
     with path.open("rb") as stream:
         def read(fmt):
             size = struct.calcsize(fmt)
@@ -31,7 +34,7 @@ def read_samples(path):
         for _ in range(steps):
             for renderer in renderers.values():
                 source, kept = read("<ii")
-                if not 0 <= kept <= min(source, 128):
+                if not 0 <= kept <= min(source, max_retained):
                     raise ValueError("Invalid Room particle frame size")
                 items = [RECORD.unpack(stream.read(RECORD.size)) for _ in range(kept)]
                 renderer["sourceCounts"].append(source)
