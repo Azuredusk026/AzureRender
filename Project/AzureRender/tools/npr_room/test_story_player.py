@@ -180,7 +180,7 @@ def wait_for_slot(profile, name, predicate, wait, on_wait=None):
     raise AssertionError(f"{name} was {slot(profile, name)}")
 
 
-def wait_for_choice(screenshot, room, number, seconds, evidence):
+def wait_for_choice(screenshot, room, number, seconds, evidence, *, extent=(1280, 720)):
     """Wait for the button face, since hidden Rml elements can retain their last bounds."""
     import numpy as np
     from PIL import Image
@@ -191,10 +191,10 @@ def wait_for_choice(screenshot, room, number, seconds, evidence):
     while True:
         path = screenshot(evidence + ".png")
         with Image.open(path) as frame:
-            assert frame.size == (1280, 720), frame.size
+            assert frame.size == extent, frame.size
             # PC Canvas at 1920 logical pixels, 978 x 74 button, 14 pixel spacing.
-            x = round((471 + 160) * 2 / 3)
-            y = round((540 + 45 + 37 + (number - 1) * 88) * 2 / 3)
+            x = round((471 + 160) * extent[0] / 1920)
+            y = round((540 + 45 + 37 + (number - 1) * 88) * extent[1] / 1080)
             region = np.asarray(frame.convert("RGB"))[y-2:y+3, x-2:x+3]
             if np.max(np.abs(np.median(region, axis=(0, 1)) - normal)) < 18:
                 return

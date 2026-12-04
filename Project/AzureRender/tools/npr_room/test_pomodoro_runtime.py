@@ -44,6 +44,7 @@ def main():
     run(args.lua, [prop_track, example / "assets/room-character-binding.lua",
                    example / "assets/room-window-operation.lua", example / "tests/room-window-operation.lua"])
     run(args.lua, [example / "assets/pomodoro.lua", example / "tests/pomodoro.lua"])
+    run(args.lua, [example / "assets/room-toolbar.lua", example / "tests/room-toolbar.lua"])
     run(args.lua, [example / "assets/timer-sound-settings.lua", example / "assets/timer-sound-menu.lua",
                    example / "tests/timer-sound-settings.lua"])
     run(args.lua, [example / "assets/habit-tracker.lua", example / "tests/habit-tracker.lua"])

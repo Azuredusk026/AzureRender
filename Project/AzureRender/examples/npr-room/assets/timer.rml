@@ -105,9 +105,25 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 #music-page { margin: 0 4dp; }
 #music-status { display: block; color: #f0c58e; }
 
+/* Room toolbar */
+#room-interface { position: absolute; width: 100%; height: 100%; }
+#room-toolbar { position: absolute; right: 16dp; bottom: 16dp; }
+#room-toolbar button, #room-exit-panel button {
+    margin-left: 6dp; padding: 6dp 10dp; background-color: #34434f; color: white;
+}
+#room-toolbar button:hover, #room-toolbar button:focus, #room-exit-panel button:hover, #room-exit-panel button:focus {
+    background-color: #506472;
+}
+#room-ui-restore, #room-exit-dialog, #room-exit-dismiss { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#room-ui-restore, #room-exit-dismiss { background-color: transparent; tab-index: none; }
+#room-exit-dialog { background-color: #12191d90; }
+#room-exit-panel { position: absolute; right: 16dp; bottom: 50dp; padding: 14dp; background-color: #19232c; }
+#room-exit-title { display: block; margin-bottom: 8dp; }
+/* End room toolbar */
 </style>
 </head>
 <body>
+<div id="room-interface">
 <div id="timer">
 <span id="timer-value">25:00</span>
 <span id="timer-phase">idle</span>
@@ -380,5 +396,21 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 </div>
 <span id="music-status"></span>
 </div>
+<!-- Room toolbar controls -->
+<div id="room-toolbar">
+<button id="room-ui-hide" data-action="room-ui-hide">Hide interface</button>
+<button id="room-exit-open" data-action="room-exit-open">Exit</button>
+</div>
+</div>
+<button id="room-ui-restore" data-action="room-ui-restore" aria-label="Show interface" style="display: none;"></button>
+<div id="room-exit-dialog" style="display: none;">
+<button id="room-exit-dismiss" data-action="room-exit-dismiss" aria-label="Cancel exit"></button>
+<div id="room-exit-panel">
+<span id="room-exit-title">Exit the room?</span>
+<button id="room-exit-cancel" data-action="room-exit-cancel">Cancel</button>
+<button id="room-exit-confirm" data-action="player-exit">Exit</button>
+</div>
+</div>
+<!-- End room toolbar controls -->
 </body>
 </rml>

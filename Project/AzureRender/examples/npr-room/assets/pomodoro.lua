@@ -32,6 +32,7 @@ local timerVoice
 local roomOpening, timerVoiceActive
 local roomAchievements, timerAchievementSaved, timerAchievementRetry
 local timerSounds, timerSoundMenu
+local roomToolbar
 
 local function durationText(value)
     local seconds = math.floor(value + 1e-7)
@@ -254,6 +255,7 @@ end
 
 function init()
     settings = loadSettings()
+    roomToolbar = new_room_toolbar and new_room_toolbar(self)
     loadCountup()
     idle()
     roomAchievements = new_room_achievements and new_room_achievements(self)
@@ -322,9 +324,11 @@ function update(dt)
     end
     if roomOpening and not birthdaySpeaking and not smallSpeaking and roomOpening:update(dt, phase == "idle" and not speaking and not choiceSpeaking and not timerVoiceActive,
                                          languageChanged) then
+        if roomToolbar then roomToolbar:update(true) end
         if selfTalk then selfTalk:interrupted() end
         return
     end
+    if roomToolbar then roomToolbar:update(not not (birthdaySpeaking or smallSpeaking or choiceSpeaking)) end
     local voicedWork = 0
     if (workCalendar or workChoice or timerVoice) and phase ~= "idle" then
         local working = phase == "work" and not paused and not self:pressed("timer-toggle")

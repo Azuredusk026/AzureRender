@@ -38,7 +38,8 @@ def camera_checkpoint(call, probe, label):
             "actorRotation": probe[3], "viewPosition": game["camera"], "viewTarget": game["target"]}
 
 
-def play_case(call, click, press, capture, profile, room, case, page, run_name, *, complete):
+def play_case(call, click, press, capture, profile, room, case, page, run_name, *, complete, on_started=None,
+              extent=(1280, 720)):
     index, chapter, callback_nodes = case
     voice_files = {Path(row["asset"]).name: row["row"] for row in chapter["commands"] if row.get("audioGuid")}
     active = len(observation(profile)[5])
@@ -50,13 +51,15 @@ def play_case(call, click, press, capture, profile, room, case, page, run_name, 
     for _ in range(abs(next_page - page)):
         click(PREFIX + button, wait=5)
     click(PREFIX + f"replay-{index}", wait=7)
+    if on_started is not None:
+        on_started()
 
     if chapter["group"] == "main_32":
         def sample_choice(filename):
             track_clip(call, poses, frames)
             return capture(filename)
 
-        wait_for_choice(sample_choice, room.parent, 1, 45, run_name + "-choice")
+        wait_for_choice(sample_choice, room.parent, 1, 45, run_name + "-choice", extent=extent)
         click(PREFIX + "option-1", wait=3)
 
     last_voice_row = max(voice_files.values())

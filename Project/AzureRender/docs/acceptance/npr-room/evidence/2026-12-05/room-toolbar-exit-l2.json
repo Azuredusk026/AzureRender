@@ -1,0 +1,629 @@
+{
+  "schemaVersion": 1,
+  "window": 343,
+  "artifact": {
+    "independentBytes": 303710740,
+    "independentFiles": 2866,
+    "immutableLinkedBytes": 722837948,
+    "immutableLinkedFiles": 1214,
+    "sealedManifestSHA256": "38f1d7631409dd41e13ed0e445d9219a6a9a57f2b989a516490f9788a8bad6e3",
+    "sealedEvidenceSHA256": "3acec5e28f337b114a5735fc424b9d9c06317d04b90f448918089c697fb45d3e"
+  },
+  "run": "20261205-044809-ui343-room-toolbar-7b2224",
+  "baseline": "fb45fe7",
+  "assembly": {
+    "handoffSHA256": "985b596534a2e6a5a7dd36d96d797b16c063781e5a126c3f61726375ecbb714b",
+    "input": "20261205-042152-room342-native-source-layers-3a32ec",
+    "checkpoint": "20261205-035208-ui340-room-batch-joint-134b16",
+    "sha256": {
+      "room/assets/timer.rml": "d5d95270cce730d79ba5f2e2b9ad6c5379a8b1a1bb2d0995fd37d9abe2bd7c36",
+      "room/assets/pomodoro.lua": "eb050805132b8a6b45290abf322a07099a3e17e091190fc55e71a1c269977281",
+      "room/assets/room.azurelevel": "c1900cd93e7b308e66f8c9f0d28c51174938db64a1e25e2a673677fc5f41fc07",
+      "room/project.azureproject": "9c2dda2dcefbd222204241720aadea0882f2ae71015122856c70b765976c8aa0",
+      "runtime/share/AzureRender/runtime-build.json": "85862ca66cc3630b0c84cb9db924499f46c898ec08a2ba3db93f0bd119fdbe2f",
+      "runtime/bin/AzurePlayer.exe": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+      "room/.azure/cache/vulkan/vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-03ff71789531f212.azpc": "a2d1cfd80802f019463c71a07d4d7f0614dc199aff01231654039a192ae9f729"
+    }
+  },
+  "dispatcherSeconds": 546.6079999999783,
+  "dispatches": [
+    {
+      "id": 4856,
+      "task": "ui343-exclusive-player-link",
+      "state": "succeeded",
+      "run_seconds": 11.437000000005355,
+      "exit_code": 0
+    },
+    {
+      "id": 4857,
+      "task": "ui343-exclusive-layer",
+      "state": "failed",
+      "run_seconds": 4.5310000000172295,
+      "exit_code": 1
+    },
+    {
+      "id": 4858,
+      "task": "ui343-exclusive-layer-fixed",
+      "state": "succeeded",
+      "run_seconds": 3.7809999999881256,
+      "exit_code": 0
+    },
+    {
+      "id": 4859,
+      "task": "ui343-native-room-toolbar",
+      "state": "failed",
+      "run_seconds": 63.71799999999348,
+      "exit_code": 1
+    },
+    {
+      "id": 4860,
+      "task": "ui343-visual-room-toolbar",
+      "state": "succeeded",
+      "run_seconds": 166.56299999999464,
+      "exit_code": 0
+    },
+    {
+      "id": 4861,
+      "task": "ui343-source-chapter-audio",
+      "state": "failed",
+      "run_seconds": 149.0779999999795,
+      "exit_code": 1
+    },
+    {
+      "id": 4862,
+      "task": "ui343-ending-and-cold",
+      "state": "budget-stopped",
+      "run_seconds": 147.5,
+      "exit_code": 1
+    }
+  ],
+  "programSourcesCompiled": [
+    "src/app/AzureRenderGameplay.cpp"
+  ],
+  "luaRegression": true,
+  "pythonRegressionCount": 233,
+  "layouts": {
+    "720": {
+      "extent": [
+        1280,
+        720
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "hidden": "f4bbc4c093a5a87ab621dd1ca9ecc3585cba307a896c05f83031255ff737d1c4",
+      "toolbarPixels": [
+        5765,
+        0
+      ],
+      "confirmation": "94e294e483f2b4daf55f401717a2146e7839f7f6d29c8680eb0b02f1aeda78f5",
+      "confirmationPixels": [
+        8242,
+        0,
+        0
+      ],
+      "workSeconds": 4.183333333348855,
+      "cleanExit": true
+    },
+    "800": {
+      "extent": [
+        1280,
+        800
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "hidden": "09f8501bd0225aee61c3014e356f1a9bdda822182508cc69a687a9f6d47be4f2",
+      "toolbarPixels": [
+        5765,
+        0
+      ],
+      "confirmation": "a6e9574f223372f832cb463cee75a85870defecf393a60af8fdb1d5fb75df291",
+      "confirmationPixels": [
+        8242,
+        0,
+        0
+      ],
+      "workSeconds": 4.199999999982538,
+      "cleanExit": true
+    },
+    "1080": {
+      "extent": [
+        1920,
+        1080
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "hidden": "ae33a6838e071f0429366c3855d9d379079dbb0b0fb3eaedce2bb988bc2192e6",
+      "toolbarPixels": [
+        5765,
+        0
+      ],
+      "confirmation": "4f9ce96bab44a87aa1543d2501efe2e678096e4120e177ef05f0b212c3c92e0c",
+      "confirmationPixels": [
+        8242,
+        0,
+        0
+      ],
+      "workSeconds": 4.449999999982538,
+      "cleanExit": true
+    }
+  },
+  "genericFixture": {
+    "saved": [
+      1,
+      2,
+      [
+        [
+          1,
+          "New Page",
+          "Saved by Player exit"
+        ]
+      ]
+    ],
+    "cleanExit": true
+  },
+  "sourceChapterAttempts": [
+    {
+      "name": "native-chapters",
+      "report": null,
+      "completedChapterProbes": {
+        "main_01": {
+          "chapter": "main_01",
+          "voiceRows": [
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            105,
+            106,
+            107,
+            108
+          ],
+          "callbacks": [
+            [
+              26.766666666666428,
+              "room-source-cue-RubbingClothes2",
+              "assets:/source-cues/RubbingClothes2.ogg",
+              1.61,
+              33.98333333333269
+            ],
+            [
+              60.1833333333312,
+              "room-source-cue-RubbingClothes3",
+              "assets:/source-cues/RubbingClothes3.ogg",
+              1.3,
+              66.2666666666642
+            ],
+            [
+              89.76666666666286,
+              "room-source-cue-RubbingClothes2",
+              "assets:/source-cues/RubbingClothes2.ogg",
+              1.61,
+              96.51666666666247
+            ]
+          ],
+          "returnedToOrdinaryInput": true,
+          "animationClips": {
+            "0": {
+              "firstFrame": 534,
+              "lastFrame": 2022,
+              "time": [
+                0.16666666666666666,
+                23.749999999999932
+              ]
+            },
+            "29": {
+              "firstFrame": 810,
+              "lastFrame": 828,
+              "time": [
+                0.3333333333333333,
+                1.8333333333333326
+              ]
+            },
+            "28": {
+              "firstFrame": 834,
+              "lastFrame": 840,
+              "time": [
+                0.40192298709099983,
+                0.9019229870909999
+              ]
+            },
+            "21": {
+              "firstFrame": 1214,
+              "lastFrame": 1220,
+              "time": [
+                0.08333333333333333,
+                0.5833333333333333
+              ]
+            },
+            "20": {
+              "firstFrame": 1226,
+              "lastFrame": 1434,
+              "time": [
+                0.3119047097094139,
+                17.64523804304277
+              ]
+            },
+            "27": {
+              "firstFrame": 1569,
+              "lastFrame": 1580,
+              "time": [
+                0.16666666666666666,
+                1.0833333333333333
+              ]
+            },
+            "26": {
+              "firstFrame": 1586,
+              "lastFrame": 1646,
+              "time": [
+                0.018159222336085204,
+                5.0181592223360845
+              ]
+            },
+            "32": {
+              "firstFrame": 1803,
+              "lastFrame": 1809,
+              "time": [
+                0.25,
+                0.75
+              ]
+            },
+            "31": {
+              "firstFrame": 1815,
+              "lastFrame": 1995,
+              "time": [
+                0.23541668057441645,
+                11.332723217922602
+              ]
+            },
+            "33": {
+              "firstFrame": 1914,
+              "lastFrame": 1926,
+              "time": [
+                0.41666666666666663,
+                1.4166666666666663
+              ]
+            }
+          },
+          "camera": {
+            "label": "main_01",
+            "frame": 2057,
+            "actorPosition": [
+              1.8760000467300415,
+              1.0740000009536743,
+              -2.687000036239624
+            ],
+            "actorRotation": [
+              173.1141357421875,
+              -50.21981430053711,
+              174.6616668701172
+            ],
+            "viewPosition": [
+              1.8760000467300415,
+              1.0740000009536743,
+              -2.687000036239624
+            ],
+            "viewTarget": [
+              2.644505023956299,
+              0.9972880482673645,
+              -2.0517711639404297
+            ]
+          },
+          "frameSHA256": "791fcd03bec5fea81c06c1284dcacca75ce12f7fe992b26caaf1ae7b05965ce5",
+          "sourceCallbacks": [
+            {
+              "method": "RubbingClothes2",
+              "state": "story-Motion5_Start_Shy",
+              "clip": 29,
+              "cueTime": 0.58442986,
+              "animationClock": 0.58442986,
+              "outcome": "audio-start-queued",
+              "mountedAudio": "room-source-cue-RubbingClothes2",
+              "sourceGuids": [
+                "c8b20d6867cf83840a8424112769087e"
+              ]
+            },
+            {
+              "method": "RubbingClothes2",
+              "state": "story-Base001_Motion5_Shy",
+              "clip": 28,
+              "cueTime": 0.22989772,
+              "animationClock": 0.22989772,
+              "outcome": "already-playing",
+              "mountedAudio": "room-source-cue-RubbingClothes2",
+              "sourceGuids": [
+                "156b0d020ac272743a647531e077bf74"
+              ]
+            },
+            {
+              "method": "RubbingClothes3",
+              "state": "story-Motion1_Start_FrustrationRight",
+              "clip": 21,
+              "cueTime": 0.10233918,
+              "animationClock": 0.10233918,
+              "outcome": "audio-start-queued",
+              "mountedAudio": "room-source-cue-RubbingClothes3",
+              "sourceGuids": [
+                "fc12d88c03d314f40804e257ba4ce9bb"
+              ]
+            },
+            {
+              "method": "RubbingClothes2",
+              "state": "story-Motion3_Start_PressHands",
+              "clip": 27,
+              "cueTime": 0.21929824,
+              "animationClock": 0.21929824,
+              "outcome": "audio-start-queued",
+              "mountedAudio": "room-source-cue-RubbingClothes2",
+              "sourceGuids": [
+                "186b7eb438f5ee5429d50c647c6e299e"
+              ]
+            },
+            {
+              "method": "RubbingClothes4",
+              "state": "story-Story_SubBase001_Fun",
+              "clip": 33,
+              "cueTime": 0.2297614,
+              "animationClock": 0.2297614,
+              "outcome": "audio-start-queued",
+              "mountedAudio": null,
+              "sourceGuids": [
+                "13af3d45bbadc20449bdb7b80a67616e"
+              ]
+            }
+          ],
+          "dispatchedCallbackCount": 95,
+          "audibleCallbackNodes": [
+            "room-source-cue-RubbingClothes2",
+            "room-source-cue-RubbingClothes3"
+          ],
+          "queuedWithoutPlaybackEvidence": [
+            "RubbingClothes4"
+          ],
+          "toolbarPixels": [
+            5765,
+            0
+          ]
+        },
+        "main_23": {
+          "chapter": "main_23",
+          "voiceRows": [
+            669,
+            670,
+            671,
+            672,
+            673,
+            681,
+            682,
+            683,
+            684,
+            685,
+            686,
+            689,
+            690,
+            691,
+            692,
+            693,
+            694,
+            695,
+            704
+          ],
+          "callbacks": [],
+          "returnedToOrdinaryInput": true,
+          "animationClips": {
+            "0": {
+              "firstFrame": 2106,
+              "lastFrame": 5687,
+              "time": [
+                9.083333333333329,
+                307.4999999999999
+              ]
+            }
+          },
+          "camera": {
+            "label": "main_23",
+            "frame": 5752,
+            "actorPosition": [
+              1.8760000467300415,
+              1.0740000009536743,
+              -2.687000036239624
+            ],
+            "actorRotation": [
+              173.1141357421875,
+              -50.21981430053711,
+              174.6616668701172
+            ],
+            "viewPosition": [
+              1.8760000467300415,
+              1.0740000009536743,
+              -2.687000036239624
+            ],
+            "viewTarget": [
+              2.644505023956299,
+              0.9972880482673645,
+              -2.0517711639404297
+            ]
+          },
+          "frameSHA256": "afdfc699e2b1ce19cd5fb8ed4ff500649c640ed6254c9537f5c26c692f66c203",
+          "sourceCallbacks": [],
+          "dispatchedCallbackCount": 306,
+          "audibleCallbackNodes": [],
+          "queuedWithoutPlaybackEvidence": [],
+          "toolbarPixels": [
+            5765,
+            0
+          ]
+        }
+      },
+      "cleanExit": null
+    },
+    {
+      "name": "native-chapters-ending",
+      "report": null,
+      "completedChapterProbes": {
+        "main_32": {
+          "chapter": "main_32",
+          "voiceRows": [
+            987,
+            998,
+            1006,
+            1008,
+            1009,
+            1010,
+            1011,
+            1012,
+            1013,
+            1014,
+            1015,
+            1016,
+            1027
+          ],
+          "callbacks": [],
+          "returnedToOrdinaryInput": true,
+          "animationClips": {
+            "0": {
+              "firstFrame": 569,
+              "lastFrame": 3057,
+              "time": [
+                0.16666666666666666,
+                196.0000000000048
+              ]
+            },
+            "35": {
+              "firstFrame": 2849,
+              "lastFrame": 2888,
+              "time": [
+                0.41666666666666663,
+                3.6666666666666687
+              ]
+            },
+            "34": {
+              "firstFrame": 2894,
+              "lastFrame": 3016,
+              "time": [
+                0.16666666666666918,
+                10.333333333333341
+              ]
+            },
+            "18": {
+              "firstFrame": 3021,
+              "lastFrame": 3034,
+              "time": [
+                0.25,
+                1.333333333333333
+              ]
+            }
+          },
+          "camera": {
+            "label": "main_32",
+            "frame": 3087,
+            "actorPosition": [
+              1.8769999742507935,
+              1.093999981880188,
+              -2.684999942779541
+            ],
+            "actorRotation": [
+              173.11415100097656,
+              -50.219818115234375,
+              174.66168212890625
+            ],
+            "viewPosition": [
+              1.8769999742507935,
+              1.093999981880188,
+              -2.684999942779541
+            ],
+            "viewTarget": [
+              2.645504951477051,
+              1.0172882080078125,
+              -2.049771308898926
+            ]
+          },
+          "frameSHA256": "3650814829e54eda7f8c64c0e190fe546a172b068bbd2e9647179bcf189c208c",
+          "sourceCallbacks": [],
+          "dispatchedCallbackCount": 198,
+          "audibleCallbackNodes": [],
+          "queuedWithoutPlaybackEvidence": [],
+          "toolbarPixels": [
+            5765,
+            0
+          ]
+        }
+      },
+      "cleanExit": {
+        "observerSHA256": "4aa2acef23a464c2b084afe521fb07019cbc7c9f7748110b3d9cf32ef13b24b4",
+        "preservedSlots": [
+          "countup-session",
+          "notes",
+          "room-sky",
+          "room-unlocks",
+          "room-window-selection",
+          "timer-mode",
+          "todo",
+          "work-calendar"
+        ]
+      }
+    }
+  ],
+  "pipelineCacheLoadedBytes": {
+    "observed-720": 10056602,
+    "observed-800": 10056602,
+    "observed-1080": 10056602,
+    "generic-exit": 10056602,
+    "native-chapters-ending": 10056602
+  },
+  "sourceScriptSHA256": {
+    "MotionSoundController.cs": "45a99ac820f43c585a6614944553a7bb426752fd4a55824387b189f960b54465",
+    "RoomGameManager.cs": "d4e7f90ebff414671269a8933d3b7fcb1b4f38390871bdadbcf8e6e20a50bf2c",
+    "UIManagerForPC.cs": "9ce7900a2516d5322b8e89a68f585b5ae82fd66966dd8277bbe919dacfdbcf57",
+    "UIShowManagerForPC.cs": "d4aab42573b1304821a628016902deae3e3a099b2ddba905efdd186613b632d4",
+    "ExitUI.cs": "255c72077fdb320d0c4a5e78a36ed63f9243267e05e17213eee084024b784593",
+    "ExitConfirmationUI.cs": "d30d80a412b9fd085a26d65f3439501fe259b6b2df45b92bac3306753cb5129a"
+  },
+  "sourceEventTracks": 196,
+  "firstChapterRubbingClothes4": {
+    "emitter": "room-source-ambient-RubbingClothes_4",
+    "playbackCursorInThisProbe": false
+  },
+  "main23AuthoredEntry": {
+    "row": 669,
+    "motion": 600,
+    "mountedClip": 243,
+    "observedClips": [
+      0
+    ],
+    "idleEvents": 306
+  },
+  "main32AuthoredPrelude": {
+    "firstLoopRow": 985,
+    "motion": 1500,
+    "mountedClip": 255,
+    "measuredClips": [
+      0,
+      18,
+      34,
+      35
+    ]
+  },
+  "postEndingColdMusic": "budget-stopped-before-room-ready",
+  "fixedStepSourceOrder": {
+    "gameplayHz": 60,
+    "replayRenderHz": 12,
+    "scripting": "GameRuntime::advance invokes its fixed-step callback before PresentationRuntime::update reads animator state"
+  }
+}

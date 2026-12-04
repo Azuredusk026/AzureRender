@@ -205,6 +205,8 @@ void AzureRenderApp::synchronizeGameUi(){
                     auto* levels=activeServices().levels;
                     if(levels){levels->request(levels->currentReference());
                         if(runtime->state()==azurerender::RuntimeLifecycle::State::Paused)runtime->resume();}
+                }else if(action=="player-exit"){
+                    if(!applicationFrontend_->supportsEditorUi())frontend_->requestClose();
                 }else if(auto* game=activeGame()){
                     game->input().activate(action);
                 }

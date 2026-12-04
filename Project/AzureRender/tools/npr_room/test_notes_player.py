@@ -18,7 +18,7 @@ from test_validation_protocol import exchange
 @contextlib.contextmanager
 def playing(player, project, resources, profile, output, expected_audio_starts=None,
             level_reference="assets:/room.azurelevel", *, on_ready=None, on_state=None, player_args=(),
-            expected_presentation_errors=()):
+            expected_presentation_errors=(), exit_target=None):
     output.mkdir()
     endpoint = output / "endpoint.json"
     token = secrets.token_hex(32)
@@ -129,7 +129,11 @@ def playing(player, project, resources, profile, output, expected_audio_starts=N
             if expected_audio_starts is not None:
                 assert state["audioStarts"] == expected_audio_starts, state
             assert window.find()
-            window.close()
+            if exit_target is None:
+                window.close()
+            else:
+                event = {"action": "click", "target": exit_target}
+                assert call("input", domain="game-ui", event=event)["clicked"] == exit_target
             assert process.wait(timeout=45) == 0
         finally:
             if process.poll() is None:
