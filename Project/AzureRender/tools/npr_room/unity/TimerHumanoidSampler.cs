@@ -86,6 +86,7 @@ public static class TimerHumanoidSampler
                 AnimationPlayableOutput.Create(graph, clip.name, animator).SetSourcePlayable(playable);
                 graph.Play();
                 var result = new ClipResult { name = clip.name, length = clip.length, rate = clip.frameRate, human = clip.humanMotion };
+                var sampling = System.Diagnostics.Stopwatch.StartNew();
                 int intervals = (int)Math.Ceiling(clip.length * (double)clip.frameRate - 1e-4);
                 for (int key = 0; key <= intervals; ++key)
                 {
@@ -102,6 +103,10 @@ public static class TimerHumanoidSampler
                     }
                     result.frames.Add(frame);
                 }
+                sampling.Stop();
+                Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "Azure Humanoid sample: {0} frames={1} elapsedMs={2:F3}",
+                    result.name, result.frames.Count, sampling.Elapsed.TotalMilliseconds));
                 results.clips[i] = result;
             }
             finally

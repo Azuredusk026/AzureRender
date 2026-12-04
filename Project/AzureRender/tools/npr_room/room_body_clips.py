@@ -150,7 +150,7 @@ def refresh_body_counts(assembly, clip_count):
 
 
 def assemble(source, current, graph_path, assembly_path, existing_clips, rig_path, probe, samples_path,
-             unity_version, output):
+             unity_version, output, *, base_graph=None):
     receipt = read(probe / "source-body-batch.json")
     if (receipt["controllerIndexSHA256"] != digest(graph_path)
             or receipt["sourceAssemblySHA256"] != digest(assembly_path)
@@ -185,7 +185,9 @@ def assemble(source, current, graph_path, assembly_path, existing_clips, rig_pat
         lookup = {int(index):value for index,value in read(existing_clips).items()}
         lookup.update({state["clipIndex"]:state for state in motions.values()})
         graph = candidate / "assets/heroine/humanoid-motion.json"
-        compiled, evidence = compile_body_states(read(graph), read(graph_path), rows, lookup)
+        reference_graph = graph if base_graph is None else base_graph
+        base_graph_sha = digest(reference_graph)
+        compiled, evidence = compile_body_states(read(reference_graph), read(graph_path), rows, lookup)
         for row in rows:
             old = row["bodyNativeAssembly"]
             row["bodyNativeAssembly"] = evidence[row["id"]]
@@ -201,6 +203,7 @@ def assemble(source, current, graph_path, assembly_path, existing_clips, rig_pat
         write(candidate / "room-390-body-assembly.json", assembly)
         result = {"motions": motions, "parts": parts, "bodyPoseComparison": verified, "faceCurves": face,
                   "sourceReceiptSHA256": digest(probe / "source-body-batch.json"),
-                  "graphSHA256": digest(graph)}
+                  "graphSHA256": digest(graph),
+                  "baseGraphSHA256": base_graph_sha}
         write(candidate / "body-conversion-receipt.json", result)
     return result
