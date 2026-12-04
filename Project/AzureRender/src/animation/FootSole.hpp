@@ -262,9 +262,13 @@ std::optional<internal::Vector3> plantedTangentOffset(const internal::Vector3& r
     return std::nullopt;
 }
 
+enum class SwingStepBlock { None, FromTread, FromPrevious };
+
 template<std::size_t N, class Sweep>
 float swingStepSweepLift(const std::array<internal::Vector3,N>& patch,
-    const std::array<internal::Vector3,N>* previous, float candidateLift, float treadLift, Sweep sweep) {
+    const std::array<internal::Vector3,N>* previous, float candidateLift, float treadLift, Sweep sweep,
+    SwingStepBlock* blocked = nullptr) {
+    if (blocked) *blocked = SwingStepBlock::None;
     if (candidateLift <= treadLift) return candidateLift;
     constexpr float radius = .01F;
     const internal::Vector3 soleToCenter{0,radius+.001F,0};
@@ -274,14 +278,42 @@ float swingStepSweepLift(const std::array<internal::Vector3,N>& patch,
         fromTread[1] += treadLift;
         auto candidate = center;
         candidate[1] += candidateLift;
-        if (sweep(fromTread,internal::subtract(candidate,fromTread),radius)) return treadLift;
+        if (sweep(fromTread,internal::subtract(candidate,fromTread),radius)) {
+            if (blocked) *blocked = SwingStepBlock::FromTread;
+            return treadLift;
+        }
         if (previous) {
             const auto from = internal::addVectors((*previous)[i],soleToCenter);
             const auto travel = internal::subtract(candidate,from);
-            if (internal::vectorLength(travel)>1e-6F && sweep(from,travel,radius)) return treadLift;
+            if (internal::vectorLength(travel)>1e-6F && sweep(from,travel,radius)) {
+                if (blocked) *blocked = SwingStepBlock::FromPrevious;
+                return treadLift;
+            }
         }
     }
     return candidateLift;
+}
+
+template<std::size_t N, class Sweep>
+bool swingStepRaisedPathClear(const std::array<internal::Vector3,N>& previous,
+    const std::array<internal::Vector3,N>& destination, float maximumRise, Sweep sweep) {
+    constexpr float radius = .01F;
+    const internal::Vector3 soleToCenter{0,radius+.001F,0};
+    const auto blocked = [&](const auto& from, const auto& to) {
+        const auto travel = internal::subtract(to,from);
+        return internal::vectorLength(travel)>1e-6F && sweep(from,travel,radius);
+    };
+    for (std::size_t i=0; i<N; ++i) {
+        const auto start = internal::addVectors(previous[i],soleToCenter);
+        const auto end = internal::addVectors(destination[i],soleToCenter);
+        const float height = std::max(start[1],end[1])+.002F;
+        if (height-start[1]>maximumRise) return false;
+        auto aboveStart = start;
+        auto aboveEnd = end;
+        aboveStart[1] = aboveEnd[1] = height;
+        if (blocked(start,aboveStart) || blocked(aboveStart,aboveEnd) || blocked(aboveEnd,end)) return false;
+    }
+    return true;
 }
 
 template<class SurfaceHeight>
@@ -327,6 +359,25 @@ float swingStepLead(const std::array<internal::Vector3,5>& patch, internal::Vect
             depth=std::max(depth,*upper-std::min(point[1],ahead[1]));
     }
     return std::min({depth,.012F,settings.maximumLift});
+}
+
+// Forecast one pose ahead. Compare at the upper tread height to distinguish a new tread.
+template<std::size_t N, class SurfaceHeight>
+float swingStepForecastDepth(const std::array<internal::Vector3,N>& patch, internal::Vector3 motion,
+    const SwingSoleSettings& settings, SurfaceHeight surfaceHeight) {
+    const float horizontal = std::hypot(motion[0],motion[2]);
+    if (horizontal < .005F || horizontal > settings.probeRadius*2) return 0;
+    motion[1] = 0;
+    motion = internal::scaleVector(motion,std::min(1.F,settings.probeRadius/horizontal));
+    float depth = 0;
+    for (const auto& point : patch) {
+        const auto upper = surfaceHeight(internal::addVectors(point,motion));
+        if (!upper || *upper <= point[1]) continue;
+        auto currentColumn = point;
+        currentColumn[1] = *upper-.02F;
+        if (!surfaceHeight(currentColumn)) depth = std::max(depth,*upper-point[1]);
+    }
+    return depth;
 }
 
 template<class SurfaceHeight>

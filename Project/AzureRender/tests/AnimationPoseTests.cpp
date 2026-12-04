@@ -542,6 +542,20 @@ int main(int argc, char** argv) {
               "An arc above the riser retains the full swing lift");
         check(swingStepSweepLift(nearRiser,&nearRiser,.012F,.012F,riser)==.012F,
               "The verified tread lift stays available on the same tread");
+        const std::array<Vector3,5> forecastSole{{{0,.065F,0},{0,.065F,0},{0,.065F,0},{0,.065F,0},{0,.065F,0}}};
+        const auto forecastTread = [](const Vector3& point) -> std::optional<float> {
+            if (point[0] >= .05F && point[1] < .145F) return .145F;
+            return {};
+        };
+        check(swingStepForecastDepth(forecastSole,{.025F,0,0},swing,forecastTread)==0 &&
+              swingStepForecastDepth(forecastSole,{-.075F,0,0},swing,forecastTread)==0 &&
+              std::abs(swingStepForecastDepth(forecastSole,{.075F,0,0},swing,forecastTread)-.08F)<1e-6F,
+              "Only a stride that reaches the upper tread predicts its full required clearance");
+        const std::array<Vector3,1> upperTread{{{.10F,.16F,0}}};
+        check(swingStepRaisedPathClear(beforeRiser,upperTread,.15F,riser) &&
+              !swingStepRaisedPathClear(nearRiser,upperTread,.15F,riser) &&
+              !swingStepRaisedPathClear(beforeRiser,upperTread,.12F,riser),
+              "A raised path needs a clear and reachable rise from the last applied sole");
         const auto flatOffset=plantedTangentOffset({1,0,0},{0,1,0},.004F,[](const Vector3& offset) {
             const Vector3 heel{-.004F+offset[0],.1213F+offset[1],0};
             const Vector3 toe{.004F+offset[0],.1173F+offset[1],0};

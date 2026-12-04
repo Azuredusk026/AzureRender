@@ -1,0 +1,1927 @@
+{
+  "window": 301,
+  "base": "c5e2d4e73de471e1f4aefa2be84ab959cdb21afb",
+  "run": "build/runs/20261204-180316-controls301-swing-dual-9e625b",
+  "programs": {
+    "player": "0065f28e42c6996543dc60fb2b2a8bfe324498783fc28f0195aee4bc5537dfec",
+    "presentation": "d0b4cdd136248134590efde7907630f191cccd8328a397383351044a1b7986c3",
+    "footPlant": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+    "footSole": "304229bd1342b8c4d93d4863eeb07232bd65ec0b2ff370d3179d1a6b1f19caa9",
+    "physicsSource": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+    "physicsHeader": "f7df8a6f0ba48b2607be8ee23e7bb91f8bf91c1cc661b872cfe04ece735a9a8b",
+    "priorPhysicsAndCamera": {
+      "GameRuntime178.obj": "1f6753798c41bba25bd62d597b1bae24aa40a3a1dea7411592bc04659834cbed",
+      "CameraFollowSystem178.obj": "59b379dbf32d3378126cae09e38f7cb45d2517da9c41f81de65b96b0304adedf"
+    },
+    "hot": {
+      "AzurePlayer.exe": "9d712f32a2f0a354bf6786bda35c60548cbb965b63fc47bb69eb4d9986e2c4f3",
+      "AzureRuntime.lib": "98fa9cdac37fe943231d9bcfd79ff0f7d780f90c7f06c5d97b0ade2f9dc91494",
+      "AzureGameplay.lib": "c351bf78b055e815d41448318f5c65a3272f2c4504da75715b61b137444e8439",
+      "AzurePlayerHost.lib": "90a6e79e7698fe699e4ece9b22c3d91b3b3fbc7f03d2e1f012bb0bfcabf549e5",
+      "AzureRenderCore.lib": "07754cb9abb62d27680dca5cd0613e36e0f58a08a40eb41f006b6bc53061752d",
+      "build.ninja": "e0c001dede590c86de218c31f3997af018429da659c3f355e6828a5842737746"
+    }
+  },
+  "shaderProvenance": {
+    "count": 1019,
+    "inventory": "0fc8125525c2d631a63ce07089d876818ac86796e3e7b4152516cba4d95738aa",
+    "sourceSealSHA256": "e06c2c72b98bc0fc185e5a927968bd5c617a404de0824eb4d9efa7ca8f48cd81",
+    "referenceSealSHA256": "949d5f4d8790379e75e7278f135cf20aa02ce5f621e746caea9447646d274fa7",
+    "activeAliases": 0
+  },
+  "checks": {
+    "leftSwing109": true,
+    "rightLock109": true,
+    "historical80": true,
+    "twoRealReplays": true,
+    "actorAndCamera": true,
+    "matchedCandidatePatch": true,
+    "currentPresentationCompiled": true,
+    "ctest": true,
+    "historicalNetAndTriangles": true,
+    "peakBudget": true,
+    "jobs": true,
+    "sameSealedPlayer": true
+  },
+  "failing109Frames": [],
+  "baseline109": {
+    "measurements": {
+      "off": {
+        "1051": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": 0.1105380654335022,
+          "lowestSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1052": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.029991865158081055,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 105
+        },
+        "1053": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.026119709014892578,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1054": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.016660630702972412,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": null
+        }
+      },
+      "on": {
+        "1051": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": 0.1105380654335022,
+          "lowestSupport": {
+            "heightM": 0.4506397247314453,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1052": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.029991865158081055,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 105
+        },
+        "1053": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.026119709014892578,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": 0
+        },
+        "1054": {
+          "covered": 3594,
+          "vertices": 3594,
+          "minimumNetM": -0.016660630702972412,
+          "lowestSupport": {
+            "heightM": 0.6006412506103516,
+            "node": "structural-collision",
+            "normalY": 1.0
+          },
+          "planted": false,
+          "weight": 0.0,
+          "tangentOffsetM": null,
+          "matchingVisibleCollisionEdges": null
+        }
+      }
+    },
+    "edgeScope": "第 1052 帧的可见立面与结构碰撞立面鞋边交点按 0.05 毫米空间容差配对。",
+    "phase": "第 1052–1054 帧左足未锁定，权重均为零。"
+  },
+  "results": {
+    "109": {
+      "input": {
+        "archive": "20261204-142642-controls280-stair-pair-4484e3",
+        "level": "3ae3cebd11fe93d1c60d27917cdc4722740dfe42c81682e2f36cba0903af376f",
+        "profile": "aa3ae6fa80e9f4f082bf972893cc11961ae3b509d981405c79318d06812327d0",
+        "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+        "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+        "pipelineCaches": 1
+      },
+      "player": {
+        "frames": 1640,
+        "seconds": 141.907,
+        "cameraPoses": 1488,
+        "runtimeSHA256": "0869f1befc68a5b70c11ee13d76521303c76abd96bdf5253b65d83dacf8c1aba",
+        "tangentOffsetsByFrame": {},
+        "unload": {
+          "buffers": 0,
+          "images": 0
+        }
+      },
+      "nativeReportSHA256": "b792ccc9889ce2e4b26cf04db2395119f7a35d425bed7f1d11e7cf85265ec87e",
+      "camera": {
+        "path": [],
+        "sight": [],
+        "capsule": []
+      },
+      "trajectoryDelta": {
+        "camera": 0.0,
+        "target": 0.0,
+        "actor": 0.0,
+        "grounded": 0
+      },
+      "frames": {
+        "1048": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2608734369277954,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999637603759766,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1049": [
+          {
+            "native": {
+              "covered": 984,
+              "vertices": 3594,
+              "minimumNetM": 0.08873742818832397,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999935626983643,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1050": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.09603583812713623,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999041557312012,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1051": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.1520015001296997,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0414634607732296,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": true,
+            "swingStepForecastM": 0.03946346044540405,
+            "sameHistoricalSole": false
+          },
+          {
+            "native": {
+              "covered": 822,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999637603759766,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1052": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0024997591972351074,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.032491862773895264,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": true,
+            "swingStepForecastM": 0.029884696006774902,
+            "sameHistoricalSole": false
+          },
+          {
+            "native": {
+              "covered": 825,
+              "vertices": 3588,
+              "minimumNetM": 0.0004998445510864258,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1053": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.002499818801879883,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.028619708493351936,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": true,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": false
+          },
+          {
+            "native": {
+              "covered": 1143,
+              "vertices": 3588,
+              "minimumNetM": 0.0039667487144470215,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.8791727423667908,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1054": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.09743881225585938,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.1140996441245079,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": true,
+            "swingStepForecastM": 0.11209964752197266,
+            "sameHistoricalSole": false
+          },
+          {
+            "native": {
+              "covered": 2730,
+              "vertices": 3588,
+              "minimumNetM": 0.016636133193969727,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.7583454847335815,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1055": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.009934306144714355,
+              "lowestSupport": {
+                "heightM": 0.6006412506103516,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "swingStepForecastM": 0.12390649318695068,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3576,
+              "vertices": 3588,
+              "minimumNetM": 0.029986798763275146,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.6375182271003723,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1056": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": -0.12812471389770508,
+              "lowestSupport": {
+                "heightM": 0.7506427764892578,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "swingStepForecastM": 0.13606393337249756,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.03921389579772949,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.5166909694671631,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ]
+      }
+    },
+    "80": {
+      "input": {
+        "archive": "20261204-123648-controls266-planted-tangent-l2-386f43",
+        "level": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+        "profile": "635b490e8ce684e1f4c12eee3b17584c242eefaaaf82421f0ff46f8ddcff7a48",
+        "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+        "actions": "4f148bdb9e891356bbddfa516c257462b0c9008ba85c39ed76f4dc1fd6dafa02",
+        "pipelineCaches": 1
+      },
+      "player": {
+        "frames": 1640,
+        "seconds": 126.828,
+        "cameraPoses": 1509,
+        "runtimeSHA256": "9f434b458e7c18d1a7d9aed066c4565d8c23d326b9f519e95b3881106869b90e",
+        "tangentOffsetsByFrame": {
+          "1050": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1051": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1052": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          },
+          "1053": {
+            "1": [
+              -0.0011645214399322867,
+              0.0,
+              -0.0009454574901610613
+            ]
+          }
+        },
+        "unload": {
+          "buffers": 0,
+          "images": 0
+        }
+      },
+      "nativeReportSHA256": "cdaa19f407fd090007e842b9ddf24f5b4db20782ea2e4b20617f44ebc84fd1b8",
+      "camera": {
+        "path": [],
+        "sight": [],
+        "capsule": []
+      },
+      "trajectoryDelta": {
+        "camera": 0.0,
+        "target": 0.0,
+        "actor": 0.0,
+        "grounded": 0
+      },
+      "frames": {
+        "930": [
+          {
+            "native": {
+              "covered": 3009,
+              "vertices": 3594,
+              "minimumNetM": 0.09093090891838074,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 591,
+              "vertices": 3588,
+              "minimumNetM": 0.16645368933677673,
+              "lowestSupport": {
+                "heightM": 0.4506396949291229,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1047": [
+          {
+            "native": {
+              "covered": 0,
+              "vertices": 3594,
+              "minimumNetM": null,
+              "lowestSupport": null,
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 1914,
+              "vertices": 3588,
+              "minimumNetM": 0.0004999339580535889,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0055505698546767235,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1048": [
+          {
+            "native": {
+              "covered": 1299,
+              "vertices": 3594,
+              "minimumNetM": 0.21812766790390015,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.0005001425743103027,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.008202082477509975,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1049": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.2094414234161377,
+              "lowestSupport": {
+                "heightM": 0.30063819885253906,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": -0.13339108228683472,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": "fromTread",
+            "swingStepDetour": false,
+            "swingStepForecastM": 0.14503884315490723,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1050": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.20198312401771545,
+              "lowestSupport": {
+                "heightM": 0.3006381690502167,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500023365020752,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ],
+        "1051": [
+          {
+            "native": {
+              "covered": 3594,
+              "vertices": 3594,
+              "minimumNetM": 0.0472491979598999,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": false,
+              "weight": 0.0,
+              "tangentOffsetM": null
+            },
+            "wholeProjectionCoverage": 3594,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          },
+          {
+            "native": {
+              "covered": 3588,
+              "vertices": 3588,
+              "minimumNetM": 0.000500112771987915,
+              "lowestSupport": {
+                "heightM": 0.4506397247314453,
+                "node": "structural-collision",
+                "normalY": 1.0
+              },
+              "planted": true,
+              "weight": 1.0,
+              "tangentOffsetM": [
+                -0.0011645214399322867,
+                0.0,
+                -0.0009454574901610613
+              ]
+            },
+            "wholeProjectionCoverage": 3588,
+            "matchingVisibleCollisionEdges": 0,
+            "swingLiftM": 0.0,
+            "swingStepBlockedSegment": null,
+            "swingStepDetour": false,
+            "swingStepForecastM": 0,
+            "sameHistoricalSole": true
+          }
+        ]
+      }
+    }
+  },
+  "physics285": {
+    "receiptSHA256": "8229fbb4f0f7126c9ae4750e25642799feab8c25e3f64e89014d8204f9f588bd",
+    "level": "62c2ed401107917598e5f79bd3c00c8e3b03e064dd6530a7acfa333b65e16a9f",
+    "readyForFullRegion": false,
+    "openEdgeFalls": [
+      {
+        "path": 2,
+        "fallM": 10.166971206665039,
+        "grounded": false
+      },
+      {
+        "path": 12,
+        "fallM": 10.169111251831055,
+        "grounded": false
+      }
+    ],
+    "footSphereClearance": [
+      {
+        "path": 2,
+        "gapM": 0.058133636120001775,
+        "nearest": [
+          "exchange-node-17926112288212414-162",
+          22,
+          0,
+          0.0
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 12,
+        "gapM": 0.020001620234050443,
+        "nearest": [
+          "exchange-node-17926112288212414-162",
+          32,
+          1,
+          0.017960294193163858
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 19,
+        "gapM": 0.019624188399685827,
+        "nearest": [
+          "exchange-node-17926112288211906-54",
+          43,
+          3,
+          0.49970007949998557
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 23,
+        "gapM": 0.01999981174219867,
+        "nearest": [
+          "exchange-node-17926112288211924-58",
+          38,
+          6,
+          1.0
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 82,
+        "gapM": 0.018986503044430725,
+        "nearest": [
+          "exchange-node-17926112288211889-50",
+          29,
+          1,
+          0.6913358574371509
+        ],
+        "overlapFaces": []
+      },
+      {
+        "path": 85,
+        "gapM": 0.019195975219568395,
+        "nearest": [
+          "exchange-node-17926112288211906-54",
+          39,
+          0,
+          0.28681210133649154
+        ],
+        "overlapFaces": []
+      }
+    ],
+    "camera014": {
+      "radiusM": 0.14,
+      "counts": {
+        "shielded": 21492,
+        "pending": 4
+      },
+      "areasM2": {
+        "shielded": 42.56598316688215,
+        "pending": 0.0027209394566853153
+      }
+    },
+    "camera020": {
+      "complete": false,
+      "timeoutSeconds": 381,
+      "reason": "网格阶段记录 2010 个连通点，整批镜头查询超时，缺少逐片结果。"
+    }
+  },
+  "reproduce": [
+    "stage301.py prepare",
+    "source301.py",
+    "test301.py green",
+    "stage301.py 109",
+    "stage301.py 80",
+    "verify301.py"
+  ],
+  "jobs": [
+    {
+      "id": 4544,
+      "task": "controls301-triangle-history",
+      "state": "succeeded",
+      "run_seconds": 8.375
+    },
+    {
+      "id": 4543,
+      "task": "controls301-check",
+      "state": "succeeded",
+      "run_seconds": 44.26599999998871
+    },
+    {
+      "id": 4542,
+      "task": "controls301-109",
+      "state": "succeeded",
+      "run_seconds": 171.10899999999674
+    },
+    {
+      "id": 4541,
+      "task": "controls301-80",
+      "state": "succeeded",
+      "run_seconds": 150.59299999999348
+    },
+    {
+      "id": 4540,
+      "task": "controls301-stage",
+      "state": "succeeded",
+      "run_seconds": 29.703000000008615
+    }
+  ],
+  "seconds": 404.046,
+  "spaceSamples": [
+    {
+      "basis": "80 体实跑阶段检查",
+      "exclusiveBytes": 146898081
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163730113
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163730296
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163747431
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163750726
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163772896
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163775974
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 163776066
+    },
+    {
+      "jobs": [
+        "controls301-109"
+      ],
+      "exclusiveBytes": 179953867
+    },
+    {
+      "jobs": [
+        "controls301-check"
+      ],
+      "exclusiveBytes": 180361133
+    },
+    {
+      "jobs": [
+        "controls301-check"
+      ],
+      "exclusiveBytes": 200867359
+    },
+    {
+      "jobs": [],
+      "exclusiveBytes": 200921819
+    }
+  ],
+  "exclusiveBytes": 200945207,
+  "observedPeakBytes": 200945207,
+  "sourceReconciliation": {
+    "patchSHA256": "f3eef76cf35371306743a53343da1e3e326b5151501f43a5c030dd2d5a8d10b4",
+    "editLinesMatch": true,
+    "files": [
+      "src/animation/FootSole.hpp",
+      "src/runtime/PresentationRuntime.cpp",
+      "tests/AnimationPoseTests.cpp"
+    ],
+    "footSole": {
+      "sealed": "304229bd1342b8c4d93d4863eeb07232bd65ec0b2ff370d3179d1a6b1f19caa9",
+      "current": "304229bd1342b8c4d93d4863eeb07232bd65ec0b2ff370d3179d1a6b1f19caa9",
+      "equal": true
+    },
+    "presentation": {
+      "sealed": "d0b4cdd136248134590efde7907630f191cccd8328a397383351044a1b7986c3",
+      "current": "39d97bb28ec2bd94ae6c88c68c41a70fc409b2986c3a5935e70f7b9b2ab3df6f",
+      "equal": false
+    },
+    "physicsSource": {
+      "sealed": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+      "current": "d707e1738f3dbc554e346c13a87a611d36254ef8595ad93132113263df18c95c",
+      "equal": true
+    },
+    "footPlant": {
+      "sealed": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+      "current": "ba2d546d6a83afce278c4bd8ce0ef4d5c7b4a6c7903dc7cc39cd2a761c82ccf9",
+      "equal": true
+    }
+  },
+  "currentPresentationCompile": {
+    "sourceSHA256": "39d97bb28ec2bd94ae6c88c68c41a70fc409b2986c3a5935e70f7b9b2ab3df6f",
+    "objectSHA256": "0dcfd6f0c4c0fdd4166bb3b25ee1ca441d4bd033632a00543cf282a78127f62e",
+    "dryRun": "ninja: Entering directory `D:\\Projects\\FYP\\Project\\AzureRender\\build\\ninja-msvc-release'\n[1/1] Building CXX object ../runs/20261204-180316-controls301-swing-dual-9e625b/current-runtime/PresentationRuntime301.obj\n",
+    "protected": {
+      "AzurePlayer.exe": "f19f84615d9fdf23751eac23028671303b8b1db07bb1f7c62543af25cc007981",
+      "AzureRuntime.lib": "877afad139b056ed240693236bb25f28dc7b75e3ddf247008a3f4627b3916e3d",
+      "AzureGameplay.lib": "453c55b1bc91114b4fe77d6f50a6f6f7a2c07c693d49b670b7a4d3112078123c",
+      "AzurePlayerHost.lib": "2d3ece265c1fe51494d8d99f9c5b70a6403063f539737f4a20580998244355ec",
+      "AzureRenderCore.lib": "07754cb9abb62d27680dca5cd0613e36e0f58a08a40eb41f006b6bc53061752d",
+      "build.ninja": "e0c001dede590c86de218c31f3997af018429da659c3f355e6828a5842737746"
+    }
+  },
+  "triangles1055and1056": {
+    "reference280": {
+      "1055": {
+        "vertex": 47352,
+        "position": [
+          -16.34308433532715,
+          0.5907069444656372,
+          11.654793739318848
+        ],
+        "netM": -0.009934306144714355,
+        "treadHeightM": 0.6006412506103516,
+        "reconstructionErrorM": 8.886716483692707e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 226,
+            "heightM": 0.6006406545639038,
+            "normalY": 1.0,
+            "barycentric": [
+              0.40649118242115845,
+              0.22633316677092946,
+              0.36717565080791215
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1315,
+            "heightM": 0.6006406445779012,
+            "normalY": 0.999999999999959,
+            "barycentric": [
+              0.3511921581352466,
+              0.42247449879873494,
+              0.22633334306601835
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.3314818583641,
+                0.6006406545639038,
+                11.662499952824582
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.335562992061774,
+                0.6006406545639038,
+                11.663600982121638
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.33778382512052,
+                0.6006406545639038,
+                11.663469760501012
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.327656999226,
+                0.6006406545639038,
+                11.661509682368171
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.34231194440984,
+                0.6006406545639038,
+                11.663306370485158
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      },
+      "1056": {
+        "vertex": 46925,
+        "position": [
+          -16.18817901611328,
+          0.6225180625915527,
+          11.67745304107666
+        ],
+        "netM": -0.12812471389770508,
+        "treadHeightM": 0.7506427764892578,
+        "reconstructionErrorM": 5.144243570698509e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 171,
+            "heightM": 0.7506399112183768,
+            "normalY": 0.9999999999999215,
+            "barycentric": [
+              0.360687041984314,
+              0.01781711731402462,
+              0.6214958407016614
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1297,
+            "heightM": 0.7506398661853837,
+            "normalY": 0.9999999999999001,
+            "barycentric": [
+              0.5944408411170112,
+              0.38774166038029095,
+              0.017817498502697787
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.270582593385374,
+                0.6006406545639038,
+                11.659057211370314
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.27547941465323,
+                0.6006406545639038,
+                11.660265924683857
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.278005454820413,
+                0.6006406545639038,
+                11.660068977891001
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.267465839185697,
+                0.6006406545639038,
+                11.658320191423366
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.282284788176874,
+                0.6006406545639038,
+                11.659834735773126
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      }
+    },
+    "reference294": {
+      "1055": {
+        "vertex": 47352,
+        "position": [
+          -16.34308433532715,
+          0.5907069444656372,
+          11.654793739318848
+        ],
+        "netM": -0.009934306144714355,
+        "treadHeightM": 0.6006412506103516,
+        "reconstructionErrorM": 8.886716483692707e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 226,
+            "heightM": 0.6006406545639038,
+            "normalY": 1.0,
+            "barycentric": [
+              0.40649118242115845,
+              0.22633316677092946,
+              0.36717565080791215
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1315,
+            "heightM": 0.6006406445779012,
+            "normalY": 0.999999999999959,
+            "barycentric": [
+              0.3511921581352466,
+              0.42247449879873494,
+              0.22633334306601835
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.3314818583641,
+                0.6006406545639038,
+                11.662499952824582
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.335562992061774,
+                0.6006406545639038,
+                11.663600982121638
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.33778382512052,
+                0.6006406545639038,
+                11.663469760501012
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.327656999226,
+                0.6006406545639038,
+                11.661509682368171
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.34231194440984,
+                0.6006406545639038,
+                11.663306370485158
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      },
+      "1056": {
+        "vertex": 46925,
+        "position": [
+          -16.18817901611328,
+          0.6225180625915527,
+          11.67745304107666
+        ],
+        "netM": -0.12812471389770508,
+        "treadHeightM": 0.7506427764892578,
+        "reconstructionErrorM": 5.144243570698509e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 171,
+            "heightM": 0.7506399112183768,
+            "normalY": 0.9999999999999215,
+            "barycentric": [
+              0.360687041984314,
+              0.01781711731402462,
+              0.6214958407016614
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1297,
+            "heightM": 0.7506398661853837,
+            "normalY": 0.9999999999999001,
+            "barycentric": [
+              0.5944408411170112,
+              0.38774166038029095,
+              0.017817498502697787
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.270582593385374,
+                0.6006406545639038,
+                11.659057211370314
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.27547941465323,
+                0.6006406545639038,
+                11.660265924683857
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.278005454820413,
+                0.6006406545639038,
+                11.660068977891001
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.267465839185697,
+                0.6006406545639038,
+                11.658320191423366
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.282284788176874,
+                0.6006406545639038,
+                11.659834735773126
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      }
+    },
+    "candidate301": {
+      "1055": {
+        "vertex": 47352,
+        "position": [
+          -16.34308433532715,
+          0.5907069444656372,
+          11.654793739318848
+        ],
+        "netM": -0.009934306144714355,
+        "treadHeightM": 0.6006412506103516,
+        "reconstructionErrorM": 8.886716483692707e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 226,
+            "heightM": 0.6006406545639038,
+            "normalY": 1.0,
+            "barycentric": [
+              0.40649118242115845,
+              0.22633316677092946,
+              0.36717565080791215
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1315,
+            "heightM": 0.6006406445779012,
+            "normalY": 0.999999999999959,
+            "barycentric": [
+              0.3511921581352466,
+              0.42247449879873494,
+              0.22633334306601835
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.3314818583641,
+                0.6006406545639038,
+                11.662499952824582
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.335562992061774,
+                0.6006406545639038,
+                11.663600982121638
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.33778382512052,
+                0.6006406545639038,
+                11.663469760501012
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.327656999226,
+                0.6006406545639038,
+                11.661509682368171
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.34231194440984,
+                0.6006406545639038,
+                11.663306370485158
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      },
+      "1056": {
+        "vertex": 46925,
+        "position": [
+          -16.18817901611328,
+          0.6225180625915527,
+          11.67745304107666
+        ],
+        "netM": -0.12812471389770508,
+        "treadHeightM": 0.7506427764892578,
+        "reconstructionErrorM": 5.144243570698509e-07,
+        "visibleProjection": [
+          {
+            "meshTriangle": 171,
+            "heightM": 0.7506399112183768,
+            "normalY": 0.9999999999999215,
+            "barycentric": [
+              0.360687041984314,
+              0.01781711731402462,
+              0.6214958407016614
+            ]
+          }
+        ],
+        "collisionProjection": [
+          {
+            "meshTriangle": 1297,
+            "heightM": 0.7506398661853837,
+            "normalY": 0.9999999999999001,
+            "barycentric": [
+              0.5944408411170112,
+              0.38774166038029095,
+              0.017817498502697787
+            ]
+          }
+        ],
+        "edges": {
+          "allMatchedEdges": 60,
+          "onTread": 60,
+          "onRiser": 0,
+          "examples": [
+            {
+              "shoeVertexIDs": [
+                47301,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.270582593385374,
+                0.6006406545639038,
+                11.659057211370314
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47304
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.27547941465323,
+                0.6006406545639038,
+                11.660265924683857
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47301,
+                47305
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.278005454820413,
+                0.6006406545639038,
+                11.660068977891001
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47302,
+                47303
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.267465839185697,
+                0.6006406545639038,
+                11.658320191423366
+              ]
+            },
+            {
+              "shoeVertexIDs": [
+                47305,
+                47306
+              ],
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "worldM": [
+                -16.282284788176874,
+                0.6006406545639038,
+                11.659834735773126
+              ]
+            }
+          ],
+          "matchedFacePairs": [
+            {
+              "visibleTriangle": 226,
+              "collisionTriangle": 1315,
+              "shoeEdges": 60
+            }
+          ]
+        }
+      }
+    },
+    "same": {
+      "1055": true,
+      "1056": true
+    },
+    "netDefinition": "原生净距按鞋顶点与其下方查询所选踏面之间的竖直差值记录。鞋边与可见、碰撞网格的同点交会另行计算。",
+    "surfaceToleranceM": 5e-05
+  },
+  "candidateBuildScope": "双关卡复验使用 294 封存 Player。当前主干的足端改动与封存补丁逐行一致，当前 PresentationRuntime.cpp 独立编译。",
+  "physics299": {
+    "receipt": "rear-face44-repair.json",
+    "digest": "807d1296dac5df7e7dc5cf7bc0099122baadf4c7194b51425e296d01a77fe8e7",
+    "input": "32d0f858e77a24ab07cfc2a9a73499d90d27f549d3685d91276a8d2781eb35b8",
+    "readyForFullRegion": false
+  },
+  "failures": [],
+  "result": "摆动足预测通过双关卡实景复验。"
+}
