@@ -133,10 +133,14 @@ end
 
 local room_catalog
 init = function()
-    room_catalog = new_room_window_catalog(self, "room-window-selection", {
+    local views = {
         {id = "open-sky", nodes = {"room-window-open-sky"}},
         {id = "coastal-horizon", nodes = {"room-window-coastal-horizon"}},
-    })
+    }
+    for _, view in ipairs(room_window_catalog_additions or {}) do
+        views[#views + 1] = view
+    end
+    room_catalog = new_room_window_catalog(self, "room-window-selection", views)
 end
 
 update = function(_delta)
