@@ -149,3 +149,50 @@ do
     reader:update(.1, "next")
     assert(complete and reader:state() == "idle")
 end
+
+do
+    local calls, finished, animationEnded = {}, 0, false
+    local driver = {
+        begin = function() end,
+        finish = function() finished = finished + 1 end,
+        motion = function(_, row)
+            calls[#calls + 1] = row.bodyMotion
+            return function() return animationEnded end
+        end,
+    }
+    local reader = new_room_story(driver, {
+        canStart = function() return true end,
+        complete = function() return true end,
+    })
+    local function start(after)
+        assert(reader:start({commands = {
+            {command = "ChangeMotion", arguments = {"0.3", after}, bodyMotion = 401},
+        }}, 1, false))
+        reader:update(0)
+        reader:update(.299)
+    end
+    start("1.5")
+    assert(#calls == 0 and finished == 0)
+    reader:update(.001)
+    assert(#calls == 1 and calls[1] == 401 and finished == 0)
+    reader:update(1.499)
+    assert(finished == 0)
+    reader:update(.001)
+    assert(finished == 1 and reader:state() == "idle")
+
+    start("-1")
+    reader:update(.001)
+    reader:update(5)
+    assert(#calls == 2 and finished == 1)
+    animationEnded = true
+    reader:update(0)
+    assert(finished == 2 and reader:state() == "idle")
+
+    animationEnded = false
+    start("-1")
+    reader:update(.001)
+    reader:update(29.9)
+    assert(finished == 2)
+    reader:update(.1)
+    assert(finished == 3 and reader:state() == "idle")
+end

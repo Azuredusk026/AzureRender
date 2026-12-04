@@ -14,6 +14,27 @@ function new_room_story(driver, progress)
         position, phase = index, "read"
     end
 
+    local function motionTiming(index)
+        local value = row.arguments and row.arguments[index]
+        local seconds = (value == nil or value == "") and 0 or tonumber(value)
+        assert(type(seconds) == "number" and seconds < math.huge
+               and (seconds >= 0 or (index == 2 and seconds == -1)), "Invalid story motion timing")
+        return seconds
+    end
+
+    local function changeMotion()
+        local hold = motionTiming(2)
+        local completed = driver:motion(row)
+        if hold == -1 then
+            ready = type(completed) == "function" and completed or nil
+            remaining, phase = 30, "motion-end"
+        elseif hold > 0 then
+            remaining, phase = hold, "wait"
+        else
+            seek(position + 1)
+        end
+    end
+
     local function finish(completed)
         if completed and not replay and not progress:complete(chapter) then
             phase = "persist"
@@ -114,6 +135,9 @@ function new_room_story(driver, progress)
             nextLoopLine()
         elseif command == "WaitForSeconds" then
             remaining, phase = row.seconds, "wait"
+        elseif command == "ChangeMotion" then
+            local delay = motionTiming(1)
+            if delay > 0 then remaining, phase = delay, "motion-lead" else changeMotion() end
         elseif command == "ReadNextForScript" then
             driver:clear()
             phase = "script"
@@ -128,8 +152,6 @@ function new_room_story(driver, progress)
                 used = {}
             elseif command == "DeactivateNormalText" then
                 driver:clear()
-            elseif command == "ChangeMotion" then
-                driver:motion(row)
             elseif command ~= "TalkLogOnlyPlayBGM" or replay then
                 ready = driver:effect(row, delayed[command] and effectDelay or 0)
                 if delayed[command] then effectDelay = 0 end
@@ -169,6 +191,12 @@ function new_room_story(driver, progress)
         elseif phase == "effect" and ready() then
             ready = nil
             seek(position + 1)
+        elseif phase == "motion-end" then
+            remaining = remaining - dt
+            if (ready and ready()) or remaining <= 1e-7 then
+                ready = nil
+                seek(position + 1)
+            end
         elseif phase == "text" then
             if driver:textReady() then
                 local nextRow = chapter.commands[position + 1]
@@ -181,6 +209,12 @@ function new_room_story(driver, progress)
             elseif input == "next" then
                 driver:reveal()
             end
+        end
+        if phase == "motion-lead" then
+            remaining = remaining - dt
+            if remaining > 1e-7 then return end
+            changeMotion()
+            if phase ~= "read" then return end
         end
         if phase == "delay" or phase == "wait" then
             remaining = remaining - dt
