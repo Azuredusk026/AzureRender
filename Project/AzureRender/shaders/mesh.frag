@@ -908,8 +908,9 @@ void main()
     gl_FragDepth = gl_FragCoord.z;
 #endif
     azurePreparePrimaryUv(textureCoordinate);
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW)
-#if !defined(AZURE_OPAQUE_SNAPSHOT)
+    // Snapshot depth cannot establish coverage for a separate alpha texture.
+    // Let its own cutout and the main depth attachment decide visibility.
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_INDEPENDENT_COVERAGE)
     if(!azureOrdinaryOpaque && AZURE_ALPHA_MODE==1 && material.nodeOpacity==1.0){
         ivec2 depthPixel=ivec2(AZURE_FRAGMENT_COORD.xy),depthExtent=textureSize(overlaySceneDepth,0);
         bool depthInside=all(greaterThanEqual(depthPixel,ivec2(0)))&&all(lessThan(depthPixel,depthExtent));
@@ -922,9 +923,6 @@ void main()
         uint quadDepthVisible=subgroupQuadBroadcast(depthVisible,0u)|subgroupQuadBroadcast(depthVisible,1u)|subgroupQuadBroadcast(depthVisible,2u)|subgroupQuadBroadcast(depthVisible,3u);
         if(quadDepthVisible==0u)discard;
     }
-#endif
-
-#else
 #endif
     prepareShadowReceiver();
 #if defined(AZURE_SURFACE_RADIANCE_REUSE) && defined(AZURE_OPAQUE_SNAPSHOT)

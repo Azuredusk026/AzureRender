@@ -1,0 +1,183 @@
+{
+  "base": "f12b142b730a541f6369ef9991012fd2a657dce8",
+  "diagnosticRun": "20261204-092045-laevat235-coverage-discard-842fd1",
+  "diagnostic": {
+    "module": "mesh_object_bindless_clipmap_field_coverage_viewquad.frag.spv",
+    "original": "4e5f2ffadb182ba0d7eddbb519689434907f973048e81064f802c9de82f97463",
+    "patched": "3869047db7b5b7478990f27dfc3048865da61ba4ddf44caad9361ee0242b665b",
+    "wordIndex": 25854,
+    "condition": [
+      12304,
+      1085
+    ],
+    "validation": "vulkan1.3"
+  },
+  "event": {
+    "event": 9483,
+    "coordinates": [
+      [
+        510,
+        200
+      ],
+      [
+        485,
+        206
+      ],
+      [
+        508,
+        174
+      ]
+    ],
+    "A": [
+      [
+        "0220ad1e8b1e003c",
+        "5f2655253425003c",
+        "752bbf1d3f1f003c"
+      ],
+      [
+        "1d917e3f",
+        "eda97e3f",
+        "9f88793f"
+      ]
+    ],
+    "B": [
+      [
+        "8c2a01243323003c",
+        "bd2944227223003c",
+        "752bbf1d3f1f003c"
+      ],
+      [
+        "369b793f",
+        "918d793f",
+        "9f88793f"
+      ]
+    ],
+    "before": [
+      [
+        "0220ad1e8b1e003c",
+        "5f2655253425003c",
+        "331f121ee91d003c"
+      ],
+      [
+        "1d917e3f",
+        "eda97e3f",
+        "488d7e3f"
+      ]
+    ],
+    "probe": [
+      [
+        "8c2a01243323003c",
+        "bd2944227223003c",
+        "752bbf1d3f1f003c"
+      ],
+      [
+        "369b793f",
+        "918d793f",
+        "9f88793f"
+      ]
+    ],
+    "matchesB": true,
+    "matchesA": false,
+    "restored": true
+  },
+  "productionRun": "20261204-101207-laevat246-independent-coverage-6178a1",
+  "dispatch": [
+    4307,
+    4308,
+    4309
+  ],
+  "projectSHA256": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+  "levelSHA256": "ef5c97d75506923a2e668e7ceabd42f262dad2c6e21e3fabfa4366dc49f9f8f7",
+  "modelSHA256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+  "fragmentSHA256": "ce6386312cf87a3f11f81e9261a209f64b79a1e326a5f81a709649c86c32712b",
+  "resolution": [
+    960,
+    540
+  ],
+  "reference": "189/A-off",
+  "hashOrder": [
+    "246/probe",
+    "189/A-off",
+    "179/A"
+  ],
+  "frames": {
+    "frame_000001": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "changedFromA": 907,
+      "sha256": [
+        "b7106363a2fa463709fb505bb2ef3ebadbf2d01b84b5722d45fdb4a97f7cc2f1",
+        "b7106363a2fa463709fb505bb2ef3ebadbf2d01b84b5722d45fdb4a97f7cc2f1",
+        "8630be69fe300b69b3f11d5e64419dbaca26917b8cbf89bdabdf6316b2f4a400"
+      ]
+    },
+    "frame_000010": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "changedFromA": 651,
+      "sha256": [
+        "90543de507944c579369e35caa4475bd223deb189ca2a357c323c8024989c12b",
+        "90543de507944c579369e35caa4475bd223deb189ca2a357c323c8024989c12b",
+        "d19e6e43f66798e0bb4925e9b02cdb55a627c24115299dded3a9a9115a3a1259"
+      ]
+    },
+    "frame_000018": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "changedFromA": 429,
+      "sha256": [
+        "dca985cc442bf508fa2c8851fb2bfa290f365752ae14c453affff68c5c933b7f",
+        "dca985cc442bf508fa2c8851fb2bfa290f365752ae14c453affff68c5c933b7f",
+        "fedec210f9315d290fabaecf9167a4c1d4371c4da35c1f8a8b56540d76981a75"
+      ]
+    },
+    "frame_000027": {
+      "differingPixels": 0,
+      "maxDelta": 0,
+      "changedFromA": 692,
+      "sha256": [
+        "23914eb5ac99f8676e936aec81bc97e5b0dd8863e74003d8b99d7a2387c4baed",
+        "23914eb5ac99f8676e936aec81bc97e5b0dd8863e74003d8b99d7a2387c4baed",
+        "1c064930acb272b08443b2e6b88f85c8ad65962ef26d5574f121d6f6dd822dd0"
+      ]
+    }
+  },
+  "exactPoseFrames": 30,
+  "selection": {
+    "computedMaterialViewPipelines": 84,
+    "computedMaterialViewFrameEligible": true,
+    "computedMaterialViewRequestsTotal": 12604,
+    "computedMaterialViewSelectionsTotal": 11674,
+    "computedMaterialViewFallback": "ready"
+  },
+  "player": {
+    "exitCode": 0,
+    "playerSha256": "d706e620c6dae55e7d481a250ec652c0cd501ca00087724427d2764b3c0df541",
+    "isolation": "beauty",
+    "wallSeconds": 76.735,
+    "cacheReset": false,
+    "cacheProfile": "4876169580553183212",
+    "cacheLoad": "Pipeline cache loaded: bytes=0, state=empty, profile=4876169580553183212",
+    "frames": 30,
+    "actions": 5,
+    "validationSteps": 10,
+    "render": {
+      "objectShadowPrepared": true,
+      "objectShadowPages": 1,
+      "computeSkinningPreparedDispatches": 11,
+      "computeSkinningPreparedVertices": 153494,
+      "skinnedVertices": 153494
+    },
+    "poseTraceRows": 30,
+    "cacheLoadedBytes": 0,
+    "cacheSeedSha256": "9f88358794d62e9d53932660515cad931b28ad8d794909b784a05f00762163df",
+    "cacheResultSha256": "4315611c71dbfe0855be50ca816d30c9f7ff03335bcf5daa037a3b66446eafaf",
+    "cacheRequests": 665,
+    "cacheHits": 490,
+    "cacheFeedback": 665,
+    "cacheWrittenBytes": 37525654,
+    "cacheState": "stored",
+    "unloadedBuffers": 0,
+    "unloadedImages": 0
+  }
+}
