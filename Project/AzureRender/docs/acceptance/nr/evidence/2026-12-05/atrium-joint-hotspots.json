@@ -1,0 +1,512 @@
+{
+  "run": "20261205-025007-atrium335-joint-fd36ce",
+  "base": "f8c4c94505c8b1c02183cbc99fbcabe041833c3a",
+  "build": "5ef5ab2",
+  "prior": "20261205-020229-atrium332-early-97f460",
+  "player": "2a68a4a402b8604b43db580100932f555e5b90d46157dcd28bd1ceb6a60600f4",
+  "aa": {
+    "spv": "0006fd2a83351ae3da266f6e3db5858fc9f8a96bab581ae1f85a982c326dd273",
+    "include": "100059685dcecb8696d9bd434cde9e251388418eecc4d80861622c02fffb40c3"
+  },
+  "assets": 807,
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "jobs": {
+    "4779": [
+      "atrium335-route",
+      "succeeded",
+      147.391
+    ],
+    "4780": [
+      "atrium335-passes",
+      "succeeded",
+      77.094
+    ],
+    "4781": [
+      "atrium335-draw",
+      "succeeded",
+      84.906
+    ],
+    "4782": [
+      "atrium335-audit",
+      "succeeded",
+      1.812
+    ],
+    "4783": [
+      "atrium335-seal",
+      "succeeded",
+      3.171
+    ]
+  },
+  "dimensions": [
+    1920,
+    1080
+  ],
+  "fps": 60,
+  "warmup": 300,
+  "raw": {
+    "allFrames": {
+      "gpu": {
+        "count": 780,
+        "mean": 18.359867897435898,
+        "median": 18.20184,
+        "p95": 20.0754032,
+        "maximum": 84.775744
+      },
+      "cpu": {
+        "count": 780,
+        "mean": 6.448111025641027,
+        "median": 5.828500000000188,
+        "p95": 7.002810000000006,
+        "maximum": 230.50080000000034
+      }
+    },
+    "gpu": {
+      "count": 480,
+      "mean": 18.754359466666667,
+      "median": 18.78256,
+      "p95": 20.1695696,
+      "maximum": 21.044192
+    },
+    "cpu": {
+      "count": 480,
+      "mean": 6.334006875000004,
+      "median": 5.852149999999355,
+      "p95": 6.815085000000092,
+      "maximum": 230.50080000000034
+    },
+    "gpuAbove": 475,
+    "cpuAbove": 8,
+    "source": {
+      "command.json": "d52012ac4a2cad2036c6d677a7f8a1e4b12cffc2ef5e623c0538f491989d81a0",
+      "timing.json": "62047975c50e7ed0c36cf22146fe6f0a73da638851865c0e12e20f0cc23fff00",
+      "timing.csv": "194716765072b0c813f5f0275de3b139f5e800ccb48810948bce0e45952fa5bb"
+    },
+    "deltaGpu": 3.5695695999999977,
+    "deltaCpu": -1.1849149999999078,
+    "environment": {
+      "errors": [
+        "at least three startup observations are required",
+        "run observation 14: driver relative thermal headroom is insufficient",
+        "run observation 14: software thermal slowdown is active",
+        "run observation 15: software thermal slowdown is active"
+      ],
+      "startupMedian": null,
+      "startupUtilization": [],
+      "peak": 86.0,
+      "driver": "595.79",
+      "powerLimit": [
+        80.0
+      ],
+      "telemetry": "46946ba6ba9b13ba87b148b623674c27db8f9adbfbe9940f34bd85e72678bcbc"
+    },
+    "official": false
+  },
+  "startup": [
+    27.0,
+    24.0,
+    29.0,
+    26.0,
+    27.0,
+    30.0,
+    30.0,
+    28.0,
+    26.0,
+    33.0,
+    27.0,
+    24.0
+  ],
+  "thermalSamples": 17,
+  "officialP95": null,
+  "passTiming": {
+    "character-transparent-prepare": {
+      "count": 480,
+      "mean": 0.06480186666666667,
+      "median": 0.061616,
+      "p95": 0.063648,
+      "maximum": 0.660256
+    },
+    "character-skinning": {
+      "count": 480,
+      "mean": 0.12527946666666667,
+      "median": 0.111456,
+      "p95": 0.12169920000000001,
+      "maximum": 0.8670399999999999
+    },
+    "character-gpu-culling": {
+      "count": 480,
+      "mean": 0.005903466666666667,
+      "median": 0.005408,
+      "p95": 0.00592,
+      "maximum": 0.236864
+    },
+    "character-opaque-radiance-clear": {
+      "count": 480,
+      "mean": 0.041159666666666664,
+      "median": 0.036864,
+      "p95": 0.0399696,
+      "maximum": 0.7849919999999999
+    },
+    "character-shadow": {
+      "count": 480,
+      "mean": 1.4819536666666666,
+      "median": 1.392912,
+      "p95": 1.8964479999999997,
+      "maximum": 2.1129599999999997
+    },
+    "object-shadow-atlas": {
+      "count": 480,
+      "mean": 0.05685546666666667,
+      "median": 0.052224,
+      "p95": 0.054272,
+      "maximum": 0.7229439999999999
+    },
+    "character-outline-mask": {
+      "count": 480,
+      "mean": 0.043788799999999996,
+      "median": 0.036864,
+      "p95": 0.037888,
+      "maximum": 0.7188479999999999
+    },
+    "shadow-tile-bounds": {
+      "count": 480,
+      "mean": 0.13725746666666666,
+      "median": 0.130048,
+      "p95": 0.1373664,
+      "maximum": 0.45055999999999996
+    },
+    "character-opaque-depth": {
+      "count": 480,
+      "mean": 5.912254933333333,
+      "median": 5.952,
+      "p95": 6.5302527999999995,
+      "maximum": 6.894591999999999
+    },
+    "character-reflection-motion": {
+      "count": 480,
+      "mean": 0.42625706666666663,
+      "median": 0.396288,
+      "p95": 0.7223296,
+      "maximum": 0.9840639999999999
+    },
+    "character-compute-reflection": {
+      "count": 480,
+      "mean": 1.3862360666666667,
+      "median": 1.3559359999999998,
+      "p95": 1.7122495999999998,
+      "maximum": 2.105568
+    },
+    "character-main": {
+      "count": 480,
+      "mean": 8.5882492,
+      "median": 8.619888,
+      "p95": 9.587339199999999,
+      "maximum": 10.180608
+    },
+    "post-process-grade": {
+      "count": 480,
+      "mean": 0.2020757333333333,
+      "median": 0.17612799999999998,
+      "p95": 0.3843072,
+      "maximum": 0.794624
+    },
+    "post-process-hud": {
+      "count": 480,
+      "mean": 0.16604586666666665,
+      "median": 0.147456,
+      "p95": 0.161792,
+      "maximum": 0.776192
+    },
+    "editor-ui": {
+      "count": 480,
+      "mean": 2.1333333333333334E-06,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.001024
+    },
+    "capture": {
+      "count": 480,
+      "mean": 8.533333333333334E-06,
+      "median": 0.0,
+      "p95": 0.0,
+      "maximum": 0.001024
+    }
+  },
+  "passGpu": {
+    "count": 480,
+    "mean": 18.639737733333334,
+    "median": 18.653616,
+    "p95": 19.999440000000003,
+    "maximum": 20.59792
+  },
+  "selection": {
+    "slowest": [
+      555,
+      634,
+      640,
+      680,
+      618,
+      769,
+      622,
+      690,
+      754,
+      511,
+      655,
+      629,
+      624,
+      752,
+      660,
+      676,
+      493,
+      687,
+      610,
+      422,
+      637,
+      646,
+      741,
+      607
+    ],
+    "near": [
+      683,
+      684,
+      685,
+      686,
+      687,
+      688,
+      689,
+      690
+    ],
+    "chosen": [
+      422,
+      493,
+      511,
+      555,
+      607,
+      610,
+      618,
+      622,
+      624,
+      629,
+      634,
+      637,
+      640,
+      646,
+      655,
+      660,
+      676,
+      680,
+      683,
+      684,
+      685,
+      686,
+      687,
+      688,
+      689,
+      690,
+      741,
+      752,
+      754,
+      769
+    ],
+    "frameMs": {
+      "422": 20.216352,
+      "493": 20.28512,
+      "511": 20.53296,
+      "555": 21.044192,
+      "607": 20.184192,
+      "610": 20.226144,
+      "618": 20.713632,
+      "622": 20.67536,
+      "624": 20.362272,
+      "629": 20.393216,
+      "634": 20.864864,
+      "637": 20.211808,
+      "640": 20.853728,
+      "646": 20.202752,
+      "655": 20.39456,
+      "660": 20.330592,
+      "676": 20.325088,
+      "680": 20.802944,
+      "683": 19.0104,
+      "684": 19.239872,
+      "685": 19.384864,
+      "686": 19.539584,
+      "687": 20.245728,
+      "688": 19.022144,
+      "689": 19.666912,
+      "690": 20.649664,
+      "741": 20.18576,
+      "752": 20.361408,
+      "754": 20.63312,
+      "769": 20.68672
+    }
+  },
+  "top": [
+    {
+      "stage": "character-main",
+      "program": "mesh_object_bindless_clipmap_field_early.frag.spv",
+      "material": 27,
+      "kind": "indexed",
+      "index": 1,
+      "present": 24,
+      "median": 2.575872,
+      "maximum": 2.777088,
+      "frame": 618,
+      "ordinal": 3
+    },
+    {
+      "stage": "character-opaque-depth",
+      "program": "opaque_radiance_snapshot.frag.spv",
+      "material": 45,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 1.067008,
+      "maximum": 1.376256,
+      "frame": 660,
+      "ordinal": 184
+    },
+    {
+      "stage": "character-opaque-depth",
+      "program": "character_snapshot_object_bindless_clipmap_field_early_lighting.frag.spv",
+      "material": 728,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 0.507392,
+      "maximum": 1.210368,
+      "frame": 493,
+      "ordinal": 275
+    },
+    {
+      "stage": "character-main",
+      "program": "mesh_object_bindless_clipmap_field.frag.spv",
+      "material": 671,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 0.503296,
+      "maximum": 0.534528,
+      "frame": 640,
+      "ordinal": 2
+    },
+    {
+      "stage": "character-main",
+      "program": "mesh_object_bindless_clipmap_field_early_lighting.frag.spv",
+      "material": 728,
+      "kind": "indexedIndirect",
+      "index": 0,
+      "present": 24,
+      "median": 0.502784,
+      "maximum": 1.135616,
+      "frame": 660,
+      "ordinal": 271
+    },
+    {
+      "stage": "character-opaque-depth",
+      "program": "character_snapshot_object_bindless_clipmap_field_coverage.frag.spv",
+      "material": 736,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 0.461312,
+      "maximum": 1.178624,
+      "frame": 690,
+      "ordinal": 278
+    },
+    {
+      "stage": "character-main",
+      "program": "mesh_object_bindless_clipmap_field_coverage.frag.spv",
+      "material": 736,
+      "kind": "indexedIndirect",
+      "index": 0,
+      "present": 24,
+      "median": 0.442368,
+      "maximum": 1.031168,
+      "frame": 741,
+      "ordinal": 281
+    },
+    {
+      "stage": "character-opaque-depth",
+      "program": "character_snapshot_object_bindless_clipmap_field_early_lighting.frag.spv",
+      "material": 729,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 0.406016,
+      "maximum": 0.859136,
+      "frame": 660,
+      "ordinal": 272
+    },
+    {
+      "stage": "character-main",
+      "program": "opaque_radiance.frag.spv",
+      "material": 45,
+      "kind": "indexedIndirect",
+      "index": 0,
+      "present": 24,
+      "median": 0.403968,
+      "maximum": 0.512,
+      "frame": 511,
+      "ordinal": 188
+    },
+    {
+      "stage": "character-main",
+      "program": "mesh_object_bindless_clipmap_field_early_lighting.frag.spv",
+      "material": 729,
+      "kind": "indexed",
+      "index": 0,
+      "present": 24,
+      "median": 0.40294399999999997,
+      "maximum": 0.674816,
+      "frame": 769,
+      "ordinal": 276
+    }
+  ],
+  "hot": {
+    "slowest": {
+      "27": {
+        "ms": 3.446272,
+        "counts": [
+          4,
+          6
+        ]
+      },
+      "730": {
+        "ms": 0.045056,
+        "counts": [
+          1
+        ]
+      },
+      "744": {
+        "ms": 0.254976,
+        "counts": [
+          1
+        ]
+      }
+    },
+    "near": {
+      "27": {
+        "ms": 3.4780159999999998,
+        "counts": [
+          6
+        ]
+      },
+      "730": {
+        "ms": 0.046592,
+        "counts": [
+          1
+        ]
+      },
+      "744": {
+        "ms": 0.30412799999999995,
+        "counts": [
+          1
+        ]
+      }
+    }
+  },
+  "rawDraws": "0ea586034af6c27633b2a12d52993743e9de0a5cf9d900ee6f7e3d63fa751779",
+  "qualification": "797736f4da63dc447c654cfb48f1732b6080927643328a663b2911faeac466af",
+  "dispatchSeconds": 314.374,
+  "exclusiveBytesAtSeal": 116472059
+}
