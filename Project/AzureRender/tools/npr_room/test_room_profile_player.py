@@ -502,6 +502,123 @@ def replay_pomodoro_cycle(player, project, resources, output, warm_cache, seed_p
     return result
 
 
+def replay_story_navigation(player, project, resources, output, warm_cache, seed_profile):
+    from test_purchase_room_player import expect_hidden
+
+    if not (player.parent.parent / "share/AzureRender/runtime-build.json").is_file():
+        raise ValueError("Use a Player installation layout for the isolated cache")
+    output.mkdir()
+    entry = copy_project(project, output / "room", warm_cache)
+    profile = output / "profile"
+    shutil.copytree(seed_profile, profile, ignore=shutil.ignore_patterns(".save-*.lock"))
+    project_id = json.loads(project.read_bytes())["id"]
+    assert [folder.name for folder in profile.glob("project-*")] == ["project-" + project_id.encode().hex()]
+    original = profile_hashes(seed_profile)
+    assert original and profile_hashes(profile) == original
+    assert slot(profile, "room-unlocks") is None
+    assert slot(profile, "timer-mode") == TIMER_MODE
+    note = slot(profile, "notes")
+    timer = slot(profile, "countup-session")
+    cache = entry.parent / ".azure/cache/vulkan" / warm_cache.name
+    chapter = [1, [CHAPTER], [], []]
+    sessions = []
+    ledger_hash, ledger_time = None, None
+
+    def record_ledger():
+        path, = profile.glob("project-*/save-room-unlocks.json")
+        assert slot(profile, "room-unlocks") == chapter
+        return profile_hashes(profile)[path.name], path.stat().st_mtime_ns
+
+    for index, (dimensions, choice) in enumerate(((WRITE_SIZE, 2), (COLD_SIZE, 1))):
+        phase = output / ("cold-log" if index else "first-branch")
+        control = {}
+        expected_cache = cache.stat().st_size - 52
+
+        def ready(window, call):
+            state_at(control, dimensions)(window, call)
+            assert process_image(window.pid).samefile(player)
+            framebuffer = json.loads(call("query", name="render.sampling"))["outputExtent"]
+            assert framebuffer == list(dimensions), framebuffer
+            control["framebuffer"] = framebuffer
+            assert query_state(call)["levelReference"] == "assets:/room.azurelevel"
+
+        options = ("--width", str(dimensions[0]), "--height", str(dimensions[1]), "--fixed-frame-step")
+        with physical_client_pixels(), playing(player, entry, resources, profile, phase,
+                                              on_ready=ready, player_args=options) as (click, press, type_text, _):
+            call = control["call"]
+            assert slot(profile, "notes") == note and slot(profile, "countup-session") == timer
+            assert slot(profile, "timer-mode") == TIMER_MODE
+            initial_audio = query_state(call)["audioStarts"]
+
+            expect_hidden(click, "opening-story-replay-1")
+            if index == 0:
+                assert slot(profile, "room-unlocks") is None
+                expect_hidden(click, "opening-story-log")
+                click("opening-story-start")
+            else:
+                assert record_ledger() == (ledger_hash, ledger_time)
+                expect_hidden(click, "opening-story-start")
+                click("opening-story-log", wait=8)
+                click("opening-story-replay-1", wait=8)
+            click("opening-story-auto", wait=8)
+            click(f"opening-story-option-{choice}", wait=15)
+            call("wait-frames", frames=60)
+            click("opening-story-next", wait=8)
+            assert wait_for_slot(profile, "room-unlocks", lambda value: value == chapter, 8) == chapter
+            click("opening-story-log", wait=8)
+            click("opening-story-log")
+            expect_hidden(click, "opening-story-replay-1")
+            if index == 0:
+                ledger_hash, ledger_time = record_ledger()
+            else:
+                assert record_ledger() == (ledger_hash, ledger_time)
+            assert query_state(call)["audioStarts"] == initial_audio
+
+            click("notes-toggle")
+            click("note-text")
+            press(269)
+            suffix = " 码头归来" if choice == 2 else " 瞭望台归来"
+            type_text(suffix)
+            click("note-save")
+            click("notes-toggle")
+            note[2][0][2] += suffix
+            assert slot(profile, "notes") == note
+
+            click("timer-toggle-button")
+            call("wait-frames", frames=136 if index == 0 else 206)
+            click("timer-toggle-button")
+            previous_seconds = timer[2]
+            paused = wait_for_slot(profile, "countup-session",
+                                   lambda value: value[0] == 1 and value[1] > previous_seconds, 8)
+            click("timer-end-button")
+            timer = [1, 0, paused[1]]
+            assert slot(profile, "countup-session") == timer
+            assert query_state(call)["audioStarts"] == initial_audio + 3
+            assert record_ledger() == (ledger_hash, ledger_time)
+        stderr = (phase / "stderr.log").read_text(encoding="utf-8")
+        assert f"Pipeline cache loaded: bytes={expected_cache}, state=loaded" in stderr
+        sessions.append({"pid": control["pid"], "client": control["extent"], "framebuffer": control["framebuffer"],
+                         "branch": choice, "chapterLogReplay": bool(index), "roomNotes": note[2][0][2],
+                         "roomTimer": timer, "roomTimerCueStarts": 3, "cachePayloadBytes": expected_cache,
+                         "cleanExit": True})
+        write_json(output / "chapter-progress.json", sessions)
+
+    assert sessions[0]["pid"] != sessions[1]["pid"] and record_ledger() == (ledger_hash, ledger_time)
+    assert profile_hashes(seed_profile) == original
+    final = profile_hashes(profile)
+    for name in ("todo", "room-first-points", "timer-mode"):
+        slot_name = f"save-{name}.json"
+        assert final[slot_name] == original[slot_name]
+    assert "save-room-unlocks.json" not in original
+    with player.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    result = {"playerSHA256": digest, "chapterProgress": chapter, "unlockLedgerSHA256": ledger_hash,
+              "unlockLedgerWriteTimeNs": ledger_time, "sessions": sessions, "cleanExits": 2,
+              "sourceProfileSHA256": original, "finalProfileSHA256": final}
+    write_json(output / "story-navigation.json", result)
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("player", "project", "resource-root", "output", "warm-cache"):
@@ -509,13 +626,15 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--three-keyboard", action="store_true", help="Replay native keyboard input across three window sizes")
     mode.add_argument("--pomodoro-cycle", action="store_true", help="Replay a complete two-round Pomodoro and cold open")
-    parser.add_argument("--seed-profile", type=Path, help="Use an existing disposable Room profile for the Pomodoro cycle")
+    mode.add_argument("--story-navigation", action="store_true", help="Replay the chapter branches and return to the Room")
+    parser.add_argument("--seed-profile", type=Path, help="Seed the selected replay from an existing Room profile")
     args = parser.parse_args()
     launch = tuple(getattr(args, name).resolve() for name in ("player", "project", "resource_root", "output", "warm_cache"))
-    if args.pomodoro_cycle:
+    if args.pomodoro_cycle or args.story_navigation:
         if args.seed_profile is None:
-            parser.error("--pomodoro-cycle requires --seed-profile")
-        proof = replay_pomodoro_cycle(*launch, args.seed_profile.resolve())
+            parser.error("The selected replay requires --seed-profile")
+        run = replay_pomodoro_cycle if args.pomodoro_cycle else replay_story_navigation
+        proof = run(*launch, args.seed_profile.resolve())
     else:
         run = replay_three_keyboard if args.three_keyboard else replay
         proof = run(*launch)

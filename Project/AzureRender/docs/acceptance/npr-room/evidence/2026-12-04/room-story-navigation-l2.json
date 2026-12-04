@@ -1,0 +1,116 @@
+{
+  "level": "L2",
+  "window": 226,
+  "baseline": "637ff7b09e95a3fe6eb1e8a65e65bdddab9e8a55",
+  "managedRun": "20261204-080647-ui226-room-story-navigation-72bba4",
+  "candidateWindow": 219,
+  "seedProfileWindow": 212,
+  "playerVersion": "0.1.0-rc1",
+  "playerSource": "a906c6e3a4dbfee72a753b39e6faed8b87949ffc",
+  "project": "examples/npr-room/project.azureproject",
+  "dispatch": {
+    "id": 4262,
+    "seconds": 37.579,
+    "limitSeconds": 180
+  },
+  "chapter": {
+    "title": "Harbor Lights",
+    "branchesInReplayOrder": [
+      "pier",
+      "lookout"
+    ]
+  },
+  "checks": {
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "chapterProgress": [
+      1,
+      [
+        "harbor-lights"
+      ],
+      [],
+      []
+    ],
+    "unlockLedgerSHA256": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+    "unlockLedgerWriteTimeNs": 1796342875412661900,
+    "sessions": [
+      {
+        "pid": 21148,
+        "client": [
+          1280,
+          800
+        ],
+        "framebuffer": [
+          1280,
+          800
+        ],
+        "branch": 2,
+        "chapterLogReplay": false,
+        "roomNotes": "检查窗边并记录灯光 第2档 第3档 码头归来",
+        "roomTimer": [
+          1,
+          0,
+          2
+        ],
+        "roomTimerCueStarts": 3,
+        "cachePayloadBytes": 41987265,
+        "cleanExit": true
+      },
+      {
+        "pid": 32184,
+        "client": [
+          1920,
+          1080
+        ],
+        "framebuffer": [
+          1920,
+          1080
+        ],
+        "branch": 1,
+        "chapterLogReplay": true,
+        "roomNotes": "检查窗边并记录灯光 第2档 第3档 码头归来 瞭望台归来",
+        "roomTimer": [
+          1,
+          0,
+          3
+        ],
+        "roomTimerCueStarts": 3,
+        "cachePayloadBytes": 41987265,
+        "cleanExit": true
+      }
+    ],
+    "cleanExits": 2,
+    "sourceProfileSHA256": {
+      "save-countup-session.json": "8c00735f17f32c83d9e85413a9ec962ab5d96a7410df71992b49b6f7854964a3",
+      "save-notes.json": "52bfdff07334449a787ccaeff4e6c62483e4740c531f4959ad339be90dd2e668",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-todo.json": "c28119d0faf66a245ad4ef2685859e182a4b9b19aa798464402ad8c563928a85",
+      "save-work-calendar.json": "a6ebf6af146a9283bdc03f96962f57a4061fcc071a47094062b67faf1a00bd22"
+    },
+    "finalProfileSHA256": {
+      "save-countup-session.json": "77bb5754d5dddec75ddb7cd4111fc12caf0723b8468b2ea1e418d890a2e40840",
+      "save-notes.json": "29b96a763870190a50619941adb62f4d97abd5a61a2af239adbab16fe143ff5f",
+      "save-room-first-points.json": "4cc689f40ac895810ebbc1c8c363ac1ce82b2dbda0886fad62c2df800048a18d",
+      "save-room-unlocks.json": "7d22601675ee7f912bce807603232c51dc63243564968a4ba9cde1a4ff2954b5",
+      "save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "save-todo.json": "c28119d0faf66a245ad4ef2685859e182a4b9b19aa798464402ad8c563928a85",
+      "save-work-calendar.json": "688117533d3b729b352fcde0a663e5be5c6489b1354c7aeb5624246ee107f61e"
+    }
+  },
+  "inputSHA256": {
+    "assets/pomodoro.lua": "8e55a6c8427c2fdae6b483b01cb01fe80e5e7be8bb582faa37b71ebe7783cc55",
+    "assets/room.azurelevel": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+    "assets/story-player.lua": "b724497a76ee1eb5af61b7ae48bf4edf84f5491eeb72c0691356baf9f36caf33",
+    "assets/room-story.lua": "6f3838ecf89291509a976aea3fbdc481a64fd009b9ae19d690f91b132ea6fe46",
+    "assets/room-story.azlualibs": "7050c0563fd1a4ec869c3d1494ffe971d8d4fa110646ee3904254ea6eb7e8ffb",
+    "project.azureproject": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+    "assets/timer.rml": "ce908486f9fcf310a3b64e905a57e5845b8a7020e14476e344c8736a4307cf5c",
+    "assets/notes.lua": "bcfddf3a7dc188829e7cfd9101b6f42e9c3f8d9b2d5fc55d8a6d792c3d2ff794",
+    "assets/story-progress.lua": "467143f6b9500ab57b27df74e3bb36b92656e5b13c2e181517e1c43237b61799",
+    "assets/story-reader.lua": "24e1aabcf637357f5e458234371190d4f8fa5f84047f413b70995119f54627e3"
+  },
+  "sharedLuaSHA256": "465e5aaa750ea05c5dcf8c2da1948ad4b389e361ea7e62a202ce1e2fb9d38bbc",
+  "warmCacheSHA256": "54cda2026d1c903b3d5e3c03601c833812c6349f18dba24065370a1d6340efe4",
+  "managedBytesBeforeSeal": 44035353,
+  "plannedBytes": 150994944
+}

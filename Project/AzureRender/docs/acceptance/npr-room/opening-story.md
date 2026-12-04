@@ -63,6 +63,17 @@ RmlUi 测试核对字幕、章节存档重读及重播入口。
 独立 Player 通过项目校验。
 [统一房间剧情收据](evidence/2026-12-03/room-scenario-reader-l1.json)
 
+### 分支与章节日志回达
+
+《Harbor Lights》提供码头和瞭望台两条分支。
+首次完成写入版本 1 的章节账本，冷开后通过章节日志选择另一条分支。
+重播保持账本内容及写入时间。每次结束均可返回房间续写笔记并操作计时。
+[原生回放收据](evidence/2026-12-04/room-story-navigation-l2.json)
+
+```powershell
+python -B tools/npr_room/test_room_profile_player.py --story-navigation --player $player --project $roomProject --resource-root $resources --output $storyReplay --warm-cache $warmCache --seed-profile $seedProfile
+```
+
 ## 复验
 
 ```powershell
