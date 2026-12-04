@@ -1,0 +1,77 @@
+{
+  "window": 324,
+  "level": "L2",
+  "baseline": "3f9bb2ea9b6e3069b66062f1ac5a2a05302da9c0",
+  "managedRun": "20261205-004117-ui324-mainline-rules-sweep-716be7",
+  "inputRun": "20261204-220601-ui318-mainline-earned-four-eight-3cb19c",
+  "dispatch": 4694,
+  "dispatchSeconds": 16.515,
+  "verificationWallSeconds": 13.546999999991385,
+  "playScope": "Production Lua rules with in-memory host and presentation fixtures",
+  "budget": {
+    "seconds": 60,
+    "exclusiveBytes": 67108864
+  },
+  "outputBytes": {
+    "exclusive": 988710,
+    "linked": 0
+  },
+  "startingSlotSHA256": {
+    "room-unlocks": "6da0164c5cde3131b7e981002c98092759419f66bf29c3cc044a2d08b0e2bd57",
+    "work-calendar": "9af1baaee3aac33f488a3758657f10eb2c0de7bd81ab8622b1a310cf724dfebb",
+    "countup-session": "18b9dc4e9b3876e8cc6287180c801402fc5226c7f666e67843d08743402cb19a",
+    "timer-mode": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f"
+  },
+  "productionStorySHA256": "b5beb905646fb0f2c9ae525e54c15038d40f43086e70a74eff314ac0dfe73e67",
+  "productionMusicSHA256": "0c0efca50e411d3d777bd0d500883e454a14330d6f7b24ef3b2ae91383d2e226",
+  "chaptersSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+  "registeredChapters": 33,
+  "mainChapters": 32,
+  "distinctOriginalVoiceReferences": 494,
+  "verificationSHA256": "d095e35ff888ef23932ff1bfa4929a280f2cc3f3131791682aa78af052035852",
+  "eventsSHA256": "179e5f4957c5e6f4a425f1d9fb30aa83962ac4ddcd530be3e76b1d3193b28ac3",
+  "progressionChecks": {
+    "fresh": {
+      "chaptersProcessed": 33,
+      "lastGroup": "main_32",
+      "gameSeconds": 141488,
+      "level": 33,
+      "points": 23581,
+      "eligibleTracks": 43,
+      "replayPages": 6,
+      "visitedCalendarMonths": [
+        "2027-01",
+        "2026-12",
+        "2027-01"
+      ]
+    },
+    "levelNine": {
+      "chaptersProcessed": 24,
+      "lastGroup": "main_32",
+      "gameSeconds": 123721,
+      "level": 33,
+      "points": 23579,
+      "eligibleTracks": 43,
+      "replayPages": 6,
+      "visitedCalendarMonths": [
+        "2027-01",
+        "2026-12",
+        "2027-01"
+      ]
+    }
+  },
+  "calendarSplitDates": [
+    "2026-12-31",
+    "2027-01-01"
+  ],
+  "lockedSongUuid": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+  "preFinalSongCount": 42,
+  "postFinalSongCount": 43,
+  "sourceProfileUnchanged": true,
+  "nativePlayerRemaining": [
+    "special chapter effects",
+    "main_32 full route",
+    "cold-open Without You playback",
+    "joint three-resolution acceptance"
+  ]
+}
