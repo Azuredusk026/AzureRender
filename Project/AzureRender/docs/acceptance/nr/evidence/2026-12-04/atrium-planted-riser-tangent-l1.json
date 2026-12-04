@@ -1,0 +1,426 @@
+{
+  "window": 252,
+  "qualification": "历史锁脚鞋边与切向位移几何诊断。",
+  "status": "几何候选待正式验证。",
+  "scope": "同帧皮肤重建、可见及碰撞立面配对、踏面投影和腿链可达性。",
+  "limit": "候选使用刚性鞋网位移。运行时求解、连续触地和其他台阶仍待后续验证。",
+  "input": {
+    "sourceRun": "build/runs/20261204-090952-controls237-segmented-swing-2d55f3",
+    "runtimeSHA256": "d27c7f549d4e9fbe9308abe4f05593a10f2f7fcb511ea836e397c0c090fb4e74",
+    "nativeReportSHA256": "c3a52c6476c9bbb09190a149b8010a2b25b65ac5eea93349efa7b00f13db972c",
+    "fixtureSHA256": "c21fe0cacec8c2f6ad6beb13ddb959d0c00f6c196b21f73da3f19dfc3b953026"
+  },
+  "frames": {
+    "1050": {
+      "frame": 1050,
+      "capsuleSupportHeightM": 0.30063819885253906,
+      "locked": true,
+      "sourceCoverage": [
+        3588,
+        3588
+      ],
+      "nativeMinimumNetM": 0.0004998445510864258,
+      "rebuiltMinimumNetM": 0.0004998006750773221,
+      "projectionTreads": [
+        {
+          "roundedHeightM": 0.301,
+          "vertices": 2973
+        },
+        {
+          "roundedHeightM": 0.451,
+          "vertices": 615
+        }
+      ],
+      "visibleAndCollisionEdges": {
+        "left": [],
+        "right": [
+          {
+            "shoeVertexIds": [
+              44768,
+              44771
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          },
+          {
+            "shoeVertexIds": [
+              45012,
+              45013
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          },
+          {
+            "shoeVertexIds": [
+              62309,
+              62312
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          },
+          {
+            "shoeVertexIds": [
+              62553,
+              62554
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          },
+          {
+            "shoeVertexIds": [
+              79850,
+              79853
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          },
+          {
+            "shoeVertexIds": [
+              80094,
+              80095
+            ],
+            "intersectionWorldM": [
+              -16.94929267808512,
+              0.45054189437370334,
+              11.772919639914182
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39303282748920226,
+            "signedEndpointDistancesM": [
+              -0.007525576715323009,
+              0.0116218740546251
+            ],
+            "visibleToCollisionMismatchM": 4.3599884760541446e-07
+          }
+        ]
+      },
+      "leg": {
+        "upperM": 0.4546232240750968,
+        "lowerM": 0.41471331250387494,
+        "distanceM": 0.7266936210119588
+      }
+    },
+    "1051": {
+      "frame": 1051,
+      "capsuleSupportHeightM": 0.3006381392478943,
+      "locked": true,
+      "sourceCoverage": [
+        3588,
+        3588
+      ],
+      "nativeMinimumNetM": 0.0005002021789550781,
+      "rebuiltMinimumNetM": 0.000500101689526411,
+      "projectionTreads": [
+        {
+          "roundedHeightM": 0.301,
+          "vertices": 2973
+        },
+        {
+          "roundedHeightM": 0.451,
+          "vertices": 615
+        }
+      ],
+      "visibleAndCollisionEdges": {
+        "left": [],
+        "right": [
+          {
+            "shoeVertexIds": [
+              44768,
+              44771
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          },
+          {
+            "shoeVertexIds": [
+              45012,
+              45013
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          },
+          {
+            "shoeVertexIds": [
+              62309,
+              62312
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          },
+          {
+            "shoeVertexIds": [
+              62553,
+              62554
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          },
+          {
+            "shoeVertexIds": [
+              79850,
+              79853
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          },
+          {
+            "shoeVertexIds": [
+              80094,
+              80095
+            ],
+            "intersectionWorldM": [
+              -16.94929260703724,
+              0.4505422010442533,
+              11.77291955240307
+            ],
+            "riserNormal": [
+              -0.7763523120466816,
+              -2.3982721544562946e-14,
+              -0.6302992048065521
+            ],
+            "edgeFraction": 0.39302898115822665,
+            "signedEndpointDistancesM": [
+              -0.0075255023504681925,
+              0.011621946594116419
+            ],
+            "visibleToCollisionMismatchM": 4.3599891293021916e-07
+          }
+        ]
+      },
+      "leg": {
+        "upperM": 0.45462310085530977,
+        "lowerM": 0.4147132964059581,
+        "distanceM": 0.7436114290630337
+      }
+    }
+  },
+  "sampling": {
+    "axis": "立面水平法线，沿平踏面切向",
+    "rangeMm": [
+      -12,
+      12
+    ],
+    "spacingMm": 0.5,
+    "trialCount": 48,
+    "matchingToleranceM": 5e-05,
+    "supportClearanceToleranceM": 5e-05,
+    "candidateMustPassBothFrames": true
+  },
+  "candidate": {
+    "offsetAlongRiserNormalMm": 1.5,
+    "frames": {
+      "1050": {
+        "translationWorldM": [
+          -0.0011645284680700226,
+          0.0,
+          -0.0009454488072098282
+        ],
+        "covered": 3588,
+        "minimumNetM": 0.0004998009722789742,
+        "riserEdges": 0,
+        "legReachMarginLocalM": 0.14270297982482139,
+        "changedSupportHeights": 3,
+        "passesDiagnostic": true
+      },
+      "1051": {
+        "translationWorldM": [
+          -0.0011645284680700226,
+          0.0,
+          -0.0009454488072098282
+        ],
+        "covered": 3588,
+        "minimumNetM": 0.0005001019867281187,
+        "riserEdges": 0,
+        "legReachMarginLocalM": 0.12571756550838853,
+        "changedSupportHeights": 3,
+        "passesDiagnostic": true
+      }
+    }
+  },
+  "passingTrialCount": 13,
+  "criteriaCounts": {
+    "1050": {
+      "zeroMatchedEdges": 22,
+      "fullShoeCoverage": 48,
+      "reachable": 48
+    },
+    "1051": {
+      "zeroMatchedEdges": 22,
+      "fullShoeCoverage": 48,
+      "reachable": 48
+    }
+  },
+  "base": "978857addc3862b4b58444fdf403d3aa765cc7e2",
+  "run": "build/runs/20261204-104942-controls252-locked-riser-ab7cd6",
+  "jobs": [
+    {
+      "id": 4322,
+      "task": "controls252-edge-trace",
+      "state": "succeeded",
+      "run_seconds": 58.34399999999732
+    }
+  ],
+  "seconds": 58.344,
+  "exclusiveBytes": 61059,
+  "trajectoryNote": "两帧采用同一踏面切向偏移。",
+  "signedEndpointRangeM": [
+    {
+      "frame": 1050,
+      "minM": -0.007525576715323009,
+      "maxM": 0.0116218740546251
+    },
+    {
+      "frame": 1051,
+      "minM": -0.0075255023504681925,
+      "maxM": 0.011621946594116419
+    }
+  ],
+  "trialSHA256": "dbf65824f105429ec2280a4aa5e8b839df518f2364cb417dec4997a2958860ab",
+  "commands": [
+    "diag252.py"
+  ]
+}
