@@ -63,13 +63,21 @@ function new_room_timer_presets(host, localize, apply)
         end
         if languageChanged then draw() end
         if not available then return false end
-        if host:pressed("timer-presets-toggle") then setOpen(not open) end
+        if host:pressed("timer-presets-toggle") then
+            setOpen(not open)
+            host:ui_focus(open and "timer-preset-run-1" or "timer-presets-toggle")
+        end
         if not open then return false end
-        if host:pressed("timer-presets-close") then setOpen(false); return false end
+        if host:pressed("timer-presets-close") then
+            setOpen(false)
+            host:ui_focus("timer-presets-toggle")
+            return false
+        end
         for index, row in ipairs(rows) do
             if host:pressed("timer-preset-save-" .. index) then save(index, current); return false end
             if host:pressed("timer-preset-run-" .. index) and apply(values(row)) then
                 setOpen(false)
+                host:ui_focus("timer-toggle-button")
                 return true
             end
         end

@@ -1,0 +1,755 @@
+{
+  "schemaVersion": 1,
+  "window": 349,
+  "run": "20261205-064831-ui349-matched-interface-and-first-skip-fb4979",
+  "baseline": "3cf5d2cab3d36cf9563e3cb7cb844c2acef94c23",
+  "input": {
+    "source": "20261205-062822-room348-window-visual-reference-3918ab",
+    "handoffSHA256": "e8587128727042fe1674fcf1908e317d239e53a283fe45f180a131b89a88d965",
+    "interfaceProfile": "20261205-054526-ui346-room-cold-and-tools-15d2d5",
+    "firstSkipProfile": "20261204-184651-ui304-mainline-first-real-settlement-0133cd",
+    "playerSHA256": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+    "productionRoomSHA256": "4dd66bb801a2cec9bbcfe7513e8af5382823038bf3f2cfba4867380fcd11f885",
+    "projectSHA256": "48de4f60b120f01ae91497349ab5dad3272383315e9a3a04177c62d99ea51ee1"
+  },
+  "layoutAssembly": {
+    "script": "73939626543a8ba689a5290dce16c9a634e2cc7e36dca793f8ddb4b24f6cd037",
+    "document": "5f56c0e71d890b392e09ed6806dafef55af61da02dd49cb5a2853a1a36889e94"
+  },
+  "firstSkip": {
+    "first": {
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "before": [
+        1,
+        [
+          "tutorial_01",
+          "main_01"
+        ],
+        [],
+        []
+      ],
+      "after": [
+        1,
+        [
+          "tutorial_01",
+          "main_01",
+          "main_02"
+        ],
+        [],
+        []
+      ],
+      "qualifyingTimer": {
+        "initialRank": 2,
+        "earnedRank": 3,
+        "gameTimeSeconds": 92.48333333333062,
+        "timerWallSeconds": 8.48499999998603,
+        "ledger": [
+          2,
+          [
+            [
+              "2026",
+              [
+                [
+                  "1204",
+                  12.733333333333546
+                ],
+                [
+                  "1205",
+                  1533.9666666666133
+                ]
+              ]
+            ]
+          ],
+          [
+            3,
+            6.783333333324492,
+            257
+          ],
+          0
+        ]
+      },
+      "originalVoices": [
+        "e58ea4b7-aa97-5514-fa76-fbcc1db084b4.ogg"
+      ],
+      "renderedFrames": {
+        "locked": "77c15ac29cff83371d45c51e3f8517b4da6425bd63114f5b718b25ef735dd36c",
+        "firstRoute": "762d6a1270f1a92f8783c57983e323f86689757ae503ca20e0084f31255e2828",
+        "return": "4b4dd404050f109c4ab68e6f3686067b3ead58f60f6f14650306fecbf10cdc1d"
+      },
+      "cleanExit": true,
+      "unlockSHA256": "345e0283b649ce1896a48e3f847026afec11b7fed5680cf6e8e7e1992493131f"
+    },
+    "cold": {
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "chapter": "main_02",
+      "replayedOriginalVoices": [
+        "e58ea4b7-aa97-5514-fa76-fbcc1db084b4.ogg"
+      ],
+      "unlockSHA256": "345e0283b649ce1896a48e3f847026afec11b7fed5680cf6e8e7e1992493131f",
+      "retainedUnlocks": [
+        1,
+        [
+          "tutorial_01",
+          "main_01",
+          "main_02"
+        ],
+        [],
+        []
+      ],
+      "frameSHA256": "91457257272f9076c0e5ab5b3eb1b2731234b5b9689568f521b589319dfce134",
+      "cleanExit": true
+    },
+    "totalEarnedGameSeconds": 1533.9666666666133,
+    "initialSettlementSeconds": 1441.4833333332826,
+    "initialProfileLedgerSHA256": "c5d101e90bf28cf489a8fa065d5a1e7ac6b53fa3c911bbfb014b5dc60b5b880d"
+  },
+  "layouts": {
+    "720": {
+      "extent": [
+        1280,
+        720
+      ],
+      "measuredToolBounds": [
+        {
+          "timer": [
+            789,
+            24,
+            1255,
+            186
+          ],
+          "notes": [
+            1118,
+            554,
+            1255,
+            586
+          ],
+          "tasks": [
+            1118,
+            607,
+            1255,
+            638
+          ],
+          "hide": [
+            1115,
+            508,
+            1192,
+            539
+          ],
+          "exit": [
+            1202,
+            508,
+            1255,
+            539
+          ]
+        },
+        {
+          "timer": [
+            1022.0,
+            105.0
+          ],
+          "notes": [
+            1186.5,
+            570.0
+          ],
+          "tasks": [
+            1186.5,
+            622.5
+          ],
+          "hide": [
+            1153.5,
+            523.5
+          ],
+          "exit": [
+            1228.5,
+            523.5
+          ]
+        }
+      ],
+      "centreOffsetsPxAgainstSourceApprox": {
+        "timer": [
+          -138.0,
+          -15.0
+        ],
+        "notes": [
+          -45.5,
+          270.0
+        ],
+        "tasks": [
+          -45.5,
+          262.5
+        ],
+        "hide": [
+          -82.5,
+          -38.5
+        ],
+        "exit": [
+          -7.5,
+          -144.5
+        ]
+      },
+      "reference": "Evidence/UiResolutionMatrix/1280x720.png",
+      "referenceSHA256": "61a8e255653ca3dba79874bbfe56d2ee8f7b0a6151f885cd1e5e3689453ac17b",
+      "referenceControlCentresApproxPx": {
+        "timer": [
+          1160,
+          120
+        ],
+        "notes": [
+          1232,
+          300
+        ],
+        "tasks": [
+          1232,
+          360
+        ],
+        "hide": [
+          1236,
+          562
+        ],
+        "exit": [
+          1236,
+          668
+        ]
+      },
+      "matchedDisplay": {
+        "language": "zh-Hans",
+        "timerMode": "Pomodoro",
+        "timerState": "idle",
+        "timerSettings": [
+          1,
+          31,
+          5,
+          99
+        ],
+        "music": "Aqua Room",
+        "musicPlaying": false,
+        "panels": "closed"
+      },
+      "backgroundSeparately": {
+        "sky": [
+          1,
+          "Night"
+        ],
+        "window": [
+          1,
+          "reference-window-5"
+        ],
+        "roomCamera": [
+          1.8760000467300415,
+          1.0740000009536743,
+          -2.687000036239624
+        ],
+        "target": [
+          2.644505023956299,
+          0.9972880482673645,
+          -2.0517711639404297
+        ],
+        "sampledBody": [
+          {
+            "blend": 1.0,
+            "clip": 0,
+            "morph": [
+              0.0,
+              0.0
+            ],
+            "node": "heroine-body",
+            "previousClip": 0,
+            "samples": [],
+            "time": 0.9166666666666667
+          }
+        ],
+        "identityExactMatchClaimed": false
+      },
+      "screenshots": {
+        "idle": "a04a9525788b994c56b4dd78bd0538d890e6704307f58437be816773092f8d20",
+        "presets": "e6ba4dca6ce501f59641b8ecc870c9123a82298986bf3059e1b1df0994416321",
+        "presetFocusReturn": "db3bcb22d2072d5d8d2bee4c820929bece5b2f5d855e4cce590fa9560a846177",
+        "tools": "743d569da18b0bc3d85c161f17dd1a6bff45837291116681bb6e4ad7272147ef",
+        "hidden": "e72292187bec8d9b9b4907618dff4a125f2baa37f07819ee6fea933291c836fd"
+      },
+      "focusPixels": [
+        1714,
+        1660
+      ],
+      "layoutCorrected": true,
+      "keyboardNoteFocusRestored": true,
+      "settingsPanelPresent": false,
+      "cleanExit": true,
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ]
+    },
+    "800": {
+      "extent": [
+        1280,
+        800
+      ],
+      "measuredToolBounds": [
+        {
+          "timer": [
+            789,
+            24,
+            1255,
+            207
+          ],
+          "notes": [
+            1118,
+            634,
+            1255,
+            666
+          ],
+          "tasks": [
+            1118,
+            687,
+            1255,
+            718
+          ],
+          "hide": [
+            1115,
+            588,
+            1192,
+            619
+          ],
+          "exit": [
+            1202,
+            588,
+            1255,
+            619
+          ]
+        },
+        {
+          "timer": [
+            1022.0,
+            115.5
+          ],
+          "notes": [
+            1186.5,
+            650.0
+          ],
+          "tasks": [
+            1186.5,
+            702.5
+          ],
+          "hide": [
+            1153.5,
+            603.5
+          ],
+          "exit": [
+            1228.5,
+            603.5
+          ]
+        }
+      ],
+      "centreOffsetsPxAgainstSourceApprox": {
+        "timer": [
+          -124.0,
+          -19.5
+        ],
+        "notes": [
+          -41.5,
+          316.0
+        ],
+        "tasks": [
+          -43.5,
+          302.5
+        ],
+        "hide": [
+          -78.5,
+          -19.5
+        ],
+        "exit": [
+          -3.5,
+          -138.5
+        ]
+      },
+      "reference": "Evidence/UiResolutionMatrix/1280x800.png",
+      "referenceSHA256": "fd154f3f1835fa64296703e4a72608372a51ea91419b964fde4c5f235ca748a9",
+      "referenceControlCentresApproxPx": {
+        "timer": [
+          1146,
+          135
+        ],
+        "notes": [
+          1228,
+          334
+        ],
+        "tasks": [
+          1230,
+          400
+        ],
+        "hide": [
+          1232,
+          623
+        ],
+        "exit": [
+          1232,
+          742
+        ]
+      },
+      "matchedDisplay": {
+        "language": "zh-Hans",
+        "timerMode": "Pomodoro",
+        "timerState": "idle",
+        "timerSettings": [
+          1,
+          31,
+          5,
+          99
+        ],
+        "music": "Aqua Room",
+        "musicPlaying": false,
+        "panels": "closed"
+      },
+      "backgroundSeparately": {
+        "sky": [
+          1,
+          "Night"
+        ],
+        "window": [
+          1,
+          "reference-window-5"
+        ],
+        "roomCamera": [
+          1.8760000467300415,
+          1.0740000009536743,
+          -2.687000036239624
+        ],
+        "target": [
+          2.644505023956299,
+          0.9972880482673645,
+          -2.0517711639404297
+        ],
+        "sampledBody": [
+          {
+            "blend": 1.0,
+            "clip": 0,
+            "morph": [
+              0.0,
+              0.0
+            ],
+            "node": "heroine-body",
+            "previousClip": 0,
+            "samples": [],
+            "time": 0.9166666666666667
+          }
+        ],
+        "identityExactMatchClaimed": false
+      },
+      "screenshots": {
+        "idle": "4d80229d01aecf910fb3f76cf5291c42b0b9dedf872275c5245598b02af1b6e6",
+        "presets": "0cdc324f70a93c4e313a6b99ed6891e6376b7e42d40ad16a76495385c86328b2",
+        "presetFocusReturn": "3958a2bd8a9733c5747bb63d64d60a48a8f140ef9b215af468aaf8d8e0753a99",
+        "tools": "18d61ba7c256f37657bf223b6768250addee923c43ac6ea55ee33d103746e3e5",
+        "hidden": "75562e5798f44aff92da35f75d90695196804ae1483953c71aaa15168b7e95eb"
+      },
+      "focusPixels": [
+        1714,
+        1660
+      ],
+      "layoutCorrected": true,
+      "keyboardNoteFocusRestored": true,
+      "settingsPanelPresent": false,
+      "cleanExit": true,
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ]
+    },
+    "1080": {
+      "extent": [
+        1920,
+        1080
+      ],
+      "measuredToolBounds": [
+        {
+          "timer": [
+            1429,
+            24,
+            1895,
+            207
+          ],
+          "notes": [
+            1758,
+            914,
+            1895,
+            946
+          ],
+          "tasks": [
+            1758,
+            967,
+            1895,
+            998
+          ],
+          "hide": [
+            1755,
+            868,
+            1832,
+            899
+          ],
+          "exit": [
+            1842,
+            868,
+            1895,
+            899
+          ]
+        },
+        {
+          "timer": [
+            1662.0,
+            115.5
+          ],
+          "notes": [
+            1826.5,
+            930.0
+          ],
+          "tasks": [
+            1826.5,
+            982.5
+          ],
+          "hide": [
+            1793.5,
+            883.5
+          ],
+          "exit": [
+            1868.5,
+            883.5
+          ]
+        }
+      ],
+      "centreOffsetsPxAgainstSourceApprox": {
+        "timer": [
+          -78.0,
+          -63.5
+        ],
+        "notes": [
+          -23.5,
+          478.0
+        ],
+        "tasks": [
+          -24.5,
+          439.5
+        ],
+        "hide": [
+          -60.5,
+          41.5
+        ],
+        "exit": [
+          14.5,
+          -118.5
+        ]
+      },
+      "reference": "Evidence/UiResolutionMatrix/1920x1080.png",
+      "referenceSHA256": "238debc276f55b3b24aaec7193585a4bca5de991f4a46306a517410880350d86",
+      "referenceControlCentresApproxPx": {
+        "timer": [
+          1740,
+          179
+        ],
+        "notes": [
+          1850,
+          452
+        ],
+        "tasks": [
+          1851,
+          543
+        ],
+        "hide": [
+          1854,
+          842
+        ],
+        "exit": [
+          1854,
+          1002
+        ]
+      },
+      "matchedDisplay": {
+        "language": "zh-Hans",
+        "timerMode": "Pomodoro",
+        "timerState": "idle",
+        "timerSettings": [
+          1,
+          31,
+          5,
+          99
+        ],
+        "music": "Aqua Room",
+        "musicPlaying": false,
+        "panels": "closed"
+      },
+      "backgroundSeparately": {
+        "sky": [
+          1,
+          "Night"
+        ],
+        "window": [
+          1,
+          "reference-window-5"
+        ],
+        "roomCamera": [
+          1.8760000467300415,
+          1.0740000009536743,
+          -2.687000036239624
+        ],
+        "target": [
+          2.644505023956299,
+          0.9972880482673645,
+          -2.0517711639404297
+        ],
+        "sampledBody": [
+          {
+            "blend": 1.0,
+            "clip": 0,
+            "morph": [
+              0.0,
+              0.0
+            ],
+            "node": "heroine-body",
+            "previousClip": 0,
+            "samples": [],
+            "time": 1.0
+          }
+        ],
+        "identityExactMatchClaimed": false
+      },
+      "screenshots": {
+        "idle": "42f2f29acf2301b17594aadd158e777b40b14ef859b69080775d72e496358b6d",
+        "presets": "f4b41d0f7352fe2b5f1f4c33334cba2ddfbb1c43678fb698f775ce12a9c8bd1c",
+        "presetFocusReturn": "1bc7b3eb052aa6d38b857ebbb60d4087af5613f8b99d5a4356b55c14aabcf585",
+        "tools": "b002501d7846d687a209bfc6a6ac5b68ea95242533e2d20ea0739910d5651da5",
+        "hidden": "0f9978bdc56894ebb20de0201eec2d0f7ccd8c539c80d0500e8445bb523cc6a5"
+      },
+      "focusPixels": [
+        59,
+        1660
+      ],
+      "layoutCorrected": true,
+      "keyboardNoteFocusRestored": true,
+      "settingsPanelPresent": false,
+      "cleanExit": true,
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ]
+    }
+  },
+  "activePomodoroWithBothTools720": {
+    "extent": [
+      1280,
+      720
+    ],
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "language": "zh-Hans",
+    "mode": "Pomodoro",
+    "timerState": "work",
+    "settings": [
+      31,
+      5,
+      99
+    ],
+    "bothToolsOpen": true,
+    "reference": "Evidence/final-standalone-timer.png",
+    "referenceSHA256": "05c170517c6455287e4868dd6aa6fdf04bbed0e574272990c7cfb8d29be7a3be",
+    "sourceClientCrop": [
+      1,
+      30,
+      854,
+      510
+    ],
+    "actualScreenshots": [
+      "1d0ad920a1585517c2d55dd746b6a1a780a48fa97c03a153e71d1b2bf605dbca",
+      "37454cef787e6f9135c7ec8791863ff8b4bc88c7e9691a9850d3fb65fa99e332"
+    ],
+    "cleanExit": true
+  },
+  "pipelineCacheLoadedBytes": {
+    "native-resume-skip": 13184751,
+    "native-cold-skip": 13184751,
+    "matched-720": 13184751,
+    "matched-800": 13184751,
+    "matched-1080": 13184751,
+    "matched-active-720": 13184751
+  },
+  "dispatchSeconds": 526.6560000000463,
+  "dispatches": [
+    {
+      "id": 4917,
+      "task": "ui349-earned-first-skip",
+      "state": "failed",
+      "run_seconds": 196.76600000000326,
+      "exit_code": 1
+    },
+    {
+      "id": 4918,
+      "task": "ui349-earned-resume-and-skip",
+      "state": "succeeded",
+      "run_seconds": 60.76500000001397,
+      "exit_code": 0
+    },
+    {
+      "id": 4919,
+      "task": "ui349-cold-and-three-layouts",
+      "state": "failed",
+      "run_seconds": 1.797000000020489,
+      "exit_code": 1
+    },
+    {
+      "id": 4920,
+      "task": "ui349-cold-and-matched-controls",
+      "state": "failed",
+      "run_seconds": 1.7969999999913853,
+      "exit_code": 1
+    },
+    {
+      "id": 4921,
+      "task": "ui349-matched-frames-and-cold-replay",
+      "state": "succeeded",
+      "run_seconds": 211.76500000001397,
+      "exit_code": 0
+    },
+    {
+      "id": 4922,
+      "task": "ui349-matched-active-tools",
+      "state": "succeeded",
+      "run_seconds": 53.76600000000326,
+      "exit_code": 0
+    }
+  ],
+  "luaRegression": true,
+  "pythonRegressionCount": 238,
+  "sealedArtifact": {
+    "independentBytes": 277577406,
+    "sharedMediaLogicalBytes": 728829684,
+    "handoff": "ui349-interface-and-skip-handoff.json",
+    "handoffSHA256": "880865e230c12e6c0ef2ef1cabecb93df1bc43520ce0e748ea3b7129ee0f421f",
+    "manifestSHA256": "05a5401e3d846af7fc4e0fee8ca9c9afbed6dff6ba08ebd4aefbfadfea5f8ab3",
+    "archiveEvidenceSHA256": "0cf897e8c32d1cfa239df2613e0d6f25d73a8c03726db5b0fe5478b14e644833"
+  }
+}
