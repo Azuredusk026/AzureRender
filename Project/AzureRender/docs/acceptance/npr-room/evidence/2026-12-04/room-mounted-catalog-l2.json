@@ -1,0 +1,59 @@
+{
+  "level": "L2",
+  "window": 240,
+  "baseline": "cb5acbe8688196661d3368a2a99d33fb76a22aa0",
+  "managedRun": "20261204-093017-ui240-room-private-catalog-3243e7",
+  "dispatches": [
+    {"id": 4287, "task": "private", "seconds": 87.578},
+    {"id": 4288, "task": "public", "seconds": 23.766}
+  ],
+  "totalDispatchSeconds": 111.344,
+  "budget": {"seconds": 360, "exclusiveBytes": 268435456},
+  "outputBytes": {"exclusive": 88202295, "sharedHardLinks": 385874800},
+  "inputs": {
+    "playerWindow": 219,
+    "playerSHA256": "fb5995ff5aabb0fc254011d1ed6c86ee5a907ce8a358f421562f7cf6cfc227a1",
+    "warmCacheAndSeedProfileWindow": 226,
+    "warmCachePayloadBytes": 41987265,
+    "registeredCatalogSHA256": "197c74a64cff10ba1a098375778b510733dcc5718b4aa89d3d6ba5f6b75ad620"
+  },
+  "private": {
+    "startupVisits": ["boot", "asset-load", "entry", "transition", "room", "transition", "room"],
+    "registered": 43,
+    "verifiedMediaDigests": 43,
+    "available": 42,
+    "pages": 7,
+    "locked": {"count": 1, "referenceChapter": "main_32", "unlockExercised": false},
+    "playedTrackPositions": [1, 42],
+    "fadeMs": 200,
+    "overlapTargetGain": [0, 0.5],
+    "overlapCursorSeconds": [1.74, 0.13],
+    "reversalTargetGain": [0.5, 0],
+    "reversalCursorSeconds": [2.06, 0.45],
+    "coldVolumePercent": 45,
+    "coldInitiallyPaused": true,
+    "cleanExits": 3
+  },
+  "calendar": {
+    "completionDate": "2026-12-04",
+    "dueDate": "2026-12-05",
+    "creditedDate": "2026-12-04",
+    "creditedSeconds": 64.43333333333119,
+    "creditedPoints": 10,
+    "coldLedgerMatched": true,
+    "coldTodoMatched": true
+  },
+  "public": {
+    "tracksExercised": 2,
+    "fadeMs": 200,
+    "audioStartsBeforeAndAfterReversal": [3, 3],
+    "timerCueStarts": 1,
+    "coldVolumePercent": 45,
+    "cleanExits": 2
+  },
+  "reportSHA256": {
+    "private/verification.json": "9c2fadf5e256dee73d8d82813ae131ba32d2fb23a5b6719d6b8c48256195d8bc",
+    "private/startup-chain.json": "73c11070aeed666bec9ad5a0e3bcbb6797222a791ceca1bf95d28e6600d8fdcb",
+    "public/replay.json": "01b53c4687bc2bdb07fb25cb8252fe93590b7909d81d382ae23878ac0f37946f"
+  }
+}

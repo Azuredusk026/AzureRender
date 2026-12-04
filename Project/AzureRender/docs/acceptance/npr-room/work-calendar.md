@@ -177,6 +177,14 @@ python -B tools/npr_room/test_integrated_calendar_exit_player.py --player $playe
 
 本机工程位于 `assets_private/npr-room-dev/room-work-calendar`，画面位于 `reference-preview/work-calendar.png`。
 
+### 共用房间冷开
+
+窗口 240 用档案副本新建次日到期的待办，并于当日完成。
+统计日历往返两个日期，待办保留完成日期和到期日期。
+正计时为当日累计增加 64.43 秒和 10 点。
+同一档案冷开后，复核待办和工时账本的存档内容。
+[日历账本收据](evidence/2026-12-04/room-mounted-catalog-l2.json)
+
 ## 复验
 
 ```powershell

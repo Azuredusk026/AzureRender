@@ -42,6 +42,25 @@ Player 可直接打开仓库的 `examples/npr-room/project.azureproject`。从 B
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $unifiedRoom
 ```
 
+## 私有曲库回放
+
+窗口 240 使用共用只读曲库和独立的房间装配目录。
+Player 依次通过五个启动场景，再经 Transition 返回 Room。
+43 个音频文件的内容摘要与注册清单一致。
+
+常规曲库提供七页、42 首可选曲目。
+回放跨页播放首末两首，并以 200 毫秒淡化切换。
+反向切换沿用两路游标，冷开恢复停播与 45% 音量。
+
+《Without You》按 Recovery 的 `main_32` 剧情完成记录解锁。
+本次回放核对该曲的注册和锁定标记。
+公开双曲使用相同淡化时长，覆盖反向、暂停和冷开。
+[五场景及曲库收据](evidence/2026-12-04/room-mounted-catalog-l2.json)
+
+```powershell
+python -B -m tools.npr_room.test_mounted_room_audio_player --player $player --room examples/npr-room --registered $registeredRoom --recovery $unitySource --source-inventory $sourceInventory --resources $resources --warm-cache $cache --seed-profile $seedProfile --output $replay
+```
+
 ## 复验
 
 ```powershell
