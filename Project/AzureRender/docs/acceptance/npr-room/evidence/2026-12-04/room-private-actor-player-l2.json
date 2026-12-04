@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "window": 247,
+  "baseline": "102abe932b7ca2e4d511023bc8a3fbd60b56c1de",
+  "managedRun": "20261204-101539-room247-private-actor-7b0c1e",
+  "startup": "private room tutorial reached through the Player project Boot flow",
+  "dispatch": {
+    "id": 4310,
+    "seconds": 158.921,
+    "result": "succeeded"
+  },
+  "budget": {
+    "seconds": 360,
+    "independentBytes": 268435456,
+    "sampledPeakIndependentBytes": 131439384
+  },
+  "capture": {
+    "renderedFrames": 7567,
+    "rasterTraceLimit": 6750,
+    "validationLayerEnabled": false
+  },
+  "privateActor": {
+    "allocatorAfterUnload": {
+      "buffers": 0,
+      "images": 0
+    },
+    "bodyClips": [
+      0,
+      5,
+      18,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      34,
+      35
+    ],
+    "bodySampleCount": 436,
+    "controllerSHA256": "30799bb37e1d92757f94df4ee10a4a12876d2e259c009f4d8214ae75378cbdf6",
+    "eyeBoneDrawFrames": 6750,
+    "eyeLocalRotationSpanDegrees": {
+      "Character_LeftEye": 1.7075472925031877e-06,
+      "Character_LeftEye2": 0.0,
+      "Character_RightEye": 1.7075472925031877e-06,
+      "Character_RightEye2": 0.0
+    },
+    "faceAndOverlay": {
+      "bodyOverlay": {
+        "partsAfter": 7,
+        "partsDuring": 7,
+        "partsMovingAfter": 7
+      },
+      "cleared": true,
+      "face": [
+        "blendShape1.Eyeblow_sad_L",
+        0.0603333333
+      ],
+      "gazeCleared": true,
+      "gazeParts": 6,
+      "mouth": [
+        "blendShape1.Mouth_a",
+        0.02633892
+      ]
+    },
+    "faceCatalogSHA256": "f074be3ed257f370778976e0ba8f59347279a148c968a46c90548b5ffefc7534",
+    "gazeMorph": {
+      "blendShape1.Eye_look_down": {
+        "maximum": 0.0,
+        "minimum": 0.0,
+        "samples": 6750
+      },
+      "blendShape1.Eye_look_left": {
+        "maximum": 1.2055046558380127,
+        "minimum": -5.364386765904783e-07,
+        "samples": 6750
+      },
+      "blendShape1.Eye_look_up": {
+        "maximum": 0.0,
+        "minimum": 0.0,
+        "samples": 6750
+      }
+    },
+    "idleChairSameDrawFrames": 4247,
+    "idleKneeInteriorAngleDegrees": {
+      "Left": {
+        "maximum": 65.16513486294441,
+        "minimum": 65.16484052693029,
+        "samples": 4247
+      },
+      "Right": {
+        "maximum": 61.95998554413785,
+        "minimum": 61.959646539525885,
+        "samples": 4247
+      }
+    },
+    "idleThighTiltDegrees": {
+      "Left": {
+        "maximum": 0.7875499854660241,
+        "minimum": 0.5454705368846705,
+        "samples": 4247
+      },
+      "Right": {
+        "maximum": 1.4339034836234716,
+        "minimum": 1.3170032894690773,
+        "samples": 4247
+      }
+    },
+    "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+    "publishedBodyStates": 8,
+    "rasterSHA256": "cbc240b7667d1dd9dbabea44b3bdd9267720432a07d9dfdbe23f1e034a0a2d46",
+    "runtimeSHA256": "eb4664beca3821775a294d7946154bdb4b5a23171ef744f081e2be3550415019",
+    "sourceEyeWeightedVertices": 0,
+    "synchronizedParts": 7
+  },
+  "assemblyMatrix": {
+    "sha256": "3443e12c8941be1db09b89d2e8c496d8f3311252ef6460b79b45922cdc190c07",
+    "states": 390,
+    "layers": {
+      "Base Layer": {
+        "states": 366,
+        "directClipReferencesMatched": 47,
+        "tutorialCompiledStates": 14,
+        "tutorialPublishedStates": 2,
+        "noClipReference": 2
+      },
+      "LookPlayer": {
+        "states": 1,
+        "directClipReferencesMatched": 0,
+        "tutorialCompiledStates": 0,
+        "tutorialPublishedStates": 0,
+        "noClipReference": 0
+      },
+      "Facial": {
+        "states": 20,
+        "directClipReferencesMatched": 0,
+        "tutorialCompiledStates": 0,
+        "tutorialPublishedStates": 0,
+        "noClipReference": 0
+      },
+      "Talk": {
+        "states": 2,
+        "directClipReferencesMatched": 0,
+        "tutorialCompiledStates": 0,
+        "tutorialPublishedStates": 0,
+        "noClipReference": 0
+      },
+      "plankshake": {
+        "states": 1,
+        "directClipReferencesMatched": 0,
+        "tutorialCompiledStates": 0,
+        "tutorialPublishedStates": 0,
+        "noClipReference": 0
+      }
+    },
+    "duplicatesByStateName": 11,
+    "statesUnderDuplicateNames": 24,
+    "ambiguousHierarchicalPaths": 0,
+    "representedSourceClips": 34,
+    "clipCountPerPart": {
+      "body": 36,
+      "bottom": 36,
+      "face": 36,
+      "hair": 36,
+      "jacket": 36,
+      "socks": 36,
+      "top": 36
+    }
+  },
+  "inputManifestSHA256": "7cb46f991f8f43dbb99108a943120b7d4d1125b67a3c05f874655a18ac9ecc2b",
+  "rawBindingAudit": "room-assembly-l2.json"
+}
