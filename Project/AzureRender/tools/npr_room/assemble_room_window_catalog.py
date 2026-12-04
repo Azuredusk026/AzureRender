@@ -8,6 +8,7 @@ from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_ui_project import room_copy
 from tools.npr_room.story_chapters import lua_value
+from tools.npr_room.story_window_materials import DEFAULT_VALIDATOR, stage_materials
 from tools.npr_room.story_window_models import stage_models, unique_id
 
 
@@ -39,13 +40,18 @@ def view_catalog(windows, models):
     return sorted(views, key=lambda row: row["case"])
 
 
-def stage(room, bindings, output):
+def stage(room, bindings, output, *, validator=None):
     bindings = bindings.resolve(strict=True)
     manifest = json.loads(bindings.read_bytes())
-    if not isinstance(manifest, dict) or set(manifest) != {"schemaVersion", "models", "windows"}:
-        raise ValueError("Expected a window assembly manifest")
-    if type(manifest["schemaVersion"]) is not int or manifest["schemaVersion"] != 1:
+    version = manifest.get("schemaVersion") if isinstance(manifest, dict) else None
+    required = {"schemaVersion", "models", "windows"}
+    if type(version) is not int or version not in (1, 2):
         raise ValueError("Unsupported window assembly manifest")
+    if version == 2:
+        required.add("materialAssets")
+        validator = (validator or DEFAULT_VALIDATOR).resolve(strict=True)
+    if set(manifest) != required:
+        raise ValueError("Expected a window assembly manifest")
 
     with room_copy(room.resolve(strict=True), output) as candidate:
         assets = candidate / "assets"
@@ -54,15 +60,21 @@ def stage(room, bindings, output):
         script = script_path.read_text(encoding="utf-8")
         if "ipairs(room_window_catalog_additions or {})" not in script:
             raise ValueError("The room does not expose window catalog assembly")
-        models = stage_models(assets, level, bindings.parent, manifest["models"])
+        materials, imported = None, []
+        if version == 2:
+            materials, imported = stage_materials(assets, bindings.parent, manifest["materialAssets"],
+                                                  validator, candidate.parent)
+        models = stage_models(assets, level, bindings.parent, manifest["models"], materials, validator)
         views = view_catalog(manifest["windows"], models)
         options = [{"id": row["id"], "nodes": row["nodes"]} for row in views]
         script_path.write_text("local room_window_catalog_additions = " + lua_value(options) + "\n" + script,
                                encoding="utf-8", newline="\n")
         write(level_path, level)
-        result = {"schemaVersion": 1, "manifestSHA256": digest(bindings), "views": views, "models": models,
+        result = {"schemaVersion": version, "manifestSHA256": digest(bindings), "views": views, "models": models,
                   "projectSHA256": digest(candidate / "project.azureproject"),
                   "levelSHA256": digest(level_path), "scriptSHA256": digest(script_path)}
+        if version == 2:
+            result["materialAssets"] = imported
         write(candidate / "window-catalog-assembly.json", result)
     return result
 
@@ -71,8 +83,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("room", "bindings", "output"):
         parser.add_argument("--" + argument, type=Path, required=True)
+    parser.add_argument("--material-validator", type=Path, help="AzureMaterialValidator for schema 2")
     args = parser.parse_args()
-    print(json.dumps(stage(args.room, args.bindings, args.output)))
+    print(json.dumps(stage(args.room, args.bindings, args.output, validator=args.material_validator)))
 
 
 if __name__ == "__main__":

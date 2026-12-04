@@ -8,6 +8,7 @@ import shutil
 from tools.build_face_sdf import parse_glb
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
+from tools.npr_room.story_window_materials import bind_material_slots
 
 
 def unique_id(value, used):
@@ -44,7 +45,7 @@ def transform(row):
     return data
 
 
-def stage_models(assets, level, root, models):
+def stage_models(assets, level, root, models, materials=None, validator=None):
     if not isinstance(models, list):
         raise ValueError("Expected an array of window models")
     used_assets, used_nodes = {item["id"] for item in level["resources"]}, {item["id"] for item in level["nodes"]}
@@ -60,10 +61,14 @@ def stage_models(assets, level, root, models):
             raise ValueError(f"Model requires an instance: {name}")
 
         staged_names, graphs, nodes = [], {}, []
+        known_slots = None
+        supported = {"node", "translation", "rotation", "scale", "clip"}
+        if materials is not None:
+            supported.add("materialSlots")
         for row in instances:
             fields = {"node", "translation", "rotation", "scale"}
-            if not isinstance(row, dict) or set(row) not in (fields, fields | {"clip"}):
-                raise ValueError("Expected node, translation, rotation, scale and optional clip")
+            if not isinstance(row, dict) or not fields <= row.keys() <= supported:
+                raise ValueError("Invalid fields on window model instance")
             node = unique_id(row["node"], used_nodes)
             components = {
                 "azure.transform": {"type": "azure.transform", "version": 1, "data": transform(row)},
@@ -77,7 +82,11 @@ def stage_models(assets, level, root, models):
                 graphs[clip] = graph
                 components["azure.animator"] = {"type": "azure.animator", "version": 1,
                                                 "data": {"asset": "assets:/" + graph, "state": "play"}}
-            nodes.append({"id": node, "name": node, "resourceId": resource, "components": components})
+            entry = {"id": node, "name": node, "resourceId": resource, "components": components}
+            if "materialSlots" in row:
+                known_slots, entry["materialSlots"] = bind_material_slots(
+                    row, validator, source, materials, known_slots)
+            nodes.append(entry)
             staged_names.append(node)
 
         asset = resource + ".glb"

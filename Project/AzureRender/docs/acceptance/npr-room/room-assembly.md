@@ -53,7 +53,8 @@ Recovery 的角色骨架有两条眼部链。脸部原始网格的 3,914 个顶�
 | 20、22、25 | 城市、甜点和摩天轮分别有独立历史工程。待接入共享验收入口。 |
 | 3、26 | 原创风铃和项目绿植验收模型装配，参考材质及控制器继续核对。 |
 | 24 | 真实郁金香网格通过绘制和冷开，真实主贴图通过标准 PBR 兼容验收。 |
-| 0–2、4–10、15–19、21、23、27–28 | 19 项待挂载。正式房间的雨幕、晨暮和海岸提供兼容回归。 |
+| 27 | 原网格的单材质槽装配真实底图，叠加光层、独立极光和移动端分支待验。 |
+| 0–2、4–10、15–19、21、23、28 | 18 项待挂载。正式房间的雨幕、晨暮和海岸提供兼容回归。 |
 
 300 帧 Player 回放覆盖四档天空、回到多云并再次切换白天。独立 Player 冷开在首个房间绘制帧恢复白天。两次退出的缓冲和图像计数均为零。
 
@@ -67,6 +68,14 @@ Recovery 的角色骨架有两条眼部链。脸部原始网格的 3,914 个顶�
 
 `mt_env_tulip.mat` 的第二张贴图和 `FurinShader` 风动需要原生材质映射。原创风铃和静态绿植分别验证带动画和无动画的装配。[批量装配收据](evidence/2026-12-04/room-window-assembly-batch-l2.json)
 
+## 窗景材质槽
+
+窗景清单版本二在 `materialAssets` 中登记原生材质、贴图及相邻的 `.azmeta`。每条记录提供相对清单目录的 `path`、文件摘要 `sha256` 和元数据摘要 `metadataSHA256`。模型实例通过 `materialSlots` 将源槽标识映射到材质 UUID。导入由 `AzureMaterialValidator` 解释材质、核对图片依赖和 GLB 槽位，并向独立 Room 写入关卡绑定。版本一清单继续用于独立 GLB 及动画片段。
+
+27 号装配使用 `m_env_dione` 的已有 GLB 和原始 `t_env_ferriswheel.png`。原生无光照画像使用 0.5 的透明裁切阈值。源场景在同一子网格上的加法光层使用 `mt_env_dionelight.mat`，独立极光使用 `Shader Graphs_Aurora.shader`，叠加光层和极光分别待装配并验收。24 号使用既有标准 PBR 画像。原创风铃的横梁和管体分别绑定独立材质，验证同一实例的两个源槽。
+
+[材质槽回放收据](evidence/2026-12-04/room-window-material-slots-l2.json)记录两次窗景切换回放、冷启恢复、同机位像素和资源释放。
+
 ## 复验入口
 
 Room 与 UI 使用同一个注册曲库作为只读输入。以正式项目为基础，使用 `build_music_room` 生成各自的新目录。素材源、资产元数据、运行缓存和存档按装配入口分配。元数据与存档写入受管目录，源端保留原始内容。
@@ -77,6 +86,7 @@ Room 与 UI 使用同一个注册曲库作为只读输入。以正式项目为�
 python -B -m tools.npr_room.animator_inventory --source $recoveryProject --output $workRoot/animation-graph.json
 python -B -m tools.npr_room.window_scene_inventory --source $recoveryProject --output $workRoot/window-scenes.json
 python -B -m tools.npr_room.build_music_room --room examples/npr-room --registered-room $registeredRoom --output $workRoot/shared-room
+python -B -m tools.npr_room.assemble_room_window_catalog --room examples/npr-room --bindings $windowBindings --material-validator $materialValidator --output $workRoot/window-room
 python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --bindings $skyBindings --player $player --resources $resources --cache-seed $cacheSeed --output $workRoot/sky-check --phase Cloudy --phase Day --phase Sunset --phase Night
 ```
 
