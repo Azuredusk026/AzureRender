@@ -198,3 +198,9 @@ python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --b
 版本五动画图通过 `clipLayers` 登记片段、权重、骨骼路径与加法参考时刻。带 `timeParameter` 的非循环层从 `azure.animator` 的 `expression.clipLayerTimes` 读取同名秒数，缺省时停在首帧。加法层把骨骼变换与原片段形变轨道的参考差值应用到基础姿态。
 
 Room 的 `LookPlayer` 由源 `LookScale` 控制采样位置，保持权重 1。`plankshake` 以权重 0.5 独立循环。逐态回放核对身体片段、逻辑条件、表情与口型，并检查绘制时钟和覆盖层姿态。[源状态回放收据](evidence/2026-12-05/room-source-state-replay-l2.json)
+
+## 源交互回调
+
+源事件以片段标识和源序号登记。验收分别记录派发、音频游标、对象显示、绘制片段和实际位移。桌面平台按源条件跳过相机切换。
+
+桌面和转笔轨道以原控制器的变换路径绑定到场景节点。运行时读取定点采样，受管批次保留原始片段、路径映射及逐键误差。键盘、动作语音、书页和道具回调通过同一身体事件入口分发。[源交互回调收据](evidence/2026-12-05/room-source-interactions-l2.json)
