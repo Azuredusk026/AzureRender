@@ -13,6 +13,7 @@
 
 重建条件与海面反射见[双分辨率追踪与重建](../../../../docs/architecture/environment-features.md#双分辨率追踪与重建)。
 默认六段光照的采样位置和权重见[太阳光深积分](../../../../docs/architecture/environment-features.md#太阳光深积分)。
+远段采样的双景画质与计时见[太阳远段积分复验](../../../../docs/architecture/environment-features.md#太阳远段积分复验)。
 竖直方向的[天光光深积分](../../../../docs/architecture/environment-features.md#天光光深积分)复用视线密度并在上方补采一次。
 
 ## 构建

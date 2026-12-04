@@ -17,7 +17,6 @@ float hg(float mu,float g) {
 float lightOpticalDepth(vec3 p,float detailWeight,float localDensity) {
     int steps=int(cloud.curvature.w);
     float tau=0.,start=0.;
-    int first=0;
     if(steps==6){
         // The first three intervals have the same detail weight. Reuse the
         // view sample at zero and match the original three density moments.
@@ -27,10 +26,20 @@ float lightOpticalDepth(vec3 p,float detailWeight,float localDensity) {
         const float offset=secondMoment/firstMoment;
         const float weight=firstMoment/offset;
         tau=(lengthSum-weight)*localDensity+weight*densityAt(p+cloud.sun.xyz*offset,detailWeight);
-        start=lengthSum;
-        first=3;
+        // Match the first four moments of the 200, 400 and 800 m
+        // midpoint rules. The far node uses mean erosion, so the near
+        // node carries their integrated detail weight.
+        const float nearDistance=415.309009;
+        const float farDistance=1154.690991;
+        const float nearWeight=529.587408;
+        const float farWeight=1400.-nearWeight;
+        const float detailMass=200.*(1.-smoothstep(150.,600.,200.))
+                              +400.*(1.-smoothstep(150.,600.,400.));
+        float farTau=nearWeight*densityAt(p+cloud.sun.xyz*nearDistance,detailWeight*(detailMass/nearWeight))
+                    +farWeight*densityAt(p+cloud.sun.xyz*farDistance,0.);
+        return (tau+farTau)*cloud.layer.w;
     }
-    for(int j=first;j<steps;++j) {
+    for(int j=0;j<steps;++j) {
         float end=25.*(exp2(6.*float(j+1)/float(steps))-1.);
         float path=end-start;
         float resolved=detailWeight*(1.-smoothstep(150.,600.,path));
