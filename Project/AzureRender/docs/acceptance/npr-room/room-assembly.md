@@ -187,3 +187,8 @@ python -B -m tools.npr_room.test_room_sky_cycle_player --project $skyProject --b
 ## 坐姿接触
 
 接触修正使用原片段时钟、腿骨长度和场景支撑面。足底按脚尖与脚跟校准，下装形状在椅面接触段生效。验收从绘制姿态核对足底间隙、衣物三角形和椅窗事件。[坐姿接触收据](evidence/2026-12-05/room-seated-contact-l2.json)
+
+
+## 源回调装配
+
+椅子按源控制器状态、触发条件和退出时间执行。直接音效使用原声音主表的片段与音量，停止事件使用同一发声实例。手持杯笔按原始骨骼和局部变换挂载。回放分别记录派发、道具显示、椅子轨迹和音频进度。[回调批量验收](evidence/2026-12-05/room-source-callback-batch-l2.json)
