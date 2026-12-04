@@ -1,0 +1,319 @@
+{
+ "schemaVersion": 1,
+ "window": 239,
+ "baseline": "b68bb2d449aa0e5c1702ab4538ce50d231351d0f",
+ "managedRun": "20261204-092359-room239-assembly-aeea68",
+ "source": {
+  "controllerSHA256": "aaada2fa76050e831bc0fb79809808cff3a773fa2fb04b64459c090b7421db0f",
+  "windowEnumSHA256": "b88eb7b874149aabb32cdded3bedafc6c5732a2150f04ac4e36b44f93250278d",
+  "windowSceneSHA256": "e2dc043e56623a9eff379dac530c2290d4ce4677cf82a9fea539d5aa306053e8",
+  "layers": {
+   "Base Layer": 366,
+   "LookPlayer": 1,
+   "Facial": 20,
+   "Talk": 2,
+   "plankshake": 1
+  },
+  "states": 390,
+  "transitionCount": 504,
+  "windowCount": 29
+ },
+ "projectScreens": {
+  "public": {
+   "projectSHA256": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff",
+   "roomSHA256": "078cc4edf48b6491f93d2d2a39e0ff8f3d7e31615cdb8a18204f6b54fbff8ffd",
+   "levels": 5,
+   "roomNodes": 30,
+   "graphs": 5,
+   "states": 19,
+   "namedClipLayers": 3,
+   "timedTransitions": 10
+  },
+  "sharedRegistered": {
+   "projectSHA256": "25eddd497afc299ce70ac711c9dff160317478e974ad4913c2c02b624af2d900",
+   "roomSHA256": "2e935d13c673a4c7e59979a6862d99b6c57d06e146895b4e73854c07977f09a3",
+   "levels": 5,
+   "roomNodes": 26,
+   "graphs": 4,
+   "states": 12,
+   "namedClipLayers": 2,
+   "timedTransitions": 6
+  },
+  "fourSkyCompatibility": {
+   "projectSHA256": "bf9abb41f3d14be9535569370afd4c83b932977ed259e7bfff8e035c9ec464d0",
+   "roomSHA256": "f016884551ad791b97afe2e5c7635a23afa3e0a7cc8062e3e39f705fa9d5a225",
+   "levels": 5,
+   "roomNodes": 351,
+   "graphs": 2,
+   "states": 19,
+   "namedClipLayers": 0,
+   "timedTransitions": 0
+  },
+  "cityCompatibility": {
+   "projectSHA256": "0e918db3772e98d2fe6c4ba9b3c58cb7131b2d5eb34f71e914a7f38bfa897013",
+   "roomSHA256": "a3e36eba3c7fff3518a74b64b168127671002c6da10d86fe9591cee41239f3f8",
+   "levels": 5,
+   "roomNodes": 339,
+   "graphs": 2,
+   "states": 39,
+   "namedClipLayers": 0,
+   "timedTransitions": 0
+  }
+ },
+ "sharedRoom": {
+  "tracks": 43,
+  "available": 42,
+  "locked": 1,
+  "stagedProjectSHA256": "e5d9dfad826b82d93dd1d55f784d6645c93b33eb63896d8c265ca739ae39b7ff"
+ },
+ "referenceWindows": {
+  "fourSkyMountedAndPlayed": [
+   11,
+   12,
+   13,
+   14
+  ],
+  "legacyMounted": [
+   20,
+   22,
+   25
+  ],
+  "pending": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   15,
+   16,
+   17,
+   18,
+   19,
+   21,
+   23,
+   24,
+   26,
+   27,
+   28
+  ],
+  "rendererCounts": [
+   10,
+   4,
+   4,
+   16,
+   3,
+   5,
+   3,
+   3,
+   4,
+   4,
+   1,
+   16,
+   16,
+   16,
+   16,
+   2,
+   5,
+   1,
+   10,
+   4,
+   1,
+   1,
+   10,
+   1,
+   1,
+   1,
+   4,
+   3,
+   2
+  ]
+ },
+ "privateEyeBinding": {
+  "sourceEyeNodes": 4,
+  "sourceRenderers": [
+   {
+    "renderer": "Face",
+    "vertices": 3914,
+    "eyePalette": 0,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "436fbd4771862ce2db8b030c605bbf8b0bf2b2beee872edb2df4a330ff2993b6",
+    "skinJoints": 2,
+    "gazeMorphVertexCounts": [
+     324,
+     324,
+     324
+    ],
+    "gazeMorphVertexIntersection": 324
+   },
+   {
+    "renderer": "Hair1",
+    "vertices": 3282,
+    "eyePalette": 4,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "0e6730c945537341a316d6ef0680ed9717e80c648b799932ae580685258e310c"
+   },
+   {
+    "renderer": "HairPin_Shoot",
+    "vertices": 423,
+    "eyePalette": 4,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "eb9d727c683c8b0b63052ffc5c21e193316af42da31d7fdf5516a918c62495d1"
+   },
+   {
+    "renderer": "HairPin_Dot",
+    "vertices": 248,
+    "eyePalette": 4,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "fb672ec291824b37be9bba2b3ffd527a690d62d2853f763421b236614931d7d5"
+   },
+   {
+    "renderer": "HairPin_Done",
+    "vertices": 314,
+    "eyePalette": 4,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "a6c2fbbe51e84736c108c32d7f5392e6227e7daca55864111f964bc20e21235f"
+   },
+   {
+    "renderer": "Hair_type2",
+    "vertices": 3310,
+    "eyePalette": 4,
+    "positiveEyeInfluences": 0,
+    "meshSHA256": "ae37368b123822c458a2181f93cfba9f60b11eac2de5f6de360643424c91fd46"
+   }
+  ],
+  "avatarSHA256": "e8c1ed362e85559a8b5972d2edc522c30252d79c004caf2d166ed3e6bbf4a9ae",
+  "eyeControllerSHA256": "6830e993625360fd534858be438f9af5a890604e4268958c1320a4c549ef6837",
+  "compatibility": {
+   "face": {
+    "sha256": "85c880907813e42bb533dd4a778b8ed6e171bb20a1fe3b3971cbbf60f0c1d9c2",
+    "eyeNodes": 0,
+    "eyePalette": 0,
+    "positiveEyeVertices": 0,
+    "gazeMorphs": 4,
+    "animatedEyeChannels": 0
+   },
+   "hair": {
+    "sha256": "109505cf133bb2a1e038a954e6300839b30ae0be8747a9b00ad2fafa49684700",
+    "eyeNodes": 4,
+    "eyePalette": 4,
+    "positiveEyeVertices": 0,
+    "gazeMorphs": 0,
+    "animatedEyeChannels": 0
+   }
+  }
+ },
+ "privateSkyReplay": {
+  "bindingsSHA256": "518b425abb0ed1851b238b2e7d184d314a2c208c84b6f68ccd6fb0629a22c01a",
+  "cold": {
+   "cleanAllocatorExit": true,
+   "drawFramesBySky": {
+    "Day": 14
+   },
+   "frames": 220,
+   "poseTraceSHA256": "c40515229ee5ffe1e98790c7bc0aeb82cf66bc67b67f2659eb457a49f46922e1",
+   "replayDelayedFrames": 207,
+   "runtimeSHA256": "d10f563b4fdca548775b0c31b81aa935ee83ace1207314fbfe38fe3fcc5750e5",
+   "sequence": [
+    "Day"
+   ]
+  },
+  "cycle": {
+   "cleanAllocatorExit": true,
+   "drawFramesBySky": {
+    "Cloudy": 32,
+    "Day": 29,
+    "Night": 16,
+    "Sunset": 16
+   },
+   "frames": 300,
+   "poseTraceSHA256": "5788d83cf1c082ca6332e9ed225bd4c48d465a200fd8a5aa9a2fa9262d051759",
+   "replayDelayedFrames": 208,
+   "runtimeSHA256": "fa8432dca7503cf870fc3c79ba27c66cefd6defd521e7b7242aae288ac647447",
+   "sequence": [
+    "Cloudy",
+    "Day",
+    "Sunset",
+    "Night",
+    "Cloudy",
+    "Day"
+   ]
+  },
+  "playerSHA256": "fd5a033274f01a23d48e67a2b078719959d63e6dcbf55020a787af5f90eb0f1f",
+  "projectSHA256": "bf9abb41f3d14be9535569370afd4c83b932977ed259e7bfff8e035c9ec464d0",
+  "saveSHA256": "8e6dbfcf5bcd445acf023ba6947c05b07f6662828f4af7d154f936f0ba80a855"
+ },
+ "publicRoomH": {
+  "cues": [
+   {
+    "actor": 174,
+    "actorIdle": 221,
+    "chair": 188,
+    "sash": 188,
+    "sashSettled": 213
+   },
+   {
+    "actor": 250,
+    "actorIdle": 297,
+    "chair": 264,
+    "sash": 264,
+    "sashSettled": 289
+   },
+   {
+    "actor": 367,
+    "actorIdle": 414,
+    "chair": 381,
+    "sash": 381,
+    "sashSettled": 406
+   },
+   {
+    "actor": 487,
+    "actorIdle": 534,
+    "chair": 501,
+    "sash": 501,
+    "sashSettled": 526
+   }
+  ],
+  "breathingMaxErrorDegrees": 2.4148365394514667e-06,
+  "glanceStartFrames": [
+   230,
+   306,
+   423,
+   543
+  ],
+  "roomPoseFrames": 528,
+  "balance": 7000,
+  "cleanAllocatorExit": true,
+  "runtimeSHA256": "01c831bbdb20c1ef05a2d52f83e18848e3125f40b0ca9284d8dce21b5a2253fd",
+  "cacheSeedSHA256": "c5564bad2a893626e005aae313ed12b8854b977f4bdd877098df7d55924f4a13"
+ },
+ "dispatches": [
+  {
+   "id": 4284,
+   "seconds": 56.313,
+   "result": "cycle captured; checker misread the versioned save envelope"
+  },
+  {
+   "id": 4285,
+   "seconds": 1.484,
+   "result": "cold checker import failed before Player startup"
+  },
+  {
+   "id": 4286,
+   "seconds": 40.922,
+   "result": "retained cycle verified; private cold and public H passed"
+  }
+ ],
+ "budget": {
+  "seconds": 360,
+  "independentBytes": 268435456,
+  "dispatchSeconds": 98.719,
+  "sampledPeakIndependentBytes": 97761794
+ },
+ "managedInventorySHA256": "09eb865cbc7ac39426f8d09ef802e22c4d35224af502ecebbcb83eb0c0b923e8"
+}
