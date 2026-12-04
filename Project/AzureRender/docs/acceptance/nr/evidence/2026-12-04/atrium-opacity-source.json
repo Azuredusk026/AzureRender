@@ -1,0 +1,182 @@
+{
+  "run": "20261204-191854-atrium307-source-aa-76d2ae",
+  "base": "b67077fab637d77899820225700611143d2341a5",
+  "source": "20261204-174539-atrium300-opacity-2ea448",
+  "proof": "7506b9c6dce35cf736c4a647371bd4a802ed818783878bdb9fa154c05c79042f",
+  "legacyPixels": "c682060862267fc0558e4e4997c0ab59ab73fa1d534f7053539726923e82fe33",
+  "assetCount": 807,
+  "shaders": 1019,
+  "sourceFrames": 780,
+  "unitNodesPerFrame": 327,
+  "fadeChecks": 240,
+  "tests": 3,
+  "checks": {
+    "new-ref": {
+      "linearEqual": true,
+      "linearChanges": 0,
+      "linearPeak": 0.0,
+      "patchPeak": 0,
+      "patchAbove1": 0,
+      "fullAbove1": 0,
+      "fullChanged": 3,
+      "fullPeak": 1,
+      "tests": 138,
+      "passed": 138,
+      "minPSNR": 108.19015512105273,
+      "minSSIM": 0.9999999828762635,
+      "offset": 1
+    },
+    "old-new": {
+      "linearEqual": false,
+      "linearChanges": 1,
+      "linearPeak": 3.0517578125e-05,
+      "patchPeak": 0,
+      "patchAbove1": 0,
+      "fullAbove1": 0,
+      "fullChanged": 1,
+      "fullPeak": 1,
+      "tests": 138,
+      "passed": 138,
+      "minPSNR": 107.97720171163996,
+      "minSSIM": 0.99999999828372,
+      "offset": 1
+    },
+    "old-ref": {
+      "linearEqual": false,
+      "linearChanges": 1,
+      "linearPeak": 3.0517578125e-05,
+      "patchPeak": 0,
+      "patchAbove1": 0,
+      "fullAbove1": 0,
+      "fullChanged": 4,
+      "fullPeak": 1,
+      "tests": 138,
+      "passed": 138,
+      "minPSNR": 107.97720171163996,
+      "minSSIM": 0.9999999828762635,
+      "offset": 1
+    },
+    "again-new": {
+      "linearEqual": true,
+      "linearChanges": 0,
+      "linearPeak": 0.0,
+      "patchPeak": 0,
+      "patchAbove1": 0,
+      "fullAbove1": 0,
+      "fullChanged": 3,
+      "fullPeak": 1,
+      "tests": 138,
+      "passed": 138,
+      "minPSNR": 108.19015512105273,
+      "minSSIM": 0.9999999828762635,
+      "offset": 1
+    }
+  },
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "officialP95": null,
+  "qualification": "bdd39e65f05c70433fea74c386b448d77ab7d137cb94daaf63a28568fbb651f2",
+  "dispatch": [
+    4562,
+    4564,
+    4565,
+    4566,
+    4567,
+    4569,
+    4571,
+    4573,
+    4574
+  ],
+  "recovered": [
+    4563,
+    4568,
+    4570,
+    4572
+  ],
+  "trace": "88776391e88f66a6e1ebc135efd4652eb88365a7dcc13e23642264fb46ad9429",
+  "roundedFrames": 55,
+  "scoredRoundedFrames": 37,
+  "aaPatchFrames": [
+    678,
+    702
+  ],
+  "screenshotLabels": [
+    682,
+    686,
+    697
+  ],
+  "readback": [
+    683,
+    687,
+    698
+  ],
+  "coordinates": [
+    [
+      698,
+      823
+    ],
+    [
+      1578,
+      774
+    ],
+    [
+      874,
+      791
+    ]
+  ],
+  "legacyPeak": [
+    6,
+    3,
+    3
+  ],
+  "legacyChanged": 43,
+  "legacyMinPSNR": 72.17317583726086,
+  "legacyMinSSIM": 0.999989473010426,
+  "legacyLinearInputAvailable": false,
+  "repeatMatchesReference": 9,
+  "programs": {
+    "AnimationBlend.cpp": "db89c348102819951ea370f883ec76ebdf5ddfe649dde2695097b56654dae591",
+    "AzureRenderFrame.cpp": "31737176bfa9fd8e5938d43b6f7c78bd661dd25fda329e565065080770076c30",
+    "Candidate.exe": "8e5f8c37312f1c5661517cbab402b64828fd7976c27202a6d98ddedaf0e9c16e",
+    "NodeOpacityTests.cpp": "1c69389360ad5ed283245bbb7e9aae8d1cbb3668ada487ff761a6ddbead85437",
+    "Old.exe": "d00e25c5c68d07a3afa9622999ce0df7747b7ba1ff6cfbe0cdf644487fd181c1",
+    "reference.cpp": "aec1024d7ecac8bda48e90da184611c45165cbe53dea328d1146dbfe59da06ca",
+    "Reference.exe": "b5f88a119f1f0d697b5e084824d68d8d9f743b4ef04c72276324c3444d5f863e",
+    "ResourceLocator.cpp": "255ac62223265d7a536f0a24a50054aecb12d0335b2576035eef169682ccaa56",
+    "SpatialAntiAliasing.cpp": "b02c6dd32ce3744adcd430bfd772610012f26fdb20d1d1f75cb88de3abe14572"
+  },
+  "timing": {
+    "forward2": {
+      "mean": {
+        "arms": [
+          22.714880733333334,
+          22.037557733333333,
+          22.1039552,
+          22.664026533333335
+        ],
+        "net": 0.618697166666669,
+        "drift": 0.06639746666666824,
+        "count": 480
+      },
+      "pairedMedian": 0.04132800000000092,
+      "p95Net": 7.187954399999999,
+      "p95Drift": 0.3257855999999961
+    },
+    "reverse": {
+      "mean": {
+        "arms": [
+          22.974807666666667,
+          22.250718466666665,
+          22.1955558,
+          22.975922933333333
+        ],
+        "net": 0.7522281666666668,
+        "drift": 0.05516266666666425,
+        "count": 480
+      },
+      "pairedMedian": 0.16811999999999916,
+      "p95Net": 6.850599199999998,
+      "p95Drift": 0.3270976000000019
+    }
+  },
+  "creditMs": 0.618697166666669
+}

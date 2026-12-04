@@ -130,6 +130,24 @@ int main() {
         std::vector<azurerender::AnimationClipSample> tenSamples(10,{0,1,.1F,false,2});
         near(sampleAnimationBlend(fullOpacityAsset,tenSamples).nodeWorldOpacities[1],1,
              "Normalized blend accumulation must retain valid full opacity despite float rounding");
+        const std::vector<azurerender::AnimationClipSample> uneven{
+            {0,0,.03F,false,2},{0,1,.52F,false,2},{0,2,.45F,false,2}};
+        const auto fullBlend=sampleAnimationBlend(fullOpacityAsset,uneven);
+        check(fullBlend.local[1].opacity==1.F && fullBlend.nodeWorldOpacities[1]==1.F,
+              "Fully opaque contributors must retain exact coverage across a hierarchy");
+        auto fadeFixture=animated({std::nextafter(1.F,0.F),1.F});
+        opacity(fadeFixture,0,1);
+        const auto fadeAsset=loadEmbeddedGltfAsset(fadeFixture.glb(),true);
+        const auto nearOpaque=sampleAnimationBlend(fadeAsset,{{0,0,1.F,false,2}});
+        check(nearOpaque.nodeWorldOpacities[1]==std::nextafter(1.F,0.F),
+              "A genuine opacity below one must not be rounded to full coverage");
+        auto inactiveFade=uneven;
+        for(auto& sample:inactiveFade)sample.time=2;
+        inactiveFade.push_back({0,0,0.F,false,2});
+        check(sampleAnimationBlend(fadeAsset,inactiveFade).nodeWorldOpacities[1]==1.F,
+              "Zero-weight clips must not affect full coverage");
+
+
         check(azurerender::deformedVertexPosition(asset,1,&middle,{0,0}) == std::array<float,3>{1,0,0},
               "Opacity animation must preserve geometry rather than shrinking it");
         ExpressionPose neutral; neutral.id="neutral";
