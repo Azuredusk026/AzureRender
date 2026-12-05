@@ -10,11 +10,17 @@ import re
 import numpy as np
 
 from tools.npr_room.reference_inventory import digest
-from tools.npr_room.windows_sky_environment import equirectangular, rgbe, write_hdr
+from tools.npr_room.windows_sky_environment import equirectangular_rows, rgbe, write_hdr
 
 
 def compose(sky, cloud):
+    return np.concatenate(list(compose_bands(sky, cloud)))
+
+
+def compose_bands(sky, cloud, rows=32):
     size = sky.shape[1]
+    if type(rows) is not int or rows < 1:
+        raise ValueError("The panorama band needs a positive row count")
     if not np.all(np.isfinite(sky)) or not np.all(sky[..., 3] == 1):
         raise ValueError("Sky has invalid radiance or incomplete coverage")
     alpha = cloud[..., 3:]
@@ -22,9 +28,11 @@ def compose(sky, cloud):
         raise ValueError("Cloud has invalid radiance or coverage")
     # Interpolate already associated RGB and coverage across the cloud grid.
     transport = np.concatenate((cloud[..., :3] * alpha, alpha), axis=-1)
-    layer = equirectangular(transport, size)
-    background = equirectangular(sky[..., :3], size)
-    return layer[..., :3] + background * (1 - layer[..., 3:])
+    for first in range(0, size * 2, rows):
+        last = min(first + rows, size * 2)
+        layer = equirectangular_rows(transport, size, first, last)
+        background = equirectangular_rows(sky[..., :3], size, first, last)
+        yield layer[..., :3] + background * (1 - layer[..., 3:])
 
 
 def load_cube(path, checksum, size):

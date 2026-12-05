@@ -107,11 +107,10 @@ ComPtr<ID3D11ShaderResourceView> depthSlice(ID3D11Device& device, const std::byt
     return view;
 }
 
-void run(const fs::path& source, const fs::path& output, Pass pass) {
+void run(const fs::path& source, const fs::path& output, Pass pass, UINT faceSize) {
     if (fs::exists(output)) throw std::runtime_error("Capture target already exists");
     const bool volume = pass == Pass::FogVolume;
     const bool fog = pass == Pass::Fog || volume;
-    const UINT faceSize = pass == Pass::Sky ? 256 : 128;
     const UINT height = volume ? 72 : faceSize;
     const UINT rowSize = faceSize * 4 * sizeof(float);
     const UINT globalBytes = pass == Pass::Cloud ? 2416 : 2448;
@@ -240,16 +239,24 @@ void run(const fs::path& source, const fs::path& output, Pass pass) {
 }
 
 int wmain(int argc, wchar_t** argv) try {
-    if (argc < 3 || argc > 4) throw std::invalid_argument("Expected source data, unused output, and optional pass name");
+    if (argc < 3 || argc > 5)
+        throw std::invalid_argument("Expected source data, output, optional pass and sky face size");
     Pass pass = Pass::Sky;
-    if (argc == 4) {
+    if (argc >= 4) {
         const std::wstring mode = argv[3];
         if (mode == L"cozy-cloud") pass = Pass::Cloud;
         else if (mode == L"fog") pass = Pass::Fog;
         else if (mode == L"fog-volume") pass = Pass::FogVolume;
-        else throw std::invalid_argument("Expected cozy-cloud, fog or fog-volume");
+        else if (mode != L"sky") throw std::invalid_argument("Unknown source atmosphere pass");
     }
-    run(argv[1], argv[2], pass);
+    UINT faceSize = pass == Pass::Sky ? 256 : 128;
+    if (argc == 5) {
+        const std::wstring size = argv[4];
+        if (pass != Pass::Sky || (size != L"256" && size != L"512" && size != L"1024"))
+            throw std::invalid_argument("Sky face size must be 256, 512 or 1024");
+        faceSize = static_cast<UINT>(std::stoul(size));
+    }
+    run(argv[1], argv[2], pass, faceSize);
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

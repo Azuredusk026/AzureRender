@@ -38,13 +38,18 @@ def sample_sky(cube, azure_directions):
 
 
 def equirectangular(cube, size=None):
-    if size is None:
-        size = cube.shape[1]
+    size = cube.shape[1] if size is None else size
+    return equirectangular_rows(cube, size, 0, size * 2)
+
+
+def equirectangular_rows(cube, size, first, last):
     width, height = size * 4, size * 2
+    if not 0 <= first < last <= height:
+        raise ValueError("Panorama rows are outside the requested resolution")
     angle = ((np.arange(width) + .5) / width - .5) * 2 * np.pi
-    elevation = (np.arange(height) + .5) / height * np.pi
+    elevation = (np.arange(first, last) + .5) / height * np.pi
     ring = np.sin(elevation)[:, None]
-    direction = np.stack((ring * np.cos(angle), np.broadcast_to(np.cos(elevation)[:, None], (height, width)),
+    direction = np.stack((ring * np.cos(angle), np.broadcast_to(np.cos(elevation)[:, None], (last - first, width)),
                           ring * np.sin(angle)), axis=-1)
     return sample_sky(cube, direction)
 
@@ -66,9 +71,18 @@ def rgbe(linear):
 
 def write_hdr(stream, encoded):
     height, width, _ = encoded.shape
+    write_hdr_header(stream, width, height)
+    write_hdr_rows(stream, encoded)
+
+
+def write_hdr_header(stream, width, height):
     if not 8 <= width <= 32767:
         raise ValueError("Radiance RLE requires a width from 8 through 32767")
     stream.write(f"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y {height} +X {width}\n".encode("ascii"))
+
+
+def write_hdr_rows(stream, encoded):
+    width = encoded.shape[1]
     for scanline in encoded:
         stream.write(bytes((2, 2, width >> 8, width & 255)))
         for channel in scanline.T:

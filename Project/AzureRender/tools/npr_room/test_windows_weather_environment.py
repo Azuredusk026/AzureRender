@@ -8,7 +8,7 @@ import tempfile
 
 import numpy as np
 
-from tools.npr_room.windows_weather_environment import compose, convert
+from tools.npr_room.windows_weather_environment import compose, compose_bands, convert
 from tools.npr_room.windows_sky_environment import rgbe, write_hdr
 
 
@@ -23,6 +23,17 @@ class WeatherEnvironmentTests(unittest.TestCase):
         self.assertEqual(float(image[..., 0].max()), 0)
         self.assertGreater(float(image[..., 1].max()), .9)
         self.assertTrue(np.any((image[..., 1] > 0) & (image[..., 1] < 1)))
+
+
+    def test_streamed_rows_preserve_latitude_and_cloud_matte(self):
+        generator = np.random.default_rng(370)
+        sky = generator.random((6, 8, 8, 4))
+        sky[..., 3] = 1
+        cloud = generator.random((6, 4, 4, 4))
+        bands = list(compose_bands(sky, cloud, rows=3))
+        self.assertEqual([band.shape[0] for band in bands], [3, 3, 3, 3, 3, 1])
+        np.testing.assert_array_equal(np.concatenate(bands), compose(sky, cloud))
+
 
 
 class WeatherCompositionIdentityTests(unittest.TestCase):

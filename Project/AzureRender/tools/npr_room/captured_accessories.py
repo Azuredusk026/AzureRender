@@ -41,25 +41,32 @@ def texture_index(document, binding, catalog, root):
     return index
 
 
-def captured_material(document, material, images, image_root, name):
+def captured_material(document, material, images, image_root, name, *, allow_transparent=False):
     floats = {row["name"]: row["value"] for row in material["floats"]}
     colors = {row["name"]: row["value"] for row in material["colors"]}
     maps = {row["name"]: row for row in material["textures"]}
-    if (material["shader"] != "lilToon" or material["renderQueue"] != 2000
-            or floats.get("_SrcBlend", 1) != 1 or floats.get("_DstBlend", 0) != 0
+    transparent = allow_transparent and material["shader"] == "Hidden/lilToonTransparent"
+    if ((material["shader"] != "lilToon" and not transparent) or material["renderQueue"] != 2000
+            or floats.get("_SrcBlend", 1) != 1 or floats.get("_DstBlend", 0) != (10 if transparent else 0)
+            or transparent and (floats.get("_ZTest") != 4 or floats.get("_ZWrite") not in (0, 1))
             or floats.get("_Cull", 2) not in (0, 2)
             or any(floats.get(key, 0) for key in ("_UseMain2ndTex", "_UseMain3rdTex", "_UseEmission2nd", "_Invisible"))):
-        raise ValueError("Captured accessory requires the opaque source base and first emission layer")
+        raise ValueError("Captured material needs a supported base pass and first emission layer")
     tint = [colors.get("_Color", dict(r=1, g=1, b=1, a=1))[key] for key in "rgba"]
     roughness = 1 - floats.get("_Smoothness", 0)
     metallic = floats.get("_Metallic", 0)
-    if tint[3] != 1 or any(not math.isfinite(value) or not 0 <= value <= 1 for value in (*tint, roughness, metallic)):
+    if ((not transparent and tint[3] != 1)
+            or any(not math.isfinite(value) or not 0 <= value <= 1 for value in (*tint, roughness, metallic))):
         raise ValueError("Captured accessory base material values are invalid")
     pbr = {"baseColorFactor": tint, "metallicFactor": metallic, "roughnessFactor": roughness}
     texture = texture_index(document, maps.get("_MainTex"), images, image_root)
     if texture is not None:
         pbr["baseColorTexture"] = {"index": texture}
     result = {"name": name, "pbrMetallicRoughness": pbr, "doubleSided": floats.get("_Cull", 2) == 0}
+    if transparent:
+        result["alphaMode"] = "BLEND"
+        result["extras"] = {"azureRenderMaterial": {"schemaVersion": 2, "class": "generic", "features": [],
+            "blendDepth": {"schemaVersion": 1, "write": bool(floats["_ZWrite"]), "compare": "less-or-equal"}}}
     if floats.get("_UseEmission", 0):
         emission = [colors["_EmissionColor"][key] for key in "rgb"]
         if any(not math.isfinite(value) or value < 0 for value in emission):

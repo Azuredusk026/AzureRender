@@ -119,3 +119,5 @@ UI 联调入口为受管运行目录中的 `ui-window-handoff.json`。入口登�
 粒子数量上限、部分贴图序列、材质和原版同条件像素对照仍待验。角色源事件的运行时派发与坐姿接触修正另行验收。
 
 [29 景累计房间验收收据](evidence/2026-12-05/room-all-windows-l2.json)
+
+夜间灯具、源星空和日时切换见[房间夜景灯具与星空](night-room-rendering.md)。
