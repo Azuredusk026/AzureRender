@@ -1,0 +1,428 @@
+{
+  "schemaVersion": 1,
+  "window": 360,
+  "run": "20261205-093426-ui360-room-atlas-compatibility-7f0a8a",
+  "base": "c6b6b4cefd602f91a1ece3e3be4248ef52677591",
+  "atlasReadOnlyDigest": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+  "controlCount": 17,
+  "sourceSliceCount": 31,
+  "diagnosticOnly": true,
+  "layouts": {
+    "720": {
+      "extent": [
+        1280,
+        720
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "notePointer": [
+        1234,
+        300
+      ],
+      "noteWitnessRegion": [
+        1204,
+        270,
+        1240,
+        306
+      ],
+      "witnessBorderPixels": {
+        "normal": 108,
+        "nativeHover": 108,
+        "realNoteOpen": 108
+      },
+      "openedMusicStreams": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "frames": {
+        "normal": {
+          "path": "native-720\\full-room-atlas-normal.png",
+          "sha256": "043a62ed0ed5ab7f2783a3631585695dc0e7fec7ad0ff399052b53b09c490e77"
+        },
+        "hover": {
+          "path": "native-720\\full-room-note-hover.png",
+          "sha256": "872f8b26d282fb09a2400e56e93ab73596271994103411284f952f0fbfbe3c55"
+        },
+        "noteOpen": {
+          "path": "native-720\\full-room-note-open.png",
+          "sha256": "2c9074be200f68ad0e30acd7631d48992d2ebc15b21292069846d5417d5ea24f"
+        },
+        "noteAndTask": {
+          "path": "native-720\\full-room-note-and-task.png",
+          "sha256": "d2e7d7f0ae72be8fd14a36f8493745b33ed8231b03d8bfadc894d5d8bf327e8c"
+        },
+        "timer": {
+          "path": "native-720\\full-room-timer-active.png",
+          "sha256": "8ceb95510822d9d7abc0debac3b472623051b11261d2a46de681c4a1614d5938"
+        },
+        "music": {
+          "path": "native-720\\full-room-music-live.png",
+          "sha256": "6c9bc01554e604b90b3ea143a0cbeac9ffe21f88952d0601688c3c20031c3ed3"
+        },
+        "settings": {
+          "path": "native-720\\full-room-settings-live.png",
+          "sha256": "5b1bdec62316d8efd6ac37cdc1f88101b504d3a4c25430338742c49556368595"
+        },
+        "ordinary": {
+          "path": "native-720\\room-1280x720-normal-interface.png",
+          "sha256": "6c2f065729f5295f5bec41b430775a8ee955be8f32a7ee019b5e57c030def52e"
+        }
+      },
+      "noticeWitnessAbsent": true,
+      "notes": {
+        "normal": {
+          "edgePixels": 108,
+          "sourcePatternSimilarity": 0.949,
+          "paintedPixels": 189
+        },
+        "hover": {
+          "edgePixels": 108,
+          "sourcePatternSimilarity": 0.967,
+          "paintedPixels": 277
+        },
+        "noteOpen": {
+          "edgePixels": 108,
+          "sourcePatternSimilarity": 0.967,
+          "paintedPixels": 277
+        }
+      },
+      "clock": {
+        "projectBounds": [
+          1062,
+          22,
+          1262,
+          222
+        ],
+        "referenceBounds": [
+          1060,
+          23,
+          1260,
+          217
+        ],
+        "deltaLTRB": [
+          2,
+          -1,
+          2,
+          5
+        ]
+      },
+      "pointerDelivery": "cursorOnOwnedWindow"
+    },
+    "800": {
+      "extent": [
+        1280,
+        800
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "notePointer": [
+        1228,
+        333
+      ],
+      "noteWitnessRegion": [
+        1196,
+        301,
+        1235,
+        340
+      ],
+      "witnessBorderPixels": {
+        "normal": 118,
+        "nativeHover": 118,
+        "realNoteOpen": 118
+      },
+      "openedMusicStreams": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "frames": {
+        "normal": {
+          "path": "native-800\\full-room-atlas-normal.png",
+          "sha256": "27b7c30e47a6646fed0e05afae8feeeb316cc58da199aec119281e6bf059a675"
+        },
+        "hover": {
+          "path": "native-800\\full-room-note-hover.png",
+          "sha256": "2da80e34878c9e5bf2d7ebf345ab2f6ec58fdd3904aa3350d0f82a14b0f0427d"
+        },
+        "noteOpen": {
+          "path": "native-800\\full-room-note-open.png",
+          "sha256": "4ea229091d8598d6fa076f4ac4ba19a9cd8e80984179961257e44730af38dfd0"
+        },
+        "noteAndTask": {
+          "path": "native-800\\full-room-note-and-task.png",
+          "sha256": "4c6db44e54c7be58b167196effd9faefe28f37e953219521a7d557df64e0335f"
+        },
+        "timer": {
+          "path": "native-800\\full-room-timer-active.png",
+          "sha256": "6fb5653d08b3b72f46e25d7c1c1f323ffcbd1b37d9f11fab7419528972821737"
+        },
+        "music": {
+          "path": "native-800\\full-room-music-live.png",
+          "sha256": "e59bf99cf81f39dc3253fa1edbeeebe806bc15a7ac8e148a34e25d83fb6b51b3"
+        },
+        "settings": {
+          "path": "native-800\\full-room-settings-live.png",
+          "sha256": "a5042e6b2aa47443ddab0a020cc235b767cde9f02bc586b22ef1b807eb74d1c8"
+        },
+        "ordinary": {
+          "path": "native-800\\room-1280x800-normal-interface.png",
+          "sha256": "0ab7d1f55c0788f623567db4b58d1cab9cc6f3308454c6c070cae4bd878ea803"
+        }
+      },
+      "noticeWitnessAbsent": true,
+      "notes": {
+        "normal": {
+          "edgePixels": 118,
+          "sourcePatternSimilarity": 0.826,
+          "paintedPixels": 222
+        },
+        "hover": {
+          "edgePixels": 118,
+          "sourcePatternSimilarity": 0.975,
+          "paintedPixels": 329
+        },
+        "noteOpen": {
+          "edgePixels": 118,
+          "sourcePatternSimilarity": 0.975,
+          "paintedPixels": 329
+        }
+      },
+      "clock": {
+        "projectBounds": [
+          1038,
+          24,
+          1260,
+          246
+        ],
+        "referenceBounds": [
+          1035,
+          26,
+          1257,
+          242
+        ],
+        "deltaLTRB": [
+          3,
+          -2,
+          3,
+          4
+        ]
+      },
+      "pointerDelivery": "cursorOnOwnedWindow"
+    },
+    "1080": {
+      "extent": [
+        1920,
+        1080
+      ],
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "notePointer": [
+        1850,
+        450
+      ],
+      "noteWitnessRegion": [
+        1809,
+        408,
+        1859,
+        458
+      ],
+      "witnessBorderPixels": {
+        "normal": 320,
+        "nativeHover": 320,
+        "realNoteOpen": 320
+      },
+      "openedMusicStreams": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "frames": {
+        "normal": {
+          "path": "final1080-1080\\full-room-atlas-normal.png",
+          "sha256": "c20a20617956336edd39d12ff4517d9791ea4c639b364023eb97b0495b39d12c"
+        },
+        "hover": {
+          "path": "final1080-1080\\full-room-note-hover.png",
+          "sha256": "1f0df2da6d8d330800da0f5d777d2748c345d590a1e095b479441fa5a3b13b4b"
+        },
+        "noteOpen": {
+          "path": "final1080-1080\\full-room-note-open.png",
+          "sha256": "da155284333de7d8f3b1a688be26ef60e36ebf2cf0458cf79c85e24616f470b7"
+        },
+        "noteAndTask": {
+          "path": "final1080-1080\\full-room-note-and-task.png",
+          "sha256": "16abf88f008acbd8a0411688014a9ab467cf7eb32b96606659731ca5c757a327"
+        },
+        "timer": {
+          "path": "final1080-1080\\full-room-timer-active.png",
+          "sha256": "c7a524023eeead358e2157f4e69e4bb69cd6d9c258cf6e803425e127182e8c1a"
+        },
+        "music": {
+          "path": "final1080-1080\\full-room-music-live.png",
+          "sha256": "26db84376bd54bc1920332c76195d2db3853f4659e9e2941b69fa8160babff9c"
+        },
+        "settings": {
+          "path": "final1080-1080\\full-room-settings-live.png",
+          "sha256": "028a3057915142ddf05fef107bbb78685b8e480f6d2e3a0d945eab5a37487f7b"
+        },
+        "ordinary": {
+          "path": "final1080-1080\\room-1920x1080-normal-interface.png",
+          "sha256": "dc57df88d689a3066369733da8048ab7a05dd205d1bcfa21f2394468c29c8d5d"
+        }
+      },
+      "noticeWitnessAbsent": true,
+      "notes": {
+        "normal": {
+          "edgePixels": 320,
+          "sourcePatternSimilarity": 0.982,
+          "paintedPixels": 361
+        },
+        "hover": {
+          "edgePixels": 320,
+          "sourcePatternSimilarity": 0.985,
+          "paintedPixels": 545
+        },
+        "noteOpen": {
+          "edgePixels": 320,
+          "sourcePatternSimilarity": 0.985,
+          "paintedPixels": 545
+        }
+      },
+      "clock": {
+        "projectBounds": [
+          1593,
+          32,
+          1893,
+          332
+        ],
+        "referenceBounds": [
+          1590,
+          35,
+          1890,
+          327
+        ],
+        "deltaLTRB": [
+          3,
+          -3,
+          3,
+          5
+        ]
+      },
+      "pointerDelivery": "cursorOnOwnedWindowWithTemporaryOwnZOrder"
+    }
+  },
+  "earnedNotice": {
+    "chapter": "main_32",
+    "level": 33,
+    "openedAudio": [
+      "5d36c5d4-fae7-44e4-0a62-5e40f0ab7dbe.ogg"
+    ],
+    "cleanExit": true,
+    "cacheBytes": 13184751,
+    "frames": [
+      {
+        "path": "notice-comparison\\full-room-earned-standard-notification.png",
+        "sha256": "d3a83e48d632fef1cf097c703cc41aa73ee349db5b9075f809044503eabd0ed7"
+      },
+      {
+        "path": "notice-comparison\\full-room-earned-atlas-notification.png",
+        "sha256": "b11875064aed049cd4dbcffcd7882f023c1904e343a8d6c3513cead574498af6"
+      },
+      {
+        "path": "notice-comparison\\full-room-earned-chapter.png",
+        "sha256": "f7f7738ccd62e5fe3419da4b653180af2c5e62297429b9093160bea9031ae46c"
+      }
+    ],
+    "redBadgePixels": 32,
+    "boundWitnessPixels": 104
+  },
+  "sameProfileCold": {
+    "musicPaused": true,
+    "compatibilityStartsOff": true,
+    "cleanExit": true,
+    "cacheBytes": 13184751,
+    "frames": [
+      {
+        "path": "cold-800\\full-room-cold-standard-interface.png",
+        "sha256": "3563cf605136170d31242cc3c105e7c5d7e343b6ad15a891d2a609545e1193d8"
+      },
+      {
+        "path": "cold-800\\full-room-cold-replay-atlas.png",
+        "sha256": "4703931ac62ce25bb2385e826dadc27723f209010e16d0001d48a43b0b065ac1"
+      }
+    ]
+  },
+  "dispatches": [
+    {
+      "id": 4999,
+      "task": "ui360-link-atlas-and-bind-full-room",
+      "state": "succeeded",
+      "run_seconds": 4.907000000006519,
+      "exit_code": 0
+    },
+    {
+      "id": 5000,
+      "task": "ui360-native-720-atlas-controls",
+      "state": "succeeded",
+      "run_seconds": 63.796999999991385,
+      "exit_code": 0
+    },
+    {
+      "id": 5001,
+      "task": "ui360-native-atlas-remaining",
+      "state": "failed",
+      "run_seconds": 106.56200000000536,
+      "exit_code": 1
+    },
+    {
+      "id": 5002,
+      "task": "ui360-atlas-1080-notice-cold",
+      "state": "failed",
+      "run_seconds": 151.46899999998277,
+      "exit_code": 1
+    },
+    {
+      "id": 5003,
+      "task": "ui360-owned-window-and-notice-comparison",
+      "state": "failed",
+      "run_seconds": 105.06299999999464,
+      "exit_code": 1
+    },
+    {
+      "id": 5004,
+      "task": "ui360-native-1080-finish",
+      "state": "succeeded",
+      "run_seconds": 57.405999999988126,
+      "exit_code": 0
+    }
+  ],
+  "dispatchSeconds": 489.2039999999688,
+  "pythonRegressionCount": 244,
+  "luaRegression": true,
+  "sealed": {
+    "independentBytes": 305341921,
+    "sharedMediaLogicalBytes": 735291251,
+    "manifestSHA256": "fee4628fc3d1e8d128154f4b2cf77d50be302c7a6c2d4e592c22e48bcf32575d",
+    "evidenceSHA256": "7b2e7dc8f2167272ff39a77eee731a1198a40deacc0d7ee2e3f3b56e5d74c729",
+    "handoffSHA256": "66b040975d92b30b6defee1f0185f1b2d89aa676dc0096be478f0c18180b3bcf"
+  }
+}
