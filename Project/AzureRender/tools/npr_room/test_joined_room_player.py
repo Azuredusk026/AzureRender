@@ -53,7 +53,7 @@ def start_scene_order(project, logs):
 
 
 def record_layout(player, project, resources, profile, story, phase, extent, index, earlier, report,
-                  *, story_probe=None, pacing=None, countup_frames=36, activity_label=None):
+                  *, story_probe=None, pacing=None, countup_frames=36, activity_label=None, capture_idle=False):
     checks = report["checks"]
     before = snapshot(profile)
     assert before == earlier, "A native cold-start profile changed before opening"
@@ -95,7 +95,10 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
             state = game_state()
             anim = [row for row in state["animations"] if row["node"].startswith("heroine-")]
             assert anim and state["levelReference"] == "assets:/room.azurelevel"
-            return dict(scenes=start_scene_order(project, phase), heroineAnimations=anim)
+            result = dict(scenes=start_scene_order(project, phase), heroineAnimations=anim)
+            if capture_idle:
+                result["image"] = digest(capture("full-room-idle.png"))
+            return result
 
         verified("startupAndLoadedAnimators", ready_geometry)
 
@@ -104,6 +107,10 @@ def record_layout(player, project, resources, profile, story, phase, extent, ind
             click("ambient-toggle", wait=5)
             click("room-cycle-window-menu", wait=3)
             chosen = wait_for_slot(profile, "room-window-selection", lambda row: row != previous, 10)
+            default_window = [1, "room-default"]
+            if chosen == default_window:
+                click("room-cycle-window-menu", wait=3)
+                chosen = wait_for_slot(profile, "room-window-selection", lambda row: row != default_window, 10)
             assert chosen[0] == 1 and chosen[1].startswith("reference-window-")
             old_sky = slot(profile, "room-sky")
             click("window-time-switch", wait=3)
