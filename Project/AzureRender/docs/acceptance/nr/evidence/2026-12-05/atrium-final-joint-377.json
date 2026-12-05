@@ -1,0 +1,470 @@
+{
+  "window": 377,
+  "run": "20261205-140055-atrium377-final-8b42a1",
+  "head": "d14dd3fefd1dfeda74235e104a51c0542dab07b7",
+  "engineEquivalentTo": "196cbc79db4b16a87bab8c4f2b55b1a660ccde32",
+  "player": "a004f8ec72cafaf21004ef090f11568c325f5ab1c311550e5cb6be9bae13019b",
+  "shaders": 1005,
+  "collision": "932bc00007121f28256f3db3e1545e74872c2be45bb0aadb957d1d1a5d862ea1",
+  "assembled": "401f46c477c64c648acafd263ad6641cd39b9241a0016f655eae901360d3788f",
+  "bodies": 109,
+  "graph": "aa3ae6fa80e9f4f082bf972893cc11961ae3b509d981405c79318d06812327d0",
+  "model": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+  "layer": "0f366159eba1c795749911745568d7e1ef61d652f3a8770efe6921234d80555b",
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "cameras": "1cea8767fba55414f4b9291410f3f016e1faae609206e9b924942140a6ba1db2",
+  "motion": {
+    "9": 395,
+    "7": 214,
+    "8": 171
+  },
+  "blends": {
+    "1": 358,
+    "2": 340,
+    "3": 82
+  },
+  "frames": 780,
+  "scored": [
+    301,
+    780
+  ],
+  "timing": {
+    "timed": {
+      "all": {
+        "gpu": {
+          "n": 780,
+          "min": 12.767552,
+          "max": 159.332256,
+          "mean": 20.47015798974359,
+          "p50": 16.168224000000002,
+          "p95": 37.8143728
+        },
+        "cpu": {
+          "n": 780,
+          "min": 4.914900000000946,
+          "max": 17172.914,
+          "mean": 49.18344141025641,
+          "p50": 7.1715999999999225,
+          "p95": 8.980399999999628
+        },
+        "gpuAbove": 336,
+        "cpuAbove": 131
+      },
+      "scored": {
+        "gpu": {
+          "n": 480,
+          "min": 13.490976,
+          "max": 147.06528,
+          "mean": 21.535373,
+          "p50": 16.599728,
+          "p95": 38.285048
+        },
+        "cpu": {
+          "n": 480,
+          "min": 4.914900000000946,
+          "max": 17172.914,
+          "mean": 43.11220604166665,
+          "p50": 7.338050000000425,
+          "p95": 9.007920000000686
+        },
+        "gpuAbove": 240,
+        "cpuAbove": 95
+      },
+      "gpuDelta": 21.685048000000002,
+      "cpuDelta": 1.007920000000686,
+      "gpuPass": false,
+      "cpuPass": false,
+      "startupUtilization": 26.0,
+      "startupC": 59.0,
+      "maxC": 87.0,
+      "maxUsage": 100.0,
+      "softwareThermal": 10,
+      "hardwareThermal": 0,
+      "observations": 280,
+      "powerCapSamples": 1,
+      "graphicsMHz": [
+        300.0,
+        2535.0
+      ],
+      "background": "c9bc891c486b3a3c7e3574d8159d80ce38342544a0131c20c69ded09d513b5f9",
+      "decoderActivity": 278,
+      "ac": {
+        "source": "Windows.GetSystemPowerStatus",
+        "status": "Reported",
+        "acLineStatus": 1,
+        "batteryFlags": 1,
+        "batteryPercent": 100,
+        "systemStatus": 0
+      },
+      "device": "36eebc8a6bb70a470506c1421949a811bfe0d1ce2c6e9cd705e25f05150d1155",
+      "driver": "595.79",
+      "cpuPeakFrame": 451,
+      "sections": {
+        "301": {
+          "gpu": {
+            "n": 150,
+            "minimum": 23.942016,
+            "maximum": 41.825248,
+            "mean": 32.52547242666667,
+            "median": 32.089184,
+            "p95": 40.266395200000005
+          },
+          "cpu": {
+            "n": 150,
+            "minimum": 6.122600000000261,
+            "maximum": 12.09470000000028,
+            "mean": 7.867690000000009,
+            "median": 7.75704999999963,
+            "p95": 8.897015000000552
+          }
+        },
+        "451": {
+          "gpu": {
+            "n": 330,
+            "minimum": 13.490976,
+            "maximum": 147.06528,
+            "mean": 16.53987326060606,
+            "median": 15.851472000000001,
+            "p95": 17.684577599999997
+          },
+          "cpu": {
+            "n": 330,
+            "minimum": 4.914900000000946,
+            "maximum": 17172.914,
+            "mean": 59.132440606060584,
+            "median": 7.013900000000275,
+            "p95": 9.063370000000514
+          }
+        }
+      }
+    },
+    "timed2": {
+      "all": {
+        "gpu": {
+          "n": 780,
+          "min": 12.728864,
+          "max": 134.198368,
+          "mean": 20.321192615384614,
+          "p50": 16.059776,
+          "p95": 38.592004800000005
+        },
+        "cpu": {
+          "n": 780,
+          "min": 4.681699999999543,
+          "max": 17335.0228,
+          "mean": 49.10256910256409,
+          "p50": 6.989199999999528,
+          "p95": 8.711129999999976
+        },
+        "gpuAbove": 333,
+        "cpuAbove": 127
+      },
+      "scored": {
+        "gpu": {
+          "n": 480,
+          "min": 13.419808,
+          "max": 134.198368,
+          "mean": 21.411111466666668,
+          "p50": 16.452624,
+          "p95": 38.986432
+        },
+        "cpu": {
+          "n": 480,
+          "min": 4.681699999999543,
+          "max": 17335.0228,
+          "mean": 43.34764124999998,
+          "p50": 7.180799999999685,
+          "p95": 8.85658999999926
+        },
+        "gpuAbove": 235,
+        "cpuAbove": 99
+      },
+      "gpuDelta": 22.386432,
+      "cpuDelta": 0.8565899999992599,
+      "gpuPass": false,
+      "cpuPass": false,
+      "startupUtilization": 30.0,
+      "startupC": 61.0,
+      "maxC": 87.0,
+      "maxUsage": 100.0,
+      "softwareThermal": 12,
+      "hardwareThermal": 0,
+      "observations": 103,
+      "powerCapSamples": 1,
+      "graphicsMHz": [
+        345.0,
+        2535.0
+      ],
+      "background": "6fed4bb4b681a28dd0fd88a9cd7d0285803cdbf67772d788d36bf525fcad2b60",
+      "decoderActivity": 103,
+      "ac": {
+        "source": "Windows.GetSystemPowerStatus",
+        "status": "Reported",
+        "acLineStatus": 1,
+        "batteryFlags": 1,
+        "batteryPercent": 100,
+        "systemStatus": 0
+      },
+      "device": "c9ab8ab65981a2c5a0e2e622ee7fb9f85ab240f8f46b79025e2d96e718db583d",
+      "driver": "595.79",
+      "cpuPeakFrame": 451,
+      "sections": {
+        "301": {
+          "gpu": {
+            "n": 150,
+            "minimum": 24.689696,
+            "maximum": 43.477664,
+            "mean": 32.777229866666666,
+            "median": 32.832688,
+            "p95": 41.180384
+          },
+          "cpu": {
+            "n": 150,
+            "minimum": 6.130100000000411,
+            "maximum": 12.352099999999687,
+            "mean": 7.851648666666648,
+            "median": 7.816300000000483,
+            "p95": 9.412164999999684
+          }
+        },
+        "451": {
+          "gpu": {
+            "n": 330,
+            "minimum": 13.419808,
+            "maximum": 134.198368,
+            "mean": 16.24469401212121,
+            "median": 15.655088,
+            "p95": 17.556852799999998
+          },
+          "cpu": {
+            "n": 330,
+            "minimum": 4.681699999999543,
+            "maximum": 17335.0228,
+            "mean": 59.48218333333332,
+            "median": 6.964949999999018,
+            "p95": 8.4419399999992
+          }
+        }
+      }
+    }
+  },
+  "obstruction": {
+    "node": "exchange-node-17925932836136919-68",
+    "face": 5,
+    "mesh": "f4f4ec387c6bb879e16e2ebe076f5229a5bb8ca3d656667fe9ff5e7a076699f4",
+    "visible": true,
+    "frames": 150,
+    "arm": {
+      "n": 150,
+      "minimum": 0.36686663648952106,
+      "maximum": 1.1828576955296712,
+      "mean": 0.6703953248518257,
+      "median": 0.5928564174674306,
+      "p95": 1.1790144020836808
+    },
+    "margin": {
+      "n": 150,
+      "minimum": 0.030036506209867753,
+      "maximum": 0.16267100474353002,
+      "mean": 0.05483976473771617,
+      "median": 0.03676229646956902,
+      "p95": 0.12077142268384812
+    },
+    "contact": {
+      "n": 150,
+      "minimum": 0.4317439064930412,
+      "maximum": 1.2198123955927827,
+      "mean": 0.7252350895895419,
+      "median": 0.6302275541042668,
+      "p95": 1.21719188109454
+    },
+    "radius": 0.14,
+    "geometry": "glass railing",
+    "meshBodies": 108
+  },
+  "diagnostic": {
+    "301": {
+      "obstructed": 150,
+      "arm": {
+        "n": 150,
+        "minimum": 0.36686663648952106,
+        "maximum": 1.1828576955296712,
+        "mean": 0.6703953248518257,
+        "median": 0.5928564174674306,
+        "p95": 1.1790144020836808
+      },
+      "oldArm": {
+        "n": 150,
+        "minimum": 3.9749137930275578,
+        "maximum": 3.9749599643931317,
+        "mean": 3.97495878450859,
+        "median": 3.9749592618023875,
+        "p95": 3.974959356371963
+      },
+      "passes": {
+        "character-main": {
+          "n": 150,
+          "minimum": 12.183936,
+          "maximum": 27.463455999999997,
+          "mean": 19.520509866666664,
+          "median": 19.634031999999998,
+          "p95": 25.8545744
+        },
+        "character-opaque-depth": {
+          "n": 150,
+          "minimum": 7.79264,
+          "maximum": 10.882048,
+          "mean": 9.229739306666666,
+          "median": 9.207808,
+          "p95": 10.4584704
+        },
+        "character-shadow": {
+          "n": 150,
+          "minimum": 1.232896,
+          "maximum": 1.903616,
+          "mean": 1.42429952,
+          "median": 1.363664,
+          "p95": 1.8104976
+        },
+        "character-compute-reflection": {
+          "n": 150,
+          "minimum": 0.9106559999999999,
+          "maximum": 1.848512,
+          "mean": 1.14132096,
+          "median": 1.12936,
+          "p95": 1.5317824000000002
+        }
+      }
+    },
+    "451": {
+      "obstructed": 0,
+      "arm": {
+        "n": 330,
+        "minimum": 3.9749587940150657,
+        "maximum": 3.974960174740725,
+        "mean": 3.974959363067957,
+        "median": 3.974959254361099,
+        "p95": 3.9749597147230973
+      },
+      "oldArm": {
+        "n": 330,
+        "minimum": 3.974958793602307,
+        "maximum": 3.974960174740725,
+        "mean": 3.974959368742022,
+        "median": 3.974959254361099,
+        "p95": 3.9749597151198954
+      },
+      "passes": {
+        "character-main": {
+          "n": 330,
+          "minimum": 5.484544,
+          "maximum": 43.277311999999995,
+          "mean": 6.601897503030303,
+          "median": 6.2269760000000005,
+          "p95": 7.0845776
+        },
+        "character-opaque-depth": {
+          "n": 330,
+          "minimum": 4.231167999999999,
+          "maximum": 29.790208,
+          "mean": 5.488405915151515,
+          "median": 5.234688,
+          "p95": 6.4501248
+        },
+        "character-shadow": {
+          "n": 330,
+          "minimum": 1.056768,
+          "maximum": 17.655808,
+          "mean": 1.3809326545454546,
+          "median": 1.117184,
+          "p95": 1.8120191999999997
+        },
+        "character-compute-reflection": {
+          "n": 330,
+          "minimum": 1.226624,
+          "maximum": 11.459264,
+          "mean": 1.5172889212121212,
+          "median": 1.3766559999999999,
+          "p95": 1.988024
+        }
+      }
+    }
+  },
+  "quality": {
+    "changed": 3,
+    "peak": 1,
+    "above1": 0,
+    "psnr": 105.30750863870173,
+    "ssim": 0.9999999672467074,
+    "passed": 91
+  },
+  "visualFrames": 13,
+  "additionalFrames": 8,
+  "headless": 36,
+  "firstHeadless": {
+    "rendered": 36,
+    "unloaded": true,
+    "routeFrames": 0,
+    "checkPassed": false
+  },
+  "unloadRuns": 6,
+  "files": "17b8abc9aa7f24e8bfe8c0572df80b3c9bddbc83be816619e3393fee21c0f51d",
+  "inputFiles": 2781,
+  "entry": "Launch-Atrium.cmd",
+  "limitsMs": [
+    16.6,
+    8
+  ],
+  "environmentVeto": false,
+  "instrumentedTimingUsed": false,
+  "dispatch": [
+    [
+      5107,
+      "atrium377-score",
+      "succeeded",
+      366.14
+    ],
+    [
+      5108,
+      "atrium377-visual",
+      "succeeded",
+      125.437
+    ],
+    [
+      5109,
+      "atrium377-retry",
+      "succeeded",
+      260.406
+    ],
+    [
+      5110,
+      "atrium377-collision",
+      "succeeded",
+      1.812
+    ],
+    [
+      5111,
+      "atrium377-entry",
+      "failed",
+      104.218
+    ],
+    [
+      5112,
+      "atrium377-entry-check",
+      "succeeded",
+      91.937
+    ],
+    [
+      5113,
+      "atrium377-audit",
+      "succeeded",
+      12.094
+    ]
+  ],
+  "dispatchSeconds": 962.044,
+  "qualificationSHA256": "8216a8df9fc1a71a0d75a77d3fa96af59333f0bc2bbd486576fb9c8a9d0ed697",
+  "ownedBytesAtAudit": 735186650,
+  "performancePassed": false,
+  "qualityScope": "same-version repeatability",
+  "session": "build/interactive/20261205-140055-atrium377-final-8b42a1"
+}
