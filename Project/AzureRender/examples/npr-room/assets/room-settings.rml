@@ -23,7 +23,7 @@
 }
 .settings-gear-ring {
     position: absolute; left: .52vh; top: .52vh; width: 1.42vh; height: 1.42vh;
-    border: .32vh #e2edf3; border-radius: 100%; pointer-events: none;
+    border: .32vh #e2edf3; border-radius: 1.05vh; pointer-events: none;
 }
 .settings-gear-teeth {
     position: absolute; top: 1.31vh; left: 0; width: 2.42vh; height: .48vh;

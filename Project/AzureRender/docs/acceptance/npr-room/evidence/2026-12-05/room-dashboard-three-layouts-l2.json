@@ -1,0 +1,430 @@
+{
+  "schemaVersion": 1,
+  "window": 355,
+  "run": "20261205-082313-ui355-room-dashboard-2c2514",
+  "base": "7cd724e48e0eb96135f8402378ab1a771e0a2482",
+  "inputs": {
+    "cacheSHA256": "4971428b9ba9b43f551c576a78e8fa09b05fb6fd9b305569ba141475858d2733",
+    "checkpointRun": "20261205-010910-ui328-mainline-native-ending-a76af0",
+    "inheritedFontSHA256": {
+      "resources\\assets_public\\fonts\\LatoLatin-Regular.ttf": "d785334ac4e7810f571def986bbad41161f68ac385db8813f798bf04d71478e1",
+      "resources\\assets_public\\fonts\\NotoSansCJKsc-Regular.otf": "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b",
+      "room\\assets\\IBMPlexSansJP-Medium.otf": "d05ae7db6fe2042d99267f17d5976d5a2d4eaab212eba08d8ab72f040b5310f5",
+      "room\\assets\\IBMPlexSansKR-Medium.ttf": "dd1ba493f4bb7fc25cfe2bfa5564fda0bb47c970f9a0b85b9a666bc426659694",
+      "room\\assets\\IBMPlexSansTC-Medium.otf": "49873820f8c52ee500ff60b2690650a37bcbe29e2306ff20aa7f47547014c168",
+      "room\\assets\\ui-fallback.otf": "0c6f731e82267b9c1159b5fd424ebfaec1d8e66d4f2924d2f4d75567ca98b750"
+    },
+    "inputRun": "20261205-075107-ui352-room-layout-settings-12a778",
+    "inputSHA256": "5ef66245a9b9e5fe8242c2148312e5fabdb5380614d18b1e6e6a5b3ab10e2d58",
+    "interfaceProfileSaves": {
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-countup-session.json": "e30a0808b87cbf29cd89571ae55daee40ce3c21e34860556f0497a38c38765ab",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-joint-room-observation.json": "232d94755421333a48d5ecd5088829040fa39e5f5939bb3c67cb07929a5e2568",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-main32-ending-return-observation.json": "2d6d859ac95432cfe7d41dff24928a049790ba860f6490f1110d95f84960a3ae",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-fourteen-gate.json": "c2131a94288a5f88f9b3a38fe6ee2183257d748b9d465fb0bdfdc13c1e476499",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-thirty-one.json": "13ce8729f4fe84defe6684dd44c1fdc15ea2daf7dae6e6610ba7a57d761ceb87",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twelve.json": "59eb1d20713f6b46896972ae02e4375ebad4852ab510e703bfb57b415cfb2b83",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twenty-eight.json": "f3f08ddc623e1a7899e716fc4f020ded0abd6b4899c2cdcbab828f638d257231",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-13.json": "e7f81e79eaa61dc4168a8adea8d0c66b3f721d2e81ea62dc38f2cb0a20ff7453",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-29.json": "ee768e1bbe4c7bcca118e9cf20acf4cd3cf185fd77e164da1087a1d0e86768aa",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-32.json": "0f5f433f8deb8868f366fd47e6f319a04ec02478c2bb41b01ff230b5f59e7872",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-music.json": "4125354a71a8a192d7530a140d1aa4ec4ace4c74075073d81fd1f5c93607a594",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-notes.json": "b3d6cabc4723eb0189f4dd1e281267f826d9c9dceed6457a90fbc3ff4d7c58dd",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-pomodoro-presets.json": "485f92844bbcece3fd09a835dc23e67765582f0bb71616dba8ed7cdad52e3c4f",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-pomodoro-settings.json": "f91757153460b8d031b299ad093b0099093124a86f2aa78ad0094f4e48face20",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-chapter-callbacks-native-chapters-ending.json": "4a4a83abd00af01ebcc87da2e4539ff5deea1ff162803556c1d6b5fe7566ee06",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-chapter-callbacks-native-chapters.json": "8b88f6962cf77511e815adadfba2792ec1b57a660952670b14b3bec19c502216",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-language.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-sky.json": "ee9d859f02d63a7e5799aa6dc7b67e9b86af62b80fb251b500869c6f6586e5a7",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-unlocks.json": "c215efdfeb2cd001969827808f43aa3d98317b60cba2c231024cb7c5975c99c9",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-window-selection.json": "ab03ca222644bf29efa0324915931d84e0a9adbf873391d028bf8e85891d8a8b",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-timer-mode.json": "6ea915940f67f2dba650af08469d4f5bd60811669a7f100a7dd2c516c410d576",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-todo.json": "b6f15f094db71b71de68546a26b121e8be6e7541b022780620c7fc541cda4405",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-ui346-cold-cursor.json": "f89e6b5672cb9fb5248edb884b75ec64fea2277b63b3e7be2408ee9bafb7bb3e",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-work-calendar.json": "46cbab8664e319af541801cb95fdc5f9d902510130e368b87474043dd9d7d4d1"
+    },
+    "nativePlayerSHA256": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+    "room": {
+      "display.lua": "7ebcce8c2b630f8f3ef3dd98a3b91e84078f68f2a1ab2cd2711c9244c42286c5",
+      "music.lua": "e1582a2763f88d3f73f3e956679c5ee25b320f404d51c9757511d67a35992028",
+      "pomodoro.lua": "8e84f41a8d2818fa0a20bb1998c218995cf9ccc45aa232444b1ffcee474ee4e7",
+      "room.azurelevel": "e90aa2e2890c358fb7ca00551cf4c494fc0c9096496db8a5eb136ca9d8277637",
+      "timer.rml": "31961e1b4fd00ab5ef3cf09101d7740dc30f88b10d82df62ccebf69a77e27f83"
+    },
+    "storyInputs": {
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-countup-session.json": "18b9dc4e9b3876e8cc6287180c801402fc5226c7f666e67843d08743402cb19a",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-fourteen-gate.json": "c2131a94288a5f88f9b3a38fe6ee2183257d748b9d465fb0bdfdc13c1e476499",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-thirty-one.json": "13ce8729f4fe84defe6684dd44c1fdc15ea2daf7dae6e6610ba7a57d761ceb87",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twelve.json": "59eb1d20713f6b46896972ae02e4375ebad4852ab510e703bfb57b415cfb2b83",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twenty-eight.json": "f3f08ddc623e1a7899e716fc4f020ded0abd6b4899c2cdcbab828f638d257231",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-13.json": "e7f81e79eaa61dc4168a8adea8d0c66b3f721d2e81ea62dc38f2cb0a20ff7453",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-29.json": "ee768e1bbe4c7bcca118e9cf20acf4cd3cf185fd77e164da1087a1d0e86768aa",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-unlocks.json": "8d19b361034c8a2cb91928d7c7b3ba54bffee987d5da1e448fa765e6397995fd",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-timer-mode.json": "1db7f069929cabbb61434acbd540fcae397dc31829fedd166e85ae67ea22e35f",
+      "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-work-calendar.json": "3038a208cbb7a20bc8fdc17fba250fb3a9d1e7b0ffa805eee685f5a8f30b1a9b"
+    }
+  },
+  "layouts": {
+    "720": {
+      "size": [
+        1280,
+        720
+      ],
+      "roomRoot": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "locale": "zh-Hans",
+      "levelBeforeWork": 33,
+      "timerSettings": [
+        31,
+        5,
+        99
+      ],
+      "metrics": {
+        "clockOutline": [
+          1095,
+          22,
+          1230,
+          156
+        ],
+        "clockBorderPixels": 1107
+      },
+      "activeOutlinePixels": 1107,
+      "musicPreferencesBefore": [
+        1,
+        false,
+        50,
+        false,
+        false,
+        false
+      ],
+      "musicPreferencesDuring": [
+        1,
+        true,
+        50,
+        false,
+        false,
+        false
+      ],
+      "playedTwoSources": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "screenshots": {
+        "room": {
+          "path": "release-720\\room-1280x720.png",
+          "sha256": "aca37eea1366b518409a980a258426b942e042040d88ca3831ddf3fb45db7cb0"
+        },
+        "activeTimer": {
+          "path": "release-720\\room-timer-active-720.png",
+          "sha256": "1527f435fafdeba551f1256dab2593bfc9b56ca47a6ed0a34478abf5b8edbc0b"
+        },
+        "presets": {
+          "path": "release-720\\room-presets-720.png",
+          "sha256": "9d196e10439812ad50e37d33e81bc57b15b777f244c01e9f8adf004d69776dac"
+        },
+        "notesAndTasks": {
+          "path": "release-720\\room-tools-720.png",
+          "sha256": "3308a98aa0fb927af9b31de11241b6db6224c02edcd0569b549e8a55e578a436"
+        },
+        "musicLibrary": {
+          "path": "release-720\\room-music-library-720.png",
+          "sha256": "f12036a435e64c3b6477dfcc62191814dee229dbeda8cb12b7d4035f49812d96"
+        },
+        "graphics": {
+          "path": "release-720\\room-settings-720.png",
+          "sha256": "a3081d95bfe3cbd4b8ee3a686cbb0d102b2d39953ad74c138e307018d4856800"
+        },
+        "hidden": {
+          "path": "release-720\\room-hud-hidden-720.png",
+          "sha256": "6c67078fa58316728361fd3936b45c1eb6d374792a02b6dcbe99b1d4c6bc8224"
+        }
+      }
+    },
+    "800": {
+      "size": [
+        1280,
+        800
+      ],
+      "roomRoot": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "locale": "zh-Hans",
+      "levelBeforeWork": 33,
+      "timerSettings": [
+        31,
+        5,
+        99
+      ],
+      "metrics": {
+        "clockOutline": [
+          1074,
+          24,
+          1223,
+          173
+        ],
+        "clockBorderPixels": 1219
+      },
+      "activeOutlinePixels": 1219,
+      "musicPreferencesBefore": [
+        1,
+        false,
+        50,
+        false,
+        false,
+        false
+      ],
+      "musicPreferencesDuring": [
+        1,
+        true,
+        50,
+        false,
+        false,
+        false
+      ],
+      "playedTwoSources": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "screenshots": {
+        "room": {
+          "path": "release-800\\room-1280x800.png",
+          "sha256": "e4ecf336d937ceebd8046df0cc47d776fe351e68af894f0e33f7cbfa3df8e4a4"
+        },
+        "activeTimer": {
+          "path": "release-800\\room-timer-active-800.png",
+          "sha256": "28b35f9c51106aab11b108d3359d71c9947aa930862dc3a1117b20ce8f71e029"
+        },
+        "presets": {
+          "path": "release-800\\room-presets-800.png",
+          "sha256": "a919e147a9e02ad3c4f9e5abedb7b0e7044fb5e96d9e6b2ea84a36cb57e17338"
+        },
+        "notesAndTasks": {
+          "path": "release-800\\room-tools-800.png",
+          "sha256": "009d683e859d9558dd6c09e5b69c05d9fd7ec37cbac0a16e616d72eecb351624"
+        },
+        "musicLibrary": {
+          "path": "release-800\\room-music-library-800.png",
+          "sha256": "2e8f9dc6fa2b5d9622de015677a6e5f675edcd1667a54d3a75168fea03a6f079"
+        },
+        "graphics": {
+          "path": "release-800\\room-settings-800.png",
+          "sha256": "b5b29da336dbb738fd39d6e7fa4557c6ddf0164400ec3e811fccfcd8e057ac5d"
+        },
+        "hidden": {
+          "path": "release-800\\room-hud-hidden-800.png",
+          "sha256": "8815f030b2e66459b1c4ea957d604d7e394c31db8f3ce876a018b0a1cbfd2f1e"
+        }
+      }
+    },
+    "1080": {
+      "size": [
+        1920,
+        1080
+      ],
+      "roomRoot": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "locale": "zh-Hans",
+      "levelBeforeWork": 33,
+      "timerSettings": [
+        31,
+        5,
+        99
+      ],
+      "metrics": {
+        "clockOutline": [
+          1642,
+          32,
+          1843,
+          234
+        ],
+        "clockBorderPixels": 2216
+      },
+      "activeOutlinePixels": 2216,
+      "musicPreferencesBefore": [
+        1,
+        false,
+        50,
+        false,
+        false,
+        false
+      ],
+      "musicPreferencesDuring": [
+        1,
+        true,
+        50,
+        false,
+        false,
+        false
+      ],
+      "playedTwoSources": [
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+      ],
+      "cacheBytes": 13184751,
+      "cleanExit": true,
+      "screenshots": {
+        "room": {
+          "path": "release-1080\\room-1920x1080.png",
+          "sha256": "c3423e6afe5565ed0bdedb21bdb80166351bb192929e28a321554b43a6a046ec"
+        },
+        "activeTimer": {
+          "path": "release-1080\\room-timer-active-1080.png",
+          "sha256": "3424988229200389e8a6e8eb12f995d103c1b3db53907fce1b4716e806ed0330"
+        },
+        "presets": {
+          "path": "release-1080\\room-presets-1080.png",
+          "sha256": "281d05b2e37df68407f4d2c0d7abf25c2ca30fe40d1ff4927d1e60cdb2d12580"
+        },
+        "notesAndTasks": {
+          "path": "release-1080\\room-tools-1080.png",
+          "sha256": "765c537a6d5c7195f72f1d22bf3d00e795ec233fc5a5e9d542ffa6adf879c3e7"
+        },
+        "musicLibrary": {
+          "path": "release-1080\\room-music-library-1080.png",
+          "sha256": "d1ea86471ba7b84ae5d43afcb82aa0384635d408c62f1c9cbaa7307ff9cfb73e"
+        },
+        "graphics": {
+          "path": "release-1080\\room-settings-1080.png",
+          "sha256": "88a13cdb722caf1aabe998f3f946b7ae4f5eebcea76201c0d18ad0939a1ff649"
+        },
+        "hidden": {
+          "path": "release-1080\\room-hud-hidden-1080.png",
+          "sha256": "6acb44c74de72ec0ed2d1d1e1df00061ea39232122372870dc99f7984374c0e2"
+        }
+      }
+    }
+  },
+  "earnedChapterNotice": {
+    "earnedRank": 33,
+    "completedBeforeStart": "main_31",
+    "voicesObserved": [
+      "e70d3cef-f03b-6814-28bc-204ddb193521.ogg"
+    ],
+    "notice": {
+      "path": "native-notification\\next-chapter-notification-1280x720.png",
+      "sha256": "6669f10ab9350da4a2659c05eab1599311973c0d35c3b12ed1b2d3bd893c0e49"
+    },
+    "opened": {
+      "path": "native-notification\\chapter-from-notification.png",
+      "sha256": "f8513a7dbebd7bbf086a42a27f358dac5db685b05d4b11e57056801350e35426"
+    },
+    "cleanExit": true,
+    "cacheBytes": 13184751,
+    "unlockFileUnchangedAfterExit": "8d19b361034c8a2cb91928d7c7b3ba54bffee987d5da1e448fa765e6397995fd"
+  },
+  "sameProfileCold": {
+    "extent": [
+      1280,
+      800
+    ],
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "pausedPreference": [
+      1,
+      false,
+      50,
+      false,
+      false,
+      false
+    ],
+    "streamRequestedFromClosedDock": "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+    "cleanExit": true,
+    "roomFrame": "cold-confirm-800\\room-1280x800-cold.png",
+    "roomFrameSHA256": "04d30c3d564e9501490d156420abffdee52ee4290bb1672ec3dc46a3a51f0304",
+    "registeredCatalogEntries": 43,
+    "initialCatalogStreams": [],
+    "initialCueStreams": [
+      "78dd22c0ce066ab4d9ce8eac8ffdbfa1"
+    ]
+  },
+  "dispatchSeconds": 508.4059999999881,
+  "dispatches": [
+    {
+      "id": 4960,
+      "task": "ui355-independent-room-dashboard",
+      "state": "succeeded",
+      "run_seconds": 5.219000000011874,
+      "exit_code": 0
+    },
+    {
+      "id": 4961,
+      "task": "ui355-real-player-three-dashboard-views",
+      "state": "failed",
+      "run_seconds": 57.312000000005355,
+      "exit_code": 1
+    },
+    {
+      "id": 4962,
+      "task": "ui355-clock-and-720-interactions",
+      "state": "failed",
+      "run_seconds": 59.70299999997951,
+      "exit_code": 1
+    },
+    {
+      "id": 4963,
+      "task": "ui355-native-three-dashboard-layouts",
+      "state": "failed",
+      "run_seconds": 59.35899999999674,
+      "exit_code": 1
+    },
+    {
+      "id": 4964,
+      "task": "ui355-three-release-frames-and-streams",
+      "state": "succeeded",
+      "run_seconds": 174.20300000000861,
+      "exit_code": 0
+    },
+    {
+      "id": 4965,
+      "task": "ui355-earned-notification",
+      "state": "succeeded",
+      "run_seconds": 53.125,
+      "exit_code": 0
+    },
+    {
+      "id": 4966,
+      "task": "ui355-same-profile-cold",
+      "state": "failed",
+      "run_seconds": 49.28200000000652,
+      "exit_code": 1
+    },
+    {
+      "id": 4967,
+      "task": "ui355-same-profile-cold-catalog-streams",
+      "state": "succeeded",
+      "run_seconds": 50.20299999997951,
+      "exit_code": 0
+    }
+  ],
+  "pythonRegressionCount": 241,
+  "luaRegression": true,
+  "seal": {
+    "independentBytes": 288595668,
+    "sharedMediaLogicalBytes": 728829684,
+    "manifestSHA256": "f095d1fb2f9c11f30a93212ca15d935d6a08fceabf14cca0530379e3a292148c",
+    "evidenceSHA256": "595127cd68bef19ae0e9357e3971c89c60da3487899e6a075136dc5490426b69",
+    "handoffSHA256": "242326e0260671edd8367655e8c1e47aea80a09555489cb43d9b2ea4e3fbf4c1"
+  }
+}
