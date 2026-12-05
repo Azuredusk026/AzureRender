@@ -1,0 +1,392 @@
+{
+  "schemaVersion": 1,
+  "window": 368,
+  "base": "d79d4379e49b52eb458ae205407390f3f9ded009",
+  "run": "20261205-113007-ui368-window-access-and-gates-368288",
+  "inputs": {
+    "parent": "20261205-111330-room367-weather-f76148",
+    "ui": "20261205-105910-ui366-room-player-entries-4978c8",
+    "handoffSHA256": "d4196eadf0c79cf4ef4e9857b670a69aeffa3e177eda9da28d380d5db02371fd",
+    "playerSHA256": "8941e9bb6742dc1134f8556112096389a18af0dcb64bc6cbda8022eb3ba65b63",
+    "templateSeed": "7686c1cc567b020620d06ca61bfa85e72b7b8837ad645816db57a5b8801cff44",
+    "boot": "assets:/boot.azurelevel",
+    "shaders": 1005,
+    "levelSHA256": "0a078809399d30cb2f2f00a9a00461f6ebaec2302fbe1c9d19c3d15afcbcddaa",
+    "previousUI": "9643d8c6b3eb827eb670732ce0677924952d9dc01c2120ba01fd2645cfa8cf91"
+  },
+  "windows": 29,
+  "keyboard720": {
+    "frames": {
+      "list-open": {
+        "file": "verified-720/full-room-list-open.png",
+        "sha256": "ccf75830d54d18f3798b4082594944188e6255b6c48e610d569a001a38bb665a"
+      },
+      "first-keyboard-option": {
+        "file": "verified-720/full-room-first-keyboard-option.png",
+        "sha256": "6ee41468d0bc4eb3beba3a10a0be683b0c71f84917f206a47871850209370ba2"
+      },
+      "last-unlocked-keyboard-option": {
+        "file": "verified-720/full-room-last-unlocked-keyboard-option.png",
+        "sha256": "0a0eda8da676d500185a2df55f5cc246a0ceb52cae06a621fafcd1d23bf5ac19"
+      },
+      "list-closed": {
+        "file": "verified-720/full-room-list-closed.png",
+        "sha256": "ea4675fbce89ed5d2c725f4e14399da210aeef81cca8cfe1bc475fda5346c73f"
+      },
+      "list-reopened": {
+        "file": "verified-720/full-room-list-reopened.png",
+        "sha256": "4d631fe9837299c7cd3dfdb60d1d69a69468d7e4dcf39add2a24e21a6ef1f883"
+      }
+    },
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "viewportBounds": [
+      457,
+      261,
+      874,
+      642
+    ],
+    "openingFocus": [
+      470,
+      274,
+      512,
+      301
+    ],
+    "firstFocus": [
+      470,
+      308,
+      833,
+      355
+    ],
+    "bottomFocus": [
+      470,
+      548,
+      833,
+      595
+    ],
+    "cleanExit": true,
+    "keyboardCases": [
+      0,
+      27
+    ],
+    "keyboardCloses": true,
+    "focusRestoredToOpener": true
+  },
+  "sameProfileCold720": {
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "frame": {
+      "file": "verified-cold/full-room-restored-keyboard-window.png",
+      "sha256": "927964b2de76d2b9c92c26d8d0bb189f45c9c64e86f3add64721c713b2dcc5cd"
+    },
+    "cleanExit": true,
+    "restored": "reference-window-27"
+  },
+  "bookshelf800": {
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "restoredWindow": 27,
+    "manualBookshelfLocked": true,
+    "frame": {
+      "file": "gate-800/full-room-bookshelf-gate.png",
+      "sha256": "28abf6e41f25af47377c05d6936a9146cf84a296f8b4182ffb9a87a5cb965231"
+    },
+    "cleanExit": true
+  },
+  "pointer1080": {
+    "scrolled": true,
+    "clickedBottom": false,
+    "retainedPurchaseGate": "sourceRulesVerifiedOnly",
+    "thumbBounds": {
+      "before": [
+        1485,
+        510,
+        1500,
+        664
+      ],
+      "after": [
+        1485,
+        831,
+        1500,
+        985
+      ]
+    },
+    "firstFailureLog": "wheel-first-dispatch.log",
+    "secondFailureLog": "pointer-and-gate-dispatch.log",
+    "frames": {
+      "before": {
+        "file": "wheel-native-1080/full-room-window-list-top.png",
+        "sha256": "3d54be42e083a19cf97b71dce59abfc4c908a92883b7fdf29c8e368e51046cb8"
+      },
+      "after": {
+        "file": "wheel-native-1080/full-room-window-list-wheeled.png",
+        "sha256": "295f0f2ddec293feb5dd1edd5f6151939154f39f1358c9407f8efc8453bd34f8"
+      }
+    }
+  },
+  "gates": {
+    "sourceLockSHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "commandEnumSHA256": "fee6e58393e60418b679c7ab33062b3b06c630cfe5bb32e7ba1cd2296830bf4a",
+    "levelRequired": 35,
+    "chapter": "later_01",
+    "sourceOrder": 34,
+    "sourceCommands": 16,
+    "sourceVoicesWithDecodedDuration": 13,
+    "mountedVoices": 0,
+    "unmountedVoiceAssets": [
+      {
+        "asset": "voice/e8cb1e4f-90f7-a7e4-98cb-e583213621a1.ogg",
+        "sourceName": "Voice_LaterScenario_1_001.ogg",
+        "sha256": "89657a65a7b2bd1ae3cdc3393873e0e043caef6ce1446c8678f03172b2987ba3"
+      },
+      {
+        "asset": "voice/85a38079-34f7-8b84-5989-3a61f64e9b08.ogg",
+        "sourceName": "Voice_LaterScenario_1_002.ogg",
+        "sha256": "f4df558b1c0f60b2efb348a31f20d558176b4cdb7f1dde017d991df8d81443fe"
+      },
+      {
+        "asset": "voice/77e0d3d3-8571-2b94-2b60-dce1e473edcd.ogg",
+        "sourceName": "Voice_LaterScenario_1_003.ogg",
+        "sha256": "805fbf82d8837cc945f5b8925c679871e676ca7ddb0e67a79d6edf37db5a7e31"
+      },
+      {
+        "asset": "voice/c0a73c16-a7fb-7ad4-88aa-9fcbc8e4a9c6.ogg",
+        "sourceName": "Voice_LaterScenario_1_004.ogg",
+        "sha256": "ae5a8676e8d5da1f1393497649a7fb2383f74f09dc9412afe4c85fd8bf98d711"
+      },
+      {
+        "asset": "voice/4986b1ac-001f-f114-5a44-f037d7623ce9.ogg",
+        "sourceName": "Voice_LaterScenario_1_005.ogg",
+        "sha256": "f8260eb7872f7d7bebab673cd39d0e01c94ffc5cd811c1dba09965c8cdfe01d2"
+      },
+      {
+        "asset": "voice/3a9278db-9e64-d844-2850-e6c3ce39dc68.ogg",
+        "sourceName": "Voice_LaterScenario_1_006.ogg",
+        "sha256": "2a23b86dd360afad10f4b1a08d5828e10e4ed0378993d242a6ce6212aecf4f6d"
+      },
+      {
+        "asset": "voice/be2e0196-8307-4234-d974-34ac2f7e4550.ogg",
+        "sourceName": "Voice_LaterScenario_1_007.ogg",
+        "sha256": "8e9ef57f88b49f269fc2a0a0296fb5316085fc72785273170bf62f4b1a4ed263"
+      },
+      {
+        "asset": "voice/2f97caf9-0c78-f694-e935-2964cf54868d.ogg",
+        "sourceName": "Voice_LaterScenario_1_008.ogg",
+        "sha256": "1f66c4ffe2aacf1fd9b8cf0cfb8d16ff7d61b5c5e8dcfd4350f1c01e41d8fb6d"
+      },
+      {
+        "asset": "voice/ced333b3-90b0-6a44-b9c6-bed8188315da.ogg",
+        "sourceName": "Voice_LaterScenario_1_009.ogg",
+        "sha256": "567bc4cbe4ec9983efaa27530e0b5e83ab924c761b29186e471ebc0c13d11f02"
+      },
+      {
+        "asset": "voice/6d8a6ce9-d18e-faa4-2a5f-72f4365791c0.ogg",
+        "sourceName": "Voice_LaterScenario_1_010.ogg",
+        "sha256": "7de5d6942c40aff642a1e0ba0a00cf002528fb5656e04d8c7ff20924e03d6523"
+      },
+      {
+        "asset": "voice/b5ec091f-7e3b-d784-9a1e-7a3837c07fac.ogg",
+        "sourceName": "Voice_LaterScenario_1_011.ogg",
+        "sha256": "720d93a8b088e354cb4bdcb5d412963daa8c2ee988623d24c9c97fd910136ec4"
+      },
+      {
+        "asset": "voice/49325a85-4af3-8ea4-e981-97111d5fd727.ogg",
+        "sourceName": "Voice_LaterScenario_1_012.ogg",
+        "sha256": "f48799140e5620eaf947c05aecd1d75c0fd84ff6c390b096206f45896db30d51"
+      },
+      {
+        "asset": "voice/202dc70a-d09e-d514-0b9c-01a24146fffe.ogg",
+        "sourceName": "Voice_LaterScenario_1_013.ogg",
+        "sha256": "5b56099b96a899ac2457e483d4d6ac4787fddc4ca110dc3b3a0006a6c4415fe9"
+      }
+    ],
+    "sourceBookChoice": "Book_5",
+    "runtimeChapterPresent": false,
+    "runtimeLastMountedChapter": "main_32",
+    "manualBookshelfGateBound": true,
+    "appearance": {
+      "sourceOptions": {
+        "Glasses_1B": {
+          "cost": 6000,
+          "policy": "purchase"
+        },
+        "Glasses_1C": {
+          "cost": 6000,
+          "policy": "purchase"
+        },
+        "Glasses_1D": {
+          "cost": 6000,
+          "policy": "purchase"
+        },
+        "Glasses_2A": {
+          "cost": 8000,
+          "policy": "purchase"
+        },
+        "Glasses_2B": {
+          "cost": 8000,
+          "policy": "purchase"
+        },
+        "Glasses_2C": {
+          "cost": 8000,
+          "policy": "purchase"
+        },
+        "Glasses_2D": {
+          "cost": 8000,
+          "policy": "purchase"
+        },
+        "Glasses_3A": {
+          "cost": 10000,
+          "policy": "purchase"
+        },
+        "Glasses_3B": {
+          "cost": 10000,
+          "policy": "purchase"
+        },
+        "Glasses_3C": {
+          "cost": 10000,
+          "policy": "purchase"
+        },
+        "Glasses_3D": {
+          "cost": 10000,
+          "policy": "purchase"
+        },
+        "Glasses_4": {
+          "policy": "scenario",
+          "scenario": "event_2026_aprilfool_001"
+        },
+        "Headphone_1": {
+          "policy": "always"
+        },
+        "Headphone_1B": {
+          "cost": 2500,
+          "policy": "purchase"
+        },
+        "Headphone_1C": {
+          "cost": 2500,
+          "policy": "purchase"
+        },
+        "Headphone_1D": {
+          "cost": 2500,
+          "policy": "purchase"
+        },
+        "Headphone_2": {
+          "policy": "scenario",
+          "scenario": "smalltalk_03"
+        },
+        "Headphone_2B": {
+          "cost": 4500,
+          "policy": "purchase"
+        },
+        "Headphone_2C": {
+          "cost": 4500,
+          "policy": "purchase"
+        },
+        "Headphone_2D": {
+          "cost": 4500,
+          "policy": "purchase"
+        }
+      },
+      "boundCharacterAssets": {
+        "heroine-hair": "assets:/heroine/hair-with-accessories.gltf",
+        "heroine-top": "assets:/heroine/top.glb",
+        "heroine-bottom": "assets:/heroine/bottom.glb",
+        "heroine-socks": "assets:/heroine/socks.glb",
+        "heroine-jacket": "assets:/heroine/jacket.glb"
+      },
+      "selectableActions": []
+    }
+  },
+  "retainedMainline": {
+    "mountedMainChapters": 32,
+    "tutorial": "tutorial_01",
+    "voiceReferences": 494,
+    "tracks": 43,
+    "withoutYou": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+    "retainedChaptersSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+    "retainedMusicSHA256": "0e2600175b8f6232711b8e58432d1f92138fd3698a5b9826c4bd1ffcb50195e7",
+    "retainedControllerSHA256": "303ecaf720031d653d4ec202e0fe1e977ef1a53b3691425e4f39a32545f30c8c",
+    "player366WithoutYouProof": "build\\runs\\20261205-105910-ui366-room-player-entries-4978c8\\extended-1080.json"
+  },
+  "earnProgress": {
+    "profile": "earned-profile",
+    "pendingGameSeconds": 480,
+    "rankAndBalanceUnchanged": [
+      33,
+      51.0111111111097,
+      23622
+    ],
+    "rank35TotalSecondsFromSettledBalance": 24295,
+    "remainingAfterNaturalPendingSettlementEstimate": 23815,
+    "settled": false,
+    "ledgerSHA256": "37b8219d288d14eee16c5548d1ac0d090e30c319876bc5417ff575d8e7afd884",
+    "dispatchBudgetStopped": true,
+    "storyHistoryUnchanged": true
+  },
+  "dispatchSeconds": 481.3289999999979,
+  "dispatches": [
+    {
+      "id": 5056,
+      "task": "ui368-mount-367-room-and-player",
+      "state": "succeeded",
+      "run_seconds": 3.860000000015134,
+      "exit_code": 0
+    },
+    {
+      "id": 5057,
+      "task": "ui368-native-keyboard-and-cold",
+      "state": "failed",
+      "run_seconds": 73.21900000001187,
+      "exit_code": 1
+    },
+    {
+      "id": 5058,
+      "task": "ui368-keyboard-focus-and-cold-after-fix",
+      "state": "succeeded",
+      "run_seconds": 112.76499999998487,
+      "exit_code": 0
+    },
+    {
+      "id": 5059,
+      "task": "ui368-native-1080-wheel-and-locked-window",
+      "state": "failed",
+      "run_seconds": 54.46899999998277,
+      "exit_code": 1
+    },
+    {
+      "id": 5060,
+      "task": "ui368-real-viewport-click-and-800-bookshelf-gate",
+      "state": "failed",
+      "run_seconds": 104.65700000000652,
+      "exit_code": 1
+    },
+    {
+      "id": 5061,
+      "task": "ui368-earned-timer-progress-from-main32",
+      "state": "budget-stopped",
+      "run_seconds": 132.35899999999674,
+      "exit_code": 1
+    }
+  ],
+  "pythonRegressionCount": 259,
+  "sealed": {
+    "independentBytes": 220936577,
+    "manifestSHA256": "7a2045b0b7f20ba3c0597340f6d35ec4a218b52e9131c448fdf28bd4a91a75b7",
+    "evidenceSHA256": "54b0a5ce0ce2d2489f6023d5768d479a12f4fdba72e252f21c7fcf34789c5674",
+    "handoffSHA256": "94600d05d60bc2664f4b77c8f7fe7e1e3e61a9f8a9963370f04a28dae7f32896"
+  }
+}

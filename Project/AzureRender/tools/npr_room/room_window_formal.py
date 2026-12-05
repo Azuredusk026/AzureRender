@@ -6,6 +6,7 @@ import json
 from tools.npr_room.pbr_materials import write
 from tools.npr_room.reference_inventory import digest
 from tools.npr_room.room_ui_project import replace_once
+from tools.npr_room.room_window_access import CLOSE, install_navigation, install_viewport
 from tools.npr_room.story_chapters import lua_value
 
 
@@ -147,13 +148,13 @@ def install(room, names, unlocks):
     assets=room/"assets"
     script_path=assets/"ambient.lua"
     new_source, actions=install_access_rules(script_path.read_text(encoding="utf-8"),views,rules)
-    script_path.write_text(new_source,encoding="utf-8",newline="\n")
+    script_path.write_text(install_navigation(new_source),encoding="utf-8",newline="\n")
     sky_path=assets/"window-time.lua"
     sky_path.write_text(select_background(sky_path.read_text(encoding="utf-8"), rules),encoding="utf-8",newline="\n")
     project_path=room/"project.azureproject"
     project=json.loads(project_path.read_bytes())
     deck=project["runtime"]["input"]
-    for action in (*actions,"room-window-options-toggle"):
+    for action in (*actions,"room-window-options-toggle",CLOSE):
         deck.setdefault(action,[])
     write(project_path,project)
     markup=assets/"timer.rml"
@@ -164,7 +165,7 @@ def install(room, names, unlocks):
     menu='''<button id="room-window-options-toggle" data-action="room-window-options-toggle">Window options</button>
 <div id="room-window-options" style="display: none; position: absolute; right: 255dp; bottom: 0; width: 240dp; max-height: 380dp; overflow-y: auto; padding: 8dp; background-color: #19232c;">
 '''+buttons+"\n</div>"
-    markup.write_text(replace_once(ui,tag,tag+"\n"+menu),encoding="utf-8",newline="\n")
+    markup.write_text(install_viewport(replace_once(ui,tag,tag+"\n"+menu)),encoding="utf-8",newline="\n")
     document["sourceRules"]=rules
     document["directActions"]=actions
     document["projectSHA256"]=digest(project_path)
