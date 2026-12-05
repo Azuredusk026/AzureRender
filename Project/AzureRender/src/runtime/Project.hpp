@@ -12,6 +12,7 @@ class Project final {
     static constexpr unsigned kSchemaVersion = 1;
     std::filesystem::path file;
     std::string id, name, startupScene;
+    bool materialStencil = false;
     nlohmann::json runtimeConfiguration = nullptr;
     nlohmann::json scriptingConfiguration = {{"schemaVersion",1},{"backend","lua"}};
     std::map<std::string, std::filesystem::path> mounts;

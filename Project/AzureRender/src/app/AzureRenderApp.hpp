@@ -282,6 +282,7 @@ private:
     void createOffscreenOutput();
     VkFormat swapchainFormat_ = VK_FORMAT_UNDEFINED;
     VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
+    bool materialStencil_ = false;
     VkExtent2D swapchainExtent_{};
     VkExtent2D renderExtent_{};
     VkExtent2D sceneRenderExtent_{};
@@ -308,6 +309,7 @@ private:
     std::vector<VkFramebuffer> editorUiFramebuffers_;
     std::vector<azurerender::rhi::GpuImage> depthImages_;
     std::vector<VkImageView> depthImageViews_;
+    std::vector<VkImageView> depthStencilViews_;
     VkFormat normalFormat_ = VK_FORMAT_R8G8B8A8_UNORM;
     std::vector<azurerender::rhi::GpuImage> normalImages_;
     std::vector<VkImageView> normalImageViews_;
@@ -511,7 +513,7 @@ private:
     [[nodiscard]] VkExtent2D chooseExtent(const VkSurfaceCapabilitiesKHR& capabilities) const;
     [[nodiscard]] static std::vector<char> readBinaryFile(const std::string& path);
     [[nodiscard]] VkShaderModule createShaderModule(const std::vector<char>& code) const;
-    [[nodiscard]] VkFormat findDepthFormat() const;
+    [[nodiscard]] VkFormat findDepthFormat(bool stencil = false) const;
     void copyBuffer(VkBuffer source, VkBuffer destination, VkDeviceSize size) const;
     void transitionImageLayout(
         VkImage image,

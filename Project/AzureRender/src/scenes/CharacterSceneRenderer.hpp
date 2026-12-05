@@ -689,6 +689,15 @@ private:
     VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
     std::array<VkPipeline,4> opaquePipelines_{};
     std::array<VkPipeline,4> blendPipelines_{};
+    struct OrderedStencilPipelines {
+        AssetMaterial::MaterialStencil state;
+        bool additive = false, vertexColor = false;
+        std::array<VkPipeline,4> facing{};
+    };
+    std::vector<OrderedStencilPipelines> orderedStencilPipelines_;
+    void destroyOrderedStencilPipelines() noexcept;
+    void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&,
+                              SceneSubmissionCounters*, bool early);
     std::array<VkPipeline,4> vertexColorBlendPipelines_{};
     std::array<VkPipeline,4> additiveBlendPipelines_{},vertexColorAdditiveBlendPipelines_{};
     std::array<std::array<VkPipeline,4>,2> surfaceOverlayPipelines_{},surfaceOverlaySnapshotPipelines_{};

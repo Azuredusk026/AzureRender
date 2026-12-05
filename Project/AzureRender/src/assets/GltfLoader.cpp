@@ -210,7 +210,7 @@ void loadMaterialProfile(
                 ||(profile.at("schemaVersion")!=1&&profile.at("schemaVersion")!=2))
                 throw std::invalid_argument(context+": unsupported schemaVersion");
             const std::set<std::string> fields{"schemaVersion","class","features","styleParameters","featureParameters",
-                "faceSdf","hair","diffuseRamp","shadowColorLut","eyeSurface","outlineSurface","specularInput","specularRamp","nprDiffuse","surface","composite","sceneRefraction","radianceScale","displayTransform","colorAdjustment","environmentLighting","mainLightShadow","coverageTexture","blendDepth","referenceNormal","referenceDepthStencil"};
+                "faceSdf","hair","diffuseRamp","shadowColorLut","eyeSurface","outlineSurface","specularInput","specularRamp","nprDiffuse","surface","composite","sceneRefraction","radianceScale","displayTransform","colorAdjustment","environmentLighting","mainLightShadow","coverageTexture","blendDepth","referenceNormal","referenceDepthStencil","materialStencil"};
             for(const auto& field:profile.items())if(!fields.count(field.key()))throw std::invalid_argument(context+": unknown field "+field.key());
             if (profile.contains("referenceDepthStencil")) {
                 const auto& value = profile.at("referenceDepthStencil");
@@ -251,6 +251,47 @@ void loadMaterialProfile(
                 result.blendDepth.present=true;result.blendDepth.write=value.value("write",false);
                 result.blendDepth.compare=value.value("compare",std::string("less"))=="less"
                     ?AssetMaterial::BlendDepth::Compare::Less:AssetMaterial::BlendDepth::Compare::LessOrEqual;
+            }
+            if (profile.contains("materialStencil")) {
+                const auto& value = profile.at("materialStencil");
+                if (profile.at("schemaVersion") != 2 || material.alphaMode != "BLEND"
+                    || !value.is_object() || !value.contains("schemaVersion")
+                    || !value.at("schemaVersion").is_number_integer() || value.at("schemaVersion") != 1
+                    || profile.contains("blendDepth") || profile.contains("composite")
+                    || profile.contains("sceneRefraction"))
+                    throw std::invalid_argument(context + ": materialStencil requires a standalone blend material in profile version two");
+                const std::set<std::string> fields = {"schemaVersion","reference","readMask","writeMask","compare",
+                    "pass","fail","depthFail","depthCompare","depthWrite","queue"};
+                for (const auto& field : value.items())
+                    if (!fields.count(field.key())) throw std::invalid_argument(context + ": unknown materialStencil field " + field.key());
+                const auto integer = [&](const char* field, unsigned fallback, unsigned max) {
+                    if (!value.contains(field)) return fallback;
+                    const auto& item = value.at(field);
+                    if (!item.is_number_integer() || item < 0 || item > max)
+                        throw std::invalid_argument(context + ": invalid materialStencil " + field);
+                    return item.get<unsigned>();
+                };
+                const auto select = [&](const char* field, const char* fallback, const auto& names) {
+                    const auto name = value.value(field, std::string(fallback));
+                    const auto found = std::find(names.begin(), names.end(), name);
+                    if (found == names.end()) throw std::invalid_argument(context + ": invalid materialStencil " + field);
+                    return found - names.begin();
+                };
+                static constexpr std::array comparisons{"never","less","equal","less-or-equal","greater","not-equal","greater-or-equal","always"};
+                static constexpr std::array operations{"keep","zero","replace","increment-clamp","decrement-clamp","invert","increment-wrap","decrement-wrap"};
+                static constexpr std::array depths{"less","less-or-equal","always"};
+                auto& stencil = result.materialStencil;
+                stencil.enabled = true;
+                stencil.reference = static_cast<std::uint8_t>(integer("reference",0,255));
+                stencil.readMask = static_cast<std::uint8_t>(integer("readMask",255,255));
+                stencil.writeMask = static_cast<std::uint8_t>(integer("writeMask",255,255));
+                stencil.queue = static_cast<std::uint16_t>(integer("queue",3000,5000));
+                stencil.compare = static_cast<AssetMaterial::MaterialStencil::Test>(select("compare","always",comparisons));
+                stencil.pass = static_cast<AssetMaterial::MaterialStencil::Operation>(select("pass","keep",operations));
+                stencil.fail = static_cast<AssetMaterial::MaterialStencil::Operation>(select("fail","keep",operations));
+                stencil.depthFail = static_cast<AssetMaterial::MaterialStencil::Operation>(select("depthFail","keep",operations));
+                stencil.depthCompare = static_cast<AssetMaterial::MaterialStencil::Depth>(select("depthCompare","less",depths));
+                stencil.depthWrite = value.value("depthWrite",false);
             }
             if(profile.contains("colorAdjustment")) {
                 const auto& value=profile.at("colorAdjustment");

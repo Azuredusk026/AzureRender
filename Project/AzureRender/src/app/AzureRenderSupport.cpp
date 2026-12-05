@@ -300,6 +300,8 @@ void AzureRenderApp::cleanupEditorViewportResources(
     destroyImages(
         sceneColorImageViews_,
         sceneColorImages_);
+    for (const auto view : depthStencilViews_) if (view) vkDestroyImageView(device_, view, nullptr);
+    depthStencilViews_.clear();
     destroyImages(depthImageViews_, depthImages_);
     destroyImages(normalImageViews_, normalImages_);
     destroyImages(displayMaskImageViews_,displayMaskImages_);
@@ -426,13 +428,14 @@ VkExtent2D AzureRenderApp::chooseExtent(
     return extent;
 }
 
-VkFormat AzureRenderApp::findDepthFormat() const {
+VkFormat AzureRenderApp::findDepthFormat(bool stencil) const {
     constexpr std::array candidates = {
         VK_FORMAT_D32_SFLOAT,
         VK_FORMAT_D32_SFLOAT_S8_UINT,
         VK_FORMAT_D24_UNORM_S8_UINT,
     };
     for (const VkFormat format : candidates) {
+        if (stencil && format == VK_FORMAT_D32_SFLOAT) continue;
         VkFormatProperties properties{};
         vkGetPhysicalDeviceFormatProperties(physicalDevice_, format, &properties);
         constexpr VkFormatFeatureFlags requiredFeatures =
@@ -443,7 +446,8 @@ VkFormat AzureRenderApp::findDepthFormat() const {
             return format;
         }
     }
-    throw std::runtime_error("No supported depth buffer format was found");
+    throw std::runtime_error(stencil ? "No supported material stencil target format was found"
+                                     : "No supported depth buffer format was found");
 }
 
 void AzureRenderApp::copyBuffer(

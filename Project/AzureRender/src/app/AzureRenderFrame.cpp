@@ -724,7 +724,9 @@ void AzureRenderApp::recordCommandBuffer(
     };
     azurerender::SceneGraphResources resources{
         importAttachment("scene-color", sceneColorImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, sceneColorImageViews_[imageIndex]),
-        importAttachment("scene-depth", depthImages_[imageIndex].image, VK_IMAGE_ASPECT_DEPTH_BIT, depthImageViews_[imageIndex]),
+        importAttachment("scene-depth", depthImages_[imageIndex].image,
+            VK_IMAGE_ASPECT_DEPTH_BIT | (materialStencil_ ? VK_IMAGE_ASPECT_STENCIL_BIT : 0),
+            depthImageViews_[imageIndex]),
         importAttachment("scene-normal", normalImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, normalImageViews_[imageIndex]),
         importAttachment("shadow-map", shadowImage_.image, VK_IMAGE_ASPECT_DEPTH_BIT)};
     resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);

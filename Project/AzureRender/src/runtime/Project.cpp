@@ -136,6 +136,7 @@ Project loadProject(const std::filesystem::path& path, std::filesystem::path* en
                 throw std::runtime_error("Incompatible engine project API; this engine supports version 1");
         }
         Project project;
+        project.materialStencil = document.value("materialStencil", false);
         if(document.contains("scripting")) {
             project.scriptingConfiguration=document.at("scripting");
             const auto& configuration=project.scriptingConfiguration;

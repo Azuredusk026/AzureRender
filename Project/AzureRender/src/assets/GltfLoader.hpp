@@ -132,6 +132,23 @@ struct AssetMaterial {
         bool present=false,write=false;
         Compare compare=Compare::Less;
     } blendDepth;
+    struct MaterialStencil {
+        enum class Test : std::uint8_t { Never, Less, Equal, LessOrEqual, Greater, NotEqual, GreaterOrEqual, Always };
+        enum class Operation : std::uint8_t { Keep, Zero, Replace, IncrementClamp, DecrementClamp, Invert, IncrementWrap, DecrementWrap };
+        enum class Depth : std::uint8_t { Less, LessOrEqual, Always };
+        bool enabled = false, depthWrite = false;
+        Test compare = Test::Always;
+        Operation pass = Operation::Keep, fail = Operation::Keep, depthFail = Operation::Keep;
+        Depth depthCompare = Depth::Less;
+        std::uint8_t reference = 0, readMask = 255, writeMask = 255;
+        std::uint16_t queue = 3000;
+        bool operator==(const MaterialStencil& other) const noexcept {
+            return enabled == other.enabled && depthWrite == other.depthWrite && compare == other.compare
+                && pass == other.pass && fail == other.fail && depthFail == other.depthFail
+                && depthCompare == other.depthCompare && reference == other.reference && readMask == other.readMask
+                && writeMask == other.writeMask && queue == other.queue;
+        }
+    } materialStencil;
     enum class MultiplyReceiver : std::uint8_t { Unrestricted, Eye, Face };
     MultiplyReceiver multiplyReceiver = MultiplyReceiver::Unrestricted;
     bool multiplyDepthPrepass = false;

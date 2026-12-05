@@ -88,9 +88,10 @@ void AzureRenderApp::createSceneColorResources() {
 }
 
 void AzureRenderApp::createDepthResources() {
-    depthFormat_ = findDepthFormat();
+    depthFormat_ = findDepthFormat(materialStencil_);
     depthImages_.resize(swapchainImages_.size());
     depthImageViews_.resize(swapchainImages_.size());
+    if (materialStencil_) depthStencilViews_.resize(swapchainImages_.size());
 
     for (std::size_t index = 0; index < swapchainImages_.size(); ++index) {
         depthImages_[index] = gpuAllocator_.createImage2D(
@@ -101,6 +102,9 @@ void AzureRenderApp::createDepthResources() {
                 | VK_IMAGE_USAGE_SAMPLED_BIT);
         depthImageViews_[index] = createImageView(
             depthImages_[index].image, depthFormat_, VK_IMAGE_ASPECT_DEPTH_BIT);
+        if (materialStencil_)
+            depthStencilViews_[index] = createImageView(depthImages_[index].image, depthFormat_,
+                VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT);
     }
 }
 

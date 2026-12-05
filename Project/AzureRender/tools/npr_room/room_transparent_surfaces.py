@@ -13,6 +13,32 @@ TRANSPARENT_SHADER = "28226603f4d8e8342957ab997e1e3b94"
 LENS_GUID = "15f3f21152ae6e4448d051e79053f0f5"
 
 
+def source_stencil(floats, queue):
+    """Convert authored stencil and depth states at a resolved render queue."""
+    comparisons = ("never", "less", "equal", "less-or-equal", "greater", "not-equal", "greater-or-equal", "always")
+    operations = ("keep", "zero", "replace", "increment-clamp", "decrement-clamp", "invert",
+                  "increment-wrap", "decrement-wrap")
+    depths = {0: "always", 2: "less", 4: "less-or-equal", 8: "always"}
+
+    def integer(name, low, high):
+        value = floats[name]
+        if type(value) not in (int, float) or not math.isfinite(value) or value % 1 or not low <= value <= high:
+            raise ValueError(f"Invalid source stencil {name}")
+        return int(value)
+
+    if type(queue) is not int or not 0 <= queue <= 5000:
+        raise ValueError("Material stencil needs a resolved source render queue")
+    depth = integer("_ZTest", 0, 8)
+    if depth not in depths:
+        raise ValueError("Unsupported source stencil depth comparison")
+    return {"schemaVersion": 1, "reference": integer("_StencilRef", 0, 255),
+            "readMask": integer("_StencilReadMask", 0, 255), "writeMask": integer("_StencilWriteMask", 0, 255),
+            "compare": comparisons[integer("_StencilComp", 1, 8)-1],
+            "pass": operations[integer("_StencilPass", 0, 7)], "fail": operations[integer("_StencilFail", 0, 7)],
+            "depthFail": operations[integer("_StencilZFail", 0, 7)], "depthCompare": depths[depth],
+            "depthWrite": bool(integer("_ZWrite", 0, 1)), "queue": queue}
+
+
 def transparent_document(source):
     properties = source["m_SavedProperties"]
     floats = {name: value for row in properties["m_Floats"] for name, value in row.items()}

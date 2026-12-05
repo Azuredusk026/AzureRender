@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import yaml
 
-from tools.npr_room.room_transparent_surfaces import transparent_document, install_lens, TRANSPARENT_SHADER, LENS_GUID
+from tools.npr_room.room_transparent_surfaces import source_stencil, transparent_document, install_lens, TRANSPARENT_SHADER, LENS_GUID
 
 
 def source_material():
@@ -16,6 +16,20 @@ def source_material():
 
 
 class RoomTransparentSurfacesTests(unittest.TestCase):
+    def test_independent_stencil_roles(self):
+        fields = {"_StencilRef": 29, "_StencilReadMask": 31, "_StencilWriteMask": 63,
+                  "_StencilFail": 0, "_StencilPass": 2, "_StencilZFail": 0,
+                  "_StencilComp": 8, "_ZWrite": 1, "_ZTest": 4}
+        self.assertEqual(source_stencil(fields, 2460), {
+            "schemaVersion": 1, "reference": 29, "readMask": 31, "writeMask": 63,
+            "compare": "always", "fail": "keep", "pass": "replace", "depthFail": "keep",
+            "depthCompare": "less-or-equal", "depthWrite": True, "queue": 2460})
+        fields.update(_StencilComp=3, _StencilPass=0, _ZTest=0, _ZWrite=0)
+        self.assertEqual(source_stencil(fields, 3100)["compare"], "equal")
+        self.assertEqual(source_stencil(fields, 3100)["depthCompare"], "always")
+        with self.assertRaises(ValueError):
+            source_stencil(fields | {"_StencilRef": 256}, 3100)
+
     def test_keeps_transparent_color_and_original_depth_write(self):
         document = transparent_document(source_material())
         material, = document["surface"]["materials"]

@@ -82,13 +82,14 @@ void AzureRenderApp::run(const AzureRenderOptions& options) {
 
 void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesystem::path& saveRoot) {
     runOptions_ = options;
+    std::optional<azurerender::Project> project;
+    if (!options.projectFile.empty()) project = options.projectStartup ? options.projectStartup->project()
+        : azurerender::Project::load(std::filesystem::u8path(options.projectFile));
+    materialStencil_ = project && project->materialStencil;
     azurerender::ProjectReferenceViews referenceConfiguration;
     if(!applicationFrontend_->applyProjectViewConfiguration())
     {
-        if(!options.projectFile.empty()){
-            const auto project=options.projectStartup?options.projectStartup->project():azurerender::Project::load(std::filesystem::u8path(options.projectFile));
-            referenceConfiguration=azurerender::loadProjectReferenceViews(project);
-        }
+        if (project) referenceConfiguration = azurerender::loadProjectReferenceViews(*project);
         applyProjectReferenceViews(referenceConfiguration);
     }
     applicationFrontend_->validateHostOptions();
@@ -444,6 +445,7 @@ void AzureRenderApp::createMultisampleResources(){
     azurerender::RenderContext context;buildRenderContext(context);
     if(multisampleRequested_&&sceneRenderer_){
         try{
+            if(materialStencil_)throw std::runtime_error("Material stencil requires the single-sample scene target");
             if(!sceneRenderer_->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
             if(!rhi_->supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
             std::vector<azurerender::SceneMultisampleDestination> destinations;

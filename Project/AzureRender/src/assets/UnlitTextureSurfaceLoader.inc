@@ -8,13 +8,16 @@ void loadUnlitTextureSurface(const tinygltf::Material& source,const tinygltf::Mo
         ||(result.materialClass!=AssetMaterialClass::Generic&&result.materialClass!=AssetMaterialClass::Emissive))fail("material capability ownership");
     for(const auto& field:profile.items())if(field.key()!="schemaVersion"&&field.key()!="class"
         &&field.key()!="features"&&field.key()!="surface"
-        &&field.key()!="radianceScale"&&field.key()!="displayTransform")fail("profile field ownership");
+        &&field.key()!="radianceScale"&&field.key()!="displayTransform"
+        &&field.key()!="materialStencil")fail("profile field ownership");
     const auto& pbr=source.pbrMetallicRoughness;
     if(!source.extensions.empty()||source.normalTexture.index>=0||source.occlusionTexture.index>=0
         ||source.emissiveTexture.index>=0||pbr.metallicRoughnessTexture.index>=0)fail("standard material channel ownership");
     for(double value:pbr.baseColorFactor)if(value!=1)fail("baseColorFactor ownership");
     for(double value:source.emissiveFactor)if(value!=0)fail("emissiveFactor ownership");
     auto layers=azurerender::parseUnlitTextureLayers(profile.at("surface"),model.textures.size());
+    if (result.materialStencil.enabled && (layers.submission != azurerender::UnlitTextureLayers::Submission::Transparent
+        || layers.fogMode != azurerender::UnlitTextureLayers::FogMode::None)) fail("materialStencil requires the ordinary transparent submission");
     const auto& standard=pbr.baseColorTexture;
     if(standard.index>=0&&(standard.index!=layers.layers[0].texture||standard.texCoord!=0||!standard.extensions.empty()))fail("baseColorTexture ownership");
     const auto sampler=[&](int index,azurerender::TextureImportSettings& target) {

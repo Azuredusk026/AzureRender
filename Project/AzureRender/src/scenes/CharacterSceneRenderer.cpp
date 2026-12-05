@@ -1773,7 +1773,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
                 &commands, frozenContext->submissionCounters != nullptr ? &(*stageCounters)[chunk] : nullptr);
         });
     }
-    graph.setRecordingChunks(main, std::move(mainChunks));
+    if (orderedStencilPipelines_.empty()) graph.setRecordingChunks(main, std::move(mainChunks));
     useReferenceVisibility(main);
     graph.use(main, overlayDepth,RenderGraphUsage::Sampled,false);
     graph.use(main,snapshotColor,RenderGraphUsage::Sampled,false);
@@ -3017,6 +3017,8 @@ void CharacterSceneRenderer::createOitIndexBuffers() {
 
 void CharacterSceneRenderer::configureOcclusionExtent(const RenderContext& context) {
     conservativeExtent_=context.renderExtent;mainPassDescription_=context.scenePassDescription;
+    if (mainPassDescription_ && mainPassDescription_->depthAttachment >= 0
+        && mainPassDescription_->attachments.at(mainPassDescription_->depthAttachment).clearStencil) mainPassDescription_.reset();
     std::uint64_t pyramidPixels=0;for(unsigned w=context.renderExtent.width,h=context.renderExtent.height;;w=std::max(1U,w/2),h=std::max(1U,h/2)){
         pyramidPixels+=std::uint64_t(w)*h;if(w<=1&&h<=1)break;}
     conservativeAllowed_=bool(mainPassDescription_)&&context.computeShaders&&context.gpuCulling
@@ -4100,6 +4102,46 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         materialDesc.cullMode = context.faceCullingEnabled ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
         materialDesc.alphaBlend = true;
         materialDesc.depthWrite = false;
+        bool missingStencilTarget = false;
+        const auto prepareStencil = [&](const LoadedAsset& mesh) {
+            const auto& pass = context.scenePassDescription;
+            const bool supported = pass && pass->depthAttachment >= 0 && pass->attachments.at(pass->depthAttachment).clearStencil;
+            for (const auto& material : mesh.materials) {
+                const auto& state = material.materialStencil;
+                if (!state.enabled) continue;
+                if (!supported) {
+                    missingStencilTarget = true;
+                    continue;
+                }
+                const auto& layers = material.unlitTextureLayers;
+                const bool additive = layers.present && layers.composite == UnlitTextureLayers::Composite::Additive;
+                const bool vertexColor = layers.useVertexColor && !mesh.vertexColors.empty();
+                const auto duplicate = std::any_of(orderedStencilPipelines_.begin(), orderedStencilPipelines_.end(),
+                    [&](const auto& entry) { return entry.state == state && entry.additive == additive && entry.vertexColor == vertexColor; });
+                if (duplicate) continue;
+                if (orderedStencilPipelines_.size() >= 32) throw std::runtime_error("Material stencil pipeline budget exceeded");
+                auto& entry = orderedStencilPipelines_.emplace_back(OrderedStencilPipelines{state, additive, vertexColor});
+                constexpr std::array compares{VK_COMPARE_OP_NEVER,VK_COMPARE_OP_LESS,VK_COMPARE_OP_EQUAL,VK_COMPARE_OP_LESS_OR_EQUAL,
+                    VK_COMPARE_OP_GREATER,VK_COMPARE_OP_NOT_EQUAL,VK_COMPARE_OP_GREATER_OR_EQUAL,VK_COMPARE_OP_ALWAYS};
+                constexpr std::array operations{VK_STENCIL_OP_KEEP,VK_STENCIL_OP_ZERO,VK_STENCIL_OP_REPLACE,VK_STENCIL_OP_INCREMENT_AND_CLAMP,
+                    VK_STENCIL_OP_DECREMENT_AND_CLAMP,VK_STENCIL_OP_INVERT,VK_STENCIL_OP_INCREMENT_AND_WRAP,VK_STENCIL_OP_DECREMENT_AND_WRAP};
+                constexpr std::array depths{VK_COMPARE_OP_LESS,VK_COMPARE_OP_LESS_OR_EQUAL,VK_COMPARE_OP_ALWAYS};
+                auto pipeline = materialDesc;
+                pipeline.stencil = VkStencilOpState{operations.at(static_cast<unsigned>(state.fail)),
+                    operations.at(static_cast<unsigned>(state.pass)),operations.at(static_cast<unsigned>(state.depthFail)),
+                    compares.at(static_cast<unsigned>(state.compare)),state.readMask,state.writeMask,state.reference};
+                pipeline.depthTest = true;
+                pipeline.depthWrite = state.depthWrite;
+                pipeline.depthCompare = depths.at(static_cast<unsigned>(state.depthCompare));
+                if (additive) pipeline.primaryColorBlend = rhi::PrimaryColorBlend::Additive;
+                if (vertexColor) pipeline.vertexBindings[1].stride = sizeof(std::array<float,4>);
+                createFacingPipelines(entry.facing, pipeline);
+            }
+        };
+        prepareStencil(asset_);
+        for (const auto& resource : additionalResources_) prepareStencil(resource->asset);
+        if (missingStencilTarget)
+            RuntimeDiagnostics::instance().print("render", "Material stencil draws require a depth-stencil scene target. Enable materialStencil in the project.");
         bool needsBlend = false;
         bool needsVertexColorBlend = false;
         bool needsEarlyReadOnlyBlend = false;
@@ -4402,6 +4444,7 @@ void CharacterSceneRenderer::destroyCoveredPrefillPipelines() {
 }
 
 void CharacterSceneRenderer::destroyResources() {
+    destroyOrderedStencilPipelines();
     sceneTransforms_.clear();
     destroyCoveredPrefillPipelines();
     loadedResourceMeshKeys_.clear();
@@ -4578,6 +4621,7 @@ void CharacterSceneRenderer::destroyResources() {
 }
 
 void CharacterSceneRenderer::destroyGraphicsPipelinesForRecreate() {
+    destroyOrderedStencilPipelines();
     destroyCoveredPrefillPipelines();
     if(viewFog_)viewFog_->releasePipelines();
     destroyMaterialLightingPipelines();
@@ -5245,6 +5289,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
         }
     }
     }
+    if (stage == 0) recordOrderedStencil(*snapshot, commands, counters, true);
     if(stage==0||stage==2||stage==4)recordSurfaceOverlays(context,*snapshot,commands,false,counters);
     if(stage==0||stage==1||stage==4)recordOutlineShells(context,*snapshot,commands,snapshot->visibleSpans,OutlineShellPass::Color,counters);
     if((stage==0||stage==4)&&viewFog_){
@@ -5281,7 +5326,8 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
             const auto* primitive = snapshot != nullptr
                 ? &mesh.primitives.at(snapshot->buffers.transparentPrimitives[meshKey][primitiveSlot])
                 : transparentPrimitivesByMesh_[meshKey][primitiveSlot];
-            if(projectedHistoryLayer&&!projectedHistoryOverlay(mesh.materials[primitive->materialIndex])){
+            const auto& material = mesh.materials[primitive->materialIndex];
+            if (material.materialStencil.enabled || (projectedHistoryLayer && !projectedHistoryOverlay(material))) {
                 oitReadIndex+=primitive->indexCount;
                 continue;
             }
@@ -5306,6 +5352,44 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
         }
     }
     }
+    if (stage == 0) recordOrderedStencil(*snapshot, commands, counters, false);
+}
+
+void CharacterSceneRenderer::recordOrderedStencil(const SceneInstanceSnapshot& snapshot,
+    rhi::ICommandRecorder& commands, SceneSubmissionCounters* counters, bool early) {
+    if (orderedStencilPipelines_.empty()) return;
+    struct Draw {
+        std::uint16_t queue;
+        std::uint32_t instance;
+        const AssetPrimitive* primitive;
+    };
+    std::vector<Draw> draws;
+    for (const auto index : snapshot.visibleIndices) {
+        const auto& instance = snapshot.instances[index];
+        const auto& mesh = instance.meshKey ? additionalResources_[instance.meshKey-1]->asset : asset_;
+        for (const auto& primitive : mesh.primitives) {
+            const auto& material = mesh.materials[primitive.materialIndex];
+            if (material.materialStencil.enabled && (material.materialStencil.queue < 3000) == early)
+                draws.push_back({material.materialStencil.queue, index, &primitive});
+        }
+    }
+    std::stable_sort(draws.begin(), draws.end(), [](const auto& a, const auto& b) { return a.queue < b.queue; });
+    for (const auto& draw : draws) {
+        const auto& instance = snapshot.instances[draw.instance];
+        const auto key = instance.meshKey;
+        const auto* resource = key ? additionalResources_[key-1].get() : nullptr;
+        commands.bindVertexBuffer(snapshot.buffers.vertices.at(key), 0);
+        commands.bindIndexBuffer(snapshot.buffers.indices.at(key), 0);
+        drawPrimitive(commands, resource ? resource->asset : asset_, *draw.primitive, draw.primitive->firstIndex,
+            1, instance.sourceIndex, resource ? resource->textureBase : kSharedTextureSlots,
+            resource ? resource->globalMaterialBase : 0, counters, &snapshot);
+    }
+}
+
+void CharacterSceneRenderer::destroyOrderedStencilPipelines() noexcept {
+    if (rhi_) for (const auto& group : orderedStencilPipelines_)
+        for (auto pipeline : group.facing) if (pipeline) rhi_->destroyPipeline(pipeline);
+    orderedStencilPipelines_.clear();
 }
 
 void CharacterSceneRenderer::drawPrimitive(
@@ -5359,9 +5443,15 @@ void CharacterSceneRenderer::drawPrimitive(
     if(!snapshot&&!mesh.vertexColors.empty())throw std::logic_error("Vertex colors require immutable recording buffers");
     commands.bindVertexStream(1,colorBuffer,0);
     const bool inclusive=material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual;
-    const auto fullPipeline=projectedHistoryLayer
+    auto fullPipeline=projectedHistoryLayer
         ?projectedHistoryLayerPipelines_[inclusive][vertexColor][surfaceFacingIndex(material.doubleSided,mirrored)]
         :materialUvPipeline(material,surfaceOverlay?pipeline:materialLightingPipeline(material,pipeline));
+    if (material.materialStencil.enabled) {
+        const auto stencil = std::find_if(orderedStencilPipelines_.begin(), orderedStencilPipelines_.end(),
+            [&](const auto& entry) { return entry.state == material.materialStencil && entry.additive == additive && entry.vertexColor == vertexColor; });
+        if (stencil == orderedStencilPipelines_.end()) return;
+        fullPipeline = stencil->facing[surfaceFacingIndex(material.doubleSided,mirrored)];
+    }
     const auto primitiveIndex=static_cast<std::size_t>(&primitive-mesh.primitives.data());
     bool useConservative=snapshot&&allowConservative&&run.opacity==1.F&&ordinaryOpaqueMaterial(material)
         &&firstIndexOffset==primitive.firstIndex&&snapshot->buffers.conservativeIndirect!=VK_NULL_HANDLE;

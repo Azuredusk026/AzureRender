@@ -20,7 +20,8 @@ inline RenderPassDesc describeRenderPass(const VkRenderPassCreateInfo& source){
     }
     unsigned color=0;
     for(unsigned i=0;i<source.attachmentCount;++i){const auto& item=source.pAttachments[i];
-        if(item.flags||item.stencilLoadOp!=VK_ATTACHMENT_LOAD_OP_DONT_CARE||item.stencilStoreOp!=VK_ATTACHMENT_STORE_OP_DONT_CARE
+        if(item.flags||(item.stencilLoadOp!=VK_ATTACHMENT_LOAD_OP_DONT_CARE&&item.stencilLoadOp!=VK_ATTACHMENT_LOAD_OP_CLEAR)
+            ||item.stencilStoreOp!=VK_ATTACHMENT_STORE_OP_DONT_CARE
             ||(item.loadOp!=VK_ATTACHMENT_LOAD_OP_CLEAR&&item.loadOp!=VK_ATTACHMENT_LOAD_OP_LOAD&&item.loadOp!=VK_ATTACHMENT_LOAD_OP_DONT_CARE)
             ||(item.storeOp!=VK_ATTACHMENT_STORE_OP_STORE&&item.storeOp!=VK_ATTACHMENT_STORE_OP_DONT_CARE))
             throw std::invalid_argument("Native attachment operations are not representable");
@@ -33,6 +34,7 @@ inline RenderPassDesc describeRenderPass(const VkRenderPassCreateInfo& source){
         }
         RenderPassAttachmentDesc a;a.format=item.format;a.samples=item.samples;a.initialLayout=item.initialLayout;a.finalLayout=item.finalLayout;
         a.clear=item.loadOp==VK_ATTACHMENT_LOAD_OP_CLEAR;a.load=item.loadOp==VK_ATTACHMENT_LOAD_OP_LOAD;a.store=item.storeOp==VK_ATTACHMENT_STORE_OP_STORE;a.isDepth=depth;
+        a.clearStencil=item.stencilLoadOp==VK_ATTACHMENT_LOAD_OP_CLEAR;
         result.attachments.push_back(a);
     }
     if(color!=subpass.colorAttachmentCount)throw std::invalid_argument("Native color reference count differs");

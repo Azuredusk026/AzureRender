@@ -29,7 +29,7 @@ void AzureRenderApp::createRenderPass() {
     depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
     depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    depthAttachment.stencilLoadOp = materialStencil_ ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
     depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     depthAttachment.finalLayout =
@@ -467,7 +467,7 @@ void AzureRenderApp::createFramebuffers() {
     for (std::size_t index = 0; index < swapchainImageViews_.size(); ++index) {
         const std::array attachments = {
             sceneColorImageViews_[index],
-            depthImageViews_[index],
+            materialStencil_ ? depthStencilViews_[index] : depthImageViews_[index],
             normalImageViews_[index],
             displayMaskImageViews_[index],
         };
