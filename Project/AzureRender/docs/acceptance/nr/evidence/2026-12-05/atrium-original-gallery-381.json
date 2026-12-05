@@ -1,0 +1,430 @@
+{
+  "window": 381,
+  "run": "20261205-232325-atrium381-original-b9b869",
+  "fixtures": 234,
+  "binaries": {
+    "player": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+    "shaders": 1005,
+    "head": "04abdeb00239564ed9899b8cdc5cb40e53424812"
+  },
+  "compatibility": {
+    "timed": {
+      "scored": {
+        "gpu": {
+          "n": 480,
+          "min": 13.490976,
+          "max": 147.06528,
+          "mean": 21.535373,
+          "p50": 16.599728,
+          "p95": 38.285048
+        },
+        "cpu": {
+          "n": 480,
+          "min": 4.914900000000946,
+          "max": 17172.914,
+          "mean": 43.11220604166665,
+          "p50": 7.338050000000425,
+          "p95": 9.007920000000686
+        },
+        "gpuAbove": 240,
+        "cpuAbove": 95
+      },
+      "workMs": 17172.914,
+      "commitMs": 18.9657,
+      "simulation": [
+        6814.3418
+      ],
+      "resourceCounts": [
+        848,
+        438
+      ],
+      "timing": "03f4f746a63b6cf7e96e9c28f015bae6e8321b8599c36ad680d56152d3a345b1"
+    },
+    "timed2": {
+      "scored": {
+        "gpu": {
+          "n": 480,
+          "min": 13.419808,
+          "max": 134.198368,
+          "mean": 21.411111466666668,
+          "p50": 16.452624,
+          "p95": 38.986432
+        },
+        "cpu": {
+          "n": 480,
+          "min": 4.681699999999543,
+          "max": 17335.0228,
+          "mean": 43.34764124999998,
+          "p50": 7.180799999999685,
+          "p95": 8.85658999999926
+        },
+        "gpuAbove": 235,
+        "cpuAbove": 99
+      },
+      "workMs": 17335.0228,
+      "commitMs": 20.377,
+      "simulation": [
+        6902.9225
+      ],
+      "resourceCounts": [
+        848,
+        438
+      ],
+      "timing": "85bb079079c8159c1aae79413ee27d4a50d7111b65c3ea11648b61f872776d31"
+    },
+    "visual": {
+      "scored": null,
+      "workMs": 17103.860800000002,
+      "commitMs": 19.2019,
+      "simulation": [
+        6750.1847
+      ],
+      "resourceCounts": [
+        849,
+        438
+      ],
+      "timing": "c66e73b45765ed01d4b402d8d5d6b717d9876f937b339009cd933a3039cfb4e8"
+    },
+    "repeat": {
+      "scored": null,
+      "workMs": 17543.228000000003,
+      "commitMs": 23.1175,
+      "simulation": [
+        6922.995
+      ],
+      "resourceCounts": [
+        849,
+        438
+      ],
+      "timing": "fbcf39558cfe2dbe3e72fc6956cbbca7145f6953796b73eb8e20da5ee0a64abe"
+    }
+  },
+  "originalFixture": {
+    "score": {
+      "frames": 780,
+      "mode": "score",
+      "camera": "cffdce14e3166d83eef39d2f1af2b91539b146d7d0cf76970009f9907e69a5a9",
+      "unloaded": true,
+      "cold": false,
+      "scored": {
+        "gpu": 22.085853,
+        "cpu": 2.235815
+      },
+      "delta": {
+        "gpu": 5.485853,
+        "cpu": -5.764185
+      },
+      "reload": {
+        "frame": 451,
+        "revision": 3,
+        "commitMs": 2.6692,
+        "workMs": 125.80039999999953,
+        "simulation": [
+          58.9999
+        ]
+      },
+      "active": {
+        "opaqueRadianceActive": false,
+        "opaqueRadianceBytes": 0,
+        "screenReflectionHistoryValid": true
+      },
+      "device": {
+        "observations": 10,
+        "start": 0.0,
+        "peak": 88.0,
+        "swThermal": 7,
+        "monitorErrors": []
+      },
+      "timingWholeFrameP95": {
+        "1": 21.702022,
+        "301": 17.111128,
+        "451": 22.589992
+      }
+    },
+    "score-repeat": {
+      "frames": 780,
+      "mode": "score-repeat",
+      "camera": "cffdce14e3166d83eef39d2f1af2b91539b146d7d0cf76970009f9907e69a5a9",
+      "unloaded": true,
+      "cold": false,
+      "scored": {
+        "gpu": 22.05039,
+        "cpu": 2.408635
+      },
+      "delta": {
+        "gpu": 5.45039,
+        "cpu": -5.591365
+      },
+      "reload": {
+        "frame": 451,
+        "revision": 3,
+        "commitMs": 2.1332,
+        "workMs": 106.07339999999978,
+        "simulation": [
+          46.2714
+        ]
+      },
+      "active": {
+        "opaqueRadianceActive": false,
+        "opaqueRadianceBytes": 0,
+        "screenReflectionHistoryValid": true
+      },
+      "device": {
+        "observations": 10,
+        "start": 0.0,
+        "peak": 88.0,
+        "swThermal": 6,
+        "monitorErrors": []
+      },
+      "timingWholeFrameP95": {
+        "1": 22.044515,
+        "301": 16.746574,
+        "451": 22.611298
+      }
+    },
+    "on": {
+      "frames": 780,
+      "mode": "on",
+      "camera": "cffdce14e3166d83eef39d2f1af2b91539b146d7d0cf76970009f9907e69a5a9",
+      "unloaded": true,
+      "cold": false,
+      "scored": {
+        "gpu": 20.56397,
+        "cpu": 2.937605
+      },
+      "delta": {
+        "gpu": 3.96397,
+        "cpu": -5.062395
+      },
+      "reload": {
+        "frame": 451,
+        "revision": 3,
+        "commitMs": 2.1204,
+        "workMs": 99.54980000000006,
+        "simulation": [
+          48.0707
+        ]
+      },
+      "active": {
+        "opaqueRadianceActive": false,
+        "opaqueRadianceBytes": 0,
+        "screenReflectionHistoryValid": true
+      },
+      "passes": {
+        "301": {
+          "character-shadow": 0.242797,
+          "character-opaque-depth": 5.378724,
+          "character-reflection-motion": 0.157778,
+          "character-compute-reflection": 0.867667,
+          "character-main": 8.727632
+        },
+        "451": {
+          "character-shadow": 0.228247,
+          "character-main-depth": 0.046943,
+          "character-opaque-depth": 6.442367,
+          "character-reflection-motion": 0.164148,
+          "character-compute-reflection": 1.080998,
+          "character-main": 10.401242
+        }
+      },
+      "timingWholeFrameP95": {
+        "1": 20.822885,
+        "301": 17.143728,
+        "451": 20.634534
+      }
+    },
+    "off": {
+      "frames": 780,
+      "mode": "off",
+      "camera": "cffdce14e3166d83eef39d2f1af2b91539b146d7d0cf76970009f9907e69a5a9",
+      "unloaded": true,
+      "cold": false,
+      "scored": {
+        "gpu": 11.416645,
+        "cpu": 2.371015
+      },
+      "delta": {
+        "gpu": -5.183355,
+        "cpu": -5.628985
+      },
+      "reload": {
+        "frame": 451,
+        "revision": 3,
+        "commitMs": 2.6216,
+        "workMs": 127.594,
+        "simulation": [
+          65.2851
+        ]
+      },
+      "active": {
+        "opaqueRadianceActive": false,
+        "opaqueRadianceBytes": 0,
+        "screenReflectionHistoryValid": false
+      },
+      "passes": {
+        "301": {
+          "character-shadow": 0.184962,
+          "character-opaque-depth": 0.012649,
+          "character-main": 7.588277
+        },
+        "451": {
+          "character-shadow": 0.177776,
+          "character-main-depth": 0.036454,
+          "character-opaque-depth": 0.012243,
+          "character-main": 9.112681
+        }
+      },
+      "timingWholeFrameP95": {
+        "1": 11.659816,
+        "301": 9.206352,
+        "451": 11.708408
+      }
+    },
+    "video": {
+      "frames": 780,
+      "mode": "video",
+      "camera": "1d9b625f47a2f4d12f9b8c273a46ee49846eb361d8d519e248d867de9d4df25a",
+      "unloaded": true,
+      "cold": false
+    },
+    "reference": {
+      "frames": 780,
+      "mode": "reference",
+      "camera": "1d9b625f47a2f4d12f9b8c273a46ee49846eb361d8d519e248d867de9d4df25a",
+      "unloaded": true,
+      "cold": false
+    }
+  },
+  "proof": {
+    "sha": "7dbb4cbceef561d1ee3c7a87928f85a3ef81bd8931d32abc7cfc8317363f33c2",
+    "seconds": 26.0,
+    "codec": "h264",
+    "fps": 30.0,
+    "count": 780,
+    "dimensions": [
+      1280,
+      720
+    ],
+    "review": [
+      0,
+      36,
+      72,
+      108,
+      144,
+      180,
+      216,
+      252,
+      288,
+      324,
+      360,
+      396,
+      432,
+      468,
+      504,
+      540,
+      576,
+      612,
+      648,
+      684,
+      720,
+      756
+    ],
+    "rawBytes": 587965993,
+    "pairs": [
+      {
+        "frame": 130,
+        "path": "comparison-130.png",
+        "sha": "106c79ac00dd5d2669e415147a3483e915d89d3fbc6740dd93aa787428c2d872",
+        "mae": 5.633022641782407,
+        "different": 637917
+      },
+      {
+        "frame": 322,
+        "path": "comparison-322.png",
+        "sha": "e5ee315f833c985392c1384e978ed809189b84a7bcaaf2a532f680e4a1c4d469",
+        "mae": 4.174853877314815,
+        "different": 343189
+      },
+      {
+        "frame": 389,
+        "path": "comparison-389.png",
+        "sha": "1c40bc1dcc0def8ce87f348123c0d04518621287adca6590a5f11910f8d7a1c1",
+        "mae": 4.242935112847222,
+        "different": 360150
+      }
+    ]
+  },
+  "localArtifacts": {
+    "Launch-Gallery.cmd": "339f57a3017f47dbabec4a16acd2f294b131245f87d75daf9bdf8bc6dba7202a",
+    "run-gallery.py": "70b3065a9d5f9ddd28423385a7ec674f6266012ed9e23a0203a03e470e9fc318",
+    "decoded-review.png": "a5a90ded7a032b6f36f7d40cf23cc348d8d75be603937bc401b1a0568520c45a",
+    "gallery-720p30.mp4": "7dbb4cbceef561d1ee3c7a87928f85a3ef81bd8931d32abc7cfc8317363f33c2",
+    "play-session/entry-runtime.json": "b301c8d4d4d260a3aa68028c8a1c1975a6d690cde289e5130b26ff8650a23f3c",
+    "play-session/entry-player.log": "0e06420ea544401f7d47a9931a247704c1b17640ad9c9a879ec12ea4643a8c36",
+    "report.md": "8402171a21ad300b4904db57217c38c2b8a171cf3e09058a0a436fa3925fd4ab"
+  },
+  "headless": 30,
+  "scoredFrames": [
+    301,
+    780
+  ],
+  "rawFrames": 780,
+  "thresholds": {
+    "gpu": 16.6,
+    "cpu": 8.0
+  },
+  "firstRuns": [
+    "first-fixture",
+    "score-first",
+    "legacy-settings",
+    "lighting-disabled"
+  ],
+  "evidenceSHA256": "1dfbff2a18634b5177a85450e0abbede82b3f97a11d804bc8ec3d5f488c53373",
+  "dispatch": [
+    [
+      5140,
+      "atrium381-measure",
+      "failed",
+      22.125
+    ],
+    [
+      5141,
+      "atrium381-measure-retry",
+      "succeeded",
+      65.203
+    ],
+    [
+      5142,
+      "atrium381-active-ssr",
+      "failed",
+      18.687
+    ],
+    [
+      5143,
+      "atrium381-lit-ssr",
+      "succeeded",
+      54.438
+    ],
+    [
+      5144,
+      "atrium381-record-local",
+      "succeeded",
+      144.531
+    ],
+    [
+      5145,
+      "atrium381-launch-and-repeat",
+      "succeeded",
+      32.328
+    ],
+    [
+      5146,
+      "atrium381-receipt",
+      "succeeded",
+      1.343
+    ]
+  ],
+  "dispatchSeconds": 338.655,
+  "ownedMiB": 966.781,
+  "scope": "Procedural original fixture. Timing is diagnostic. The 109-body compatibility route has a distinct workload and performance verdict."
+}
