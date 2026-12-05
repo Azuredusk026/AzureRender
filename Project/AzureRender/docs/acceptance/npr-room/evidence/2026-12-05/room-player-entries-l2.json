@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "window": 366,
+  "run": "20261205-105910-ui366-room-player-entries-4978c8",
+  "base": "341f3e0e5d136ec64f44da601ce542c999a25f15",
+  "program": {
+    "source": "20261205-104100-room364-callback-effects-54d175",
+    "qualified": "20261205-102829-atrium365-view-stencil-e1d67b",
+    "playerSHA256": "e179286e3b4faee465158d4c4d410f3ddab78f222a60e57ff7e0f82597d23743",
+    "sourceHandoffSHA256": "de1c5ba98b4ddf69d5c684df11829e40233cab90e0fd141c4f453b9b678911d0",
+    "sourceBook": "profile-main31",
+    "sourceRoom": "profile-base",
+    "shaders": 1005,
+    "boot": "assets:/boot.azurelevel",
+    "originalLevelSHA256": "b9502268746cc402d2cbe7279304a257648e54c4ff70785da240f941b5484840",
+    "originalControllerSHA256": "c939119e41ab3af763c0b644d79e5afd13942557200ebb0faea81ce140f89714"
+  },
+  "assembly": {
+    "actions": [
+      "books-open",
+      "book-layout-1",
+      "book-layout-2",
+      "book-layout-3",
+      "book-layout-4",
+      "book-layout-5"
+    ],
+    "atlasDiagnostics": false,
+    "bookshelfGate": "later_01",
+    "documentSHA256": "9643d8c6b3eb827eb670732ce0677924952d9dc01c2120ba01fd2645cfa8cf91",
+    "projectSHA256": "43c37f17a321e0a9d6af2564d7eae9743ba2125236037b63ef513e5192c8c456",
+    "scriptSHA256": "303ecaf720031d653d4ec202e0fe1e977ef1a53b3691425e4f39a32545f30c8c"
+  },
+  "normal": {
+    "frames": {
+      "idle": {
+        "file": "player-normal/full-room-idle.png",
+        "sha256": "15a32e3a1e7333f66564c7939c348a25c93f1649402ab8276b934be13f761a71"
+      },
+      "notes": {
+        "file": "player-normal/full-room-notes.png",
+        "sha256": "82e7b35386e09715fe7ecd2a74dbb3afd34188d7983a6a87f779430932fb469b"
+      },
+      "tasks": {
+        "file": "player-normal/full-room-tasks.png",
+        "sha256": "468d6f16362c4db274385baa134d2612efc7fef84dee90916cba7fec67dbfb20"
+      },
+      "calendar": {
+        "file": "player-normal/full-room-calendar.png",
+        "sha256": "07643d9ef5e772d212b9b426ebc16e393c49017d615a0d92614e3b390bfbd320"
+      },
+      "presets": {
+        "file": "player-normal/full-room-presets.png",
+        "sha256": "d0fba27b5fbee8524d63bce31e2e492b4520800f98b909fee89c0d24ab5d7d43"
+      },
+      "settings": {
+        "file": "player-normal/full-room-settings.png",
+        "sha256": "f14b88d6a98a9662d91300c09b0c0f004220ab6d310e9fc01b3a6e21980a03c0"
+      },
+      "bookshelf-locked": {
+        "file": "player-normal/full-room-bookshelf-locked.png",
+        "sha256": "dc753be969f91e00efa52f79bdefc54bf4bb0441381982f3506eb17b2921268e"
+      },
+      "cloudy": {
+        "file": "player-normal/full-room-cloudy.png",
+        "sha256": "b84cfb67a6c038e185e609b50abef442dd206cae08073db31af981fbe73dd521"
+      },
+      "heavy-rain": {
+        "file": "player-normal/full-room-heavy-rain.png",
+        "sha256": "0339460786a63ace153033cab71039df5aa46d3d7beb1d92f007e2b4f8ffe631"
+      },
+      "music-catalog": {
+        "file": "player-normal/full-room-music-catalog.png",
+        "sha256": "2cb2557391afd660810082a0a5a2f5ce487f2e645df507ec2e5ee7f459a86f4b"
+      },
+      "talk": {
+        "file": "player-normal/full-room-talk.png",
+        "sha256": "568b77cba932ac906d2aeec703e4f578254d507a128216b2627da310e11a51e8"
+      }
+    },
+    "observedMenus": [
+      "notes",
+      "tasks",
+      "calendar",
+      "presets",
+      "settings",
+      "bookshelf-locked",
+      "music-catalog"
+    ],
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "directWindowControl": "reference-window-7",
+    "weather": [
+      1,
+      "Cloudy"
+    ],
+    "window": [
+      1,
+      "reference-window-7"
+    ],
+    "played": [
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c",
+      "04a8f042-a3fa-4abe-b96c-728c51d41cab"
+    ],
+    "talkAudio": [
+      "47e5893b-793f-c234-3aa3-9431f99dbe61.ogg"
+    ],
+    "bookLayoutGateExists": true,
+    "cleanExit": true
+  },
+  "cold": {
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "frame": {
+      "file": "player-cold/full-room-cold-restored.png",
+      "sha256": "867ba27f7667e0954b8de89fa6c17d71b4c8985d794b5297b04305c91d805c45"
+    },
+    "cleanExit": true,
+    "saved": {
+      "room-window-selection": [
+        1,
+        "reference-window-7"
+      ],
+      "room-sky": [
+        1,
+        "Cloudy"
+      ]
+    },
+    "musicPaused": true
+  },
+  "coldRaster": {
+    "image": {
+      "file": "verified-cold/full-room-heavy-rain-cold-rendered.png",
+      "sha256": "d71f7080c832480c7dd615339b276acc0e858016979153edad9761dda641ef7f"
+    },
+    "glass": [
+      "window-source-glass-8778",
+      "window-source-glass-8804"
+    ],
+    "sky": [
+      "exchange-node-17948423897009251-412",
+      "exchange-node-17948423897011787-440"
+    ],
+    "glassFrames": 15,
+    "skyFrames": 15,
+    "bothFrames": 15,
+    "traceSHA256": "4e7a87570eb97a8d17e1d029fe2e01f31cffd1c94c7d9a02ec291cc82e07536a",
+    "cleanExit": true,
+    "complete": true
+  },
+  "windowImageROI": [
+    222,
+    28,
+    602,
+    234
+  ],
+  "windowMeasurements": {
+    "cloudyToRain": {
+      "meanAbsoluteChannelDifference": 9.012817237267926,
+      "pixelsAboveEight": 14098
+    },
+    "rainToCold": {
+      "meanAbsoluteChannelDifference": 7.022849599727474,
+      "pixelsAboveEight": 6847
+    }
+  },
+  "chapterBook": {
+    "chapter": "main_32",
+    "initial": "Book_1",
+    "applied": "Book_4",
+    "originalVisibleNodes": [
+      "exchange-node-17948423897004767-239",
+      "story-books-8521"
+    ],
+    "chapterVisibleNodes": [
+      "story-books-7495",
+      "story-books-7892",
+      "story-books-7985"
+    ],
+    "audio": [
+      "ad081eb2-c8ed-0c54-2984-075794156994.ogg"
+    ],
+    "traceFrames": {
+      "before": 14,
+      "after": 186
+    },
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "fullRoom": [
+      {
+        "file": "book-chapter/full-room-before-chapter.png",
+        "sha256": "fa81625f702674a2f71ccdb2c7ffea55c08f4cbefaf58e76f8ff9f031d797d15"
+      },
+      {
+        "file": "book-chapter/full-room-book-layout.png",
+        "sha256": "465d290ed7e6267b68df215f7b4b68413a199c6f34fee016249e07ce95add1b8"
+      }
+    ],
+    "cleanExit": true
+  },
+  "chapterBookCold": {
+    "restored": "Book_4",
+    "drawFrames": 15,
+    "frame": {
+      "file": "book-cold/full-room-book-restored.png",
+      "sha256": "62a9bbaf504f8ae6488db070d0fe6c826825d16469944edd374f8325e469f59d"
+    },
+    "cleanExit": true
+  },
+  "extended1080": {
+    "complete": true,
+    "frames": {
+      "language": {
+        "file": "extended-1080/full-room-language.png",
+        "sha256": "ce901d22281deb70141dd9b5433e32dc4c396bfae7502c5dba2e6917f86c573c"
+      },
+      "habit": {
+        "file": "extended-1080/full-room-habit.png",
+        "sha256": "713f02111f2420a52fce2902459b06228cf93074d588b34370b4b4b9ff1e051c"
+      },
+      "story-log": {
+        "file": "extended-1080/full-room-story-log.png",
+        "sha256": "db33be999705489f34fa641ebd392f2ee47fb25ccaf59ae83571f7607ead48f4"
+      },
+      "exit": {
+        "file": "extended-1080/full-room-exit.png",
+        "sha256": "ee94c80b3fa8a45481e89fa6d48629b0d0d290ab2519a784f738380ff9db3fad"
+      },
+      "without-you-catalog": {
+        "file": "extended-1080/full-room-without-you-catalog.png",
+        "sha256": "5552e6f197339b5280d19e9e0d88a94be83c1c0072ef189b0c014b31b488e31b"
+      },
+      "without-you-playing": {
+        "file": "extended-1080/full-room-without-you-playing.png",
+        "sha256": "f3bcae94f94269ccef5f73ce1b2eb6e1d4da6acc685c8af99319c85f16beb671"
+      }
+    },
+    "entries": [
+      "language",
+      "habits",
+      "storyLogPaging",
+      "exitCancel",
+      "hideRestore"
+    ],
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "main32Record": true,
+    "track": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+    "musicCatalogCount": 43,
+    "cleanExit": true
+  },
+  "explicitDiagnosticRoom": {
+    "project": "diagnostic-room/project.azureproject",
+    "defaultSamples": 0,
+    "switchedSamples": 108,
+    "whileNotesOpen": 108,
+    "cleanExit": true,
+    "frames": [
+      {
+        "file": "diagnostic-native/full-room-diagnostics-off.png",
+        "sha256": "394e17a44d45eb93e94b9e041e3dc134ee95582b92d23c5f8b86b8b6d8489cf1"
+      },
+      {
+        "file": "diagnostic-native/full-room-diagnostics-on.png",
+        "sha256": "85519f9ff203dfb617ed498898da763ee2e0395e3d1597cbe0147390ed8ff38f"
+      },
+      {
+        "file": "diagnostic-native/full-room-diagnostics-note-open.png",
+        "sha256": "d4a0fa38b2abbafa7f92aebd2a359e0460bd144569d2b515abfa6f9adefe0af4"
+      }
+    ],
+    "complete": true
+  },
+  "remaining": {
+    "selectableWardrobe": "The mounted character has its cumulative costume and attachments. Source-gated alternate apparel is not bound to a player selector.",
+    "manualBookshelf": "The menu enforces later_01. The current chapter bundle ends at main_32.",
+    "windowCatalogue": "29 records are mounted. This window operated reference-window-7 through the player menu.",
+    "coldImageParity": "Same save and scene verified. The captured rain region has dynamic visual differences."
+  },
+  "pythonRegressionCount": 254,
+  "shadersVerifiedAgainst": "d3b63800eb4153312fb388a19991fb36c5f0ce9d7d3984344781121e1085a72c",
+  "dispatches": [
+    {
+      "id": 5044,
+      "task": "ui366-stage-qualified-runtime-and-business",
+      "state": "failed",
+      "run_seconds": 3.73499999998603,
+      "exit_code": 1
+    },
+    {
+      "id": 5045,
+      "task": "ui366-stage-365-independent-cache",
+      "state": "succeeded",
+      "run_seconds": 4.062000000005355,
+      "exit_code": 0
+    },
+    {
+      "id": 5046,
+      "task": "ui366-formal-player-entries-and-cold",
+      "state": "succeeded",
+      "run_seconds": 125.60999999998603,
+      "exit_code": 0
+    },
+    {
+      "id": 5047,
+      "task": "ui366-book-cold-and-1080-full-entry",
+      "state": "succeeded",
+      "run_seconds": 160.09399999998277,
+      "exit_code": 0
+    },
+    {
+      "id": 5048,
+      "task": "ui366-cold-actual-weather-and-window-draw",
+      "state": "succeeded",
+      "run_seconds": 51.39000000001397,
+      "exit_code": 0
+    },
+    {
+      "id": 5049,
+      "task": "ui366-explicit-independent-atlas-diagnostics",
+      "state": "succeeded",
+      "run_seconds": 62.062000000005355,
+      "exit_code": 0
+    }
+  ],
+  "dispatchSeconds": 406.9529999999795,
+  "sealed": {
+    "independentBytes": 394579434,
+    "manifestSHA256": "2302311209465707c4ee411539a1fe5764917d89486bff422cc3782cf18a8024",
+    "evidenceSHA256": "abc65787bf5fdc40690d0d1ef17aad202f315f7f613b343562f32e28f115f776",
+    "handoffSHA256": "b9df6a08a2b27da48bed912c3df7fe863a8ba94b718da0e49705c0c15d51bb9a"
+  }
+}
