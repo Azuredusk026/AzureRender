@@ -1593,6 +1593,9 @@ void main()
     vec3 clusteredDiffuse = vec3(0.0);
     vec3 sceneMainDiffuse = vec3(0.0);
     vec3 clusteredSpecular = vec3(0.0);
+    vec4 sceneBands=materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[17];
+    bool composedSceneBands=nprDiffuse&&sceneBands.y>0.0&&AZURE_SCENE_LIGHTING>.5;
+    vec3 bandMainLight=vec3(0.0),bandAdditionalLight=vec3(0.0);
 #if defined(AZURE_ORDINARY_EARLY_DEPTH) && !defined(AZURE_OPAQUE_SNAPSHOT) && \
     !defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && !defined(AZURE_INDEPENDENT_COVERAGE) && \
     !defined(AZURE_SURFACE_RADIANCE_REUSE) && !defined(AZURE_PROJECTED_HISTORY_LAYER) && \
@@ -1708,6 +1711,10 @@ void main()
         float pointDiffuse = max(dot(localLightingNormal, pointDirection), 0.0);
         vec3 radiance = light.colorIntensity.rgb
             * light.colorIntensity.w * attenuation;
+        if(composedSceneBands&&!screenRim&&!specularOnly) {
+            if(float(lightIndex)==camera.nprLightingParameters.y)bandMainLight+=radiance;
+            else bandAdditionalLight+=radiance;
+        }
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
         if(objectMainShadow&&float(lightIndex)==camera.nprLightingParameters.y)radiance*=shadowVisibility;
         else if(light.coneType.y>1.5&&light.directionOuter.w>.5&&!objectMainShadow)radiance*=shadowVisibility;
@@ -2295,7 +2302,38 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
 #endif
 #endif
     }
-    if((nprDiffuse||projectedLighting||eyeNpr)&&AZURE_NPR_LIGHTING>.5){
+    if(composedSceneBands) {
+        // The scene probe provides the bright and dark hemispheres.
+        // Match the source's shortened SH axis before the single material band.
+        vec3 axis=sceneShadowDirection*(2.0/3.0);
+        vec4 bright=evaluateIrradianceVolume(worldPosition,axis,false);
+        vec4 dark=evaluateIrradianceVolume(worldPosition,-axis,false);
+        if(bright.w<1.0) {
+            float endMip=float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1);
+            vec3 fallback=textureLod(AZ_TEX_ENVIRONMENT,
+                directionToEquirectangular(sceneShadowDirection),endMip).rgb*camera.clusterLighting.y;
+            bright.rgb+=fallback*(1.0-bright.w);
+            dark.rgb+=fallback*(1.0-dark.w);
+        }
+        vec3 incident=bandMainLight+bright.rgb+bandAdditionalLight*sceneBands.w;
+        incident=mix(clamp(incident,sceneBands.x,sceneBands.y),vec3(1.0),sceneBands.z);
+        vec3 direct=baseColor.rgb*incident;
+        vec3 shadow=sampleShadowColorLut(AZ_TEX_SHADOW_COLOR_LUT,baseColor.rgb)*incident;
+        shadow=min(direct,mix(shadow,baseColor.rgb,clamp(dark.rgb,0.0,sceneBands.y)));
+        // The main light owns the cascade. Additional light energy enters the
+        // illumination before band selection and never samples another shadow.
+        float coordinate=clamp(dot(shadedNormal,sceneShadowDirection)*.5+.5,0.0,1.0);
+        float visibility=materialDiffuseRampRgba(coordinate*shadowVisibility).a;
+        vec3 diffuse=mix(shadow,direct,visibility);
+        float specularWeight=clamp(material.styleParameters.z,0.0,1.0);
+        beautyColor+=diffuse-directDiffuse-ambientDiffuse
+            +(specularWeight-1.0)*(ambientSpecular+directSpecular);
+        directDiffuse=diffuse;
+        ambientDiffuse=vec3(0.0);
+        directSpecular*=specularWeight;
+        ambientSpecular*=specularWeight;
+        sceneReflectionResponse*=specularWeight;
+    } else if((nprDiffuse||projectedLighting||eyeNpr)&&AZURE_NPR_LIGHTING>.5){
         float visibility=mix(nprMainShadowVisibility,1.0,camera.nprGainFloor.z);
         CharacterDiffuseResponse response;
         vec3 incident=camera.nprAmbientColor.rgb;

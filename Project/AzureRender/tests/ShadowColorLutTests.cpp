@@ -89,6 +89,23 @@ int main(){
   const auto viewMaterial=load(viewComposed).materials[0];
   require(azurerender::packMaterialSurfaceProfile(viewMaterial).rows[1][3]==1,
     "View-ramp color composition must reach the shared NPR profile");
+  auto sceneBandsMaterial=viewComposed;
+  sceneBandsMaterial["materials"][0]["alphaMode"]="OPAQUE";
+  auto& bandsNpr=sceneBandsMaterial["materials"][0]["extras"]["azureRenderMaterial"]["nprDiffuse"];
+  bandsNpr.erase("rampComposition");
+  bandsNpr["sceneBands"]={{"schemaVersion",1},{"minimum",.1},{"maximum",.8},{"unlitMix",.15},{"additionalWeight",.75}};
+  const auto packedBands=azurerender::packMaterialSurfaceProfile(load(sceneBandsMaterial).materials[0]);
+  require(packedBands.rows[17]==std::array<float,4>{.1F,.8F,.15F,.75F}
+      &&azurerender::packMaterialSurfaceProfile(viewMaterial).rows[17][1]==0.F,
+    "Scene bands are opt-in and pack authored limits and additional-light weight");
+  for (const auto& bad : std::vector<Json>{-1,0,.05,"1",64}) {
+    auto invalid=sceneBandsMaterial;
+    invalid["materials"][0]["extras"]["azureRenderMaterial"]["nprDiffuse"]["sceneBands"]["maximum"]=bad;
+    bool rejected=false;try{load(invalid);}catch(const std::exception& error){
+      rejected=std::string(error.what()).find("sceneBands")!=std::string::npos;
+    }
+    require(rejected,"Invalid scene-band maximum must identify its field");
+  }
   auto facingComposed=viewComposed;
   facingComposed["materials"][0]["extras"]["azureRenderMaterial"]["nprDiffuse"]["rampComposition"]="view-facing-mask";
   facingComposed["materials"][0]["extras"]["azureRenderMaterial"]["nprDiffuse"]["shadowSaturation"]=1.1;

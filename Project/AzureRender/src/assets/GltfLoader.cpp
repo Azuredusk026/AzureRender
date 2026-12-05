@@ -2315,7 +2315,7 @@ AssetMaterial loadMaterial(
                 &&field.key()!="characterVisibility"&&field.key()!="localDiffuseFloorScale"&&field.key()!="localDiffuseNormal"
                 &&field.key()!="lightingNormal"&&field.key()!="transparentHighlights"
                 &&field.key()!="rimOrigin"&&field.key()!="shadowAlbedo"&&field.key()!="rampComposition"
-                &&field.key()!="shadowSaturation"&&field.key()!="mainBrightnessSaturation")
+                &&field.key()!="shadowSaturation"&&field.key()!="mainBrightnessSaturation"&&field.key()!="sceneBands")
                 throw std::invalid_argument("Unknown nprDiffuse field");
             if(!npr["schemaVersion"].is_number_integer()||npr["schemaVersion"]!=1
                 ||!npr["shadowScale"].is_number()||!std::isfinite(npr["shadowScale"].get<double>())
@@ -2376,6 +2376,24 @@ AssetMaterial loadMaterial(
                 const auto& value=npr.at("mainBrightnessSaturation");
                 if(!value.is_boolean())throw std::invalid_argument("Invalid nprDiffuse.mainBrightnessSaturation");
                 result.nprDiffuse.mainBrightnessSaturation=value.get<bool>();
+            }
+            if(npr.contains("sceneBands")) {
+                const auto& bands=npr.at("sceneBands");
+                if(!bands.is_object()||bands.size()!=5||bands.value("schemaVersion",0)!=1)
+                    throw std::invalid_argument("Invalid nprDiffuse.sceneBands contract");
+                const auto readNumber=[&](const char* key,float limit) {
+                    if(!bands.contains(key)||!bands.at(key).is_number())
+                        throw std::invalid_argument("nprDiffuse.sceneBands requires numeric factors");
+                    const auto value=bands.at(key).get<double>();
+                    if(!std::isfinite(value)||value<0||value>limit)
+                        throw std::invalid_argument("nprDiffuse.sceneBands factor outside its range");
+                    return static_cast<float>(value);
+                };
+                result.nprDiffuse.sceneBands={readNumber("minimum",16),readNumber("maximum",16),
+                    readNumber("unlitMix",1),readNumber("additionalWeight",1)};
+                const auto& bounds=result.nprDiffuse.sceneBands;
+                if(bounds.maximum<=0||bounds.minimum>bounds.maximum)
+                    throw std::invalid_argument("Invalid nprDiffuse.sceneBands light range");
             }
             if(npr.contains("characterVisibility")) {
                 result.nprDiffuse.characterVisibility=parseCharacterVisibility(

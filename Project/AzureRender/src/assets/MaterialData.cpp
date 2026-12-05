@@ -263,6 +263,8 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
         lost(source.multiplyDepthPrepass&&!replacement.multiplyDepthPrepass,"composite.depthPrepass");
         lost(source.faceSdf.highlight.present&&!replacement.faceSdf.highlight.present,"faceSdf.highlight");
         lost(source.nprDiffuse.present&&!replacement.nprDiffuse.present,"nprDiffuse");
+        lost(source.nprDiffuse.sceneBands.maximum>0.F&&replacement.nprDiffuse.sceneBands.maximum<=0.F,
+            "nprDiffuse.sceneBands");
         lost(source.nprDiffuse.mainBrightnessSaturation&&!replacement.nprDiffuse.mainBrightnessSaturation,
             "nprDiffuse.mainBrightnessSaturation");
         lost(source.nprDiffuse.localDiffuseIndirectNormal&&!replacement.nprDiffuse.localDiffuseIndirectNormal,

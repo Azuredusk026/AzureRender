@@ -11,7 +11,7 @@
 namespace azurerender {
 // Binding 27 is a versioned union, indexed by the stable material order.
 struct alignas(16) PackedMaterialSurfaceProfile {
-    static constexpr unsigned kLayoutVersion=24;
+    static constexpr unsigned kLayoutVersion=25;
     using Row=std::array<float,4>;
     std::array<Row,23> rows=[] {
         std::array<Row,23> value{};value[19][3]=1;return value;
@@ -104,6 +104,15 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
         (material.materialFeatures&MaterialFeatureDiffuseRamp)!=0);
     validateNprShadowSaturation(material.nprDiffuse.shadowSaturation,material.nprDiffuse.present&&lit
         &&(nprColorSurface||material.materialClass==AssetMaterialClass::Face),material.materialProfileVersion);
+    const auto& bands=material.nprDiffuse.sceneBands;
+    if((bands.maximum!=0.F||bands.minimum!=0.F||bands.unlitMix!=0.F||bands.additionalWeight!=0.F)
+        &&(!material.nprDiffuse.present||!lit||!nprColorSurface||material.materialProfileVersion!=2
+            ||material.alphaMode!=AssetAlphaMode::Opaque
+            ||!(material.materialFeatures&MaterialFeatureDiffuseRamp)||!(material.materialFeatures&MaterialFeatureShadowColorLut)
+            ||material.nprDiffuse.rampComposition!=NprRampComposition::MaskVisibility
+            ||!(bands.maximum>0.F&&bands.maximum<=16.F&&bands.minimum>=0.F&&bands.minimum<=bands.maximum
+                &&bands.unlitMix>=0.F&&bands.unlitMix<=1.F&&bands.additionalWeight>=0.F&&bands.additionalWeight<=1.F)))
+        throw std::invalid_argument("nprDiffuse.sceneBands needs an opaque lit shadow ramp and valid light factors");
     validateMaterialRadianceScale(material.radianceScale,
         (material.materialFeatures&MaterialFeatureMultiplyComposite)!=0);
     validateMaterialDisplayTransform(material.displayTransform,
@@ -182,6 +191,7 @@ inline PackedMaterialSurfaceProfile packMaterialSurfaceProfile(const AssetMateri
             result.rows[10]={light.ambientColor[0],light.ambientColor[1],light.ambientColor[2],1};
             result.rows[11]={light.mainColor[0],light.mainColor[1],light.mainColor[2],0};
         }
+        result.rows[17]={bands.minimum,bands.maximum,bands.unlitMix,bands.additionalWeight};
     } else {
         result=material.eyeSurface.present?packEyeSurfaceProfile(material.eyeSurface)
             :packProjectedHairSurfaceProfile(material.projectedHairRamp);

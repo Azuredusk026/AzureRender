@@ -74,6 +74,17 @@ def source_material(path, name, checksum):
     return {key: value for row in props["m_Floats"] for key, value in row.items()}
 
 
+def scene_bands(authored):
+    """Translate authored light limits and per-pixel light response."""
+    minimum = unit(authored["_LightMinLimit"])
+    maximum = unit(authored["_LightMaxLimit"])
+    unlit = unit(authored["_AsUnlit"])
+    if not 0 < maximum or minimum > maximum:
+        raise ValueError("Invalid opaque material light limits")
+    return {"schemaVersion": 1, "minimum": minimum, "maximum": maximum,
+            "unlitMix": unlit, "additionalWeight": 1 - unlit}
+
+
 def install(assets, level, frame, catalog, spec):
     """Map configured source renderers onto existing material slots."""
     records = json.loads(frame.read_bytes())["renderers"]

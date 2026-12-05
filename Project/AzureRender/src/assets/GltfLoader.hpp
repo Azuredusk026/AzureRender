@@ -319,6 +319,10 @@ struct AssetMaterial {
         CharacterVisibility characterVisibility=CharacterVisibility::SceneVisibility;
         float localDiffuseFloorScale=1;
         bool localDiffuseIndirectNormal=false;
+        // A positive maximum opts into a shared scene-light shadow band.
+        struct SceneBands {
+            float minimum=0.F,maximum=0.F,unlitMix=0.F,additionalWeight=0.F;
+        } sceneBands;
         using RampComposition=azurerender::NprRampComposition;
         RampComposition rampComposition=RampComposition::MaskVisibility;
         float shadowSaturation=1;

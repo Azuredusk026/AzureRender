@@ -27,6 +27,21 @@ def transform(row):
             "data": {"translation": position, "rotation": angles, "scale": scale}}
 
 
+def attach_fixture_variant(level, fixture, placement, captured):
+    """Place a shared lamp resource on the captured transform of another weather."""
+    nodes = {row["id"]: row for row in level["nodes"]}
+    source, legacy = nodes[fixture], nodes[placement]
+    identity = "source-fixture-" + uuid5(NAMESPACE_URL, fixture + ":" + captured["path"]).hex
+    if identity in nodes or node_path(legacy, nodes) != captured["path"] or not source.get("resourceId"):
+        raise ValueError("Captured fixture variant needs a new identity and its matching placement")
+    node = copy.deepcopy(source)
+    node.update(id=identity, parentId=legacy["parentId"])
+    node["components"]["azure.transform"] = transform(captured)
+    node["components"]["azure.renderable"]["data"]["visible"] = False
+    level["nodes"].append(node)
+    return identity
+
+
 def fixtures(room, level, frame, image_catalog, spec):
     assets = room / "assets"
     panel = assets / "source-fixtures"
