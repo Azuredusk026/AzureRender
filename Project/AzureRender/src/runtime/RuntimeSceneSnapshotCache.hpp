@@ -32,7 +32,8 @@ private:
     struct Output {
         std::shared_ptr<const void> source;
         std::vector<Node> nodes;
-        std::vector<ecs::EntityHandle> lights;
+        struct Light { ecs::EntityHandle entity; bool enabled; };
+        std::vector<Light> lights;
     };
     std::map<const SceneDocument*,Output> outputs_;
 };

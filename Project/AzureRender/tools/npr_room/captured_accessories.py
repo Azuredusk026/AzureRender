@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import tempfile
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -77,8 +78,11 @@ def captured_material(document, material, images, image_root, name):
     return result
 
 
-def install(frame, document, mesh_catalog, image_catalog, heroine):
-    output = heroine / "captured-accessories"
+def install(frame, document, mesh_catalog, image_catalog, heroine, *, paths=None, material_overrides=None,
+            bundle="captured-accessories"):
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", bundle):
+        raise ValueError("Expected a portable accessory bundle name")
+    output = heroine / bundle
     if output.exists():
         raise FileExistsError(output)
     raw = frame.read_bytes()
@@ -87,8 +91,11 @@ def install(frame, document, mesh_catalog, image_catalog, heroine):
     mapping = bind_source_nodes(document, source_rig(record))
     parents = {record["transforms"][source]["id"]: node for node, source in mapping.items()}
     transforms = {row["id"]: row for row in record["transforms"]}
-    selected = [row for row in record["renderers"] if row["kind"] == "MeshRenderer"
-                and row["enabled"] and row["visible"] and transforms[row["transformId"]]["parentId"] in parents]
+    selected = [row for row in record["renderers"] if row["kind"] == "MeshRenderer" and row["enabled"]
+                and row["visible"] and (row["path"] in paths if paths is not None
+                                         else transforms[row["transformId"]]["parentId"] in parents)]
+    if paths is not None and (len(selected) != len(paths) or {row["path"] for row in selected} != set(paths)):
+        raise ValueError("Captured attachment paths must identify unique active renderers")
     if not selected:
         return {"count": 0, "frameSHA256": identity, "attachments": []}
     meshes = json.loads(mesh_catalog.read_bytes())["slots"]
@@ -96,6 +103,30 @@ def install(frame, document, mesh_catalog, image_catalog, heroine):
     candidate = copy.deepcopy(document)
     files = {}
     attachments = []
+    slots = {}
+
+    def mount(identity, mesh=None):
+        if identity in parents:
+            if mesh is not None:
+                raise ValueError("Captured attachment collides with an existing rig node")
+            return parents[identity]
+        transform = transforms[identity]
+        if not transform["parentId"]:
+            raise ValueError("Captured attachment needs a parent in the bound rig")
+        parent = mount(transform["parentId"])
+        node = {"name": transform["path"].rsplit("/", 1)[-1]}
+        values = {field: [transform[source]] for field, source in (("positions", "position"),
+                  ("rotations", "rotation"), ("scales", "scale"))}
+        for path, field, default, axes in CHANNELS:
+            node[path] = list(local_samples([values], 0, field, axes, default)[0])
+        if mesh is not None:
+            node["mesh"] = mesh
+        index = len(candidate["nodes"])
+        candidate["nodes"][parent].setdefault("children", []).append(index)
+        candidate["nodes"].append(node)
+        parents[identity] = index
+        return index
+
     for renderer in selected:
         matches = [(guid, row) for guid, row in meshes.items() if Path(row["source"]).stem == renderer["mesh"]]
         if len(matches) != 1:
@@ -120,7 +151,7 @@ def install(frame, document, mesh_catalog, image_catalog, heroine):
         material_offset = len(candidate.setdefault("materials", []))
         mesh_offset = len(candidate.setdefault("meshes", []))
         buffer_index = len(candidate["buffers"])
-        model["buffers"][0]["uri"] = "captured-accessories/" + guid + ".glb"
+        model["buffers"][0]["uri"] = bundle + "/" + guid + ".glb"
         candidate["buffers"].extend(model["buffers"])
         for view in model["bufferViews"]:
             view["buffer"] = buffer_index
@@ -134,38 +165,37 @@ def install(frame, document, mesh_catalog, image_catalog, heroine):
             if material["slot"] != slot:
                 raise ValueError("Captured accessory material order differs")
             name = "captured-accessory-" + str(uuid5(NAMESPACE_URL, renderer["path"] + ":" + str(slot)))
-            candidate["materials"].append(captured_material(candidate, material, images, image_catalog.parent, name))
+            binding = (material_overrides or {}).get(renderer["path"], {}).get(str(slot))
+            if binding:
+                slots["name:" + name] = str(UUID(binding))
+                candidate["materials"].append({"name": name})
+            else:
+                candidate["materials"].append(captured_material(candidate, material, images, image_catalog.parent, name))
         for primitive in mesh["primitives"]:
             primitive["attributes"] = {key: value + accessor_offset for key, value in primitive["attributes"].items()}
             if "indices" in primitive:
                 primitive["indices"] += accessor_offset
             primitive["material"] += material_offset
         candidate["meshes"].append(mesh)
-        transform = transforms[renderer["transformId"]]
-        parent = parents[transform["parentId"]]
-        node = {"name": transform["path"].rsplit("/", 1)[-1], "mesh": mesh_offset}
-        values = {field: [transform[source]] for field, source in (("positions", "position"), ("rotations", "rotation"), ("scales", "scale"))}
-        for path, field, default, axes in CHANNELS:
-            node[path] = list(local_samples([values], 0, field, axes, default)[0])
-        node_index = len(candidate["nodes"])
-        candidate["nodes"][parent].setdefault("children", []).append(node_index)
-        candidate["nodes"].append(node)
+        node_index = mount(renderer["transformId"], mesh_offset)
+        parent = parents[transforms[renderer["transformId"]]["parentId"]]
         files[guid] = (source, row["sha256"])
         attachments.append({"path": renderer["path"], "node": node_index, "parent": parent,
                             "meshGUID": guid, "meshSHA256": row["sha256"], "sourceMeshSHA256": row["sourceSHA256"]})
     with tempfile.TemporaryDirectory(prefix="captured-accessories-", dir=heroine) as temporary:
-        staged = Path(temporary) / "captured-accessories"
+        staged = Path(temporary) / bundle
         staged.mkdir()
         for guid, (source, checksum) in files.items():
             path = staged / (guid + ".glb")
             shutil.copyfile(source, path)
             if digest(path) != checksum:
                 raise ValueError("Captured accessory changed during installation")
-            metadata = {"schemaVersion": 1, "id": str(uuid5(NAMESPACE_URL, "captured-accessory-v1:" + identity + ":" + guid)),
+            namespace = "captured-accessory-v1:" if bundle == "captured-accessories" else "captured-accessory-v1:" + bundle + ":"
+            metadata = {"schemaVersion": 1, "id": str(uuid5(NAMESPACE_URL, namespace + identity + ":" + guid)),
                         "settings": {"retainSourceSnapshot": False}, "dependencies": []}
             path.with_name(path.name + ".azmeta").write_text(json.dumps(metadata) + "\n", encoding="utf-8")
         publish_directory(staged, output)
     document.clear()
     document.update(candidate)
     return {"count": len(attachments), "frameSHA256": identity, "attachments": attachments,
-            "scope": "captured static attachment pose, base texture and first emission layer"}
+            "materialSlots": slots, "scope": "captured local attachments on the bound rig"}

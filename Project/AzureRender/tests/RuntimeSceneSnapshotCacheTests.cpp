@@ -24,7 +24,8 @@ void equal(const SceneDocument& expected,const SceneDocument& actual){
         require(a.objectShadow.has_value()==b.objectShadow.has_value(),"Shadow presence differs");
         if(a.objectShadow)require(a.objectShadow->center==b.objectShadow->center&&a.objectShadow->enabled==b.objectShadow->enabled,"Shadow value differs");
     }
-    for(std::size_t i=0;i<expected.lights.size();++i)require(expected.lights[i].id==actual.lights[i].id,"Light membership differs");
+    for(std::size_t i=0;i<expected.lights.size();++i)
+        require(expected.lights[i].id==actual.lights[i].id&&expected.lights[i].enabled==actual.lights[i].enabled,"Light membership or control differs");
 }
 }
 int main(){try{
@@ -32,6 +33,14 @@ int main(){try{
     RuntimeSceneSnapshotCache cache;SceneDocument first,second;
     runtime.snapshotScene(first,cache);equal(runtime.snapshotScene(),first);
     const auto parent=runtime.entity("parent"),child=runtime.entity("child");
+    runtime.world().addComponent(parent,ecs::LightControlComponent{false});
+    runtime.snapshotScene(first,cache);equal(runtime.snapshotScene(),first);
+    require(!first.lights.front().enabled,"Controlled light must turn off");
+    runtime.world().tryGet<ecs::LightControlComponent>(parent)->enabled=true;
+    runtime.snapshotScene(first,cache);equal(runtime.snapshotScene(),first);
+    require(first.lights.front().enabled,"Controlled light must turn on again");
+    runtime.world().componentArray<ecs::LightControlComponent>().erase(parent);
+    runtime.snapshotScene(first,cache);equal(runtime.snapshotScene(),first);
     auto& transform=*runtime.world().tryGet<ecs::TransformComponent>(child);transform.translation={8,9,10};
     runtime.world().tryGet<ecs::RenderableComponent>(child)->visible=true;
     runtime.world().addComponent(child,ecs::ObjectShadowComponent{});

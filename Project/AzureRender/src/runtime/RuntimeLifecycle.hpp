@@ -9,6 +9,7 @@
 
 #include "SceneDocument.hpp"
 #include "ecs/Components.hpp"
+#include "ecs/LightControl.hpp"
 #include "ecs/World.hpp"
 #include "runtime/RuntimeSceneSnapshotCache.hpp"
 namespace azurerender {
@@ -148,6 +149,9 @@ class RuntimeLifecycle final {
             std::remove_if(result.lights.begin(), result.lights.end(),
                            [&](const auto& light) { return validEntity(light.nodeId) == ecs::kInvalidEntity; }),
             result.lights.end());
+        if (const auto* controls = world_.findComponentArray<ecs::LightControlComponent>())
+            for (auto& light : result.lights)
+                if (const auto* control = controls->tryGet(validEntity(light.nodeId))) light.enabled = control->enabled;
     }
     void snapshotScene(SceneDocument& result,RuntimeSceneSnapshotCache& cache) {
         auto& output=cache.outputs_[&result];
@@ -162,7 +166,7 @@ class RuntimeLifecycle final {
             for(const auto& node:prepared.nodes)state.nodes.push_back({handle(node.id),handle(node.parentId),
                 {node.translation,node.rotation,node.scale},node.visible});
             state.lights.reserve(prepared.lights.size());
-            for(const auto& light:prepared.lights)state.lights.push_back(handle(light.nodeId));
+            for(const auto& light:prepared.lights)state.lights.push_back({handle(light.nodeId),light.enabled});
             std::swap(result,prepared);output=std::move(state);
         }
         const auto* transforms=world_.findComponentArray<ecs::TransformComponent>();
@@ -185,9 +189,13 @@ class RuntimeLifecycle final {
             ++kept;
         }
         result.nodes.resize(kept);output.nodes.resize(kept);kept=0;
+        const auto* controls=world_.findComponentArray<ecs::LightControlComponent>();
         for(std::size_t index=0;index<result.lights.size();++index){
-            if(!world_.valid(output.lights[index]))continue;
-            if(kept!=index){result.lights[kept]=std::move(result.lights[index]);output.lights[kept]=output.lights[index];}
+            const auto reference=output.lights[index];
+            if(!world_.valid(reference.entity))continue;
+            const auto* control=controls?controls->tryGet(reference.entity.entity):nullptr;
+            result.lights[index].enabled=control?control->enabled:reference.enabled;
+            if(kept!=index){result.lights[kept]=std::move(result.lights[index]);output.lights[kept]=reference;}
             ++kept;
         }
         result.lights.resize(kept);output.lights.resize(kept);

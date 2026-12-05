@@ -35,3 +35,8 @@ python -B -m tools.npr_room.room_graphics_surface --room $displayRoom --output $
 ## 主线房间与工具存档
 
 主线普通房间从齿轮进入图形页，窗口切换至 1600×900 并恢复 1280×720。退出设置后，笔记和待办均可编辑或读取，冷重开保留两页笔记和新增待办。[主线收据](evidence/2026-11-26/graphics-interface/main-room.json)记录原版参照、窗口截图、图形偏好及工具存档。
+
+
+### 累计房间装配
+
+在引擎目录运行 `python -m tools.npr_room.assemble_cumulative_room --manifest <清单> --output <新目录>`。清单用相对路径和 SHA-256 指定受管输入。输出包含正式房间、界面和窗景清单，以及记录源资源摘要、角色附件、灯组和事件数量的 `cumulative-room-receipt.json`。房间选择时段和天气时启用对应灯组，窗景由房间存档恢复。

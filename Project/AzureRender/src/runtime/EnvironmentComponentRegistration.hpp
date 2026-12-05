@@ -2,6 +2,7 @@
 
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/EnvironmentComponents.hpp"
+#include "ecs/LightControl.hpp"
 
 namespace azurerender {
 
@@ -10,6 +11,11 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
                           const char* unit, unsigned precision) {
         return reflection::withEditor(reflection::property(name, label, member, low, high), unit, precision, true);
     };
+    using LightControl = ecs::LightControlComponent;
+    registry.registerComponent<LightControl>(reflection::reflectedType<LightControl>(LightControl::kTypeId, 1, {
+        field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)
+    }));
+    registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
     {
         using T = AtmosphereComponent;
         auto sun = field("sunDirection", "太阳方向", &T::sunDirection, -1, 1, "", 4);
