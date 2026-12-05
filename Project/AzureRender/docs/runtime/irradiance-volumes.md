@@ -83,7 +83,7 @@
 二阶房间画面按[房间环境光](../acceptance/npr-room/windows-atmosphere.md#原版环境光探针)继续验收。
 
 关卡通过 `irradianceVolume` 绑定资源。
-绑定版本为 2，默认强度为 1，默认关闭。
+单资源绑定支持版本 1 至 3，按可见节点切换网格时使用版本 4。默认强度为 1，默认关闭。
 强度须为有限非负数，启用时须提供资源。
 采样规则见[辐照接收位置](irradiance-query.md)。
 
@@ -100,8 +100,52 @@
 
 资源引用参与依赖扫描、打包与内容指纹。
 项目迁移通过资源数据库解析相对引用。
-场景文档版本为 7，并保存同一绑定契约。
-版本 6 及更早的文档默认关闭该能力。
+场景文档保存同一绑定契约。
+
+## 按节点选择网格
+
+版本 4 通过 `variants` 指定一组规则网格。每项包含一个可渲染节点标识和一份 `AZIV0001` 或 `AZIV0002` 资源。
+节点标识在列表内唯一。关卡加载时校验节点和资源，强度及采样规则由整组共用。
+
+室内工程的复验配置如下。两份网格随工程资源装配，天气控制器在同一帧更新天空节点的可见性与灯组。
+
+```json
+{
+  "irradianceVolume": {
+    "version": 4,
+    "enabled": true,
+    "intensity": 1,
+    "variants": [
+      {"activationNode": "source-weather-night", "asset": "assets:/source-atmosphere/night.aziv"},
+      {"activationNode": "source-weather-cloudy", "asset": "assets:/source-atmosphere/cloudy.aziv"}
+    ]
+  }
+}
+```
+
+渲染器按当前帧场景快照选择唯一可见的节点。关闭绑定、所有节点隐藏或多个节点同时可见时，环境贴图提供漫反射。
+示例中白天与日落使用环境贴图。夜间与多云各自选中一份网格，有效权重为 1 的格点完全替换对应的环境漫反射。
+镜面环境反射和局部灯光分别计算。切换时可在渲染日志的 `Irradiance selection` 中查看节点标识或 `environment`。
+
+场景加载时预先打包各网格。每个在途帧槽独占一个按最大网格分配的缓冲区。
+帧槽回收后，仅当所选网格与该槽驻留内容不同时才上传数据。选择变化会使时域历史失效。
+
+### 室内探针的颜色与强度
+
+源工程以线性空间记录 `RenderSettings.ambientProbe.Evaluate` 的 26 个方向。
+输入是供漫反射使用的方向响应。网格按原值拟合，坐标转换翻转 Z 轴。源端生成探针时的烘焙步骤由源工程负责。
+两份网格对源端求值的最大绝对误差为 6.44 × 10⁻⁸。额外施加一次归一化余弦卷积后，多云误差达到 0.8084。
+额外乘 π、除以 π 或施加伽马编码时，多云误差分别为 5.5675、1.7722 和 1.0838。
+
+通用表面的基础颜色纹理默认由 sRGB 格式解码，线性漫反射颜色乘以环境遮蔽和网格响应。
+这一乘法与 [Unity URP 的环境漫反射计算](https://github.com/Unity-Technologies/Graphics/blob/2022.3/staging/Packages/com.unity.render-pipelines.universal/ShaderLibrary/BRDF.hlsl#L147-L151)一致。
+[lilToon 的光照函数](https://github.com/lilxyzw/lilToon/blob/master/Assets/lilToon/Shader/Includes/lil_common_functions.hlsl#L867-L955)还会按光照方向构造亮部和暗部响应。源场景角色的具体着色分支需要单独核验。
+
+[室内与公开夹具实测](../acceptance/npr-room/evidence/2026-12-05/irradiance-variants-l2.json)使用源强度 1 复验正式入口。两种天气各有九帧选中网格，排除界面时钟后，与静态绑定逐位一致。首帧天空节点尚未激活，画面与环境光对照一致。
+多云纸面八位亮度均值为 238.95，未绑定时为 195.50。八个取样区内各通道均低于 254，但多云画面偏亮。强度 0.25 仅用于诊断，缺少源曝光与归一化依据。
+房间接入时应保留原强度对照，先核对材质对方向光和环境光的合成，再决定发布配置。
+
+## 网格上传与采样
 
 渲染器持有加载后的 CPU 网格与 GPU 缓冲。
 线性格点按四组 `vec4` 上传，步长为 64 字节。

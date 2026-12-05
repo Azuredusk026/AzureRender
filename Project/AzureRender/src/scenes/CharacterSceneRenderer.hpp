@@ -631,6 +631,18 @@ private:
     rhi::GpuBuffer probeFieldBuffer_;
     bool probeFieldActive_=false;
     IrradianceVolume irradianceVolume_;
+    struct GridVariant {
+        std::array<float,3> origin;
+        float spacing;
+        std::array<std::uint32_t,3> dimensions;
+        IrradianceBasis basis;
+        std::vector<std::array<float,4>> rows;
+    };
+    std::vector<GridVariant> irradianceVariants_;
+    std::vector<rhi::GpuBuffer> irradianceFrameBuffers_;
+    std::vector<std::size_t> irradianceFrameSelections_;
+    std::optional<std::size_t> activeIrradianceVariant_;
+    const GridVariant* updateIrradianceVariant(std::size_t frame);
     struct ViewFogFeature;
     std::unique_ptr<ViewFogFeature> viewFog_;
     std::unique_ptr<IrradianceClipmapGpu> irradianceClipmap_;

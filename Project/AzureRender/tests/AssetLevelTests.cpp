@@ -190,6 +190,21 @@ int main() {
   check(parsed.scene.reflectionProbe.texture==db.resolve(id).u8string());
   check(parsed.scene.reflectionProbe.halfExtents==probe.halfExtents);
   check(parsed.scene.irradianceVolume.asset==db.resolve(giId).u8string());
+  auto selectable=level;
+  selectable["nodes"].push_back({{"id","selector"},{"resourceId","mesh"}});
+  selectable["irradianceVolume"]={{"version",4},{"enabled",true},
+      {"variants",nlohmann::json::array({{{"activationNode","selector"},{"asset",giId}}})}};
+  auto alternate=Level::parse(selectable,db);
+  alternate.save(root/"assets/selectable.azurelevel");
+  const auto reloaded=Level::load(root/"assets/selectable.azurelevel",db);
+  check(reloaded.scene.irradianceVolume.variants.at(0).asset==db.resolve(giId).u8string());
+  check(reloaded.resourceKey!=parsed.resourceKey);
+  for(const auto* missing:{"missing","instance:node"}){
+      selectable["irradianceVolume"]["variants"][0]["activationNode"]=missing;
+      bool refused=false;
+      try{(void)Level::parse(selectable,db);}catch(const std::invalid_argument&){refused=true;}
+      check(refused);
+  }
   check(parsed.scene.irradianceVolume.intensity==.5F && !parsed.scene.irradianceVolume.enabled);
   check(parsed.scene.irradianceVolume.sampling.normalOffset==.25F && parsed.scene.irradianceVolume.sampling.phase==49.875F);
   check(parsed.scene.viewFog.enabled && parsed.scene.viewFog.asset==db.resolve(fogId).u8string());

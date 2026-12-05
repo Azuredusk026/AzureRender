@@ -705,7 +705,8 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context){
     if(scene_.reflectionProbe.texture!=context.scene.reflectionProbe.texture)return false;
     if(scene_.reflectionProbe.field.has_value()!=context.scene.reflectionProbe.field.has_value())return false;
     if(scene_.reflectionProbe.field&&scene_.reflectionProbe.field->gpuRows({1,1,0,0},false)!=context.scene.reflectionProbe.field->gpuRows({1,1,0,0},false))return false;
-    if(scene_.irradianceVolume.asset!=context.scene.irradianceVolume.asset)return false;
+    if(scene_.irradianceVolume.asset!=context.scene.irradianceVolume.asset
+        ||scene_.irradianceVolume.variants!=context.scene.irradianceVolume.variants)return false;
     if(nlohmann::json(scene_.viewFog)!=nlohmann::json(context.scene.viewFog))return false;
     if(context.renderSettings->faceSdfFeature!=faceSdfPrepared_||context.renderSettings->showcasePlatformFeature!=platformPrepared_)return false;
     const scene::ResourceLayout layout(context.scene);
@@ -770,6 +771,8 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
         scene_.nodes = frame.sceneSnapshot->nodes;
         scene_.lights = frame.sceneSnapshot->lights;
         scene_.reflectionProbe = frame.sceneSnapshot->reflectionProbe;
+        if(scene_.irradianceVolume.variants!=frame.sceneSnapshot->irradianceVolume.variants)
+            throw std::invalid_argument("Irradiance grid changes require reloading scene resources");
         scene_.irradianceVolume = frame.sceneSnapshot->irradianceVolume;
     }
     if (frame.renderSettings != nullptr) {
@@ -1336,6 +1339,7 @@ namespace {
 struct CharacterSceneBuffers {
     CharacterResource lights, clusterHeaders, clusterIndices;
     std::optional<CharacterResource> transparentIndices;
+    std::optional<CharacterResource> irradiance;
 };
 constexpr RenderGraphKey<CharacterSceneBuffers> sceneBuffers{"character.scene-buffers"};
 
@@ -1488,7 +1492,10 @@ void CharacterSceneRenderer::declareGeometryInputs(RenderGraph& graph, const Sce
     }
     board.publish(characterGeometry, CharacterGeometryBindings{frozenContext,frozenInstances,std::move(vertexInputs),std::move(indexInputs),
         jointResource,instanceResource,morphTargetResource,morphWeightResource,skinnedResource});
-    board.publish(sceneBuffers, CharacterSceneBuffers{lightResource, clusterHeaderResource, clusterIndexResource, gpuTransparentResource});
+    std::optional<CharacterResource> grid;
+    if(!irradianceFrameBuffers_.empty())
+        grid=importHostStorage(graph,"character-irradiance-grid",irradianceFrameBuffers_.at(context.currentFrame));
+    board.publish(sceneBuffers, CharacterSceneBuffers{lightResource, clusterHeaderResource, clusterIndexResource, gpuTransparentResource,grid});
 }
 
 void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneGraphResources& resources,
@@ -1501,7 +1508,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     const auto jointResource=geometry.joints,instanceResource=geometry.instanceData;
     const auto morphTargetResource=geometry.morphTargets,morphWeightResource=geometry.morphWeights;
     const auto skinnedResource=geometry.skinned;
-    const auto& [lightResource,clusterHeaderResource,clusterIndexResource,gpuTransparentResource]=board.require(sceneBuffers);
+    const auto& [lightResource,clusterHeaderResource,clusterIndexResource,gpuTransparentResource,grid]=board.require(sceneBuffers);
     const auto& [fogResource,generatedFog]=board.require(characterFog);
     const auto& [boundsResource,objectRecordsResource,objectAtlasResource]=board.require(characterShadow);
     const auto mainCounters = std::make_shared<SceneSubmissionCounters>();
@@ -1660,6 +1667,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     if(objectRecordsResource)graph.use(prepass,*objectRecordsResource,RenderGraphUsage::FragmentStorage,false);
     if(objectAtlasResource)graph.use(prepass,*objectAtlasResource,RenderGraphUsage::Sampled,false);
     graph.use(prepass,lightResource,RenderGraphUsage::FragmentStorage,false);
+    if(grid)graph.use(prepass,*grid,RenderGraphUsage::FragmentStorage,false);
     graph.use(prepass,clusterHeaderResource,RenderGraphUsage::FragmentStorage,false);
     graph.use(prepass,clusterIndexResource,RenderGraphUsage::FragmentStorage,false);
     if(skinnedResource)graph.use(prepass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
@@ -1798,6 +1806,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     if(objectRecordsResource)graph.use(main,*objectRecordsResource,RenderGraphUsage::FragmentStorage,false);
     if(objectAtlasResource)graph.use(main,*objectAtlasResource,RenderGraphUsage::Sampled,false);
     graph.use(main, lightResource, RenderGraphUsage::FragmentStorage, false);
+    if(grid)graph.use(main,*grid,RenderGraphUsage::FragmentStorage,false);
     graph.use(main, clusterHeaderResource, RenderGraphUsage::FragmentStorage, false);
     graph.use(main, clusterIndexResource, RenderGraphUsage::FragmentStorage, false);
     for (std::uint32_t meshKey = 0; meshKey < meshResourceCount_; ++meshKey) {
@@ -1850,6 +1859,11 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     if(surfaceRadiance_&&surfaceRadiance_->statisticsEnabled()){const auto& buffer=surfaceRadiance_->statisticsBuffer(context.currentFrame);
         context.commands->bufferBarrier({buffer.buffer,0,buffer.size,VK_PIPELINE_STAGE_HOST_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
             VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT|VK_ACCESS_SHADER_WRITE_BIT});}
+    if(!irradianceFrameBuffers_.empty()){
+        const auto& buffer=irradianceFrameBuffers_.at(context.currentFrame);
+        context.commands->bufferBarrier({buffer.buffer,0,buffer.size,VK_PIPELINE_STAGE_HOST_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
+    }
     for(const auto* buffer:{&morphTargetBuffer_,&morphWeightBuffers_[context.currentFrame],&jointBuffers_[context.currentFrame],&instanceBuffers_[context.currentFrame]})
         context.commands->bufferBarrier({buffer->buffer,0,buffer->size,VK_PIPELINE_STAGE_HOST_BIT,
             VK_PIPELINE_STAGE_VERTEX_SHADER_BIT|VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_HOST_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
@@ -2162,7 +2176,7 @@ void CharacterSceneRenderer::appendCaptureManifestFields(
              return policies.dump();
          }() << ",\n"
          << "  \"ordinaryOpaqueSnapshotPipelineCount\": " << std::count_if(ordinaryOpaqueSnapshotPipelines_.begin(),ordinaryOpaqueSnapshotPipelines_.end(),[](auto p){return p!=VK_NULL_HANDLE;}) << ",\n"
-         << "  \"irradianceResourceKind\": " << std::quoted(irradianceClipmapActive_?"clipmap":irradianceVolume_.cells.empty()?"none":"grid") << ",\n"
+         << "  \"irradianceResourceKind\": " << std::quoted(irradianceClipmapActive_?"clipmap":!irradianceVariants_.empty()?"grid-variants":irradianceVolume_.cells.empty()?"none":"grid") << ",\n"
          << "  \"irradianceQueryScope\": \"physical-surface\",\n"
          << "  \"irradianceQuery\": {\"normalOffset\":" << std::setprecision(std::numeric_limits<float>::max_digits10) << scene_.irradianceVolume.sampling.normalOffset
          << ",\"jitterAmplitude\":" << scene_.irradianceVolume.sampling.jitterAmplitude
@@ -2701,12 +2715,27 @@ void CharacterSceneRenderer::createTexture(bool uploadMaterials) {
         irradianceClipmapDimensions_=field.dimensions;
         irradianceClipmap_=std::make_unique<IrradianceClipmapGpu>(*rhi_,field);
         RuntimeDiagnostics::instance().info("render","Irradiance clipmap: 3 layers, 6 volume textures");
+    }else if(!scene_.irradianceVolume.variants.empty()){
+        VkDeviceSize capacity=0;
+        for(const auto& variant:scene_.irradianceVolume.variants){
+            const auto grid=IrradianceVolume::load(std::filesystem::u8path(variant.asset));
+            auto rows=packIrradianceGridCells(grid);
+            capacity=std::max<VkDeviceSize>(capacity,rows.size()*sizeof(rows[0]));
+            if(irradianceBufferBudget_&&capacity>irradianceBufferBudget_)
+                throw std::runtime_error("Irradiance variant exceeds device storage buffer range");
+            irradianceVariants_.push_back({grid.origin,grid.spacing,grid.dimensions,grid.basis,std::move(rows)});
+        }
+        irradianceFrameBuffers_.resize(kMaxFramesInFlight);
+        irradianceFrameSelections_.assign(kMaxFramesInFlight,irradianceVariants_.size());
+        for(auto& buffer:irradianceFrameBuffers_)
+            buffer=allocator_->createBuffer(capacity,VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
+        RuntimeDiagnostics::instance().info("render","Irradiance grid variants: "+std::to_string(irradianceVariants_.size()));
     }else if(!scene_.irradianceVolume.asset.empty()){
         irradianceVolume_=IrradianceVolume::load(std::filesystem::u8path(scene_.irradianceVolume.asset));
         irradianceWords=packIrradianceGridCells(irradianceVolume_);
         RuntimeDiagnostics::instance().info("render","Irradiance volume: "+std::to_string(irradianceVolume_.cells.size())+" samples");
     }
-    if(!irradianceClipmapActive_){
+    if(!irradianceClipmapActive_&&irradianceVariants_.empty()){
     const auto irradianceBytes=irradianceWords.size()*sizeof(irradianceWords[0]);
     if(irradianceBufferBudget_&&irradianceBytes>irradianceBufferBudget_)
         throw std::runtime_error("Irradiance volume exceeds device storage buffer range");
@@ -3558,8 +3587,10 @@ void CharacterSceneRenderer::createDescriptorSets() {
             rhi_->writeDescriptorImage({set,31,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,mask.view,mask.sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         }
     };
-    const auto& irradianceData=irradianceClipmap_?irradianceClipmap_->parameters():irradianceBuffer_;
     const auto writeRadiance=[&](VkDescriptorSet set,unsigned frame){
+        const auto& irradianceData=irradianceClipmap_?irradianceClipmap_->parameters():
+            irradianceFrameBuffers_.empty()?irradianceBuffer_:irradianceFrameBuffers_.at(frame);
+        rhi_->writeDescriptorBuffer({set,24,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,irradianceData.buffer,irradianceData.size});
         writeShadowHistoryDescriptors(set,frame);
         if (opaqueRadiance_) {
             const auto& buffer = opaqueRadiance_->buffer(frame);
@@ -3652,7 +3683,6 @@ void CharacterSceneRenderer::createDescriptorSets() {
             writeProjection(uniformWrite.set,0);
             rhi_->writeDescriptorBuffer({descriptorSets_[frame],27,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,materialSurfaceProfiles_.buffer,materialSurfaceProfiles_.size});
             rhi_->writeDescriptorImage({descriptorSets_[frame],26,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,gpuMaterials_[0].baseColor.view,gpuMaterials_[0].baseColor.sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-            rhi_->writeDescriptorBuffer({descriptorSets_[frame],24,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,irradianceData.buffer,irradianceData.size});
             rhi_->writeDescriptorImage({descriptorSets_[frame],18,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,overlaySceneDepth_[frame].view,overlaySceneDepth_[frame].sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
             rhi_->writeDescriptorImage({descriptorSets_[frame],19,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,opaqueSceneColor_[frame].view,overlaySceneDepth_[frame].sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
             rhi_->writeDescriptorBuffer({descriptorSets_[frame],20,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,shadowBounds_[frame]->buffer().buffer,shadowBounds_[frame]->buffer().size});
@@ -3748,7 +3778,6 @@ void CharacterSceneRenderer::createDescriptorSets() {
             writeProjection(uniformWrite.set,globalMaterial-1);
             rhi_->writeDescriptorBuffer({descriptorSets_[descriptorIndex],27,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,materialSurfaceProfiles_.buffer,materialSurfaceProfiles_.size});
             rhi_->writeDescriptorImage({descriptorSets_[descriptorIndex],26,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,gpuMaterials_[0].baseColor.view,gpuMaterials_[0].baseColor.sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-            rhi_->writeDescriptorBuffer({descriptorSets_[descriptorIndex],24,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,irradianceData.buffer,irradianceData.size});
             rhi_->writeDescriptorImage({descriptorSets_[descriptorIndex],18,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,overlaySceneDepth_[frame].view,overlaySceneDepth_[frame].sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
             rhi_->writeDescriptorImage({descriptorSets_[descriptorIndex],19,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,opaqueSceneColor_[frame].view,overlaySceneDepth_[frame].sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
             rhi_->writeDescriptorBuffer({descriptorSets_[descriptorIndex],20,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,shadowBounds_[frame]->buffer().buffer,shadowBounds_[frame]->buffer().size});
@@ -4613,6 +4642,11 @@ void CharacterSceneRenderer::destroyResources() {
     allocator_->destroyBuffer(probeFieldBuffer_);probeFieldBuffer_={};
     irradianceClipmap_.reset();irradianceClipmapActive_=false;irradianceClipmapDimensions_={1,1,1};
     allocator_->destroyBuffer(irradianceBuffer_);irradianceBuffer_={};irradianceVolume_={};
+    for(auto& buffer:irradianceFrameBuffers_)allocator_->destroyBuffer(buffer);
+    irradianceFrameBuffers_.clear();
+    irradianceFrameSelections_.clear();
+    irradianceVariants_.clear();
+    activeIrradianceVariant_.reset();
     rhi_->destroyImageView(environmentTexture_.view);
     allocator_->destroyImage(environmentTexture_.image);
     rhi_->destroySampler(toonRampTexture_.sampler);
@@ -4671,6 +4705,33 @@ void CharacterSceneRenderer::destroyGraphicsPipelinesForRecreate() {
 // Frame recording
 // ---------------------------------------------------------------------------
 
+const CharacterSceneRenderer::GridVariant* CharacterSceneRenderer::updateIrradianceVariant(std::size_t frame) {
+    if(irradianceVariants_.empty())return nullptr;
+    const auto index=scene_.irradianceVolume.select([&](const std::string& id){
+        return std::any_of(scene_.nodes.begin(),scene_.nodes.end(),
+            [&](const auto& node){return node.id==id&&node.visible;});
+    });
+    if(activeIrradianceVariant_!=index){
+        if(activeIrradianceVariant_)++temporalSceneGeneration_;
+        activeIrradianceVariant_=index;
+        const auto& variants=scene_.irradianceVolume.variants;
+        RuntimeDiagnostics::instance().info("render","Irradiance selection: "+
+            (index==variants.size()?std::string("environment"):variants[index].activationNode));
+    }
+    if(index==irradianceVariants_.size())return nullptr;
+    const auto& grid=irradianceVariants_.at(index);
+    // Frame acquisition retires this slot before its mapped storage can change.
+    auto& resident=irradianceFrameSelections_.at(frame);
+    if(resident!=index){
+        auto& buffer=irradianceFrameBuffers_.at(frame);
+        const auto bytes=grid.rows.size()*sizeof(grid.rows[0]);
+        std::memcpy(buffer.mapped,grid.rows.data(),bytes);
+        allocator_->flush(buffer,0,bytes);
+        resident=index;
+    }
+    return &grid;
+}
+
 void CharacterSceneRenderer::updateUniformBuffer(
     const SceneFrameData& frame) {
     const float deltaSeconds = frame.deltaSeconds;
@@ -4711,6 +4772,7 @@ void CharacterSceneRenderer::updateUniformBuffer(
             [&](const auto& node){return node.id==activation&&node.visible;});
         viewFog_->update(frame.currentFrame,camera,{frame.swapchainWidth,frame.swapchainHeight},visible);
     }
+    const auto* activeGrid=updateIrradianceVariant(frame.currentFrame);
     prepareTemporalFrame(frame);
     updateClusteredLighting(
         view,
@@ -4944,11 +5006,13 @@ void CharacterSceneRenderer::updateUniformBuffer(
     uniform.probeCapture={projectionOrigin[0],projectionOrigin[1],projectionOrigin[2],probeLod[2]};
     uniform.probeParameters={!probe.texture.empty()?1.F:0.F,probe.intensity,probe.blendDistance,probe.boxProjection?1.F:0.F};
     const auto& gi=scene_.irradianceVolume;
-    uniform.irradianceOriginSpacing={irradianceVolume_.origin[0],irradianceVolume_.origin[1],irradianceVolume_.origin[2],irradianceVolume_.spacing};
-    const auto& irradianceDimensions=irradianceClipmapActive_?irradianceClipmapDimensions_:irradianceVolume_.dimensions;
+    const auto& origin=activeGrid?activeGrid->origin:irradianceVolume_.origin;
+    uniform.irradianceOriginSpacing={origin[0],origin[1],origin[2],activeGrid?activeGrid->spacing:irradianceVolume_.spacing};
+    const auto& irradianceDimensions=activeGrid?activeGrid->dimensions:
+        irradianceClipmapActive_?irradianceClipmapDimensions_:irradianceVolume_.dimensions;
     uniform.irradianceDimensionsEnabled={float(irradianceDimensions[0]),float(irradianceDimensions[1]),float(irradianceDimensions[2]),
-        float(irradianceGridQueryFlags(gi.sampling.enabledFlags(gi.enabled&&(irradianceClipmap_||!irradianceVolume_.cells.empty())),
-                                      irradianceVolume_.basis))};
+        float(irradianceGridQueryFlags(gi.sampling.enabledFlags(gi.enabled&&(activeGrid||irradianceClipmap_||!irradianceVolume_.cells.empty())),
+                                      activeGrid?activeGrid->basis:irradianceVolume_.basis))};
     uniform.irradianceParameters={gi.intensity,gi.sampling.normalOffset,gi.sampling.jitterAmplitude,gi.sampling.phase};
     auto viewCapabilities=computedMaterialViewCapabilities_;
     const auto& depthSource=overlaySceneDepth_.at(currentFrame_);

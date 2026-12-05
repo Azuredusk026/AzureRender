@@ -56,6 +56,27 @@ int main()try{
     reject([&]{(void)irradianceQuerySignedNoise({0,0},16777218.F);});
     nlohmann::json legacy={{"version",1},{"asset","field.bin"},{"enabled",true},{"intensity",.5}};
     auto binding=legacy.get<IrradianceVolumeBinding>();
+    const nlohmann::json grids={{"version",4},{"enabled",true},{"variants",{
+        {{"activationNode","a"},{"asset","warm.aziv"}},{{"activationNode","b"},{"asset","cool.aziv"}}}}};
+    const auto switched=grids.get<IrradianceVolumeBinding>();
+    require(switched.select([](const auto& id){return id=="a";})==0,"First grid not selected");
+    require(switched.select([](const auto& id){return id=="b";})==1,"Second grid not selected");
+    for(bool visible:{false,true})
+        require(switched.select([=](const auto&){return visible;})==2,"Empty and conflicting selections require the environment");
+    auto disabled=switched;disabled.enabled=false;
+    require(disabled.select([](const auto& id){return id=="a";})==2,"Disabled variants ignore activation");
+    const auto roundTrip=nlohmann::json(switched);
+    require(roundTrip.at("version")==4 && roundTrip.at("variants")==grids.at("variants"),"Exclusive grid bindings lost");
+    for(auto bad:{0,1,2,3,4,5}) {
+        auto doc=grids;
+        if(bad==0)doc["variants"][0]["activationNode"]="b";
+        if(bad==1)doc["variants"][0]["asset"]="";
+        if(bad==2)doc["variants"][1]["activationNode"]="";
+        if(bad==3)doc["asset"]="other.aziv";
+        if(bad==4)doc["variants"]=nlohmann::json::array();
+        if(bad==5)doc["version"]=2;
+        reject([&]{(void)doc.get<IrradianceVolumeBinding>();});
+    }
     nlohmann::json requested=legacy;requested["version"]=2;
     requested["sampling"]={{"normalOffset",.25},{"jitterAmplitude",.2},{"phase",49.875}};
     binding=requested.get<IrradianceVolumeBinding>();

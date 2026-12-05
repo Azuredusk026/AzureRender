@@ -5,6 +5,7 @@
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/MaterialDocument.hpp"
 #include "runtime/ObjectShadowComponentCodec.hpp"
+#include <algorithm>
 #include <fstream>
 #include <chrono>
 #include <atomic>
@@ -39,13 +40,18 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
     }
     if(expanded.contains("irradianceVolume")){
         level.scene.irradianceVolume=expanded.at("irradianceVolume").get<IrradianceVolumeBinding>();
-        auto& reference=level.scene.irradianceVolume.asset;
-        if(!reference.empty()){
+        auto resolveGrid=[&](std::string& reference){
             reference=assets.resolveReference(reference).u8string();
-            level.resourceKey+="irradiance:"+reference;
+            auto key="irradiance:"+reference;
             for(const auto& record:assets.records())if(record.second.path==std::filesystem::u8path(reference))
-                level.resourceKey+=":"+std::to_string(record.second.fingerprint);
-        }
+                key+=":"+std::to_string(record.second.fingerprint);
+            level.resourceKey+=key;
+            level.reloadKey_+=key;
+        };
+        auto& binding=level.scene.irradianceVolume;
+        if(!binding.asset.empty())resolveGrid(binding.asset);
+        for(auto& variant:binding.variants)resolveGrid(variant.asset);
+        if(!binding.variants.empty())level.resourceKey+="irradianceVariants:"+nlohmann::json(binding).dump();
     }
     if(expanded.contains("viewFog")){
         level.scene.viewFog=expanded.at("viewFog").get<ViewFogBinding>();
@@ -90,6 +96,12 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         }
         if (!level.components.emplace(node.id, std::move(data)).second) throw std::runtime_error("Duplicate level node");
         level.scene.nodes.push_back(std::move(node));
+    }
+    for(const auto& variant:level.scene.irradianceVolume.variants){
+        auto node=std::find_if(level.scene.nodes.begin(),level.scene.nodes.end(),
+            [&](const auto& candidate){return candidate.id==variant.activationNode;});
+        if(node==level.scene.nodes.end()||node->resourceId.empty())
+            throw std::invalid_argument("Irradiance activation requires a renderable level node");
     }
     if(!level.scene.viewFog.activationNode.empty()&&!level.components.count(level.scene.viewFog.activationNode))
         throw std::invalid_argument("View fog activation node is missing from the level");

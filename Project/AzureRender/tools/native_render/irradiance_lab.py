@@ -45,11 +45,28 @@ def run(player, output):
     (project/'global.azenv').write_bytes(b'AZENV001'+struct.pack('<III',2,1,1)+struct.pack('<8e',.12,.08,.04,1,.12,.08,.04,1))
     base=json.loads((project/'level.azurelevel').read_text());base['renderSettings']['skyIntensity']=1
     results={}
-    for name in ('disabled','directional','half-intensity','missing','outside','legacy'):
+    choices={'first':(True,False),'second':(False,True),'none':(False,False),
+             'overlap':(True,True),'second-legacy':(False,True)}
+    for name in ('disabled','directional','half-intensity','missing','outside','legacy',*choices):
         cells=field(project/'field.aziv',missing=name=='missing',outside=name=='outside')
         level=json.loads(json.dumps(base))
         level['irradianceVolume']={'version':1,'asset':'assets:/field.aziv',
             'enabled':name!='disabled','intensity':.5 if name=='half-intensity' else 1}
+        if name in choices:
+            # A fully valid, independent constant field exposes accidental additive lighting.
+            cell=[0,0,0,.35,0,0,0,.1,0,0,0,.2,1,0,0,0]
+            (project/'constant.aziv').write_bytes(struct.pack('<8s4f3I',b'AZIV0001',-4,-4,-4,8,2,2,2)
+                                                  +struct.pack('<16f',*cell)*8)
+            variants=[]
+            for i,visible in enumerate(choices[name]):
+                node='selector-'+str(i)
+                def component(kind,data):
+                    return {'type':kind,'version':1,'data':data}
+                level['nodes'].append({'id':node,'resourceId':'plane','components':{
+                    'azure.transform':component('azure.transform',{'translation':[100+10*i,0,0]}),
+                    'azure.renderable':component('azure.renderable',{'visible':visible})}})
+                variants.append({'activationNode':node,'asset':'assets:/'+('constant.aziv' if i else 'field.aziv')})
+            level['irradianceVolume']={'version':4,'enabled':True,'variants':variants}
         (project/'level.azurelevel').write_text(json.dumps(level))
         active_project=project
         if name=='legacy':
@@ -61,7 +78,7 @@ def run(player, output):
             '--capture-dir',str(folder/'frames'),'--capture-frames','1','--capture-fps','30',
             '--fixed-frame-step','--runtime-report',str(folder/'runtime.json'),
             '--qa-camera','scene','--qa-light','scene','--qa-isolation','ambient']
-        if name=='legacy':command.append('--disable-bindless')
+        if name in ('legacy','second-legacy'):command.append('--disable-bindless')
         startup=None
         if hasattr(subprocess,'STARTUPINFO'):
             startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
@@ -76,7 +93,12 @@ def run(player, output):
         measurements=[]
         for x,y in ((64,64),(40,40),(88,88)):
             position=((x+.5)/128*8-4,4-(y+.5)/128*8,0)
-            expected=[.12,.08,.04] if name in ('disabled','outside') else truth(cells,position,.5 if name=='half-intensity' else 1)
+            if name in ('disabled','outside','none','overlap'):
+                expected=[.12,.08,.04]
+            elif name in ('second','second-legacy'):
+                expected=[.35,.1,.2]
+            else:
+                expected=truth(cells,position,.5 if name=='half-intensity' else 1)
             pixel=picture.getpixel((x,y))
             linear=[v/255/12.92 if v/255<=.04045 else ((v/255+.055)/1.055)**2.4 for v in pixel]
             measurements.append(dict(pixel=list(pixel),linear=linear,expected=expected,error=max(abs(a-b) for a,b in zip(linear,expected))))
