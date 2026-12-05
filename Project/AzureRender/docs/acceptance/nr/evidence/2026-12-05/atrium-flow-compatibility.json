@@ -1,0 +1,353 @@
+{
+  "window": 356,
+  "run": "20261205-083725-atrium356-flow-43e185",
+  "formal": false,
+  "preflight": false,
+  "productionChange": false,
+  "creditMs": 0,
+  "source": {
+    "frozen": "cd57d49",
+    "head": "98ffdacf51ebbd86ffed8fa427771ad326463601",
+    "sourceChanges": [
+      "Project/AzureRender/shaders/mesh.frag",
+      "Project/AzureRender/src/assets/GltfLoader.cpp"
+    ],
+    "listedCandidatesChanged": [
+      "shaders/mesh.frag"
+    ]
+  },
+  "engine": "913b96c",
+  "dispatch": [
+    [
+      4968,
+      "atrium356-prepare",
+      "succeeded",
+      36.703
+    ],
+    [
+      4969,
+      "atrium356-trace",
+      "succeeded",
+      287.375
+    ],
+    [
+      4970,
+      "atrium356-current",
+      "succeeded",
+      83.125
+    ],
+    [
+      4971,
+      "atrium356-images",
+      "succeeded",
+      4.453
+    ],
+    [
+      4972,
+      "atrium356-source",
+      "succeeded",
+      152.828
+    ],
+    [
+      4973,
+      "atrium356-deployed",
+      "succeeded",
+      155.109
+    ],
+    [
+      4974,
+      "atrium356-public",
+      "succeeded",
+      55.531
+    ],
+    [
+      4975,
+      "atrium356-seal",
+      "succeeded",
+      4.5
+    ]
+  ],
+  "inputs": {
+    "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "cameras": "ed8e99ec825cf4886e01088a6f0b9f6c3bbc86c4d5f3e4f24dccc06c50e0e90a",
+    "assets": 807,
+    "inventory": "a69778ede9db5aac831ca808b6efa67e9a50b9ac70646a8120dd0e3aebb26275",
+    "scene": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "framesPerRun": 780,
+    "extent": [
+      1920,
+      1080
+    ],
+    "hz": 60,
+    "viewsChecked": 6
+  },
+  "production": {
+    "priorPlayer": "81cbc7a1cca16ca800de2b7ff2d04b6effe4693b7dda8e9b158766b6f8b55426",
+    "currentPlayer": "14e0af9946d3115f3c8ca2d17495f67cda6270cd717a5b9e98d1a73be97886f6",
+    "priorSeal": "de4b47620869be80f5ab5a3defcd72b2287455824912bdf8f73c8e585fe2b2db",
+    "currentBuild": "cc67b5ba565a2e21c0b47387c4831146440f6b419e7fa5dd9a9cc3ca4e675d48",
+    "inventory": "0aedfb49a41262b2954dd68959f5ad8e805189e1aff877c51ec149ba49951e7b",
+    "programs": 1005,
+    "same": 305,
+    "changed": 700,
+    "priorOnly": 18,
+    "verifiedEarly": 16,
+    "active": "mesh_object_bindless_clipmap_field_early.frag.spv",
+    "hashes": {
+      "prior": "01d0edc864bd68e5f6c4d3947a4dff7712801e1c87b7c6da3ec251dab69b345d",
+      "live": "7c6aaca71ad997c94a82e8fb2ab091a68865264f53dec7926ff438b0e974ce56",
+      "frozen": "42d40348bb1a4e496ae97968672f0ee36a7d7114f84354fdfdc5b6bde3064c4a"
+    },
+    "probe": "7ab417fae73435fbec5f12e6687e26e356aa0f3d9351bfa25a4d81d69cf30418",
+    "cache": {
+      "file": "vk1-10de-28e0-94d3c000-e5fd15ff5cca63387021a49388fd1dc4-d15b0a2c875f5676.azpc",
+      "bytes": 46843637,
+      "digest": "9ebe3eb7b321f6cf2181df1b16db402241b952211e93ebb7ab5dbe56084780af"
+    },
+    "entry": "2d4198dfd9005f20552b4f8a959cb9a386b10b84f1c09039824b1c787eceacd3"
+  },
+  "branch": {
+    "draws": 7043,
+    "eligibleAndActive": 7043,
+    "flow": 0,
+    "byMaterial": {
+      "3": 1125,
+      "17": 690,
+      "27": 4358,
+      "85": 90,
+      "151": 780
+    },
+    "drawCountHistogram": [
+      [
+        8,
+        90
+      ],
+      [
+        9,
+        577
+      ],
+      [
+        10,
+        113
+      ]
+    ],
+    "profile": 2,
+    "flags": "0x408",
+    "opacity": 1.0,
+    "hair": [
+      0.800000012,
+      0.270999998,
+      0.00800000038,
+      0.0
+    ],
+    "style": [
+      0.699999988,
+      0.699999988,
+      0.0,
+      0.0
+    ],
+    "feature": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "facing": [
+      2,
+      3
+    ],
+    "strict": false,
+    "fixedMask": 1073741815,
+    "fixedValue": 1024,
+    "trace": "79832a460f8f1d45381c6c87436ea58edd7def06dace8c516f2eeb5baa287f9f"
+  },
+  "images": {
+    "frames": [
+      18,
+      24,
+      27,
+      31,
+      35,
+      39,
+      43,
+      59,
+      110,
+      680,
+      683,
+      686,
+      689
+    ],
+    "info": {
+      "changed": 1,
+      "peak": 1,
+      "above1": 0,
+      "psnr": 116.06926599778072,
+      "ssim": 0.9999999998822249,
+      "passed": 91
+    },
+    "motionPairs": 8,
+    "motionPeak": 1,
+    "changed": [
+      {
+        "frame": 680,
+        "x": 1262,
+        "y": 90,
+        "rgbCurrentThenPrior": [
+          [
+            104,
+            97,
+            79
+          ],
+          [
+            105,
+            97,
+            79
+          ]
+        ]
+      }
+    ],
+    "record": "14c3312208eaf53055228d56aaebdd434a22baacd9c1a47ced0321e32728ed63"
+  },
+  "timing": {
+    "firstScored": 301,
+    "lastScored": 780,
+    "block": 8,
+    "slots": 2,
+    "units": "ms",
+    "sign": "control minus current",
+    "control": {
+      "route": "cd57d49 source rebuilt",
+      "deployed": "350 sealed SPIR-V"
+    },
+    "order": {
+      "Forward": "ABBA",
+      "Reverse": "BAAB"
+    },
+    "scope": "slot 6 only, whole frame and character-main, diagnostic",
+    "results": {
+      "routeForward": {
+        "frame": {
+          "net": -0.17785399999999996,
+          "drift": 0.650447999999999,
+          "base": 13.90136,
+          "candidate": 14.198543999999998,
+          "positive": 10,
+          "pairs": 30
+        },
+        "main": {
+          "net": -0.06495599999999957,
+          "drift": 0.33026,
+          "base": 5.05325,
+          "candidate": 5.08688,
+          "positive": 10,
+          "pairs": 30
+        }
+      },
+      "routeReverse": {
+        "frame": {
+          "net": -0.08493400000000051,
+          "drift": 0.740035999999999,
+          "base": 14.533298,
+          "candidate": 14.50277,
+          "positive": 12,
+          "pairs": 30
+        },
+        "main": {
+          "net": 0.018623999999999752,
+          "drift": 0.45978000000000074,
+          "base": 5.229592,
+          "candidate": 5.243498,
+          "positive": 18,
+          "pairs": 30
+        }
+      },
+      "deployedForward": {
+        "frame": {
+          "net": -0.09854999999999947,
+          "drift": 0.561636,
+          "base": 14.048172,
+          "candidate": 14.278,
+          "positive": 10,
+          "pairs": 30
+        },
+        "main": {
+          "net": -0.0026240000000001817,
+          "drift": 0.22668799999999978,
+          "base": 5.11157,
+          "candidate": 5.10732,
+          "positive": 14,
+          "pairs": 30
+        }
+      },
+      "deployedReverse": {
+        "frame": {
+          "net": 0.08276799999999973,
+          "drift": 0.8835080000000008,
+          "base": 14.541392,
+          "candidate": 14.46368,
+          "positive": 17,
+          "pairs": 30
+        },
+        "main": {
+          "net": 0.08173200000000014,
+          "drift": 0.37196000000000007,
+          "base": 5.222709999999999,
+          "candidate": 5.181824,
+          "positive": 20,
+          "pairs": 30
+        }
+      }
+    }
+  },
+  "legacy": {
+    "frames": 4,
+    "qualityMode": "existing",
+    "expectedValidation": "disabled",
+    "transmissionDifference": 0.0,
+    "brightnessResponse": 70.33333333333333,
+    "fixedDescriptorCpuDifference": 0.0,
+    "validationErrors": 0
+  },
+  "flow": {
+    "extent": [
+      384,
+      256
+    ],
+    "fixedFps": 16,
+    "framesPerVariant": 13,
+    "foreground": [
+      175,
+      110,
+      208,
+      145
+    ],
+    "visiblePane": [
+      120,
+      61,
+      162,
+      190
+    ],
+    "variants": {
+      "still": {
+        "temporalPanePixelsOver6": 0,
+        "foregroundPixelsOver6": 0
+      },
+      "primary": {
+        "temporalPanePixelsOver6": 2415,
+        "foregroundPixelsOver6": 0
+      },
+      "secondary": {
+        "temporalPanePixelsOver6": 2525,
+        "foregroundPixelsOver6": 0
+      },
+      "both": {
+        "temporalPanePixelsOver6": 3865,
+        "foregroundPixelsOver6": 0
+      }
+    }
+  },
+  "qualification": "4c4cdbf4f8b9a81407119ee62493b68b711e0bbba7718d4ae6014850d02118f4",
+  "dispatchSeconds": 779.624,
+  "exclusiveBytesAtSeal": 221670456
+}
