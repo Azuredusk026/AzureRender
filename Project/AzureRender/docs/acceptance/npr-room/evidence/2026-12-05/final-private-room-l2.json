@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 1,
+  "window": 379,
+  "run": "20261205-144153-ui379-final-private-room-32a407",
+  "room378": "20261205-141954-room378-final-room-cbd083",
+  "assembly": {
+    "base": "20261205-141954-room378-final-room-cbd083",
+    "entry": "Launch Room.cmd",
+    "files": 4330,
+    "manifestSHA256": "f6509b8961db81e9dd26a134998b47423283a2c99c079e910d0353a3d8838f98",
+    "lock378SHA256": "8a13eecb526eaa75dff0d93a1296d4e7c3b3f38c031438b0c2e46087a5f39aa0",
+    "playerSHA256": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+    "roomSHA256": "571c409ec477db531055f57675959f6a52672b472f65232fb5e5a8c553d45df3",
+    "programSHA256": "90d715ff638f27671209efeaac96e727a2b2399ab0b7de4d5447e66e8f63c5c9",
+    "uiSHA256": "3d5370a541c8a8d2a12c7bae13b566bc5b27d6e56398a838b30be9a32296d42b",
+    "episodeAssets": 13,
+    "sourceThemeBindings": 35,
+    "scriptBytes": 983189
+  },
+  "launcher": {
+    "entry": "Launch Room.cmd",
+    "lock": "room-private-lock.json",
+    "defaultHeight": 720,
+    "writableOutput": "build/user-runs/room-final-379-release",
+    "defaultSave": {
+      "chapter": "main_32",
+      "level": 33
+    },
+    "linkedAssetsReadOnly": true,
+    "prepareVerification": {
+      "prepareOnlyExit": 0,
+      "normalProgramSHA256": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+      "entrySHA256": "243d01fec33709d37b4bbe3527f9c6e0ed8ac2ac89d0561d40c2a90d31b9b296",
+      "manifestSHA256": "f6509b8961db81e9dd26a134998b47423283a2c99c079e910d0353a3d8838f98",
+      "optionExtents": {
+        "720": [
+          "--width",
+          "1280",
+          "--height",
+          "720"
+        ],
+        "800": [
+          "--width",
+          "1280",
+          "--height",
+          "800"
+        ],
+        "1080": [
+          "--width",
+          "1920",
+          "--height",
+          "1080"
+        ]
+      }
+    },
+    "nativeEntryVerification": {},
+    "entrySHA256": "243d01fec33709d37b4bbe3527f9c6e0ed8ac2ac89d0561d40c2a90d31b9b296",
+    "finalEntryRun": "20261205-150857-ui379-postscript-closure-e28e98",
+    "manifestSHA256": "4a54225e0c4f3accb5f222fe89892bf45f314d912772803103ddcf2bc3a10233",
+    "sourceManifestAudit": {
+      "sha256": "4a54225e0c4f3accb5f222fe89892bf45f314d912772803103ddcf2bc3a10233",
+      "uniqueFileDigests": 4330,
+      "copyModes": {
+        "link": 2348,
+        "copy": 1982
+      },
+      "layoutCommandArguments": {
+        "720": [
+          "--width",
+          "1280",
+          "--height",
+          "720"
+        ],
+        "800": [
+          "--width",
+          "1280",
+          "--height",
+          "800"
+        ],
+        "1080": [
+          "--width",
+          "1920",
+          "--height",
+          "1080"
+        ]
+      },
+      "paths": {
+        "entry": "Launch Room.cmd",
+        "manifest": "room-private-lock.json",
+        "standaloneDefaultSession": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\user-runs\\room-final-379-release"
+      }
+    }
+  },
+  "layouts": {
+    "720": {
+      "extent": [
+        1280,
+        720
+      ],
+      "report": "polished-720.json",
+      "reportSHA256": "ed94dedac14e79f6bab39c3cff87826e0704f93ade272e2fd95dcf8cae938524",
+      "checks": {
+        "startupAndLoadedAnimators": "passed",
+        "environment": "passed",
+        "notesAndTasks": "passed",
+        "timingAndCalendar": "passed",
+        "earnedMusic": "passed",
+        "chapterReplay": "passed"
+      },
+      "cleanExit": true,
+      "frames": {
+        "theme-pomodoro-idle.png": "5d555c5878ffde6020fed0e586cfaf05732e2d96c8b6e5654c40577df4dd7324",
+        "theme-story-replay.png": "3902733ea02aebaf7031c710b05027bb26761eb469fedf47f21c13ae29a36bb9",
+        "theme-timer-presets.png": "6ff8897c36fec87dbc5076e3e41a8f6f49a90bf3ceb47375671873f7e07dea87"
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "environment": {
+        "window": [
+          1,
+          "reference-window-0"
+        ],
+        "sky": [
+          1,
+          "Day"
+        ]
+      },
+      "timingAndCalendar": {
+        "mode": [
+          1,
+          1
+        ],
+        "gameSeconds": 6.666666666686069,
+        "points": [
+          23702,
+          23703
+        ]
+      },
+      "earnedMusic": {
+        "audioStream": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+        "playback": [
+          6,
+          7
+        ]
+      },
+      "chapterReplay": {
+        "group": "main_01",
+        "decoded": [
+          "8c8cfb2d-8dc2-a354-8ba1-867d9fcd809e.ogg"
+        ],
+        "themeControls": [
+          "display-toggle",
+          "settings-close",
+          "room-ui-hide",
+          "room-ui-restore"
+        ]
+      }
+    },
+    "800": {
+      "extent": [
+        1280,
+        800
+      ],
+      "report": "polished-800.json",
+      "reportSHA256": "8dbaebeaae208070c68cfecd08fc6025baeddaa9fc6c15dc92aabd0c1b1662c8",
+      "checks": {
+        "startupAndLoadedAnimators": "passed",
+        "environment": "passed",
+        "notesAndTasks": "passed",
+        "timingAndCalendar": "passed",
+        "earnedMusic": "passed",
+        "chapterReplay": "passed"
+      },
+      "cleanExit": true,
+      "frames": {
+        "theme-pomodoro-idle.png": "298fcdd356111e39a6073903dc27fb607a15ab41f7a728139e615b226039547f",
+        "theme-story-replay.png": "52dbf82c972e18aa27729dd378275d2b1f1e4728981d6c894133ce2114c2436a",
+        "theme-timer-presets.png": "176fabc0d2e2bec753d6fa4092995e3e2cdd9c706f6fffdf2576c694d7a2d294"
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "environment": {
+        "window": [
+          1,
+          "reference-window-0"
+        ],
+        "sky": [
+          1,
+          "Day"
+        ]
+      },
+      "timingAndCalendar": {
+        "mode": [
+          1,
+          1
+        ],
+        "gameSeconds": 6.666666666686069,
+        "points": [
+          23702,
+          23703
+        ]
+      },
+      "earnedMusic": {
+        "audioStream": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+        "playback": [
+          6,
+          7
+        ]
+      },
+      "chapterReplay": {
+        "group": "main_01",
+        "decoded": [
+          "8c8cfb2d-8dc2-a354-8ba1-867d9fcd809e.ogg"
+        ],
+        "themeControls": [
+          "display-toggle",
+          "settings-close",
+          "room-ui-hide",
+          "room-ui-restore"
+        ]
+      }
+    },
+    "1080": {
+      "extent": [
+        1920,
+        1080
+      ],
+      "report": "polished-1080.json",
+      "reportSHA256": "48c99f9fe74a9f70d30fa0de862887ceaedccbfa60dde8562cbb23e44907f96e",
+      "checks": {
+        "startupAndLoadedAnimators": "passed",
+        "environment": "passed",
+        "notesAndTasks": "passed",
+        "timingAndCalendar": "passed",
+        "earnedMusic": "passed",
+        "chapterReplay": "passed"
+      },
+      "cleanExit": true,
+      "frames": {
+        "theme-pomodoro-idle.png": "ec05559b302bb5899ab2a503d082dd95acae4ff584555046503becb414b56f5e",
+        "theme-story-replay.png": "6aa87f33cec893d868a07a002f57b694ca2bfa96f3aa7b03e1876f04842605c9",
+        "theme-timer-presets.png": "dd7476a454bb143038ca1685f00a7df8d604d1100ffb6d0ae6e6e32fdeed49af"
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "environment": {
+        "window": [
+          1,
+          "reference-window-0"
+        ],
+        "sky": [
+          1,
+          "Day"
+        ]
+      },
+      "timingAndCalendar": {
+        "mode": [
+          1,
+          1
+        ],
+        "gameSeconds": 6.766666666662786,
+        "points": [
+          23702,
+          23703
+        ]
+      },
+      "earnedMusic": {
+        "audioStream": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+        "playback": [
+          8,
+          9
+        ]
+      },
+      "chapterReplay": {
+        "group": "main_32",
+        "decoded": [
+          "5633c307-2f31-fd64-0adc-72e59c9b8200.ogg"
+        ],
+        "themeControls": [
+          "display-toggle",
+          "settings-close",
+          "room-ui-hide",
+          "room-ui-restore"
+        ]
+      }
+    }
+  },
+  "content": {
+    "mainChapters": 32,
+    "originalVoiceAssetsVerified": 494,
+    "tracksVerified": 43,
+    "trackUnlock": {
+      "uuid": "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+      "chapter": "main_32"
+    },
+    "windowCasesVerified": 29,
+    "chapterDataSHA256": "a16fd675731b63a5777f269e153c2558345f1e54ed899e9cb8166c8c65117a65",
+    "windowCatalogueSHA256": "9d323d22d5d83145ec245404c987b1f9d695d1b0a4c212ea2b2a81d49d21c982",
+    "mountedGraphSHA256": "40072101c29a1c2b16031cf8bfbd1e411b0f2f39776a437e790d9fc0712b1d3a",
+    "currentMountedGraphSHA256": "601948d3b1a47544d66a4633ece98377ef1abb340fac0fe0020add37454e457e",
+    "sourceAnimationCoverage": {
+      "additiveLayers": 2,
+      "conditionStates": 2,
+      "drawnInProductionTime": 361,
+      "faceStates": 20,
+      "immediateDrawnInHoldFixture": 3,
+      "sourceBodyClips": 364,
+      "talkStates": 2
+    },
+    "sourceAnimationEvidenceSHA256": "b643324992d081bb4a655b773e000e24bef292ee734ebc0ecc252059dd26fe2b",
+    "later01": {
+      "episode": 34,
+      "level": 35,
+      "sourceCommands": 16,
+      "originalVoices": 13,
+      "gateRequiresMain32": true,
+      "replayRequiresCompletion": true,
+      "originalMainlineBytesPreserved": true
+    }
+  },
+  "postscript": {
+    "clock": {
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "preLevelStoryGate": "Game UI target is outside the viewport",
+      "preLevelBookshelfGate": "Game UI target is outside the viewport",
+      "before": [
+        33,
+        131.01111111110686,
+        23702
+      ],
+      "after": [
+        35,
+        0.5305555555514729,
+        27671
+      ],
+      "pendingBeforeEnd": 23817,
+      "gameSeconds": 23817.116666666698,
+      "diagnosticProgramSHA256": "be70758f010a949764833123a004860ae6bba59d685caf9ae9f21b24c07bcbaf",
+      "productionProgramSHA256": "a7516bbbd229ac2a02c57882d9af30fc738d965e99fc0f58a1f504a58931e361",
+      "historyHeldUntilPlayback": true,
+      "cleanExit": true,
+      "wallSeconds": 74.125,
+      "simulatedGameClock": true,
+      "isolatedDiagnosticCheckout": true,
+      "productionDigestReverified": "a7516bbbd229ac2a02c57882d9af30fc738d965e99fc0f58a1f504a58931e361"
+    },
+    "formalChapter": {},
+    "sameSaveCold": {},
+    "verificationProfile": "later-profile",
+    "productionProgramSHA256": "90d715ff638f27671209efeaac96e727a2b2399ab0b7de4d5447e66e8f63c5c9",
+    "musicOverlap": {
+      "status": "passed",
+      "gainFadeMs": 200,
+      "before": [
+        [
+          0.5,
+          true,
+          0.14
+        ],
+        [
+          0,
+          false,
+          0
+        ]
+      ],
+      "forward": [
+        [
+          0,
+          true,
+          0.46
+        ],
+        [
+          0.5,
+          true,
+          0.13
+        ]
+      ],
+      "reverse": [
+        [
+          0.5,
+          true,
+          0.75
+        ],
+        [
+          0,
+          true,
+          0.42
+        ]
+      ],
+      "timing": "isolated probe with original two music sources and transport program"
+    },
+    "sourceMotion1201": {
+      "binding": {
+        "serializedState": "1102500050402096248",
+        "name": "Story_SubBase003_Sad",
+        "sourcePath": "HeroineBaseAnimation.Story_SubBase_003.Story_SubBase003_Sad",
+        "nativeState": "room-body-state-1102500050402096248",
+        "clipIndex": 290,
+        "clipReference": "04d4eae3af95cae48a495a67ebc015cb"
+      },
+      "clipSHA256": "111d3d7d365486769119a4457a05f571690f4f18b181c2d545e699b810d76aa5",
+      "branches": 178,
+      "signals": [
+        "story-motion-1201",
+        "story-motion-1201-again"
+      ]
+    },
+    "nativeObservations": {
+      "later-800": {
+        "decodedVoices": 12,
+        "committedRoom": true,
+        "scriptErrors": [
+          "assets:/pomodoro.lua: ...te-room-32a407/session-polished/room/assets/pomodoro.lua:3725: Unknown authored story motion"
+        ],
+        "formalProgram": false
+      },
+      "later-retry-800": {
+        "decodedVoices": 2,
+        "committedRoom": true,
+        "scriptErrors": [],
+        "formalProgram": true
+      }
+    },
+    "retryTiming": "Native Player fixed game step at 8 fps; no completion or save override"
+  },
+  "visual": {
+    "sourceControls": 35,
+    "resolutionCrops": {
+      "720": {
+        "frame": "polished-720/theme-pomodoro-idle.png",
+        "frameSHA256": "5d555c5878ffde6020fed0e586cfaf05732e2d96c8b6e5654c40577df4dd7324",
+        "referenceSHA256": "61a8e255653ca3dba79874bbfe56d2ee8f7b0a6151f885cd1e5e3689453ac17b",
+        "referenceClock": [
+          1060,
+          23,
+          1260,
+          217
+        ],
+        "capturedRingBounds": [
+          1062,
+          18,
+          1258,
+          219
+        ],
+        "ringBoundsDelta": [
+          2,
+          -5,
+          -2,
+          2
+        ]
+      },
+      "800": {
+        "frame": "polished-800/theme-pomodoro-idle.png",
+        "frameSHA256": "298fcdd356111e39a6073903dc27fb607a15ab41f7a728139e615b226039547f",
+        "referenceSHA256": "fd154f3f1835fa64296703e4a72608372a51ea91419b964fde4c5f235ca748a9",
+        "referenceClock": [
+          1035,
+          26,
+          1257,
+          242
+        ],
+        "capturedRingBounds": [
+          1038,
+          20,
+          1256,
+          241
+        ],
+        "ringBoundsDelta": [
+          3,
+          -6,
+          -1,
+          -1
+        ]
+      },
+      "1080": {
+        "frame": "polished-1080/theme-pomodoro-idle.png",
+        "frameSHA256": "ec05559b302bb5899ab2a503d082dd95acae4ff584555046503becb414b56f5e",
+        "referenceSHA256": "238debc276f55b3b24aaec7193585a4bca5de991f4a46306a517410880350d86",
+        "referenceClock": [
+          1590,
+          35,
+          1890,
+          327
+        ],
+        "capturedRingBounds": [
+          1592,
+          27,
+          1888,
+          325
+        ],
+        "ringBoundsDelta": [
+          2,
+          -8,
+          -2,
+          -2
+        ]
+      }
+    },
+    "currentSameSourceFullFramePixelParity": false,
+    "limits": [
+      "3D composition and authored pose differ from reference frames",
+      "Some badge, function-icon and player-screen state differences are visible",
+      "Whole catalogue and animation graph verified by SHA, sampled in this window"
+    ],
+    "authorizedScope": "This machine, private interactive acceptance"
+  },
+  "dispatch": {
+    "seconds": 1482.546,
+    "approvedSeconds": 1500,
+    "jobs": [
+      {
+        "id": 5133,
+        "state": "budget-stopped",
+        "run_seconds": 71.28099999998813
+      },
+      {
+        "id": 5132,
+        "state": "error",
+        "run_seconds": 0.015000000013969839
+      },
+      {
+        "id": 5131,
+        "state": "interrupted",
+        "run_seconds": null
+      },
+      {
+        "id": 5130,
+        "state": "failed",
+        "run_seconds": 198.64000000001397
+      },
+      {
+        "id": 5129,
+        "state": "succeeded",
+        "run_seconds": 76.34399999998277
+      },
+      {
+        "id": 5128,
+        "state": "succeeded",
+        "run_seconds": 259.3429999999935
+      },
+      {
+        "id": 5127,
+        "state": "succeeded",
+        "run_seconds": 277.7039999999979
+      },
+      {
+        "id": 5126,
+        "state": "succeeded",
+        "run_seconds": 8.125
+      },
+      {
+        "id": 5125,
+        "state": "succeeded",
+        "run_seconds": 111.18799999999464
+      },
+      {
+        "id": 5124,
+        "state": "succeeded",
+        "run_seconds": 29.375
+      },
+      {
+        "id": 5123,
+        "state": "failed",
+        "run_seconds": 1.2189999999827705
+      }
+    ],
+    "desktopInterruptedElapsedBound": 62.26522,
+    "originalApprovedSeconds": 1100,
+    "supplementary": [
+      {
+        "id": 5136,
+        "task": "ui379-same-archive-cold-receipt-retry",
+        "state": "succeeded",
+        "run_seconds": 68.25,
+        "reason": null
+      },
+      {
+        "id": 5135,
+        "task": "ui379-companion-motion-final-replay",
+        "state": "failed",
+        "run_seconds": 184.03099999998813,
+        "reason": null
+      },
+      {
+        "id": 5134,
+        "task": "ui379-final-source-motion-replay-and-cold",
+        "state": "failed",
+        "run_seconds": 134.76599999997416,
+        "reason": null
+      }
+    ]
+  },
+  "storage": {
+    "ownedBytes": 632916585,
+    "approvedBytes": 805306368,
+    "supplementaryOwnedBytes": 129069166,
+    "combinedOwnedBytes": 761985751
+  },
+  "roomToolTests": {
+    "passed": 271,
+    "transientWindowsSharingViolationRetried": true
+  },
+  "proofSHA256": {
+    "earn-800.json": "3725558017ff17f00641ffca4fe7326818511f8502c228e14564193114950950",
+    "visual-measurements.json": "fc44636ee5dac74618658ff2b5940f39924dcfac1ee39c40030e93d9ff25f1ea",
+    "content-audit.json": "3de7c98538b850c8996b3b65aab28a68f70a8f06afdfb4aae8e10f4c02ae1740",
+    "later-motion-1201.json": "19fe1e510ea5d6805773a99618178df314268848efbcc5de07c0aece8d4e2bea",
+    "desktop-restart-reconciliation.json": "8a12673ad96c69702e4ee9182e07e67df09e3904e538ac536df2ff6fe1fcee6e",
+    "theme-source.json": "cd6ac17d6dd92f11c8ef4c25d1ec08cf2bf45263a0f15dcd16e4f6d939333009",
+    "room-private-lock.json": "f6509b8961db81e9dd26a134998b47423283a2c99c079e910d0353a3d8838f98",
+    "launcher-prepare-proof.json": "c05b0f5c2d725a9b82a97314eff789432eb5f22d17c7b978c1393d090aeab5e9",
+    "closed-crossfade.json": "bc135c5d0ea006f93d11eebcac6c2b618be7bc5dc817e30fd56916edb965f545"
+  },
+  "closure": {
+    "run": "20261205-150857-ui379-postscript-closure-e28e98",
+    "baselineReceiptSHA256": "ed139d3d61885c5af9741befbaded0bbbbed4d2f3cd02fb1d572899dc60b13fe",
+    "workingLayer": {
+      "sourceRun": "20261205-144153-ui379-final-private-room-32a407",
+      "inputManifestSHA256": "f6509b8961db81e9dd26a134998b47423283a2c99c079e910d0353a3d8838f98",
+      "productionProgramSHA256": "90d715ff638f27671209efeaac96e727a2b2399ab0b7de4d5447e66e8f63c5c9",
+      "playerSHA256": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+      "historyOnEntry": "main_32",
+      "levelOnEntry": 35
+    },
+    "earlierFormalFault": {
+      "decoded": 13,
+      "history": "later_01",
+      "presentationErrors": "Eight companion graphs lacked story-motion-1201",
+      "retainedSourceStderrSHA256": "793f6a3623514ec8461161bebcb243803e278d5bf88ee4a7ca42c46c8ef8eff3"
+    },
+    "firstColdObservations": {
+      "actualTrackStreams": [
+        "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+        "ff9a629d-4ad7-7de2-4260-cb611f5fbfaa"
+      ],
+      "actualFrameSHA256": {
+        "bookshelf-cold.png": "f9b353f914ec8d99240727ca6056d8a105371593e659ee19e593c2cdf93dd2b4",
+        "postscript-cold.png": "8aff40fa16950724b100bc71faf0ab510f22fd012c3461d69cc405d77b8e9a06",
+        "postscript-replay-cold.png": "5f484738f5697c8bef4c285488390dcc3b85eb2521cd63a60e3cdf981b3f69e6"
+      },
+      "cleanExit": false,
+      "harnessFailure": "The separate work layer omitted the music receipt path",
+      "roomCommitted": true
+    },
+    "companionMotion": {
+      "graphs": [
+        "bottom",
+        "cup",
+        "face",
+        "hair",
+        "jacket",
+        "pen",
+        "socks",
+        "top"
+      ],
+      "signals": [
+        "story-motion-1201",
+        "story-motion-1201-again"
+      ]
+    },
+    "companionMotionProofSHA256": "f3dc9b35855e862162547f8da75b4d1401b024ee342c1533f8e0045632a26dfb",
+    "productionReplayTiming": "Normal native game clock",
+    "result": {
+      "normalChapter": {
+        "cleanExit": true,
+        "voiceRows": [
+          1033,
+          1034,
+          1035,
+          1036,
+          1037,
+          1038,
+          1039,
+          1040,
+          1041,
+          1042,
+          1043,
+          1044,
+          1045
+        ],
+        "musicOpened": true,
+        "book": [
+          1,
+          "Book_5"
+        ],
+        "bookSelection": [
+          1,
+          "Book_4"
+        ],
+        "proofSHA256": "bcf27aea10cf86c3bcbedeedee6cabb16fc23b55c23cf755cf90cbf82cb77610"
+      },
+      "normalSameArchiveCold": {
+        "cleanExit": true,
+        "book": [
+          1,
+          "Book_4"
+        ],
+        "verifiedSlots": [
+          "room-unlocks",
+          "notes",
+          "todo",
+          "work-calendar",
+          "room-window-selection",
+          "room-sky",
+          "timer-mode",
+          "music",
+          "room-book-layout"
+        ],
+        "laterComplete": true,
+        "tracks": [
+          "428d0ecc-81d7-1c75-09bf-0970e0608b5f",
+          "ff9a629d-4ad7-7de2-4260-cb611f5fbfaa"
+        ],
+        "proofSHA256": "79733f4a20413c4611e6e0bdf04ee087dab7c2a13ac4d7cec29b61c2bd49d79c"
+      }
+    },
+    "checkpoint": {
+      "latestChapter": "later_01",
+      "level": 35,
+      "book": [
+        1,
+        "Book_4"
+      ]
+    }
+  },
+  "assembledTheme": "本机授权设计资源通过正式控件使用"
+}
