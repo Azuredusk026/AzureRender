@@ -34,6 +34,7 @@ struct View {
     std::unique_ptr<SceneMultisampling> multisampling;
     std::array<rhi::GpuImage,5> images{};
     std::array<VkImageView,5> views{};
+    VkImageView depthStencilView=VK_NULL_HANDLE;
     VkRenderPass scenePass=VK_NULL_HANDLE,shadowPass=VK_NULL_HANDLE;
     VkFramebuffer framebuffer=VK_NULL_HANDLE,shadowFramebuffer=VK_NULL_HANDLE;
     VkSampler sampler=VK_NULL_HANDLE;
@@ -54,6 +55,7 @@ struct View {
         if(sampler)rhi.destroySampler(sampler);
         if(scenePass)rhi.destroyRenderPass(scenePass);
         if(shadowPass)rhi.destroyRenderPass(shadowPass);
+        if(depthStencilView)rhi.destroyImageView(depthStencilView);
         for(const auto view:views)if(view)rhi.destroyImageView(view);
         for(auto& image:images)if(image.image)context.allocator->destroyImage(image);
     }
@@ -109,13 +111,21 @@ struct RenderViewService::State {
             {formats[2],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false},
             {formats[4],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false}};
         pass.depthAttachment=1;pass.externalReadDependency=true;
+        const auto& parent=base.scenePassDescription;
+        const bool stencil=parent && parent->depthAttachment>=0 &&
+            parent->attachments.at(parent->depthAttachment).clearStencil;
+        pass.attachments[1].clearStencil=stencil;
         view->scenePass=rhi.createRenderPass(pass);
+        // The framebuffer uses both aspects. Depth sampling keeps its single-aspect view.
+        if(stencil) view->depthStencilView=rhi.createImageView(view->images[1].image,formats[1],
+            VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT,1);
         context.scenePassDescription=std::make_shared<const rhi::RenderPassDesc>(pass);
         context.sceneDepthImage=view->images[1].image;context.sceneDepthView=view->views[1];
         context.sceneColorImages={view->images[0].image,view->images[2].image,view->images[4].image};
         rhi::RenderPassDesc shadow;shadow.attachments={{formats[3],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
         shadow.depthAttachment=0;shadow.externalReadDependency=true;view->shadowPass=rhi.createRenderPass(shadow);
-        view->framebuffer=rhi.createFramebuffer({view->scenePass,{view->views[0],view->views[1],view->views[2],view->views[4]},context.renderExtent.width,context.renderExtent.height});
+        const auto depthAttachment=stencil ? view->depthStencilView : view->views[1];
+        view->framebuffer=rhi.createFramebuffer({view->scenePass,{view->views[0],depthAttachment,view->views[2],view->views[4]},context.renderExtent.width,context.renderExtent.height});
         view->shadowFramebuffer=rhi.createFramebuffer({view->shadowPass,{view->views[3]},shadowExtent,shadowExtent});
         view->sampler=rhi.createSampler({VK_FILTER_LINEAR,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,0,false});
         context.sceneRenderPass=view->scenePass;context.sceneFramebuffer=view->framebuffer;
@@ -140,6 +150,7 @@ struct RenderViewService::State {
         }
         if(descriptor.settings.antiAliasing==4){
             try{
+                if(stencil)throw std::runtime_error("Material stencil requires the single-sample scene target");
                 if(!view->renderer->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
                 if(!rhi.supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
                 view->multisampling=std::make_unique<SceneMultisampling>(rhi,*context.allocator,context.renderExtent,context.depthFormat,context.normalFormat,
@@ -254,6 +265,7 @@ void RenderViewService::schedule(RenderGraph& graph,const SceneFrameData& frame,
         view->renderer->updateFrame(view->frame);
         auto import=[&](std::size_t i){rhi::ImageBarrierDesc initial{};initial.image=view->images[i].image;
             initial.aspectMask=(i==1 || i==3)?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT;
+            if(i==1 && view->depthStencilView)initial.aspectMask|=VK_IMAGE_ASPECT_STENCIL_BIT;
             return graph.importImage("view-"+std::to_string(index)+"-"+std::to_string(i),initial,view->views[i]);};
         SceneGraphResources resources{import(0),import(1),import(2),import(3)};
         resources.displayMask=import(4);

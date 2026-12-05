@@ -1,0 +1,249 @@
+{
+  "window": 365,
+  "run": "20261205-102829-atrium365-view-stencil-e1d67b",
+  "head": "5571f8d922074f6e21468dbecaa0faf70abb651f",
+  "sources": {
+    "src/render/RenderViewService.cpp": "915e08deca85c6f7ffdd612c3ae03750455694474950cdb23634426ba3cee22d",
+    "tests/RenderViewSubmissionTests.cpp": "c456b556fd9fcb2166bc95fc3ddad013c0310644cea959500ba1c01ddc7e5016",
+    "tests/MultisampleViewTests.cpp": "bf006a0b18aa95e54cfdf2870f4c1edd228f48bb3475e0568bcf0b4efac6acea"
+  },
+  "before": "ca4004800b08b50dd577e821757e206b38790ed898bfb75a5c1b583425db00c5",
+  "player": "e179286e3b4faee465158d4c4d410f3ddab78f222a60e57ff7e0f82597d23743",
+  "anchors": {
+    "room361-handoff.json": "08b23ac6d14a9bec53c157b4c90a2528fa7ed0031a59d7aaf20ba64523920e3b",
+    "room359-handoff.json": "203df68926849492b9ba660abcc51df84f3ace9345da372e9d5dd0df8903cec7",
+    "room351-rain-glass-handoff.json": "a722ee67a2a51d827af58f684a5319fc2af73860e73d88359e4bdc12a93f9645",
+    "qualification.json": "4c4cdbf4f8b9a81407119ee62493b68b711e0bbba7718d4ae6014850d02118f4"
+  },
+  "cold": {
+    "fileCount": 3759,
+    "exclusive": 68250506,
+    "referenced": 838613408,
+    "digest": "3d7a8896bbd518e3174d7ac88892e4e5578e894dee41b17f63518619a2360a24"
+  },
+  "lens": {
+    "fileCount": 3743,
+    "exclusive": 63610362,
+    "referenced": 824028656,
+    "digest": "c54aa2723928fdfdf4377826b2be69306a9f31391df78931b0915087e69094ad"
+  },
+  "shaders": 1005,
+  "seed": "7686c1cc567b020620d06ca61bfa85e72b7b8837ad645816db57a5b8801cff44",
+  "saveBeforeAndAfter": "e900b67339eadaefdb473c115fb5517c98a69d275c82cf9ac6285d99c3f55a2d",
+  "routeDigest": "224e74ceec3f34c1f7a30a61d5b3ca5f7b746c022df146ba82b3102553753ac8",
+  "startup": {
+    "red": {
+      "frames": 678,
+      "commits": [
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "revision": 6,
+      "readyAt": 674,
+      "diagnostics": 1,
+      "recreated": 1,
+      "pipelineLoads": 2,
+      "errors": 0,
+      "unloaded": true,
+      "stdout": "5b073bf1c82ba8c11a30389818d8a1858803f467db3a3ee3fc7abdcc9b392c64",
+      "stderr": "8642db51315d005517af9351281abdeb2c280912d11aca86a644d88b1bc82a53"
+    },
+    "green": {
+      "frames": 653,
+      "commits": [
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "revision": 6,
+      "readyAt": 646,
+      "diagnostics": 0,
+      "recreated": 1,
+      "pipelineLoads": 2,
+      "errors": 0,
+      "unloaded": true,
+      "stdout": "d1ee73c499249209de712a2bd3387d494aba19fed80d14d42102a1a1a790dd0f",
+      "stderr": "c1c411fd0e9d5dc621285740a7a4510b08b9e8d4cd0d1c4e8f36f74b41af3fac"
+    }
+  },
+  "tests": [
+    "RenderViewSubmission",
+    "MultisampleViews",
+    "RenderView",
+    "DepthPrepassSplit"
+  ],
+  "initialFailures": [
+    "RenderViewSubmission",
+    "MultisampleViews"
+  ],
+  "public": {
+    "redPixels": 510,
+    "greenPixels": 510,
+    "noWriterChanged": 0,
+    "outsideWriterChanged": 0,
+    "occludedRedRemaining": 0,
+    "defaultLegacyChanged": 0
+  },
+  "view": [
+    {
+      "width": 160,
+      "height": 144,
+      "absent": 0,
+      "red": 510,
+      "green": 510,
+      "outside": 0,
+      "occluded": 0,
+      "retained": 0
+    },
+    {
+      "width": 192,
+      "height": 160,
+      "absent": 0,
+      "red": 646,
+      "green": 646,
+      "outside": 0,
+      "occluded": 0,
+      "retained": 0
+    }
+  ],
+  "lensPixels": {
+    "alignedChangedPixels": 13166,
+    "lensCoveragePixels": 13166,
+    "outsideLensChangedPixels": 0,
+    "noWriterChangedPixels": 0,
+    "missing": 0,
+    "priorPeak": {
+      "overlap-control": 0,
+      "overlap-pair": 0,
+      "overlap-mask": 0
+    }
+  },
+  "defaultPath": {
+    "before": {
+      "frames": 24,
+      "workerRecordedPasses": 120,
+      "workerRecordedChunks": 120,
+      "drawCalls": 120,
+      "descriptorSetBinds": 48,
+      "pipelineBinds": 72,
+      "pushConstantUpdates": 336
+    },
+    "after": {
+      "frames": 24,
+      "workerRecordedPasses": 120,
+      "workerRecordedChunks": 120,
+      "drawCalls": 120,
+      "descriptorSetBinds": 48,
+      "pipelineBinds": 72,
+      "pushConstantUpdates": 336
+    }
+  },
+  "shaderBuildChanges": false,
+  "validation": {
+    "independentViews": true,
+    "player": false,
+    "viewErrors": 0,
+    "viewLiveAllocations": 0
+  },
+  "targets": {
+    "red": 4642,
+    "green": 4642
+  },
+  "buildGrowth": 567945,
+  "buildWrites": 184529436,
+  "detachedBytes": 0,
+  "qualification": "95ec508c1d43a10b558ce04c535e658e17c0a940b46e33ed511c4d765cc03a67",
+  "dispatch": [
+    [
+      5023,
+      "atrium365-inputs",
+      "succeeded",
+      14.0
+    ],
+    [
+      5024,
+      "atrium365-cold-before",
+      "succeeded",
+      57.547
+    ],
+    [
+      5025,
+      "atrium365-view-red",
+      "failed",
+      84.063
+    ],
+    [
+      5026,
+      "atrium365-contracts-before",
+      "failed",
+      10.437
+    ],
+    [
+      5027,
+      "atrium365-contracts-red",
+      "succeeded",
+      15.219
+    ],
+    [
+      5028,
+      "atrium365-production",
+      "succeeded",
+      20.437
+    ],
+    [
+      5029,
+      "atrium365-cold-after",
+      "succeeded",
+      57.156
+    ],
+    [
+      5030,
+      "atrium365-public",
+      "succeeded",
+      69.0
+    ],
+    [
+      5031,
+      "atrium365-offscreen",
+      "failed",
+      10.5
+    ],
+    [
+      5032,
+      "atrium365-offscreen-gpu",
+      "succeeded",
+      55.531
+    ],
+    [
+      5033,
+      "atrium365-lens",
+      "succeeded",
+      146.328
+    ],
+    [
+      5034,
+      "atrium365-default",
+      "succeeded",
+      12.688
+    ],
+    [
+      5035,
+      "atrium365-seal",
+      "succeeded",
+      4.063
+    ]
+  ],
+  "dispatchSeconds": 556.969,
+  "retries": {
+    "5025": "首次扫描范围过大，编译前停止。随后按可改写的构建目标、着色器及元数据核对独占性。",
+    "5026": "将测试中的掩码类型设为 VkImageAspectFlags。批次 5027 在两个预期断言处复现失败。",
+    "5031": "独立 GPU 夹具的入口补充参数个数检查，批次 5032 编译并完成回读。"
+  },
+  "exclusiveAtSeal": 248099682,
+  "reclaimedBytes": 0,
+  "measuredOwnedWithBuildGrowth": 248667627,
+  "conservativeBytesIncludingRewrittenOutputs": 432629118
+}

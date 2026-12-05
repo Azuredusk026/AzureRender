@@ -32,5 +32,23 @@ int main(int argc,char** argv)try{
     backend.sampleShadingSupported=true;descriptor.extent={4096,4096};const auto overBudget=service.create(descriptor);
     require(service.describe(overBudget).at("rasterizationSamples")==1&&service.describe(overBudget).at("multisampleBytes")==0,"Budget fallback does not retain partial multisample allocations");service.release(overBudget);
     require(!backend.allocator().statistics().liveImages&&!backend.allocator().statistics().liveBuffers,"All view fallback paths retire resources");
+    base.depthFormat=VK_FORMAT_D24_UNORM_S8_UINT;
+    auto parent=std::make_shared<rhi::RenderPassDesc>();
+    parent->depthAttachment=0;
+    parent->attachments={{base.depthFormat,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
+    parent->attachments[0].clearStencil=true;
+    base.scenePassDescription=parent;
+    RenderViewService stencilViews(base,[&](const std::string&){
+        return std::make_unique<test::MultisampleSceneProbe>(std::make_shared<test::MultisampleSceneObservation>());
+    },[]{});
+    descriptor.extent={64,48};
+    descriptor.settings.antiAliasing=4;
+    const auto stencil=stencilViews.create(descriptor);
+    const auto info=stencilViews.describe(stencil);
+    require(info.at("rasterizationSamples")==1 && info.at("multisampleBytes")==0 &&
+        info.at("multisampleFallback").get<std::string>().find("stencil")!=std::string::npos,
+        "Material stencil views preserve their attachment when four samples are requested");
+    stencilViews.release(stencil);
+    require(!backend.allocator().statistics().liveImages && !backend.allocator().statistics().liveBuffers,"Stencil views retire resources");
     std::cout<<"Multisample views: actual samples, independent single-sample view, renderer/device/budget fallback, frame slots, resize and retirement passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

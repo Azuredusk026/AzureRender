@@ -6,6 +6,7 @@ struct Probe {
     unsigned recordings=0,commits=0,cancels=0;
     std::uint64_t serial=0;
     bool fail=false;
+    bool clearStencil=false;
     unsigned preparationSlices=0;
     decltype(RenderContext::preparedMeshes) expectedMeshes=nullptr;
     std::shared_ptr<const scene::SceneDescription> scene;
@@ -21,6 +22,7 @@ public:
             ||!context.sceneDepthImage||!context.sceneDepthView||!context.sceneColorImages[0]
             ||!context.sceneColorImages[1]||!context.sceneColorImages[2])throw std::logic_error("Independent view borrowed targets incomplete");
         source_=context.scenePassDescription;depth_=context.sceneDepthImage;
+        p_->clearStencil=source_->attachments.at(source_->depthAttachment).clearStencil;
     }
     void onUnload(const RenderContext&)override{}
     bool prepareLoad(const RenderContext& context,double budgetMs)override{
@@ -41,12 +43,56 @@ public:
 private:std::shared_ptr<Probe> p_;std::shared_ptr<const rhi::RenderPassDesc> source_;VkImage depth_{};
 };
 void checkSubmission(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
+void checkViewDepth(RenderContext base, bool stencil) {
+    base.depthFormat=VK_FORMAT_D32_SFLOAT_S8_UINT;
+    auto pass=std::make_shared<rhi::RenderPassDesc>();
+    pass->depthAttachment=0;
+    pass->attachments={{base.depthFormat,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
+    pass->attachments[0].clearStencil=stencil;
+    base.scenePassDescription=pass;
+    std::shared_ptr<Probe> probe;
+    RenderViewService service(base,[&](const std::string&){
+        probe=std::make_shared<Probe>();
+        return std::make_unique<ProbeRenderer>(probe);
+    },[]{});
+    RenderViewDescriptor descriptor;
+    descriptor.rendererId="probe";
+    const auto handle=service.createDeferred(descriptor);
+    checkSubmission(!service.prepare(handle,nullptr,4.0) && service.prepare(handle,nullptr,4.0),
+        "Deferred preparation must reach the view renderer");
+    for (unsigned serial=1;serial<=2;++serial) {
+        if (serial==2) service.resize(handle,{80,48});
+        service.request(handle);
+        RenderGraph graph;
+        SceneFrameData frame;
+        service.schedule(graph,frame,base,serial);
+        checkSubmission(probe->clearStencil==stencil,"Deferred and resized views must preserve the parent stencil policy");
+        unsigned checked=0;
+        for (const auto& resource:graph.resources()) {
+            if (resource.name!="view-0-1" && resource.name!="view-0-3") continue;
+            const VkImageAspectFlags expected=VK_IMAGE_ASPECT_DEPTH_BIT |
+                (stencil && resource.name=="view-0-1" ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+            checkSubmission(resource.initial.aspectMask==expected,"Scene and shadow depth must use their own barrier aspects");
+            ++checked;
+        }
+        checkSubmission(checked==2,"Scene and shadow depth resources must both be present");
+        std::string error;
+        checkSubmission(graph.compile(error),"View depth graph must compile");
+        graph.execute(base.commands);
+        checkSubmission(service.submitted(serial),"View depth submission");
+        service.complete(serial);
+    }
+    service.release(handle);
+}
 int main(int argc,char** argv)try{
     if(argc!=2)throw std::invalid_argument("Expected shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
     base.rhi=&rhi;base.allocator=&rhi.allocator();base.device=reinterpret_cast<VkDevice>(1);base.commands=&commands;
     base.sceneColorFormat=VK_FORMAT_R16G16B16A16_SFLOAT;base.depthFormat=VK_FORMAT_D32_SFLOAT;
     base.normalFormat=VK_FORMAT_R8G8B8A8_UNORM;base.shadowFormat=VK_FORMAT_D32_SFLOAT;base.shaderDirectory=argv[1];
+    checkViewDepth(base,false);
+    checkViewDepth(base,true);
+    checkSubmission(!rhi.allocator().statistics().liveImages,"Resized depth-stencil targets must retire");
     std::vector<std::shared_ptr<Probe>> probes;
     RenderViewService service(base,[&](const std::string&){auto p=std::make_shared<Probe>();probes.push_back(p);return std::make_unique<ProbeRenderer>(p);},[]{});
     RenderViewDescriptor descriptor;descriptor.rendererId="probe";
