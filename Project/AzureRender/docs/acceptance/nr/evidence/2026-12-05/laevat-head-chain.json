@@ -1,0 +1,149 @@
+{
+  "run": "20261205-233206-laevat384-head-chain-088755",
+  "base": "9f0a24a571b0ace82ec3acdb24aaa5e05f367e66",
+  "player": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+  "source": "4c35b283bb2e7565e37c73c0764c73fbf323337b0c94b209178489b745544e1f",
+  "generatedModel": "e3ea4bffa5f90bcaf94f1610a8a27b89b03266f75d4743a9651daf401a159027",
+  "generatedGraph": "bf67603c62a305c33c074bf68df30006ba195f590ae66a03a5c039bb657429ac",
+  "sourceLicense": "CC0-1.0",
+  "matchedBaselineFrames": 108,
+  "matchedBaselineJoints": [
+    "root",
+    "hips",
+    "spine"
+  ],
+  "results": {
+    "bound30": {
+      "frames": 108,
+      "dominantClips": [
+        0,
+        1,
+        2
+      ],
+      "threeWayFrames": 16,
+      "finalIdleWeight": 0.999960720539093,
+      "rotationErrors": {
+        "root": 7.38736679988358E-08,
+        "hips": 1.9551843452197114E-07,
+        "spine": 4.2953271389691483E-07,
+        "neck": 2.9098035136227263E-07,
+        "head": 3.9802448619093884E-07
+      },
+      "neutralHeadErrors": {
+        "neck": 0.1278692217698893,
+        "head": 0.20684950407433333
+      },
+      "actorYawTravelDegrees": 90.0,
+      "actorDisplacementMeters": 5.870967963378128,
+      "replayedActions": 7
+    },
+    "bound60": {
+      "frames": 216,
+      "dominantClips": [
+        0,
+        1,
+        2
+      ],
+      "threeWayFrames": 33,
+      "finalIdleWeight": 0.9999518394470215,
+      "rotationErrors": {
+        "root": 6.470598355768368E-08,
+        "hips": 1.824387011098122E-07,
+        "spine": 4.3197446090749056E-07,
+        "neck": 1.6604729149623963E-07,
+        "head": 3.721136200033274E-07
+      },
+      "neutralHeadErrors": {
+        "neck": 0.12998200288465755,
+        "head": 0.20860687548753773
+      },
+      "actorYawTravelDegrees": 90.0,
+      "actorDisplacementMeters": 5.848817516197244,
+      "replayedActions": 7
+    },
+    "neutral30": {
+      "frames": 108,
+      "dominantClips": [
+        0,
+        1,
+        2
+      ],
+      "threeWayFrames": 16,
+      "finalIdleWeight": 0.999960720539093,
+      "rotationErrors": {
+        "root": 7.38736679988358E-08,
+        "hips": 1.9551843452197114E-07,
+        "spine": 4.2953271389691483E-07,
+        "neck": 0.1278692288376607,
+        "head": 0.20684950309483868
+      },
+      "neutralHeadErrors": {
+        "neck": 0.0,
+        "head": 0.0
+      },
+      "actorYawTravelDegrees": 90.0,
+      "actorDisplacementMeters": 5.870967963378128,
+      "replayedActions": 7
+    }
+  },
+  "rasterTraceSha256": {
+    "bound30": "96e82d1dfc84c369088b1faa9b09cf8d9776fe7fd5af00a97bf685398f66a646",
+    "bound60": "6f15ceec9f5a66771218edb95e3daf05a2fa2970a2066130262025278107ad3f",
+    "neutral30": "f677a2ea4c4453f84b806bf7214f88fea8d21a8c5bd87eae246867ad38a26339"
+  },
+  "captureFrame": 53,
+  "screenshot": {
+    "neutral": "2db1fe1a886e1e6d4f82bb1c5fd3407040edced2b88773cb3e1ac92849eb47b8",
+    "bound": "a388d16eecf1a9b5c7867b45d6ab8041e476be2b595b21604ad311e3bd6fa304"
+  },
+  "batches": [
+    {
+      "id": 5147,
+      "state": "succeeded",
+      "run_seconds": 47.0
+    },
+    {
+      "id": 5148,
+      "state": "succeeded",
+      "run_seconds": 4.562000000005355
+    },
+    {
+      "id": 5149,
+      "state": "succeeded",
+      "run_seconds": 14.59299999999348
+    }
+  ],
+  "regression": [
+    {
+      "exitCode": 0,
+      "sha256": "4c3c385a67bb1fe2c0f69efa3c01e10599a41514e70dbc83166d5cbb6bfb0e3d",
+      "name": "AzureLocomotionBlendTests"
+    },
+    {
+      "exitCode": 0,
+      "sha256": "387433b116215d3d7bbe5a230b394ee83b7b0a65578387444f2698d6ff7b1993",
+      "name": "AzureLocomotionTests"
+    },
+    {
+      "exitCode": 0,
+      "sha256": "982d31363ef32a6a2dd822f7b4e6891c5053234907a29f35a0ab3507a34a358c",
+      "name": "AzureThirdPersonTests"
+    },
+    {
+      "exitCode": 0,
+      "sha256": "f68b9bd0ee23bbd90cde80c3350a6f68ef78abdb043b222682d52fdde6fca838",
+      "name": "AzureAnimationPoseTests"
+    },
+    {
+      "exitCode": 0,
+      "sha256": "537588fe6021067b9160f9fcc26e93f20ae4e383806b93fe88eee73d431754a6",
+      "name": "AzureAnimationCurveTests"
+    }
+  ],
+  "launchSmokeFrames": 8,
+  "gpuUnload": {
+    "images": 0,
+    "buffers": 0
+  },
+  "vulkanValidationLayerEnabled": false
+}
