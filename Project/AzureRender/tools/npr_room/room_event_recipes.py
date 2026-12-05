@@ -145,8 +145,7 @@ def sound_definition(body):
     return None
 
 
-def compile_audio(root, methods, catalog):
-    script_path = root/SCRIPT/"MotionSoundController.cs"
+def ambient_sources(root):
     enum_path = root/SCRIPT/"Bulbul/AmbientSeType.cs"
     volume_source = root/SCRIPT/"Bulbul/AmbientSeVolumeMaster.cs"
     media_path, volume_path = (root/MASTER/name for name in ("AmbientSeMaster.asset", "AmbientSeVolumeMaster.asset"))
@@ -155,6 +154,21 @@ def compile_audio(root, methods, catalog):
     gains = UnityScene(volume_path).read(11400000)
     volume_fields = dict(re.findall(r"case AmbientSeType\.(\w+):\s*return (\w+);",read_text(volume_source)))
     enum = {name:int(index) for name,index in LABEL.findall(read_text(enum_path))}
+
+    def resolve(sound):
+        guid = media[enum[sound]]
+        field = volume_fields.get(sound)
+        gain = float(gains[field]) if field is not None else 1.0
+        if not 0 <= gain <= 1:
+            raise ValueError(f"Unexpected source audio gain: {sound}")
+        return guid, gain
+
+    return (enum_path, volume_source, media_path, volume_path), resolve
+
+
+def compile_audio(root, methods, catalog):
+    script_path = root/SCRIPT/"MotionSoundController.cs"
+    sources, resolve = ambient_sources(root)
     script = read_text(script_path)
     recipes, unmatched = {}, []
     for name in methods:
@@ -163,13 +177,7 @@ def compile_audio(root, methods, catalog):
             unmatched.append(name)
             continue
         sound, action = recipe
-        guid = media[enum[sound]]
-        row = catalog["slots"][guid]
-        field = volume_fields.get(sound)
-        gain = float(gains[field]) if field is not None else 1.0
-        if not 0<=gain<=1:
-            raise ValueError(f"Unexpected source audio gain: {sound}")
-        recipes[name]={"action":action,"sound":sound,"guid":guid,"gain":gain,**row}
+        guid, gain = resolve(sound)
+        recipes[name] = {"action":action, "sound":sound, "guid":guid, "gain":gain, **catalog["slots"][guid]}
     return {"callbacks":recipes,"unmatched":unmatched,"sources":{
-        path.relative_to(root).as_posix():digest(path) for path in
-        (script_path, enum_path, volume_source, media_path, volume_path)}}
+        path.relative_to(root).as_posix():digest(path) for path in (script_path, *sources)}}
