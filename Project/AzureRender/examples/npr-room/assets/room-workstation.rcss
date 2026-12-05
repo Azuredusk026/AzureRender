@@ -1,0 +1,153 @@
+/* Workstation controls */
+#room-clock-date { top: 3.4vh; left: 3.4vh; }
+#room-clock-day { margin-bottom: .3vh; }
+#room-timer-dial {
+    left: .92vh; width: 27vh; height: 27vh; border-radius: 13.88vh;
+    background-color: #10232de8; border-color: #81c7b5;
+}
+#room-timer-dial.active { border-color: #edd6a0; }
+#timer-value { top: 4.2vh; font-size: 4.4vh; }
+#timer-phase { top: 1.9vh; font-size: 1.5vh; }
+#room-level-ring { left: -10.2vh; top: .25vh; width: 8.6vh; height: 8.6vh; border-radius: 4.3vh; }
+#room-level-label { top: 2.03vh; font-size: 1.2vh; }
+#room-level-number { top: 3.1vh; font-size: 2.7vh; }
+#timer-settings { margin-top: 28.25vh; height: 0; overflow: hidden; }
+#room-dial-adjustments { position: absolute; left: 0; top: 10vh; width: 100%; height: 13vh; }
+.room-small-dial {
+    position: absolute; top: .4vh; width: 8.1vh; height: 8.1vh; border-radius: 4.15vh;
+    background-color: #24414d; border-width: .17vh; border-color: #688f8c; text-align: center;
+}
+#room-dial-work { left: 3.55vh; }
+#room-dial-break { right: 3.55vh; }
+.room-small-dial-label { position: absolute; top: -.65vh; left: 0; right: 0; font-size: 1.45vh; color: #eef6f2; }
+.room-small-dial-value { position: absolute; top: 2.93vh; left: 0; right: 0; font-size: 2.4vh; color: #f5e7c3; }
+.room-dial-button {
+    position: absolute; width: 3.3vh; height: 2.6vh; padding: 0; border-radius: .75vh;
+    background-color: #24414d; color: #e9f3f2; tab-index: auto;
+}
+.room-dial-button:hover, .room-dial-button:focus { background-color: #527b82; }
+.room-dial-up { top: .91vh; left: 2.4vh; height: 1.9vh; }
+.room-dial-down { bottom: .31vh; left: 2.4vh; height: 1.9vh; }
+.room-arrow {
+    position: absolute; width: .9vh; height: .9vh; top: .63vh; left: 1.09vh;
+    border-top-width: .22vh; border-right-width: .22vh; border-color: #edf5f4;
+    transform: rotate(-45deg); pointer-events: none;
+}
+.room-dial-down .room-arrow { top: .35vh; transform: rotate(135deg); }
+#room-dial-rounds { position: absolute; top: 9.4vh; left: 7.3vh; width: 12.4vh; height: 3vh; text-align: center; font-size: 1.45vh; padding-top: .35vh; }
+#room-dial-rounds .room-dial-button { top: 0; }
+#room-dial-rounds-up { left: auto; right: 0; }
+#room-dial-rounds-down { left: 0; right: auto; }
+
+#timer-toggle-button {
+    position: absolute; width: 3.9vh; height: 3.9vh; left: 11.55vh; bottom: 1vh;
+    padding: 0; border-radius: 1.95vh; background-color: #4d786f; tab-index: auto;
+}
+#timer-toggle-button:hover, #timer-toggle-button:focus { background-color: #77a799; }
+#timer-toggle-label { display: none; }
+#timer-play-mark {
+    position: absolute; left: 1.47vh; top: 1.1vh; width: 0; height: 0;
+    border-top-width: .85vh; border-bottom-width: .85vh; border-left-width: 1.35vh;
+    border-top-color: transparent; border-bottom-color: transparent; border-left-color: white;
+    pointer-events: none;
+}
+#room-timer-dial.active #timer-play-mark {
+    left: 1.17vh; width: .72vh; height: 1.65vh; border-top-width: 0; border-bottom-width: 0;
+    border-left-width: .37vh; border-right-width: .37vh; border-right-color: white;
+}
+#room-habit-shortcut, #timer-stats {
+    position: absolute; left: auto; right: 3.55vh; width: 5.8vh; height: 5.8vh;
+    padding: 0; color: white; border-radius: 2.9vh; background-color: #203744eb; tab-index: auto;
+}
+#room-habit-shortcut { top: 55.65vh; }
+#timer-stats { top: 64.05vh; }
+#room-habit-shortcut:hover, #room-habit-shortcut:focus, #timer-stats:hover, #timer-stats:focus {
+    background-color: #476672;
+}
+#room-habit-shortcut:hover .room-tool-hint, #room-habit-shortcut:focus .room-tool-hint,
+#timer-stats:hover .room-tool-hint, #timer-stats:focus .room-tool-hint { display: block; }
+.room-icon {
+    position: absolute; left: 1.6vh; top: 1.48vh; width: 2.25vh; height: 2.4vh;
+    border-width: .18vh; border-color: #edf6f4; border-radius: .25vh; pointer-events: none;
+}
+.room-icon-line {
+    position: absolute; top: .51vh; left: .32vh; right: .32vh; height: .15vh; background-color: #edf6f4;
+    pointer-events: none;
+}
+.room-icon-line.second { top: 1.02vh; }
+.room-icon-line.third { top: 1.55vh; }
+.room-icon-check {
+    position: absolute; left: .49vh; top: .72vh; width: 1.04vh; height: .55vh;
+    border-bottom-width: .2vh; border-left-width: .2vh; border-color: #edf6f4;
+    transform: rotate(-45deg); pointer-events: none;
+}
+.room-icon.calendar { height: 2.15vh; top: 1.6vh; }
+.room-icon.grid .room-icon-line.second { height: .18vh; }
+.room-icon.grid .room-icon-line.third { top: .72vh; height: 1.03vh; left: 1.04vh; right: auto; width: .16vh; }
+.room-icon.eye { top: 2.15vh; height: 1.2vh; border-radius: 1.1vh; }
+.room-icon-pupil {
+    position: absolute; top: .25vh; left: .77vh; width: .68vh; height: .68vh;
+    border-radius: .34vh; background-color: #edf6f4; pointer-events: none;
+}
+.room-icon.door { width: 1.5vh; left: 1.62vh; border-right-width: 0; }
+.room-icon-exit {
+    position: absolute; left: 1.18vh; top: .73vh; width: .76vh; height: .76vh;
+    border-top-width: .2vh; border-right-width: .2vh; border-color: #edf6f4;
+    transform: rotate(45deg); pointer-events: none;
+}
+#opening-story-notice-badge {
+    position: absolute; left: 4.05vh; top: 20.32vh; width: .8vh; height: .8vh;
+    border-radius: .4vh; background-color: #f1797b; pointer-events: none; z-index: 2;
+}
+#opening-story-start { padding-left: 1.95vh; }
+#opening-story-log { left: 4vh; top: auto; bottom: 4.5vh; }
+#opening-story-log-panel { left: 4vh; top: auto; bottom: 10.5vh; }
+#room-language-toggle { left: 15vh; top: auto; bottom: 4.5vh; }
+#room-language-panel { left: 15vh; top: auto; bottom: 10.5vh; }
+#ambient-toggle { right: 12vh; bottom: 4.5vh; }
+#room-voice-talk { left: auto; right: 25vh; bottom: 4.5vh; }
+#room-music-bar { left: 50%; margin-left: -31.5vh; bottom: 3.3vh; width: 60.6vh; min-height: 8.2vh; }
+#room-music-bar button { width: 4.2vh; height: 4.2vh; border-radius: 2.1vh; font-size: 1.35vh; line-height: 4.2vh; }
+#room-music-bar #music-toggle { right: 1.1vh; }
+#room-music-bar #music-shuffle { right: 5.9vh; }
+#room-music-bar #music-repeat { right: 10.7vh; }
+#room-music-bar #music-next { right: 15.5vh; }
+#room-music-bar #music-play { right: 20.3vh; }
+#room-music-bar #music-previous { right: 25.1vh; }
+#room-music-bar #music-title, #room-music-bar #music-credit { width: 29vh; }
+#room-music-bar #music-repeat.enabled, #room-music-bar #music-shuffle.enabled { background-color: #527b82; }
+#music-play-symbol { top: 1.2vh; left: 1.51vh; }
+#music-play-symbol.active { top: 1.1vh; left: 1.34vh; }
+#music-position { position: absolute; right: 1.1vh; bottom: .65vh; font-size: 1.3vh; }
+#music-progress {
+    position: absolute; left: 1.2vh; bottom: 1.15vh; width: 45.5vh; height: .55vh; pointer-events: none;
+    background-color: #54666c; border-radius: .25vh;
+}
+#music-progress-fill {
+    position: absolute; left: 0; top: 0; height: .55vh; width: 0;
+    background-color: #8fd3bd; border-radius: .25vh;
+}
+#music-panel { left: 50%; margin-left: -20vh; bottom: 14vh; }
+#calendar-habit-editor { left: auto; right: 100%; margin: 0 8dp 0 0; }
+#room-dial-rounds-label { padding-right: .25vh; }
+.music-direction-symbol, .music-mode-glyph {
+    position: absolute; pointer-events: none;
+}
+.music-direction-symbol {
+    left: 1.5vh; top: 1.35vh; width: 1.1vh; height: 1.1vh;
+    border-top-width: .22vh; border-right-width: .22vh; border-color: #eaf6f2;
+    transform: rotate(45deg);
+}
+#music-previous .music-direction-symbol { left: 1.55vh; transform: rotate(225deg); }
+#music-repeat .music-mode-glyph {
+    left: 1.02vh; top: 1.26vh; width: 1.8vh; height: 1.28vh;
+    border-width: .19vh; border-right-width: 0; border-radius: .62vh; border-color: #eaf6f2;
+}
+#music-shuffle .music-mode-glyph {
+    left: 1.08vh; top: 1.35vh; width: 1.78vh; height: 1.25vh;
+    border-left-width: .23vh; border-right-width: .23vh; border-color: #eaf6f2; transform: rotate(-13deg);
+}
+#room-dial-work-up { nav-down: #room-dial-work-down; nav-right: #room-dial-break-up; }
+#room-dial-work-down { nav-up: #room-dial-work-up; nav-right: #room-dial-break-down; }
+#room-dial-break-up { nav-down: #room-dial-break-down; nav-left: #room-dial-work-up; }
+#room-dial-break-down { nav-up: #room-dial-break-up; nav-left: #room-dial-work-down; }
