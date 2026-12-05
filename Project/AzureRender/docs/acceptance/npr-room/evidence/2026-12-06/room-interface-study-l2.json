@@ -1,0 +1,191 @@
+{
+  "window": 382,
+  "run": "20261205-235439-ui382-interface-study-34c2a0",
+  "officialShortcutReplaced": false,
+  "humanSignoff": "pending",
+  "sharedRoomRuntime": "20261205-233705-room385-seat-study-bc59ad",
+  "renderedAssets": "procedural tracked example with original music and story",
+  "playerSHA256": "5f11e7c624e678893462a3365df423d4de08f3d82e38828271dc17a1a9ec61da",
+  "candidateProjectSHA256": "c104cb21e89b1503839a429fd563547ce38f34878d500b04e8d3f6d8fea8b653",
+  "finalUiSHA256": "b46d175ee6f4df0572790bc3571b0fe51308bb6ab51592ed7930bdd8e11d6caa",
+  "localUiBindings": 26,
+  "authorizedUiAtlasSHA256": "5f7f6c7bf31be4bf638fd68cfb4d8949b0539304fc91e4a909d50265b754db23",
+  "nativeChecks": {
+    "steps": 99,
+    "countupLedgerSeconds": 2.9833333333333276,
+    "clockMode": "Pomodoro interrupted by its end button",
+    "notesSaved": true,
+    "todoCompleteAndDue": true,
+    "window": "coastal-horizon",
+    "originalStory": [
+      "harbor-lights"
+    ],
+    "musicSources": [
+      "original-room-01.wav",
+      "original-room-02.wav"
+    ],
+    "pointer": {
+      "workUp": {
+        "clientPixels": [
+          1125,
+          108
+        ],
+        "settings": [
+          1,
+          32,
+          5,
+          99
+        ]
+      },
+      "notes": {
+        "clientPixels": [
+          1233,
+          301
+        ],
+        "persisted": [
+          1,
+          2,
+          [
+            [
+              1,
+              "New Page",
+              "Native pointer"
+            ]
+          ]
+        ]
+      },
+      "dimensions": [
+        1280,
+        720
+      ],
+      "cleanExit": true
+    }
+  },
+  "screenComparison": {
+    "sourceSHA256": "61a8e255653ca3dba79874bbfe56d2ee8f7b0a6151f885cd1e5e3689453ac17b",
+    "sourceRing": [
+      1052,
+      21,
+      1260,
+      225
+    ],
+    "candidateRing": [
+      1052,
+      25,
+      1258,
+      218
+    ],
+    "candidateMinusSourceLTRB": [
+      0,
+      4,
+      -2,
+      -7
+    ],
+    "layout": "1280 × 720 idle Pomodoro mode",
+    "relatedDifferences": [
+      "procedural backdrop and current account values",
+      "second view and other panel states have no matching source image",
+      "partial menu locale, timer accessory geometry and panel spacing remain visible"
+    ]
+  },
+  "video": {
+    "codec": "H.264 High",
+    "dimensions": [
+      1280,
+      720
+    ],
+    "fps": 30,
+    "frames": 900,
+    "seconds": 30.0,
+    "fullDecode": 900,
+    "file": "房间界面实机.mp4",
+    "sha256": "cb541b9df138cf39dbca97b6b062d69d97f76ac76076f467d431a6583789ffd1",
+    "comparisonFrames": {
+      "01-原样-闲置.png": "d0141e9059639329022b602934e6649c5781ffc29fedaf63473f62586651982a",
+      "02-候选-闲置.png": "bc91c7aa16ef266951f6b3beeed064274583f8ad33273cade255e795f8425d64",
+      "03-原样-笔记.png": "ae0335a3ae1d084c05ba9ac01944aebb07fb2d4d55be1f5ba4981f427c6df6f4",
+      "04-候选-笔记.png": "83a3c57f738c40bffb0a62a9a949c7a7f835ba8daa498aef0c72463780e52f04"
+    },
+    "reviewTimes": [
+      0.0,
+      2.3333333333333335,
+      4.666666666666667,
+      7.0,
+      9.333333333333334,
+      11.666666666666666,
+      14.0,
+      16.333333333333332,
+      18.666666666666668,
+      21.0,
+      23.333333333333332,
+      25.666666666666668,
+      28.0
+    ]
+  },
+  "launch": {
+    "entry": "Launch Room UI.cmd",
+    "lock": "room-ui-lock.json",
+    "files": 1312,
+    "manifestSHA256": "7dead4262cbee9f8e39228fc1d3f3ed20373b1e378c7ca914eba138696b4ecea",
+    "fileModes": {
+      "copy": 279,
+      "link": 1033
+    },
+    "standalonePreparation": true,
+    "engineProjectCheck": true
+  },
+  "dispatch": {
+    "seconds": 236.811,
+    "jobs": [
+      {
+        "id": 5170,
+        "task": "ui382-standalone-local-entry",
+        "state": "succeeded",
+        "run_seconds": 4.717999999993481
+      },
+      {
+        "id": 5169,
+        "task": "ui382-foreground-pointer-retry",
+        "state": "succeeded",
+        "run_seconds": 10.15700000000652
+      },
+      {
+        "id": 5168,
+        "task": "ui382-native-coordinate-and-h264",
+        "state": "succeeded",
+        "run_seconds": 21.296999999991385
+      },
+      {
+        "id": 5167,
+        "task": "ui382-final-theme-native-720",
+        "state": "succeeded",
+        "run_seconds": 65.90599999998813
+      },
+      {
+        "id": 5166,
+        "task": "ui382-licensed-theme-native-720",
+        "state": "succeeded",
+        "run_seconds": 61.953000000008615
+      },
+      {
+        "id": 5165,
+        "task": "ui382-candidate-native-720",
+        "state": "failed",
+        "run_seconds": 57.5
+      },
+      {
+        "id": 5164,
+        "task": "ui382-public-native-baseline-retry",
+        "state": "succeeded",
+        "run_seconds": 14.062000000005355
+      },
+      {
+        "id": 5163,
+        "task": "ui382-public-native-baseline",
+        "state": "failed",
+        "run_seconds": 1.2179999999934807
+      }
+    ]
+  },
+  "addedOwnedBytes": 359288610
+}
