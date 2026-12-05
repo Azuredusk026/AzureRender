@@ -1,0 +1,76 @@
+/* Room theme */
+#room-dock-shade {
+    height: 30vh;
+    decorator: vertical-gradient(#19152a00 #171525f5);
+}
+#room-clock-date {
+    background-color: #221d34dc; border-left-color: #e9bd88; border-radius: .6vh 1.2vh 1.2vh .6vh;
+}
+#room-clock-day { color: #efcda9; }
+#room-level-ring { background-color: #2b243aec; color: #ffe1a5; }
+.room-level-step { background-color: #76647b; }
+.room-level-step.earned { background-color: #f7c278; }
+
+#room-timer-dial { background-color: #1f1a32f0; }
+.room-timer-inset {
+    position: absolute; top: .78vh; left: .78vh; right: .78vh; bottom: .78vh;
+    border-radius: 12.75vh; border: .14vh #886e864f; pointer-events: none;
+}
+#timer-phase { color: #e8c6b3; }
+.room-small-dial { border-color: #a5889b; background-color: #302746; }
+#room-dial-break { border-color: #81a8b3; background-color: #233544; }
+.room-dial-button { background-color: transparent; }
+.room-dial-button:hover, .room-dial-button:focus { background-color: #665473; }
+#room-dial-rounds { border-radius: 1.5vh; background-color: #1a172ae6; }
+#timer-toggle-button { background-color: #815277; }
+#timer-toggle-button:hover, #timer-toggle-button:focus { background-color: #a26b91; }
+#timer-controls > button { background-color: #302746; }
+#timer-voice-caption {
+    bottom: 13.5vh; border-radius: 1vh; background-color: #221d34ed; pointer-events: none;
+}
+
+#notes-toggle, #todo-toggle, #display-toggle, #room-habit-shortcut, #timer-stats,
+#room-toolbar #room-ui-hide, #room-toolbar #room-exit-open {
+    background-color: #2d2543ed; border-radius: 2.1vh;
+}
+#notes-toggle:hover, #notes-toggle:focus, #todo-toggle:hover, #todo-toggle:focus,
+#display-toggle:hover, #display-toggle:focus, #room-habit-shortcut:hover, #room-habit-shortcut:focus,
+#timer-stats:hover, #timer-stats:focus, #room-toolbar #room-ui-hide:hover,
+#room-toolbar #room-ui-hide:focus, #room-toolbar #room-exit-open:hover, #room-toolbar #room-exit-open:focus {
+    background-color: #6b537d;
+}
+#room-language-toggle, #opening-story-start, #opening-story-log, #ambient-toggle, #room-voice-talk {
+    background-color: #2d2543ef;
+}
+
+#room-music-bar {
+    background-color: #242034ed;
+    border-radius: 1.2vh;
+}
+#room-music-bar button { background-color: #3c304d; border-radius: 1.3vh; }
+#room-music-bar button:hover, #room-music-bar button:focus { background-color: #6b537d; }
+#room-music-bar #music-play { background-color: #815277; }
+#room-music-bar #music-play:hover, #room-music-bar #music-play:focus { background-color: #a26b91; }
+#room-music-bar #music-repeat.enabled, #room-music-bar #music-shuffle.enabled { background-color: #684770; }
+#room-music-bar #music-title { color: #ffedcf; }
+#room-music-bar #music-credit { color: #d5bacd; }
+#music-progress { background-color: #5b4967; }
+#music-progress-fill { background-color: #ecc896; }
+#music-repeat .music-mode-glyph, #music-shuffle .music-mode-glyph {
+    left: 1.01vh; top: 1.09vh; width: 2.2vh; height: 2vh;
+    border-width: 0; border-radius: 0; transform: none;
+}
+.room-mode-line {
+    position: absolute; top: .37vh; left: .12vh; width: 1.77vh; height: .17vh;
+    background-color: #eaf6f2; pointer-events: none;
+}
+.room-mode-line.return { left: .34vh; top: 1.43vh; }
+.room-mode-arrow {
+    position: absolute; right: .22vh; top: .1vh; width: .52vh; height: .52vh;
+    border-top-width: .18vh; border-right-width: .18vh; border-color: #eaf6f2;
+    transform: rotate(45deg); pointer-events: none;
+}
+.room-mode-arrow.return { left: .16vh; right: auto; top: 1.17vh; transform: rotate(225deg); }
+#music-shuffle .room-mode-line { top: .87vh; left: .17vh; transform: rotate(-24deg); }
+#music-shuffle .room-mode-line.return { top: .87vh; transform: rotate(24deg); }
+#music-shuffle .room-mode-arrow.return { left: auto; right: .22vh; transform: rotate(45deg); }

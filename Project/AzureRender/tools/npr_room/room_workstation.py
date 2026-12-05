@@ -61,6 +61,21 @@ def dial_markup():
     return '<div id="room-dial-adjustments">' + "\n".join(dial) + '</div>'
 
 
+def apply_theme(document):
+    """Apply the room's authored surfaces and keep existing input elements."""
+    before, after = document.rsplit("</style>", 1)
+    styles = (ASSETS / "room-theme.rcss").read_text(encoding="utf-8")
+    document = before + "\n" + styles + "\n</style>" + after
+    dial, = re.findall(r'<div id="room-timer-dial"(?: [^>]*)?>', document)
+    document = replace_once(document, dial, dial + '<span class="room-timer-inset" aria-hidden="true"></span>')
+    glyph = '<span class="music-mode-glyph" aria-hidden="true"></span>'
+    line = '<span class="room-mode-line"></span><span class="room-mode-line return"></span>'
+    arrow = '<span class="room-mode-arrow"></span><span class="room-mode-arrow return"></span>'
+    if document.count(glyph) != 2:
+        raise ValueError("Room playback mode controls are missing")
+    return document.replace(glyph, glyph.replace("</span>", line + arrow + "</span>"))
+
+
 def layout(document):
     before, after = document.rsplit("</style>", 1)
     styles = (ASSETS / "room-workstation.rcss").read_text(encoding="utf-8")
@@ -105,7 +120,7 @@ def layout(document):
     widgets = ('<div id="music-progress" aria-hidden="true"><div id="music-progress-fill"></div></div>'
                '<span id="music-position"></span>')
     marker = '<div id="room-music-bar">'
-    return replace_once(document, marker, marker + widgets + "".join(controls))
+    return apply_theme(replace_once(document, marker, marker + widgets + "".join(controls)))
 
 
 def timer_controller(program):

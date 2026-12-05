@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "window": 363,
+  "run": "20261205-101626-ui363-owned-room-theme-7e8c10",
+  "base": "f3b8b0994848417bd0f021fa4d507920f9d9af5d",
+  "defaultBoot": "assets:/boot.azurelevel",
+  "pathVerifiedThroughRoom": true,
+  "startupRenderingDiagnostic": "Material stencil draws require a depth-stencil scene target",
+  "failureBeforeFix": {
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "status": "postTimerHitBlocked",
+    "failure": "{'code': 'InvalidRequest', 'elapsedMs': 0.1313, 'message': 'Game UI target has no pointer interaction', 'passed': False, 'schemaVersion': 1}",
+    "overlap": {
+      "file": "original-sequence-1080/before-music-click.png",
+      "sha256": "95f0636ef3c2c59026099be78a4d1a7372d2b8b4858ab463e2e18671076221d2"
+    }
+  },
+  "layouts": {
+    "720": {
+      "extent": [
+        1280,
+        720
+      ],
+      "frames": {
+        "idle": {
+          "file": "final-720\\full-room-idle.png",
+          "sha256": "2023a489cc3133d82d57757da51711bd7a6f2642e7530005dd275293bb38c3ef"
+        },
+        "notes-tasks": {
+          "file": "final-720\\full-room-notes-tasks.png",
+          "sha256": "45d5d0cca4e6e3d1d6c8b6f1ddae4e513131e319c94ae9b1feca249bd73ba865"
+        },
+        "counting": {
+          "file": "final-720\\full-room-counting.png",
+          "sha256": "fde09550992ad0dc006829bff14787d16f9391eb15fbad52f893b553fd95f185"
+        },
+        "timer-ended-with-voice": {
+          "file": "final-720\\full-room-timer-ended-with-voice.png",
+          "sha256": "291aee90bc6164bb3c7e45d3438551ed0ef6dc32eef42294579ed00a115705b1"
+        },
+        "music": {
+          "file": "final-720\\full-room-music.png",
+          "sha256": "a90e95211bfb8c265d9cba02d3dec29b63510995dde655dbb797735a08be0859"
+        },
+        "settings": {
+          "file": "final-720\\full-room-settings.png",
+          "sha256": "065f6dbfdbbe3a80e72fed4da48c0ddf50323c74c440c45469b04a1ca62a29d1"
+        }
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "openedTracks": [
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab",
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c"
+      ],
+      "cleanExit": true,
+      "postTimerFirstHit": true,
+      "modes": [
+        "repeat",
+        "shuffle"
+      ]
+    },
+    "800": {
+      "extent": [
+        1280,
+        800
+      ],
+      "frames": {
+        "idle": {
+          "file": "final-800\\full-room-idle.png",
+          "sha256": "2886222cb4d504f59180b9203dbeb38caacc286ccd6902d43fd6a1aabbb2bc47"
+        },
+        "notes-tasks": {
+          "file": "final-800\\full-room-notes-tasks.png",
+          "sha256": "4e20d2612597452a73eab85665e985c33865cb0c6b8b0723c8fff2831b29731c"
+        },
+        "counting": {
+          "file": "final-800\\full-room-counting.png",
+          "sha256": "ad297643737671db1604cddab49872c2db5049dab3f1f9e0d311617fa8311b57"
+        },
+        "timer-ended-with-voice": {
+          "file": "final-800\\full-room-timer-ended-with-voice.png",
+          "sha256": "5f69824d63139635e3101bd7b204d1b048fbb01d1be2e731b8c6f330b5954d6c"
+        },
+        "music": {
+          "file": "final-800\\full-room-music.png",
+          "sha256": "9c47821532f0682d6bf42734c01788b613991dd3635da89e3afa51a371ea2069"
+        },
+        "settings": {
+          "file": "final-800\\full-room-settings.png",
+          "sha256": "ca3a5af1e258ba026350aa671fe59386e272685fe63c3feed21082168c87f399"
+        }
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "openedTracks": [
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab",
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c"
+      ],
+      "cleanExit": true,
+      "postTimerFirstHit": true,
+      "modes": [
+        "repeat",
+        "shuffle"
+      ]
+    },
+    "1080": {
+      "extent": [
+        1920,
+        1080
+      ],
+      "frames": {
+        "idle": {
+          "file": "final-1080\\full-room-idle.png",
+          "sha256": "91c76d6568d0781c773ef068716e5f9ad687e4575b0e16f2ff06df5f402af7be"
+        },
+        "notes-tasks": {
+          "file": "final-1080\\full-room-notes-tasks.png",
+          "sha256": "e7ae7e33cfebbb80e478e6758bcca211d5938ea4cf2e80001d468be393f69b9d"
+        },
+        "counting": {
+          "file": "final-1080\\full-room-counting.png",
+          "sha256": "c36c6c6f065ccc9276562f5d05bde147fdab460bbf4363848f9ef12fcd8a8110"
+        },
+        "timer-ended-with-voice": {
+          "file": "final-1080\\full-room-timer-ended-with-voice.png",
+          "sha256": "bb644942c20fdb075aaaf77b41d376bba6db9311e9d53f000862d8ea84c9e224"
+        },
+        "music": {
+          "file": "final-1080\\full-room-music.png",
+          "sha256": "7e1985562b0c9c49260cca912b4d14fe93fc15eb67f9a0a6ac1507c5c4de38ce"
+        },
+        "settings": {
+          "file": "final-1080\\full-room-settings.png",
+          "sha256": "7c8c322c7bbce940b29092576be8ba4a98ee26cc179eeacaf6e3ddb6b810b7c3"
+        }
+      },
+      "scenes": [
+        "boot",
+        "asset-load",
+        "entry",
+        "transition",
+        "room"
+      ],
+      "openedTracks": [
+        "04a8f042-a3fa-4abe-b96c-728c51d41cab",
+        "bdbb76cb-ec45-47e2-a303-57518ccf4c1c"
+      ],
+      "cleanExit": true,
+      "postTimerFirstHit": true,
+      "modes": [
+        "repeat",
+        "shuffle"
+      ]
+    }
+  },
+  "sameProfileCold": {
+    "musicPaused": true,
+    "cleanExit": true,
+    "frame": {
+      "file": "final-cold-800\\full-room-cold.png",
+      "sha256": "3643846eabe05561b85b3c33b92b5699321e292681ba76d38c77d445009a22f8"
+    }
+  },
+  "win32MusicHit": {
+    "physicalWindowMessageVerified": true,
+    "extent": [
+      1920,
+      1080
+    ],
+    "frames": {
+      "idle": {
+        "file": "verified-1080\\full-room-idle.png",
+        "sha256": "76b4eceb9b0c5621848e2010e22efc7082541f47946032dfdb591d24772566d2"
+      },
+      "notes-tasks": {
+        "file": "verified-1080\\full-room-notes-tasks.png",
+        "sha256": "ef2049a52e532d473e965f2dfd876b1543a4fc15dcc0ecc32530b433320d67de"
+      },
+      "counting": {
+        "file": "verified-1080\\full-room-counting.png",
+        "sha256": "5c38391da71fb90557b90ab75df154e4f12280482349faa3e6db7f86fab2bfbc"
+      },
+      "timer-ended-with-voice": {
+        "file": "verified-1080\\full-room-timer-ended-with-voice.png",
+        "sha256": "b1ee69fc4fee2e99d99e80c9110e5f6a4c66cdbab0e87e427baa8c3e26e82b52"
+      },
+      "music": {
+        "file": "verified-1080\\full-room-music.png",
+        "sha256": "9784ad92d1f7662c8fae5029bc00591262bfe55283d09a647fbb9c69e8a267d1"
+      },
+      "settings": {
+        "file": "verified-1080\\full-room-settings.png",
+        "sha256": "63460aee0455e88ffd7bc529aa3a08e9acfca7ef8ab9ef70459d66505466fa10"
+      }
+    },
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "nativePostTimerHitPoint": [
+      1058,
+      973
+    ],
+    "openedTracks": [
+      "04a8f042-a3fa-4abe-b96c-728c51d41cab",
+      "bdbb76cb-ec45-47e2-a303-57518ccf4c1c"
+    ],
+    "cleanExit": true,
+    "postTimerFirstHit": true,
+    "modes": [
+      "repeat",
+      "shuffle"
+    ]
+  },
+  "stageProp": {
+    "chapter": "main_32",
+    "initial": "Book_1",
+    "applied": "Book_4",
+    "originalVisibleNodes": [
+      "exchange-node-17948423897004767-239",
+      "story-books-8521"
+    ],
+    "chapterVisibleNodes": [
+      "story-books-7495",
+      "story-books-7892",
+      "story-books-7985"
+    ],
+    "audio": [
+      "e70d3cef-f03b-6814-28bc-204ddb193521.ogg"
+    ],
+    "traceFrames": {
+      "before": 12,
+      "after": 185
+    },
+    "fullRoom": [
+      {
+        "file": "book-chapter\\full-room-before-chapter.png",
+        "sha256": "22d5f420d7ee64180a6793e561e3bb1ed8efc026fce39e2b96cbae1ca5e3f4d9"
+      },
+      {
+        "file": "book-chapter\\full-room-book-layout.png",
+        "sha256": "d9d7b567e096b7e11008588aeea85a5205b1c7b266e6e252a133096b19e5eb8d"
+      }
+    ],
+    "cleanExit": true,
+    "verified": true
+  },
+  "pythonRegressionCount": 247,
+  "captureSpool": {
+    "initialSourceSpoolWasUsed": true,
+    "sourceSpoolResiduals": 0,
+    "isolatedReplay": "resources/captures",
+    "sourceReadOnlyInputs": {
+      "verifiedLinks": {
+        "assets_public": 18,
+        "shaders": 1005
+      },
+      "manifestSHA256": "2c732b15550b41d130ca345f95cbca021ab7fd8ff84910cfba433290a87ec350"
+    }
+  },
+  "dispatchSeconds": 485.1719999999623,
+  "dispatches": [
+    {
+      "id": 5019,
+      "task": "ui363-361-default-and-original-1080",
+      "state": "succeeded",
+      "run_seconds": 67.06299999999464,
+      "exit_code": 0
+    },
+    {
+      "id": 5020,
+      "task": "ui363-three-layouts-post-timer-and-cold",
+      "state": "failed",
+      "run_seconds": 106.84299999999348,
+      "exit_code": 1
+    },
+    {
+      "id": 5021,
+      "task": "ui363-final-three-layouts-and-cold",
+      "state": "succeeded",
+      "run_seconds": 206.03099999998813,
+      "exit_code": 0
+    },
+    {
+      "id": 5022,
+      "task": "ui363-owned-cursor-and-earned-book-prop",
+      "state": "succeeded",
+      "run_seconds": 105.23499999998603,
+      "exit_code": 0
+    }
+  ],
+  "sealed": {
+    "independentBytes": 257164598,
+    "manifestSHA256": "fbb7eee83f10f7dc8b69f145520fa9ce5b19a7299637942c24c240814d4ce496",
+    "evidenceSHA256": "d92029736012857c6f687013511bb6c7c29a9c983e1bb4e1b88a99c1713fb83e",
+    "handoffSHA256": "959f2a5ecd3bec2867ce7f71b7f32a396e33ed017601728760e952e2e0ce4c46"
+  }
+}
