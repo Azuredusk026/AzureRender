@@ -278,6 +278,10 @@ int main() {
   check(reopened.scene.lights[0].shape.falloff==LightFalloff::RangePower
       && reopened.scene.lights[0].shape.falloffExponent==3.5F);
   check(nlohmann::json::object().get<LightShape>().falloff==LightFalloff::Legacy);
+  auto punctualDocument=level;
+  punctualDocument["lights"][0]["shape"]["falloff"]="inverse-square";
+  Level::parse(punctualDocument,db).save(root/"assets/punctual.azurelevel");
+  check(Level::load(root/"assets/punctual.azurelevel",db).scene.lights[0].shape.falloff==LightFalloff::InverseSquare);
   auto directional=nlohmann::json{{"type","directional"},{"direction",{0,0,-1}}}.get<LightShape>();
   check(nlohmann::json(directional).at("type")=="directional");
   check(directional.angularWeight({1,0,0})==1.F);

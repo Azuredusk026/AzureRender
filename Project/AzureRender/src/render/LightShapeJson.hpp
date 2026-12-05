@@ -111,7 +111,8 @@ inline void to_json(nlohmann::json& value, const LightShape& shape) {
     shape.validate();
     value = {{"type", shape.type == LightKind::Directional ? "directional" : shape.type == LightKind::Spot ? "spot" : "point"},
         {"direction", shape.direction}, {"innerCone", shape.innerCone}, {"outerCone", shape.outerCone},
-        {"falloff",shape.falloff==LightFalloff::RangePower?"range-power":
+        {"falloff",shape.falloff==LightFalloff::InverseSquare?"inverse-square":
+            shape.falloff==LightFalloff::RangePower?"range-power":
             shape.falloff==LightFalloff::SmoothInverseSquare?"smooth-inverse-square":"legacy"},
         {"falloffExponent",shape.falloffExponent},{"specularScale",shape.specularScale},
         {"influenceBox",shape.influenceBox},{"receivers",shape.receivers}};
@@ -125,9 +126,10 @@ inline void from_json(const nlohmann::json& value, LightShape& shape) {
     shape.innerCone = value.value("innerCone", shape.innerCone);
     shape.outerCone = value.value("outerCone", shape.outerCone);
     const auto falloff=value.value("falloff",std::string("legacy"));
-    if(falloff!="legacy" && falloff!="smooth-inverse-square" && falloff!="range-power")
+    if(falloff!="legacy" && falloff!="smooth-inverse-square" && falloff!="range-power" && falloff!="inverse-square")
         throw std::invalid_argument("Unsupported light falloff");
-    shape.falloff=falloff=="range-power"?LightFalloff::RangePower:
+    shape.falloff=falloff=="inverse-square"?LightFalloff::InverseSquare:
+        falloff=="range-power"?LightFalloff::RangePower:
         falloff=="smooth-inverse-square"?LightFalloff::SmoothInverseSquare:LightFalloff::Legacy;
     shape.falloffExponent=value.value("falloffExponent",2.F);
     shape.specularScale=value.value("specularScale",1.F);

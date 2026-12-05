@@ -8,7 +8,7 @@
 
 namespace azurerender {
 enum class LightKind { Point = 0, Spot = 1, Directional = 2 };
-enum class LightFalloff { Legacy = 0, SmoothInverseSquare = 1, RangePower = 2 };
+enum class LightFalloff { Legacy = 0, SmoothInverseSquare = 1, RangePower = 2, InverseSquare = 3 };
 
 // Cone angles are half angles in radians. Direction points away from the emitter.
 // Scene documents store local direction; render snapshots store world direction.
@@ -72,6 +72,8 @@ struct LightShape {
         if(characterResponse.isColorBlend()&&(falloff!=LightFalloff::RangePower
             ||(characterResponse.projectedDistance&&type!=LightKind::Spot)))
             throw std::invalid_argument("Color blend requires range power and spot-only projected distance");
+        if(falloff==LightFalloff::InverseSquare&&(type==LightKind::Directional||characterResponse.linearLength>0))
+            throw std::invalid_argument("Inverse-square falloff requires a punctual emitter");
         if(characterResponse.linearLength>0&&(type!=LightKind::Point||falloff==LightFalloff::Legacy))
             throw std::invalid_argument("Character line emitter requires a point shape and explicit distance model");
         if (!std::isfinite(specularScale) || specularScale<0)
@@ -79,7 +81,7 @@ struct LightShape {
         if (type != LightKind::Point && type != LightKind::Spot && type != LightKind::Directional)
             throw std::invalid_argument("Unknown light type");
         if (falloff != LightFalloff::Legacy && falloff != LightFalloff::SmoothInverseSquare
-            && falloff != LightFalloff::RangePower)
+            && falloff != LightFalloff::RangePower && falloff != LightFalloff::InverseSquare)
             throw std::invalid_argument("Unknown light falloff");
         if (!std::isfinite(falloffExponent) || falloffExponent<=0 || falloffExponent>64)
             throw std::invalid_argument("Light falloff exponent must be in (0,64]");

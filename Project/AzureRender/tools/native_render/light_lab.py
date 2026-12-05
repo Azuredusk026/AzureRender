@@ -32,9 +32,11 @@ def generate(root, mode):
         {'id':'light','components':{'azure.transform':component('azure.transform',{'translation':[0,0,2]})}}]
     lights = [] if mode=='dark' else [{'id':'light','nodeId':'light','intensity':3,'radius':10,
         'shape':{'type':'spot' if mode=='spot' else 'point','direction':[0,0,-1],'innerCone':.25,'outerCone':.5}}]
-    if mode in ('smooth-inverse-square','range-power'):
+    if mode in ('smooth-inverse-square','range-power','inverse-square','inverse-square-spot'):
         lights[0]['intensity']=.3
-        lights[0]['shape'].update(falloff=mode,falloffExponent=3.5)
+        lights[0]['shape'].update(falloff=mode.removesuffix('-spot'),falloffExponent=3.5)
+        if mode=='inverse-square-spot':
+            lights[0]['shape']['type']='spot'
     if mode.startswith('directional-'):
         lights[0]['intensity']=.3
         lights[0]['radius']=.001
@@ -61,6 +63,7 @@ def main():
     metrics = {}
     pictures = {}
     for mode in ('dark','point','spot','smooth-inverse-square','range-power',
+                 'inverse-square','inverse-square-spot',
                  'directional-near','directional-far','directional-back'):
         folder = output / mode
         if not args.verify_only:
@@ -105,12 +108,18 @@ def main():
     assert max(errors)<.01, metrics
     assert metrics['boundary_error_pixels']<=1, metrics
     distance_errors={}
-    for model in ('smooth-inverse-square','range-power'):
+    assert metrics['inverse-square-spot']['center']==metrics['inverse-square']['center']
+    assert max(metrics['inverse-square-spot']['corner'])==0
+    for model in ('smooth-inverse-square','range-power','inverse-square'):
         distance_errors[model]=[]
         for x in (128,150,175,205):
             squared=4+(((x+.5)/256*8)-4)**2+(((128+.5)/256*8)-4)**2
             legacy=(1-math.sqrt(squared)/10)**2/(1+squared*.12)
-            target=(1-(squared/100)**2)**2/(squared+1) if model=='smooth-inverse-square' else (1-squared/100)**3.5
+            if model=='range-power':
+                target=(1-squared/100)**3.5
+            else:
+                offset=1 if model=='smooth-inverse-square' else 0
+                target=(1-(squared/100)**2)**2/(squared+offset)
             measured=10*linear(pictures[model].getpixel((x,128))[0])/linear(pictures['point'].getpixel((x,128))[0])
             distance_errors[model].append(abs(measured-target/legacy)/(target/legacy))
         assert max(distance_errors[model])<.03,(model,distance_errors[model])

@@ -23,6 +23,9 @@ int main(){try{
  scene.lights[0].shape.type=LightKind::Spot;
  require(tracing::sceneFingerprint(scene,{})!=lightFingerprint,"Light shape must invalidate tracing history");
  const auto shapeFingerprint=tracing::sceneFingerprint(scene,{});
+ scene.lights[0].shape.falloff=LightFalloff::InverseSquare;
+ require(tracing::sceneFingerprint(scene,{})!=shapeFingerprint,"Punctual inverse-square falloff invalidates tracing history");
+ require(tracing::buildGeometry(scene,meshes,{}).lights.back().coneType[2]==3.F,"Tracing receives punctual inverse-square falloff");
  scene.lights[0].shape.falloff=LightFalloff::RangePower;
  require(tracing::sceneFingerprint(scene,{})!=shapeFingerprint,"Distance model invalidates tracing history");
  const auto responseFingerprint=tracing::sceneFingerprint(scene,{});

@@ -8,6 +8,14 @@
 
 int main() { try {
     using Json=nlohmann::json;
+    for(const char* kind:{"point","spot"}) {
+        azurerender::RenderLight lamp;
+        lamp.shape=Json{{"type",kind},{"falloff","inverse-square"}}.get<azurerender::LightShape>();
+        azurerender::LightBuffer lamps;
+        lamps.setLights({lamp});
+        if(Json(lamp.shape)["falloff"]!="inverse-square" || lamps.gpuData().at(0).coneType[2]!=3.F)
+            throw std::runtime_error("Punctual inverse-square falloff must round-trip and reach the GPU");
+    }
     const Json blend={{"schemaVersion",3},{"composition","color-blend"},{"strength",.7F},
         {"facingWeight",.25},{"projectedDistance",true},{"order",8}};
     Json blendShape={{"type","spot"},{"falloff","range-power"},{"characterResponse",blend}};
@@ -88,6 +96,12 @@ int main() { try {
     auto lineShape=localShape;lineShape["falloff"]="smooth-inverse-square";
     lineShape["characterResponse"]["schemaVersion"]=2;lineShape["characterResponse"]["linearLength"]=1;
     auto line=lineShape.get<azurerender::LightShape>();
+    for(auto invalid:{lineShape,Json{{"type","directional"}}}) {
+        invalid["falloff"]="inverse-square";
+        bool rejected=false;
+        try{(void)invalid.get<azurerender::LightShape>();}catch(const std::invalid_argument&){rejected=true;}
+        if(!rejected)throw std::runtime_error("Inverse-square falloff requires a punctual emitter");
+    }
     if(Json(line)["characterResponse"]["linearLength"]!=1||Json(line)["characterResponse"]["schemaVersion"]!=2)
         throw std::runtime_error("Version two line response must roundtrip without changing the authored version");
     localLight.shape=line;localBuffer.setLights({localLight});const auto lineBytes=localBuffer.gpuData();

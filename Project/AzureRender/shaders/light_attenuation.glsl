@@ -75,10 +75,16 @@ float lightInfluenceBoxWeight(vec3 position,vec4 row0,vec4 row1,vec4 row2,vec4 p
     return weight*weight;
 }
 // Explicit models share distance/range semantics across raster and tracing.
-// The inverse-square model has a one-square-metre denominator offset.
 float localLightDistanceWeight(float distanceSquared,float radius,float model,float exponent) {
     float squaredDistance=max(distanceSquared,0.0);
     float safeRadius=max(radius,.001);
+    if(model>2.5) {
+        // Bound punctual irradiance at (1/128 m)^2, the minimum normal binary16 value.
+        float bounded=max(squaredDistance,6.103515625e-5);
+        float ratio=squaredDistance/(safeRadius*safeRadius);
+        float window=max(1.0-ratio*ratio,0.0);
+        return window*window/bounded;
+    }
     float normalizedSquared=squaredDistance/(safeRadius*safeRadius);
     if(model>1.5) return pow(max(1.0-clamp(normalizedSquared,0.0,1.0),0.0),exponent);
     if(model>.5) {
