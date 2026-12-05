@@ -1,0 +1,258 @@
+{
+  "window": 362,
+  "run": "20261205-095126-atrium362-stencil-0fa099",
+  "formal": false,
+  "preflight": false,
+  "abba": false,
+  "productionChange": false,
+  "creditMs": 0,
+  "head": "054b327efe663f867830330f8564d9f19f858dc3",
+  "engine": "c6b6b4cefd602f91a1ece3e3be4248ef52677591",
+  "changedSources": {
+    "src/app/AzureRenderApp.cpp": "d1a32ca842ec26fca099603e44225c0d0cf6da8d1cb48cb318a9462cde51362b",
+    "src/app/AzureRenderApp.hpp": "5adddf3308bdc153114644eba4aed920a0dc0b6fd7a8572ad56f12d4ca33eb75",
+    "src/app/AzureRenderFrame.cpp": "149313095a27d281bead48c4593641810eabf3423490aa0c6b5979558a5910a4",
+    "src/app/AzureRenderPipeline.cpp": "0b9a630d6202ad2f7d24816b24127977a21f41674539e81c8739e6a30ed5f0fc",
+    "src/app/AzureRenderResources.cpp": "fc4fc06f6f853b531ac5aa0a574fdba3a85f91a8840efe3ee03e44c2b70918f4",
+    "src/app/AzureRenderSupport.cpp": "e18451cb3e645750727d144dfbfcf3dc467a25034c0f8063a15d795f0e675d48",
+    "src/assets/GltfLoader.cpp": "e8c58dfb51cdfec597e6c85b9c2e8d15aa070607228efb9fa6eb029c334d5f61",
+    "src/assets/GltfLoader.hpp": "ed9087bdd3b6874bc754c25c0b72ee5248907a8a893060db872d22991b604868",
+    "src/assets/MaterialData.cpp": "22976ce9b73c2aa12431bdcaa5305eefa424ba33c1af4af7ea44b7fdb02677aa",
+    "src/assets/UnlitTextureSurfaceLoader.inc": "ab53f75fe9a827f805c49ba8b8e3efeb8742e2839f33f18da3040a7ffa9446b4",
+    "src/rhi/RenderPassDescription.hpp": "790eda613e3e046ba32f357d490ccb62d142e0dd0cacf12c35cbb5917672b230",
+    "src/runtime/Project.cpp": "e646585103722345e286e58cde4fb8dac297ec6bfe45ad69018b156381ab59ac",
+    "src/runtime/Project.hpp": "e75df8eb29591203cc3f9b0d8539b9e093eda61282a6188bf7ed5c3fba736ae4",
+    "src/scenes/CharacterSceneRenderer.cpp": "709fbb4d6700f743bc458c5c9a7591f15def050f6c0d7fbcedfaad174f6c0017",
+    "src/scenes/CharacterSceneRenderer.hpp": "ad927bdd8fdb562c29e786290c89123f7c3ba8b3be32e9c133aa7bf5d77823fc"
+  },
+  "runtime": {
+    "previous": "14e0af9946d3115f3c8ca2d17495f67cda6270cd717a5b9e98d1a73be97886f6",
+    "current": "664cf7ed24ad067c01006b02d68fe6b2b63349745ab7ec6a78daaff81b0fc788",
+    "previousEntry": "2d4198dfd9005f20552b4f8a959cb9a386b10b84f1c09039824b1c787eceacd3",
+    "currentEntry": "ecc6fa1c5c3bbfcd68afe551def8e1df808325dd50dbf0de03abefc39db3b2be",
+    "room359Seal": "203df68926849492b9ba660abcc51df84f3ace9345da372e9d5dd0df8903cec7",
+    "atrium356Seal": "4c4cdbf4f8b9a81407119ee62493b68b711e0bbba7718d4ae6014850d02118f4",
+    "engineSourceFileCount": 15,
+    "marker": "5450f0738e2d4b7c3adbc3e4dbbf1326ae522fc12fa4b1bf386476046d7c3514",
+    "dllCount": 35,
+    "shaderCount": 1005,
+    "publicCount": 18,
+    "cacheBefore": "9ebe3eb7b321f6cf2181df1b16db402241b952211e93ebb7ab5dbe56084780af",
+    "cacheAfter": "9ebe3eb7b321f6cf2181df1b16db402241b952211e93ebb7ab5dbe56084780af",
+    "matchesActive": true
+  },
+  "inputs": {
+    "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "project": "f8409a3c705bb0e0896a7cf92b4a735bbb836fb90a8c3d71bddb78680363d77a",
+    "level": "c2d853c7dece1daec1aaf2fe2385a9e56b495cb5f8354557c4c1fc3e16108640",
+    "assetInventory": "a69778ede9db5aac831ca808b6efa67e9a50b9ac70646a8120dd0e3aebb26275",
+    "assets": 807,
+    "assetBytes": 1429637143,
+    "cameras": "ed8e99ec825cf4886e01088a6f0b9f6c3bbc86c4d5f3e4f24dccc06c50e0e90a",
+    "frames": 780,
+    "fps": 60,
+    "width": 1920,
+    "height": 1080
+  },
+  "defaultPath": {
+    "materialStencil": false,
+    "disabledParallelRecording": false,
+    "passNamesIdentical": true,
+    "passCount": 12493,
+    "selectedCountsIdentical": false,
+    "reference": {
+      "submission": {
+        "frames": 780,
+        "instances": 679380,
+        "indirectDrawCalls": 149056,
+        "visibleInstances": 135145,
+        "workerRecordedPasses": 6240,
+        "workerRecordedChunks": 9360,
+        "drawCalls": 1077511,
+        "descriptorSetBinds": 6976,
+        "pipelineBinds": 514560,
+        "pushConstantUpdates": 2170484
+      },
+      "settings": {
+        "renderPath": "traditional",
+        "opaqueRadiancePrepared": true,
+        "opaqueRadianceActive": true,
+        "gpuTransparentSortingPrepared": true,
+        "gpuTransparentSortingFallback": "",
+        "conservativeOcclusionPrepared": false,
+        "mainDepthSplitRecorded": false,
+        "conservativeOcclusionFallback": "static-work-range",
+        "screenReflectionHistoryValid": true,
+        "screenReflectionHistorySubmission": 780,
+        "ordinaryOpaquePipelineCount": 4,
+        "ordinaryOpaqueSnapshotPipelineCount": 4,
+        "snapshotRasterizationSamples": 1,
+        "outlineMaskSamples": 1,
+        "transparentTriangles": 25083,
+        "uniqueMeshes": 374
+      }
+    },
+    "measured": {
+      "submission": {
+        "frames": 780,
+        "instances": 679380,
+        "indirectDrawCalls": 149056,
+        "visibleInstances": 135145,
+        "workerRecordedPasses": 6240,
+        "workerRecordedChunks": 9360,
+        "drawCalls": 1077553,
+        "descriptorSetBinds": 6978,
+        "pipelineBinds": 514554,
+        "pushConstantUpdates": 2170583
+      },
+      "settings": {
+        "renderPath": "traditional",
+        "opaqueRadiancePrepared": true,
+        "opaqueRadianceActive": true,
+        "gpuTransparentSortingPrepared": true,
+        "gpuTransparentSortingFallback": "",
+        "conservativeOcclusionPrepared": false,
+        "mainDepthSplitRecorded": false,
+        "conservativeOcclusionFallback": "static-work-range",
+        "screenReflectionHistoryValid": true,
+        "screenReflectionHistorySubmission": 780,
+        "ordinaryOpaquePipelineCount": 4,
+        "ordinaryOpaqueSnapshotPipelineCount": 4,
+        "snapshotRasterizationSamples": 1,
+        "outlineMaskSamples": 1,
+        "transparentTriangles": 25083,
+        "uniqueMeshes": 374
+      }
+    },
+    "delta": {
+      "frames": 0,
+      "instances": 0,
+      "indirectDrawCalls": 0,
+      "visibleInstances": 0,
+      "workerRecordedPasses": 0,
+      "workerRecordedChunks": 0,
+      "drawCalls": 42,
+      "descriptorSetBinds": 2,
+      "pipelineBinds": -6,
+      "pushConstantUpdates": 99
+    },
+    "priorRange": {
+      "frames": [
+        780,
+        780
+      ],
+      "instances": [
+        679380,
+        679380
+      ],
+      "indirectDrawCalls": [
+        149056,
+        149056
+      ],
+      "visibleInstances": [
+        135145,
+        135145
+      ],
+      "workerRecordedPasses": [
+        6240,
+        6240
+      ],
+      "workerRecordedChunks": [
+        9360,
+        9360
+      ],
+      "drawCalls": [
+        1077505,
+        1077573
+      ],
+      "descriptorSetBinds": [
+        6975,
+        6985
+      ],
+      "pipelineBinds": [
+        514551,
+        514560
+      ],
+      "pushConstantUpdates": [
+        2170199,
+        2170537
+      ]
+    },
+    "record": "28b1f3ab4ec5f3e4f6f3e0d8d596428f856ebf7f4a8a46d936a9435207d7ed99"
+  },
+  "checks": {
+    "steps": 39,
+    "liveBuffersAfterUnload": 0,
+    "liveImagesAfterUnload": 0,
+    "scriptErrors": 0,
+    "presentationErrors": 0,
+    "stencilDiagnostics": 0,
+    "loadedCache": true
+  },
+  "images": {
+    "info": {
+      "changed": 0,
+      "peak": 0,
+      "above1": 0,
+      "psnr": 999.0,
+      "ssim": 1.0,
+      "passed": 91
+    },
+    "record": "e1372ea59ea93fb522c5b0cd35edd74271a87ff4a91a6e5994330d33bf8b13ba",
+    "frames": [
+      18,
+      24,
+      27,
+      31,
+      35,
+      39,
+      43,
+      59,
+      110,
+      680,
+      683,
+      686,
+      689
+    ],
+    "motionPairs": 8,
+    "motionPeak": 0,
+    "changes": []
+  },
+  "qualification": "fef39045f85597933f1877ed2900ba5f49951b75546504b5d1f229be7ba96109",
+  "dispatch": [
+    [
+      5005,
+      "atrium362-inputs",
+      "failed",
+      1.235
+    ],
+    [
+      5006,
+      "atrium362-stage",
+      "succeeded",
+      23.469
+    ],
+    [
+      5007,
+      "atrium362-stock",
+      "succeeded",
+      82.797
+    ],
+    [
+      5008,
+      "atrium362-images",
+      "succeeded",
+      5.75
+    ],
+    [
+      5009,
+      "atrium362-verify",
+      "succeeded",
+      3.094
+    ]
+  ],
+  "dispatchSeconds": 116.345,
+  "exclusiveBytesAtSeal": 125296946,
+  "reclaimedBytes": 0,
+  "failureEvidence": "18b7dacf569dc472be6850b5d0c2c26cfd5972a05dddd4c77d5705cea4cd2a1c"
+}
