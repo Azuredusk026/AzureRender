@@ -684,7 +684,7 @@ void AzureRenderApp::buildSceneFrameData(
         rotationAngle_ = 0;
     }
     if(auto* presentation=activePresentation()) {
-        if (game && gameDescription) presentation->updateFootPlants(
+        if (game && gameDescription) presentation->updateCharacterPose(
             *gameDescription,game->physics(),elapsed,!runOptions_.runtimeReportPath.empty());
         frame.animations=presentation->animations();
     }
@@ -1379,6 +1379,8 @@ nlohmann::json AzureRenderApp::observeGameState() {
         auto record=animationObservation(animation);
         auto feet=presentation->footPlantObservation(animation.node);
         if (!feet.is_null()) record["footPlant"]=std::move(feet);
+        auto springs = presentation->springBoneObservation(animation.node);
+        if (!springs.is_null()) record["springBones"] = std::move(springs);
         state["animations"].push_back(std::move(record));
     }
     state["characters"]=nlohmann::json::array();

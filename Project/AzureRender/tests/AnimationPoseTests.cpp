@@ -3,6 +3,8 @@
 #include "animation/AnimationClipSample.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "animation/PresentedPose.hpp"
+#include "animation/SpringBone.hpp"
+#include "runtime/RuntimeSpringBones.hpp"
 #include "animation/FootPlant.hpp"
 #include "animation/FootSole.hpp"
 #include "scene/TransformMath.hpp"
@@ -381,6 +383,88 @@ void checkContinuedPlanarFootSupport() {
         "A reachable held plane survives capsule rise while a lost or changed plane falls back");
 }
 
+void checkSpringBoneDynamics() {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    const auto identity = scene::identityMatrix();
+    const Vector3 pivot{0,0,0}, rest{0,-.45F,.1F};
+    SpringBoneSettings settings;
+    settings.gravity = {};
+    const std::vector<SpringBoneCapsule> capsules{
+        {{.03F,-.8F,.1F},{.03F,.2F,.1F},.07F},
+        {{-.2F,-.45F,.1F},{-.2F,-.45F,.1F},.06F}};
+    SpringBoneTail colliding{rest,rest};
+    const auto collision = spring_bone::integrate(colliding,pivot,rest,settings,capsules,identity);
+    check(collision.contacts > 0 && collision.clearance >= -.00005F,
+          "Spring bone must resolve contact with the capsule and preserve clearance");
+    check(std::abs(vectorLength(collision.tail) - vectorLength(rest)) < 1e-6F,
+          "Spring bone contact must preserve the segment length");
+
+    const auto sweep = [&](unsigned hz, float inertia) {
+        SpringBoneClock clock;
+        SpringBoneTail particle{rest,rest};
+        auto tune = settings;
+        tune.inertia = inertia;
+        tune.damping = 13;
+        double time = 0;
+        float widest = 0;
+        float previousX = 0;
+        unsigned steps = 0;
+        for (unsigned frame = 0; frame < 2 * hz; ++frame) {
+            const double delta = 1. / hz;
+            steps += clock.advance(delta,[&](float alpha) {
+                const double moment = time + alpha*delta;
+                const auto x = static_cast<float>(3 * std::clamp(moment - .2,0.,.4));
+                spring_bone::integrate(particle,pivot,rest,tune,{},translation(previousX-x,0,0));
+                previousX = x;
+                widest = std::max(widest,std::abs(particle.current[0]));
+            });
+            time += delta;
+        }
+        check(steps == 240 && clock.remainder < 1e-8,"Fixed spring clock must consume 240 steps");
+        return std::pair{widest,particle.current};
+    };
+    const auto low = sweep(30,.85F), high = sweep(60,.85F), uncoupled = sweep(60,0);
+    check(low.first > .05F && std::abs(low.second[0]) < .004F,
+          "Spring bone must show inertial drag and settle after an abrupt stop");
+    check(std::abs(low.first-high.first) < 1e-5F && vectorLength(subtract(low.second,high.second)) < 1e-5F,
+          "Spring motion must be invariant to frame subdivisions for a shared motion input");
+    check(uncoupled.first == 0 && uncoupled.second == rest,
+          "A spring with zero inertia must follow a translate-only character");
+    SpringBoneClock clock;
+    unsigned updates = 0;
+    check(clock.advance(0,[&](float){++updates;}) == 0 && updates == 0,
+          "A paused spring clock must not advance");
+}
+void checkSpringBoneReset(const char* assetPath, const char* graphPath) {
+    using namespace azurerender;
+    using namespace azurerender::internal;
+    std::ifstream input(graphPath);
+    nlohmann::json graph;
+    input >> graph;
+    RuntimeSpringBones springs(graph.at("springBones"));
+    springs.bind(assetPath);
+    const auto observe = [&](RuntimeSpringBones& solver, const Matrix4& model, double delta) {
+        NodeAnimationFrame frame;
+        frame.loop = true;
+        solver.update(frame,model,delta,true);
+        check(frame.expression && frame.expression->runtimeBones &&
+              !frame.expression->runtimeBones->bones.empty(), "Spring rotations must reach the presented pose");
+        return solver.observation();
+    };
+    const auto start = observe(springs,scene::identityMatrix(),0);
+    check(start.at("reset") && start.at("steps") == 0,"Opening a character must seed the rest pose");
+    const auto moved = observe(springs,translation(.24F,0,0),1./30.);
+    check(!moved.at("reset").get<bool>() && moved.at("steps") == 4,
+          "Ordinary movement must advance the existing spring chain");
+    const auto teleport = observe(springs,translation(4,0,0),1./60.);
+    check(teleport.at("reset") && teleport.at("steps") == 0,"Teleport must clear prior Verlet positions");
+    check(teleport.at("joints") == start.at("joints"),"Teleport must restart without inherited motion");
+    RuntimeSpringBones reloaded(graph.at("springBones"));
+    reloaded.bind(assetPath);
+    const auto reopened = observe(reloaded,translation(4,0,0),0);
+    check(reopened == teleport,"Reopening must start from the same resolved pose as a reset");
+}
 int main(int argc, char** argv) {
     try {
         if (argc==2 && std::string_view(argv[1])=="--continued-support") {
@@ -400,9 +484,14 @@ int main(int argc, char** argv) {
             samplePoseReport(argv[2], argv[3], argv[4]);
             return 0;
         }
+        if (argc == 4 && std::string_view(argv[1]) == "--spring-reset") {
+            checkSpringBoneReset(argv[2], argv[3]);
+            return 0;
+        }
         if (argc != 1) return 2;
         using namespace azurerender;
         using namespace azurerender::internal;
+        checkSpringBoneDynamics();
         checkMaskedClipPose();
         checkMaskedMorphPose();
         checkAdditiveClipPose();

@@ -1,0 +1,446 @@
+{
+  "run": "20261206-003501-laevat388-spring-skirt-17fcb9",
+  "base": "53c19f718ace810497bb29bc02b8f16706d95c68",
+  "sourceLicense": "CC0-1.0",
+  "playerSha256": "34fb90d7fa750452aa2b7da246648684ed5fe283beb698954799ad34675fcd52",
+  "assetSha256": "bd210bc8aaa2563d713733ca07a7fe496a5ade949723f2706328737fb14f833c",
+  "graphSha256": "3ff08e4789d67df14312f8ce6a6bcc2aee1bf67e34b11b3ed20af3310d1a97b5",
+  "motionGeneratorSha256": "ddee6caab3decceb6a982c4352c9c4a1e9a606c59000d887db9a5f40e0976ced",
+  "routeSha256": "a0048ea8c93aede492d71244d932d07ef79eb9edcd616c3171bede1b475071bb",
+  "validatedProductionPose": {
+    "frames": 690,
+    "tracedFrames": 690,
+    "substeps": {
+      "0": 1,
+      "4": 689
+    },
+    "resets": 1,
+    "maxLengthErrorMeters": 7.450580596923828E-08,
+    "minEndpointClearanceMeters": -9.879469871520996E-06,
+    "maxEndpointDisplacementMeters": 0.19375109672546387,
+    "integratorContacts": 1010,
+    "closestContacts": {
+      "root/hips/left-thigh": 127,
+      "root/hips/right-thigh": 124,
+      "root/hips": 36
+    },
+    "panelClearance": {
+      "hips": {
+        "minimum": [
+          0.0314675250473504,
+          490,
+          387
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      },
+      "left-thigh": {
+        "minimum": [
+          0.015678032865948516,
+          494,
+          393
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      },
+      "right-thigh": {
+        "minimum": [
+          0.02947700671038303,
+          502,
+          402
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      }
+    },
+    "bodyAndCameraExactFrames": 690,
+    "maximumClothVertexDeltaMeters": 0.34738103143881593,
+    "referencePanelClearance": {
+      "hips": {
+        "minimum": [
+          0.07276618396503859,
+          622,
+          394
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      },
+      "left-thigh": {
+        "minimum": [
+          0.024851027831247277,
+          530,
+          383
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      },
+      "right-thigh": {
+        "minimum": [
+          0.02485096492734279,
+          530,
+          392
+        ],
+        "insideOver1mm": 0,
+        "total": 27600
+      }
+    },
+    "phaseDeflectionMeters": {
+      "walk": 0.08626320213079453,
+      "run": 0.18241499364376068,
+      "brake": 0.18841738998889923,
+      "turn": 0.19375109672546387
+    },
+    "orbitYawDegrees": [
+      1.77,
+      -88.23,
+      -178.23,
+      1.77
+    ]
+  },
+  "shortRate": {
+    "frames": 216,
+    "tracedFrames": 216,
+    "substeps": {
+      "0": 1,
+      "2": 215
+    },
+    "resets": 1,
+    "maxLengthErrorMeters": 7.450580596923828E-08,
+    "minEndpointClearanceMeters": -9.968876838684082E-06,
+    "maxEndpointDisplacementMeters": 0.20265959203243256,
+    "integratorContacts": 360,
+    "closestContacts": {
+      "root/hips/left-thigh": 77,
+      "root/hips/right-thigh": 91,
+      "root/hips": 26
+    },
+    "panelClearance": {
+      "hips": {
+        "minimum": [
+          0.03384116687235772,
+          112,
+          396
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      },
+      "left-thigh": {
+        "minimum": [
+          0.015394834200360585,
+          106,
+          393
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      },
+      "right-thigh": {
+        "minimum": [
+          0.033711069704308455,
+          47,
+          402
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      }
+    }
+  },
+  "meshSurface": {
+    "off": {
+      "hips": {
+        "minimumMeters": 0.07276618396503931,
+        "frame": 622,
+        "over1mm": 0,
+        "sampleCount": 993600
+      },
+      "left-thigh": {
+        "minimumMeters": -0.03146441008319173,
+        "frame": 500,
+        "over1mm": 1901,
+        "sampleCount": 993600
+      },
+      "right-thigh": {
+        "minimumMeters": -0.03159070791655171,
+        "frame": 530,
+        "over1mm": 1881,
+        "sampleCount": 993600
+      }
+    },
+    "on": {
+      "hips": {
+        "minimumMeters": 0.0314675250473504,
+        "frame": 490,
+        "over1mm": 0,
+        "sampleCount": 993600
+      },
+      "left-thigh": {
+        "minimumMeters": 0.01325599642349544,
+        "frame": 568,
+        "over1mm": 0,
+        "sampleCount": 993600
+      },
+      "right-thigh": {
+        "minimumMeters": 0.023598519448552444,
+        "frame": 620,
+        "over1mm": 0,
+        "sampleCount": 993600
+      }
+    }
+  },
+  "capsuleIsolation": {
+    "framesMatched": 216,
+    "capsulesEnabled": {
+      "hips": {
+        "minimum": [
+          0.03384116687235772,
+          112,
+          396
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      },
+      "left-thigh": {
+        "minimum": [
+          0.015394834200360585,
+          106,
+          393
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      },
+      "right-thigh": {
+        "minimum": [
+          0.033711069704308455,
+          47,
+          402
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      }
+    },
+    "capsulesDisabled": {
+      "hips": {
+        "minimum": [
+          0.02283202726103087,
+          89,
+          400
+        ],
+        "insideOver1mm": 0,
+        "total": 8640
+      },
+      "left-thigh": {
+        "minimum": [
+          -0.06669262630383826,
+          105,
+          400
+        ],
+        "insideOver1mm": 48,
+        "total": 8640
+      },
+      "right-thigh": {
+        "minimum": [
+          -0.07929557789284208,
+          93,
+          393
+        ],
+        "insideOver1mm": 63,
+        "total": 8640
+      }
+    },
+    "largestPanelTravelMeters": 0.4415121600026672,
+    "contactFrame": 93,
+    "contactVertex": 393,
+    "contactLeg": "right-thigh",
+    "contactFrameEnabled": "frame_000093.png",
+    "contactFrameDisabled": "frame_000093.png"
+  },
+  "capsuleSurface": {
+    "short-caps": {
+      "hips": {
+        "minimumMeters": 0.03384116687235775,
+        "frame": 112,
+        "over1mm": 0,
+        "sampleCount": 311040
+      },
+      "left-thigh": {
+        "minimumMeters": 0.015394834200360585,
+        "frame": 106,
+        "over1mm": 0,
+        "sampleCount": 311040
+      },
+      "right-thigh": {
+        "minimumMeters": 0.03371106970430844,
+        "frame": 47,
+        "over1mm": 0,
+        "sampleCount": 311040
+      }
+    },
+    "short-no-caps": {
+      "hips": {
+        "minimumMeters": 0.021961526082937666,
+        "frame": 86,
+        "over1mm": 0,
+        "sampleCount": 311040
+      },
+      "left-thigh": {
+        "minimumMeters": -0.08745287321490129,
+        "frame": 102,
+        "over1mm": 3175,
+        "sampleCount": 311040
+      },
+      "right-thigh": {
+        "minimumMeters": -0.09042035003632075,
+        "frame": 83,
+        "over1mm": 4079,
+        "sampleCount": 311040
+      }
+    }
+  },
+  "media": {
+    "mp4": "01_endfield_laevat_roam.mp4",
+    "bytes": 3533385,
+    "sha256": "89a4db1c6723962a58c3659f5f92587daa0ea0f4ca01490a852fd979a3076691",
+    "codec": "H.264 High",
+    "size": [
+      1280,
+      720
+    ],
+    "fps": 30,
+    "frames": 690,
+    "seconds": 23,
+    "fullDecode": true,
+    "comparison": [
+      {
+        "frame": 507,
+        "name": "comparison-507.png",
+        "sha256": "aaf93da7718e0293177d4e0abd363c1487398c30d7d4d540c8b6fa29220b6fdd"
+      },
+      {
+        "frame": 545,
+        "name": "comparison-545.png",
+        "sha256": "a2cf762961e0a46d30286a5bfaebafd0cc491009b93c9929991ec6f5a705e3fd"
+      },
+      {
+        "frame": 569,
+        "name": "comparison-569.png",
+        "sha256": "25154303a26937980b80fc02f65a0b375ad19b7b3b4f9a32d45d90d2dc8ea210"
+      },
+      {
+        "frame": 120,
+        "name": "comparison-contact-120.png",
+        "mode": "capsules",
+        "fps": 60,
+        "sha256": "f28a8a4bb718a91e11d36d7e104461e744241fd9329e3e5396291d038d29e6c1"
+      }
+    ],
+    "reviewDecodedFrames": [
+      15,
+      60,
+      150,
+      270,
+      422,
+      507,
+      545,
+      569,
+      606,
+      677
+    ]
+  },
+  "playerPlaybackVisuallyChecked": true,
+  "regression": [
+    {
+      "sha256": "0958d6a68d9a0822569e8bcf64877b4f8740f384a913d7a4e938481d5f37b536",
+      "exitCode": 0,
+      "name": "AzurePresentationRuntimeTests"
+    },
+    {
+      "sha256": "537588fe6021067b9160f9fcc26e93f20ae4e383806b93fe88eee73d431754a6",
+      "exitCode": 0,
+      "name": "AzureAnimationCurveTests"
+    },
+    {
+      "sha256": "387433b116215d3d7bbe5a230b394ee83b7b0a65578387444f2698d6ff7b1993",
+      "exitCode": 0,
+      "name": "AzureLocomotionTests"
+    },
+    {
+      "sha256": "4c3c385a67bb1fe2c0f69efa3c01e10599a41514e70dbc83166d5cbb6bfb0e3d",
+      "exitCode": 0,
+      "name": "AzureLocomotionBlendTests"
+    },
+    {
+      "sha256": "982d31363ef32a6a2dd822f7b4e6891c5053234907a29f35a0ab3507a34a358c",
+      "exitCode": 0,
+      "name": "AzureThirdPersonTests"
+    }
+  ],
+  "launchFrames": 8,
+  "allocatorAfterUnload": {
+    "buffers": 0,
+    "images": 0
+  },
+  "vulkanValidationLayerEnabled": false,
+  "batches": [
+    {
+      "id": 5184,
+      "state": "failed",
+      "run_seconds": 6.26600000000326
+    },
+    {
+      "id": 5185,
+      "state": "failed",
+      "run_seconds": 6.2189999999827705
+    },
+    {
+      "id": 5186,
+      "state": "failed",
+      "run_seconds": 9.344000000011874
+    },
+    {
+      "id": 5187,
+      "state": "failed",
+      "run_seconds": 15.562000000005355
+    },
+    {
+      "id": 5188,
+      "state": "succeeded",
+      "run_seconds": 25.98399999999674
+    },
+    {
+      "id": 5189,
+      "state": "succeeded",
+      "run_seconds": 35.375
+    },
+    {
+      "id": 5190,
+      "state": "succeeded",
+      "run_seconds": 17.64000000001397
+    },
+    {
+      "id": 5191,
+      "state": "succeeded",
+      "run_seconds": 119.5
+    },
+    {
+      "id": 5192,
+      "state": "succeeded",
+      "run_seconds": 171.76500000001397
+    },
+    {
+      "id": 5193,
+      "state": "succeeded",
+      "run_seconds": 5.702999999979511
+    },
+    {
+      "id": 5194,
+      "state": "succeeded",
+      "run_seconds": 27.625
+    },
+    {
+      "id": 5195,
+      "state": "succeeded",
+      "run_seconds": 18.671999999991385
+    }
+  ],
+  "dispatchSeconds": 459.655,
+  "retainedBytes": 1285106761
+}

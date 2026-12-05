@@ -5,6 +5,7 @@
 #include "animation/FootSole.hpp"
 #include "animation/PresentedPose.hpp"
 #include "runtime/PhysicsWorld.hpp"
+#include "runtime/RuntimeSpringBones.hpp"
 #include "scene/SceneDescription.hpp"
 #include <fstream>
 namespace azurerender {
@@ -359,7 +360,10 @@ void PresentationRuntime::synchronize(){
             if(machine.locomotionProfile())evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
             auto feet = graph.contains("footPlant") ? readFootPlant(graph.at("footPlant")) : nullptr;
             if (feet && !machine.locomotionProfile()) throw std::invalid_argument("footPlant requires a locomotion graph");
-            animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),std::move(machine),std::move(locomotion),std::move(feet)});
+            auto springs = graph.contains("springBones") ?
+                std::make_shared<RuntimeSpringBones>(graph.at("springBones")) : nullptr;
+            animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),
+                std::move(machine),std::move(locomotion),std::move(feet),std::move(springs)});
         }catch(const std::exception& error){failure(key,error);}
     });
     runtime_.world().each<game::AudioSource>([&](auto entity,const auto& value){
@@ -463,7 +467,13 @@ nlohmann::json PresentationRuntime::footPlantObservation(const std::string& node
     return {};
 }
 
-void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene, const PhysicsWorld& physics,
+nlohmann::json PresentationRuntime::springBoneObservation(const std::string& node) const {
+    for (const auto& [entity, animation] : animations_)
+        if (animation.springs && animation.node == node) return animation.springs->observation();
+    return {};
+}
+
+void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& scene, const PhysicsWorld& physics,
     double delta, bool observe) {
     std::vector<Matrix4> transforms;
     for (auto& [entity, animation] : animations_) {
@@ -1002,6 +1012,29 @@ void PresentationRuntime::updateFootPlants(const scene::SceneDescription& scene,
             }
         } catch (const std::exception& error) {
             feet.failed = true;
+            errors_.push_back(error.what());
+            RuntimeDiagnostics::instance().warning("presentation",error.what());
+        }
+    }
+    for (auto& [entity, animation] : animations_) {
+        if (!animation.springs || animation.springs->failed) continue;
+        auto& springs = *animation.springs;
+        try {
+            const auto frame = std::find_if(frames_.begin(), frames_.end(),
+                [&](const auto& value){return value.node == animation.node;});
+            const auto node = std::find_if(scene.nodes.begin(), scene.nodes.end(),
+                [&](const auto& value){return value.id == animation.node;});
+            if (frame == frames_.end() || node == scene.nodes.end()) continue;
+            const auto resource = std::find_if(scene.resources.begin(), scene.resources.end(),
+                [&](const auto& value){return value.id == node->resourceId;});
+            if (resource == scene.resources.end())
+                throw std::invalid_argument("Spring bones require a bound mesh");
+            if (transforms.empty()) transforms = scene::resolveNodeWorldTransforms(scene);
+            const auto& model = transforms[static_cast<std::size_t>(node - scene.nodes.begin())];
+            springs.bind(resource->path);
+            springs.update(*frame,model,delta,observe);
+        } catch (const std::exception& error) {
+            springs.failed = true;
             errors_.push_back(error.what());
             RuntimeDiagnostics::instance().warning("presentation",error.what());
         }
