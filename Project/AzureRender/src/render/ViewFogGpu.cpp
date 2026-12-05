@@ -41,15 +41,15 @@ ViewFogGpu::ViewFogGpu(rhi::IRhi& backend,const ViewFogBinding& binding,const Fo
     state_=std::move(state);
 }
 ViewFogGpu::~ViewFogGpu()=default;
-FogViewMatch ViewFogGpu::updateFrame(unsigned frame,const CameraViewDescriptor& camera,std::array<std::uint32_t,2> viewport){
+FogViewMatch ViewFogGpu::updateFrame(unsigned frame,const CameraViewDescriptor& camera,std::array<std::uint32_t,2> viewport,bool ownerVisible){
     auto& buffer=state_->frames.at(frame);
     if(viewport[0]==0||viewport[1]==0||viewport[0]>16384||viewport[1]>16384)
         throw std::invalid_argument("View fog viewport is outside its domain");
-    const auto match=state_->binding.match(camera,float(viewport[0])/viewport[1]);
+    const auto match=state_->binding.match(camera,float(viewport[0])/viewport[1],ownerVisible);
     PackedViewFogFrame packed{};const auto projection=state_->binding.projection.pack();
     for(unsigned row=0;row<3;++row)packed.rows[row]=projection.rows[row];
     packed.rows[3]={float(viewport[0]),float(viewport[1]),match==FogViewMatch::Matched?1.F:0.F,0};
-    if(state_->binding.analytic){
+    if(match!=FogViewMatch::Disabled&&state_->binding.analytic){
         const auto& analytic=*state_->binding.analytic;const float aspect=float(viewport[0])/viewport[1];validateCameraView(camera,aspect);
         const auto forward=internal::normalize(internal::subtract(camera.target,camera.position));
         const auto right=internal::normalize(internal::cross(forward,camera.up)),up=internal::cross(right,forward);
@@ -65,7 +65,7 @@ FogViewMatch ViewFogGpu::updateFrame(unsigned frame,const CameraViewDescriptor& 
         }
         if(analytic.aerial){packed.rows[13][1]=1;const auto p=analytic.aerial->pack();for(unsigned i=0;i<6;++i)packed.rows[15+i]=p.rows[i];}
     }
-    if(state_->binding.backgroundAtFarPlane&&(match==FogViewMatch::Matched||state_->binding.analytic))
+    if(state_->binding.backgroundAtFarPlane&&match!=FogViewMatch::Disabled&&(match==FogViewMatch::Matched||state_->binding.analytic))
         packed.rows[5][3]=camera.farPlane;
     if(match==FogViewMatch::GeneratedHeight){
         packed.rows[13][2]=1.F;

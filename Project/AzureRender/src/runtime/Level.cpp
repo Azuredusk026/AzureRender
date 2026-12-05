@@ -91,6 +91,8 @@ Level Level::parse(const nlohmann::json& document, const AssetDatabase& assets,c
         if (!level.components.emplace(node.id, std::move(data)).second) throw std::runtime_error("Duplicate level node");
         level.scene.nodes.push_back(std::move(node));
     }
+    if(!level.scene.viewFog.activationNode.empty()&&!level.components.count(level.scene.viewFog.activationNode))
+        throw std::invalid_argument("View fog activation node is missing from the level");
     std::set<std::string> lights;
     for (const auto& source : expanded.value("lights", nlohmann::json::array())) {
         SceneLight light; light.id = source.at("id").get<std::string>(); light.nodeId = source.at("nodeId").get<std::string>();

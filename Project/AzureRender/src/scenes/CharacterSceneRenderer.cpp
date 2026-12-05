@@ -4706,7 +4706,10 @@ void CharacterSceneRenderer::updateUniformBuffer(
         auto camera=renderSettings_->cameraView.value_or(CameraViewDescriptor{});
         if(!renderSettings_->cameraView){camera.position=cameraPosition_;camera.target=cameraTarget_;
             camera.fov=2.F*std::atan(1.F/std::abs(projection[5]));camera.nearPlane=renderSettings_->cameraNear;camera.farPlane=renderSettings_->cameraFar;}
-        viewFog_->update(frame.currentFrame,camera,{frame.swapchainWidth,frame.swapchainHeight});
+        const auto& activation=scene_.viewFog.activationNode;
+        const bool visible=activation.empty()||std::any_of(scene_.nodes.begin(),scene_.nodes.end(),
+            [&](const auto& node){return node.id==activation&&node.visible;});
+        viewFog_->update(frame.currentFrame,camera,{frame.swapchainWidth,frame.swapchainHeight},visible);
     }
     prepareTemporalFrame(frame);
     updateClusteredLighting(

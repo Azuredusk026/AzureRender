@@ -27,8 +27,12 @@ struct ViewFogBinding {
     std::optional<AnalyticFogSettings> analytic;
     std::optional<GeneratedHeightFogSettings> generatedHeightVolume;
     bool backgroundAtFarPlane=false;
+    std::string activationNode;
+    bool active(bool ownerVisible) const noexcept {
+        return enabled && (activationNode.empty() || ownerVisible);
+    }
     void validate() const;
-    FogViewMatch match(const CameraViewDescriptor& current,float viewportAspect) const;
+    FogViewMatch match(const CameraViewDescriptor& current,float viewportAspect,bool ownerVisible=true) const;
 };
 std::string_view fogViewMatchName(FogViewMatch) noexcept;
 }

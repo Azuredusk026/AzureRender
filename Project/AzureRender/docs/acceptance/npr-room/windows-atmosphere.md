@@ -626,3 +626,8 @@ python -B -m unittest tools.npr_room.test_windows_sky_probe
 python -B -m tools.npr_room.windows_sky_environment --capture $packedSkyCube --reference $skyProbeReceipt --output $skyHdr
 python -B tools/npr_room/test_windows_sky_environment_player.py --player $player --room $room --resource-root $resources --environment $skyHdr --references $atmosphereReceipt --output $vulkanReplay
 ```
+
+
+### 天空与雨窗
+
+四档天空使用源辐亮度。雨窗按源相机筛取粒子并在选中时重启，多云雾体积按源相机和窗景开关启用。

@@ -19,7 +19,7 @@ public:
     ~ViewFogGpu();
     ViewFogGpu(const ViewFogGpu&)=delete;
     ViewFogGpu& operator=(const ViewFogGpu&)=delete;
-    FogViewMatch updateFrame(unsigned,const CameraViewDescriptor&,std::array<std::uint32_t,2> viewport);
+    FogViewMatch updateFrame(unsigned,const CameraViewDescriptor&,std::array<std::uint32_t,2> viewport,bool ownerVisible=true);
     const rhi::GpuBuffer& parameters(unsigned) const;
     std::optional<RenderGraph::ResourceId> addGenerationPass(RenderGraph&,unsigned,
         RenderGraph::ResourceId frameParameters) const;

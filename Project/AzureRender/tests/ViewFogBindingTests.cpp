@@ -16,6 +16,13 @@ int main()try{
  const auto restored=encoded.get<ViewFogBinding>();check(restored.enabled&&restored.asset==binding.asset,"Resource and activation survive full JSON roundtrip");
  check(restored.projection.extent==binding.projection.extent&&restored.captureView.has_value(),"Projection and capture camera survive full JSON roundtrip");
  check(restored.match(*binding.captureView,16.F/9)==FogViewMatch::Matched,"Captured camera and aspect are compatible");
+ auto gated=encoded;gated["activationNode"]="weather-selector";
+ const auto gatedBinding=gated.get<ViewFogBinding>();
+ check(nlohmann::json(gatedBinding)==gated,"Fog activation node survives roundtrip");
+ check(gatedBinding.match(*binding.captureView,16.F/9,false)==FogViewMatch::Disabled,"Hidden weather node disables fog");
+ check(gatedBinding.match(*binding.captureView,16.F/9,true)==FogViewMatch::Matched,"Visible weather node enables matching fog");
+ gated["activationNode"]=false;reject([&]{(void)gated.get<ViewFogBinding>();});
+
  auto far=encoded;far["backgroundDepth"]="far-plane";
  const auto farBinding=far.get<ViewFogBinding>();
  check(farBinding.backgroundAtFarPlane&&nlohmann::json(farBinding)==far,"Far background depth survives roundtrip");

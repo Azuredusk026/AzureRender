@@ -18,6 +18,7 @@ std::array<Vector,2> basis(const CameraViewDescriptor& view){
 }
 void ViewFogBinding::validate() const {
     projection.validate();if(analytic)analytic->validate();
+    if(activationNode.size()>256)throw std::invalid_argument("View fog activation node is too long");
     if(enabled&&asset.empty()&&!analytic)throw std::invalid_argument("Enabled fog requires a volume or analytic medium");
     if(enabled&&!asset.empty()&&!captureView)throw std::invalid_argument("A captured fog volume requires its source view");
     if(captureView)(void)basis(*captureView);
@@ -36,8 +37,8 @@ void ViewFogBinding::validate() const {
                 if(color>65504.F)throw std::invalid_argument("Generated height fog scattering exceeds RGBA16F");
     }
 }
-FogViewMatch ViewFogBinding::match(const CameraViewDescriptor& current,float aspect) const {
-    validate();if(!enabled)return FogViewMatch::Disabled;
+FogViewMatch ViewFogBinding::match(const CameraViewDescriptor& current,float aspect,bool ownerVisible) const {
+    validate();if(!active(ownerVisible))return FogViewMatch::Disabled;
     if(!std::isfinite(aspect)||aspect<=0)throw std::invalid_argument("Fog view aspect must be finite and positive");
     if(asset.empty()){(void)basis(current);return generatedHeightVolume?FogViewMatch::GeneratedHeight:FogViewMatch::AnalyticOnly;}
     const auto a=basis(*captureView),b=basis(current);const auto& reference=*captureView;

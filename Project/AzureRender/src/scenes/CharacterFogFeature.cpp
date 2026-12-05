@@ -136,8 +136,8 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
 }
 
 void CharacterSceneRenderer::ViewFogFeature::update(unsigned frame, const CameraViewDescriptor &camera,
-                                                    std::array<std::uint32_t, 2> extent) {
-    const auto current = gpu.updateFrame(frame, camera, extent);
+                                                    std::array<std::uint32_t, 2> extent, bool ownerVisible) {
+    const auto current = gpu.updateFrame(frame, camera, extent, ownerVisible);
     if (current != match)
         RuntimeDiagnostics::instance().info("render", "View fog: " + std::string(fogViewMatchName(current)));
     match = current;
@@ -175,7 +175,8 @@ void CharacterSceneRenderer::ViewFogFeature::declarePasses(RenderGraph &graph, c
     initial.dstStageMask = VK_PIPELINE_STAGE_HOST_BIT;
     initial.dstAccessMask = VK_ACCESS_HOST_WRITE_BIT;
     output.parameters = graph.importBuffer("character-view-fog-v1", initial);
-    output.volume = gpu.addGenerationPass(graph, context.currentFrame, *output.parameters);
+    if (match != FogViewMatch::Disabled)
+        output.volume = gpu.addGenerationPass(graph, context.currentFrame, *output.parameters);
 
     board.publish(characterFog, output);
 }

@@ -6,8 +6,10 @@
 namespace azurerender {
 namespace {
 using Json=nlohmann::json;
-void fields(const Json& j,std::initializer_list<const char*> names,const char* optional=nullptr){
-    const auto count=names.size()+((optional&&j.contains(optional))?1u:0u);
+void fields(const Json& j,std::initializer_list<const char*> names,const char* optional=nullptr,
+            const char* secondOptional=nullptr){
+    const auto count=names.size()+((optional&&j.contains(optional))?1u:0u)
+        +((secondOptional&&j.contains(secondOptional))?1u:0u);
     if(!j.is_object()||j.size()!=count)throw std::invalid_argument("Invalid view fog fields");
     for(const auto* name:names)if(!j.contains(name))throw std::invalid_argument(std::string("Missing view fog field: ")+name);
 }
@@ -65,6 +67,7 @@ void to_json(nlohmann::json& j,const ViewFogBinding& p){
        {"captureView",p.captureView?encodeView(*p.captureView):Json(nullptr)}};
     if(p.analytic){j["schemaVersion"]=2;j["analytic"]=encodeAnalytic(*p.analytic);}
     if(p.backgroundAtFarPlane)j["backgroundDepth"]="far-plane";
+    if(!p.activationNode.empty())j["activationNode"]=p.activationNode;
     if(p.generatedHeightVolume){
         j["schemaVersion"]=3;
         j["generatedHeightVolume"]={{"dimensions",p.generatedHeightVolume->dimensions},
@@ -76,10 +79,15 @@ void from_json(const nlohmann::json& j,ViewFogBinding& p){
     if(j.at("schemaVersion")!=1&&j.at("schemaVersion")!=2&&j.at("schemaVersion")!=3)
         throw std::invalid_argument("Unsupported view fog binding version");
     const int revision=j.at("schemaVersion").get<int>();
-    if(revision==1){fields(j,{"schemaVersion","asset","enabled","projection","captureView"},"backgroundDepth");}
-    else if(revision==2){fields(j,{"schemaVersion","asset","enabled","projection","captureView","analytic"},"backgroundDepth");}
-    else fields(j,{"schemaVersion","asset","enabled","projection","captureView","analytic","generatedHeightVolume"},"backgroundDepth");
+    if(revision==1){fields(j,{"schemaVersion","asset","enabled","projection","captureView"},"backgroundDepth","activationNode");}
+    else if(revision==2){fields(j,{"schemaVersion","asset","enabled","projection","captureView","analytic"},"backgroundDepth","activationNode");}
+    else fields(j,{"schemaVersion","asset","enabled","projection","captureView","analytic","generatedHeightVolume"},"backgroundDepth","activationNode");
     ViewFogBinding result;
+    if(j.contains("activationNode")){
+        if(!j.at("activationNode").is_string())throw std::invalid_argument("Invalid view fog activation node");
+        result.activationNode=j.at("activationNode").get<std::string>();
+        if(result.activationNode.empty())throw std::invalid_argument("View fog activation node must be nonempty");
+    }
     if(j.contains("backgroundDepth")){
         const auto& depth=j.at("backgroundDepth");
         if(depth!="preserve"&&depth!="far-plane")throw std::invalid_argument("Invalid view fog background depth");
