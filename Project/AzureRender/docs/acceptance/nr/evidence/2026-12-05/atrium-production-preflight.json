@@ -1,0 +1,326 @@
+{
+  "run": "20261205-080624-atrium353-qualify-c04ad9",
+  "versions": {
+    "frozen": "cd57d49",
+    "head": "062735f1bc3d9712b4a6074a23c52961f9a7f4cc",
+    "sourceChanges": [
+      "Project/AzureRender/shaders/mesh.frag",
+      "Project/AzureRender/src/assets/GltfLoader.cpp"
+    ],
+    "listedCandidatesChanged": [
+      "shaders/mesh.frag"
+    ]
+  },
+  "commit": "cd57d49",
+  "source": "20261205-070338-atrium350-cross-2b4d8d",
+  "receipt": "de4b47620869be80f5ab5a3defcd72b2287455824912bdf8f73c8e585fe2b2db",
+  "program": "81cbc7a1cca16ca800de2b7ff2d04b6effe4693b7dda8e9b158766b6f8b55426",
+  "modules": 1023,
+  "assets": 807,
+  "route": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "views": "ed8e99ec825cf4886e01088a6f0b9f6c3bbc86c4d5f3e4f24dccc06c50e0e90a",
+  "seed": "1899695c457344af73abc8b949775b334158db01b770c4a5cd1d96c4e6310a1f",
+  "policy": {
+    "idleSeconds": 10,
+    "temperatureRange": 4,
+    "maxIdleUtilization": 10,
+    "startHeadroom": 2
+  },
+  "observations": [
+    {
+      "seconds": 0.15599999998812564,
+      "gpuUtilization": 26.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 5.280999999988126,
+      "gpuUtilization": 24.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 10.389999999984866,
+      "gpuUtilization": 34.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 15.530999999988126,
+      "gpuUtilization": 30.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 20.671999999991385,
+      "gpuUtilization": 33.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 25.796999999991385,
+      "gpuUtilization": 19.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 30.921999999991385,
+      "gpuUtilization": 29.0,
+      "temperature": 59.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 36.030999999988126,
+      "gpuUtilization": 25.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 41.139999999984866,
+      "gpuUtilization": 28.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 46.264999999984866,
+      "gpuUtilization": 28.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 51.389999999984866,
+      "gpuUtilization": 23.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 56.5,
+      "gpuUtilization": 25.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 61.639999999984866,
+      "gpuUtilization": 28.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 66.79699999999139,
+      "gpuUtilization": 23.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 71.92199999999139,
+      "gpuUtilization": 29.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 77.03099999998813,
+      "gpuUtilization": 31.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 82.13999999998487,
+      "gpuUtilization": 28.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 87.26499999998487,
+      "gpuUtilization": 22.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 92.38999999998487,
+      "gpuUtilization": 35.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 97.5,
+      "gpuUtilization": 29.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 102.63999999998487,
+      "gpuUtilization": 30.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 107.75,
+      "gpuUtilization": 29.0,
+      "temperature": 58.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 112.875,
+      "gpuUtilization": 28.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 118.0,
+      "gpuUtilization": 35.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 123.125,
+      "gpuUtilization": 41.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 128.23399999999674,
+      "gpuUtilization": 29.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 133.35899999999674,
+      "gpuUtilization": 39.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 138.5,
+      "gpuUtilization": 24.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 143.63999999998487,
+      "gpuUtilization": 33.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 148.76499999998487,
+      "gpuUtilization": 31.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 153.875,
+      "gpuUtilization": 25.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 159.0,
+      "gpuUtilization": 25.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 164.125,
+      "gpuUtilization": 31.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 169.23399999999674,
+      "gpuUtilization": 33.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 174.34299999999348,
+      "gpuUtilization": 32.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 179.46799999999348,
+      "gpuUtilization": 26.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    },
+    {
+      "seconds": 184.59299999999348,
+      "gpuUtilization": 31.0,
+      "temperature": 57.0,
+      "powerLimitWatts": 80.0,
+      "driver": "595.79"
+    }
+  ],
+  "result": {
+    "official": false,
+    "played": false,
+    "reason": "GPU environment not ready: background GPU load exceeds the declared idle limit; background GPU load exceeds the declared idle limit; background GPU load exceeds the declared idle limit"
+  },
+  "files": {
+    "prep.py": "f38c3ce1819f72f39294889f281bf92ea795ebd4b4797caf1ad7197bc69930df",
+    "formal.py": "ac89bda1611ad98ac937460e13eb54e70bdf017ca72803fb3001f740f3cde7e0",
+    "manifest.json": "25021f1cbfa4dcb9cdaf017f9572efe63776ad9168a1c7989f34de482f6114a8",
+    "versions.json": "aa747529ac920c2bc10c3c4af83457c47c3c11f63d2b71a9de48e5d7ebbed26b",
+    "formal/device.json": "be0f462987da41adb978409aa12bb2c9b557d716b036fe8280cce74ad36cad85"
+  },
+  "startupLimitSeconds": 180,
+  "exclusiveBytesAtCheck": 2818575,
+  "softwareSlowdowns": 0,
+  "frames": 0,
+  "dispatchSeconds": 186.547,
+  "receiptHash": "5bb8884bd24a4720e9c9cf7a4880c990d0fcf51184dab7bf7f0048ede4cdefac",
+  "priorRaw": [
+    {
+      "arm": "B1",
+      "gpuP95": 15.317512,
+      "cpuP95": 6.620884999999971,
+      "official": false
+    },
+    {
+      "arm": "B2",
+      "gpuP95": 15.965062399999999,
+      "cpuP95": 6.8400300000000325,
+      "official": false
+    }
+  ],
+  "eligibleReadings": 0,
+  "dispatch": 4954,
+  "formalP95": null,
+  "hardwareSlowdowns": 0
+}
