@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "window": 371,
+  "run": "20261205-121727-ui371-native-window-hit-and-settlement-1f9dec",
+  "base": "d4811e65a88d2680a63843b44d304b911e2bc29b",
+  "inputs": {
+    "parent": "20261205-115939-room370-night-lamps-sky-1f885b",
+    "previous": "20261205-113007-ui368-window-access-and-gates-368288",
+    "playerSHA256": "ce7affef1b30ae1c5559588be3deb0519eb7cc4374a54cb1e70750ba39d05a26",
+    "handoffSHA256": "e6365ece53dfc4b3146e092acab595e006edf98af4f1d67f56eaa56d4db2bd42",
+    "sceneSHA256": "9db110864f7076a7b32c3189d7823e1faf54517e59fcb8a943462fea6a030a9c",
+    "projectBeforeSHA256": "f8c22646e2edea58aeca06b54381cc7115782a6652d5ff7293a0326802fec5e9",
+    "timerBeforeSHA256": "c0d184e1951b046dd8e73d96aa603decae407907ab50c3d5d11af10a86cc5827",
+    "controllerBeforeSHA256": "303ecaf720031d653d4ec202e0fe1e977ef1a53b3691425e4f39a32545f30c8c",
+    "musicBeforeSHA256": "0e2600175b8f6232711b8e58432d1f92138fd3698a5b9826c4bd1ffcb50195e7",
+    "warmCacheSHA256": "7cf78b32f1594c820ddd21723a845121e2dc4bc9b760748c4c4f700fd94cb851",
+    "boot": "assets:/boot.azurelevel"
+  },
+  "rootCause": {
+    "rmlUi": "6.3",
+    "before": "room-window-options-list",
+    "after": "room-select-window-reference-window-27",
+    "viewportPoint": [
+      1364,
+      902
+    ],
+    "rowLayer": 1,
+    "clippingRect": [
+      1110,
+      510,
+      1500,
+      985
+    ],
+    "probeBefore": "rml-stacking-dispatch.log",
+    "probeAfter": "rml-corrected-default-hits.log",
+    "beforeProfile": "baseline-profile",
+    "relocationControlProfile": "fixed-profile"
+  },
+  "native1080": {
+    "frames": {
+      "list-top": {
+        "file": "stacked-1080/full-room-list-top.png",
+        "sha256": "56881608b821931e3a8f351b42999c025713f327c97df01c85a6801998a9d3c1"
+      },
+      "first-hover": {
+        "file": "stacked-1080/full-room-first-hover.png",
+        "sha256": "4e4bd6f99ba6cc063de0dbaaba2aedc72291547bffd3a9eacddf98e5336a1f35"
+      },
+      "list-scrolled": {
+        "file": "stacked-1080/full-room-list-scrolled.png",
+        "sha256": "ff3fceba624c5d90adc561229a2549a18b9ceb8c18b67e63461ad4fb228944c1"
+      },
+      "window27-hover": {
+        "file": "stacked-1080/full-room-window27-hover.png",
+        "sha256": "8913b373ac06f578ae287f44422e296a53cadfe6f13cf8c3c42e7a374dd653d1"
+      },
+      "window27-saved": {
+        "file": "stacked-1080/full-room-window27-saved.png",
+        "sha256": "f4b3bed8ab2dec08be1abad84259ea757882986769a66bf4f8bb35507c3fa2c8"
+      }
+    },
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "settlement": {
+      "pendingSeconds": 480,
+      "before": [
+        33,
+        51.0111111111097,
+        23622
+      ],
+      "after": [
+        33,
+        131.01111111110686,
+        23702
+      ],
+      "calendarUnchanged": true,
+      "storyHistoryUnchanged": true
+    },
+    "topControlCheck": true,
+    "firstPoint": [
+      1364,
+      532
+    ],
+    "viewport": [
+      1097,
+      462,
+      1514,
+      1002
+    ],
+    "scrollbar": {
+      "before": [
+        1485,
+        510,
+        1500,
+        664
+      ],
+      "after": [
+        1485,
+        831,
+        1500,
+        985
+      ]
+    },
+    "points": {
+      "window27": [
+        1364,
+        902
+      ],
+      "window28": [
+        1364,
+        955
+      ]
+    },
+    "lockedWindow28Unchanged": true,
+    "cleanExit": true,
+    "selected": 27
+  },
+  "sameProfileCold": {
+    "scenes": [
+      "boot",
+      "asset-load",
+      "entry",
+      "transition",
+      "room"
+    ],
+    "restoredFrame": {
+      "file": "stacked-cold/full-room-cold-window27.png",
+      "sha256": "7b27cc10018eb42a6f44ea11fa58ecf2fff302098eaeaccbac7960a893e41600"
+    },
+    "keyboardFrames": [
+      {
+        "file": "stacked-cold/full-room-keyboard-focus-open.png",
+        "sha256": "aca852c3c35ccd06d15af107f9b1c89cfaaceecfa15a7ceff9819a9915c8166f"
+      },
+      {
+        "file": "stacked-cold/full-room-keyboard-focus-moved.png",
+        "sha256": "e082776ab78a413e89e0f64081dca1d008ee3e76a9cd8a94b711fd5a6ad4cad7"
+      }
+    ],
+    "cleanExit": true,
+    "savedWindow": 27,
+    "calendarStableOnReopen": true,
+    "recoveredSession": [
+      1,
+      0,
+      480
+    ]
+  },
+  "luaSettlement": {
+    "startLevel": 33.0,
+    "startExperience": 51.01111111111,
+    "startPoints": 23622.0,
+    "recoveredExperience": 131.01111111111,
+    "recoveredPoints": 23702.0,
+    "subsequentGameSeconds": 23815.0,
+    "endLevel": 35.0,
+    "endExperience": 0.17777777777337,
+    "endPoints": 27671.0,
+    "mainlineVoiceReferences": 494.0,
+    "eligibleTracks": 43.0,
+    "wallSeconds": 0.09299999999348074,
+    "wrotePlayerSave": false,
+    "later01AvailableAt35": false,
+    "metadataOnlyLevelGate": true,
+    "requiresCompletedEpisodeForReplayAndBookshelf": true,
+    "sourceTimedWindow": false,
+    "recoveredGameSeconds": 480,
+    "readOnlySlots": 24,
+    "mainChapters": 32,
+    "creditSplit": {
+      "2026-12-31": 1,
+      "2027-01-01": 23814.0
+    }
+  },
+  "later01": {
+    "group": "later_01",
+    "level": 35,
+    "episode": 34,
+    "sourcePlayTiming": "None",
+    "sourceNamedPrerequisite": "None",
+    "orderedMainStoryPrerequisite": "main_32",
+    "commandCounts": {
+      "PlayBGM": 1,
+      "ChangeWindowView": 1,
+      "ChangeLayout": 1,
+      "Text": 13
+    },
+    "sceneCommands": {
+      "PlayBGM": "Small Talk",
+      "ChangeWindowView": "Night",
+      "ChangeLayout": "Book_5"
+    },
+    "bodyMotions": [
+      -1,
+      0,
+      3,
+      12,
+      1200,
+      1201,
+      1202
+    ],
+    "faceMotions": [
+      -1,
+      0,
+      1,
+      2,
+      5,
+      16
+    ],
+    "soundtrackCandidates": [
+      {
+        "title": "Small Talk",
+        "asset": "music/bab68e85-986e-4c8b-b085-b1eeba07e442.ogg",
+        "mounted": true
+      }
+    ],
+    "voiceAssets": [
+      {
+        "asset": "voice/e8cb1e4f-90f7-a7e4-98cb-e583213621a1.ogg",
+        "sourceName": "Voice_LaterScenario_1_001.ogg",
+        "sha256": "89657a65a7b2bd1ae3cdc3393873e0e043caef6ce1446c8678f03172b2987ba3"
+      },
+      {
+        "asset": "voice/85a38079-34f7-8b84-5989-3a61f64e9b08.ogg",
+        "sourceName": "Voice_LaterScenario_1_002.ogg",
+        "sha256": "f4df558b1c0f60b2efb348a31f20d558176b4cdb7f1dde017d991df8d81443fe"
+      },
+      {
+        "asset": "voice/77e0d3d3-8571-2b94-2b60-dce1e473edcd.ogg",
+        "sourceName": "Voice_LaterScenario_1_003.ogg",
+        "sha256": "805fbf82d8837cc945f5b8925c679871e676ca7ddb0e67a79d6edf37db5a7e31"
+      },
+      {
+        "asset": "voice/c0a73c16-a7fb-7ad4-88aa-9fcbc8e4a9c6.ogg",
+        "sourceName": "Voice_LaterScenario_1_004.ogg",
+        "sha256": "ae5a8676e8d5da1f1393497649a7fb2383f74f09dc9412afe4c85fd8bf98d711"
+      },
+      {
+        "asset": "voice/4986b1ac-001f-f114-5a44-f037d7623ce9.ogg",
+        "sourceName": "Voice_LaterScenario_1_005.ogg",
+        "sha256": "f8260eb7872f7d7bebab673cd39d0e01c94ffc5cd811c1dba09965c8cdfe01d2"
+      },
+      {
+        "asset": "voice/3a9278db-9e64-d844-2850-e6c3ce39dc68.ogg",
+        "sourceName": "Voice_LaterScenario_1_006.ogg",
+        "sha256": "2a23b86dd360afad10f4b1a08d5828e10e4ed0378993d242a6ce6212aecf4f6d"
+      },
+      {
+        "asset": "voice/be2e0196-8307-4234-d974-34ac2f7e4550.ogg",
+        "sourceName": "Voice_LaterScenario_1_007.ogg",
+        "sha256": "8e9ef57f88b49f269fc2a0a0296fb5316085fc72785273170bf62f4b1a4ed263"
+      },
+      {
+        "asset": "voice/2f97caf9-0c78-f694-e935-2964cf54868d.ogg",
+        "sourceName": "Voice_LaterScenario_1_008.ogg",
+        "sha256": "1f66c4ffe2aacf1fd9b8cf0cfb8d16ff7d61b5c5e8dcfd4350f1c01e41d8fb6d"
+      },
+      {
+        "asset": "voice/ced333b3-90b0-6a44-b9c6-bed8188315da.ogg",
+        "sourceName": "Voice_LaterScenario_1_009.ogg",
+        "sha256": "567bc4cbe4ec9983efaa27530e0b5e83ab924c761b29186e471ebc0c13d11f02"
+      },
+      {
+        "asset": "voice/6d8a6ce9-d18e-faa4-2a5f-72f4365791c0.ogg",
+        "sourceName": "Voice_LaterScenario_1_010.ogg",
+        "sha256": "7de5d6942c40aff642a1e0ba0a00cf002528fb5656e04d8c7ff20924e03d6523"
+      },
+      {
+        "asset": "voice/b5ec091f-7e3b-d784-9a1e-7a3837c07fac.ogg",
+        "sourceName": "Voice_LaterScenario_1_011.ogg",
+        "sha256": "720d93a8b088e354cb4bdcb5d412963daa8c2ee988623d24c9c97fd910136ec4"
+      },
+      {
+        "asset": "voice/49325a85-4af3-8ea4-e981-97111d5fd727.ogg",
+        "sourceName": "Voice_LaterScenario_1_012.ogg",
+        "sha256": "f48799140e5620eaf947c05aecd1d75c0fd84ff6c390b096206f45896db30d51"
+      },
+      {
+        "asset": "voice/202dc70a-d09e-d514-0b9c-01a24146fffe.ogg",
+        "sourceName": "Voice_LaterScenario_1_013.ogg",
+        "sha256": "5b56099b96a899ac2457e483d4d6ac4787fddc4ca110dc3b3a0006a6c4415fe9"
+      }
+    ],
+    "mountedEpisode": false,
+    "mountedVoiceAssets": 0,
+    "realHistoryWrite": "StoryReader complete on normal play and successful room-unlocks save",
+    "bookshelfRequirement": "room-unlocks completion record for later_01"
+  },
+  "pythonRegressionCount": 263,
+  "dispatchSeconds": 329.51600000000326,
+  "dispatches": [
+    {
+      "id": 5077,
+      "task": "ui371-stage-370-and-368-checkpoint",
+      "state": "succeeded",
+      "run_seconds": 3.812000000005355,
+      "exit_code": 0
+    },
+    {
+      "id": 5078,
+      "task": "ui371-foreground-mouse-baseline",
+      "state": "failed",
+      "run_seconds": 89.57800000000861,
+      "exit_code": 1
+    },
+    {
+      "id": 5079,
+      "task": "ui371-relocated-popup-native-click-and-cold",
+      "state": "failed",
+      "run_seconds": 82.89000000001397,
+      "exit_code": 1
+    },
+    {
+      "id": 5080,
+      "task": "ui371-isolated-rml-hit-probe",
+      "state": "failed",
+      "run_seconds": 4.812999999994645,
+      "exit_code": 1
+    },
+    {
+      "id": 5081,
+      "task": "ui371-rml-hit-at-rendered-centers",
+      "state": "succeeded",
+      "run_seconds": 4.7039999999979045,
+      "exit_code": 0
+    },
+    {
+      "id": 5082,
+      "task": "ui371-rml-scroll-hit-isolation",
+      "state": "failed",
+      "run_seconds": 4.76600000000326,
+      "exit_code": 1
+    },
+    {
+      "id": 5083,
+      "task": "ui371-compare-rml-scroll-clips",
+      "state": "succeeded",
+      "run_seconds": 4.655999999988126,
+      "exit_code": 0
+    },
+    {
+      "id": 5084,
+      "task": "ui371-stacked-window-rows-native-and-cold",
+      "state": "succeeded",
+      "run_seconds": 134.29699999999139,
+      "exit_code": 0
+    }
+  ],
+  "sealed": {
+    "independentBytes": 221548971,
+    "manifestSHA256": "3a1569eff1a63fb3e2ad1261e36ce634c8040a1cd5d4d3b730d110808fc2f908",
+    "evidenceSHA256": "bc273858760325039bcc1895cca8ddc882c116027e07eccbfdd11ba625da5aae",
+    "handoffSHA256": "20a44b47f386a83397ad164181ea7d66a86df36cca54b6c82d21fc1790c77e3b"
+  }
+}

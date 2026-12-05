@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from tools.npr_room.room_window_access import CLOSE, install_navigation, install_viewport
+from tools.npr_room.room_window_access import CLOSE, install_navigation, install_viewport, stack_window_rows
 
 
 class WindowMenuAccessTests(unittest.TestCase):
@@ -21,6 +21,16 @@ class WindowMenuAccessTests(unittest.TestCase):
         self.assertIn("overflow-y: auto", result)
         self.assertIn("nav-down: tree-order", result)
         self.assertIn("#room-window-options-toggle { tab-index: auto;", result)
+        self.assertIn("#room-window-options-list button {\n    z-index: 1;", result)
+
+    def test_layering_upgrades_the_existing_scroll_view_without_changing_clipping(self):
+        markup = ("#room-window-options-list { overflow-y: auto; }\n"
+                  "#room-window-options-list button { width: 92%; }\n"
+                  "#room-window-options-close { z-index: 8; }")
+        result = stack_window_rows(markup)
+        self.assertIn("#room-window-options-list button {\n    z-index: 1;", result)
+        self.assertEqual(result.replace("\n    z-index: 1;", ""), markup)
+        self.assertEqual(stack_window_rows(result), result)
 
     def test_navigation_preserves_the_rules_and_selection_dispatch(self):
         original = '''local window_list_open = false

@@ -13,6 +13,8 @@ from tools.npr_room.story_chapters import lua_value
 
 CLOSE = "room-window-options-close"
 TOGGLE = "room-window-options-toggle"
+ROW_STYLE = "#room-window-options-list button {"
+HIT_TEST_LAYER = "    z-index: 1;"
 OPTIONS = r'<div id="room-window-options"[^>]*>\s*((?:<button id="room-select-window-[^"]+"[^>]*>[^<]*</button>\s*)+)\s*</div>'
 STYLES = """
 #room-window-options {
@@ -46,7 +48,15 @@ def install_viewport(document):
                f'<div id="room-window-options-list">{match[1]}</div></div>')
     document = replace_once(document, match[0], content)
     before, after = document.rsplit("</style>", 1)
-    return before + STYLES + "</style>" + after
+    return stack_window_rows(before + STYLES + "</style>" + after)
+
+
+def stack_window_rows(document):
+    """Put the option buttons above their scroll container for pointer hits."""
+    layered = ROW_STYLE + "\n" + HIT_TEST_LAYER
+    if layered in document:
+        return document
+    return replace_once(document, ROW_STYLE, layered)
 
 
 def install_navigation(program):
@@ -85,14 +95,18 @@ def install(room):
         raise ValueError("Writable window selector inputs must be independent")
     project = json.loads(path.read_bytes())
     actions = project["runtime"]["input"]
-    if TOGGLE not in actions or CLOSE in actions:
-        raise ValueError("Expected an existing window catalogue without the accessible viewport")
-    markup = install_viewport(document.read_text(encoding="utf-8"))
-    program = install_navigation(controller.read_text(encoding="utf-8"))
+    if TOGGLE not in actions:
+        raise ValueError("Expected an existing window catalogue")
+    markup = document.read_text(encoding="utf-8")
+    if CLOSE in actions:
+        markup = stack_window_rows(markup)
+    else:
+        markup = install_viewport(markup)
+        program = install_navigation(controller.read_text(encoding="utf-8"))
+        controller.write_text(program, encoding="utf-8", newline="\n")
+        actions[CLOSE] = []
     old_doc = digest(document)
     document.write_text(markup, encoding="utf-8", newline="\n")
-    controller.write_text(program, encoding="utf-8", newline="\n")
-    actions[CLOSE] = []
     write(path, project)
     update_ui_receipts(room, documentSHA256=(old_doc, digest(document)))
     catalogue = room / "window-catalog-assembly.json"

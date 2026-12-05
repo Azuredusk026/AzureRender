@@ -142,3 +142,5 @@
 在环境音面板打开窗景选项。列表按原目录顺序排列，可用滚轮浏览。打开时，焦点进入「关闭」，向下进入列表。上下方向键按目录顺序移动焦点，回车选择。左方向键返回「关闭」，确认后焦点回到窗景入口。窗景是否可选仍由现行解锁规则和档案状态决定。[RmlUi 键盘导航说明](https://mikke89.github.io/RmlUiDoc/pages/rcss/user_interface.html)
 
 窗景装配器生成带滚动的列表。已有累计包可运行 `python -B -m tools.npr_room.room_window_access --room <只读累计房间> --output <独立输出>` 接入相同的控件与焦点规则。[窗景输入与门控实机收据](evidence/2026-12-05/room-window-access-and-gates-l2.json)
+
+滚动列表的按钮层级高于滚动容器，仍受列表裁剪。1080p Player 使用原生鼠标滚动并选择第 27 项，同一档案冷开保留该选择。待结算的正计时时长在普通启动时恢复结算，日历保留已记录时长。[窗景命中与计时恢复实机收据](evidence/2026-12-05/room-window-pointer-and-timer-recovery-l2.json)
