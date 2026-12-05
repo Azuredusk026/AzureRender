@@ -1,0 +1,78 @@
+<style>
+#display-panel {
+    position: absolute; top: 12vh; left: 50%; width: 430dp; margin-left: -229dp;
+    padding: 14dp; color: white; background-color: #19232c; z-index: 14;
+}
+#settings-title { display: block; margin: 0 0 12dp; font-size: 21dp; }
+#settings-close { position: absolute; top: 12dp; right: 12dp; }
+#display-panel button, #display-panel input { padding: 5dp 9dp; color: white; background-color: #34434f; tab-index: auto; }
+#display-panel button:hover, #display-panel button:focus, #display-panel input:focus { background-color: #506472; }
+.settings-tab { margin: 0 4dp 8dp 0; }
+.settings-mark { display: inline-block; width: 7dp; height: 7dp; margin-right: 5dp; background-color: #98d2f1; pointer-events: none; }
+.settings-heading { display: block; margin: 7dp 0 10dp; font-size: 17dp; }
+.settings-row { display: flex; align-items: center; min-height: 30dp; margin-bottom: 5dp; }
+.settings-row-label { width: 135dp; }
+.settings-row button { margin-right: 5dp; }
+.settings-row input { width: 55dp; }
+#settings-rate-title { display: block; margin: 7dp 0; }
+#settings-resolution-menu { margin: 0 0 6dp 135dp; }
+#settings-resolution-menu button { display: block; width: 195dp; margin: 2dp 0; text-align: left; }
+#display-status { min-height: 16dp; color: #f0c58e; }
+.settings-gear {
+    position: absolute; left: 1.35vh; top: 1.35vh; width: 3.1vh; height: 3.1vh; pointer-events: none;
+}
+.settings-gear-ring {
+    position: absolute; left: .52vh; top: .52vh; width: 1.42vh; height: 1.42vh;
+    border: .32vh #e2edf3; border-radius: 100%; pointer-events: none;
+}
+.settings-gear-teeth {
+    position: absolute; top: 1.31vh; left: 0; width: 2.42vh; height: .48vh;
+    border-left: .34vh #e2edf3; border-right: .34vh #e2edf3; pointer-events: none;
+}
+.settings-gear-teeth-45 { transform: rotate(45deg); }
+.settings-gear-teeth-90 { transform: rotate(90deg); }
+.settings-gear-teeth-135 { transform: rotate(135deg); }
+</style>
+<button id="display-toggle" data-action="display-toggle" aria-label="Settings" style="display: none;">
+<span class="settings-gear" aria-hidden="true">
+<span class="settings-gear-ring"></span>
+<span class="settings-gear-teeth"></span><span class="settings-gear-teeth settings-gear-teeth-45"></span>
+<span class="settings-gear-teeth settings-gear-teeth-90"></span><span class="settings-gear-teeth settings-gear-teeth-135"></span>
+</span>
+<span class="room-tool-hint" id="settings-gear-title"></span>
+</button>
+<div id="display-panel" style="display: none;">
+<span id="settings-title"></span>
+<button id="settings-close" data-action="display-toggle" aria-label="Close">×</button>
+<button class="settings-tab" id="settings-tab-general" data-action="settings-tab-general"><span class="settings-mark" id="settings-general-active"></span><span id="settings-general-label"></span></button>
+<button class="settings-tab" id="settings-tab-graphics" data-action="settings-tab-graphics"><span class="settings-mark" id="settings-graphics-active"></span><span id="settings-graphics-label"></span></button>
+<div id="settings-general">
+<span class="settings-heading" id="settings-general-heading"></span>
+<div class="settings-row"><span class="settings-row-label" id="display-topmost-label"></span><button id="display-topmost" data-action="display-topmost"></button></div>
+</div>
+<div id="settings-graphics" style="display: none;">
+<span class="settings-heading" id="settings-graphics-heading"></span>
+<div class="settings-row"><span class="settings-row-label" id="display-mode-label"></span>
+<span id="display-mode" style="display: none;"></span>
+<button id="settings-mode-windowed" data-action="settings-mode-windowed"><span class="settings-mark" id="settings-mode-windowed-mark"></span><span id="settings-mode-windowed-label"></span></button>
+<button id="settings-mode-full" data-action="settings-mode-full"><span class="settings-mark" id="settings-mode-full-mark"></span><span id="settings-mode-full-label"></span></button>
+</div>
+<div id="display-resolution-row">
+<div class="settings-row"><span class="settings-row-label" id="display-resolution-label"></span><button id="display-resolution" data-action="settings-resolution-menu"></button></div>
+<div id="settings-resolution-menu" style="display: none;">
+<button id="settings-resolution-0" data-action="settings-resolution-0">1280 × 720</button>
+<button id="settings-resolution-1" data-action="settings-resolution-1">1600 × 900</button>
+<button id="settings-resolution-2" data-action="settings-resolution-2">1920 × 1080</button>
+<button id="settings-resolution-3" data-action="settings-resolution-3"></button>
+</div>
+</div>
+<div class="settings-row"><span class="settings-row-label" id="display-vsync-label"></span><span id="display-vsync" style="display: none;"></span>
+<button id="settings-vsync-on" data-action="settings-vsync-on"><span class="settings-mark" id="settings-vsync-on-mark"></span><span id="settings-vsync-on-label"></span></button>
+<button id="settings-vsync-off" data-action="settings-vsync-off"><span class="settings-mark" id="settings-vsync-off-mark"></span><span id="settings-vsync-off-label"></span></button>
+</div>
+<span id="settings-rate-title"></span>
+<div class="settings-row"><span class="settings-row-label" id="display-frame-active-label"></span><input id="display-frame-active" type="text" maxlength="6" data-action-on-blur="display-frame-active"/></div>
+<div class="settings-row"><span class="settings-row-label" id="display-frame-inactive-label"></span><input id="display-frame-inactive" type="text" maxlength="6" data-action-on-blur="display-frame-inactive"/></div>
+</div>
+<div id="display-status"></div>
+</div>

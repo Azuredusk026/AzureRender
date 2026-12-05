@@ -45,7 +45,7 @@ def bind_display_language(program):
     return program + "\n" + (EXAMPLE / "window-settings-language.lua").read_text(encoding="utf-8")
 
 
-def install(project, scene, document, prefix="", localization=None):
+def install(project, scene, document, prefix="", localization=None, *, room_surface=False):
     actions = ("toggle", "mode", "resolution", "topmost", "topmost-menu", "frame-active", "frame-inactive", "vsync")
     if any("display-" + action in project["runtime"]["input"] for action in actions):
         raise ValueError("Room already has display actions")
@@ -59,11 +59,20 @@ def install(project, scene, document, prefix="", localization=None):
            node["components"].get("azure.game-ui", {}).get("data", {}).get("asset") == "assets:/timer.rml"]
     path = prefix + "timer.rml"
     ui["asset"] = "assets:/" + path
-    markup = (EXAMPLE / "window-settings.rml").read_text(encoding="utf-8")
+    view = "room-settings.rml" if room_surface else "window-settings.rml"
+    markup = (EXAMPLE / view).read_text(encoding="utf-8")
     styles, body = markup.removeprefix("<style>\n").split("</style>\n")
-    if document.count("</style>") != 1 or document.count("</body>") != 1:
+    if "</style>" not in document or document.count("</body>") != 1:
         raise ValueError("Expected one room display insertion point")
-    document = document.replace("</style>", styles + "</style>").replace("</body>", body + "</body>")
+    before, after = document.rsplit("</style>", 1)
+    document = before + styles + "</style>" + after
+    if room_surface:
+        facilities = '<div id="opening-room-facilities">'
+        if document.count(facilities) != 1:
+            raise ValueError("Expected one room facilities container")
+        document = document.replace(facilities, facilities + "\n" + body, 1)
+    else:
+        document = document.replace("</body>", body + "</body>")
     controller = (EXAMPLE / "window-settings.lua").read_text(encoding="utf-8")
     if localization is not None:
         controller = display_config(localization) + controller

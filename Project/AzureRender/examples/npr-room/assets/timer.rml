@@ -116,19 +116,51 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 }
 #room-ui-restore, #room-exit-dialog, #room-exit-dismiss { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 #room-ui-restore, #room-exit-dismiss { background-color: transparent; tab-index: none; }
-#room-exit-dialog { background-color: #12191d90; }
+#room-exit-dialog { background-color: #12191d90; z-index: 20; }
 #room-exit-panel { position: absolute; right: 16dp; bottom: 50dp; padding: 14dp; background-color: #19232c; }
 #room-exit-title { display: block; margin-bottom: 8dp; }
 /* End room toolbar */
 /* Room tools and presets */
-#notes-toggle, #todo-toggle { left: auto; top: auto; right: 16dp; min-width: 72dp; }
-#notes-toggle { bottom: 89dp; }
-#todo-toggle { bottom: 54dp; }
-#room-toolbar { bottom: 126dp; }
-#todo-panel { right: 140dp; }
-.room-tool-hint { display: none; position: absolute; right: 100%; top: 0; white-space: nowrap; padding: 6dp; background-color: #19232c; }
+/* Room tool anchors */
+#timer { top: 4.3vh; right: 1.45vh; width: 28vh; min-height: 23vh; padding: 1.5vh 1vh 1vh; }
+#timer-value { font-size: 3.6vh; }
+#timer-phase, #timer-settings { font-size: 1.8vh; }
+#timer-controls { margin-top: .65vh; font-size: 1.5vh; }
+#timer-controls > button { padding: .4vh .68vh; margin: .2vh; }
+#room-toolbar { right: 0; top: 0; bottom: 0; width: 0; }
+#notes-toggle, #todo-toggle, #room-toolbar #room-ui-hide, #room-toolbar #room-exit-open, #display-toggle {
+    position: absolute; left: auto; right: 3.55vh; bottom: auto;
+    width: 5.8vh; height: 5.8vh; min-width: 0; margin: 0; padding: 0;
+    color: white; background-color: #34434f; border-radius: .9vh;
+    tab-index: auto;
+}
+#notes-toggle { top: 38.77vh; }
+#todo-toggle { top: 47.2vh; }
+#room-ui-hide { top: 75.1vh; }
+#display-toggle { top: 82.5vh; }
+#room-exit-open { top: 89.85vh; }
+#notes-toggle:hover, #notes-toggle:focus, #todo-toggle:hover, #todo-toggle:focus,
+#room-toolbar #room-ui-hide:hover, #room-toolbar #room-ui-hide:focus,
+#room-toolbar #room-exit-open:hover, #room-toolbar #room-exit-open:focus,
+#display-toggle:hover, #display-toggle:focus { background-color: #506472; }
+.room-tool-symbol {
+    position: absolute; left: 0; top: 0; width: 100%; line-height: 5.8vh;
+    text-align: center; font-size: 2.9vh; pointer-events: none;
+}
+#room-note-tool-label, #room-todo-tool-label { display: none; }
+#todo-panel { right: 11vh; }
+#opening-focus-clock { top: 3.9vh; right: 1.05vh; width: 30.8vh; height: 26.3vh; }
+#opening-focus-notes, #opening-focus-todo { left: auto; right: 3.15vh; width: 6.6vh; height: 6.6vh; }
+#opening-focus-notes { top: 38.37vh; }
+#opening-focus-todo { top: 46.8vh; }
+#ambient-toggle { right: 11vh; }
+/* End room tool anchors */
+.room-tool-hint { display: none; position: absolute; right: 100%; top: 0; white-space: nowrap; padding: 6dp; background-color: #19232c; pointer-events: none; }
 #notes-toggle:hover .room-tool-hint, #todo-toggle:hover .room-tool-hint,
-#notes-toggle:focus .room-tool-hint, #todo-toggle:focus .room-tool-hint { display: block; }
+#notes-toggle:focus .room-tool-hint, #todo-toggle:focus .room-tool-hint,
+#room-ui-hide:hover .room-tool-hint, #room-ui-hide:focus .room-tool-hint,
+#room-exit-open:hover .room-tool-hint, #room-exit-open:focus .room-tool-hint,
+#display-toggle:hover .room-tool-hint, #display-toggle:focus .room-tool-hint { display: block; }
 #timer-presets-panel { position: absolute; top: 100%; right: 0; width: 228dp; padding: 9dp; background-color: #19232c; z-index: 3; }
 #timer-presets-toggle, #timer-presets-panel button { padding: 4dp 7dp; margin: 2dp; color: white; background-color: #34434f; }
 #timer-presets-panel button:hover, #timer-presets-panel button:focus,
@@ -314,7 +346,7 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 <!-- work-calendar-end -->
 </div>
 </div>
-<button id="notes-toggle" data-action="notes-toggle" style="display: none;"><span id="room-note-tool-label">Notes</span><span class="room-tool-hint" id="room-note-tool-hint">Open notebook</span></button>
+<button id="notes-toggle" data-action="notes-toggle" style="display: none;"><span class="room-tool-symbol" aria-hidden="true">▤</span><span id="room-note-tool-label">Notes</span><span class="room-tool-hint" id="room-note-tool-hint">Open notebook</span></button>
 <div id="notes-panel" style="display: none;">
 <span id="note-page"></span>
 <button id="note-prev" data-action="notes-prev">Previous</button>
@@ -330,7 +362,7 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 </div>
 <span id="note-status"></span>
 </div>
-<button id="todo-toggle" data-action="todo-toggle" style="display: none;"><span id="room-todo-tool-label">Tasks</span><span class="room-tool-hint" id="room-todo-tool-hint">Open task list</span></button>
+<button id="todo-toggle" data-action="todo-toggle" style="display: none;"><span class="room-tool-symbol" aria-hidden="true">✓</span><span id="room-todo-tool-label">Tasks</span><span class="room-tool-hint" id="room-todo-tool-hint">Open task list</span></button>
 <div id="todo-panel" style="display: none;">
 <span class="todo-caption">List <span id="todo-list-position"></span></span>
 <input id="todo-list-title" placeholder="List title" />
@@ -423,8 +455,8 @@ body { width: 100%; height: 100%; margin: 0; color: white; font-family: LatoLati
 </div>
 <!-- Room toolbar controls -->
 <div id="room-toolbar">
-<button id="room-ui-hide" data-action="room-ui-hide">Hide interface</button>
-<button id="room-exit-open" data-action="room-exit-open">Exit</button>
+<button id="room-ui-hide" data-action="room-ui-hide" aria-label="Hide interface"><span class="room-tool-symbol" aria-hidden="true">−</span><span class="room-tool-hint" id="room-ui-hide-label">Hide interface</span></button>
+<button id="room-exit-open" data-action="room-exit-open" aria-label="Exit"><span class="room-tool-symbol" aria-hidden="true">↗</span><span class="room-tool-hint" id="room-exit-open-label">Exit</span></button>
 </div>
 </div>
 <button id="room-ui-restore" data-action="room-ui-restore" aria-label="Show interface" style="display: none;"></button>

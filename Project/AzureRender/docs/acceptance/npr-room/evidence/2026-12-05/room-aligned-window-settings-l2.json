@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "window": 352,
+  "run": "20261205-075107-ui352-room-layout-settings-12a778",
+  "base": "913b96c28b121c2445d3ee09a886b51826ddf655",
+  "input": {
+    "controller": "7ebcce8c2b630f8f3ef3dd98a3b91e84078f68f2a1ab2cd2711c9244c42286c5",
+    "document": "63d429504132b9a60ba179dc8f438616bef07f2a36f781c714b7e68d85ccfc8a",
+    "handoffSHA256": "880865e230c12e6c0ef2ef1cabecb93df1bc43520ce0e748ea3b7129ee0f421f",
+    "localizationSHA256": "20021f5f8e2087916b99ce98cac00ec5ae408faf9c4283db74b27e42e72d6381",
+    "scene": "e90aa2e2890c358fb7ca00551cf4c494fc0c9096496db8a5eb136ca9d8277637",
+    "script": "d5c33df9a2d076c0df7a71b369ba79c16c97b1936e2873f2d36837bde162f886",
+    "source": "20261205-064831-ui349-matched-interface-and-first-skip-fb4979",
+    "sourceInterfaceProfile": "D:\\Projects\\FYP\\Project\\AzureRender\\build\\runs\\20261205-064831-ui349-matched-interface-and-first-skip-fb4979\\profile-interface"
+  },
+  "package": {
+    "runtime/bin/AzurePlayer.exe": "362c0c3a2d477dc356a1d0f44a2f2d47620f5d9d31f925caa6d087e1b9aa62c9",
+    "room/project.azureproject": "23a9bc2632027cefc865f22ff8e7380be64ce54dc5416d86c71d322270a4e9f9",
+    "room/assets/room.azurelevel": "e90aa2e2890c358fb7ca00551cf4c494fc0c9096496db8a5eb136ca9d8277637",
+    "room/assets/timer.rml": "63d429504132b9a60ba179dc8f438616bef07f2a36f781c714b7e68d85ccfc8a",
+    "room/assets/display.lua": "7ebcce8c2b630f8f3ef3dd98a3b91e84078f68f2a1ab2cd2711c9244c42286c5",
+    "room/assets/pomodoro.lua": "d5c33df9a2d076c0df7a71b369ba79c16c97b1936e2873f2d36837bde162f886"
+  },
+  "layouts": {
+    "720": {
+      "geometry": {
+        "size": [
+          1280,
+          720
+        ],
+        "boxes": {
+          "timer": [
+            1054,
+            31,
+            1270,
+            215
+          ],
+          "notes": [
+            1213,
+            279,
+            1254,
+            321
+          ],
+          "tasks": [
+            1213,
+            340,
+            1254,
+            382
+          ],
+          "hide": [
+            1213,
+            541,
+            1254,
+            582
+          ],
+          "exit": [
+            1213,
+            647,
+            1254,
+            689
+          ],
+          "gear": [
+            1213,
+            594,
+            1254,
+            636
+          ]
+        },
+        "centres": {
+          "timer": [
+            1162.0,
+            123.0
+          ],
+          "notes": [
+            1233.5,
+            300.0
+          ],
+          "tasks": [
+            1233.5,
+            361.0
+          ],
+          "hide": [
+            1233.5,
+            561.5
+          ],
+          "exit": [
+            1233.5,
+            668.0
+          ],
+          "gear": [
+            1233.5,
+            615.0
+          ]
+        },
+        "offsets": {
+          "timer": [
+            2.0,
+            3.0
+          ],
+          "notes": [
+            1.5,
+            0.0
+          ],
+          "tasks": [
+            1.5,
+            1.0
+          ],
+          "hide": [
+            -2.5,
+            -0.5
+          ],
+          "exit": [
+            -2.5,
+            0.0
+          ],
+          "gear": [
+            -0.5,
+            0.0
+          ]
+        },
+        "referenceCentres": {
+          "timer": [
+            1160,
+            120
+          ],
+          "notes": [
+            1232,
+            300
+          ],
+          "tasks": [
+            1232,
+            360
+          ],
+          "hide": [
+            1236,
+            562
+          ],
+          "exit": [
+            1236,
+            668
+          ],
+          "gear": [
+            1234,
+            615
+          ]
+        },
+        "referenceSHA256": "61a8e255653ca3dba79874bbfe56d2ee8f7b0a6151f885cd1e5e3689453ac17b",
+        "oldOffsets": {
+          "timer": [
+            -138.0,
+            -15.0
+          ],
+          "notes": [
+            -45.5,
+            270.0
+          ],
+          "tasks": [
+            -45.5,
+            262.5
+          ],
+          "hide": [
+            -82.5,
+            -38.5
+          ],
+          "exit": [
+            -7.5,
+            -144.5
+          ]
+        },
+        "idle": "acebdc01da188eab0210adf4364d644363d4defba53f331676a1ff5ee21c0c63"
+      },
+      "native": {
+        "size": [
+          1280,
+          720
+        ],
+        "scenes": [
+          "boot",
+          "asset-load",
+          "entry",
+          "transition",
+          "room"
+        ],
+        "screenshots": {
+          "idle": "acebdc01da188eab0210adf4364d644363d4defba53f331676a1ff5ee21c0c63",
+          "preset": "5f1aa57c01a20df63fa52a1f50ee79f69b3fdffaa5259f9a05cfcddb052de37d",
+          "tools": "37785c0ac183cc2106f316bfbfee749429a36f5a186f47baea17adc2c036ea14",
+          "general": "55d6c195b4502ba5a337b4483e43e643a082ff27c5dc51a582266623658efe1f",
+          "graphics": "4d35a8ffa41a7c93f7e1e2a8db5e2ecd8b9892782422e0b8af3242d459bfa3a2",
+          "options": "752de7259b41a6c7e3b94f4806e26b14cda467f99b311155e0e71bc0fbb10c73",
+          "focus": "24176265284ce9062f08656fff6934c8353ec68bbd34aa269bbc5e0feaca3f9a"
+        },
+        "cacheBytes": 13184751,
+        "cleanExit": true
+      }
+    },
+    "800": {
+      "geometry": {
+        "size": [
+          1280,
+          800
+        ],
+        "boxes": {
+          "timer": [
+            1028,
+            34,
+            1268,
+            238
+          ],
+          "notes": [
+            1205,
+            310,
+            1252,
+            357
+          ],
+          "tasks": [
+            1205,
+            378,
+            1252,
+            424
+          ],
+          "hide": [
+            1205,
+            601,
+            1252,
+            647
+          ],
+          "exit": [
+            1205,
+            719,
+            1252,
+            765
+          ],
+          "gear": [
+            1205,
+            660,
+            1252,
+            706
+          ]
+        },
+        "centres": {
+          "timer": [
+            1148.0,
+            136.0
+          ],
+          "notes": [
+            1228.5,
+            333.5
+          ],
+          "tasks": [
+            1228.5,
+            401.0
+          ],
+          "hide": [
+            1228.5,
+            624.0
+          ],
+          "exit": [
+            1228.5,
+            742.0
+          ],
+          "gear": [
+            1228.5,
+            683.0
+          ]
+        },
+        "offsets": {
+          "timer": [
+            2.0,
+            1.0
+          ],
+          "notes": [
+            0.5,
+            -0.5
+          ],
+          "tasks": [
+            -1.5,
+            1.0
+          ],
+          "hide": [
+            -3.5,
+            1.0
+          ],
+          "exit": [
+            -3.5,
+            0.0
+          ],
+          "gear": [
+            0.5,
+            0.0
+          ]
+        },
+        "referenceCentres": {
+          "timer": [
+            1146,
+            135
+          ],
+          "notes": [
+            1228,
+            334
+          ],
+          "tasks": [
+            1230,
+            400
+          ],
+          "hide": [
+            1232,
+            623
+          ],
+          "exit": [
+            1232,
+            742
+          ],
+          "gear": [
+            1228,
+            683
+          ]
+        },
+        "referenceSHA256": "fd154f3f1835fa64296703e4a72608372a51ea91419b964fde4c5f235ca748a9",
+        "oldOffsets": {
+          "timer": [
+            -124.0,
+            -19.5
+          ],
+          "notes": [
+            -41.5,
+            316.0
+          ],
+          "tasks": [
+            -43.5,
+            302.5
+          ],
+          "hide": [
+            -78.5,
+            -19.5
+          ],
+          "exit": [
+            -3.5,
+            -138.5
+          ]
+        },
+        "idle": "66048d7a58a8e6bd2fd94fddbc7109bd5e26fc5082279caefeab4555d947a608"
+      },
+      "native": {
+        "size": [
+          1280,
+          800
+        ],
+        "scenes": [
+          "boot",
+          "asset-load",
+          "entry",
+          "transition",
+          "room"
+        ],
+        "screenshots": {
+          "idle": "66048d7a58a8e6bd2fd94fddbc7109bd5e26fc5082279caefeab4555d947a608",
+          "preset": "dfd2f6200c305ea1563e260e2f8b73bc54777a51443befdf04caef739c438ecc",
+          "tools": "c1d15941968c6425ec1c36d2f3ae4610b459e13971b18834d7066b908991949e",
+          "general": "7aa50de84a8c597801fd03321f8b1447f10bb3ef88536d8f3a3862b2d93a880e",
+          "graphics": "601e956d8a41527945a8324bf968f6060edad4b10033834569ad70e27b53fde9",
+          "options": "f8578f6f46dcf3a004b2122592184ad9e1fcaa78465e7da6b385a50b048b6b29",
+          "focus": "a29d0ef9a3c6f4d45977d9a44c7c4056691ec165d1b373fcc76536e31c1ce6c1"
+        },
+        "cacheBytes": 13184751,
+        "cleanExit": true
+      }
+    },
+    "1080": {
+      "geometry": {
+        "size": [
+          1920,
+          1080
+        ],
+        "boxes": {
+          "timer": [
+            1580,
+            46,
+            1904,
+            322
+          ],
+          "notes": [
+            1819,
+            419,
+            1882,
+            481
+          ],
+          "tasks": [
+            1819,
+            510,
+            1882,
+            572
+          ],
+          "hide": [
+            1819,
+            811,
+            1882,
+            874
+          ],
+          "exit": [
+            1819,
+            970,
+            1882,
+            1033
+          ],
+          "gear": [
+            1819,
+            891,
+            1882,
+            954
+          ]
+        },
+        "centres": {
+          "timer": [
+            1742.0,
+            184.0
+          ],
+          "notes": [
+            1850.5,
+            450.0
+          ],
+          "tasks": [
+            1850.5,
+            541.0
+          ],
+          "hide": [
+            1850.5,
+            842.5
+          ],
+          "exit": [
+            1850.5,
+            1001.5
+          ],
+          "gear": [
+            1850.5,
+            922.5
+          ]
+        },
+        "offsets": {
+          "timer": [
+            2.0,
+            5.0
+          ],
+          "notes": [
+            0.5,
+            -2.0
+          ],
+          "tasks": [
+            -0.5,
+            -2.0
+          ],
+          "hide": [
+            -3.5,
+            0.5
+          ],
+          "exit": [
+            -3.5,
+            -0.5
+          ],
+          "gear": [
+            0.5,
+            0.5
+          ]
+        },
+        "referenceCentres": {
+          "timer": [
+            1740,
+            179
+          ],
+          "notes": [
+            1850,
+            452
+          ],
+          "tasks": [
+            1851,
+            543
+          ],
+          "hide": [
+            1854,
+            842
+          ],
+          "exit": [
+            1854,
+            1002
+          ],
+          "gear": [
+            1850,
+            922
+          ]
+        },
+        "referenceSHA256": "238debc276f55b3b24aaec7193585a4bca5de991f4a46306a517410880350d86",
+        "oldOffsets": {
+          "timer": [
+            -78.0,
+            -63.5
+          ],
+          "notes": [
+            -23.5,
+            478.0
+          ],
+          "tasks": [
+            -24.5,
+            439.5
+          ],
+          "hide": [
+            -60.5,
+            41.5
+          ],
+          "exit": [
+            14.5,
+            -118.5
+          ]
+        },
+        "idle": "0bf2d7ffec708b970d179e4fb59231ce5b2a90623298604fae5a8968e98374a0"
+      },
+      "native": {
+        "size": [
+          1920,
+          1080
+        ],
+        "scenes": [
+          "boot",
+          "asset-load",
+          "entry",
+          "transition",
+          "room"
+        ],
+        "cleanExit": true,
+        "preferences": {
+          "extent": [
+            [
+              1280,
+              720
+            ],
+            [
+              1920,
+              1080
+            ]
+          ],
+          "surface": [
+            {
+              "mode": "MAILBOX",
+              "vsync": false
+            },
+            {
+              "mode": "FIFO",
+              "vsync": true
+            }
+          ],
+          "background": {
+            "settings": {
+              "focused": false,
+              "maximumRate": 15,
+              "waitFrames": 504
+            },
+            "frames": 18,
+            "seconds": 1.2810000000172295,
+            "waited": 20
+          },
+          "saved": {
+            "mode": [
+              1,
+              0,
+              2,
+              false
+            ],
+            "verticalSync": [
+              1,
+              true
+            ],
+            "frameRate": [
+              1,
+              60,
+              15
+            ]
+          },
+          "screenshots": {
+            "720": "033661274d3ba660b620adb0e79f4a47d5608537f53a45a5272ff898302bb940",
+            "1080": "7b756e950fba770d13f78a1a3c6dc8f80113337d36638704d7a7e93d0d72a587"
+          }
+        },
+        "cold": {
+          "size": [
+            1920,
+            1080
+          ],
+          "presentation": {
+            "mode": "FIFO",
+            "vsync": true
+          },
+          "pacing": {
+            "focused": true,
+            "maximumRate": 0,
+            "waitFrames": 434
+          },
+          "screenshot": "063c968e8a530d0b2b7867eaf13e9e5dd47e978736f8540d5f90368cad36ed01",
+          "cleanExit": true
+        },
+        "screenshots": {
+          "idle": "0bf2d7ffec708b970d179e4fb59231ce5b2a90623298604fae5a8968e98374a0",
+          "presets": "fecf2f5973b4ed56b8211ea35f269586c8efd07bd896d5b8c55737afe6753337",
+          "tools": "676c2ea0bfd8e9a3287d2cd8016881b9615a8008cbf896176a4daf8bfa65f032",
+          "settings-general": "39f0b7dabf5a83526bd9aa12790dc2879e5fbd7ce9113380fa5dd8de94854ff2",
+          "settings-graphics": "eb1702802926ca2efeb93ddbeb3182a606696fdc5f7f1f39b2cd0e02807d1f1d",
+          "resolution-options": "2b1f500e00be77bbca4586748c1b26550c57479a679bfa3dda2bb35a0cb4adfb",
+          "settings-focus-return": "0fcaed8088ce0b07b98e0d275ce08bc9eeb21bc2f8dd03b1e51278e7625ec4f4"
+        }
+      }
+    }
+  },
+  "archivedInputProfileSaves": {
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-countup-session.json": "e30a0808b87cbf29cd89571ae55daee40ce3c21e34860556f0497a38c38765ab",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-joint-room-observation.json": "232d94755421333a48d5ecd5088829040fa39e5f5939bb3c67cb07929a5e2568",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-main32-ending-return-observation.json": "2d6d859ac95432cfe7d41dff24928a049790ba860f6490f1110d95f84960a3ae",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-fourteen-gate.json": "c2131a94288a5f88f9b3a38fe6ee2183257d748b9d465fb0bdfdc13c1e476499",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-thirty-one.json": "13ce8729f4fe84defe6684dd44c1fdc15ea2daf7dae6e6610ba7a57d761ceb87",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twelve.json": "59eb1d20713f6b46896972ae02e4375ebad4852ab510e703bfb57b415cfb2b83",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-bridge-twenty-eight.json": "f3f08ddc623e1a7899e716fc4f020ded0abd6b4899c2cdcbab828f638d257231",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-13.json": "e7f81e79eaa61dc4168a8adea8d0c66b3f721d2e81ea62dc38f2cb0a20ff7453",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-29.json": "ee768e1bbe4c7bcca118e9cf20acf4cd3cf185fd77e164da1087a1d0e86768aa",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-mainline-observation-main-32.json": "0f5f433f8deb8868f366fd47e6f319a04ec02478c2bb41b01ff230b5f59e7872",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-music.json": "4125354a71a8a192d7530a140d1aa4ec4ace4c74075073d81fd1f5c93607a594",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-notes.json": "b3d6cabc4723eb0189f4dd1e281267f826d9c9dceed6457a90fbc3ff4d7c58dd",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-pomodoro-presets.json": "485f92844bbcece3fd09a835dc23e67765582f0bb71616dba8ed7cdad52e3c4f",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-pomodoro-settings.json": "f91757153460b8d031b299ad093b0099093124a86f2aa78ad0094f4e48face20",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-chapter-callbacks-native-chapters-ending.json": "4a4a83abd00af01ebcc87da2e4539ff5deea1ff162803556c1d6b5fe7566ee06",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-chapter-callbacks-native-chapters.json": "8b88f6962cf77511e815adadfba2792ec1b57a660952670b14b3bec19c502216",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-language.json": "bafbf6095dc27d113db42476cdac6480cc1d8dbeb50928a482c7570cf4ce9652",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-sky.json": "ee9d859f02d63a7e5799aa6dc7b67e9b86af62b80fb251b500869c6f6586e5a7",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-unlocks.json": "c215efdfeb2cd001969827808f43aa3d98317b60cba2c231024cb7c5975c99c9",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-room-window-selection.json": "ab03ca222644bf29efa0324915931d84e0a9adbf873391d028bf8e85891d8a8b",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-timer-mode.json": "6ea915940f67f2dba650af08469d4f5bd60811669a7f100a7dd2c516c410d576",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-todo.json": "b6f15f094db71b71de68546a26b121e8be6e7541b022780620c7fc541cda4405",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-ui346-cold-cursor.json": "f89e6b5672cb9fb5248edb884b75ec64fea2277b63b3e7be2408ee9bafb7bb3e",
+    "project-33383262336365352d623064382d346664612d393638622d613231396534666134643633\\save-work-calendar.json": "46cbab8664e319af541801cb95fdc5f9d902510130e368b87474043dd9d7d4d1"
+  },
+  "pythonTests": 238,
+  "luaTests": true,
+  "dispatchSeconds": 459.4070000000065,
+  "dispatches": [
+    {
+      "id": 4947,
+      "task": "ui352-settings-layer",
+      "state": "succeeded",
+      "exit_code": 0,
+      "run_seconds": 4.859000000025844
+    },
+    {
+      "id": 4948,
+      "task": "ui352-three-placement-and-settings",
+      "state": "failed",
+      "exit_code": 1,
+      "run_seconds": 66.92199999999139
+    },
+    {
+      "id": 4949,
+      "task": "ui352-three-placement-and-settings-retry",
+      "state": "failed",
+      "exit_code": 1,
+      "run_seconds": 165.92199999999139
+    },
+    {
+      "id": 4950,
+      "task": "ui352-real-window-and-cold",
+      "state": "failed",
+      "exit_code": 1,
+      "run_seconds": 48.625
+    },
+    {
+      "id": 4951,
+      "task": "ui352-window-cold-and-final-gear",
+      "state": "failed",
+      "exit_code": 1,
+      "run_seconds": 66.875
+    },
+    {
+      "id": 4952,
+      "task": "ui352-persisted-window-and-background-limit",
+      "state": "succeeded",
+      "exit_code": 0,
+      "run_seconds": 54.062999999994645
+    },
+    {
+      "id": 4953,
+      "task": "ui352-final-toolbar-focus-and-topmost",
+      "state": "succeeded",
+      "exit_code": 0,
+      "run_seconds": 52.14100000000326
+    }
+  ],
+  "toolbarKeyboardFocus800": {
+    "hide": {
+      "pixels": 1992,
+      "sha256": "d5ba2fbfec01e38683b337b53fbef01c86793595bae44652f10bed8b22fc3997"
+    },
+    "exit": {
+      "pixels": 2017,
+      "sha256": "102785012356372d4bac1e86123f7378df29dc877bfb25a90e90cecd84163c6c"
+    },
+    "gear": {
+      "pixels": 1873,
+      "sha256": "96ac883fc1597688f71d7fd98fab3c4c131a8b8c60d1c64a1ccf4dd71cb425b6",
+      "iconStrokePixels": 241
+    },
+    "nativeTopmostToggledAndRestored": true,
+    "cleanExit": true
+  },
+  "sealedArtifact": {
+    "independentBytes": 307584139,
+    "sharedMediaLogicalBytes": 728829684,
+    "handoffSHA256": "5ef66245a9b9e5fe8242c2148312e5fabdb5380614d18b1e6e6a5b3ab10e2d58",
+    "manifestSHA256": "5f9e059fe6dbd672d9d82537e76d932f958df98ac69bd98478ca23689271b9e0",
+    "evidenceSHA256": "5383653130d83e0cb9600f08909c4da064115fdb5d4e8c7a630d2171e73e5584"
+  }
+}

@@ -10,6 +10,7 @@ from tools.npr_room.room_language import FIELDS
 from tools.npr_room.room_ui_project import replace_once, room_copy
 from tools.npr_room.room_ui_sprites import stage_images, tile_panel
 from tools.npr_room.story_chapters import lua_value
+from tools.npr_room.window_settings_room import display_localization, install
 
 
 ASSETS = Path(__file__).resolve().parents[2] / "examples/npr-room/assets"
@@ -31,7 +32,7 @@ SPRITES = (
 )
 
 
-def controls(program, inventory):
+def controls(program, inventory, *, native_skin=False):
     rows = {r["ID"]: r for r in json.loads(inventory.read_bytes())["localization"]}
     keys = {"settings": "ui_setting_title", "general": "ui_setting_general_title",
             "graphics": "ui_setting_graphics_title", "fps": "ui_setting_franerate_title",
@@ -42,6 +43,8 @@ def controls(program, inventory):
            "settings-graphics-label": "graphics", "settings-graphics-heading": "graphics", "settings-rate-title": "fps",
            "settings-mode-full-label": "full", "settings-mode-windowed-label": "windowed",
            "settings-vsync-on-label": "on", "settings-vsync-off-label": "off", "settings-resolution-3": "custom"}
+    if native_skin:
+        ids["settings-gear-title"] = "settings"
     bindings = f"local tabNames = {lua_value(names)}\nlocal settingsTextKeys = {lua_value(ids)}\n"
     program = bindings + (ASSETS / "graphics-tabs.lua").read_text(encoding="utf-8") + "\n" + program
     marker = 'self:ui_text("display-toggle", label("display", "Display"))'
@@ -61,7 +64,7 @@ def controls(program, inventory):
     marker = 'self:ui_visible("display-panel", open)'
     program = replace_once(program, marker, marker + '\n        self:ui_visible("settings-in-use", open)\n        if open then showSettingsTab(graphicsTab) end')
     marker = '        if self:pressed("display-mode") then'
-    return replace_once(program, marker, '''        if self:pressed("settings-tab-general") then showSettingsTab(false)
+    program = replace_once(program, marker, '''        if self:pressed("settings-tab-general") then showSettingsTab(false)
         elseif self:pressed("settings-tab-graphics") then showSettingsTab(true)
         elseif self:pressed("settings-resolution-menu") and value[2] == 0 then showResolutionMenu(not resolutionMenu)
         elseif chosen and resolutionMenu and value[2] == 0 then
@@ -69,6 +72,43 @@ def controls(program, inventory):
             if chosen ~= value[3] then proposed = {1, value[2], chosen, value[4]} end
         elseif changeMode(value[2]) then
             showResolutionMenu(false)''')
+
+    if native_skin:
+        program = replace_once(program, '        if open then showSettingsTab(graphicsTab) end', """        if open then
+            showSettingsTab(graphicsTab)
+            self:ui_focus(graphicsTab and "settings-tab-graphics" or "settings-tab-general")
+        else
+            self:ui_focus("display-toggle")
+        end""")
+        program = replace_once(program, 'then showResolutionMenu(not resolutionMenu)', """then
+            showResolutionMenu(not resolutionMenu)
+            self:ui_focus(resolutionMenu and string.format("settings-resolution-%d", value[3]) or "display-resolution")""")
+        program = replace_once(program, '            if chosen ~= value[3]', '''            self:ui_focus("display-resolution")
+            if chosen ~= value[3]''')
+        program = program.replace('self:ui_visible("settings-in-use", false)', '').replace(
+            'self:ui_visible("settings-in-use", open)', '')
+    return program
+
+
+SETTINGS_ACTIONS = (
+    "settings-tab-general", "settings-tab-graphics", "settings-mode-full", "settings-mode-windowed",
+    "settings-vsync-on", "settings-vsync-off", "settings-resolution-menu",
+    *(f"settings-resolution-{i}" for i in range(4)),
+)
+
+
+def add_settings_actions(project):
+    actions = project["runtime"]["input"]
+    if any(name in actions for name in SETTINGS_ACTIONS):
+        raise ValueError("Room already binds settings actions")
+    actions.update({name: [] for name in SETTINGS_ACTIONS})
+
+
+def install_native(room, project, scene, document, inventory):
+    files = install(project, scene, document, localization=display_localization(room, inventory), room_surface=True)
+    files["display.lua"] = controls(files["display.lua"], inventory, native_skin=True)
+    add_settings_actions(project)
+    return files
 
 
 def stage(room, output, inventory):
@@ -92,12 +132,7 @@ def stage(room, output, inventory):
         script.write_text(controls(script.read_text(encoding="utf-8"), inventory), encoding="utf-8", newline="\n")
         path = project / "project.azureproject"
         descriptor = json.loads(path.read_bytes())
-        for name in ("settings-tab-general", "settings-tab-graphics", "settings-mode-full", "settings-mode-windowed",
-                     "settings-vsync-on", "settings-vsync-off", "settings-resolution-menu",
-                     *(f"settings-resolution-{i}" for i in range(4))):
-            if name in descriptor["runtime"]["input"]:
-                raise ValueError(f"Room already binds {name}")
-            descriptor["runtime"]["input"][name] = []
+        add_settings_actions(descriptor)
         write(path, descriptor)
         images = stage_images(assets, inventory, SPRITES)
         tile_panel(assets, inventory, images, "settings-panel.png", "settings-panel-tiled.png", 1210, 906, 15)
