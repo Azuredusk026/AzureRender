@@ -436,6 +436,101 @@ void checkSpringBoneDynamics() {
     check(clock.advance(0,[&](float){++updates;}) == 0 && updates == 0,
           "A paused spring clock must not advance");
 }
+
+void checkSpringBoneGroupsAndScale() {
+    using namespace azurerender;
+    // Build a minimal valid glTF with 10 independent 4-bone chains (30 controlled joints, exceeding old 8/24 cap)
+    // plus two collider anchor bones ("lower_anchor" and "upper_anchor").
+    nlohmann::json nodes = nlohmann::json::array();
+    nodes.push_back({{"name", "root"}, {"children", nlohmann::json::array()}});
+    nodes.push_back({{"name", "lower_anchor"}, {"translation", {0.0, -0.35, 0.0}}});
+    nodes.push_back({{"name", "upper_anchor"}, {"translation", {0.0, -0.35, 0.0}}});
+    nodes[0]["children"].push_back(1);
+    nodes[0]["children"].push_back(2);
+    nlohmann::json chains = nlohmann::json::array();
+    for (int c = 0; c < 10; ++c) {
+        const int base = static_cast<int>(nodes.size());
+        nodes[0]["children"].push_back(base);
+        nlohmann::json bones = nlohmann::json::array();
+        std::string path = "root";
+        for (int s = 0; s < 4; ++s) {
+            const std::string bname = "chain" + std::to_string(c) + "_b" + std::to_string(s);
+            nlohmann::json n = {{"name", bname}, {"translation", {0.0, s == 0 ? 0.0 : -0.15, 0.0}}};
+            if (s < 3) n["children"] = {base + s + 1};
+            nodes.push_back(n);
+            path += "/" + bname;
+            bones.push_back(path);
+        }
+        nlohmann::json entry = {{"id", "c" + std::to_string(c)}, {"bones", bones}, {"radius", 0.03}};
+        if (c == 0) entry["colliderGroups"] = {"lower"};
+        else if (c == 1) entry["colliderGroups"] = {"upper"};
+        // c >= 2 omit colliderGroups -> backward-compatible collision against all colliders
+        chains.push_back(entry);
+    }
+    // Minimal 1-triangle mesh (3x VEC3 float32 = 36 bytes, base64-embedded) so loadGltfAsset accepts the fixture.
+    nodes[0]["mesh"] = 0;
+    const nlohmann::json gltf = {
+        {"asset", {{"version", "2.0"}}},
+        {"buffers", {{{"uri", "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"}, {"byteLength", 36}}}},
+        {"bufferViews", {{{"buffer", 0}, {"byteOffset", 0}, {"byteLength", 36}}}},
+        {"accessors", {{{"bufferView", 0}, {"componentType", 5126}, {"count", 3}, {"type", "VEC3"}, {"min", {0, 0, 0}}, {"max", {1, 1, 0}}}}},
+        {"meshes", {{{"primitives", {{{"attributes", {{"POSITION", 0}}}, {"mode", 4}}}}}}},
+        {"nodes", nodes},
+        {"scenes", {{{"nodes", {0}}}}},
+        {"scene", 0}
+    };
+    const std::string tempPath = "spring_group_scale_test.gltf";
+    { std::ofstream out(tempPath); out << gltf.dump(); }
+    const auto cleanup = [&] { std::remove(tempPath.c_str()); };
+    try {
+        const nlohmann::json cfg = {
+            {"schemaVersion", 1},
+            {"chains", chains},
+            {"colliders", {
+                {{"bone", "root/lower_anchor"}, {"group", "lower"}, {"start", {0.0, 0.0, 0.0}}, {"end", {0.0, -0.2, 0.0}}, {"radius", 0.12}},
+                {{"bone", "root/upper_anchor"}, {"group", "upper"}, {"start", {0.0, 0.0, 0.0}}, {"end", {0.0, -0.2, 0.0}}, {"radius", 0.12}}
+            }}
+        };
+        RuntimeSpringBones springs(cfg);
+        springs.bind(tempPath);
+        NodeAnimationFrame frame;
+        springs.update(frame, scene::identityMatrix(), 0.0, true);
+        const auto& joints = springs.observation().at("joints");
+        check(joints.size() == 30, "Ten 4-bone chains must emit thirty spring bone observations");
+        bool sawLower = false, sawUpper = false;
+        for (const auto& row : joints) {
+            if (row.at("chain") == "c0") {
+                check(row.at("nearestCollider") == "root/lower_anchor", "Lower chain must only collide with lower group");
+                sawLower = true;
+            }
+            if (row.at("chain") == "c1") {
+                check(row.at("nearestCollider") == "root/upper_anchor", "Upper chain must only collide with upper group");
+                sawUpper = true;
+            }
+            check(row.at("lengthError").get<float>() < 1e-5F, "Fast chain world update must preserve segment length");
+        }
+        check(sawLower && sawUpper, "Both grouped chains must be observed");
+        // Verify validation rejects empty group and duplicate colliderGroups
+        bool rejected = false;
+        try {
+            auto bad = cfg;
+            bad["colliders"][0]["group"] = "";
+            RuntimeSpringBones invalid(bad);
+        } catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, "Empty collider group must be rejected");
+        rejected = false;
+        try {
+            auto bad = cfg;
+            bad["chains"][0]["colliderGroups"] = {"lower", "lower"};
+            RuntimeSpringBones invalid(bad);
+        } catch (const std::invalid_argument&) { rejected = true; }
+        check(rejected, "Duplicate chain colliderGroups must be rejected");
+    } catch (...) {
+        cleanup();
+        throw;
+    }
+    cleanup();
+}
 void checkSpringBoneReset(const char* assetPath, const char* graphPath) {
     using namespace azurerender;
     using namespace azurerender::internal;
@@ -492,6 +587,7 @@ int main(int argc, char** argv) {
         using namespace azurerender;
         using namespace azurerender::internal;
         checkSpringBoneDynamics();
+        checkSpringBoneGroupsAndScale();
         checkMaskedClipPose();
         checkMaskedMorphPose();
         checkAdditiveClipPose();
