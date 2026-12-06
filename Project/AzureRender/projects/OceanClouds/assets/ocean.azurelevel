@@ -28,7 +28,7 @@
               0.291,
               -0.9525
             ],
-            "sunDiskRadiusDegrees": 4.9,
+            "sunDiskRadiusDegrees": 0.55,
             "solarIrradiance": [
               4.3,
               4.1,
@@ -59,7 +59,11 @@
             "swellShortestMeters": 16,
             "swellLongestMeters": 110,
             "swellSteepness": 0.82,
-            "foamPersistence": 0.36,
+            "foamPersistence": 1.55,
+            "foamCoverage": 1.55,
+            "foamThreshold": 0.875,
+            "foamLaceScale": 1.25,
+            "contactFoamStrength": 1.9,
             "surfaceRoughness": 0.30,
             "skyReflectionStrength": 0.57,
             "refractionColor": [0.35, 0.71, 0.59],

@@ -18,12 +18,16 @@ void main() {
         vec3 sun=normalize(p.sun.xyz);
         float angle=atan(length(cross(dir,sun)),dot(dir,sun));
         float aa=max(.00008,.5*fwidth(angle));
-        float radius=p.observer.w;
-        float disk=1.-smoothstep(radius-max(aa,.001),radius+aa,angle);
-        float halo=exp(-max(0.,angle-radius)/.0075);
+        float radius=max(.0005,p.observer.w);
+        float edge=max(aa*2.5,radius*.28);
+        float mu=sqrt(clamp(1.-pow(angle/max(radius+edge*.5,1e-5),2.),0.,1.));
+        float limb=mix(.58,1.,pow(mu,.45));
+        float disk=(1.-smoothstep(radius-edge*.65,radius+edge,angle))*limb;
+        float corona=exp(-max(0.,angle-radius*.75)/max(radius*.95,.0045));
+        float halo=exp(-max(0.,angle-radius)/.022);
         float g=clamp(p.sun.w+.12,0.,.96);
         float mie=(1.-g*g)/(4.*pi*pow(1.+g*g-2.*g*clamp(dot(dir,sun),-1.,1.),1.5));
-        vec3 sunlight=p.solar.rgb*(7.2*disk+.38*halo+p.solar.w*mie)*smoothstep(-.01,.01,sun.y);
+        vec3 sunlight=p.solar.rgb*(6.4*disk+.95*corona+.32*halo+p.solar.w*mie)*smoothstep(-.01,.01,sun.y);
         color=vec4(texture(skyView,sky).rgb+sunlight,1.);
     }
     else {

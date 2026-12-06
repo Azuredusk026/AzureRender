@@ -36,7 +36,7 @@ private:
     struct SurfaceParameters {
         internal::Matrix4 inverseVP;
         ocean::WaveTrain waves;
-        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection;
+        std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection,foam;
         internal::Matrix4 cloudVP;
         std::array<float,2> planetRadiusAndHeight;
     };

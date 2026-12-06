@@ -29,7 +29,10 @@
         "config": {
           "surface": "ocean",
           "bodies": [
-            "navigation-buoy"
+            {
+              "node": "navigation-buoy",
+              "draftMeters": 0.42
+            }
           ]
         }
       }

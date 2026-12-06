@@ -55,6 +55,10 @@ struct OceanSurfaceComponent {
     float shortWaveFadeMeters = .020F;
     float choppiness = 1.4F;
     float foamPersistence = .5F;
+    float foamCoverage = 1.F;
+    float foamThreshold = .72F;
+    float foamLaceScale = 1.F;
+    float contactFoamStrength = 1.F;
     float absorptionDistance = 3.6F;
     float surfaceRoughness = .14F;
     float skyReflectionStrength = 1.F;

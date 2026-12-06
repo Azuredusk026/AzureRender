@@ -85,7 +85,7 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,seconds_,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
-        {0,0,0,settings_.choppiness},lengths};
+        {settings_.foamCoverage,settings_.foamThreshold,0,settings_.choppiness},lengths};
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
                     push.sea[0],push.sea[1],push.sea[2],push.sea[3]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
@@ -203,7 +203,9 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
         {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,
         {std::cos(angle),std::sin(angle),float(context.renderExtent.width),float(context.renderExtent.height)},
-        {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],0},reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
+        {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],0},
+        {settings_.foamCoverage,settings_.foamPersistence,settings_.foamLaceScale,settings_.contactFoamStrength},
+        reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
         light?light->planetRadiusAndHeight:std::array<float,2>{}};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
