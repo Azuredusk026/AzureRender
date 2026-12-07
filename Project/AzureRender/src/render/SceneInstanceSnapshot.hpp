@@ -56,6 +56,7 @@ struct SceneInstanceSnapshot final {
     const std::vector<std::vector<float>> nodeWorldOpacities;
     const std::vector<ObjectShadowPage> objectShadowPages;
     const std::shared_ptr<const MaterialOriginInstances> materialOrigins;
+    const bool singlePassOpaqueActive;
 
     SceneInstanceSnapshot(std::vector<scene::SceneInstance> source,
         std::vector<std::uint32_t> visible,
@@ -69,14 +70,16 @@ struct SceneInstanceSnapshot final {
         std::vector<std::vector<std::array<std::uint32_t,3>>> shadowViews = {},
         std::vector<std::vector<float>> nodeOpacities = {},
         std::vector<ObjectShadowPage> objectPages = {},
-        std::shared_ptr<const MaterialOriginInstances> originInstances = {})
+        std::shared_ptr<const MaterialOriginInstances> originInstances = {},
+        bool singlePassOpaque = false)
         : settings(std::move(renderSettings)), indirectBuffer(indirectHandle), frameIndex(frame),
           gizmo(std::move(gizmoState)), buffers(std::move(bufferSet)), instances(std::move(source)), visibleIndices(std::move(visible)),
           opaqueSpans(std::move(opaque)), visibleSpans(std::move(visibleBatches)), shadowSpans(std::move(shadow)),
           shadowViewSpans(std::move(shadowViews)),
           indirectOffsets(std::move(indirect)), transparentOffsets(std::move(transparent)),
           nodeWorldOpacities(std::move(nodeOpacities)),objectShadowPages(std::move(objectPages)),
-          materialOrigins(std::move(originInstances)) {}
+          materialOrigins(std::move(originInstances)),
+          singlePassOpaqueActive(singlePassOpaque) {}
 
     void validateForRecording() const {
         if(materialOrigins&&materialOrigins->physicalCount()!=instances.size())

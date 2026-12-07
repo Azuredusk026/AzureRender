@@ -6,6 +6,8 @@
 #include "runtime/GameComponents.hpp"
 #include "render/RenderContext.hpp"
 #include <set>
+#include <unordered_map>
+class PreparedAssetAnimations;
 namespace azurerender {
 class PhysicsWorld;
 struct RuntimeFootPlant;
@@ -42,9 +44,17 @@ private:
         std::shared_ptr<RuntimeFootPlant> feet;
         std::shared_ptr<RuntimeSpringBones> springs; };
     struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };
+    struct CachedPresentationMesh {
+        std::uint64_t fileSize = 0;
+        std::int64_t mtimeTicks = 0;
+        std::shared_ptr<const LoadedAsset> mesh;
+        std::shared_ptr<const PreparedAssetAnimations> animations;
+    };
+    const CachedPresentationMesh& loadCachedPresentationMesh(const std::string& path);
     const Sound* activeAudioSource(ecs::Entity entity) const;
     std::map<ecs::Entity,Animation> animations_;
     std::map<ecs::Entity,Sound> sounds_;
+    std::unordered_map<std::string, CachedPresentationMesh> meshCache_;
     std::set<std::string> failed_;
     std::vector<NodeAnimationFrame> frames_;
     std::vector<std::string> errors_;

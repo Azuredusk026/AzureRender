@@ -21,6 +21,14 @@ bool azureWritePlainUnlitBeauty(vec4 baseColor,vec3 geometricNormal,float platfo
         outputColor.rgb=mix(outputColor.rgb,vec3(.96,.62,.10),.42);
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     outputNormal=vec4(dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz),0,0,1);
+#if !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+    float participation=(1-platformMask)*material.featureParameters.x
+        *mix(1.0,.68,clamp(material.matcapColor.a,0.0,1.0));
+    if(camera.clusterLighting.x>.5)participation=0;
+    outputSinglePassNormal=vec4(geometricNormal*.5+.5,participation);
+    outputSinglePassSsrResponse=vec4(0.0);
+    outputSinglePassSsrAmbient=vec4(0.0);
+#endif
 #else
     float participation=(1-platformMask)*material.featureParameters.x
         *mix(1.0,.68,clamp(material.matcapColor.a,0.0,1.0));

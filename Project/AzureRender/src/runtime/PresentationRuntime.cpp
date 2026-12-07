@@ -48,6 +48,14 @@ struct RuntimeFootPlant {
         foot_plant::Rotation toeRotation{};
         float heightAtContact = 0;
         float timeInContact = 0;
+        struct RiserCache {
+            std::uint64_t sceneRevision = 0;
+            Matrix4 ankleWorld{};
+            Vector3 goalPos{};
+            std::array<float, 2> morph{};
+            std::optional<Vector3> result;
+        };
+        std::optional<RiserCache> riserCache;
     };
     FootPlantSettings settings;
     std::array<Leg, 2> legs;
@@ -242,14 +250,10 @@ std::optional<Vector3> correctPlantedRiser(const LoadedAsset& asset, AssetPose& 
         vertices.reserve(leg.shoeEdges.vertices.size());
         for (const auto index : leg.shoeEdges.vertices)
             vertices.push_back(transformPosition(model,deformedVertexPosition(asset,index,&shape,morph)));
-        for (const auto& edge : leg.shoeEdges.edges) {
-            const auto& a=vertices[edge[0]];
-            const auto& b=vertices[edge[1]];
-            if (std::min(a[1],b[1]) > support->position[1]+.006F ||
-                std::max(a[1],b[1]) < support->position[1]-.04F) continue;
-            if (const auto hit = riser(a,b)) return hit;
-        }
-        return {};
+        return physics.staticSurfaceCrossingEdges(
+            vertices, leg.shoeEdges.edges,
+            support->position[1] - .04F, support->position[1] + .006F,
+            -.3F, .3F, SweepTriangleFaces::Both);
     };
     const auto accept = [&](const Vector3& offset) {
         auto candidate = pose;
@@ -315,6 +319,55 @@ std::string audioFailureKey(const game::AudioSource& source) {
 
 PresentationRuntime::PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device):runtime_(runtime),assets_(assets),audio_(device){}
 PresentationRuntime::~PresentationRuntime()=default;
+const PresentationRuntime::CachedPresentationMesh& PresentationRuntime::loadCachedPresentationMesh(const std::string& path) {
+    const auto fsPath = std::filesystem::u8path(path).lexically_normal();
+    const std::string key = fsPath.generic_u8string();
+    std::error_code ec;
+    const auto size = std::filesystem::file_size(fsPath, ec);
+    const auto mtime = ec ? std::filesystem::file_time_type{} : std::filesystem::last_write_time(fsPath, ec);
+    const std::uint64_t fileSize = ec ? 0 : static_cast<std::uint64_t>(size);
+    const std::int64_t mtimeTicks = ec ? 0 : static_cast<std::int64_t>(mtime.time_since_epoch().count());
+    const auto found = meshCache_.find(key);
+    if (found != meshCache_.end() && found->second.mesh && found->second.animations
+        && found->second.fileSize == fileSize && found->second.mtimeTicks == mtimeTicks && !ec) {
+        return found->second;
+    }
+    if (meshCache_.size() >= 8) meshCache_.clear();
+    auto mesh = std::make_shared<const LoadedAsset>(loadGltfAsset(path));
+    auto prepared = std::make_shared<const PreparedAssetAnimations>(*mesh);
+    auto& entry = meshCache_[key];
+    entry.fileSize = fileSize;
+    entry.mtimeTicks = mtimeTicks;
+    entry.mesh = std::move(mesh);
+    entry.animations = std::move(prepared);
+    return entry;
+}
+
+namespace {
+Matrix4 resolveSingleNodeWorldTransform(const scene::SceneDescription& scene, std::size_t nodeIndex) {
+    std::vector<std::size_t> chain;
+    std::size_t current = nodeIndex;
+    for (std::size_t depth = 0; depth < scene.nodes.size(); ++depth) {
+        chain.push_back(current);
+        const auto& parentId = scene.nodes[current].parentId;
+        if (parentId.empty()) break;
+        const auto parentIt = std::find_if(scene.nodes.begin(), scene.nodes.end(),
+            [&](const auto& candidate) { return candidate.id == parentId; });
+        if (parentIt == scene.nodes.end()) break;
+        const auto parentIdx = static_cast<std::size_t>(parentIt - scene.nodes.begin());
+        if (std::find(chain.begin(), chain.end(), parentIdx) != chain.end())
+            throw std::runtime_error("Scene transform hierarchy contains a cycle");
+        current = parentIdx;
+    }
+    Matrix4 world = scene::identityMatrix();
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        const auto& n = scene.nodes[*it];
+        world = internal::multiply(world, scene::composeTrs(n.translation, n.rotation, n.scale));
+    }
+    return world;
+}
+}
+
 void PresentationRuntime::synchronize(){
     if(revision_!=runtime_.sceneRevision()){
         for(const auto& sound:sounds_)audio_.release(sound.second.handle);
@@ -352,7 +405,8 @@ void PresentationRuntime::synchronize(){
                 const auto model = std::find_if(scene.resources.begin(), scene.resources.end(),
                     [&](const auto& resource) { return resource.id == node->resourceId; });
                 if (model == scene.resources.end()) throw std::invalid_argument("Clip layers require a bound model");
-                validateMaskedAnimationLayers(loadGltfAsset(model->path.u8string()), machine.clipLayers());
+                const auto& cached = loadCachedPresentationMesh(model->path.u8string());
+                validateMaskedAnimationLayers(*cached.mesh, machine.clipLayers());
             }
             if(machine.advance(value.startTime))value.state=machine.state();
             if (value.startTime > 0) machine.takeEvents();
@@ -475,7 +529,7 @@ nlohmann::json PresentationRuntime::springBoneObservation(const std::string& nod
 
 void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& scene, const PhysicsWorld& physics,
     double delta, bool observe) {
-    std::vector<Matrix4> transforms;
+    std::map<ecs::Entity, std::pair<std::string, AssetPose>> computedFootPoses;
     for (auto& [entity, animation] : animations_) {
         if (!animation.feet || animation.feet->failed) continue;
         auto& feet = *animation.feet;
@@ -518,13 +572,13 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                     }
                 }
                 if (!feet.mesh) {
-                    feet.mesh = std::make_shared<const LoadedAsset>(loadGltfAsset(feet.meshPath));
-                    feet.samples = std::make_shared<const PreparedAssetAnimations>(*feet.mesh);
+                    const auto& cached = loadCachedPresentationMesh(feet.meshPath);
+                    feet.mesh = cached.mesh;
+                    feet.samples = cached.animations;
                 }
                 bindFootPlant(feet);
             }
-            if (transforms.empty()) transforms = scene::resolveNodeWorldTransforms(scene);
-            const auto& model = transforms[static_cast<std::size_t>(node - scene.nodes.begin())];
+            const Matrix4 model = resolveSingleNodeWorldTransform(scene, static_cast<std::size_t>(node - scene.nodes.begin()));
             const auto root = foot_plant::origin(model);
             if (feet.previousRoot && internal::vectorLength(internal::subtract(root,*feet.previousRoot)) > .40F) {
                 feet.previouslySupported = false;
@@ -681,8 +735,10 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                     leg.tangentOffset.reset();
                 }
                 if (!target || !leg.state.planted) leg.planarContact.reset();
-                if (!target || !leg.state.planted || leg.planarContact || target->weight<.999F)
+                if (!target || !leg.state.planted || leg.planarContact || target->weight<.999F) {
                     leg.tangentOffset.reset();
+                    leg.riserCache.reset();
+                }
                 if (!target) leg.patchOffset.reset();
                 if (target) {
                     const bool releasingPatch = !leg.state.planted && leg.patchOffset.has_value();
@@ -784,15 +840,33 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                         if (character && tangentLimit>0 && target->weight>=.999F && !leg.planarContact) {
                             const auto goal = aligned ? adjusted : *target;
                             const float floorNormalY = std::cos(character->maximumSlope*.01745329252F);
-                            leg.tangentOffset = correctPlantedRiser(asset,pose,model,frame->morph,leg,physics,
-                                std::max(.09F,character->stepHeight),floorNormalY,tangentLimit,
-                                [&](AssetPose& candidate, const Vector3& offset) {
-                                    auto shifted = goal;
-                                    shifted.position = internal::addVectors(shifted.position,offset);
-                                    return internal::vectorLength(internal::subtract(shifted.position,animated)) <= settings.maximumCorrection &&
-                                        foot_plant::canReachAnchor(candidate,leg.joints,model,shifted.position) &&
-                                        apply(candidate,shifted,axes);
-                                });
+                            const auto applyRiserCandidate = [&](AssetPose& candidate, const Vector3& offset) {
+                                auto shifted = goal;
+                                shifted.position = internal::addVectors(shifted.position,offset);
+                                return internal::vectorLength(internal::subtract(shifted.position,animated)) <= settings.maximumCorrection &&
+                                    foot_plant::canReachAnchor(candidate,leg.joints,model,shifted.position) &&
+                                    apply(candidate,shifted,axes);
+                            };
+                            const Matrix4 curAnkleWorld = internal::multiply(model, pose.nodeWorldMatrices[ankle]);
+                            const auto nearMat = [](const Matrix4& a, const Matrix4& b) {
+                                for (std::size_t k = 0; k < 16; ++k) if (std::abs(a[k] - b[k]) > 1e-4F) return false;
+                                return true;
+                            };
+                            const auto nearVec = [](const Vector3& a, const Vector3& b) {
+                                return std::abs(a[0]-b[0])<=1e-4F && std::abs(a[1]-b[1])<=1e-4F && std::abs(a[2]-b[2])<=1e-4F;
+                            };
+                            if (leg.riserCache && leg.riserCache->sceneRevision == runtime_.sceneRevision()
+                                && leg.riserCache->morph == frame->morph
+                                && nearVec(leg.riserCache->goalPos, goal.position)
+                                && nearMat(leg.riserCache->ankleWorld, curAnkleWorld)) {
+                                leg.tangentOffset = leg.riserCache->result;
+                                if (leg.tangentOffset) applyRiserCandidate(pose, *leg.tangentOffset);
+                            } else {
+                                leg.tangentOffset = correctPlantedRiser(asset,pose,model,frame->morph,leg,physics,
+                                    std::max(.09F,character->stepHeight),floorNormalY,tangentLimit,applyRiserCandidate);
+                                leg.riserCache = RuntimeFootPlant::Leg::RiserCache{
+                                    runtime_.sceneRevision(), curAnkleWorld, goal.position, frame->morph, leg.tangentOffset};
+                            }
                             if (leg.tangentOffset) {
                                 adjusted = goal;
                                 adjusted.position = internal::addVectors(adjusted.position,*leg.tangentOffset);
@@ -1010,6 +1084,8 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                 frame->expression = std::move(overlay);
                 frame->expressionWeight = 1;
             }
+            if (animation.springs && !animation.springs->failed)
+                computedFootPoses.emplace(entity, std::make_pair(feet.meshPath, std::move(pose)));
         } catch (const std::exception& error) {
             feet.failed = true;
             errors_.push_back(error.what());
@@ -1029,10 +1105,13 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                 [&](const auto& value){return value.id == node->resourceId;});
             if (resource == scene.resources.end())
                 throw std::invalid_argument("Spring bones require a bound mesh");
-            if (transforms.empty()) transforms = scene::resolveNodeWorldTransforms(scene);
-            const auto& model = transforms[static_cast<std::size_t>(node - scene.nodes.begin())];
-            springs.bind(resource->path);
-            springs.update(*frame,model,delta,observe);
+            const Matrix4 model = resolveSingleNodeWorldTransform(scene, static_cast<std::size_t>(node - scene.nodes.begin()));
+            const auto& cached = loadCachedPresentationMesh(resource->path);
+            springs.bind(resource->path, cached.mesh, cached.animations);
+            const auto shared = computedFootPoses.find(entity);
+            const AssetPose* precomputed = (shared != computedFootPoses.end() && shared->second.first == resource->path)
+                ? &shared->second.second : nullptr;
+            springs.update(*frame, model, delta, observe, precomputed);
         } catch (const std::exception& error) {
             springs.failed = true;
             errors_.push_back(error.what());

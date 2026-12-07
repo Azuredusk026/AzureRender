@@ -713,6 +713,9 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context){
     if(scene::ResourceLayout(scene_).keys!=layout.keys)return false;
     auto identities=layout.identities;
     scene_=context.scene;loadedResourceMeshKeys_=std::move(identities);
+    cachedMeshFrameInfo_.clear();
+    cachedNodeLayoutValid_ = false;
+    transparentMeshCacheValid_ = false;
     animationIndex_=0;animationTime_=0;++temporalSceneGeneration_;temporalView_.clear();motionPoses_.clear();return true;
 }
 
@@ -757,6 +760,7 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     outlineMaskViewExtent_=context.renderExtent;
     releaseSnapshotAttachments();
     createSnapshotAttachments(context);
+    if(singlePassOpaquePrepared_)writeOpaqueSsrResolveDescriptors();
     if(descriptorPool_)rhi_->destroyDescriptorPool(descriptorPool_);
     descriptorPool_=VK_NULL_HANDLE;
     createDescriptorPool();
@@ -768,7 +772,32 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     if (frame.sceneSnapshot != nullptr) {
         // GPU resources retain their load-time ordering; runtime nodes and
         // lights are refreshed before uniforms, culling and draw snapshots.
-        scene_.nodes = frame.sceneSnapshot->nodes;
+        const auto& srcNodes = frame.sceneSnapshot->nodes;
+        const std::uint64_t srcGen = frame.sceneSnapshot->layoutGeneration;
+        bool sameNodeLayout = scene_.nodes.size() == srcNodes.size();
+        if (sameNodeLayout && !(srcGen != 0 && srcGen == cachedSceneLayoutGeneration_)) {
+            for (std::size_t i = 0; sameNodeLayout && i < srcNodes.size(); ++i) {
+                sameNodeLayout = scene_.nodes[i].id == srcNodes[i].id
+                    && scene_.nodes[i].parentId == srcNodes[i].parentId
+                    && scene_.nodes[i].resourceId == srcNodes[i].resourceId;
+            }
+        }
+        if (sameNodeLayout) {
+            for (std::size_t i = 0; i < srcNodes.size(); ++i) {
+                scene_.nodes[i].translation = srcNodes[i].translation;
+                scene_.nodes[i].rotation = srcNodes[i].rotation;
+                scene_.nodes[i].scale = srcNodes[i].scale;
+                scene_.nodes[i].visible = srcNodes[i].visible;
+                scene_.nodes[i].objectShadow = srcNodes[i].objectShadow;
+            }
+            scene_.layoutGeneration = srcGen;
+            cachedSceneLayoutGeneration_ = srcGen;
+        } else {
+            scene_.nodes = srcNodes;
+            scene_.layoutGeneration = srcGen;
+            cachedSceneLayoutGeneration_ = srcGen;
+            cachedNodeLayoutValid_ = false;
+        }
         scene_.lights = frame.sceneSnapshot->lights;
         scene_.reflectionProbe = frame.sceneSnapshot->reflectionProbe;
         if(scene_.irradianceVolume.variants!=frame.sceneSnapshot->irradianceVolume.variants)
@@ -833,19 +862,39 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     }
     if(gpuTransparentTickets_[currentFrame_])recordingBuffers.transparentIndices=gpuTransparentSort_->indices(static_cast<unsigned>(currentFrame_)).buffer;
     else if (!oitIndexBuffers_.empty()) recordingBuffers.transparentIndices = oitIndexBuffers_[currentFrame_].buffer;
-    std::vector<std::vector<std::array<std::uint32_t,3>>> shadowViews;
-    for(const auto& frustum:shadowCascadeFrusta_)
-        shadowViews.push_back(scene::visibleInstanceSpans(sceneInstances_,frustum,cullingEnabled_));
+    std::vector<std::vector<std::array<std::uint32_t,3>>> shadowViews(shadowCascadeFrusta_.size());
+    for (std::size_t c = 0; c < shadowCascadeFrusta_.size(); ++c) {
+        auto& spans = shadowViews[c];
+        const std::uint8_t bit = static_cast<std::uint8_t>(1U << c);
+        for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
+            const auto& instance = sceneInstances_[slot];
+            if (cullingEnabled_ && (instanceShadowCascadeMasks_[slot] & bit) == 0) continue;
+            if (!spans.empty() && spans.back()[0] == instance.meshKey
+                && std::uint64_t(spans.back()[1]) + spans.back()[2] == instance.sourceIndex)
+                ++spans.back()[2];
+            else spans.push_back({instance.meshKey, instance.sourceIndex, 1});
+        }
+    }
     std::vector<std::vector<float>> nodeOpacities;
-    nodeOpacities.reserve(sceneInstances_.size());
-    for (const auto& instance : sceneInstances_)
-        nodeOpacities.push_back(instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities);
+    bool anyNonUnitOpacity = false;
+    for (const auto& instance : sceneInstances_) {
+        const auto& opacities = instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities;
+        for (const float opacity : opacities) {
+            if (opacity != 1.0F) { anyNonUnitOpacity = true; break; }
+        }
+        if (anyNonUnitOpacity) break;
+    }
+    if (anyNonUnitOpacity) {
+        nodeOpacities.reserve(sceneInstances_.size());
+        for (const auto& instance : sceneInstances_)
+            nodeOpacities.push_back(instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities);
+    }
     prepareOutlineMaskResources(nodeOpacities,recordingBuffers);
     instanceSnapshot_ = std::make_shared<const SceneInstanceSnapshot>(
         std::move(sceneInstances_), std::move(visibleIndices), std::move(opaqueRecordingSpans_),
         std::move(visibleShadowSpansByMeshKey_), std::move(indirectInstanceOffsets_), std::move(transparentIndexOffsets_), std::move(visibleSpansByMeshKey_), *renderSettings_,
-        gpuCullingFrames_[currentFrame_] ? gpuCullingFrames_[currentFrame_]->output().buffer : VK_NULL_HANDLE, static_cast<std::uint32_t>(currentFrame_),
-        RecordingGizmoState{selectedPrimitiveIndex_, gizmoActive_, gizmoTranslation_, gizmoRotation_, gizmoScale_}, std::move(recordingBuffers),std::move(shadowViews),std::move(nodeOpacities),std::move(objectShadowPages_),materialOriginInstances_);
+        (!singlePassOpaqueActive_ || visibilityPrototype_) && gpuCullingFrames_[currentFrame_] ? gpuCullingFrames_[currentFrame_]->output().buffer : VK_NULL_HANDLE, static_cast<std::uint32_t>(currentFrame_),
+        RecordingGizmoState{selectedPrimitiveIndex_, gizmoActive_, gizmoTranslation_, gizmoRotation_, gizmoScale_}, std::move(recordingBuffers),std::move(shadowViews),std::move(nodeOpacities),std::move(objectShadowPages_),materialOriginInstances_,singlePassOpaqueActive_);
     visibleInstances_.clear();
     prepareMotion();
 }
@@ -902,6 +951,8 @@ void CharacterSceneRenderer::prepareInstancePoses() {
     const bool recordPose = poseTrace.begin();
     constexpr float kPi = 3.14159265358979323846F;
     instancePoses_.clear();
+    instancePoses_.reserve(sceneInstances_.size());
+    instanceShadowCascadeMasks_.assign(sceneInstances_.size(), 0);
     bindPoseCachedCopies_=0;bindPoseSharedInstances_=0;
     skinningDispatches_.clear();
     if(computeSkinningEnabled_){
@@ -909,17 +960,30 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         skinningOutputTicket_={static_cast<std::uint32_t>(currentFrame_),cache.generation()};
     }
     std::uint32_t jointBase = 0, vertexBase = 0, morphWeightBase=0;
+    const Matrix4 gizmoMatrix = gizmoActive_
+        ? multiply(translation(gizmoTranslation_[0],gizmoTranslation_[1],gizmoTranslation_[2]),
+            multiply(multiply(rotationX(gizmoRotation_[0]*kPi/180),rotationY(gizmoRotation_[1]*kPi/180)),
+                multiply(rotationZ(gizmoRotation_[2]*kPi/180),scale(gizmoScale_[0],gizmoScale_[1],gizmoScale_[2]))))
+        : scale(1,1,1);
+    std::unordered_map<std::string_view, const NodeAnimationFrame*> animationByNode;
+    if (!animationFrames_.empty()) {
+        animationByNode.reserve(animationFrames_.size());
+        for (const auto& value : animationFrames_) animationByNode.emplace(value.node, &value);
+    }
     for (auto& instance : sceneInstances_) {
         const auto& mesh = instance.meshKey == 0 ? asset_ : additionalResources_[instance.meshKey-1]->asset;
-        const auto animation = std::find_if(animationFrames_.begin(), animationFrames_.end(),
-            [&](const auto& value) { return value.node == instance.nodeId; });
+        const NodeAnimationFrame* animationPtr = nullptr;
+        if (!animationByNode.empty()) {
+            const auto foundAnim = animationByNode.find(instance.nodeId);
+            if (foundAnim != animationByNode.end()) animationPtr = foundAnim->second;
+        }
         AssetPose writablePose;
         std::shared_ptr<const AssetPose> preparedPose;
         auto morph = renderSettings_->morphWeights;
-        if (animation != animationFrames_.end()) {
-            writablePose = samplePresentedAnimationPose(mesh,*animation,&loadedAnimations_.at(instance.meshKey));
-            morph = animation->morph;
-            if (instance.meshKey == 0) { animationIndex_ = animation->clip; }
+        if (animationPtr != nullptr) {
+            writablePose = samplePresentedAnimationPose(mesh,*animationPtr,&loadedAnimations_.at(instance.meshKey));
+            morph = animationPtr->morph;
+            if (instance.meshKey == 0) { animationIndex_ = animationPtr->clip; }
         } else if (!mesh.animations.empty()) {
             writablePose = sampleAnimationPose(mesh, instance.meshKey == 0 ? animationIndex_ : 0,
                 animationTime_,true,&loadedAnimations_.at(instance.meshKey));
@@ -933,32 +997,41 @@ void CharacterSceneRenderer::prepareInstancePoses() {
             }
         }
         if(!preparedPose){
-            if(animation!=animationFrames_.end()&&animation->expression)
-                writablePose=applyExpressionPose(mesh,writablePose,*animation->expression,animation->expressionWeight);
+            if(animationPtr!=nullptr&&animationPtr->expression)
+                writablePose=applyExpressionPose(mesh,writablePose,*animationPtr->expression,animationPtr->expressionWeight);
             if(!mesh.morphRanges.empty()){
                 for(auto& values:writablePose.morphWeights)for(unsigned index=0;index<std::min<std::size_t>(2,values.size());++index)
                     if(morph[index]!=0)values[index]=morph[index];
-                if(animation!=animationFrames_.end())applyMorphOverrides(mesh,writablePose,animation->morphOverrides);
+                if(animationPtr!=nullptr)applyMorphOverrides(mesh,writablePose,animationPtr->morphOverrides);
             }
             preparedPose=std::make_shared<const AssetPose>(std::move(writablePose));
         }
         const auto& pose=*preparedPose;
-        const auto weights=flattenMorphGpuWeights(mesh,pose);
-        if(!weights.empty())std::memcpy(static_cast<float*>(morphWeightBuffers_[currentFrame_].mapped)+morphWeightBase,weights.data(),weights.size()*sizeof(float));
+        const std::size_t morphWeightCount = morphGpuMeshes_.at(instance.meshKey).weightCount;
+        if (morphWeightCount > 0) {
+            const auto weights = flattenMorphGpuWeights(mesh, pose);
+            if (!weights.empty())
+                std::memcpy(static_cast<float*>(morphWeightBuffers_[currentFrame_].mapped) + morphWeightBase,
+                    weights.data(), weights.size() * sizeof(float));
+        }
         std::memcpy(static_cast<std::array<float,16>*>(jointBuffers_[currentFrame_].mapped) + jointBase,
             pose.jointMatrices.data(), pose.jointMatrices.size()*sizeof(std::array<float,16>));
-        auto bounds = jointBounds_.at(instance.meshKey).evaluate(mesh, morph, pose.jointMatrices,&pose);
-        bounds = expandBounds(bounds, materialDisplacementMargin(mesh));
-        if (gizmoActive_) {
-            const auto gizmo = multiply(translation(gizmoTranslation_[0],gizmoTranslation_[1],gizmoTranslation_[2]),
-                multiply(multiply(rotationX(gizmoRotation_[0]*kPi/180),rotationY(gizmoRotation_[1]*kPi/180)),
-                    multiply(rotationZ(gizmoRotation_[2]*kPi/180),scale(gizmoScale_[0],gizmoScale_[1],gizmoScale_[2]))));
-            bounds = includeTransformedBounds(bounds, gizmo);
+        const auto& meshInfo = cachedMeshFrameInfo_.at(instance.meshKey);
+        const bool staticBindPose = preparedPose == loadedBindPoses_.at(instance.meshKey)
+            && morph == cachedStaticMorphWeights_;
+        if (!staticBindPose || gizmoActive_) {
+            auto bounds = staticBindPose
+                ? meshInfo.staticBounds
+                : expandBounds(jointBounds_.at(instance.meshKey).evaluate(mesh, morph, pose.jointMatrices, &pose),
+                    meshInfo.displacementMargin);
+            if (gizmoActive_) {
+                bounds = includeTransformedBounds(bounds, gizmoMatrix);
+            }
+            instance.worldBounds = scene::transformBounds(bounds, instance.model);
         }
-        instance.worldBounds = scene::transformBounds(bounds, instance.model);
         if (recordPose) {
             poseTrace.record(instance.nodeId, mesh, pose, instance.model, instance.worldBounds.minimum,
-                instance.worldBounds.maximum, morph, animation == animationFrames_.end() ? nullptr : &*animation);
+                instance.worldBounds.maximum, morph, animationPtr);
         }
         instancePoses_.push_back({std::move(preparedPose), instance.meshKey, jointBase, vertexBase, morph,morphWeightBase});
         // Preserve stable pose slices for every instance. Only views that
@@ -966,16 +1039,19 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         const auto& worldBounds = instance.worldBounds;
         const bool requiredByMain = scene::boundsInsideFrustum(viewFrustum_,
             worldBounds.minimum, worldBounds.maximum);
-        const bool requiredByShadow = std::any_of(shadowCascadeFrusta_.begin(),
-            shadowCascadeFrusta_.end(), [&](const scene::FrustumPlanes& frustum) {
-                return scene::boundsInsideFrustum(frustum, worldBounds.minimum, worldBounds.maximum);
-            });
+        std::uint8_t cascadeMask = 0;
+        for (std::size_t c = 0; c < shadowCascadeFrusta_.size(); ++c) {
+            if (scene::boundsInsideFrustum(shadowCascadeFrusta_[c], worldBounds.minimum, worldBounds.maximum))
+                cascadeMask |= static_cast<std::uint8_t>(1U << c);
+        }
+        instanceShadowCascadeMasks_[instance.sourceIndex] = cascadeMask;
+        const bool requiredByShadow = cascadeMask != 0;
         const bool consumed = !cullingEnabled_ || requiredByMain || requiredByShadow ||
             std::any_of(objectShadowPages_.begin(), objectShadowPages_.end(), [&](const ObjectShadowPage& page) {
                 return page.instanceIndex == instance.sourceIndex;
             });
         const bool reusable=!mesh.hasSkin&&mesh.animations.empty()&&mesh.morphRanges.empty()
-            &&animation==animationFrames_.end()&&morph[0]==0.F&&morph[1]==0.F
+            &&animationPtr==nullptr&&morph[0]==0.F&&morph[1]==0.F
             &&!std::signbit(morph[0])&&!std::signbit(morph[1]);
         const bool produce=computeSkinningEnabled_
             ?staticSkinningOutputs_.at(currentFrame_).prepareRange(instance.sourceIndex,
@@ -991,10 +1067,14 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         }
         jointBase += static_cast<std::uint32_t>(instancePoses_.back().pose->jointMatrices.size());
         vertexBase += static_cast<std::uint32_t>(mesh.vertices.size());
-        morphWeightBase+=static_cast<std::uint32_t>(weights.size());
+        morphWeightBase += static_cast<std::uint32_t>(morphWeightCount);
     }
-    allocator_->flush(jointBuffers_[currentFrame_],0,jointBuffers_[currentFrame_].size);
-    allocator_->flush(morphWeightBuffers_[currentFrame_],0,morphWeightBuffers_[currentFrame_].size);
+    if (jointBase > 0)
+        allocator_->flush(jointBuffers_[currentFrame_], 0,
+            std::min<VkDeviceSize>(jointBuffers_[currentFrame_].size, VkDeviceSize(jointBase) * sizeof(std::array<float,16>)));
+    if (morphWeightBase > 0)
+        allocator_->flush(morphWeightBuffers_[currentFrame_], 0,
+            std::min<VkDeviceSize>(morphWeightBuffers_[currentFrame_].size, VkDeviceSize(morphWeightBase) * sizeof(float)));
     if (recordPose) poseTrace.finish();
 }
 std::array<float,4> CharacterSceneRenderer::instanceFaceLight(
@@ -1032,28 +1112,39 @@ Matrix4 CharacterSceneRenderer::instanceFaceFrame(const LoadedAsset& mesh,const 
     return result;
 }
 
-void CharacterSceneRenderer::rebuildSceneInstances() {
-    const auto primaryBounds = jointBounds_.at(0).evaluate(asset_, renderSettings_->morphWeights, asset_.jointMatrices);
-    std::vector<scene::AxisAlignedBounds> meshBounds{primaryBounds};
-    for (const auto& resource : additionalResources_)
-        meshBounds.push_back(jointBounds_.at(meshBounds.size()).evaluate(resource->asset, renderSettings_->morphWeights, resource->asset.jointMatrices));
-    for (std::size_t meshKey = 0; meshKey < meshBounds.size(); ++meshKey) {
+void CharacterSceneRenderer::ensureCachedMeshFrameInfo(const std::array<float, 2>& morphWeights) {
+    const std::size_t count = additionalResources_.size() + 1;
+    if (cachedMeshFrameInfo_.size() == count && cachedStaticMorphWeights_ == morphWeights) return;
+    cachedMeshFrameInfo_.resize(count);
+    cachedStaticMorphWeights_ = morphWeights;
+    for (std::size_t meshKey = 0; meshKey < count; ++meshKey) {
         const auto& mesh = meshKey == 0 ? asset_ : additionalResources_[meshKey - 1]->asset;
-        meshBounds[meshKey] = expandBounds(meshBounds[meshKey], materialDisplacementMargin(mesh));
+        auto& info = cachedMeshFrameInfo_[meshKey];
+        info.displacementMargin = materialDisplacementMargin(mesh);
+        const auto* bindPose = meshKey < loadedBindPoses_.size() ? loadedBindPoses_[meshKey].get() : nullptr;
+        const auto& joints = bindPose ? bindPose->jointMatrices : mesh.jointMatrices;
+        info.staticBounds = expandBounds(
+            jointBounds_.at(meshKey).evaluate(mesh, morphWeights, joints, bindPose),
+            info.displacementMargin);
+        info.hasFaceSdf = std::any_of(mesh.materials.begin(), mesh.materials.end(),
+            [](const AssetMaterial& m) { return m.faceSdf.present; });
+        info.hasFaceFrame = resolveMaterialFrame(mesh).has_value();
     }
+}
+
+void CharacterSceneRenderer::rebuildSceneInstances() {
+    ensureCachedMeshFrameInfo(renderSettings_->morphWeights);
+    std::vector<scene::AxisAlignedBounds> meshBounds;
+    meshBounds.reserve(cachedMeshFrameInfo_.size());
+    for (const auto& info : cachedMeshFrameInfo_) meshBounds.push_back(info.staticBounds);
     if (gizmoActive_) {
         constexpr float kPi = 3.14159265358979323846F;
         const Matrix4 gizmo = multiply(translation(gizmoTranslation_[0], gizmoTranslation_[1], gizmoTranslation_[2]),
             multiply(multiply(rotationX(gizmoRotation_[0] * kPi / 180.0F), rotationY(gizmoRotation_[1] * kPi / 180.0F)),
                 multiply(rotationZ(gizmoRotation_[2] * kPi / 180.0F), scale(gizmoScale_[0], gizmoScale_[1], gizmoScale_[2]))));
-        for (auto& bounds : meshBounds) {
-            bounds = includeTransformedBounds(bounds, gizmo);
-        }
-        // View-direction material offset is applied after the gizmo matrix;
-        // preserve its unscaled margin even when the gizmo shrinks geometry.
         for (std::size_t meshKey = 0; meshKey < meshBounds.size(); ++meshKey) {
-            const auto& mesh = meshKey == 0 ? asset_ : additionalResources_[meshKey - 1]->asset;
-            meshBounds[meshKey] = expandBounds(meshBounds[meshKey], materialDisplacementMargin(mesh));
+            meshBounds[meshKey] = includeTransformedBounds(meshBounds[meshKey], gizmo);
+            meshBounds[meshKey] = expandBounds(meshBounds[meshKey], cachedMeshFrameInfo_[meshKey].displacementMargin);
         }
     }
     // Instances come from scene nodes; the QA stress knob clones a
@@ -1082,15 +1173,25 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         }
     } else {
         const auto& nodeWorldTransforms = sceneTransforms_.resolve(scene_);
-        std::vector<std::size_t> nodeMeshKeys;
-        nodeMeshKeys.reserve(scene_.nodes.size());
-        for (const auto& node : scene_.nodes) {
-            const auto found=node.visible?loadedResourceMeshKeys_.find(node.resourceId):loadedResourceMeshKeys_.end();
-            nodeMeshKeys.push_back(found==loadedResourceMeshKeys_.end()?meshBounds.size():found->second);
+        bool visMatches = cachedNodeLayoutValid_ && cachedNodeVisibility_.size() == scene_.nodes.size()
+            && cachedNodeMeshKeys_.size() == scene_.nodes.size();
+        for (std::size_t i = 0; visMatches && i < scene_.nodes.size(); ++i)
+            visMatches = cachedNodeVisibility_[i] == static_cast<std::uint8_t>(scene_.nodes[i].visible ? 1 : 0);
+        if (!visMatches) {
+            cachedNodeMeshKeys_.clear();
+            cachedNodeMeshKeys_.reserve(scene_.nodes.size());
+            cachedNodeVisibility_.resize(scene_.nodes.size());
+            for (std::size_t i = 0; i < scene_.nodes.size(); ++i) {
+                const auto& node = scene_.nodes[i];
+                cachedNodeVisibility_[i] = node.visible ? 1 : 0;
+                const auto found = node.visible ? loadedResourceMeshKeys_.find(node.resourceId) : loadedResourceMeshKeys_.end();
+                cachedNodeMeshKeys_.push_back(found == loadedResourceMeshKeys_.end() ? meshBounds.size() : found->second);
+            }
+            cachedNodeOrder_ = scene::stableMeshNodeOrder(cachedNodeMeshKeys_, meshBounds.size());
+            cachedNodeLayoutValid_ = true;
         }
-        // Instances are grouped by resource so each draw section gets one
-        // contiguous span in the instance buffer.
-        const auto nodeOrder = scene::stableMeshNodeOrder(nodeMeshKeys,meshBounds.size());
+        const auto& nodeMeshKeys = cachedNodeMeshKeys_;
+        const auto& nodeOrder = cachedNodeOrder_;
         sceneInstances_.reserve(nodeOrder.size());
         for (const auto nodeIndex : nodeOrder) {
             const auto meshKey = nodeMeshKeys[nodeIndex];
@@ -1129,7 +1230,7 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         throw std::length_error("Material origin instances exceed the allocated frame buffer");
     prepareObjectShadows();
     prepareInstancePoses();
-    if (gpuCullingEnabled_ && !sceneInstances_.empty()) {
+    if (gpuCullingEnabled_ && (!singlePassOpaqueActive_ || visibilityPrototype_) && !sceneInstances_.empty()) {
         std::vector<GpuCullBounds> bounds;
         std::vector<VkDrawIndexedIndirectCommand> commands;
         std::vector<GpuSurfaceIdentity> surfaces;
@@ -1194,16 +1295,7 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
     visibleShadowSpansByMeshKey_.clear();
     for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
         const scene::SceneInstance* instance = &sceneInstances_[slot];
-        const bool intersectsShadowCascade = std::any_of(
-            shadowCascadeFrusta_.begin(),
-            shadowCascadeFrusta_.end(),
-            [instance](const scene::FrustumPlanes& frustum) {
-                return scene::boundsInsideFrustum(
-                    frustum,
-                    instance->worldBounds.minimum,
-                    instance->worldBounds.maximum);
-            });
-        if (cullingEnabled_ && !intersectsShadowCascade) {
+        if (cullingEnabled_ && instanceShadowCascadeMasks_[slot] == 0) {
             continue;
         }
         const std::uint32_t meshKey = instance->meshKey;
@@ -1225,18 +1317,24 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
     auto* destination = static_cast<InstanceGpuData*>(
         instanceBuffers_[currentFrame_].mapped);
     const std::size_t instanceCount = sceneInstances_.size();
+    const Matrix4 kIdentityFaceFrame = scale(1.0F, 1.0F, 1.0F);
     for (std::size_t slot = 0; slot < instanceCount; ++slot) {
         const Matrix4& model = sceneInstances_[slot].model;
         destination[slot].model = model;
         const std::uint32_t meshKey = sceneInstances_[slot].meshKey;
         const auto& pose = instancePoses_.at(slot);
         const auto& mesh = meshKey == 0 ? asset_ : additionalResources_[meshKey-1]->asset;
+        const auto& meshInfo = cachedMeshFrameInfo_.at(meshKey);
         destination[slot].meta = {pose.jointBase, pose.vertexBase, morphGpuMeshes_.at(meshKey).tableBase, pose.morphWeightBase};
-        destination[slot].faceLight = instanceFaceLight(mesh, *pose.pose, model);
+        destination[slot].faceLight = (faceSdfPrepared_ && meshInfo.hasFaceSdf)
+            ? instanceFaceLight(mesh, *pose.pose, model)
+            : std::array<float, 4>{0.0F, 0.0F, -1.0F, 0.0F};
         destination[slot].morph = {pose.morph[0], pose.morph[1]};
         destination[slot].objectShadowIndex=0;
         destination[slot].instanceFlags=0;
-        destination[slot].faceFrame = instanceFaceFrame(mesh,*pose.pose,model);
+        destination[slot].faceFrame = meshInfo.hasFaceFrame
+            ? instanceFaceFrame(mesh, *pose.pose, model)
+            : kIdentityFaceFrame;
         // The same association as the per-frame uniform path so a single
         // instance reproduces the original values exactly.
         const auto clip=multiply(samplingProjectionMatrix_, multiply(viewMatrix_, model));
@@ -1518,7 +1616,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         ? std::min<std::size_t>(4, std::max<std::size_t>(1, (frozenInstances->visibleIndices.size() + 7) / 8)) : 0;
     const auto stageCounters = std::make_shared<std::vector<SceneSubmissionCounters>>(1 + transparentChunks);
     std::optional<RenderGraph::ResourceId> indirectResource;
-    if (gpuCullingFrames_[context.currentFrame]) {
+    if (gpuCullingFrames_[context.currentFrame] && (!frozenInstances->singlePassOpaqueActive || visibilityPrototype_)) {
         auto* culling = gpuCullingFrames_[context.currentFrame].get();
         const auto importHostBuffer = [&graph](const char* name, const rhi::GpuBuffer& buffer) {
             rhi::BufferBarrierDesc initial{};
@@ -1612,10 +1710,20 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     std::array<RenderGraph::ResourceId,3> snapshotSources{};
     if(snapshotMultisampling_)snapshotSources=snapshotMultisampling_->importSources(graph,context.currentFrame,"character-opaque-source");
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)overlayBegin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));
+    else if(singlePassOpaquePrepared_)for(unsigned kind=0;kind<3;++kind)overlayBegin.clearValues.push_back(VkClearValue{});
     rhi::ImageBarrierDesc snapshotState{};snapshotState.image=opaqueSceneColor_[context.currentFrame].image.image;
     const auto snapshotColor=graph.importImage(kCameraOpaqueColorResource,snapshotState);
     rhi::ImageBarrierDesc depthState{};depthState.image=overlayDepthAttachments_[context.currentFrame].image;depthState.aspectMask=VK_IMAGE_ASPECT_DEPTH_BIT;
     const auto snapshotDepth=graph.importImage("character-opaque-hardware-depth",depthState);
+    std::array<std::optional<RenderGraph::ResourceId>,3> singlePassResources{};
+    if(singlePassOpaquePrepared_){
+        rhi::ImageBarrierDesc normalState{};normalState.image=singlePassNormal_[context.currentFrame].image.image;
+        singlePassResources[0]=graph.importImage("character-single-pass-normal",normalState);
+        rhi::ImageBarrierDesc responseState{};responseState.image=singlePassSsrResponse_[context.currentFrame].image.image;
+        singlePassResources[1]=graph.importImage("character-single-pass-ssr-response",responseState);
+        rhi::ImageBarrierDesc ambientState{};ambientState.image=singlePassSsrAmbient_[context.currentFrame].image.image;
+        singlePassResources[2]=graph.importImage("character-single-pass-ssr-ambient",ambientState);
+    }
     std::optional<RenderGraph::ResourceId> opaqueStorage;
     if (opaqueRadianceActive_) {
         const auto slot = static_cast<unsigned>(context.currentFrame);
@@ -1644,6 +1752,8 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         graph.attachment(prepass,overlayDepth,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         graph.attachment(prepass,snapshotColor,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         graph.attachment(prepass,snapshotDepth,RenderGraphUsage::DepthAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+        if(singlePassOpaquePrepared_)for(const auto& resource:singlePassResources)
+            graph.attachment(prepass,*resource,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     }
     std::optional<RenderGraph::ResourceId> radianceStatisticsResource;
     if(surfaceRadiance_&&surfaceRadiance_->statisticsEnabled()){
@@ -1785,6 +1895,11 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     useReferenceVisibility(main);
     graph.use(main, overlayDepth,RenderGraphUsage::Sampled,false);
     graph.use(main,snapshotColor,RenderGraphUsage::Sampled,false);
+    if(frozenInstances->singlePassOpaqueActive){
+        graph.use(main,snapshotDepth,RenderGraphUsage::Sampled,false);
+        for(const auto& resource:singlePassResources)
+            graph.use(main,*resource,RenderGraphUsage::Sampled,false);
+    }
     if(radianceStatisticsResource)graph.use(main,*radianceStatisticsResource,RenderGraphUsage::FragmentStorage,true);
     if (opaqueStorage) graph.use(main,*opaqueStorage,RenderGraphUsage::FragmentStorage,false);
     if(surfaceRadiance_)for(auto resource:radianceResources)graph.use(main,resource,RenderGraphUsage::Sampled,false);
@@ -1908,7 +2023,16 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
     rhi::RenderPassBeginDesc begin{};begin.renderPass=snapshotPass();begin.framebuffer=snapshotFramebuffer(context.currentFrame);begin.extent=context.renderExtent;
     VkClearValue color{};VkClearValue linear{};linear.color.float32[0]=100000;VkClearValue depth{};depth.depthStencil={1,0};begin.clearValues=snapshotMultisampling_?std::vector<VkClearValue>{color,depth,linear}:std::vector<VkClearValue>{color,linear,depth};
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)begin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));
+    else if(singlePassOpaquePrepared_)for(unsigned kind=0;kind<3;++kind)begin.clearValues.push_back(VkClearValue{});
     context.commands->beginRenderPass(begin);recordOverlayDepth(context,*instanceSnapshot_,*context.commands);context.commands->endRenderPass();
+    if(instanceSnapshot_->singlePassOpaqueActive){
+        const auto slot=context.currentFrame;
+        for(const auto image:{singlePassNormal_[slot].image.image,singlePassSsrResponse_[slot].image.image,singlePassSsrAmbient_[slot].image.image})
+            context.commands->imageBarrier({image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1,
+                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
+        context.commands->imageBarrier({overlayDepthAttachments_[slot].image,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,1,
+            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,VK_IMAGE_ASPECT_DEPTH_BIT});
+    }
     if (opaqueRadianceActive_) opaqueRadiance_->recordPublish(*context.commands,static_cast<unsigned>(context.currentFrame));
     if(snapshotMultisampling_)snapshotMultisampling_->recordResolve(*context.commands,context.currentFrame,context.currentFrame);
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
@@ -2094,6 +2218,8 @@ void CharacterSceneRenderer::appendCaptureManifestFields(
         if(!first)json << ',';first=false;json << '[';for(unsigned i=0;i<record.size();++i){if(i)json << ',';json << record[i];}json << ']';}}
     json << "]" << ", \"overflow\": " << (statistics.overflow?"true":"false") << "},\n";
     json << "  \"uniqueMeshes\": " << additionalResources_.size()+1 << ",\n"
+         << "  \"singlePassOpaquePrepared\": " << (singlePassOpaquePrepared_?"true":"false") << ",\n"
+         << "  \"singlePassOpaqueActive\": " << (singlePassOpaqueActive_?"true":"false") << ",\n"
          << "  \"opaqueRadiancePrepared\": " << (opaqueRadiance_?"true":"false") << ",\n"
          << "  \"opaqueRadianceActive\": " << (opaqueRadianceActive_?"true":"false") << ",\n"
          << "  \"opaqueRadianceBytes\": " << (opaqueRadiance_?opaqueRadiance_->buffer(0).size*kMaxFramesInFlight:0) << ",\n"
@@ -3088,11 +3214,26 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
         &&SurfaceRadianceCache::supported(*rhi_,context.renderExtent,static_cast<unsigned>(kMaxFramesInFlight)))
         try{surfaceRadiance_=std::make_unique<SurfaceRadianceCache>(*rhi_,context.renderExtent,static_cast<unsigned>(kMaxFramesInFlight),SurfaceRadianceCache::kMaximumBytes,kSurfaceRadianceDiagnostics,kSurfaceRadianceFrameSelection,kSurfaceRadianceFrameSelection?65536U:0U,(kSurfaceRadianceFrameSelection&&kSurfaceRadianceDiagnostics)?16U:0U);}
         catch(const std::exception& error){RuntimeDiagnostics::instance().info("render",std::string("Surface radiance allocation fallback: ")+error.what());}
+    singlePassOpaquePrepared_=false;
+    singlePassOpaqueActive_=false;
+    singlePassNormalFormat_=context.normalFormat;
+    if(context.rasterizationSamples==VK_SAMPLE_COUNT_1_BIT&&!surfaceRadiance_&&context.depthTestEnabled
+        &&context.normalFormat!=VK_FORMAT_UNDEFINED
+        &&(context.descriptorLimits.maxColorAttachments==0||context.descriptorLimits.maxColorAttachments>=5)
+        &&rhi_->supportsSampledImage(context.normalFormat,false)
+        &&rhi_->supportsSampledImage(VK_FORMAT_R16G16B16A16_SFLOAT,false)) {
+        singlePassOpaquePrepared_=true;
+    }
     rhi::RenderPassDesc pass;pass.attachments={{context.sceneColorFormat,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false},
         {reflectionSurfaceFormat_,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false},
         {context.depthFormat,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)
         pass.attachments.push_back({SurfaceRadianceCache::format(kind),VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false});
+    else if(singlePassOpaquePrepared_){
+        pass.attachments.push_back({singlePassNormalFormat_,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false});
+        pass.attachments.push_back({VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false});
+        pass.attachments.push_back({VK_FORMAT_R16G16B16A16_SFLOAT,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true,true,false});
+    }
     pass.depthAttachment=2;pass.externalReadDependency=true;overlayDepthPass_=rhi_->createRenderPass(pass);
     createSnapshotAttachments(context);
     if(context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT){
@@ -3121,9 +3262,10 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
         }
     }
     createScreenReflectionResources(context);
+    if(singlePassOpaquePrepared_){createOpaqueSsrResolveDescriptors();writeOpaqueSsrResolveDescriptors();}
     const auto slots = static_cast<unsigned>(kMaxFramesInFlight);
     const auto range = context.descriptorLimits.maxStorageBufferRange;
-    if (opaqueRadianceCapable_ && screenReflectionPrepared() && computeSkinningEnabled_
+    if (!singlePassOpaquePrepared_ && opaqueRadianceCapable_ && screenReflectionPrepared() && computeSkinningEnabled_
         && context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT
         && OpaqueRadianceCache::fits(context.renderExtent,slots,range)) {
         try {
@@ -3175,10 +3317,25 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
         target.view=rhi_->createImageView(target.image.image,reflectionSurfaceFormat_,VK_IMAGE_ASPECT_COLOR_BIT,1);
         rhi::SamplerDesc sampler;sampler.filter=VK_FILTER_NEAREST;sampler.addressU=sampler.addressV=VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
         target.sampler=rhi_->createSampler(sampler);
-        auto& depth=overlayDepthAttachments_[frame];depth=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.depthFormat,VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT);
+        auto& depth=overlayDepthAttachments_[frame];
+        const VkImageUsageFlags depthUsage=VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
+            |(singlePassOpaquePrepared_?VK_IMAGE_USAGE_SAMPLED_BIT:0U);
+        depth=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,context.depthFormat,depthUsage);
         overlayDepthViews_[frame]=rhi_->createImageView(depth.image,context.depthFormat,VK_IMAGE_ASPECT_DEPTH_BIT,1);
         std::vector<VkImageView> attachments{color.view,target.view,overlayDepthViews_[frame]};
         if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)attachments.push_back(surfaceRadiance_->texture(static_cast<unsigned>(frame),kind).view);
+        else if(singlePassOpaquePrepared_){
+            const auto createTarget=[&](GpuTexture& out,VkFormat format){
+                out.image=allocator_->createImage2D(context.renderExtent.width,context.renderExtent.height,format,VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT|VK_IMAGE_USAGE_SAMPLED_BIT);
+                out.view=rhi_->createImageView(out.image.image,format,VK_IMAGE_ASPECT_COLOR_BIT,1);
+            };
+            createTarget(singlePassNormal_[frame],singlePassNormalFormat_);
+            createTarget(singlePassSsrResponse_[frame],VK_FORMAT_R16G16B16A16_SFLOAT);
+            createTarget(singlePassSsrAmbient_[frame],VK_FORMAT_R16G16B16A16_SFLOAT);
+            attachments.push_back(singlePassNormal_[frame].view);
+            attachments.push_back(singlePassSsrResponse_[frame].view);
+            attachments.push_back(singlePassSsrAmbient_[frame].view);
+        }
         overlayDepthFramebuffers_[frame]=rhi_->createFramebuffer({overlayDepthPass_,attachments,context.renderExtent.width,context.renderExtent.height});
     }
 }
@@ -3192,6 +3349,77 @@ void CharacterSceneRenderer::releaseSnapshotAttachments() {
         allocator_->destroyImage(overlayDepthAttachments_[i]);
         auto& color=opaqueSceneColor_[i];if(color.view)rhi_->destroyImageView(color.view);allocator_->destroyImage(color.image);color={};
         auto& t=overlaySceneDepth_[i];if(t.view)rhi_->destroyImageView(t.view);if(t.sampler)rhi_->destroySampler(t.sampler);allocator_->destroyImage(t.image);t={};
+        for(auto* sp:{&singlePassNormal_[i],&singlePassSsrResponse_[i],&singlePassSsrAmbient_[i]}){
+            if(sp->view)rhi_->destroyImageView(sp->view);
+            if(sp->sampler)rhi_->destroySampler(sp->sampler);
+            allocator_->destroyImage(sp->image);
+            *sp={};
+        }
+    }
+}
+void CharacterSceneRenderer::createOpaqueSsrResolveDescriptors() {
+    destroyOpaqueSsrResolveDescriptors();
+    const std::vector<rhi::DescriptorBindingDesc> bindings{
+        {0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+        {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+        {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+        {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+        {4,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+        {5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+    };
+    opaqueSsrResolveLayout_=rhi_->createDescriptorSetLayout(bindings);
+    const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(std::uint32_t)};
+    opaqueSsrResolvePipelineLayout_=rhi_->createPipelineLayout(opaqueSsrResolveLayout_,&push);
+    const auto frameCount=static_cast<std::uint32_t>(kMaxFramesInFlight);
+    rhi::DescriptorPoolDesc pool{};
+    pool.sizes={{VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,frameCount*5U},{VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,frameCount}};
+    pool.maxSets=frameCount;
+    opaqueSsrResolvePool_=rhi_->createDescriptorPool(pool);
+    const auto sets=rhi_->allocateDescriptorSets(opaqueSsrResolvePool_,opaqueSsrResolveLayout_,frameCount);
+    for(std::size_t frame=0;frame<kMaxFramesInFlight;++frame)opaqueSsrResolveSets_[frame]=sets.at(frame);
+}
+void CharacterSceneRenderer::writeOpaqueSsrResolveDescriptors() {
+    if(!singlePassOpaquePrepared_)return;
+    for(std::size_t frame=0;frame<kMaxFramesInFlight;++frame){
+        if(!opaqueSsrResolveSets_[frame])continue;
+        const VkSampler sampler=overlaySceneDepth_[frame].sampler;
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            opaqueSceneColor_[frame].view,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            overlayDepthViews_[frame],sampler,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL});
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            singlePassNormal_[frame].view,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            singlePassSsrResponse_[frame].view,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],4,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+            singlePassSsrAmbient_[frame].view,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
+        const VkImageView reflView=(screenReflectionPrepared()&&reflectionDescriptorPublished_[frame])
+            ?screenReflectionOutput(static_cast<unsigned>(frame)).view:reflectionFallbackView_;
+        const VkImageLayout reflLayout=(screenReflectionPrepared()&&reflectionDescriptorPublished_[frame])
+            ?screenReflectionOutput(static_cast<unsigned>(frame)).layout:VK_IMAGE_LAYOUT_GENERAL;
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_[frame],5,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+            reflView,VK_NULL_HANDLE,reflLayout});
+    }
+}
+void CharacterSceneRenderer::destroyOpaqueSsrResolveDescriptors() noexcept {
+    if(!rhi_)return;
+    opaqueSsrResolveSets_.fill(VK_NULL_HANDLE);
+    if(opaqueSsrResolvePool_){rhi_->destroyDescriptorPool(opaqueSsrResolvePool_);opaqueSsrResolvePool_=VK_NULL_HANDLE;}
+    if(opaqueSsrResolvePipelineLayout_){rhi_->destroyPipelineLayout(opaqueSsrResolvePipelineLayout_);opaqueSsrResolvePipelineLayout_=VK_NULL_HANDLE;}
+    if(opaqueSsrResolveLayout_){rhi_->destroyDescriptorSetLayout(opaqueSsrResolveLayout_);opaqueSsrResolveLayout_=VK_NULL_HANDLE;}
+}
+void CharacterSceneRenderer::recordSinglePassOpaqueResolve(const RenderContext& context,
+    const SceneInstanceSnapshot& snapshot,rhi::ICommandRecorder& commands,SceneSubmissionCounters* counters) {
+    if(!opaqueSsrResolvePipeline_||!opaqueSsrResolveSets_[snapshot.frameIndex])return;
+    commands.bindPipeline(opaqueSsrResolvePipeline_);
+    commands.bindDescriptorSet(opaqueSsrResolvePipelineLayout_,opaqueSsrResolveSets_[snapshot.frameIndex]);
+    const std::uint32_t ssrEnabled=(screenReflectionPrepared()&&reflectionActive_[snapshot.frameIndex])?1U:0U;
+    commands.pushConstants(opaqueSsrResolvePipelineLayout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,&ssrEnabled,sizeof(ssrEnabled));
+    commands.draw(3);
+    if(counters){++counters->pipelineBinds;++counters->descriptorSetBinds;++counters->pushConstantUpdates;++counters->drawCalls;}
+    if(bindlessTextures_){
+        commands.bindDescriptorSet(pipelineLayout_,descriptorSets_[context.currentFrame]);
+        if(counters)++counters->descriptorSetBinds;
     }
 }
 void CharacterSceneRenderer::destroyOverlayDepth(){
@@ -3216,12 +3444,15 @@ void CharacterSceneRenderer::destroyOverlayDepth(){
     referenceObjectIdFallbackView_=VK_NULL_HANDLE;
     allocator_->destroyImage(referenceObjectIdFallback_);
     destroyConservativeOcclusion();
+    destroyOpaqueSsrResolveDescriptors();
     destroyScreenReflectionResources();
     snapshotMultisampling_.reset();
     releaseSnapshotAttachments();
     surfaceRadiance_.reset();
     opaqueRadiance_.reset();
     opaqueRadianceActive_ = false;
+    singlePassOpaquePrepared_ = false;
+    singlePassOpaqueActive_ = false;
     if(overlayDepthPass_)rhi_->destroyRenderPass(overlayDepthPass_);overlayDepthPass_=VK_NULL_HANDLE;
     if(outlineMaskPass_)rhi_->destroyRenderPass(outlineMaskPass_);outlineMaskPass_=VK_NULL_HANDLE;
 }
@@ -3251,8 +3482,8 @@ void CharacterSceneRenderer::recordOverlayDepth(const RenderContext& context,con
             depthShell|=material.outlineSurface.present&&material.outlineSurface.depthPrepass;
         }
     }
-    if(!sampled&&!compositeReceiver&&!depthShell)return;
-    colorRequired|=compositeReceiver;
+    if(!sampled&&!compositeReceiver&&!depthShell&&!snapshot.singlePassOpaqueActive)return;
+    colorRequired|=compositeReceiver||snapshot.singlePassOpaqueActive;
     if(colorRequired&&context.depthTestEnabled)
         recordDepthCoverage(context,snapshot,commands,DepthCoverageMode::SnapshotPrefill);
     recordDepthCoverage(context,snapshot,commands,colorRequired?DepthCoverageMode::SnapshotColor:DepthCoverageMode::SnapshotDepth);
@@ -4082,8 +4313,9 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         const auto integralBase=materialDesc;
         auto depthModule=createMaterialShaderModule(shaderDirectory+sceneFragmentVariant((objectShadowPrepared_?(bindlessTextures_?"/character_snapshot_object_bindless.frag.spv":"/character_snapshot_object.frag.spv"):(bindlessTextures_?"/character_snapshot_bindless.frag.spv":"/character_snapshot.frag.spv")),rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,irradianceClipmapActive_,probeFieldActive_));
         auto depthDesc=materialDesc;depthDesc.fragmentShader=depthModule;depthDesc.renderPass=snapshotPass();
-        depthDesc.colorAttachmentCount=surfaceRadiance_?6U:2U;
+        depthDesc.colorAttachmentCount=snapshotColorAttachmentCount();
         depthDesc.colorWriteMasks.assign(depthDesc.colorAttachmentCount,0);depthDesc.colorWriteMasks[0]=0xf;depthDesc.colorWriteMasks[1]=0xf;
+        if(singlePassOpaquePrepared_){depthDesc.colorWriteMasks[2]=0xf;depthDesc.colorWriteMasks[3]=0xf;depthDesc.colorWriteMasks[4]=0xf;}
         try {
             createFacingFamilies({{&opaquePipelines_, &materialDesc}, {&overlayDepthPipelines_, &depthDesc}});
         } catch (...) {
@@ -4174,6 +4406,8 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         bool needsBlend = false;
         bool needsVertexColorBlend = false;
         bool needsEarlyReadOnlyBlend = false;
+        bool needsEarlyLitReadOnlyBlend = false;
+        std::array<std::array<std::array<bool,2>,2>,2> needsEarlyUnlitBlend{};
         std::array<bool,2> needsRefraction{};
         bool additive = false;
         bool coloredAdditive = false;
@@ -4188,6 +4422,11 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 coloredAdditive |= materialAdditive && vertexColor;
                 if (material.alphaMode != AssetAlphaMode::Blend) continue;
                 needsEarlyReadOnlyBlend |= earlyReadOnlyBlendMaterial(material);
+                needsEarlyLitReadOnlyBlend |= earlyLitReadOnlyBlendMaterial(material);
+                if (earlyUnlitBlendMaterial(material)) {
+                    const bool inclusiveDepth = layers.depthCompare == UnlitTextureLayers::DepthCompare::LessOrEqual;
+                    needsEarlyUnlitBlend[materialAdditive][inclusiveDepth][vertexColor] = true;
+                }
                 if (earlyRefractionMaterial(material)) needsRefraction[material.doubleSided] = true;
                 const auto type = static_cast<std::uint32_t>(material.materialClass);
                 if (!blendClass) blendClass = type;
@@ -4266,6 +4505,76 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 throw;
             }
             rhi_->destroyShaderModule(early.fragmentShader);
+        }
+        if (needsEarlyLitReadOnlyBlend && lightingBlendNeeded_ && blendDesc.depthTest && !blendDesc.depthWrite
+            && !blendDesc.depthBias && !blendDesc.stencil && blendDesc.depthCompare == VK_COMPARE_OP_LESS
+            && blendDesc.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
+            const auto path = sceneFragmentVariant(materialFragmentPath, false, false, false, true, false, true);
+            auto earlyLit = blendDesc;
+            earlyLit.fragmentSpecialization.clear();
+            earlyLit.fragmentShader = rhi_->createShaderModule(readBinaryFile(path));
+            try {
+                for (unsigned facing = 0; facing < blendPipelines_.size(); ++facing) {
+                    const auto group = std::find_if(materialLightingPipelines_.begin(), materialLightingPipelines_.end(),
+                        [&](const auto& item) { return item.first == blendPipelines_[facing]; });
+                    if (group == materialLightingPipelines_.end() || !group->second[0]) continue;
+                    earlyLit.frontFace = facing & 1U ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                    earlyLit.cullMode = facing >= 2 || !context.faceCullingEnabled ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                    const auto reference = group->second[0];
+                    auto slot = std::find_if(materialDepthPipelines_.begin(), materialDepthPipelines_.end(),
+                        [&](const auto& entry) { return entry.first == reference; });
+                    if (slot == materialDepthPipelines_.end()) {
+                        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,7>{});
+                        slot = std::prev(materialDepthPipelines_.end());
+                    }
+                    slot->second[0] = rhi_->createGraphicsPipeline(earlyLit);
+                }
+            } catch (...) {
+                rhi_->destroyShaderModule(earlyLit.fragmentShader);
+                throw;
+            }
+            rhi_->destroyShaderModule(earlyLit.fragmentShader);
+        }
+        if (blendDesc.depthTest && !blendDesc.depthWrite && !blendDesc.depthBias && !blendDesc.stencil
+            && blendDesc.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT) {
+            bool anyUnlitEarly = false;
+            for (unsigned add = 0; add < 2; ++add)
+                for (unsigned inc = 0; inc < 2; ++inc)
+                    for (unsigned vc = 0; vc < 2; ++vc)
+                        anyUnlitEarly |= needsEarlyUnlitBlend[add][inc][vc];
+            if (anyUnlitEarly) {
+                const auto unlitEarlyModule = rhi_->createShaderModule(readBinaryFile(shaderDirectory +
+                    (bindlessTextures_ ? "/unlit_blend_early_bindless.frag.spv" : "/unlit_blend_early.frag.spv")));
+                try {
+                    for (unsigned add = 0; add < 2; ++add) {
+                        for (unsigned inc = 0; inc < 2; ++inc) {
+                            for (unsigned vc = 0; vc < 2; ++vc) {
+                                if (!needsEarlyUnlitBlend[add][inc][vc]) continue;
+                                auto desc = materialDesc;
+                                desc.fragmentShader = unlitEarlyModule;
+                                desc.depthCompare = inc ? VK_COMPARE_OP_LESS_OR_EQUAL : VK_COMPARE_OP_LESS;
+                                if (add) {
+                                    desc.primaryColorBlend = rhi::PrimaryColorBlend::Additive;
+                                    if (context.displayMaskEnabled) {
+                                        desc.colorWriteMasks.assign(desc.colorAttachmentCount, 0xf);
+                                        desc.colorWriteMasks[2] = 0;
+                                    }
+                                }
+                                if (vc) desc.vertexBindings[1].stride = sizeof(std::array<float,4>);
+                                for (unsigned facing = 0; facing < 4; ++facing) {
+                                    desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                                    desc.cullMode = facing >= 2 || !context.faceCullingEnabled ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                                    unlitBlendEarlyPipelines_[add][inc][vc][facing] = rhi_->createGraphicsPipeline(desc);
+                                }
+                            }
+                        }
+                    }
+                } catch (...) {
+                    rhi_->destroyShaderModule(unlitEarlyModule);
+                    throw;
+                }
+                rhi_->destroyShaderModule(unlitEarlyModule);
+            }
         }
         if(projectedHistoryLayerPass_){
             std::array<std::array<bool,2>,2> needed{};
@@ -4389,7 +4698,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
             try {
                 auto shell=outlineDesc;shell.frontFace=VK_FRONT_FACE_COUNTER_CLOCKWISE;
                 shell.fragmentShader=depthModule;shell.renderPass=snapshotPass();
-                shell.colorAttachmentCount=surfaceRadiance_?6U:2U;
+                shell.colorAttachmentCount=snapshotColorAttachmentCount();
                 shell.depthTest=true;shell.depthWrite=true;shell.depthCompare=VK_COMPARE_OP_LESS;
                 shell.colorWriteMasks.assign(shell.colorAttachmentCount,0);shell.colorWriteMasks[1]=VK_COLOR_COMPONENT_R_BIT;
                 outlineDepthPipeline_=createMaterialUvGraphicsPipeline(shell);
@@ -4412,6 +4721,28 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         backgroundDesc.depthTest = false;
         backgroundDesc.depthWrite = false;
         backgroundPipeline_ = createMaterialUvGraphicsPipeline(backgroundDesc);
+
+        if(singlePassOpaquePrepared_&&opaqueSsrResolvePipelineLayout_!=VK_NULL_HANDLE){
+            VkShaderModule resolveFragment=rhi_->createShaderModule(readBinaryFile(shaderDirectory+"/opaque_ssr_resolve.frag.spv"));
+            try{
+                rhi::GraphicsPipelineDesc resolveDesc{};
+                resolveDesc.vertexShader=backgroundVertexModule;
+                resolveDesc.fragmentShader=resolveFragment;
+                resolveDesc.renderPass=context.sceneRenderPass;
+                resolveDesc.layout=opaqueSsrResolvePipelineLayout_;
+                resolveDesc.colorAttachmentCount=sceneColorAttachmentCount(context);
+                resolveDesc.colorWriteMasks.assign(resolveDesc.colorAttachmentCount,0xf);
+                if(context.displayMaskEnabled)resolveDesc.colorWriteMasks[2]=VK_COLOR_COMPONENT_R_BIT;
+                resolveDesc.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;
+                resolveDesc.cullMode=VK_CULL_MODE_NONE;
+                resolveDesc.depthTest=true;
+                resolveDesc.depthWrite=true;
+                resolveDesc.depthCompare=VK_COMPARE_OP_ALWAYS;
+                resolveDesc.alphaBlend=false;
+                opaqueSsrResolvePipeline_=rhi_->createGraphicsPipeline(resolveDesc);
+            }catch(...){rhi_->destroyShaderModule(resolveFragment);throw;}
+            rhi_->destroyShaderModule(resolveFragment);
+        }
 
         rhi::GraphicsPipelineDesc shadowDesc = materialDesc;
         shadowDesc.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;shadowDesc.minSampleShading=0;
@@ -4472,11 +4803,30 @@ void CharacterSceneRenderer::destroyCoveredPrefillPipelines() {
         for(auto& pipeline:*pipelines)if(pipeline){rhi_->destroyPipeline(pipeline);pipeline=VK_NULL_HANDLE;}
 }
 
+void CharacterSceneRenderer::destroyUnlitBlendEarlyPipelines() noexcept {
+    if (!rhi_) return;
+    for (auto& addGroup : unlitBlendEarlyPipelines_)
+        for (auto& incGroup : addGroup)
+            for (auto& vcGroup : incGroup)
+                for (auto& pipeline : vcGroup) {
+                    if (pipeline) rhi_->destroyPipeline(pipeline);
+                    pipeline = VK_NULL_HANDLE;
+                }
+}
+
 void CharacterSceneRenderer::destroyResources() {
+    destroyUnlitBlendEarlyPipelines();
     destroyOrderedStencilPipelines();
     sceneTransforms_.clear();
     destroyCoveredPrefillPipelines();
     loadedResourceMeshKeys_.clear();
+    cachedMeshFrameInfo_.clear();
+    cachedNodeMeshKeys_.clear();
+    cachedNodeOrder_.clear();
+    cachedNodeVisibility_.clear();
+    cachedNodeLayoutValid_ = false;
+    transparentMeshCacheValid_ = false;
+    transparentIndexCountByMesh_.clear();
     loadedAnimations_.clear();
     loadedBindPoses_.clear();bindPoseCachedCopies_=0;bindPoseSharedInstances_=0;
     viewFog_.reset();
@@ -4510,6 +4860,7 @@ void CharacterSceneRenderer::destroyResources() {
              &outlinePipeline_,&outlineDepthPipeline_,&outlineDepthMirroredPipeline_,
              &outlineMirroredPipeline_,
              &backgroundPipeline_,
+             &opaqueSsrResolvePipeline_,
              &shadowPipeline_,
              &objectShadowPipeline_,
              &shadowDepthOnlyPipeline_,&objectShadowDepthOnlyPipeline_,
@@ -4655,6 +5006,7 @@ void CharacterSceneRenderer::destroyResources() {
 }
 
 void CharacterSceneRenderer::destroyGraphicsPipelinesForRecreate() {
+    destroyUnlitBlendEarlyPipelines();
     destroyOrderedStencilPipelines();
     destroyCoveredPrefillPipelines();
     if(viewFog_)viewFog_->releasePipelines();
@@ -4681,6 +5033,7 @@ void CharacterSceneRenderer::destroyGraphicsPipelinesForRecreate() {
              &outlinePipeline_,&outlineDepthPipeline_,&outlineDepthMirroredPipeline_,
              &outlineMirroredPipeline_,
              &backgroundPipeline_,
+             &opaqueSsrResolvePipeline_,
              &shadowPipeline_,
              &objectShadowPipeline_,
              &shadowDepthOnlyPipeline_,&objectShadowDepthOnlyPipeline_,
@@ -4920,7 +5273,10 @@ void CharacterSceneRenderer::updateUniformBuffer(
         cameraForward[0], cameraForward[1], cameraForward[2], 0.0F,
     };
     reflectionShadingActive_[currentFrame_]=reflectionActive;reflectionActive_[currentFrame_]=reflectionActive&&reflectionComputed;
-    opaqueRadianceActive_ = opaqueRadiance_ && reflectionActive_[currentFrame_] && !referenceCamera_ && !gizmoActive_
+    singlePassOpaqueActive_=singlePassOpaquePrepared_&&opaqueSsrResolvePipeline_!=VK_NULL_HANDLE
+        &&settings.sceneLightingEnabled&&!referenceCamera_&&!gizmoActive_&&selectedPrimitiveIndex_<0
+        &&qaIsolationMode_==0&&qaEffectMode_==0&&(!reflectionActive||reflectionComputed);
+    opaqueRadianceActive_ = !singlePassOpaqueActive_ && opaqueRadiance_ && reflectionActive_[currentFrame_] && !referenceCamera_ && !gizmoActive_
         && qaIsolationMode_ == 0 && qaEffectMode_ == 0
         && std::any_of(opaqueRadianceColor_.begin(),opaqueRadianceColor_.end(),[](VkPipeline p){ return p != VK_NULL_HANDLE; });
     reflectionSettings_[currentFrame_]=reflection;
@@ -5213,36 +5569,44 @@ bool CharacterSceneRenderer::prepareGpuTransparentIndices(std::size_t total,cons
 }
 void CharacterSceneRenderer::prepareTransparentIndices() {
     gpuTransparentTickets_[currentFrame_].reset();
-    transparentPrimitivesByMesh_.assign(additionalResources_.size() + 1, {});
-    for (std::size_t key = 0; key < transparentPrimitivesByMesh_.size(); ++key) {
-        const auto& mesh = key == 0 ? asset_ : additionalResources_[key - 1]->asset;
-        for (const auto& primitive : mesh.primitives)
-            if (mesh.materials[primitive.materialIndex].alphaMode == AssetAlphaMode::Blend
-                &&!opaqueSurfaceOverlay(mesh.materials[primitive.materialIndex]))
-                transparentPrimitivesByMesh_[key].push_back(&primitive);
-    }
-    transparentTopologies_.resize(transparentPrimitivesByMesh_.size());
-    for(std::size_t key=0;key<transparentTopologies_.size();++key){
-        const auto& mesh=key==0?asset_:additionalResources_[key-1]->asset;
-        const auto& primitives=transparentPrimitivesByMesh_[key];auto& topology=transparentTopologies_[key];
-        bool matches=topology.prepared&&topology.sourceIndices==mesh.indices.data()
-            &&topology.sourceIndexCount==mesh.indices.size()&&topology.sourceVertexCount==mesh.vertices.size()
-            &&topology.primitives.size()==primitives.size();
-        for(std::size_t i=0;matches&&i<primitives.size();++i)
-            matches=topology.primitives[i].range.firstIndex==primitives[i]->firstIndex
-                &&topology.primitives[i].range.indexCount==primitives[i]->indexCount;
-        if(!matches){std::vector<TransparentPrimitiveRange> ranges;ranges.reserve(primitives.size());
-            for(const auto* primitive:primitives)ranges.push_back({primitive->firstIndex,primitive->indexCount});
-            topology=prepareTransparentTopology(mesh.indices,mesh.vertices.size(),ranges);}
+    const std::size_t meshCount = additionalResources_.size() + 1;
+    if (!transparentMeshCacheValid_ || transparentPrimitivesByMesh_.size() != meshCount || transparentTopologies_.size() != meshCount) {
+        transparentPrimitivesByMesh_.assign(meshCount, {});
+        transparentIndexCountByMesh_.assign(meshCount, 0);
+        for (std::size_t key = 0; key < meshCount; ++key) {
+            const auto& mesh = key == 0 ? asset_ : additionalResources_[key - 1]->asset;
+            for (const auto& primitive : mesh.primitives)
+                if (mesh.materials[primitive.materialIndex].alphaMode == AssetAlphaMode::Blend
+                    && !opaqueSurfaceOverlay(mesh.materials[primitive.materialIndex])) {
+                    transparentPrimitivesByMesh_[key].push_back(&primitive);
+                    transparentIndexCountByMesh_[key] += primitive.indexCount;
+                }
+        }
+        transparentTopologies_.resize(meshCount);
+        for (std::size_t key = 0; key < meshCount; ++key) {
+            const auto& mesh = key == 0 ? asset_ : additionalResources_[key - 1]->asset;
+            const auto& primitives = transparentPrimitivesByMesh_[key];
+            auto& topology = transparentTopologies_[key];
+            bool matches = topology.prepared && topology.sourceIndices == mesh.indices.data()
+                && topology.sourceIndexCount == mesh.indices.size() && topology.sourceVertexCount == mesh.vertices.size()
+                && topology.primitives.size() == primitives.size();
+            for (std::size_t i = 0; matches && i < primitives.size(); ++i)
+                matches = topology.primitives[i].range.firstIndex == primitives[i]->firstIndex
+                    && topology.primitives[i].range.indexCount == primitives[i]->indexCount;
+            if (!matches) {
+                std::vector<TransparentPrimitiveRange> ranges;
+                ranges.reserve(primitives.size());
+                for (const auto* primitive : primitives) ranges.push_back({primitive->firstIndex, primitive->indexCount});
+                topology = prepareTransparentTopology(mesh.indices, mesh.vertices.size(), ranges);
+            }
+        }
+        transparentMeshCacheValid_ = true;
     }
     transparentIndexOffsets_.assign(sceneInstances_.size(), 0);
     std::size_t total = 0;
     for (const auto& instance : sceneInstances_) {
         transparentIndexOffsets_[instance.sourceIndex] = total;
-        const auto& mesh = instance.meshKey == 0 ? asset_ : additionalResources_[instance.meshKey - 1]->asset;
-        for (const auto& primitive : mesh.primitives)
-            if (mesh.materials[primitive.materialIndex].alphaMode == AssetAlphaMode::Blend
-                &&!opaqueSurfaceOverlay(mesh.materials[primitive.materialIndex])) total += primitive.indexCount;
+        total += transparentIndexCountByMesh_[instance.meshKey];
     }
     transparentDrawsPrepared_ = total != 0;
     if (total == 0){gpuTransparentFallback_="no-transparent-work";return;}
@@ -5313,19 +5677,30 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
 
     }
     if (stage == 0 || stage == 2 || stage == 4) {
-    if(settings.sceneLightingEnabled&&context.depthTestEnabled&&!mainDepthSplitActive(context))
+    if (snapshot->singlePassOpaqueActive) {
+        recordSinglePassOpaqueResolve(context, *snapshot, commands, counters);
+    } else if(settings.sceneLightingEnabled&&context.depthTestEnabled&&!mainDepthSplitActive(context))
         recordDepthCoverage(context,*snapshot,commands,DepthCoverageMode::MainPrefill,counters);
+    const bool ssrComputedForFrame = reflectionActive_[snapshot->frameIndex];
     for (const std::array<std::uint32_t, 3>& span : snapshot->opaqueSpans) {
         const std::uint32_t meshKey = span[0];
         const std::uint32_t firstInstance = span[1];
         const std::uint32_t instanceCount = span[2];
+        const LoadedAsset& spanMesh = meshKey == 0 ? asset_ : additionalResources_[meshKey - 1]->asset;
+        if (snapshot->singlePassOpaqueActive
+            && std::none_of(spanMesh.primitives.begin(), spanMesh.primitives.end(), [&](const AssetPrimitive& p) {
+                return mainOnlyOpaqueMaterial(spanMesh.materials[p.materialIndex], ssrComputedForFrame);
+            })) {
+            continue;
+        }
         const auto recordOpaquePrimitives = [&](
             const LoadedAsset& mesh,
             const std::uint32_t textureBase,
             const std::size_t globalMaterialBase) {
             for (const AssetPrimitive& primitive : mesh.primitives) {
-                if (mesh.materials[primitive.materialIndex].alphaMode
-                    != AssetAlphaMode::Blend) {
+                const auto& material = mesh.materials[primitive.materialIndex];
+                if (material.alphaMode != AssetAlphaMode::Blend
+                    && (!snapshot->singlePassOpaqueActive || mainOnlyOpaqueMaterial(material, ssrComputedForFrame))) {
                     drawPrimitive(
                         commands,
                         mesh,
@@ -5357,7 +5732,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
     }
     }
     if (stage == 0) recordOrderedStencil(*snapshot, commands, counters, true);
-    if(stage==0||stage==2||stage==4)recordSurfaceOverlays(context,*snapshot,commands,false,counters);
+    if((stage==0||stage==2||stage==4)&&!snapshot->singlePassOpaqueActive)recordSurfaceOverlays(context,*snapshot,commands,false,counters);
     if(stage==0||stage==1||stage==4)recordOutlineShells(context,*snapshot,commands,snapshot->visibleSpans,OutlineShellPass::Color,counters);
     if((stage==0||stage==4)&&viewFog_){
         const auto descriptor=bindlessTextures_?context.currentFrame:context.currentFrame*totalMaterialCount();
@@ -5510,8 +5885,14 @@ void CharacterSceneRenderer::drawPrimitive(
     if(!snapshot&&!mesh.vertexColors.empty())throw std::logic_error("Vertex colors require immutable recording buffers");
     commands.bindVertexStream(1,colorBuffer,0);
     const bool inclusive=material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual;
+    const VkPipeline unlitEarly = (!projectedHistoryLayer && !surfaceOverlay && !fogPipeline
+        && rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT && qaIsolationMode_ == 0 && qaEffectMode_ == 0
+        && earlyUnlitBlendMaterial(material))
+        ? unlitBlendEarlyPipelines_[additive][inclusive][vertexColor][surfaceFacingIndex(material.doubleSided, mirrored)]
+        : VK_NULL_HANDLE;
     auto fullPipeline=projectedHistoryLayer
         ?projectedHistoryLayerPipelines_[inclusive][vertexColor][surfaceFacingIndex(material.doubleSided,mirrored)]
+        :unlitEarly ? unlitEarly
         :materialUvPipeline(material,surfaceOverlay?pipeline:materialLightingPipeline(material,pipeline));
     if (material.materialStencil.enabled) {
         const auto stencil = std::find_if(orderedStencilPipelines_.begin(), orderedStencilPipelines_.end(),
@@ -5655,11 +6036,17 @@ void CharacterSceneRenderer::drawPrimitive(
 }
 
 void CharacterSceneRenderer::buildSceneState() {
-    state_.pickables.clear();
-    for(const auto& instance:sceneInstances_) {
-        const auto* mesh=instance.meshKey==0?&asset_:&additionalResources_[instance.meshKey-1]->asset;
-        const auto* pose=instance.sourceIndex<instancePoses_.size()?&instancePoses_[instance.sourceIndex]:nullptr;
-        state_.pickables.push_back({instance.nodeId,mesh,instance.model,pose?pose->pose.get():nullptr,pose?pose->morph:std::array<float,2>{}});
+    state_.pickables.resize(sceneInstances_.size());
+    for (std::size_t i = 0; i < sceneInstances_.size(); ++i) {
+        const auto& instance = sceneInstances_[i];
+        const auto* mesh = instance.meshKey == 0 ? &asset_ : &additionalResources_[instance.meshKey - 1]->asset;
+        const auto* pose = instance.sourceIndex < instancePoses_.size() ? &instancePoses_[instance.sourceIndex] : nullptr;
+        auto& dst = state_.pickables[i];
+        if (dst.node != instance.nodeId) dst.node = instance.nodeId;
+        dst.asset = mesh;
+        dst.model = instance.model;
+        dst.pose = pose ? pose->pose.get() : nullptr;
+        dst.morph = pose ? pose->morph : std::array<float, 2>{};
     }
     state_.asset = &asset_;
     state_.modelMatrix = currentModel_.data();

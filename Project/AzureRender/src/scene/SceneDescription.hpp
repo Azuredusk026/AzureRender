@@ -67,6 +67,7 @@ struct SceneDescription {
     ReflectionProbe reflectionProbe;
     IrradianceVolumeBinding irradianceVolume;
     ViewFogBinding viewFog;
+    std::uint64_t layoutGeneration = 0;
 };
 
 struct ResourceLayout {

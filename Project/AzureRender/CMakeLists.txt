@@ -473,6 +473,9 @@ compile_shader("${SHADER_SOURCE_DIR}/outline_mask.frag" DEFINES AZURE_BINDLESS=1
 compile_shader("${SHADER_SOURCE_DIR}/mesh.vert" DEFINES AZURE_OUTLINE_MASK=1 OUTPUT_NAME outline_mask.vert)
 compile_shader("${SHADER_SOURCE_DIR}/mesh.vert" DEFINES AZURE_OUTLINE_MASK=1 AZURE_COMPUTE_SKINNING=1 OUTPUT_NAME outline_mask_compute.vert)
 compile_shader("${SHADER_SOURCE_DIR}/background.vert")
+compile_shader("${SHADER_SOURCE_DIR}/opaque_ssr_resolve.frag")
+compile_shader("${SHADER_SOURCE_DIR}/unlit_blend_early.frag")
+compile_shader("${SHADER_SOURCE_DIR}/unlit_blend_early.frag" DEFINES AZURE_BINDLESS=1 OUTPUT_NAME unlit_blend_early_bindless.frag)
 compile_shader("${SHADER_SOURCE_DIR}/background.frag")
 compile_shader(
     "${SHADER_SOURCE_DIR}/background.frag"

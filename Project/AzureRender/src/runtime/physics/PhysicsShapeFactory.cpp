@@ -6,6 +6,7 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <algorithm>
+#include <filesystem>
 namespace azurerender {
 JPH::RefConst<JPH::Shape> createPhysicsShape(const game::RigidBody& body,const std::array<float,3>& scale,const CollisionMeshResolver& resolve){
     validateRigidBody(body,scale);
@@ -39,6 +40,28 @@ CollisionMeshResolver collisionMeshAssets(const AssetDatabase& assets){
         CollisionMesh result;result.reserve(asset.indices.size()/3);
         for(std::size_t i=0;i<asset.indices.size();i+=3)result.push_back({asset.vertices.at(asset.indices[i]).position,asset.vertices.at(asset.indices[i+1]).position,asset.vertices.at(asset.indices[i+2]).position});
         return result;
+    };
+}
+CollisionMeshFingerprintResolver collisionMeshAssetFingerprints(const AssetDatabase& assets){
+    return [&assets](const std::string& reference) -> std::optional<CollisionMeshFingerprint> {
+        std::error_code ec;
+        const auto path = assets.resolveReference(reference);
+        const auto size = std::filesystem::file_size(path, ec);
+        if (ec) return std::nullopt;
+        const auto mtime = std::filesystem::last_write_time(path, ec);
+        if (ec) return std::nullopt;
+        std::uint64_t recordFingerprint = 0;
+        for (const auto& [id, record] : assets.records()) {
+            if (record.path == path) {
+                recordFingerprint = record.fingerprint;
+                break;
+            }
+        }
+        return CollisionMeshFingerprint{
+            path.lexically_normal().generic_u8string(),
+            static_cast<std::uint64_t>(size),
+            static_cast<std::int64_t>(mtime.time_since_epoch().count()),
+            recordFingerprint};
     };
 }
 }

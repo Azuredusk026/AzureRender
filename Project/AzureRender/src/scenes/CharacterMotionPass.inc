@@ -80,8 +80,15 @@ void CharacterSceneRenderer::prepareMotion(){
         if(!aligned){const std::string_view node=instance.nodeId.empty()?std::string_view{"$default"}:std::string_view{instance.nodeId};
             previous.identity.node.assign(node.data(),node.size());previous.identity.geometry=instance.meshKey;
             previous.identity.replica=replicas[{previous.identity.node,instance.meshKey}]++;}
-        previous.model=instance.model;previous.joints=pose.pose->jointMatrices;
-        previous.morphWeights=flattenMorphGpuWeights(mesh,*pose.pose);previous.legacyMorph=pose.morph;
+        previous.model=instance.model;
+        const bool staticBind = aligned && pose.pose == loadedBindPoses_.at(instance.meshKey)
+            && previous.joints.size() == pose.pose->jointMatrices.size();
+        if (!staticBind) previous.joints = pose.pose->jointMatrices;
+        if (morphGpuMeshes_.at(instance.meshKey).weightCount > 0)
+            previous.morphWeights = flattenMorphGpuWeights(mesh, *pose.pose);
+        else
+            previous.morphWeights.clear();
+        previous.legacyMorph=pose.morph;
         previous.vertexCount=static_cast<std::uint32_t>(mesh.vertices.size());previous.morphTableBase=morphGpuMeshes_.at(instance.meshKey).tableBase;
     }
     MotionPoseView view;view.cameraPosition=cameraPosition_;view.outlinePixels=snapshot.settings.outline.silhouetteWidthPixels;
@@ -95,6 +102,9 @@ void CharacterSceneRenderer::prepareMotion(){
     MotionVectorInputs inputs;inputs.instances=&instanceBuffers_.at(currentFrame_);inputs.joints=&jointBuffers_.at(currentFrame_);
     inputs.weights=&morphWeightBuffers_.at(currentFrame_);inputs.targets=&morphTargetBuffer_;
     inputs.outline=outlineProjectionEnabled_?&outlineProjection_->buffer():inputs.instances;
+    const auto matCount = totalMaterialCount();
+    inputs.colors.reserve(matCount);
+    inputs.masks.reserve(matCount);
     const auto addMaterials=[&](const LoadedAsset& asset,const std::vector<GpuMaterial>& materials){
         for(std::size_t index=0;index<materials.size();++index){inputs.colors.push_back(asset.materials.at(index).coverageTexture.present
             ?materials[index].metallicRoughness:materials[index].baseColor);inputs.masks.push_back(materials[index].baseColor);}};
@@ -105,7 +115,9 @@ void CharacterSceneRenderer::prepareMotion(){
     motionPass_->prepare(static_cast<unsigned>(currentFrame_),packed,inputs);
     // Match the colour order: opaque geometry, visible shells, transparent
     // surfaces. Transparent pixels explicitly reject accumulated history.
-    for(unsigned stage=0;stage<3;++stage)for(const auto source:snapshot.visibleIndices){
+    const bool reflectionOnly = motionTarget_ == reflectionOwnedMotion_.get();
+    const unsigned stageCount = reflectionOnly ? 1U : 3U;
+    for(unsigned stage=0;stage<stageCount;++stage)for(const auto source:snapshot.visibleIndices){
         const auto& instance=snapshot.instances[source];const auto key=instance.meshKey;
         const auto& mesh=key==0?asset_:additionalResources_[key-1]->asset;
         const auto materialBase=key==0?0:additionalResources_[key-1]->globalMaterialBase;
@@ -133,7 +145,7 @@ void CharacterSceneRenderer::prepareMotion(){
                 push.detail={m.featureParameters[0],0,0,0};const auto frameFeatures=materialFeaturesForFrame(m);std::memcpy(&push.detail[1],&frameFeatures,4);
                 if(temporal){push.detail[2]=2*samplingJitter_[0]/temporal->current.width;push.detail[3]=2*samplingJitter_[1]/temporal->current.height;}
                 push.outline={view.outlinePixels,float(temporal?temporal->current.width:1),float(temporal?temporal->current.height:1),run.opacity};
-                motionDraws_.push_back(draw);
+                if(!reflectionOnly)motionDraws_.push_back(draw);
                 if(stage==0)reflectionMotionDraws_.push_back(draw);
             });
         }

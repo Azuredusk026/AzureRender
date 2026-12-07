@@ -151,7 +151,7 @@ bool LevelSession::poll() {
             prepared_.erase(reference);
             if(!work_.valid())startWork(reference,false);
         }else if(preload_){if(!work_.valid()){const auto reference=*preload_;preload_.reset();startWork(reference,false);}}
-        else if(!work_.valid() && std::chrono::steady_clock::now()>=nextPoll_){startWork(reference_,true);}
+        else if(automaticRefresh_ && !work_.valid() && std::chrono::steady_clock::now()>=nextPoll_){startWork(reference_,true);}
     } catch (const std::exception& error) {
         pending_.reset();
         preload_.reset();preparing_.reset();

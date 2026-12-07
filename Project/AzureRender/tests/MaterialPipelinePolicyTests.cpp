@@ -262,4 +262,43 @@ int main(){
     if(dynamic.fixedMask||dynamic.fixedValue||!dynamic.matches(0xffffffffU))return 22;
     std::cout<<"Material feature policy: common bits, varying bits, view ownership and changed-material fallback passed\n";
 
+    // Single-pass main-only opaque policy
+    AssetMaterial spOpaque{};
+    spOpaque.alphaMode = AssetAlphaMode::Opaque;
+    spOpaque.materialClass = AssetMaterialClass::Fabric;
+    if (mainOnlyOpaqueMaterial(spOpaque, true)) return 93;
+    auto spOverlay = spOpaque; spOverlay.materialClass = AssetMaterialClass::Overlay;
+    if (!mainOnlyOpaqueMaterial(spOverlay, true)) return 94;
+    auto spScreenNorm = spOpaque; spScreenNorm.nprDiffuse.screenLightingNormal = true;
+    if (!mainOnlyOpaqueMaterial(spScreenNorm, true)) return 95;
+    auto spMul = spOpaque; spMul.materialFeatures = MaterialFeatureMultiplyComposite;
+    if (!mainOnlyOpaqueMaterial(spMul, true)) return 96;
+    auto spColorAdj = spOpaque; spColorAdj.colorAdjustment.present = true;
+    if (mainOnlyOpaqueMaterial(spColorAdj, true)) return 97; // linear (1,1,1,0) stays single-pass
+    spColorAdj.colorAdjustment.brightness = 1.2F;
+    if (!mainOnlyOpaqueMaterial(spColorAdj, true) || mainOnlyOpaqueMaterial(spColorAdj, false)) return 98;
+
+    // Early unlit blend policy
+    AssetMaterial unlitVfx{};
+    unlitVfx.alphaMode = AssetAlphaMode::Blend;
+    unlitVfx.materialClass = AssetMaterialClass::Generic;
+    unlitVfx.unlitTextureLayers.present = true;
+    unlitVfx.materialFeatures = MaterialFeatureUnlitSurface | MaterialFeatureUnlitTextureLayers | MaterialFeatureEmissiveMask;
+    if (!earlyUnlitBlendMaterial(unlitVfx)) return 99;
+    auto unlitFog = unlitVfx; unlitFog.unlitTextureLayers.fogMode = UnlitTextureLayers::FogMode::Scene;
+    if (earlyUnlitBlendMaterial(unlitFog)) return 100;
+    auto unlitStencil = unlitVfx; unlitStencil.materialStencil.enabled = true;
+    if (earlyUnlitBlendMaterial(unlitStencil)) return 101;
+
+    // Early lit read-only blend policy (e.g. translucent character cloth)
+    AssetMaterial litClothBlend{};
+    litClothBlend.alphaMode = AssetAlphaMode::Blend;
+    litClothBlend.materialClass = AssetMaterialClass::Fabric;
+    litClothBlend.environmentLighting.diffuse = MaterialEnvironmentSource::GlobalEnvironment;
+    litClothBlend.materialFeatures = MaterialFeatureNprDiffuse | MaterialFeatureEmissiveMask;
+    if (!earlyLitReadOnlyBlendMaterial(litClothBlend)) return 102;
+    auto litBlendDepth = litClothBlend; litBlendDepth.blendDepth.present = true;
+    if (earlyLitReadOnlyBlendMaterial(litBlendDepth)) return 103;
+    auto litMul = litClothBlend; litMul.materialFeatures |= MaterialFeatureMultiplyComposite;
+    if (earlyLitReadOnlyBlendMaterial(litMul)) return 104;
 }

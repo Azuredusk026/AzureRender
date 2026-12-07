@@ -12,4 +12,5 @@ class RuntimeLifecycle;
 // Count the validated mesh bodies and distinct Jolt shapes for this world.
 std::pair<std::size_t,std::size_t> inspectCollisionShapes(RuntimeLifecycle&,const CollisionMeshResolver&);
 CollisionMeshResolver collisionMeshAssets(const AssetDatabase& assets);
+CollisionMeshFingerprintResolver collisionMeshAssetFingerprints(const AssetDatabase& assets);
 }

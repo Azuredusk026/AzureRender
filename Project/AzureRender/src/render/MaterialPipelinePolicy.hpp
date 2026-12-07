@@ -8,6 +8,20 @@ inline bool opaqueSurfaceOverlay(const AssetMaterial& material) noexcept {
     return material.unlitTextureLayers.present
         &&material.unlitTextureLayers.submission==UnlitTextureLayers::Submission::OpaqueOverlay;
 }
+inline bool mainOnlyOpaqueMaterial(const AssetMaterial& material,bool ssrComputed) noexcept {
+    if(material.alphaMode==AssetAlphaMode::Blend)return false;
+    if(material.materialClass==AssetMaterialClass::Overlay)return true;
+    if(material.nprDiffuse.screenLightingNormal)return true;
+    if(material.materialStencil.enabled)return true;
+    if((material.materialFeatures&(MaterialFeatureSceneTint|MaterialFeatureMultiplyComposite))!=0)return true;
+    if(ssrComputed&&material.colorAdjustment.present
+        &&(material.colorAdjustment.brightness!=1.0F||material.colorAdjustment.contrast!=1.0F
+            ||material.colorAdjustment.saturation!=1.0F||material.colorAdjustment.tint[3]!=0.0F)
+        &&material.environmentLighting.reflection==MaterialEnvironmentSource::Scene
+        &&!material.environmentLighting.reflectionLayer.has_value())
+        return true;
+    return false;
+}
 inline bool projectedHistoryOverlay(const AssetMaterial& material) noexcept {
     return material.unlitTextureLayers.present
         &&material.unlitTextureLayers.submission==UnlitTextureLayers::Submission::ProjectedHistory;
@@ -130,6 +144,36 @@ inline bool earlyReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
 }
 inline bool earlyRefractionMaterial(const AssetMaterial& material) noexcept {
     return (material.materialFeatures & MaterialFeatureSceneRefraction) != 0 && earlyReadOnlyBlendMaterial(material);
+}
+// Unlit texture-layer transparent overlays never discard or write depth.
+inline bool earlyUnlitBlendMaterial(const AssetMaterial& material) noexcept {
+    return material.alphaMode == AssetAlphaMode::Blend
+        && (material.materialClass == AssetMaterialClass::Generic || material.materialClass == AssetMaterialClass::Emissive)
+        && material.unlitTextureLayers.present
+        && material.unlitTextureLayers.submission == UnlitTextureLayers::Submission::Transparent
+        && material.unlitTextureLayers.fogMode == UnlitTextureLayers::FogMode::None
+        && !material.materialStencil.enabled
+        && !material.blendDepth.present
+        && !material.coverageTexture.present
+        && (material.materialFeatures & MaterialFeatureUnlitSurface) != 0
+        && (material.materialFeatures & MaterialFeatureUnlitTextureLayers) != 0
+        && (material.materialFeatures & ~std::uint32_t{0xc1040028U}) == 0;
+}
+// Extended lit read-only Blend materials (e.g. translucent character cloth/hair)
+// never discard or write depth in the single-sample main pass.
+inline bool earlyLitReadOnlyBlendMaterial(const AssetMaterial& material) noexcept {
+    constexpr std::uint32_t excluded = MaterialFeatureMultiplyComposite | MaterialFeatureSceneTint
+        | MaterialFeatureHairPixelIntegral | MaterialFeatureMirroredCoarseUv
+        | MaterialFeatureOverlay | MaterialFeatureBrowOverlay | MaterialFeatureEyeRadialSurface;
+    return material.alphaMode == AssetAlphaMode::Blend
+        && extendedMaterialLighting(material)
+        && (material.materialClass == AssetMaterialClass::Fabric || material.materialClass == AssetMaterialClass::Hair
+            || material.materialClass == AssetMaterialClass::Skin || material.materialClass == AssetMaterialClass::Generic)
+        && !material.blendDepth.present
+        && !material.unlitTextureLayers.present
+        && !material.coverageTexture.present
+        && !material.materialStencil.enabled
+        && (material.materialFeatures & excluded) == 0;
 }
 // Early refraction accepts both emissive and non-emissive glass. View bits stay dynamic.
 inline constexpr MaterialFeatureSpecialization refractionBlendFeatures() noexcept {

@@ -37,7 +37,7 @@ struct EditorSession::PlayState {
             game=std::make_unique<GameRuntime>(runtime,registry,nlohmann::json{{"schemaVersion",1},{"input",nlohmann::json::object()},{"systems",nlohmann::json::array({{{"id","physics"},{"config",nlohmann::json::object()}}})}});
         }else game=std::make_unique<GameRuntime>(runtime,application::systems(),levels?application::configuration(context.project()):application::explorationConfiguration());
         if(context.isProject())game->setReferenceViews(views);
-        if(context.isProject())game->physics().setMeshResolver(collisionMeshAssets(levels?levels->assets():context.assets()));
+        if(context.isProject()){const auto& db=levels?levels->assets():context.assets();game->physics().setMeshResolver(collisionMeshAssets(db),collisionMeshAssetFingerprints(db));}
         game->physics().validateScene(runtime);
         if(levels){presentation=std::make_unique<PresentationRuntime>(runtime,levels->assets());scripts=application::scripts(context.project(),runtime,*game,levels->assets());
             scripts->setAudioTransport(*presentation);

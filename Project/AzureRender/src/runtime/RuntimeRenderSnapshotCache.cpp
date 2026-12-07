@@ -1,10 +1,14 @@
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
+#include <atomic>
 #include <limits>
 #include <stdexcept>
 #include <unordered_map>
 
 namespace azurerender {
-namespace {constexpr auto noParent=std::numeric_limits<std::size_t>::max();}
+namespace {
+constexpr auto noParent=std::numeric_limits<std::size_t>::max();
+std::atomic<std::uint64_t> gNextSceneLayoutGeneration{1};
+}
 void RuntimeRenderSnapshotCache::clear() noexcept {
     source_.reset();base_={};parents_.clear();lightNodes_.clear();matrices_.clear();states_.clear();frames_.clear();
 }
@@ -38,7 +42,8 @@ std::shared_ptr<const scene::SceneDescription> RuntimeRenderSnapshotCache::prepa
         for(const auto& light:document.lights){const auto found=indices.find(light.nodeId);
             if(found==indices.end())throw std::runtime_error("Scene light references missing node: "+light.nodeId);
             lightNodes.push_back(found->second);}
-        base_=std::move(base);parents_=std::move(parents);lightNodes_=std::move(lightNodes);
+        base_=std::move(base);base_.layoutGeneration=gNextSceneLayoutGeneration.fetch_add(1,std::memory_order_relaxed);
+        parents_=std::move(parents);lightNodes_=std::move(lightNodes);
         source_=std::move(source);frames_.clear();
     }
     std::shared_ptr<scene::SceneDescription> frame;
@@ -47,7 +52,8 @@ std::shared_ptr<const scene::SceneDescription> RuntimeRenderSnapshotCache::prepa
     for(std::size_t i=0;i<document.nodes.size();++i){const auto& node=document.nodes[i];auto& result=frame->nodes[i];
         if(node.objectShadow)node.objectShadow->validate();
         result.translation=node.translation;result.rotation=node.rotation;result.scale=node.scale;
-        result.visible=node.visible;result.objectShadow=node.objectShadow;result.renderComponents=node.renderComponents;
+        result.visible=node.visible;result.objectShadow=node.objectShadow;
+        if(result.renderComponents.get()!=node.renderComponents.get())result.renderComponents=node.renderComponents;
     }
     matrices_.resize(document.nodes.size());states_.assign(document.nodes.size(),0);
     const auto resolve=[&](std::size_t index,auto&& self)->const internal::Matrix4&{

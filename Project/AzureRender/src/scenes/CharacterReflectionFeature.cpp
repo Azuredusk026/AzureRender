@@ -490,6 +490,10 @@ void CharacterSceneRenderer::publishScreenReflectionOutput(unsigned frame) {
         rhi_->writeDescriptorImage({descriptorSets_.at(frame * count + index), 37,
                                     VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, output.view, VK_NULL_HANDLE,
                                     output.layout});
+    if (opaqueSsrResolveSets_.at(frame) != VK_NULL_HANDLE)
+        rhi_->writeDescriptorImage({opaqueSsrResolveSets_.at(frame), 5,
+                                    VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, output.view, VK_NULL_HANDLE,
+                                    output.layout});
     reflectionDescriptorPublished_[frame] = true;
 }
 ReflectionFilterOutput CharacterSceneRenderer::screenReflectionOutput(unsigned slot) const {

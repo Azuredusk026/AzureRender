@@ -110,10 +110,15 @@ void GameRuntime::renderScene(SceneDocument& scene,RuntimeSceneSnapshotCache& sn
 }
 void GameRuntime::interpolateScene(SceneDocument& scene) const {
     const float alpha=renderAlpha();
+    if(alpha>=1.0F)return;
     for(auto& node:scene.nodes){const auto* previous=previousTransforms_.find(node.id);if(!previous)continue;
-        for(unsigned axis=0;axis<3;++axis){
-            node.translation[axis]=previous->translation[axis]+(node.translation[axis]-previous->translation[axis])*alpha;
-            node.rotation[axis]=previous->rotation[axis]+std::remainder(node.rotation[axis]-previous->rotation[axis],360.0F)*alpha;
+        if(previous->translation!=node.translation){
+            for(unsigned axis=0;axis<3;++axis)
+                node.translation[axis]=previous->translation[axis]+(node.translation[axis]-previous->translation[axis])*alpha;
+        }
+        if(previous->rotation!=node.rotation){
+            for(unsigned axis=0;axis<3;++axis)
+                node.rotation[axis]=previous->rotation[axis]+std::remainder(node.rotation[axis]-previous->rotation[axis],360.0F)*alpha;
         }
     }
 }

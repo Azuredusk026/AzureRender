@@ -303,6 +303,10 @@ vec4 outputDisplayMask;
 layout(location = 1) out vec4 outputNormal;
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
 layout(location=2) out vec4 outputDisplayMask;
+#elif !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+layout(location=2) out vec4 outputSinglePassNormal;
+layout(location=3) out vec4 outputSinglePassSsrResponse;
+layout(location=4) out vec4 outputSinglePassSsrAmbient;
 #endif
 #endif
 
@@ -2923,6 +2927,22 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         snapshotNormal=projectedHairNormal(vec2(normalSample.r,1.0-normalSample.g),p.edgeNormalDirection.w,p.objectY.w)*(gl_FrontFacing?1.0:-1.0);
     }
     outputNormal=encodeReflectionSurface(dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz),snapshotNormal,microfacetSurface&&!overlayMaterial?roughness:1.0);
+#if !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+    outputSinglePassNormal=vec4(innerOutlineNormal*0.5+0.5,innerOutlineParticipation);
+    bool singlePassSsr=AZURE_SCENE_LIGHTING>.5&&camera.screenReflectionTrace.x>1.5
+        &&microfacetSurface&&!overlayMaterial&&materialFeatureEnabled(262144U)<=.5
+        &&!(qaEffectMode==5&&qaEffectDisabled)
+#if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
+        &&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
+#endif
+        ;
+    outputSinglePassSsrResponse=vec4(
+        singlePassSsr?sceneReflectionResponse*characterBlend.a*radianceScale:vec3(0.0),
+        singlePassSsr?1.0:0.0);
+    outputSinglePassSsrAmbient=vec4(
+        singlePassSsr?ambientSpecular:vec3(0.0),
+        (materialFeatureEnabled(67108864U)>.5||(framedEye&&qaIsolationMode==0))?1.0:0.0);
+#endif
 #else
     outputNormal = vec4(
         innerOutlineNormal * 0.5 + 0.5,

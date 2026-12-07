@@ -67,7 +67,34 @@ void MotionPoseHistory::stage(std::vector<MotionPoseState> poses,const MotionPos
 }
 void MotionPoseHistory::stageReusable(const std::vector<MotionPoseState>& poses,const MotionPoseView& view){
     auto snapshot=spare_?spare_:std::make_shared<Snapshot>();
-    validateAndIndex(*snapshot,poses,view);snapshot->poses=poses;snapshot->view=view;
+    validateAndIndex(*snapshot,poses,view);
+    bool sameSlotLayout=snapshot->poses.size()==poses.size();
+    for(std::size_t i=0;sameSlotLayout && i<poses.size();++i){
+        const auto& dst=snapshot->poses[i].identity;
+        const auto& src=poses[i].identity;
+        sameSlotLayout=(dst.node==src.node && dst.geometry==src.geometry && dst.replica==src.replica);
+    }
+    if(sameSlotLayout){
+        for(std::size_t i=0;i<poses.size();++i){
+            auto& dst=snapshot->poses[i];
+            const auto& src=poses[i];
+            dst.model=src.model;
+            dst.legacyMorph=src.legacyMorph;
+            dst.vertexCount=src.vertexCount;
+            dst.morphTableBase=src.morphTableBase;
+            if(dst.joints.size()!=src.joints.size()
+                || (!src.joints.empty() && std::memcmp(dst.joints.data(),src.joints.data(),src.joints.size()*sizeof(MotionMatrix))!=0)){
+                dst.joints=src.joints;
+            }
+            if(dst.morphWeights.size()!=src.morphWeights.size()
+                || (!src.morphWeights.empty() && std::memcmp(dst.morphWeights.data(),src.morphWeights.data(),src.morphWeights.size()*sizeof(float))!=0)){
+                dst.morphWeights=src.morphWeights;
+            }
+        }
+    }else{
+        snapshot->poses=poses;
+    }
+    snapshot->view=view;
     pending_=std::move(snapshot);spare_.reset();
 }
 PackedMotionPoseFrame MotionPoseHistory::pack(const MotionMatrix& previousViewProjection,

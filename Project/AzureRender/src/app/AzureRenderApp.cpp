@@ -107,10 +107,15 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     } else {
         kernel_.levels = std::make_unique<azurerender::LevelSession>(azurerender::Project::load(std::filesystem::u8path(options.projectFile)), kernel_.runtime);
     }
-    if (kernel_.levels) kernel_.game = std::make_unique<azurerender::GameRuntime>(kernel_.runtime,azurerender::application::systems(),azurerender::application::configuration(kernel_.levels->project()));
+    if (kernel_.levels) {
+        kernel_.levels->setAutomaticRefresh(false);
+        kernel_.game = std::make_unique<azurerender::GameRuntime>(kernel_.runtime,azurerender::application::systems(),azurerender::application::configuration(kernel_.levels->project()));
+    }
     if (kernel_.game) {
         kernel_.game->setReferenceViews(views);
-        kernel_.game->physics().setMeshResolver(azurerender::collisionMeshAssets(kernel_.levels->assets()));
+        kernel_.game->physics().setMeshResolver(
+            azurerender::collisionMeshAssets(kernel_.levels->assets()),
+            azurerender::collisionMeshAssetFingerprints(kernel_.levels->assets()));
         kernel_.game->physics().validateScene(kernel_.runtime);
         kernel_.scripts = azurerender::application::scripts(kernel_.levels->project(),kernel_.runtime,*kernel_.game,kernel_.levels->assets());
         if (!saveRoot.empty()) {
@@ -530,8 +535,11 @@ void AzureRenderApp::buildRenderContext(
     context.gpuCulling = computeShaderSupported_ && indirectFirstInstanceSupported_
         && !runOptions_.gpuCullingDisabled;
     context.multiDrawIndirect = multiDrawIndirectSupported_ && !runOptions_.multiDrawIndirectDisabled;
-    VkPhysicalDeviceProperties indirectProperties{};
-    vkGetPhysicalDeviceProperties(physicalDevice_, &indirectProperties);
+    if (cachedPhysicalDevice_ != physicalDevice_) {
+        vkGetPhysicalDeviceProperties(physicalDevice_, &cachedPhysicalDeviceProperties_);
+        cachedPhysicalDevice_ = physicalDevice_;
+    }
+    const VkPhysicalDeviceProperties& indirectProperties = cachedPhysicalDeviceProperties_;
     context.maxDrawIndirectCount = indirectProperties.limits.maxDrawIndirectCount;
     context.descriptorLimits = indirectProperties.limits;
     context.visibilityPrototype = context.gpuCulling && runOptions_.visibilityPrototype &&

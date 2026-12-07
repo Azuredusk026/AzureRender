@@ -340,6 +340,25 @@ private:
     std::array<VkImageView,kMaxFramesInFlight> overlayDepthViews_{};
     std::array<VkFramebuffer,kMaxFramesInFlight> overlayDepthFramebuffers_{};
     VkRenderPass overlayDepthPass_=VK_NULL_HANDLE;
+    bool singlePassOpaquePrepared_=false;
+    bool singlePassOpaqueActive_=false;
+    VkFormat singlePassNormalFormat_=VK_FORMAT_R8G8B8A8_UNORM;
+    std::array<GpuTexture,kMaxFramesInFlight> singlePassNormal_;
+    std::array<GpuTexture,kMaxFramesInFlight> singlePassSsrResponse_;
+    std::array<GpuTexture,kMaxFramesInFlight> singlePassSsrAmbient_;
+    VkDescriptorSetLayout opaqueSsrResolveLayout_=VK_NULL_HANDLE;
+    VkPipelineLayout opaqueSsrResolvePipelineLayout_=VK_NULL_HANDLE;
+    VkDescriptorPool opaqueSsrResolvePool_=VK_NULL_HANDLE;
+    std::array<VkDescriptorSet,kMaxFramesInFlight> opaqueSsrResolveSets_{};
+    VkPipeline opaqueSsrResolvePipeline_=VK_NULL_HANDLE;
+    std::uint32_t snapshotColorAttachmentCount() const noexcept {
+        return surfaceRadiance_ ? 6U : (singlePassOpaquePrepared_ ? 5U : 2U);
+    }
+    void createOpaqueSsrResolveDescriptors();
+    void writeOpaqueSsrResolveDescriptors();
+    void destroyOpaqueSsrResolveDescriptors() noexcept;
+    void recordSinglePassOpaqueResolve(const RenderContext& context,const SceneInstanceSnapshot& snapshot,
+        rhi::ICommandRecorder& commands,SceneSubmissionCounters* counters);
     std::array<VkPipeline,3> snapshotDepthOnlyPipelines_{};
     std::array<VkPipeline,3> snapshotCoveragePipelines_{};
     std::array<VkPipeline,3> snapshotPrefillPipelines_{};
@@ -602,6 +621,21 @@ private:
 
     LoadedAsset asset_;
     std::vector<JointBounds> jointBounds_;
+    struct CachedMeshFrameInfo {
+        scene::AxisAlignedBounds staticBounds{};
+        float displacementMargin = 0.0F;
+        bool hasFaceSdf = false;
+        bool hasFaceFrame = false;
+    };
+    std::vector<CachedMeshFrameInfo> cachedMeshFrameInfo_;
+    std::array<float, 2> cachedStaticMorphWeights_{0.0F, 0.0F};
+    std::vector<std::size_t> cachedNodeMeshKeys_;
+    std::vector<std::size_t> cachedNodeOrder_;
+    std::vector<std::uint8_t> cachedNodeVisibility_;
+    bool cachedNodeLayoutValid_ = false;
+    bool transparentMeshCacheValid_ = false;
+    std::vector<std::size_t> transparentIndexCountByMesh_;
+    void ensureCachedMeshFrameInfo(const std::array<float, 2>& morphWeights);
     std::optional<std::uint32_t> faceSdfHeadNode_;
     // Scene content snapshot from onLoad; nodes drive instance building.
     scene::SceneDescription scene_;
@@ -712,6 +746,9 @@ private:
                               SceneSubmissionCounters*, bool early);
     std::array<VkPipeline,4> vertexColorBlendPipelines_{};
     std::array<VkPipeline,4> additiveBlendPipelines_{},vertexColorAdditiveBlendPipelines_{};
+    // [additive][depthLessOrEqual][vertexColor][facing]
+    std::array<std::array<std::array<std::array<VkPipeline,4>,2>,2>,2> unlitBlendEarlyPipelines_{};
+    void destroyUnlitBlendEarlyPipelines() noexcept;
     std::array<std::array<VkPipeline,4>,2> surfaceOverlayPipelines_{},surfaceOverlaySnapshotPipelines_{};
     std::array<VkPipeline,4> multiplyPipelines_{};
     std::array<VkPipeline,4> multiplyDepthPipelines_{};
@@ -787,6 +824,8 @@ private:
     // instance buffer's visible order.
     std::vector<std::array<std::uint32_t, 3>> visibleSpansByMeshKey_;
     std::vector<std::array<std::uint32_t, 3>> visibleShadowSpansByMeshKey_;
+    std::vector<std::uint8_t> instanceShadowCascadeMasks_;
+    std::uint64_t cachedSceneLayoutGeneration_ = 0;
     scene::FrustumPlanes viewFrustum_;
     std::array<scene::FrustumPlanes, kShadowCascadeCount>
         shadowCascadeFrusta_{};

@@ -119,37 +119,65 @@ class CollisionShapeCache {
     struct Entry {
         std::string mesh;
         std::array<float,3> scale;
+        std::optional<internal::Matrix4> basis;
+        std::optional<CollisionMeshFingerprint> fingerprint;
         std::shared_ptr<const CollisionMesh> source;
+        std::size_t triangleCount = 0;
         JPH::RefConst<JPH::Shape> shape;
     };
-    static constexpr std::size_t kMaxEntries = 32;
-    static constexpr std::size_t kMaxTriangles = 256 * 1024;
+    static constexpr std::size_t kMaxEntries = 512;
+    static constexpr std::size_t kMaxTriangles = 2 * 1024 * 1024;
     std::vector<Entry> entries_;
     std::size_t triangles_ = 0;
 
-    const Entry* find(const std::string& mesh, const std::array<float,3>& scale, const CollisionMesh& source) const {
+    const Entry* findByFingerprint(const std::string& mesh, const std::array<float,3>& scale,
+        const std::optional<internal::Matrix4>& basis, const CollisionMeshFingerprint& fingerprint) const {
+        const auto match = std::find_if(entries_.begin(), entries_.end(), [&](const auto& entry) {
+            return entry.fingerprint && *entry.fingerprint == fingerprint
+                && entry.mesh == mesh && entry.scale == scale && entry.basis == basis;
+        });
+        return match != entries_.end() ? &*match : nullptr;
+    }
+    const Entry* find(const std::string& mesh, const std::array<float,3>& scale,
+        const std::optional<internal::Matrix4>& basis, const CollisionMesh& source) const {
         static_assert(sizeof(CollisionTriangle) == sizeof(float)*9);
         const auto match = std::find_if(entries_.begin(), entries_.end(), [&](const auto& entry) {
-            return entry.mesh == mesh && entry.scale == scale && entry.source->size() == source.size()
+            return entry.mesh == mesh && entry.scale == scale && entry.basis == basis
+                && entry.source && entry.source->size() == source.size()
                 && std::memcmp(entry.source->data(), source.data(), source.size()*sizeof(CollisionTriangle)) == 0;
         });
         return match != entries_.end() ? &*match : nullptr;
     }
 public:
     JPH::RefConst<JPH::Shape> validate(const game::RigidBody& body, const std::array<float,3>& scale,
-        const CollisionMeshResolver& resolver, const CollisionShapeCache& previous) {
+        const std::optional<internal::Matrix4>& basis, const CollisionMeshResolver& resolver,
+        const CollisionMeshFingerprintResolver& fingerprintResolver, const CollisionShapeCache& previous) {
         validateRigidBody(body,scale);
         if (!resolver) throw std::invalid_argument("Static mesh collision requires an asset resolver");
-        // Resolve live geometry on every validation, including external asset dependencies.
+        std::optional<CollisionMeshFingerprint> fingerprint;
+        if (fingerprintResolver) {
+            fingerprint = fingerprintResolver(body.mesh);
+            if (fingerprint) {
+                if (const auto* current = findByFingerprint(body.mesh, scale, basis, *fingerprint)) return current->shape;
+                if (const auto* cached = previous.findByFingerprint(body.mesh, scale, basis, *fingerprint)) {
+                    if (entries_.size() < kMaxEntries && cached->triangleCount <= kMaxTriangles - triangles_) {
+                        entries_.push_back(*cached);
+                        triangles_ += cached->triangleCount;
+                    }
+                    return cached->shape;
+                }
+            }
+        }
+        // Resolve live geometry when no matching fingerprint cache entry exists.
         auto source = resolver(body.mesh);
-        if (const auto* current = find(body.mesh,scale,source)) return current->shape;
-        const auto* cached = previous.find(body.mesh,scale,source);
+        if (const auto* current = find(body.mesh,scale,basis,source)) return current->shape;
+        const auto* cached = previous.find(body.mesh,scale,basis,source);
         const auto shape = cached ? cached->shape : createPhysicsMeshShape(source,scale);
-        const auto count = cached ? cached->source->capacity() : source.capacity();
+        const auto count = cached ? cached->triangleCount : source.size();
         if (entries_.size() >= kMaxEntries || count > kMaxTriangles-triangles_) return shape;
 
-        auto retained = cached ? cached->source : std::make_shared<const CollisionMesh>(std::move(source));
-        entries_.push_back({body.mesh,scale,std::move(retained),shape});
+        auto retained = cached ? cached->source : (fingerprint ? std::shared_ptr<const CollisionMesh>{} : std::make_shared<const CollisionMesh>(std::move(source)));
+        entries_.push_back({body.mesh,scale,basis,std::move(fingerprint),std::move(retained),count,shape});
         triangles_ += count;
         return shape;
     }
@@ -162,7 +190,7 @@ struct PhysicsWorld::Impl {
     JPH::PhysicsSystem system;
     JPH::TempAllocatorImpl allocator{16 * 1024 * 1024};
     JPH::JobSystemSingleThreaded jobs{1024};
-    struct Body { JPH::BodyID id; std::string node; game::RigidBody settings; std::array<float, 3> scale; std::optional<internal::Matrix4> basis; };
+    struct Body { JPH::BodyID id; std::string node; game::RigidBody settings; std::array<float, 3> position; std::array<float, 3> angles; std::array<float, 3> scale; std::optional<internal::Matrix4> basis; };
     struct Character { JPH::Ref<JPH::CharacterVirtual> value; std::string node; game::Character settings; float groundAge = 1, jumpBuffer = 0; bool jumping = false; std::array<float,3> actualVelocity{}; };
     std::map<ecs::Entity, Body> bodies;
     std::map<ecs::Entity, Character> characters;
@@ -171,6 +199,8 @@ struct PhysicsWorld::Impl {
     std::set<std::pair<ecs::Entity, ecs::Entity>> contacts;
     MeshHierarchy hierarchy;
     CollisionShapeCache meshShapes;
+    float cachedSphereRadius = -1.0F;
+    JPH::RefConst<JPH::Shape> cachedSphereShape;
     Impl() {
         broad.MapObjectToBroadPhaseLayer(0, JPH::BroadPhaseLayer(0)); broad.MapObjectToBroadPhaseLayer(1, JPH::BroadPhaseLayer(1));
         pairs.EnableCollision(0, 1); pairs.EnableCollision(1, 1);
@@ -194,6 +224,7 @@ namespace {
 using ValidatedMeshShapes = std::map<ecs::Entity, JPH::RefConst<JPH::Shape>>;
 
 void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver& resolver,
+    const CollisionMeshFingerprintResolver& fingerprintResolver,
     MeshHierarchy& hierarchy, ValidatedMeshShapes* meshes, const CollisionShapeCache& previous, CollisionShapeCache& next) {
     const auto* setting = std::getenv("AZURERENDER_REUSE_COLLISION_MESH_SHAPES");
     const bool reuse = !setting || std::string_view(setting) != "0";
@@ -203,7 +234,7 @@ void validateSceneShapes(RuntimeLifecycle& runtime, const CollisionMeshResolver&
         const auto pose = bodyPlacement(runtime,hierarchy,entity,transform,settings);
         const auto resolve = pose.resolver(resolver);
         auto shape = reuse && settings.shape == "mesh"
-            ? next.validate(settings,pose.scale,resolve,previous)
+            ? next.validate(settings,pose.scale,pose.basis,resolve,fingerprintResolver,previous)
             : createPhysicsShape(settings, pose.scale, resolve);
         if (meshes && settings.shape == "mesh") meshes->emplace(entity, std::move(shape));
     });
@@ -219,7 +250,7 @@ std::pair<std::size_t,std::size_t> inspectCollisionShapes(RuntimeLifecycle& runt
     MeshHierarchy hierarchy;
     CollisionShapeCache previous, next;
     ValidatedMeshShapes meshes;
-    validateSceneShapes(runtime,resolver,hierarchy,&meshes,previous,next);
+    validateSceneShapes(runtime,resolver,{},hierarchy,&meshes,previous,next);
     std::set<const JPH::Shape*> unique;
     for (const auto& entry:meshes) unique.insert(entry.second.GetPtr());
     return {meshes.size(),unique.size()};
@@ -227,29 +258,30 @@ std::pair<std::size_t,std::size_t> inspectCollisionShapes(RuntimeLifecycle& runt
 void PhysicsWorld::validateScene(RuntimeLifecycle& runtime) const{
     CollisionShapeCache next;
     MeshHierarchy hierarchy;
-    validateSceneShapes(runtime, meshResolver_, hierarchy, nullptr, impl_->meshShapes, next);
+    validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy, nullptr, impl_->meshShapes, next);
     impl_->meshShapes = std::move(next);
 }
 void PhysicsWorld::prepareSceneQueries(RuntimeLifecycle& runtime) {
-    if (sceneRevision_ != runtime.sceneRevision()) synchronizeBodies(runtime,0);
+    if (synchronizedRevision_ != runtime.sceneRevision()) synchronizeBodies(runtime,0);
 }
 
 void PhysicsWorld::synchronizeBodies(RuntimeLifecycle& runtime, float dt) {
     std::optional<ValidatedMeshShapes> validatedMeshes;
-    if (sceneRevision_ != runtime.sceneRevision()) {
+    const bool rebuilt = synchronizedRevision_ != runtime.sceneRevision();
+    if (rebuilt) {
         const auto* reuse = std::getenv("AZURERENDER_REUSE_VALIDATED_PHYSICS_SHAPES");
         // Bind this revision's validated shapes to its freshly created bodies.
         if (!reuse || std::string_view(reuse) != "0") validatedMeshes.emplace();
         CollisionShapeCache shapes;
         MeshHierarchy hierarchy;
-        validateSceneShapes(runtime, meshResolver_, hierarchy, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
+        validateSceneShapes(runtime, meshResolver_, meshFingerprintResolver_, hierarchy, validatedMeshes ? &*validatedMeshes : nullptr, impl_->meshShapes, shapes);
         auto next = std::make_unique<Impl>();
         next->hierarchy = std::move(hierarchy);
         next->meshShapes = std::move(shapes);
         impl_ = std::move(next);
-        // Query preparation does not consume the first fixed step's scene state.
-        if (dt>0) sceneRevision_ = runtime.sceneRevision();
+        synchronizedRevision_ = runtime.sceneRevision();
     }
+    if (dt > 0) sceneRevision_ = runtime.sceneRevision();
     auto& p = *impl_; auto& world = runtime.world(); auto& bi = p.system.GetBodyInterface();
     for (auto it = p.characters.begin(); it != p.characters.end();) {
         if (!world.has<game::Character>(it->first) || runtime.nodeId(it->first) != it->second.node) it = p.characters.erase(it); else ++it;
@@ -280,10 +312,18 @@ void PhysicsWorld::synchronizeBodies(RuntimeLifecycle& runtime, float dt) {
             create.mIsSensor = settings.trigger;
             const auto id = bi.CreateAndAddBody(create, JPH::EActivation::Activate);
             if (id.IsInvalid()) throw std::runtime_error("Jolt body capacity exceeded");
-            bi.SetUserData(id, entity); p.bodies.emplace(entity, Impl::Body{id, runtime.nodeId(entity), settings, pose.scale, pose.basis});
-        } else if (settings.kinematic) bi.MoveKinematic(existing->second.id,JPH::RVec3(vec(transform.translation)),rotation(transform.rotation),dt);
-        else if (!settings.dynamic) bi.SetPositionAndRotation(existing->second.id, JPH::RVec3(vec(pose.position)), rotation(pose.angles), JPH::EActivation::DontActivate);
+            bi.SetUserData(id, entity); p.bodies.emplace(entity, Impl::Body{id, runtime.nodeId(entity), settings, pose.position, pose.angles, pose.scale, pose.basis});
+        } else if (settings.kinematic) {
+            bi.MoveKinematic(existing->second.id,JPH::RVec3(vec(transform.translation)),rotation(transform.rotation),dt);
+            existing->second.position = transform.translation; existing->second.angles = transform.rotation;
+        } else if (!settings.dynamic) {
+            if (existing->second.position != pose.position || existing->second.angles != pose.angles) {
+                bi.SetPositionAndRotation(existing->second.id, JPH::RVec3(vec(pose.position)), rotation(pose.angles), JPH::EActivation::DontActivate);
+                existing->second.position = pose.position; existing->second.angles = pose.angles;
+            }
+        }
     });
+    if (rebuilt) p.system.OptimizeBroadPhase();
 }
 
 std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motions) {
@@ -429,6 +469,78 @@ std::optional<StaticSurfaceHit> PhysicsWorld::staticSurfaceCrossing(
     }
     return {};
 }
+std::optional<StaticSurfaceHit> PhysicsWorld::staticSurfaceCrossingEdges(
+    const std::vector<std::array<float,3>>& vertices,
+    const std::vector<std::array<std::size_t,2>>& edges,
+    float minY, float maxY, float minimumNormalY, float maximumNormalY,
+    SweepTriangleFaces triangleFaces) const {
+    if (vertices.empty() || edges.empty()) return {};
+    JPH::AABox queryBounds;
+    bool hasEdge = false;
+    for (const auto& edge : edges) {
+        const auto& a = vertices[edge[0]];
+        const auto& b = vertices[edge[1]];
+        if (std::min(a[1], b[1]) > maxY || std::max(a[1], b[1]) < minY) continue;
+        queryBounds.Encapsulate(vec(a));
+        queryBounds.Encapsulate(vec(b));
+        hasEdge = true;
+    }
+    if (!hasEdge) return {};
+    queryBounds.ExpandBy(JPH::Vec3::sReplicate(0.01F));
+    JPH::AllHitCollisionCollector<JPH::CollideShapeBodyCollector> bodyCollector;
+    impl_->system.GetBroadPhaseQuery().CollideAABox(queryBounds, bodyCollector);
+    if (bodyCollector.mHits.empty()) return {};
+
+    struct CandidateBody {
+        JPH::BodyID id;
+        ecs::Entity entity;
+        JPH::TransformedShape shape;
+    };
+    std::vector<CandidateBody> candidates;
+    candidates.reserve(bodyCollector.mHits.size());
+    for (const auto bodyId : bodyCollector.mHits) {
+        const JPH::BodyLockRead lock(impl_->system.GetBodyLockInterface(), bodyId);
+        if (!lock.Succeeded()) continue;
+        const auto& body = lock.GetBody();
+        if (body.IsSensor() || body.GetMotionType() != JPH::EMotionType::Static) continue;
+        candidates.push_back({bodyId, static_cast<ecs::Entity>(body.GetUserData()), body.GetTransformedShape()});
+    }
+    if (candidates.empty()) return {};
+
+    JPH::RayCastSettings settings;
+    settings.mTreatConvexAsSolid = false;
+    if (triangleFaces == SweepTriangleFaces::Both)
+        settings.SetBackFaceMode(JPH::EBackFaceMode::CollideWithBackFaces);
+    JPH::AllHitCollisionCollector<JPH::CastRayCollector> hits;
+    for (const auto& edge : edges) {
+        const auto& a = vertices[edge[0]];
+        const auto& b = vertices[edge[1]];
+        if (std::min(a[1], b[1]) > maxY || std::max(a[1], b[1]) < minY) continue;
+        const std::array<float,3> disp{b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+        if (disp[0]*disp[0] + disp[1]*disp[1] + disp[2]*disp[2] < 1e-12F) continue;
+        const JPH::RRayCast ray(JPH::RVec3(vec(a)), vec(disp));
+        hits.Reset();
+        for (const auto& cand : candidates) {
+            cand.shape.CastRay(ray, settings, hits);
+        }
+        if (hits.mHits.empty()) continue;
+        hits.Sort();
+        for (const auto& hit : hits.mHits) {
+            const auto position = ray.GetPointOnRay(hit.mFraction);
+            for (const auto& cand : candidates) {
+                if (cand.id != hit.mBodyID) continue;
+                const auto normal = cand.shape.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, position);
+                if (normal.GetY() >= minimumNormalY && normal.GetY() <= maximumNormalY) {
+                    return StaticSurfaceHit{cand.entity,
+                        {static_cast<float>(position.GetX()), static_cast<float>(position.GetY()), static_cast<float>(position.GetZ())},
+                        array(normal)};
+                }
+                break;
+            }
+        }
+    }
+    return {};
+}
 std::optional<float> PhysicsWorld::staticFloorHeight(
     const std::array<float,3>& point, float ceilingY, float minimumNormalY) const {
     if (ceilingY <= point[1]) return {};
@@ -459,7 +571,14 @@ std::optional<RayHit> PhysicsWorld::sphereSweep(const std::array<float,3>& origi
             return !body.IsSensor() && body.GetUserData()!=ignored;
         }
     } filter(ignore);
-    JPH::Ref<JPH::SphereShape> sphere = new JPH::SphereShape(radius);
+    JPH::RefConst<JPH::Shape> sphere;
+    if (impl_->cachedSphereShape.GetPtr() && impl_->cachedSphereRadius == radius) {
+        sphere = impl_->cachedSphereShape;
+    } else {
+        sphere = new JPH::SphereShape(radius);
+        impl_->cachedSphereRadius = radius;
+        impl_->cachedSphereShape = sphere;
+    }
     JPH::ShapeCastSettings settings;
     if (triangleFaces == SweepTriangleFaces::Both)
         settings.mBackFaceModeTriangles = JPH::EBackFaceMode::CollideWithBackFaces;

@@ -201,7 +201,7 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
     const auto depthPolicy=material.blendDepth.present
         ?(material.blendDepth.write?2U:0U)|(material.blendDepth.compare==AssetMaterial::BlendDepth::Compare::LessOrEqual?1U:0U)
         :(material.unlitTextureLayers.present&&material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual?1U:0U);
-    if(depthPolicy || earlyReadOnlyBlendMaterial(material)) {
+    if(depthPolicy || earlyReadOnlyBlendMaterial(material) || earlyLitReadOnlyBlendMaterial(material)) {
         const auto it=std::find_if(materialDepthPipelines_.begin(),materialDepthPipelines_.end(),
             [&](const auto& variant){return variant.first==scene;});
         if (it != materialDepthPipelines_.end() && it->second[depthPolicy]) {
@@ -572,8 +572,9 @@ void CharacterSceneRenderer::initializeHairIntegralPipelines(const RenderContext
                 desc.alphaBlend=kind==1;desc.depthWrite=kind==0;
                 hairIntegralPipelines_[kind*4+facing]=createMaterialGraphicsPipeline(desc);
                 if(kind==0){
-                    desc.fragmentShader=snapshot;desc.renderPass=overlayDepthPass_;desc.colorAttachmentCount=surfaceRadiance_?6U:2U;
+                    desc.fragmentShader=snapshot;desc.renderPass=overlayDepthPass_;desc.colorAttachmentCount=snapshotColorAttachmentCount();
                     desc.colorWriteMasks.assign(desc.colorAttachmentCount,0);desc.colorWriteMasks[0]=0xf;desc.colorWriteMasks[1]=0xf;
+                    if(singlePassOpaquePrepared_){desc.colorWriteMasks[2]=0xf;desc.colorWriteMasks[3]=0xf;desc.colorWriteMasks[4]=0xf;}
                     desc.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;desc.minSampleShading=0;
                     hairIntegralSnapshotPipelines_[facing]=createMaterialGraphicsPipeline(desc);
                 }

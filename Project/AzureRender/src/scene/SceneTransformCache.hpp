@@ -22,8 +22,9 @@ public:
         try {
             const auto count=scene.nodes.size();
             bool topology=!ready_||entries_.size()!=count;
-            if(!topology)for(std::size_t index=0;index<count;++index)
-                if(entries_[index].id!=scene.nodes[index].id||entries_[index].parentId!=scene.nodes[index].parentId){topology=true;break;}
+            if(!topology && !(scene.layoutGeneration!=0 && scene.layoutGeneration==layoutGeneration_))
+                for(std::size_t index=0;index<count;++index)
+                    if(entries_[index].id!=scene.nodes[index].id||entries_[index].parentId!=scene.nodes[index].parentId){topology=true;break;}
             if(topology) {
                 ready_=false;
                 std::vector<Entry> entries(count);
@@ -73,7 +74,7 @@ public:
                     ++stats_.worldEvaluations;
                 } else ++stats_.reusedWorld;
             }
-            ready_=true;return world_;
+            ready_=true;layoutGeneration_=scene.layoutGeneration;return world_;
         } catch(const std::bad_alloc&) {return complete(scene,cycleCount);}
     }
     void clear() noexcept {
@@ -95,7 +96,7 @@ private:
     void releaseMetadata() noexcept {
         std::vector<Entry>{}.swap(entries_);std::vector<std::size_t>{}.swap(parents_);std::vector<std::size_t>{}.swap(order_);
         std::vector<internal::Matrix4>{}.swap(locals_);
-        std::vector<std::uint8_t>{}.swap(localChanged_);std::vector<std::uint8_t>{}.swap(worldChanged_);ready_=false;
+        std::vector<std::uint8_t>{}.swap(localChanged_);std::vector<std::uint8_t>{}.swap(worldChanged_);ready_=false;layoutGeneration_=0;
     }
     const std::vector<internal::Matrix4>& complete(const SceneDescription& scene,std::size_t* cycleCount) {
         releaseMetadata();std::vector<internal::Matrix4>{}.swap(world_);
@@ -105,6 +106,7 @@ private:
     }
     std::size_t nodeLimit_;
     bool ready_=false;
+    std::uint64_t layoutGeneration_=0;
     std::vector<Entry> entries_;
     std::vector<std::size_t> parents_,order_;
     std::vector<internal::Matrix4> locals_,world_;

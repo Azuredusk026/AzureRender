@@ -110,10 +110,13 @@ public:
         }
     }
 
-    void bind(const std::string& path) {
+    void bind(const std::string& path,
+              std::shared_ptr<const LoadedAsset> preloadedMesh = {},
+              std::shared_ptr<const PreparedAssetAnimations> preloadedAnimations = {}) {
         if (mesh_ && path == path_) return;
-        auto mesh = std::make_shared<const LoadedAsset>(loadGltfAsset(path));
-        auto prepared = std::make_unique<PreparedAssetAnimations>(*mesh);
+        auto mesh = preloadedMesh ? std::move(preloadedMesh) : std::make_shared<const LoadedAsset>(loadGltfAsset(path));
+        auto prepared = preloadedAnimations ? std::move(preloadedAnimations)
+                                            : std::make_shared<const PreparedAssetAnimations>(*mesh);
         const auto bindPose = bindAnimationPose(*mesh);
         const auto paths = animationSkeletonPaths(*mesh);
         const auto index = [&](const std::string& name) {
@@ -154,12 +157,44 @@ public:
         mesh_ = std::move(mesh);
         prepared_ = std::move(prepared);
         previousPose_.reset();
+        // Precompute strict parent-before-child topological order for all bones
+        // needed by spring chains and colliders (and their ancestors).
+        activeNodes_.clear();
+        std::vector<bool> needed(mesh_->nodes.size(), false);
+        const auto markAncestors = [&](std::size_t node) {
+            for (int cur = static_cast<int>(node); cur >= 0;) {
+                const auto idx = static_cast<std::size_t>(cur);
+                if (needed[idx]) break;
+                needed[idx] = true;
+                cur = mesh_->nodes[idx].parent;
+            }
+        };
+        for (const auto& chain : chains_)
+            for (const auto node : chain.nodes) markAncestors(node);
+        for (const auto& collider : colliders_) markAncestors(collider.node);
+        std::vector<std::uint8_t> visited(mesh_->nodes.size(), 0);
+        const auto visit = [&](std::size_t node, auto&& self) -> void {
+            if (visited[node]) return;
+            visited[node] = 1;
+            const int parent = mesh_->nodes[node].parent;
+            if (parent >= 0 && needed[static_cast<std::size_t>(parent)])
+                self(static_cast<std::size_t>(parent), self);
+            activeNodes_.push_back(node);
+        };
+        for (std::size_t i = 0; i < mesh_->nodes.size(); ++i)
+            if (needed[i]) visit(i, visit);
+        scratchPose_.local.resize(mesh_->nodes.size());
+        scratchPose_.nodeWorldMatrices.resize(mesh_->nodes.size());
     }
 
-    void update(NodeAnimationFrame& frame, const Matrix& model, double delta, bool observe) {
+    void update(NodeAnimationFrame& frame, const Matrix& model, double delta, bool observe,
+                const AssetPose* precomputedAuthored = nullptr) {
         using namespace internal;
-        auto authored = samplePresentedAnimationPose(*mesh_, frame, prepared_.get());
-        if (frame.expression) authored = applyExpressionPose(*mesh_, authored, *frame.expression, frame.expressionWeight);
+        AssetPose authored = precomputedAuthored
+            ? *precomputedAuthored
+            : samplePresentedAnimationPose(*mesh_, frame, prepared_.get());
+        if (!precomputedAuthored && frame.expression)
+            authored = applyExpressionPose(*mesh_, authored, *frame.expression, frame.expressionWeight);
         const auto changedBasis = [&] {
             const auto direction = [](const Matrix& m) { return normalize(Point{m[0], m[1], m[2]}); };
             return dot(direction(previousModel_), direction(model)) < 0.F;
@@ -184,11 +219,11 @@ public:
             }
         } else {
             steps = clock_.advance(delta, [&](float alpha) {
-                auto pose = blendAnimationPoses(*mesh_, *previousPose_, authored, alpha);
+                blendActiveNodeWorlds(*previousPose_, authored, alpha, scratchPose_);
                 Matrix basis{};
                 for (std::size_t i = 0; i < basis.size(); ++i)
                     basis[i] = previousModel_[i] + alpha * (model[i] - previousModel_[i]);
-                contacts += solve(pose, multiply(scene::inverseAffine(basis), stepModel_), true, nullptr, nullptr);
+                contacts += solve(scratchPose_, multiply(scene::inverseAffine(basis), stepModel_), true, nullptr, nullptr);
                 stepModel_ = basis;
             });
         }
@@ -261,25 +296,61 @@ private:
         }
     }
 
+    static std::array<float,4> slerpRotation(const std::array<float,4>& a, std::array<float,4> b, float w) {
+        float d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+        if (d < 0.F) { d = -d; for (float& v : b) v = -v; }
+        std::array<float,4> r{};
+        if (d > 0.9995F) {
+            for (unsigned i = 0; i < 4; ++i) r[i] = a[i]*(1.F - w) + b[i]*w;
+        } else {
+            const float theta = std::acos(std::clamp(d, -1.F, 1.F));
+            const float invSin = 1.F / std::sin(theta);
+            const float sa = std::sin((1.F - w)*theta) * invSin;
+            const float sb = std::sin(w*theta) * invSin;
+            for (unsigned i = 0; i < 4; ++i) r[i] = a[i]*sa + b[i]*sb;
+        }
+        const float len = std::sqrt(r[0]*r[0] + r[1]*r[1] + r[2]*r[2] + r[3]*r[3]);
+        if (len > 1e-12F) for (float& v : r) v /= len;
+        return r;
+    }
+
+    void blendActiveNodeWorlds(const AssetPose& from, const AssetPose& to, float weight, AssetPose& out) const {
+        const float invWeight = 1.F - weight;
+        for (const std::size_t node : activeNodes_) {
+            const auto& f = from.local[node];
+            const auto& t = to.local[node];
+            auto& dst = out.local[node];
+            for (unsigned axis = 0; axis < 3; ++axis) {
+                dst.translation[axis] = f.translation[axis]*invWeight + t.translation[axis]*weight;
+                dst.scale[axis] = f.scale[axis]*invWeight + t.scale[axis]*weight;
+            }
+            dst.rotation = slerpRotation(f.rotation, t.rotation, weight);
+            const auto local = mesh_->nodes[node].usesMatrix ? mesh_->nodes[node].localMatrix : trsMatrix(dst);
+            const int parent = mesh_->nodes[node].parent;
+            out.nodeWorldMatrices[node] = parent < 0
+                ? local
+                : internal::multiply(out.nodeWorldMatrices[static_cast<std::size_t>(parent)], local);
+        }
+    }
+
     unsigned solve(AssetPose& pose, const Matrix& oldToNew, bool integrate,
                    RuntimeBoneLayer* layer, nlohmann::json* observation) {
         using namespace internal;
-        std::vector<SpringBoneCapsule> volumes;
-        volumes.reserve(colliders_.size());
+        volumes_.clear();
+        volumes_.reserve(colliders_.size());
         for (const auto& collider : colliders_) {
             const auto& world = pose.nodeWorldMatrices[collider.node];
             const auto basisX = vectorLength({world[0],world[1],world[2]});
             const auto basisY = vectorLength({world[4],world[5],world[6]});
             const auto basisZ = vectorLength({world[8],world[9],world[10]});
-            volumes.push_back({transformPosition(world,collider.local.start),
+            volumes_.push_back({transformPosition(world,collider.local.start),
                 transformPosition(world,collider.local.end),collider.local.radius * std::max({basisX,basisY,basisZ})});
         }
         unsigned contacts = 0;
-        std::vector<SpringBoneCapsule> chainVolumes;
         for (auto& chain : chains_) {
-            chainVolumes.clear();
-            chainVolumes.reserve(chain.colliderIndices.size());
-            for (const auto idx : chain.colliderIndices) chainVolumes.push_back(volumes[idx]);
+            chainVolumes_.clear();
+            chainVolumes_.reserve(chain.colliderIndices.size());
+            for (const auto idx : chain.colliderIndices) chainVolumes_.push_back(volumes_[idx]);
             for (std::size_t i = 0; i < chain.tails.size(); ++i) {
                 const auto joint = chain.nodes[i], end = chain.nodes[i + 1];
                 auto& state = chain.tails[i];
@@ -289,9 +360,9 @@ private:
                 if (!(vectorLength(subtract(rest,pivot)) >= .001F))
                     throw std::invalid_argument("Spring bone segment collapsed in the animated pose");
                 const auto projected = integrate
-                    ? spring_bone::integrate(state,pivot,rest,settings,chainVolumes,oldToNew)
+                    ? spring_bone::integrate(state,pivot,rest,settings,chainVolumes_,oldToNew)
                     : spring_bone::project(spring_bone::moveIntoFrame(state.current,oldToNew,settings.inertia),
-                                          pivot,rest,settings.radius,chainVolumes);
+                                          pivot,rest,settings.radius,chainVolumes_);
                 contacts += projected.contacts;
                 const auto parent = mesh_->nodes[joint].parent;
                 const auto inverse = parent < 0 ? scene::identityMatrix() :
@@ -308,7 +379,7 @@ private:
                     float clearance = std::numeric_limits<float>::infinity();
                     std::string closest;
                     for (const auto v : chain.colliderIndices) {
-                        const float gap = spring_bone::clearance(volumes[v],actual,settings.radius);
+                        const float gap = spring_bone::clearance(volumes_[v],actual,settings.radius);
                         if (gap < clearance) {
                             clearance = gap;
                             closest = colliders_[v].path;
@@ -327,9 +398,13 @@ private:
 
     std::vector<Chain> chains_;
     std::vector<Collider> colliders_;
+    std::vector<std::size_t> activeNodes_;
+    AssetPose scratchPose_;
+    std::vector<SpringBoneCapsule> volumes_;
+    std::vector<SpringBoneCapsule> chainVolumes_;
     std::string path_;
     std::shared_ptr<const LoadedAsset> mesh_;
-    std::unique_ptr<PreparedAssetAnimations> prepared_;
+    std::shared_ptr<const PreparedAssetAnimations> prepared_;
     std::optional<AssetPose> previousPose_;
     Matrix previousModel_{}, stepModel_{};
     SpringBoneClock clock_{};

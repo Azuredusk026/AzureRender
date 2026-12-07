@@ -163,6 +163,44 @@ int main(int argc,char** argv){try{
     const auto scaledHit=reopenPhysics.raycast({.5F,10,.5F},{0,-10,0});
     require(scaledHit&&std::abs(scaledHit->fraction-.4F)<.001F,
         "Reopening with the same geometry but a different scale must rebuild its shape");
+    // Verify fingerprint cache skips disk resolution on unchanged reopen, invalidates on fingerprint change,
+    // and prepareSceneQueries + step only synchronizes once per revision.
+    {
+        RuntimeLifecycle fpRuntime;
+        fpRuntime.loadScene(authored);
+        installMesh(fpRuntime);
+        fpRuntime.start();
+        PhysicsWorld fpPhysics;
+        int fpResolves = 0;
+        std::uint64_t fpToken = 1;
+        float fpHeight = 1.0F;
+        fpPhysics.setMeshResolver(
+            [&](const std::string&) {
+                ++fpResolves;
+                return CollisionMesh{{{{0,fpHeight,0},{0,fpHeight,2},{2,fpHeight,0}}}};
+            },
+            [&](const std::string& ref) -> std::optional<CollisionMeshFingerprint> {
+                return CollisionMeshFingerprint{ref, 128, static_cast<std::int64_t>(fpToken), fpToken};
+            });
+        fpPhysics.validateScene(fpRuntime);
+        require(fpResolves == 1, "Initial validateScene resolves once");
+        fpPhysics.prepareSceneQueries(fpRuntime);
+        require(fpResolves == 1, "prepareSceneQueries reuses validated fingerprinted shape without disk reload");
+        fpPhysics.step(fpRuntime, 1.F / 60, {});
+        require(fpResolves == 1, "First step after prepareSceneQueries must not re-synchronize or reload");
+        fpRuntime.replaceScene(authored, installMesh);
+        fpPhysics.prepareSceneQueries(fpRuntime);
+        fpPhysics.step(fpRuntime, 1.F / 60, {});
+        require(fpResolves == 1, "Unchanged fingerprint reopen reuses cached shape with zero resolves");
+        fpToken = 2;
+        fpHeight = 3.0F;
+        fpRuntime.replaceScene(authored, installMesh);
+        fpPhysics.prepareSceneQueries(fpRuntime);
+        fpPhysics.step(fpRuntime, 1.F / 60, {});
+        const auto updatedHit = fpPhysics.raycast({.5F, 5.F, .5F}, {0, -10.F, 0});
+        require(fpResolves == 2 && updatedHit && std::abs(updatedHit->fraction - .2F) < .001F,
+            "Changed fingerprint invalidates cached shape and rebuilds once");
+    }
     auto invalidBody=runtimeComponentRegistry().defaults("azure.rigid-body");invalidBody["data"].update({{"shape","mesh"},{"mesh","fixture-mesh"},{"dynamic",true}});
     bool invalidMesh=false;try{runtimeComponentRegistry().validate("azure.rigid-body",invalidBody);}catch(const std::exception&){invalidMesh=true;}
     require(invalidMesh,"Dynamic triangle meshes are rejected before Jolt");

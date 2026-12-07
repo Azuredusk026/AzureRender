@@ -397,6 +397,10 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
         }
     };
     std::vector<PassId> writers(resources_.size(), static_cast<PassId>(count));
+    std::vector<std::uint8_t> hasAnyWriter(resources_.size(), 0);
+    for (const auto& pass : passes_)
+        for (const ResourceId resource : pass.writes)
+            hasAnyWriter[resource] = 1;
     std::vector<std::vector<PassId>> readers(resources_.size());
     const bool hasRoots = !outputs_.empty() || !sideEffects_.empty();
     std::vector<std::vector<PassId>> required(hasRoots ? count : 0);
@@ -424,7 +428,7 @@ bool RenderGraph::compile(std::string& error, std::uint32_t graphicsFamily, std:
                 error = "Read before first write: " + resources_[resource].name + " in " + passes_[pass].name;
                 return false;
             }
-            readers[resource].push_back(pass);
+            if (hasAnyWriter[resource]) readers[resource].push_back(pass);
         }
         for (const ResourceId resource : passes_[pass].writes) {
             if (writers[resource] != count) {

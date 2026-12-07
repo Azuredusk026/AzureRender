@@ -40,6 +40,8 @@ public:
     void setPrepareHandler(std::function<void(const Level&)> handler) { prepare_ = std::move(handler); }
     void setPreloadHandler(std::function<bool(const Level&)> handler) { upload_=std::move(handler); }
     void setReadinessHandler(std::function<bool(const Level&)> handler) { ready_=std::move(handler); }
+    void setAutomaticRefresh(bool enabled) noexcept { automaticRefresh_ = enabled; }
+    bool automaticRefresh() const noexcept { return automaticRefresh_; }
     AssetDatabase& assets() noexcept { return assets_; }
     const Project& project() const noexcept { return project_; }
     const Level& current() const noexcept { return level_; }
@@ -75,6 +77,7 @@ private:
     std::optional<std::string> preload_;
     std::shared_ptr<std::atomic<bool>> cancelled_;
     std::uint64_t generation_=0;
+    bool automaticRefresh_=true;
     void startWork(const std::string& reference,bool refresh);
     bool accept(Candidate candidate);
 };

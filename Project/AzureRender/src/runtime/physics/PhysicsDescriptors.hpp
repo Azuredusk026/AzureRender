@@ -1,13 +1,27 @@
 #pragma once
 #include "runtime/GameComponents.hpp"
 #include <cmath>
+#include <cstdint>
+#include <optional>
 #include <stdexcept>
+#include <string>
 #include <vector>
 #include <functional>
 namespace azurerender {
 using CollisionTriangle=std::array<std::array<float,3>,3>;
 using CollisionMesh=std::vector<CollisionTriangle>;
 using CollisionMeshResolver=std::function<CollisionMesh(const std::string&)>;
+struct CollisionMeshFingerprint {
+    std::string path;
+    std::uint64_t size = 0;
+    std::int64_t writeTimeTicks = 0;
+    std::uint64_t assetFingerprint = 0;
+    bool operator==(const CollisionMeshFingerprint& other) const noexcept {
+        return size == other.size && writeTimeTicks == other.writeTimeTicks
+            && assetFingerprint == other.assetFingerprint && path == other.path;
+    }
+};
+using CollisionMeshFingerprintResolver=std::function<std::optional<CollisionMeshFingerprint>(const std::string&)>;
 inline void validateRigidBody(const game::RigidBody& body,const std::array<float,3>& scale={1,1,1}){
     if(body.dynamic&&body.kinematic)throw std::invalid_argument("Dynamic and kinematic motion are mutually exclusive");
     for(unsigned i=0;i<3;++i)if(!std::isfinite(scale[i])||std::abs(scale[i])<.001F||!std::isfinite(body.halfExtent[i])||body.halfExtent[i]<=0)throw std::invalid_argument("Collision extent and absolute scale must be positive and finite");

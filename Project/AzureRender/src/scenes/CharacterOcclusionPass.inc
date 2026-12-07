@@ -18,7 +18,7 @@ void CharacterSceneRenderer::prepareConservativeOcclusion(){
     mainDepthSplitRecorded_[currentFrame_]=false;
     frame.lastZeroCommands=frame.commands?frame.commands->retiredZeroCommandCount(0):0;frame.ticket.reset();
     conservativeOffsets_.clear();conservativeSlots_.clear();
-    if(!conservativeAllowed_||!renderSettings_->sceneLightingEnabled||gizmoActive_){conservativeFallback_="view-or-edit-policy";return;}
+    if(!conservativeAllowed_||!renderSettings_->sceneLightingEnabled||gizmoActive_||singlePassOpaqueActive_){conservativeFallback_="view-or-edit-policy";return;}
     if(!frame.failure.empty()){conservativeFallback_=frame.failure;return;}
     if(conservativeMeshes_.size()!=meshResourceCount_){
         conservativeMeshes_.assign(meshResourceCount_,false);const auto identity=scene::identityMatrix();
@@ -88,7 +88,7 @@ void CharacterSceneRenderer::prepareConservativeOcclusion(){
         RuntimeDiagnostics::instance().print("render","Conservative occlusion fallback: "+frame.failure);}
 }
 bool CharacterSceneRenderer::mainDepthSplitActive(const RenderContext& context)const{
-    if(!mainDepthSplit_||!conservativeFrames_.at(context.currentFrame).ticket||!context.depthTestEnabled
+    if(singlePassOpaqueActive_||!mainDepthSplit_||!conservativeFrames_.at(context.currentFrame).ticket||!context.depthTestEnabled
         ||context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT||context.scenePassDescription!=mainPassDescription_
         ||!context.sceneFramebuffer||!context.sceneDepthImage||!context.sceneDepthView)return false;
     const auto colors=mainPassDescription_->attachments.size()-1;
