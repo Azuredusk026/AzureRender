@@ -5,6 +5,7 @@
 #include "app/ViewExecution.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "ecs/GameComponents.hpp"
+#include "ecs/PostProcessVolume.hpp"
 #include "render/CameraProjection.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "platform/GlfwFrontend.hpp"
@@ -889,7 +890,7 @@ void AzureRenderApp::recordCommandBuffer(
                 effectiveRenderSettings_.outline.color[0],
                 effectiveRenderSettings_.outline.color[1],
                 effectiveRenderSettings_.outline.color[2],
-                1.0F,
+                effectiveRenderSettings_.grade.vignetteStrength,
             },
             {
                 effectiveRenderSettings_.grade.saturation,
@@ -901,13 +902,19 @@ void AzureRenderApp::recordCommandBuffer(
                 effectiveRenderSettings_.grade.tint[0],
                 effectiveRenderSettings_.grade.tint[1],
                 effectiveRenderSettings_.grade.tint[2],
-                0.0F,
+                effectiveRenderSettings_.grade.vignetteInner,
             },
             {static_cast<float>(effectiveRenderSettings_.antiAliasing),effectiveRenderSettings_.cameraNear,
              effectiveRenderSettings_.cameraFar,effectiveRenderSettings_.antiAliasing==2?2.0F:1.0F},
             {effectiveRenderSettings_.grade.lut.asset.empty()?0.0F:static_cast<float>(colorGradingLut_->dimension()),
              effectiveRenderSettings_.grade.lut.exposureMultiplier,static_cast<float>(colorGradingLut_->inputDomain()),
              encodeSrgb ? 1.0F : 0.0F},
+            {
+                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[0], effectiveRenderSettings_.grade.gamma[0]),
+                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[1], effectiveRenderSettings_.grade.gamma[1]),
+                azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.lift[2], effectiveRenderSettings_.grade.gamma[2]),
+                azurerender::ecs::floatBitsToUint(effectiveRenderSettings_.grade.vignetteOuter),
+            },
         };
         vkCmdPushConstants(
             commandBuffer,

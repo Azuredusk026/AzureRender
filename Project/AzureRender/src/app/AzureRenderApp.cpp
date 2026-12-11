@@ -9,6 +9,7 @@
 #include "platform/FramePacingTimer.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
+#include "ecs/PostProcessVolume.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/GameplayKeys.hpp"
 #include "runtime/physics/PhysicsShapeFactory.hpp"
@@ -725,6 +726,7 @@ void AzureRenderApp::buildSceneFrameData(
     }
     frame.simulationPresentationSeconds=game?std::optional<double>(game->presentationSeconds()):std::nullopt;
     effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
+    azurerender::ecs::applyActivePostProcessVolume(kernel_.runtime.world(), effectiveRenderSettings_);
     effectiveRenderSettings_.characterPresentation.showcaseBackdrop = runOptions_.qaShowcasePresentation;
     if(qaIsolationMode_>0 && !runOptions_.qaShowcasePresentation){
         // Apply component transfer after final frame-setting resolution.

@@ -115,6 +115,13 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"outlineDepth",settings.outline.depthThreshold},{"outlineNormal",settings.outline.normalThreshold},{"outlineColor",settings.outline.color},
         {"stylized",settings.stylizedLightingEnabled},{"sceneLighting",settings.sceneLightingEnabled},{"environmentSpecularModel",std::string(environmentSpecularModelName(settings.environmentSpecularModel))},{"innerOutline",settings.innerOutlineEnabled},{"silhouetteOutline",settings.silhouetteOutlineEnabled},
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
+    if (settings.grade.lift != std::array<float, 3>{0.0F, 0.0F, 0.0F}) result["gradeLift"] = settings.grade.lift;
+    if (settings.grade.gamma != std::array<float, 3>{1.0F, 1.0F, 1.0F}) result["gradeGamma"] = settings.grade.gamma;
+    if (settings.grade.vignetteStrength != 0.0F) {
+        result["vignetteStrength"] = settings.grade.vignetteStrength;
+        result["vignetteInner"] = settings.grade.vignetteInner;
+        result["vignetteOuter"] = settings.grade.vignetteOuter;
+    }
     if (settings.pipeline) result.update(encodeRenderPipeline(*settings.pipeline));
     result.update(encodeRenderEnvironment(settings));
     return result;
@@ -163,6 +170,11 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.faceSdf.enabled=data.value("faceSdf",settings.faceSdf.enabled);settings.faceSdf.threshold=data.value("faceThreshold",settings.faceSdf.threshold);settings.faceSdf.softness=data.value("faceSoftness",settings.faceSdf.softness);
     settings.outline.strength=data.value("outline",settings.outline.strength);settings.shadow.maximumFilterRadiusTexels=data.value("shadowRadius",settings.shadow.maximumFilterRadiusTexels);
     settings.grade.saturation=data.value("saturation",settings.grade.saturation);settings.grade.contrast=data.value("contrast",settings.grade.contrast);settings.grade.tint=data.value("tint",settings.grade.tint);settings.grade.toneMappingEnabled=data.value("toneMapping",settings.grade.toneMappingEnabled);
+    if(data.contains("gradeLift"))settings.grade.lift=data.at("gradeLift").get<std::array<float,3>>();
+    if(data.contains("gradeGamma"))settings.grade.gamma=data.at("gradeGamma").get<std::array<float,3>>();
+    settings.grade.vignetteStrength=data.value("vignetteStrength",settings.grade.vignetteStrength);
+    settings.grade.vignetteInner=data.value("vignetteInner",settings.grade.vignetteInner);
+    settings.grade.vignetteOuter=data.value("vignetteOuter",settings.grade.vignetteOuter);
     if(data.contains("gradeLut")){
         const auto& lut=data.at("gradeLut");
         if(!lut.is_object()||!lut.contains("schemaVersion")||!lut.at("schemaVersion").is_number_integer()||lut.at("schemaVersion")!=1)

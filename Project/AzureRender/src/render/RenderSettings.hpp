@@ -67,6 +67,11 @@ struct GradeSettings {
     float saturation = 1.0F;
     float contrast = 1.0F;
     std::array<float, 3> tint{1.0F, 1.0F, 1.0F};
+    std::array<float, 3> lift{0.0F, 0.0F, 0.0F};
+    std::array<float, 3> gamma{1.0F, 1.0F, 1.0F};
+    float vignetteStrength = 0.0F;
+    float vignetteInner = 0.45F;
+    float vignetteOuter = 1.15F;
     bool toneMappingEnabled = true;
     ColorGradingLutSettings lut;
 };

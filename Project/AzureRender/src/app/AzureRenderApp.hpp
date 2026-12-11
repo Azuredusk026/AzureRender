@@ -151,8 +151,10 @@ private:
         std::array<float,4> sampling{1,.1F,100,1};
         // dimension (0 disables lookup), exposure multiplier, input domain, output encoding.
         std::array<float,4> colorGradingLut{0,1,0,0};
+        // .xyz pack half2(lift, gamma) per RGB channel; .w stores floatBitsToUint(vignetteOuter).
+        std::array<std::uint32_t,4> liftGammaVignette{0x3C000000U,0x3C000000U,0x3C000000U,0x3F933333U};
     };
-    static_assert(sizeof(PostProcessPushConstants) == 112);
+    static_assert(sizeof(PostProcessPushConstants) == 128);
     using GroundGridUniform=azurerender::GroundGridUniform;
 
     struct GpuTimingAccumulator {

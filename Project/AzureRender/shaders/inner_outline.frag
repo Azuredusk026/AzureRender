@@ -29,6 +29,7 @@ layout(push_constant) uniform OutlineParameters {
     vec4 gradeTint;
     vec4 sampling;
     vec4 colorGradingLut;
+    uvec4 liftGammaVignette;
 } outline;
 
 layout(location = 0) in vec2 screenUv;
@@ -170,6 +171,17 @@ vec4 shadePixel(vec2 screenUv) {
             ? acesFitted(hdrColor)
             : clamp(hdrColor, 0.0, 1.0);
         displayLinear *= outline.gradeTint.rgb;
+        vec2 lgR = unpackHalf2x16(outline.liftGammaVignette.x);
+        vec2 lgG = unpackHalf2x16(outline.liftGammaVignette.y);
+        vec2 lgB = unpackHalf2x16(outline.liftGammaVignette.z);
+        vec3 gradeLift = vec3(lgR.x, lgG.x, lgB.x);
+        vec3 gradeGamma = vec3(lgR.y, lgG.y, lgB.y);
+        if (any(notEqual(gradeLift, vec3(0.0)))) {
+            displayLinear = clamp(displayLinear * (vec3(1.0) - gradeLift) + gradeLift, 0.0, 1.0);
+        }
+        if (any(notEqual(gradeGamma, vec3(1.0)))) {
+            displayLinear = pow(max(displayLinear, vec3(0.0)), vec3(1.0) / max(gradeGamma, vec3(0.05)));
+        }
         float luminance = dot(
             displayLinear,
             vec3(0.2126, 0.7152, 0.0722));
@@ -180,6 +192,14 @@ vec4 shadePixel(vec2 screenUv) {
         displayLinear = (displayLinear - vec3(0.5))
             * outline.gradeParameters.y + vec3(0.5);
         displayLinear = clamp(displayLinear, vec3(0.0), vec3(1.0));
+        float vignetteStrength = outline.outlineColor.w;
+        if (vignetteStrength > 0.0) {
+            float vignetteInner = outline.gradeTint.w;
+            float vignetteOuter = uintBitsToFloat(outline.liftGammaVignette.w);
+            float dist = length((screenUv - vec2(0.5)) * 2.0);
+            float vig = smoothstep(vignetteInner, max(vignetteOuter, vignetteInner + 1e-4), dist);
+            displayLinear *= (1.0 - vig * vignetteStrength);
+        }
         if(sceneWeight<1)displayLinear=mix(linearDisplay,displayLinear,sceneWeight);
         return vec4(displayLinear, 1.0);
     }

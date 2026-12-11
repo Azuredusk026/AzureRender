@@ -181,3 +181,19 @@ python -B tools/build_color_wheel_lut.py --input wheels.json --output weather.az
 对象包含 `brightness`、`contrast` 和 `saturation`。
 亮度范围为 0 至 2，对比度为 0.5 至 1.5，颜色强度为 −2 至 3。
 中性参数依次为 1、1、0。颜色强度为零时保留各通道比例。
+
+## 场景后处理
+
+关卡的 `gradeLift` 与 `gradeGamma` 按 RGB 顺序配置。
+暗部抬升的默认值为零，伽马的默认值为一。
+`vignetteStrength` 的默认值为零。
+`vignetteInner` 与 `vignetteOuter` 定义暗角的起止半径。
+
+`azure.post-process` 是场景级后处理覆盖组件，版本为 1。
+组件默认停用。启用多个组件时采用最高优先级。
+同优先级采用实体标识较小的组件。
+运行时逐帧读取选择结果。
+
+组件可配置曝光、饱和度、对比度和色调通道增益。
+组件也可配置暗部抬升、伽马、暗角和泛光。
+关卡独立配置色调映射与颜色分级查找表。

@@ -269,6 +269,15 @@ void validateRenderSettings(const RenderSettings& settings) {
     for (const float channel : settings.grade.tint) {
         requireRange(channel, 0.0F, 2.0F, "grade.tint channel");
     }
+    for (const float channel : settings.grade.lift) {
+        requireRange(channel, -1.0F, 1.0F, "grade.lift channel");
+    }
+    for (const float channel : settings.grade.gamma) {
+        requireRange(channel, 0.2F, 4.0F, "grade.gamma channel");
+    }
+    requireRange(settings.grade.vignetteStrength, 0.0F, 1.0F, "grade.vignetteStrength");
+    requireRange(settings.grade.vignetteInner, 0.0F, 2.0F, "grade.vignetteInner");
+    requireRange(settings.grade.vignetteOuter, 0.05F, 3.0F, "grade.vignetteOuter");
 }
 
 }  // namespace azurerender

@@ -1,6 +1,7 @@
 #include "runtime/EngineSettings.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/SceneDocument.hpp"
+#include "ecs/PostProcessVolume.hpp"
 #include <chrono>
 #include "foundation/FramePacing.hpp"
 #include <cmath>
@@ -115,5 +116,38 @@ int main(){try{
     effective=resolveRenderSettings(registry,authored);check(effective.grade.exposureEv==1.5F,"Fresh snapshot reset uses authored value");
     check(!registry.replaceLayer({{"render.exposure",0.0},{"render.diagnosticView",5}},SettingSource::Project).passed,"Layer validates all before applying");
     registry.applyPending();check(registry.get("render.exposure")==0.0,"Failed project layer keeps defaults");
+    {
+        RenderSettings graded;
+        decodeLevelRenderSettings(graded,{{"gradeLift",{-0.05F,0.0F,0.04F}},{"gradeGamma",{0.95F,0.92F,1.02F}},
+            {"vignetteStrength",0.35F},{"vignetteInner",0.42F},{"vignetteOuter",1.18F}});
+        const auto gradedJson=encodeLevelRenderSettings(graded);
+        check(gradedJson.contains("gradeLift")&&gradedJson.contains("gradeGamma")&&gradedJson.contains("vignetteStrength"),
+            "Non-default lift/gamma/vignette must persist through level renderSettings");
+        RenderSettings roundtripped;
+        decodeLevelRenderSettings(roundtripped,gradedJson);
+        check(std::abs(roundtripped.grade.vignetteStrength-0.35F)<1e-6F&&std::abs(roundtripped.grade.gamma[1]-0.92F)<1e-6F,
+            "Lift/gamma/vignette roundtrip preserves authored values");
+        ecs::World world;
+        const auto low=world.createEntity();
+        ecs::PostProcessVolumeComponent cloudy;
+        cloudy.enabled=true;cloudy.priority=1;cloudy.exposureEv=-0.45F;cloudy.contrast=0.92F;
+        cloudy.bloomStrength=0.55F;cloudy.vignetteStrength=0.28F;cloudy.gamma={0.97F,0.94F,1.0F};
+        world.componentArray<ecs::PostProcessVolumeComponent>().insert(low,cloudy);
+        const auto high=world.createEntity();
+        ecs::PostProcessVolumeComponent night;
+        night.enabled=false;night.priority=10;night.exposureEv=0.15F;night.saturation=1.18F;night.vignetteStrength=0.40F;
+        world.componentArray<ecs::PostProcessVolumeComponent>().insert(high,night);
+        RenderSettings active;
+        check(ecs::applyActivePostProcessVolume(world,active)&&std::abs(active.grade.exposureEv+0.45F)<1e-6F
+            &&std::abs(active.bloom.strength-0.55F)<1e-6F,"Enabled post-process volume applies to RenderSettings");
+        world.componentArray<ecs::PostProcessVolumeComponent>().tryGet(high)->enabled=true;
+        check(ecs::applyActivePostProcessVolume(world,active)&&std::abs(active.grade.exposureEv-0.15F)<1e-6F
+            &&std::abs(active.grade.vignetteStrength-0.40F)<1e-6F,"Higher-priority enabled post-process volume overrides lower priority");
+        world.componentArray<ecs::PostProcessVolumeComponent>().tryGet(low)->enabled=false;
+        world.componentArray<ecs::PostProcessVolumeComponent>().tryGet(high)->enabled=false;
+        RenderSettings untouched;untouched.grade.exposureEv=0.75F;
+        check(!ecs::applyActivePostProcessVolume(world,untouched)&&untouched.grade.exposureEv==0.75F,
+            "Disabled post-process volumes leave RenderSettings untouched");
+    }
     std::cout<<"Rendering overlay, source and reset passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

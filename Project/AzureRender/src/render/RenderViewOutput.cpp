@@ -38,7 +38,7 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         rhi.writeDescriptorImage({set_,2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         for(unsigned i=0;i<2;++i)rhi.writeDescriptorImage({set_,3+i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             displayHistory[i]?displayHistory[i]:displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
-        const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,48};layout_=rhi.createPipelineLayout(setLayout_,&push);
+        const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,96};layout_=rhi.createPipelineLayout(setLayout_,&push);
         vertex=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"blackhole.vert.spv"));
         fragment=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"view_resolve.frag.spv"));
         rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=vertex;pipeline.fragmentShader=fragment;
@@ -76,10 +76,13 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
         commands.beginRenderPass(begin);commands.setViewport(float(context_.renderExtent.width),float(context_.renderExtent.height));
         commands.setScissor(context_.renderExtent);commands.bindPipeline(pipeline_);commands.bindDescriptorSet(layout_,set_);
         const auto grade=context_.renderSettings?context_.renderSettings->grade:GradeSettings{};
-        const std::array<float,12> transfer{grade.exposureEv,grade.saturation,grade.contrast,grade.toneMappingEnabled?1.F:0.F,
+        const std::array<float,24> transfer{grade.exposureEv,grade.saturation,grade.contrast,grade.toneMappingEnabled?1.F:0.F,
             grade.tint[0],grade.tint[1],grade.tint[2],displayMaskEnabled_?1.F+displayHistorySelector:0.F,
-            grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),0};
-        commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),48);commands.draw(3);commands.endRenderPass();
+            grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),0,
+            grade.lift[0],grade.lift[1],grade.lift[2],grade.vignetteStrength,
+            grade.gamma[0],grade.gamma[1],grade.gamma[2],grade.vignetteInner,
+            grade.vignetteOuter,0.F,0.F,0.F};
+        commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),96);commands.draw(3);commands.endRenderPass();
     });
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);
     if(displayMaskEnabled_)graph.use(gradePass,displayMask,RenderGraphUsage::Sampled,false);

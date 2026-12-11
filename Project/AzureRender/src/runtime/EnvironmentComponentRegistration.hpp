@@ -3,6 +3,7 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/EnvironmentComponents.hpp"
 #include "ecs/LightControl.hpp"
+#include "ecs/PostProcessVolume.hpp"
 
 namespace azurerender {
 
@@ -16,6 +17,26 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
         field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)
     }));
     registry.setPresentation(LightControl::kTypeId, {"灯光开关", "环境渲染"});
+    {
+        using PostProcess = ecs::PostProcessVolumeComponent;
+        registry.registerComponent<PostProcess>(reflection::reflectedType<PostProcess>(PostProcess::kTypeId, PostProcess::kVersion, {
+            field("enabled", "启用", &PostProcess::enabled, 0, 1, "", 0),
+            field("priority", "优先级", &PostProcess::priority, -1000, 1000, "", 0),
+            field("exposureEv", "曝光偏移", &PostProcess::exposureEv, -8, 8, "EV", 3),
+            field("saturation", "饱和度", &PostProcess::saturation, 0, 2, "", 3),
+            field("contrast", "对比度", &PostProcess::contrast, 0, 2, "", 3),
+            field("tint", "色调增益", &PostProcess::tint, 0, 2, "", 3),
+            field("lift", "暗部抬升", &PostProcess::lift, -1, 1, "", 3),
+            field("gamma", "中间调伽马", &PostProcess::gamma, 0.2, 4, "", 3),
+            field("bloomEnabled", "启用泛光", &PostProcess::bloomEnabled, 0, 1, "", 0),
+            field("bloomThreshold", "泛光阈值", &PostProcess::bloomThreshold, 0, 8, "", 3),
+            field("bloomStrength", "泛光强度", &PostProcess::bloomStrength, 0, 2, "", 3),
+            field("vignetteStrength", "暗角强度", &PostProcess::vignetteStrength, 0, 1, "", 3),
+            field("vignetteInner", "暗角内径", &PostProcess::vignetteInner, 0, 2, "", 3),
+            field("vignetteOuter", "暗角外径", &PostProcess::vignetteOuter, 0.05, 3, "", 3)
+        }));
+        registry.setPresentation(PostProcess::kTypeId, {"后处理分级", "环境渲染"});
+    }
     {
         using T = AtmosphereComponent;
         auto sun = field("sunDirection", "太阳方向", &T::sunDirection, -1, 1, "", 4);
