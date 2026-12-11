@@ -29,71 +29,77 @@ float cloudVisibility(vec2 xz){
     return p.light.w>.5?mix(1.,texture(cloudShadow,clamp(uv,0.,1.)).r,
         1.-smoothstep(.43,.50,max(abs(uv.x-.5),abs(uv.y-.5)))):1.;
 }
-vec2 cellPoint(vec2 cell){
-    vec3 h=fract(cell.xyx*vec3(.1031,.1030,.0973));
-    h+=dot(h,h.yzx+33.33);
-    return fract((h.xx+h.yz)*h.zy);
+vec4 foamHashes(ivec2 cell){
+    const uvec4 east=uvec4(0,1,0,1),north=uvec4(0,0,1,1);
+    uvec4 h=((uint(cell.x)+east)*1597334677u)^((uint(cell.y)+north)*3812015801u);
+    h=(h^(h>>16))*2246822519u;
+    h^=h>>13;
+    return vec4(h>>8)*(1./16777216.);
 }
-// Returns x = rounded bubble-void pores, y = honeycomb lace filaments (F2 - F1).
-vec2 foamCells(vec2 q,float width) {
-    vec2 cell=floor(q),local=fract(q);
-    float d1=4.,d2=4.;
-    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-        vec2 offset=vec2(x,y),d=offset+.18+.64*cellPoint(cell+offset)-local;
-        float dist2=dot(d,d);
-        if(dist2<d1){d2=d1;d1=dist2;}
-        else if(dist2<d2){d2=dist2;}
+
+float foamValueNoise(vec2 q){
+    vec2 cell=floor(q);
+    vec2 f=q-cell;
+    f=f*f*(3.-2.*f);
+    vec4 h=foamHashes(ivec2(cell));
+    return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+}
+
+// Each constant-frequency band tends to its mean before it becomes subpixel.
+float foamBand(vec2 a,vec2 b,float footprint,float blend,float range){
+    float detail=1.-smoothstep(.14,.57,footprint);
+    if(detail<=0.)return .5;
+    float noise=mix(foamValueNoise(a),foamValueNoise(b),blend)-.5;
+    return .5+noise*range*detail;
+}
+
+// White surface foam, submerged bubbles and detached flecks share one moving field.
+vec3 foamLayers(float breaking,float history,vec2 contact,float footprint,vec2 surfaceSlope){
+    if(max(max(breaking,history),max(contact.x,contact.y))<=.025)return vec3(0.);
+    float detailScale=max(.25,water.foam.z);
+    float pixelWidth=footprint*detailScale;
+    float broad=.5,bunches=.5,fine=.5;
+    if(pixelWidth*1.70<.57){
+        vec2 wind=water.wind.xy,across=vec2(-wind.y,wind.x);
+        vec2 waterSlope=vec2(dot(surfaceSlope,wind),dot(surfaceSlope,across));
+        vec2 displacement=position.xz-domain;
+        vec2 warp=.65*vec2(dot(displacement,wind),dot(displacement,across))+.70*waterSlope;
+        vec2 q=(vec2(dot(domain,wind),dot(domain,across))+warp)*detailScale;
+
+        float t=water.optics.w;
+        q.x-=t*.27*detailScale;
+        // Offset phases reset only at zero contribution. Continuous drift carries the field downwind.
+        float phase=fract(t*.55);
+        float phaseOther=fract(phase+.5);
+        float blend=smoothstep(0.,1.,1.-abs(2.*phase-1.));
+        // Keep similar texture contrast at phase handoff.
+        float range=inversesqrt(blend*blend+(1.-blend)*(1.-blend));
+        vec2 flow=(vec2(.47,.11)+.32*waterSlope)*detailScale;
+        vec2 a=q-flow*phaseOther;
+        vec2 b=q-flow*phase+vec2(23.2,-37.1);
+
+        broad=foamBand(a*vec2(.85,1.70),b*vec2(.85,1.70),pixelWidth*1.70,blend,range);
+        // The broad band bends fine bubbles, with rotated octave axes to decorrelate their peaks.
+        const mat2 rotation=mat2(.80,.60,-.60,.80);
+        vec2 ripple=(broad-.5)*vec2(.29,-.43);
+        a=rotation*(a+ripple);
+        b=rotation*(b+ripple);
+        bunches=foamBand(a*3.75+vec2(4.5,-2.6),b*3.75+vec2(4.5,-2.6),pixelWidth*4.2,blend,range);
+        fine=foamBand(a*10.9,b*10.9,pixelWidth*12.0,blend,range);
     }
-    float pores=smoothstep(.045-width,.17+width,d1);
-    float edge=sqrt(d2)-sqrt(d1);
-    float lace=1.-smoothstep(.035+width*.45,.23+width*1.5,edge);
-    return vec2(pores,lace);
-}
-float valueNoise(vec2 q){
-    vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);
-    return mix(mix(cellPoint(i).x,cellPoint(i+vec2(1,0)).x,f.x),
-               mix(cellPoint(i+vec2(0,1)).x,cellPoint(i+1.).x,f.x),f.y);
-}
-float foamNoise(vec2 q){
-    return .55*valueNoise(q)+.30*valueNoise(2.13*q+3.2)+.15*valueNoise(4.57*q-6.7);
-}
-// RGB holds aerated whitecore, submerged bubble halo, and wind-dragged honeycomb lace trail.
-vec3 foamLayers(float breaking,float history,float contactInner,float footprint){
-    float signal=max(max(breaking,history),contactInner);
-    if(signal<=.025)return vec3(0.);
-    vec2 wind=water.wind.xy,across=vec2(-wind.y,wind.x);
-    float laceScale=max(.25,water.foam.z);
-    vec2 windCoord=vec2(dot(domain,wind)-water.optics.w*.42,dot(domain,across));
-    float macroVis=1.-smoothstep(.38,1.55,footprint/laceScale);
-    float mesoVis=1.-smoothstep(.10,.62,footprint/laceScale);
-    float microVis=1.-smoothstep(.04,.32,footprint/laceScale);
-    float streak=.52,meso=.50,pores=.66,lace=.55;
-    if(macroVis>0.){
-        vec2 qStreak=windCoord*vec2(.40,2.30)*laceScale;
-        float w0=valueNoise(qStreak*.46)-.5;
-        vec2 warp=vec2(w0,-w0*.75);
-        streak=mix(.52,valueNoise(qStreak+warp*.95),macroVis);
-        if(mesoVis>0.){
-            vec2 qMeso=(windCoord*vec2(1.22,2.05)+vec2(streak-.5,w0)*.75)*laceScale;
-            meso=mix(.50,valueNoise(qMeso)*.65+valueNoise(qMeso*2.25+3.1)*.35,mesoVis);
-        }
-        if(microVis>0. && signal>.08){
-            vec2 qMicro=(windCoord*vec2(3.35,4.35)+vec2(streak-.5,meso-.5)*.92)*laceScale;
-            vec2 cells=foamCells(qMicro,clamp(footprint*.60,.008,.09));
-            pores=mix(.66,cells.x,microVis);
-            lace=mix(.55,cells.y,microVis);
-        }
-    }
-    float breakup=(meso-.50)*.36+(streak-.50)*.22;
-    float cellular=max(pores,lace*.78);
-    float coreRaw=smoothstep(.13,.48,breaking+breakup);
-    float contactCore=smoothstep(.09,.48,contactInner+(meso-.5)*.24)*mix(.60,1.,cellular);
-    float core=max(coreRaw*mix(.44,1.,cellular)*(.78+.22*meso),contactCore);
-    float halo=smoothstep(.10,.44,max(max(breaking,history*.48),contactInner*1.15)+breakup*.34);
-    float streakMask=smoothstep(.26,.78,streak*.64+meso*.36);
-    float webPattern=mix(.40,clamp(lace*1.02+pores*.22,0.,1.),microVis);
-    float trail=smoothstep(.10,.48,history+(streak-.50)*.34+(meso-.50)*.22)*mix(.30,1.,streakMask)*webPattern;
-    return vec3(clamp(core,0.,1.),clamp(halo,0.,1.),clamp(trail,0.,1.));
+    float bubbles=.68*bunches+.32*fine;
+    float breakup=(broad-.5)*.36+(bubbles-.5)*.26;
+
+    float contactPatch=smoothstep(.26,.70,.35*broad+.65*bubbles);
+    float contactWhite=contact.x*mix(.12,.68,contactPatch);
+    history+=contact.y*.68*contactPatch;
+    float solid=smoothstep(.12,.49,max(breaking,contactWhite)+breakup);
+    float white=solid*mix(.54,1.,smoothstep(.21,.67,bubbles));
+    float submerged=max(max(breaking,history*.56),contact.x*.65*contactPatch);
+    float halo=smoothstep(.040,.46,submerged+breakup*.47);
+    float flecks=smoothstep(.29,.69,.41*broad+.59*bubbles);
+    float trail=smoothstep(.09,.56,history+breakup*.86)*mix(.21,1.,flecks);
+    return vec3(white,halo,trail);
 }
 vec2 microSlope(vec2 pos,float footprint){
     vec2 along=water.wind.xy,across=vec2(-along.y,along.x),q=vec2(dot(pos,along),dot(pos,across));
@@ -119,7 +125,7 @@ vec3 opaquePosition(vec2 uv,float depth){
     vec4 h=water.invViewProjection*vec4(uv*2.-1.,depth,1.);
     return h.xyz/h.w;
 }
-vec2 contactAndPath(float distanceMeters,inout float path,out float shallowFactor,float footprint){
+vec2 foamContact(float distanceMeters,out float shallowFactor){
     vec2 size=vec2(textureSize(opaqueDepth,0)),uv=gl_FragCoord.xy/water.wind.zw;
     float radius=clamp(.32*size.y/max(distanceMeters,1.),1.5,14.);
     float inner=0.,outer=0.;
@@ -151,21 +157,9 @@ vec2 contactAndPath(float distanceMeters,inout float path,out float shallowFacto
         }
     }
     float strength=max(0.,water.foam.w);
-    if(max(inner,outer)>0. && strength>0.){
-        float laceScale=max(.25,water.foam.z);
-        vec2 drift=wind*water.optics.w*.34;
-        vec2 cq=(domain-drift)*2.8*laceScale;
-        float n=foamNoise(cq);
-        float fine=foamNoise(cq*2.3+vec2(5.3,-3.1));
-        vec2 cells=foamCells(cq*2.5,clamp(footprint*.55,.008,.10));
-        float erodeInner=smoothstep(.16,.68,n*.62+fine*.38);
-        float erodeOuter=smoothstep(.26,.78,n*.55+fine*.45);
-        inner=smoothstep(.10,.70,inner*(.64+.55*erodeInner))*mix(.48,1.,max(cells.x,cells.y*.75))*strength;
-        outer=smoothstep(.14,.76,outer*erodeOuter)*mix(.30,1.,cells.y*.85+cells.x*.30)*strength;
-    } else {
-        inner=0.;outer=0.;
-    }
-    return vec2(clamp(inner,0.,1.5),clamp(outer,0.,1.5));
+    inner=smoothstep(.10,.70,inner)*strength;
+    outer=smoothstep(.14,.76,outer)*strength;
+    return clamp(vec2(inner,outer),0.,1.5);
 }
 void main(){
     float distanceMeters=length(p.eye.xyz-position);
@@ -195,7 +189,10 @@ void main(){
     float nv=clamp(dot(N,V),.018,1.),nl=max(0.,dot(N,L));
     vec3 H=normalize(V+L);
     float nh=clamp(dot(N,H),0.,1.),vh=max(0.,dot(V,H));
-    float pixelVariance=.06*(dot(dFdx(N),dFdx(N))+dot(dFdy(N),dFdy(N)));
+    vec3 normalDx=dFdx(N),normalDy=dFdy(N);
+    float pixelVariance=.06*(dot(normalDx,normalDx)+dot(normalDy,normalDy));
+    float displacedFootprint=max(length(dFdx(position.xz)),length(dFdy(position.xz)));
+    float foamFootprint=max(footprint,displacedFootprint)+.70*max(length(normalDx.xz),length(normalDy.xz));
     float totalVar=pixelVariance+unresolvedVariance;
     float sharpBase=water.tint.w*(.018/.14);
     float wideBase=water.tint.w*(.095/.14);
@@ -221,7 +218,7 @@ void main(){
     vec3 sunlight=surfaceSunlight(position.y,L.y);
     float path=max(0.,water.optics.y+position.y-p.eye.w)/max(.12,-refract(-V,N,1./1.333).y);
     float shallowFactor=0.;
-    vec2 contact=contactAndPath(distanceMeters,path,shallowFactor,footprint);
+    vec2 contact=foamContact(distanceMeters,shallowFactor);
     vec3 transmittance=exp(log(clamp(water.tint.rgb,.001,.995))*path/max(.01,water.optics.x));
     vec3 skylight=p.sun.w>.5?texture(skyView,skyUV(vec3(0.,1.,0.))).rgb:vec3(.22,.30,.42);
     vec3 diffuseSky=vec3(.28,.40,.51)+1.5*skylight;
@@ -248,10 +245,10 @@ void main(){
     float activeCrest=clamp(folding*.88+steepCrest*(.38+.62*windFacing),0.,1.);
     float crestSeed=foam*(.32+.92*activeCrest)+max(0.,coverage-1.)*.32*steepCrest*(folding*.75+.55*windFacing);
     float breaker=clamp(crestSeed*clamp(.70+.36*coverage,0.,1.75),0.,1.25);
-    float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44+contact.y*1.2,0.,1.30);
-    vec3 layers=foamLayers(max(breaker,contact.x*.94),residual,contact.x,footprint);
+    float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
+    vec3 layers=foamLayers(breaker,residual,contact,foamFootprint,N.xz);
     vec3 foamLight=vec3(.88,.92,.93)*(vec3(.14)+.66*skylight+sunlight*(.18+.82*nl)*visibility/pi);
-    radiance=mix(radiance,foamLight*vec3(.22,.66,.68),.34*layers.y);
+    radiance=mix(radiance,foamLight*vec3(.25,.69,.64),.38*layers.y*(1.-layers.x));
     radiance=mix(radiance,foamLight*.87,layers.z*.88);
     radiance=mix(radiance,foamLight,layers.x);
     if(p.sun.w>.5){
