@@ -81,7 +81,7 @@ def sole_goal(ankle, toe, heel, surface, weight=1.0):
 
 
 class Skin:
-    def __init__(self, document, binary, legs):
+    def __init__(self, document, binary, legs=None, hips_name="Character_Hips"):
         self.doc = document
         nodes = document["nodes"]
         self.rest = [
@@ -109,10 +109,20 @@ class Skin:
         self.slots = self.rows(attrs["JOINTS_0"],4,seats[document["accessors"][attrs["JOINTS_0"]]["componentType"]])
         idx = self.primitive["indices"]
         self.triangles = self.rows(idx,1,seats[document["accessors"][idx]["componentType"]]).reshape(-1,3)
-        self.legs = {
-            side: tuple(next(i for i,node in enumerate(nodes) if node["name"]==name) for name in branch)
-            for side,branch in legs.items()
-        }
+        name_to_index = {node.get("name"): i for i, node in enumerate(nodes) if "name" in node}
+        self.hips = name_to_index.get(hips_name)
+        self.legs = {}
+        if legs:
+            for side, branch in legs.items():
+                if all(name in name_to_index for name in branch):
+                    self.legs[side] = tuple(name_to_index[name] for name in branch)
+
+    def hip_height(self, world):
+        if self.legs:
+            return float(np.mean([world[leg[0]][1,3] for leg in self.legs.values()]))
+        if self.hips is not None:
+            return float(world[self.hips][1,3])
+        raise ValueError("Skin requires legs or hips bone to evaluate hip height")
 
     def rows(self,index,width,dtype="<f4"):
         return accessor_rows(self.doc,self.binary,index,width,dtype)
@@ -160,25 +170,49 @@ class Skin:
         return np.einsum("ijk,ik->ij",self.vertex_maps(world),position)[:,:3]
 
 
+def _place_leg(skin, local, world, chain, goal, pitch):
+    thigh, calf, foot = chain
+    hip, knee, ankle = (world[index][:3, 3] for index in chain)
+    corrected_knee = knee_for_target(hip, knee, ankle, goal)
+    thigh_rotation = align(knee - hip, corrected_knee - hip) @ rotation(world[thigh])
+    shin_rotation = align(ankle - knee, goal - corrected_knee) @ rotation(world[calf])
+    foot_rotation = pitch @ rotation(world[foot])
+    local[thigh][1] = quaternion(rotation(world[skin.parents[thigh]]).T @ thigh_rotation)
+    local[calf][1] = quaternion(thigh_rotation.T @ shin_rotation)
+    local[foot][1] = quaternion(shin_rotation.T @ foot_rotation)
+
+
 def plant(skin, local, groups, surface, weight):
     """Return authored-length local rotations and the support motion."""
-    world = world_matrices(local,skin.parents)
+    world = world_matrices(local, skin.parents)
     if weight <= 0:
         return local, world
     vertices = skin.vertices(world)
     for side, chain in skin.legs.items():
-        thigh, calf, foot = chain
-        hip, knee, ankle = (world[index][:3,3] for index in chain)
-        toe, heel = (vertices[groups[side.lower()+"-"+part]] for part in ("toe","heel"))
-        goal, pitch = sole_goal(ankle,toe,heel,surface,weight)
-        corrected_knee = knee_for_target(hip,knee,ankle,goal)
-        thigh_rotation = align(knee-hip,corrected_knee-hip) @ rotation(world[thigh])
-        shin_rotation = align(ankle-knee,goal-corrected_knee) @ rotation(world[calf])
-        foot_rotation = pitch @ rotation(world[foot])
-        local[thigh][1] = quaternion(rotation(world[skin.parents[thigh]]).T @ thigh_rotation)
-        local[calf][1] = quaternion(thigh_rotation.T @ shin_rotation)
-        local[foot][1] = quaternion(shin_rotation.T @ foot_rotation)
-    return local, world_matrices(local,skin.parents)
+        ankle = world[chain[2]][:3, 3]
+        toe, heel = (vertices[groups[side.lower() + "-" + part]] for part in ("toe", "heel"))
+        goal, pitch = sole_goal(ankle, toe, heel, surface, weight)
+        _place_leg(skin, local, world, chain, goal, pitch)
+    return local, world_matrices(local, skin.parents)
+
+
+def clear_sole_penetration(skin, local, groups, surface, clearance=0.001):
+    """Lift each supported sole independently while preserving authored foot rotation."""
+    world = world_matrices(local, skin.parents)
+    vertices = skin.vertices(world)
+    for side, chain in skin.legs.items():
+        toe, heel = (vertices[groups[side.lower() + "-" + part], 1] for part in ("toe", "heel"))
+        rise = surface + clearance - min(toe.min(), heel.min())
+        if rise > 1e-7:
+            ankle = world[chain[2]][:3, 3]
+            _place_leg(skin, local, world, chain, ankle + rise * UP, np.eye(3))
+    return local, world_matrices(local, skin.parents)
+
+
+def _skin_hip_height(skin, world):
+    if hasattr(skin, "hip_height"):
+        return skin.hip_height(world)
+    return float(np.mean([world[leg[0]][1,3] for leg in skin.legs.values()]))
 
 
 def project_fabric(skin, poses, seat_triangles, margin, existing=None):
@@ -187,7 +221,7 @@ def project_fabric(skin, poses, seat_triangles, margin, existing=None):
     lift_direction = np.zeros((len(lift),3))
     for world, chair_model in poses:
         vertices = skin.vertices(world, existing)
-        hip_height = np.mean([world[leg[0]][1,3] for leg in skin.legs.values()])
+        hip_height = _skin_hip_height(skin, world)
         surface = (hip_height-.06,hip_height+.04)
         heights = vertical_heights(seat_triangles,chair_model.T.ravel(),vertices,surface)
         need = np.asarray([max(0,height+margin-p[1]) if height is not None and p[1]>hip_height-.15 else 0
@@ -218,16 +252,16 @@ def project_fabric(skin, poses, seat_triangles, margin, existing=None):
     return lift_direction
 
 
-def smooth_fabric(skin, world, delta):
+def smooth_fabric(skin, world, delta, *, slope=1.1, spread_steps=3):
     """Spread the relief across adjacent faces while retaining contact constraints."""
     points=skin.vertices(world)
     linear=skin.vertex_maps(world)[:,:3,:3]
     y=np.einsum("ij,ij->i",linear[:,1],delta)
     edges=np.vstack([skin.triangles[:,[i,j]] for i,j in ((0,1),(1,2),(2,0),(1,0),(2,1),(0,2))])
     first,second=edges.T
-    cost=1.1*np.linalg.norm(points[first]-points[second],axis=1)
+    cost=slope*np.linalg.norm(points[first]-points[second],axis=1)
     distributed=y.copy()
-    for _ in range(3):
+    for _ in range(spread_steps):
         np.maximum.at(distributed,second,distributed[first]-cost)
     extra=np.maximum(0,distributed-y)
     affected=np.flatnonzero(extra>1e-7)
@@ -304,7 +338,7 @@ def resolve_fabric_crossings(skin, poses, seat_triangles, displacement):
         step=np.zeros_like(delta)
         for world,model in poses:
             vertices=skin.vertices(world,delta)
-            hip=np.mean([world[leg[0]][1,3] for leg in skin.legs.values()])
+            hip=_skin_hip_height(skin, world)
             chair=seat_triangles@model[:3,:3].T+model[:3,3]
             y=chair[:,:,1]
             chair=chair[(y.min(axis=1)>=hip-.14)&(y.max(axis=1)<=hip+.06)]
@@ -358,10 +392,152 @@ def bake_rotations(skin,binary,clip,times,rotations):
         change_track(skin.doc,binary,clip,node,"rotation",input_id,continuous_quaternions(values),"VEC4")
     return input_id
 
-def add_fabric_targets(skin, binary, targets):
-    if skin.primitive.get("targets") or any(
-            c["target"]["path"]=="weights" for a in skin.doc["animations"] for c in a["channels"]):
+def resolve_backrest_crossings(skin, poses, seat_triangles, displacement, clearance=0.008):
+    """Clear garment faces penetrating the chair backrest along chair-local forward (-Z)."""
+    delta = displacement.copy()
+    for _ in range(6):
+        push = np.zeros(len(delta))
+        step = np.zeros_like(delta)
+        for world, model in poses:
+            vertices = skin.vertices(world, delta)
+            hip = _skin_hip_height(skin, world)
+            rot = model[:3, :3]
+            chair_local_cent = seat_triangles.mean(axis=1)
+            back_mask = (chair_local_cent[:, 2] >= 0.04) & (chair_local_cent[:, 1] >= hip - 0.04)
+            if not np.any(back_mask):
+                continue
+            back_local = seat_triangles[back_mask]
+            back_world = back_local @ rot.T + model[:3, 3]
+            pairs = crossing_faces(vertices[skin.triangles], back_world)
+            if not pairs:
+                continue
+            first, second = np.asarray(pairs).T
+            garment = skin.triangles[first]
+            # Chair backrest faces forward along chair-local -Z.
+            forward_world = rot @ np.array([0.0, 0.0, -1.0])
+            verts_local_z = (vertices - model[:3, 3]) @ (rot @ np.array([0.0, 0.0, 1.0]))
+            front_z = back_local[second, :, 2].min(axis=1) - clearance
+            need = np.maximum(0.0, verts_local_z[garment] - front_z[:, None])
+            requested = np.zeros(len(delta))
+            np.maximum.at(requested, garment.ravel(), need.ravel())
+            strongest = np.flatnonzero(requested > push)
+            if len(strongest):
+                linear = skin.vertex_maps(world)[strongest, :3, :3]
+                shift = requested[strongest, None] * forward_world[None, :]
+                step[strongest] = np.linalg.solve(linear, shift[:, :, None])[:, :, 0]
+                push[strongest] = requested[strongest]
+        if not np.any(push > 1e-6):
+            break
+        delta += step
+    if np.linalg.norm(delta, axis=1).max() > 0.25:
+        raise ValueError("Garment backrest correction exceeds the seated surface envelope")
+    return delta
+
+
+def resolve_armrest_crossings(skin, poses, armrests, clearance):
+    """Lift garment faces over chair-local armrests across the supplied pose samples."""
+    delta = np.zeros((len(skin.position), 3))
+    reference_world = poses[len(poses) // 2][0]
+    for _ in range(10):
+        strongest = np.zeros(len(delta))
+        step = np.zeros_like(delta)
+        for world, model, base in poses:
+            orientation = model[:3, :3]
+            points = (skin.vertices(world, base + delta) - model[:3, 3]) @ orientation
+            pairs = crossing_faces(points[skin.triangles], armrests)
+            if not pairs:
+                continue
+            garment, obstacle = np.asarray(pairs).T
+            corners = skin.triangles[garment]
+            height = armrests[obstacle, :, 1].max(axis=1) + clearance
+            lift = np.maximum(0, height[:, None] - points[corners, 1])
+            required = np.zeros(len(delta))
+            np.maximum.at(required, corners.ravel(), lift.ravel())
+            affected = np.flatnonzero(required > strongest)
+            if len(affected):
+                up = orientation @ UP
+                linear = skin.vertex_maps(world)[affected, :3, :3]
+                step[affected] = np.linalg.solve(linear, (required[affected, None] * up)[:, :, None])[:, :, 0]
+                strongest[affected] = required[affected]
+        if not np.any(strongest > 1e-6):
+            break
+        delta = smooth_fabric(skin, reference_world, delta + step, slope=.58, spread_steps=7)
+    if np.linalg.norm(delta, axis=1).max() > .18:
+        raise ValueError("Garment correction exceeds the armrest contact envelope")
+    return delta
+
+
+def seated_phase_weights(hips_heights, rest_height, rise_start=0.025, rise_end=0.095):
+    """Compute smooth [0, 1] seated contact weight from pelvis elevation above seated rest."""
+    h = np.asarray(hips_heights, dtype=float)
+    span = max(rise_end - rise_start, 1e-5)
+    t = np.clip((rise_end - (h - rest_height)) / span, 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def align_chair_yaw_to_pelvis(chair_rotations, hips_delta_yaws_rad, seated_weights, max_blend_error_rad=0.6):
+    """Phase-lock chair Y-rotation to seated pelvis yaw so swivel lag stays below 1 degree."""
+    q = np.asarray(chair_rotations, dtype=float).copy()
+    w = np.asarray(seated_weights, dtype=float)
+    hyaw = np.asarray(hips_delta_yaws_rad, dtype=float)
+    cyaw = 2.0 * np.arctan2(q[:, 1], q[:, 3])
+    out = np.zeros_like(q)
+    for i in range(len(q)):
+        diff = ((hyaw[i] - cyaw[i] + pi) % (2.0 * pi)) - pi
+        blend = float(w[i]) if abs(diff) <= max_blend_error_rad else 0.0
+        target_yaw = cyaw[i] + diff * blend
+        out[i] = [0.0, sin(0.5 * target_yaw), 0.0, cos(0.5 * target_yaw)]
+    return continuous_quaternions(out)
+
+
+def evaluate_unity_curve(keyframes, time_value, width):
+    """Evaluate a Unity Hermite curve while guarding non-finite slopes."""
+    if not keyframes:
+        return np.zeros(width, dtype=float)
+    if len(keyframes) == 1 or time_value <= keyframes[0]["time"]:
+        val = keyframes[0]["value"]
+        return np.asarray([val[k] for k in ("x", "y", "z", "w")[:width]], dtype=float)
+    if time_value >= keyframes[-1]["time"]:
+        val = keyframes[-1]["value"]
+        return np.asarray([val[k] for k in ("x", "y", "z", "w")[:width]], dtype=float)
+    keys = ("x", "y", "z", "w")[:width]
+    lo, hi = 0, len(keyframes) - 1
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if keyframes[mid]["time"] <= time_value:
+            lo = mid
+        else:
+            hi = mid
+    k0, k1 = keyframes[lo], keyframes[hi]
+    dt = float(k1["time"] - k0["time"])
+    if dt <= 1e-9:
+        return np.asarray([k0["value"][c] for c in keys], dtype=float)
+    t = (time_value - k0["time"]) / dt
+    t2, t3 = t * t, t * t * t
+    h00 = 2.0 * t3 - 3.0 * t2 + 1.0
+    h10 = t3 - 2.0 * t2 + t
+    h01 = -2.0 * t3 + 3.0 * t2
+    h11 = t3 - t2
+    out = np.zeros(width, dtype=float)
+    for idx, c in enumerate(keys):
+        p0 = float(k0["value"][c])
+        p1 = float(k1["value"][c])
+        m0 = float(k0.get("outSlope", {}).get(c, 0.0))
+        m1 = float(k1.get("inSlope", {}).get(c, 0.0))
+        if not np.isfinite(m0) or not np.isfinite(m1):
+            out[idx] = p0 if abs(p1 - p0) <= 1e-7 else (1.0 - t) * p0 + t * p1
+        else:
+            out[idx] = h00 * p0 + h10 * dt * m0 + h01 * p1 + h11 * dt * m1
+    return out
+
+
+def add_fabric_targets(skin, binary, targets, replace=False):
+    if not replace and (skin.primitive.get("targets") or any(
+            c["target"]["path"]=="weights" for a in skin.doc["animations"] for c in a["channels"])):
         raise ValueError("Contact targets require a garment with no existing morphs")
+    if replace:
+        for animation in skin.doc.get("animations", []):
+            animation["channels"] = [c for c in animation["channels"] if c["target"]["path"] != "weights"]
     skin.mesh["weights"] = [0.0]*len(targets)
     skin.mesh.setdefault("extras",{})["targetNames"] = list(targets)
     skin.primitive["targets"] = [
