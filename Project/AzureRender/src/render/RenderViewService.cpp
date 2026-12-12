@@ -202,12 +202,12 @@ RenderViewHandle RenderViewService::createView(const RenderViewDescriptor& descr
     }}throw std::runtime_error("Render view capacity exhausted");
 }
 bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::preparedMeshes) meshes,double budgetMs,
-                                bool backgroundPipelines,SceneMaterialCache* materials){
+                                bool backgroundPipelines,SceneViewPreparation* preparation){
     auto& view=*state_->slot(handle).view;
     if(view.loaded)return true;
     auto context=view.context;
     context.preparedMeshes=meshes;
-    context.sceneMaterialCache=materials;
+    context.sceneViewPreparation=preparation;
     context.backgroundPipelinePreparation |= backgroundPipelines;
     return view.loaded=view.renderer->prepareLoad(context,budgetMs);
 }

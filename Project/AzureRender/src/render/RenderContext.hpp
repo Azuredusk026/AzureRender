@@ -32,8 +32,7 @@ struct RenderPassDesc;
 }
 
 struct RenderSettings;
-struct SceneMaterialCache;
-struct SceneMaterialPreparation;
+class SceneViewPreparation;
 struct ScreenObjectVisibilityNumerics;
 class MotionVectorTarget;
 class RecordingWorkerPool;
@@ -176,7 +175,7 @@ struct SceneFrameData {
 struct RenderContext {
     const std::map<std::string,std::shared_ptr<const LoadedAsset>>* preparedMeshes=nullptr;
     // Borrowed during synchronous view initialization for this scene candidate.
-    SceneMaterialCache* sceneMaterialCache = nullptr;
+    SceneViewPreparation* sceneViewPreparation = nullptr;
     VkDevice device = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     // Dedicated queue for owner-synchronized, independent work. The recording owner

@@ -655,7 +655,8 @@ private:
     rhi::GpuBuffer indexBuffer_;
     rhi::GpuBuffer vertexColorBuffer_,whiteVertexColorBuffer_;
     std::vector<GpuMaterial> gpuMaterials_;
-    std::unique_ptr<SampledTextureCache> materialTextureCache_;
+    std::shared_ptr<SampledTextureCache> materialTextureCache_;
+    bool sharesSceneTextures_ = false;
     std::unique_ptr<ImmutableBytePool> materialPixelPool_;
     std::unique_ptr<OutlineProjectionResources> outlineProjection_;
     bool outlineProjectionEnabled_=false;

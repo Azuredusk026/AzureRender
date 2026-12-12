@@ -43,7 +43,7 @@ struct SampledTextureCacheStatistics {
     double hashMs = 0, matchMs = 0, mipMs = 0, uploadMs = 0;
 };
 
-// Immutable RGBA8 material resources, scoped to one renderer and device.
+// Immutable RGBA8 material resources, scoped to one scene preparation and device.
 // Calls are serialized by the loading host. All GPU uses must retire before
 // clear() or destruction; bindings cannot outlive this owner.
 class SampledTextureCache final {

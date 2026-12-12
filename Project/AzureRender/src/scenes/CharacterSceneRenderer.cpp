@@ -40,6 +40,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include "scene/SceneNodeGrouping.hpp"
 #include "assets/MaterialData.hpp"
 #include "assets/SceneMaterialCache.hpp"
+#include "render/SceneViewPreparation.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "render/ResourceAccessProfile.hpp"
@@ -335,7 +336,11 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     if (rhi_ == nullptr) {
         throw std::runtime_error("RenderContext must carry the engine RHI");
     }
-    materialTextureCache_=std::make_unique<SampledTextureCache>(*allocator_,*rhi_);
+    auto* preparation = context.sceneViewPreparation;
+    sharesSceneTextures_ = preparation != nullptr;
+    materialTextureCache_ = preparation ? preparation->textures(*allocator_, *rhi_)
+        : std::make_shared<SampledTextureCache>(*allocator_, *rhi_);
+    const auto initialTextureStats = materialTextureCache_->statistics();
     materialPixelPool_=std::make_unique<ImmutableBytePool>();
     bindlessTextures_ = context.bindlessTextures;
     cullingEnabled_ = context.cullingEnabled;
@@ -458,7 +463,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     const scene::ResourceLayout layout(scene_);
     loadedResourceMeshKeys_=layout.identities;
     SceneMaterialCache localMaterials(*materialPixelPool_);
-    auto& sceneMaterials = context.sceneMaterialCache ? *context.sceneMaterialCache : localMaterials;
+    auto& sceneMaterials = preparation ? preparation->materials() : localMaterials;
     const auto initialMaterialHits = sceneMaterials.hits;
     applyMaterialBindings(asset_,layout.materials.at(0),&sceneMaterials);
     jointBounds_.clear();jointBounds_.push_back(JointBounds::build(asset_));
@@ -503,12 +508,15 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
         decodedMaterialPixelBytes_+=materialSourcePixelBytes(item->asset);
         enqueue("mesh "+std::to_string(key),loadTimings_.meshUploadMs,[this,item]{createMeshBuffers(item->asset,item->vertexBuffer,item->indexBuffer,item->vertexColorBuffer);});
         materials(item->asset,item->gpuMaterials,key);additionalResources_.push_back(std::move(resource));
-        if(key%16==0||key+1==layout.paths.size())loadJobs_.push_back([this,key] {
+        if(key%16==0||key+1==layout.paths.size())loadJobs_.push_back([this,key,initialTextureStats] {
             const auto& stats=materialTextureCache_->statistics();
             RuntimeDiagnostics::instance().info("render","Scene material progress: resource="+std::to_string(key)
-                +", elapsedMs="+std::to_string(loadTimings_.materialUploadMs)+", hashMs="+std::to_string(stats.hashMs)
-                +", mipMs="+std::to_string(stats.mipMs)+", uploadMs="+std::to_string(stats.uploadMs)
-                +", transferredBytes="+std::to_string(stats.transferredPixelBytes)+", discardedBytes="+std::to_string(stats.discardedPixelBytes));
+                +", elapsedMs="+std::to_string(loadTimings_.materialUploadMs)
+                +", hashMs="+std::to_string(stats.hashMs-initialTextureStats.hashMs)
+                +", mipMs="+std::to_string(stats.mipMs-initialTextureStats.mipMs)
+                +", uploadMs="+std::to_string(stats.uploadMs-initialTextureStats.uploadMs)
+                +", transferredBytes="+std::to_string(stats.transferredPixelBytes-initialTextureStats.transferredPixelBytes)
+                +", discardedBytes="+std::to_string(stats.discardedPixelBytes-initialTextureStats.discardedPixelBytes));
         });
     };
     const bool readAhead = blocking && !context.backgroundPipelinePreparation
@@ -644,6 +652,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     enqueue("descriptors",loadTimings_.descriptorsMs,[this,context]{createOverlayDepth(context);if(objectShadowPrepared_){objectShadowAtlas_=std::make_unique<ObjectShadowAtlas>(*rhi_);objectShadowAtlas_->initialize();}for(auto& bounds:shadowBounds_){bounds=std::make_unique<ShadowTileBounds>(*rhi_);bounds->initialize(readBinaryFile(shaderDirectory_+(kShadowBoundsTilesPerGroup==8?"/shadow_bounds_batch.comp.spv":"/shadow_bounds.comp.spv")),shadowImageView_,shadowSampler_,context.shadowMapSize,objectShadowPrepared_?kObjectShadowCapacity:0,kShadowBoundsTilesPerGroup);}createDescriptorSetLayout();createDescriptorPool();createDescriptorSets();},true);
     if (context.backgroundPipelinePreparation) {
         graphicsPreparationContext_ = context;
+        graphicsPreparationContext_->sceneViewPreparation = nullptr;
     } else {
         enqueue("pipelines",loadTimings_.pipelinesMs,[this,context]{createGraphicsPipeline(context);initializeMotion(context);buildSceneState();},true);
     }
@@ -669,7 +678,7 @@ bool CharacterSceneRenderer::prepareLoad(const RenderContext& context,double bud
         auto job=std::move(loadJobs_.front());loadJobs_.pop_front();job();
     }while(std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()<budgetMs);
     if (!loadJobs_.empty() || !finishPreparedGraphics())return false;
-    materialTextureCache_->seal();
+    if (!sharesSceneTextures_) materialTextureCache_->seal();
     return true;
 }
 bool CharacterSceneRenderer::finishPreparedGraphics() {

@@ -2,6 +2,7 @@
 #include "assets/MaterialPixelStorage.hpp"
 #include "assets/MaterialData.hpp"
 #include "rhi/NullRhi.hpp"
+#include "render/SceneViewPreparation.hpp"
 #include "support/IrradianceClipmapFixture.hpp"
 
 #include <filesystem>
@@ -186,12 +187,54 @@ void verifyProjectedPixels(bool bindless,const std::filesystem::path& shaders) {
     }
 }
 
+void verifySharedViews(const std::filesystem::path& shaders) {
+    rhi::NullRhi backend;
+    CharacterSceneRenderer mainView, auxiliaryView;
+    RenderSettings settings;
+    settings.faceSdfFeature = false;
+    settings.showcasePlatformFeature = false;
+    const auto source = std::filesystem::path(AZURERENDER_TEST_SOURCE_DIR) / "assets_public";
+    RenderContext context;
+    context.rhi = &backend;
+    context.allocator = &backend.allocator();
+    context.renderSettings = &settings;
+    context.shaderDirectory = shaders.string();
+    context.rampAtlasPath = (source / "toon_ramp_atlas.ppm").string();
+    context.scene.resources.push_back({"surface", (source / "texture_sharing/material-a.gltf").string()});
+    scene::SceneNodeDesc node;
+    node.id = node.resourceId = "surface";
+    context.scene.nodes.push_back(node);
+    {
+        SceneViewPreparation preparation;
+        context.sceneViewPreparation = &preparation;
+        mainView.onLoad(context);
+        auto cache = preparation.textures(backend.allocator(), backend);
+        const auto first = cache->statistics();
+        require(first.uniqueTextures > 0 && !cache->sealed(), "The first view leaves scene acquisition open");
+        auxiliaryView.onLoad(context);
+        const auto& both = cache->statistics();
+        require(both.requests == first.requests * 2 && both.uniqueTextures == first.uniqueTextures,
+                "The second view reuses the exact GPU textures");
+        require(both.uploadMs == first.uploadMs && both.mipMs == first.mipMs,
+                "The second view does not repeat upload or mip generation");
+        context.sceneViewPreparation = nullptr;
+    }
+    mainView.onUnload(context);
+    require(backend.allocator().statistics().liveImages > 0 && auxiliaryView.reuseScene(context),
+            "The auxiliary view retains bindings after main view retirement");
+    auxiliaryView.onUnload(context);
+    require(backend.allocator().statistics().liveBuffers == 0 &&
+            backend.allocator().statistics().liveImages == 0,
+            "Both views release all GPU allocations after retirement");
+}
+
 int main(int argc,char** argv) {try {
     require(argc==2,"Expected compiled shader directory");
     verifyPreparedPixelOwnership();
     verify(false,argv[1]);verify(true,argv[1]);verify(false,argv[1],true);verify(true,argv[1],true);
     verify(false,argv[1],true,{},true);verify(true,argv[1],true,{},true);
     verifyProjectedPixels(false,argv[1]);verifyProjectedPixels(true,argv[1]);
+    verifySharedViews(argv[1]);
     auto clipmapPath=std::filesystem::temp_directory_path()/("azure-clipmap-sharing-"+
         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".azic");
     auto gridPath=clipmapPath;gridPath.replace_extension(".aziv");

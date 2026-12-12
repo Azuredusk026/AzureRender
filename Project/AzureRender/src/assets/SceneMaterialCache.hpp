@@ -14,9 +14,5 @@ struct SceneMaterialCache {
     std::map<Key, AssetMaterial> profiles;
     std::size_t hits = 0;
 };
-struct SceneMaterialPreparation {
-    ImmutableBytePool pixels;
-    SceneMaterialCache cache{pixels};
-};
 void applyMaterialBindings(LoadedAsset&, const std::map<std::string, MaterialBinding>&, SceneMaterialCache*);
 }

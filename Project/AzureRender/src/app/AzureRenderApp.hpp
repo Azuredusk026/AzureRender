@@ -569,7 +569,7 @@ private:
     azurerender::RenderViewHandle roomGlitchView_ = 0;
     std::unique_ptr<azurerender::RenderViewService> preparedGlitchViews_;
     azurerender::RenderViewHandle preparedGlitchView_ = 0;
-    std::shared_ptr<azurerender::SceneMaterialPreparation> preparedSceneMaterials_;
+    std::shared_ptr<azurerender::SceneViewPreparation> preparedSceneViews_;
     std::pair<std::string,std::string> preparedGlitchKey_;
     std::unique_ptr<azurerender::ScreenEffectGpu> screenGlitch_;
     std::uint32_t glitchVendorId_ = 0;
