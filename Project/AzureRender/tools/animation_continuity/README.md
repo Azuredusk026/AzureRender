@@ -67,3 +67,18 @@ python -B tools/animation_continuity/courier.py --replay build/ninja-msvc-releas
 惯性混合的首次落地时长只有 33 毫秒，短于 70 毫秒的混合时长。30 和 60 Hz 下分别只有一帧和两帧，峰值从 714.27 升至 1,054.30 度每秒。对 22 个关节逐帧复算，最大四元数距离为 1.34 × 10⁻⁷。三项告警都有对应的曲线证据。
 
 样本 SHA-256 为 `f9fc3f283e533a8254b64fe9309fca05497315ce531c396dd24662e3db8e26c1`。两组共用上文记录的回放器。
+
+## 落地曲线校正
+
+[曲线工具](fit_landing.py)面向两副共用人形骨架的公开模型。调用 `fit_bytes(content, rig, plane)` 返回候选 GLB 字节和两脚逐关键帧高度。输入包含单个皮肤，各网格使用一个图元，鞋部网格名以 `_Feet` 结尾。每个片段的关键帧共用时间网格，并使用线性插值。
+
+工具根据骨架配置中的脚踝和脚趾权重、绑定姿态高度带选择鞋底顶点。腾空时根据蒙皮顶点的最低点抬升过低的脚踝。落地时以待机首帧确定两脚的水平位置和朝向，将骨盆限制在站姿的可达高度内。双骨约束按原骨长求解膝关节位置，再将大腿、小腿和脚踝的世界旋转转换为局部旋转。
+
+平面高度以模型空间的米为单位。装卸场角色稳定接地时，模型原点在地面下 14 毫米，加上 0.5 毫米鞋底净距，目标平面为 0.0145 米。其余模型应按各自的原点偏移确定高度。模型生成流程在原始动作上执行一次校正。命令行输出使用新文件。
+
+```powershell
+python -B tools/animation_continuity/fit_landing.py "$run/source.glb" projects/Core3CShowcase/rig.json "$run/fitted.glb" --plane 0.0145
+python -B tools/animation_continuity/test_fit_landing.py
+```
+
+[单元测试](test_fit_landing.py)检查输入指纹、目标可达性、足底净距和其余轨道的一致性。实机接触还受到混合、足锁、碰撞与地形影响。
