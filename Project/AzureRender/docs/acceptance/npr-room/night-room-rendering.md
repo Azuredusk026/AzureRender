@@ -135,3 +135,85 @@ python -B -m tools.npr_room.room_relight --assets "$session/room/assets" --apply
 | 卡通材质的局部受光与级联阴影 | 固定机位与灯位，分别测量刘海、袖口和掌心的亮度跨度。 |
 | 室内环境光的球谐分量 | 独立调整方向分量和常量项，核对手背、桌纸及背光面的色差。 |
 | 并行制作中的材质合并 | 通过共享纹理、独立材质与字段校验复现冲突和失败回滚。 |
+
+## 常态夜间灯光与道具材质
+
+带有 35 级档案的发布包使用 `room-default` 窗景与 `Night` 时段。
+[夜间装配工具](../../../tools/npr_room/room_night.py)应用于已完成房间光影合并的独立可写副本。
+在引擎目录执行以下命令。`$session` 指向待打包的会话根目录。
+
+```powershell
+python -B -m tools.npr_room.room_night --assets "$session/room/assets"
+python -B -m tools.npr_room.room_night --assets "$session/room/assets" --apply
+python -B -m tools.npr_room.room_night --assets "$session/room/assets"
+python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_relight
+```
+
+首次预览列出 10 项文件及输入、输出的 SHA-256 摘要，末次预览应为 `{}`。
+私有图像目录默认位于 `assets_private/npr-room-dev/image-catalog`，可用 `--catalog` 指定同一目录的本地副本。
+工具按字段合并关卡，在 `window-time.lua` 的夜间灯组中登记补光。
+道具按源文件指纹校验。输入冲突会终止装配，写入期间发生冲突时按逆序回滚已替换文件。
+界面线完成合并后重新生成发布包资源锁。
+
+### 灯位与环境光
+
+书脊采样点约为 (3.647, 0.850, −2.053)，距点光 48908 约 1.85 米，超出其 1.8 米半径。
+该点光照亮前臂。纸面聚光 48930 保持原方向，书架补光以它为定位基准。
+附加点光由夜间灯组控制，使用引擎的平滑范围衰减。
+
+| 参数 | 取值 |
+| --- | --- |
+| 书架补光相对灯位偏移 | (−0.075, −0.014, −0.047) 米 |
+| 书架补光 | 线性 RGB (1, 0.91, 0.028)，强度 2.75，半径 0.71 米 |
+| 角色补光 48876 | 线性 RGB (0.56, 0.8, 1)，强度 0.61 |
+| 夜间探针常量项 | (0.138, 0.213, 0.299) |
+| 夜间探针世界 Z 方向系数 | (−0.028, −0.043, −0.058) |
+| 夜间后处理 | `tint` (0.99, 0.982, 0.982)，`gamma` (1, 1.012, 1.033)，`lift` (0.004, 0.006, 0.013) |
+
+派生探针 `source-atmosphere/night-reading.aziv` 保留各网格单元的其他球谐系数和有效性。
+采样布局由 [探针求值代码](../../../shaders/irradiance_grid.glsl)定义。
+
+### 纹理与材质通道
+
+原版渲染器 47550 使用 `t_monitor`，源材质的发光通道提供屏幕内容。
+工具从图像目录校验纹理及槽位，绑定到 `mt_monitor_emi` 对应的材质资源，发光倍率为 (1, 0.91, 0.72)，强度为 3.4。
+右灯罩材质 `mt_desk_lamp` 使用现有发光图，强度为 3.6。
+
+键盘底图与原版 `t_keyboard_01_base_A` 的 SHA-256 一致。
+键帽明暗主要来自法线的逐灯响应。键盘底色倍率为 (0.31, 0.178, 0.295, 1)，漫反射采用逐灯余弦计算。
+显示器和键盘材质供各时段共用，右灯资源供夜间和多云共用。合龙复验需覆盖这些复用位置。
+
+### 配准与实机记录
+
+原版 [Night-00](../../../assets_private/npr-room-dev/windows-atmosphere-reference/original-room-dynamics/complete-program-frames/frames/Night-00.png)
+对应第 7068 帧，模拟时间为 9.34172 秒。`MainCamera` 坐标为 (1.876, 1.074, 2.687)，垂直视场角为 35 度。
+引擎坐标的 Z 轴取反。批次 5507 与 5549 采用相同机位和七部件姿态，关闭界面，以每秒 60 帧固定步进采集 1280 × 720 画面，取帧号 2。
+下表列出相对原版的 8 位 RGB 平均绝对误差。
+
+| 区域 | 发布包 5507 | 候选 5549 |
+| --- | ---: | ---: |
+| 全帧 | 23.53 | 19.90 |
+| 书脊 | 53.47 | 27.79 |
+| 左屏 | 108.37 | 21.72 |
+| 纸面 | 17.24 | 12.32 |
+| 右灯罩 | 34.81 | 23.19 |
+| 侧发 | 27.29 | 22.47 |
+| 脸颊下缘 | 8.90 | 12.47 |
+| 袖口 | 17.53 | 21.04 |
+| 键盘 | 16.57 | 26.48 |
+| 杯底附近 | 19.90 | 25.81 |
+
+整帧结构相似性分别为 0.7733 和 0.7863。
+实拍中键帽轮廓可辨，亮部偏青。袖口和脸颊下缘偏暗，杯底接触阴影较弱。
+局部投影和材质受光分开验收。
+
+批次 5550 从 `boot.azurelevel` 进入正式房间，就绪用时 57.30 秒。
+两次场景准备各复用 158 份材质，卸载后缓冲区及图像计数均为零。
+正式首屏使用实时待机动作，像素误差只取配准组。
+
+[发布包配准帧](../../../build/runs/20261212-180556-room-night-focus-0377b4/registered-eval/baseline/Night.png) ·
+[候选配准帧](../../../build/runs/20261212-180556-room-night-focus-0377b4/registered-eval/review/Night.png) ·
+[正式首屏](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-review-entry/idle.png) ·
+[采样区域和误差](../../../build/runs/20261212-180556-room-night-focus-0377b4/metrics.json) ·
+[两组装配指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/repo-verification.json) ·
+[公开测试](../../../tools/npr_room/test_room_night.py)
