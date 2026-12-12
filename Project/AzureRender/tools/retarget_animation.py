@@ -7,6 +7,10 @@ from pathlib import Path
 import struct
 import subprocess
 import numpy as np
+if __package__:
+    from .humanoid_contract import HumanoidPair, bind_humanoid, parents_from_children
+else:
+    from humanoid_contract import HumanoidPair, bind_humanoid, parents_from_children
 
 
 def qmatrix(q):
@@ -74,33 +78,44 @@ def bip001_mapping():
     return result
 
 
-def retarget_samples(document, source, mapping, hips, loop=True):
+def retarget_samples(document, source, mapping, hips, loop=True, *, rigs=None):
     nodes = document["nodes"]; names = {n.get("name", ""): i for i,n in enumerate(nodes)}
     source_names = {n["name"].split(":")[-1]: i for i,n in enumerate(source["nodes"])}
-    if hips not in names: raise ValueError("Target hips node missing")
-    mapped = {}
-    for target, original in mapping.items():
-        if target not in names or original not in source_names: raise ValueError(f"Missing mapped joint: {target} -> {original}")
-        mapped[names[target]] = source_names[original]
-    if names[hips] not in mapped: raise ValueError("Hips must be mapped")
-    parents = [-1]*len(nodes)
-    for i,n in enumerate(nodes):
-        for child in n.get("children", []): parents[child] = i
+    parents = parents_from_children(nodes)
+    if rigs is not None:
+        source_rig, target_rig = rigs
+        pair = HumanoidPair(
+            bind_humanoid(source["nodes"], [n["parent"] for n in source["nodes"]], source_rig),
+            bind_humanoid(nodes, parents, target_rig))
+        mapped = pair.indices
+        hip_index = pair.target["hips"]
+        mapping = {path: source_rig["bones"][key] for key, path in target_rig["bones"].items()
+                   if key in pair.source}
+    else:
+        if hips not in names: raise ValueError("Target hips node missing")
+        hip_index = names[hips]
+        mapped = {}
+        for target, original in mapping.items():
+            if target not in names or original not in source_names: raise ValueError(f"Missing mapped joint: {target} -> {original}")
+            mapped[names[target]] = source_names[original]
+        if hip_index not in mapped: raise ValueError("Hips must be mapped")
     if any("matrix" in n for n in nodes): raise ValueError("Decompose target matrix nodes before retargeting")
     rest = [[n.get("translation", [0,0,0]), n.get("rotation", [0,0,0,1]), n.get("scale", [1,1,1])] for n in nodes]
     source_rest = [n["rest"] for n in source["nodes"]]; source_parents = [n["parent"] for n in source["nodes"]]
     target_world = world_matrices(rest, parents); bind_source = world_matrices(source_rest, source_parents)
     frames = source["clips"][0]["frames"]; times = np.array([f["time"] for f in frames])
     if len(times)<2 or not np.isfinite(times).all() or np.any(np.diff(times)<=0): raise ValueError("Animation keys must strictly increase")
-    hip_index = names[hips]; source_hip = mapped[hip_index]
+    source_hip = mapped[hip_index]
     # Use mapped leg lengths where available; translation remains in target units.
     target_leg = source_leg = 0
     for a,b in [("Bip001_L_Thigh", "Bip001_L_Calf"), ("Bip001_L_Calf", "Bip001_L_Foot")]:
-        if a in names and b in names:
+        if rigs is None and names.get(a) in mapped and names.get(b) in mapped:
             ta,tb = names[a],names[b]; sa,sb = mapped[ta],mapped[tb]
             target_leg += np.linalg.norm(target_world[ta][:3,3]-target_world[tb][:3,3])
             source_leg += np.linalg.norm(bind_source[sa][:3,3]-bind_source[sb][:3,3])
     ratio = target_leg/source_leg if source_leg>1e-8 else 1
+    if rigs is not None:
+        ratio = pair.translation_scale(bind_source, target_world)
     output = []
     for frame in frames:
         source_world = world_matrices(frame["transforms"], source_parents)
@@ -130,7 +145,8 @@ def retarget_samples(document, source, mapping, hips, loop=True):
                 a=np.array(output[f][i][1]); b=np.array(output[0][i][1]); b*=1 if np.dot(a,b)>=0 else -1
                 q=a*(1-weight)+b*weight; output[f][i][1]=(q/np.linalg.norm(q)).tolist()
             a=np.array(output[f][hip_index][0]); b=np.array(output[0][hip_index][0]); output[f][hip_index][0]=(a*(1-weight)+b*weight).tolist()
-    return output, {"mappedJoints": len(mapped), "frames": len(frames), "duration": float(times[-1]),
+    return output, {"mappedJoints": len(mapped), "targetIndices": sorted(mapped), "hipIndex": hip_index,
+                    "frames": len(frames), "duration": float(times[-1]),
                     "sampleRate": source["clips"][0].get("sampleRate",30), "translationScale": ratio,
                     "sourceSeamMaximumDegrees": seam, "loopCorrectionSeconds": min(.15,float(times[-1])*.15) if loop else 0,
                     "horizontalRootMotion": "in-place", "mapping": mapping}
@@ -159,7 +175,12 @@ def main():
     parser.add_argument('--sampler',type=Path,required=True); parser.add_argument('--idle',type=Path,required=True)
     parser.add_argument('--walk',type=Path,required=True); parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--mapping',type=Path); parser.add_argument('--hips',default='Bip001_Pelvis')
+    parser.add_argument('--source-rig',type=Path)
+    parser.add_argument('--target-rig',type=Path)
     args=parser.parse_args()
+    if bool(args.source_rig) != bool(args.target_rig) or (args.mapping and args.source_rig):
+        parser.error("Use a pair of humanoid rigs or a legacy name map")
+    rigs = tuple(json.loads(p.read_bytes()) for p in (args.source_rig, args.target_rig)) if args.source_rig else None
     if args.output.exists(): raise FileExistsError(args.output)
     document,chunks=read_glb(args.target); binary=bytearray(chunks[1][1]); original=bytes(binary)
     mapping=json.loads(args.mapping.read_text(encoding='utf-8')) if args.mapping else bip001_mapping()
@@ -186,11 +207,11 @@ def main():
     report['validatedSkinVertices'] = validated
     for name,path in [('idle',args.idle),('walk',args.walk)]:
         sampled=subprocess.run([str(args.sampler.resolve()),str(path.resolve())],capture_output=True,check=True)
-        source=json.loads(sampled.stdout); frames,details=retarget_samples(document,source,mapping,args.hips)
+        source=json.loads(sampled.stdout); frames,details=retarget_samples(document,source,mapping,args.hips,rigs=rigs)
         times=accessor([f['time'] for f in source['clips'][0]['frames']],'SCALAR'); animation={'name':name,'samplers':[],'channels':[]}
         for i,node in enumerate(document['nodes']):
-            if node.get('name') not in mapping: continue
-            for track,slot,kind in [('rotation',1,'VEC4')]+([('translation',0,'VEC3')] if node.get('name')==args.hips else []):
+            if i not in details['targetIndices']: continue
+            for track,slot,kind in [('rotation',1,'VEC4')]+([('translation',0,'VEC3')] if i==details['hipIndex'] else []):
                 values=[frame[i][slot] for frame in frames]
                 if slot==1:
                     for f in range(1,len(values)):
