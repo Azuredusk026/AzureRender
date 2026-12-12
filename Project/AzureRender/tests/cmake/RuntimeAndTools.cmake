@@ -79,6 +79,7 @@ add_test(NAME AzureEngine.PosePostProcess COMMAND AzurePosePostProcessTests)
 add_executable(AzureAnimationGraphTests tests/AnimationGraphTests.cpp)
 target_link_libraries(AzureAnimationGraphTests PRIVATE AzureRuntime)
 add_test(NAME AzureEngine.AnimationGraph COMMAND AzureAnimationGraphTests)
+add_subdirectory(tools/animation_continuity)
 
 add_executable(AzurePresentationRuntimeTests tests/PresentationRuntimeTests.cpp)
 target_link_libraries(AzurePresentationRuntimeTests PRIVATE AzureRuntime)

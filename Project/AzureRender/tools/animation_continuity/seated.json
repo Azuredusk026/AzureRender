@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "graph": {
+    "schemaVersion": 6,
+    "initial": "seated",
+    "parameters": [
+      {"name":"rise","type":"trigger"},
+      {"name":"sit","type":"trigger"},
+      {"name":"sip","type":"trigger"},
+      {"name":"open","type":"trigger"},
+      {"name":"spin","type":"trigger"},
+      {"name":"rest","type":"trigger"}
+    ],
+    "states": [
+      {"name":"seated","clip":0},
+      {"name":"standing","clip":1,"loop":false},
+      {"name":"drinking","clip":2,"loop":false},
+      {"name":"reading","clip":3},
+      {"name":"spinning","clip":4}
+    ],
+    "transitions": [
+      {"from":"seated","to":"standing","blendSeconds":0.7,"conditions":[{"parameter":"rise"}]},
+      {"from":"standing","to":"seated","blendSeconds":0.7,"conditions":[{"parameter":"sit"}]},
+      {"from":"seated","to":"drinking","blendSeconds":0.4,"conditions":[{"parameter":"sip"}]},
+      {"from":"drinking","to":"seated","blendSeconds":0.4,"conditions":[{"parameter":"rest"}]},
+      {"from":"seated","to":"reading","blendSeconds":0.35,"conditions":[{"parameter":"open"}]},
+      {"from":"reading","to":"seated","blendSeconds":0.35,"conditions":[{"parameter":"rest"}]},
+      {"from":"seated","to":"spinning","blendSeconds":0.4,"conditions":[{"parameter":"spin"}]},
+      {"from":"spinning","to":"seated","blendSeconds":0.4,"conditions":[{"parameter":"rest"}]},
+      {"from":"drinking","to":"reading","blendSeconds":0.4,"conditions":[{"parameter":"open"}]},
+      {"from":"reading","to":"spinning","blendSeconds":0.35,"conditions":[{"parameter":"spin"}]}
+    ]
+  },
+  "bones": [
+    {"name":"pelvis","offset":[0,0.55,0],"axis":0},
+    {"name":"spine","parent":"pelvis","offset":[0,0.18,0],"axis":0},
+    {"name":"head","parent":"spine","offset":[0,0.36,0],"axis":0},
+    {"name":"leftThigh","parent":"pelvis","offset":[-0.1,0,0],"axis":0},
+    {"name":"leftShin","parent":"leftThigh","offset":[0,-0.42,0],"axis":0},
+    {"name":"rightThigh","parent":"pelvis","offset":[0.1,0,0],"axis":0},
+    {"name":"rightShin","parent":"rightThigh","offset":[0,-0.42,0],"axis":0},
+    {"name":"leftArm","parent":"spine","offset":[-0.17,0.26,0],"axis":0},
+    {"name":"leftElbow","parent":"leftArm","offset":[0,-0.29,0],"axis":0},
+    {"name":"rightArm","parent":"spine","offset":[0.17,0.26,0],"axis":0},
+    {"name":"rightElbow","parent":"rightArm","offset":[0,-0.29,0],"axis":0},
+    {"name":"wrist","parent":"rightElbow","offset":[0,-0.24,0],"axis":2},
+    {"name":"finger","parent":"wrist","offset":[0,-0.08,0],"axis":1}
+  ],
+  "clips": [
+    {"name":"seated","seconds":[0,0.8,1.6],"degrees":{
+      "spine":[3,5,3],"head":[0,-1,0],
+      "leftThigh":[-88,-88,-88],"rightThigh":[-90,-90,-90],
+      "leftShin":[90,90,90],"rightShin":[90,90,90],
+      "leftElbow":[-64,-65,-64],"rightElbow":[-64,-65,-64]}},
+    {"name":"standing","seconds":[0,0.3,0.7,1.2],"height":{"pelvis":[0.81,0.89,0.95,0.95]},"degrees":{
+      "spine":[20,20,2,1],"head":[-8,-9,0,0],
+      "leftThigh":[-8,-6,-2,-2],"rightThigh":[-8,-6,-2,-2],
+      "leftShin":[15,10,3,3],"rightShin":[15,10,3,3],
+      "leftArm":[-20,-12,2,1],"rightArm":[-20,-12,2,1],
+      "leftElbow":[-28,-20,-6,-6],"rightElbow":[-28,-20,-6,-6]}},
+    {"name":"drinking","seconds":[0,0.4,0.8,1.2],"degrees":{
+      "spine":[6,7,5,4],"head":[-2,-5,-14,-8],
+      "leftThigh":[-88,-88,-88,-88],"rightThigh":[-90,-90,-90,-90],
+      "leftShin":[90,90,90,90],"rightShin":[90,90,90,90],
+      "leftElbow":[-64,-64,-64,-64],"rightArm":[-28,-39,-42,-34],
+      "rightElbow":[-100,-125,-130,-120],"wrist":[0,5,18,6]}},
+    {"name":"reading","seconds":[0,0.6,1.2],"degrees":{
+      "spine":[11,12,11],"head":[16,19,16],
+      "leftThigh":[-88,-88,-88],"rightThigh":[-90,-90,-90],
+      "leftShin":[90,90,90],"rightShin":[90,90,90],
+      "leftArm":[-31,-33,-31],"rightArm":[-31,-32,-31],
+      "leftElbow":[-82,-83,-82],"rightElbow":[-82,-85,-82]}},
+    {"name":"spinning","seconds":[0,0.2,0.4,0.6,0.8],"degrees":{
+      "spine":[15,16,15,14,15],"head":[14,12,14,16,14],
+      "leftThigh":[-88,-88,-88,-88,-88],"rightThigh":[-90,-90,-90,-90,-90],
+      "leftShin":[90,90,90,90,90],"rightShin":[90,90,90,90,90],
+      "leftElbow":[-78,-78,-78,-78,-78],"rightArm":[-39,-40,-39,-38,-39],
+      "rightElbow":[-58,-62,-58,-55,-58],"wrist":[-18,12,22,-8,-18],"finger":[-17,14,18,-13,-17]}}
+  ],
+  "seconds": 13,
+  "events": [
+    [0.5,"rise","standing"], [1.9,"sit","seated"],
+    [3.0,"sip","drinking"], [4.4,"rest","seated"],
+    [5.1,"open","reading"], [6.5,"rest","seated"],
+    [7.2,"spin","spinning"], [8.5,"rest","seated"],
+    [9.2,"rise","standing"], [9.5,"sit","seated"],
+    [10.6,"sip","drinking"], [10.8,"open","reading"],
+    [11.0,"spin","spinning"], [11.2,"rest","seated"]
+  ]
+}
