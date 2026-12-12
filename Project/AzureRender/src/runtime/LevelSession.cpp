@@ -7,6 +7,40 @@
 #include <set>
 namespace azurerender {
 namespace {
+using LoadClock = std::chrono::steady_clock;
+
+double millisecondsBetween(LoadClock::time_point start, LoadClock::time_point end) {
+    return std::chrono::duration<double, std::milli>(end - start).count();
+}
+
+struct LevelMeshLoad {
+    double decodeMs = 0, pixelsMs = 0;
+    std::size_t meshesRead = 0;
+};
+
+LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& check) {
+    ImmutableBytePool pixelPool;
+    LevelMeshLoad timing;
+    for (const auto& resource : level.scene.resources) {
+        const auto key = resource.path.lexically_normal().generic_u8string();
+        if (level.preparedMeshes.count(key)) continue;
+        check();
+        const auto decodeStart = LoadClock::now();
+        auto mesh = loadGltfAsset(resource.path.u8string());
+        const auto decoded = LoadClock::now();
+        timing.decodeMs += millisecondsBetween(decodeStart, decoded);
+        for (auto& material : mesh.materials) {
+            check();
+            prepareMaterialPixels(material, pixelPool);
+        }
+        timing.pixelsMs += millisecondsBetween(decoded, LoadClock::now());
+        check();
+        level.preparedMeshes.emplace(key, std::make_shared<const LoadedAsset>(std::move(mesh)));
+        ++timing.meshesRead;
+    }
+    return timing;
+}
+
 void assignLegacyResourceKey(Level& level,const AssetDatabase& assets){
     if(!level.resourceKey.empty())return;
     if(level.scene.viewFog.analytic)level.resourceKey+="fogAnalytic:"+nlohmann::json(level.scene.viewFog).dump();
@@ -32,8 +66,16 @@ Level loadProjectLevel(const Project& project, const AssetDatabase& assets, cons
 
 ProjectStartup::ProjectStartup(Project project)
     : project_(std::move(project)), assets_(project_) {
+    const auto start = LoadClock::now();
     assets_.refresh();
+    const auto indexed = LoadClock::now();
     level_=loadProjectLevel(project_, assets_, project_.startupScene);
+    const auto& index = assets_.refreshStatistics();
+    RuntimeDiagnostics::instance().info("startup", "Project startup assets: indexMs="
+        + std::to_string(millisecondsBetween(start, indexed))
+        + ", levelMs=" + std::to_string(millisecondsBetween(indexed, LoadClock::now()))
+        + ", sourceBytes=" + std::to_string(index.sourceBytesRead)
+        + ", filesRead=" + std::to_string(index.filesRead));
 }
 LevelSession::LevelSession(Project project, RuntimeLifecycle& runtime)
     : LevelSession(ProjectStartup(std::move(project)), runtime) {}
@@ -61,18 +103,28 @@ void LevelSession::startWork(const std::string& reference,bool refresh){
         // async callable's shared state is later released by main-thread get().
         retired.reset();
         auto check=[&]{if(*cancelled)throw std::runtime_error("Level preparation cancelled");};
-        check();database.refresh(false,check);check();
+        check();
+        const auto start = LoadClock::now();
+        database.refresh(false,check);
+        check();
+        const auto indexed = LoadClock::now();
         auto level=loadProjectLevel(project,database,reference);
+        const auto resolved = LoadClock::now();
         if(level.resourceKey==activeKey)level.preparedMeshes=meshes;
-        ImmutableBytePool pixelPool;
-        for(const auto& resource:level.scene.resources){
-            if((!refresh || level.resourceKey!=activeKey) && !level.preparedMeshes.count(resource.path.lexically_normal().generic_u8string())){
-                check();auto mesh=loadGltfAsset(resource.path.u8string());
-                for(auto& material:mesh.materials){check();prepareMaterialPixels(material,pixelPool);}
-                check();level.preparedMeshes.emplace(resource.path.lexically_normal().generic_u8string(),std::make_shared<const LoadedAsset>(std::move(mesh)));
-            }
+        const auto timing = (!refresh || level.resourceKey != activeKey)
+            ? prepareLevelMeshes(level, check) : LevelMeshLoad{};
+        check();
+        if (!refresh || timing.meshesRead != 0) {
+            const auto& index = database.refreshStatistics();
+            RuntimeDiagnostics::instance().info("startup", "Level asset preparation: indexMs="
+                + std::to_string(millisecondsBetween(start, indexed))
+                + ", levelMs=" + std::to_string(millisecondsBetween(indexed, resolved))
+                + ", meshDecodeMs=" + std::to_string(timing.decodeMs)
+                + ", immutablePixelsMs=" + std::to_string(timing.pixelsMs)
+                + ", sourceBytes=" + std::to_string(index.sourceBytesRead)
+                + ", meshesRead=" + std::to_string(timing.meshesRead));
         }
-        check();return Candidate{std::move(database),std::move(level),reference,generation,refresh};
+        return Candidate{std::move(database),std::move(level),reference,generation,refresh};
     });
 }
 bool LevelSession::accept(Candidate candidate){
