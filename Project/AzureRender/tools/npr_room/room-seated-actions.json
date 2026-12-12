@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "name": "window",
+      "key": 294,
+      "clips": [
+        "anim_wild_window_0"
+      ],
+      "close": "anim_wild_window_close_0"
+    },
+    {
+      "name": "leave",
+      "key": 295,
+      "clips": [
+        "anim_wild_leavechair_normal_go_0",
+        "anim_wild_leavechair_normal_comeback"
+      ]
+    },
+    {
+      "name": "drink",
+      "key": 296,
+      "clips": [
+        "anim_wild_tea_base"
+      ]
+    },
+    {
+      "name": "novel",
+      "key": 297,
+      "clips": [
+        "anim_break_novel_base_start_0",
+        "anim_break_novel_sub_pageflip_next",
+        "anim_break_novel_sub_pageflip_back",
+        "room-clip-speed-1102472485487776518"
+      ]
+    },
+    {
+      "name": "pen",
+      "key": 298,
+      "clips": [
+        "anim_break_playingwithapen_start",
+        "anim_break_playingwithapen_loop",
+        "anim_break_playingwithapen_drop",
+        "anim_break_playingwithapen_end"
+      ]
+    },
+    {
+      "name": "gaze",
+      "key": 299,
+      "clips": [],
+      "gazeSeconds": 3
+    }
+  ],
+  "chairStarts": {
+    "PlayChairAnimationOpenWindow": "window",
+    "PlayChairAnimationCloseWindow": "window-close",
+    "PlayChairAnimationLeaveChairNormalGo": "LeaveChair_Normal_Go",
+    "PlayChairAnimationLeaveChairNormalComeback": "LeaveChair_Normal_Comeback",
+    "PlayChairAnimationStartBreakReadBook": "StartBreakReadBook"
+  },
+  "checks": {
+    "chairClips": {
+      "192": 4,
+      "186": 3,
+      "220": 0,
+      "221": 1
+    },
+    "requiredClips": {
+      "chair": [
+        186,
+        192
+      ],
+      "window": [
+        220,
+        221
+      ],
+      "pen": [
+        46,
+        47,
+        279,
+        310
+      ],
+      "book": [
+        8,
+        172,
+        174,
+        176,
+        332
+      ],
+      "props": [
+        8,
+        46,
+        47,
+        172,
+        174,
+        176,
+        279,
+        310,
+        332
+      ],
+      "interrupt": [
+        192,
+        186
+      ]
+    },
+    "interrupt": {
+      "busyInputKeys": [
+        294,
+        296,
+        297,
+        298
+      ],
+      "allowedClips": [
+        0,
+        192,
+        186
+      ],
+      "afterKey": 299
+    },
+    "ownership": {
+      "cup": {
+        "acquire": [
+          8,
+          "ActivateCop"
+        ],
+        "release": [
+          8,
+          "DeactivateCop"
+        ]
+      },
+      "book": {
+        "acquire": [
+          172,
+          "ActivateBook"
+        ],
+        "release": [
+          332,
+          "DeactivateBook"
+        ]
+      },
+      "pen": {
+        "acquire": [
+          310,
+          "ActivatePenForSpin"
+        ],
+        "release": [
+          279,
+          "DeactivatePen"
+        ]
+      }
+    }
+  }
+}

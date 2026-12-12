@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "run": "20261212-133200-room402-animation-e9a2a7",
+  "engineSHA256": "e6dca5f996dc2c13a8da9ca5ee4ec3498315b3f194a63ee48edf6ea7145f3b9d",
+  "stateReplay": {
+    "layers": [
+      "Base Layer",
+      "LookPlayer",
+      "Facial",
+      "Talk",
+      "plankshake"
+    ],
+    "serializedStates": 390,
+    "serializedTransitions": 504,
+    "scriptedBodyStates": 364,
+    "drawnBodyStarts": 361,
+    "immediateExits": [
+      "1102934287144746640",
+      "1102349979204078785",
+      "1102571634487674524"
+    ],
+    "conditions": 2,
+    "conditionChecks": 5,
+    "face": 20,
+    "talk": 2,
+    "maximumMorphError": 2.8610229518832853e-08,
+    "lookSeconds": [
+      0.0,
+      0.16666667,
+      0.33333334,
+      0.0
+    ],
+    "frameCount": 1432,
+    "eventTracks": 196,
+    "events": 491
+  },
+  "assets": {
+    "socks.glb": {
+      "input": "3a4d3b07a996d7c218bc3149829f3b2b09bff68ffa4546136f2da6e14aa19fb9",
+      "output": "80829aaa92dc4a2985c13e4934be438ea58bfdc5ee02e936379d2e8a48498950"
+    },
+    "jacket.glb": {
+      "input": "4ed1a2967dcf7a46fe37db7b1e5afb1f06c8820f5503110da6ea4fe3368adc40",
+      "output": "56bc347834f521169b98f7eba352cc17588e058ef0d1899ecc5bce30da7b782b"
+    },
+    "bottom.glb": {
+      "input": "e4c10810bf40098a317dcbf1db9a876e3e89074e9496d6e25ca0adbad18795d7",
+      "output": "88a6e0930e4fa3c11385ec831a535f32170a0fa860dd3d9b0f8b06aed27dfc4c"
+    }
+  },
+  "fps60Frames": {
+    "192": 382,
+    "186": 402,
+    "220": 562,
+    "221": 562,
+    "8": 441,
+    "172": 141,
+    "173": 300,
+    "175": 31,
+    "174": 51,
+    "176": 41,
+    "332": 193,
+    "310": 126,
+    "47": 90,
+    "46": 466,
+    "279": 244
+  },
+  "source": "Character_Animator_ForScript.controller",
+  "parts": [
+    "body",
+    "face",
+    "hair",
+    "top",
+    "bottom",
+    "jacket",
+    "socks"
+  ],
+  "poseSelection": [
+    {
+      "id": "heroine-face",
+      "joints": [
+        8,
+        10,
+        12
+      ]
+    },
+    {
+      "id": "heroine-body",
+      "joints": [
+        3
+      ]
+    },
+    {
+      "id": "heroine-hair"
+    },
+    {
+      "id": "heroine-top"
+    },
+    {
+      "id": "heroine-jacket",
+      "morphs": true,
+      "joints": [
+        6,
+        42,
+        43,
+        44,
+        47,
+        48,
+        49,
+        53,
+        54,
+        55,
+        56,
+        58,
+        59,
+        60,
+        61,
+        63,
+        64,
+        65,
+        66,
+        68,
+        69,
+        70,
+        71,
+        73,
+        74,
+        75,
+        76,
+        78,
+        79,
+        80,
+        81
+      ],
+      "vertices": [
+        1,
+        21,
+        350,
+        1000
+      ]
+    },
+    {
+      "id": "heroine-socks",
+      "vertices": [
+        576,
+        595,
+        594,
+        585,
+        591,
+        592,
+        565,
+        572,
+        547,
+        550,
+        557,
+        552,
+        556,
+        564,
+        558,
+        562,
+        512,
+        541,
+        540,
+        531,
+        537,
+        538,
+        522,
+        521,
+        505,
+        509,
+        514,
+        503,
+        508,
+        513,
+        493,
+        496
+      ]
+    },
+    {
+      "id": "heroine-bottom",
+      "joints": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "morphs": true
+    },
+    {
+      "id": "exchange-node-17948423897005421-326",
+      "joints": [
+        0
+      ]
+    },
+    {
+      "id": "exchange-node-17948423897004570-207"
+    },
+    {
+      "id": "exchange-node-17948423897004690-226"
+    },
+    {
+      "id": "exchange-node-17948423897005445-329"
+    },
+    {
+      "id": "exchange-node-17948423897005101-286"
+    },
+    {
+      "id": "exchange-node-17948423897005247-308"
+    },
+    {
+      "id": "exchange-node-17948423897005052-279"
+    }
+  ],
+  "captures": [
+    {
+      "route": "return",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 24,
+      "camera": [
+        1.32,
+        0.82,
+        -0.05,
+        1.95,
+        0.85,
+        -1.8,
+        56.0
+      ],
+      "press": [
+        [
+          4,
+          301
+        ],
+        [
+          14,
+          295
+        ]
+      ],
+      "result": {
+        "frames": 336,
+        "clips": {
+          "0": 23,
+          "192": 153,
+          "186": 160
+        },
+        "crossings": 0,
+        "minimumSoleMm": 0.9812944335862994,
+        "reconstructionErrorMm": 0.0004192046034608879
+      },
+      "traceSHA256": "32563a726f8be13c6448fa3a14b7167bf6ee759962922805c630501303ff71cf",
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "reusedProfiles": 158,
+      "loadCpuMs": 15437.4958,
+      "rendererSetupMs": 21719
+    },
+    {
+      "route": "slide",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 24,
+      "camera": [
+        2.14,
+        1.3,
+        -2.34,
+        3.2,
+        0.96,
+        -1.77,
+        55.0
+      ],
+      "press": [
+        [
+          4,
+          301
+        ],
+        [
+          19,
+          294
+        ],
+        [
+          259,
+          294
+        ]
+      ],
+      "result": {
+        "frames": 504,
+        "clips": {
+          "0": 54,
+          "220": 225,
+          "221": 225
+        },
+        "crossings": 0,
+        "minimumSoleMm": 0.9827526519075036,
+        "reconstructionErrorMm": 0.0005152486371817378,
+        "sashTravelMm": 315.3734808065028,
+        "drapedFrames": 229
+      },
+      "traceSHA256": "8c249f19139559a565a7384533f78c88c2f747064b0919ae90be9cd71c890d28",
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "reusedProfiles": 158,
+      "loadCpuMs": 14673.1759,
+      "rendererSetupMs": 20955
+    },
+    {
+      "route": "reading",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 24,
+      "camera": [
+        1.4,
+        1.05,
+        -2.22,
+        2.75,
+        0.89,
+        -1.9,
+        49.0
+      ],
+      "press": [
+        [
+          4,
+          301
+        ],
+        [
+          12,
+          296
+        ],
+        [
+          204,
+          297
+        ]
+      ],
+      "result": {
+        "frames": 384,
+        "clips": {
+          "0": 38,
+          "8": 176,
+          "172": 56,
+          "174": 20,
+          "176": 16,
+          "173": 1,
+          "332": 77
+        },
+        "crossings": 0,
+        "minimumSoleMm": 0.9826398454606533,
+        "reconstructionErrorMm": 0.0004737369001245851,
+        "cupInterval": [
+          29,
+          171
+        ],
+        "bookInterval": [
+          227,
+          331
+        ],
+        "cupFrames": 142,
+        "bookSeconds": 3.5
+      },
+      "traceSHA256": "71a80caec5a53da652af59ae488d36703cff2ba9acbb6b4dd7477ab92d5ad524",
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "reusedProfiles": 158,
+      "loadCpuMs": 13082.8026,
+      "rendererSetupMs": 19002
+    },
+    {
+      "route": "pen",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 24,
+      "camera": [
+        1.876,
+        1.074,
+        -2.687,
+        2.755,
+        0.926,
+        -1.878,
+        39.0
+      ],
+      "press": [
+        [
+          4,
+          301
+        ],
+        [
+          12,
+          298
+        ],
+        [
+          401,
+          299
+        ]
+      ],
+      "result": {
+        "frames": 480,
+        "clips": {
+          "0": 110,
+          "310": 50,
+          "47": 37,
+          "46": 186,
+          "279": 97
+        },
+        "crossings": 0,
+        "minimumSoleMm": 0.9880340658128262,
+        "reconstructionErrorMm": 0.0004477406708616296,
+        "penInterval": [
+          39,
+          349
+        ],
+        "penFrames": 310,
+        "penTravelMm": 880.3394343703985,
+        "eyeAxisSeparation": 0.0015419478373889066
+      },
+      "traceSHA256": "62278289e8b5618f7881c6b3064006646fdd50134ac0ea16181642982b06ed7f",
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "reusedProfiles": 158,
+      "loadCpuMs": 13964.0738,
+      "rendererSetupMs": 19944
+    },
+    {
+      "route": "interrupt",
+      "resolution": [
+        960,
+        540
+      ],
+      "fps": 24,
+      "camera": [
+        1.32,
+        0.82,
+        -0.05,
+        1.95,
+        0.85,
+        -1.8,
+        56.0
+      ],
+      "press": [
+        [
+          4,
+          301
+        ],
+        [
+          14,
+          295
+        ],
+        [
+          36,
+          294
+        ],
+        [
+          96,
+          296
+        ],
+        [
+          192,
+          297
+        ],
+        [
+          288,
+          298
+        ],
+        [
+          336,
+          299
+        ]
+      ],
+      "result": {
+        "frames": 420,
+        "clips": {
+          "0": 107,
+          "192": 153,
+          "186": 160
+        },
+        "crossings": 0,
+        "minimumSoleMm": 0.9812944335862994,
+        "reconstructionErrorMm": 0.00042097958739841255,
+        "blockedKeys": [
+          294,
+          296,
+          297,
+          298
+        ]
+      },
+      "traceSHA256": "052ce85a7d5504b808ca4fae68ac6204c66f7587b97f91f4056e8945944140d6",
+      "scriptErrors": 0,
+      "presentationErrors": 0,
+      "reusedProfiles": 158,
+      "loadCpuMs": 13681.3715,
+      "rendererSetupMs": 19553
+    }
+  ],
+  "movie": {
+    "name": "02_congyin_motion.mp4",
+    "sha256": "aa7070271804114162313502c2b9196d9a1190b9c0d45cb755b59de5be0433e6",
+    "frames": 1704,
+    "fps": 24,
+    "audio": false
+  }
+}

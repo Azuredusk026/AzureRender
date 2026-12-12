@@ -293,6 +293,24 @@ def fabric_normals(skin, delta):
     return change
 
 
+def crossing_mask(edges, faces):
+    """Test each pair for an edge of the first triangle crossing the second."""
+    ray = np.roll(edges,-1,axis=1)-edges
+    x, y, z = faces.transpose(1,0,2)
+    a, b = y-x, z-x
+    p = np.cross(ray,b[:,None,:])
+    det = np.einsum("ijk,ik->ij",p,a)
+    valid = np.abs(det)>1e-10
+    k = edges-x[:,None,:]
+    q = np.cross(k,a[:,None,:])
+    inverse = np.divide(1,det,out=np.zeros_like(det),where=valid)
+    u = np.einsum("ijk,ijk->ij",p,k)*inverse
+    v = np.einsum("ijk,ijk->ij",ray,q)*inverse
+    t = np.einsum("ijk,ik->ij",q,b)*inverse
+    valid &= (u>=0)&(v>=0)&(u+v<=1)&(t>1e-6)&(t<1-1e-6)
+    return valid.any(axis=1)
+
+
 def crossing_faces(first, second):
     """Find transversal triangle pairs, at tolerance 1 micrometre."""
     if not len(first) or not len(second):
@@ -300,28 +318,12 @@ def crossing_faces(first, second):
     low, high = second.min(axis=1), second.max(axis=1)
     pairs = []
 
-    def crosses(edges, faces):
-        ray = np.roll(edges,-1,axis=1)-edges
-        x, y, z = faces.transpose(1,0,2)
-        a, b = y-x, z-x
-        p = np.cross(ray,b[:,None,:])
-        det = np.einsum("ijk,ik->ij",p,a)
-        valid = np.abs(det)>1e-10
-        k = edges-x[:,None,:]
-        q = np.cross(k,a[:,None,:])
-        inverse = np.divide(1,det,out=np.zeros_like(det),where=valid)
-        u = np.einsum("ijk,ijk->ij",p,k)*inverse
-        v = np.einsum("ijk,ijk->ij",ray,q)*inverse
-        t = np.einsum("ijk,ik->ij",q,b)*inverse
-        valid &= (u>=0)&(v>=0)&(u+v<=1)&(t>1e-6)&(t<1-1e-6)
-        return valid.any(axis=1)
-
     for index,tri in enumerate(first):
         candidates=np.flatnonzero(((high>=tri.min(axis=0))&(low<=tri.max(axis=0))).all(axis=1))
         if len(candidates):
             faces=second[candidates]
             repeated=np.broadcast_to(tri,faces.shape)
-            hits=crosses(repeated,faces)|crosses(faces,repeated)
+            hits=crossing_mask(repeated,faces)|crossing_mask(faces,repeated)
             pairs.extend((index,int(target)) for target in candidates[hits])
     return pairs
 
