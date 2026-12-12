@@ -1,0 +1,51 @@
+{
+  "generator": "build_mage.py",
+  "revision": 1,
+  "author": "Kay Lousberg",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/LICENSE.txt",
+  "source": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Mage.glb",
+  "sourceSha256": "cf898585da33fab50c724d31605fb931eb2912e6d2280092141e98ca81ad507d",
+  "collection": "https://kaylousberg.itch.io/kaykit-adventurers",
+  "joints": 41,
+  "rig": {
+    "schemaVersion": 1,
+    "bones": {
+      "hips": "Rig/root/hips",
+      "spine": "Rig/root/hips/spine",
+      "chest": "Rig/root/hips/spine/chest",
+      "head": "Rig/root/hips/spine/chest/head",
+      "leftUpperArm": "Rig/root/hips/spine/chest/upperarm.l",
+      "leftLowerArm": "Rig/root/hips/spine/chest/upperarm.l/lowerarm.l",
+      "leftHand": "Rig/root/hips/spine/chest/upperarm.l/lowerarm.l/wrist.l/hand.l",
+      "leftUpperLeg": "Rig/root/hips/upperleg.l",
+      "leftLowerLeg": "Rig/root/hips/upperleg.l/lowerleg.l",
+      "leftFoot": "Rig/root/hips/upperleg.l/lowerleg.l/foot.l",
+      "leftToes": "Rig/root/hips/upperleg.l/lowerleg.l/foot.l/toes.l",
+      "rightUpperArm": "Rig/root/hips/spine/chest/upperarm.r",
+      "rightLowerArm": "Rig/root/hips/spine/chest/upperarm.r/lowerarm.r",
+      "rightHand": "Rig/root/hips/spine/chest/upperarm.r/lowerarm.r/wrist.r/hand.r",
+      "rightUpperLeg": "Rig/root/hips/upperleg.r",
+      "rightLowerLeg": "Rig/root/hips/upperleg.r/lowerleg.r",
+      "rightFoot": "Rig/root/hips/upperleg.r/lowerleg.r/foot.r",
+      "rightToes": "Rig/root/hips/upperleg.r/lowerleg.r/foot.r/toes.r"
+    }
+  },
+  "scale": 0.72,
+  "inputClips": [
+    "Idle",
+    "Walking_A",
+    "Running_A",
+    "Jump_Start",
+    "Jump_Idle",
+    "Jump_Land",
+    "Walking_A",
+    "Walking_A"
+  ],
+  "turn": "Walking_A retimed to 1.67 s with idle endpoints, world yaw driven by apprentice.lua",
+  "adaptation": "Shortened cape, relaxed jump arms using Idle, optional props excluded",
+  "sha256": {
+    "apprentice.glb": "9f340e97914664f393717b91160a246eeb756698dc9fe9618393302a4aca28f0",
+    "apprentice.json": "22d0b8fe89ac6e98d0a44ec1a918842a1b9c17bb5f9552788c63f077a959c9ae"
+  }
+}

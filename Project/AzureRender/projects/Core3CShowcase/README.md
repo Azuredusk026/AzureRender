@@ -9,6 +9,34 @@
 
 启动命令在 AzureRender 目录运行。
 
+## 学徒装卸区
+
+用 `apprentice.azureproject` 启动独立骨架示例。
+角色来自 Kay Lousberg 发布的 [KayKit Adventurers](https://kaylousberg.itch.io/kaykit-adventurers)。
+模型、贴图和动作采用 [CC0 1.0](KAYKIT-LICENSE.txt)。
+[来源清单](KAYKIT-SOURCES.json)记录源文件、版本、摘要与骨骼映射。
+
+学徒有 41 个蒙皮关节。骨架根路径为 `Rig/root/hips`。
+左右肢体分别使用 `.l` 和 `.r` 后缀。
+模型按 0.72 倍缩放。脚底和脚跟探针由逆绑定矩阵转换到踝关节局部空间。
+原生待机、走、跑和三段跳跃占用片段 0 至 5。
+片段 6、7 由步行动作重定时，首尾回到站姿。
+`assets/apprentice.lua` 在 1.67 秒内平滑转动角色朝向。
+第 6 版动画图在 `assets/apprentice.json` 启用姿态惯性化。
+
+工程自带运行资源。离线重建需要 Python、NumPy 和空的受管输出目录。
+将固定版本的 `Mage.glb` 放入该目录，或让脚本按清单地址获取。
+脚本先校验输入摘要，再生成模型、动画图和来源清单。
+
+```powershell
+python -B projects/Core3CShowcase/build_mage.py $work
+& .\build\ninja-msvc-release\AzurePlayer.exe --project .\projects\Core3CShowcase\apprentice.azureproject --resource-root .\build\ninja-msvc-release --headless --fixed-frame-step --capture-fps 60 --game-actions .\projects\Core3CShowcase\replay\apprentice.json --smoke-frames 490
+```
+
+[输入路线](replay/apprentice.json)覆盖行进、撞箱、跳跃和双向转身。
+用运行报告核对七个状态、八个目标片段和箱体位移。
+角色控制器、相机和刚体沿用游乐场的系统装配。
+
 ## 操作
 
 单击窗口聚焦并捕获鼠标。

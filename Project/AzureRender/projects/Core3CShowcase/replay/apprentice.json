@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "frame": 30,
+      "action": "key",
+      "key": 87,
+      "down": true
+    },
+    {
+      "frame": 62,
+      "action": "key",
+      "key": 340,
+      "down": true
+    },
+    {
+      "frame": 116,
+      "action": "key",
+      "key": 87,
+      "down": false
+    },
+    {
+      "frame": 118,
+      "action": "key",
+      "key": 340,
+      "down": false
+    },
+    {
+      "frame": 154,
+      "action": "key",
+      "key": 32,
+      "down": true
+    },
+    {
+      "frame": 156,
+      "action": "key",
+      "key": 32,
+      "down": false
+    },
+    {
+      "frame": 232,
+      "action": "key",
+      "key": 81,
+      "down": true
+    },
+    {
+      "frame": 234,
+      "action": "key",
+      "key": 81,
+      "down": false
+    },
+    {
+      "frame": 352,
+      "action": "key",
+      "key": 69,
+      "down": true
+    },
+    {
+      "frame": 354,
+      "action": "key",
+      "key": 69,
+      "down": false
+    }
+  ]
+}
