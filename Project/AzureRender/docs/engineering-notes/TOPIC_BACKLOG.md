@@ -13,7 +13,7 @@
 | 人形重映射与足底约束 | 骨骼语义对应唯一层级路径。骨盆、双骨、视线和次级链按依赖顺序执行。 | `654f958`、`88e7d87`。[重映射契约](../../tools/humanoid_contract.py)、[信使骨架](../runtime/humanoid-assets.md)、[约束栈](../../src/animation/PosePostProcessStack.cpp)与[回归入口](../../tests/PosePostProcessTests.cpp)。关注过伸、坡面和瞬移复位。 |
 | 运动与脚本参数的所有权 | 固定步产生速度和接地快照。绑定只接管同名同型输入，触发器由脚本提交。编辑器用默认值复验同一组矩阵。 | `88e7d87`、`2a62429`。[运动绑定](../../src/runtime/MovementAnimationBinding.hpp)、[脚本输入](../../tests/ScriptEntityTests.cpp)与[编辑器预览](../../tests/EditorWorkflowTests.cpp)。 |
 | 近墙相机与角色淡出 | 安全距离受球扫结果限制。角色按该视角的镜距淡出，避免遮住镜头。按相同输入验证转向和贴墙恢复。 | `2a62429`。[镜头](../../src/runtime/ThirdPersonCamera.hpp)、[运动求解](../../src/runtime/physics/CharacterMotor.hpp)与[近身对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_before_after.png)。 |
-| 多视图启动的材质准备 | 同一关卡候选的主视图与辅助视图共用可复用画像。资源指纹和纹理映射参与命中，网格相关参数逐个解释。 | [启动剖析](scene-startup.md)。独立样本两轮 CPU 准备合计 21.96 秒，逐级纹理生成合计 9.08 秒，渲染管线创建合计 0.056 秒。验收使用三档首个可交互帧。 |
+| 多视图启动的材质准备 | 同一关卡的视图共用可复用画像和设备纹理。资源指纹、纹理映射和采样语义参与复用，网格相关参数逐个解释。 | `f5db3da`、`fa196a4`、`7b0c11c`。[启动剖析](scene-startup.md)。三档启动中位数为 36.79、37.17、35.56 秒。后续性能工作分别跟踪初始索引、主视图解码和首轮逐级图生成。 |
 | 快速打断与关节角速度 | 在相邻姿态中求有向局部角速度，区分姿态阶跃、速度折点与采样误差。 | `cb47fe7`。[原生回放](../../tools/animation_continuity/README.md)。合成骨架在 30、60、120 Hz 共回放 5,466 帧。60 Hz 起身打断时仍出现 177.38 度每秒的速度折点。 |
 
 ## 工程复盘
@@ -24,6 +24,7 @@
 | 椅子接触与衣摆垂坠 | 按实际骨架和三角面复查。开窗时后摆随躯干旋转，接触权重为零时仍会翘起。 | `c2ce516`、`da95f24`。[接触工具](../../tools/npr_room/room_seat_contact.py)、[垂坠对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion_comparison.png)与[实机回放](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion.mp4)。 |
 | 常态光照与表面分层 | 按同姿态区域分别测纸面、衣料、肤色、发带和灯罩。区分调色截断与几何遮挡。 | `e26b4bc`、`ab781ab`、`ed5326a`。[材质装配](../../tools/npr_room/room_relight.py)与[光照记录](../acceptance/npr-room/night-room-rendering.md)。 |
 | 动作事件与道具归属 | 第零时刻事件和首个绘制帧相差一帧。按绘制帧核对桌面与手持物的可见性，记录打断期间被拒绝的输入和回座首个有效输入。 | `da95f24`。[输入契约](../acceptance/npr-room/room-seated-actions.md)与[420 帧打断记录](../acceptance/npr-room/evidence/2026-12-12/room-seated-actions.json)。 |
+| 光源遮挡与桌面接触 | 圆盘光源多点采样，与接收面世界坐标和遮挡三角形求交。可独立显隐的物件保有各自的遮挡层。 | `4990033`。[生成工具](../../tools/npr_room/room_shadow_receiver.py)与[近处接触阴影](../acceptance/npr-room/night-room-rendering.md#桌面遮挡计算)。 |
 | 分辨率、滚动与存档 | 布局缩放后对照滚动位置、命中区域和原始曲目编号。用新进程检验写盘结果。 | `5a58191`。[实机回放](../../tools/npr_room/room_ui_replay.py)、[三档验收](../acceptance/npr-room/room-interaction-review.md)与[界面对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_hud.png)。 |
 
 ## 作品集深度文章
@@ -32,6 +33,7 @@
 | --- | --- | --- |
 | 可复用角色控制与物理 | 台阶足底落点、支撑面相对速度、镜臂避障、冲量与刚体翻动。 | `a132470`、`2a62429`。[系统说明](../runtime/reusable-3c-physics-module.md)、[同步双机位](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_camera.png)与[推箱](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_push.png)。 |
 | 跳跃姿态与次级骨链 | 分别复核慢走受阻、起跳与滞空。用同帧画面核对马尾重心、衣摆垂坠和手臂轮廓。 | `f085e4c`。[同帧对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_motion.png)与[完整实拍](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics.mp4)。 |
+| 独立骨架与随机打断 | 按固定种子切换混合空间目标，在不同帧率核对切换角速度与每帧采样次数。用独立骨骼层级验证人形语义契约。 | `9b7ab8b`、`f3ab70e`。[惯性化回归](../runtime/animation-inertialization.md)与[学徒实机](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_apprentice.mp4)。 |
 | 自由镜头与逐视角雾体 | 固定视角捕获的雾体适用范围有限。独立取样拟合和验证，并同时保留贴栏压力测试。 | `09fbcfa`、`cd22b6f`、`93f2d2c`。[工具](../../tools/native_render/atrium_free_camera.py)、[雾效](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_atmosphere.png)与[路线数据](../acceptance/nr/evidence/2026-12-12/atrium-free-camera.json)。 |
 | 深色衣料与玻璃折射 | 分开测量阴影漫反射、镜面和轮廓光。玻璃按相邻列亮线重心度量局部边缘。 | `7e2b9ab`。[材质配置](../../tools/native_render/atrium_material_profile.py)与[测量方法](../acceptance/nr/atrium-render-finish.md)。[灯柱和折射](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_glass_bloom.png)中亮线错位 P95 由 1.01 降至 0.51 像素。[背光袖口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_cloth_comparison.png)保留暗部损失样本。 |
 
@@ -51,3 +53,5 @@ $clip = '../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/ocean-v1
 共选中 2,812 块，其中 512 块方向集中。第 165 帧选中 53 块，24 块方向集中。
 波峰、反光和透视同样会产生方向性。复验须同时看原速回放、同帧局部和入选块数，防止因泡沫整体变暗而低估拉伸。
 [测试](../../tools/test_texture_directionality.py)覆盖水平与垂直条纹、棋盘、纯色、裁剪边界和短片缺帧。
+
+投影网格边界与纹理形变通过独立通道验证。第 14 秒对照片段的持续方向集中块由 2,200 降至 488，第 46.5 秒对照片段由 2,904 降至 1,565。两段的纹理块总数均有保留。证据随 `734f6d2` 记录。[成片与同机位对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/03_ocean_sky_showcase_report.md)
