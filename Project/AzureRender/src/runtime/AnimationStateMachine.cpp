@@ -23,6 +23,14 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         throw std::invalid_argument("Unsupported animation graph version");
     const bool hasTimeline = version >= 3;
     AnimationStateMachine machine;
+    if (document.contains("inertialization")) {
+        const auto& settings = document.at("inertialization");
+        if (version != 6 || !settings.is_object() || settings.size() != 1 ||
+            !settings.contains("schemaVersion") || !settings.at("schemaVersion").is_number_integer() ||
+            settings.at("schemaVersion") != 1)
+            throw std::invalid_argument("Expected inertialization version 1 on animation graph version six");
+        machine.inertia_.enabled = true;
+    }
     if (version == 6) machine.graph_.emplace(document);
     else if (document.contains("parameters"))
         throw std::invalid_argument("Typed parameters require animation graph version six");
@@ -299,7 +307,14 @@ std::vector<AnimationClipLayerFrame> AnimationStateMachine::presentationClipLaye
 
 void AnimationStateMachine::selectState(const std::string& state, double blendSeconds) {
     if (state_ == state) { pending_.clear(); return; }
-    if (graph_) graph_->enter(state, blendSeconds);
+    if (graph_) {
+        graph_->enter(state, inertia_.enabled ? 0 : blendSeconds);
+        if (inertia_.enabled) {
+            ++inertia_.generation;
+            inertia_.duration = blendSeconds;
+            blendSeconds = 0;
+        }
+    }
     else if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }
     previous_ = state_;
     previousTime_ = time_;

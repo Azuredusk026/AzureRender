@@ -1,6 +1,7 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/MovementAnimationBinding.hpp"
 #include "animation/PresentedPose.hpp"
+#include "animation/PoseInertializer.hpp"
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -279,6 +280,70 @@ void maskAndTimeline() {
     check(expanded.clipLayers()[0].layer->bones.size() == 2, "Descendant auto-expansion");
 }
 
+void inertialInterruptions() {
+    auto document = Json::parse(R"({
+        "schemaVersion":6, "inertialization":{"schemaVersion":1}, "initial":"a",
+        "parameters":[{"name":"switch","type":"trigger"}],
+        "states":[{"name":"a","clip":0},{"name":"b","clip":1}],
+        "transitions":[
+            {"from":"a","to":"b","blendSeconds":0.5,"conditions":[{"parameter":"switch"}]},
+            {"from":"b","to":"a","blendSeconds":0.5,"conditions":[{"parameter":"switch"}]}]
+    })");
+    LoadedAsset asset;
+    asset.nodes = {{"pivot"}, {"arm",0}};
+    asset.defaultMorphWeights.resize(2);
+    const auto measure = [&](int fps) {
+        auto machine = AnimationStateMachine::parse(document);
+        PoseInertializer history;
+        const double dt = 1. / fps;
+        double last = 0, speed = 0, peak = 0;
+        for (int i = 0; i <= 4 * fps; ++i) {
+            const bool change = i > 0 && i <= 3 * fps && i % (fps/10) == 0;
+            if (change) machine.trigger("switch");
+            check(machine.advance(i ? dt : 0) == change, "Trigger delivery under interruption");
+            auto pose = bindAnimationPose(asset);
+            const auto samples = machine.samples();
+            check(samples.size() == 1 && samples.front().clip == machine.clip(),
+                  "Inertialization must not sample interrupted clips");
+            const float x = machine.clip() ? .8F : 0.F;
+            const float sign = i % 2 ? -1.F : 1.F;
+            pose.local[0].translation[0] = x;
+            pose.local[1].rotation = {0, sign*std::sin(x*.5F), 0, sign*std::cos(x*.5F)};
+            history.apply(asset, pose, machine.inertialization(), i ? dt : 0);
+            const auto& q = pose.local[1].rotation;
+            const double angle = 2*std::atan(q[1]/q[3]);
+            check(std::abs(angle - pose.local[0].translation[0]) < .0001,
+                  "Translation and quaternion tangent must agree");
+            const double next = (angle-last) / dt;
+            if (change) peak = std::max(peak, std::abs(next-speed));
+            last = angle;
+            speed = next;
+        }
+        check(!history.active() && last == 0, "Finite transition must reach the exact target");
+        std::cout << "Interruptions at " << fps << " Hz, maximum velocity change " << peak << " rad/s\n";
+        return peak;
+    };
+    const double a = measure(30), b = measure(60), c = measure(120);
+    check(a < .16 && b < a*.5 && c < b*.5, "Angular velocity continuity must converge");
+    auto machine = AnimationStateMachine::parse(document);
+    PoseInertializer history;
+    auto pose = bindAnimationPose(asset);
+    history.apply(asset,pose,machine.inertialization(),0);
+    machine.select("b",.5);
+    pose.local[0].translation[0] = 1;
+    history.apply(asset,pose,machine.inertialization(),0);
+    check(history.active() && pose.local[0].translation[0] == 0, "No pose step on a zero-delta trigger");
+    machine.select("a",0);
+    pose.local[0].translation[0] = 2;
+    history.apply(asset,pose,machine.inertialization(),0);
+    check(!history.active() && pose.local[0].translation[0] == 2, "Immediate cut");
+    rejects([&]{ history.apply(asset,pose,machine.inertialization(),-1); });
+    history.reset();
+    machine.select("b",1);
+    history.apply(asset,pose,machine.inertialization(),0);
+    check(!history.active(), "Reset drops earlier skeleton history");
+}
+
 void invalidGraphs() {
     const auto bad = [](const std::string& path, const Json& value) {
         auto doc = gait();
@@ -286,6 +351,9 @@ void invalidGraphs() {
         rejects([&]{ AnimationStateMachine::parse(doc); });
     };
     bad("/schemaVersion", 7);
+    bad("/inertialization",true);
+    bad("/inertialization",Json{{"schemaVersion",2}});
+    bad("/inertialization",Json{{"schemaVersion",1},{"extra",1}});
     bad("/schemaVersion", 5);
     bad("/parameters/0/type","number");
     bad("/parameters/1/name","speed");
@@ -317,6 +385,7 @@ int main() {
         geometry();
         interruptions();
         maskAndTimeline();
+        inertialInterruptions();
         invalidGraphs();
         std::cout << "Animation graph tests passed\n";
         return 0;

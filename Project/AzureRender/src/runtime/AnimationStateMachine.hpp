@@ -6,6 +6,7 @@
 #include <optional>
 #include <set>
 #include "animation/AnimationGraph.hpp"
+#include "animation/InertializationRequest.hpp"
 #include "animation/LocomotionBlend.hpp"
 #include "animation/MaskedAnimation.hpp"
 namespace azurerender {
@@ -20,6 +21,7 @@ public:
         return result;
     }
     bool usesGraph() const noexcept { return graph_.has_value(); }
+    InertializationRequest inertialization() const noexcept { return inertia_; }
     bool hasParameter(const std::string& name) const;
     bool parameterMatches(const std::string& name, const std::string& type) const {
         return graph_ ? graph_->parameterMatches(name, type) : type == "bool" && hasParameter(name);
@@ -51,6 +53,7 @@ public:
 private:
     AnimationGraph& graph();
     std::optional<AnimationGraph> graph_;
+    InertializationRequest inertia_;
     struct Event { double seconds; nlohmann::json data; };
     struct EventTrack { double duration; std::vector<Event> events; };
     void gatherEvents(double from, double to);
