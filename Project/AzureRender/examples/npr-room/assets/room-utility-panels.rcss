@@ -1,0 +1,128 @@
+#room-timer-dial #timer-value.elapsed { font-size: 3.65vh; }
+#room-level-ring { background-color: #1c1d32e8; border-radius: 4.725vh; }
+#room-level-ring .room-level-step.earned { display: block; background-color: #6de2d9; }
+#room-dial-rounds-up img { transform: rotate(90deg); }
+#room-dial-rounds-down img { transform: rotate(90deg); }
+#timer-controls.elapsed #timer-mode-button {
+    decorator: image(skin-t-ui-timer-change-pomo contain) content-box, image(skin-t-ui-timer-change-base contain) border-box;
+}
+#timer-controls.elapsed #timer-end-button {
+    decorator: image(skin-t-ui-timer-change-stopwatch-active contain) content-box, image(skin-t-ui-timer-change-base-active contain) border-box;
+}
+#timer-controls.timing #timer-end-button {
+    decorator: none; background-color: #8d4865; color: white; font-size: 1.25vh;
+    width: 8vh; border-radius: 2.2vh;
+}
+#room-toolbar #room-ui-hide, #display-toggle { padding: .82vh; box-sizing: border-box; }
+#ambient-panel { left: 3vh; right: auto; bottom: 15vh; width: 38vh; padding: 1.6vh; z-index: 7; }
+#ambient-panel #ambient-rows button { display: inline-block; width: 16vh; }
+#ambient-panel #ambient-rows { display: block; margin-top: .8vh; }
+#timer-voice-caption.over-menu, #room-voice-caption.over-menu {
+    top: 3vh; bottom: auto; left: 20%; width: 45%; font-size: 2.2vh; z-index: 8; pointer-events: none;
+}
+#ambient-panel .window-section {
+    display: block; color: #a4e5de; background-color: #373653;
+    font-size: 1.9vh; padding: .6vh 1vh; margin-bottom: .65vh;
+}
+#ambient-title { font-size: 2.4vh; }
+#ambient-rows button { width: 35vh; }
+#ambient-panel #room-window-options {
+    left: 42vh; right: auto; bottom: 0; width: 37vh; padding: 1.5vh;
+    background-color: #17172bf2; border-radius: 1.6vh;
+}
+#ambient-panel #room-window-options-list { max-height: 50vh; }
+#ambient-panel #room-window-options-list button {
+    display: inline-block; width: 14.8vh; padding: .85vh 1vh; min-height: 2.3vh;
+    text-align: center; vertical-align: top; margin: 0 .65vh .65vh 0;
+}
+#ambient-panel #room-window-options-list button.locked { background-color: #292942; color: #b5b3c9; }
+#ambient-panel #room-window-options-list button:hover { background-color: #565277; }
+#ambient-panel #room-window-options-list button.selected { background-color: #285652; color: #b7ffea; }
+#ambient-panel #room-window-options-list scrollbarvertical { width: .8vh; }
+#room-window-options-list scrollbarvertical sliderbar { background-color: #aa8fba; }
+#display-panel {
+    width: 83vh; max-height: 79vh; overflow-y: auto; top: 6.5vh;
+    margin-left: -44vh; padding: 2.5vh; border-radius: 1.6vh;
+    background-color: #101125ef; font-size: 2vh; animation: .2s ease-out utility-open;
+}
+#settings-title { font-size: 3.1vh; margin: 0 0 1.2vh; }
+#display-panel button, #display-panel input {
+    font-size: 1.95vh; padding: .65vh 1.25vh; border-radius: .65vh; background-color: #373550;
+    color: #f5f4ff; text-align: center; border: .12vh transparent;
+}
+#display-panel button:hover, #display-panel input:focus { background-color: #57537a; }
+#display-panel button.selected { background-color: #434566; border-color: #76dddf; }
+#display-panel #settings-close { top: 2vh; right: 2vh; width: 2vh; }
+#display-panel .settings-tab { width: 18vh; margin: 0 1vh 1.2vh 0; }
+#display-panel .settings-heading, #settings-rate-title {
+    font-size: 2.2vh; padding: .65vh 1.4vh; margin: .8vh 0;
+    background-color: #33324e; color: #f7f5ff;
+}
+#display-panel .settings-row { min-height: 4.65vh; margin: 0 0 .6vh 3vh; }
+#display-panel .settings-row-label { width: 31vh; }
+#display-panel .settings-row button { width: 17vh; margin-right: .8vh; }
+#display-panel .settings-row input, #display-panel #display-resolution { width: 37.5vh; }
+#display-panel .settings-row #settings-rate-30, #display-panel .settings-row #settings-rate-60,
+#display-panel .settings-row #settings-rate-120, #display-panel .settings-row #settings-rate-144 { width: 6.65vh; }
+#display-panel #settings-rates-reset { display: block; margin: .9vh 0 0 34vh; width: 37.5vh; }
+#display-panel .settings-mark { width: .95vh; height: .95vh; background-color: #77e3d4; margin-right: .7vh; border-radius: .48vh; }
+#display-panel #settings-resolution-menu { margin: 0 0 .7vh 34vh; }
+#display-panel #settings-resolution-menu button { display: inline-block; width: 16vh; margin: 0 .5vh .5vh 0; }
+#display-panel #display-status { display: block; min-height: 2.2vh; color: #a5eee5; text-align: center; margin-top: .85vh; }
+#room-timer-dial.active #timer-value, #room-timer-dial.active #timer-phase {
+    animation: 0.18s ease-out timer-readout-enter;
+}
+@keyframes timer-readout-enter {
+    from { opacity: 0.35; transform: translateY(0.45vh); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.room-dial-button, #timer-toggle-button { transition: opacity 0.09s; }
+.room-dial-button:active, #timer-toggle-button:active { opacity: 0.65; }
+/* The embedded play marks stay legible over both light and dark skins. */
+#room-timer-dial.active #timer-toggle-button #timer-play-mark {
+    display: block; left: 35%; top: 28%; width: 18%; height: 44%;
+    border-left-color: white; border-right-color: white;
+}
+#room-music-bar #music-play.atlas-compat-on > .source-skin { display: none; }
+#room-music-bar #music-play.atlas-compat-on #music-play-symbol.active {
+    display: block; top: 26%; left: 32%; width: 20%; height: 48%;
+    border-left-color: white; border-right-color: white;
+}
+#notes-panel, #todo-panel, #work-stats, #ambient-panel, #opening-story-log-panel {
+    background-color: #17172bf2; color: #f7f4ff; border-radius: 1.6vh;
+    font-size: 1.84vh; animation: .18s ease-out utility-open;
+}
+@keyframes utility-open {
+    from { opacity: 0; transform: translateY(.8vh); }
+    to { opacity: 1; transform: translateY(0); }
+}
+#notes-panel, #todo-panel {
+    left: auto; top: auto; bottom: 15vh; padding: 1.8vh;
+    width: 44vh; max-height: 61vh; overflow-y: auto; z-index: 5;
+}
+#notes-panel { right: 13vh; }
+#todo-panel { right: 62vh; }
+#notes-panel input, #notes-panel textarea, #todo-panel input {
+    width: 41vh; color: #fcfaff; font-size: 1.9vh;
+    padding: .95vh; margin-bottom: .8vh; background-color: #292a41;
+    border: .12vh #595975; border-radius: .65vh;
+}
+#notes-panel textarea { height: 26vh; line-height: 2.9vh; }
+#notes-panel input:focus, #notes-panel textarea:focus, #todo-panel input:focus {
+    border-color: #77e3d4;
+}
+#notes-panel button, #todo-panel button, #ambient-panel button, #opening-story-log-panel button {
+    color: #f7f4ff; background-color: #393955; font-size: 1.76vh;
+    border-radius: .65vh; padding: .63vh .95vh; margin: 0 .35vh .7vh 0;
+    transition: background-color .1s;
+}
+#notes-panel button:hover, #todo-panel button:hover, #ambient-panel button:hover,
+#opening-story-log-panel button:hover { background-color: #595677; }
+#notes-panel #note-save, #todo-panel #todo-save, #todo-panel #todo-task-complete {
+    background-color: #295352; color: #b2fdec;
+}
+#notes-panel #note-delete, #todo-panel #todo-list-delete, #todo-panel #todo-task-delete { color: #ffb6c7; }
+#note-page, .todo-caption { color: #ddd7ff; margin-bottom: .7vh; }
+#notes-panel .utility-title, #todo-panel .utility-title {
+    display: block; font-size: 2.45vh; margin-bottom: 1.25vh;
+}

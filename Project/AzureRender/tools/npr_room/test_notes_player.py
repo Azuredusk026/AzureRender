@@ -18,7 +18,7 @@ from test_validation_protocol import exchange
 @contextlib.contextmanager
 def playing(player, project, resources, profile, output, expected_audio_starts=None,
             level_reference="assets:/room.azurelevel", *, on_ready=None, on_state=None, player_args=(),
-            expected_presentation_errors=(), exit_target=None):
+            expected_presentation_errors=(), exit_target=None, startup_timeout=None):
     output.mkdir()
     endpoint = output / "endpoint.json"
     token = secrets.token_hex(32)
@@ -36,7 +36,7 @@ def playing(player, project, resources, profile, output, expected_audio_starts=N
         process = subprocess.Popen(command, cwd=output, env=env, stdout=out, stderr=err, startupinfo=startup)
         window = NativeWindow(process.pid)
         try:
-            deadline = time.monotonic() + 90
+            deadline = time.monotonic() + 90 if startup_timeout is None else time.monotonic() + startup_timeout
             while not endpoint.is_file():
                 assert process.poll() is None and time.monotonic() < deadline
                 time.sleep(.05)

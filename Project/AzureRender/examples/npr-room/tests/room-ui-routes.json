@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "fps": 24,
+  "routes": {
+    "chair": [
+      [0.15,"room-ui-hide"],
+      [0.7,"room-seated-leave"]
+    ],
+    "window": [
+      [0.15,"room-ui-hide"],
+      [0.7,"room-seated-window"],
+      [10.8,"room-seated-window"]
+    ],
+    "props": [
+      [0.15,"room-ui-hide"],
+      [0.65,"room-seated-drink"],
+      [8.5,"room-seated-novel"]
+    ],
+    "sky": [
+      [1,"ambient-toggle"],
+      [1.8,"room-window-options-toggle"],
+      [3.2,"room-select-window-reference-window-4"],
+      [4.2,"room-window-options-close"],
+      [4.5,"ambient-toggle"],
+      [6,"window-time-switch"],
+      [7.8,"window-time-switch"],
+      [9.5,"room-select-window-reference-window-0"],
+      [11.6,"window-time-switch"],
+      [13,"room-select-window-reference-window-7"]
+    ],
+    "ui": [
+      [1,"timer-work-up"],
+      [1.65,"timer-break-up"],
+      [2.3,"timer-toggle"],
+      [4.6,"timer-toggle"],
+      [5.4,"timer-reset"],
+      [5.9,"music-toggle"],
+      [6.85,"music-browse-2"],
+      [8.3,"music-browse-35"],
+      [9.4,"music-toggle"],
+      [9.9,"notes-toggle"],
+      [11.6,"todo-toggle"],
+      [12.6,"todo-task-complete"],
+      [13.9,"notes-toggle"],
+      [14.1,"todo-toggle"],
+      [14.4,"timer-stats"],
+      [16.5,"timer-stats"],
+      [16.8,"display-toggle"],
+      [17.35,"settings-rate-30"],
+      [18.15,"settings-rates-reset"],
+      [18.75,"display-toggle"],
+      [19,"opening-story-log"],
+      [20.45,"opening-story-replay-3"]
+    ]
+  }
+}

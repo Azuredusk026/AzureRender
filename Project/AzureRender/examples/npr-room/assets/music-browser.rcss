@@ -1,0 +1,35 @@
+#music-panel {
+    width: 47vh; padding: 1.6vh; border-radius: 1.6vh;
+    background-color: #17172bf2; font-size: 1.8vh;
+    animation: .18s ease-out music-panel-open;
+}
+@keyframes music-panel-open {
+    from { opacity: 0; transform: translateY(1.2vh); }
+    to { opacity: 1; transform: translateY(0); }
+}
+#music-panel button {
+    background-color: #383750; color: #f5f4ff; border-radius: .7vh;
+    padding: .65vh 1.2vh; margin: 0 .5vh .55vh 0; tab-index: auto;
+    transition: background-color .1s;
+}
+#music-panel button:hover, #music-panel button:focus-visible { background-color: #565277; }
+#music-browser {
+    display: block; max-height: 45vh; overflow-y: auto; overflow-x: hidden;
+    margin-top: .7vh; scrollbar-margin: .45vh;
+}
+#music-browser scrollbarvertical { width: .75vh; background-color: #302e48; }
+#music-browser scrollbarvertical sliderbar { background-color: #b5aed8; border-radius: .4vh; }
+#music-browser button, #music-rows button {
+    display: block; width: 41.5vh; margin: 0 0 .32vh 0;
+    padding: .75vh 1.3vh; text-align: left; background-color: #2c2b43;
+    border-left: .35vh transparent; nav-up: tree-order; nav-down: tree-order;
+}
+#music-browser button.selected, #music-rows button.selected {
+    background-color: #474564; border-left-color: #81e8d5; color: #aef9ed;
+}
+#music-browser button span {
+    display: block; height: 2.4vh; line-height: 2.4vh;
+    overflow: hidden; white-space: nowrap; pointer-events: none;
+}
+#music-browser button .artist { font-size: 1.5vh; color: #c4bfdc; }
+#room-window-options { animation: .18s ease-out music-panel-open; }
