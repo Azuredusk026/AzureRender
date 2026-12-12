@@ -1,6 +1,6 @@
 {
   "generator": "tools/humanoid_showcase/build.py",
-  "revision": 1,
+  "revision": 2,
   "solidSole": true,
   "license": "CC0-1.0",
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -97,9 +97,10 @@
     "generatedMipLevels": 10
   },
   "sha256": {
-    "courier.glb": "ef1fecf5573f66d780f72035f3f9af136f3254edd3058fdfce5718b74a231968",
+    "courier.glb": "7b142ac7074a12dde1fa9c1a908988e5a29be7cea7ad055b9d45b99e122e3c78",
     "metric.gltf": "82dc6c47ce76aa59593584efe7b0ea313f0c48255387b23b92ba637e28cbe24a",
-    "rig.json": "197094f8353c3711f4408cacfbf135d1efc3d597ef0b27181e5b086bfbad2fa3"
+    "rig.json": "e608d1c864b19163c9643680cb658f637afd9d54163976ef02c616ed9b0a1e54",
+    "locomotion.json": "4356503a72fb6905f1a3b5a5da659873ea3d0d93d380451e98f81bc581cf9b93"
   },
   "clips": [
     "idle",
@@ -125,5 +126,16 @@
       "warning.gltf": "87e14dd0f7916879253eae3eb3de468bf76519bb552a3b3c3bd4415d72cd2e74",
       "white.gltf": "4923828abefe68ac0ec04a43baf412e20c620844b355eb9f71b0db2ff18df71f"
     }
+  },
+  "jumpMotion": {
+    "recipe": "bake_jump.py",
+    "inputCommit": "2a62429e463274fe3591f832dd0dd46a0f34f0f2",
+    "inputSha256": "ef1fecf5573f66d780f72035f3f9af136f3254edd3058fdfce5718b74a231968",
+    "clips": [
+      "jump-start",
+      "jump-air",
+      "jump-land"
+    ],
+    "changes": "Blend the running counter-swing into the rotations of both clavicles, upper arms, forearms and hands."
   }
 }

@@ -1,5 +1,5 @@
 #pragma once
-#include "render/LinearMath.hpp"
+#include "runtime/camera/FollowCollision.hpp"
 #include "runtime/GameComponents.hpp"
 #include <algorithm>
 #include <cmath>
@@ -140,11 +140,11 @@ public:
             const auto newCenter=addVectors(actorAnchor_,centerOffset);
             const auto oldEye=subtract(previousEye,oldCenter);
             const bool clearHistory=!firstPose &&
-                clearsFollowCapsule(oldEye,oldEye,followActor->halfHeight,followActor->radius);
+                camera_collision::clearsFollowCapsule(oldEye,oldEye,followActor->halfHeight,followActor->radius);
             const auto outsideActor = [&](const Vector& point) {
                 const auto eyeRelativeToActor=subtract(point,newCenter);
                 const auto from=clearHistory ? oldEye : eyeRelativeToActor;
-                return clearsFollowCapsule(from,eyeRelativeToActor,followActor->halfHeight,followActor->radius);
+                return camera_collision::clearsFollowCapsule(from,eyeRelativeToActor,followActor->halfHeight,followActor->radius);
             };
             const auto safe = [&](const Vector& point) { return reachable(point) && outsideActor(point); };
             if (!outsideActor(position_) || (firstPose && !reachable(position_))) {
@@ -160,18 +160,15 @@ public:
                     }
                     position_=addVectors(previousEye,scaleVector(travel,low));
                 } else {
-                    // The desired ray can be blocked before it leaves the capsule.
-                    float closest=0.F;
-                    for (const float rotation : {-45.F,45.F,-90.F,90.F,180.F}) {
-                        const auto ray=direction(settings,yaw_+rotation,pitch_);
-                        const auto alternate=addVectors(target_,scaleVector(ray,clearBoom(target_,ray)/distance_));
-                        const auto point=firstPose ? alternate : boundedTravel(alternate,contactSpeed);
-                        const float gap=vectorLength(subtract(point,target_));
-                        if (gap>closest && safe(point)) {
-                            position_=point;
-                            closest=gap;
-                        }
-                    }
+                    // Only search when neither the requested ray nor a retreat is safe.
+                    const auto candidate = [&](float delta) {
+                        const auto ray=direction(settings,yaw_+delta,pitch_);
+                        const auto end=addVectors(target_,scaleVector(ray,clearBoom(target_,ray)/distance_));
+                        return firstPose ? end : boundedTravel(end,contactSpeed);
+                    };
+                    if (const auto point=camera_collision::findClearOrbit(
+                            followActor->radius,settings.collisionRadius,previousEye,candidate,safe))
+                        position_=*point;
                 }
             }
         }
@@ -192,29 +189,6 @@ public:
         return t*t*(3-2*t);
     }
 private:
-    static bool clearsFollowCapsule(const Vector& from, const Vector& to, float halfHeight, float radius) {
-        using namespace internal;
-        const auto travel = subtract(to, from);
-        const auto gapSquared = [&](float t) {
-            auto point = addVectors(from, scaleVector(travel, std::clamp(t, 0.F, 1.F)));
-            point[1] -= std::clamp(point[1], -halfHeight, halfHeight);
-            return dot(point, point);
-        };
-        float closest = std::min(gapSquared(0.F), gapSquared(1.F));
-        const float horizontalSquared = travel[0] * travel[0] + travel[2] * travel[2];
-        if (horizontalSquared > 0.F) {
-            const float projection = -(from[0] * travel[0] + from[2] * travel[2]);
-            closest = std::min(closest, gapSquared(projection / horizontalSquared));
-        }
-        const float travelSquared = dot(travel, travel);
-        if (travelSquared > 0.F) {
-            const float projection = -dot(from, travel);
-            const float cap = halfHeight * travel[1];
-            closest = std::min({closest, gapSquared((projection + cap) / travelSquared),
-                               gapSquared((projection - cap) / travelSquared)});
-        }
-        return closest >= radius * radius;
-    }
     static void validate(const game::ThirdPersonCamera& s) {
         if(s.minimumDistance>s.maximumDistance||s.distance<s.minimumDistance||s.distance>s.maximumDistance
             ||s.minimumPitch>s.maximumPitch||s.collisionRadius<=0||s.response<=0

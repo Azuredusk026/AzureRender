@@ -52,6 +52,11 @@
     {
       "name": "gait",
       "clip": 0,
+      "loop": true
+    },
+    {
+      "name": "stride",
+      "clip": 0,
       "loop": true,
       "syncGroup": "feet",
       "blendSpace": {
@@ -140,6 +145,11 @@
           "parameter": "grounded",
           "op": "==",
           "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
         }
       ]
     },
@@ -181,6 +191,11 @@
           "parameter": "grounded",
           "op": "==",
           "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
         }
       ]
     },
@@ -222,6 +237,11 @@
           "parameter": "grounded",
           "op": "==",
           "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
         }
       ]
     },
@@ -263,6 +283,11 @@
           "parameter": "grounded",
           "op": "==",
           "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
         }
       ]
     },
@@ -292,13 +317,83 @@
     },
     {
       "from": "jump-land",
-      "to": "gait",
+      "to": "stride",
       "blendSeconds": 0.13,
       "conditions": [
         {
           "parameter": "speed",
           "op": ">",
           "value": 0.55
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "stride",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": ">",
+          "value": 0.55
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "gait",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": "<",
+          "value": 0.09
         }
       ]
     }
@@ -426,14 +521,14 @@
           "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3",
           "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3/ponytail_4"
         ],
-        "stiffness": 75,
-        "damping": 13,
-        "inertia": 0.57,
+        "stiffness": 145,
+        "damping": 36,
+        "inertia": 0.1,
         "radius": 0.042,
         "gravity": [
           0,
-          -2.6,
-          -0.85
+          -27,
+          -5
         ],
         "colliderGroups": [
           "back"
@@ -447,14 +542,14 @@
           "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2",
           "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2/coat_l_3"
         ],
-        "stiffness": 110,
-        "damping": 17,
-        "inertia": 0.34,
+        "stiffness": 140,
+        "damping": 20,
+        "inertia": 0.026,
         "radius": 0.025,
         "gravity": [
           0,
-          -2.6,
-          -0.85
+          -18,
+          0
         ],
         "colliderGroups": [
           "seat"
@@ -468,14 +563,14 @@
           "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2",
           "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2/coat_r_3"
         ],
-        "stiffness": 110,
-        "damping": 17,
-        "inertia": 0.34,
+        "stiffness": 140,
+        "damping": 20,
+        "inertia": 0.026,
         "radius": 0.025,
         "gravity": [
           0,
-          -2.6,
-          -0.85
+          -18,
+          0
         ],
         "colliderGroups": [
           "seat"

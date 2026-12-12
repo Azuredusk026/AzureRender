@@ -172,6 +172,25 @@ void checkCameraAnticipatesSteadyTravelAtCorner() {
           "The camera contracts at the wall and recovers after walking past it");
 }
 
+void checkOrbitBoundary() {
+    using Vector = ThirdPersonCamera::Vector;
+    using camera_collision::findClearOrbit;
+    const auto project = [](float delta) { return Vector{delta,0,0}; };
+    for (float boundary : {12.3F, 36.7F, 71.2F, 112.6F}) {
+        const auto best = findClearOrbit(.3F, .14F, {}, project, [&](Vector point) {
+            return point[0] >= boundary || point[0] < -boundary - 1.F;
+        });
+        check(best && (*best)[0] >= boundary && (*best)[0] - boundary < .16F,
+              "Follow lens must refine the visible boundary, not jump to a fixed orbit");
+    }
+    const auto tied = findClearOrbit(.3F,.14F,{10,0,0},project,
+        [](Vector point){ return std::abs(point[0]) >= 28.F; });
+    check(tied && (*tied)[0] > 0, "Symmetric clearance should preserve the nearer lens path");
+    unsigned calls = 0;
+    const auto blocked = findClearOrbit(2.F,.01F,{},project,[&](Vector){ ++calls; return false; });
+    check(!blocked && calls <= 48, "Fully blocked orbit must terminate within a bounded sweep budget");
+}
+
 void checkObstructedBoomOutsideFollowCapsule() {
     using namespace azurerender::internal;
     using Vector = ThirdPersonCamera::Vector;
@@ -492,6 +511,7 @@ int main(int argc, char** argv) { try {
     }
     checkModernMovement();
     checkVisibleFollowStartup();
+    checkOrbitBoundary();
     checkObstructedBoomOutsideFollowCapsule();
     checkCameraSweepsAcrossFixedSteps();
     checkCameraAnticipatesSteadyOrbitAtCorner();
