@@ -8,6 +8,7 @@ namespace {
 struct StateMachineClipLayer : AnimationClipLayer {
     std::set<std::string> restartOn;
     std::string timeParameter;
+    std::vector<std::string> subtreeRoots;
 };
 
 // The machine creates every layer definition. Render frames expose only its sampling data.
@@ -18,19 +19,22 @@ const std::set<std::string>& restartStates(const AnimationClipLayerFrame& frame)
 
 AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& document) {
     const auto version=document.at("schemaVersion");
-    if (version != 1 && version != 2 && version != 3 && version != 4 && version != 5)
+    if (!version.is_number_integer() || version < 1 || version > 6)
         throw std::invalid_argument("Unsupported animation graph version");
     const bool hasTimeline = version >= 3;
     AnimationStateMachine machine;
+    if (version == 6) machine.graph_.emplace(document);
+    else if (document.contains("parameters"))
+        throw std::invalid_argument("Typed parameters require animation graph version six");
     if (version == 2 || (hasTimeline && document.contains("locomotion")))
         machine.locomotion_ = locomotionBlendProfileFromJson(document.at("locomotion"));
     else if (document.contains("locomotion")) throw std::invalid_argument("Locomotion requires animation graph version two or later");
     if (!hasTimeline && document.contains("timeline")) throw std::invalid_argument("Timeline requires animation graph version three or later");
     if (version < 4 && (document.contains("signals") || document.contains("branches")))
         throw std::invalid_argument("Signals require animation graph version four or later");
-    if (version != 5 && document.contains("clipLayers"))
-        throw std::invalid_argument("Clip layers require animation graph version five");
-    if (version == 5) {
+    if (version < 5 && document.contains("clipLayers"))
+        throw std::invalid_argument("Clip layers require animation graph version five or later");
+    if (version == 5 || document.contains("clipLayers")) {
         const auto& rows = document.at("clipLayers");
         if (!rows.is_array() || rows.empty() || rows.size() > 4)
             throw std::invalid_argument("Expected one to four named clip layers");
@@ -74,6 +78,9 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
                     throw std::invalid_argument("Invalid or duplicate animation clip layer bone");
                 layer->bones.push_back(std::move(path));
             }
+            if (row.contains("includeDescendants") && version < 6)
+                throw std::invalid_argument("Hierarchical clip layer masks require animation graph version six");
+            if (row.value("includeDescendants", false)) layer->subtreeRoots = layer->bones;
             if (row.contains("restartOn")) {
                 const auto& states = row.at("restartOn");
                 if (!states.is_array()) throw std::invalid_argument("Layer restartOn must be an array of states");
@@ -87,6 +94,8 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         }
     }
     for (const auto& state : document.at("states")) {
+        if (version < 6 && (state.contains("blendSpace") || state.contains("syncGroup")))
+            throw std::invalid_argument("Blend spaces and sync groups require animation graph version six");
         const auto name = state.at("name").get<std::string>();
         const auto clip = state.at("clip");
         if (name.empty() || !clip.is_number_integer() || clip.get<std::int64_t>() < 0 || clip.get<std::uint64_t>() > UINT32_MAX
@@ -142,13 +151,15 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
         }
     }
     machine.select(document.at("initial").get<std::string>());
-    for (const auto& transition : document.at("transitions")) {
-        Transition value{transition.at("from").get<std::string>(), transition.at("to").get<std::string>(),
-            transition.at("parameter").get<std::string>(), transition.at("value").get<bool>(), transition.value("blendSeconds", 0.0)};
-        if (!machine.states_.count(value.from) || !machine.states_.count(value.to) || value.parameter.empty()
-            || !std::isfinite(value.blendSeconds) || value.blendSeconds < 0 || value.blendSeconds > 10)
-            throw std::invalid_argument("Invalid animation transition");
-        machine.transitions_.push_back(std::move(value));
+    if (!machine.graph_) {
+        for (const auto& transition : document.at("transitions")) {
+            Transition value{transition.at("from").get<std::string>(), transition.at("to").get<std::string>(),
+                transition.at("parameter").get<std::string>(), transition.at("value").get<bool>(), transition.value("blendSeconds", 0.0)};
+            if (!machine.states_.count(value.from) || !machine.states_.count(value.to) || value.parameter.empty()
+                || !std::isfinite(value.blendSeconds) || value.blendSeconds < 0 || value.blendSeconds > 10)
+                throw std::invalid_argument("Invalid animation transition");
+            machine.transitions_.push_back(std::move(value));
+        }
     }
     const auto checkedEdge = [&](const nlohmann::json& transition, const std::string& from, double after) {
         TimedTransition next{transition.at("to").get<std::string>(), after,
@@ -160,7 +171,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             throw std::invalid_argument("Invalid timed animation transition");
         return next;
     };
-    if (hasTimeline && (version != 5 || document.contains("timeline"))) {
+    if (hasTimeline && (version < 5 || document.contains("timeline"))) {
         const auto& timeline = document.at("timeline");
         if (!timeline.is_array()) throw std::invalid_argument("Animation timeline must be an array");
         for (const auto& transition : timeline) {
@@ -183,7 +194,7 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
             visited.merge(chain);
         }
     }
-    if (version == 4 || (version == 5 && (document.contains("signals") || document.contains("branches")))) {
+    if (version == 4 || (version >= 5 && (document.contains("signals") || document.contains("branches")))) {
         const auto& signals = document.at("signals");
         const auto& branches = document.at("branches");
         if (!signals.is_array() || signals.empty() || !branches.is_array())
@@ -210,6 +221,49 @@ AnimationStateMachine AnimationStateMachine::parse(const nlohmann::json& documen
     }
     return machine;
 }
+
+AnimationGraph& AnimationStateMachine::graph() {
+    if (!graph_) throw std::invalid_argument("Typed animation inputs require graph version six");
+    return *graph_;
+}
+
+bool AnimationStateMachine::hasParameter(const std::string& name) const {
+    if (graph_) return graph_->hasParameter(name);
+    return parameters_.count(name) || std::any_of(transitions_.begin(), transitions_.end(),
+        [&](const Transition& edge) { return edge.parameter == name; });
+}
+
+void AnimationStateMachine::set(const std::string& name, bool value) {
+    if (graph_) graph_->set(name, value);
+    else parameters_[name] = value;
+}
+
+void AnimationStateMachine::bindSkeleton(const std::vector<std::string>& paths) {
+    if (!graph_ || clipLayers_.empty()) return;
+    const std::set<std::string> skeleton(paths.begin(), paths.end());
+    if (skeleton.size() != paths.size() || skeleton.count(""))
+        throw std::invalid_argument("Ambiguous animation skeleton paths");
+    auto layers = clipLayers_;
+    for (auto& frame : layers) {
+        const auto& source = static_cast<const StateMachineClipLayer&>(*frame.layer);
+        const auto& roots = source.subtreeRoots.empty() ? source.bones : source.subtreeRoots;
+        for (const auto& root : roots)
+            if (!skeleton.count(root)) throw std::invalid_argument("Unknown animation mask bone: " + root);
+        if (source.subtreeRoots.empty()) continue;
+        auto layer = std::make_shared<StateMachineClipLayer>(source);
+        std::set<std::string> mask(roots.begin(), roots.end());
+        for (const auto& root : roots) {
+            const auto prefix = root + "/";
+            for (auto it = skeleton.lower_bound(prefix); it != skeleton.end() &&
+                     it->compare(0, prefix.size(), prefix) == 0; ++it)
+                mask.insert(*it);
+        }
+        layer->bones.assign(mask.begin(), mask.end());
+        frame.layer = std::move(layer);
+    }
+    clipLayers_.swap(layers);
+}
+
 void AnimationStateMachine::select(const std::string& state, double blendSeconds) {
     if (!std::isfinite(blendSeconds) || blendSeconds < 0 || blendSeconds > 10) throw std::invalid_argument("Invalid crossfade duration");
     if (signals_.count(state)) {
@@ -245,7 +299,8 @@ std::vector<AnimationClipLayerFrame> AnimationStateMachine::presentationClipLaye
 
 void AnimationStateMachine::selectState(const std::string& state, double blendSeconds) {
     if (state_ == state) { pending_.clear(); return; }
-    if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }
+    if (graph_) graph_->enter(state, blendSeconds);
+    else if (blend()<1 && !previous_.empty()) { pending_=state;pendingDuration_=blendSeconds;return; }
     previous_ = state_;
     previousTime_ = time_;
     duration_ = blendSeconds;
@@ -288,20 +343,32 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
     if (!std::isfinite(delta) || delta < 0) throw std::invalid_argument("Invalid animation time delta");
     if (!std::isfinite(playbackRate)||playbackRate<0)throw std::invalid_argument("Invalid animation playback rate");
     const double layerDelta = delta;
+    if (graph_ && (delta * playbackRate > std::numeric_limits<float>::max() ||
+                   time_ + delta * playbackRate > std::numeric_limits<float>::max()))
+        throw std::invalid_argument("Animation graph clock is out of range");
     for (const auto& frame : clipLayers_)
         if (frame.time + layerDelta * frame.layer->rate > std::numeric_limits<float>::max())
             throw std::invalid_argument("Animation clip layer clock is out of range");
-    for (const auto& transition : transitions_)
-        if (transition.from == state_ && parameters_[transition.parameter] == transition.value) {
-            selectState(transition.to, transition.blendSeconds);
-            break;
+    bool publishState = false;
+    if (graph_) {
+        if (const auto edge = graph_->transition(state_)) {
+            selectState(edge->to, edge->blendSeconds);
+            publishState = true;
         }
+    } else {
+        for (const auto& transition : transitions_)
+            if (transition.from == state_ && parameters_[transition.parameter] == transition.value) {
+                selectState(transition.to, transition.blendSeconds);
+                break;
+            }
+    }
     const auto tick = [&](double step) {
         const auto nextTime = time_ + step * playbackRate;
         gatherEvents(time_, nextTime);
         time_ = nextTime;
         previousTime_ += step * playbackRate;
         elapsed_ += step;
+        if (graph_) graph_->advance(step * playbackRate, time_, blend());
         for (auto& frame : clipLayers_)
             if (!restartStates(frame).empty()) frame.time += step * frame.layer->rate;
     };
@@ -317,7 +384,6 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
     // Traverse the authored boundaries within this frame. Blend durations use wall time;
     // thresholds and start offsets use the source clip clock.
     std::size_t traversed = 0;
-    bool publishState = false;
     while (pending_.empty()) {
         const TimedTransition* transition = nullptr;
         double wait = std::numeric_limits<double>::infinity();
@@ -326,7 +392,7 @@ bool AnimationStateMachine::advance(double delta, double playbackRate) {
             const double clipWait = std::max(0.0, next.afterSeconds - time_);
             const double exitWait = clipWait == 0 ? 0 : (playbackRate == 0
                 ? std::numeric_limits<double>::infinity() : clipWait / playbackRate);
-            const double ready = std::max(exitWait, duration_ - elapsed_);
+            const double ready = graph_ ? exitWait : std::max(exitWait, duration_ - elapsed_);
             if (ready <= wait) {
                 transition = &next;
                 wait = ready;

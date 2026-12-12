@@ -21,6 +21,7 @@
 
 namespace azurerender {
 class AssetImportJob;
+class AnimationStateMachine;
 
 class EditorContext final {
 public:
@@ -248,7 +249,7 @@ private:
     std::optional<NodeAnimationFrame> animationPreview_;
     nlohmann::json importSummary_=nlohmann::json::object();
     void validateComponentReferences(const SceneNode& node, const nlohmann::json& data,
-        const SceneDocument& scene) const;
+        const SceneDocument& scene, AnimationStateMachine* boundAnimator = nullptr) const;
     std::vector<std::pair<std::string, std::filesystem::file_time_type>>
         resourceWriteTimes_;
 };

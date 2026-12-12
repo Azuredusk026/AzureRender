@@ -55,6 +55,8 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 | `self:level_ready(reference)` | 查询目标关卡的资源与渲染准备状态 |
 | `self:cancel_level_load()` | 取消待处理的预加载或切换请求 |
 | `self:level_load_error()` | 读取关卡会话的最后一条加载错误，空字符串表示当前无错误 |
+| `self:set_animation_parameter(name, kind, value)` | 按声明类型设置当前动画图的参数 |
+| `self:trigger_animation(name)` | 置位当前动画图的一次性触发器 |
 | `self:audio_play()` | 播放当前实体的音频源 |
 | `self:try_audio_play()` | 在运行回调中尝试播放，成功返回 `true`，资源或设备失败返回 `false` |
 | `self:audio_stop()` | 停止当前实体音源的播放 |
@@ -66,6 +68,29 @@ ScriptRuntime 将 Lua 5.4.8 与 sol2 3.5.0 接入固定步运行时。脚本控�
 关卡请求处理器负责排队，主循环在固定步之外准备和提交关卡。修改接口在顶层代码中调用产生错误。数组需稠密，最多 1024 项，嵌套深度最多 16。
 
 项目 Player 和编辑器播放会话使用同一关卡准备接口。Lua 和托管脚本均可先请求预加载，逐帧检查就绪或错误，再调用关卡切换。初始化回调中的切换、预加载和取消随初始化事务提交。
+
+## 动画图输入
+
+运行回调可向当前实体的[第六版动画图](animation-graph.md)写入参数。
+参数名和类型须与图中声明一致。
+`float` 接受有限单精度范围内的数值。
+`int` 接受 32 位有符号整数，`bool` 接受布尔值。
+
+```lua
+function update(dt)
+    self:set_animation_parameter("ready", "bool", true)
+    self:set_animation_parameter("weight", "float", 0.25)
+    self:set_animation_parameter("index", "int", 2)
+    if self:pressed("confirm") then
+        self:trigger_animation("start")
+    end
+end
+```
+
+触发器使用 `trigger` 声明，命中转换条件后消耗。
+角色运动数据在图求值前写入，覆盖同名脚本参数。
+参数声明不匹配或动画器不可用时，脚本收到运行错误。
+初始化阶段的输入也会触发错误，动画图保持原状态。
 
 ## 线程与同步
 

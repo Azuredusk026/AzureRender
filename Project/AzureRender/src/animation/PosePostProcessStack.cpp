@@ -1,0 +1,79 @@
+#include "animation/PosePostProcessStack.hpp"
+#include "animation/LookAt.hpp"
+#include "runtime/RuntimeFootPlant.hpp"
+#include "runtime/RuntimeSpringBones.hpp"
+
+namespace azurerender {
+
+PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::optional<std::uint32_t> idleClip)
+    : idle_(idleClip) {
+    if (graph.contains("footPlant")) {
+        if (!idle_ && graph.at("schemaVersion") != 6)
+            throw std::invalid_argument("footPlant requires a locomotion graph");
+        feet_ = readFootPlant(graph.at("footPlant"));
+    }
+    if (graph.contains("lookAt")) lookAt_ = std::make_unique<LookAt>(graph.at("lookAt"));
+    if (graph.contains("springBones")) springs_ = std::make_unique<RuntimeSpringBones>(graph.at("springBones"));
+}
+
+PosePostProcessStack::~PosePostProcessStack() = default;
+
+bool PosePostProcessStack::active() const { return feet_ || lookAt_ || springs_; }
+
+std::string PosePostProcessStack::targetNode() const {
+    return lookAt_ ? lookAt_->targetNode() : std::string{};
+}
+
+void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const LoadedAsset> mesh,
+                                std::shared_ptr<const PreparedAssetAnimations> animations) {
+    if (!mesh || !animations) throw std::invalid_argument("Pose stack requires prepared animations and a mesh");
+    if (mesh == mesh_) return;
+    if (feet_) feet_->bind(mesh);
+    if (lookAt_) lookAt_->bind(*mesh);
+    if (springs_) springs_->bind(path,mesh,animations);
+    mesh_ = std::move(mesh);
+    samples_ = std::move(animations);
+}
+
+void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::Matrix4& model,
+                                    const RuntimeLifecycle& runtime, const PhysicsWorld& physics,
+                                    ecs::Entity entity, double delta, bool observe,
+                                    const std::optional<internal::Vector3>& targetWorld) {
+    if (!active()) return;
+    if (!mesh_) throw std::logic_error("Pose stack must be bound before evaluation");
+    if (!(delta >= 0 && std::isfinite(delta))) throw std::invalid_argument("Invalid post-process time step");
+    if (feet_) {
+        feet_->observation = {};
+        if (frame.samples.empty()) feet_->reset();
+    }
+    if (frame.samples.empty() && !lookAt_ && !springs_) return;
+
+    auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get());
+    if (frame.expression) pose = applyExpressionPose(*mesh_,pose,*frame.expression,frame.expressionWeight);
+    auto layer = std::make_shared<RuntimeBoneLayer>();
+    layer->authored = frame.expression;
+    layer->authoredWeight = frame.expressionWeight;
+    if (feet_ && !frame.samples.empty()) {
+        FootPlantFrame contact{*feet_,runtime,physics,entity,frame,model,pose,delta};
+        contact.evaluate(*layer,observe,idle_.value_or(frame.clip));
+    }
+    if (lookAt_) lookAt_->evaluate(*mesh_,pose,*layer,model,targetWorld,observe);
+    if (springs_) springs_->evaluate(pose,*layer,model,delta,observe);
+    if (layer->bones.empty()) return;
+    auto overlay = std::make_shared<ExpressionPose>();
+    overlay->runtimeBones = std::move(layer);
+    frame.expression = std::move(overlay);
+    frame.expressionWeight = 1;
+}
+
+nlohmann::json PosePostProcessStack::footPlantObservation() const {
+    return feet_ ? feet_->observation : nlohmann::json{};
+}
+nlohmann::json PosePostProcessStack::lookAtObservation() const {
+    return lookAt_ ? lookAt_->observation() : nlohmann::json{};
+}
+nlohmann::json PosePostProcessStack::springBoneObservation() const {
+    return springs_ ? springs_->observation() : nlohmann::json{};
+}
+
+} // namespace azurerender

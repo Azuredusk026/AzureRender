@@ -1,0 +1,164 @@
+#include "animation/LookAt.hpp"
+#include "animation/PosePostProcessStack.hpp"
+#include "animation/PresentedPose.hpp"
+#include "runtime/GameComponents.hpp"
+#include "runtime/PhysicsWorld.hpp"
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace azurerender;
+using Json = nlohmann::json;
+
+void check(bool value, const char* message) {
+    if (!value) throw std::runtime_error(message);
+}
+
+template<class Func> void rejects(Func run) {
+    try { run(); } catch (const std::invalid_argument&) { return; }
+    throw std::runtime_error("Expected a rejected binding");
+}
+
+std::shared_ptr<LoadedAsset> rig() {
+    auto asset = std::make_shared<LoadedAsset>();
+    asset->nodes = {
+        {"base",-1,{0,.95F,0}}, {"left",0,{-.1F,0,0}}, {"kneeL",1,{0,-.45F,.01F}},
+        {"ankleL",2,{0,-.45F,-.01F}}, {"right",0,{.1F,0,0}}, {"kneeR",4,{0,-.45F,.01F}},
+        {"ankleR",5,{0,-.45F,-.01F}}, {"head",0,{0,.5F,0}}, {"strand",7,{0,0,.2F}},
+        {"tip",8,{0,-.2F,0}}
+    };
+    asset->animations.resize(1);
+    asset->animations[0].endTime = 1;
+    return asset;
+}
+
+Json config() {
+    return Json::parse(R"({
+        "schemaVersion":6,
+        "footPlant":{"schemaVersion":1,"alignSlope":true,
+          "pelvis":{"path":"base","maximumDrop":0.08,"responseSeconds":0.05},
+          "legs":[{"joints":["left","kneeL","ankleL"],"sole":[0,0,0]},
+                  {"joints":["right","kneeR","ankleR"],"sole":[0,0,0]}],
+          "contacts":[{"clip":0,"left":[0,1],"right":[0,1]}]},
+        "lookAt":{"schemaVersion":1,"targetModel":[3,1.4,0],
+            "bones":[{"path":"base/head","localForward":[0,0,1],"maxAngleDegrees":60,"weight":0.5}]},
+        "springBones":{"schemaVersion":1,"resetDistance":0.5,
+            "chains":[{"id":"tail","bones":["base/head/strand","base/head/strand/tip"]}],
+            "colliders":[{"bone":"base","start":[0,0,0],"end":[0,0.4,0],"radius":0.07}]}
+    })");
+}
+
+void combined() {
+    SceneDocument scene;
+    SceneNode ground, actor;
+    ground.id = "surface";
+    constexpr float inclination = 5.F * .01745329252F;
+    ground.rotation = {5.F,0,0};
+    ground.translation = {0,-1.F / std::cos(inclination),0};
+    actor.id = "actor";
+    actor.translation = {0,1,0};
+    scene.nodes = {ground,actor};
+    RuntimeLifecycle runtime;
+    runtime.loadScene(scene);
+    game::RigidBody floor;
+    floor.halfExtent = {5,1,5};
+    runtime.world().addComponent(runtime.entity("surface"),floor);
+    const auto entity = runtime.entity("actor");
+    runtime.world().addComponent(entity,game::Character{});
+    runtime.start();
+    PhysicsWorld physics;
+    for (int i=0; i<90; ++i) physics.step(runtime,1.F/60,{});
+    check(physics.grounded(entity),"Test character did not settle");
+
+    const auto asset = rig();
+    const auto prepared = std::make_shared<PreparedAssetAnimations>(*asset);
+    auto model = scene::identityMatrix();
+    PosePostProcessStack stack(config());
+    stack.bind("synthetic",asset,prepared);
+    const auto step = [&] {
+        NodeAnimationFrame frame;
+        frame.samples.push_back({0,.1,1,true,0});
+        stack.evaluate(frame,model,runtime,physics,entity,1./60,true);
+        check(frame.expression && frame.expression->runtimeBones,"Missing procedural pose");
+        return applyExpressionPose(*asset,samplePresentedAnimationPose(*asset,frame),*frame.expression);
+    };
+    auto pose = step();
+    check(stack.springBoneObservation().at("reset"),"Initial spring frame must reset");
+    const auto joint = stack.springBoneObservation().at("joints").at(0);
+    check(joint.at("tail").at(0).get<float>() > .095F,"Spring anchor must follow the aimed head");
+    check(joint.at("nearestCollider") == "base","Torso capsule must be consulted");
+    check(std::abs(stack.lookAtObservation().at("bones")[0].at("angleDegrees").get<float>()-30.F)<.001F,
+          "Aim must limit before weighting");
+    const float initialDrop = stack.footPlantObservation().at("pelvisDrop");
+    check(initialDrop>0 && initialDrop<.05F,"Pelvis must ease into a lower support");
+    for (int i=0; i<45; ++i) pose = step();
+    const float drop = stack.footPlantObservation().at("pelvisDrop");
+    check(drop>.048F && drop<.051F,"Pelvis drop did not converge");
+    check(std::abs(pose.local[0].translation[1]-(.95F-drop))<1e-5F,"Rendered pelvis lost translation");
+    for (const auto& foot : stack.footPlantObservation().at("feet").get<Json::array_t>()) {
+        check(foot.at("planted") && std::abs(foot.at("sole").at(1).get<float>())<.001F,
+              "Foot lock lost while pelvis converged");
+    }
+    for (const auto ankle : {3,6}) {
+        const auto normal = foot_plant::basis(pose.nodeWorldMatrices[ankle],1);
+        check(std::abs(normal[2]-std::sin(inclination))<.001F,"Presented ankle must align to the physical slope");
+    }
+    check(!stack.springBoneObservation().at("reset") && stack.springBoneObservation().at("steps")==2,
+          "Spring chain must use the fixed clock");
+    model[12] = 1.F;
+    step();
+    check(stack.springBoneObservation().at("reset"),"Teleport must reset the spring chain");
+    NodeAnimationFrame moving;
+    moving.samples.push_back({0,.1,1,true,0});
+    auto offset = std::make_shared<RuntimeBoneLayer>();
+    offset->bones.push_back({7,"head",{0,0,0,1},Vector3{0,1.5F,0}});
+    auto overlay = std::make_shared<ExpressionPose>();
+    overlay->runtimeBones = offset;
+    moving.expression = overlay;
+    stack.evaluate(moving,model,runtime,physics,entity,1./60,true);
+    check(stack.springBoneObservation().at("reset"),"Anchor teleport must reset even when the model is still");
+
+    auto broken = config();
+    broken["footPlant"]["pelvis"]["path"] = "base/left";
+    rejects([&] { PosePostProcessStack invalid(broken); invalid.bind("synthetic",asset,prepared); });
+}
+
+void aimOnly() {
+    auto cfg = config().at("lookAt");
+    cfg.erase("targetModel");
+    cfg["targetNode"] = "marker";
+    auto asset = rig();
+    PosePostProcessStack stack(Json{{"lookAt",cfg}});
+    stack.bind("synthetic",asset,std::make_shared<PreparedAssetAnimations>(*asset));
+    RuntimeLifecycle runtime;
+    PhysicsWorld physics;
+    NodeAnimationFrame frame;
+    auto model = scene::identityMatrix();
+    model[12] = 5;
+    stack.evaluate(frame,model,runtime,physics,0,0,true);
+    check(!frame.expression && stack.lookAtObservation().at("missingTarget") == "marker",
+          "Missing marker must preserve the authored pose");
+    stack.evaluate(frame,model,runtime,physics,0,0,true,Vector3{4,1,0});
+    check(frame.expression && stack.lookAtObservation().at("targetModel")[0]==-1,
+          "World aim must transform to model coordinates");
+    check(frame.expression->runtimeBones->bones.front().rotation[1]<0,"Aim must follow marker side");
+    cfg["bones"][0]["weight"] = 2;
+    rejects([&] { LookAt invalid(cfg); });
+
+    const auto solution = solveTwoBoneKnee({0,1,0},{0,.5F,0},{0,0,0},{0,-2,0});
+    check(solution && solution->ankle[1]>0 && solution->ankle[1]<.0001F,"Overreach must preserve lengths");
+    check(!solveTwoBoneKnee({},{},{},{}),"Degenerate chain must skip evaluation");
+}
+}
+
+int main() {
+    try {
+        combined();
+        aimOnly();
+        std::cout << "Pose post-processing passed\n";
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
+}

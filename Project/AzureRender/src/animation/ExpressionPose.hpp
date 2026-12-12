@@ -51,6 +51,7 @@ struct RuntimeBoneLayer {
         std::size_t index;
         std::string name;
         std::array<float, 4> rotation;
+        std::optional<std::array<float, 3>> translation;
     };
     std::shared_ptr<const ExpressionPose> authored;
     float authoredWeight = 1;

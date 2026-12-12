@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animation/TwoBoneIK.hpp"
 #include "assets/GltfLoader.hpp"
 #include "render/LinearMath.hpp"
 #include <algorithm>
@@ -72,32 +73,6 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
 inline float footContactHeight(float start, float target, float elapsed, bool liftAtTouchdown) {
     if (liftAtTouchdown && target > start) return target;
     return start + (target - start) * std::clamp(elapsed / .07F, 0.F, 1.F);
-}
-
-struct TwoBoneKnee {
-    Vector3 knee;
-    Vector3 ankle;
-};
-
-inline std::optional<TwoBoneKnee> solveTwoBoneKnee(const Vector3& hip, const Vector3& knee,
-    const Vector3& ankle, const Vector3& target) {
-    using namespace internal;
-    const auto upper = subtract(knee, hip);
-    const auto lower = subtract(ankle, knee);
-    const float a = vectorLength(upper), b = vectorLength(lower);
-    const auto reach = subtract(target, hip);
-    const float distance = vectorLength(reach);
-    if (std::min({distance, a, b}) < 1e-5F) return {};
-    const auto axis = scaleVector(reach, 1 / distance);
-    auto bend = subtract(upper, scaleVector(axis, dot(upper, axis)));
-    if (vectorLength(bend) < 1e-5F)
-        bend = cross(axis, std::abs(axis[0]) < .8F ? Vector3{1, 0, 0} : Vector3{0, 0, 1});
-    const float span = std::clamp(distance, std::abs(a - b) + 1e-5F, a + b - 1e-5F);
-    const float along = (a*a - b*b + span*span) / (2 * span);
-    const float offset = std::sqrt(std::max(0.F, a*a - along*along));
-    return TwoBoneKnee{
-        addVectors(hip, addVectors(scaleVector(axis, along), scaleVector(normalize(bend), offset))),
-        addVectors(hip, scaleVector(axis, span))};
 }
 
 namespace foot_plant {

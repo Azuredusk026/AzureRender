@@ -945,6 +945,13 @@ add_library(AzureRuntime STATIC
     src/runtime/PreviousTransformSnapshot.cpp
     src/runtime/GameUi.cpp
     src/runtime/AnimationStateMachine.cpp
+    src/animation/AnimationGraph.cpp
+    src/animation/BlendSpace.cpp
+    src/animation/PosePostProcessStack.cpp
+    src/runtime/RuntimeFootPlant.cpp
+    src/runtime/FootPlantConstraints.cpp
+    src/runtime/FootPlantSwing.cpp
+    src/runtime/PresentationAudio.cpp
     src/runtime/PresentationRuntime.cpp
     src/runtime/AudioRuntime.cpp
 )

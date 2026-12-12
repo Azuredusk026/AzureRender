@@ -113,7 +113,7 @@ public:
     void bind(const std::string& path,
               std::shared_ptr<const LoadedAsset> preloadedMesh = {},
               std::shared_ptr<const PreparedAssetAnimations> preloadedAnimations = {}) {
-        if (mesh_ && path == path_) return;
+        if (mesh_ && path == path_ && (!preloadedMesh || mesh_ == preloadedMesh)) return;
         auto mesh = preloadedMesh ? std::move(preloadedMesh) : std::make_shared<const LoadedAsset>(loadGltfAsset(path));
         auto prepared = preloadedAnimations ? std::move(preloadedAnimations)
                                             : std::make_shared<const PreparedAssetAnimations>(*mesh);
@@ -195,15 +195,32 @@ public:
             : samplePresentedAnimationPose(*mesh_, frame, prepared_.get());
         if (!precomputedAuthored && frame.expression)
             authored = applyExpressionPose(*mesh_, authored, *frame.expression, frame.expressionWeight);
+        auto overlay = std::make_shared<RuntimeBoneLayer>();
+        overlay->authored = frame.expression;
+        overlay->authoredWeight = frame.expressionWeight;
+        evaluate(authored,*overlay,model,delta,observe);
+        auto expression = std::make_shared<ExpressionPose>();
+        expression->runtimeBones = std::move(overlay);
+        frame.expression = std::move(expression);
+        frame.expressionWeight = 1;
+    }
+
+    void evaluate(AssetPose& authored, RuntimeBoneLayer& layer, const Matrix& model, double delta, bool observe) {
+        using namespace internal;
         const auto changedBasis = [&] {
             const auto direction = [](const Matrix& m) { return normalize(Point{m[0], m[1], m[2]}); };
             return dot(direction(previousModel_), direction(model)) < 0.F;
         };
-        const bool reset = !previousPose_ || delta > springBoneMaximumDelta || changedBasis() ||
+        const auto anchorJump = [&] {
+            return std::any_of(chains_.begin(),chains_.end(),[&](const Chain& chain) {
+                const auto root = chain.nodes.front();
+                const auto oldPosition = transformPosition(previousModel_,origin(previousPose_->nodeWorldMatrices[root]));
+                const auto newPosition = transformPosition(model,origin(authored.nodeWorldMatrices[root]));
+                return vectorLength(subtract(oldPosition,newPosition)) > resetDistance_;
+            });
+        };
+        const bool reset = !previousPose_ || delta > springBoneMaximumDelta || changedBasis() || anchorJump() ||
             vectorLength(subtract(origin(previousModel_), origin(model))) > resetDistance_;
-        auto overlay = std::make_shared<RuntimeBoneLayer>();
-        overlay->authored = frame.expression;
-        overlay->authoredWeight = frame.expressionWeight;
         const Matrix identity = scene::identityMatrix();
         observed_ = {};
         unsigned contacts = 0;
@@ -233,7 +250,7 @@ public:
             observed_ = {{"steps", steps}, {"reset", reset}, {"integrationContacts", contacts},
                          {"joints", nlohmann::json::array()}};
         const auto transform = reset ? identity : multiply(scene::inverseAffine(model), stepModel_);
-        solve(authored, transform, false, overlay.get(), observe ? &observed_["joints"] : nullptr);
+        solve(authored, transform, false, &layer, observe ? &observed_["joints"] : nullptr);
         if (reset) {
             // Initialize at the resolved contact position without adding energy.
             for (auto& chain : chains_)
@@ -242,10 +259,6 @@ public:
                     chain.tails[i] = {tail, tail};
                 }
         }
-        auto expression = std::make_shared<ExpressionPose>();
-        expression->runtimeBones = std::move(overlay);
-        frame.expression = std::move(expression);
-        frame.expressionWeight = 1;
     }
 
     const nlohmann::json& observation() const { return observed_; }

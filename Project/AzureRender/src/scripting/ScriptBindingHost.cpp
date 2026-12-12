@@ -175,6 +175,20 @@ Json ScriptBindingHost::invoke(const ScriptObject& object,const std::string& met
         if(staging_)throw std::logic_error("Animation events require a running callback");
         return transport_ ? transport_->takeAnimationEvents(entity) : Json::array();
     }
+    if (method=="set_animation_parameter" || method=="trigger_animation") {
+        if (staging_) throw std::logic_error("Animation parameters require a running callback");
+        if (!transport_) throw std::logic_error("Animation presentation is unavailable");
+        const auto name = args[0].get<std::string>();
+        if (method=="trigger_animation") {
+            transport_->setAnimationParameters(entity,{{name,true}},"trigger");
+        } else {
+            const auto kind = args[1].get<std::string>();
+            if (kind!="float" && kind!="int" && kind!="bool")
+                throw std::invalid_argument("Expected animation parameter kind float, int or bool");
+            transport_->setAnimationParameters(entity,{{name,args[2]}},kind);
+        }
+        return nullptr;
+    }
     if(method=="audio_playing")return transport_ && transport_->playing(entity);
     if(method=="audio_position")return transport_ ? transport_->audioPosition(entity) : 0.0;
     if(method=="try_audio_play") {

@@ -13,6 +13,7 @@
 #include "runtime/AssetTypeRegistry.hpp"
 #include "runtime/ObjectShadowComponentCodec.hpp"
 #include <chrono>
+#include <cmath>
 #include <fstream>
 #include <set>
 namespace azurerender {
@@ -147,19 +148,22 @@ NodeAnimationFrame EditorContext::animationPose(const std::string& id,const std:
     const auto data=runtimeComponents().at(id);
     if(!data.contains("azure.animator"))throw std::invalid_argument("Selected node lacks animator");
     auto candidate=data;candidate["azure.animator"]["data"]["state"]=state;
-    validateComponentReferences(*node,candidate,scene_);
+    AnimationStateMachine machine;
+    validateComponentReferences(*node,candidate,scene_,&machine);
     const auto fields=candidate.at("azure.animator").at("data");
-    std::ifstream input(assets_->resolveReference(fields.at("asset").get<std::string>()));nlohmann::json graph;input>>graph;
-    auto machine=AnimationStateMachine::parse(graph);
     if(!previous.empty())machine.select(previous);
     machine.select(state,previous.empty()?0:crossfade);machine.advance(time);
     NodeAnimationFrame frame{id,machine.clip(),machine.time(),machine.loop(),
         machine.previousClip(),machine.previousTime(),machine.blend(),machine.previousLoop(),
         {fields.value("morph0",0.0F),fields.value("morph1",0.0F)}};
-    frame.clipLayers = machine.clipLayers();
+    frame.samples = machine.samples();
     frame.morphOverrides=morphOverridesFromJson(fields.value("morphOverrides",std::string()));
     const auto expression=fields.value("expression",std::string());
-    if(!expression.empty())frame.expression=std::make_shared<ExpressionPose>(expressionPoseFromJson(nlohmann::json::parse(expression)));
+    const auto pose = expression.empty() ? nlohmann::json() : nlohmann::json::parse(expression);
+    const auto* times = pose.contains("clipLayerTimes") ? &pose.at("clipLayerTimes") : nullptr;
+    frame.clipLayers = machine.presentationClipLayers(times);
+    if (!expression.empty() && (!times || pose.size() != 1))
+        frame.expression = std::make_shared<ExpressionPose>(expressionPoseFromJson(pose));
     frame.expressionWeight=fields.value("expressionWeight",1.F);
     return frame;
 }
@@ -223,7 +227,8 @@ nlohmann::json EditorContext::componentData(const std::string& node,const std::s
     if(found==components_.end() || !found->second.contains(type))return {};
     auto fields=runtimeComponentRegistry().defaults(type).at("data");fields.update(found->second.at(type).at("data"));return fields;
 }
-void EditorContext::validateComponentReferences(const SceneNode& node,const nlohmann::json& data,const SceneDocument& scene)const {
+void EditorContext::validateComponentReferences(const SceneNode& node,const nlohmann::json& data,
+        const SceneDocument& scene, AnimationStateMachine* boundAnimator) const {
     validateComponents(data);
     runtimeComponentRegistry().validateComposition(data);
     for(const auto& component:data.items())for(const auto& field:runtimeComponentRegistry().metadata().type(component.key()).properties){
@@ -238,15 +243,36 @@ void EditorContext::validateComponentReferences(const SceneNode& node,const nloh
     }
     if(data.contains("azure.animator")){
         const auto fields=data.at("azure.animator").at("data");const auto reference=fields.value("asset",std::string());
+        if (boundAnimator && reference.empty())
+            throw std::invalid_argument("Node "+node.id+": preview requires an animation asset");
         if(!reference.empty()){
             std::ifstream input(assets_->resolveReference(reference));nlohmann::json graph;input>>graph;
             auto machine=AnimationStateMachine::parse(graph);machine.select(fields.value("state",std::string("idle")));
             const auto resource=std::find_if(scene.resources.begin(),scene.resources.end(),[&](const auto& r){return r.id==node.resourceId;});
             if(resource==scene.resources.end())throw std::invalid_argument("Node "+node.id+": animator requires a model");
             const auto model=loadGltfAsset(resolvedResourcePath(*resource).u8string());
+            if (machine.usesGraph() && !machine.clipLayers().empty())
+                machine.bindSkeleton(animationSkeletonPaths(model));
             validateMaskedAnimationLayers(model, machine.clipLayers());
-            for(const auto& state:graph.at("states"))if(state.at("clip").get<std::size_t>()>=model.animations.size())
-                throw std::invalid_argument("Node "+node.id+": animation clip exceeds model clips: "+state.at("name").get<std::string>());
+            for (const auto& state : graph.at("states")) {
+                const auto checkClip = [&](const nlohmann::json& sample) {
+                    const auto index = sample.at("clip").get<std::size_t>();
+                    const auto identity = node.id + "/" + state.at("name").get<std::string>() +
+                        "/clip " + std::to_string(index);
+                    if (index >= model.animations.size())
+                        throw std::invalid_argument("Animation clip exceeds model clips: " + identity);
+                    if (machine.usesGraph() && sample.contains("duration")) {
+                        const auto& clip = model.animations[index];
+                        const auto duration = sample.at("duration").get<double>();
+                        if (std::abs((clip.endTime - clip.startTime) - duration) > 1e-4 * std::max(1., duration))
+                            throw std::invalid_argument("Animation clip duration mismatch: " + identity);
+                    }
+                };
+                checkClip(state);
+                if (state.contains("blendSpace"))
+                    for (const auto& sample : state.at("blendSpace").at("samples")) checkClip(sample);
+            }
+            if (boundAnimator) *boundAnimator = std::move(machine);
         }
     }
     if(data.contains("azure.third-person-camera")){

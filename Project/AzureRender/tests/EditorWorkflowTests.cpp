@@ -1,6 +1,8 @@
 #include "editor/EditorSession.hpp"
 #include "runtime/Project.hpp"
 #include "editor/GameplayDebugGeometry.hpp"
+#include "editor/animation/AnimationPreviewService.hpp"
+#include "animation/PresentedPose.hpp"
 #include <filesystem>
 #include <iostream>
 #include <stdexcept>
@@ -8,6 +10,73 @@
 #include <fstream>
 using namespace azurerender;
 void check(bool value, const char* reason) { if (!value) throw std::runtime_error(reason); }
+
+static void verifyAnimationGraphPreview(const std::filesystem::path& root) {
+    using Json = nlohmann::json;
+    const auto graph = Json::parse(R"({
+        "schemaVersion":6,"initial":"idle","transitions":[],
+        "parameters":[{"name":"speed","type":"float","default":0.25}],
+        "states":[{"name":"idle","clip":0,"blendSpace":{"x":"speed","samples":[
+            {"x":0,"clip":0,"duration":0.25},{"x":1,"clip":1,"duration":0.0875},
+            {"x":2,"clip":0,"duration":0.25,"phaseOffset":0.5}]}}],
+        "clipLayers":[
+            {"id":"body","clip":0,"rate":2,"weight":0.3,"bones":["TestRoot"],"includeDescendants":true},
+            {"id":"hand","clip":1,"loop":false,"timeParameter":"frame","weight":0.5,
+             "blendMode":"additive","bones":["TestRoot/AnimatedJoint"]}]
+    })");
+    std::ofstream(root/"assets/preview-graph.json") << graph.dump();
+    auto invalid = graph;
+    auto& inactive = invalid["states"][0]["blendSpace"]["samples"][2];
+    inactive["clip"] = 99;
+    std::ofstream(root/"assets/missing-clip.json") << invalid.dump();
+    inactive["clip"] = 0;
+    inactive["duration"] = 12;
+    std::ofstream(root/"assets/wrong-duration.json") << invalid.dump();
+    auto project = EditorContext::openProject(root/"project.azureproject");
+    project->selectNode(1);
+    const auto before = project->levelDocument();
+    for (const auto* reference : {"assets:/missing-clip.json", "assets:/wrong-duration.json"}) {
+        bool rejected = false;
+        try { project->setComponentField("azure.animator", "asset", reference); }
+        catch (const std::invalid_argument& error) {
+            rejected = std::string(error.what()).find("hero/idle/clip") != std::string::npos;
+        }
+        check(rejected && project->levelDocument() == before, "Inactive graph clips must validate before editing");
+    }
+    project->setComponentFields("azure.animator", {{"asset","assets:/preview-graph.json"},
+        {"expression", R"({"clipLayerTimes":{"frame":0.05}})"}});
+    check(project->undo() && project->levelDocument() == before && project->redo(), "Graph edit must undo and redo");
+    project->save();
+    project = EditorContext::openProject(root/"project.azureproject");
+    const auto saved = project->levelDocument();
+    const auto model = loadGltfAsset((root/"assets/hero.gltf").u8string());
+    const auto compare = [&](const NodeAnimationFrame& frame, double time) {
+        check(frame.samples.size() == 2 && frame.samples[0].weight == .75F && frame.samples[1].weight == .25F,
+              "Preview must sample default graph parameters");
+        check(frame.clipLayers.size() == 2 && frame.clipLayers[0].layer->bones.size() == 3 &&
+              std::abs(frame.clipLayers[0].time - 2 * time) < 1e-8 && frame.clipLayers[1].time == .05 &&
+              !frame.expression, "Hierarchical and keyed layers must retain independent clocks");
+        auto machine = AnimationStateMachine::parse(graph);
+        machine.bindSkeleton(animationSkeletonPaths(model));
+        machine.advance(time);
+        NodeAnimationFrame expected;
+        expected.samples = machine.samples();
+        const Json times = {{"frame",.05}};
+        expected.clipLayers = machine.presentationClipLayers(&times);
+        check(samplePresentedAnimationPose(model,frame).nodeWorldMatrices ==
+              samplePresentedAnimationPose(model,expected).nodeWorldMatrices, "Preview must match runtime pose");
+    };
+    project->selectNode(1);
+    project->previewAnimation("idle", .03125);
+    compare(*project->animationPreview(), .03125);
+    AnimationPreviewService timeline;
+    timeline.seek(*project,"hero","idle",.03125);
+    timeline.play(*project,"hero");
+    timeline.advance(*project,.03125);
+    compare(timeline.frames().at(0), .0625);
+    check(project->levelDocument() == saved, "Graph playback must not edit saved component inputs");
+}
+
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
     const auto root = std::filesystem::temp_directory_path()/"azure_editor_workflow";
@@ -126,6 +195,8 @@ int main(int argc, char** argv) {
         check(EditorContext::openProject(root/"project.azureproject")->scene().nodes.back().prefabSource.empty(),"Detached duplicate must survive original prefab deletion");
         Project::create(root/"legacy","Legacy");auto legacy=EditorContext::openProject(root/"legacy/project.azureproject");legacy->setSelectedNodeName("Legacy Object");legacy->save();
         check(EditorContext::openProject(root/"legacy/project.azureproject")->scene().nodes[0].name=="Legacy Object","Legacy project must remain editable");
+        std::filesystem::copy(argv[1],root/"graph-preview",std::filesystem::copy_options::recursive);
+        verifyAnimationGraphPreview(root/"graph-preview");
         std::cout << "Project import, placement, editing, history, save/reopen and isolated play passed\n";
     } catch(const std::exception& error) {std::cerr<<error.what()<<'\n';std::filesystem::remove_all(root);return 1;}
     std::filesystem::remove_all(root);

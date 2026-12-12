@@ -29,6 +29,7 @@ private:
         std::vector<float> morphOverrides;
         std::shared_ptr<const ExpressionPose> expression;
         float expressionWeight=1;
+        std::optional<nlohmann::json> layerTimes;
         NodeAnimationFrame frame(const std::string& node) const;
     };
     std::map<std::string,Track> tracks_;

@@ -10,8 +10,7 @@
 class PreparedAssetAnimations;
 namespace azurerender {
 class PhysicsWorld;
-struct RuntimeFootPlant;
-class RuntimeSpringBones;
+class PosePostProcessStack;
 class PresentationRuntime {
 public:
     PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device=true);
@@ -19,6 +18,9 @@ public:
     void update(double delta);
     void updateCharacterPose(const scene::SceneDescription& scene, const PhysicsWorld& physics, double delta,
                           bool observe = false);
+    void setAnimationParameters(ecs::Entity entity, const nlohmann::json& parameters,
+                                const std::string& expectedType = {});
+    nlohmann::json lookAtObservation(const std::string& node) const;
     nlohmann::json takeAnimationEvents(ecs::Entity entity);
     nlohmann::json footPlantObservation(const std::string& node) const;
     nlohmann::json springBoneObservation(const std::string& node) const;
@@ -36,13 +38,19 @@ public:
     bool hasAudioDevice() const { return audio_.hasDevice(); }
 private:
     void synchronize();
+    void synchronizeAudio();
+    void mixAudio(double delta);
+    void reportFailure(const std::string& key, const std::exception& error);
     AudioRuntime::Handle requireAudioSource(ecs::Entity entity);
     RuntimeLifecycle& runtime_;
     AssetDatabase& assets_;
     AudioRuntime audio_;
-    struct Animation { std::string asset,state,node;AnimationStateMachine machine;LocomotionBlendState locomotion;
-        std::shared_ptr<RuntimeFootPlant> feet;
-        std::shared_ptr<RuntimeSpringBones> springs; };
+    struct Animation {
+        std::string asset, state, node;
+        AnimationStateMachine machine;
+        LocomotionBlendState locomotion;
+        std::unique_ptr<PosePostProcessStack> post;
+    };
     struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };
     struct CachedPresentationMesh {
         std::uint64_t fileSize = 0;

@@ -296,6 +296,10 @@ AssetPose applyExpressionPose(const LoadedAsset& asset,const AssetPose& base,con
                 throw std::invalid_argument("Runtime bone layer does not match the rendered skeleton");
             }
             result.local[bone.index].rotation = bone.rotation;
+            if (bone.translation) {
+                finite(*bone.translation);
+                result.local[bone.index].translation = *bone.translation;
+            }
         }
         resolveAssetPose(asset, result);
         return result;

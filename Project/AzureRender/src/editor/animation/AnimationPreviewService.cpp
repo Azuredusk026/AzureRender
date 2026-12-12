@@ -9,7 +9,8 @@ NodeAnimationFrame AnimationPreviewService::Track::frame(const std::string& node
     result.morphOverrides = morphOverrides;
     result.expression = expression;
     result.expressionWeight = expressionWeight;
-    result.clipLayers = machine.clipLayers();
+    result.samples = machine.samples();
+    result.clipLayers = machine.presentationClipLayers(layerTimes ? &*layerTimes : nullptr);
     return result;
 }
 
@@ -35,11 +36,23 @@ void AnimationPreviewService::seek(EditorContext& context,const std::string& nod
     auto skeleton=found==tracks_.end()?std::make_shared<LoadedAsset>(loadGltfAsset(resource->path.u8string())):found->second.skeleton;
     if(machine.clip()>=skeleton->animations.size()||machine.previousClip()>=skeleton->animations.size())throw std::invalid_argument("Animation clips do not match the bound model");
     if(skeleton->nodes.size()>4096||skeleton->jointNodes.size()>1024)throw std::invalid_argument("Skeleton exceeds preview node budget");
+    if (machine.usesGraph()) {
+        if (!machine.clipLayers().empty()) {
+            machine.bindSkeleton(animationSkeletonPaths(*skeleton));
+            validateMaskedAnimationLayers(*skeleton, machine.clipLayers());
+        }
+        static_cast<void>(sampleAnimationBlend(*skeleton, machine.samples()));
+    }
     std::vector<AssetVertex>().swap(skeleton->vertices);std::vector<std::uint32_t>().swap(skeleton->indices);std::vector<AssetMaterial>().swap(skeleton->materials);std::vector<AssetPrimitive>().swap(skeleton->primitives);
     Track track{std::move(machine),{data.value("morph0",0.F),data.value("morph1",0.F)},found!=tracks_.end()&&found->second.playing,crossfade,previous,found==tracks_.end()?1:found->second.speed,found==tracks_.end()?true:found->second.loop,std::move(skeleton)};
     track.morphOverrides=morphOverridesFromJson(data.value("morphOverrides",std::string()));
     const auto expression=data.value("expression",std::string());
-    if(!expression.empty())track.expression=std::make_shared<ExpressionPose>(expressionPoseFromJson(nlohmann::json::parse(expression)));
+    if (!expression.empty()) {
+        const auto pose = nlohmann::json::parse(expression);
+        if (pose.contains("clipLayerTimes")) track.layerTimes = pose.at("clipLayerTimes");
+        if (!track.layerTimes || pose.size() != 1)
+            track.expression = std::make_shared<ExpressionPose>(expressionPoseFromJson(pose));
+    }
     track.expressionWeight=data.value("expressionWeight",1.F);
     if(track.expression)static_cast<void>(applyExpressionPose(*track.skeleton,bindAnimationPose(*track.skeleton),*track.expression,track.expressionWeight));
     if(found==tracks_.end())track.loop=track.machine.loop();tracks_[node]=std::move(track);

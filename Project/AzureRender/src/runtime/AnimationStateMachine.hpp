@@ -5,6 +5,7 @@
 #include <vector>
 #include <optional>
 #include <set>
+#include "animation/AnimationGraph.hpp"
 #include "animation/LocomotionBlend.hpp"
 #include "animation/MaskedAnimation.hpp"
 namespace azurerender {
@@ -18,9 +19,23 @@ public:
         result.swap(eventQueue_);
         return result;
     }
-    void set(const std::string& parameter, bool value) { parameters_[parameter] = value; }
+    bool usesGraph() const noexcept { return graph_.has_value(); }
+    bool hasParameter(const std::string& name) const;
+    bool parameterMatches(const std::string& name, const std::string& type) const {
+        return graph_ ? graph_->parameterMatches(name, type) : type == "bool" && hasParameter(name);
+    }
+    void set(const std::string& name, bool value);
+    void set(const std::string& name, int value) { graph().set(name, value); }
+    void set(const std::string& name, float value) { graph().set(name, value); }
+    void set(const std::string& name, double value) { graph().set(name, value); }
+    void trigger(const std::string& name) { graph().trigger(name); }
+    void setParameters(const nlohmann::json& values) { graph().setParameters(values); }
+    std::vector<AnimationClipSample> samples() const {
+        return graph_ ? graph_->samples() : std::vector<AnimationClipSample>{};
+    }
+    void bindSkeleton(const std::vector<std::string>& paths);
     void select(const std::string& state, double blendSeconds = 0);
-    // Returns whether the last timed transition publishes its resolved state.
+    // v6 parameter edges publish automatically. A later timed edge sets its own policy.
     bool advance(double delta, double playbackRate = 1);
     const std::string& state() const noexcept { return state_; }
     std::uint32_t clip() const { return states_.at(state_).clip; }
@@ -34,6 +49,8 @@ public:
     const std::vector<AnimationClipLayerFrame>& clipLayers() const noexcept { return clipLayers_; }
     std::vector<AnimationClipLayerFrame> presentationClipLayers(const nlohmann::json* layerTimes) const;
 private:
+    AnimationGraph& graph();
+    std::optional<AnimationGraph> graph_;
     struct Event { double seconds; nlohmann::json data; };
     struct EventTrack { double duration; std::vector<Event> events; };
     void gatherEvents(double from, double to);
