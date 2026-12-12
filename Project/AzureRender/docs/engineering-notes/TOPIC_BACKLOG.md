@@ -13,6 +13,8 @@
 | 人形重映射与足底约束 | 骨骼语义对应唯一层级路径。骨盆、双骨、视线和次级链按依赖顺序执行。 | `654f958`、`88e7d87`。[重映射契约](../../tools/humanoid_contract.py)、[信使骨架](../runtime/humanoid-assets.md)、[约束栈](../../src/animation/PosePostProcessStack.cpp)与[回归入口](../../tests/PosePostProcessTests.cpp)。关注过伸、坡面和瞬移复位。 |
 | 运动与脚本参数的所有权 | 固定步产生速度和接地快照。绑定只接管同名同型输入，触发器由脚本提交。编辑器用默认值复验同一组矩阵。 | `88e7d87`、`2a62429`。[运动绑定](../../src/runtime/MovementAnimationBinding.hpp)、[脚本输入](../../tests/ScriptEntityTests.cpp)与[编辑器预览](../../tests/EditorWorkflowTests.cpp)。 |
 | 近墙相机与角色淡出 | 安全距离受球扫结果限制。角色按该视角的镜距淡出，避免遮住镜头。按相同输入验证转向和贴墙恢复。 | `2a62429`。[镜头](../../src/runtime/ThirdPersonCamera.hpp)、[运动求解](../../src/runtime/physics/CharacterMotor.hpp)与[近身对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_before_after.png)。 |
+| 多视图启动的材质准备 | 同一关卡候选的主视图与辅助视图共用可复用画像。资源指纹和纹理映射参与命中，网格相关参数逐个解释。 | [启动剖析](scene-startup.md)。独立样本两轮 CPU 准备合计 21.96 秒，逐级纹理生成合计 9.08 秒，渲染管线创建合计 0.056 秒。验收使用三档首个可交互帧。 |
+| 快速打断与关节角速度 | 在相邻姿态中求有向局部角速度，区分姿态阶跃、速度折点与采样误差。 | `cb47fe7`。[原生回放](../../tools/animation_continuity/README.md)。合成骨架在 30、60、120 Hz 共回放 5,466 帧。60 Hz 起身打断时仍出现 177.38 度每秒的速度折点。 |
 
 ## 工程复盘
 
@@ -29,6 +31,7 @@
 | 题目 | 展示重点 | 证据 |
 | --- | --- | --- |
 | 可复用角色控制与物理 | 台阶足底落点、支撑面相对速度、镜臂避障、冲量与刚体翻动。 | `a132470`、`2a62429`。[系统说明](../runtime/reusable-3c-physics-module.md)、[同步双机位](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_camera.png)与[推箱](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_push.png)。 |
+| 跳跃姿态与次级骨链 | 分别复核慢走受阻、起跳与滞空。用同帧画面核对马尾重心、衣摆垂坠和手臂轮廓。 | `f085e4c`。[同帧对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_motion.png)与[完整实拍](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics.mp4)。 |
 | 自由镜头与逐视角雾体 | 固定视角捕获的雾体适用范围有限。独立取样拟合和验证，并同时保留贴栏压力测试。 | `09fbcfa`、`cd22b6f`、`93f2d2c`。[工具](../../tools/native_render/atrium_free_camera.py)、[雾效](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_atmosphere.png)与[路线数据](../acceptance/nr/evidence/2026-12-12/atrium-free-camera.json)。 |
 | 深色衣料与玻璃折射 | 分开测量阴影漫反射、镜面和轮廓光。玻璃按相邻列亮线重心度量局部边缘。 | `7e2b9ab`。[材质配置](../../tools/native_render/atrium_material_profile.py)与[测量方法](../acceptance/nr/atrium-render-finish.md)。[灯柱和折射](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_glass_bloom.png)中亮线错位 P95 由 1.01 降至 0.51 像素。[背光袖口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_cloth_comparison.png)保留暗部损失样本。 |
 
