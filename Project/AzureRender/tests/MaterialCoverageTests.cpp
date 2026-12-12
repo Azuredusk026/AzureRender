@@ -1,6 +1,7 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/MaterialData.hpp"
 #include "assets/MaterialGraph.hpp"
+#include "assets/SceneMaterialCache.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -125,6 +126,32 @@ int main(){
         require(MaterialGraph::fromMaterial(ellipseData).compile().encode()==ellipseDocument
             &&ellipseData.interpret([&](const auto&){return root/"coverage.dds";}).coverageTexture.lodPolicy==MaterialCoverageTexture::LodPolicy::EllipseMajor,
             "Complete documents must preserve and interpret the coverage LOD policy");
+        ImmutableBytePool pool;
+        SceneMaterialCache cache(pool);
+        std::ofstream(root/"profile.azurematerial")<<document;
+        MaterialBinding shared;
+        shared.path=(root/"profile.azurematerial").string();
+        shared.textures["00000000-0000-4000-8000-000000000001"]=(root/"coverage.png").string();
+        auto bind=[&](const std::string& slot,SceneMaterialCache& scope){
+            LoadedAsset target;
+            target.materials={red};
+            target.materials[0].slotId=slot;
+            target.materials[0].name=slot;
+            applyMaterialBindings(target,{{slot,shared}},&scope);
+            return target.materials.front();
+        };
+        auto first=bind("one",cache);
+        first.metallicRoughnessPixels.at(7)=0;
+        const auto second=bind("two",cache);
+        require(cache.hits==1 && second.slotId=="two" && second.name=="two"
+            && second.metallicRoughnessPixels==interpreted.metallicRoughnessPixels,
+            "Repeated profiles must preserve slot identity and independent mutable pixels");
+        shared.fingerprint="changed";
+        bind("three",cache);
+        require(cache.hits==1 && cache.profiles.size()==2,"A changed binding must decode its own profile");
+        SceneMaterialCache reload(pool);
+        bind("four",reload);
+        require(reload.hits==0,"A new scene snapshot must reload profiles");
         auto plain=MaterialData::defaults("azure.pbr");std::ofstream(root/"replacement.azurematerial")<<plain.encode();
         LoadedAsset replaced;replaced.materials={red};replaced.materials[0].slotId="coverage-slot";
         MaterialBinding binding;binding.path=(root/"replacement.azurematerial").string();

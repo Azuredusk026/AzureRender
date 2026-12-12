@@ -2,6 +2,7 @@
 #include "assets/MaterialGraph.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "assets/MaterialPixelStorage.hpp"
+#include "assets/SceneMaterialCache.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <algorithm>
 #include <array>
@@ -246,6 +247,10 @@ std::vector<std::string> materialSlotIds(const LoadedAsset& mesh){
     for(std::size_t i=0;i<mesh.materials.size();++i){const auto& material=mesh.materials[i];const auto id=!material.slotId.empty()?material.slotId:(!material.name.empty()&&names.at(material.name)==1?"name:"+material.name:"index:"+std::to_string(i));if(!unique.insert(id).second)throw std::invalid_argument("Duplicate source material slot identity");result.push_back(id);}return result;
 }
 void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,MaterialBinding>& bindings){
+    applyMaterialBindings(mesh,bindings,nullptr);
+}
+void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,MaterialBinding>& bindings,
+                           SceneMaterialCache* cache){
     const auto slots=materialSlotIds(mesh);
     for(const auto& [id,binding]:bindings){const auto found=std::find(slots.begin(),slots.end(),id);if(found==slots.end())throw std::invalid_argument("Material slot disappeared during reimport: "+id);
         const auto index=static_cast<std::size_t>(found-slots.begin());const auto slotId=mesh.materials[index].slotId,name=mesh.materials[index].name;
@@ -254,7 +259,28 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             document.authoringGraph=nullptr;document.surface["nodes"]=Json::array();
             for(const auto& node:mesh.nodes)document.surface["nodes"].push_back({{"name",node.name}});
         }
-        auto replacement=document.interpret([&](const std::string& uuid){return std::filesystem::u8path(binding.textures.at(uuid));},&mesh.materials[index]);
+        auto replacement = [&]() -> AssetMaterial {
+            const auto decode = [&] {
+                return document.interpret([&](const std::string& uuid){
+                    return std::filesystem::u8path(binding.textures.at(uuid));
+                }, &mesh.materials[index]);
+            };
+            if (!cache || document.typeId != "azure.profile" || document.parameterOverride) return decode();
+            const SceneMaterialCache::Key key{binding.path, binding.fingerprint, binding.textures};
+            const auto match = cache->profiles.find(key);
+            if (match != cache->profiles.end()) {
+                ++cache->hits;
+                return match->second;
+            }
+            auto profile = decode();
+            // A named frame must be resolved against each mesh's own node table.
+            if (profile.faceSdf.headNodeName.empty() && profile.projectedHairRamp.frame.nodeName.empty()
+                && profile.nprDiffuse.rimOrigin.nodeName.empty()) {
+                prepareMaterialPixels(profile, cache->pixels);
+                cache->profiles.emplace(key, profile);
+            }
+            return profile;
+        }();
         const auto& source=mesh.materials[index];std::string losses;
         const auto lost=[&](bool condition,const char* field){if(condition){if(!losses.empty())losses+=", ";losses+=field;}};
         lost(source.materialClass!=replacement.materialClass,"class");

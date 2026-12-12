@@ -39,6 +39,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include "scene/DirectionalLightSelection.hpp"
 #include "scene/SceneNodeGrouping.hpp"
 #include "assets/MaterialData.hpp"
+#include "assets/SceneMaterialCache.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "assets/MaterialFrame.hpp"
 #include "render/ResourceAccessProfile.hpp"
@@ -456,7 +457,8 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
 
     const scene::ResourceLayout layout(scene_);
     loadedResourceMeshKeys_=layout.identities;
-    applyMaterialBindings(asset_,layout.materials.at(0));
+    SceneMaterialCache sceneMaterials(*materialPixelPool_);
+    applyMaterialBindings(asset_,layout.materials.at(0),&sceneMaterials);
     jointBounds_.clear();jointBounds_.push_back(JointBounds::build(asset_));
     const auto enqueue=[this](std::string label,double& elapsed,std::function<void()> action,bool alwaysReport=false) {
         loadJobs_.push_back([label=std::move(label),&elapsed,action=std::move(action),alwaysReport] {
@@ -492,7 +494,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
         auto resource = std::make_unique<AdditionalResource>();
         resource->path = layout.paths.at(key);
         resource->asset = std::move(mesh);
-        applyMaterialBindings(resource->asset,layout.materials.at(key));
+        applyMaterialBindings(resource->asset,layout.materials.at(key),&sceneMaterials);
         resource->textureBase=textureBase;resource->globalMaterialBase=materialBase;
         textureBase+=kMaterialTextureSlots*static_cast<std::uint32_t>(resource->asset.materials.size());materialBase+=resource->asset.materials.size();
         auto* item=resource.get();jointBounds_.push_back(JointBounds::build(item->asset));
@@ -645,7 +647,8 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     }
     loadTimings_.cpuPrepareMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-prepareStart).count();
     RuntimeDiagnostics::instance().info("render","Scene load CPU preparation: "+std::to_string(loadTimings_.cpuPrepareMs)
-        +" ms, materialPixelBytes="+std::to_string(decodedMaterialPixelBytes_));
+        +" ms, materialPixelBytes="+std::to_string(decodedMaterialPixelBytes_)
+        +", reusedProfiles="+std::to_string(sceneMaterials.hits));
 }
 
 void CharacterSceneRenderer::onLoad(const RenderContext& context){
