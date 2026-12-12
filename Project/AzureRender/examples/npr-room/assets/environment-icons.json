@@ -1,0 +1,17 @@
+{
+  "views": [
+    "se_fireworks", "se_underwater", "se_books", "se_windbell", "se_sakura", "se_snow",
+    "se_lightrain", "se_heavyrain", "se_rainthunder", "se_jet", "se_balloon",
+    "env_day", "env_sunset", "env_night", "env_cloud", "se_whale", "se_onsen",
+    "se_space", "se_locomotive", "se_bluebutterfly", "se_buildings", "se_jellufish",
+    "se_valentinesweets", "se_aurora", "se_tulip", "se_wheel", "se_freshgreen", "se_space2", "popup_horizon"
+  ],
+  "sounds": {
+    "noise": {"0": "se_radio", "1": "se_pinknoise", "2": "se_recordnoise", "23": "se_fun"},
+    "water": {"3": "se_underwater", "8": "se_lightrain", "9": "se_heavyrain", "10": "se_rainthunder", "19": "se_whale", "20": "se_onsen", "22": "se_wave", "28": "se_brook"},
+    "field": {"4": "se_wind", "7": "se_windbell", "12": "se_crikets", "13": "se_frog1", "14": "se_frog2", "15": "se_cicada", "16": "se_higurashi", "17": "se_turtledove", "18": "se_birdchorus"},
+    "daily": {"11": "se_cocksimmer", "21": "se_locomotive", "24": "se_cook", "25": "se_buildings", "26": "se_jellufish", "27": "se_fire", "29": "popup_horizon"}
+  },
+  "lock": "se_lock",
+  "presetCount": 5
+}

@@ -1,0 +1,60 @@
+#ambient-panel {
+    left: 2vh; width: 39vh; bottom: 14vh; padding: 1.65vh;
+    background-color: #161629ec; border-radius: 1.8vh; font-size: 1.72vh;
+}
+#ambient-panel #room-window-options {
+    left: 43vh; width: 39vh; padding: 1.65vh; bottom: 0; background-color: #161629ec;
+}
+#ambient-panel #ambient-rows, #ambient-panel #room-window-options-list {
+    display: block; overflow-y: auto; overflow-x: hidden; margin: .7vh 0;
+}
+#ambient-panel #ambient-rows { height: 35vh; }
+#ambient-panel #room-window-options-list { height: 54vh; max-height: 54vh; }
+#ambient-panel #ambient-rows scrollbarvertical { width: .8vh; }
+#ambient-panel #ambient-rows scrollbarvertical sliderbar { background-color: #7fd7cf; }
+#ambient-panel #ambient-rows button, #ambient-panel #room-window-options-list button {
+    position: relative; display: inline-block; vertical-align: top;
+    padding: .55vh 0; width: 8.8vh; height: 7.4vh; margin: 0 .5vh .65vh 0;
+    border-radius: 1.35vh; text-align: center; background-color: #303049; color: #eceaf9;
+    font-size: 1.55vh; overflow: hidden; white-space: nowrap;
+}
+#ambient-panel .window-section {
+    background-color: #28283e; font-size: 1.72vh; padding: .45vh 1vh; margin: .3vh 0 .65vh;
+    border-radius: .7vh; letter-spacing: .1vh;
+}
+#ambient-panel .env-glyph {
+    pointer-events: none; display: block; width: 4.8vh; height: 4.8vh; margin: 0 auto .3vh;
+}
+#ambient-panel .env-name { pointer-events: none; }
+#ambient-panel .locked .env-glyph { opacity: .38; }
+#ambient-panel .locked .env-name { color: #bdb5cc; }
+#ambient-panel .env-lock {
+    pointer-events: none; display: none; position: absolute; right: .55vh; top: .45vh;
+    width: 2.6vh; height: 2.6vh; decorator: image(env-se-lock contain);
+}
+#ambient-panel .locked .env-lock { display: block; }
+#ambient-panel #ambient-rows button.playing { background-color: #295d61; }
+#ambient-panel #ambient-rows button:hover, #ambient-panel #room-window-options-list button:hover {
+    background-color: #50496d;
+}
+#ambient-panel #ambient-rows button.selected, #ambient-panel #room-window-options-list button.selected {
+    background-color: #66537d; color: #ffeedb;
+}
+#ambient-panel #ambient-rows button.playing.selected { background-color: #308083; }
+#ambient-panel #ambient-presets { display: block; margin: .45vh 0; }
+#ambient-panel #ambient-presets button {
+    min-width: 2.15vh; margin-right: .4vh; padding: .55vh .65vh;
+    background-color: #32324c; color: #aaa5bf; border-radius: .6vh;
+}
+#ambient-panel #ambient-presets button.filled, #ambient-panel #ambient-presets #ambient-store {
+    color: white; background-color: #584f72;
+}
+#ambient-panel #ambient-presets button:hover, #ambient-panel #ambient-presets button.selected,
+#ambient-panel #ambient-presets #ambient-store.selected { background-color: #317779; color: white; }
+#ambient-panel #ambient-presets-title { color: #bceee6; margin-right: 1vh; }
+#ambient-panel #ambient-mix { display: block; width: 100%; white-space: nowrap; }
+#ambient-panel #ambient-title { display: inline-block; min-width: 12vh; font-size: 2vh; }
+#ambient-panel #ambient-page, #ambient-panel #ambient-page-next, #ambient-panel #ambient-page-prev { display: none; }
+#ambient-panel #ambient-status { color: #ffdaae; min-height: 2vh; }
+#ambient-panel #ambient-purchase-balance { color: #c6b9d8; }
+#ambient-panel #window-time-switch { background-color: #315a61; }
