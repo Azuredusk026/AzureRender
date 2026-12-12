@@ -193,6 +193,14 @@ std::optional<std::pair<float,ecs::Entity>> FootPlantFrame::surfaceHit(const Vec
         const float floor = start[1] - 2*extent*hit->fraction - radius;
         if (ground && !ground->trigger && !ground->dynamic && !ground->kinematic)
             return std::pair{floor,hit->entity};
+        // A movable obstacle beside the foot may clip the probe radius while
+        // the sole point itself still has a static tread directly below.
+        if (supported && character && ground && ground->dynamic) {
+            const float normalY = std::cos(character->maximumSlope*.01745329252F);
+            const auto tread = physics.staticSurfaceCrossing(start,{0,-2*extent,0},normalY,1.001F);
+            if (tread && std::abs(tread->position[1]-capsuleBase)<.09F)
+                return std::pair{tread->position[1],tread->entity};
+        }
     }
     return {};
 }
