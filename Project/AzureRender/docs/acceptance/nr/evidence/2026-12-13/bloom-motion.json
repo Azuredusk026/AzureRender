@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "player": "f87c2ebe9786f9e49e65cf8479bcdfbec3d7324298d7d3aef0ec8f73d8a540e1",
+  "shader": "031d194028158dd3d6419325d88bb8251083e52b5e8be212d462ec48264d893d",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "frames": 240,
+  "fps": 30,
+  "decodedFrames": 240,
+  "uniqueSourceFrames": 239,
+  "uniqueDecodedFrames": 240,
+  "lightCentroidXEveryFiveFrames": [
+    1610.426,
+    1603.075,
+    1593.075,
+    1582.365,
+    1572.013,
+    1561.304,
+    1551.888,
+    1539.758,
+    1534.54,
+    1527.826,
+    1520.672,
+    1519.764,
+    1515.672,
+    1519.412,
+    1521.476,
+    1523.069,
+    1531.826,
+    1538.888,
+    1547.888,
+    1554.553,
+    1565.195,
+    1575.593,
+    1586.237,
+    1599.075,
+    1608.426,
+    1617.426,
+    1622.634,
+    1632.365,
+    1638.013,
+    1642.013,
+    1643.153,
+    1645.758,
+    1647.715,
+    1651.476,
+    1649.672,
+    1649.672,
+    1652.476,
+    1649.672,
+    1649.672,
+    1649.069,
+    1650.826,
+    1648.888,
+    1644.153,
+    1643.95,
+    1637.195,
+    1634.365,
+    1628.365,
+    1620.426
+  ],
+  "sourceDigest": "455134ecd1fe0e57432adc3ff4ee4f1c3583862bfe1881ff7753da82caa148c2",
+  "sha256": "26c2996a62f65005b062dc28aea46a73b6e42022c5942f73413c9cd846bbdaff",
+  "intermediateFramesRemoved": true,
+  "run": "20261212-225539-endfield-bloom-89e6af",
+  "activeScripts": 2,
+  "source": "native_render.bloom_motion",
+  "antiAliasing": 1,
+  "status": "awaiting-final-visual-review",
+  "timings": {
+    "camera-pass": {
+      "samples": 240,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "width": 1920,
+      "height": 1080,
+      "totalP95Ms": 28.099706,
+      "internalOutlineAverageMs": 2.81673,
+      "mainSceneAverageMs": 22.008708
+    },
+    "camera-timing": {
+      "samples": 240,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "width": 1920,
+      "height": 1080,
+      "totalP95Ms": 7.949011,
+      "internalOutlineAverageMs": 0.860288,
+      "mainSceneAverageMs": 6.28631
+    }
+  },
+  "finalNodePositions": {
+    "camera": [
+      -0.06384570151567459,
+      3.083854971919209e-05,
+      4.999699592590332
+    ],
+    "fill": [
+      -0.25098296999931335,
+      1.8991210460662842,
+      1.3997995853424072
+    ]
+  },
+  "poster": {
+    "source": [
+      "A/base",
+      "B/balanced"
+    ],
+    "maximumRgbByteError": [
+      0,
+      0
+    ],
+    "size": [
+      4000,
+      2060
+    ],
+    "enlargement": 6
+  },
+  "media": {
+    "混合光实机移动.mp4": "26c2996a62f65005b062dc28aea46a73b6e42022c5942f73413c9cd846bbdaff",
+    "实机移动抽帧.png": "aa4d1c2b53fa3b1ba36a7353ba5e393b9ba57ef6778bd37e9eb10a704a49d739",
+    "混合光与辉光对照.png": "aa44a8472c5ea041c9eb30c3aa24d6b5c0f4f2de1e308a967edd64245b5bc1a4"
+  }
+}
