@@ -1,0 +1,616 @@
+{
+  "schemaVersion": 1,
+  "id": "core-3c-worker",
+  "sceneType": "character",
+  "renderSettings": {
+    "platform": false
+  },
+  "resources": [
+    {
+      "id": "worker",
+      "asset": "assets:/worker.glb"
+    },
+    {
+      "id": "foundation",
+      "asset": "assets:/foundation.gltf"
+    },
+    {
+      "id": "floor",
+      "asset": "assets:/metric.gltf"
+    },
+    {
+      "id": "concrete",
+      "asset": "assets:/concrete.gltf"
+    },
+    {
+      "id": "marine",
+      "asset": "assets:/marine.gltf"
+    },
+    {
+      "id": "mint",
+      "asset": "assets:/mint.gltf"
+    },
+    {
+      "id": "warning",
+      "asset": "assets:/warning.gltf"
+    },
+    {
+      "id": "dark",
+      "asset": "assets:/dark.gltf"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "worker",
+      "resourceId": "worker",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              3.48,
+              0.015,
+              -7.25
+            ],
+            "rotation": [
+              0,
+              180,
+              0
+            ]
+          }
+        },
+        "azure.character": {
+          "type": "azure.character",
+          "version": 4,
+          "data": {
+            "speed": 2.25,
+            "sprintMultiplier": 2.2,
+            "jumpSpeed": 4.35,
+            "radius": 0.26,
+            "halfHeight": 0.55,
+            "centerOffset": 0.824,
+            "stepHeight": 0.23,
+            "maximumSlope": 42,
+            "turnSpeed": 580,
+            "acceleration": 22,
+            "braking": 29,
+            "forwardYaw": 0,
+            "inertialMovement": true,
+            "jumpBufferSeconds": 0.13,
+            "coyoteSeconds": 0.105,
+            "airControl": 0.34,
+            "airBraking": 0.07,
+            "reversalRatio": 1.5,
+            "mass": 66,
+            "pushForce": 150
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 4,
+          "data": {
+            "asset": "assets:/worker.json",
+            "state": "gait",
+            "locomotion": true,
+            "referenceSpeed": 2.25,
+            "crossfade": 0.12
+          }
+        },
+        "azure.script": {
+          "type": "azure.script",
+          "version": 2,
+          "data": {
+            "asset": "assets:/actions.lua"
+          }
+        }
+      }
+    },
+    {
+      "id": "follow",
+      "components": {
+        "azure.third-person-camera": {
+          "type": "azure.third-person-camera",
+          "version": 1,
+          "data": {
+            "target": "worker",
+            "distance": 4.15,
+            "minimumDistance": 1.35,
+            "maximumDistance": 6,
+            "collisionRadius": 0.17,
+            "targetHeight": 1.12,
+            "shoulder": 0.38,
+            "response": 14,
+            "minimumPitch": -13,
+            "maximumPitch": 57,
+            "recoveryResponse": 5.5,
+            "shoulderResponse": 9,
+            "sprintFov": 7.5,
+            "fovResponse": 5,
+            "fadeNear": 0.62,
+            "fadeFar": 1.1
+          }
+        }
+      }
+    },
+    {
+      "id": "slab",
+      "resourceId": "floor",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              -0.19,
+              -6
+            ],
+            "scale": [
+              7.0,
+              0.19,
+              13.5
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "entry-wall",
+      "resourceId": "marine",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              1.05,
+              7.45
+            ],
+            "scale": [
+              6.5,
+              1.05,
+              0.175
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "wall-left",
+      "resourceId": "foundation",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -6.8,
+              0.72,
+              -6
+            ],
+            "scale": [
+              0.15,
+              0.72,
+              13.5
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "wall-right",
+      "resourceId": "foundation",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              6.8,
+              0.72,
+              -6
+            ],
+            "scale": [
+              0.15,
+              0.72,
+              13.5
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "far-wall",
+      "resourceId": "foundation",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0.72,
+              -19.35
+            ],
+            "scale": [
+              6.8,
+              0.72,
+              0.15
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "occluder",
+      "resourceId": "marine",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.68,
+              1.18,
+              -8.5
+            ],
+            "scale": [
+              0.375,
+              1.18,
+              0.39
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "occluder-foot",
+      "resourceId": "foundation",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.68,
+              0.1,
+              -8.5
+            ],
+            "scale": [
+              0.46,
+              0.1,
+              0.475
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "occluder-light",
+      "resourceId": "mint",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              2.68,
+              1.4,
+              -8.096
+            ],
+            "scale": [
+              0.215,
+              0.03,
+              0.015
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "high-plinth",
+      "resourceId": "foundation",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -3.52,
+              0.33,
+              -10.3
+            ],
+            "scale": [
+              1.1,
+              0.33,
+              0.875
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "low-plinth",
+      "resourceId": "concrete",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -3.52,
+              0.13,
+              -8.45
+            ],
+            "scale": [
+              1.1,
+              0.13,
+              0.765
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "launch-block",
+      "resourceId": "marine",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -3.52,
+              0.21,
+              -12
+            ],
+            "scale": [
+              1.1,
+              0.21,
+              0.675
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "box-a",
+      "resourceId": "warning",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              3.48,
+              0.31,
+              -9.8
+            ],
+            "scale": [
+              0.34,
+              0.3,
+              0.32
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": true,
+            "mass": 30
+          }
+        }
+      }
+    },
+    {
+      "id": "box-b",
+      "resourceId": "dark",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              4.88,
+              0.31,
+              -11.74
+            ],
+            "scale": [
+              0.34,
+              0.3,
+              0.32
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": true,
+            "mass": 180
+          }
+        }
+      }
+    },
+    {
+      "id": "push-bay-wall",
+      "resourceId": "marine",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              5.75,
+              0.42,
+              -10.42
+            ],
+            "scale": [
+              0.125,
+              0.42,
+              2.64
+            ]
+          }
+        },
+        "azure.rigid-body": {
+          "type": "azure.rigid-body",
+          "version": 3,
+          "data": {
+            "shape": "box",
+            "halfExtent": [
+              1,
+              1,
+              1
+            ],
+            "dynamic": false
+          }
+        }
+      }
+    }
+  ]
+}

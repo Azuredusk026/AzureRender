@@ -1,0 +1,64 @@
+{
+  "generator": "build_worker.py",
+  "revision": 1,
+  "author": "Quaternius",
+  "license": "CC0-1.0",
+  "collections": [
+    "https://quaternius.com/packs/universalbasecharacters.html",
+    "https://quaternius.com/packs/modularcharacteroutfitsfantasy.html"
+  ],
+  "mirrorLicense": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/ASSETS.md",
+  "inputs": {
+    "man": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/characters/man.glb",
+      "sha256": "3ba2f287c491467863dff2829a948f6577f0c2769368cf8dd94b9d6a7417c5d2",
+      "parts": [
+        "Head",
+        "Eyebrows",
+        "Eyes"
+      ]
+    },
+    "hair": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/wear/man/hair.glb",
+      "sha256": "c06b555bbc7f9e53b56d4cca252a52c34a97687f78fe07c236793d4461e58ade",
+      "parts": [
+        "Hair_Man_SidePart",
+        "Beard_Short"
+      ]
+    },
+    "peasant": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/wear/man/peasant.glb",
+      "sha256": "89a029edacd9d7cb43fc2da3d7659731fb939c5c5149d0f7ab4976d292e01312",
+      "parts": [
+        "Peasant_Body",
+        "Peasant_Feet",
+        "Peasant_Legs"
+      ]
+    }
+  },
+  "animationSource": {
+    "recipe": "bake_jump.py",
+    "sha256": "7b142ac7074a12dde1fa9c1a908988e5a29be7cea7ad055b9d45b99e122e3c78",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "jump-start",
+      "jump-air",
+      "jump-land",
+      "turn-left",
+      "turn-right"
+    ],
+    "licenses": "ASSET-SOURCES.json#/animationSource/inputs"
+  },
+  "armMeshes": [
+    "Ranger_Arms",
+    "Ranger_Bracers"
+  ],
+  "solePlaneMeters": 0.0145,
+  "adaptation": "Male worker, 65 joint rig, fitted outfit, solid soles and fitted landing",
+  "sha256": {
+    "worker.glb": "29c003f944670b28c3163e53647d731317dadcf73f8ea427d4072b3384a1094b",
+    "worker.json": "52dad99f027507dba4b9f2ca43dd0269068a9be69e4a6baf0e2cf067971d638e"
+  }
+}

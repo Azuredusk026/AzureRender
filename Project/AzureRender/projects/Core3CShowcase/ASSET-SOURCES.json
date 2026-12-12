@@ -97,7 +97,7 @@
     "generatedMipLevels": 10
   },
   "sha256": {
-    "courier.glb": "7b142ac7074a12dde1fa9c1a908988e5a29be7cea7ad055b9d45b99e122e3c78",
+    "courier.glb": "12199cbcd0a46b03b8521aebef10ae9d829da99d5b79c5f15abce492e18f0994",
     "metric.gltf": "82dc6c47ce76aa59593584efe7b0ea313f0c48255387b23b92ba637e28cbe24a",
     "rig.json": "e608d1c864b19163c9643680cb658f637afd9d54163976ef02c616ed9b0a1e54",
     "locomotion.json": "4356503a72fb6905f1a3b5a5da659873ea3d0d93d380451e98f81bc581cf9b93"
@@ -136,6 +136,13 @@
       "jump-air",
       "jump-land"
     ],
-    "changes": "Blend the running counter-swing into the rotations of both clavicles, upper arms, forearms and hands."
+    "changes": "Blend the running counter-swing into the rotations of both clavicles, upper arms, forearms and hands.",
+    "armSwingSha256": "7b142ac7074a12dde1fa9c1a908988e5a29be7cea7ad055b9d45b99e122e3c78",
+    "contactRecipe": "tools/animation_continuity/fit_landing.py",
+    "solePlaneMeters": 0.0145,
+    "contactClips": [
+      "jump-air",
+      "jump-land"
+    ]
   }
 }

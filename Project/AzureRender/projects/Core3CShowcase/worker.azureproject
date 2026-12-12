@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "e9788704-5146-55f4-aab5-a772274f9260",
+  "name": "Core 3C Loading Bay",
+  "startupScene": "assets:/worker.azurelevel",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "move-left": [
+        65
+      ],
+      "move-right": [
+        68
+      ],
+      "move-forward": [
+        87
+      ],
+      "move-back": [
+        83
+      ],
+      "jump": [
+        32
+      ],
+      "sprint": [
+        340,
+        344
+      ],
+      "turn-left": [
+        81
+      ],
+      "turn-right": [
+        69
+      ]
+    },
+    "systems": [
+      {
+        "id": "character-movement",
+        "config": {
+          "profiles": {
+            "default": {
+              "left": "move-left",
+              "right": "move-right",
+              "forward": "move-forward",
+              "back": "move-back",
+              "jump": "jump",
+              "sprint": "sprint"
+            }
+          }
+        }
+      },
+      {
+        "id": "physics",
+        "config": {}
+      },
+      {
+        "id": "locomotion",
+        "config": {
+          "profiles": {
+            "default": {
+              "idle": "idle",
+              "moving": "walk",
+              "threshold": 0.09
+            }
+          }
+        }
+      },
+      {
+        "id": "camera",
+        "config": {
+          "mode": "follow"
+        }
+      }
+    ]
+  }
+}

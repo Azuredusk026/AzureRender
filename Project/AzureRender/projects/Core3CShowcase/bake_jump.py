@@ -1,6 +1,7 @@
-"""Bake the courier's arm swing into the three jump clips of the solid-sole GLB."""
+"""Bake the arm swing, then fit airborne and landing keys to the workshop floor."""
 import argparse
 import hashlib
+import json
 import math
 import subprocess
 import sys
@@ -11,6 +12,8 @@ import numpy as np
 PROJECT = Path(__file__).resolve().parent
 sys.path.insert(0, str(PROJECT.parents[1] / 'tools' / 'humanoid_showcase'))
 from geometry import Source
+sys.path.insert(0, str(PROJECT.parents[1] / 'tools' / 'animation_continuity'))
+from fit_landing import fit_bytes
 
 SOURCE = '2a62429e463274fe3591f832dd0dd46a0f34f0f2:Project/AzureRender/projects/Core3CShowcase/assets/courier.glb'
 SHA256 = 'ef1fecf5573f66d780f72035f3f9af136f3254edd3058fdfce5718b74a231968'
@@ -84,6 +87,11 @@ def bake(content):
     return bytes(output)
 
 
+def calibrate(content):
+    rig = json.loads((PROJECT / 'rig.json').read_bytes())
+    return fit_bytes(content, rig, .0145)[0]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, help='Original solid/assets/courier.glb')
@@ -91,7 +99,7 @@ def main():
     args = parser.parse_args()
     content = (args.source.read_bytes() if args.source else
                subprocess.check_output(['git', 'show', SOURCE], cwd=PROJECT))
-    result = bake(content)
+    result = calibrate(bake(content))
     if args.output:
         with args.output.open('xb') as dest:
             dest.write(result)
