@@ -1,6 +1,7 @@
 #include "scene/RenderComponentSet.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/GaussianNoise.hpp"
+#include "render/features/ocean/FoamTexture.hpp"
 #include <cstring>
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 
@@ -151,9 +152,17 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {3,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {4,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,both},{5,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {6,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {6,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,both},
             {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
-            {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+            {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
+            {9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
+        SampledTextureUpload upload;
+        upload.width=upload.height=ocean::foamResolution;
+        upload.sampler.addressU=upload.sampler.addressV=VK_SAMPLER_ADDRESS_MODE_REPEAT;
+        upload.sampler.maxAnisotropy=4.F;
+        foamTextures_=std::make_unique<SampledTextureCache>(*context.allocator,*context.rhi);
+        foamDetail_=foamTextures_->acquire(ocean::makeFoamTexture(),upload);
+        foamTextures_->seal();
         drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -161,26 +170,30 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
     if(!depthBindings_){
         const std::vector<rhi::DescriptorBindingDesc> bindings{
             {0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},
-            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}};
+            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},
+            {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT}};
         depthBindings_=std::make_unique<FeatureBindings>(*context.rhi,bindings,context.maxFramesInFlight,
             rhi::PushConstantRangeDesc{VK_SHADER_STAGE_COMPUTE_BIT,sizeof(unsigned)});
         nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
         depthKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_depth.comp.spv",depthBindings_->layout(),1);
     }
-    const VkExtent3D half{(context.renderExtent.width+1)/2,(context.renderExtent.height+1)/2,1};
-    if(!depthSnapshot_)depthSnapshot_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,half,VK_FORMAT_R32_SFLOAT);
+    const VkExtent3D extent{context.renderExtent.width,context.renderExtent.height,1};
+    if(!depthSnapshot_)depthSnapshot_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,extent,VK_FORMAT_R32G32_SFLOAT);
     if(!fallbackVolume_)fallbackVolume_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_3D,VkExtent3D{1,1,1},VK_FORMAT_R16G16B16A16_SFLOAT);
     if(!surface_)surface_=std::make_unique<FeatureColorPass>(context,"ocean_surface.vert","ocean_surface.frag",drawBindings_->layout(),true);
     const unsigned slot=context.currentFrame;
     const auto opaque=depthSnapshot_->import(graph,"ocean.opaque-depth");
     depthBindings_->image(slot,0,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
     depthBindings_->image(slot,1,opaque.view);
-    auto copy=graph.addCommandPass("ocean.depth-snapshot",[this,half,slot](auto& cmd){
-        depthKernel_->dispatch(cmd,0,depthBindings_->set(slot),0u,(half.width+7)/8,(half.height+7)/8);
+    depthBindings_->image(slot,2,graph.imageView(res.color),nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    auto copy=graph.addCommandPass("ocean.depth-snapshot",[this,extent,slot](auto& cmd){
+        depthKernel_->dispatch(cmd,0,depthBindings_->set(slot),0u,(extent.width+7)/8,(extent.height+7)/8);
     });
     graph.use(copy,res.depth,RenderGraphUsage::ComputeSampled,false);
+    graph.use(copy,res.color,RenderGraphUsage::ComputeSampled,false);
     graph.use(copy,opaque.resource,RenderGraphUsage::Storage,true);
-    drawBindings_->image(slot,6,opaque.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    drawBindings_->image(slot,6,opaque.view);
+    drawBindings_->image(slot,9,foamDetail_.view,foamDetail_.sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,7,reflection?reflection->radiance.view:fallback_->view(),clamp_->get(),
         reflection?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
     drawBindings_->image(slot,8,light?light->transmittance.view:fallback_->view(),nearest_->get(),
@@ -219,7 +232,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],shadow?shadow->spanMeters:0.F}};
     const auto pass=surface_->schedule(graph,res,context.renderExtent,"ocean.projected-grid",drawBindings_->set(slot),push,cells*cells*6);
     graph.use(pass,surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true),RenderGraphUsage::GraphicsStorage,false);
-    graph.use(pass,opaque.resource,RenderGraphUsage::Sampled,false);
+    graph.use(pass,opaque.resource,RenderGraphUsage::GraphicsStorage,false);
     if(reflection)graph.use(pass,reflection->radiance.resource,RenderGraphUsage::Sampled,false);
     if(light)graph.use(pass,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
     graph.use(pass,waves->displacement.resource,RenderGraphUsage::VertexSampled,false);
@@ -239,6 +252,7 @@ void FftOceanFeature::detach(const RenderContext&) noexcept {
     mipKernel_.reset();mipBindings_.reset();
     depthKernel_.reset();depthBindings_.reset();depthSnapshot_.reset();nearest_.reset();
     surface_.reset();drawBindings_.reset();repeat_.reset();clamp_.reset();fft_.reset();computeBindings_.reset();
+    foamDetail_={};foamTextures_.reset();
     pendingKey_.reset();submittedKey_.reset();previousFoam_=0;
     roots_.reset();coefficients_.reset();otherNormals_.reset();
     surfaceParameters_.clear();fallbackVolume_.reset();

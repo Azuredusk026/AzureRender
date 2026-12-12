@@ -1,4 +1,5 @@
 #include "OceanDftReference.hpp"
+#include "render/features/ocean/FoamTexture.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -8,6 +9,37 @@ using azurerender::ocean::test::inverseDft;
 namespace {
 void check(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
+}
+
+void checkFoamDetail() {
+    constexpr int n = foamResolution;
+    const auto pixels = makeFoamTexture();
+    check(pixels.size() == 4 * n * n && pixels == makeFoamTexture(), "Repeatable RGBA foam texture");
+    auto texel = [&](int x, int y, int channel) {
+        return int(pixels[4 * ((y % n) * n + x % n) + channel]);
+    };
+    std::array<double, 4> total{}, seam{};
+    double along = 0, across = 0;
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            for (int c = 0; c < 4; ++c) {
+                int dx = std::abs(texel(x, y, c) - texel(x + 1, y, c));
+                int dy = std::abs(texel(x, y, c) - texel(x, y + 1, c));
+                total[c] += dx + dy;
+                if (x + 1 == n) seam[c] += dx;
+                if (y + 1 == n) seam[c] += dy;
+                if (c == 1) {
+                    along += dx;
+                    across += dy;
+                }
+            }
+        }
+    }
+    for (int c = 0; c < 4; ++c) {
+        check(total[c] > n * n, "Foam channels must contain detail");
+        check(seam[c] * n < 1.5 * total[c], "Discontinuous foam texture border");
+    }
+    check(across > 2 * along, "Filaments must align with the wind");
 }
 
 void checkDftScale() {
@@ -23,6 +55,7 @@ void checkDftScale() {
 }
 
 int main() try {
+    checkFoamDetail();
     checkDftScale();
     constexpr unsigned n = 8;
     SpectrumConfig config{n, 96.0, {14.0, 0.0}, 0.002, 12345};

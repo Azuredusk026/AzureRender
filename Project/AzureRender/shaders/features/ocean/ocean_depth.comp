@@ -1,13 +1,19 @@
 #version 450
 layout(local_size_x=8,local_size_y=8) in;
 layout(binding=0) uniform sampler2D sceneDepth;
-layout(r32f,binding=1) uniform writeonly image2D snapshot;
+layout(rg32f,binding=1) uniform writeonly image2D snapshot;
+layout(binding=2) uniform sampler2D sceneColor;
 void main(){
     ivec2 pixel=ivec2(gl_GlobalInvocationID.xy);
     if(any(greaterThanEqual(pixel,imageSize(snapshot))))return;
-    ivec2 limit=textureSize(sceneDepth,0)-1;
-    float depth=1.;
-    for(int y=0;y<2;y++)for(int x=0;x<2;x++)
-        depth=min(depth,texelFetch(sceneDepth,min(pixel*2+ivec2(x,y),limit),0).r);
-    imageStore(snapshot,pixel,vec4(depth));
+    // Waterline reconstruction needs the opaque hit on the same camera ray.
+    float depth=texelFetch(sceneDepth,pixel,0).r;
+    // Retain full float depth. Store the pre-water radiance in the other
+    // word with a fixed top byte to avoid NaNs and subnormal bit patterns.
+    float packedColor = 0.;
+    if (depth < 1.) {
+        vec3 rgb = max(vec3(0.), texelFetch(sceneColor, pixel, 0).rgb);
+        packedColor = uintBitsToFloat(packUnorm4x8(vec4(rgb / (1. + rgb), .25)));
+    }
+    imageStore(snapshot,pixel,vec4(depth, packedColor, 0., 0.));
 }

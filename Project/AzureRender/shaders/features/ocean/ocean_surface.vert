@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "ocean_surface.glsl"
+#include "ocean_waterline.glsl"
 layout(binding=0) uniform sampler2DArray detailWaves;
 layout(location=0) out vec3 position;
 layout(location=1) out vec4 swellSlope;
@@ -39,5 +40,32 @@ void main(){
     geometryWeight*=1.-max(guard.x,guard.y);
     shift*=geometryWeight;
     swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,compression,shift.y);
-    position=vec3(domain.x,p.eye.w,domain.y)+shift;gl_Position=p.vp*vec4(position,1);
+    position=vec3(domain.x,p.eye.w,domain.y)+shift;
+    gl_Position=p.vp*vec4(position,1);
+    if (d < 24. && water.foam.w > 0. && gl_Position.w > 0.) {
+        vec3 screen = gl_Position.xyz / gl_Position.w;
+        if (all(lessThan(abs(screen.xy), vec2(1.)))) {
+            ivec2 pixel = ivec2((screen.xy * .5 + .5) * water.wind.zw);
+            pixel = min(pixel, imageSize(opaqueDepth) - 1);
+            vec3 contact = waterline(pixel, screen.z, position, -ray, domain,
+                                     shift.y/max(2., water.optics.z), compression);
+            float lip = contact.z * contact.y * contact.x * (1. - contact.x) * 4.;
+            // A single covered vertex on a silhouette cannot support a wave.
+            // Fade when either adjacent grid column misses the solid.
+            if (lip > 0.) {
+                ivec2 stepX = ivec2(ceil(1.22 * water.wind.z / float(n)), 0);
+                ivec2 left = max(pixel - stepX, ivec2(0));
+                ivec2 right = min(pixel + stepX, imageSize(opaqueDepth) - 1);
+                vec3 a = opaqueHit(left, imageLoad(opaqueDepth, left).r);
+                vec3 b = opaqueHit(right, imageLoad(opaqueDepth, right).r);
+                lip *= 1. - smoothstep(.18, .40, length(a - b));
+            }
+            float rise = min(.11, .065 * water.optics.z) * lip
+                       * (1. - smoothstep(12., 24., d)) * min(water.foam.w, 1.);
+            position.y += rise;
+            swellSlope.w += rise;
+            swellSlope.z += 3. * rise;
+            gl_Position = p.vp * vec4(position, 1.);
+        }
+    }
 }

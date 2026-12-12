@@ -4,6 +4,7 @@
 #include "render/CameraProjection.hpp"
 #include "render/features/ocean/GerstnerSurface.hpp"
 #include "scene/EnvironmentComponents.hpp"
+#include "render/SampledTextureCache.hpp"
 
 namespace azurerender {
 struct OceanWaves {
@@ -56,6 +57,8 @@ private:
     std::unique_ptr<FeatureTexture> displacement_, normals_, fallback_,fallbackVolume_;
     std::unique_ptr<FeatureBindings> computeBindings_,drawBindings_,depthBindings_;
     std::unique_ptr<FeatureTexture> depthSnapshot_;
+    std::unique_ptr<SampledTextureCache> foamTextures_;
+    SampledTextureBinding foamDetail_{};
     std::unique_ptr<FeatureBindings> mipBindings_;
     std::unique_ptr<FeatureComputeKernel> mipKernel_,depthKernel_;
     std::unique_ptr<FeatureSampler> nearest_;
