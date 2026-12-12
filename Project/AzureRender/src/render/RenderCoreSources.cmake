@@ -25,6 +25,7 @@ add_library(AzureRenderCore STATIC
     src/assets/PrimitiveGenerator.cpp
     src/assets/primitives/RoundPrimitives.cpp
     src/assets/MaterialData.cpp
+    src/assets/SceneMaterialCache.cpp
     src/assets/MaterialGraph.cpp
     src/assets/Scene2D.cpp
     src/assets/TextureImportSettings.cpp

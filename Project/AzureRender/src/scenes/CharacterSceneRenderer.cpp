@@ -465,6 +465,8 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     SceneMaterialCache localMaterials(*materialPixelPool_);
     auto& sceneMaterials = preparation ? preparation->materials() : localMaterials;
     const auto initialMaterialHits = sceneMaterials.hits;
+    const auto predecodedProfiles = context.preparedMeshes
+        ? predecodeMaterialProfiles(sceneMaterials, layout.paths, layout.materials, *context.preparedMeshes) : 0;
     applyMaterialBindings(asset_,layout.materials.at(0),&sceneMaterials);
     jointBounds_.clear();jointBounds_.push_back(JointBounds::build(asset_));
     const auto enqueue=[this](std::string label,double& elapsed,std::function<void()> action,bool alwaysReport=false) {
@@ -659,7 +661,8 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     loadTimings_.cpuPrepareMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-prepareStart).count();
     RuntimeDiagnostics::instance().info("render","Scene load CPU preparation: "+std::to_string(loadTimings_.cpuPrepareMs)
         +" ms, materialPixelBytes="+std::to_string(decodedMaterialPixelBytes_)
-        +", reusedProfiles="+std::to_string(sceneMaterials.hits-initialMaterialHits));
+        +", reusedProfiles="+std::to_string(sceneMaterials.hits-initialMaterialHits)
+        +", predecodedProfiles="+std::to_string(predecodedProfiles));
 }
 
 void CharacterSceneRenderer::onLoad(const RenderContext& context){

@@ -265,12 +265,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             }
             auto document = MaterialData::load(std::filesystem::u8path(binding.path));
             parameterOverride = document.parameterOverride;
-            if (document.typeId == "azure.profile") {
-                document.authoringGraph = nullptr;
-                document.surface["nodes"] = Json::array();
-                for (const auto& node : mesh.nodes)
-                    document.surface["nodes"].push_back({{"name", node.name}});
-            }
+            if (document.typeId == "azure.profile") attachProfileNodeTable(document, mesh);
             const auto decode = [&] {
                 return document.interpret([&](const std::string& uuid){
                     return std::filesystem::u8path(binding.textures.at(uuid));
@@ -279,8 +274,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             if (!cache || document.typeId != "azure.profile" || document.parameterOverride) return decode();
             auto profile = decode();
             // A named frame must be resolved against each mesh's own node table.
-            if (profile.faceSdf.headNodeName.empty() && profile.projectedHairRamp.frame.nodeName.empty()
-                && profile.nprDiffuse.rimOrigin.nodeName.empty()) {
+            if (isReusableMaterialProfile(profile)) {
                 prepareMaterialPixels(profile, cache->pixels);
                 cache->profiles.emplace(key, profile);
             }

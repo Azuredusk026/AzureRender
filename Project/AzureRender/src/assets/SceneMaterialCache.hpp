@@ -14,5 +14,12 @@ struct SceneMaterialCache {
     std::map<Key, AssetMaterial> profiles;
     std::size_t hits = 0;
 };
+bool isReusableMaterialProfile(const AssetMaterial&);
+void attachProfileNodeTable(MaterialData&, const LoadedAsset&);
+using PreparedSceneMeshes = std::map<std::string, std::shared_ptr<const LoadedAsset>>;
+std::size_t predecodeMaterialProfiles(
+    SceneMaterialCache&, const std::vector<std::string>& meshPaths,
+    const std::vector<std::map<std::string, MaterialBinding>>& bindings,
+    const PreparedSceneMeshes&);
 void applyMaterialBindings(LoadedAsset&, const std::map<std::string, MaterialBinding>&, SceneMaterialCache*);
 }

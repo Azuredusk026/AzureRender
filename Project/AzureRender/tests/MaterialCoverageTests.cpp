@@ -152,6 +152,26 @@ int main(){
         SceneMaterialCache reload(pool);
         bind("four",reload);
         require(reload.hits==0,"A new scene snapshot must reload profiles");
+        SceneMaterialCache predecoded(pool);
+        auto preparedMesh = std::make_shared<LoadedAsset>();
+        preparedMesh->materials = {red};
+        preparedMesh->materials.front().slotId = "coverage-slot";
+        std::vector<std::string> paths{"mesh"};
+        PreparedSceneMeshes preparedViews{{paths.front(), preparedMesh}};
+        std::vector<std::map<std::string, MaterialBinding>> bindings(1);
+        for (int i = 0; i < 3; ++i) {
+            auto copy = shared;
+            copy.path = (root / ("parallel-" + std::to_string(i) + ".azurematerial")).string();
+            std::ofstream(copy.path) << document;
+            bindings.front().emplace(std::to_string(i), copy);
+        }
+        require(predecodeMaterialProfiles(predecoded, paths, bindings, preparedViews)==3,
+            "Independent full profiles are prepared for matching asset snapshots");
+        LoadedAsset output = *preparedMesh;
+        applyMaterialBindings(output, {{"coverage-slot", bindings.front().at("1")}}, &predecoded);
+        require(predecoded.hits==1 && output.materials.front().slotId=="coverage-slot"
+                && output.materials.front().metallicRoughnessPixels==interpreted.metallicRoughnessPixels,
+            "Speculative profiles preserve slot identity and serial material output");
         auto plain=MaterialData::defaults("azure.pbr");std::ofstream(root/"replacement.azurematerial")<<plain.encode();
         LoadedAsset replaced;replaced.materials={red};replaced.materials[0].slotId="coverage-slot";
         MaterialBinding binding;binding.path=(root/"replacement.azurematerial").string();
