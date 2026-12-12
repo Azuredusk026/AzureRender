@@ -1,4 +1,5 @@
 #include "animation/PresentedPose.hpp"
+#include "animation/PoseInertializer.hpp"
 #include "runtime/AnimationStateMachine.hpp"
 
 #include <algorithm>
@@ -86,6 +87,7 @@ void replay(const Json& run) {
     const auto patches = run.value("patches", Json::object());
     auto machine = AnimationStateMachine::parse(run.at("graph"));
     machine.bindSkeleton(paths);
+    PoseInertializer history;
     const int fps = run.at("fps"), frames = run.at("frames");
     if (fps < 1 || frames < 2) throw std::invalid_argument("Invalid sampling schedule");
     const auto& triggers = run.at("triggers");
@@ -94,11 +96,13 @@ void replay(const Json& run) {
         if (patches.contains(key)) machine.setParameters(patches.at(key));
         const auto input = triggers.find(key);
         if (input != triggers.end()) machine.trigger(input->get<std::string>());
-        machine.advance(index ? 1. / fps : 0.);
+        const double dt = index ? 1. / fps : 0.;
+        machine.advance(dt);
         NodeAnimationFrame frame;
         frame.samples = machine.samples();
         frame.clipLayers = machine.presentationClipLayers(nullptr);
-        const auto pose = samplePresentedAnimationPose(asset, frame);
+        auto pose = samplePresentedAnimationPose(asset, frame);
+        history.apply(asset, pose, machine.inertialization(), dt);
         Json rotations = Json::object();
         for (const auto& [label, joint] : joints)
             rotations[label] = pose.local.at(joint).rotation;
@@ -107,7 +111,8 @@ void replay(const Json& run) {
             samples.push_back({{"clip", s.clip}, {"seconds", s.time}, {"weight", s.weight}});
         std::cout << Json{{"frame", index}, {"state", machine.state()}, {"time", machine.time()},
                           {"root", pose.local.at(root).translation}, {"samples", samples},
-                          {"events", machine.takeEvents()}, {"local", std::move(rotations)}}.dump() << '\n';
+                          {"events", machine.takeEvents()}, {"inertial", history.active()},
+                          {"local", std::move(rotations)}}.dump() << '\n';
     }
 }
 }

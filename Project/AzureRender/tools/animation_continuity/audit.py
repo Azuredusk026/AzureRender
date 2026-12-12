@@ -165,6 +165,15 @@ def check_sources(data, fps, rows):
                 raise ValueError(f"Unexpected target weight at frame {tick}")
 
 
+def check_pose(ref, row):
+    for name, q in ref["local"].items():
+        other = row["local"][name]
+        if min(math.dist(q, other), math.dist(q, [-x for x in other])) > 1e-5:
+            raise ValueError(f"Joint {name} did not settle at frame {row['frame']}")
+    if math.dist(ref["root"], row["root"]) > 1e-5:
+        raise ValueError(f"Root did not settle at frame {row['frame']}")
+
+
 def settled(data, fps, reference, actual):
     """Require the same final poses, including the first settled tick after each fade."""
     _, events = schedule(data, fps)
@@ -177,12 +186,7 @@ def settled(data, fps, reference, actual):
             until = index - 1 + edge["blendSeconds"] * fps
             source = state
         if index >= until - 1e-7:
-            for name, q in ref["local"].items():
-                other = row["local"][name]
-                if min(math.dist(q, other), math.dist(q, [-x for x in other])) > 1e-5:
-                    raise ValueError(f"Joint {name} did not settle at frame {index}")
-            if math.dist(ref["root"], row["root"]) > 1e-5:
-                raise ValueError(f"Root did not settle at frame {index}")
+            check_pose(ref, row)
 
 
 def compare(cut, mixed):
@@ -200,11 +204,30 @@ def compare(cut, mixed):
     return failures
 
 
+def check_inertia(mixed, inertial):
+    """Require less entry impulse at each trigger, and convergence at finer steps."""
+    if not mixed or len(mixed) != len(inertial):
+        raise ValueError("Missing inertial replay")
+    prior = None
+    for base, trial in zip(mixed, inertial, strict=True):
+        if trial["maxActive"] != 1 or base["fps"] != trial["fps"]:
+            raise ValueError("Expected a single live target at the reference rate")
+        for ref, entry in zip(base["windows"], trial["windows"], strict=True):
+            if ref["frame"] != entry["frame"] or entry["entryDelta"] >= ref["entryDelta"]:
+                raise ValueError(f"Entry impulse not reduced at {entry['frame']}")
+        worst = max(w["entryDelta"] for w in trial["windows"])
+        if prior is not None and worst >= prior:
+            raise ValueError("Entry velocity changes do not converge")
+        prior = worst
+
+
 def audit(exe, data, output=None):
-    result = {"cut": [], "mixed": []}
+    result = {"cut": [], "mixed": [], "inertial": []}
+    enabled = deepcopy(data)
+    enabled["graph"]["inertialization"] = {"schemaVersion": 1}
     for fps in (30, 60, 120):
         for mode, reports in result.items():
-            rows = replay(exe, data, fps, mode == "cut")
+            rows = replay(exe, enabled if mode == "inertial" else data, fps, mode == "cut")
             if output:
                 with (output / f"{mode}-{fps}.jsonl").open("x", encoding="utf8") as trace:
                     reports.append(measure(data, fps, rows, trace, cut=mode == "cut"))
@@ -213,9 +236,14 @@ def audit(exe, data, output=None):
             if mode == "cut":
                 reference = rows
             else:
-                check_sources(data, fps, rows)
+                if mode == "mixed":
+                    check_sources(data, fps, rows)
+                elif not all(rows[i]["inertial"] for i in schedule(data, fps)[1]):
+                    raise ValueError("Missing inertial history at an input edge")
                 settled(data, fps, reference, rows)
+    check_inertia(result["mixed"], result["inertial"])
     result["failures"] = compare(result["cut"], result["mixed"])
+    result["failures"].extend(dict(flag, mode="inertial") for flag in compare([], result["inertial"]))
     return result
 
 
@@ -230,7 +258,7 @@ def main():
     result = audit(args.replay.resolve(), json.loads(args.case.read_bytes()), args.output)
     if args.output:
         (args.output / "summary.json").write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf8")
-    for mode in ("cut", "mixed"):
+    for mode in ("cut", "mixed", "inertial"):
         for report in result[mode]:
             events = report["windows"]
             print(mode, report["fps"], "fps", report["frames"], "frames", len(events), "events",

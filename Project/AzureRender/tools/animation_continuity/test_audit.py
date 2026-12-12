@@ -3,9 +3,9 @@ import unittest
 from unittest.mock import patch
 from copy import deepcopy
 
-from courier import check_sequence
-from source_rotation import confirm_peak
-from audit import check_sources, compare, measure, schedule, settled, velocity
+from courier import check_sequence, verify_agreement
+from source_rotation import confirm_peak, confirm_short_fade
+from audit import check_inertia, check_sources, compare, measure, schedule, settled, velocity
 
 
 def turn(degrees):
@@ -83,8 +83,9 @@ class ContinuityTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 schedule(self.data, 10)
 
+    @patch("source_rotation.parse_glb", return_value=None)
     @patch("source_rotation.rotation_keys", return_value=([0., .2], [turn(0), turn(90)]))
-    def test_fast_motion_requires_matching_keys_and_clock(self, _keys):
+    def test_fast_motion_requires_matching_keys_and_clock(self, _keys, _asset):
         document = dict(model="fixture", joints={"pivot": "root/pivot"})
         window = dict(peakFrame=1, joint="pivot")
         rows = [dict(local={"pivot": turn(a)}, samples=[dict(clip=0, seconds=t, weight=1)])
@@ -98,6 +99,22 @@ class ContinuityTests(unittest.TestCase):
         rows[1]["local"]["pivot"] = turn(70)
         self.assertIsNone(confirm_peak(document, rows, 10, window))
 
+    @patch("source_rotation.parse_glb", return_value=None)
+    @patch("source_rotation.rotation_keys", return_value=([0., .2], [turn(90), turn(90)]))
+    def test_short_fade_uses_whole_pose_and_history(self, _keys, _asset):
+        doc = dict(model="fixture", joints={"pivot": "root/pivot"}, graph=self.data["graph"])
+        rows = deepcopy(self.rows)
+        for row in rows:
+            row["inertial"] = row["frame"] == 2
+        # Midpoint of a 0.2 second fade. The preceding 100 deg/s yields an extra 3.125 deg.
+        rows[2]["local"]["pivot"] = turn(53.125)
+        rows[3]["state"] = "a"
+        self.assertIsNotNone(confirm_short_fade(doc, rows, 10, 2, 3))
+        for index, angle in ((0, 10), (1, 20), (2, 52)):
+            damaged = deepcopy(rows)
+            damaged[index]["local"]["pivot"] = turn(angle)
+            self.assertIsNone(confirm_short_fade(doc, damaged, 10, 2, 3))
+
     def test_equal_time_events_preserve_order_and_multiplicity(self):
         case = dict(patches=[], states=[[0, "land"]], markers={"land": [[0, "step"], [0, "dust"]]},
                     expected=["step", "dust"])
@@ -108,6 +125,33 @@ class ContinuityTests(unittest.TestCase):
         for damaged in (events[::-1], events[:1], events + events):
             with self.assertRaises(ValueError):
                 check_sequence(case, 60, [dict(row, events=damaged)])
+
+    def test_inertia_keeps_events_and_returns_to_animated_pose(self):
+        for row in self.rows:
+            row.update(events=[], inertial=False)
+        trial = deepcopy(self.rows)
+        trial[2].update(inertial=True, local={"pivot": turn(30)})
+        self.assertEqual(verify_agreement(self.rows, trial), 4)
+        for index, field, value in ((2, "events", [[0]]), (3, "local", {"pivot": turn(80)}),
+                                    (3, "root", [0, 1, 0]), (4, "inertial", True)):
+            damaged = deepcopy(trial)
+            damaged[index][field] = value
+            with self.assertRaises(ValueError):
+                verify_agreement(self.rows, damaged)
+
+    def test_inertia_requires_convergence_and_single_live_target(self):
+        def series(a, b):
+            return [dict(maxActive=1, fps=f, windows=[dict(frame=f, entryDelta=x)])
+                    for f, x in ((30, a), (60, b))]
+        base = series(100, 100)
+        check_inertia(base, series(10, 3))
+        for invalid in (series(100, 60), series(10, 10), series(8, 9)):
+            with self.assertRaises(ValueError):
+                check_inertia(base, invalid)
+        invalid = series(10, 3)
+        invalid[0]["maxActive"] = 2
+        with self.assertRaises(ValueError):
+            check_inertia(base, invalid)
 
     def test_frame_rate_scaling(self):
         def rates(power):
