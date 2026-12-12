@@ -1,0 +1,115 @@
+# 通用第三人称操控与物理
+
+## 工程入口
+
+第三人称物理游乐场位于 `projects/Core3CShowcase`。
+使用独立 Player 启动工程。
+工程包含台阶、斜坡、窄门、立柱、高低台和可推动的箱体。
+新工程可沿用项目系统、角色组件和动画图配置。
+
+从引擎目录启动示例。
+
+```powershell
+& .\build\ninja-msvc-release\AzurePlayer.exe --project .\projects\Core3CShowcase\project.azureproject --resource-root .\build\ninja-msvc-release
+```
+
+## 模块与生命周期
+
+| 模块 | 数据与职责 |
+| --- | --- |
+| `GameRuntime` | 持有输入、物理世界和固定步调度。 |
+| `PhysicsWorld` | 持有 Jolt 场景、刚体和胶囊控制器。提供射线、球扫及支撑查询。 |
+| `character-movement` | 把项目动作映射为相机相对速度和跳跃请求。 |
+| `ThirdPersonCamera` | 根据目标、镜臂参数和球扫结果计算相机姿态。 |
+| `locomotion` | 读取角色相对支撑面的速度，驱动步态状态与混合。 |
+| `PresentationRuntime` | 按实例维护动画时钟、足底约束和弹簧骨状态。 |
+
+系统在宿主主线程运行。项目按角色移动、物理、动画和相机的顺序装配。
+物理以每秒 60 个固定步推进。表现层采样姿态并提交渲染。
+场景切换时，按新场景绑定实体和资源。实体句柄随场景版本管理。
+
+## 场景与碰撞导入
+
+在场景交换包中设置 `collisionImport.mode` 为 `staticMesh`。
+使用 `includeLayers` 或 `includeRoots` 选定结构节点。
+编辑器操作 `scene.collision-preview` 返回批量绑定清单。
+使用相同选择执行 `scene.collision-apply`，并保存关卡。
+
+动态刚体随同一交换包的节点组件导入。
+在各节点声明 `azure.rigid-body` 第 3 版组件。
+将 `dynamic` 设为 `true`，并配置盒、球或胶囊尺寸。
+盒体尺寸由缩放与 `halfExtent` 共同确定。
+
+静态结构可以使用实际三角网格。
+可移动结构使用支持的基本碰撞形状。
+空间单位为米。角色实体由胶囊控制器拥有。
+参数校验、事务和保存行为见[物理制作](physics-authoring.md)。
+
+## 角色与跟随镜头
+
+使用 `azure.character` 第 4 版配置半径、半高和中心偏移。
+校准模型地面原点，再设置速度、加速、制动和坡度。
+`stepHeight` 是胶囊主动上台阶的上限。
+`inputProfile` 选择 `project.azureproject` 的动作配置。
+
+添加 `azure.third-person-camera`，将 `target` 指向角色节点。
+通过距离、俯仰、肩偏移及碰撞半径调整机位。
+窄处用墙、横梁和立柱分别检查扫掠与镜臂恢复。
+系统装配举例见[运行系统装配](system-composition.md)。
+
+## 动画、足底与弹簧骨
+
+`azure.animator` 第 4 版通过 `asset` 引用动画图。
+状态以 `clip` 引用模型中的片段索引。
+步行和跑步使用原地片段。平移交由胶囊控制器。
+步态样本填写实测片段时长和参考速度。
+
+动画图的 `footPlant` 第 1 版配置双腿。
+每条腿绑定大腿、小腿、踝和可选趾骨。
+以骨骼局部坐标填写鞋底点，以归一化相位填写触地窗。
+台阶立面需要另验摆动足，斜坡需要另验鞋底间隙。
+
+`springBones` 第 1 版使用完整骨骼路径绑定骨链。
+通过刚度、阻尼、惯性与重力配置摆动。
+胶囊可绑定到身体骨骼，并通过分组限制作用范围。
+场景重载及大位移时，求解器按配置重置。
+
+示例的姿态与触地参数位于 `assets/locomotion.json`。
+更换模型时，重配骨骼映射、支撑相位及鞋底点。
+混合与独立实例契约见[第三人称动画](third-person-animation.md)。
+
+## C++ 查询与系统接入
+
+自定义共享能力实现 `IRuntimeSystem`。
+通过 `SystemRegistry::add()` 注册工厂，并在项目描述中选用。
+应用侧按实体身份调用物理查询。查询结果消费于当前场景版本。
+
+```cpp
+const auto actual = context.physics.actualVelocity(actor);
+const auto support = context.physics.groundVelocity(actor);
+const bool grounded = context.physics.grounded(actor);
+const auto hit = context.physics.sphereSweep(anchor, displacement, radius, actor);
+```
+
+球扫接收从起点指向目标的位移。命中比例沿该线段归一化。
+实际速度包含接触解算。动画读取相对支撑面的水平速度。
+更多字段见[物理输入](physics-input.md)。
+
+## Lua 接入
+
+使用 `azure.script` 绑定项目的动作策略。
+通过 `self:pressed()` 读取动作按下沿。
+通过 `self:grounded()` 与 `self:velocity()` 读取角色状态。
+`self:set("azure.animator", "state", name)` 选择图中的命名状态。
+
+示例常态由系统驱动速度混合。
+跳跃与转身由 Lua 接管片段，结束时交还步态控制。
+相机与物理沿用项目装配的系统。
+完整策略位于 `assets/actions.lua`。
+
+## 资源与验证
+
+角色与动作采用 CC0 1.0。
+来源及摘要位于工程根目录的 `ASSET-SOURCES.json`。
+验收采用生产 Player 的输入回放和资源卸载记录。
+保存可重放输入、帧耗、同机位对照及成片。

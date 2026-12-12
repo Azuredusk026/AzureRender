@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 3,
+  "initial": "idle",
+  "states": [
+    {
+      "name": "idle",
+      "clip": 0,
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "clip": 1,
+      "loop": true
+    },
+    {
+      "name": "run",
+      "clip": 2,
+      "loop": true
+    },
+    {
+      "name": "jump-start",
+      "clip": 3,
+      "loop": false
+    },
+    {
+      "name": "jump-air",
+      "clip": 4,
+      "loop": true
+    },
+    {
+      "name": "jump-land",
+      "clip": 5,
+      "loop": false
+    },
+    {
+      "name": "turn-left",
+      "clip": 6,
+      "loop": false
+    },
+    {
+      "name": "turn-right",
+      "clip": 7,
+      "loop": false
+    }
+  ],
+  "transitions": [],
+  "timeline": [
+    {
+      "from": "jump-start",
+      "to": "jump-air",
+      "afterSeconds": 0.28,
+      "blendSeconds": 0.09,
+      "publishState": true
+    }
+  ],
+  "locomotion": {
+    "schemaVersion": 1,
+    "smoothingSeconds": 0.1,
+    "maximumCyclesPerSecond": 6,
+    "samples": [
+      {
+        "clip": 0,
+        "speed": 0,
+        "duration": 2.5
+      },
+      {
+        "clip": 1,
+        "speed": 2.25,
+        "duration": 1.3333333730697632
+      },
+      {
+        "clip": 2,
+        "speed": 4.95,
+        "duration": 0.6666666865348816
+      }
+    ]
+  },
+  "footPlant": {
+    "schemaVersion": 1,
+    "acquire": 0.57,
+    "release": 0.3,
+    "releaseSeconds": 0.11,
+    "maximumCorrection": 0.28,
+    "probeDistance": 0.32,
+    "legs": [
+      {
+        "joints": [
+          "thigh_l",
+          "calf_l",
+          "foot_l"
+        ],
+        "sole": [
+          -2.127981606203644e-08,
+          0.0839027862744259,
+          0.04462699043862933
+        ],
+        "heel": [
+          -4.158395139342019e-08,
+          -0.0010199559839674383,
+          0.08720782940774871
+        ],
+        "toe": "ball_l"
+      },
+      {
+        "joints": [
+          "thigh_r",
+          "calf_r",
+          "foot_r"
+        ],
+        "sole": [
+          2.127981606203644e-08,
+          0.0839027862744259,
+          0.04462699043862933
+        ],
+        "heel": [
+          4.158395139342019e-08,
+          -0.0010199559839674383,
+          0.08720782940774871
+        ],
+        "toe": "ball_r"
+      }
+    ],
+    "contacts": [
+      {
+        "clip": 0,
+        "left": [
+          0,
+          1
+        ],
+        "right": [
+          0,
+          1
+        ]
+      },
+      {
+        "clip": 1,
+        "left": [
+          0.95,
+          0.35
+        ],
+        "right": [
+          0.45,
+          0.875
+        ]
+      },
+      {
+        "clip": 2,
+        "left": [
+          0.0,
+          0.05
+        ],
+        "right": [
+          0.5,
+          0.6
+        ]
+      }
+    ],
+    "soleFootprint": {
+      "minimumWeight": 0.57,
+      "bindBand": 0.035,
+      "maximumLift": 0.12,
+      "maximumTangentOffset": 0.011,
+      "swingClearance": {
+        "maximumLift": 0.15,
+        "probeRadius": 0.08,
+        "maximumGrade": 0.08,
+        "stepAware": true,
+        "landingTransfer": true
+      }
+    }
+  },
+  "springBones": {
+    "schemaVersion": 1,
+    "resetDistance": 0.72,
+    "chains": [
+      {
+        "id": "signal-ribbon",
+        "bones": [
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1/signal_ribbon_2",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1/signal_ribbon_2/signal_ribbon_3"
+        ],
+        "stiffness": 39,
+        "damping": 11,
+        "inertia": 0.74,
+        "radius": 0.017,
+        "gravity": [
+          0,
+          -3.4,
+          -1.5
+        ],
+        "colliderGroups": [
+          "torso"
+        ]
+      }
+    ],
+    "colliders": [
+      {
+        "bone": "Armature/root/pelvis/spine_01/spine_02/spine_03",
+        "group": "torso",
+        "start": [
+          0.0,
+          -0.1627403957646279,
+          -0.054844565153959524
+        ],
+        "end": [
+          0.0,
+          0.17832117773976658,
+          0.023749347324721337
+        ],
+        "radius": 0.14
+      }
+    ]
+  }
+}

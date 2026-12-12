@@ -3,6 +3,8 @@
 日常开发在 `main` 提交，专项流程见[开发规则](../../AGENT.md#单主干开发模式)。
 [独立论文基准](experiments/thesis/README.md)提供冻结证据与只读复算入口。
 物理大气、混合海面与体积云使用独立工程演示。工程入口、浮力接口与 1080p 实测见[海天功能与数值参照](docs/architecture/environment-features.md)。
+
+[第三人称物理游乐场](projects/Core3CShowcase/README.md)使用公开人形和动作。工程展示镜头避障、台阶接地、跳跃和刚体推撞。模块配置见[接入指南](docs/runtime/reusable-3c-physics-module.md)。
 体积云使用[双分辨率追踪与重建](docs/architecture/environment-features.md#双分辨率追踪与重建)，薄云和深度失配区域执行精确积分。
 [渲染管线与功能配置](docs/architecture/render-pipeline.md)提供管线标识、缺省功能和预览描述示例。[渲染图与视图资源](docs/architecture/render-view-resources.md)说明用途声明、队列所有权与在途释放。[宿主与视图执行](docs/architecture/host-view-execution.md)列出窗口和离屏 Player 的回放入口。[构建目标与着色器](docs/architecture/build-targets.md)说明构建边界、热重载清单及增量依赖。
 

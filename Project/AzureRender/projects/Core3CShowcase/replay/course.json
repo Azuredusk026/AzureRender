@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "frame": 20,
+      "action": "key",
+      "key": 87,
+      "down": true
+    },
+    {
+      "frame": 335,
+      "action": "key",
+      "key": 87,
+      "down": false
+    },
+    {
+      "frame": 349,
+      "action": "key",
+      "key": 32,
+      "down": true
+    },
+    {
+      "frame": 350,
+      "action": "key",
+      "key": 32,
+      "down": false
+    },
+    {
+      "frame": 431,
+      "action": "camera",
+      "x": -600,
+      "y": 0,
+      "scroll": 0
+    },
+    {
+      "frame": 448,
+      "action": "key",
+      "key": 81,
+      "down": true
+    },
+    {
+      "frame": 449,
+      "action": "key",
+      "key": 81,
+      "down": false
+    },
+    {
+      "frame": 565,
+      "action": "camera",
+      "x": 600,
+      "y": 0,
+      "scroll": 0
+    },
+    {
+      "frame": 586,
+      "action": "key",
+      "key": 340,
+      "down": true
+    },
+    {
+      "frame": 586,
+      "action": "key",
+      "key": 87,
+      "down": true
+    },
+    {
+      "frame": 682,
+      "action": "key",
+      "key": 87,
+      "down": false
+    },
+    {
+      "frame": 683,
+      "action": "key",
+      "key": 340,
+      "down": false
+    }
+  ]
+}

@@ -268,7 +268,7 @@ nlohmann::json observeFollowContacts(PresentationRuntime& presentation, GameRunt
     };
     presentation.update(elapsed);
     game.renderScene(scene,sceneCache);
-    presentation.updateFootPlants(scene.renderDescription(),game.physics(),elapsed,true);
+    presentation.updateCharacterPose(scene.renderDescription(),game.physics(),elapsed,true);
     const auto feet = presentation.footPlantObservation(actorId);
     Json markers = Json::array();
     if (feet.contains("feet")) {

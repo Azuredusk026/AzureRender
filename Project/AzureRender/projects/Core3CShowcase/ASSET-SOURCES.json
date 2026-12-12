@@ -1,0 +1,73 @@
+{
+  "turn180_l.glb": {
+    "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_l.glb",
+    "sha256": "e1bcf172a436a742512aac9645d7cbe586d1f6d17864a0b1b123ec1ac40134e6",
+    "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_L_Armature.001",
+    "license": {
+      "licence": "CC0 1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Universal Animation Library 2 by Quaternius",
+      "url": "https://quaternius.itch.io/universal-animation-library-2",
+      "changes": "retargeted onto the character, resampled to 30 fps",
+      "label": "Quaternius UAL2"
+    }
+  },
+  "turn180_r.glb": {
+    "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_r.glb",
+    "sha256": "c61698f7844175372cf4600df6f2f60776dda1ed252fb50c7fc0ce20fc0be302",
+    "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_R_Armature.001",
+    "license": {
+      "licence": "CC0 1.0",
+      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "credit": "Universal Animation Library 2 by Quaternius",
+      "url": "https://quaternius.itch.io/universal-animation-library-2",
+      "changes": "retargeted onto the character, resampled to 30 fps",
+      "label": "Quaternius UAL2"
+    }
+  },
+  "locomotion.glb": {
+    "member": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
+    "archive_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+    "url": "https://quaternius.itch.io/universal-animation-library",
+    "license": "CC0-1.0",
+    "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+    "archiveDownload": "https://media.githubusercontent.com/media/MightyBubble/Ludots-Assets/main/animations/Quaternius-Universal-Animation-Library-Standard.zip"
+  },
+  "model.glb": {
+    "url": "https://raw.githubusercontent.com/Seyamalam/blood-league-kickoff/aa02a4e6d8337a0604d2da131bcbbeb1f01badf0/public/assets/vendor/quaternius/night-striker.glb",
+    "source": "https://quaternius.com/packs/universalbasecharacters.html",
+    "asset": "Superhero_Male_FullBody",
+    "license": "CC0-1.0",
+    "sha256": "a466828c67a4acc9b2413212ce6d9cde235e3aed9b675680c14fd9673858f118"
+  },
+  "ranger.glb": {
+    "sha256": "b737b6b8bb5a4493e962c95eec917b46a3e1bf3389559963a3560817929c0f78",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "jump-start",
+      "jump-air",
+      "jump-land",
+      "turn-left",
+      "turn-right"
+    ],
+    "adaptation": "Bind-pose retargeting, physics-owned translation, workshop uniform, skinned signal ribbon"
+  },
+  "courseMeshSource": {
+    "author": "AzureRender Core3CShowcase",
+    "license": "CC0-1.0",
+    "geometry": "Origin-centred closed cube, 24 face vertices, 12 outward-facing triangles, one normal per vertex",
+    "signedVolumeCubicUnits": 8.0,
+    "sha256": {
+      "concrete.gltf": "a444904e05969d0176272155554d66ac2b303792355a638d4b21a62ec6e94100",
+      "dark.gltf": "dcd00fd2e4c0f5f647838028555ecec01d2b243811862329e10acd186d036c09",
+      "floor.gltf": "bd11251dede53f959fb5334dfcaf81c676bf01517d09e29ab5ad6cfe9408132f",
+      "foundation.gltf": "1a3605bcb755bb3835745e36ac9d667819eb24d9ac28974a3a31722f5831356c",
+      "marine.gltf": "d44aa41aa4149be4b890b32d2caf12f7ef951e9ecaca040aaa80c8931751f4ae",
+      "mint.gltf": "1d39603b9d320fb006fa17c986eed0678a5e4fa7669b963857f336786b037a5e",
+      "warning.gltf": "87e14dd0f7916879253eae3eb3de468bf76519bb552a3b3c3bd4415d72cd2e74",
+      "white.gltf": "4923828abefe68ac0ec04a43baf412e20c620844b355eb9f71b0db2ff18df71f"
+    }
+  }
+}

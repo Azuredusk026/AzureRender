@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "id": "11e18e3f-c455-45a2-b880-c59e3598b928",
+  "name": "Core 3C Workshop",
+  "startupScene": "assets:/course.azurelevel",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {
+      "move-left": [
+        65
+      ],
+      "move-right": [
+        68
+      ],
+      "move-forward": [
+        87
+      ],
+      "move-back": [
+        83
+      ],
+      "jump": [
+        32
+      ],
+      "sprint": [
+        340,
+        344
+      ],
+      "turn-left": [
+        81
+      ],
+      "turn-right": [
+        69
+      ]
+    },
+    "systems": [
+      {
+        "id": "character-movement",
+        "config": {
+          "profiles": {
+            "default": {
+              "left": "move-left",
+              "right": "move-right",
+              "forward": "move-forward",
+              "back": "move-back",
+              "jump": "jump",
+              "sprint": "sprint"
+            }
+          }
+        }
+      },
+      {
+        "id": "physics",
+        "config": {}
+      },
+      {
+        "id": "locomotion",
+        "config": {
+          "profiles": {
+            "default": {
+              "idle": "idle",
+              "moving": "walk",
+              "threshold": 0.09
+            }
+          }
+        }
+      },
+      {
+        "id": "camera",
+        "config": {
+          "mode": "follow"
+        }
+      }
+    ]
+  }
+}
