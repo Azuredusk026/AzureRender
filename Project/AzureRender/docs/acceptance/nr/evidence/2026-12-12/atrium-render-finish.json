@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "stageStatus": "awaiting-final-visual-review",
+  "rigidBodies": 109,
+  "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "playerSha256": "9df5271a6ec47c44955db9831141db8d2c3b8bec8e2e76d2c2ce38d9f420eb4e",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "benchmarkFps": 60,
+  "benchFrames": [
+    1,
+    780
+  ],
+  "scoringFrames": [
+    301,
+    780
+  ],
+  "p95": {
+    "gpuMs": 13.81331,
+    "cpuMs": 5.7353
+  },
+  "limits": {
+    "gpuMs": 16.6,
+    "cpuMs": 8
+  },
+  "rendering": {
+    "singlePassOpaque": true,
+    "analyticFog": true,
+    "capturedFogMatch": "camera-mismatch"
+  },
+  "scoreRoute": {
+    "frames": 780,
+    "equalFields": [
+      "frame",
+      "camera",
+      "target",
+      "cameraObstructed",
+      "characters",
+      "levelRevision"
+    ],
+    "cameraOrbitMeters": 0.588212168543465,
+    "genericTurnFixtureApplied": false,
+    "originalTrajectoryMatch": true
+  },
+  "clothSamples": {
+    "coat": {
+      "baseline": {
+        "mean": 12.42040293040293,
+        "nearBlack": 0.6716605616605617
+      },
+      "candidate": {
+        "mean": 29.134896214896216,
+        "nearBlack": 0.03669108669108669
+      },
+      "meanAbsoluteRgb": [
+        17.10076923076923,
+        15.963369963369964,
+        20.576715506715505
+      ]
+    },
+    "waist": {
+      "baseline": {
+        "mean": 8.035560344827585,
+        "nearBlack": 0.8217941810344828
+      },
+      "candidate": {
+        "mean": 31.264682112068964,
+        "nearBlack": 0.0030980603448275863
+      },
+      "meanAbsoluteRgb": [
+        20.357489224137932,
+        23.666891163793103,
+        29.532866379310345
+      ]
+    },
+    "left_sleeve": {
+      "baseline": {
+        "mean": 9.393176470588235,
+        "nearBlack": 0.8208235294117647
+      },
+      "candidate": {
+        "mean": 29.411882352941177,
+        "nearBlack": 0.0
+      },
+      "meanAbsoluteRgb": [
+        17.83541176470588,
+        20.296470588235294,
+        24.91776470588235
+      ]
+    },
+    "lower_panel": {
+      "baseline": {
+        "mean": 9.459544383346426,
+        "nearBlack": 0.8447237496726892
+      },
+      "candidate": {
+        "mean": 24.323644933228593,
+        "nearBlack": 0.0005236973029588898
+      },
+      "meanAbsoluteRgb": [
+        15.652526839486777,
+        13.969363707776905,
+        18.215763288819062
+      ]
+    },
+    "wall": {
+      "baseline": {
+        "mean": 71.93683558558558,
+        "nearBlack": 0.001768018018018018
+      },
+      "candidate": {
+        "mean": 71.93683558558558,
+        "nearBlack": 0.001768018018018018
+      },
+      "meanAbsoluteRgb": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "glass": {
+      "baseline": {
+        "mean": 49.59251126126126,
+        "nearBlack": 0.0
+      },
+      "candidate": {
+        "mean": 49.59256756756757,
+        "nearBlack": 0.0
+      },
+      "meanAbsoluteRgb": [
+        5.630630630630631e-05,
+        0.0,
+        5.630630630630631e-05
+      ]
+    },
+    "floor": {
+      "baseline": {
+        "mean": 34.03826086956522,
+        "nearBlack": 0.0
+      },
+      "candidate": {
+        "mean": 34.03826086956522,
+        "nearBlack": 0.0
+      },
+      "meanAbsoluteRgb": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "playback": {
+    "frames": 300,
+    "fps": 30,
+    "nativeClips": [
+      7,
+      8,
+      9
+    ],
+    "chains": 15,
+    "minimumBoomMeters": 2.976591265947272,
+    "maximumTurnDegreesPerSecond": 540.0,
+    "occludedFrames": 4,
+    "fullDecodeVerified": true,
+    "videoBytes": 19072715
+  },
+  "regressionPassed": [
+    "AzureEngine.SettingsOverlay",
+    "AzureEngine.ThirdPerson",
+    "AzureEngine.ThirdPersonPlayer",
+    "AzureRender.FogTransport",
+    "AzureRender.MaterialDisplayViewGpu",
+    "AzureRender.MaterialPipelinePolicy",
+    "AzureRender.ScreenSpaceReflection"
+  ],
+  "startup": {
+    "frames": 36,
+    "liveBuffers": 0,
+    "liveImages": 0
+  },
+  "files": {
+    "01_endfield_hero_render.png": "fa37ecbc2d3751d2293a9521871ced4034df2da67f29f89778346f88701857ed",
+    "01_endfield_final.mp4": "10b327329c5b49a6d9dc92cf7909c6b330df4bc376f9e2da25dd88693512168f",
+    "01_endfield_final_frames.png": "42a40dd78af57032f62f5dd9d293c6f4377a73439bad1b5b2e4f54ef48d64341",
+    "01_endfield_lighting_comparison.png": "573499553119d56633ec3e7c1c0c38c0198aa3ba3d6946f328c82c9719853c66",
+    "01_endfield_backlight_detail.png": "ca3e07e14cbe90e438b7f72fa5f869a3631fa62d5fda7791a284d35248c5cae0",
+    "01_endfield_motion_backlight.png": "b62adee1eaee3d66437fadb3032c7dcd4db6af423c21622303207699bb878538"
+  }
+}

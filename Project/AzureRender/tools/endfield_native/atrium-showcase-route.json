@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {
+      "frame": 0,
+      "action": "focus",
+      "focused": true
+    },
+    {
+      "frame": 4,
+      "action": "camera",
+      "x": 0,
+      "y": 0,
+      "scroll": 2
+    },
+    {
+      "frame": 28,
+      "action": "key",
+      "key": 68,
+      "down": true
+    },
+    {
+      "frame": 77,
+      "action": "key",
+      "key": 340,
+      "down": true
+    },
+    {
+      "frame": 96,
+      "action": "key",
+      "key": 68,
+      "down": false
+    },
+    {
+      "frame": 96,
+      "action": "key",
+      "key": 340,
+      "down": false
+    },
+    {
+      "frame": 124,
+      "action": "key",
+      "key": 65,
+      "down": true
+    },
+    {
+      "frame": 162,
+      "action": "key",
+      "key": 65,
+      "down": false
+    },
+    {
+      "frame": 175,
+      "action": "key",
+      "key": 87,
+      "down": true
+    },
+    {
+      "frame": 175,
+      "action": "key",
+      "key": 340,
+      "down": true
+    },
+    {
+      "frame": 191,
+      "action": "key",
+      "key": 87,
+      "down": false
+    },
+    {
+      "frame": 191,
+      "action": "key",
+      "key": 340,
+      "down": false
+    },
+    {
+      "frame": 235,
+      "action": "key",
+      "key": 83,
+      "down": true
+    },
+    {
+      "frame": 261,
+      "action": "key",
+      "key": 83,
+      "down": false
+    },
+    {
+      "frame": 280,
+      "action": "camera",
+      "x": 0,
+      "y": 0,
+      "scroll": -1
+    }
+  ]
+}

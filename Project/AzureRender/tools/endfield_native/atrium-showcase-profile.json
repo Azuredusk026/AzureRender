@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "stage": "stage:/playable.azurelevel",
+  "nodes": [
+    {
+      "components": {
+        "azure.renderable": {
+          "data": {
+            "primitiveIndex": 0,
+            "visible": false
+          },
+          "type": "azure.renderable",
+          "version": 1
+        },
+        "azure.transform": {
+          "data": {
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "translation": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "type": "azure.transform",
+          "version": 1
+        }
+      },
+      "id": "atrium-character-fill",
+      "name": "Atrium character fill",
+      "parentId": "",
+      "resourceId": ""
+    }
+  ],
+  "lights": [
+    {
+      "color": [
+        0.86,
+        0.92,
+        1.0
+      ],
+      "enabled": true,
+      "id": "atrium-character-fill",
+      "intensity": 0.67,
+      "nodeId": "atrium-character-fill",
+      "radius": 1.0,
+      "shape": {
+        "direction": [
+          -0.24,
+          -0.39,
+          -0.8889881888979179
+        ],
+        "falloff": "legacy",
+        "falloffExponent": 2.0,
+        "influenceBox": {
+          "enabled": false,
+          "falloffThreshold": 0.800000011920929,
+          "worldToBox": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ]
+        },
+        "innerCone": 0.0,
+        "outerCone": 0.7853981852531433,
+        "receivers": {
+          "characters": true,
+          "schemaVersion": 1,
+          "surfaces": false
+        },
+        "specularScale": 0,
+        "type": "directional"
+      }
+    }
+  ],
+  "materials": [
+    {
+      "material": "M_actor_laevat_cloth_01",
+      "document": "candidate:/linear-display-materials/material-1.azurematerial",
+      "shadowScale": 1.2
+    },
+    {
+      "material": "M_actor_laevat_cloth_02",
+      "document": "candidate:/linear-display-materials/material-2.azurematerial",
+      "shadowScale": 1.35
+    },
+    {
+      "material": "M_actor_laevat_cloth_03",
+      "document": "candidate:/linear-display-materials/material-3.azurematerial",
+      "shadowScale": 1.35
+    },
+    {
+      "material": "M_actor_laevat_cloth_04",
+      "document": "candidate:/linear-display-materials/material-4.azurematerial",
+      "shadowScale": 1.35
+    },
+    {
+      "material": "M_actor_laevat_cloth_05",
+      "document": "candidate:/linear-display-materials/material-5.azurematerial",
+      "shadowScale": 1.35
+    }
+  ],
+  "portraitCamera": {
+    "position": [
+      1.65,
+      2.43,
+      13.2
+    ],
+    "target": [
+      -0.6,
+      2,
+      9
+    ],
+    "verticalFovDegrees": 33
+  }
+}
