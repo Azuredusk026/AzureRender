@@ -257,10 +257,28 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 纸张亮部从像素 (697, 388) 开始，宽 40、高 10，两次均为 (215, 199, 137)。
 杯底和键盘下方能看到投影。书脊下缘变化较弱，桌板接缝仍有细暗线。
 侧面检查可见发顶和发梢明暗变化，脸颊与颈部仍有轻微灰紫色。
-批次 5763 核验正式入口，角色拿起杯子时的阴影显隐还需动作回放。
+批次 5763 核验独立候选会话的正式启动流程。
 
 [原版和候选同机位](../../../build/runs/20261212-180556-room-night-focus-0377b4/soft-reference-vs-candidate.png) ·
 [桌灯近景](../../../build/runs/20261212-180556-room-night-focus-0377b4/soft-contact-ab.png) ·
 [实机首屏](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-soft-live/idle.png) ·
 [环境光与显示变换对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/soft-contact.html) ·
 [几何与光照测试](../../../tools/npr_room/test_room_shadow_receiver.py)
+
+### 拿杯与放回
+
+批次 5787 和 5796 在夜间主镜头 (1.876, 1.074, −2.687) 通过 F7 触发饮水动作。
+窗口为 1280 × 720，每秒固定 60 帧。两次回放各有 441 个连续动作帧，其中 355 帧显示手持杯。
+动作时间 0.716667 秒，桌杯与杯底遮挡同时隐藏，6.633333 秒同时恢复。两次均有 0 帧错位。
+灯罩采样区在两批共 18 张图中的平均 RGB 均为 (207.33, 195.67, 102.65)。
+手臂未遮挡纸面的 12 张图中，纸面采样区均为 (212.19, 197.04, 137.47)。
+
+[逐帧检查工具](../../../tools/npr_room/check_pickup_trace.py)读取绘制记录，检查动作连续性、桌杯和手持杯的互斥关系、遮挡层与桌杯的同步关系。
+[合成记录测试](../../../tools/npr_room/test_check_pickup_trace.py)覆盖残影、双杯、漏帧与重复切换。
+批次 5796 另行验证了手持杯与桌杯共用同一图案。两批证据归属光影线的独立候选会话。
+核验时，现役入口 `room-ui401` 的安装包与默认会话均未启用桌面遮挡增量。界面线负责整合与入口复验。
+
+[实测报告与复核命令](../../../build/runs/20261212-180556-room-night-focus-0377b4/cup-sync-report.md) ·
+[离桌](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/lift.png) ·
+[手持](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/held.png) ·
+[放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/returned.png)
