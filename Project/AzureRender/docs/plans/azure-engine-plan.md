@@ -24,6 +24,9 @@ AI、脚本及界面通过统一生产操作观察和修改项目。
 探索项目与资产检视工具共同验证引擎复用。
 [第三人称物理游乐场](../runtime/reusable-3c-physics-module.md)验证公开人形的操控、足底接地与刚体交互。
 [角色移动与跟随镜头](../runtime/modern-movement-camera.md)覆盖动画图绑定、空控、推力和近身避障。
+[角色管线](../engineering-notes/character-pipeline.md)统一编辑器预览、脚本输入和运行时求值。
+第六版动画图的分层、打断与骨骼约束通过 20 项 Release 回归及 8 项播放器回归。
+[工程选题与证据](../engineering-notes/TOPIC_BACKLOG.md)列出实现与验证入口。
 标准负载的 GPU P95 至多为 16.6 毫秒。
 Player 的 CPU 工作 P95 至多为八毫秒。
 

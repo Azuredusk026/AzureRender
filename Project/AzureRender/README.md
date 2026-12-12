@@ -8,6 +8,10 @@
 工程展示惯性移动、台阶接地、镜头避障和刚体推撞。
 模块配置见[接入指南](docs/runtime/reusable-3c-physics-module.md)。
 移动黑板和跟随参数见[角色移动与镜头](docs/runtime/modern-movement-camera.md)。
+
+[角色管线](docs/engineering-notes/character-pipeline.md)说明从物理步、动画图到蒙皮的求值顺序。
+可按[人形绑定](docs/runtime/humanoid-assets.md)、[动画图](docs/runtime/animation-graph.md)和[骨骼约束](docs/runtime/pose-post-process.md)接入新角色。
+[工程选题与证据](docs/engineering-notes/TOPIC_BACKLOG.md)汇集设计取舍、回放方法与实机对照。
 体积云使用[双分辨率追踪与重建](docs/architecture/environment-features.md#双分辨率追踪与重建)，薄云和深度失配区域执行精确积分。
 [渲染管线与功能配置](docs/architecture/render-pipeline.md)提供管线标识、缺省功能和预览描述示例。[渲染图与视图资源](docs/architecture/render-view-resources.md)说明用途声明、队列所有权与在途释放。[宿主与视图执行](docs/architecture/host-view-execution.md)列出窗口和离屏 Player 的回放入口。[构建目标与着色器](docs/architecture/build-targets.md)说明构建边界、热重载清单及增量依赖。
 

@@ -1,0 +1,33 @@
+# 引擎工程选题与证据
+
+每个条目记录取舍、验证方法、源码和证据。通过回归后补入提交号。
+截图和录像使用本机相对路径。源码与测试可随仓库复核。
+相关设计见[角色动画与第三人称控制](character-pipeline.md)。
+
+## 技术文档
+
+| 题目 | 架构决策与取舍 | 实验与索引 |
+| --- | --- | --- |
+| 场景材质解码复用 | 缓存只覆盖一次场景快照。按路径、指纹和纹理映射识别画像。节点相关数据逐网格解析。局部生命周期简化热重载失效处理。 | `f55757a`。[缓存](../../src/assets/SceneMaterialCache.hpp)与[覆盖测试](../../tests/MaterialCoverageTests.cpp)。五场景首轮 CPU 准备 91.37 秒。独立实拍复用 157 次，准备 17.69 和 15.96 秒。场次与负载不同。 |
+| 多源混合与打断连续性 | 保存当前样本权重，按归一化步态相位过渡。每次最多保留 32 个样本，优先保留目标。采样开销随活跃源增加。 | `88e7d87`。[动画图](../../src/animation/AnimationGraph.cpp)及[快速打断用例](../../tests/AnimationGraphTests.cpp)。连续打断 50 态，核对权重和、相位与动作事件。 |
+| 人形重映射与足底约束 | 骨骼语义对应唯一层级路径。骨盆、双骨、视线和次级链按依赖顺序执行。 | `654f958`、`88e7d87`。[重映射契约](../../tools/humanoid_contract.py)、[信使骨架](../runtime/humanoid-assets.md)、[约束栈](../../src/animation/PosePostProcessStack.cpp)与[回归入口](../../tests/PosePostProcessTests.cpp)。关注过伸、坡面和瞬移复位。 |
+| 运动与脚本参数的所有权 | 固定步产生速度和接地快照。绑定只接管同名同型输入，触发器由脚本提交。编辑器用默认值复验同一组矩阵。 | `88e7d87`、`2a62429`。[运动绑定](../../src/runtime/MovementAnimationBinding.hpp)、[脚本输入](../../tests/ScriptEntityTests.cpp)与[编辑器预览](../../tests/EditorWorkflowTests.cpp)。 |
+| 近墙相机与角色淡出 | 安全距离受球扫结果限制。角色按该视角的镜距淡出，避免遮住镜头。按相同输入验证转向和贴墙恢复。 | `2a62429`。[镜头](../../src/runtime/ThirdPersonCamera.hpp)、[运动求解](../../src/runtime/physics/CharacterMotor.hpp)与[近身对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_before_after.png)。 |
+
+## 工程复盘
+
+| 题目 | 根因与取舍 | 实验与索引 |
+| --- | --- | --- |
+| 水线白边与海沫频谱 | 模型浅色底裙和接触深度共同造成白圈。用关闭接触的同帧对照分离贡献。风丝、孔洞和微法线共用带多级渐远纹理的采样。 | 基线 `e94bfe4`、`078ab25`。[着色器](../../shaders/features/ocean/ocean_surface.frag)、[纹理生成](../../src/render/features/ocean/FoamTexture.hpp)、[三组对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v6/contact-off.png)、[橡胶下缘法线折角](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v9/keel.png)与[连续水线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v6/seam-sequence.png)。 |
+| 椅子接触与衣摆垂坠 | 按实际骨架和三角面复查。开窗时后摆随躯干旋转，接触权重为零时仍会翘起。 | `c2ce516`、`da95f24`。[接触工具](../../tools/npr_room/room_seat_contact.py)、[垂坠对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion_comparison.png)与[实机回放](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion.mp4)。 |
+| 常态光照与表面分层 | 按同姿态区域分别测纸面、衣料、肤色、发带和灯罩。区分调色截断与几何遮挡。 | `e26b4bc`、`ab781ab`、`ed5326a`。[材质装配](../../tools/npr_room/room_relight.py)与[光照记录](../acceptance/npr-room/night-room-rendering.md)。 |
+| 动作事件与道具归属 | 第零时刻事件和首个绘制帧相差一帧。按绘制帧核对桌面与手持物的可见性，记录打断期间被拒绝的输入和回座首个有效输入。 | `da95f24`。[输入契约](../acceptance/npr-room/room-seated-actions.md)与[420 帧打断记录](../acceptance/npr-room/evidence/2026-12-12/room-seated-actions.json)。 |
+| 分辨率、滚动与存档 | 布局缩放后对照滚动位置、命中区域和原始曲目编号。用新进程检验写盘结果。 | `5a58191`。[实机回放](../../tools/npr_room/room_ui_replay.py)、[三档验收](../acceptance/npr-room/room-interaction-review.md)与[界面对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_room_hud.png)。 |
+
+## 作品集深度文章
+
+| 题目 | 展示重点 | 证据 |
+| --- | --- | --- |
+| 可复用角色控制与物理 | 台阶足底落点、支撑面相对速度、镜臂避障、冲量与刚体翻动。 | `a132470`、`2a62429`。[系统说明](../runtime/reusable-3c-physics-module.md)、[同步双机位](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_camera.png)与[推箱](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_push.png)。 |
+| 自由镜头与逐视角雾体 | 固定视角捕获的雾体适用范围有限。独立取样拟合和验证，并同时保留贴栏压力测试。 | `09fbcfa`、`cd22b6f`、`93f2d2c`。[工具](../../tools/native_render/atrium_free_camera.py)、[雾效](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_atmosphere.png)与[路线数据](../acceptance/nr/evidence/2026-12-12/atrium-free-camera.json)。 |
+| 深色衣料与玻璃折射 | 分开测量阴影漫反射、镜面和轮廓光。玻璃按相邻列亮线重心度量局部边缘。 | `7e2b9ab`。[材质配置](../../tools/native_render/atrium_material_profile.py)与[测量方法](../acceptance/nr/atrium-render-finish.md)。[灯柱和折射](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_glass_bloom.png)中亮线错位 P95 由 1.01 降至 0.51 像素。[背光袖口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_cloth_comparison.png)保留暗部损失样本。 |

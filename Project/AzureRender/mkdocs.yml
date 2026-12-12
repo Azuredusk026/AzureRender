@@ -162,6 +162,11 @@ nav:
       - 脚本与玩法: runtime/scripts-gameplay.md
       - 物理与输入: runtime/physics-input.md
       - 独立动画与第三人称控制: runtime/third-person-animation.md
+      - 角色动画与第三人称控制: engineering-notes/character-pipeline.md
+      - 人形与米尺场地资产: runtime/humanoid-assets.md
+      - 分层动画图: runtime/animation-graph.md
+      - 骨骼姿态后处理: runtime/pose-post-process.md
+      - 引擎工程选题与证据: engineering-notes/TOPIC_BACKLOG.md
       - 通用第三人称操控与物理: runtime/reusable-3c-physics-module.md
       - 角色移动、推箱与跟随镜头: runtime/modern-movement-camera.md
       - 场景可见性与裁剪: runtime/scene-visibility.md
