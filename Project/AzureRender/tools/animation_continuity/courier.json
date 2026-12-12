@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "seconds": 5,
+  "patches": [
+    [0.5, {"speed":2.25}],
+    [2.0, {"grounded":false, "phase":1, "verticalSpeed":3.2}],
+    [2.1, {"phase":2}],
+    [2.7, {"grounded":true, "phase":3, "verticalSpeed":0.0, "speed":0.0}],
+    [2.7333333333333334, {"grounded":false, "phase":1, "verticalSpeed":3.2}],
+    [2.8, {"phase":2}],
+    [3.5, {"grounded":true, "phase":3, "verticalSpeed":0.0}],
+    [4.0, {"phase":0}]
+  ],
+  "ramp": {"from":1.0, "to":1.5, "parameter":"speed", "start":2.25, "end":4.95},
+  "states": [
+    [0.0,"gait"], [0.5,"stride"], [2.0,"jump-start"], [2.28,"jump-air"],
+    [2.7,"jump-land"], [2.7333333333333334,"jump-start"], [3.013333333333333,"jump-air"],
+    [3.5,"jump-land"], [3.8,"gait"]
+  ],
+  "durations": {"jump-start":0.33000001311302185, "jump-air":2.5, "jump-land":0.41999998688697815},
+  "markers": {
+    "jump-start": [[0,"push"], [0.12,"lift"], [0.31,"late-push"]],
+    "jump-air": [[0,"float"], [0.12,"apex"]],
+    "jump-land": [[0,"contact"], [0,"dust"], [0.09,"settle"], [0.25,"recover"]]
+  },
+  "expected": [
+    "push","lift","float","apex","contact","dust",
+    "push","lift","float","apex","contact","dust","settle","recover"
+  ]
+}

@@ -60,6 +60,10 @@ def replay(exe, data, fps, cut):
         for edge in document["graph"]["transitions"]:
             edge["blendSeconds"] = 0
     document.update(fps=fps, frames=end + 1, triggers={k: v[0] for k, v in events.items()})
+    return run_native(exe, document)
+
+
+def run_native(exe, document):
     result = subprocess.run([exe], input=json.dumps(document, allow_nan=False),
                             text=True, stdout=subprocess.PIPE, check=True, timeout=30)
     return [json.loads(line) for line in result.stdout.splitlines()]

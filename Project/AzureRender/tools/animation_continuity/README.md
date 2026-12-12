@@ -8,7 +8,7 @@
 
 ```powershell
 cmake --build build/ninja-msvc-release --target AzureContinuityReplay AzureAnimationGraphTests
-ctest --test-dir build/ninja-msvc-release -R "Azure(Engine\.(AnimationGraph|AnimationContinuity)|Tools\.AnimationContinuity)$" --output-on-failure
+ctest --test-dir build/ninja-msvc-release -R "Azure(Engine\.(AnimationGraph|AnimationContinuity|CourierContinuity)|Tools\.AnimationContinuity)$" --output-on-failure
 python -B tools/animation_continuity/audit.py --replay build/ninja-msvc-release/AzureContinuityReplay.exe --output "$run/continuity"
 ```
 
@@ -39,3 +39,21 @@ python -B tools/animation_continuity/audit.py --replay build/ninja-msvc-release/
 在 9.2 秒触发起身，9.5 秒触发回座。60 Hz 下，右大腿局部 X 轴角速度从第 569 帧的 127.77 度每秒变为第 570 帧的 −49.61 度每秒。图保留了打断时的来源姿态和时钟，新的淡化曲线随即改变各来源权重的变化率。提高采样率后，该处速度变化量依然接近 177 度每秒。复验时应对同一帧前后的有向速度进行比较，并检查淡化结束后的目标姿态。
 
 样本 SHA-256 为 `7ed0e9d79ebeee065654a26e5024f6255921ecd1041b0daea4e9d71b407a82d2`。回放器 SHA-256 为 `a57b95fed374253610336d676698d7b668351710df38e5692ad4346ac0b5be76`。
+
+## Courier 跑跳与事件回放
+
+[Courier 样本](courier.json)读取[项目来源清单](../../projects/Core3CShowcase/ASSET-SOURCES.json)中登记的 CC0 模型、骨架和动画图。运行前逐个核对 SHA-256。参数补丁在步进前写入，0.5 秒进入步行，1 至 1.5 秒加速进入奔跑，2 秒起跳。第一次落地约 33 毫秒后再次起跳，第二次落地后回到待机。
+
+```powershell
+python -B tools/animation_continuity/courier.py --replay build/ninja-msvc-release/AzureContinuityReplay.exe --output "$run/courier.json"
+```
+
+[回放脚本](courier.py)将诊断事件轨加入内存中的图副本，读取状态机的实际事件队列。每轮核对九段状态和 14 个事件。起跳片段在第 0.28 秒进入腾空，因此第 0.31 秒的标记应被取消。两次落地都按声明顺序发出同刻的接触和扬尘标记。只有第二次落地应触发收稳与恢复标记。该检查覆盖脚本载荷和事件时序。物理接触、粒子绘制和音效播放由完整场景另行验证。
+
+三档合计 1,053 帧，覆盖 22 个关节。30、60、120 Hz 的峰值依次为 2,092.47、2,488.16、2,499.94 度每秒。奔跑窗口的左小腿在 30 和 60 Hz 下分别达到 1,161.65 和 1,774.38 度每秒，触发采样率告警。
+
+[来源核验](source_rotation.py)独立读取 GLB 旋转曲线。峰值所在两帧须以单位权重和正常速率播放同一片段，且采样点落在同一线性关键帧区间。两帧姿态都须与四元数球面插值结果一致。通过核验的告警连同原始角速度记入 `sourceConfirmed`，其余告警进入 `failures` 并使测试失败。
+
+第 2 号片段在 0.100000 至 0.133333 秒的原始角速度为 1,774.384 度每秒。60 Hz 的采样点 0.104167 和 0.120833 秒均在这个区间内。30 Hz 的采样间隔跨越关键帧，短时峰值被平均。三档回放得到一项来源确认，未发现未解释的速度告警。
+
+样本 SHA-256 为 `f9fc3f283e533a8254b64fe9309fca05497315ce531c396dd24662e3db8e26c1`。本组回放器 SHA-256 为 `7e25a8cdf225d577c5ed061dd9c85ef2c21c285dce6434aee8aeb49f609d1849`。

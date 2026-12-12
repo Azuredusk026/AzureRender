@@ -6,3 +6,6 @@ add_test(NAME AzureEngine.AnimationContinuity
         --replay $<TARGET_FILE:AzureContinuityReplay>)
 add_test(NAME AzureTools.AnimationContinuity
     COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/test_audit.py")
+add_test(NAME AzureEngine.CourierContinuity
+    COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/courier.py"
+        --replay $<TARGET_FILE:AzureContinuityReplay>)

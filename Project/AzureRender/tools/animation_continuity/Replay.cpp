@@ -69,14 +69,30 @@ LoadedAsset skeleton(const Json& data) {
 }
 
 void replay(const Json& run) {
-    const auto asset = skeleton(run);
+    const auto asset = run.contains("model") ? loadGltfAsset(run.at("model").get<std::string>()) : skeleton(run);
+    const auto paths = animationSkeletonPaths(asset);
+    std::map<std::string, std::size_t> joints;
+    if (run.contains("joints")) {
+        for (const auto& [label, path] : run.at("joints").items()) {
+            const auto found = std::find(paths.begin(), paths.end(), path.get<std::string>());
+            if (found == paths.end()) throw std::invalid_argument("Missing joint: " + label);
+            joints.emplace(label, static_cast<std::size_t>(found - paths.begin()));
+        }
+    } else {
+        for (std::size_t i = 0; i < asset.nodes.size(); ++i)
+            joints.emplace(asset.nodes[i].name, i);
+    }
+    const auto root = run.contains("rootJoint") ? joints.at(run.at("rootJoint").get<std::string>()) : 0;
+    const auto patches = run.value("patches", Json::object());
     auto machine = AnimationStateMachine::parse(run.at("graph"));
-    machine.bindSkeleton(animationSkeletonPaths(asset));
+    machine.bindSkeleton(paths);
     const int fps = run.at("fps"), frames = run.at("frames");
     if (fps < 1 || frames < 2) throw std::invalid_argument("Invalid sampling schedule");
     const auto& triggers = run.at("triggers");
     for (int index = 0; index < frames; ++index) {
-        const auto input = triggers.find(std::to_string(index));
+        const auto key = std::to_string(index);
+        if (patches.contains(key)) machine.setParameters(patches.at(key));
+        const auto input = triggers.find(key);
         if (input != triggers.end()) machine.trigger(input->get<std::string>());
         machine.advance(index ? 1. / fps : 0.);
         NodeAnimationFrame frame;
@@ -84,13 +100,14 @@ void replay(const Json& run) {
         frame.clipLayers = machine.presentationClipLayers(nullptr);
         const auto pose = samplePresentedAnimationPose(asset, frame);
         Json rotations = Json::object();
-        for (std::size_t joint = 0; joint < asset.nodes.size(); ++joint)
-            rotations[asset.nodes[joint].name] = pose.local.at(joint).rotation;
+        for (const auto& [label, joint] : joints)
+            rotations[label] = pose.local.at(joint).rotation;
         Json samples = Json::array();
         for (const auto& s : frame.samples)
             samples.push_back({{"clip", s.clip}, {"seconds", s.time}, {"weight", s.weight}});
         std::cout << Json{{"frame", index}, {"state", machine.state()}, {"time", machine.time()},
-                          {"root", pose.local.at(0).translation}, {"samples", samples}, {"local", std::move(rotations)}}.dump() << '\n';
+                          {"root", pose.local.at(root).translation}, {"samples", samples},
+                          {"events", machine.takeEvents()}, {"local", std::move(rotations)}}.dump() << '\n';
     }
 }
 }

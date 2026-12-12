@@ -1,7 +1,10 @@
 import math
 import unittest
+from unittest.mock import patch
 from copy import deepcopy
 
+from courier import check_sequence
+from source_rotation import confirm_peak
 from audit import check_sources, compare, measure, schedule, settled, velocity
 
 
@@ -79,6 +82,32 @@ class ContinuityTests(unittest.TestCase):
             self.data["events"] = [[.2, "start", "b"], [t, "stop", "a"]]
             with self.assertRaises(ValueError):
                 schedule(self.data, 10)
+
+    @patch("source_rotation.rotation_keys", return_value=([0., .2], [turn(0), turn(90)]))
+    def test_fast_motion_requires_matching_keys_and_clock(self, _keys):
+        document = dict(model="fixture", joints={"pivot": "root/pivot"})
+        window = dict(peakFrame=1, joint="pivot")
+        rows = [dict(local={"pivot": turn(a)}, samples=[dict(clip=0, seconds=t, weight=1)])
+                for t, a in ((0., 0), (.1, 45))]
+        proof = confirm_peak(document, rows, 10, window)
+        self.assertAlmostEqual(proof["degreesPerSecond"], 450)
+        for field, value in (("clip", 1), ("seconds", .18), ("weight", .5)):
+            trial = deepcopy(rows)
+            trial[1]["samples"][0][field] = value
+            self.assertIsNone(confirm_peak(document, trial, 10, window))
+        rows[1]["local"]["pivot"] = turn(70)
+        self.assertIsNone(confirm_peak(document, rows, 10, window))
+
+    def test_equal_time_events_preserve_order_and_multiplicity(self):
+        case = dict(patches=[], states=[[0, "land"]], markers={"land": [[0, "step"], [0, "dust"]]},
+                    expected=["step", "dust"])
+        events = [[name, "land", i, 0, i, 0, name, True, "{}", 0, "land", 0, 0, 1]
+                  for i, name in enumerate(case["expected"])]
+        row = dict(frame=0, state="land", events=events)
+        check_sequence(case, 60, [row])
+        for damaged in (events[::-1], events[:1], events + events):
+            with self.assertRaises(ValueError):
+                check_sequence(case, 60, [dict(row, events=damaged)])
 
     def test_frame_rate_scaling(self):
         def rates(power):
