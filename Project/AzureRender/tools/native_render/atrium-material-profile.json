@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "bloom": {"strength": 0.118, "threshold": 0.8},
+  "cloth": {
+    "M_actor_laevat_cloth_01": {"shadowScale": 1.17, "specularScale": 0.53},
+    "M_actor_laevat_cloth_02": {"shadowScale": 1.295, "specularScale": 0.56},
+    "M_actor_laevat_cloth_03": {"shadowScale": 1.32, "specularScale": 0.54},
+    "M_actor_laevat_cloth_04": {"shadowScale": 1.295, "specularScale": 0.56},
+    "M_actor_laevat_cloth_05": {"shadowScale": 1.295, "specularScale": 0.56}
+  },
+  "lights": {
+    "atrium-character-fill": {"intensity": 0.65, "specularScale": 0.07},
+    "portrait-reference-captured-local-1": {"intensity": 1.12},
+    "portrait-reference-captured-local-5": {"intensity": 1.12}
+  },
+  "glass": {"meshCount": 5, "material": "M_common_glass+1_001_02", "distortionStrength": 0.0046, "brightness": 0.304}
+}

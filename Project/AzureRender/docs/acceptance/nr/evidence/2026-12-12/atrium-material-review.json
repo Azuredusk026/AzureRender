@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 1,
+  "stageStatus": "awaiting-final-visual-review",
+  "baseline": "93f2d2c",
+  "sampleFrames": [
+    301,
+    780
+  ],
+  "interactive": {
+    "gpuP95Ms": 9.948704,
+    "cpuP95Ms": 5.5976,
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "size": [
+      1920,
+      1080
+    ],
+    "singlePass": true,
+    "generated": true,
+    "ssr": true
+  },
+  "limitsMs": {
+    "gpu": 13.81,
+    "cpu": 8
+  },
+  "sameCameraTrajectoryFrames": 780,
+  "rigidBodies": 109,
+  "launchCheckFrames": 36,
+  "originalStressHistory": "atrium-free-camera.json",
+  "film": {
+    "frames": 300,
+    "fps": 30,
+    "nativeClips": [
+      7,
+      8,
+      9
+    ],
+    "chains": 15,
+    "minimumBoomMeters": 2.976591265947272,
+    "maximumTurnDegreesPerSecond": 540.0,
+    "occludedFrames": 4,
+    "fullDecodeVerified": true,
+    "videoBytes": 18521422
+  },
+  "matchingOverlapFrames": [
+    99,
+    100,
+    101,
+    198,
+    199,
+    200
+  ],
+  "detail": {
+    "A": {
+      "glass": {
+        "luma": 52.14975,
+        "hot": 0.025270061728395063,
+        "grad": 2.758616453488372,
+        "laplace": 3.36463433605919,
+        "validCols": 213,
+        "validNeighborPairs": 212,
+        "meanVerticalStep": 0.24136500624005822,
+        "p95VerticalStep": 1.0132814129908176
+      },
+      "lamp": {
+        "luma": 93.36927680713383,
+        "hot": 0.0003551136363636364,
+        "grad": 8.885296315789473,
+        "laplace": 12.100354295615732
+      },
+      "fire": {
+        "luma": 50.647633487491184,
+        "hot": 8.809020436927414e-05,
+        "grad": 2.7088504563175615,
+        "laplace": 3.552202789661319,
+        "flareR": 0.009403629316420014,
+        "flareG": 155.279176201373
+      },
+      "refraction": {
+        "luma": 52.764183685403985,
+        "hot": 0.0,
+        "grad": 2.7267252571428564,
+        "laplace": 3.9813061363085125
+      }
+    },
+    "B": {
+      "glass": {
+        "luma": 52.6827647955247,
+        "hot": 0.026282793209876542,
+        "grad": 1.9987774224806203,
+        "laplace": 2.476293574766355,
+        "validCols": 207,
+        "validNeighborPairs": 205,
+        "meanVerticalStep": 0.1459495918946191,
+        "p95VerticalStep": 0.5078883083940373
+      },
+      "lamp": {
+        "luma": 93.3956539614899,
+        "hot": 0.00039457070707070706,
+        "grad": 8.892206315789474,
+        "laplace": 12.110993238233396
+      },
+      "fire": {
+        "luma": 50.37417864693446,
+        "hot": 8.809020436927414e-05,
+        "grad": 2.698213919900762,
+        "laplace": 3.5339944251336894,
+        "flareR": 0.009249471458773785,
+        "flareG": 157.15722266560255
+      },
+      "refraction": {
+        "luma": 55.578746079484425,
+        "hot": 0.0,
+        "grad": 2.3877199037593986,
+        "laplace": 3.470522956585011
+      }
+    }
+  },
+  "glassRect": [
+    1120,
+    540,
+    1336,
+    636
+  ],
+  "backlight": {
+    "A": {
+      "coat": {
+        "mean": 25.811153834232734,
+        "contrast": 20.968670686846693,
+        "nearBlack": 0.09647156496471565
+      },
+      "right_sleeve": {
+        "mean": 16.20026911055373,
+        "contrast": 13.946300132120667,
+        "nearBlack": 0.1935172679915107
+      },
+      "hair": {
+        "mean": 22.340809514170044,
+        "contrast": 6.99531070505234,
+        "nearBlack": 0.0
+      }
+    },
+    "B": {
+      "coat": {
+        "mean": 25.229672240210324,
+        "contrast": 20.55303762918835,
+        "nearBlack": 0.0941469489414695
+      },
+      "right_sleeve": {
+        "mean": 15.922853984179046,
+        "contrast": 13.594356429620115,
+        "nearBlack": 0.20355006752845842
+      },
+      "hair": {
+        "mean": 22.114337719298245,
+        "contrast": 6.905449542797226,
+        "nearBlack": 0.00033738191632928474
+      }
+    }
+  },
+  "media": {
+    "01_endfield_cloth_comparison.png": "ac6b4ec0b16d035209f4f37398ee36589a10d62550ec80e4f799086008ac6836",
+    "01_endfield_final.mp4": "8a64a70a2ca9b86c7cce6cac4c30fc5b220b05c4b9c6e91da8b595a67a2a9ec9",
+    "01_endfield_final_frames.png": "f2b4bef99e45efeeab2f698f63dee39420f306dab81bfa2df2c9480e820bdd5e",
+    "01_endfield_finish_comparison.png": "49001024d2dbaa1c3736cf826ca08b570fc423fba5786ef9f4d8c840b4282c2d",
+    "01_endfield_glass_bloom.png": "f16a524e0dcacf188c8358654f4976bb71cf19dcf896457ba0e2f3d4658bba56",
+    "01_endfield_hero_render.png": "d34d36e1872f7583d9e1abe6c72d55c2d9cbad721fe5d050ed68e9b8515893f2",
+    "01_endfield_motion_backlight.png": "08895e3c48c3598e6b5f5f9724f1f24d3b96e05c6bbb22b4436c5e2ac0fc6e74"
+  }
+}
