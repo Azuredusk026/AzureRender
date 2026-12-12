@@ -5,9 +5,30 @@
 #include <cmath>
 #include <stdexcept>
 #include <array>
+#include <future>
 namespace azurerender {
 enum class TextureFilterSemantic { Linear, Srgb, Normal, PackedNormal };
 struct TextureMipChain { std::vector<std::uint8_t> pixels; unsigned levels=1; };
+namespace detail {
+// Large levels use disjoint row ranges. Integer coverage sums are reduced
+// after both readers finish, and a pixel always uses the same arithmetic.
+template<class Work>
+std::size_t mipRows(unsigned width, unsigned height, const Work& work) {
+    constexpr std::size_t minimumParallelTexels = 256 * 256;
+    if (height < 32 || static_cast<std::size_t>(width) * height < minimumParallelTexels)
+        return work(0, height);
+    const unsigned mid = height / 2;
+    std::future<std::size_t> secondHalf;
+    try {
+        secondHalf = std::async(std::launch::async, [&] { return work(mid, height); });
+    } catch (const std::system_error&) {
+        return work(0, height);
+    }
+    const auto firstHalf = work(0, mid);
+    return firstHalf + secondHalf.get();
+}
+} // namespace detail
+
 inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pixels,unsigned width,unsigned height,TextureFilterSemantic semantic,float alphaCutoff=0,bool bilinearAlphaCoverage=false) {
     if(!width||!height||pixels.size()!=std::size_t(width)*height*4)
         throw std::invalid_argument("RGBA mip input extent is invalid");
@@ -24,17 +45,20 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
             const auto alpha = [&](unsigned x, unsigned y) {
                 return scaleAlpha(data[(std::size_t(y) * width + x) * 4 + 3]);
             };
-            std::size_t count=0;
-            for(unsigned y=0;y<height;++y)for(unsigned x=0;x<width;++x){
+            const auto count=detail::mipRows(width,height,[&](unsigned first,unsigned end){
+              std::size_t samples=0;
+              for(unsigned y=first;y<end;++y)for(unsigned x=0;x<width;++x){
                 const unsigned nx=x+1==width?0:x+1,ny=y+1==height?0:y+1;
                 const float a=alpha(x,y),b=alpha(nx,y),c=alpha(x,ny),d=alpha(nx,ny);
-                if(std::min(std::min(a,b),std::min(c,d))>=alphaCutoff){count+=16;continue;}
+                if(std::min(std::min(a,b),std::min(c,d))>=alphaCutoff){samples+=16;continue;}
                 if(std::max(std::max(a,b),std::max(c,d))<alphaCutoff)continue;
                 for(unsigned sy=0;sy<4;++sy){const float v=(sy+.5F)*.25F;
                     const float left=a+(c-a)*v,right=b+(d-b)*v;
-                    for(unsigned sx=0;sx<4;++sx)count+=left+(right-left)*((sx+.5F)*.25F)>=alphaCutoff;
+                    for(unsigned sx=0;sx<4;++sx)samples+=left+(right-left)*((sx+.5F)*.25F)>=alphaCutoff;
                 }
-            }
+              }
+              return samples;
+            });
             return float(count)/(float(width)*float(height)*16);
         };
         const auto quantizeAlpha = [&](unsigned alpha) {
@@ -55,7 +79,8 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
     while(width>1||height>1){
         const unsigned w=std::max(width/2,1U),h=std::max(height/2,1U);
         std::vector<std::uint8_t> next(std::size_t(w)*h*4);
-        for(unsigned y=0;y<h;++y)for(unsigned x=0;x<w;++x){
+        detail::mipRows(w,h,[&](unsigned first,unsigned end){
+          for(unsigned y=first;y<end;++y)for(unsigned x=0;x<w;++x){
             float mean[4]={0,0,0,0};unsigned count=0;
             const unsigned x0=x*width/w,x1=(x+1)*width/w,y0=y*height/h,y1=(y+1)*height/h;
             for(unsigned sy=y0;sy<y1;++sy)for(unsigned sx=x0;sx<x1;++sx){
@@ -77,7 +102,9 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
             }
             if(semantic==TextureFilterSemantic::Srgb)for(unsigned c=0;c<3;++c)mean[c]=encode(mean[c]);
             for(unsigned c=0;c<4;++c)next[(std::size_t(y)*w+x)*4+c]=byte(mean[c]);
-        }
+          }
+          return std::size_t{0};
+        });
         if(alphaCutoff>0 && (semantic==TextureFilterSemantic::Srgb||semantic==TextureFilterSemantic::Linear) && targetCoverage>0 && targetCoverage<1){
             const auto sampledCoverage=[&](float scale){return bilinearAlphaCoverage?filteredCoverage(next,w,h,scale):coverage(next,scale);};
             float lo=0,hi=4;for(unsigned i=0;i<12;++i){float mid=(lo+hi)*.5F;if(sampledCoverage(mid)<targetCoverage)lo=mid;else hi=mid;}
