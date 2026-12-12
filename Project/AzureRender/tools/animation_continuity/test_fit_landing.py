@@ -4,10 +4,23 @@ import unittest
 
 import numpy as np
 
+from player_check import contact_metrics
 from fit_landing import Source, fit, fit_bytes, keys, solve
 
 
 class LandingTests(unittest.TestCase):
+    def test_separate_launch_running_and_ground_contact(self):
+        samples = [[-.002, 0], [.3, .4], [.07, .0005], [.0006, .0005]]
+        result = contact_metrics(samples, 1, 2)
+        self.assertEqual(result["belowPlaneMm"], [[1, -2]])
+        self.assertAlmostEqual(result["jumpMinMm"], .5)
+        self.assertAlmostEqual(result["bothFeetMaxMm"], .6)
+        self.assertAlmostEqual(result["landingRangeMm"][1], .5)
+        samples[3][0] = .04
+        self.assertGreater(contact_metrics(samples, 1, 2)["bothFeetMaxMm"], 1)
+        samples[1][1] = -.1
+        self.assertLess(contact_metrics(samples, 1, 2)["jumpMinMm"], 0)
+
     def test_unreachable_ankle_is_rejected(self):
         world = [np.eye(4) for _ in range(4)]
         world[1][1, 3] = -1

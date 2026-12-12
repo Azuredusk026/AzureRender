@@ -22,6 +22,12 @@ def inputs(case):
         if hashlib.sha256(path.read_bytes()).hexdigest() != manifest["sha256"][path.name]:
             raise ValueError(f"Asset fingerprint mismatch: {path.name}")
     graph = json.loads(graph_file.read_bytes())
+    add_markers(graph, case)
+    return dict(model=str(model), joints=json.loads(rig.read_bytes())["bones"], rootJoint="hips",
+                graph=graph, triggers={})
+
+
+def add_markers(graph, case):
     clips = {state["name"]: state["clip"] for state in graph["states"]}
     for state, marks in case["markers"].items():
         events = [dict(seconds=t, sourceSeconds=t, ordinal=i, name=name, source=state,
@@ -30,8 +36,6 @@ def inputs(case):
                   for i, (t, name) in enumerate(marks)]
         graph.setdefault("eventTracks", []).append(dict(clip=clips[state],
                                                      duration=case["durations"][state], events=events))
-    return dict(model=str(model), joints=json.loads(rig.read_bytes())["bones"], rootJoint="hips",
-                graph=graph, triggers={})
 
 
 def movement(case, fps):

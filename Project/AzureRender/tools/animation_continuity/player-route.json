@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "actions": [
+    {"frame":15,"action":"key","key":87,"down":true},
+    {"frame":31,"action":"key","key":340,"down":true},
+    {"frame":58,"action":"key","key":87,"down":false},
+    {"frame":59,"action":"key","key":340,"down":false},
+    {"frame":77,"action":"key","key":32,"down":true},
+    {"frame":78,"action":"key","key":32,"down":false}
+  ]
+}
