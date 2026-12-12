@@ -248,7 +248,8 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                     target = internal::Vector3{world[12],world[13],world[14]};
                 }
             }
-            animation.post->evaluate(*frame,model,runtime_,physics,entity,delta,observe,target);
+            animation.post->evaluate(*frame,model,runtime_,physics,entity,delta,observe,target,
+                                     animation.machine.inertialization());
         } catch (const std::exception& error) {
             animation.post.reset();
             reportFailure("pose:"+animation.node+animation.asset,error);

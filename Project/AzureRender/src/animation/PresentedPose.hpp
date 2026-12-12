@@ -3,6 +3,7 @@
 #include "render/RenderContext.hpp"
 namespace azurerender {
 inline AssetPose samplePresentedAnimationPose(const LoadedAsset& asset,const NodeAnimationFrame& frame,const PreparedAssetAnimations* prepared=nullptr){
+    if (frame.inertialPose) return *frame.inertialPose;
     auto result = [&] {
         if (!frame.samples.empty()) return sampleAnimationBlend(asset, frame.samples, prepared);
         if (asset.animations.empty()) return bindAnimationPose(asset);

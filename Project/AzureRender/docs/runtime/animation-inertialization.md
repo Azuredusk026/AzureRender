@@ -31,6 +31,20 @@ history.apply(asset, pose, machine.inertialization(), delta);
 每次切换会更新请求序号，重复读取同一请求只推进时间。
 骨架更换或时间轴跳转时调用 `history.reset()`。
 
+## 运行时接入
+
+每个启用惯性化的动画实体持有独立的姿态历史。
+`PresentationRuntime::updateCharacterPose` 向姿态栈传入当前过渡请求。
+姿态栈先采样目标片段和遮罩层，再计算局部惯性姿态。
+`NodeAnimationFrame::inertialPose` 保存只读采样结果。
+表情、脚锁、注视和弹簧骨按顺序叠加，渲染复用同一份基础姿态。
+新一轮求值先清除帧缓存，更换网格时清除历史。
+
+使用 [动作连续性工具](../../tools/animation_continuity/README.md) 观察打断时刻。
+每秒 60 帧的回座测试在第 570 帧记录到右大腿角速度差 0.95 度每秒。
+同一回放全段速度峰值为 263.40 度每秒。
+角速度变化量衡量切换连续性，全段峰值用于检查动作幅度和时间分配。
+
 ## 姿态与时间
 
 每个骨节保存最近两帧的局部姿态和采样间隔。

@@ -1,5 +1,6 @@
 #include "animation/PosePostProcessStack.hpp"
 #include "animation/LookAt.hpp"
+#include "animation/PoseInertializer.hpp"
 #include "runtime/RuntimeFootPlant.hpp"
 #include "runtime/RuntimeSpringBones.hpp"
 
@@ -7,6 +8,7 @@ namespace azurerender {
 
 PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::optional<std::uint32_t> idleClip)
     : idle_(idleClip) {
+    if (graph.contains("inertialization")) history_ = std::make_unique<PoseInertializer>();
     if (graph.contains("footPlant")) {
         if (!idle_ && graph.at("schemaVersion") != 6)
             throw std::invalid_argument("footPlant requires a locomotion graph");
@@ -18,7 +20,7 @@ PosePostProcessStack::PosePostProcessStack(const nlohmann::json& graph, std::opt
 
 PosePostProcessStack::~PosePostProcessStack() = default;
 
-bool PosePostProcessStack::active() const { return feet_ || lookAt_ || springs_; }
+bool PosePostProcessStack::active() const { return feet_ || lookAt_ || springs_ || history_; }
 
 std::string PosePostProcessStack::targetNode() const {
     return lookAt_ ? lookAt_->targetNode() : std::string{};
@@ -28,6 +30,7 @@ void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const L
                                 std::shared_ptr<const PreparedAssetAnimations> animations) {
     if (!mesh || !animations) throw std::invalid_argument("Pose stack requires prepared animations and a mesh");
     if (mesh == mesh_) return;
+    if (history_) history_->reset();
     if (feet_) feet_->bind(mesh);
     if (lookAt_) lookAt_->bind(*mesh);
     if (springs_) springs_->bind(path,mesh,animations);
@@ -38,7 +41,8 @@ void PosePostProcessStack::bind(const std::string& path, std::shared_ptr<const L
 void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::Matrix4& model,
                                     const RuntimeLifecycle& runtime, const PhysicsWorld& physics,
                                     ecs::Entity entity, double delta, bool observe,
-                                    const std::optional<internal::Vector3>& targetWorld) {
+                                    const std::optional<internal::Vector3>& targetWorld,
+                                    InertializationRequest inertia) {
     if (!active()) return;
     if (!mesh_) throw std::logic_error("Pose stack must be bound before evaluation");
     if (!(delta >= 0 && std::isfinite(delta))) throw std::invalid_argument("Invalid post-process time step");
@@ -46,9 +50,18 @@ void PosePostProcessStack::evaluate(NodeAnimationFrame& frame, const internal::M
         feet_->observation = {};
         if (frame.samples.empty()) feet_->reset();
     }
-    if (frame.samples.empty() && !lookAt_ && !springs_) return;
+    if (frame.samples.empty() && !lookAt_ && !springs_ && !history_) return;
 
+    frame.inertialPose.reset();
     auto pose = samplePresentedAnimationPose(*mesh_,frame,samples_.get());
+    if (history_) {
+        history_->apply(*mesh_,pose,inertia,delta);
+        if (!feet_ && !lookAt_ && !springs_) {
+            frame.inertialPose = std::make_shared<const AssetPose>(std::move(pose));
+            return;
+        }
+        frame.inertialPose = std::make_shared<const AssetPose>(pose);
+    }
     if (frame.expression) pose = applyExpressionPose(*mesh_,pose,*frame.expression,frame.expressionWeight);
     auto layer = std::make_shared<RuntimeBoneLayer>();
     layer->authored = frame.expression;
