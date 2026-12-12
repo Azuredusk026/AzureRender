@@ -1,0 +1,69 @@
+"""Check atrium calibration using an independent constant-density fixture."""
+import json
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+import numpy as np
+
+from native_render.atrium_free_camera import calibrate, read_volume
+
+
+class AtriumFreeCameraTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "sample.azfog"
+        self.level = {
+            "nodes": [{"id": "camera", "components": {
+                "azure.third-person-camera": {"data": {"targetHeight": 1.1, "distance": 4,
+                                                      "collisionRadius": 0.14}}}}],
+            "viewFog": {
+                "schemaVersion": 2, "asset": "fog:/sample.azfog",
+                "projection": {"extent": [160, 90], "depthEncoding": [1, 1, .25]},
+                "captureView": {"projection": "perspective", "fieldOfViewRadians": 1},
+                "analytic": {"height": {"startViewDepth": 14}, "aerial": {"density": .01}},
+            },
+        }
+        # A single centre ray has unit length per metre of view depth.
+        self.depth = np.exp2((np.arange(32) + .5) / 8) - 1
+        t = np.exp(-.08 * self.depth)
+        rgb = (1 - t[:, None]) * [.25, .5, 1]
+        data = np.column_stack((rgb, t)).astype("<f2")
+        self.path.write_bytes(struct.pack("<8s3I", b"AZFOG001", 1, 1, 32) + data.tobytes())
+
+    def test_medium_and_camera_modes(self):
+        volume = read_volume(self.path)
+        original = json.dumps(self.level)
+        for showcase in (False, True):
+            result, metrics = calibrate(self.level, volume, showcase)
+            self.assertEqual(json.dumps(self.level), original)
+            self.assertEqual(json.loads(json.dumps(result)), result)
+            fog = result["viewFog"]
+            self.assertIsNone(fog["captureView"])
+            self.assertEqual(fog["asset"], "")
+            self.assertEqual(fog["schemaVersion"], 3)
+            self.assertEqual(fog["analytic"]["aerial"], self.level["viewFog"]["analytic"]["aerial"])
+            layer, = fog["analytic"]["height"]["layers"]
+            self.assertAlmostEqual(layer["density"], .08, places=4)
+            np.testing.assert_allclose(layer["scatteringColor"], [.25, .5, 1], atol=.001)
+            self.assertLess(max(metrics["fittedMediumMae"]), .001)
+            camera = result["nodes"][0]["components"]["azure.third-person-camera"]["data"]
+            self.assertEqual(camera["collisionRadius"], .14)
+            self.assertEqual(camera["targetHeight"], 1.1 if showcase else 1.85)
+
+    def test_bad_volume_or_projection(self):
+        data = self.path.read_bytes()
+        for invalid in (data[:8], data[:-1], b"AZFOG002" + data[8:], data[:-2] + b"\0\0"):
+            self.path.write_bytes(invalid)
+            with self.assertRaises(ValueError):
+                read_volume(self.path)
+        self.path.write_bytes(data)
+        self.level["viewFog"]["schemaVersion"] = 3
+        with self.assertRaises(ValueError):
+            calibrate(self.level, read_volume(self.path))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "stageStatus": "awaiting-final-visual-review",
+  "rigidBodies": 109,
+  "initialOriginalCameraRoute": {
+    "minimumBoom": 0.1428790782550712,
+    "source": "generated-height",
+    "generated": true,
+    "singlePass": true,
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "gpuP95Ms": 18.6504,
+    "cpuP95Ms": 7.0304,
+    "framesUnder1_5m": 228,
+    "boomMetersByFrame": {
+      "189": 0.355743,
+      "209": 0.226049,
+      "230": 0.142879,
+      "313": 0.424525,
+      "365": 0.540594,
+      "416": 0.941495
+    }
+  },
+  "originalCameraRoute": {
+    "minimumBoom": 0.1428790782550712,
+    "source": "generated-height",
+    "generated": true,
+    "singlePass": true,
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "gpuP95Ms": 15.723296,
+    "cpuP95Ms": 7.274,
+    "framesUnder1_5m": 228,
+    "boomMetersByFrame": {
+      "189": 0.355743,
+      "209": 0.226049,
+      "230": 0.142879,
+      "313": 0.424525,
+      "365": 0.540594,
+      "416": 0.941495
+    }
+  },
+  "interactiveRoute": {
+    "minimumBoom": 5.323653486998245,
+    "source": "generated-height",
+    "generated": true,
+    "singlePass": true,
+    "dimensions": [
+      1920,
+      1080
+    ],
+    "gpuP95Ms": 9.944832,
+    "cpuP95Ms": 6.0228,
+    "framesUnder1_5m": 0,
+    "boomMetersByFrame": {
+      "189": 5.323716,
+      "209": 5.323715,
+      "230": 5.323716,
+      "313": 5.323715,
+      "365": 5.323715,
+      "416": 5.323716
+    }
+  },
+  "film": {
+    "frames": 300,
+    "fps": 30,
+    "nativeClips": [
+      7,
+      8,
+      9
+    ],
+    "chains": 15,
+    "minimumBoomMeters": 2.976591265947272,
+    "maximumTurnDegreesPerSecond": 540.0,
+    "occludedFrames": 4,
+    "fullDecodeVerified": true,
+    "videoBytes": 18897771
+  },
+  "unchangedActorTrajectory": true,
+  "originalCameraMatchFrames": 780,
+  "scoringFrames": [
+    301,
+    780
+  ],
+  "launchCheckFrames": 36,
+  "fog": {
+    "trainingSlices": 51,
+    "validationSlices": 63,
+    "emptyMediumMae": [
+      0.0031317151984198953,
+      0.006438389224953919,
+      0.010290396932499774,
+      0.008742152493960943
+    ],
+    "fittedMediumMae": [
+      3.43248438649375e-05,
+      5.83318810404519e-05,
+      8.677482365448893e-05,
+      0.0003957229940837643
+    ],
+    "layer": {
+      "density": 0.0004336649979408438,
+      "heightFalloff": 0,
+      "referenceHeight": 0,
+      "scatteringColor": [
+        0.36442374695338875,
+        0.7486544979902936,
+        1.1962073067112844
+      ]
+    },
+    "grid": {
+      "dimensions": [
+        64,
+        36,
+        96
+      ],
+      "farViewDepth": 64
+    }
+  },
+  "motionComparison": {
+    "A": {
+      "coat": {
+        "mean": 25.27739288778193,
+        "contrast": 21.068776536389542,
+        "nearBlack": 0.10206171302061713
+      },
+      "right_sleeve": {
+        "mean": 15.540124561065019,
+        "contrast": 14.071711750564772,
+        "nearBlack": 0.226509743391858
+      },
+      "hair": {
+        "mean": 21.752845748987856,
+        "contrast": 7.014805133850564,
+        "nearBlack": 0.0011808367071524967
+      }
+    },
+    "B": {
+      "coat": {
+        "mean": 25.811153834232734,
+        "contrast": 20.968670686846693,
+        "nearBlack": 0.09647156496471565
+      },
+      "right_sleeve": {
+        "mean": 16.20026911055373,
+        "contrast": 13.946300132120667,
+        "nearBlack": 0.1935172679915107
+      },
+      "hair": {
+        "mean": 22.340809514170044,
+        "contrast": 6.99531070505234,
+        "nearBlack": 0.0
+      }
+    }
+  },
+  "portraitComparison": {
+    "A": {
+      "Glass": {
+        "mean": 41.43154904246794,
+        "contrast": 32.22541608924591,
+        "meanRgb": [
+          43.340665064102566,
+          41.31429620726496,
+          36.97145432692308
+        ],
+        "clip": 0.002223557692307692
+      },
+      "Floor": {
+        "mean": 36.45251434895833,
+        "contrast": 7.487962250790185,
+        "meanRgb": [
+          40.90462962962963,
+          35.4107421875,
+          33.66242766203704
+        ],
+        "clip": 0.0
+      },
+      "Face": {
+        "mean": 62.67731841546474,
+        "contrast": 35.210568335173036,
+        "meanRgb": [
+          73.67738381410257,
+          60.51994190705128,
+          51.65712139423077
+        ],
+        "clip": 0.0
+      },
+      "torso": {
+        "mean": 32.13436719999999,
+        "contrast": 33.60073695965209,
+        "meanRgb": [
+          34.526976744186044,
+          31.109418604651164,
+          35.242046511627905
+        ],
+        "clip": 0.0
+      }
+    },
+    "B": {
+      "Glass": {
+        "mean": 42.78222159722222,
+        "contrast": 31.91735295213895,
+        "meanRgb": [
+          44.01471020299145,
+          42.77974091880342,
+          39.177610844017096
+        ],
+        "clip": 0.0022302350427350426
+      },
+      "Floor": {
+        "mean": 37.366035914351855,
+        "contrast": 7.461828746480888,
+        "meanRgb": [
+          41.339684606481484,
+          36.41085069444444,
+          35.12712673611111
+        ],
+        "clip": 0.0
+      },
+      "Face": {
+        "mean": 67.9341794911859,
+        "contrast": 33.673981073604864,
+        "meanRgb": [
+          76.30337540064103,
+          66.13614783653846,
+          61.101231971153844
+        ],
+        "clip": 0.0
+      },
+      "torso": {
+        "mean": 33.100562841860466,
+        "contrast": 33.34183144212923,
+        "meanRgb": [
+          35.00093023255814,
+          32.17188372093023,
+          36.70406976744186
+        ],
+        "clip": 0.0
+      }
+    }
+  },
+  "sampleRegionsPixels": {
+    "motionAt6_9s": {
+      "coat": [
+        842,
+        513,
+        1061,
+        678
+      ],
+      "right_sleeve": [
+        1011,
+        444,
+        1084,
+        515
+      ],
+      "hair": [
+        922,
+        241,
+        998,
+        319
+      ]
+    },
+    "portrait": {
+      "Glass": [
+        766,
+        482,
+        1342,
+        742
+      ],
+      "Floor": [
+        1615,
+        1200,
+        2191,
+        1440
+      ],
+      "Face": [
+        1402,
+        244,
+        1786,
+        504
+      ],
+      "torso": [
+        1460,
+        570,
+        1660,
+        785
+      ]
+    }
+  },
+  "mediaSha256": {
+    "01_endfield_atmosphere.png": "a53b1c5bd6195a0e5e450a947306cae2f9037ce9509d0a457e8a2b1109ab131c",
+    "01_endfield_final.mp4": "7d2548bb30fc06ac5800096ca7f9a061b0bb23767897a8b85319cb2e62be4988",
+    "01_endfield_final_frames.png": "6d029728b62821a8dbc415d911b3736b80cd9a0684004d2745dd88e1ba5736d7",
+    "01_endfield_hero_render.png": "443c7176f1ee2f91e050d39fe0edeeeae15ca968435253fa22f0b49a42eb593c",
+    "01_endfield_motion_backlight.png": "1e13d9563316dd7363406ffbc5a4fb17fac01f721182d1c9e07473e3ff8a70de",
+    "01_endfield_motion_comparison.png": "4b184a02922723af23888430cf6864335e5c6e689edcd15f1ee4d9fa0713ac01",
+    "01_endfield_rail_comparison.png": "37a9befba5edcf3b2bc543b83f7148a978c6c72d77a000c7563b01a61513d8e9"
+  }
+}
