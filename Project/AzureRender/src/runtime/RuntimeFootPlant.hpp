@@ -109,6 +109,7 @@ struct FootPlantFrame {
         character->centerOffset - character->radius - character->halfHeight : 0.F;
     const SwingSoleSettings* terrainSwing = feet.footprint && feet.footprint->swing ? &*feet.footprint->swing : nullptr;
     std::optional<float> landingFloor;
+    bool approachingFloor = false;
     Vector3 landingForward{};
     FootPlantSettings settings = feet.settings;
     bool settled = false;

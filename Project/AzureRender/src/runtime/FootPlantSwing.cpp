@@ -4,14 +4,14 @@ namespace azurerender {
 
 void FootPlantFrame::solveSwing(RuntimeFootPlant::Leg& leg, FootLegResult& result) {
     const auto ankle = leg.joints.back();
-    if ((supported || landingFloor) && !leg.state.planted && terrainSwing) {
+    if ((supported || landingFloor || approachingFloor) && !leg.state.planted && terrainSwing) {
         const auto& swing = *terrainSwing;
         float lift = 0;
         Vector3 extraOffset{};
         std::optional<RuntimeFootPlant::Leg::SwingSample> swingSample;
         if (swing.stepAware) {
             const auto patch = soleContactPatch(asset,pose,model,frame.morph,leg.soleVertices);
-            const float ceiling = capsuleBase+std::max(.09F,character->stepHeight);
+            const float ceiling = approachingFloor ? capsuleBase : capsuleBase+std::max(.09F,character->stepHeight);
             const float normalY = 1.F/std::sqrt(1.F+swing.maximumGrade*swing.maximumGrade);
             const auto groundBelow = [&](const Vector3& p) {
                 return physics.staticFloorHeight(p,ceiling,normalY);

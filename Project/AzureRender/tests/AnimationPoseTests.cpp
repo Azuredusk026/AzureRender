@@ -623,6 +623,15 @@ int main(int argc, char** argv) {
         static_cast<void>(advanceFootPlant(phaseEnd, {}, Vector3{}, 1, true, .016, releaseSettings));
         const auto normal = advanceFootPlant(phaseEnd, {.1F,0,0}, {}, 0, true, .015, releaseSettings);
         check(normal && std::abs(normal->weight-.8F)<1e-6F, "Phase release keeps the ordinary fade");
+        FootPlantState touchdown;
+        const Vector3 high{0,.338F,0};
+        check(!advanceFootPlant(touchdown,high,footSupportTarget(high,-.26F),1,true,1./30) &&
+              !touchdown.planted, "Do not capture a floating ankle from a still-blended landing");
+        const Vector3 low{0,.11F,0};
+        check(advanceFootPlant(touchdown,low,footSupportTarget(low,-.03F),1,true,1./30) &&
+              std::abs(touchdown.anchor[1]-.08F)<1e-6F, "Capture real contact on the next supported frame");
+        check(!footSupportTarget(high,-.0701F) && footSupportTarget(low,-.07F) &&
+              std::abs((*footSupportTarget(low,.15F))[1]-.18F)<1e-6F, "Initial contact limits");
         const auto lifted = footContactHeight(.2F,.24F,.01F,true);
         const auto lowered = footContactHeight(.24F,.2F,.01F,true);
         check(lifted == .24F && lowered > .2F && lowered < .24F,

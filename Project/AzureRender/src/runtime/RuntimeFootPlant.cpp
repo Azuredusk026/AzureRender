@@ -226,8 +226,9 @@ void FootPlantFrame::lowerPelvis(RuntimeBoneLayer& layer) {
             const auto sole = internal::transformPosition(matrix(2), leg.sole);
             const auto floor = surfaceHeight(sole);
             if (!floor) continue;
-            target = ankle;
-            target[1] += std::clamp(*floor-sole[1],-.07F,.07F);
+            const auto support = footSupportTarget(ankle,*floor-sole[1]);
+            if (!support) continue;
+            target = *support;
         } else if (leg.patchOffset) {
             target = internal::addVectors(target, *leg.patchOffset);
         }
@@ -251,16 +252,23 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
     if (feet.previousRoot && internal::vectorLength(internal::subtract(root,*feet.previousRoot)) > .40F)
         feet.reset();
     feet.previousRoot = root;
-    if (terrainSwing && terrainSwing->landingTransfer && transform && feet.previouslySupported && !grounded &&
+    if (terrainSwing && terrainSwing->landingTransfer && character && transform && !grounded &&
         delta > 0 && delta <= .035) {
         const auto motion = physics.actualVelocity(entity);
         const float speed = std::hypot(motion[0],motion[2]);
-        if (motion[1]<-.25F && speed>.3F) {
+        if (motion[1]<-.25F && (feet.previouslySupported ? speed>.3F : terrainSwing->stepAware)) {
             const float reach = std::min(.06F,std::max(.03F,-motion[1]*static_cast<float>(delta)));
             const float normalY = 1.F/std::sqrt(1.F+terrainSwing->maximumGrade*terrainSwing->maximumGrade);
-            landingFloor = physics.staticFloorHeight(
+            const auto surface = physics.staticFloorHeight(
                 {transform->translation[0],capsuleBase-reach,transform->translation[2]},capsuleBase,normalY);
-            landingForward = {motion[0]/speed,0,motion[2]/speed};
+            if (feet.previouslySupported) {
+                landingFloor = surface;
+                landingForward = {motion[0]/speed,0,motion[2]/speed};
+            } else {
+                // A descending capsule can still be airborne when a toe crosses the floor.
+                // Clear the sole only. Stance and pelvis still require physical support.
+                approachingFloor = surface.has_value();
+            }
         }
     }
     feet.previouslySupported = supported;

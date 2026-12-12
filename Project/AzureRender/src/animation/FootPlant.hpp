@@ -32,6 +32,15 @@ struct FootPlantSettings {
     float maximumCorrection = .30F;
 };
 
+// The probe covers the swing arc. Only acquire a lock when the sole can
+// actually settle onto the support within the ankle correction budget.
+inline std::optional<Vector3> footSupportTarget(Vector3 ankle, float lift) {
+    constexpr float maxStep = .07F;
+    if (lift < -maxStep) return {};
+    ankle[1] += std::min(lift, maxStep);
+    return ankle;
+}
+
 inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     const Vector3& animated, const std::optional<Vector3>& surface, float support,
     bool grounded, double elapsed, const FootPlantSettings& settings = {}, bool settled = false,

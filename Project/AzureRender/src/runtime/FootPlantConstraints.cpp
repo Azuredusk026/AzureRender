@@ -125,8 +125,7 @@ void FootPlantFrame::solveStance(RuntimeFootPlant::Leg& leg, FootLegResult& resu
                     lift = hit->position[1]-animated[1]-offset[1];
                 }
             }
-            floorTarget = animated;
-            (*floorTarget)[1] += std::clamp(lift,-.07F,.07F);
+            floorTarget = footSupportTarget(animated,lift);
             if (feet.footprint && !slope) {
                 const auto lowest = lowestFootSole(asset,pose,model,frame.morph,leg.soleVertices);
                 if (const auto below = surfaceHeight(lowest.position)) {
