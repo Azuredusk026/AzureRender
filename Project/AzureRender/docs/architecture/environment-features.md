@@ -79,7 +79,26 @@
 
 水线处的亮色可能来自实体外壳，也可能来自前景白沫。[浮标模型](../../projects/OceanCloudsMesh/assets/navigation-buoy.gltf)用连续曲面和顶点颜色控制橡胶下缘的明暗。[深度快照](../../shaders/features/ocean/ocean_depth.comp)用每像素八字节保存完整精度深度与压缩的受光颜色。[接触计算](../../shaders/features/ocean/ocean_waterline.glsl)依据可见实体表面估算局部拍浪，覆盖范围受当前视图遮挡限制。
 
-### 海面实机复验
+### 近景投影与连续画面检查
+
+[`ocean_surface.vert`](../../shaders/features/ocean/ocean_surface.vert) 在视口外按二次曲线扩展网格，在外缘最后 16% 的区域逐渐将位移收回到水面基准高度。近处高浪可能把这段坡面投回视口。扩展区保留完整的波浪位移，减少前景白沫遮罩沿坡面拉长的范围。视口内的基础网格密度和海浪频谱保持一致。
+
+顺风细丝本身具有方向性。接触带外的细丝按顺风和横风两个方向分别使用 0.58 和 0.68 的频率系数，混入两种尺度的泡孔密度。近处大面积的环境反射最多衰减 18%，衰减权重随太阳闪点强度减小。接触带有独立的细丝频率和反射权重。
+
+实机证据存放在 `FINAL_LAUNCH/demos/ocean403/v13/`。`isolate-14s.png` 和 `isolate-46s5.png` 按行展示基线、分层诊断、单独扩展网格、完整着色。诊断图的红色通道标记白沫覆盖，绿色通道标记主伸长率补偿权重，蓝色通道标记外缘位移衰减。前一时刻的斜纹主要来自细丝采样，后一时刻的前景宽带主要来自投影边界。
+
+从引擎目录调用[连续画面检查](../../tests/ocean/check_showcase_motion.py)，两个参数分别为对照片和待测片。输入均为 1920 × 1080、每秒 30 帧的五镜演示。
+
+```powershell
+$demos = '../../../FYP-coordination/FINAL_LAUNCH/demos'
+& build/reinstall-environment/venv/Scripts/python.exe -B tests/ocean/check_showcase_motion.py "$demos/ocean403/v12/03_ocean_sky_showcase.mp4" "$demos/03_ocean_sky_showcase.mp4"
+```
+
+检查覆盖全片第 390 至 450 帧及第 1350 至 1439 帧，按零起点编号。每帧从 (96, 550) 开始取 1728 × 512 像素区域，按 64 像素见方分块。灰度标准差大于 10 的块参加统计。方向一致性超过 0.75 时记为方向集中，同一位置相邻两帧均满足条件时计一次持续出现。两个片段的方向集中占比与持续次数均低于基线时通过。统计按屏幕位置计算，实际浪脊与太阳反光的方向性需结合原帧判断。
+
+第十三版近浪与浮标片段的方向集中占比分别为 5.61% 和 14.69%，持续次数为 488 和 1,565。两景预热 120 帧并测量 90 帧时，整帧 GPU P95 分别为 5.70 和 5.82 毫秒，固定机位偏轴亮度差均为 4.71 色阶。同一进程预热 120 帧后连续测量 480 帧，GPU P95 分别为 5.99 和 6.61 毫秒。原始记录见 `motion.json`、`metrics.json` 和 `continuous.json`。
+
+### 陡坡纹理采样基线
 
 实机证据位于交付目录 `FINAL_LAUNCH/demos/ocean403/v12/`。第二镜按每秒 30 帧从零编号。`stretch-165.png` 左侧为水平投影，右侧为坡面补偿。`contact-off.png` 从左到右展示原始水线、关闭接触白沫的同一机位和实机湿边。`retreat.png` 展示连续五帧退浪。
 

@@ -79,7 +79,7 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     if (max(max(breaker, history), contact.x) < .018) return radiance;
 
     vec4 detail = advectedFoam(uv + .010 * slope, velocity, dx * 1.45, dy * 1.45, time);
-    vec2 drift = vec2(.27, .68);
+    vec2 drift = vec2(contact.x > 0. ? .27 : .58, .68);
     // The streak field moves with the continuous wind offset in uv. Only
     // the pore field needs the two-phase reset for local velocity gradients.
     vec2 ribbonUV = uv * drift + vec2(.43, .17);
@@ -103,6 +103,9 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
         ribbon = mix(ribbon, lace, correction);
     }
     float thread = .75 * ribbon.g + .25 * detail.g;
+    // Use a shorter coherence length for loose foam on the wave face.
+    if (contact.x <= .0)
+        thread = mix(thread, .57 * ribbon.r + .43 * detail.r, .56);
     float pores = smoothstep(.12, .81, detail.r);
     float filament = smoothstep(.36, .72, thread + .12 * (detail.r - .5));
     float crest = smoothstep(.09, .69, breaker) * (1. - .72 * trough);
@@ -252,6 +255,7 @@ void main(){
     float shelter = nearWeight * (1. - .42 * ridge) * (1. - .39 * nl);
     float focused = smoothstep(.15, 2.65, glint);
     fresnel *= 1. - .73 * shelter;
+    if (contact.x <= .0) fresnel *= 1. - .18 * nearWeight * (1. - focused);
     glint *= 1. - .83 * shelter * (1. - focused);
     // Forward scatter through the crest and into shaded water below.
     vec3 fill = water.scattering.rgb * vec3(.27, 1.32, 2.14);

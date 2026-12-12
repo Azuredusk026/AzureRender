@@ -11,6 +11,11 @@ void main(){
     int n=int(p.levels.z),cell=gl_VertexIndex/6;
     vec2 uv=vec2(ivec2(cell%n,cell/n)+corners[gl_VertexIndex%6])/float(n);
     vec2 ndc=(uv*2.-1.)*vec2(1.22,1.38);
+    // Keep a full wave outside the viewport before constraining the
+    // boundary. Without overscan, displaced guard vertices can project
+    // back across the near field and stretch a thin strip into a wall.
+    vec2 border = max(abs(ndc) - 1., vec2(0.)) / vec2(.22,.38);
+    ndc += sign(ndc) * border * border * vec2(1.55, 3.2);
     vec4 target=water.invViewProjection*vec4(ndc,1,1);
     vec3 origin=p.eye.xyz,ray=normalize(target.xyz/target.w-origin);
     if(oceanOrthographicView()){
@@ -36,7 +41,7 @@ void main(){
     float geometryWeight=1.-smoothstep(180.,1400.,d);
     // Keep the outer guard vertices on the water plane so a nearby
     // displaced trough cannot pull the mesh boundary into the viewport.
-    vec2 guard=smoothstep(vec2(1.),vec2(1.22,1.38),abs(ndc));
+    vec2 guard=smoothstep(vec2(.84),vec2(1.),border);
     geometryWeight*=1.-max(guard.x,guard.y);
     shift*=geometryWeight;
     swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,compression,shift.y);
