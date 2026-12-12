@@ -254,24 +254,29 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
     const auto slots=materialSlotIds(mesh);
     for(const auto& [id,binding]:bindings){const auto found=std::find(slots.begin(),slots.end(),id);if(found==slots.end())throw std::invalid_argument("Material slot disappeared during reimport: "+id);
         const auto index=static_cast<std::size_t>(found-slots.begin());const auto slotId=mesh.materials[index].slotId,name=mesh.materials[index].name;
-        auto document=MaterialData::load(std::filesystem::u8path(binding.path));
-        if(document.typeId=="azure.profile"){
-            document.authoringGraph=nullptr;document.surface["nodes"]=Json::array();
-            for(const auto& node:mesh.nodes)document.surface["nodes"].push_back({{"name",node.name}});
-        }
+        bool parameterOverride = false;
         auto replacement = [&]() -> AssetMaterial {
+            const SceneMaterialCache::Key key{binding.path, binding.fingerprint, binding.textures};
+            if (cache) {
+                if (const auto match = cache->profiles.find(key); match != cache->profiles.end()) {
+                    ++cache->hits;
+                    return match->second;
+                }
+            }
+            auto document = MaterialData::load(std::filesystem::u8path(binding.path));
+            parameterOverride = document.parameterOverride;
+            if (document.typeId == "azure.profile") {
+                document.authoringGraph = nullptr;
+                document.surface["nodes"] = Json::array();
+                for (const auto& node : mesh.nodes)
+                    document.surface["nodes"].push_back({{"name", node.name}});
+            }
             const auto decode = [&] {
                 return document.interpret([&](const std::string& uuid){
                     return std::filesystem::u8path(binding.textures.at(uuid));
                 }, &mesh.materials[index]);
             };
             if (!cache || document.typeId != "azure.profile" || document.parameterOverride) return decode();
-            const SceneMaterialCache::Key key{binding.path, binding.fingerprint, binding.textures};
-            const auto match = cache->profiles.find(key);
-            if (match != cache->profiles.end()) {
-                ++cache->hits;
-                return match->second;
-            }
             auto profile = decode();
             // A named frame must be resolved against each mesh's own node table.
             if (profile.faceSdf.headNodeName.empty() && profile.projectedHairRamp.frame.nodeName.empty()
@@ -333,7 +338,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
             {MaterialFeatureHairPixelIntegral,"hair-pixel-integral"},{MaterialFeatureUnlitTextureLayers,"unlit-texture-layers"}})
             lost((removed&feature)!=0,label);
         replacement.slotId=slotId;replacement.name=name;mesh.materials[index]=std::move(replacement);
-        if(!document.parameterOverride&&!losses.empty())RuntimeDiagnostics::instance().warning("material",
+        if(!parameterOverride&&!losses.empty())RuntimeDiagnostics::instance().warning("material",
             "Full material replacement at slot "+id+" from "+binding.path+" discards source semantics: "+losses);
     }
     static_cast<void>(resolveMaterialFrame(mesh));

@@ -32,6 +32,8 @@ struct RenderPassDesc;
 }
 
 struct RenderSettings;
+struct SceneMaterialCache;
+struct SceneMaterialPreparation;
 struct ScreenObjectVisibilityNumerics;
 class MotionVectorTarget;
 class RecordingWorkerPool;
@@ -122,6 +124,8 @@ struct NodeAnimationFrame {
     float expressionWeight=1;
     std::vector<AnimationClipSample> samples;
     std::vector<AnimationClipLayerFrame> clipLayers;
+    // Immutable sampled local pose, before expressions and procedural bone layers.
+    std::shared_ptr<const AssetPose> inertialPose;
 };
 struct SceneFrameData {
     float deltaSeconds = 0.0F;
@@ -171,6 +175,8 @@ struct SceneFrameData {
 // must never destroy them.
 struct RenderContext {
     const std::map<std::string,std::shared_ptr<const LoadedAsset>>* preparedMeshes=nullptr;
+    // Borrowed during synchronous view initialization for this scene candidate.
+    SceneMaterialCache* sceneMaterialCache = nullptr;
     VkDevice device = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     // Dedicated queue for owner-synchronized, independent work. The recording owner

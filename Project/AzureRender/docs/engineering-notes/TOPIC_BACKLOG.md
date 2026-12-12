@@ -20,7 +20,7 @@
 
 | 题目 | 根因与取舍 | 实验与索引 |
 | --- | --- | --- |
-| 水线白边与海沫频谱 | 模型浅色底裙和接触深度共同造成白圈。用关闭接触的同帧对照分离贡献。风丝、孔洞和微法线共用带多级渐远纹理的采样。 | 基线 `e94bfe4`、`078ab25`。[着色器](../../shaders/features/ocean/ocean_surface.frag)、[纹理生成](../../src/render/features/ocean/FoamTexture.hpp)、[三组对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v6/contact-off.png)、[橡胶下缘法线折角](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v9/keel.png)与[连续水线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v6/seam-sequence.png)。 |
+| 水线白边与海沫频谱 | 模型浅色底裙和接触深度共同造成白圈。用关闭接触的同帧对照分离贡献。风丝、孔洞和微法线共用带多级渐远纹理的采样。 | 基线 `e94bfe4`、`078ab25`。[着色器](../../shaders/features/ocean/ocean_surface.frag)、[纹理生成](../../src/render/features/ocean/FoamTexture.hpp)、[三组对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/contact-off.png)、[橡胶下缘法线折角](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/keel.png)与[连续水线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/seam-sequence.png)。 |
 | 椅子接触与衣摆垂坠 | 按实际骨架和三角面复查。开窗时后摆随躯干旋转，接触权重为零时仍会翘起。 | `c2ce516`、`da95f24`。[接触工具](../../tools/npr_room/room_seat_contact.py)、[垂坠对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion_comparison.png)与[实机回放](../../../../../FYP-coordination/FINAL_LAUNCH/demos/02_congyin_motion.mp4)。 |
 | 常态光照与表面分层 | 按同姿态区域分别测纸面、衣料、肤色、发带和灯罩。区分调色截断与几何遮挡。 | `e26b4bc`、`ab781ab`、`ed5326a`。[材质装配](../../tools/npr_room/room_relight.py)与[光照记录](../acceptance/npr-room/night-room-rendering.md)。 |
 | 动作事件与道具归属 | 第零时刻事件和首个绘制帧相差一帧。按绘制帧核对桌面与手持物的可见性，记录打断期间被拒绝的输入和回座首个有效输入。 | `da95f24`。[输入契约](../acceptance/npr-room/room-seated-actions.md)与[420 帧打断记录](../acceptance/npr-room/evidence/2026-12-12/room-seated-actions.json)。 |
@@ -37,11 +37,11 @@
 
 ## 近浪泡孔拉伸复盘
 
-[第十一版阶段片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v11/ocean-v11-preview.mp4)在第 163 至 168 帧出现成片同向拖长的泡孔。
+[第十一版阶段片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/ocean-v11-preview.mp4)在第 163 至 168 帧出现成片同向拖长的泡孔。
 从工程目录执行下列命令，核对前 300 帧。坐标原点为左上角，帧从零编号。
 
 ```powershell
-$clip = '../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v11/ocean-v11-preview.mp4'
+$clip = '../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/baseline/ocean-v11-preview.mp4'
 & build/reinstall-environment/venv/Scripts/python.exe -B tools/measure_texture_directionality.py $clip --roi 96 550 1728 512 --frames 300
 ```
 

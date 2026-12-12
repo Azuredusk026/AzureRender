@@ -201,11 +201,13 @@ RenderViewHandle RenderViewService::createView(const RenderViewDescriptor& descr
         slot.view=state_->make(descriptor,deferLoad);return (static_cast<std::uint64_t>(slot.generation)<<32)|i;
     }}throw std::runtime_error("Render view capacity exhausted");
 }
-bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::preparedMeshes) meshes,double budgetMs,bool backgroundPipelines){
+bool RenderViewService::prepare(RenderViewHandle handle,decltype(RenderContext::preparedMeshes) meshes,double budgetMs,
+                                bool backgroundPipelines,SceneMaterialCache* materials){
     auto& view=*state_->slot(handle).view;
     if(view.loaded)return true;
     auto context=view.context;
     context.preparedMeshes=meshes;
+    context.sceneMaterialCache=materials;
     context.backgroundPipelinePreparation |= backgroundPipelines;
     return view.loaded=view.renderer->prepareLoad(context,budgetMs);
 }

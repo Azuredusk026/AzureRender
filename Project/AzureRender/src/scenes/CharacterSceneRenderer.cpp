@@ -457,7 +457,9 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
 
     const scene::ResourceLayout layout(scene_);
     loadedResourceMeshKeys_=layout.identities;
-    SceneMaterialCache sceneMaterials(*materialPixelPool_);
+    SceneMaterialCache localMaterials(*materialPixelPool_);
+    auto& sceneMaterials = context.sceneMaterialCache ? *context.sceneMaterialCache : localMaterials;
+    const auto initialMaterialHits = sceneMaterials.hits;
     applyMaterialBindings(asset_,layout.materials.at(0),&sceneMaterials);
     jointBounds_.clear();jointBounds_.push_back(JointBounds::build(asset_));
     const auto enqueue=[this](std::string label,double& elapsed,std::function<void()> action,bool alwaysReport=false) {
@@ -648,7 +650,7 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     loadTimings_.cpuPrepareMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-prepareStart).count();
     RuntimeDiagnostics::instance().info("render","Scene load CPU preparation: "+std::to_string(loadTimings_.cpuPrepareMs)
         +" ms, materialPixelBytes="+std::to_string(decodedMaterialPixelBytes_)
-        +", reusedProfiles="+std::to_string(sceneMaterials.hits));
+        +", reusedProfiles="+std::to_string(sceneMaterials.hits-initialMaterialHits));
 }
 
 void CharacterSceneRenderer::onLoad(const RenderContext& context){
