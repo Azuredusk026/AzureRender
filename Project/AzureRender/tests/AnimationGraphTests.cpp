@@ -2,9 +2,11 @@
 #include "runtime/MovementAnimationBinding.hpp"
 #include "animation/PresentedPose.hpp"
 #include "animation/PoseInertializer.hpp"
+#include "animation/QuaternionMath.hpp"
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <random>
 #include <stdexcept>
 
 namespace {
@@ -344,6 +346,191 @@ void inertialInterruptions() {
     check(!history.active(), "Reset drops earlier skeleton history");
 }
 
+// Angular velocity in the parent frame, using the shortest relative rotation.
+std::array<double, 3> angularVelocity(const std::array<float, 4>& next,
+                                     const std::array<float, 4>& previous, double dt) {
+    const auto axis = quaternionProduct(next, quaternionConjugate(previous));
+    const double length = std::hypot(axis[0], axis[1], axis[2]);
+    if (length == 0) return {};
+    const double rate = 2 * std::atan2(length, std::abs(axis[3])) / (length * dt);
+    const double signedRate = axis[3] < 0 ? -rate : rate;
+    return {axis[0]*signedRate, axis[1]*signedRate, axis[2]*signedRate};
+}
+
+struct InterruptionMetrics {
+    std::array<unsigned, 33> samplingHistogram{};
+    std::array<float, 4> rotation{0, 0, 0, 1};
+    std::array<double, 3> velocity{};
+    double peakSpeed = 0;
+    double peakChange = 0;
+    unsigned clipCalls = 0;
+
+    void record(const AssetPose& pose, std::size_t samples, double dt, bool interrupted) {
+        ++samplingHistogram.at(samples);
+        clipCalls += static_cast<unsigned>(samples);
+        const auto next = pose.local[1].rotation;
+        if (dt > 0) {
+            const auto speed = angularVelocity(next, rotation, dt);
+            peakSpeed = std::max(peakSpeed, std::hypot(speed[0], speed[1], speed[2]));
+            if (interrupted)
+                peakChange = std::max(peakChange, std::hypot(speed[0]-velocity[0],
+                    speed[1]-velocity[1], speed[2]-velocity[2]));
+            velocity = speed;
+        }
+        rotation = next;
+    }
+
+    void report(const char* mode, int fps) const {
+        std::cout << mode << " at " << fps << " Hz, frames by clip count";
+        for (unsigned n = 1; n < samplingHistogram.size(); ++n) {
+            if (!samplingHistogram[n]) continue;
+            std::cout << ' ' << n << '=' << samplingHistogram[n];
+        }
+        std::cout << ", clip calls " << clipCalls << ", peak speed " << peakSpeed
+                  << " rad/s, peak interruption change " << peakChange << " rad/s\n";
+    }
+};
+
+void randomInertialInterruptions() {
+    auto graph = gait();
+    auto& states = graph["states"];
+    states[2] = states[1];
+    states[2]["name"] = "side-step";
+    states[2]["clip"] = 5;
+    for (unsigned i = 0; i < 3; ++i) states[2]["blendSpace"]["samples"][i]["clip"] = 5+i;
+    for (auto& state : states) {
+        for (auto& sample : state["blendSpace"]["samples"]) sample["duration"] = 1;
+    }
+    graph["parameters"].push_back({{"name","destination"},{"type","int"},{"default",0}});
+    graph["transitions"] = Json::array();
+    const auto duration = [](unsigned from, unsigned to) { return .25+.05*(from*2+to); };
+    for (unsigned from = 0; from < states.size(); ++from) {
+        for (unsigned to = 0; to < states.size(); ++to) {
+            if (from == to) continue;
+            graph["transitions"].push_back({
+                {"from", states[from]["name"]}, {"to", states[to]["name"]},
+                {"blendSeconds", duration(from,to)},
+                {"conditions", Json::array({{{"parameter","request"}},
+                    {{"parameter","destination"},{"value",to}}})}});
+        }
+    }
+    auto inertialGraph = graph;
+    inertialGraph["inertialization"] = {{"schemaVersion",1}};
+    const std::array<BlendSpace, 3> spaces{BlendSpace(states[0]["blendSpace"]),
+        BlendSpace(states[1]["blendSpace"]), BlendSpace(states[2]["blendSpace"])};
+
+    LoadedAsset asset;
+    asset.nodes = {{"pivot"}, {"arm",0}};
+    asset.defaultMorphWeights.resize(asset.nodes.size());
+    for (unsigned i = 0; i < 8; ++i) {
+        AssetAnimation clip;
+        clip.endTime = 1;
+        AssetAnimationSampler sampler;
+        sampler.inputTimes = {0, .25F, .5F, .75F, 1.F};
+        for (const float swing : {0.F, .18F, 0.F, -.18F, 0.F}) {
+            const float yaw = (.10F*i-.30F)*.5F;
+            sampler.outputValues.push_back({std::sin(swing)*std::cos(yaw),
+                std::cos(swing)*std::sin(yaw), std::sin(swing)*std::sin(yaw),
+                std::cos(swing)*std::cos(yaw)});
+        }
+        clip.samplers.push_back(std::move(sampler));
+        clip.channels.push_back({0,1,AssetAnimationPath::Rotation});
+        asset.animations.push_back(std::move(clip));
+    }
+
+    // Generate once on a common 30 Hz grid with the standardized MT19937 engine.
+    // Each step begins at the same wall time in all three replays.
+    constexpr unsigned seed = 0x3C2026;
+    std::mt19937 random(seed);
+    struct Interruption { int tick; unsigned target; };
+    std::vector<Interruption> route;
+    int tick = 0;
+    unsigned target = 0;
+    for (unsigned i = 0; i < 120; ++i) {
+        tick += 2 + static_cast<int>(random()%6);
+        target = (target+1+random()%2)%3;
+        route.push_back({tick, target});
+    }
+    std::cout << "Random interruption seed " << seed << ", transitions " << route.size()
+              << ", final trigger tick " << tick << '\n';
+
+    const auto measure = [&](int fps) {
+        auto mixed = AnimationStateMachine::parse(graph);
+        auto inertial = AnimationStateMachine::parse(inertialGraph);
+        const auto initialGeneration = inertial.inertialization().generation;
+        PoseInertializer history;
+        InterruptionMetrics baseline, result;
+        std::size_t next = 0;
+        unsigned state = 0, mixedFrames = 0;
+        for (int i = 0; i <= (tick+30)*fps/30; ++i) {
+            const unsigned previous = state;
+            const bool trigger = next < route.size() && i == route[next].tick*fps/30+1;
+            if (trigger) state = route[next++].target;
+            const bool interrupted = trigger && next > 1;
+            if (interrupted) check(history.active() && mixed.blend() < 1,
+                                   "A random request must interrupt both active transitions");
+            const double time = static_cast<double>(i)/fps;
+            const double x = 1.1+1.1*std::sin(2.4*time);
+            const double y = 1.4+.95*std::sin(3.1*time+.5);
+            const double dt = i ? 1./fps : 0;
+            for (auto* machine : {&mixed, &inertial}) {
+                machine->set("speed", x);
+                machine->set("side", y);
+                if (trigger) {
+                    machine->set("destination", static_cast<int>(state));
+                    machine->trigger("request");
+                }
+                check(machine->advance(dt) == trigger && machine->state() == states[state]["name"],
+                      "Random trigger must take effect on its scheduled tick");
+            }
+            const auto request = inertial.inertialization();
+            check(request.generation == initialGeneration+next,
+                  "One inertialization request per delivered trigger");
+            if (trigger) near(request.duration,duration(previous,state), "Authored duration per random transition");
+            const auto raw = mixed.samples();
+            const auto active = inertial.samples();
+            const auto targetWeights = spaces[state].evaluate(x,y);
+            check(active.size() == targetWeights.size(), "Inertial sample count must equal the current blend-space target");
+            for (const auto& weight : targetWeights) {
+                const auto& point = spaces[state].point(weight.index);
+                const auto sample = std::find_if(active.begin(),active.end(),
+                    [&](const auto& item) { return item.clip == point.clip; });
+                check(sample != active.end(), "Every expected target clip is evaluated");
+                near(sample->weight, weight.weight, "Target blend-space weight");
+            }
+            const auto positive = [](const auto& samples) {
+                return static_cast<std::size_t>(std::count_if(samples.begin(),samples.end(),
+                    [](const auto& sample) { return sample.weight > 0; }));
+            };
+            const auto rawCalls = positive(raw), targetCalls = positive(active);
+            check(rawCalls >= targetCalls, "The same live target participates in both modes");
+            if (rawCalls > targetCalls) ++mixedFrames;
+
+            auto pose = sampleAnimationBlend(asset, active);
+            const auto targetRotation = pose.local[1].rotation;
+            history.apply(asset, pose, request, dt);
+            if (!history.active()) check(pose.local[1].rotation == targetRotation, "Settled rotation must match target");
+            baseline.record(sampleAnimationBlend(asset,raw), rawCalls, dt, interrupted);
+            result.record(pose, targetCalls, dt, interrupted);
+        }
+        check(next == route.size() && !history.active(), "Every random trigger delivered and final pose settled");
+        check(result.samplingHistogram[1] && result.samplingHistogram[2] && result.samplingHistogram[3],
+              "Route exercises one, two and three target samples");
+        check(mixedFrames > static_cast<unsigned>(tick*fps/60), "Source sampling is exercised throughout the run");
+        check(result.clipCalls*2 < baseline.clipCalls, "Inertialization removes more than half the clip calls on this route");
+        check(result.peakChange < baseline.peakChange, "Inertialization reduces the interruption speed change");
+        baseline.report("Crossfade",fps);
+        result.report("Inertialization",fps);
+        return result;
+    };
+    const auto a = measure(30), b = measure(60), c = measure(120);
+    check(a.peakChange < .6 && c.peakChange < .05 &&
+          b.peakChange < a.peakChange*.65 && c.peakChange < b.peakChange*.65,
+          "Peak angular velocity change at random interruptions must converge");
+    check(c.peakSpeed < 6 && std::abs(c.peakSpeed-b.peakSpeed) < .65*std::abs(b.peakSpeed-a.peakSpeed),
+          "Full-curve angular speed peak must stay bounded and converge");
+}
+
 void invalidGraphs() {
     const auto bad = [](const std::string& path, const Json& value) {
         auto doc = gait();
@@ -386,6 +573,7 @@ int main() {
         interruptions();
         maskAndTimeline();
         inertialInterruptions();
+        randomInertialInterruptions();
         invalidGraphs();
         std::cout << "Animation graph tests passed\n";
         return 0;
