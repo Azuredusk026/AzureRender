@@ -31,3 +31,20 @@
 | 可复用角色控制与物理 | 台阶足底落点、支撑面相对速度、镜臂避障、冲量与刚体翻动。 | `a132470`、`2a62429`。[系统说明](../runtime/reusable-3c-physics-module.md)、[同步双机位](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_camera.png)与[推箱](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_push.png)。 |
 | 自由镜头与逐视角雾体 | 固定视角捕获的雾体适用范围有限。独立取样拟合和验证，并同时保留贴栏压力测试。 | `09fbcfa`、`cd22b6f`、`93f2d2c`。[工具](../../tools/native_render/atrium_free_camera.py)、[雾效](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_atmosphere.png)与[路线数据](../acceptance/nr/evidence/2026-12-12/atrium-free-camera.json)。 |
 | 深色衣料与玻璃折射 | 分开测量阴影漫反射、镜面和轮廓光。玻璃按相邻列亮线重心度量局部边缘。 | `7e2b9ab`。[材质配置](../../tools/native_render/atrium_material_profile.py)与[测量方法](../acceptance/nr/atrium-render-finish.md)。[灯柱和折射](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_glass_bloom.png)中亮线错位 P95 由 1.01 降至 0.51 像素。[背光袖口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_cloth_comparison.png)保留暗部损失样本。 |
+
+## 近浪泡孔拉伸复盘
+
+[第十一版阶段片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v11/ocean-v11-preview.mp4)在第 163 至 168 帧出现成片同向拖长的泡孔。
+从工程目录执行下列命令，核对前 300 帧。坐标原点为左上角，帧从零编号。
+
+```powershell
+$clip = '../../../FYP-coordination/FINAL_LAUNCH/demos/ocean403/v11/ocean-v11-preview.mp4'
+& build/reinstall-environment/venv/Scripts/python.exe -B tools/measure_texture_directionality.py $clip --roi 96 550 1728 512 --frames 300
+```
+
+[方向性工具](../../tools/measure_texture_directionality.py)对 64 像素见方的区域计算结构张量。
+候选块的灰度标准差大于 10，且超过 36% 的像素灰度大于 155。
+两个特征值之差与其和的比值大于 0.75 时记为方向集中。
+共选中 2,812 块，其中 512 块方向集中。第 165 帧选中 53 块，24 块方向集中。
+波峰、反光和透视同样会产生方向性。复验须同时看原速回放、同帧局部和入选块数，防止因泡沫整体变暗而低估拉伸。
+[测试](../../tools/test_texture_directionality.py)覆盖水平与垂直条纹、棋盘、纯色、裁剪边界和短片缺帧。
