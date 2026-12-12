@@ -1,0 +1,421 @@
+{
+  "schemaVersion": 1,
+  "fixture": "native_render.bloom_lab",
+  "status": "awaiting-final-visual-review",
+  "run": "20261212-225539-endfield-bloom-89e6af",
+  "sourceSha256": "cd66e1112e730b35cb1678a21c80c63a373326e1cf3edb69a235d39a1b7cfbc3",
+  "regressionPlayerSha256": "60c7d83ea2ef9c73f9cccad022121b18f8b6086b8b27b0451f7728b1a8df1af7",
+  "shaders": {
+    "A/shaders/inner_outline.frag.spv": "ca20d00289ccf7e473cf757d1159b60f047dd4f1207287dddf6bddbd21e99eb9",
+    "A/shaders/inner_outline_showcase.frag.spv": "a033c38fe366d0cae4b9cf08c564d357623d9288245c2121cbb9eae6b5cc55c3",
+    "B/shaders/inner_outline.frag.spv": "031d194028158dd3d6419325d88bb8251083e52b5e8be212d462ec48264d893d",
+    "B/shaders/inner_outline_showcase.frag.spv": "b671f53b1cd71f9dd5ae6b35a20ea6819cbb43c53773e519292132bfed56ea65"
+  },
+  "camera": {
+    "qaCameraPosition": [
+      0,
+      0,
+      5
+    ],
+    "qaCameraTarget": [
+      0,
+      0,
+      4
+    ],
+    "cameraUp": [
+      0.0,
+      1.0,
+      0.0
+    ],
+    "cameraLens": {
+      "farPlane": 1000.0,
+      "nearPlane": 0.10000000149011612,
+      "offsetNdc": [
+        0.0,
+        0.0
+      ],
+      "orthographicHeight": 4.0,
+      "projection": "orthographic",
+      "schemaVersion": 1
+    }
+  },
+  "measurements": {
+    "A/base": {
+      "sha256": "94ef67daf1f7b334aa016c5614db3b70037a1a4bd64e5edd4a57e3d310fe7599",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        54,
+        90,
+        90,
+        90
+      ],
+      "columnBlue": [
+        32,
+        79,
+        125,
+        125,
+        125
+      ],
+      "lineBlue": [
+        32,
+        79,
+        125,
+        125,
+        105
+      ]
+    },
+    "A/ambient": {
+      "sha256": "44f62a167086556e1d2e2e95225ca9b763d118c3c2629a102bb8d9914b7bc005",
+      "clothMeanRgb": [
+        28.531,
+        28.93,
+        29.385
+      ],
+      "clothSpread": 7.357,
+      "flameRed": [
+        16,
+        54,
+        90,
+        90,
+        90
+      ],
+      "columnBlue": [
+        32,
+        79,
+        125,
+        125,
+        125
+      ],
+      "lineBlue": [
+        32,
+        79,
+        125,
+        125,
+        105
+      ]
+    },
+    "A/fill": {
+      "sha256": "c3c37f5dec1c93d5eb9ff49fc9181d3162f46e5763ebc9ff4ee1be9e507be352",
+      "clothMeanRgb": [
+        32.431,
+        36.422,
+        45.375
+      ],
+      "clothSpread": 8.0,
+      "flameRed": [
+        16,
+        54,
+        90,
+        90,
+        90
+      ],
+      "columnBlue": [
+        32,
+        79,
+        125,
+        125,
+        125
+      ],
+      "lineBlue": [
+        32,
+        79,
+        125,
+        125,
+        105
+      ]
+    },
+    "A/neutral": {
+      "sha256": "01df3d4facb84434e85c45ce4d83a6d28bc8e0f43866af972226248d78f86f91",
+      "clothMeanRgb": [
+        28.522,
+        28.489,
+        28.458
+      ],
+      "clothSpread": 8.0,
+      "flameRed": [
+        16,
+        54,
+        90,
+        90,
+        90
+      ],
+      "columnBlue": [
+        32,
+        79,
+        125,
+        125,
+        125
+      ],
+      "lineBlue": [
+        32,
+        79,
+        125,
+        125,
+        105
+      ]
+    },
+    "A/disabled": {
+      "sha256": "a9f15a66092a5ae6991a897a518611be9b8ffebe658dae8fa05fc7c0f2ce2899",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "columnBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "lineBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    "B/base": {
+      "sha256": "f77ffbdd9944b61e0c012fef8e7b6f477b9d41ac93c7145355ff58a903593b38",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        16,
+        23,
+        48,
+        85
+      ],
+      "columnBlue": [
+        32,
+        32,
+        39,
+        71,
+        119
+      ],
+      "lineBlue": [
+        32,
+        32,
+        39,
+        71,
+        119
+      ]
+    },
+    "B/disabled": {
+      "sha256": "a9f15a66092a5ae6991a897a518611be9b8ffebe658dae8fa05fc7c0f2ce2899",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        16,
+        16,
+        16,
+        16
+      ],
+      "columnBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "lineBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    "B/balanced": {
+      "sha256": "a6515e29704d7abd72aa66ed82970ed5dd0d69002748f51c8d6b828317351cb5",
+      "clothMeanRgb": [
+        28.522,
+        28.489,
+        28.458
+      ],
+      "clothSpread": 8.0,
+      "flameRed": [
+        16,
+        16,
+        20,
+        36,
+        62
+      ],
+      "columnBlue": [
+        32,
+        32,
+        36,
+        57,
+        92
+      ],
+      "lineBlue": [
+        32,
+        32,
+        36,
+        57,
+        92
+      ]
+    },
+    "B/spatial": {
+      "sha256": "f8925aa4dcb835110295d49cbed947ca1ea687540df8e033cd847bfae0441943",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        16,
+        26,
+        52,
+        112
+      ],
+      "columnBlue": [
+        32,
+        32,
+        39,
+        71,
+        119
+      ],
+      "lineBlue": [
+        32,
+        32,
+        39,
+        71,
+        119
+      ]
+    },
+    "B/spatial-disabled": {
+      "sha256": "c40df9f082ffdb81aed380bcc66c1f6fdd15dc6de82e5a476fbd1390e0052481",
+      "clothMeanRgb": [
+        32.442,
+        36.786,
+        45.984
+      ],
+      "clothSpread": 8.072,
+      "flameRed": [
+        16,
+        16,
+        16,
+        16,
+        81
+      ],
+      "columnBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "lineBlue": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ]
+    },
+    "B/emission": {
+      "sha256": "8bd5fb85009bc173c687f3f3f957c305acbc5b3ed4721ee7aaa30ef89e0f2034",
+      "clothMeanRgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "clothSpread": 0.0,
+      "flameRed": [
+        15,
+        15,
+        15,
+        15,
+        15
+      ],
+      "columnBlue": [
+        31,
+        31,
+        31,
+        31,
+        31
+      ],
+      "lineBlue": [
+        31,
+        31,
+        31,
+        31,
+        31
+      ]
+    }
+  },
+  "performance": {
+    "A/perf": {
+      "samples": 360,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "totalP95Ms": 6.88512,
+      "internalOutlineAverageMs": 0.387783
+    },
+    "B/perf": {
+      "samples": 360,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "totalP95Ms": 7.131917,
+      "internalOutlineAverageMs": 0.636194
+    },
+    "B/perf-balanced": {
+      "samples": 360,
+      "width": 1920,
+      "height": 1080,
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "totalP95Ms": 7.12436,
+      "internalOutlineAverageMs": 0.641166
+    }
+  },
+  "displayViewChecks": {
+    "0": {
+      "count": 2,
+      "maxByteError": 0
+    },
+    "3": {
+      "count": 2,
+      "maxByteError": 0
+    },
+    "4": {
+      "count": 2,
+      "maxByteError": 0
+    }
+  },
+  "comparisons": {
+    "bloom-edges.png": "263f636e85f2f04a20f8fdae2cabc8686a0ece3ce408b463abd6222a4e8adbd1",
+    "fabric-components.png": "a68e54b76b8040e0461f788971441203d9b554d9768fcd257218a993a5949d27",
+    "fabric-lights.png": "2afe18e5fd53bba490d0d810abddccfad2f6020f6c551dfaa4833a9d89c102c5"
+  },
+  "disabledIdentical": true,
+  "componentIsolationBloomEnabled": false
+}

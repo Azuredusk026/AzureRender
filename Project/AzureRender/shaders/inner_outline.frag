@@ -51,6 +51,27 @@ vec3 acesFitted(vec3 color) {
 float linearDepth(float z) {
     return outline.sampling.y*outline.sampling.z / max(outline.sampling.z-z*(outline.sampling.z-outline.sampling.y),.00001);
 }
+
+// The screen attachment has a nearest, clamp-to-edge sampler. Cover every
+// texel within a three-step diamond so thin emitters have no detached lobes.
+vec3 filterBloom(vec2 uv, vec3 center, float threshold) {
+    vec3 sum = 8.0 * max(center - threshold, vec3(0.0));
+    const ivec2 taps[6] = ivec2[](
+        ivec2(1, 0), ivec2(1, 1), ivec2(2, 0),
+        ivec2(2, 1), ivec2(1, 2), ivec2(3, 0));
+    const float weights[6] = float[](6.0, 5.0, 3.0, 2.0, 2.0, 1.0);
+    vec2 texel = 1.0 / vec2(textureSize(sceneColorTexture, 0));
+    for (int i = 0; i < 6; ++i) {
+        vec2 p = vec2(taps[i]);
+        vec2 q = vec2(-p.y, p.x);
+        vec3 ring = max(texture(sceneColorTexture, uv + p * texel).rgb - threshold, vec3(0.0))
+                  + max(texture(sceneColorTexture, uv - p * texel).rgb - threshold, vec3(0.0))
+                  + max(texture(sceneColorTexture, uv + q * texel).rgb - threshold, vec3(0.0))
+                  + max(texture(sceneColorTexture, uv - q * texel).rgb - threshold, vec3(0.0));
+        sum += ring * weights[i];
+    }
+    return sum / 84.0;
+}
 vec4 shadePixel(vec2 screenUv) {
     ivec2 textureExtent = textureSize(normalTexture, 0);
     vec2 texelSize = 1.0 / vec2(textureExtent);
@@ -132,22 +153,7 @@ vec4 shadePixel(vec2 screenUv) {
         vec3 hdrColor = texture(sceneColorTexture, screenUv).rgb;
         vec3 bloom = vec3(0.0);
         if (outline.bloomStrength > 0.0 || outline.bloomIsolation > 0.5) {
-            const vec2 bloomOffsets[8] = vec2[](
-                vec2(-2.0, 0.0), vec2(2.0, 0.0),
-                vec2(0.0, -2.0), vec2(0.0, 2.0),
-                vec2(-1.4, -1.4), vec2(1.4, -1.4),
-                vec2(-1.4, 1.4), vec2(1.4, 1.4));
-            for (int index = 0; index < 8; ++index) {
-                vec3 sampleColor = texture(
-                    sceneColorTexture,
-                    clamp(screenUv + bloomOffsets[index] * texelSize * 2.0,
-                          texelSize * 0.5,
-                          vec2(1.0) - texelSize * 0.5)).rgb;
-                bloom += max(
-                    sampleColor - vec3(outline.gradeParameters.z),
-                    vec3(0.0));
-            }
-            bloom *= 0.125 * outline.bloomStrength;
+            bloom = filterBloom(screenUv, hdrColor, outline.gradeParameters.z) * outline.bloomStrength;
         }
         if (outline.bloomIsolation > 0.5) {
             vec3 bloomDisplay = clamp(bloom * 4.0, vec3(0.0), vec3(1.0));
