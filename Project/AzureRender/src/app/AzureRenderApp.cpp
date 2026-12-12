@@ -680,9 +680,16 @@ void AzureRenderApp::buildSceneFrameData(
         else gameDescription=std::make_shared<const azurerender::scene::SceneDescription>(resolveRenderDescription(*gameScene));
     }
     std::optional<azurerender::CameraViewDescriptor> gameView;
+    frame.fadingTarget.clear();
+    frame.targetOpacity=1;
     const bool sceneViewActive = applicationFrontend_->editingCamera();
     if(game&&(!qaHarnessEnabled_||qaCameraName_=="scene")&&!sceneViewActive){
-        gameView=(gameDescription?game->renderCamera(*gameDescription):game->renderCamera(*gameScene)).view;
+        const auto selected=gameDescription?game->renderCamera(*gameDescription):game->renderCamera(*gameScene);
+        gameView=selected.view;
+        if (!runOptions_.qaCameraPose && !selected.fadingTarget.empty()) {
+            frame.fadingTarget=selected.fadingTarget;
+            frame.targetOpacity=selected.targetOpacity;
+        }
         const auto view=gameView.value_or(azurerender::CameraViewDescriptor{});
         cameraPosition_=view.position;cameraTarget_=view.target;autoRotate_=false;rotationAngle_=0;
     }
@@ -698,8 +705,14 @@ void AzureRenderApp::buildSceneFrameData(
         frame.animations=presentation->animations();
     }
     applicationFrontend_->appendPreviewAnimations(frame);
-    if(game&&gameInputReplay_&&!runOptions_.runtimeReportPath.empty()&&gameRouteFrames_.size()<8192)
-        gameRouteFrames_.push_back(observeGameState());
+    if(game&&gameInputReplay_&&!runOptions_.runtimeReportPath.empty()&&gameRouteFrames_.size()<8192) {
+        auto state=observeGameState();
+        if (gameView) {
+            state["viewFovRadians"]=gameView->fov;
+            state["targetOpacity"]=frame.targetOpacity;
+        }
+        gameRouteFrames_.push_back(std::move(state));
+    }
     applicationFrontend_->prepareSceneSnapshot(frame,gameScene!=nullptr,gameDescription);
     pausedTimeOffset_ += static_cast<double>(rawDeltaSeconds - deltaSeconds);
     if (runOptions_.sceneDocument.has_value() && !runOptions_.editorMode) {
@@ -1389,6 +1402,8 @@ nlohmann::json AzureRenderApp::observeGameState() {
         auto record=animationObservation(animation);
         auto feet=presentation->footPlantObservation(animation.node);
         if (!feet.is_null()) record["footPlant"]=std::move(feet);
+        auto lookAt = presentation->lookAtObservation(animation.node);
+        if (!lookAt.is_null()) record["lookAt"] = std::move(lookAt);
         auto springs = presentation->springBoneObservation(animation.node);
         if (!springs.is_null()) record["springBones"] = std::move(springs);
         state["animations"].push_back(std::move(record));
@@ -1397,10 +1412,19 @@ nlohmann::json AzureRenderApp::observeGameState() {
     activeRuntime()->world().each<azurerender::game::Character>([&](auto entity,const auto&){
         const auto* transform=activeRuntime()->world().tryGet<azurerender::ecs::TransformComponent>(entity);
         const auto* animator=activeRuntime()->world().tryGet<azurerender::game::Animator>(entity);
-        if(transform)state["characters"].push_back({{"node",activeRuntime()->nodeId(entity)},{"position",transform->translation},
+        if(!transform)return;
+        state["characters"].push_back({{"node",activeRuntime()->nodeId(entity)},{"position",transform->translation},
             {"rotation",transform->rotation},{"grounded",game->physics().grounded(entity)},
             {"velocity",game->physics().velocity(entity)},
             {"state",animator?animator->state:""},{"playbackRate",animator?animator->playbackRate:0}});
+        if (const auto sample=game->physics().movement(entity)) {
+            const auto& board=sample->last;
+            state["characters"].back()["movement"]={
+                {"tick",sample->tick},{"phase",static_cast<int>(board.phase)},{"velocity",board.velocity},
+                {"acceleration",board.acceleration},{"groundNormal",board.groundNormal},
+                {"support",sample->support},{"direction",board.directionDegrees},
+                {"takeoffs",sample->takeoffs},{"landings",sample->landings},{"impactSpeed",sample->impactSpeed}};
+        }
     });
     auto* runtime=activeRuntime();state["tasks"]=nlohmann::json::array();
     runtime->world().each<azurerender::game::TaskState>([&](auto entity,const auto& task){
@@ -1413,8 +1437,11 @@ nlohmann::json AzureRenderApp::observeGameState() {
     state["collectibles"]=collectibles;state["doorOpen"]=doorOpen;state["checkpointActivated"]=checkpointActivated;
     state["levelRevision"]=runtime->sceneRevision();
     state["rigidBodies"]=nlohmann::json::array();
+    state["dynamicBodies"]=nlohmann::json::array();
     runtime->world().each<azurerender::ecs::TransformComponent,azurerender::game::RigidBody>([&](auto entity,const auto& transform,const auto& body){
         if(body.kinematic)state["rigidBodies"].push_back({{"node",runtime->nodeId(entity)},{"position",transform.translation}});
+        if(body.dynamic)state["dynamicBodies"].push_back({{"node",runtime->nodeId(entity)},
+            {"position",transform.translation},{"rotation",transform.rotation},{"massOverride",body.mass}});
     });
     state["audioStarts"]=activePresentation()?activePresentation()->audioStarts():0;
     state["interactionTarget"]=game->interactionTarget()?game->interactionTarget()->node:std::string();

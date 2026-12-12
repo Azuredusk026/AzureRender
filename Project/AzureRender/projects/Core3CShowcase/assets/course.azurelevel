@@ -8,7 +8,7 @@
   "resources": [
     {
       "id": "ranger",
-      "asset": "assets:/ranger.glb"
+      "asset": "assets:/courier.glb"
     },
     {
       "id": "foundation",
@@ -16,7 +16,7 @@
     },
     {
       "id": "floor",
-      "asset": "assets:/floor.gltf"
+      "asset": "assets:/metric.gltf"
     },
     {
       "id": "concrete",
@@ -79,7 +79,15 @@
             "turnSpeed": 580,
             "acceleration": 22,
             "braking": 29,
-            "forwardYaw": 0
+            "forwardYaw": 0,
+            "inertialMovement": true,
+            "jumpBufferSeconds": 0.13,
+            "coyoteSeconds": 0.105,
+            "airControl": 0.34,
+            "airBraking": 0.07,
+            "reversalRatio": 1.5,
+            "mass": 66,
+            "pushForce": 150
           }
         },
         "azure.animator": {
@@ -87,7 +95,7 @@
           "version": 4,
           "data": {
             "asset": "assets:/locomotion.json",
-            "state": "idle",
+            "state": "gait",
             "locomotion": true,
             "referenceSpeed": 2.25,
             "crossfade": 0.12
@@ -118,7 +126,13 @@
             "shoulder": 0.38,
             "response": 14,
             "minimumPitch": -13,
-            "maximumPitch": 57
+            "maximumPitch": 57,
+            "recoveryResponse": 5.5,
+            "shoulderResponse": 9,
+            "sprintFov": 7.5,
+            "fovResponse": 5,
+            "fadeNear": 0.62,
+            "fadeFar": 1.1
           }
         }
       }
@@ -926,13 +940,13 @@
           "data": {
             "translation": [
               3.48,
-              0.182,
+              0.31,
               -9.8
             ],
             "scale": [
-              0.24,
-              0.17,
-              0.12
+              0.34,
+              0.3,
+              0.32
             ]
           }
         },
@@ -946,7 +960,8 @@
               1,
               1
             ],
-            "dynamic": true
+            "dynamic": true,
+            "mass": 30
           }
         }
       }
@@ -961,13 +976,13 @@
           "data": {
             "translation": [
               4.88,
-              0.32,
+              0.31,
               -11.74
             ],
             "scale": [
+              0.34,
               0.3,
-              0.3,
-              0.3
+              0.32
             ]
           }
         },
@@ -981,7 +996,8 @@
               1,
               1
             ],
-            "dynamic": true
+            "dynamic": true,
+            "mass": 180
           }
         }
       }

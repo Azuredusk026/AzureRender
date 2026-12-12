@@ -1,21 +1,79 @@
 {
-  "schemaVersion": 3,
-  "initial": "idle",
+  "schemaVersion": 6,
+  "initial": "gait",
+  "parameters": [
+    {
+      "name": "speed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "forwardSpeed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "strafe",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "direction",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "verticalSpeed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "acceleration",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "slopeCosine",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "grounded",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "name": "phase",
+      "type": "int",
+      "default": 0
+    }
+  ],
   "states": [
     {
-      "name": "idle",
+      "name": "gait",
       "clip": 0,
-      "loop": true
-    },
-    {
-      "name": "walk",
-      "clip": 1,
-      "loop": true
-    },
-    {
-      "name": "run",
-      "clip": 2,
-      "loop": true
+      "loop": true,
+      "syncGroup": "feet",
+      "blendSpace": {
+        "x": "speed",
+        "samples": [
+          {
+            "x": 0,
+            "clip": 0,
+            "duration": 2.5
+          },
+          {
+            "x": 2.25,
+            "clip": 1,
+            "duration": 1.3333333730697632
+          },
+          {
+            "x": 4.95,
+            "clip": 2,
+            "duration": 0.6666666865348816
+          }
+        ]
+      }
     },
     {
       "name": "jump-start",
@@ -43,7 +101,208 @@
       "loop": false
     }
   ],
-  "transitions": [],
+  "transitions": [
+    {
+      "from": "gait",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        }
+      ]
+    },
+    {
+      "from": "jump-start",
+      "to": "jump-land",
+      "blendSeconds": 0.07,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "from": "jump-air",
+      "to": "jump-land",
+      "blendSeconds": 0.07,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "gait",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": ">",
+          "value": 0.55
+        }
+      ]
+    }
+  ],
   "timeline": [
     {
       "from": "jump-start",
@@ -51,30 +310,15 @@
       "afterSeconds": 0.28,
       "blendSeconds": 0.09,
       "publishState": true
+    },
+    {
+      "from": "jump-land",
+      "to": "gait",
+      "afterSeconds": 0.3,
+      "blendSeconds": 0.12,
+      "publishState": true
     }
   ],
-  "locomotion": {
-    "schemaVersion": 1,
-    "smoothingSeconds": 0.1,
-    "maximumCyclesPerSecond": 6,
-    "samples": [
-      {
-        "clip": 0,
-        "speed": 0,
-        "duration": 2.5
-      },
-      {
-        "clip": 1,
-        "speed": 2.25,
-        "duration": 1.3333333730697632
-      },
-      {
-        "clip": 2,
-        "speed": 4.95,
-        "duration": 0.6666666865348816
-      }
-    ]
-  },
   "footPlant": {
     "schemaVersion": 1,
     "acquire": 0.57,
@@ -174,41 +418,145 @@
     "resetDistance": 0.72,
     "chains": [
       {
-        "id": "signal-ribbon",
+        "id": "ponytail",
         "bones": [
-          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1",
-          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1/signal_ribbon_2",
-          "Armature/root/pelvis/spine_01/spine_02/spine_03/signal_ribbon_1/signal_ribbon_2/signal_ribbon_3"
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3/ponytail_4"
         ],
-        "stiffness": 39,
-        "damping": 11,
-        "inertia": 0.74,
-        "radius": 0.017,
+        "stiffness": 75,
+        "damping": 13,
+        "inertia": 0.57,
+        "radius": 0.042,
         "gravity": [
           0,
-          -3.4,
-          -1.5
+          -2.6,
+          -0.85
         ],
         "colliderGroups": [
-          "torso"
+          "back"
+        ]
+      },
+      {
+        "id": "coat_l",
+        "bones": [
+          "Armature/root/pelvis/coat_l_0",
+          "Armature/root/pelvis/coat_l_0/coat_l_1",
+          "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2",
+          "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2/coat_l_3"
+        ],
+        "stiffness": 110,
+        "damping": 17,
+        "inertia": 0.34,
+        "radius": 0.025,
+        "gravity": [
+          0,
+          -2.6,
+          -0.85
+        ],
+        "colliderGroups": [
+          "seat"
+        ]
+      },
+      {
+        "id": "coat_r",
+        "bones": [
+          "Armature/root/pelvis/coat_r_0",
+          "Armature/root/pelvis/coat_r_0/coat_r_1",
+          "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2",
+          "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2/coat_r_3"
+        ],
+        "stiffness": 110,
+        "damping": 17,
+        "inertia": 0.34,
+        "radius": 0.025,
+        "gravity": [
+          0,
+          -2.6,
+          -0.85
+        ],
+        "colliderGroups": [
+          "seat"
         ]
       }
     ],
     "colliders": [
       {
         "bone": "Armature/root/pelvis/spine_01/spine_02/spine_03",
-        "group": "torso",
+        "group": "back",
         "start": [
           0.0,
-          -0.1627403957646279,
-          -0.054844565153959524
+          -0.03089576,
+          -0.04806524
         ],
         "end": [
           0.0,
-          0.17832117773976658,
-          0.023749347324721337
+          0.18070238,
+          -0.03111722
         ],
-        "radius": 0.14
+        "radius": 0.149
+      },
+      {
+        "bone": "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head",
+        "group": "back",
+        "start": [
+          0.0,
+          0.03011203,
+          -0.00347368
+        ],
+        "end": [
+          0.0,
+          0.16005748,
+          -0.00723929
+        ],
+        "radius": 0.091
+      },
+      {
+        "bone": "Armature/root/pelvis",
+        "group": "seat",
+        "start": [
+          -0.09,
+          -0.00449124,
+          -0.01848351
+        ],
+        "end": [
+          0.09,
+          -0.00449124,
+          -0.01848351
+        ],
+        "radius": 0.12
+      },
+      {
+        "bone": "Armature/root/pelvis/thigh_l",
+        "group": "seat",
+        "start": [
+          -0.00030515,
+          0.04120373,
+          0.01599035
+        ],
+        "end": [
+          -0.00030515,
+          0.36120326,
+          0.01391571
+        ],
+        "radius": 0.1
+      },
+      {
+        "bone": "Armature/root/pelvis/thigh_r",
+        "group": "seat",
+        "start": [
+          0.00030515,
+          0.04120373,
+          0.01599035
+        ],
+        "end": [
+          0.00030515,
+          0.36120326,
+          0.01391571
+        ],
+        "radius": 0.1
       }
     ]
   }

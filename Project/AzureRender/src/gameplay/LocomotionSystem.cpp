@@ -19,8 +19,8 @@ public:
         }
     }
     void fixedStep(RuntimeSystemContext& c) override {
-        c.runtime.world().each<game::Character,game::Animator>([&](auto entity,const auto&,auto& animator) {
-            if(!animator.locomotion)return;
+        c.runtime.world().each<game::Character,game::Animator>([&](auto entity,const auto& actor,auto& animator) {
+            if(!animator.locomotion || actor.inertialMovement)return;
             const auto found=profiles_.find(animator.locomotionProfile);
             if(found==profiles_.end())throw std::invalid_argument("Unknown locomotion profile: " + animator.locomotionProfile);
             const auto velocity=c.physics.actualVelocity(entity),support=c.physics.groundVelocity(entity);

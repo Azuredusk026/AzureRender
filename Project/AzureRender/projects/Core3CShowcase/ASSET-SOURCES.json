@@ -1,59 +1,116 @@
 {
-  "turn180_l.glb": {
-    "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_l.glb",
-    "sha256": "e1bcf172a436a742512aac9645d7cbe586d1f6d17864a0b1b123ec1ac40134e6",
-    "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_L_Armature.001",
-    "license": {
-      "licence": "CC0 1.0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "credit": "Universal Animation Library 2 by Quaternius",
-      "url": "https://quaternius.itch.io/universal-animation-library-2",
-      "changes": "retargeted onto the character, resampled to 30 fps",
-      "label": "Quaternius UAL2"
+  "generator": "tools/humanoid_showcase/build.py",
+  "revision": 1,
+  "solidSole": true,
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "Quaternius",
+  "mirrorLicense": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/ASSETS.md",
+  "collections": [
+    "https://quaternius.com/packs/universalbasecharacters.html",
+    "https://quaternius.com/packs/modularcharacteroutfitsfantasy.html"
+  ],
+  "inputs": {
+    "woman": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/characters/woman.glb",
+      "sha256": "1419f3235e2d186a13874fda726f57d8b3f3d3f425a4b68696ee4620c52d08d7",
+      "parts": [
+        "Head",
+        "Eyebrows",
+        "Eyes"
+      ]
+    },
+    "hair": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/wear/woman/hair.glb",
+      "sha256": "4b110e173054856cb1cce7aeecfe6ec9aaaa67477ddafac16a0de9591095bea4",
+      "parts": [
+        "Hair_Knot"
+      ]
+    },
+    "ranger": {
+      "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/3b798dd4e01ceb52b740c22d04159b9099a36f50/public/models/wear/woman/ranger.glb",
+      "sha256": "9961bcdf6e2cf3f7aa80c536998706008c86d3b551f748f05df7f62e8b78bd54",
+      "parts": [
+        "Ranger_Arms",
+        "Ranger_Bracers",
+        "Ranger_Body",
+        "Ranger_Belt_1",
+        "Ranger_Belt_2",
+        "Ranger_Feet",
+        "Ranger_Legs",
+        "Ranger_Pauldron"
+      ]
     }
   },
-  "turn180_r.glb": {
-    "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_r.glb",
-    "sha256": "c61698f7844175372cf4600df6f2f60776dda1ed252fb50c7fc0ce20fc0be302",
-    "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_R_Armature.001",
-    "license": {
-      "licence": "CC0 1.0",
-      "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "credit": "Universal Animation Library 2 by Quaternius",
-      "url": "https://quaternius.itch.io/universal-animation-library-2",
-      "changes": "retargeted onto the character, resampled to 30 fps",
-      "label": "Quaternius UAL2"
-    }
-  },
-  "locomotion.glb": {
-    "member": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
-    "archive_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
-    "url": "https://quaternius.itch.io/universal-animation-library",
-    "license": "CC0-1.0",
-    "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
-    "archiveDownload": "https://media.githubusercontent.com/media/MightyBubble/Ludots-Assets/main/animations/Quaternius-Universal-Animation-Library-Standard.zip"
-  },
-  "model.glb": {
-    "url": "https://raw.githubusercontent.com/Seyamalam/blood-league-kickoff/aa02a4e6d8337a0604d2da131bcbbeb1f01badf0/public/assets/vendor/quaternius/night-striker.glb",
-    "source": "https://quaternius.com/packs/universalbasecharacters.html",
-    "asset": "Superhero_Male_FullBody",
-    "license": "CC0-1.0",
-    "sha256": "a466828c67a4acc9b2413212ce6d9cde235e3aed9b675680c14fd9673858f118"
-  },
-  "ranger.glb": {
+  "animationSource": {
+    "commit": "a13247003fc836811279f461ac389dd996d5c21e",
+    "file": "projects/Core3CShowcase/assets/ranger.glb",
     "sha256": "b737b6b8bb5a4493e962c95eec917b46a3e1bf3389559963a3560817929c0f78",
-    "clips": [
-      "idle",
-      "walk",
-      "run",
-      "jump-start",
-      "jump-air",
-      "jump-land",
-      "turn-left",
-      "turn-right"
-    ],
-    "adaptation": "Bind-pose retargeting, physics-owned translation, workshop uniform, skinned signal ribbon"
+    "inputs": {
+      "locomotion.glb": {
+        "member": "Universal Animation Library[Standard]/Unreal-Godot/UAL1_Standard.glb",
+        "archive_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+        "url": "https://quaternius.itch.io/universal-animation-library",
+        "license": "CC0-1.0",
+        "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+        "archiveDownload": "https://media.githubusercontent.com/media/MightyBubble/Ludots-Assets/main/animations/Quaternius-Universal-Animation-Library-Standard.zip"
+      },
+      "turn180_l.glb": {
+        "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_l.glb",
+        "sha256": "e1bcf172a436a742512aac9645d7cbe586d1f6d17864a0b1b123ec1ac40134e6",
+        "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_L_Armature.001",
+        "license": {
+          "licence": "CC0 1.0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Universal Animation Library 2 by Quaternius",
+          "url": "https://quaternius.itch.io/universal-animation-library-2",
+          "changes": "retargeted onto the character, resampled to 30 fps",
+          "label": "Quaternius UAL2"
+        }
+      },
+      "turn180_r.glb": {
+        "url": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/turn180_r.glb",
+        "sha256": "c61698f7844175372cf4600df6f2f60776dda1ed252fb50c7fc0ce20fc0be302",
+        "source": "@quaternius_ual2/UAL2_RM.glb#Turn180_R_Armature.001",
+        "license": {
+          "licence": "CC0 1.0",
+          "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "credit": "Universal Animation Library 2 by Quaternius",
+          "url": "https://quaternius.itch.io/universal-animation-library-2",
+          "changes": "retargeted onto the character, resampled to 30 fps",
+          "label": "Quaternius UAL2"
+        }
+      }
+    }
   },
+  "adaptation": "Female courier, modular clothing, dyed cloth, ponytail, split coat and spring joints",
+  "stage": {
+    "author": "AzureRender",
+    "dimensionsMetres": [
+      14,
+      0.38,
+      27
+    ],
+    "tileMetres": 1,
+    "texels": 512,
+    "minFilter": 9987,
+    "generatedMipLevels": 10
+  },
+  "sha256": {
+    "courier.glb": "ef1fecf5573f66d780f72035f3f9af136f3254edd3058fdfce5718b74a231968",
+    "metric.gltf": "82dc6c47ce76aa59593584efe7b0ea313f0c48255387b23b92ba637e28cbe24a",
+    "rig.json": "197094f8353c3711f4408cacfbf135d1efc3d597ef0b27181e5b086bfbad2fa3"
+  },
+  "clips": [
+    "idle",
+    "walk",
+    "run",
+    "jump-start",
+    "jump-air",
+    "jump-land",
+    "turn-left",
+    "turn-right"
+  ],
   "courseMeshSource": {
     "author": "AzureRender Core3CShowcase",
     "license": "CC0-1.0",
@@ -62,7 +119,6 @@
     "sha256": {
       "concrete.gltf": "a444904e05969d0176272155554d66ac2b303792355a638d4b21a62ec6e94100",
       "dark.gltf": "dcd00fd2e4c0f5f647838028555ecec01d2b243811862329e10acd186d036c09",
-      "floor.gltf": "bd11251dede53f959fb5334dfcaf81c676bf01517d09e29ab5ad6cfe9408132f",
       "foundation.gltf": "1a3605bcb755bb3835745e36ac9d667819eb24d9ac28974a3a31722f5831356c",
       "marine.gltf": "d44aa41aa4149be4b890b32d2caf12f7ef951e9ecaca040aaa80c8931751f4ae",
       "mint.gltf": "1d39603b9d320fb006fa17c986eed0678a5e4fa7669b963857f336786b037a5e",

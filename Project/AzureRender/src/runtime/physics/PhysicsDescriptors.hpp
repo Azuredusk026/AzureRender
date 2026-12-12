@@ -23,6 +23,8 @@ struct CollisionMeshFingerprint {
 };
 using CollisionMeshFingerprintResolver=std::function<std::optional<CollisionMeshFingerprint>(const std::string&)>;
 inline void validateRigidBody(const game::RigidBody& body,const std::array<float,3>& scale={1,1,1}){
+    if (!std::isfinite(body.mass) || body.mass<0 || body.mass>100000)
+        throw std::invalid_argument("Rigid body mass must be finite and in [0,100000] kg");
     if(body.dynamic&&body.kinematic)throw std::invalid_argument("Dynamic and kinematic motion are mutually exclusive");
     for(unsigned i=0;i<3;++i)if(!std::isfinite(scale[i])||std::abs(scale[i])<.001F||!std::isfinite(body.halfExtent[i])||body.halfExtent[i]<=0)throw std::invalid_argument("Collision extent and absolute scale must be positive and finite");
     if(!std::isfinite(body.radius)||body.radius<=0||!std::isfinite(body.halfHeight)||body.halfHeight<=0)throw std::invalid_argument("Collision radius and half height must be positive and finite");

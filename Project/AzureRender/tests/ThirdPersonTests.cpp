@@ -474,6 +474,8 @@ void checkVisibleFollowStartup() {
     check(allSightLinesClear,"The original pillar must stay outside both visible startup sight lines");
 }
 
+#include "ModernMovementChecks.hpp"
+
 int main(int argc, char** argv) { try {
     if (argc > 1) {
         const std::string_view mode(argv[1]);
@@ -488,6 +490,7 @@ int main(int argc, char** argv) { try {
                              argv[4], frameCount, std::filesystem::u8path(argv[6]), observeContacts);
         return 0;
     }
+    checkModernMovement();
     checkVisibleFollowStartup();
     checkObstructedBoomOutsideFollowCapsule();
     checkCameraSweepsAcrossFixedSteps();

@@ -36,6 +36,10 @@ public:
             const float speed=settings.speed*(settings.controlled&&c.input.down(actions.sprint)?settings.sprintMultiplier:1.0F);
             const float targetX=(x*std::cos(radians)-z*std::sin(radians))/length*speed;
             const float targetZ=(x*std::sin(radians)+z*std::cos(radians))/length*speed;
+            if (settings.inertialMovement) {
+                c.game.stageMotion(entity,{targetX,targetZ,settings.controlled&&c.input.pressed(actions.jump),true,true});
+                return;
+            }
             auto velocity=c.physics.velocity(entity);
             const auto support=c.physics.groundVelocity(entity);
             velocity[0]-=support[0];velocity[2]-=support[2];

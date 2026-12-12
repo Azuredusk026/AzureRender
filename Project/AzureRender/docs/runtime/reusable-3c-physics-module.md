@@ -21,7 +21,8 @@
 | `PhysicsWorld` | 持有 Jolt 场景、刚体和胶囊控制器。提供射线、球扫及支撑查询。 |
 | `character-movement` | 把项目动作映射为相机相对速度和跳跃请求。 |
 | `ThirdPersonCamera` | 根据目标、镜臂参数和球扫结果计算相机姿态。 |
-| `locomotion` | 读取角色相对支撑面的速度，驱动步态状态与混合。 |
+| `locomotion` | 为使用传统步态配置的角色驱动状态与混合。 |
+| `MovementBlackboard` | 按物理步发布相对支撑面的实速、方向、支撑法线和阶段。 |
 | `PresentationRuntime` | 按实例维护动画时钟、足底约束和弹簧骨状态。 |
 
 系统在宿主主线程运行。项目按角色移动、物理、动画和相机的顺序装配。
@@ -39,6 +40,7 @@
 在各节点声明 `azure.rigid-body` 第 3 版组件。
 将 `dynamic` 设为 `true`，并配置盒、球或胶囊尺寸。
 盒体尺寸由缩放与 `halfExtent` 共同确定。
+动态刚体可用 `mass` 指定千克质量。零值由形状密度推导。
 
 静态结构可以使用实际三角网格。
 可移动结构使用支持的基本碰撞形状。
@@ -51,10 +53,14 @@
 校准模型地面原点，再设置速度、加速、制动和坡度。
 `stepHeight` 是胶囊主动上台阶的上限。
 `inputProfile` 选择 `project.azureproject` 的动作配置。
+将 `inertialMovement` 设为 `true`，启用惯性控制和移动黑板。
+通过 `airControl` 与 `airBraking` 分别控制空中转向与松键减速。
+通过 `mass` 和 `pushForce` 分别配置角色质量与推力上限。
 
 添加 `azure.third-person-camera`，将 `target` 指向角色节点。
 通过距离、俯仰、肩偏移及碰撞半径调整机位。
 窄处用墙、横梁和立柱分别检查扫掠与镜臂恢复。
+镜距恢复、视场增量和淡出参数见[移动与镜头](modern-movement-camera.md)。
 系统装配举例见[运行系统装配](system-composition.md)。
 
 ## 动画、足底与弹簧骨
@@ -62,7 +68,10 @@
 `azure.animator` 第 4 版通过 `asset` 引用动画图。
 状态以 `clip` 引用模型中的片段索引。
 步行和跑步使用原地片段。平移交由胶囊控制器。
+第 6 版动画图使用 `speed` 驱动一维混合空间。
 步态样本填写实测片段时长和参考速度。
+用 `phase` 判断起跳，用 `grounded` 判断落地。
+跨步采样时，图还可结合 `verticalSpeed` 识别上升段。
 
 动画图的 `footPlant` 第 1 版配置双腿。
 每条腿绑定大腿、小腿、踝和可选趾骨。
@@ -87,6 +96,7 @@
 ```cpp
 const auto actual = context.physics.actualVelocity(actor);
 const auto support = context.physics.groundVelocity(actor);
+const auto motion = context.physics.movement(actor);
 const bool grounded = context.physics.grounded(actor);
 const auto hit = context.physics.sphereSweep(anchor, displacement, radius, actor);
 ```
@@ -102,8 +112,8 @@ const auto hit = context.physics.sphereSweep(anchor, displacement, radius, actor
 通过 `self:grounded()` 与 `self:velocity()` 读取角色状态。
 `self:set("azure.animator", "state", name)` 选择图中的命名状态。
 
-示例常态由系统驱动速度混合。
-跳跃与转身由 Lua 接管片段，结束时交还步态控制。
+游乐场由动画图管理速度混合和跳跃过渡。
+Lua 在站稳时选择转身片段，并在动作结束时更新朝向。
 相机与物理沿用项目装配的系统。
 完整策略位于 `assets/actions.lua`。
 

@@ -1,6 +1,7 @@
 #pragma once
 #include "runtime/RuntimeLifecycle.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
+#include "runtime/physics/MovementSample.hpp"
 #include <array>
 #include <map>
 #include <memory>
@@ -10,7 +11,13 @@ struct PhysicsEvent { ecs::Entity trigger, other; bool entered; };
 struct RayHit { ecs::Entity entity; float fraction; };
 struct StaticSurfaceHit { ecs::Entity entity; std::array<float,3> position, normal; };
 enum class SweepTriangleFaces { Front, Both };
-struct CharacterMotion { float x = 0, z = 0; bool jump = false; bool velocity = false; };
+struct CharacterMotion {
+    float x = 0, z = 0;
+    bool jump = false;
+    bool velocity = false;
+    // Input systems request a target speed. Explicit scripted velocities remain authoritative.
+    bool steer = false;
+};
 class PhysicsWorld {
 public:
     PhysicsWorld();
@@ -20,6 +27,7 @@ public:
     std::vector<PhysicsEvent> step(RuntimeLifecycle& runtime, float dt, const std::map<ecs::Entity, CharacterMotion>& motion);
     bool contains(ecs::Entity entity) const;
     bool grounded(ecs::Entity entity) const;
+    std::optional<MovementSample> movement(ecs::Entity entity) const;
     std::optional<RayHit> raycast(const std::array<float, 3>& origin, const std::array<float, 3>& displacement) const;
     std::optional<RayHit> sphereSweep(const std::array<float,3>& origin, const std::array<float,3>& displacement,
         float radius, ecs::Entity ignore = ecs::kInvalidEntity, SweepTriangleFaces triangleFaces = SweepTriangleFaces::Front) const;

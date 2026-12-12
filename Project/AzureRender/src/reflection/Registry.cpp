@@ -63,7 +63,8 @@ void Registry::decode(const std::string& name, void* object, const Json& envelop
         };
         const auto distance = numeric("distance");
         if (numeric("minimumDistance") > distance || distance > numeric("maximumDistance")
-            || numeric("minimumPitch") > numeric("maximumPitch"))
+            || numeric("minimumPitch") > numeric("maximumPitch")
+            || (numeric("fadeNear") > 0 && numeric("fadeNear") >= numeric("fadeFar")))
             throw std::invalid_argument("Incompatible third-person camera ranges");
     }
     const auto validator=validators_.find(name);

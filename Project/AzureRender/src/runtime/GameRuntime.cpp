@@ -1,6 +1,7 @@
 #include "scene/SceneDescription.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/GameComponents.hpp"
+#include "gameplay/MovementBlackboard.hpp"
 #include <chrono>
 namespace azurerender {
 RuntimeSystemContext GameRuntime::systemContext() { return {runtime_,input_,physics_,*this,1.0/60.0}; }
@@ -56,6 +57,7 @@ double GameRuntime::advance(double delta) {
         if(sceneRevision_!=runtime_.sceneRevision())synchronizeSystemScene();
         if (!elapsed) { accumulator_=0; break; }
         previousTransforms_.capture(runtime_);
+        previousFovIncrease_=camera_.fovIncrease();
         previousCameraPosition_=camera_.position();previousCameraTarget_=camera_.target();interpolationReady_=true;
         motions_.clear();
         if (beforeStep_) beforeStep_(fixed);
@@ -73,6 +75,8 @@ void GameRuntime::cameraInput(float x,float y,float scroll) {
     camera_.orbit(x,y,cameraSettings_);camera_.zoom(scroll,cameraSettings_);cameraYaw_=camera_.yaw();
 }
 void GameRuntime::activateCamera(const game::ThirdPersonCamera& settings,std::array<float,3> target) {
+    followActor_=ecs::kInvalidEntity;
+    previousFovIncrease_=0;
     cameraSettings_=settings;camera_.reset(target,settings);hasCamera_=true;cameraYaw_=camera_.yaw();
 }
 void GameRuntime::activateFollowCamera(const game::ThirdPersonCamera& settings,
@@ -84,10 +88,18 @@ void GameRuntime::activateFollowCamera(const game::ThirdPersonCamera& settings,
 void GameRuntime::updateCamera(std::array<float,3> target,double dt,ecs::Entity ignored) {
     if(!hasCamera_)return;
     const auto* followActor=runtime_.world().tryGet<game::Character>(ignored);
+    followActor_=ignored;
+    float sprint=0;
+    if (followActor && followActor->speed>0 && followActor->sprintMultiplier>1) {
+        if (const auto* sample=runtime_.world().tryGet<game::MovementBlackboard>(ignored)) {
+            sprint=(std::hypot(sample->velocity[0],sample->velocity[2])/followActor->speed-1)
+                  /(followActor->sprintMultiplier-1);
+        }
+    }
     camera_.update(target,cameraSettings_,static_cast<float>(dt),[&](auto origin,auto displacement,float radius) {
         const auto hit = physics_.sphereSweep(origin, displacement, radius, ignored, SweepTriangleFaces::Both);
         return hit ? hit->fraction : 1.0F;
-    },followActor);
+    },followActor,sprint);
 }
 void GameRuntime::selectInteraction(ecs::Entity actor,const std::string& action) {
     const auto target=interactions_.select(runtime_,physics_,actor);
@@ -137,6 +149,27 @@ GameCameraSelection GameRuntime::renderCamera(const scene::SceneDescription& sce
     auto selected=resolveGameCamera(runtime_,scene,referenceViews_);
     if(!selected.view&&hasCamera_&&!selected.referenceRejected){
         CameraViewDescriptor view;view.position=renderCameraPosition();view.target=renderCameraTarget();
+        view.fov+=previousFovIncrease_+(camera_.fovIncrease()-previousFovIncrease_)*renderAlpha();
+        if (cameraSettings_.fadeFar>0 || cameraSettings_.recoveryResponse>0) {
+            const auto* actor=runtime_.world().tryGet<game::Character>(followActor_);
+            const auto* transform=runtime_.world().tryGet<ecs::TransformComponent>(followActor_);
+            if (actor && transform) {
+                const auto node=runtime_.nodeId(followActor_);
+                auto anchor=transform->translation;
+                if (const auto* previous=previousTransforms_.find(node))
+                    for (unsigned i=0;i<3;++i)
+                        anchor[i]=previous->translation[i]+(anchor[i]-previous->translation[i])*renderAlpha();
+                const auto ray=internal::subtract(view.position,view.target);
+                if (const auto hit=physics_.sphereSweep(view.target,ray,cameraSettings_.collisionRadius,
+                                                        followActor_,SweepTriangleFaces::Both)) {
+                    const float length=internal::vectorLength(ray);
+                    if (length>.001F) view.position=internal::addVectors(view.target,internal::scaleVector(ray,
+                        std::max(.001F/length,hit->fraction-.03F/length)));
+                }
+                selected.targetOpacity=ThirdPersonCamera::opacity(view.position,anchor,*actor,cameraSettings_);
+                if (selected.targetOpacity<1) selected.fadingTarget=node;
+            }
+        }
         selected.view=view;selected.node="follow-camera";selected.diagnostic.clear();
     }
     return selected;

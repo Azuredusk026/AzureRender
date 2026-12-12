@@ -15,6 +15,8 @@ struct GameCameraSelection {
     std::optional<ReferenceCameraView> referenceView;
     std::string referenceName;
     bool referenceRejected=false;
+    std::string fadingTarget;
+    float targetOpacity=1;
 };
 CameraViewDescriptor gameCameraView(const game::GameCamera& camera,const std::array<float,16>& world);
 // Resolves authored cameras from the interpolated scene and live components.

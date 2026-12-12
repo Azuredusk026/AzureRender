@@ -73,6 +73,8 @@ private:
     std::vector<PhysicsEvent> events_;
     PreviousTransformSnapshot previousTransforms_;
     std::array<float,3> previousCameraPosition_{}, previousCameraTarget_{};
+    float previousFovIncrease_ = 0;
+    ecs::Entity followActor_=ecs::kInvalidEntity;
     bool interpolationReady_ = false;
     float renderAlpha() const;
     void interpolateScene(SceneDocument& scene) const;

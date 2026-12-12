@@ -23,6 +23,8 @@ struct RigidBody {
     AZURE_FIELD("Static collision mesh", 0, 0)
     AZURE_FIELD_REFERENCE("asset", "model", "")
     std::string mesh;
+    AZURE_FIELD("Dynamic mass kg (zero uses shape density)", 0, 100000)
+    float mass = 0;
 };
 AZURE_TYPE("azure.hinge", 1)
 struct Hinge {
@@ -75,6 +77,22 @@ struct Character {
     bool controlled = true;
     AZURE_FIELD("Input profile", 0, 0)
     std::string inputProfile = "default";
+    AZURE_FIELD("Use movement blackboard and inertial controls", 0, 1)
+    bool inertialMovement = false;
+    AZURE_FIELD("Jump buffer seconds", 0, 0.5)
+    float jumpBufferSeconds = .1F;
+    AZURE_FIELD("Coyote time seconds", 0, 0.5)
+    float coyoteSeconds = .1F;
+    AZURE_FIELD("Air control", 0, 1)
+    float airControl = 1;
+    AZURE_FIELD("Air braking ratio", 0, 1)
+    float airBraking = 1;
+    AZURE_FIELD("Reversal deceleration ratio", 0.1, 10)
+    float reversalRatio = 1;
+    AZURE_FIELD("Controller mass kg", 1, 1000)
+    float mass = 70;
+    AZURE_FIELD("Maximum push force N", 0, 10000)
+    float pushForce = 100;
 };
 AZURE_TYPE("azure.third-person-camera", 1)
 struct ThirdPersonCamera {
@@ -101,6 +119,18 @@ struct ThirdPersonCamera {
     float collisionRadius = .2F;
     AZURE_FIELD("Follow response", .01, 100)
     float response = 12;
+    AZURE_FIELD("Boom recovery per second", 0, 100)
+    float recoveryResponse = 0;
+    AZURE_FIELD("Shoulder response per second", 0, 100)
+    float shoulderResponse = 0;
+    AZURE_FIELD("Sprint field of view increase degrees", 0, 30)
+    float sprintFov = 0;
+    AZURE_FIELD("Field of view response per second", 0, 100)
+    float fovResponse = 0;
+    AZURE_FIELD("Hidden at capsule clearance m", 0, 5)
+    float fadeNear = 0;
+    AZURE_FIELD("Visible at capsule clearance m", 0, 5)
+    float fadeFar = 0;
 };
 AZURE_TYPE("azure.interactable", 1)
 struct Interactable {

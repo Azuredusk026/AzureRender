@@ -17,6 +17,8 @@ public:
         previousOrbitStep_ = {};
         previousTargetStep_ = {};
         sweptPose_ = false;
+        shoulder_=settings.shoulder;
+        fovIncrease_=0;
         distance_ = actual_ = settings.distance; ready_ = true; place(settings);
     }
     void orbit(float x, float y, const game::ThirdPersonCamera& settings) {
@@ -28,7 +30,7 @@ public:
         validate(settings); distance_ = std::clamp(distance_-amount*.5F,settings.minimumDistance,settings.maximumDistance);
     }
     void update(Vector target, const game::ThirdPersonCamera& settings, float dt, const Sweep& sweep,
-                const game::Character* followActor = nullptr) {
+                const game::Character* followActor = nullptr, float sprintFraction = 0) {
         using namespace internal;
         validate(settings); if (!std::isfinite(dt)||dt<0) throw std::invalid_argument("Invalid camera delta");
         if (!ready_) reset(target,settings);
@@ -37,12 +39,23 @@ public:
         const auto previousActorAnchor=actorAnchor_;
         actorAnchor_=target;
         const float previousDistance=actual_;
+        const auto damp = [&](float rate) { return 1-std::exp(-(rate>0?rate:settings.response)*dt); };
+        // Reproject the previous lateral offset when the orbit turns. Feeding the
+        // collision-limited boom back here makes grazing contacts oscillate.
+        if (settings.shoulderResponse>0) {
+            const float yawDelta=std::remainder(yaw_-sampledOrbit_[0],360.F)*.017453292519943295F;
+            shoulder_*=std::max(0.F,std::cos(yawDelta));
+            shoulder_+=(settings.shoulder-shoulder_)*damp(settings.shoulderResponse);
+        } else shoulder_=settings.shoulder;
+        fovIncrease_ += (settings.sprintFov*std::clamp(sprintFraction,0.F,1.F)-fovIncrease_)
+                        *damp(settings.fovResponse);
         const float response=1-std::exp(-settings.response*dt); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
         const auto offset=direction(settings);
         const auto clearBoom = [&](const Vector& origin,const Vector& ray) {
             const float fraction=std::clamp(sweep(origin,ray,settings.collisionRadius),0.0F,1.0F);
-            return std::max(.05F,distance_*fraction-.03F);
+            return fraction>=1.F && settings.recoveryResponse>0 ? distance_ :
+                std::max(.05F,distance_*fraction-.03F);
         };
         constexpr float contactSpeed=36.F;
         const std::array<float,2> orbitStep{
@@ -77,7 +90,7 @@ public:
                 allowed=std::min(allowed,clearBoom(origin,ray)+contactTravel*.7F*horizon);
             }
         }
-        actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*response;
+        actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*damp(settings.recoveryResponse);
         place(settings);
         const bool firstPose=!sweptPose_;
         sweptPose_=true;
@@ -167,6 +180,17 @@ public:
     float yaw() const { return yaw_; } float pitch() const { return pitch_; }
     float distance() const { return distance_; } float actualDistance() const { return actual_; }
     const Vector& position() const { return position_; } const Vector& target() const { return target_; }
+    float fovIncrease() const { return fovIncrease_*.017453292519943295F; }
+    static float opacity(Vector eye, Vector anchor, const game::Character& actor,
+                         const game::ThirdPersonCamera& settings) {
+        if (settings.fadeFar<=0) return 1;
+        auto point=internal::subtract(eye,anchor);
+        point[1]-=actor.centerOffset;
+        point[1]-=std::clamp(point[1],-actor.halfHeight,actor.halfHeight);
+        const float clearance=internal::vectorLength(point)-actor.radius;
+        const float t=std::clamp((clearance-settings.fadeNear)/(settings.fadeFar-settings.fadeNear),0.F,1.F);
+        return t*t*(3-2*t);
+    }
 private:
     static bool clearsFollowCapsule(const Vector& from, const Vector& to, float halfHeight, float radius) {
         using namespace internal;
@@ -193,15 +217,17 @@ private:
     }
     static void validate(const game::ThirdPersonCamera& s) {
         if(s.minimumDistance>s.maximumDistance||s.distance<s.minimumDistance||s.distance>s.maximumDistance
-            ||s.minimumPitch>s.maximumPitch||s.collisionRadius<=0||s.response<=0)throw std::invalid_argument("Invalid third-person camera settings");
+            ||s.minimumPitch>s.maximumPitch||s.collisionRadius<=0||s.response<=0
+            ||s.fadeNear<0||s.fadeFar<0||(s.fadeNear>0&&s.fadeNear>=s.fadeFar))
+            throw std::invalid_argument("Invalid third-person camera settings");
     }
     Vector direction(const game::ThirdPersonCamera& settings) const {
         return direction(settings,yaw_,pitch_);
     }
-    Vector direction(const game::ThirdPersonCamera& settings,float yaw,float pitch) const {
+    Vector direction(const game::ThirdPersonCamera&,float yaw,float pitch) const {
         constexpr float radians=.017453292519943295F;const float y=yaw*radians,p=pitch*radians;
-        return {-std::sin(y)*std::cos(p)*distance_+std::cos(y)*settings.shoulder,
-                std::sin(p)*distance_,std::cos(y)*std::cos(p)*distance_+std::sin(y)*settings.shoulder};
+        return {-std::sin(y)*std::cos(p)*distance_+std::cos(y)*shoulder_,
+                std::sin(p)*distance_,std::cos(y)*std::cos(p)*distance_+std::sin(y)*shoulder_};
     }
     void place(const game::ThirdPersonCamera& settings) {
         const auto offset=direction(settings);
@@ -210,6 +236,7 @@ private:
     Vector position_{},target_{},actorAnchor_{},previousTargetStep_{};
     std::array<float,2> sampledOrbit_{},previousOrbitStep_{};
     float yaw_=0,pitch_=15,distance_=4,actual_=4; bool ready_=false;
+    float shoulder_=0,fovIncrease_=0;
     bool sweptPose_=false;
 };
 }

@@ -879,7 +879,8 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
         }
     }
     std::vector<std::vector<float>> nodeOpacities;
-    bool anyNonUnitOpacity = false;
+    const bool fade = !frame.fadingTarget.empty() && frame.targetOpacity < 1.F;
+    bool anyNonUnitOpacity = fade;
     for (const auto& instance : sceneInstances_) {
         const auto& opacities = instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities;
         for (const float opacity : opacities) {
@@ -889,8 +890,12 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     }
     if (anyNonUnitOpacity) {
         nodeOpacities.reserve(sceneInstances_.size());
-        for (const auto& instance : sceneInstances_)
+        for (const auto& instance : sceneInstances_) {
             nodeOpacities.push_back(instancePoses_.at(instance.sourceIndex).pose->nodeWorldOpacities);
+            if (fade && instance.nodeId == frame.fadingTarget)
+                for (float& opacity : nodeOpacities.back())
+                    opacity *= std::clamp(frame.targetOpacity,0.F,1.F);
+        }
     }
     prepareOutlineMaskResources(nodeOpacities,recordingBuffers);
     instanceSnapshot_ = std::make_shared<const SceneInstanceSnapshot>(
