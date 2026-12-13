@@ -8,6 +8,9 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 中庭反射与间接光的分区归因 | 固定帧 3534 的相机、曝光和取样边界。分区核对亮度，另记全幅相似度。辐照度乘 1.5 后，灯柱带误差从 −41.5% 收至 −9.5%，左侧地面升至 +46.7%。 | `7b7303e`、`19a3493`。[单变量诊断](../acceptance/nr/atrium-render-handoff.md)排除了镜像绑定错误。全幅结构相似度为 0.8033。[静态区域](../acceptance/nr/atrium-static.md#分区与测量)的目标为至少 0.95。 |
+| 压缩采样与层级误差 | [离线转换器](../../tools/animation/AzureOzzBake.cpp)直接用 `AnimationBuilder` 构建片段。采样后逐关节比较模型矩阵，误差超过 0.00001 时拒绝写出。 | `a4b996f`。[三角色首段实测](core-3c-anim-purification.md#实施记录)中，信使与工装角色的最大绝对误差为 0.000937253，学徒为 0.000675237。局部量化与层级传播的各自贡献待测。 |
+| 论文图表与测量范围 | 页码和图表核验按稿件摘要归档。统计以完整区组为单位，实际测量覆盖 30 组、90 次运行和 90,000 帧。第 31 至 40 组依赖实机补测。 | `051476b`。[稿件核验](../../experiments/thesis/delivery/2026-12-13-manuscript/verification.json)记录 10 幅图和 15 张表。[实验复核](../../experiments/thesis/evidence/2026-12-13-review/README.md)列出配对口径。 |
 | 骨骼求值的单一入口 | Jolt 负责角色接触。统一图提交采样计划，ozz 负责姿态混合。压缩片段由离线工具验证模型矩阵误差。 | `9161648`、`966d023`、`a4b996f`。[评估与四项回归](core-3c-anim-purification.md)列出七个足底文件的 1,597 行基线。三角色首个片段均超过压缩误差限值。 |
 | 渲染路径的配对实验 | 以同一区组的耗时比控制负载。按执行顺序分组时，手机上的中位数改变方向，负载分布也有差异。 | `2ccbdf6`、`43f5d48`、`2055a10`、`7588c10`。[顺序敏感性](../../experiments/thesis/evidence/2026-12-13-review/README.md)与[离线复核](../../experiments/thesis/delivery/2026-12-13/verification.json)覆盖 30 个完整区组。 |
 | 屈膝方向与鞋底穿插 | 关闭足底后，关键帧膝关节位置保持一致。动作屈膝平面和支撑判定分别复核。 | [候选验收](core-3c-anim-purification.md#足底候选验收)覆盖信使 216 帧和学徒 490 帧。候选净减 911 行，信使第三阶出现穿插，补丁已隔离。 |
@@ -20,7 +23,7 @@
 | 白沫输运与破碎 | 白沫沿水面物质坐标移动，在波面扩张时衰减。暮色受光单独复核。 | `e34b7ec`。[海面求解](../../shaders/features/ocean/ocean_fft.comp)与[两景实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/transport/foam/performance.json)。末 480 帧 GPU P95 为 7.24、7.55 毫秒，偏轴跳变 3.21 色阶。 |
 | 双层云与云隙光 | 云影图记录太阳透射率。沿视线将采样点投回地面，积分直射与遮蔽。同帧云层参与海面反射。 | `fd6e304`。[光照与投影](../architecture/environment-features.md)、[云隙光对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/beams-pair.png)与[帧时](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/performance.json)。两景各取末 480 帧，GPU P95 为 7.30、7.93 毫秒。 |
 | 暮夜辐照度与泡沫 | 透射通道携带日间环境光权重。几何表面保留光学透射率。星等同时控制星点半径和亮度。 | `fd6e304`。[日出](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/sunrise-pair.png)、[正午](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/noon-pair.png)和[暮色](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/dusk-pair.png)按同机位对照。 |
-| 大型项目清单的启动核验 | 路径解析分批并行，校验仍按清单顺序进行。启动器与播放器分段计时。 | `829210e`。[六组配对与四次实测](../acceptance/player-startup-performance.md)核对 4,498 项。启动器配对节省中位数为 0.309 秒。播放器最快一次为 26.30 秒。 |
+| 大型项目清单的启动核验 | 路径解析分批并行，校验按清单顺序进行。启动器与播放器分段计时。 | `829210e`。[六组配对与四次实测](../acceptance/player-startup-performance.md)核对 4,498 项。启动器配对节省中位数为 0.309 秒。任务 5954 的启动器用时 0.708 秒，播放器用时 26.298 秒。合计 27.006 秒，超出目标 2.006 秒。 |
 | 中庭的固定相机与反射校准 | 固定原生镜头、调色表与曝光，分区评估投影反射。中央倒影平均色差降低 25.5%，玻璃与天窗仍偏离参考。 | `421139e`。[静帧校准](../acceptance/nr/atrium-static.md)、[同机位对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_static_3534.png)与[帧时](../acceptance/nr/evidence/2026-12-13/atrium-static-timings.csv)。 |
 | 场景材质解码复用 | 缓存只覆盖一次场景快照。按路径、指纹和纹理映射识别画像。节点相关数据逐网格解析。局部生命周期简化热重载失效处理。 | `f55757a`。[缓存](../../src/assets/SceneMaterialCache.hpp)与[覆盖测试](../../tests/MaterialCoverageTests.cpp)。五场景首轮 CPU 准备 91.37 秒。独立实拍复用 157 次，准备 17.69 和 15.96 秒。场次与负载不同。 |
 | 多源混合与打断连续性 | 保存当前样本权重，按归一化步态相位过渡。每次最多保留 32 个样本，优先保留目标。采样开销随活跃源增加。 | `88e7d87`。[动画图](../../src/animation/AnimationGraph.cpp)及[快速打断用例](../../tests/AnimationGraphTests.cpp)。连续打断 50 态，核对权重和、相位与动作事件。 |
