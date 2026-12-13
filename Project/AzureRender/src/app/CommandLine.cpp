@@ -75,6 +75,7 @@ constexpr const char* kHelp =
     "  --qa-isolation <view>             Includes roughness, metallic, direct-specular, reflection, shaded-normal, object-shadow-visibility\n"
     "  --qa-isolation ao                 Material occlusion factor (white = unoccluded)\n"
     "  --qa-isolation indirect-irradiance  Diffuse incident light before material response and AO\n"
+    "  --qa-isolation pre-grade          Composite RGB before grading, including authored bloom and fog\n"
     "  --qa-exposure <-8..8 EV>          Radiometric isolation exposure; default 0 EV\n"
     "  --qa-presentation showcase       Authored character display for QA capture\n"
     "  --qa-light-scan                    Rotate the key light through 120 frames\n"

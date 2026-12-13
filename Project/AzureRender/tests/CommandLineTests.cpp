@@ -45,6 +45,14 @@ void checkTimingAndExposure() {
             "Material diagnostics must match the fragment shader");
     require(azurerender::parseCommandLine({"--qa-isolation","indirect-irradiance","--qa-exposure","-2"}).options.qaExposureEv == -2.F,
             "Incident lighting supports diagnostic exposure");
+    const auto* preGrade = azurerender::findQaIsolation("pre-grade");
+    require(preGrade && preGrade->preGradeComposite && preGrade->shaderMode == 0
+            && preGrade->postProcessView == 0 && !preGrade->excludeViewFog
+            && !azurerender::findQaIsolation("beauty")->preGradeComposite,
+            "Pre-grade capture retains the scene and bypasses grading only on request");
+    require(azurerender::parseCommandLine({"--qa-isolation","pre-grade","--qa-exposure","-3"}).options.qaExposureEv == -3.F,
+            "Pre-grade RGB allows an exposure bracket");
+    expectError(CommandLineErrorCode::InvalidValue, "--qa-isolation", {"--qa-isolation","pre-grade-extra"});
     expectError(CommandLineErrorCode::InvalidCombination, "--qa-exposure", {"--qa-isolation","ao","--qa-exposure","1"});
     expectError(CommandLineErrorCode::InvalidValue, "--qa-isolation", {"--qa-isolation","indirect-irradiance-extra"});
     require(azurerender::parseCommandLine({"--headless", "--game-ui-scale", "1.5"}).options.gameUiScale == 1.5F,

@@ -695,5 +695,822 @@
         }
       ]
     }
+  },
+  "compositeTransfer": {
+    "run": "20261214-030506-endfield-component-audit-66fc30",
+    "dispatch": {
+      "cpp": {
+        "id": 6374,
+        "duration": 85.766
+      },
+      "public": {
+        "id": 6379,
+        "duration": 33.672
+      },
+      "pre": {
+        "id": 6376,
+        "duration": 110.812
+      }
+    },
+    "programSha256": "11d9a296337c25d3958d2e62e54f3242246890e5e0919842376128f2ff3510a8",
+    "levelSha256": "69d3a345b2ee4da630cdd95cae163a3eaa4812b8de6c8e14c0947563cfa8b916",
+    "public": {
+      "ao": [
+        {
+          "x": 64,
+          "y": 64,
+          "pixel": [
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "error": 0.0
+        },
+        {
+          "x": 40,
+          "y": 40,
+          "pixel": [
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "error": 0.0
+        },
+        {
+          "x": 88,
+          "y": 88,
+          "pixel": [
+            255,
+            255,
+            255
+          ],
+          "expected": [
+            1,
+            1,
+            1
+          ],
+          "error": 0.0
+        }
+      ],
+      "indirect-irradiance": [
+        {
+          "x": 64,
+          "y": 64,
+          "pixel": [
+            97,
+            80,
+            56
+          ],
+          "expected": [
+            0.12,
+            0.08,
+            0.04
+          ],
+          "error": 0.0004615720116543792
+        },
+        {
+          "x": 40,
+          "y": 40,
+          "pixel": [
+            97,
+            80,
+            56
+          ],
+          "expected": [
+            0.12,
+            0.08,
+            0.04
+          ],
+          "error": 0.0004615720116543792
+        },
+        {
+          "x": 88,
+          "y": 88,
+          "pixel": [
+            97,
+            80,
+            56
+          ],
+          "expected": [
+            0.12,
+            0.08,
+            0.04
+          ],
+          "error": 0.0004615720116543792
+        }
+      ],
+      "indirect-irradiance-minus2": [
+        {
+          "x": 64,
+          "y": 64,
+          "pixel": [
+            48,
+            39,
+            25
+          ],
+          "expected": [
+            0.03,
+            0.02,
+            0.01
+          ],
+          "error": 0.0004431655621911987
+        },
+        {
+          "x": 40,
+          "y": 40,
+          "pixel": [
+            48,
+            39,
+            25
+          ],
+          "expected": [
+            0.03,
+            0.02,
+            0.01
+          ],
+          "error": 0.0004431655621911987
+        },
+        {
+          "x": 88,
+          "y": 88,
+          "pixel": [
+            48,
+            39,
+            25
+          ],
+          "expected": [
+            0.03,
+            0.02,
+            0.01
+          ],
+          "error": 0.0004431655621911987
+        }
+      ],
+      "rgbSha256": {
+        "default": "70c3ab03d5581321e581c1b8e094418115b526d47fd62f92f509a6f530a12b54",
+        "beauty": "70c3ab03d5581321e581c1b8e094418115b526d47fd62f92f509a6f530a12b54",
+        "baseline": "70c3ab03d5581321e581c1b8e094418115b526d47fd62f92f509a6f530a12b54"
+      },
+      "preGrade": [
+        {
+          "pixel": [
+            64,
+            64
+          ],
+          "base": [
+            132,
+            165,
+            192
+          ],
+          "quarter": [
+            68,
+            87,
+            102
+          ],
+          "maxError": 0.0012419358832380795
+        },
+        {
+          "pixel": [
+            40,
+            40
+          ],
+          "base": [
+            113,
+            146,
+            171
+          ],
+          "quarter": [
+            57,
+            76,
+            90
+          ],
+          "maxError": 0.00043168011266714323
+        },
+        {
+          "pixel": [
+            88,
+            88
+          ],
+          "base": [
+            112,
+            145,
+            170
+          ],
+          "quarter": [
+            57,
+            75,
+            89
+          ],
+          "maxError": 0.000595716710935057
+        }
+      ]
+    },
+    "publicScenario": "sky",
+    "capture": "5bf129d05acb43d41ab54042f6648c3d728decb253c94d0250037f01f0b778b3",
+    "bindingIndex": "e7162731abf9bf69fc0c16ef282a822e8cea9e1d47e0c870742883ebda373718",
+    "events": [
+      {
+        "event": 11168,
+        "shader": "HGRP/TAAUDilation(ShaderLOD: 0 PassName: ) | ",
+        "shaderSha256": "8ab5df4a5d8fcf1ada1c6e4cd4c686830325b22a20e82d2a0f2077e2d0b56002",
+        "inputs": [
+          "ResourceId::15849",
+          "ResourceId::16508",
+          "ResourceId::14670",
+          "ResourceId::14667"
+        ],
+        "outputs": [
+          "ResourceId::15754",
+          "ResourceId::15751"
+        ],
+        "viewport": [
+          0.0,
+          0.0,
+          2560.0,
+          1440.0
+        ],
+        "extents": {
+          "ResourceId::14667": [
+            2560,
+            1440
+          ],
+          "ResourceId::14670": [
+            2560,
+            1440
+          ],
+          "ResourceId::15751": [
+            2560,
+            1440
+          ],
+          "ResourceId::15754": [
+            2560,
+            1440
+          ],
+          "ResourceId::15849": [
+            2560,
+            1440
+          ],
+          "ResourceId::16508": [
+            2560,
+            1440
+          ]
+        }
+      },
+      {
+        "event": 11181,
+        "shader": "HGRP/TAAUMaskDilation(ShaderLOD: 0 PassName: ) | ",
+        "shaderSha256": "72624c05389cfe051fc91fff2a4e2bef8dfb4efcd52571302950682548afc48f",
+        "inputs": [
+          "ResourceId::15751"
+        ],
+        "outputs": [
+          "ResourceId::15748"
+        ],
+        "viewport": [
+          0.0,
+          0.0,
+          640.0,
+          360.0
+        ],
+        "extents": {
+          "ResourceId::15748": [
+            640,
+            360
+          ],
+          "ResourceId::15751": [
+            2560,
+            1440
+          ]
+        }
+      },
+      {
+        "event": 11195,
+        "shader": "HGRP/TAAUResolve(ShaderLOD: 0 PassName: ) | ",
+        "shaderSha256": "b84733f669ffdc63699e603c7e276a8992ed3a4220da4aae2a2936dc8eab0509",
+        "inputs": [
+          "ResourceId::33852",
+          "ResourceId::15849",
+          "ResourceId::15751",
+          "ResourceId::15748",
+          "ResourceId::14664"
+        ],
+        "outputs": [
+          "ResourceId::16349"
+        ],
+        "viewport": [
+          0.0,
+          0.0,
+          2560.0,
+          1440.0
+        ],
+        "extents": {
+          "ResourceId::14664": [
+            2560,
+            1440
+          ],
+          "ResourceId::15748": [
+            640,
+            360
+          ],
+          "ResourceId::15751": [
+            2560,
+            1440
+          ],
+          "ResourceId::15849": [
+            2560,
+            1440
+          ],
+          "ResourceId::16349": [
+            2560,
+            1440
+          ],
+          "ResourceId::33852": [
+            2560,
+            1440
+          ]
+        }
+      },
+      {
+        "event": 11393,
+        "shader": "HGRP/PostProcessing/UberPost(ShaderLOD: 600 PassName: ) | BLOOM PERFORM_SHARPEN RADIAL_BLUR_CHROMATIC_ABERRATION VIGNETTE",
+        "shaderSha256": "91f1634989e86fc383a6d2474280d2f2465ef503e639c56e45580e0bb7da8077",
+        "inputs": [
+          "ResourceId::16349",
+          "ResourceId::15861",
+          "ResourceId::15724"
+        ],
+        "outputs": [
+          "ResourceId::15929"
+        ],
+        "viewport": [
+          0.0,
+          0.0,
+          2560.0,
+          1440.0
+        ],
+        "extents": {
+          "ResourceId::15724": [
+            1024,
+            32
+          ],
+          "ResourceId::15861": [
+            1280,
+            720
+          ],
+          "ResourceId::15929": [
+            2560,
+            1440
+          ],
+          "ResourceId::16349": [
+            2560,
+            1440
+          ]
+        }
+      },
+      {
+        "event": 12897,
+        "shader": "Hidden/HGRP/Blit(ShaderLOD: 0 PassName: ) | ",
+        "shaderSha256": "89f1071b743c7fb5ee9ebd6436d1d122b3d61d0c8d191a3d966ce2dba0a34de0",
+        "inputs": [
+          "ResourceId::15929"
+        ],
+        "outputs": [
+          "ResourceId::406"
+        ],
+        "viewport": [
+          0.0,
+          0.0,
+          2560.0,
+          1440.0
+        ],
+        "extents": {
+          "ResourceId::406": [
+            2560,
+            1440
+          ],
+          "ResourceId::15929": [
+            2560,
+            1440
+          ]
+        }
+      }
+    ],
+    "projection": {
+      "farPlane": 10000.0,
+      "nearPlane": 0.10000000149011612,
+      "offsetNdc": [
+        -0.0002929684706032276,
+        7.717559492448345e-05
+      ],
+      "projection": "perspective",
+      "schemaVersion": 1,
+      "verticalFovRadians": 0.9986935257911682
+    },
+    "antiAliasingPipeline": "linear-display-spatial-v1",
+    "sceneTriangles": 625981,
+    "preGrade": {
+      "dispatch": 6376,
+      "pngSha256": "3ab946d7e662d9dfaf24928b52412ac8846539c296f821637c8b757d07274645",
+      "isolation": "pre-grade",
+      "ev": -3,
+      "fog": "matched",
+      "grade": {
+        "schemaVersion": 2,
+        "exposureEv": -3,
+        "saturation": 1,
+        "contrast": 1,
+        "tint": [
+          1,
+          1,
+          1
+        ],
+        "toneMappingEnabled": false,
+        "lut": {
+          "schemaVersion": 1,
+          "asset": "",
+          "exposureMultiplier": 1,
+          "dimension": 0,
+          "inputDomain": "linear",
+          "outputDomain": "linear",
+          "fingerprintAlgorithm": "FNV-1a-64",
+          "fingerprint": ""
+        }
+      },
+      "bloom": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.095
+      },
+      "areas": {
+        "wallR": {
+          "y": [
+            0.052667,
+            0.107193,
+            0.495544
+          ],
+          "clipped": 0.0
+        },
+        "lightPanel": {
+          "y": [
+            0.264359,
+            0.351891,
+            0.463782
+          ],
+          "clipped": 0.0
+        },
+        "facet": {
+          "y": [
+            0.052667,
+            0.069211,
+            0.112607
+          ],
+          "clipped": 0.0
+        },
+        "bright": {
+          "y": [
+            0.060295,
+            0.06061,
+            0.065754
+          ],
+          "clipped": 0.0
+        },
+        "dark": {
+          "y": [
+            0.06061,
+            0.0645,
+            0.068872
+          ],
+          "clipped": 0.0
+        },
+        "bright2": {
+          "y": [
+            0.069211,
+            0.070174,
+            0.074762
+          ],
+          "clipped": 0.0
+        },
+        "dark2": {
+          "y": [
+            0.065754,
+            0.069211,
+            0.073412
+          ],
+          "clipped": 0.0
+        },
+        "sample0": {
+          "y": [
+            0.11755,
+            0.689636,
+            0.96073
+          ],
+          "clipped": 0.0
+        },
+        "sample1": {
+          "y": [
+            1.12862,
+            1.156396,
+            1.181358
+          ],
+          "clipped": 0.0
+        },
+        "sample2": {
+          "y": [
+            0.44347,
+            1.110744,
+            1.158109
+          ],
+          "clipped": 0.0
+        },
+        "sample3": {
+          "y": [
+            2.673093,
+            2.856893,
+            2.944282
+          ],
+          "clipped": 0.0
+        },
+        "sample4": {
+          "y": [
+            1.179625,
+            1.220097,
+            1.226895
+          ],
+          "clipped": 0.0
+        },
+        "sample5": {
+          "y": [
+            0.295286,
+            1.035,
+            1.415766
+          ],
+          "clipped": 0.0
+        },
+        "sample6": {
+          "y": [
+            0.656106,
+            0.672819,
+            0.689777
+          ],
+          "clipped": 0.0
+        },
+        "wallL": {
+          "y": [
+            0.083003,
+            0.250458,
+            0.600467
+          ],
+          "clipped": 0.0
+        },
+        "floorL": {
+          "y": [
+            0.057711,
+            0.414328,
+            0.762848
+          ],
+          "clipped": 0.0
+        },
+        "floorR": {
+          "y": [
+            0.101961,
+            0.504468,
+            0.700201
+          ],
+          "clipped": 0.0
+        },
+        "reflect": {
+          "y": [
+            0.06152,
+            0.089221,
+            0.210246
+          ],
+          "clipped": 0.0
+        },
+        "shaft": {
+          "y": [
+            0.074943,
+            0.103484,
+            0.166781
+          ],
+          "clipped": 0.0
+        },
+        "canopy": {
+          "y": [
+            0.196805,
+            1.282545,
+            3.638927
+          ],
+          "clipped": 0.000216
+        },
+        "lamp": {
+          "y": [
+            0.202694,
+            0.81263,
+            3.116249
+          ],
+          "clipped": 6.5e-05
+        },
+        "glass": {
+          "y": [
+            0.026433,
+            0.067001,
+            0.281812
+          ],
+          "clipped": 1.4e-05
+        },
+        "frame": {
+          "y": [
+            0.052667,
+            0.181964,
+            1.683606
+          ],
+          "clipped": 0.000122
+        },
+        "stripAbove": {
+          "y": [
+            0.027154,
+            0.067001,
+            0.33531
+          ],
+          "clipped": 0.0
+        },
+        "stripBelow": {
+          "y": [
+            0.024636,
+            0.066075,
+            0.270407
+          ],
+          "clipped": 2.3e-05
+        }
+      }
+    },
+    "columns": [
+      "p05",
+      "p50",
+      "p95"
+    ],
+    "bounds": {
+      "wallR": [
+        1664,
+        504,
+        2534,
+        706
+      ],
+      "lightPanel": [
+        1780,
+        580,
+        1915,
+        672
+      ],
+      "facet": [
+        2160,
+        523,
+        2500,
+        678
+      ],
+      "bright": [
+        2444,
+        591,
+        2500,
+        603
+      ],
+      "dark": [
+        2444,
+        570,
+        2500,
+        582
+      ],
+      "bright2": [
+        2180,
+        607,
+        2220,
+        614
+      ],
+      "dark2": [
+        2180,
+        622,
+        2220,
+        629
+      ],
+      "sample0": [
+        536,
+        70,
+        545,
+        79
+      ],
+      "sample1": [
+        666,
+        103,
+        675,
+        112
+      ],
+      "sample2": [
+        741,
+        117,
+        750,
+        126
+      ],
+      "sample3": [
+        846,
+        88,
+        855,
+        97
+      ],
+      "sample4": [
+        1748,
+        117,
+        1757,
+        126
+      ],
+      "sample5": [
+        1946,
+        88,
+        1955,
+        97
+      ],
+      "sample6": [
+        2016,
+        104,
+        2025,
+        113
+      ],
+      "wallL": [
+        90,
+        317,
+        781,
+        806
+      ],
+      "floorL": [
+        38,
+        1138,
+        717,
+        1418
+      ],
+      "floorR": [
+        1894,
+        1138,
+        2522,
+        1418
+      ],
+      "reflect": [
+        896,
+        994,
+        1664,
+        1418
+      ],
+      "shaft": [
+        1221,
+        979,
+        1313,
+        1418
+      ],
+      "canopy": [
+        346,
+        22,
+        2214,
+        245
+      ],
+      "lamp": [
+        1188,
+        26,
+        1364,
+        461
+      ],
+      "glass": [
+        640,
+        742,
+        1882,
+        914
+      ],
+      "frame": [
+        0,
+        0,
+        2560,
+        1440
+      ],
+      "stripAbove": [
+        650,
+        742,
+        1850,
+        807
+      ],
+      "stripBelow": [
+        650,
+        807,
+        1850,
+        914
+      ]
+    }
   }
 }

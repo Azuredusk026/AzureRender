@@ -750,13 +750,16 @@ void AzureRenderApp::buildSceneFrameData(
     effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
     azurerender::ecs::applyActivePostProcessVolume(kernel_.runtime.world(), effectiveRenderSettings_);
     effectiveRenderSettings_.characterPresentation.showcaseBackdrop = runOptions_.qaShowcasePresentation;
-    if(qaIsolationMode_>0 && !runOptions_.qaShowcasePresentation){
-        // Apply component transfer after final frame-setting resolution.
+    const auto* compositeView = !runOptions_.qaIsolation.empty()
+        ? azurerender::findQaIsolation(qaIsolationName_) : nullptr;
+    const bool preGrade = compositeView && compositeView->preGradeComposite;
+    if ((qaIsolationMode_ > 0 || preGrade) && !runOptions_.qaShowcasePresentation) {
+        // Preserve composite bloom and fog when measuring the input to grading.
         // Authored grades remain in the scene document and setting layers.
         effectiveRenderSettings_.grade=azurerender::GradeSettings{};
         effectiveRenderSettings_.grade.exposureEv=runOptions_.qaExposureEv.value_or(0.F);
         effectiveRenderSettings_.grade.toneMappingEnabled=false;
-        effectiveRenderSettings_.bloom.enabled=false;
+        if (!preGrade) effectiveRenderSettings_.bloom.enabled = false;
     }
     applicationFrontend_->applyViewportCamera();
     azurerender::CameraViewDescriptor fallback;

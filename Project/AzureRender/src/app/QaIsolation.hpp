@@ -11,11 +11,13 @@ struct QaIsolationView {
     std::uint32_t postProcessView;
     bool supportsExposure;
     bool excludeViewFog = false;
+    bool preGradeComposite = false;
 };
 
 // Numeric modes are shared with mesh.frag and the post-processing shaders.
 inline constexpr QaIsolationView kQaIsolationViews[] = {
     {"beauty", 0, 0, false},
+    {"pre-grade", 0, 0, true, false, true},
     {"albedo", 1, 0, true},
     {"world-normal", 0, 1, false},
     {"depth", 0, 4, false},

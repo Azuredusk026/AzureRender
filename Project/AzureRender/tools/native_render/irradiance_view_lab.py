@@ -74,9 +74,13 @@ def capture(player, project, output, view, ev=None):
     manifest = json.loads((output / 'frames/capture_manifest.json').read_bytes())
     if view and (manifest['qaIsolation'] != view or manifest['qaExposureEv'] != (ev or 0)):
         raise RuntimeError(f'Unexpected component or exposure in {output}')
-    fog_expected = view in (None, 'beauty') and 'viewFog' in json.loads((project / 'level.azurelevel').read_bytes())
+    fog_expected = view in (None, 'beauty', 'pre-grade') and 'viewFog' in json.loads((project / 'level.azurelevel').read_bytes())
     if manifest['viewFogEnabled'] != fog_expected:
         raise RuntimeError(f'Unexpected fog binding in {output}')
+    if view == 'pre-grade':
+        grade = manifest['gradeSettings']
+        if grade['toneMappingEnabled'] or grade['lut']['asset'] or grade['exposureEv'] != ev:
+            raise RuntimeError(f'Unexpected diagnostic transfer in {output}')
     with Image.open(output / 'frames/frame_000000.png') as image:
         return image.convert('RGB')
 
@@ -86,7 +90,23 @@ def linear(code):
     return v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
 
 
-def run(player, output, scenario, baseline=None):
+def check_pre_grade(player, project, output):
+    """Check the linear transfer independently of the authored display grade."""
+    bright = capture(player, project, output / 'linear', 'pre-grade', 0)
+    dark = capture(player, project, output / 'quarter', 'pre-grade', -2)
+    samples = []
+    for xy in [(64, 64), (40, 40), (88, 88)]:
+        a, b = bright.getpixel(xy), dark.getpixel(xy)
+        if max(a) >= 255 or max(a) < 16:
+            raise AssertionError(('Unusable exposure pair', xy, a, b))
+        error = max(abs(linear(x) * .25 - linear(y)) for x, y in zip(a, b))
+        if error > .005:
+            raise AssertionError(('Nonlinear exposure', xy, a, b, error))
+        samples.append(dict(pixel=xy, base=a, quarter=b, maxError=error))
+    return samples
+
+
+def run(player, output, scenario, baseline=None, pre_grade=False):
     output.mkdir(parents=True, exist_ok=False)
     project = output / 'project'
     cells, sky = fixture(project, scenario)
@@ -116,6 +136,8 @@ def run(player, output, scenario, baseline=None):
     if len(set(hashes.values())) != 1:
         raise AssertionError(('Default image changed', hashes))
     metrics['rgbSha256'] = hashes
+    if pre_grade:
+        metrics['preGrade'] = check_pre_grade(player, project, output)
     (output / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     return metrics
 
@@ -124,8 +146,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--player', type=Path, required=True)
     parser.add_argument('--baseline', type=Path)
+    parser.add_argument('--pre-grade', action='store_true', help='Check the pre-grade exposure pair')
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--scenario', choices=('grid', 'sky'), required=True)
     options = parser.parse_args()
     run(options.player.resolve(), options.output.resolve(), options.scenario,
-        options.baseline.resolve() if options.baseline else None)
+        options.baseline.resolve() if options.baseline else None, options.pre_grade)
