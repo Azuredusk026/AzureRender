@@ -1,0 +1,26 @@
+{
+  "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "L2Bytes": 33554432,
+  "driverInventory": "NVIDIA GeForce RTX 4060 Laptop GPU, 595.79",
+  "purpose": "Capacity only. Separate from Vulkan timings.",
+  "MiB": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "albedo": 7.91015625,
+      "packed": 15.8203125,
+      "toon": 7.91015625,
+      "threeImages": 31.640625,
+      "fiveImages": 47.4609375
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "albedo": 14.0625,
+      "packed": 28.125,
+      "toon": 14.0625,
+      "threeImages": 56.25,
+      "fiveImages": 84.375
+    }
+  ]
+}

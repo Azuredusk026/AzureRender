@@ -1,0 +1,48 @@
+{
+  "reviewDate": "2026-12-13",
+  "status": "exploratory-review",
+  "sha256": {
+    "DMT2309242_FYP2_Revised.docx": "b497b47c74efeea7be9c53f7c225c9aed243e2c50600e1b57f43c2cba42e6146",
+    "DMT2309242_FYP2_Revised.pdf": "746050f8242d597a97778c000e8123331d9e4f61ad520937afa9f7927092d860"
+  },
+  "originalEvidenceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+  "chapters": 6,
+  "bodyWordsByChapter": [
+    1524,
+    2311,
+    2973,
+    2577,
+    1834,
+    1552
+  ],
+  "abstractWords": 145,
+  "pages": 67,
+  "tables": 17,
+  "figures": 10,
+  "references": 33,
+  "verifiedPageReferences": 86,
+  "pdfExternalLinkTargets": 32,
+  "appendixA": [
+    50,
+    54
+  ],
+  "appendixB": 55,
+  "blankPages": 0,
+  "measuredFrames": 90000,
+  "blocks": 30,
+  "plannedBlocks": 40,
+  "matchedCsv": 12,
+  "matchedFigures": 10,
+  "independentAudit": {
+    "referenceCommit": "2055a10",
+    "deletions": 30,
+    "orderCells": 16,
+    "pairedVarianceCells": 16,
+    "absoluteTolerance": 1e-10
+  },
+  "timingDriver": "592.82",
+  "inventoryDriver": "595.79",
+  "hardwareTrafficMeasured": false,
+  "turnitinReportIncluded": false,
+  "institutionalReviewPending": true
+}
