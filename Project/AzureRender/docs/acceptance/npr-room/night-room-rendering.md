@@ -392,6 +392,87 @@ python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room
 [材质指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/skin-shade-stage-lock.json) ·
 [回归记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/skin-regression.log)
 
+### 衣袖弯曲与接缝
+
+批次 6120 使用独立工程、现役播放器和夜间主镜头。
+[同机位对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/skin-sleeve-review.html)提供九组实机截图与动作时刻。
+持杯截图的动作时间范围为 4.000 至 4.100 秒。
+复验覆盖待机和饮水，正式入口由界面线整合。
+
+**成因**
+
+外套每个顶点最多受四个骨骼影响，权重和偏差上限为 1.20 × 10⁻⁷。
+绘制前的关节变换和形态权重可重建抽样顶点。
+模型在肩部弯曲时发生局部折叠，肘部还叠加扶手接触位移。
+饮水第 4 秒的外套三角形 1589 和 626 均有朝向反转。
+
+批次 6097 的双面试验扩大了肩口亮片。正式候选保留背面剔除。
+[衣摆工具](../../../tools/npr_room/room_jacket_drape.py)负责阅读与窗边动作。
+实测持杯姿态中启用的基础形态为坐姿接触和饮水接触。
+衣袖校正保留这些形态，并在其合成结果上求解。
+
+**处理流程**
+
+[约束工具](../../../tools/npr_room/garment_orientation.py)以绑定姿态的边向量为基准。
+相邻顶点用各自的蒙皮矩阵预测边的方向与长度。
+工具将初始位置和当前姿态均重合的接缝顶点联动。
+三角形的有向面积以三个顶点的平均线性变换为参照。
+
+[烘焙工具](../../../tools/npr_room/room_sleeve.py)从[配置](../../../tools/npr_room/room-sleeve.json)读取动作、骨骼与邻域半径。
+当前邻域半径为 0.05 米。工具逐帧检查插值后的有向面积。
+面积低于参考值的 2% 时，工具在区间内误差最大的源采样点求解。
+结果通过逆蒙皮写入位置和法线增量，形态总数上限为 64。
+
+离线复算用时 9.50 秒，生成文件与实机候选的 SHA-256 一致。
+对 335 段动作逐项检查，328 条形态轨道共 4,508 行原权重保持一致。
+待机和饮水分别增加 1 和 26 个形态。每帧最多启用 2 个新增形态。
+外套文件由 19,156,340 字节增至 21,524,100 字节。
+
+按[形态缓冲布局](../../../src/render/MorphGpuData.hpp)计算，增量为 1,938,168 字节。
+每实例的权重增加 108 字节。每个顶点增加 27 次权重判断。
+[着色器](../../../shaders/morph_data.glsl)仅在非零权重时读取增量。
+以上为存储与循环计数，本次未隔离测量着色器耗时。
+
+**实机结果**
+
+[逐帧验证](../../../tools/npr_room/verify_room_sleeve.py)覆盖饮水动作的 441 帧。
+每帧检查 2,072 个衣袖相关三角形及 232 个接缝副本。
+用相同实机骨骼及基础形态分别计算启用和停用衣袖校正时的结果。
+相交统计按帧累加，排除共用接缝顶点的面片对。
+
+| 指标 | 停用校正 | 启用校正 |
+|---|---:|---:|
+| 有向面积为负的面片累计次数 | 14,507 | 0 |
+| 衣袖内部横穿面片对累计次数 | 171,199 | 144,533 |
+| 饮水第 4 秒的翻面数 | 36 | 0 |
+| 饮水第 4 秒的内部横穿面片对 | 463 | 387 |
+
+抽样顶点最大重建误差为 8.79 × 10⁻⁷ 米，接缝最大间距为零。
+完整外套与转椅的横穿面片对为零，杯底遮挡错位为零。
+实机可见右肩折边的细亮线、袖肘下缘的尖角和内衫局部三角形明暗差。
+衣袖内部仍有相交，内衫及皮肤与外套之间的层间接触需要单独验证。
+
+**复验命令**
+
+在完成坐姿接触与衣摆烘焙的工程中读取外套，写入全新路径。
+将生成文件装配到独立候选工程，保持外套资源标识。
+以[采样配置](../../../build/runs/20261212-180556-room-night-focus-0377b4/cup-trace-shade-cloth/config.json)记录绘制轨迹。
+
+```powershell
+python -B -m tools.npr_room.room_sleeve "$assets/heroine/jacket.glb" "$output/jacket.glb"
+python -B -m tools.npr_room.verify_room_sleeve "$candidate/assets" "$trace" "$output/sleeve-check.json" --clip 8 --frames 441
+python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.test_room_seated_actions
+```
+
+[实机饮水](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-shade-cloth/held.png) ·
+[实机放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-shade-cloth/returned.png) ·
+[逐帧几何](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-shade-cloth/sleeve-check.json) ·
+[动作与杯底](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-shade-cloth/cup-analysis.json) ·
+[文件指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/shade-cloth-stage-lock.json) ·
+[轨道核对](../../../build/runs/20261212-180556-room-night-focus-0377b4/unchanged-tracks.json) ·
+[独立帆布夹具](../../../tools/npr_room/test_garment_orientation.py) ·
+[103 项回归](../../../build/runs/20261212-180556-room-night-focus-0377b4/sleeve-regression.log)
+
 ### 面部阴影诊断与刘海光带
 
 脸颊与下颌使用同一材质，两处在主镜头内落入同一阴影分段。

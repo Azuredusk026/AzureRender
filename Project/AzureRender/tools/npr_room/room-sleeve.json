@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "neighborhoodMeters": 0.05,
+  "clips": ["anim_story_base001_base", "anim_wild_tea_base"],
+  "bones": ["Character_LeftShoulder", "Character_LeftArm", "Character_LeftForeArm",
+            "Character_RightShoulder", "Character_RightArm", "Character_RightForeArm"]
+}
