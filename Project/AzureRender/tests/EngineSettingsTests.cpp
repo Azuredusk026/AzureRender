@@ -117,6 +117,22 @@ int main(){try{
     check(!registry.replaceLayer({{"render.exposure",0.0},{"render.diagnosticView",5}},SettingSource::Project).passed,"Layer validates all before applying");
     registry.applyPending();check(registry.get("render.exposure")==0.0,"Failed project layer keeps defaults");
     {
+        RenderSettings lens;
+        check(!encodeLevelRenderSettings(lens).contains("lensDispersion"), "Lens defaults to a neutral image");
+        decodeLevelRenderSettings(lens, {{"lensDispersion", {0.004F, -0.006F}}});
+        RenderSettings lensCopy;
+        decodeLevelRenderSettings(lensCopy, encodeLevelRenderSettings(lens));
+        check(lensCopy.grade.lensDispersion == std::array<float, 2>{0.004F, -0.006F}, "Lens dispersion roundtrip");
+        for (const auto& invalid : {nlohmann::json::array({1.0F, 0.0F}), nlohmann::json::array({0, -0.051F}),
+                                    nlohmann::json::array({0.0F}), nlohmann::json::array({0, 0, 0}),
+                                    nlohmann::json::array({false, 0})}) {
+            bool rejected = false;
+            try {
+                RenderSettings bad;
+                decodeLevelRenderSettings(bad, {{"lensDispersion", invalid}});
+            } catch (const std::invalid_argument&) { rejected = true; }
+            check(rejected, "Invalid lens dispersion must be rejected");
+        }
         RenderSettings graded;
         decodeLevelRenderSettings(graded,{{"gradeLift",{-0.05F,0.0F,0.04F}},{"gradeGamma",{0.95F,0.92F,1.02F}},
             {"vignetteStrength",0.35F},{"vignetteInner",0.42F},{"vignetteOuter",1.18F}});

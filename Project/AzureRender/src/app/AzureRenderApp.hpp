@@ -148,7 +148,8 @@ private:
         std::array<float, 4> outlineColor{0.008F, 0.013F, 0.022F, 1.0F};
         std::array<float, 4> gradeParameters{1.0F, 1.0F, 1.05F, 0.0F};
         std::array<float, 4> gradeTint{1.0F, 1.0F, 1.0F, 0.0F};
-        std::array<float,4> sampling{1,.1F,100,1};
+        std::array<float,3> sampling{1,.1F,100};
+        std::uint32_t lensDispersion = 0;
         // dimension (0 disables lookup), exposure multiplier, input domain, output encoding.
         std::array<float,4> colorGradingLut{0,1,0,0};
         // .xyz pack half2(lift, gamma) per RGB channel; .w stores floatBitsToUint(vignetteOuter).

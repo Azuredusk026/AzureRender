@@ -81,7 +81,7 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
             grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),0,
             grade.lift[0],grade.lift[1],grade.lift[2],grade.vignetteStrength,
             grade.gamma[0],grade.gamma[1],grade.gamma[2],grade.vignetteInner,
-            grade.vignetteOuter,0.F,0.F,0.F};
+            grade.vignetteOuter,grade.lensDispersion[0],grade.lensDispersion[1],0.F};
         commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),96);commands.draw(3);commands.endRenderPass();
     });
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);

@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "color_grading_lut.glsl"
+#include "lens_dispersion.glsl"
 
 layout(binding = 0) uniform sampler2D normalTexture;
 layout(binding = 1) uniform sampler2D depthTexture;
@@ -27,7 +28,8 @@ layout(push_constant) uniform OutlineParameters {
     vec4 outlineColor;
     vec4 gradeParameters;
     vec4 gradeTint;
-    vec4 sampling;
+    vec3 sampling;
+    uint lensDispersion;
     vec4 colorGradingLut;
     uvec4 liftGammaVignette;
 } outline;
@@ -151,6 +153,8 @@ vec4 shadePixel(vec2 screenUv) {
         return vec4(mix(background, edgeColor, edge), 1.0);
     } else {
         vec3 hdrColor = texture(sceneColorTexture, screenUv).rgb;
+        if (outline.diagnosticView < 0.5 && outline.bloomIsolation < 0.5)
+            hdrColor = disperseLens(sceneColorTexture, screenUv, hdrColor, unpackHalf2x16(outline.lensDispersion));
         vec3 bloom = vec3(0.0);
         if (outline.bloomStrength > 0.0 || outline.bloomIsolation > 0.5) {
             bloom = filterBloom(screenUv, hdrColor, outline.gradeParameters.z) * outline.bloomStrength;

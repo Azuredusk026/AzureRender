@@ -74,7 +74,7 @@ def capture(player, project, output, view, ev=None):
     manifest = json.loads((output / 'frames/capture_manifest.json').read_bytes())
     if view and (manifest['qaIsolation'] != view or manifest['qaExposureEv'] != (ev or 0)):
         raise RuntimeError(f'Unexpected component or exposure in {output}')
-    fog_expected = view in (None, 'beauty', 'pre-grade') and 'viewFog' in json.loads((project / 'level.azurelevel').read_bytes())
+    fog_expected = view not in ('ao', 'indirect-irradiance') and 'viewFog' in json.loads((project / 'level.azurelevel').read_bytes())
     if manifest['viewFogEnabled'] != fog_expected:
         raise RuntimeError(f'Unexpected fog binding in {output}')
     if view == 'pre-grade':

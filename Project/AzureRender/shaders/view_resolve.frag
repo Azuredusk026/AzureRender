@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "color_grading_lut.glsl"
+#include "lens_dispersion.glsl"
 layout(binding=0) uniform sampler2D hdrSource;
 layout(binding=1) uniform sampler2D lutSource;
 layout(binding=2) uniform sampler2D displayMaskSource;
@@ -14,6 +15,7 @@ vec3 linearToSrgb(vec3 value) {
 }
 void main() {
     vec3 value=texture(hdrSource,screenUv).rgb;
+    value = disperseLens(hdrSource, screenUv, value, outputTransfer.vignetteExtra.yz);
     value*=exp2(outputTransfer.grade.x);
     float sceneWeight=outputTransfer.tintTransfer.w>.5?clamp(texture(displayMaskSource,screenUv).r,0,1):1;
     if(outputTransfer.tintTransfer.w>1.5)sceneWeight=clamp(outputTransfer.tintTransfer.w<2.5

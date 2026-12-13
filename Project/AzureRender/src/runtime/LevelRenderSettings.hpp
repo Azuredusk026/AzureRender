@@ -117,6 +117,8 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
         {"styleMaskStrength",settings.styleMaskStrength},{"diffuseBandThreshold",settings.diffuseBandThreshold},{"diagnosticView",settings.diagnosticView}};
     if (settings.grade.lift != std::array<float, 3>{0.0F, 0.0F, 0.0F}) result["gradeLift"] = settings.grade.lift;
     if (settings.grade.gamma != std::array<float, 3>{1.0F, 1.0F, 1.0F}) result["gradeGamma"] = settings.grade.gamma;
+    if (settings.grade.lensDispersion != std::array<float, 2>{})
+        result["lensDispersion"] = settings.grade.lensDispersion;
     if (settings.grade.vignetteStrength != 0.0F) {
         result["vignetteStrength"] = settings.grade.vignetteStrength;
         result["vignetteInner"] = settings.grade.vignetteInner;
@@ -172,6 +174,12 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
     settings.grade.saturation=data.value("saturation",settings.grade.saturation);settings.grade.contrast=data.value("contrast",settings.grade.contrast);settings.grade.tint=data.value("tint",settings.grade.tint);settings.grade.toneMappingEnabled=data.value("toneMapping",settings.grade.toneMappingEnabled);
     if(data.contains("gradeLift"))settings.grade.lift=data.at("gradeLift").get<std::array<float,3>>();
     if(data.contains("gradeGamma"))settings.grade.gamma=data.at("gradeGamma").get<std::array<float,3>>();
+    if (data.contains("lensDispersion")) {
+        const auto& lens = data.at("lensDispersion");
+        if (!lens.is_array() || lens.size() != 2 || !lens[0].is_number() || !lens[1].is_number())
+            throw std::invalid_argument("lensDispersion must contain two numeric coefficients");
+        settings.grade.lensDispersion = lens.get<std::array<float, 2>>();
+    }
     settings.grade.vignetteStrength=data.value("vignetteStrength",settings.grade.vignetteStrength);
     settings.grade.vignetteInner=data.value("vignetteInner",settings.grade.vignetteInner);
     settings.grade.vignetteOuter=data.value("vignetteOuter",settings.grade.vignetteOuter);

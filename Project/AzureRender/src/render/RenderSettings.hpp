@@ -74,6 +74,8 @@ struct GradeSettings {
     float vignetteOuter = 1.15F;
     bool toneMappingEnabled = true;
     ColorGradingLutSettings lut;
+    // Green and blue radial sampling offsets relative to red in normalized UV.
+    std::array<float, 2> lensDispersion{};
 };
 
 struct ShadowSettings {
