@@ -1,0 +1,104 @@
+# 物理、第三人称与动作底层收敛及现成库替换评估
+
+2026 年 12 月 13 日，源码基线 `d69ea82`。本案待架构顾问与用户共同审定。
+建议由 Jolt 统一角色碰撞，由 ozz-animation 统一骨骼求值。
+状态选择、事件和时间轴归一张数据驱动图。先用迁移样本验证精度与成本。
+
+## 现行边界
+
+[物理世界](../../src/runtime/PhysicsWorld.cpp)已调用 Jolt 5.6.0 的 `ExtendedUpdate`。
+第 389 至 395 行设置胶囊体和坡度。第 448 至 452 行设置上阶和起跳离地。
+仍有两条速度计算路径，跳跃缓冲、重力和地面速度各有处理。
+建议由 [CharacterMotor](../../src/runtime/physics/CharacterMotor.hpp) 统一产生目标速度和跳跃意图。
+台阶、贴地、陡坡和推撞交给 [Jolt](https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Jolt/Physics/Character/CharacterVirtual.h)。
+角色配置声明步高、坡度、下探距离和最大推力。重力与支撑速度各合成一次。
+
+[第三人称相机](../../src/runtime/ThirdPersonCamera.hpp)第 62 至 90 行按运动趋势预测六步。
+触发依据是轨道变化和目标位移，源码中未见按中庭名称分派。
+建议保留球扫、遮挡回缩和恢复阻尼。初始俯角与预测时长放入相机配置。
+窄廊、急转、变帧率和贴墙轨迹通过后，才可删减预测分支。
+
+[表现层](../../src/runtime/PresentationRuntime.cpp)第 14 至 34 行按路径、大小和时间戳缓存网格。
+八项后整表清空，未命中会调用 `loadGltfAsset`。
+[关卡会话](../../src/runtime/LevelSession.cpp)也准备网格。重复读取的次数和耗时待测。
+建议关卡候选持有只读网格及动画数据，表现层按资源指纹借用。
+工具和热重载共用同一解析入口。候选失败保留现有快照，过期引用随最后一帧释放。
+
+## 骨骼求值与兼容
+
+[状态机](../../src/runtime/AnimationStateMachine.cpp)承载版本 1 至 6 的解析、时间轴、分支和分层。
+[图求值](../../src/animation/AnimationGraph.cpp)负责版本 6 的参数与状态选择。
+[姿态入口](../../src/animation/PresentedPose.hpp)还会选择多源、双片段与惯性姿态。
+[表情](../../src/animation/ExpressionPose.cpp)包含形变权重与骨骼修正，两者需要分别迁移。
+
+建议在导入时把旧状态、步态相位、事件、信号和遮罩转换成统一图。
+导入器保留版本诊断、原件和可审阅差异。无法等价转换时拒绝发布并指出字段。
+运行时只执行统一图。每次过渡只提交一份采样计划，打断时保留当前姿态和速度。
+惯性衰减是过渡策略，须验证打断连续性后才能合并旧实现。
+
+| 环节 | 唯一求值入口与职责 |
+| --- | --- |
+| 采样 | `SamplingJob` 读取离线片段。骨架与片段共享，每个并发采样流独占上下文。切换资源时失效。 |
+| 分层 | `BlendingJob` 接收关节权重与加法层。图层持有时间和事件。表情形变、道具事件和根运动各保留独立语义。 |
+| 空间变换 | `LocalToModelJob` 生成模型空间变换。适配器用关节映射与逆绑定矩阵生成蒙皮数据。 |
+| 接触与注视 | 骨盆下沉后用 `IKTwoBoneJob` 解腿，`IKAimJob` 修正注视。将修正写回局部姿态，再更新受影响的子树。 |
+
+足底只接收接触相位、脚踝偏移、支撑点、法线和平台速度。
+物理层提供批量查询。无命中时逐步释放约束，瞬移时清空历史。
+鞋底顶点和三角形扫掠保留为离线穿插检测。换模用骨架映射与足部标记验证。
+通用足底实现预算为全部生产文件合计至多 249 个非空行。
+
+## 预计删并范围
+
+行数按 UTF-8 源码中非空行统计，含注释和声明。预计值为审查范围。
+迁入导入器、适配器与测试的行数须单列，净减少量以最终差异为准。
+
+| 源码范围 | 当前行数 | 预计处理 |
+| --- | ---: | --- |
+| [FootPlant](../../src/animation/FootPlant.hpp)、[FootSole](../../src/animation/FootSole.hpp)、[TwoBoneIK](../../src/animation/TwoBoneIK.hpp) | 183、409、45 | 移出鞋底几何诊断，替换手写双骨解算。 |
+| [RuntimeFootPlant](../../src/runtime/RuntimeFootPlant.cpp) 及[声明](../../src/runtime/RuntimeFootPlant.hpp)、[约束](../../src/runtime/FootPlantConstraints.cpp)、[摆动](../../src/runtime/FootPlantSwing.cpp) | 328、132、324、176 | 七文件共 1,597 行。按预算至少移出核心 1,348 行。 |
+| [AnimationStateMachine](../../src/runtime/AnimationStateMachine.cpp) 及[声明](../../src/runtime/AnimationStateMachine.hpp)、[LocomotionBlend](../../src/animation/LocomotionBlend.hpp) | 437、84、114 | 合并 635 行的职责，旧格式归导入器，运行逻辑归统一图。 |
+| [AnimationBlend](../../src/animation/AnimationBlend.cpp)、[PoseInertializer](../../src/animation/PoseInertializer.hpp) | 58、112 | 替换混合运算，保留经验证的速度衰减语义。 |
+| 图实现、表情实现、表现层实现 | 286、372、245 | 保留图与表情数据。表现层预计移除约 25 行缓存与重复解析。 |
+
+[glTF 加载器](../../src/assets/GltfLoader.cpp)内的片段采样和姿态混合也在替换范围内。
+应同时审查编辑器预览、离屏捕获和播放器，避免各自再采样一次。
+
+## 构建、体积与许可
+
+评估基准为 [ozz-animation 0.17.0](https://github.com/guillaumeblanc/ozz-animation/releases/tag/0.17.0)，提交 `744eb9d`。
+[项目清单](../../vcpkg.json)锁定的 vcpkg 基线 `2bc124da` 未收录该端口。
+建议沿用项目的覆盖端口机制，锁定完整提交、源码摘要和补丁来源。
+[上游构建](https://github.com/guillaumeblanc/ozz-animation/blob/0.17.0/CMakeLists.txt)要求 CMake 3.30。
+[引擎](../../CMakeLists.txt)声明最低 3.20，依赖构建环境需单独核验。
+
+播放器私有链接 [ozz_animation 与 ozz_base](https://github.com/guillaumeblanc/ozz-animation/blob/0.17.0/src/animation/runtime/CMakeLists.txt)。
+[离线转换库](https://github.com/guillaumeblanc/ozz-animation/blob/0.17.0/src/animation/offline/CMakeLists.txt)仅供资产构建使用。
+关闭示例、测试数据和无关转换器。统一运行库、编译选项与指令集。
+[MIT 许可](https://github.com/guillaumeblanc/ozz-animation/blob/0.17.0/LICENSE.md)要求保留版权及许可声明，随发行包归档。
+
+新增成本包括运行库代码、压缩片段、采样上下文和姿态缓冲。
+离线缓存键包含源内容、骨架映射、采样设置和转换器版本。
+安装包按同一配置比较程序、动态库和片段总字节数，另测峰值内存与构建时间。
+本次为只读评估，体积增量和采样收益均待实测。
+
+## 迁移与回归
+
+批准后先冻结四项基线，再用独立工具对照两种求值结果。
+覆盖阶跃、线性和三次插值，核对坐标系、非均匀缩放、根运动与形变。
+压缩误差按现行姿态容差验收。越界时保留原件并终止迁移。
+通过后切换单一运行入口，删除旧分派。回滚使用整套基线程序与资源清单。
+
+| 标杆 | 迁移边界与通过条件 |
+| --- | --- |
+| 通用第三人称 | 信使、学徒和工装角色只换数据。复验坡面、台阶、推箱、跳跃、打断、贴墙及足底穿插，保留 30、60、120 Hz 回放。 |
+| 室内 | 逐帧核对拿杯 441 帧、遮挡与放回。开关窗各 563 帧，重启回读八项存档。核对表情与道具事件。 |
+| 中庭 | 对齐 780 帧的角色、镜头与重载轨迹，核对 109 个刚体和 15 条弹簧骨链。GPU 与 CPU P95 上限分别为 13.81 和 8 毫秒。 |
+| 海天 | 保持独立渲染路径。两景 1080p 各测 480 帧，GPU P95 至多 8 毫秒。复验偏轴、反射、水线与白沫。 |
+
+先跑 `PhysicsInput`、`ThirdPerson`、`AnimationGraph`、`PosePostProcess` 与 `ExpressionPose`。
+再验证编辑器、播放器和独立工具的构建、热重载、撤销与保存重开。
+所有既有回归和授权条件保持有效。
+
+待审事项为单一骨骼求值库、旧图导入迁移和鞋底诊断外移。
+批准范围还需明确覆盖端口的维护归属和四项基线的验收责任。
