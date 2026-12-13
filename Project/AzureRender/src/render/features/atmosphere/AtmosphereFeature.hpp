@@ -28,7 +28,8 @@ public:
     void resize(const RenderContext&) override { composite_.reset(); }
     bool supportsMultisampleShading() const noexcept override { return false; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
-        return phase == RenderFeatureStage::ComputePrepass || phase == stage() || phase == RenderFeatureStage::OpaqueScene;
+        return phase == RenderFeatureStage::ComputePrepass || phase == stage() || phase == RenderFeatureStage::OpaqueScene
+            || phase == RenderFeatureStage::Transparent;
     }
     void declareStagePasses(RenderFeatureStage, RenderGraph&, const SceneGraphResources&, const RenderContext&, RenderGraphBlackboard&) override;
     void prepare(const SceneFrameData&) override;

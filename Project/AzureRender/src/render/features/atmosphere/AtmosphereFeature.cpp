@@ -1,5 +1,6 @@
 #include "scene/RenderComponentSet.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
+#include "render/features/atmosphere/SolarImage.hpp"
 #include "extensions/ISceneRenderer.hpp"
 
 namespace azurerender {
@@ -72,26 +73,41 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     if (!light) return;
     if (!drawBindings_) {
         std::vector<rhi::DescriptorBindingDesc> fields;
-        for(unsigned i=0;i<4;++i) fields.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
-        drawBindings_ = std::make_unique<FeatureBindings>(*context.rhi,std::move(fields),context.maxFramesInFlight,
+        for(unsigned i=0;i<5;++i) fields.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
+        drawBindings_ = std::make_unique<FeatureBindings>(*context.rhi,std::move(fields),2*context.maxFramesInFlight,
             rhi::PushConstantRangeDesc{VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush)});
         linear_ = std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
         nearest_ = std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
     }
     if (!composite_) composite_ = std::make_unique<FeatureColorPass>(context,"blackhole.vert","atmosphere_composite.frag",
                                                                      drawBindings_->layout(),false);
-    const unsigned slot=context.currentFrame;
+    const bool diffraction=phase==RenderFeatureStage::Transparent;
+    const unsigned slot=context.currentFrame+(diffraction?context.maxFramesInFlight:0);
+    const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
+    const auto& view=featureViewMatrices(board,camera_,aspect);
+    constexpr float radiansPerDegree = .01745329252F;
+    const float radius=settings_.sunDiskRadiusDegrees*radiansPerDegree;
+    const auto image=atmosphere::projectSolarImage(view.viewProjection,settings_.sunDirection,radius,
+        float(context.renderExtent.width),float(context.renderExtent.height));
+    if(diffraction && image.edgeWeight<=0.F)return;
+    const auto* clouds=diffraction?board.find(cloudReflection):nullptr;
     drawBindings_->image(slot,0,light->skyView.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,1,light->aerialPerspective.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     drawBindings_->image(slot,2,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
-    constexpr float radiansPerDegree = .01745329252F;
-    ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,
+    ViewPush push{view.inverseViewProjection,
                   pack(camera_.position,settings_.sunDiskRadiusDegrees*radiansPerDegree),
                   pack(settings_.sunDirection,settings_.mieAnisotropy),pack(settings_.solarIrradiance,settings_.mieScatteringPerMeter*settings_.mieScaleHeightMeters),
                   {settings_.planetRadiusMeters,settings_.atmosphereHeightMeters,observerAltitude_,0.F}};
     drawBindings_->image(slot,3,light->transmittance.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    const auto draw = composite_->schedule(graph,res,context.renderExtent,"atmosphere.composite",drawBindings_->set(slot),push);
+    drawBindings_->image(slot,4,clouds?clouds->radiance.view:light->skyView.view,linear_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    if(diffraction){
+        push.observer={image.u,image.v,image.radiusPixels,image.edgeWeight};
+        push.sun[3]=clouds?1.F:0.F;
+        push.shell[3]=1.F;
+    }
+    const auto draw = composite_->schedule(graph,res,context.renderExtent,
+        diffraction?"atmosphere.solar-diffraction":"atmosphere.composite",drawBindings_->set(slot),push);
+    if(clouds)graph.use(draw,clouds->radiance.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->transmittance.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->skyView.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);

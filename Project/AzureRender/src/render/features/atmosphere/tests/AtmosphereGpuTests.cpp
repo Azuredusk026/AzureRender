@@ -1,3 +1,4 @@
+#include "render/features/atmosphere/SolarImage.hpp"
 #include "scene/RenderComponentSet.hpp"
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 #include "render/features/atmosphere/Transmittance.hpp"
@@ -9,6 +10,16 @@
 using namespace azurerender;
 int main(int argc, char** argv) try {
     if (argc != 2) throw std::invalid_argument("Shader directory required");
+    // Off-axis perspective projection must keep the flare on the solar disk.
+    internal::Matrix4 lens{};
+    lens[0]=1.F;lens[5]=-2.F;lens[8]=.18F;lens[9]=.07F;lens[11]=-1.F;
+    const auto solar=atmosphere::projectSolarImage(lens,{.25F,.15F,-1.F},.01F,1920,1080);
+    lens[12]=885.F;lens[13]=-920.F;lens[14]=3.F;
+    const auto moved=atmosphere::projectSolarImage(lens,{.25F,.15F,-1.F},.01F,1920,1080);
+    if(std::abs(solar.u-.535F)*1920>.01F || std::abs(solar.v-.315F)*1080>.01F ||
+       moved.u!=solar.u || moved.v!=solar.v || solar.edgeWeight!=1.F ||
+       atmosphere::projectSolarImage(lens,{0,0,1},.01F,1920,1080).edgeWeight!=0.F)
+        throw std::runtime_error("Solar sensor projection mismatch");
     test::VulkanComputeFixture host;
     RenderContext context;
     context.rhi=host.backend.get();context.allocator=&host.allocator;context.shaderDirectory=argv[1];

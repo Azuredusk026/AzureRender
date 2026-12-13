@@ -11,8 +11,14 @@ layout(push_constant) uniform View { mat4 inverseViewProjection; vec4 observer,s
 layout(binding=3) uniform sampler2D opticalTable;
 #include "sampled_transmittance.glsl"
 #include "celestial.glsl"
+layout(binding=4) uniform sampler2D cloudTransmittance;
+#include "solar_diffraction.glsl"
 const float pi=3.14159265359;
 void main() {
+    if(p.shell.w>.5){
+        color=vec4(solarDiffraction(uv,p.observer),0.);
+        return;
+    }
     float depth=texture(sceneDepth,uv).r;
     vec4 world=p.inverseViewProjection*vec4(uv*2.-1.,depth,1.);
     vec3 offset=world.xyz/world.w-p.observer.xyz;
@@ -36,7 +42,7 @@ void main() {
         // The limb can remain visible while the centre has already set.
         if (disk>0. && sun.y<radius*2.)
             direct=sampleAtmosphereTransmittance(opticalTable,p.shell.xy,p.shell.z,dir.y)*p.solar.rgb;
-        vec3 sunlight=direct*(24.*disk+1.35*corona+.38*halo+p.solar.w*mie);
+        vec3 sunlight=direct*(14.*disk+.88*corona+.25*halo+.75*p.solar.w*mie);
         vec3 night=celestialRadiance(dir,sun,aa);
         color=vec4(texture(skyView,sky).rgb+sunlight+night,1.);
     }
