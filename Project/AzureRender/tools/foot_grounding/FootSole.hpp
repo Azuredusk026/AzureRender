@@ -167,7 +167,12 @@ struct PlanarSoleSupport {
     std::array<float,2> gradient;
 
     internal::Vector3 apply(const internal::Vector3& point) const {
-        auto result = internal::addVectors(center,foot_plant::rotate(rotation,internal::subtract(point,center)));
+        using namespace internal;
+        const auto offset = subtract(point,center);
+        const Vector3 axis{rotation[0],rotation[1],rotation[2]};
+        const auto t = scaleVector(cross(axis,offset),2);
+        const auto rotated = addVectors(offset,addVectors(scaleVector(t,rotation[3]),cross(axis,t)));
+        auto result = addVectors(center,rotated);
         result[1] += lift;
         return result;
     }

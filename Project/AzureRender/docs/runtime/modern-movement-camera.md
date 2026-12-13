@@ -144,7 +144,8 @@
 | `04_reusable_3c_physics_camera.png` | 主画面与侧视小窗同时展示立柱旁的转向。 |
 | `04_reusable_3c_physics_push.png` | 橙箱的接触位置与地面标尺。 |
 | `04_reusable_3c_physics_motion.png` | 同帧核对推箱、步行时的发梢和衣摆，以及起跳、滞空时的屈肘姿态。 |
-| `04_reusable_3c_physics_evidence.json` | 帧耗、镜距、箱体位移、资源释放与测试记录。 |
+| `04_reusable_3c_physics_evidence.json` | 信使正式成片、启动工程与逐帧鞋底净距。 |
+| `04_reusable_3c_physics_apprentice_evidence.json` | 学徒正式成片、启动工程与逐帧鞋底净距。 |
 
 ## 可拓展文章题材
 

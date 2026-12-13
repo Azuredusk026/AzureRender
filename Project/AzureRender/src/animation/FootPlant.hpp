@@ -43,13 +43,12 @@ inline std::optional<Vector3> footSupportTarget(Vector3 ankle, float lift) {
 inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     const Vector3& animated, const std::optional<Vector3>& surface, float support,
     bool grounded, double elapsed, const FootPlantSettings& settings = {}, bool settled = false,
-    bool anchorInReach = true, const std::optional<Vector3>& resolvedAnchor = {}) {
+    bool anchorInReach = true) {
     if (!grounded) {
         state = {};
         return {};
     }
     const bool wasPlanted = state.planted;
-    const auto locked = resolvedAnchor.value_or(state.anchor);
     if (support < settings.release) {
         state.planted = false;
         state.requireSwing = false;
@@ -57,7 +56,7 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     if (settled && state.weight == 0) state.requireSwing = false;
     const bool overreach = state.planted &&
         (!anchorInReach ||
-         internal::vectorLength(internal::subtract(locked, animated)) > settings.maximumCorrection);
+         internal::vectorLength(internal::subtract(state.anchor, animated)) > settings.maximumCorrection);
     if (overreach) {
         state.planted = false;
         state.requireSwing = true;
@@ -67,7 +66,7 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
         state.planted = true;
     }
     if (wasPlanted && !state.planted) {
-        state.releaseOffset = internal::subtract(locked, animated);
+        state.releaseOffset = internal::subtract(state.anchor, animated);
         state.releaseDuration = overreach ? std::max(settings.releaseSeconds, settings.overreachReleaseSeconds)
                                           : settings.releaseSeconds;
     }
@@ -76,11 +75,6 @@ inline std::optional<FootPlantTarget> advanceFootPlant(FootPlantState& state,
     if (state.weight == 0) return {};
     const auto position = state.planted ? state.anchor : internal::addVectors(animated, state.releaseOffset);
     return FootPlantTarget{position, state.weight};
-}
-
-inline float footContactHeight(float start, float target, float elapsed, bool liftAtTouchdown) {
-    if (liftAtTouchdown && target > start) return target;
-    return start + (target - start) * std::clamp(elapsed / .07F, 0.F, 1.F);
 }
 
 namespace foot_plant {
@@ -135,13 +129,6 @@ inline Rotation between(const Vector3& source, const Vector3& destination) {
     const auto axis = cross(a, b);
     const float scale = std::sqrt(2 * (1 + dotProduct));
     return {axis[0] / scale, axis[1] / scale, axis[2] / scale, scale / 2};
-}
-
-inline Vector3 rotate(const Rotation& q, const Vector3& vector) {
-    using namespace internal;
-    const Vector3 axis{q[0], q[1], q[2]};
-    const auto t = scaleVector(cross(axis, vector), 2);
-    return addVectors(vector, addVectors(scaleVector(t, q[3]), cross(axis, t)));
 }
 
 } // namespace foot_plant

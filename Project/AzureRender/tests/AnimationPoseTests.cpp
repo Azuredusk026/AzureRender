@@ -349,10 +349,11 @@ void checkCorrectedReachAndRelease() {
     const auto legacyReach=foot_plant::canReachAnchor(pose,joints,identity,anchor);
     const auto appliedReach=foot_plant::canReachAnchor(pose,joints,identity,corrected);
     check(!legacyReach && appliedReach,"The raised target fits the same leg that cannot reach the raw lock");
+    fresh.anchor=corrected;
     auto keep=fresh;
-    auto held=advanceFootPlant(keep,animated,{},1.F,true,step,settings,false,appliedReach,corrected);
+    auto held=advanceFootPlant(keep,animated,{},1.F,true,step,settings,false,appliedReach);
     auto release=fresh;
-    auto faded=advanceFootPlant(release,animated,{},1.F,true,step,settings,false,false,corrected);
+    auto faded=advanceFootPlant(release,animated,{},1.F,true,step,settings,false,false);
     const bool stillLocked=held && held->weight==1.F && keep.planted;
     const bool continuous=faded && !release.planted && faded->weight<1.F && faded->weight>0.F &&
         vectorLength(subtract(faded->position,corrected))<1e-6F;
@@ -633,10 +634,6 @@ int main(int argc, char** argv) {
               std::abs(touchdown.anchor[1]-.08F)<1e-6F, "Capture real contact on the next supported frame");
         check(!footSupportTarget(high,-.0701F) && footSupportTarget(low,-.07F) &&
               std::abs((*footSupportTarget(low,.15F))[1]-.18F)<1e-6F, "Initial contact limits");
-        const auto lifted = footContactHeight(.2F,.24F,.01F,true);
-        const auto lowered = footContactHeight(.24F,.2F,.01F,true);
-        check(lifted == .24F && lowered > .2F && lowered < .24F,
-              "A profiled touchdown clears a buried sole immediately and lowers smoothly");
         const auto knee = foot_plant::solveTwoBoneKnee({0, 1, 0}, {0, .55F, .2F}, {0, .1F, 0}, {.18F, .18F, .2F});
         check(knee && std::abs(vectorLength(subtract(knee->knee, {0, 1, 0})) - std::hypot(.45F,.2F)) < 1e-4F
                    && std::abs(vectorLength(subtract(knee->ankle, knee->knee)) - std::hypot(.45F,.2F)) < 1e-4F,

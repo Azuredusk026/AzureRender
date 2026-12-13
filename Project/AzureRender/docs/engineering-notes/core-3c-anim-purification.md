@@ -16,7 +16,7 @@
 [姿态合成](../../src/animation/AnimationBlend.cpp)用 ozz 四元数运算和 `BlendingJob` 计算图层。
 播放器仍解释 glTF 的插值方式。离线工具通过 `SamplingJob` 和 `LocalToModelJob` 检查压缩保真度。
 按信使、学徒、工装角色顺序，片段 0 的模型矩阵最大绝对误差为 0.000937253、0.000675237、0.000937253。
-三者均超过 0.00001，工具拒绝写出。播放器归档采样尚待精度验收。
+三者均超过 0.00001，工具拒绝写出。该批次验收范围为离线归档。
 烘焙工具将完整关键时刻交给 `AnimationBuilder`。
 误差报告记录最坏时刻、源节点、矩阵行列和两端数值。
 单位缩放的静态姿态测得 0.00004317。
@@ -49,7 +49,7 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 
 坡道和平台金标见批次 6106、6107。
 足底回归见批次 6102。鞋底顶点和边线的量测在工具侧执行。
-[足底实现](../../src/runtime/RuntimeFootPlant.cpp)共 687 个生产非空行。
+[足底实现](../../src/runtime/RuntimeFootPlant.cpp)的同口径统计见足底生产范围。
 行数包含数据校验、锁脚、观测和 ozz 适配。
 该规模超出 300 至 450 行的设计参考。
 [逐帧净距](../../build/runs/20261213-212359-core-3c-support-rework-ce4263/paired-edge-contact.json)
@@ -95,6 +95,34 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 [试验报告](../../build/runs/20261213-230626-ozz-native-track-precision-f30836/native-track-audit.md)
 记录三套角色的误差、体积、正反夹具及取样范围。
 
+[正式导出入口](../../tools/animation/README.md)以 `.ozztracks` 保存单精度原生轨道。
+工具只写出通过归档重读和完整模型矩阵验收的片段。误差门槛为 `1e-5`。
+信使、学徒和工装角色的 24 个片段通过导出和复核，最大误差为 `6.229e-6`。
+兼容格式 `.ozz` 继续保存原生骨架和 `Animation`。播放器从 glTF 读取动画，含归档的骨架经过现役共享绑定求值。
+[正式导出实测](../../build/runs/20261214-021138-core-3c-freeze-bd712d/tracks/results.json)
+
+### 足底生产范围
+
+使用 `32ecb87` 的七文件作为基线，按 Git 源码中去掉空白后含字符的行计数。表中覆盖基线和现役足底专用文件。
+
+| 文件 | 基线 | 现役 |
+| --- | ---: | ---: |
+| `FootPlant.hpp` | 183 | 120 |
+| `TwoBoneIK.hpp` | 45 | 0 |
+| `FootSole.hpp` | 409 | 0 |
+| `FootPlantConstraints.cpp` | 324 | 56 |
+| `FootPlantSwing.cpp` | 176 | 29 |
+| `RuntimeFootPlant.cpp` | 328 | 258 |
+| `RuntimeFootPlant.hpp` | 132 | 61 |
+| `OzzLegIK.hpp` | 0 | 133 |
+| `FootPlantPelvis.hpp` | 0 | 19 |
+| 合计 | 1,597 | 676 |
+
+足底生产代码净减 921 行，约 57.7%。坡面、台阶和锁脚查询使用同一条 Jolt 接触路径。
+腿链和踝部朝向分别由 ozz 的 `IKTwoBoneJob` 和 `IKAimJob` 求解。
+鞋底网格测量在[金标工具](../../tools/foot_grounding/FootSole.hpp)中执行，统计范围包括七个现役生产文件。
+[源码计数](../../build/runs/20261214-021138-core-3c-freeze-bd712d/source-cleanup.json)
+
 ### 足底姿态发布
 
 骨盆、腿链和趾关节共用姿态发布入口。
@@ -121,6 +149,20 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 
 学徒工程入口使用原始 glTF 模型执行同一条 490 帧路线，最低净距同为 +0.903 毫米。
 [工程入口复验](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/apprentice-authoring-contact.json)
+
+冻结快捷方式指向固定播放器、资源根和带骨架归档的工程。
+两个入口的 706 帧回放逐项匹配成片验收的足底姿态、鞋底顶点与支撑净距。
+证据文件分别记录录片与启动播放器的摘要。
+[冻结入口回放](../../build/runs/20261214-021138-core-3c-freeze-bd712d/launch-replay.json)
+
+冻结播放器通过坡道、平台金标及发行配置 18 项关联回归。
+[冻结坡道金标](../../build/runs/20261214-021138-core-3c-freeze-bd712d/gold-ramp/results.json) ·
+[冻结平台金标](../../build/runs/20261214-021138-core-3c-freeze-bd712d/gold-platform/results.json) ·
+[回归日志](../../build/runs/20261214-021138-core-3c-freeze-bd712d/release-regression.log)
+
+本机交付目录中的 `Core3CShowcase.lnk` 和 `Core3CApprentice.lnk` 启动两套冻结工程。
+目录 `demos` 保存两部正式 04 成片及各自报告，`core3c-rollback-20261214` 保存回退副本。
+[正式交付收据](../../build/runs/20261214-021138-core-3c-freeze-bd712d/release-receipt.json)
 
 坡道及平台各以 430 帧对照回放验证，检测到 14 段及 13 段稳定支撑，最大漂移均低于 0.04 毫米。
 发行配置 18 项关联回归全部通过。
