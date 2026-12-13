@@ -49,7 +49,7 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 
 坡道和平台金标见批次 6106、6107。
 足底回归见批次 6102。鞋底顶点和边线的量测在工具侧执行。
-[足底实现](../../src/runtime/RuntimeFootPlant.cpp)共 688 个生产非空行。
+[足底实现](../../src/runtime/RuntimeFootPlant.cpp)共 687 个生产非空行。
 行数包含数据校验、锁脚、观测和 ozz 适配。
 该规模超出 300 至 450 行的设计参考。
 [逐帧净距](../../build/runs/20261213-212359-core-3c-support-rework-ce4263/paired-edge-contact.json)
@@ -102,7 +102,35 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 三项关联单测及双角色 706 帧复查通过。
 配对回放的控制状态和 3,591 条骨骼发布记录逐项一致。
 候选补丁的 SHA-256 为 `b516def892730f24a2f2e1af18843e135596b87a75dc4755ff7a60868a0d6a78`。
-主干采用原足底实现。复测先检查共享骨架与层级映射，再重现踏面边缘的支撑范围。
+足底处理由 [Jolt 接触查询](../../src/runtime/FootPlantSwing.cpp)和 [ozz 腿链求解](../../src/runtime/FootPlantConstraints.cpp)组成。
+含原生骨架归档的资产通过共享骨架绑定调用 `LocalToModelJob` 求值。
+
+### 鞋尖支撑覆盖
+
+学徒两次转身右脚摆动时，第 238 至 240 帧和第 358 至 360 帧各出现三次低于平地 `slab` 的样本。
+第 239 帧，鞋尖边缘顶点 3602、3603 低于地面 0.479 毫米，配置内最低探针仍高于地面 4.50 毫米，两处的水平距离约 60 毫米。
+顶点权重以趾关节为主，占 99.67%。两段成片中右脚位置可辨，穿插无法从 1080p 全景单独辨认。
+[顶点和探针量测](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/apprentice-missing-contact.json)
+
+[学徒动作图](../../projects/Core3CShowcase/assets/apprentice.json)在左右鞋尖轮廓的对应位置各配置一个边缘点。
+`toeSupportOffsets` 使用趾关节局部坐标，学徒配置的竖向接触余量为 3.5 毫米。
+同程序完整回放中，信使 216 帧最低净距为 +0.998 毫米，学徒 490 帧最低净距为 +0.903 毫米，原六个负值样本落在 +4.476 至 +4.491 毫米。
+角色位移、相机、动态刚体、动作状态、锁脚时序和落地恢复在配对回放中逐帧一致。
+配对学徒记录的锁脚锚定高度差最大 2.227 毫米。每次连续锁定内的锚点保持固定。膝关节局部旋转差最大 2.336 度。信使足底记录逐帧一致。
+[双角色净距及配对统计](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/paired-zero-contact.json)
+
+学徒工程入口使用原始 glTF 模型执行同一条 490 帧路线，最低净距同为 +0.903 毫米。
+[工程入口复验](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/apprentice-authoring-contact.json)
+
+坡道及平台各以 430 帧对照回放验证，检测到 14 段及 13 段稳定支撑，最大漂移均低于 0.04 毫米。
+发行配置 18 项关联回归全部通过。
+[坡道金标](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/gold-ramp/results.json) ·
+[平台金标](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/gold-platform/results.json) ·
+[回归日志](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/release-regression.log)
+
+信使与学徒的 1080p 成片分别完整解码 248 帧和 490 帧。信使成片末尾提供 32 帧侧视回放。
+[成片收据](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/delivery-media.json) ·
+[学徒两次转身的同机位画面](../../build/runs/20261213-234601-core-3c-zero-contact-4b1039/apprentice-turns-comparison.jpg)
 
 ### 关卡网格与动画绑定
 
