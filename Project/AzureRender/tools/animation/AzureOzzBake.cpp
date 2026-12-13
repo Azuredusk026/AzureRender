@@ -18,6 +18,7 @@
 #include <limits>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 
 namespace {
 using namespace ozz::animation;
@@ -33,6 +34,12 @@ struct MatrixError {
     int row = 0;
     float source = 0;
     float compressed = 0;
+
+    void compare(float expected,float actual,float at,std::size_t node,int c,int r) {
+        const float error=std::abs(actual-expected);
+        if(!std::isfinite(error))throw std::runtime_error("Non-finite ozz model transform");
+        if(error>magnitude)*this={error,at,node,c,r,expected,actual};
+    }
 };
 
 template<class Node>
@@ -59,16 +66,35 @@ void joints(const LoadedAsset& asset,int parent,RawSkeleton::Joint::Children& ch
     }
 }
 
-void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
-    const auto& clip=asset.animations.at(clipIndex);
+auto buildSkeleton(const LoadedAsset& asset,std::vector<std::size_t>& order) {
     if(asset.nodes.empty()||asset.nodes.size()>Skeleton::kMaxJoints)
         throw std::invalid_argument("Invalid ozz skeleton size");
     RawSkeleton hierarchy;
-    std::vector<std::size_t> order;
     joints(asset,-1,hierarchy.roots,order);
     if(order.size()!=asset.nodes.size())throw std::invalid_argument("Disconnected hierarchy");
     auto skeleton=SkeletonBuilder{}(hierarchy);
     if(!skeleton)throw std::runtime_error("SkeletonBuilder failed");
+    return skeleton;
+}
+
+void writeArchive(const Skeleton& skeleton,const Animation* animation,const char* output) {
+    ozz::io::MemoryStream stream;
+    ozz::io::OArchive archive(&stream);
+    archive<<skeleton;
+    if(animation)archive<<*animation;
+    std::vector<char> bytes(stream.Size());
+    if(stream.Seek(0,ozz::io::Stream::kSet)||stream.Read(bytes.data(),bytes.size())!=bytes.size())
+        throw std::runtime_error("Archive verification failed");
+    auto* file=std::fopen(output,"wbx");
+    if(!file)throw std::runtime_error("Output must be a new writable file");
+    const auto written=std::fwrite(bytes.data(),1,bytes.size(),file);
+    if(std::fclose(file)||written!=bytes.size())throw std::runtime_error("Archive write failed");
+}
+
+void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
+    const auto& clip=asset.animations.at(clipIndex);
+    std::vector<std::size_t> order;
+    const auto skeleton=buildSkeleton(asset,order);
     RawAnimation raw;
     raw.name=clip.name.c_str();
     raw.duration=clip.endTime-clip.startTime;
@@ -119,10 +145,7 @@ void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
                 float actual[4];
                 StorePtrU(models[i].cols[c],actual);
                 for(int k=0;k<4;++k){
-                    const float source=expected[c*4+k];
-                    const float error=std::abs(actual[k]-source);
-                    if(!std::isfinite(error))throw std::runtime_error("Non-finite ozz model transform");
-                    if(error>worst.magnitude) worst={error,time,order[i],c,k,source,actual[k]};
+                    worst.compare(expected[c*4+k],actual[k],time,order[i],c,k);
                 }
             }
         }
@@ -140,25 +163,59 @@ void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
              <<" column="<<worst.column<<" row="<<worst.row
              <<" sourceValue="<<worst.source<<" compressedValue="<<worst.compressed<<'\n';
     if(worst.magnitude>kMatrixErrorLimit)throw std::runtime_error("Compression exceeds model-space tolerance");
-    ozz::io::MemoryStream stream;
-    ozz::io::OArchive archive(&stream);
-    archive<<*skeleton;
-    archive<<*animation;
-    std::vector<char> bytes(stream.Size());
-    if(stream.Seek(0,ozz::io::Stream::kSet)||stream.Read(bytes.data(),bytes.size())!=bytes.size())
-        throw std::runtime_error("Archive verification failed");
-    // Exclusive creation preserves existing source and previous outputs.
-    auto* file=std::fopen(output,"wbx");
-    if(!file)throw std::runtime_error("Output must be a new writable file");
-    const auto written=std::fwrite(bytes.data(),1,bytes.size(),file);
-    if(std::fclose(file)||written!=bytes.size())throw std::runtime_error("Archive write failed");
+    writeArchive(*skeleton,animation.get(),output);
+}
+
+void compareSkeleton(const LoadedAsset& source,const LoadedAsset& prepared) {
+    if(source.ozzSkeleton || !prepared.ozzSkeleton || source.nodes.size()!=prepared.nodes.size() ||
+       source.animations.size()!=prepared.animations.size())
+        throw std::invalid_argument("Expected the source and prepared copy of one glTF model");
+    MatrixError worst;
+    const auto compare=[&](const AssetPose& a,const AssetPose& b,float time) {
+        for(std::size_t j=0;j<a.nodeWorldMatrices.size();++j)
+            for(int k=0;k<16;++k)worst.compare(a.nodeWorldMatrices[j][k],
+                b.nodeWorldMatrices.at(j)[k],time,j,k/4,k%4);
+    };
+    compare(bindAnimationPose(source),bindAnimationPose(prepared),0.F);
+    const PreparedAssetAnimations a(source),b(prepared);
+    for(std::size_t clip=0;clip<source.animations.size();++clip) {
+        const auto& c=source.animations[clip];
+        std::set<float> times{0,c.endTime-c.startTime};
+        for(const auto& sampler:c.samplers)
+            for(float t:sampler.curve.times)times.insert(t-c.startTime);
+        const auto evaluate=[&](float time) {
+            compare(sampleAnimationPose(source,clip,time,false,&a),
+                    sampleAnimationPose(prepared,clip,time,false,&b),time);
+        };
+        float previous=0;
+        for(float time:times){
+            if(time>previous)for(int i=1;i<4;++i)evaluate(previous+(time-previous)*(.25F*i));
+            evaluate(time);
+            previous=time;
+        }
+    }
+    std::cout<<std::setprecision(std::numeric_limits<float>::max_digits10)
+             <<"skeletonMaxMatrixError="<<worst.magnitude<<" matrixErrorLimit="<<kMatrixErrorLimit
+             <<" sampleTime="<<worst.time<<" sourceNode="<<worst.sourceNode
+             <<" column="<<worst.column<<" row="<<worst.row<<'\n';
+    if(worst.magnitude>kMatrixErrorLimit)throw std::runtime_error("Prepared skeleton exceeds model-space tolerance");
 }
 }
 
 int main(int argc,char** argv) {
     try{
-        if(argc!=4)throw std::invalid_argument("AzureOzzBake source.glb clip_index new_output.ozz");
+        if(argc!=4)throw std::invalid_argument("AzureOzzBake source.glb <clip_index|--skeleton-only> new_output.ozz, or --verify-skeleton source.glb prepared.glb");
         const std::string index=argv[2];
+        if(std::string_view(argv[1])=="--verify-skeleton"){
+            compareSkeleton(loadGltfAsset(argv[2]),loadGltfAsset(argv[3]));
+            return 0;
+        }
+        if(index=="--skeleton-only"){
+            std::vector<std::size_t> order;
+            const auto skeleton=buildSkeleton(loadGltfAsset(argv[1]),order);
+            writeArchive(*skeleton,nullptr,argv[3]);
+            return 0;
+        }
         if(index.empty()||index.find_first_not_of("0123456789")!=std::string::npos)
             throw std::invalid_argument("Invalid clip index");
         bake(loadGltfAsset(argv[1]),std::stoul(index),argv[3]);

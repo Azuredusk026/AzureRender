@@ -475,6 +475,7 @@ struct AssetAnimation {
     float endTime = 0.0F;
 };
 
+struct OzzSkeletonBinding;
 struct LoadedAsset {
     std::vector<AssetVertex> vertices;
     std::vector<std::uint32_t> indices;
@@ -497,6 +498,7 @@ struct LoadedAsset {
     std::vector<std::array<float,2>> texcoord1;
     // Optional linear RGBA, indexed like vertices; absent primitives use white.
     std::vector<std::array<float,4>> vertexColors;
+    std::shared_ptr<const OzzSkeletonBinding> ozzSkeleton;
 };
 
 [[nodiscard]] LoadedAsset loadGltfAsset(const std::string& path);

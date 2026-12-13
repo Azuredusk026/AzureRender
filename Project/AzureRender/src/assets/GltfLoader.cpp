@@ -1,6 +1,11 @@
 #include "GltfLoader.hpp"
 #include "animation/MaskedAnimation.hpp"
+#include <ozz/animation/runtime/local_to_model_job.h>
+#include <ozz/animation/runtime/skeleton.h>
+#include <ozz/base/io/archive.h>
+#include <ozz/base/io/stream.h>
 #include <ozz/base/maths/simd_math.h>
+#include <ozz/base/maths/soa_transform.h>
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
@@ -19,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <cstring>
 #include <filesystem>
@@ -30,6 +36,7 @@
 #include <limits>
 #include <optional>
 #include <set>
+#include <string_view>
 #include <stdexcept>
 #include <utility>
 
@@ -37,7 +44,73 @@
 #include "assets/ShadowColorLut.hpp"
 #include "assets/MaterialFrame.hpp"
 
+struct OzzSkeletonBinding {
+    ozz::animation::Skeleton skeleton;
+    std::vector<std::size_t> nodes;
+};
+
 namespace {
+
+std::shared_ptr<const OzzSkeletonBinding> importOzzSkeleton(
+    const tinygltf::Model& model,const LoadedAsset& asset) {
+    using namespace ozz::io;
+    using ozz::animation::Skeleton;
+    constexpr std::string_view extension="AZURE_ozz_skeleton";
+    const auto it=model.extensions.find(std::string(extension));
+    if(it==model.extensions.end())return {};
+    const auto fail=[] {throw std::invalid_argument("Invalid AZURE_ozz_skeleton");};
+    const auto& value=it->second;
+    if(!value.IsObject() || !value.Has("bufferView") || !value.Get("bufferView").IsInt() ||
+       std::find(model.extensionsUsed.begin(),model.extensionsUsed.end(),extension)==model.extensionsUsed.end())
+        fail();
+    const auto& view=model.bufferViews.at(value.Get("bufferView").Get<int>());
+    const auto& buffer=model.buffers.at(view.buffer).data;
+    constexpr int tagLength=ozz::io::internal::Tag<const Skeleton>::kTagLength;
+    constexpr std::size_t headerSize=1+tagLength+sizeof(std::uint32_t)+2*sizeof(std::int32_t);
+    if(view.byteOffset>buffer.size() || view.byteLength>buffer.size()-view.byteOffset ||
+       view.byteLength<headerSize || view.byteLength>1024*1024 || asset.nodes.empty() ||
+       asset.nodes.size()>Skeleton::kMaxJoints || buffer[view.byteOffset]>1)
+        fail();
+    const ozz::span<const unsigned char> bytes{buffer.data()+view.byteOffset,view.byteLength};
+    MemoryStream stream;
+    if(stream.Write(bytes.data(),bytes.size())!=bytes.size() || stream.Seek(0,Stream::kSet))fail();
+    IArchive archive(&stream);
+    if(!archive.TestTag<Skeleton>() || stream.Seek(tagLength,Stream::kCurrent))fail();
+    // Check the archive's allocation and terminated names before reading the skeleton.
+    std::uint32_t version;
+    std::int32_t count,namesLength;
+    archive >> version;
+    archive >> count;
+    archive >> namesLength;
+    if(version!=2 || count!=static_cast<std::int32_t>(asset.nodes.size()) || namesLength<count)
+        fail();
+    const std::size_t namesBytes=namesLength;
+    const std::size_t transformBytes=((count+3)/4)*sizeof(ozz::math::SoaTransform);
+    if(bytes.size()!=headerSize+namesBytes+count*sizeof(std::int16_t)+transformBytes)fail();
+    const auto names=bytes.subspan(headerSize,namesBytes);
+    if(names.back()!=0 || std::count(names.begin(),names.end(),0)!=count)fail();
+    if(stream.Seek(1,Stream::kSet))fail();
+    auto rig=std::make_shared<OzzSkeletonBinding>();
+    archive >> rig->skeleton;
+    const auto parents=rig->skeleton.joint_parents();
+    std::vector<bool> seen(count);
+    for(int joint=0;joint<count;++joint){
+        const std::string_view name=rig->skeleton.joint_names()[joint];
+        const auto separator=name.find('/');
+        if(separator==std::string_view::npos)fail();
+        std::size_t node=0;
+        const auto end=name.data()+separator;
+        const auto parsed=std::from_chars(name.data(),end,node);
+        if(parsed.ec!=std::errc{} || parsed.ptr!=end || node>=asset.nodes.size() || seen[node])fail();
+        const auto& source=asset.nodes[node];
+        const int parent=parents[joint];
+        if(parent<-1 || parent>=joint || source.usesMatrix || source.name!=name.substr(separator+1) ||
+           source.parent!=(parent<0 ? -1 : static_cast<int>(rig->nodes[parent])))fail();
+        seen[node]=true;
+        rig->nodes.push_back(node);
+    }
+    return rig;
+}
 
 using Matrix4 = std::array<double, 16>;
 
@@ -3303,6 +3376,7 @@ LoadedAsset importGltfModel(tinygltf::Model& model,const AuthoredImageMips* auth
         static_cast<std::uint32_t>(asset.materials.size());
     asset.materials.push_back(loadMaterial(model, nullptr,authored));
     loadNodes(model, asset);
+    asset.ozzSkeleton=importOzzSkeleton(model,asset);
     static_cast<void>(azurerender::resolveMaterialFrame(asset));
     const std::vector<Matrix4> nodeWorldTransforms =
         calculateNodeWorldTransforms(model);
@@ -3378,11 +3452,43 @@ void storeMatrix(const Float4x4& source,std::array<float,16>& output) {
     for(int i=0;i<4;++i)ozz::math::StorePtrU(source.cols[i],output.data()+4*i);
 }
 
-void resolvePose(const LoadedAsset& asset, AssetPose& pose) {
+void resolveOzzModels(const OzzSkeletonBinding& rig, AssetPose& pose) {
+    using namespace ozz::math;
+    std::vector<SoaTransform> locals(rig.skeleton.num_soa_joints());
+    for(std::size_t group=0;group<locals.size();++group){
+        SimdFloat4 translation[4],rotation[4],scale[4];
+        for(std::size_t lane=0;lane<4;++lane){
+            const auto joint=group*4+lane;
+            const auto node=joint<rig.nodes.size()?pose.local[rig.nodes[joint]]:AssetNodePose{};
+            translation[lane]=simd_float4::Load3PtrU(node.translation.data());
+            rotation[lane]=NormalizeSafe4(simd_float4::LoadPtrU(node.rotation.data()),simd_float4::w_axis());
+            scale[lane]=simd_float4::Load3PtrU(node.scale.data());
+        }
+        Transpose4x3(translation,&locals[group].translation.x);
+        Transpose4x4(rotation,&locals[group].rotation.x);
+        Transpose4x3(scale,&locals[group].scale.x);
+    }
+    std::vector<Float4x4> models(rig.nodes.size());
+    ozz::animation::LocalToModelJob job;
+    job.skeleton=&rig.skeleton;
+    job.input=ozz::make_span(locals);
+    job.output=ozz::make_span(models);
+    if(!job.Run())throw std::runtime_error("Cannot evaluate ozz skeleton");
+    const auto parents=rig.skeleton.joint_parents();
+    for(std::size_t joint=0;joint<rig.nodes.size();++joint){
+        const auto node=rig.nodes[joint];
+        const float opacity=pose.local[node].opacity;
+        if(!std::isfinite(opacity)||opacity<0||opacity>1)
+            throw std::invalid_argument("Pose node opacity must be in [0,1]");
+        const int parent=parents[joint];
+        pose.nodeWorldOpacities[node]=parent<0?opacity:opacity*pose.nodeWorldOpacities[rig.nodes[parent]];
+        storeMatrix(models[joint],pose.nodeWorldMatrices[node]);
+    }
+}
+
+void resolveGltfModels(const LoadedAsset& asset, AssetPose& pose) {
     using namespace ozz::math;
     const auto count=asset.nodes.size();
-    pose.nodeWorldMatrices.resize(count);
-    pose.nodeWorldOpacities.resize(count);
     std::vector<unsigned char> state(count);
     const auto calculate=[&](const auto& self,std::size_t index)->void {
         if(state.at(index)==2)return;
@@ -3409,6 +3515,13 @@ void resolvePose(const LoadedAsset& asset, AssetPose& pose) {
         state[index]=2;
     };
     for(std::size_t i=0;i<count;++i)calculate(calculate,i);
+}
+
+void resolvePose(const LoadedAsset& asset, AssetPose& pose) {
+    pose.nodeWorldMatrices.resize(asset.nodes.size());
+    pose.nodeWorldOpacities.resize(asset.nodes.size());
+    if(asset.ozzSkeleton)resolveOzzModels(*asset.ozzSkeleton,pose);
+    else resolveGltfModels(asset,pose);
     if(!asset.hasSkin){pose.jointMatrices=asset.jointMatrices;return;}
     pose.jointMatrices.resize(asset.jointNodes.size());
     for(std::size_t i=0;i<asset.jointNodes.size();++i)
