@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path, PureWindowsPath
+import re
 import shutil
 import subprocess
 import tempfile
@@ -98,10 +99,19 @@ def prepare(lock, output):
     return manifest
 
 
-def launch_command(manifest, output, height):
+def launch_command(manifest, output, height, player_sha256=None):
     width, height = LAYOUTS[height]
+    player = output / local_path(manifest["player"])
+    if player_sha256 is not None:
+        if not re.fullmatch("[0-9a-fA-F]{64}", player_sha256):
+            raise ValueError("Expected a Player SHA-256 digest")
+        digest = player_sha256.lower()
+        player = player.with_name(f"{player.stem}-{digest}{player.suffix}")
+        if (player.is_symlink() or not player.is_file()
+                or player.resolve().parent != player.parent.resolve() or sha(player) != digest):
+            raise ValueError("Side-by-side Player missing or changed")
     return [
-        str(output / local_path(manifest["player"])),
+        str(player),
         "--project", str(output / local_path(manifest["project"])),
         "--resource-root", str(output / local_path(manifest["resources"])),
         "--save-root", str(output / local_path(manifest["profile"])),
@@ -114,14 +124,16 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--height", type=int, choices=LAYOUTS, default=720)
+    parser.add_argument("--player-sha256", help="Verify and run a hash-named sibling of the bundled Player")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
     specification = json.loads(args.manifest.read_bytes())
     output = (args.output or Path(specification["defaultSession"])).absolute()
     manifest = prepare(args.manifest, output)
     output = output.resolve()
+    command = launch_command(manifest, output, args.height, args.player_sha256)
     if not args.prepare_only:
-        subprocess.run(launch_command(manifest, output, args.height), cwd=output, check=True)
+        subprocess.run(command, cwd=output, check=True)
 
 
 if __name__ == "__main__":

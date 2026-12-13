@@ -81,3 +81,24 @@ python -B tools/test_player_startup.py
 --validation-token-env AZURE_STARTUP_TOKEN --validation-endpoint "$sample/endpoint.json"
 --set runtime.maxFrameRate=60 --set runtime.vsync=false
 ```
+
+## 管线缓存与进程启动
+
+[汇总工具](../../tools/report_player_startup.py)读取每个样本的 `Pipeline cache loaded` 与 `Pipeline cache saved` 事件。在每个分辨率下，`byPipelineCacheState` 按读取状态列出样本数和分阶段中位数，`median` 保留该分辨率全部成功样本的统计值。每个样本的 `pipelineCache` 记录读取字节数、配置标识、写入状态、请求数、命中数与反馈数。配置标识按字符串保存，便于跨工具核对。
+
+| 读取状态 | 含义 |
+| --- | --- |
+| `empty` | 创建管线缓存时提供的持久化数据为零字节 |
+| `loaded` | 驱动接受了从磁盘读取的缓存数据 |
+| `memory-only` | 缓存仅在当前进程内有效 |
+| `driver-rejected` | 驱动拒绝了已有的缓存数据 |
+| `unavailable` | 引擎报告缓存不可用 |
+| `unknown` | 收据缺少读取状态 |
+
+首次运行和复跑均使用新进程。独立安装的工程从 `.azure/cache/vulkan` 读取缓存。测试使用空目录开始采样，复跑沿用首次生成的缓存。以日志中的读取状态判定冷暖，单独核对创建管线的耗时及命中反馈。系统文件缓存和驱动内部缓存沿用主机状态。读入缓存仍可能只命中部分请求。未进入目标关卡的进程保留失败收据，成功样本的统计入口要求交互与存档完整通过。
+
+## 本机程序版本核对
+
+[启动工具](../../tools/npr_room/launch_room_bundle.py)按清单验证基础程序、工程与会话归属。指定 `--player-sha256` 时，在清单程序所在目录选择以该摘要命名的同级程序，例如 `AzurePlayer-<64 位小写摘要>.exe`。工具在启动前核实文件和摘要，文件丢失、摘要错误或路径异常会中止启动。测试程序与基础程序共用工程、资源根与存档位置。测试独立存档时使用测量工具的 `seed` 参数和独立输出目录。
+
+本机入口切换前保留快捷方式、原始参数和清单摘要。用 `--prepare-only` 核对候选程序，再以独立存档实测交互并确认退出结果。恢复基础程序时使用备份快捷方式或省略 `--player-sha256`。对照前后命令时，应核对工程、资源根、存档目录和窗口尺寸。

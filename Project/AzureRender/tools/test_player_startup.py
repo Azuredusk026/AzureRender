@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from measure_player_startup import parse_log
-from report_player_startup import aggregate, read_samples
+from report_player_startup import aggregate, pipeline_cache, read_samples
 
 
 class StartupTests(unittest.TestCase):
@@ -54,6 +54,39 @@ class StartupTests(unittest.TestCase):
         self.assertEqual(data["groups"]["b"]["extents"]["1280x720"]["median"]["firstSavedMs"], 113)
         with self.assertRaises(ValueError):
             aggregate({"a": [("one", self.row), ("two", other)]}, 2)
+
+    def test_cache_load_is_distinct_from_pipeline_hits(self):
+        empty = copy.deepcopy(self.row)
+        loaded = copy.deepcopy(self.row)
+        empty["events"] = [
+            {"message": "Pipeline cache loaded: bytes=0, state=empty, profile=3406185651855648039"},
+            {"message": "Pipeline cache saved: bytes=21, state=stored, requests=16, hits=10, feedback=16"},
+        ]
+        loaded["events"] = [
+            {"message": "Pipeline cache loaded: bytes=21, state=loaded, profile=3406185651855648039"},
+            {"message": "Pipeline cache saved: bytes=0, state=retained, requests=16, hits=15, feedback=16"},
+        ]
+        empty["preparations"] = [{"pipelines": 465}]
+        loaded["preparations"] = [{"pipelines": 72}]
+        result = aggregate({"probe": [("first", empty), ("second", loaded)]}, 2)
+        group = result["groups"]["probe"]["extents"]["1280x720"]
+        self.assertEqual(group["median"]["pass1.pipelines"], 268.5)
+        states = group["byPipelineCacheState"]
+        self.assertEqual(states["loaded"]["count"], 1)
+        self.assertEqual(states["empty"]["median"]["pass1.pipelines"], 465)
+        self.assertEqual(states["loaded"]["median"]["pass1.pipelines"], 72)
+        first, second = [row["pipelineCache"] for row in group["samples"]]
+        self.assertEqual(first["hits"], 10)
+        self.assertEqual(second["hits"], 15)
+        self.assertEqual(second["profile"], "3406185651855648039")
+        self.assertEqual(second["loadedBytes"], first["writtenBytes"])
+
+    def test_cache_without_a_load_receipt(self):
+        self.assertEqual(pipeline_cache([]), {"readState": "unknown"})
+        unavailable = [{"message": "Pipeline cache unavailable; using normal pipeline creation"}]
+        self.assertEqual(pipeline_cache(unavailable)["readState"], "unavailable")
+        rejected = [{"message": "Pipeline cache loaded: bytes=0, state=driver-rejected, profile=4"}]
+        self.assertEqual(pipeline_cache(rejected)["readState"], "driver-rejected")
 
     def test_reject_invalid_samples(self):
         for change in [{"cleanExit": False}, {"sampling": [1280, 800]}, {"profileSHA256": {}},

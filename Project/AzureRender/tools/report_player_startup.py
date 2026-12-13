@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 from statistics import median
 
 
@@ -11,6 +12,38 @@ def normalized(row):
         args[args.index(flag) + 1] = "<sample>"
     return (args, row["projectSHA256"], row["profileSHA256"], row["ready"]["level"],
             row["pacing"]["maximumRate"], row["surface"], row.get("interaction"))
+
+
+def pipeline_cache(events):
+    """Keep loaded bytes and actual pipeline creation feedback independent."""
+    cache = {"readState": "unknown"}
+    for event in events:
+        message = event["message"]
+        if message.startswith("Pipeline cache unavailable"):
+            cache["readState"] = "unavailable"
+        if not message.startswith(("Pipeline cache loaded:", "Pipeline cache saved:")):
+            continue
+        fields = dict(re.findall(r"(\w+)=([\w-]+)", message))
+        if message.startswith("Pipeline cache loaded:"):
+            cache["readState"] = fields.get("state", "unknown")
+            if "profile" in fields:
+                cache["profile"] = fields["profile"]
+            if "bytes" in fields:
+                cache["loadedBytes"] = int(fields["bytes"])
+        else:
+            cache["writeState"] = fields.get("state", "unknown")
+            if "bytes" in fields:
+                cache["writtenBytes"] = int(fields["bytes"])
+            for field in ("requests", "hits", "feedback"):
+                if field in fields:
+                    cache[field] = int(fields[field])
+    return cache
+
+
+def medians(samples):
+    values = [sample["metrics"] for sample in samples]
+    common = set.intersection(*(set(v) for v in values))
+    return {key: round(median(v[key] for v in values), 3) for key in sorted(common)}
 
 
 def metrics(row):
@@ -74,6 +107,7 @@ def aggregate(groups, repeats):
             size = "x".join(map(str, dimensions))
             by_size.setdefault(size, []).append({
                 "file": file, "pid": row["pid"], "focused": row["pacing"]["focused"],
+                "pipelineCache": pipeline_cache(row["events"]),
                 "queryTimeouts": row["queryTimeouts"], "metrics": metrics(row),
             })
         if len(builds) != 1:
@@ -86,11 +120,16 @@ def aggregate(groups, repeats):
         for size, samples in by_size.items():
             if len(samples) != repeats:
                 raise ValueError(f"{name} {size}: expected {repeats} samples, got {len(samples)}")
-            values = [sample["metrics"] for sample in samples]
-            common = set.intersection(*(set(v) for v in values))
+            states = {}
+            for sample in samples:
+                states.setdefault(sample["pipelineCache"]["readState"], []).append(sample)
             result[name]["extents"][size] = {
                 "samples": samples,
-                "median": {key: round(median(v[key] for v in values), 3) for key in sorted(common)},
+                "median": medians(samples),
+                "byPipelineCacheState": {
+                    state: {"count": len(subset), "median": medians(subset)}
+                    for state, subset in states.items()
+                },
             }
     return {"settings": settings, "repeats": repeats, "groups": result}
 

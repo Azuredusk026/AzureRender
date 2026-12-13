@@ -62,6 +62,26 @@ class RoomBundleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "launch file differs"):
             prepare(self.lock, self.output)
 
+    def test_pinned_sibling_keeps_bundle_profile_and_rollback_command(self):
+        self.save_manifest()
+        manifest = prepare(self.lock, self.output)
+        baseline = launch_command(manifest, self.output, 720)
+        bundled = Path(baseline[0])
+        draft = bundled.with_name("draft.exe")
+        draft.write_bytes(b"second build")
+        digest = sha(draft)
+        with self.assertRaisesRegex(ValueError, "missing or changed"):
+            launch_command(manifest, self.output, 720, digest)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            launch_command(manifest, self.output, 720, "../draft.exe")
+        candidate = draft.rename(bundled.with_name(f"{bundled.stem}-{digest}.exe"))
+        upgraded = launch_command(manifest, self.output, 720, digest.upper())
+        self.assertEqual(upgraded, [str(candidate), *baseline[1:]])
+        candidate.write_bytes(b"drift")
+        with self.assertRaisesRegex(ValueError, "missing or changed"):
+            launch_command(manifest, self.output, 720, digest)
+        self.assertEqual(launch_command(prepare(self.lock, self.output), self.output, 720), baseline)
+
     def test_rejects_source_output_and_unsafe_targets(self):
         self.save_manifest()
         with self.assertRaisesRegex(ValueError, "outside the input directories"):
