@@ -1325,5 +1325,70 @@
       "cache": "saved: bytes=0, state=retained, requests=556, hits=556, feedback=556",
       "logSha256": "160d2f2aa5bec0ed5e35b3ca2b43435722a84c98d9406b5da2cbfd28ab3648b2"
     }
+  },
+  "baseFactorCheck": {
+    "run": "20261214-030506-endfield-component-audit-66fc30",
+    "dispatch": 6416,
+    "delta": {
+      "source": "project/content-upper/mesh-361e9374fb84251f.glb",
+      "baseline": "61620fbaf0b47ec1da0f9e3eabaf6c19459403c2b6a7587cd4133b1276de5445",
+      "candidate": "project/upper-check/mesh-361e9374fb84251f.glb",
+      "sha256": "6f3a7e616b535d151c7550827ec5e1a461b9f735efe24b2fe7b6a2ca926e1436",
+      "baseColorFactor": [0.898, 0.898, 0.898, 1],
+      "binaryHash": "fb135a2725316ce6aa1177a2d65cbadc0354da263a1b0e71abcfcb72a1ea1038",
+      "fit": ["sample1", "sample2"],
+      "check": ["sample3", "sample4"]
+    },
+    "base": 6393,
+    "playerSha256": "9df5271a6ec47c44955db9831141db8d2c3b8bec8e2e76d2c2ce38d9f420eb4e",
+    "level": "69d3a345b2ee4da630cdd95cae163a3eaa4812b8de6c8e14c0947563cfa8b916",
+    "png": "ffa41251b99c36897cdcfb909ba05e35dd00de3ff38f604a8da91c0e56942004",
+    "areas": {
+      "wallL": {"ssim": 0.88641921, "mae": 7.89070304, "bias": -0.0553417, "changed": 2599},
+      "wallR": {"ssim": 0.83740854, "mae": 11.5883009, "bias": -0.30122956, "changed": 12728},
+      "floorL": {"ssim": 0.89610128, "mae": 7.43900344, "bias": 0.01235392, "changed": 10832},
+      "floorR": {"ssim": 0.89912168, "mae": 7.3434448, "bias": 0.04944309, "changed": 16809},
+      "reflect": {"ssim": 0.89200907, "mae": 10.40437672, "bias": -0.17871625, "changed": 44672},
+      "shaft": {"ssim": 0.83378896, "mae": 8.41653461, "bias": -0.07919275, "changed": 4664},
+      "canopy": {"ssim": 0.7372336, "mae": 20.13104269, "bias": 0.1188769, "changed": 251095},
+      "lamp": {"ssim": 0.77975543, "mae": 12.70298241, "bias": 0.01677864, "changed": 23190},
+      "glass": {"ssim": 0.60488888, "mae": 21.02582731, "bias": -0.32367225, "changed": 5909},
+      "frame": {"ssim": 0.81419371, "mae": 13.17529035, "bias": 0.00717735, "changed": 672691}
+    },
+    "samples": {
+      "sample1": [0.737412, 0.864346, 0.821674],
+      "sample2": [0.730085, 0.856175, 0.80024],
+      "sample3": [0.991102, 0.991745, 0.991102],
+      "sample4": [0.768705, 0.879622, 0.847459]
+    },
+    "rejected": {
+      "dispatch": 6418,
+      "frames": 780,
+      "firstMismatch": 451,
+      "changed": 330,
+      "revision": [3, 2],
+      "routeLevel": "stage:/roof.azurelevel",
+      "restart": "stage:/playable.azurelevel",
+      "runtime": "66e6dc6a4c7f83819d08598c7aa9429208e10b0c974acc85ec32205fd4cd162f",
+      "scriptSha": "9298a63e63b32533ed65f5d08966d20d8e72b1066a24e1ed2398c35504efa7a3",
+      "trajectory": "c6099765e3d63e3b0cd9a2d6364586ada6954a7cfdcd931c17882e9a47227f1e"
+    },
+    "acceptedStartupScene": "stage:/playable.azurelevel",
+    "projectSha": "44a23a97f38c37e242acefd8e5a5593a0f042417e02dc6ed2dc0a496dc6db9af",
+    "timing": {
+      "dispatch": 6423,
+      "gpuP95Ms": 9.411872,
+      "cpuP95Ms": 6.0173,
+      "rawFrames": 780,
+      "skip": 300,
+      "rank": 456,
+      "trajectory": "447b2446cb879600a884668396725259a4fa175b1812c1fa5ef613f215c38bc2",
+      "routeFrames": 780,
+      "rigidBodies": 109,
+      "chains": 15,
+      "hashes": {"timing.csv": "63de60f17d5521c3dd2868797794ac3ef843f17b5d169da9e697f29e66096558", "timing.json": "d5344f3da02c36a01cfd033704a6eb2fab81dff235ef83f108a28e228d74dfb1", "runtime.json": "9d3c2d8c8eb0d81a448449eea0b0feb4668c2bc5d7c541b53255729b645e27df", "cmd.json": "6e883a35db7f33f3d4c6361865786a1e54162bba190cad3296d650bfa0d13a5c"},
+      "levelSha256": "8663085424f738c935744cdbf1123c1b9d348de3b227f83bb5c12a2150314b10",
+      "actionsSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711"
+    }
   }
 }
