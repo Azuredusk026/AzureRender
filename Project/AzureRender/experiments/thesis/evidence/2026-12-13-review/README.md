@@ -29,6 +29,31 @@ python -B sensitivity.py D:/Assigment/2609/FYP2/Thesis/EmpiricalEvidence/frozen
 手机上的中位数随分组改变方向，顺序的独立影响仍待验证。
 两项分析均为事后描述，使用同一批观测。
 
+## 单个区组的影响
+
+[逐区组复算](block_diagnostics.py)按设备计算 DRLR 相对子通道的耗时变化。
+每次去掉一个完整区组，再求其余区组的中位数。
+[明细](block_diagnostics.json)中的 `deleteOneMedianPct` 以被剔除的区组编号为键。
+两个冻结来源的复算输出逐字节一致。
+
+| 设备 | 逐次剔除次数 | 剩余区组中位数范围 |
+| --- | ---: | ---: |
+| Pixel 6 | 14 | −0.72% 至 −0.69% |
+| RTX 4060 Laptop GPU | 16 | +1.75% 至 +1.81% |
+
+两台设备上的中位数方向均对单个区组的剔除保持稳定。
+这个范围描述单个区组的影响，置信度仍须用独立的区间估计评估。
+
+在 Pixel 6 上按分辨率和复杂度分别检查执行顺序。
+1080p 高复杂度下，DRLR 先执行的两组中位数为 −1.88%，后执行的两组为 +1.34%。
+1440p 低复杂度下，两种顺序各有两组，分别为 +4.42% 和 −3.79%。
+1080p 低复杂度仅有 DRLR 先执行的三组。
+因此，各负载下的顺序差异难以归纳为统一的因果效应。
+
+```powershell
+python -B block_diagnostics.py D:/Assigment/2609/FYP2/Thesis/EmpiricalEvidence/frozen
+```
+
 ## 采集条件
 
 2026 年 12 月 13 日复核时，ADB 设备列表为空。
