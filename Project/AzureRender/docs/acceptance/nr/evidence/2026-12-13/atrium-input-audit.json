@@ -194,5 +194,140 @@
   "unmatchedChecksum": "provenance.json",
   "provenanceSha256": "18b7cec70e54cffbddda76202dbdef99027aec8d0555b6123f2eb04766e34bc1",
   "expectedProvenance": "d9eb167ca2c31f51d10d3df7f0786695681b91c95d0319541c929ffe32bb1c17",
-  "clientExecutableFileVersion": "2021.3.34.0"
+  "clientExecutableFileVersion": "2021.3.34.0",
+  "sourceIdentity": {
+    "handoff": {
+      "time": "2026-12-14T01:51:21+08:00",
+      "checksumSha256": "26167429dbeefcf8dd50a166df4f6339d3fbb023e39daf3a69697857c68eb71a",
+      "listed": 870,
+      "checkedBytes": 2044482693,
+      "passed": 870,
+      "mismatches": [],
+      "provenanceSha256": "6bdbdb3fd15d581e50f9ff84b62278d4c180936fa8aa209132196830c2b66ed1",
+      "manifestSha256": "7e4352eaa7fb48a681e85290bfb36661e943a6e292fbd2fce8765dbbb56d0320",
+      "verifiedReports": [
+        "verify/animation_inventory.json",
+        "verify/inventory.json",
+        "verify/material_channels.json",
+        "verify/missing_resources.md",
+        "verify/render_evidence.json",
+        "verify/reply-prompt.md",
+        "verify/skeleton_mapping.json"
+      ]
+    },
+    "sourceModel": {
+      "modelSha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "graphSha256": "70728d4eb44b06624375f304477ece8bc98f266568f459173a29b0d65d136998",
+      "samples": [
+        {
+          "clip": 9,
+          "graphSeconds": 2.5,
+          "firstKeySeconds": [
+            0.0166667
+          ],
+          "endKeySeconds": 2.5166667,
+          "actualSpanSeconds": 2.5,
+          "keyCounts": [
+            2,
+            3,
+            151
+          ],
+          "inputAccessors": 695
+        },
+        {
+          "clip": 7,
+          "graphSeconds": 1.0666667,
+          "firstKeySeconds": [
+            0.0166667
+          ],
+          "endKeySeconds": 1.0833334,
+          "actualSpanSeconds": 1.0666667,
+          "keyCounts": [
+            2,
+            65
+          ],
+          "inputAccessors": 2
+        },
+        {
+          "clip": 8,
+          "graphSeconds": 0.6666667,
+          "firstKeySeconds": [
+            0.0166667
+          ],
+          "endKeySeconds": 0.6833333,
+          "actualSpanSeconds": 0.6666667,
+          "keyCounts": [
+            2,
+            41
+          ],
+          "inputAccessors": 2
+        }
+      ]
+    },
+    "runtimeModel": {
+      "modelSha256": "fc5a018801b583d1a7a3397ab9c866b7d49dcdbb35e027cb46f58dbf0f1babd0",
+      "graphSha256": "083c7fe1b76076b17e3bfe6137600ef6bc7bd31b01c0250bc70f43ec112d314b",
+      "samples": [
+        {
+          "clip": 9,
+          "graphSeconds": 2.0,
+          "firstKeySeconds": [
+            0.0
+          ],
+          "endKeySeconds": 2.0,
+          "actualSpanSeconds": 2.0,
+          "keyCounts": [
+            121
+          ],
+          "inputAccessors": 1
+        },
+        {
+          "clip": 7,
+          "graphSeconds": 1.0666667,
+          "firstKeySeconds": [
+            0.0
+          ],
+          "endKeySeconds": 1.0666667,
+          "actualSpanSeconds": 1.0666667,
+          "keyCounts": [
+            65
+          ],
+          "inputAccessors": 1
+        },
+        {
+          "clip": 8,
+          "graphSeconds": 0.6666667,
+          "firstKeySeconds": [
+            0.0
+          ],
+          "endKeySeconds": 0.6666667,
+          "actualSpanSeconds": 0.6666667,
+          "keyCounts": [
+            41
+          ],
+          "inputAccessors": 1
+        }
+      ]
+    },
+    "launchManifestSha256": "459133b2a7050335f54708495b671f1cd35398a27f15691effb1c7d688d547b3",
+    "identicalInputs": [
+      "20261212-164618-endfield-light-0fa177",
+      "20261213-200517-atrium-static-tune-e9dbb7",
+      "20261214-011447-endfield-default-view-5fe70b"
+    ],
+    "runtime": {
+      "fogtuned": {
+        "runtimeSha256": "cc6b38da3cfcb556b2f37bff7402476aa7e9ae679449de7e5a7958505bde5df5",
+        "node": "hero",
+        "clip": 9,
+        "duration": 2.0
+      },
+      "6302": {
+        "runtimeSha256": "7d83fce822a16e1c93bdada6a556e9cb157e10706265fec537805e047255ada6",
+        "node": "hero",
+        "clip": 9,
+        "duration": 2.0
+      }
+    }
+  }
 }
