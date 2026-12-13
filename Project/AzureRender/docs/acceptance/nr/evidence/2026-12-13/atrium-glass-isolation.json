@@ -1593,5 +1593,77 @@
     },
     "buildDispatch": 6298,
     "probeFileSha256": "93efec449f6054b9387735fbb1dd7d5d63747bd2ecad32fc9d9020bcaa74c034"
+  },
+  "refractionTrial": {
+    "run": "20261214-030506-endfield-component-audit-66fc30",
+    "baseline": 6351,
+    "still": {
+      "id": 6393,
+      "view": "beauty",
+      "ev": 0,
+      "sha256": "573fc7a26a3ea596f759d7305df24996df1723254452549a1b5f400749f9c9a0"
+    },
+    "pre": {
+      "id": 6397,
+      "view": "pre-grade",
+      "ev": -3,
+      "sha256": "3571574ac5f6b9b17a06c993cdfcee06c3ea6e773a56e7a6e71eedf9217a3051"
+    },
+    "level": "69d3a345b2ee4da630cdd95cae163a3eaa4812b8de6c8e14c0947563cfa8b916",
+    "player": "9df5271a6ec47c44955db9831141db8d2c3b8bec8e2e76d2c2ce38d9f420eb4e",
+    "materials": {
+      "field": "/materials/0/extras/azureRenderMaterial/sceneRefraction/distortionStrength",
+      "baseline": 0.0046,
+      "candidate": 0.0008,
+      "files": [{"relative": "project/content-central/mesh-45f0d8f79eda5688.glb", "source": "8d409f79c11a39c3cb957e27b565551edaea901e2c78f63740d734a425b7329a", "candidate": "450e996a0dffed1cca0f0e03593be8c102e47b5b42732a5618261b553fb8148d", "bytes": 5709420}, {"relative": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb", "source": "540bd6aabd299811b1a4a517fa050ad51bcb92ad994ce54e827a64076c2b5672", "candidate": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131", "bytes": 5721372}, {"relative": "project/content-central/mesh-c2d1be0fc7e5b5b6.glb", "source": "fb1ae3a183e29b115cf86993faf8d11044ef540e9c5bef3f6c624571a48d2005", "candidate": "6305cca3f52a30c4dba29326af4cd1ae55c1d50d083d5dc2ee60a0c08f7b4b52", "bytes": 5723472}, {"relative": "project/content-central/mesh-d4edcafbfc645791.glb", "source": "9df7926fccd3be328a2bab8a3b2cf95447e92ee244f6d919897a6a6a226b5118", "candidate": "699ef04609ce36e630ab7b415ce68f69df38550150975ec923830fae6632a5b2", "bytes": 5709420}, {"relative": "project/content-upper/mesh-0a4d1d1676cc72b6.glb", "source": "b7f3dd51858d6f87c69d4e53ecf531064dfbfe621a121502c3b9b5ab6547633a", "candidate": "5bfff16faafe091cd8afc0fda01dcfec18caef06cbb6e742c38472d5a88258f0", "bytes": 5718788}]
+    },
+    "sampleSha256": "573fc7a26a3ea596f759d7305df24996df1723254452549a1b5f400749f9c9a0",
+    "baselineSha256": "04b0d1d3bdf578ebb7c1e6b7dcfa37b5acfbe564547dc39d0d5e5fbaa8989a77",
+    "referenceSha256": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+    "regionSha256": "7156c5d15d48a3f3c71ad39894507cdbdce683d16fceeec054452e9f1171f1f1",
+    "areas": {
+      "wallL": {"baselineSsim": 0.8852689, "trialSsim": 0.88649543, "baselineMae": 7.8705984, "trialMae": 7.88110944, "baselineBias": -0.0553417, "trialBias": -0.0553417, "changed": 22872},
+      "wallR": {"baselineSsim": 0.8374595, "trialSsim": 0.83745948, "baselineMae": 11.5643488, "trialMae": 11.56434885, "baselineBias": -0.3012296, "trialBias": -0.30122956, "changed": 0},
+      "floorL": {"baselineSsim": 0.8960496, "trialSsim": 0.89604963, "baselineMae": 7.4543622, "trialMae": 7.45436216, "baselineBias": 0.0123539, "trialBias": 0.01235392, "changed": 0},
+      "floorR": {"baselineSsim": 0.8989998, "trialSsim": 0.89899977, "baselineMae": 7.3698457, "trialMae": 7.36984569, "baselineBias": 0.0494431, "trialBias": 0.04944309, "changed": 0},
+      "reflect": {"baselineSsim": 0.8921678, "trialSsim": 0.89216784, "baselineMae": 10.3228286, "trialMae": 10.32282863, "baselineBias": -0.1770551, "trialBias": -0.17705512, "changed": 0},
+      "shaft": {"baselineSsim": 0.8334768, "trialSsim": 0.83347681, "baselineMae": 8.4050708, "trialMae": 8.40507081, "baselineBias": -0.0762725, "trialBias": -0.07627255, "changed": 0},
+      "canopy": {"baselineSsim": 0.7370905, "trialSsim": 0.73709046, "baselineMae": 21.7075159, "trialMae": 21.70751593, "baselineBias": 0.1455525, "trialBias": 0.14555249, "changed": 0},
+      "lamp": {"baselineSsim": 0.7800352, "trialSsim": 0.7800352, "baselineMae": 13.195128, "trialMae": 13.195128, "baselineBias": 0.0195809, "trialBias": 0.01958093, "changed": 0},
+      "glass": {"baselineSsim": 0.5760405, "trialSsim": 0.60489575, "baselineMae": 21.1163836, "trialMae": 21.02307169, "baselineBias": -0.3042042, "trialBias": -0.32261105, "changed": 91705},
+      "frame": {"baselineSsim": 0.8117727, "trialSsim": 0.81404122, "baselineMae": 13.5697688, "trialMae": 13.55440077, "baselineBias": 0.014425, "trialBias": 0.01420074, "changed": 161724}
+    },
+    "bands": {
+      "left": {"bounds": [650, 812, 1160, 870], "counts": {"base": 503, "off": 478, "hidden": 523, "ref": 487, "opt": 600, "weight": 503, "trial": 626}, "releaseOverlap": {"off": 292, "hidden": 292, "weight": 500, "ref": 104, "opt": 600, "trial": 304}, "trialOverlap": {"off": 474, "hidden": 501, "weight": 288, "ref": 191, "opt": 304, "trial": 626}},
+      "right": {"bounds": [1400, 812, 1870, 870], "counts": {"base": 311, "off": 264, "hidden": 370, "ref": 126, "opt": 369, "weight": 311, "trial": 329}, "releaseOverlap": {"off": 180, "hidden": 179, "weight": 311, "ref": 24, "opt": 369, "trial": 196}, "trialOverlap": {"off": 263, "hidden": 277, "weight": 192, "ref": 50, "opt": 196, "trial": 329}},
+      "all": {"bounds": [640, 742, 1882, 914], "counts": {"base": 2209, "off": 2142, "hidden": 2431, "ref": 1910, "opt": 2397, "weight": 2209, "trial": 2382}, "releaseOverlap": {"off": 1832, "hidden": 1838, "weight": 2202, "ref": 579, "opt": 2397, "trial": 1879}, "trialOverlap": {"off": 2121, "hidden": 2174, "weight": 1836, "ref": 698, "opt": 1879, "trial": 2382}}
+    },
+    "hdr": {
+      "events": [9931, 9999, 10067, 10225, 10570, 10635, 10654, 10672],
+      "baseRgba": "8eb9ae3651ca0c8ac1ee45b177812a9008d67c5c749045c9bfa13597bd7986b0",
+      "baseTexelsFullWeight": 0.3916015625,
+      "columns": ["nativeHDR", "releasePre", "candidatePre", "replay", "release", "candidate"],
+      "glass": {"all": {"n": 213624, "medians": [0.08407, 0.067001, 0.065427, 0.043108, 0.029994, 0.029201], "mae": [0.067747, 0.06733], "mean": [0.12776, 0.113547, 0.113353]}, "affected": {"n": 115741, "medians": [0.084568, 0.057165, 0.054667, 0.04315, 0.023687, 0.022117], "mae": [0.070205, 0.069396], "mean": [0.115389, 0.092587, 0.092245]}, "other": {"n": 97883, "medians": [0.082729, 0.073744, 0.073744, 0.042854, 0.035639, 0.035639], "mae": [0.06484, 0.064888], "mean": [0.142388, 0.13833, 0.138313]}},
+      "glassL": {"all": {"n": 34400, "medians": [0.116306, 0.08482, 0.083711, 0.070087, 0.044569, 0.042949], "mae": [0.054292, 0.051976], "mean": [0.136899, 0.126354, 0.126211]}, "affected": {"n": 14659, "medians": [0.10468, 0.069193, 0.066075, 0.059781, 0.030977, 0.029413], "mae": [0.093124, 0.087381], "mean": [0.130588, 0.116756, 0.116325]}, "other": {"n": 19741, "medians": [0.135681, 0.131238, 0.130769, 0.08736, 0.087432, 0.087432], "mae": [0.025457, 0.025686], "mean": [0.141585, 0.133481, 0.133552]}},
+      "glassC": {"all": {"n": 144824, "medians": [0.079785, 0.061844, 0.060593, 0.040494, 0.026357, 0.025509], "mae": [0.076866, 0.076941], "mean": [0.130688, 0.114905, 0.114555]}, "affected": {"n": 84108, "medians": [0.080109, 0.052395, 0.048831, 0.04006, 0.021086, 0.019113], "mae": [0.065494, 0.065628], "mean": [0.111216, 0.085946, 0.085385]}, "other": {"n": 60716, "medians": [0.078691, 0.070239, 0.070239, 0.040883, 0.032859, 0.032859], "mae": [0.092621, 0.092613], "mean": [0.157661, 0.155021, 0.154962]}},
+      "glassR": {"all": {"n": 34400, "medians": [0.080697, 0.069193, 0.06889, 0.039461, 0.03116, 0.030914], "mae": [0.042806, 0.042221], "mean": [0.106299, 0.095021, 0.095438]}, "affected": {"n": 16974, "medians": [0.095438, 0.068599, 0.065772, 0.051151, 0.031162, 0.029278], "mae": [0.073754, 0.072533], "mean": [0.122945, 0.104624, 0.105439]}, "other": {"n": 17426, "medians": [0.068277, 0.069193, 0.069193, 0.029021, 0.03116, 0.03116], "mae": [0.01266, 0.012696], "mean": [0.090084, 0.085667, 0.085696]}},
+      "labelArea": {"all": {"n": 4572, "medians": [0.125012, 0.054644, 0.055417, 0.115884, 0.021033, 0.021902], "mae": [0.476452, 0.475969], "mean": [0.534474, 0.069246, 0.069407]}, "affected": {"n": 3208, "medians": [0.113392, 0.046367, 0.042694, 0.098085, 0.017207, 0.015829], "mae": [0.484361, 0.48367], "mean": [0.539341, 0.057642, 0.057875]}, "other": {"n": 1364, "medians": [0.199711, 0.065714, 0.065714, 0.196446, 0.029606, 0.029653], "mae": [0.457851, 0.457858], "mean": [0.523027, 0.096538, 0.09653]}}
+    },
+    "route": {
+      "dispatch": 6395,
+      "gpuP95Ms": 9.43248,
+      "cpuP95Ms": 5.9835,
+      "rawFrames": 780,
+      "skip": 300,
+      "rank": 456,
+      "trajectory": "447b2446cb879600a884668396725259a4fa175b1812c1fa5ef613f215c38bc2",
+      "routeFrames": 780,
+      "rigidBodies": 109,
+      "chains": 15,
+      "hashes": {"timing.csv": "fdacb382aa6edea0f939cb088a93a163359cffd2d62fcf1099dd991efeee8042", "timing.json": "682b151f661dd708b92e7c361bcfca3acf8cff40a8d8913a660ab6ee3b6a1e98", "runtime.json": "5a779f05b1bd6b248c70eaadb35afc21d613e613fa7e314b5123aef8bc9279ce", "cmd.json": "8f8b6dced16af05a25ae045867c7d57c81737e37aeec2364807da0a75921d56b"},
+      "levelSha256": "8663085424f738c935744cdbf1123c1b9d348de3b227f83bb5c12a2150314b10",
+      "actionsSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "replayedActions": 19
+    }
   }
 }
