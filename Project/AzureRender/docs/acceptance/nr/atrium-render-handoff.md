@@ -123,3 +123,24 @@ python -B -m native_render.atrium_static_compare `
   build/runs/20261022-201845-endfield-capture-954719/Endfield-games-child_frame3534-replayed.png `
   "$run/fogtuned/frames/frame_000000.png" "$run/regions.json"
 ```
+
+## 第二轮交互性能
+
+第二轮运行目录为 `build/runs/20261213-212343-endfield-radiance-242cb4`。
+调度 6100 的冷启动超时，调度 6113 复用独立缓存完成实测。
+[运行回执](evidence/2026-12-13/atrium-route-check.json)记录轨迹摘要。
+[逐帧计时](evidence/2026-12-13/atrium-route-check.csv)保留全部 780 帧。
+
+使用验收版程序与原交互输入，分辨率为 1920 × 1080，步长为 1/60 秒。
+轨迹摘要与交互归档相符。每帧均核到十五条骨链。
+取第 301 至 780 帧，对各列升序取第 456 项。
+
+| 处理器 | 实测 P95 | 上限 | 结果 |
+| --- | ---: | ---: | --- |
+| GPU | 10.40 毫秒 | 13.81 毫秒 | 通过 |
+| CPU 工作时间 | 12.35 毫秒 | 8 毫秒 | ❌ 超限 |
+
+480 个计分帧中有 300 帧的 CPU 工作时间超过 8 毫秒。
+按 80 帧分为六段，只有第三段的 CPU P95 在预算内。
+同机记录到约 91% 的系统内存占用，尚未证实其与帧时的因果关系。
+后续复测应记录系统负载与进程驻留内存，保持同一程序、路线和计分区间。

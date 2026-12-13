@@ -1,0 +1,20 @@
+{
+  "dispatch": 6113,
+  "runtime": "2ad4d9e002fbd7fa0cb64e5bfe5a92e5882a8c7fd14746a56a4438ee99badb93",
+  "timing": "24af07e5541e42c1094ec3f784aad3726ff5f250a6ff78e9ff38a31cff8f59a2",
+  "gpu": 10.398368,
+  "cpu": 12.346900000000035,
+  "trajectory": "447b2446cb879600a884668396725259a4fa175b1812c1fa5ef613f215c38bc2",
+  "chainCount": 15,
+  "match": true,
+  "samples": 480,
+  "overCpu": 300,
+  "cpuBlock95": [
+    12.267,
+    11.1252,
+    7.3643,
+    10.0799,
+    12.1612,
+    13.143
+  ]
+}
