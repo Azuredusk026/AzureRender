@@ -490,15 +490,22 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     enqueue("shared textures",loadTimings_.sharedTexturesMs,[this]{createTexture(false);},true);
     std::uint32_t textureBase=kSharedTextureSlots+kMaterialTextureSlots*static_cast<std::uint32_t>(asset_.materials.size());
     std::size_t materialBase=asset_.materials.size();
+    std::vector<double> decodeTimes(layout.paths.size() - 1);
+    double prepareAdditionalMs = 0;
     const auto loadAdditional = [&](std::size_t index) -> LoadedAsset {
         const auto& path = layout.paths.at(index + 1);
         if (context.preparedMeshes) {
             const auto prepared = context.preparedMeshes->find(path);
             if (prepared != context.preparedMeshes->end()) return *prepared->second;
         }
-        return loadGltfAsset(path);
+        const auto start = std::chrono::steady_clock::now();
+        auto mesh = loadGltfAsset(path);
+        decodeTimes[index] = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - start).count();
+        return mesh;
     };
     const auto prepareAdditional = [&](std::size_t index, LoadedAsset mesh) {
+        const auto start = std::chrono::steady_clock::now();
         const auto key = index + 1;
         auto resource = std::make_unique<AdditionalResource>();
         resource->path = layout.paths.at(key);
@@ -520,11 +527,23 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
                 +", transferredBytes="+std::to_string(stats.transferredPixelBytes-initialTextureStats.transferredPixelBytes)
                 +", discardedBytes="+std::to_string(stats.discardedPixelBytes-initialTextureStats.discardedPixelBytes));
         });
+        prepareAdditionalMs += std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - start).count();
     };
-    const bool readAhead = blocking && !context.backgroundPipelinePreparation
-        && (!context.preparedMeshes || context.preparedMeshes->empty());
+    // A level can pre-load just its animated meshes. Missing static meshes
+    // are still independent reads. Keep fully prepared and staged loads serial.
+    const bool readAhead = blocking && !context.backgroundPipelinePreparation && preparationWorkers_
+        && std::any_of(layout.paths.begin() + 1, layout.paths.end(), [&](const auto& path) {
+            return !context.preparedMeshes || !context.preparedMeshes->count(path);
+        });
     prepareSceneMeshes(layout.paths.size() - 1, readAhead ? preparationWorkers_ : nullptr,
                        loadAdditional, prepareAdditional);
+    double decodeSumMs = 0;
+    for (double duration : decodeTimes) decodeSumMs += duration;
+    RuntimeDiagnostics::instance().info("render", "Additional scene meshes: count="
+        + std::to_string(decodeTimes.size()) + ", readAhead=" + std::to_string(readAhead)
+        + ", decodeSumMs=" + std::to_string(decodeSumMs)
+        + ", prepareMs=" + std::to_string(prepareAdditionalMs));
     const auto hasProjection=[](const LoadedAsset& mesh) {
         return std::any_of(mesh.materials.begin(),mesh.materials.end(),[](const AssetMaterial& material){return material.outlineSurface.present;});
     };
