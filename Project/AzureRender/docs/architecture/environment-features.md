@@ -114,7 +114,7 @@
 
 ```powershell
 $demos = '../../../FYP-coordination/FINAL_LAUNCH/demos'
-& build/reinstall-environment/venv/Scripts/python.exe -B tests/ocean/check_showcase_motion.py "$demos/ocean403/v12/03_ocean_sky_showcase.mp4" "$demos/03_ocean_sky_showcase.mp4"
+& build/reinstall-environment/venv/Scripts/python.exe -B tests/ocean/check_showcase_motion.py "$demos/ocean403/v12/03_ocean_sky_showcase.mp4" "$demos/sky/original/03_ocean_sky_showcase.mp4"
 ```
 
 检查覆盖全片第 390 至 450 帧及第 1350 至 1439 帧，按零起点编号。每帧从 (96, 550) 开始取 1728 × 512 像素区域，按 64 像素见方分块。灰度标准差大于 10 的块参加统计。方向一致性超过 0.75 时记为方向集中，同一位置相邻两帧均满足条件时计一次持续出现。两个片段的方向集中占比与持续次数均低于基线时通过。统计按屏幕位置计算，实际浪脊与太阳反光的方向性需结合原帧判断。
@@ -149,6 +149,17 @@ $demos = '../../../FYP-coordination/FINAL_LAUNCH/demos'
 积云使用 128³ 四通道形状纹理和 64³ 细节纹理。天气图控制覆盖率、云顶高度和云团分布。默认天气周期为 32 千米，默认形状周期为 5100 米。边缘侵蚀的周期为 710 米。
 
 视线积分在空区以三倍步长探测基础密度。首次命中后最多回退两个细步，每段光程只积分一次。细节侵蚀在 5.5 至 22 千米之间过渡至平均值。光照沿太阳方向按指数间距累积光学深度，以双瓣相位函数计算散射。
+
+### 海岸与分时演示验片
+
+[九镜验片脚本](../../tests/ocean/check_sky_edit.py) 检查 `03_ocean_sky_showcase.mp4`。分镜依次为日出、云隙光、正午、外海、近浪、浮标、潮汐岬、日落和星空。每个机位录制 180 帧，先用 4 帧建立历史，取 176 帧参与成片。相邻机位叠化 18 帧，整片共 1440 帧。镜头保持固定，水面按 30 Hz 模拟，晨昏使用加速的太阳时钟。
+
+```powershell
+$demos = '../../../FYP-coordination/FINAL_LAUNCH/demos'
+& build/reinstall-environment/venv/Scripts/python.exe -B tests/ocean/check_sky_edit.py "$demos/03_ocean_sky_showcase.mp4"
+```
+
+脚本逐帧读取 1920 × 1080 视频，检查画幅、帧率和总帧数。以每对相邻帧上半屏的灰度绝对差均值检查闪帧，天空镜头稳定段要求低于 6 色阶，含转场的整片要求低于 20 色阶。近浪和浮标稳定段分别统计纹理方向与持续性。输运数值由 `AzureRender.FftOceanGpu` 独立校验，测试关闭新生泡沫，将第二帧覆盖率与周期网格反向追踪结果逐纹素比较。
 
 ### 双层云与云隙光
 
