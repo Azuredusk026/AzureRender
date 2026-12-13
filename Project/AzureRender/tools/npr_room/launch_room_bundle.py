@@ -99,7 +99,35 @@ def prepare(lock, output):
     return manifest
 
 
-def launch_command(manifest, output, height, player_sha256=None):
+def selected_project(manifest, output, lock_digest):
+    relative = local_path(manifest["project"])
+    original = output / relative
+    if lock_digest is None:
+        return original
+    if not re.fullmatch("[0-9a-fA-F]{64}", lock_digest) or len(relative.parts) < 2:
+        raise ValueError("Expected a project lock SHA-256 and a project subdirectory")
+    folder = original.parent.with_name(f"{original.parent.name}-{lock_digest.lower()}")
+    index = folder / ".project-lock.json"
+    if folder.resolve() != folder.absolute() or index.is_symlink() or not index.is_file():
+        raise ValueError("Project lock missing or changed")
+    raw = index.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != lock_digest.lower():
+        raise ValueError("Project lock missing or changed")
+    data = json.loads(raw)
+    receipt = json.loads((output / RECEIPT).read_bytes())
+    if data["schemaVersion"] != 1 or data["manifestSHA256"] != receipt["manifestSHA256"]:
+        raise ValueError("Project lock belongs to a different bundle")
+    project = folder / original.name
+    if project.is_symlink() or sha(project) != data["projectSHA256"] or sha(original) != data["projectSHA256"]:
+        raise ValueError("Project entry changed")
+    for name, digest in data["files"].items():
+        path = folder / local_path(name)
+        if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file() or sha(path) != digest:
+            raise ValueError(f"Project file missing or changed: {name}")
+    return project
+
+
+def launch_command(manifest, output, height, player_sha256=None, project_lock_sha256=None):
     width, height = LAYOUTS[height]
     player = output / local_path(manifest["player"])
     if player_sha256 is not None:
@@ -112,7 +140,7 @@ def launch_command(manifest, output, height, player_sha256=None):
             raise ValueError("Side-by-side Player missing or changed")
     return [
         str(player),
-        "--project", str(output / local_path(manifest["project"])),
+        "--project", str(selected_project(manifest, output, project_lock_sha256)),
         "--resource-root", str(output / local_path(manifest["resources"])),
         "--save-root", str(output / local_path(manifest["profile"])),
         "--width", str(width), "--height", str(height),
@@ -125,13 +153,14 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--height", type=int, choices=LAYOUTS, default=720)
     parser.add_argument("--player-sha256", help="Verify and run a hash-named sibling of the bundled Player")
+    parser.add_argument("--project-lock-sha256", help="Verify the local project variant and its changed files")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
     specification = json.loads(args.manifest.read_bytes())
     output = (args.output or Path(specification["defaultSession"])).absolute()
     manifest = prepare(args.manifest, output)
     output = output.resolve()
-    command = launch_command(manifest, output, args.height, args.player_sha256)
+    command = launch_command(manifest, output, args.height, args.player_sha256, args.project_lock_sha256)
     if not args.prepare_only:
         subprocess.run(command, cwd=output, check=True)
 

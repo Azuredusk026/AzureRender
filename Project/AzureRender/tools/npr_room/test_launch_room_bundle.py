@@ -82,6 +82,53 @@ class RoomBundleTest(unittest.TestCase):
             launch_command(manifest, self.output, 720, digest)
         self.assertEqual(launch_command(prepare(self.lock, self.output), self.output, 720), baseline)
 
+    def test_project_lock_preserves_entry_identity_and_profile(self):
+        self.save_manifest()
+        manifest = prepare(self.lock, self.output)
+        baseline = launch_command(manifest, self.output, 720)
+        original = Path(baseline[2])
+        stage = self.output / "draft"
+        stage.mkdir()
+        (stage / original.name).write_bytes(original.read_bytes())
+        (stage / "settings.json").write_text("{}", encoding="utf8")
+        index = stage / ".project-lock.json"
+        data = {"schemaVersion": 1, "manifestSHA256": sha(self.lock),
+                "projectSHA256": sha(original), "files": {"settings.json": sha(stage / "settings.json")}}
+        index.write_text(json.dumps(data), encoding="utf8")
+        digest = sha(index)
+        version = stage.rename(self.output / f"room-{digest}")
+        command = launch_command(manifest, self.output, 720, project_lock_sha256=digest)
+        self.assertEqual(command[2], str(version / original.name))
+        self.assertEqual(command[3:], baseline[3:])
+        (version / "settings.json").write_text("changed", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "Project file missing or changed"):
+            launch_command(manifest, self.output, 720, project_lock_sha256=digest)
+        (version / ".project-lock.json").write_text("{}", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "Project lock missing or changed"):
+            launch_command(manifest, self.output, 720, project_lock_sha256=digest)
+        self.assertEqual(launch_command(manifest, self.output, 720), baseline)
+
+    def test_variant_rejects_other_bundle_and_external_paths(self):
+        self.save_manifest()
+        manifest = prepare(self.lock, self.output)
+        original = self.output / self.spec["project"]
+        for binding, files, expected in (
+            ("0" * 64, {}, "different bundle"),
+            (sha(self.lock), {"../profile/save.json": sha(self.source / "save.json")}, "relative bundle path"),
+        ):
+            with self.subTest(expected=expected):
+                raw = json.dumps({"schemaVersion": 1, "manifestSHA256": binding,
+                                  "projectSHA256": sha(original), "files": files}).encode()
+                index = self.output / ".staged-lock"
+                index.write_bytes(raw)
+                digest = sha(index)
+                folder = self.output / f"room-{digest}"
+                folder.mkdir()
+                index.rename(folder / ".project-lock.json")
+                (folder / original.name).write_bytes(original.read_bytes())
+                with self.assertRaisesRegex(ValueError, expected):
+                    launch_command(manifest, self.output, 720, project_lock_sha256=digest)
+
     def test_rejects_source_output_and_unsafe_targets(self):
         self.save_manifest()
         with self.assertRaisesRegex(ValueError, "outside the input directories"):
