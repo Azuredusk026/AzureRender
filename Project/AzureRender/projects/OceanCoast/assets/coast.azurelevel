@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "id": "ocean-coast",
+  "sceneType": "character",
+  "renderSettings": {
+    "schemaVersion": 20,
+    "pipelineId": "character",
+    "featureIds": [
+      "environment.atmosphere",
+      "environment.fft-ocean",
+      "environment.volumetric-clouds"
+    ],
+    "cameraFar": 5000,
+    "platform": false,
+    "stylized": false,
+    "sceneLighting": true,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "innerOutline": false,
+    "silhouetteOutline": false,
+    "skyColor": [
+      0.17,
+      0.22,
+      0.3
+    ],
+    "skyIntensity": 1.24
+  },
+  "resources": [
+    {
+      "id": "coast-line",
+      "asset": "assets:/shore.gltf"
+    }
+  ],
+  "lights": [
+    {
+      "id": "sun",
+      "nodeId": "sky",
+      "color": [
+        1,
+        0.84,
+        0.71
+      ],
+      "intensity": 3.25,
+      "shape": {
+        "type": "directional"
+      }
+    }
+  ],
+  "nodes": [
+    {
+      "id": "sky",
+      "name": "西斜日照",
+      "components": {
+        "azure.atmosphere": {
+          "type": "azure.atmosphere",
+          "version": 1,
+          "data": {
+            "enabled": true,
+            "driveDirectionalLight": true,
+            "sunDirection": [
+              -0.52323210,
+              0.36015977,
+              -0.77234261
+            ],
+            "sunDiskRadiusDegrees": 0.46,
+            "solarIrradiance": [
+              4.3,
+              4.1,
+              3.9
+            ],
+            "planetRadiusMeters": 6378000,
+            "fogMeanFreePathMeters": 420
+          }
+        }
+      }
+    },
+    {
+      "id": "water",
+      "name": "潮汐与碎浪",
+      "components": {
+        "azure.shoreline": {
+          "type": "azure.shoreline",
+          "version": 1,
+          "data": {
+            "depthMeters": 1.45,
+            "foamStrength": 0.74,
+            "bottomVisibility": 0.78,
+            "swashPeriodSeconds": 4.6
+          }
+        },
+        "azure.ocean-surface": {
+          "type": "azure.ocean-surface",
+          "version": 1,
+          "data": {
+            "waveHeightMeters": 0.78,
+            "patchLengthMeters": 3.6,
+            "cascadeCount": 4,
+            "shortWaveFadeMeters": 0.016,
+            "windDirectionDegrees": 68,
+            "secondarySwellWeight": 0.32,
+            "secondaryDirectionDegrees": -46,
+            "choppiness": 1.1,
+            "swellStrength": 0.45,
+            "swellShortestMeters": 12,
+            "swellLongestMeters": 54,
+            "swellSteepness": 1,
+            "foamPersistence": 1.55,
+            "foamCoverage": 1.7,
+            "foamThreshold": 0.86,
+            "foamLaceScale": 1.1,
+            "contactFoamStrength": 1.55,
+            "surfaceRoughness": 0.28,
+            "skyReflectionStrength": 0.59,
+            "refractionColor": [
+              0.34,
+              0.72,
+              0.62
+            ],
+            "scatteringColor": [
+              0.011,
+              0.027,
+              0.026
+            ],
+            "heightScattering": 0.42,
+            "directLightTipScattering": 0.94
+          }
+        }
+      }
+    },
+    {
+      "id": "clouds",
+      "name": "海风积云",
+      "components": {
+        "azure.volumetric-cloud": {
+          "type": "azure.volumetric-cloud",
+          "version": 1,
+          "data": {
+            "coverage": 0.59,
+            "shapeScale": 0.35,
+            "baseAltitudeMeters": 820,
+            "layerThicknessMeters": 850,
+            "densityMultiplier": 0.68,
+            "maxSteps": 128,
+            "extinctionPerMeter": 0.0028,
+            "scatteringTint": [
+              0.94,
+              0.95,
+              0.98
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "camera",
+      "name": "礁岸固定机位",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -6,
+              4.8,
+              9.8
+            ],
+            "rotation": [
+              15.945396,
+              -32.193257,
+              8.655229
+            ]
+          }
+        },
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "priority": 50,
+            "nearPlane": 0.1,
+            "farPlane": 5000,
+            "fieldOfView": 56
+          }
+        }
+      }
+    },
+    {
+      "id": "foreshore",
+      "name": "砂滩、岩脊和岬角",
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "resourceId": "coast-line"
+    }
+  ]
+}

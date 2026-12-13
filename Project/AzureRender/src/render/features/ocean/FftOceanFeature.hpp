@@ -40,12 +40,15 @@ private:
         std::array<float,4> optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection,foam;
         internal::Matrix4 cloudVP;
         std::array<float,2> planetRadiusAndHeight;
+        std::array<float,2> std430Padding;
+        std::array<float,4> shore;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
     unsigned size_;
     float seconds_{};
     CameraViewDescriptor camera_;
     OceanSurfaceComponent settings_;
+    std::array<float,4> shore_{};
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;
     using SpectrumKey=std::array<float,10>;

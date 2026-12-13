@@ -14,6 +14,7 @@ layout(binding=7) uniform sampler2D priorClouds;
 layout(binding=8) uniform sampler2D atmosphereTransmittance;
 layout(binding=9) uniform sampler2D foamDetail;
 const float pi=3.14159265359;
+#include "ocean_shoreline.glsl"
 #include "features/atmosphere/sky_coordinates.glsl"
 #include "features/atmosphere/sampled_transmittance.glsl"
 
@@ -271,7 +272,6 @@ void main(){
     float shade = (1. - smoothstep(.0, .55, nl * visibility)) * (1. - ridge);
     fill *= 1. - .12 * shade * (1. - focused) * (1. - step(1e-6, contact.x));
     body += fill * nearWeight * (.54 + .45 * visibility + .48 * back) * (.85 + .30 * N.y);
-    vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     float coverage=max(0.,water.foam.x);
     float windFacing=smoothstep(-.08,.55,-dot(N.xz,water.wind.xy));
     float crestBand=smoothstep(.05,.72,heightNorm);
@@ -281,6 +281,8 @@ void main(){
     float crestSeed=foam*(.32+.92*activeCrest)+max(0.,coverage-1.)*.32*steepCrest*(folding*.75+.55*windFacing);
     float breaker=clamp(crestSeed*clamp(.70+.36*coverage,0.,1.75),0.,1.25);
     float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
+    shadeShoreline(body,breaker,residual,contact,N,sunlight,skylight,visibility,footprint);
+    vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);
     if(p.sun.w>.5){
         vec2 uv=skyUV(-V);vec4 air=texture(aerial,vec3(uv,clamp(log2(1.+distanceMeters)/16.,0.,1.)));

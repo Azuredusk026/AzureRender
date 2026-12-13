@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "e476666c-81be-4217-9ad2-f05738872110",
+  "name": "潮汐岬",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/coast.azurelevel",
+  "runtime": {
+    "schemaVersion": 1,
+    "input": {},
+    "systems": []
+  }
+}

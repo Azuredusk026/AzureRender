@@ -3,6 +3,7 @@
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/EnvironmentComponents.hpp"
 #include "runtime/SunOrientation.hpp"
+#include "scene/ShorelineComponent.hpp"
 #include "ecs/LightControl.hpp"
 #include "ecs/PostProcessVolume.hpp"
 
@@ -113,6 +114,17 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("seed", "频谱种子", &T::seed, 0, 4294967295, "", 0)
         }));
         registry.setPresentation(T::kTypeId, {"海面", "环境渲染"});
+    }
+    {
+        using T = ShorelineComponent;
+        registry.registerRenderComponent<T>(reflection::reflectedType<T>(T::kTypeId, T::kVersion, {
+            field("enabled", "启用", &T::enabled, 0, 1, "", 0),
+            field("depthMeters", "浅水深度", &T::depthMeters, .05, 8, "m", 2),
+            field("foamStrength", "碎浪强度", &T::foamStrength, 0, 3, "", 2),
+            field("bottomVisibility", "底床可见度", &T::bottomVisibility, 0, 1, "", 2),
+            field("swashPeriodSeconds", "浪舌周期", &T::swashPeriodSeconds, .5, 30, "s", 2)
+        }));
+        registry.setPresentation(T::kTypeId, {"近岸浅水", "环境渲染"});
     }
     {
         using T = VolumetricCloudComponent;

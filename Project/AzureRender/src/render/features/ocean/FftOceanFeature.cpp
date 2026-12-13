@@ -1,4 +1,5 @@
 #include "scene/RenderComponentSet.hpp"
+#include "scene/ShorelineComponent.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/GaussianNoise.hpp"
 #include "render/features/ocean/FoamTexture.hpp"
@@ -62,9 +63,15 @@ void FftOceanFeature::attach(const RenderContext& context) {
 }
 void FftOceanFeature::prepare(const SceneFrameData& frame) {
     settings_={};
+    shore_={};
     if(frame.sceneSnapshot) for(const auto& node:frame.sceneSnapshot->nodes) {
         if(!node.renderComponents)continue;
-        if(const auto* value=node.renderComponents->get<OceanSurfaceComponent>()) {settings_=*value;break;}
+        if(const auto* value=node.renderComponents->get<OceanSurfaceComponent>()) {
+            settings_=*value;
+            if(const auto* bed=node.renderComponents->get<ShorelineComponent>();bed && bed->enabled)
+                shore_={bed->depthMeters,bed->foamStrength,bed->bottomVisibility,bed->swashPeriodSeconds};
+            break;
+        }
     }
     seconds_=static_cast<float>(frame.simulationPresentationSeconds.value_or(frame.timeSeconds));
     camera_=frame.camera.view;
@@ -229,7 +236,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],foamDrift(settings_.windSpeedMetersPerSecond)},
         {settings_.foamCoverage,settings_.foamPersistence,settings_.foamLaceScale,settings_.contactFoamStrength},
         reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
-        light?light->planetRadiusAndHeight:std::array<float,2>{}};
+        light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->buffer(slot,4,buffer);

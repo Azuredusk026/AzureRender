@@ -5,6 +5,7 @@ layout(std430,binding=4) readonly buffer SurfaceData {
     vec4 optics,tint,scattering,subsurface,fog,cloud,lengths,wind,cloudProjection,foam; // history flag + cloud XZ offset; foam controls
     mat4 cloudVP;
     vec2 planetRadiusAndHeight;
+    vec4 shore; // depth, foam strength, bottom visibility, swash period
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 bool oceanOrthographicView(){
