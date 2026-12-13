@@ -15,7 +15,7 @@ layout(push_constant) uniform Parameters {
     vec4 sea;       // depth, secondary spectral weight, directional offset, short wave damping
     vec4 hybrid;    // foam coverage, foam Jacobian threshold, foam retention, choppiness
     vec4 lengths;   // physical period of each cascade in metres
-    vec4 transport; // integrated wind drift in metres (XZ), dt, reserved
+    vec4 transport; // integrated wind drift in metres (XZ), dt, directional exponent floor
 } p;
 const float pi=3.14159265359,g=9.81;
 shared vec4 firstPair[2][256],secondPair[2][256];
@@ -24,7 +24,7 @@ vec2 timesI(vec2 a){return vec2(-a.y,a.x);}
 uint indexOf(uvec2 xy,uint layer){return (layer*p.n+xy.y)*p.n+xy.x;}
 float directional(float angle,float ratio,float speed,float peak,float swell){
     float s=ratio<1.?6.97*pow(ratio,4.06):9.77*pow(ratio,-2.33-1.45*(speed*peak/g-1.17));
-    s=clamp(s+12.*swell,1.,80.);
+    s=clamp(max(s,p.transport.w)+12.*swell,1.,80.);
     float cosine=abs(cos(angle*.5));
     return .5*sqrt((s+.25)/pi)*pow(cosine,2.*s);
 }

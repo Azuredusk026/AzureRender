@@ -51,7 +51,7 @@ private:
     std::array<float,4> shore_{},bed_{},firstBend_{},secondBend_{};
     std::vector<std::unique_ptr<FeatureBuffer>> noise_;
     std::vector<std::optional<unsigned>> seeds_;
-    using SpectrumKey=std::array<float,10>;
+    using SpectrumKey=std::array<float,11>;
     std::optional<SpectrumKey> submittedKey_,pendingKey_;
     unsigned previousFoam_=0,previousSeed_=0;
     float previousTime_=0;

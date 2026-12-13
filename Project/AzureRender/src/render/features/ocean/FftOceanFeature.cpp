@@ -105,18 +105,26 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     const float azimuth=settings_.windDirectionDegrees*.01745329252F;
     const float patch=settings_.patchLengthMeters;
     const std::array<float,4> lengths{patch,patch*(17.9F/4.3F),patch*(67.3F/4.3F),patch*(239.F/4.3F)};
-    SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,seconds_,
+    // The inverse FFT uses positive spatial phase. On a sloping shore the
+    // spectrum must share k.x - omega*t with Gerstner and incoming swash.
+    // Retention and material advection still use forward elapsed time.
+    const bool shoaling=bed_[3]>0.F;
+    const float spectralTime=shoaling ? -seconds_ : seconds_;
+    SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,spectralTime,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
         {settings_.foamCoverage,settings_.foamThreshold,0,settings_.choppiness},lengths,{}};
+    // A refracted wave train has less directional spread at a beach.
+    // Keep the two configured swell bearings and their independent weights.
+    push.transport[3]=shoaling ? 12.F : 0.F;
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
-                    push.sea[0],push.sea[1],push.sea[2],push.sea[3]};
+                    push.sea[0],push.sea[1],push.sea[2],push.sea[3],push.transport[3]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
     const float dt=seconds_-previousTime_;
     if(!changed && dt>=0.F && dt<=1.F){
         push.hybrid[2]=std::exp(-dt/settings_.foamPersistence);
         const float distance=dt*foamDrift(settings_.windSpeedMetersPerSecond);
-        push.transport={distance*std::cos(azimuth),distance*std::sin(azimuth),dt,0.F};
+        push.transport={distance*std::cos(azimuth),distance*std::sin(azimuth),dt,push.transport[3]};
     }
     auto& current=previousFoam_?normals_:otherNormals_;auto& prior=previousFoam_?otherNormals_:normals_;
     computeBindings_->image(slot,6,current->mipView(0));computeBindings_->image(slot,7,prior->mipView(0));
