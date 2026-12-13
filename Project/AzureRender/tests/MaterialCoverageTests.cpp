@@ -1,6 +1,7 @@
 #include "assets/GltfLoader.hpp"
 #include "assets/MaterialData.hpp"
 #include "assets/MaterialGraph.hpp"
+#include "assets/MaterialPixelStorage.hpp"
 #include "assets/SceneMaterialCache.hpp"
 #include "assets/MaterialSurfaceProfile.hpp"
 #include "resources/ResourceLocator.hpp"
@@ -178,6 +179,61 @@ int main(){
         require(predecoded.hits==1 && output.materials.front().slotId=="coverage-slot"
                 && output.materials.front().metallicRoughnessPixels==interpreted.metallicRoughnessPixels,
             "Speculative profiles preserve slot identity and serial material output");
+        // A full PBR replacement is independent of its destination. A patch is not.
+        const auto imageId = "00000000-0000-4000-8000-000000000001";
+        std::vector<unsigned char> tiled(128 * 128 * 4);
+        for (std::size_t i = 0; i < tiled.size(); ++i) tiled[i] = static_cast<unsigned char>(i % 251);
+        const auto tiledPath = root / "albedo.png";
+        require(stbi_write_png(tiledPath.string().c_str(),128,128,4,tiled.data(),512)!=0,
+            "Write an image large enough to use immutable pixel storage");
+        auto full = MaterialData::defaults("azure.pbr");
+        full.textures["albedo"] = {{"asset", imageId}, {"usage", "albedo"}};
+        MaterialBinding pbr;
+        pbr.path = (root / "full.azurematerial").string();
+        pbr.textures[imageId] = tiledPath.string();
+        std::ofstream(pbr.path) << full.encode();
+        MaterialBinding patch;
+        patch.path = (root / "patch.azurematerial").string();
+        std::ofstream(patch.path) << Json{{"schemaVersion",2},{"mode","parameters"},
+            {"typeId","azure.pbr"},{"parameters",{{"roughness",.5}}},{"textures",Json::object()}};
+        MaterialBinding missing;
+        missing.path = (root / "missing-first.azurematerial").string();
+        SceneMaterialCache materials(pool);
+        bindings.front() = {{"a",missing},{"b",patch},{"c",pbr},{"d",pbr}};
+        require(predecodeMaterialProfiles(materials,paths,bindings,preparedViews)==1
+                && materials.profiles.size()==1, "Only full PBR replacements can be predecoded");
+        const auto apply = [&](const MaterialBinding& input, SceneMaterialCache* scope,
+                               const std::string& name, unsigned char channel) {
+            LoadedAsset target;
+            auto& slot = target.materials.emplace_back();
+            slot.slotId = name;
+            slot.name = name;
+            slot.baseColorPixels = {channel, 0, 0, 255};
+            slot.baseColorWidth = slot.baseColorHeight = 1;
+            applyMaterialBindings(target, {{name,input}}, scope);
+            restoreMaterialPixels(target.materials.front());
+            return target.materials.front();
+        };
+        const auto direct = apply(pbr,nullptr,"original",10);
+        auto mainView = apply(pbr,&materials,"first",20);
+        require(mainView.baseColorPixels==direct.baseColorPixels && mainView.baseColorPixels.size()==tiled.size(),
+            "Parallel PBR preparation must preserve every base color byte");
+        mainView.baseColorPixels.front() ^= 255;
+        const auto secondView = apply(pbr,&materials,"second",30);
+        require(secondView.baseColorPixels==direct.baseColorPixels && secondView.name=="second"
+                && secondView.slotId=="second" && materials.hits==2, "Views retain independent slot and pixel ownership");
+        const auto patchOne = apply(patch,&materials,"first",42);
+        const auto patchTwo = apply(patch,&materials,"second",67);
+        require(patchOne.baseColorPixels.at(0)==42 && patchTwo.baseColorPixels.at(0)==67
+                && materials.profiles.size()==1 && materials.hits==2, "PBR patches must inherit their own source pixels");
+        SceneMaterialCache serial(pool);
+        apply(pbr,&serial,"one",0);
+        require(apply(pbr,&serial,"two",1).baseColorPixels==direct.baseColorPixels && serial.hits==1,
+            "Serial preparation must follow the same eligibility rule");
+        rejected=false;
+        try { (void)apply(missing,&materials,"a",0); }
+        catch (const std::exception& error) { rejected=std::string(error.what()).find("missing-first")!=std::string::npos; }
+        require(rejected, "Speculative failures retain the original serial diagnostic");
         auto plain=MaterialData::defaults("azure.pbr");std::ofstream(root/"replacement.azurematerial")<<plain.encode();
         LoadedAsset replaced;replaced.materials={red};replaced.materials[0].slotId="coverage-slot";
         MaterialBinding binding;binding.path=(root/"replacement.azurematerial").string();

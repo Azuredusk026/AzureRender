@@ -271,7 +271,7 @@ void applyMaterialBindings(LoadedAsset& mesh,const std::map<std::string,Material
                     return std::filesystem::u8path(binding.textures.at(uuid));
                 }, &mesh.materials[index]);
             };
-            if (!cache || document.typeId != "azure.profile" || document.parameterOverride) return decode();
+            if (!cache || !SceneMaterialCache::canDecodeIndependently(document)) return decode();
             auto profile = decode();
             // A named frame must be resolved against each mesh's own node table.
             if (isReusableMaterialProfile(profile)) {

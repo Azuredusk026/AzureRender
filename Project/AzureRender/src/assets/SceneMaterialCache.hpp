@@ -9,6 +9,12 @@ namespace azurerender {
 // serializes lookups and drops the entries when the candidate is retired.
 struct SceneMaterialCache {
     explicit SceneMaterialCache(ImmutableBytePool& storage) : pixels(storage) {}
+    // Full replacements own their inputs. A parameter patch inherits pixels and
+    // features from the source slot, which are not part of the binding key.
+    static bool canDecodeIndependently(const MaterialData& document) {
+        return !document.parameterOverride
+            && (document.typeId == "azure.profile" || document.typeId == "azure.pbr");
+    }
     using Key = std::tuple<std::string, std::string, std::map<std::string, std::string>>;
     ImmutableBytePool& pixels;
     std::map<Key, AssetMaterial> profiles;
