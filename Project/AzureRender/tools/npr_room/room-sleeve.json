@@ -1,6 +1,17 @@
 {
   "schemaVersion": 1,
   "neighborhoodMeters": 0.05,
+  "contact": {
+    "clip": "anim_wild_tea_base",
+    "target": "anim_wild_tea_base-contact",
+    "garment": "heroine-jacket",
+    "support": "exchange-node-17948423897005421-326",
+    "supportJoint": 0,
+    "holdSeconds": 0.05,
+    "fadeSeconds": 0.26,
+    "edgeStiffness": 0.75,
+    "contactRetention": 0.38
+  },
   "clips": ["anim_story_base001_base", "anim_wild_tea_base"],
   "bones": ["Character_LeftShoulder", "Character_LeftArm", "Character_LeftForeArm",
             "Character_RightShoulder", "Character_RightArm", "Character_RightForeArm"]

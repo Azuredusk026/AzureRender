@@ -7,8 +7,12 @@ from pathlib import Path
 import numpy as np
 
 from tools.build_face_sdf import parse_glb, write_glb
-from tools.npr_room.garment_orientation import neighborhood, orientation, predict, relax, signed_area
+from tools.npr_room.garment_orientation import (
+    contact_envelope, neighborhood, orientation, predict, relax, signed_area, transport_edges,
+)
 from tools.npr_room.room_seat_contact import Skin, add_values, change_track, fabric_normals
+from tools.npr_room.room_seat_support import load_triangles
+from tools.npr_room.verify_room_seated_actions import TriangleGrid, matrix
 from tools.retarget_animation import world_matrices
 
 
@@ -34,12 +38,103 @@ def sleeve_mask(skin, bones):
     return movable
 
 
-def correction(skin, pose, movable, graph):
+def measure_contact(skin, clip, times, base, panels, trace, support, settings):
+    """Replay joint transforms in support space, checking the sampled TRS track."""
+    if (len(times) < 2 or times[0] != 0 or np.any(np.diff(times) <= 0)
+            or not np.isfinite(times).all() or support.ndim != 3 or support.shape[1:] != (3, 3)
+            or not len(support) or not np.isfinite(support).all()):
+        raise ValueError("Expected finite support triangles and samples beginning at zero")
+    tracks = list(skin.tracks(clip))
+    grid = TriangleGrid(support)
+    faces = [skin.triangles[panel[skin.triangles].any(axis=1)] for panel in panels]
+    hits = np.zeros((len(times), len(panels)), dtype=int)
+    required = {skin.joints[i] for i in np.unique(skin.slots[skin.weights > 0])}
+    anchor = min(required)
+    sample, previous = 1, None
+    with trace.open(encoding="utf8") as stream:
+        for line in stream:
+            row = json.loads(line)
+            nodes = row["nodes"]
+            garment = nodes.get(settings["garment"])
+            if not garment or garment["animation"]["clip"] != clip:
+                continue
+            seconds = garment["animation"]["seconds"]
+            if (sample >= len(times) or not np.isclose(seconds, times[sample], rtol=0, atol=1.e-5)
+                    or (previous is not None and previous+1 != row["frame"])):
+                raise ValueError(f"Discontinuous support trace at sample {sample}")
+            world = {j["index"]: matrix(j["world"]) for j in garment["joints"]}
+            if not required <= world.keys():
+                raise ValueError(f"Missing garment joints at sample {sample}")
+            source = world_matrices(skin.local_pose(tracks, seconds), skin.parents)
+            root = world[anchor] @ np.linalg.inv(source[anchor])
+            error = np.max([np.linalg.norm(root @ source[i] - world[i]) for i in required])
+            if not np.isfinite(error) or error > 1.e-5:
+                raise ValueError(f"Source pose mismatch at sample {sample}: {error}")
+            joint, = [j for j in nodes[settings["support"]]["joints"]
+                      if j["index"] == settings["supportJoint"]]
+            local = np.linalg.inv(matrix(joint["world"])) @ root
+            points = skin.vertices(source, base) @ local[:3, :3].T + local[:3, 3]
+            if not np.isfinite(points).all():
+                raise ValueError(f"Invalid support pose at sample {sample}")
+            hits[sample] = [grid.crossings(points[triangles]) for triangles in faces]
+            sample += 1
+            previous = row["frame"]
+    if sample != len(times) or previous is None:
+        raise ValueError(f"Incomplete support trace: {sample-1} samples for {len(times)-1} ticks")
+    return np.column_stack([contact_envelope(times, h > 0, settings["holdSeconds"],
+                                             settings["fadeSeconds"]) for h in hits.T])
+
+
+def split_contact(skin, raw, source, movable, settings, trace, support):
+    """Partition one exclusive contact shape into independently timed panels."""
+    names = skin.mesh["extras"]["targetNames"]
+    column = names.index(settings["target"])
+    clip, = [i for i, a in enumerate(skin.doc["animations"]) if a["name"] == settings["clip"]]
+    if (skin.mesh["weights"][column] != 0 or settings["target"]+"-panel" in names
+            or set(skin.primitive["targets"][column]) - {"POSITION", "NORMAL"}):
+        raise ValueError("Expected a unique position/normal contact target inactive at rest")
+    animation = skin.doc["animations"][clip]
+    channel, = [c for c in animation["channels"] if c["target"]["path"] == "weights"]
+    sampler = animation["samplers"][channel["sampler"]]
+    times = skin.rows(sampler["input"], 1).ravel()
+    weights = skin.rows(sampler["output"], 1).reshape(len(times), len(names)).copy()
+    weights[:, column] = 0.
+    if not len(weights) or np.any(weights != weights[0]):
+        raise ValueError("Expected a fixed foundation for contact fitting")
+    base = np.einsum("i,ijk->jk", weights[0], source)
+    displacement = source[column].copy()
+    active = np.linalg.norm(displacement, axis=1) > 1.e-7
+    panels = [active & ~movable, active & movable]
+    if not all(panel.any() for panel in panels) or np.any(
+            panels[0][skin.triangles].any(1) & panels[1][skin.triangles].any(1)):
+        raise ValueError("Expected two disjoint contact regions")
+    envelopes = measure_contact(skin, clip, times, base, panels, trace, support, settings)
+    targets = skin.primitive["targets"]
+    source = np.concatenate((source, np.zeros_like(source[:1])))
+    normal = fabric_normals(skin, base)
+    names.append(settings["target"] + "-panel")
+    targets.append({})
+    for index, mask in ((column, ~movable), (-1, movable)):
+        delta = displacement * mask[:, None]
+        source[index] = delta
+        targets[index].update(POSITION=add_values(skin.doc, raw, delta, "VEC3"),
+                              NORMAL=add_values(skin.doc, raw, fabric_normals(skin, base+delta)-normal, "VEC3"))
+    return source, clip, column, envelopes
+
+
+def correction(skin, pose, movable, graph, policy=None):
     linear, posed, base = pose[:3]
-    offset = np.zeros_like(posed)
-    for _ in range(2):
-        offset += .8 * predict(skin.position[:, :3], posed + offset, linear, movable, graph)
-    for fraction in (.45, .24, .12, .06):
+    if policy is None:
+        offset = np.zeros_like(posed)
+        for _ in range(2):
+            offset += .8 * predict(skin.position[:, :3], posed + offset, linear, movable, graph)
+        fractions = (.45, .24, .12, .06)
+    else:
+        contact = np.einsum("ijk,ik->ij", linear, base) * movable[:, None]
+        offset = transport_edges(skin.position[:, :3], posed, linear, movable, graph, contact,
+                                 policy["edgeStiffness"], policy["contactRetention"])
+        fractions = (.55, .28, .14, .07)
+    for fraction in fractions:
         offset += relax(skin.position[:, :3], posed + offset, linear, skin.triangles, movable,
                         fraction=fraction, iterations=128)
     delta = np.zeros_like(posed)
@@ -49,7 +144,7 @@ def correction(skin, pose, movable, graph):
     return delta, fabric_normals(skin, base + delta) - fabric_normals(skin, base)
 
 
-def fit(skin, clip, times, weights, source, movable, graph):
+def fit(skin, clip, times, weights, source, movable, graph, policy=None):
     if not len(times) or not np.isfinite(times).all() or np.any(np.diff(times) <= 0):
         raise ValueError("Expected strictly increasing contact samples")
     faces = skin.triangles[movable[skin.triangles].any(axis=1)]
@@ -71,7 +166,7 @@ def fit(skin, clip, times, weights, source, movable, graph):
         return np.maximum(0., minimum - ratio[area > 1.e-10]).max(initial=0.)
 
     def solve(i):
-        result = correction(skin, poses[i], movable, graph)
+        result = correction(skin, poses[i], movable, graph, policy)
         if error(i, result[0], 0.):
             raise ValueError(f"Unresolved inverted faces on clip {clip} sample {i}")
         return result
@@ -100,7 +195,7 @@ def fit(skin, clip, times, weights, source, movable, graph):
     return dict(sorted(samples.items()))
 
 
-def bake(skin, config=None):
+def bake(skin, config=None, *, trace=None, support=None):
     settings = json.loads(CONFIG.read_bytes()) if config is None else config
     if settings.get("schemaVersion") != 1:
         raise ValueError("Unsupported sleeve configuration")
@@ -122,6 +217,15 @@ def bake(skin, config=None):
     movable = sleeve_mask(skin, settings["bones"])
     graph = neighborhood(skin.position[:, :3], settings["neighborhoodMeters"])
     raw = bytearray(skin.binary)
+    if (trace is None) != (support is None):
+        raise ValueError("Contact fitting requires both trace and support")
+    policy = None
+    if trace is not None:
+        policy = settings["contact"]
+        if policy["clip"] not in selected:
+            raise ValueError("Contact clip must be selected")
+        source, contact_clip, column, envelopes = split_contact(
+            skin, raw, source, movable, policy, trace, support)
     curves = {}
     for clip, animation in enumerate(animations):
         enabled = animation["name"] in selected
@@ -134,9 +238,15 @@ def bake(skin, config=None):
             raise ValueError("Expected linear morph tracks")
         times = skin.rows(sampler["input"], 1).ravel()
         weights = skin.rows(sampler["output"], 1).reshape(len(times), count)
+        if policy is not None:
+            weights = np.column_stack((weights, np.zeros(len(times))))
+            if clip == contact_clip:
+                weights[:, [column, -1]] = envelopes
+            elif weights[:, column].any():
+                raise ValueError(f"Contact target also used by clip {clip}")
         curves[clip] = sampler["input"], times, weights, len(names), []
         if enabled:
-            samples = fit(skin, clip, times, weights, source, movable, graph)
+            samples = fit(skin, clip, times, weights, source, movable, graph, policy)
             if len(names) + len(samples) > TARGET_BUDGET:
                 raise ValueError("Correction exceeds the mesh morph target budget")
             for row, (delta, normals) in samples.items():
@@ -146,7 +256,7 @@ def bake(skin, config=None):
                                 "NORMAL": add_values(skin.doc, raw, normals, "VEC3")})
     for clip, (accessor, times, original, first, keys) in curves.items():
         weights = np.zeros((len(times), len(names)))
-        weights[:, :count] = original
+        weights[:, :original.shape[1]] = original
         for column, basis in enumerate(np.eye(len(keys))):
             weights[:, first + column] = np.interp(times, keys, basis)
         change_track(skin.doc, raw, clip, skin.mesh_node, "weights", accessor,
@@ -161,9 +271,12 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--config", type=Path, default=CONFIG)
+    parser.add_argument("--pose-trace", type=Path)
+    parser.add_argument("--support", type=Path)
     args = parser.parse_args()
     if args.output.exists() or args.output.is_symlink():
         parser.error("Choose a fresh output")
     jacket = Skin(*parse_glb(args.source))
-    binary = bake(jacket, json.loads(args.config.read_bytes()))
+    binary = bake(jacket, json.loads(args.config.read_bytes()), trace=args.pose_trace,
+                  support=load_triangles(args.support) if args.support else None)
     write_glb(args.output, jacket.doc, binary)

@@ -28,6 +28,42 @@ def predict(rest, posed, linear, movable, graph):
     return step
 
 
+def contact_envelope(times, contacts, hold, fade):
+    """Finite support around measured crossings, including approach and release."""
+    t = np.asarray(times, dtype=float)
+    hits = np.asarray(contacts)
+    if (t.ndim != 1 or not t.size or not np.isfinite(t).all() or np.any(np.diff(t) <= 0)
+            or hits.shape != t.shape or hits.dtype != bool
+            or not np.isfinite([hold, fade]).all() or hold < 0 or fade <= 0):
+        raise ValueError("Invalid contact samples or transition duration")
+    if not hits.any():
+        return np.zeros_like(t)
+    events = t[hits]
+    right = np.searchsorted(events, t)
+    distance = np.minimum(np.abs(t - events[np.maximum(right-1, 0)]),
+                          np.abs(t - events[np.minimum(right, len(events)-1)]))
+    u = np.clip(1 - (distance - hold) / fade, 0., 1.)
+    return u*u*(3-2*u)
+
+
+def transport_edges(rest, posed, linear, movable, graph, contact, stiffness, retention):
+    """Alternate rotation-preserving prediction with smoothing the contact boundary."""
+    if not (0 <= stiffness <= 1 and 0 <= retention <= 1):
+        raise ValueError("Invalid cloth stiffness or contact retention")
+    # The polar factor transports edges without the shrinkage of blended rotations.
+    # Preserve the model's uniform scale, including for mirrored transforms.
+    u, singular, vt = np.linalg.svd(linear)
+    rigid = (u @ vt) * singular[:, :1, None]
+    maps = (1 - stiffness)*linear + stiffness*rigid
+    offset = np.zeros_like(posed)
+    for step in range(6):
+        points = posed + offset
+        if step < 4:
+            points = points - retention * contact
+        offset += .85 * predict(rest, points, maps, movable, graph)
+    return offset
+
+
 def orientation(rest, faces, linear):
     """Transport each rest triangle by the mean local skin map, without translation."""
     a, b, c = rest[faces].transpose(1, 0, 2)

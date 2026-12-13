@@ -1,13 +1,18 @@
 """Independent sail and split-seam fixtures for pose-space cloth constraints."""
 
+import json
+from pathlib import Path
+import tempfile
 import unittest
 from types import SimpleNamespace
 
 import numpy as np
 
-from tools.npr_room.garment_orientation import neighborhood, orientation, predict, relax, signed_area
+from tools.npr_room.garment_orientation import (
+    contact_envelope, neighborhood, orientation, predict, relax, signed_area, transport_edges,
+)
 from tools.npr_room.room_seat_contact import Skin, add_values
-from tools.npr_room.room_sleeve import bake, fit, sleeve_mask
+from tools.npr_room.room_sleeve import bake, fit, measure_contact, sleeve_mask
 from tools.npr_room.skinned_mesh_export import add_accessor
 from tools.npr_room.verify_room_sleeve import self_crossings
 
@@ -30,6 +35,66 @@ class AreaTests(unittest.TestCase):
         posed[3, 2] = .005
         separate = relax(self.rest, posed, self.maps, self.faces, self.free)
         np.testing.assert_array_equal(separate[3], 0)
+
+    def test_contact_fades_in_seconds_and_releases_between_hits(self):
+        times = [0., .05, .1, .15, .2, .35, .5, .6, .7]
+        hits = np.array([False, False, False, True, False, False, False, True, False])
+        np.testing.assert_allclose(contact_envelope(times, hits, .05, .1),
+                                   [0., .5, 1., 1., 1., 0., .5, 1., .5], atol=1.e-12)
+        np.testing.assert_array_equal(contact_envelope(times, hits & False, 0., .1), 0.)
+        for invalid in (times[::-1], times[:-1], [np.nan]*len(times)):
+            with self.assertRaisesRegex(ValueError, "contact samples"):
+                contact_envelope(invalid, hits, 0., .1)
+        with self.assertRaises(ValueError):
+            contact_envelope(times, hits, 0., 0.)
+
+    def test_stiffness_recovers_compression_without_rescaling_the_model(self):
+        graph = neighborhood(self.rest, .08)
+        for scale in (.5, 2.):
+            maps = self.maps * [scale, scale*.5, -scale]
+            posed = self.rest * [scale, scale*.5, -scale] + [1., 2., 3.]
+            change = transport_edges(self.rest, posed, maps, self.free, graph,
+                                     np.zeros_like(posed), 1., 0.)
+            np.testing.assert_array_equal(change[:2], 0.)
+            np.testing.assert_array_equal(change[2], change[3])
+            self.assertTrue(.013*scale < change[2, 1] <= .015*scale)
+        with self.assertRaises(ValueError):
+            transport_edges(self.rest, posed, maps, self.free, graph, change, 1.1, .5)
+
+    def test_support_trace_matches_source_and_distinguishes_panels(self):
+        points = np.vstack((self.rest[:3], self.rest[:3]+[.1, 0., 0.]))
+        sail = SimpleNamespace(joints=[0, 1], slots=np.array([[0], [1]]), weights=np.ones((2, 1)),
+                               triangles=np.arange(6).reshape(2, 3), parents=[-1, 0],
+                               tracks=lambda _: (), vertices=lambda world, base: points+base,
+                               local_pose=lambda _, t: [([0.]*3, [0., 0., 0., 1.], [1.]*3)]*2)
+        support = np.array([[[.02, .01, -.01], [.02, .01, .01], [.03, .01, .01]]])
+        settings = dict(garment="sail", support="rail", supportJoint=0, holdSeconds=0., fadeSeconds=.04)
+
+        def joint(index, offset):
+            transform = np.eye(4)
+            transform[0, 3] = offset
+            return dict(index=index, world=transform.T.ravel().tolist())
+
+        rows = [dict(frame=i, nodes=dict(
+            sail=dict(animation=dict(clip=1, seconds=i*.1), joints=[joint(0, 1.), joint(1, 1.)]),
+            rail=dict(joints=[joint(0, shift)]))) for i, shift in enumerate((1., 1.1), 1)]
+        panels = [points[:, 0] < .1, points[:, 0] >= .1]
+        with tempfile.TemporaryDirectory() as folder:
+            trace = Path(folder)/"frames.jsonl"
+
+            def evaluate(samples):
+                trace.write_text("".join(json.dumps(row)+"\n" for row in samples), encoding="utf8")
+                return measure_contact(sail, 1, np.array([0., .1, .2]), np.zeros_like(points),
+                                       panels, trace, support, settings)
+
+            np.testing.assert_array_equal(evaluate(rows), [[0., 0.], [1., 0.], [0., 1.]])
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                evaluate(rows[:1])
+            with self.assertRaisesRegex(ValueError, "Discontinuous"):
+                evaluate(rows[::-1])
+            rows[-1]["nodes"]["sail"]["joints"][1] = joint(1, .99)
+            with self.assertRaisesRegex(ValueError, "pose mismatch"):
+                evaluate(rows)
 
     def test_rotation_translation_and_mirror_preserve_shape(self):
         graph = neighborhood(self.rest, .08)
