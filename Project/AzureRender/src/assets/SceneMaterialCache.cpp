@@ -3,7 +3,9 @@
 #include "assets/MaterialPixelStorage.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <future>
+#include <thread>
 #include <optional>
 #include <set>
 
@@ -59,28 +61,39 @@ std::size_t predecodeMaterialProfiles(
                 jobs.push_back({std::move(key), &binding, mesh->second.get()});
         }
     }
-    constexpr std::size_t concurrentProfiles = 3;
-    if (jobs.size() < concurrentProfiles) return 0;
+    if (jobs.size() < 3) return 0;
+    // Limit both simultaneous decodes and unmerged pixel payloads. A long
+    // profile need not hold up the next independent slot in the same batch.
+    const auto workers = std::clamp<std::size_t>(std::thread::hardware_concurrency() / 2, 1, 8);
+    const auto batch = workers * 4;
     std::size_t decoded = 0;
-    for (std::size_t first = 0; first < jobs.size(); first += concurrentProfiles) {
-        const auto end = std::min(first + concurrentProfiles, jobs.size());
-        std::vector<std::future<std::optional<AssetMaterial>>> pending;
-        for (std::size_t i = first; i < end; ++i) {
-            pending.push_back(std::async(std::launch::async, [&jobs, i] {
+    for (std::size_t first = 0; first < jobs.size(); first += batch) {
+        const auto count = std::min(batch, jobs.size() - first);
+        std::vector<std::optional<AssetMaterial>> results(count);
+        std::atomic_size_t next{0};
+        const auto decode = [&] {
+            for (;;) {
+                const auto i = next.fetch_add(1, std::memory_order_relaxed);
+                if (i >= count) return;
                 try {
-                    return readProfile(jobs[i]);
+                    results[i] = readProfile(jobs[first + i]);
                 } catch (const std::exception&) {
-                    // Serial application provides the source-slot diagnostics.
-                    return std::optional<AssetMaterial>{};
+                    // Serial application retries with source-slot diagnostics.
                 }
-            }));
-        }
-        for (auto i = first; i < end; ++i) {
-            if (auto material = pending[i - first].get()) {
-                prepareMaterialPixels(*material, cache.pixels);
-                cache.profiles.emplace(std::move(jobs[i].key), std::move(*material));
-                ++decoded;
             }
+        };
+        std::vector<std::future<void>> pending;
+        for (std::size_t i = 1; i < std::min(workers, count); ++i) {
+            try { pending.push_back(std::async(std::launch::async, decode)); }
+            catch (const std::system_error&) { break; }
+        }
+        decode();
+        for (auto& worker : pending) worker.get();
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!results[i]) continue;
+            prepareMaterialPixels(*results[i], cache.pixels);
+            cache.profiles.emplace(std::move(jobs[first + i].key), std::move(*results[i]));
+            ++decoded;
         }
     }
     return decoded;

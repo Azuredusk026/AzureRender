@@ -159,14 +159,20 @@ int main(){
         std::vector<std::string> paths{"mesh"};
         PreparedSceneMeshes preparedViews{{paths.front(), preparedMesh}};
         std::vector<std::map<std::string, MaterialBinding>> bindings(1);
-        for (int i = 0; i < 3; ++i) {
+        constexpr int profileCount = 35;
+        for (int i = 0; i < profileCount; ++i) {
             auto copy = shared;
             copy.path = (root / ("parallel-" + std::to_string(i) + ".azurematerial")).string();
             std::ofstream(copy.path) << document;
             bindings.front().emplace(std::to_string(i), copy);
         }
-        require(predecodeMaterialProfiles(predecoded, paths, bindings, preparedViews)==3,
-            "Independent full profiles are prepared for matching asset snapshots");
+        bindings.front()["duplicate"] = bindings.front().at("1");
+        bindings.front()["missing"].path = (root / "absent.azurematerial").string();
+        require(predecodeMaterialProfiles(predecoded, paths, bindings, preparedViews)==profileCount
+                && predecoded.profiles.size()==profileCount,
+            "Decode each distinct valid profile across batches and leave failed slots for serial application");
+        require(predecodeMaterialProfiles(predecoded, paths, bindings, preparedViews)==0,
+            "Cached profiles must not be decoded again");
         LoadedAsset output = *preparedMesh;
         applyMaterialBindings(output, {{"coverage-slot", bindings.front().at("1")}}, &predecoded);
         require(predecoded.hits==1 && output.materials.front().slotId=="coverage-slot"
