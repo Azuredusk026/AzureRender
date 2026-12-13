@@ -8,6 +8,11 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 骨骼求值的单一入口 | Jolt 负责角色接触。候选方案由统一图提交采样计划，骨骼求值交给 ozz-animation。鞋底几何诊断移到离线。 | `9161648`。[评估与四项回归](core-3c-anim-purification.md)列出七个文件的 1,597 行范围。待架构顾问和用户审定。 |
+| 渲染路径的配对实验 | 以同一区组的耗时比控制负载。按执行顺序分组时，手机上的中位数改变方向，负载分布也有差异。 | `2ccbdf6`、`43f5d48`、`2055a10`。[顺序敏感性](../../experiments/thesis/evidence/2026-12-13-review/README.md)与[离线复核](../../experiments/thesis/delivery/2026-12-13/verification.json)覆盖 30 个完整区组。 |
+| 双层云与云隙光 | 云影图记录太阳透射率。沿视线将采样点投回地面，积分直射与遮蔽。同帧云层参与海面反射。 | `fd6e304`。[光照与投影](../architecture/environment-features.md)、[云隙光对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/beams-pair.png)与[帧时](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/performance.json)。两景各取末 480 帧，GPU P95 为 7.30、7.93 毫秒。 |
+| 暮夜辐照度与泡沫 | 透射通道携带日间环境光权重。几何表面保留光学透射率。星等同时控制星点半径和亮度。 | `fd6e304`。[日出](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/sunrise-pair.png)、[正午](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/noon-pair.png)和[暮色](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/release/dusk-pair.png)按同机位对照。 |
+| 大型项目清单的启动核验 | 路径解析分批并行，校验仍按清单顺序进行。启动器与播放器分段计时。 | `829210e`。[六组配对与四次实测](../acceptance/player-startup-performance.md)核对 4,498 项。启动器配对节省中位数为 0.309 秒。播放器最快一次为 26.30 秒。 |
 | 场景材质解码复用 | 缓存只覆盖一次场景快照。按路径、指纹和纹理映射识别画像。节点相关数据逐网格解析。局部生命周期简化热重载失效处理。 | `f55757a`。[缓存](../../src/assets/SceneMaterialCache.hpp)与[覆盖测试](../../tests/MaterialCoverageTests.cpp)。五场景首轮 CPU 准备 91.37 秒。独立实拍复用 157 次，准备 17.69 和 15.96 秒。场次与负载不同。 |
 | 多源混合与打断连续性 | 保存当前样本权重，按归一化步态相位过渡。每次最多保留 32 个样本，优先保留目标。采样开销随活跃源增加。 | `88e7d87`。[动画图](../../src/animation/AnimationGraph.cpp)及[快速打断用例](../../tests/AnimationGraphTests.cpp)。连续打断 50 态，核对权重和、相位与动作事件。 |
 | 人形重映射与足底约束 | 骨骼语义对应唯一层级路径。骨盆、双骨、视线和次级链按依赖顺序执行。 | `654f958`、`88e7d87`。[重映射契约](../../tools/humanoid_contract.py)、[信使骨架](../runtime/humanoid-assets.md)、[约束栈](../../src/animation/PosePostProcessStack.cpp)与[回归入口](../../tests/PosePostProcessTests.cpp)。关注过伸、坡面和瞬移复位。 |
