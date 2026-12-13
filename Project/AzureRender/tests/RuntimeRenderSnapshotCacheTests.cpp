@@ -1,3 +1,4 @@
+#include "runtime/SunOrientation.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -34,5 +35,25 @@ int main(){try{
     bool rejected=false;try{cache.prepare(doc,{},prepare);}catch(const std::invalid_argument&){rejected=true;}require(rejected,"Missing source ownership must be rejected");
     cache.clear();cache.prepare(doc,source,prepare);require(preparations==4,"Explicit clear must renew the prepared description");
     require(first->nodes.size()==2&&first->resources[0].path=="resolved/mesh.gltf","Source renewal must preserve externally retained frames");
+    auto fields=std::make_shared<scene::RenderComponentSet>();
+    AtmosphereComponent air;air.enabled=true;air.driveDirectionalLight=true;
+    fields->values.emplace(AtmosphereComponent::kTypeId,air);
+    doc.nodes[0].renderComponents=fields;
+    doc.lights[0].shape.type=LightKind::Directional;
+    auto manual=cache.prepare(doc,source,prepare);equal(doc.renderDescription(),*manual);
+    require(manual->lights[0].shape.direction[1]==-1.F,"Authored sky must drive cached directional lights");
+    auto oriented=std::make_shared<scene::RenderComponentSet>(*fields);
+    oriented->values.emplace(SunOrientation::kTypeId,SunOrientation{});
+    doc.nodes[0].renderComponents=oriented;
+    doc.nodes[0].rotation={0,0,0};
+    auto dawn=cache.prepare(doc,source,prepare);equal(doc.renderDescription(),*dawn);
+    doc.nodes[0].rotation={-55,20,0};
+    auto mid=cache.prepare(doc,source,prepare);equal(doc.renderDescription(),*mid);
+    const auto& sun=mid->nodes[0].renderComponents->get<AtmosphereComponent>()->sunDirection;
+    require(sun[1]>.75F && sun[2]<-.50F,"Rotation must move the sun off the horizon");
+    for(unsigned i=0;i<3;++i)require(sun[i]==-mid->lights[0].shape.direction[i],"Sun and light are out of phase");
+    require(dawn->nodes[0].renderComponents->get<AtmosphereComponent>()->sunDirection[2]==-1.F,
+            "Updating solar time mutated a retained frame");
+    require(manual->lights[0].shape.direction[1]==-1.F,"Manual sun state must remain immutable");
     std::cout<<"Runtime render snapshot cache contracts passed\n";return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}}

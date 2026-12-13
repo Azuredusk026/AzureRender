@@ -2,6 +2,7 @@
 
 #include "runtime/ComponentRegistry.hpp"
 #include "runtime/EnvironmentComponents.hpp"
+#include "runtime/SunOrientation.hpp"
 #include "ecs/LightControl.hpp"
 #include "ecs/PostProcessVolume.hpp"
 
@@ -12,6 +13,10 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
                           const char* unit, unsigned precision) {
         return reflection::withEditor(reflection::property(name, label, member, low, high), unit, precision, true);
     };
+    registry.registerRenderComponent<SunOrientation>(reflection::reflectedType<SunOrientation>(SunOrientation::kTypeId, 1, {
+        field("enabled", "启用节点太阳朝向", &SunOrientation::enabled, 0, 1, "", 0)
+    }));
+    registry.setPresentation(SunOrientation::kTypeId, {"太阳朝向", "环境渲染"});
     using LightControl = ecs::LightControlComponent;
     registry.registerComponent<LightControl>(reflection::reflectedType<LightControl>(LightControl::kTypeId, 1, {
         field("enabled", "启用", &LightControl::enabled, 0, 1, "", 0)

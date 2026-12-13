@@ -1,3 +1,4 @@
+#include "runtime/SunOrientation.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include <atomic>
 #include <limits>
@@ -64,6 +65,10 @@ std::shared_ptr<const scene::SceneDescription> RuntimeRenderSnapshotCache::prepa
         matrices_[index]=parents_[index]==noParent?local:internal::multiply(self(parents_[index],self),local);
         states_[index]=2;return matrices_[index];
     };
+    for(std::size_t i=0;i<frame->nodes.size();++i){
+        auto& fields=frame->nodes[i].renderComponents;
+        if(tracksSun(fields))fields=orientedAtmosphere(*fields,resolve(i,resolve));
+    }
     for(std::size_t i=0;i<document.lights.size();++i){const auto& light=document.lights[i];auto& result=frame->lights[i];
         const auto& world=resolve(lightNodes_[i],resolve);
         result.position=internal::transformPosition(world,{0.F,0.F,0.F});
@@ -72,6 +77,8 @@ std::shared_ptr<const scene::SceneDescription> RuntimeRenderSnapshotCache::prepa
         for(unsigned axis=0;axis<3;++axis){result.shape.direction[axis]=world[axis]*local[0]+world[axis+4]*local[1]+world[axis+8]*local[2];lengthSquared+=result.shape.direction[axis]*result.shape.direction[axis];}
         if(!(lengthSquared>1e-12F))throw std::runtime_error("Degenerate light node transform");
         for(auto& value:result.shape.direction)value/=std::sqrt(lengthSquared);
+        if(result.shape.type==LightKind::Directional)
+            applySunDirection(frame->nodes[lightNodes_[i]].renderComponents,result.shape.direction);
     }
     return frame;
 }

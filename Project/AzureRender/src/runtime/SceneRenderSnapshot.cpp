@@ -1,3 +1,4 @@
+#include "runtime/SunOrientation.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/EnvironmentComponents.hpp"
@@ -88,6 +89,10 @@ scene::SceneDescription SceneDocument::renderDescription() const {
         nodeState[index] = 2;
         return nodeWorld[index];
     };
+    for(std::size_t i=0;i<result.nodes.size();++i){
+        auto& fields=result.nodes[i].renderComponents;
+        if(tracksSun(fields))fields=orientedAtmosphere(*fields,resolveNodeWorld(i,resolveNodeWorld));
+    }
     result.lights.reserve(this->lights.size());
     for (const azurerender::SceneLight& light : this->lights) {
         const auto node = nodeIndices.find(light.nodeId);
@@ -118,13 +123,8 @@ scene::SceneDescription SceneDocument::renderDescription() const {
         }
         if (!(lengthSquared > 1e-12F)) throw std::runtime_error("Degenerate light node transform");
         for (auto& value : shape.direction) value /= std::sqrt(lengthSquared);
-        const auto& components=nodes[node->second].renderComponents;
-        if(shape.type==LightKind::Directional && components){
-            const auto* atmosphere=components->get<AtmosphereComponent>();
-            if(atmosphere && atmosphere->enabled && atmosphere->driveDirectionalLight){
-                for(unsigned axis=0;axis<3;++axis)shape.direction[axis]=-atmosphere->sunDirection[axis];
-            }
-        }
+        if(shape.type==LightKind::Directional)
+            applySunDirection(result.nodes[node->second].renderComponents,shape.direction);
     }
     return result;
 }
