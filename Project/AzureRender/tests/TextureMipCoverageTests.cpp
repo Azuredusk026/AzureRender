@@ -12,6 +12,19 @@ double sampledCoverage(const std::vector<std::uint8_t>& pixels,std::size_t offse
     return covered/(double(width)*height*1024);
 }
 int main(){
+ // Non-divisible row counts must span each row once, including the tail.
+ std::vector<std::size_t> rows(1027);
+ const auto sum = detail::mipRows(1024, 1027, [&](unsigned first, unsigned end) {
+     for (auto y = first; y < end; ++y) rows.at(y) = y + 1;
+     return std::size_t(end - first);
+ });
+ if (sum != rows.size()) throw std::runtime_error("Mip band sizes changed");
+ for (std::size_t i=0; i<rows.size(); ++i)
+     if (rows[i]!=i+1) throw std::runtime_error("Mip band missing a row");
+ const auto strip = buildTextureMipChain(std::vector<std::uint8_t>(513*4, 127), 1, 513, TextureFilterSemantic::Linear);
+ if (strip.levels!=10 || strip.pixels.size()!=1024*4 ||
+     !std::all_of(strip.pixels.begin(), strip.pixels.end(), [](auto b){return b==127;}))
+     throw std::runtime_error("Odd strip mip storage changed");
  bool failed=false;
  for(unsigned shape=0;shape<2;++shape){
     std::vector<std::uint8_t> pixels(512*512*4,255);double target=0;

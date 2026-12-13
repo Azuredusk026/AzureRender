@@ -5,27 +5,30 @@
 #include <cmath>
 #include <stdexcept>
 #include <array>
-#include <future>
+#include "assets/AssetDecodeBatch.hpp"
 namespace azurerender {
 enum class TextureFilterSemantic { Linear, Srgb, Normal, PackedNormal };
 struct TextureMipChain { std::vector<std::uint8_t> pixels; unsigned levels=1; };
 namespace detail {
 // Large levels use disjoint row ranges. Integer coverage sums are reduced
-// after both readers finish, and a pixel always uses the same arithmetic.
+// after all readers finish, and a pixel always uses the same arithmetic.
 template<class Work>
 std::size_t mipRows(unsigned width, unsigned height, const Work& work) {
     constexpr std::size_t minimumParallelTexels = 256 * 256;
     if (height < 32 || static_cast<std::size_t>(width) * height < minimumParallelTexels)
         return work(0, height);
-    const unsigned mid = height / 2;
-    std::future<std::size_t> secondHalf;
-    try {
-        secondHalf = std::async(std::launch::async, [&] { return work(mid, height); });
-    } catch (const std::system_error&) {
-        return work(0, height);
-    }
-    const auto firstHalf = work(0, mid);
-    return firstHalf + secondHalf.get();
+    constexpr std::size_t maxBands = 8;
+    const auto texels = static_cast<std::size_t>(width) * height;
+    const auto bands = std::min({decodeConcurrency(maxBands), std::size_t(height / 16),
+                                 1 + texels / minimumParallelTexels});
+    std::array<std::size_t, maxBands> sums{};
+    decodeAssetBatch(bands, bands, [&](std::size_t i) {
+        sums[i] = work(static_cast<unsigned>(height * i / bands),
+                       static_cast<unsigned>(height * (i + 1) / bands));
+    });
+    std::size_t total = 0;
+    for (auto count : sums) total += count;
+    return total;
 }
 } // namespace detail
 
@@ -36,7 +39,17 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
     std::array<float,256> decodeTable{};for(unsigned i=0;i<256;++i)decodeTable[i]=decode(i/255.F);
     const auto encode=[](float x){return x<=.0031308F?x*12.92F:1.055F*std::pow(x,1/2.4F)-.055F;};
     const auto byte=[](float x){return static_cast<std::uint8_t>(std::round(std::clamp(x,0.F,1.F)*255));};
-    TextureMipChain result{pixels,1};std::vector<std::uint8_t> previous=pixels;
+    // Keep all levels contiguous. Readers finish before appending the next
+    // level, so the same storage can supply the following reduction.
+    std::size_t capacity = pixels.size();
+    for (auto w = width, h = height; w > 1 || h > 1;) {
+        w = std::max(1U, w / 2);
+        h = std::max(1U, h / 2);
+        capacity += std::size_t(w) * h * 4;
+    }
+    TextureMipChain result;
+    result.pixels.reserve(capacity);
+    result.pixels.insert(result.pixels.end(), pixels.begin(), pixels.end());
     const auto coverage=[&](const auto& data,float scale){std::size_t count=0;for(std::size_t i=3;i<data.size();i+=4)count+=byte(data[i]/255.F*scale)/255.F>=alphaCutoff;return float(count)/float(data.size()/4);};
     // Preserve sampled cutout area over bilinear texel cells. Counting texel
     // centres alone loses thin coverage as the minification footprint grows.
@@ -78,6 +91,7 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
     const float targetCoverage=alphaCutoff>0?coverage(pixels,1):0;
     while(width>1||height>1){
         const unsigned w=std::max(width/2,1U),h=std::max(height/2,1U);
+        const auto* previous = result.pixels.data() + (result.pixels.size() - std::size_t(width)*height*4);
         std::vector<std::uint8_t> next(std::size_t(w)*h*4);
         detail::mipRows(w,h,[&](unsigned first,unsigned end){
           for(unsigned y=first;y<end;++y)for(unsigned x=0;x<w;++x){
@@ -112,7 +126,7 @@ inline TextureMipChain buildTextureMipChain(const std::vector<std::uint8_t>& pix
             for(std::size_t i=3;i<next.size();i+=4)next[i]=byte(next[i]/255.F*scale);
         }
         result.pixels.insert(result.pixels.end(),next.begin(),next.end());++result.levels;
-        previous=std::move(next);width=w;height=h;
+        width=w;height=h;
     }
     return result;
 }
