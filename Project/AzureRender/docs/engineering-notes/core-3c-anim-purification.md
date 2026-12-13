@@ -1,10 +1,27 @@
 # 物理、第三人称与动作底层收敛及现成库替换评估
 
-2026 年 12 月 13 日，源码基线 `d69ea82`。本案待架构顾问与用户共同审定。
+2026 年 12 月 13 日，源码基线 `d69ea82`。架构顾问与用户已于 16:55 批准本案。
 建议由 Jolt 统一角色碰撞，由 ozz-animation 统一骨骼求值。
 状态选择、事件和时间轴归一张数据驱动图。先用迁移样本验证精度与成本。
 
-## 现行边界
+## 实施记录
+
+本机 CMake 为 3.31.6。覆盖端口锁定上游提交 `744eb9d99f606eda849acb0b1204f7a3dc20bca1`。
+[端口](../../cmake/vcpkg-overlays/ozz-animation/portfile.cmake)生成静态库并沿用项目运行库。
+发行配置的动画库和基础库分别为 2,929,020 与 1,194,348 字节。
+这些文件的大小仅表示链接输入。安装规则随包保留 MIT 许可。
+离线库为 12,503,668 字节，只有 [AzureOzzBake](../../tools/animation/README.md) 链接它。
+
+[图导入](../../src/animation/AnimationGraph.cpp)将旧状态边编译到统一图。
+[姿态合成](../../src/animation/AnimationBlend.cpp)用 ozz 四元数运算和 `BlendingJob` 计算图层。
+播放器仍解释 glTF 的插值方式。离线工具通过 `SamplingJob` 和 `LocalToModelJob` 检查压缩保真度。
+按信使、学徒、工装角色顺序，片段 0 的模型矩阵最大绝对误差为 0.000937253、0.000675237、0.000937253。
+三者均超过 0.00001，工具拒绝写出。播放器归档采样尚待精度验收。
+
+Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第三人称、动画图与打断连续性测试通过。
+足底仍须单独验证双腿伸展、近反向踝部、降阶、落地和穿插。
+
+## 评估基线
 
 [物理世界](../../src/runtime/PhysicsWorld.cpp)已调用 Jolt 5.6.0 的 `ExtendedUpdate`。
 第 389 至 395 行设置胶囊体和坡度。第 448 至 452 行设置上阶和起跳离地。
@@ -55,7 +72,7 @@
 
 | 源码范围 | 当前行数 | 预计处理 |
 | --- | ---: | --- |
-| [FootPlant](../../src/animation/FootPlant.hpp)、[FootSole](../../src/animation/FootSole.hpp)、[TwoBoneIK](../../src/animation/TwoBoneIK.hpp) | 183、409、45 | 移出鞋底几何诊断，替换手写双骨解算。 |
+| [FootPlant](../../src/animation/FootPlant.hpp)、`FootSole.hpp`、`TwoBoneIK.hpp` | 183、409、45 | 移出鞋底几何诊断，替换手写双骨解算。 |
 | [RuntimeFootPlant](../../src/runtime/RuntimeFootPlant.cpp) 及[声明](../../src/runtime/RuntimeFootPlant.hpp)、[约束](../../src/runtime/FootPlantConstraints.cpp)、[摆动](../../src/runtime/FootPlantSwing.cpp) | 328、132、324、176 | 七文件共 1,597 行。按预算至少移出核心 1,348 行。 |
 | [AnimationStateMachine](../../src/runtime/AnimationStateMachine.cpp) 及[声明](../../src/runtime/AnimationStateMachine.hpp)、[LocomotionBlend](../../src/animation/LocomotionBlend.hpp) | 437、84、114 | 合并 635 行的职责，旧格式归导入器，运行逻辑归统一图。 |
 | [AnimationBlend](../../src/animation/AnimationBlend.cpp)、[PoseInertializer](../../src/animation/PoseInertializer.hpp) | 58、112 | 替换混合运算，保留经验证的速度衰减语义。 |
@@ -100,5 +117,5 @@
 再验证编辑器、播放器和独立工具的构建、热重载、撤销与保存重开。
 所有既有回归和授权条件保持有效。
 
-待审事项为单一骨骼求值库、旧图导入迁移和鞋底诊断外移。
-批准范围还需明确覆盖端口的维护归属和四项基线的验收责任。
+总控负责依赖接入与四项验收汇总。
+各标杆按本表提供实机证据。

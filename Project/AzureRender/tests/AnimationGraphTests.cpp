@@ -54,6 +54,50 @@ AnimationClipSample find(const AnimationStateMachine& machine, unsigned clip) {
     throw std::runtime_error("Missing expected clip");
 }
 
+void importedPlans() {
+    auto source = Json::parse(R"({
+        "schemaVersion":1,"initial":"idle",
+        "states":[{"name":"idle","clip":0},{"name":"move","clip":1,"loop":false}],
+        "transitions":[{"from":"idle","to":"move","parameter":"run","value":true,"blendSeconds":0.5}]
+    })");
+    for (int version = 1; version <= 5; ++version) {
+        source["schemaVersion"] = version;
+        if (version == 2) source["locomotion"] = Json::parse(R"({
+            "schemaVersion":1,"smoothingSeconds":0,
+            "samples":[{"speed":0,"clip":0,"duration":2},{"speed":2,"clip":2,"duration":0.5}]
+        })");
+        if (version == 3) source["timeline"] = Json::array();
+        if (version == 4) {
+            source["signals"] = Json::array({"cancel"});
+            source["branches"] = Json::array();
+        }
+        if (version == 5) source["clipLayers"] = Json::parse(R"([
+            {"id":"upper","clip":0,"bones":["root"]}
+        ])");
+        auto player = AnimationStateMachine::parse(source);
+        check(player.parameterMatches("run", "bool") && player.samples().size() == 1,
+              "Imported state supplies a compiled rule and initial sample");
+        player.advance(.25);
+        player.set("run", true);
+        check(!player.advance(.125) && player.state() == "move", "Imported edge is private");
+        const auto from = find(player, 0), to = find(player, 1);
+        near(from.time, .375, "Imported source time");
+        near(to.time, .125, "Imported destination time");
+        near(from.weight, .75, "Imported source weight");
+        near(to.weight, .25, "Imported destination weight");
+        check(from.loop && !to.loop && !player.reportsDominantSample(), "Authored transition metadata");
+        if (version < 2) continue;
+        auto other = AnimationStateMachine::parse(source);
+        other.advance(.125, 0, 1.);
+        check(other.reportsDominantSample() && other.samples().size() == 2, "Distance-driven graph input");
+        near(find(other, 2).time, .125, "Distance phase advances independently of clip playback");
+        near(find(other, 2).weight, .5, "Interpolated pace");
+        other.advance(.125);
+        check(!other.reportsDominantSample() && other.samples().size() == 1, "Release speed input");
+        near(find(player, 1).weight, .25, "Plans belong to independent players");
+    }
+}
+
 void movementBinding() {
     ecs::World world;
     const auto actor = world.createEntity();
@@ -566,6 +610,7 @@ void invalidGraphs() {
 
 int main() {
     try {
+        importedPlans();
         movementBinding();
         parametersAndSync();
         transitionsAndSignals();

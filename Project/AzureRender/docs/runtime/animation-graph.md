@@ -8,7 +8,10 @@
 ## 版本与输入
 
 `schemaVersion` 为整数，范围为 1 至 6。
-第 1 至 5 版的过渡按[已有动画契约](third-person-animation.md)排队。
+[导入器](../../src/animation/AnimationGraph.cpp)将各版状态和条件编入同一张图。
+第 1 至 5 版的隐式参数编译为初值为假的布尔参数，过渡按[动画契约](third-person-animation.md)排队。
+第 2 至 5 版可使用步态配置。播放器通过 `advance` 的第三个参数传入速度。
+图按移动距离和混合步幅推进相位。撤销速度输入时清空步态历史。
 第 6 版使用下列参数和条件，支持随时切换目标。
 每张图最多声明 128 个参数、4096 个状态和 4096 条条件边。
 
@@ -36,7 +39,9 @@
 下例按速度混合，并按触发器切换到二维移动。
 `clip` 指向模型中的片段索引，索引从零开始。
 状态的 `clip` 提供事件轨和状态元数据。
-实际姿态使用 `samples` 中的片段与权重。
+各版的 `samples()` 均返回当前片段、时间、权重与循环标记。
+[姿态入口](../../src/animation/PresentedPose.hpp)通过 `sampleAnimationBlend` 求值，
+再按声明顺序应用遮罩层。启用[惯性过渡](animation-inertialization.md)时仅采样目标。
 
 ```json
 {

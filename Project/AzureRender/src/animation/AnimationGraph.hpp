@@ -2,6 +2,7 @@
 
 #include "animation/AnimationClipSample.hpp"
 #include "animation/BlendSpace.hpp"
+#include "animation/LocomotionBlend.hpp"
 #include <map>
 #include <optional>
 #include <variant>
@@ -17,7 +18,16 @@ public:
         double blendSeconds;
     };
 
+    AnimationGraph() = default;
     explicit AnimationGraph(const nlohmann::json& document);
+    bool hasState(const std::string& name) const { return motions_.count(name) != 0; }
+    std::size_t size() const { return motions_.size(); }
+    std::uint32_t clip(const std::string& name) const { return motions_.at(name).clip; }
+    bool loop(const std::string& name) const { return motions_.at(name).loop; }
+    bool typedInputs() const noexcept { return typedInputs_; }
+    bool reportsDominantSample() const noexcept { return typedInputs_ || speed_.has_value(); }
+    const auto& locomotionProfile() const noexcept { return locomotion_; }
+    void bindSpeed(std::optional<double> speed);
     bool hasParameter(const std::string& name) const;
     bool parameterMatches(const std::string& name, const std::string& type) const;
     void setParameters(const nlohmann::json& values);
@@ -25,7 +35,7 @@ public:
     void trigger(const std::string& name);
     std::optional<Edge> transition(const std::string& from);
     void enter(const std::string& state, double duration);
-    void advance(double clipDelta, double time, double blend);
+    void advance(double clipDelta, double time, double blend, double wallDelta = 0);
     std::vector<AnimationClipSample> samples() const;
 
 private:
@@ -66,6 +76,10 @@ private:
     static Value readValue(const std::string& name, Type type, const nlohmann::json& value);
     const Parameter& parameter(const std::string& name) const;
     void readRule(const nlohmann::json& row);
+    bool typedInputs_ = false;
+    std::optional<LocomotionBlendProfile> locomotion_;
+    std::optional<double> speed_;
+    LocomotionBlendState stride_;
     std::map<std::string, Parameter> parameters_;
     std::map<std::string, std::vector<Rule>> rules_;
     std::map<std::string, Motion> motions_;

@@ -28,7 +28,16 @@ AnimationGraph::Value AnimationGraph::readValue(const std::string& name, Type ty
 }
 
 AnimationGraph::AnimationGraph(const nlohmann::json& document) {
-    const auto& rows = document.at("parameters");
+    const auto version = document.at("schemaVersion").get<int>();
+    typedInputs_ = version == 6;
+    if (!typedInputs_ && document.contains("parameters"))
+        throw std::invalid_argument("Typed parameters require animation graph version six");
+    if (version == 2 || (version >= 3 && document.contains("locomotion")))
+        locomotion_ = locomotionBlendProfileFromJson(document.at("locomotion"));
+    else if (document.contains("locomotion"))
+        throw std::invalid_argument("Locomotion requires animation graph version two or later");
+    const auto empty = nlohmann::json::array();
+    const auto& rows = typedInputs_ ? document.at("parameters") : empty;
     if (!rows.is_array() || rows.size() > 128) throw std::invalid_argument("Expected up to 128 animation parameters");
     for (const auto& row : rows) {
         const auto name = row.at("name").get<std::string>();
@@ -49,13 +58,15 @@ AnimationGraph::AnimationGraph(const nlohmann::json& document) {
     if (!states.is_array() || states.empty() || states.size() > 4096)
         throw std::invalid_argument("Expected one to 4096 animation states");
     for (const auto& row : states) {
+        if (!typedInputs_ && (row.contains("blendSpace") || row.contains("syncGroup")))
+            throw std::invalid_argument("Blend spaces and sync groups require animation graph version six");
         const auto name = row.at("name").get<std::string>();
         const auto& clip = row.at("clip");
         if (name.empty() || !clip.is_number_integer() || clip.get<std::int64_t>() < 0 ||
             clip.get<std::uint64_t>() > UINT32_MAX)
             throw std::invalid_argument("Invalid animation state: " + name);
-        Motion motion{clip.get<std::uint32_t>(), row.value("loop", true), row.value("duration", 0.),
-                      row.value("phaseOffset", 0.), row.value("syncGroup", std::string()), std::nullopt};
+        Motion motion{clip.get<std::uint32_t>(), row.value("loop", true), typedInputs_ ? row.value("duration", 0.) : 0.,
+                      typedInputs_ ? row.value("phaseOffset", 0.) : 0., row.value("syncGroup", std::string()), std::nullopt};
         if (row.contains("syncGroup") && (motion.group.empty() || motion.group.size() > 64))
             throw std::invalid_argument("Invalid animation sync group: " + name);
         if (row.contains("blendSpace")) {
@@ -70,11 +81,11 @@ AnimationGraph::AnimationGraph(const nlohmann::json& document) {
             motion.group = motion.group.empty() ? "local/" + name : "shared/" + motion.group;
         } else {
             if (!motion.group.empty()) motion.group = "shared/" + motion.group;
-            if ((row.contains("duration") || !motion.group.empty()) &&
+            if (typedInputs_ && (row.contains("duration") || !motion.group.empty()) &&
                 !(motion.duration >= .01 && motion.duration <= 600))
                 throw std::invalid_argument("Invalid state clip duration: " + name);
             if (!(motion.phaseOffset >= 0 && motion.phaseOffset < 1) ||
-                (row.contains("phaseOffset") && motion.group.empty()))
+                (typedInputs_ && row.contains("phaseOffset") && motion.group.empty()))
                 throw std::invalid_argument("Invalid state sync phase: " + name);
         }
         if (!motion.group.empty()) {
@@ -120,6 +131,7 @@ void AnimationGraph::set(const std::string& name, const nlohmann::json& value) {
 }
 
 void AnimationGraph::setParameters(const nlohmann::json& values) {
+    if (!typedInputs_) throw std::invalid_argument("Typed animation inputs require graph version six");
     if (!values.is_object() || values.size() > parameters_.size())
         throw std::invalid_argument("Expected named animation parameters");
     // Validate the whole patch before publishing even one input.
@@ -139,6 +151,17 @@ void AnimationGraph::trigger(const std::string& name) {
 
 void AnimationGraph::readRule(const nlohmann::json& row) {
     const auto from = row.at("from").get<std::string>();
+    // Import implicit boolean inputs directly into the compiled rule table.
+    if (!typedInputs_) {
+        const auto name = row.at("parameter").get<std::string>();
+        Edge edge{row.at("to").get<std::string>(), row.value("blendSeconds", 0.)};
+        if (name.empty() || !hasState(from) || !hasState(edge.to) ||
+            !(edge.blendSeconds >= 0 && edge.blendSeconds <= 10))
+            throw std::invalid_argument("Invalid animation transition from: " + from);
+        parameters_.try_emplace(name, Parameter{Type::Bool, false});
+        rules_[from].push_back({std::move(edge), false, {{name, Op::Equal, row.at("value").get<bool>()}}});
+        return;
+    }
     const auto match = row.value("match", std::string("all"));
     Rule rule{{row.at("to").get<std::string>(), row.value("blendSeconds", 0.)}, match == "any", {}};
     const auto& conditions = row.at("conditions");
@@ -211,13 +234,27 @@ void AnimationGraph::enter(const std::string& state, double duration) {
     advance(0, 0, outgoing_.empty() ? 1 : 0);
 }
 
-void AnimationGraph::advance(double clipDelta, double time, double blend) {
+void AnimationGraph::bindSpeed(std::optional<double> speed) {
+    if (!locomotion_ || typedInputs_) return;
+    if (speed && (!std::isfinite(*speed) || *speed < 0))
+        throw std::invalid_argument("Invalid locomotion speed");
+    speed_ = speed;
+    if (!speed_) stride_ = {};
+}
+
+void AnimationGraph::advance(double clipDelta, double time, double blend, double wallDelta) {
     const auto& motion = motions_.at(state_);
     if (blend >= 1) outgoing_.clear();
     output_.clear();
     // Snapshot weights at interruption, but keep the outgoing clocks live.
     // A shared phase advances only once even if many samples use the group.
-    if (motion.space) {
+    if (speed_) {
+        // Distance-driven gait owns its phase, including idle and speed smoothing.
+        outgoing_.clear();
+        blend = 1;
+        for (const auto& item : evaluateLocomotion(*locomotion_, *speed_, wallDelta, stride_).samples)
+            output_.push_back({item, {}, 0});
+    } else if (motion.space) {
         const auto& space = *motion.space;
         const auto axis = [&](const std::string& name) { return std::get<float>(parameter(name).value); };
         const auto weights = space.evaluate(axis(space.xAxis()), space.yAxis().empty() ? 0 : axis(space.yAxis()));

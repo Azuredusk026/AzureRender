@@ -1,7 +1,156 @@
+#include "animation/MaskedAnimation.hpp"
 #include "assets/GltfLoader.hpp"
+
+#include <ozz/animation/runtime/blending_job.h>
+#include <ozz/animation/runtime/skeleton.h>
+#include <ozz/base/maths/quaternion.h>
+#include <ozz/base/maths/soa_transform.h>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+
+AssetPose sampleLocalAnimationPose(const LoadedAsset&, std::size_t, float, bool, const PreparedAssetAnimations*);
+
+std::vector<float> PreparedAnimationCurve::interpolate(const AnimationCurve& curve,float time) {
+    if(!std::isfinite(time))throw std::invalid_argument("Animation sample time must be finite");
+    const std::size_t stride=curve.interpolation==CurveInterpolation::CubicSpline?3:1;
+    auto upper=std::upper_bound(curve.times.begin(),curve.times.end(),time);
+    std::size_t end=static_cast<std::size_t>(upper-curve.times.begin());
+    end=std::min(end,curve.times.size()-1);const auto start=end?end-1:0;
+    const float dt=curve.times[end]-curve.times[start];
+    const float t=dt>0?std::clamp((time-curve.times[start])/dt,0.0F,1.0F):0;
+    const auto key=[&](std::size_t k,std::size_t component,std::size_t part){return curve.values[(k*stride+part)*curve.width+component];};
+    std::vector<float> out(curve.width);
+    const auto valuePart=stride==3?1U:0U;
+    if(time<=curve.times.front()||time>=curve.times.back()||curve.interpolation==CurveInterpolation::Step){
+        const auto k=time<=curve.times.front()?0:time>=curve.times.back()?curve.times.size()-1:start;
+        for(std::size_t i=0;i<out.size();++i)out[i]=key(k,i,valuePart);
+    }else if(stride==3){
+        const float t2=t*t,t3=t2*t;
+        for(std::size_t i=0;i<out.size();++i)out[i]=(2*t3-3*t2+1)*key(start,i,1)+(t3-2*t2+t)*dt*key(start,i,2)
+            +(-2*t3+3*t2)*key(end,i,1)+(t3-t2)*dt*key(end,i,0);
+    }else if(curve.rotation){
+        using namespace ozz::math;
+        const auto quat=[&](std::size_t k){return Normalize(Quaternion(key(k,0,0),key(k,1,0),key(k,2,0),key(k,3,0)));};
+        const auto a=quat(start);
+        auto b=quat(end);
+        if(Dot(a,b)<0)b=-b;
+        // ozz SLerp returns its first input for near-identical keys.
+        const auto q=Dot(a,b)>=.999F ? NLerp(a,b,t) : SLerp(a,b,t);
+        return {q.x,q.y,q.z,q.w};
+    }else{
+        for(std::size_t i=0;i<out.size();++i)out[i]=(1-t)*key(start,i,0)+t*key(end,i,0);
+    }
+    if(curve.rotation){
+        using namespace ozz::math;
+        const Quaternion q(out[0],out[1],out[2],out[3]);
+        if(Dot(q,q)<1e-16F)throw std::invalid_argument("Interpolated quaternion has zero length");
+        const auto n=Normalize(q);
+        return {n.x,n.y,n.z,n.w};
+    }
+    return out;
+}
+
+namespace {
+using namespace ozz::math;
+using Job=ozz::animation::BlendingJob;
+using SoaPose=std::vector<SoaTransform>;
+
+// ozz-animation 0.17.0, samples/{blend,partial_blend}. Keep glTF node order,
+// including unskinned transform parents, and pad the last SIMD group.
+SoaPose pack(const AssetPose& pose) {
+    SoaPose data((pose.local.size()+3)/4);
+    for(std::size_t i=0;i<data.size();++i){
+        SimdFloat4 t[4],r[4],s[4];
+        for(std::size_t k=0;k<4;++k){
+            const auto node=i*4+k<pose.local.size()?pose.local[i*4+k]:AssetNodePose{};
+            t[k]=simd_float4::Load3PtrU(node.translation.data());
+            r[k]=simd_float4::LoadPtrU(node.rotation.data());
+            s[k]=simd_float4::Load3PtrU(node.scale.data());
+        }
+        Transpose4x3(t,&data[i].translation.x);
+        Transpose4x4(r,&data[i].rotation.x);
+        Transpose4x3(s,&data[i].scale.x);
+    }
+    return data;
+}
+
+void blend(AssetPose& pose, const SoaPose& rest, std::vector<Job::Layer>& layers,
+           bool additive=false,const std::vector<SimdFloat4>* mask=nullptr){
+    using Skeleton=ozz::animation::Skeleton;
+    SoaPose output(rest.size());
+    // Node arrays can include meshes outside the rig. A job has a bounded
+    // weight scratch buffer, so split large arrays at aligned group boundaries.
+    for(std::size_t begin=0;begin<rest.size();){
+        const auto count=std::min<std::size_t>(Skeleton::kMaxSoAJoints,rest.size()-begin);
+        Job job;
+        job.rest_pose={rest.data()+begin,count};
+        job.output={output.data()+begin,count};
+        if(mask)job.threshold=1.F;
+        if(additive)job.additive_layers=ozz::make_span(layers);
+        else job.layers=ozz::make_span(layers);
+        if(!job.Run())throw std::runtime_error("Invalid ozz pose blend");
+        begin+=count;
+        for(auto& layer:layers){
+            layer.transform=layer.transform.subspan(count,rest.size()-begin);
+            if(mask)layer.joint_weights=layer.joint_weights.subspan(count,rest.size()-begin);
+        }
+    }
+    for(std::size_t i=0;i<output.size();++i){
+        SimdFloat4 t[4],r[4],s[4];
+        Transpose3x4(&output[i].translation.x,t);
+        Transpose4x4(&output[i].rotation.x,r);
+        Transpose3x4(&output[i].scale.x,s);
+        for(std::size_t k=0;k<4 && i*4+k<pose.local.size();++k){
+            if(mask && !(MoveMask(CmpGt((*mask)[i],simd_float4::zero())) & (1<<k)))continue;
+            auto& node=pose.local[i*4+k];
+            Store3PtrU(t[k],node.translation.data());
+            StorePtrU(NormalizeSafe4(r[k],simd_float4::w_axis()),node.rotation.data());
+            Store3PtrU(s[k],node.scale.data());
+        }
+    }
+}
+
+struct WeightedPose {const AssetPose* pose;float weight;};
+AssetPose blendPoses(const LoadedAsset& asset,const std::vector<WeightedPose>& samples){
+    AssetPose result;
+    result.local.resize(asset.nodes.size());
+    result.morphWeights=samples.front().pose->morphWeights;
+    for(auto& weights:result.morphWeights)std::fill(weights.begin(),weights.end(),0.F);
+    for(auto& node:result.local)node.opacity=0.F;
+    std::vector<bool> opaque(asset.nodes.size(),true);
+    std::vector<SoaPose> locals;
+    std::vector<Job::Layer> layers;
+    for(const auto& [source,weight]:samples){
+        if(source->local.size()!=result.local.size())throw std::invalid_argument("Pose skeleton mismatch");
+        if(source->morphWeights.size()!=result.morphWeights.size())throw std::invalid_argument("Morph pose node count mismatch");
+        for(std::size_t n=0;n<result.morphWeights.size();++n){
+            auto& out=result.morphWeights[n];
+            const auto& in=source->morphWeights[n];
+            if(out.size()!=in.size())throw std::invalid_argument("Morph pose width mismatch");
+            for(std::size_t i=0;i<out.size();++i)out[i]+=weight*in[i];
+        }
+        if(weight==0)continue;
+        for(std::size_t i=0;i<result.local.size();++i){
+            opaque[i]=opaque[i] && source->local[i].opacity==1.F;
+            result.local[i].opacity+=weight*source->local[i].opacity;
+        }
+        auto& layer=layers.emplace_back();
+        layer.weight=weight;
+        layer.transform=ozz::make_span(locals.emplace_back(pack(*source)));
+    }
+    for(std::size_t i=0;i<result.local.size();++i)
+        result.local[i].opacity=opaque[i]?1.F:std::clamp(result.local[i].opacity,0.F,1.F);
+    blend(result,locals.front(),layers);
+    resolveAssetPose(asset,result);
+    return result;
+}
+}
+
+AssetPose blendAnimationPoses(const LoadedAsset& asset,const AssetPose& from,const AssetPose& to,float weight){
+    if(!std::isfinite(weight)||weight<0||weight>1)throw std::invalid_argument("Pose blend weight must be in [0,1]");
+    return blendPoses(asset,{{&from,1-weight},{&to,weight}});
+}
 
 AssetPose sampleAnimationBlend(const LoadedAsset& asset,
         const std::vector<azurerender::AnimationClipSample>& samples,const PreparedAssetAnimations* prepared){
@@ -18,42 +167,98 @@ AssetPose sampleAnimationBlend(const LoadedAsset& asset,
         total+=sample.weight;
     }
     if(std::abs(total-1)>1e-5)throw std::invalid_argument("Animation blend weights must sum to one");
-    auto result=bindAnimationPose(asset);
-    struct Reference {
-        std::array<float,4> rotation;
-        bool opaque=true;
-    };
-    std::vector<Reference> reference;
-    reference.reserve(result.local.size());
-    for(auto& node:result.local){node.translation={};node.scale={};node.rotation={};node.opacity=0;}
-    for(auto& weights:result.morphWeights)std::fill(weights.begin(),weights.end(),0.F);
-    for(const auto& sample:samples){
-        if(sample.weight==0)continue;
-        const auto pose=sampleAnimationPose(asset,sample.clip,static_cast<float>(sample.time),sample.loop,prepared);
-        if(reference.empty())for(const auto& node:pose.local)reference.push_back({node.rotation});
-        const float weight=static_cast<float>(sample.weight/total);
-        for(std::size_t i=0;i<pose.local.size();++i){
-            auto& dest=result.local[i];const auto& source=pose.local[i];float dot=0;
-            // A rounded sum just below one would enable stochastic coverage.
-            // Only positive-weight clips participate in this exact endpoint.
-            reference[i].opaque &= source.opacity==1.F;
-            dest.opacity+=weight*source.opacity;
-            for(unsigned axis=0;axis<4;++axis)dot+=reference[i].rotation[axis]*source.rotation[axis];
-            for(unsigned axis=0;axis<3;++axis){
-                dest.translation[axis]+=weight*source.translation[axis];
-                dest.scale[axis]+=weight*source.scale[axis];
-            }
-            for(unsigned axis=0;axis<4;++axis)dest.rotation[axis]+=weight*(dot<0?-1.F:1.F)*source.rotation[axis];
+    std::vector<AssetPose> inputs;
+    std::vector<WeightedPose> weighted;
+    inputs.reserve(samples.size());
+    for(const auto& sample:samples)if(sample.weight>0){
+        auto& pose=inputs.emplace_back(sampleLocalAnimationPose(asset,sample.clip,static_cast<float>(sample.time),sample.loop,prepared));
+        weighted.push_back({&pose,static_cast<float>(sample.weight/total)});
+    }
+    if(inputs.size()==1){
+        resolveAssetPose(asset,inputs.front());
+        return std::move(inputs.front());
+    }
+    return blendPoses(asset,weighted);
+}
+
+namespace azurerender {
+namespace {
+std::size_t maskedBone(const LoadedAsset& asset, const std::vector<std::string>& paths, const std::string& name) {
+    const auto found = std::find(paths.begin(), paths.end(), name);
+    if (found == paths.end()) throw std::invalid_argument("Unknown animation clip layer bone: " + name);
+    const auto index = static_cast<std::size_t>(found - paths.begin());
+    if (asset.nodes[index].usesMatrix)
+        throw std::invalid_argument("Animation clip layer targets a matrix-authored bone: " + name);
+    return index;
+}
+}
+
+void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<AnimationClipLayerFrame>& frames) {
+    if (frames.empty()) return;
+    const auto paths = animationSkeletonPaths(asset);
+    for (const auto& frame : frames) {
+        const auto& layer = *frame.layer;
+        if (layer.clip >= asset.animations.size())
+            throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
+        if (layer.blendMode == AnimationClipLayerBlend::Additive) {
+            const auto& clip = asset.animations[layer.clip];
+            if (!std::isfinite(layer.referenceSeconds) || layer.referenceSeconds < 0 ||
+                layer.referenceSeconds > clip.endTime - clip.startTime)
+                throw std::invalid_argument("Additive animation reference is outside the clip: " + layer.id);
         }
-        for(std::size_t i=0;i<pose.morphWeights.size();++i)
-            for(std::size_t j=0;j<pose.morphWeights[i].size();++j)
-                result.morphWeights[i][j]+=weight*pose.morphWeights[i][j];
+        for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
     }
-    for(std::size_t i=0;i<result.local.size();++i){
-        result.local[i].opacity=reference[i].opaque ? 1.F : std::clamp(result.local[i].opacity,0.F,1.F);
-        auto& q=result.local[i].rotation;double norm=0;for(float v:q)norm+=v*v;
-        if(norm<1e-16)q=reference[i].rotation;
-        else for(float& v:q)v=static_cast<float>(v/std::sqrt(norm));
+}
+
+void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
+        const std::vector<AnimationClipLayerFrame>& frames, const PreparedAssetAnimations* prepared) {
+    using namespace ozz::math;
+    if(pose.local.size()!=asset.nodes.size())throw std::invalid_argument("Pose skeleton mismatch");
+    const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
+    if (std::none_of(frames.begin(), frames.end(), active)) return;
+    const auto paths = animationSkeletonPaths(asset);
+    for (const auto& frame : frames) {
+        if (!active(frame)) continue;
+        const auto& layer = *frame.layer;
+        const auto& clip = asset.animations.at(layer.clip);
+        const auto source = sampleLocalAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
+        const bool additive=layer.blendMode==AnimationClipLayerBlend::Additive;
+        auto base=pack(pose);
+        auto target=pack(source);
+        std::optional<AssetPose> reference;
+        if(additive){
+            reference=sampleLocalAnimationPose(asset,layer.clip,layer.referenceSeconds,false,prepared);
+            const auto origin=pack(*reference);
+            for(std::size_t i=0;i<target.size();++i){
+                target[i].translation=target[i].translation-origin[i].translation;
+                target[i].rotation=Conjugate(origin[i].rotation)*target[i].rotation;
+                // glTF layers author absolute scale differences, whereas ozz
+                // additive scale is multiplicative. Preserve zero base scales.
+                base[i].scale=base[i].scale+(target[i].scale-origin[i].scale)*simd_float4::Load1(layer.weight);
+                target[i].scale=SoaFloat3::one();
+            }
+        }
+        std::vector<SimdFloat4> mask(base.size(),simd_float4::zero());
+        for(const auto& path:layer.bones){
+            const auto index=maskedBone(asset,paths,path);
+            auto& group=mask.at(index/4);
+            group=SetI(group,simd_float4::one(),static_cast<int>(index%4));
+            auto& weights = pose.morphWeights.at(index);
+            if (!weights.empty() && std::any_of(clip.channels.begin(), clip.channels.end(), [index](const auto& channel) {
+                    return channel.nodeIndex == index && channel.path == AssetAnimationPath::Weights;
+                })) {
+                const auto& next = source.morphWeights.at(index);
+                const auto& baseline = reference ? reference->morphWeights.at(index) : weights;
+                for (std::size_t target = 0; target < weights.size(); ++target)
+                    weights[target] += (next.at(target) - baseline.at(target)) * layer.weight;
+            }
+        }
+        std::vector<Job::Layer> input(1);
+        input[0].weight=layer.weight;
+        input[0].transform=ozz::make_span(target);
+        input[0].joint_weights=ozz::make_span(mask);
+        blend(pose,base,input,additive,&mask);
     }
-    resolveAssetPose(asset,result);return result;
+    resolveAssetPose(asset, pose);
+}
 }

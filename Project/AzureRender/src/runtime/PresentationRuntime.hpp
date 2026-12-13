@@ -48,7 +48,6 @@ private:
     struct Animation {
         std::string asset, state, node;
         AnimationStateMachine machine;
-        LocomotionBlendState locomotion;
         std::unique_ptr<PosePostProcessStack> post;
     };
     struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };

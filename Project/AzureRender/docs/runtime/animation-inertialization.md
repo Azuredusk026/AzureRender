@@ -49,6 +49,9 @@ history.apply(asset, pose, machine.inertialization(), delta);
 
 每个骨节保存最近两帧的局部姿态和采样间隔。
 触发器打断过渡时，以上次输出的姿态和估算速度作为下一段起点。
+[姿态历史](../../src/animation/PoseInertializer.cpp)使用
+[ozz 的四元数运算](https://github.com/guillaumeblanc/ozz-animation/blob/0.17.0/include/ozz/base/maths/quaternion.h)
+求相对旋转并复合角速度修正。
 平移和缩放使用分量差分。旋转先取相对四元数，再用旋转向量计算角速度。
 同一旋转可以写成符号相反的四元数，旋转向量按上一帧的弧长选择连续分支。
 

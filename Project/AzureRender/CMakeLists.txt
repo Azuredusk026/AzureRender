@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 list(PREPEND VCPKG_OVERLAY_PORTS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vcpkg-overlays")
+list(REMOVE_DUPLICATES VCPKG_OVERLAY_PORTS)
 
 project(
     AzureRender
@@ -84,6 +85,7 @@ find_package(OpusFile CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_package(zstd CONFIG REQUIRED)
 find_package(Jolt CONFIG REQUIRED)
+find_package(ozz CONFIG REQUIRED)
 find_package(manifold 3.5.2 EXACT CONFIG REQUIRED)
 find_package(sol2 CONFIG REQUIRED)
 find_package(Lua 5.4 EXACT REQUIRED)
@@ -946,6 +948,7 @@ add_library(AzureRuntime STATIC
     src/runtime/GameUi.cpp
     src/runtime/AnimationStateMachine.cpp
     src/animation/AnimationGraph.cpp
+    src/animation/PoseInertializer.cpp
     src/animation/BlendSpace.cpp
     src/animation/PosePostProcessStack.cpp
     src/runtime/RuntimeFootPlant.cpp
@@ -1106,6 +1109,11 @@ if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
     target_compile_definitions(AzureRenderCore PRIVATE AZURE_DEFAULT_ISOLATION_VARIANTS=1)
 endif()
 target_link_libraries(AzureRuntime PUBLIC AzureRenderCore AzureReflection Jolt::Jolt RmlUi::RmlUi)
+target_link_libraries(AzureRenderCore PRIVATE ozz::ozz_animation ozz::ozz_base)
+target_link_libraries(AzureRuntime PRIVATE ozz::ozz_animation ozz::ozz_base)
+
+add_executable(AzureOzzBake EXCLUDE_FROM_ALL tools/animation/AzureOzzBake.cpp)
+target_link_libraries(AzureOzzBake PRIVATE AzureRenderCore ozz::ozz_animation_offline)
 target_link_libraries(AzureRuntime PRIVATE zstd::libzstd)
 target_include_directories(AzureRuntime SYSTEM PRIVATE ${MINIAUDIO_INCLUDE_DIR})
 target_include_directories(AzureRenderCore SYSTEM PRIVATE ${MINIAUDIO_INCLUDE_DIR})
@@ -1400,7 +1408,7 @@ install(
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui/LICENSE.txt"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/AzureRender/licenses"
     RENAME "imgui-LICENSE.txt")
-foreach(_pkg opus opusfile directxtex directxmath ktx zstd egl-registry opengl-registry libvorbis libogg libflac mp3lame tiff libwebp libjpeg-turbo liblzma libspng assimp jhasse-poly2tri kubazip minizip pugixml rapidjson utfcpp glfw3 tinygltf stb openexr imath libdeflate openjph nlohmann-json joltphysics lua sol2 rmlui miniaudio freetype libpng zlib bzip2 brotli manifold clipper2 tbb hwloc)
+foreach(_pkg opus opusfile directxtex directxmath ktx zstd egl-registry opengl-registry libvorbis libogg libflac mp3lame tiff libwebp libjpeg-turbo liblzma libspng assimp jhasse-poly2tri kubazip minizip pugixml rapidjson utfcpp glfw3 tinygltf stb openexr imath libdeflate openjph nlohmann-json joltphysics ozz-animation lua sol2 rmlui miniaudio freetype libpng zlib bzip2 brotli manifold clipper2 tbb hwloc)
     if(EXISTS
         "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${_pkg}/copyright")
         install(

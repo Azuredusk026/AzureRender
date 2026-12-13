@@ -5,13 +5,14 @@ namespace azurerender {
 inline AssetPose samplePresentedAnimationPose(const LoadedAsset& asset,const NodeAnimationFrame& frame,const PreparedAssetAnimations* prepared=nullptr){
     if (frame.inertialPose) return *frame.inertialPose;
     auto result = [&] {
-        if (!frame.samples.empty()) return sampleAnimationBlend(asset, frame.samples, prepared);
         if (asset.animations.empty()) return bindAnimationPose(asset);
-        auto current = sampleAnimationPose(asset, frame.clip, static_cast<float>(frame.time), frame.loop, prepared);
-        if (frame.blend < 1) return blendAnimationPoses(asset,
-            sampleAnimationPose(asset, frame.previousClip, static_cast<float>(frame.previousTime), frame.previousLoop, prepared),
-            current, frame.blend);
-        return current;
+        if (!frame.samples.empty()) return sampleAnimationBlend(asset, frame.samples, prepared);
+        // Direct preview requests carry clip fields rather than a graph instance.
+        std::vector<AnimationClipSample> plan;
+        if (frame.blend < 1)
+            plan.push_back({frame.previousClip, frame.previousTime, 1 - frame.blend, frame.previousLoop});
+        plan.push_back({frame.clip, frame.time, frame.blend, frame.loop});
+        return sampleAnimationBlend(asset, plan, prepared);
     }();
     applyMaskedAnimationLayers(asset, result, frame.clipLayers, prepared);
     return result;

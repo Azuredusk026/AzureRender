@@ -104,19 +104,16 @@ void PresentationRuntime::synchronize() {
                 if (machine.usesGraph()) machine.bindSkeleton(animationSkeletonPaths(*cached.mesh));
                 validateMaskedAnimationLayers(*cached.mesh, machine.clipLayers());
             }
-            if (machine.usesGraph()) bindMovementParameters(machine,runtime_.world(),entity);
-            if (machine.advance(value.startTime)) value.state = machine.state();
+            bindMovementParameters(machine,runtime_.world(),entity);
+            if (machine.advance(value.startTime, 1, 0.)) value.state = machine.state();
             if (value.startTime > 0) machine.takeEvents();
-            LocomotionBlendState locomotion;
             std::optional<std::uint32_t> idle;
-            if (machine.locomotionProfile()) {
-                evaluateLocomotion(*machine.locomotionProfile(),0,value.startTime,locomotion);
+            if (machine.locomotionProfile())
                 idle = machine.locomotionProfile()->samples.front().clip;
-            }
             auto post = std::make_unique<PosePostProcessStack>(graph,idle);
             if (!post->active()) post.reset();
             animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),
-                std::move(machine),std::move(locomotion),std::move(post)});
+                std::move(machine),std::move(post)});
         } catch (const std::exception& error) {
             reportFailure(key,error);
         }
@@ -155,8 +152,9 @@ void PresentationRuntime::update(double delta) {
                 machine.select(value.state,(machine.usesGraph() || value.locomotion) ? value.crossfade : 0);
                 animation.state = value.state;
             }
-            if (machine.usesGraph()) bindMovementParameters(machine,runtime_.world(),entity);
-            if (machine.advance(delta,value.playbackRate)) value.state = animation.state = machine.state();
+            bindMovementParameters(machine,runtime_.world(),entity);
+            const auto speed = value.locomotion ? std::optional<double>{value.locomotionSpeed} : std::nullopt;
+            if (machine.advance(delta,value.playbackRate,speed)) value.state = animation.state = machine.state();
             NodeAnimationFrame frame{animation.node,machine.clip(),machine.time(),machine.loop(),
                 machine.previousClip(),machine.previousTime(),machine.blend(),machine.previousLoop(),
                 {value.morph0,value.morph1}};
@@ -170,13 +168,8 @@ void PresentationRuntime::update(double delta) {
             }
             if (!machine.clipLayers().empty())
                 frame.clipLayers = machine.presentationClipLayers(layerTimes);
-            if (machine.usesGraph()) {
-                frame.samples = machine.samples();
-            } else if (value.locomotion && machine.locomotionProfile()) {
-                frame.samples = evaluateLocomotion(*machine.locomotionProfile(),value.locomotionSpeed,
-                    delta,animation.locomotion).samples;
-            } else animation.locomotion = {};
-            if (!frame.samples.empty()) {
+            frame.samples = machine.samples();
+            if (machine.reportsDominantSample()) {
                 const auto dominant = std::max_element(frame.samples.begin(),frame.samples.end(),
                     [](const auto& a, const auto& b){return a.weight < b.weight;});
                 frame.clip = dominant->clip;

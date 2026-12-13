@@ -1,6 +1,6 @@
 #include "GltfLoader.hpp"
 #include "animation/MaskedAnimation.hpp"
-#include "animation/QuaternionMath.hpp"
+#include <ozz/base/maths/simd_math.h>
 #include "assets/MaterialBlendDepth.hpp"
 #include "assets/MaterialColorAdjustment.hpp"
 #include "assets/MaterialOutputPrecision.hpp"
@@ -3128,126 +3128,6 @@ void visitNode(
     }
 }
 
-Matrix4 composeTransform(
-    const std::array<float, 3>& translation,
-    const std::array<float, 4>& rotation,
-    const std::array<float, 3>& scale) {
-    const double x = rotation[0];
-    const double y = rotation[1];
-    const double z = rotation[2];
-    const double w = rotation[3];
-    return {
-        (1.0 - 2.0 * y * y - 2.0 * z * z) * scale[0],
-        (2.0 * x * y + 2.0 * w * z) * scale[0],
-        (2.0 * x * z - 2.0 * w * y) * scale[0],
-        0.0,
-        (2.0 * x * y - 2.0 * w * z) * scale[1],
-        (1.0 - 2.0 * x * x - 2.0 * z * z) * scale[1],
-        (2.0 * y * z + 2.0 * w * x) * scale[1],
-        0.0,
-        (2.0 * x * z + 2.0 * w * y) * scale[2],
-        (2.0 * y * z - 2.0 * w * x) * scale[2],
-        (1.0 - 2.0 * x * x - 2.0 * y * y) * scale[2],
-        0.0,
-        translation[0], translation[1], translation[2], 1.0,
-    };
-}
-
-std::array<float, 4> normalizeQuaternion(
-    std::array<float, 4> quaternion) {
-    const float length = std::sqrt(
-        quaternion[0] * quaternion[0]
-        + quaternion[1] * quaternion[1]
-        + quaternion[2] * quaternion[2]
-        + quaternion[3] * quaternion[3]);
-    if (length <= 1.0e-8F) {
-        return {0.0F, 0.0F, 0.0F, 1.0F};
-    }
-    for (float& component : quaternion) {
-        component /= length;
-    }
-    return quaternion;
-}
-
-std::array<float, 4> slerp(
-    const std::array<float, 4>& start,
-    std::array<float, 4> end,
-    const float factor) {
-    float cosine =
-        start[0] * end[0] + start[1] * end[1]
-        + start[2] * end[2] + start[3] * end[3];
-    if (cosine < 0.0F) {
-        cosine = -cosine;
-        for (float& component : end) {
-            component = -component;
-        }
-    }
-    if (cosine > 0.9995F) {
-        std::array<float, 4> result{};
-        for (std::size_t component = 0; component < 4; ++component) {
-            result[component] =
-                start[component]
-                + (end[component] - start[component]) * factor;
-        }
-        return normalizeQuaternion(result);
-    }
-    const float angle = std::acos(std::clamp(cosine, -1.0F, 1.0F));
-    const float denominator = std::sin(angle);
-    const float startWeight =
-        std::sin((1.0F - factor) * angle) / denominator;
-    const float endWeight = std::sin(factor * angle) / denominator;
-    std::array<float, 4> result{};
-    for (std::size_t component = 0; component < 4; ++component) {
-        result[component] =
-            start[component] * startWeight
-            + end[component] * endWeight;
-    }
-    return normalizeQuaternion(result);
-}
-
-std::array<float, 4> sampleAnimationSampler(
-    const AssetAnimationSampler& sampler,
-    const float time,
-    const bool rotation) {
-    if (time <= sampler.inputTimes.front()) {
-        return sampler.outputValues.front();
-    }
-    if (time >= sampler.inputTimes.back()) {
-        return sampler.outputValues.back();
-    }
-    const auto upper = std::upper_bound(
-        sampler.inputTimes.begin(),
-        sampler.inputTimes.end(),
-        time);
-    const std::size_t endIndex =
-        static_cast<std::size_t>(
-            std::distance(sampler.inputTimes.begin(), upper));
-    const std::size_t startIndex = endIndex - 1;
-    if (sampler.interpolation == AssetAnimationInterpolation::Step) {
-        return sampler.outputValues[startIndex];
-    }
-    const float interval =
-        sampler.inputTimes[endIndex] - sampler.inputTimes[startIndex];
-    const float factor = interval > 1.0e-8F
-        ? (time - sampler.inputTimes[startIndex]) / interval
-        : 0.0F;
-    if (rotation) {
-        return slerp(
-            sampler.outputValues[startIndex],
-            sampler.outputValues[endIndex],
-            factor);
-    }
-    std::array<float, 4> result{};
-    for (std::size_t component = 0; component < 4; ++component) {
-        result[component] =
-            sampler.outputValues[startIndex][component]
-            + (sampler.outputValues[endIndex][component]
-               - sampler.outputValues[startIndex][component])
-                * factor;
-    }
-    return result;
-}
-
 }  // namespace
 
 const char* assetMaterialClassName(const AssetMaterialClass value) {
@@ -3487,85 +3367,53 @@ AssetPose localBindPose(const LoadedAsset& asset) {
     pose.morphWeights=asset.defaultMorphWeights;
     return pose;
 }
+
+using ozz::math::Float4x4;
+Float4x4 poseMatrix(const std::array<float,16>& elements) {
+    Float4x4 result;
+    for(int i=0;i<4;++i)result.cols[i]=ozz::math::simd_float4::LoadPtrU(elements.data()+4*i);
+    return result;
+}
+void storeMatrix(const Float4x4& source,std::array<float,16>& output) {
+    for(int i=0;i<4;++i)ozz::math::StorePtrU(source.cols[i],output.data()+4*i);
+}
+
 void resolvePose(const LoadedAsset& asset, AssetPose& pose) {
-    std::vector<Matrix4> worldTransforms(
-        asset.nodes.size(),
-        identityMatrix());
-    std::vector<bool> calculated(asset.nodes.size(), false);
-    pose.nodeWorldOpacities.resize(asset.nodes.size());
-    std::function<const Matrix4&(std::size_t)> calculate =
-        [&](const std::size_t index) -> const Matrix4& {
-        if (calculated[index]) {
-            return worldTransforms[index];
-        }
-        const float opacity=pose.local[index].opacity;
-        if(!std::isfinite(opacity)||opacity<0||opacity>1)
+    using namespace ozz::math;
+    const auto count=asset.nodes.size();
+    pose.nodeWorldMatrices.resize(count);
+    pose.nodeWorldOpacities.resize(count);
+    std::vector<unsigned char> state(count);
+    const auto calculate=[&](const auto& self,std::size_t index)->void {
+        if(state.at(index)==2)return;
+        if(state[index]==1)throw std::invalid_argument("Cyclic pose hierarchy");
+        state[index]=1;
+        const auto& source=asset.nodes[index];
+        const auto& node=pose.local[index];
+        if(!std::isfinite(node.opacity)||node.opacity<0||node.opacity>1)
             throw std::invalid_argument("Pose node opacity must be in [0,1]");
-        Matrix4 local{};
-        if (asset.nodes[index].usesMatrix) {
-            std::transform(
-                asset.nodes[index].localMatrix.begin(),
-                asset.nodes[index].localMatrix.end(),
-                local.begin(),
-                [](const float value) {
-                    return static_cast<double>(value);
-                });
-        } else {
-            local = composeTransform(
-                pose.local[index].translation,
-                pose.local[index].rotation,
-                pose.local[index].scale);
+        // glTF can interleave parents, matrix-authored nodes and animated TRS.
+        auto model=source.usesMatrix ? poseMatrix(source.localMatrix) : Float4x4::FromAffine(
+            simd_float4::Load3PtrU(node.translation.data()),
+            NormalizeSafe4(simd_float4::LoadPtrU(node.rotation.data()),simd_float4::w_axis()),
+            simd_float4::Load3PtrU(node.scale.data()));
+        float opacity=node.opacity;
+        if(source.parent>=0){
+            const auto parent=static_cast<std::size_t>(source.parent);
+            self(self,parent);
+            model=poseMatrix(pose.nodeWorldMatrices[parent])*model;
+            opacity*=pose.nodeWorldOpacities[parent];
         }
-        const std::int32_t parent = asset.nodes[index].parent;
-        worldTransforms[index] = parent >= 0
-            ? multiply(
-                  calculate(static_cast<std::size_t>(parent)),
-                  local)
-            : local;
-        pose.nodeWorldOpacities[index]=opacity*(parent>=0?pose.nodeWorldOpacities[parent]:1.0F);
-        calculated[index] = true;
-        return worldTransforms[index];
+        storeMatrix(model,pose.nodeWorldMatrices[index]);
+        pose.nodeWorldOpacities[index]=opacity;
+        state[index]=2;
     };
-    for (std::size_t index = 0; index < asset.nodes.size(); ++index) {
-        calculate(index);
-    }
-
-    pose.nodeWorldMatrices.resize(worldTransforms.size());
-    for (std::size_t index = 0; index < worldTransforms.size(); ++index) {
-        std::transform(
-            worldTransforms[index].begin(),
-            worldTransforms[index].end(),
-            pose.nodeWorldMatrices[index].begin(),
-            [](const double value) { return static_cast<float>(value); });
-    }
-
-    if (!asset.hasSkin) {
-        pose.jointMatrices = asset.jointMatrices;
-        return;
-    }
+    for(std::size_t i=0;i<count;++i)calculate(calculate,i);
+    if(!asset.hasSkin){pose.jointMatrices=asset.jointMatrices;return;}
     pose.jointMatrices.resize(asset.jointNodes.size());
-    for (std::size_t joint = 0;
-         joint < asset.jointNodes.size();
-         ++joint) {
-        Matrix4 inverseBind{};
-        std::transform(
-            asset.inverseBindMatrices[joint].begin(),
-            asset.inverseBindMatrices[joint].end(),
-            inverseBind.begin(),
-            [](const float value) {
-                return static_cast<double>(value);
-            });
-        const Matrix4 matrix = multiply(
-            worldTransforms.at(asset.jointNodes[joint]),
-            inverseBind);
-        std::transform(
-            matrix.begin(),
-            matrix.end(),
-            pose.jointMatrices[joint].begin(),
-            [](const double value) {
-                return static_cast<float>(value);
-            });
-    }
+    for(std::size_t i=0;i<asset.jointNodes.size();++i)
+        storeMatrix(poseMatrix(pose.nodeWorldMatrices.at(asset.jointNodes[i]))*
+                    poseMatrix(asset.inverseBindMatrices.at(i)),pose.jointMatrices[i]);
 }
 }
 void resolveAssetPose(const LoadedAsset& asset, AssetPose& pose) {
@@ -3613,11 +3461,27 @@ AssetPose sampleLocalAnimationPose(const LoadedAsset& asset, std::size_t animati
         const auto& sampler = animation.samplers.at(channel.samplerIndex);
         if(channel.path==AssetAnimationPath::Weights){pose.morphWeights.at(channel.nodeIndex)=curveSample(channel.samplerIndex);continue;}
         auto value = std::array<float,4>{};
-        if(sampler.curve.width){const auto sampled=curveSample(channel.samplerIndex);std::copy(sampled.begin(),sampled.end(),value.begin());}
-        else value=sampleAnimationSampler(sampler,sampleTime,channel.path==AssetAnimationPath::Rotation);
+        if(sampler.curve.width){
+            const auto sampled=curveSample(channel.samplerIndex);
+            const auto width=channel.path==AssetAnimationPath::Opacity?1U:channel.path==AssetAnimationPath::Rotation?4U:3U;
+            if(sampled.size()!=width)throw std::invalid_argument("Curve width does not match animation channel");
+            std::copy(sampled.begin(),sampled.end(),value.begin());
+        }
+        else {
+            // Programmatic fixtures and in-memory importers supply packed keys.
+            AnimationCurve curve;
+            curve.times=sampler.inputTimes;
+            curve.width=4;
+            curve.rotation=channel.path==AssetAnimationPath::Rotation;
+            if(sampler.interpolation==AssetAnimationInterpolation::Step)curve.interpolation=CurveInterpolation::Step;
+            if(sampler.interpolation==AssetAnimationInterpolation::CubicSpline)curve.interpolation=CurveInterpolation::CubicSpline;
+            for(const auto& key:sampler.outputValues)curve.values.insert(curve.values.end(),key.begin(),key.end());
+            const auto sampled=sampleCurve(curve,sampleTime);
+            std::copy_n(sampled.begin(),4,value.begin());
+        }
         auto& node = pose.local.at(channel.nodeIndex);
         if (channel.path == AssetAnimationPath::Opacity) node.opacity=std::clamp(value[0],0.0F,1.0F);
-        else if (channel.path == AssetAnimationPath::Rotation) node.rotation = normalizeQuaternion(value);
+        else if (channel.path == AssetAnimationPath::Rotation) node.rotation = value;
         else if (channel.path == AssetAnimationPath::Translation) std::copy_n(value.begin(), 3, node.translation.begin());
         else std::copy_n(value.begin(), 3, node.scale.begin());
     }
@@ -3629,102 +3493,6 @@ AssetPose sampleAnimationPose(const LoadedAsset& asset, std::size_t animationInd
     resolvePose(asset, pose);
     return pose;
 }
-AssetPose blendAnimationPoses(const LoadedAsset& asset, const AssetPose& from, const AssetPose& to, float weight) {
-    if (!std::isfinite(weight) || weight < 0 || weight > 1) throw std::invalid_argument("Pose blend weight must be in [0,1]");
-    if (from.local.size() != asset.nodes.size() || to.local.size() != asset.nodes.size()) throw std::invalid_argument("Pose skeleton mismatch");
-    AssetPose result;
-    result.local.resize(asset.nodes.size());
-    for (std::size_t i = 0; i < result.local.size(); ++i) {
-        auto& node = result.local[i];
-        for (unsigned axis = 0; axis < 3; ++axis) {
-            node.translation[axis] = from.local[i].translation[axis] * (1-weight) + to.local[i].translation[axis] * weight;
-            node.scale[axis] = from.local[i].scale[axis] * (1-weight) + to.local[i].scale[axis] * weight;
-        }
-        node.rotation = slerp(from.local[i].rotation, to.local[i].rotation, weight);
-        node.opacity=from.local[i].opacity*(1-weight)+to.local[i].opacity*weight;
-    }
-    result.morphWeights=from.morphWeights;
-    if(result.morphWeights.size()!=to.morphWeights.size())throw std::invalid_argument("Morph pose node count mismatch");
-    for(std::size_t n=0;n<result.morphWeights.size();++n){
-        if(result.morphWeights[n].size()!=to.morphWeights[n].size())throw std::invalid_argument("Morph pose width mismatch");
-        for(std::size_t t=0;t<result.morphWeights[n].size();++t)result.morphWeights[n][t]=from.morphWeights[n][t]*(1-weight)+to.morphWeights[n][t]*weight;
-    }
-    resolvePose(asset, result);
-    return result;
-}
-namespace azurerender {
-namespace {
-std::size_t maskedBone(const LoadedAsset& asset, const std::vector<std::string>& paths, const std::string& name) {
-    const auto found = std::find(paths.begin(), paths.end(), name);
-    if (found == paths.end()) throw std::invalid_argument("Unknown animation clip layer bone: " + name);
-    const auto index = static_cast<std::size_t>(found - paths.begin());
-    if (asset.nodes[index].usesMatrix)
-        throw std::invalid_argument("Animation clip layer targets a matrix-authored bone: " + name);
-    return index;
-}
-}
-
-void validateMaskedAnimationLayers(const LoadedAsset& asset, const std::vector<AnimationClipLayerFrame>& frames) {
-    if (frames.empty()) return;
-    const auto paths = animationSkeletonPaths(asset);
-    for (const auto& frame : frames) {
-        const auto& layer = *frame.layer;
-        if (layer.clip >= asset.animations.size())
-            throw std::invalid_argument("Animation clip exceeds the bound model: " + layer.id);
-        if (layer.blendMode == AnimationClipLayerBlend::Additive) {
-            const auto& clip = asset.animations[layer.clip];
-            if (!std::isfinite(layer.referenceSeconds) || layer.referenceSeconds < 0 ||
-                layer.referenceSeconds > clip.endTime - clip.startTime)
-                throw std::invalid_argument("Additive animation reference is outside the clip: " + layer.id);
-        }
-        for (const auto& path : layer.bones) static_cast<void>(maskedBone(asset, paths, path));
-    }
-}
-
-void applyMaskedAnimationLayers(const LoadedAsset& asset, AssetPose& pose,
-        const std::vector<AnimationClipLayerFrame>& frames, const PreparedAssetAnimations* prepared) {
-    const auto active = [](const auto& frame) { return frame.layer->weight > 0; };
-    if (std::none_of(frames.begin(), frames.end(), active)) return;
-    const auto paths = animationSkeletonPaths(asset);
-    for (const auto& frame : frames) {
-        if (!active(frame)) continue;
-        const auto& layer = *frame.layer;
-        const auto& clip = asset.animations.at(layer.clip);
-        const auto source = sampleLocalAnimationPose(asset, layer.clip, static_cast<float>(frame.time), layer.loop, prepared);
-        std::optional<AssetPose> reference;
-        if (layer.blendMode == AnimationClipLayerBlend::Additive)
-            reference = sampleLocalAnimationPose(asset, layer.clip, layer.referenceSeconds, false, prepared);
-        for (const auto& path : layer.bones) {
-            const auto index = maskedBone(asset, paths, path);
-            auto& node = pose.local.at(index);
-            const auto& sample = source.local[index];
-            const auto& origin = reference ? reference->local[index] : node;
-            for (std::size_t axis = 0; axis < node.translation.size(); ++axis) {
-                node.translation[axis] += (sample.translation[axis] - origin.translation[axis]) * layer.weight;
-                node.scale[axis] += (sample.scale[axis] - origin.scale[axis]) * layer.weight;
-            }
-            if (reference) {
-                constexpr std::array<float, 4> identity{0, 0, 0, 1};
-                const auto delta = quaternionProduct(quaternionConjugate(origin.rotation), sample.rotation);
-                node.rotation = normalizeQuaternion(quaternionProduct(node.rotation, slerp(identity, delta, layer.weight)));
-            } else {
-                node.rotation = slerp(node.rotation, sample.rotation, layer.weight);
-            }
-            auto& weights = pose.morphWeights.at(index);
-            if (!weights.empty() && std::any_of(clip.channels.begin(), clip.channels.end(), [index](const auto& channel) {
-                    return channel.nodeIndex == index && channel.path == AssetAnimationPath::Weights;
-                })) {
-                const auto& next = source.morphWeights.at(index);
-                const auto& baseline = reference ? reference->morphWeights.at(index) : weights;
-                for (std::size_t target = 0; target < weights.size(); ++target)
-                    weights[target] += (next.at(target) - baseline.at(target)) * layer.weight;
-            }
-        }
-    }
-    resolveAssetPose(asset, pose);
-}
-}
-
 void sampleAnimation(const LoadedAsset& asset, std::size_t animationIndex, float time,
                      std::vector<std::array<float,16>>& jointMatrices) {
     jointMatrices = sampleAnimationPose(asset, animationIndex, time).jointMatrices;
