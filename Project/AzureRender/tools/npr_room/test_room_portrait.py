@@ -52,6 +52,67 @@ class PortraitTests(unittest.TestCase):
         self.assertTrue(np.all(gain[1] < gain[0]))
         self.assertGreater(gain[1, 2], gain[1, 0])
 
+    def skin_pair(self, face_table):
+        for asset in (portrait.FACE_RAMP, portrait.FACE_LUT):
+            image = material_path(self.stage, asset).with_suffix(".png")
+            image.write_bytes(b"fixture")
+            Path(str(image) + ".azmeta").write_bytes(encode(dict(id=asset)))
+        for face in (True, False):
+            identity = FACE if face else portrait.BODY
+            ramp = portrait.FACE_RAMP if face else portrait.BODY_RAMP
+            lut = face_table if face else portrait.BODY_LUT
+            path = material_path(self.stage, identity)
+            light = dict(lightingInputs="host-scene-radiance")
+            if face:
+                light["sceneBands"] = dict(additionalWeight=.81, maximum=.8, minimum=0.,
+                                           schemaVersion=1, unlitMix=.067)
+            adjustment = dict(brightness=1.07 if face else .96,
+                              tint=[.22, .28, .35, .06] if face else [.24, .12, .19, .04],
+                              rim=dict(color=[.46, .36, .35 if face else .34],
+                                       intensity=.045, width=.76 if face else .74))
+            doc = self.document(dict(diffuseRamp=dict(texture=2), shadowColorLut=dict(texture=1),
+                                     nprDiffuse=light, colorAdjustment=adjustment))
+            surface, = doc["surface"]["materials"]
+            surface["doubleSided"] = not face
+            if not face:
+                surface["pbrMetallicRoughness"]["baseColorFactor"] = [.95, .79, .88, 1]
+            doc["textures"]["0"]["asset"] = "main-" + identity
+            doc["textures"]["1"]["asset"] = lut
+            doc["textures"]["2"] = dict(asset=ramp, usage="linear")
+            path.write_bytes(encode(doc))
+            Path(str(path) + ".azmeta").write_bytes(encode(dict(
+                id=identity, dependencies=[lut, "main-" + identity, ramp])))
+
+    def test_shared_skin_preserves_culling_and_original_albedos(self):
+        for table in (portrait.FACE_LUT, str(portrait.VARIANT)):
+            self.skin_pair(table)
+            apply(portrait.plan(self.stage))
+            self.assertEqual(portrait.plan(self.stage), {})
+            profiles = []
+            for identity in (FACE, portrait.BODY):
+                path = material_path(self.stage, identity)
+                doc = json.loads(path.read_bytes())
+                surface, = doc["surface"]["materials"]
+                self.assertEqual(surface["doubleSided"], identity == portrait.BODY)
+                self.assertEqual(doc["textures"]["0"]["asset"], "main-" + identity)
+                self.assertEqual(surface["pbrMetallicRoughness"]["baseColorFactor"], [1, .887, .89, 1])
+                deps = json.loads(Path(str(path) + ".azmeta").read_bytes())["dependencies"]
+                self.assertEqual(deps, [portrait.FACE_LUT, "main-" + identity, portrait.FACE_RAMP])
+                profiles.append(surface["extras"]["azureRenderMaterial"])
+            self.assertEqual(*profiles)
+            self.assertNotIn("sceneBands", profiles[0]["nprDiffuse"])
+
+    def test_skin_rejects_conflicting_inputs(self):
+        self.skin_pair(portrait.FACE_LUT)
+        with self.assertRaisesRegex(ValueError, "Choose"):
+            portrait.plan(self.stage, ("skin", "face"))
+        self.meta.write_bytes(encode(dict(id=FACE, dependencies=[])))
+        with self.assertRaisesRegex(ValueError, "dependency"):
+            portrait.plan(self.stage)
+        material_path(self.stage, portrait.FACE_RAMP).with_suffix(".png").unlink()
+        with self.assertRaisesRegex(ValueError, "texture"):
+            portrait.plan(self.stage)
+
     def test_invalid_table_and_rim(self):
         for transform in (lambda x: x[..., 0], lambda x: x + 1, lambda x: x * np.nan):
             with self.assertRaises(ValueError):
@@ -60,7 +121,7 @@ class PortraitTests(unittest.TestCase):
             portrait.shadow_strip(1, lambda x: x)
         self.hair.write_bytes(encode(self.document({"colorAdjustment": {"rim": {"width": .42}}})))
         with self.assertRaisesRegex(ValueError, "rim"):
-            portrait.plan(self.stage)
+            portrait.plan(self.stage, ("face", "hair"))
         self.assertFalse(any(self.face.parent.glob("*.png*")))
 
     def test_rejects_wrong_palette_and_unknown_part(self):
@@ -68,7 +129,7 @@ class PortraitTests(unittest.TestCase):
         document["surface"]["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"][1] = .84
         self.face.write_bytes(encode(document))
         with self.assertRaisesRegex(ValueError, "palette"):
-            portrait.plan(self.stage)
+            portrait.plan(self.stage, ("face", "hair"))
         with self.assertRaisesRegex(ValueError, "Unknown"):
             portrait.plan(self.stage, ("other",))
 
@@ -76,28 +137,28 @@ class PortraitTests(unittest.TestCase):
         face = portrait.plan(self.stage, ("face",))
         hair = portrait.plan(self.stage, ("hair",))
         self.assertFalse(set(face) & set(hair))
-        self.assertEqual(face | hair, portrait.plan(self.stage))
+        self.assertEqual(face | hair, portrait.plan(self.stage, ("face", "hair")))
         apply(face)
-        self.assertEqual(hair, portrait.plan(self.stage))
+        self.assertEqual(hair, portrait.plan(self.stage, ("face", "hair")))
         binding = json.loads(self.face.read_bytes())["textures"]["1"]["asset"]
         self.assertEqual(json.loads(self.meta.read_bytes())["dependencies"], ["main", binding])
         apply(hair)
-        self.assertFalse(portrait.plan(self.stage))
+        self.assertFalse(portrait.plan(self.stage, ("face", "hair")))
 
     def test_rejects_stale_metadata_and_texture_collision(self):
         original = self.meta.read_bytes()
         self.meta.write_bytes(encode({"id": FACE, "dependencies": []}))
         with self.assertRaisesRegex(ValueError, "binding"):
-            portrait.plan(self.stage)
+            portrait.plan(self.stage, ("face", "hair"))
         self.meta.write_bytes(original)
-        path = next(p for p in portrait.plan(self.stage) if p.suffix == ".png")
+        path = next(p for p in portrait.plan(self.stage, ("face", "hair")) if p.suffix == ".png")
         path.write_bytes(b"unrelated")
         with self.assertRaisesRegex(ValueError, "Conflicting"):
-            portrait.plan(self.stage)
+            portrait.plan(self.stage, ("face", "hair"))
         self.assertEqual(path.read_bytes(), b"unrelated")
 
     def test_stale_rim_preserves_face_and_undoes_new_files(self):
-        changes = portrait.plan(self.stage)
+        changes = portrait.plan(self.stage, ("face", "hair"))
         initial = self.face.read_bytes()
         self.hair.write_bytes(b"external edit")
         with self.assertRaisesRegex(ValueError, "Concurrent"):

@@ -344,7 +344,55 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 [启动日志](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/stderr.log) ·
 [84 项测试](../../../build/runs/20261212-180556-room-night-focus-0377b4/active-night-tests.log)
 
-### 下颌阴影与刘海光带
+### 全身皮肤受光
+
+[人像调色工具](../../../tools/npr_room/room_portrait.py)默认处理皮肤和发缘。
+工具读取主镜头调色后的工程，识别面部诊断表和正式阴影表。
+面部与身体共享漫反射色阶和阴影表，各自保留底色纹理与剔除方式。
+外套、上衣和皮肤均逐灯计算漫反射，布料使用独立色阶。
+
+源工程的脸和身体使用相同着色器，阴影分界均为 0.56。
+服装的阴影分界为 0.6。脸和衣服剔除背面，身体保留双面。
+夜景候选的皮肤线性底色乘数为 (1, 0.887, 0.89)，亮度为 1。
+轮廓光宽度为 0.76，强度为 0.045。
+
+批次 6097 将脸和身体置于同一合成光照分段。
+台灯照到抬起的手时，分段前的光强达到上限，手指失去明暗层次。
+批次 6109 使用逐灯响应，手指、腕部和颈下均有可见过渡。
+白色肩缝在两种皮肤配置下均可见，衣料需单独验收。
+
+夜景主镜头分辨率为 1280 × 720，垂直视场角为 35 度。
+机位为 (1.876, 1.074, −2.687)，固定步进每秒 60 帧。
+回放先向游戏输入域发送焦点，再发送 F7。
+批次 6109 的持杯截图位于动作 8 的 4.033 至 4.100 秒。
+脚本跟踪 441 帧，手持 355 帧，杯底遮挡错位 0 帧。
+
+下表按原始截图的八位 RGB 通道计算。取样框坐标从左上角起算。
+颈部跳变取横坐标 778、纵坐标 328 至 341 的相邻行通道均值差绝对值上限。
+前臂取样框左上角为 (621, 379)，宽 12、高 13 像素。
+
+| 回放批次 | 颈部最大跳变 | 前臂绿色通道标准差 |
+|---|---:|---:|
+| [6046 面部诊断](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-portrait-live/held.png) | 28.67 | 10.8 |
+| [6097 合成分段](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-skin-focus/held.png) | 1.00 | 0.0 |
+| [6109 逐灯响应](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-skin-shade/held.png) | 1.33 | 10.9 |
+
+在独立待打包工程中执行以下命令，末次预览应返回空对象。
+
+```powershell
+python -B -m tools.npr_room.room_portrait --assets "$assets"
+python -B -m tools.npr_room.room_portrait --assets "$assets" --apply
+python -B -m tools.npr_room.room_portrait --assets "$assets"
+python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room_source_surfaces
+```
+
+[待机](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-skin-shade/rest.png) ·
+[放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-skin-shade/returned.png) ·
+[杯底跟踪](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-skin-shade/cup-analysis.json) ·
+[材质指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/skin-shade-stage-lock.json) ·
+[回归记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/skin-regression.log)
+
+### 面部阴影诊断与刘海光带
 
 脸颊与下颌使用同一材质，两处在主镜头内落入同一阴影分段。
 统一降低阴影倍率时，两处会一起变暗。
@@ -364,17 +412,8 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 批次 6046 用现役播放器和独立候选工程复验。
 拿杯动作共 441 帧，手持 355 帧，遮挡错位 0 帧。
 本项验收覆盖夜间主镜头及饮水动作，其他时段待单独验证。
-候选供界面线整合，现役入口仍使用批次 5977 的配置。
-
-在已完成主镜头调色的待打包工程中，先预览五项增量，再写入并复核。
-分项验证可指定 `--part face` 或 `--part hair`。
-
-```powershell
-python -B -m tools.npr_room.room_portrait --assets "$assets"
-python -B -m tools.npr_room.room_portrait --assets "$assets" --apply
-python -B -m tools.npr_room.room_portrait --assets "$assets"
-python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room_source_surfaces
-```
+面部诊断使用 `--part face`，发缘单项使用 `--part hair`。
+面部诊断表会加深颈部底色对应的阴影，适用于隔离测试。
 
 [同机位交互对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/portrait-review.html) ·
 [正式播放器待机](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-portrait-live/rest.png) ·

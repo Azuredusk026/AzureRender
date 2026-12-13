@@ -10,11 +10,14 @@ import numpy as np
 
 from tools.npr_room.room_night import digest
 from tools.npr_room.room_night_finish import PALETTE
-from tools.npr_room.room_relight import FACE, HAIR, apply, encode, material_path, update
+from tools.npr_room.room_relight import BODY, FACE, HAIR, apply, encode, material_path, update
 from tools.npr_room.room_source_surfaces import shadow_strip
 
 
 FACE_LUT = "9e60ffcd-9f7c-5e6d-af24-28907b4d7b80"
+FACE_RAMP = "8018369f-8f09-5f4f-b88e-035c844f51a1"
+BODY_RAMP = "f670e14a-716b-5a2c-96f6-2a873d618336"
+BODY_LUT = "18337e25-6797-5831-a337-3de2f93bfa86"
 VARIANT = uuid.uuid5(uuid.NAMESPACE_URL, "azure:shadow:portrait-contrast-v1")
 
 
@@ -40,7 +43,55 @@ def shadow_table():
     return stream.getvalue()
 
 
-def plan(assets, parts=("face", "hair")):
+def skin_plan(root, read, changes):
+    """Share the per-light ramp and shadow table without sharing albedo or culling."""
+    for asset in (FACE_RAMP, FACE_LUT):
+        image = material_path(root, asset).with_suffix(".png")
+        meta = read(Path(str(image) + ".azmeta"))
+        if not read(image) or not meta or json.loads(meta)["id"] != asset:
+            raise ValueError(f"Missing skin texture: {asset}")
+    for identity in (FACE, BODY):
+        path = material_path(root, identity)
+        meta = Path(str(path) + ".azmeta")
+        source, original = read(path), read(meta)
+        if not source or not original:
+            raise ValueError(f"Missing skin material or metadata: {path}")
+        doc, record = json.loads(source), json.loads(original)
+        surface, = doc["surface"]["materials"]
+        profile = surface["extras"]["azureRenderMaterial"]
+        face = identity == FACE
+        if (record["id"] != identity or profile["shadowColorLut"].get("flipV", False)
+                or profile["nprDiffuse"]["lightingInputs"] != "host-scene-radiance"):
+            raise ValueError("Unexpected skin material binding")
+        deps = record["dependencies"]
+        for field, usage, expected, target in (
+            ("diffuseRamp", "linear", FACE_RAMP if face else BODY_RAMP, FACE_RAMP),
+            ("shadowColorLut", "albedo", str(VARIANT) if face else BODY_LUT, FACE_LUT),
+        ):
+            slot = doc["textures"][str(profile[field]["texture"])]
+            old = slot["asset"]
+            if slot["usage"] != usage or deps.count(old) != 1 or (old != target and target in deps):
+                raise ValueError(f"Invalid skin dependency: {field}")
+            update(slot, "asset", expected, target)
+            deps[deps.index(old)] = target
+        base = PALETTE[FACE]["base"][1] if face else [.95, .79, .88, 1]
+        update(surface["pbrMetallicRoughness"], "baseColorFactor", base, [1, .887, .89, 1])
+        adjustment = profile["colorAdjustment"]
+        update(adjustment, "brightness", 1.07 if face else .96, 1.)
+        update(adjustment, "tint", PALETTE[FACE]["tint"][1] if face else [.24, .12, .19, .04],
+               [.33, .23, .21, .055])
+        rim = dict(color=[.46, .36, .35], intensity=.045, width=.76)
+        update(adjustment, "rim", rim if face else dict(rim, color=[.46, .36, .34], width=.74), rim)
+        bands = profile["nprDiffuse"].pop("sceneBands", None)
+        if bands is not None and (not face or bands != dict(
+                additionalWeight=.81, maximum=.8, minimum=0., schemaVersion=1, unlitMix=.067)):
+            raise ValueError("Conflicting skin light bands")
+        for target, before, value in ((path, source, doc), (meta, original, record)):
+            if json.loads(before) != value:
+                changes[target] = before, encode(value)
+
+
+def plan(assets, parts=("skin", "hair")):
     """Apply after room_night_finish. Keep the original table for other material users."""
     root = assets.resolve(strict=True)
     changes = {}
@@ -57,7 +108,13 @@ def plan(assets, parts=("face", "hair")):
         elif current != data:
             raise ValueError(f"Conflicting table: {path}")
 
+    if "skin" in parts:
+        if "face" in parts:
+            raise ValueError("Choose shared skin or the face-only diagnostic")
+        skin_plan(root, read, changes)
     for part in dict.fromkeys(parts):
+        if part == "skin":
+            continue
         if part not in ("face", "hair"):
             raise ValueError(f"Unknown portrait material: {part}")
         identity = FACE if part == "face" else HAIR
@@ -106,10 +163,10 @@ def plan(assets, parts=("face", "hair")):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--part", choices=("face", "hair"), action="append")
+    parser.add_argument("--part", choices=("skin", "face", "hair"), action="append")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    changes = plan(args.assets, args.part or ("face", "hair"))
+    changes = plan(args.assets, args.part or ("skin", "hair"))
     if args.apply:
         apply(changes)
     print(json.dumps({str(p): dict(before=digest(a), after=digest(b))
