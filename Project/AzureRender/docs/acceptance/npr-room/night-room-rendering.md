@@ -343,3 +343,40 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 [绘制与采样记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/cup-analysis.json) ·
 [启动日志](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/stderr.log) ·
 [84 项测试](../../../build/runs/20261212-180556-room-night-focus-0377b4/active-night-tests.log)
+
+### 下颌阴影与刘海光带
+
+脸颊与下颌使用同一材质，两处在主镜头内落入同一阴影分段。
+统一降低阴影倍率时，两处会一起变暗。
+[阴影查找表](../../../tools/npr_room/room_source_surfaces.py)用 sRGB 坐标索引线性 RGB 响应。
+表中每行按蓝色切片排列，片内为红色轴，行号对应绿色轴。
+
+[人像调色工具](../../../tools/npr_room/room_portrait.py)使用每轴 32 个样点。
+线性底色亮度在 0.49 至 0.69 之间逐渐加深阴影，在 0.75 至 0.845 之间逐渐减弱。
+红色通道从 0.935 至 1 另作平滑过渡，保护脸颊亮部。
+发缘高光的视角阈值为 0.34，光色和强度沿用主镜头设置。
+
+批次 6031 采用第 7068 帧的参考姿态，机位与批次 5853 相同。
+参考图、现役调色、候选的脸颊与下颌亮度差分别为 63.62、10.44、64.95。
+刘海左缘可见连续冷青光带。后脑发缘偏亮，眼下纹理较明显。
+桌面、纸张、灯罩、手掌、袖口、杯身和窗外七个取样框与批次 5853 逐像素一致。
+
+批次 6046 用现役播放器和独立候选工程复验。
+拿杯动作共 441 帧，手持 355 帧，遮挡错位 0 帧。
+本项验收覆盖夜间主镜头及饮水动作，其他时段待单独验证。
+候选供界面线整合，现役入口仍使用批次 5977 的配置。
+
+在已完成主镜头调色的待打包工程中，先预览五项增量，再写入并复核。
+分项验证可指定 `--part face` 或 `--part hair`。
+
+```powershell
+python -B -m tools.npr_room.room_portrait --assets "$assets"
+python -B -m tools.npr_room.room_portrait --assets "$assets" --apply
+python -B -m tools.npr_room.room_portrait --assets "$assets"
+python -B -m unittest tools.npr_room.test_room_portrait tools.npr_room.test_room_source_surfaces
+```
+
+[同机位交互对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/portrait-review.html) ·
+[正式播放器待机](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-portrait-live/rest.png) ·
+[实测与整合记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/portrait-handoff.md) ·
+[测试源码](../../../tools/npr_room/test_room_portrait.py)

@@ -48,18 +48,26 @@ def shadow_textures(shade):
     ramp = np.full((1, 256, 4), 255, dtype=np.uint8)
     ramp[0, :, 3] = np.rint(coverage * 255)
 
-    # The strip is addressed in sRGB. Multiply in linear light before encoding.
-    n = 16
+    return Image.fromarray(ramp), shadow_strip(16, lambda linear: linear * shade["color"])
+
+
+def shadow_strip(n, response):
+    """Encode a linear RGB response for sampleShadowColorLut's sRGB strip layout."""
+    if type(n) is not int or not 2 <= n <= 64:
+        raise ValueError("Expected a shadow strip dimension from 2 to 64")
     axis = np.linspace(0, 1, n)
     red = np.broadcast_to(np.tile(axis, n), (n, n*n))
     green = np.broadcast_to(axis[:, None], (n, n*n))
     blue = np.broadcast_to(np.repeat(axis, n), (n, n*n))
     codes = np.stack((red, green, blue), axis=-1)
-    linear = np.where(codes <= .04045, codes / 12.92, ((codes + .055) / 1.055)**2.4) * shade["color"]
+    linear = np.asarray(response(np.where(codes <= .04045, codes / 12.92, ((codes + .055) / 1.055)**2.4)))
+    if (linear.shape != codes.shape or not np.isfinite(linear).all()
+            or np.any(linear < 0) or np.any(linear > 1)):
+        raise ValueError("Expected finite normalized shadow RGB values for every input")
     encoded = np.where(linear <= .0031308, 12.92 * linear, 1.055 * linear**(1/2.4) - .055)
     cube = np.full((n, n*n, 4), 255, dtype=np.uint8)
     cube[..., :3] = np.rint(encoded * 255)
-    return Image.fromarray(ramp), Image.fromarray(cube)
+    return Image.fromarray(cube)
 
 
 def source_material(path, name, checksum):
