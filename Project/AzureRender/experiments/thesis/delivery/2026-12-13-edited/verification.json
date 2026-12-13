@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-13",
+  "status": "AI-assisted editorial review only",
+  "pages": 61,
+  "chapters": 6,
+  "bodyWordsByChapter": [
+    1416,
+    2113,
+    2260,
+    1794,
+    1651,
+    1281
+  ],
+  "bodyWords": 10515,
+  "abstractWords": 164,
+  "verifiedNavigationLinks": 84,
+  "blankPages": 0,
+  "figures": 10,
+  "tables": 15,
+  "chapter4Tables": 10,
+  "references": 32,
+  "externalReferenceTargets": 31,
+  "appendixA": [
+    44,
+    48
+  ],
+  "appendixB": 49,
+  "turnitinReportIncluded": false,
+  "measurementBlocks": 30,
+  "plannedBlocks": 40,
+  "observedRuns": 90,
+  "observedFrames": 90000,
+  "newMeasurements": 0,
+  "hardwareTrafficMeasured": false,
+  "originalEvidenceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+  "figureReproductionMatches": 10,
+  "handbook": {
+    "section": "4.11",
+    "pdfPage": 21,
+    "printedPage": 17,
+    "sha256": "15e77ce6105d54cb359818a3dcfb87fa610b18e1d62f3a529cae7f75d1a0679b",
+    "url": "https://www.xmu.edu.my/sites/default/files/2025-10/Xmum%20Student%20Book%202026%20%282%29.pdf#page=21"
+  },
+  "sha256": {
+    "DMT2309242_FYP2_Editorial_Review.docx": "7b167f839a1141a17c3c51ff0002a0cdec46c4ff3290e8e4bf56f17e2d236e16",
+    "DMT2309242_FYP2_Editorial_Review.pdf": "5a010734be95f24809b2120830f3358340be336ca2b08d3bedd1ecb39c90ea3f"
+  }
+}
