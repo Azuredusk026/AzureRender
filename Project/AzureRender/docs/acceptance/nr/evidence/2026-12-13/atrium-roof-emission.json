@@ -810,5 +810,520 @@
     1,
     1
   ],
-  "factor": 0.85
+  "factor": 0.85,
+  "skyResponse": {
+    "run": "20261214-011447-endfield-default-view-5fe70b",
+    "defaultDispatch": 6302,
+    "referencePngSha256": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+    "shaderSetSha256": "c26497d5c03a90d17bd5085c4d560fce1e85ee3af24648be342141dc6bb60796",
+    "levelSha256": "f92faf7c8b11b38a0e5b8a042afd0c18ff81dfc4fc70ce0d355266abc874c1bf",
+    "defaultProgramSha256": "1dd714762af73aebbcb2877e19ff3930b739184ae95ec163c7f9fbe12bdfd25a",
+    "metrics": [
+      "medianY",
+      "meanY",
+      "p99Y",
+      "relativeY",
+      "ssim",
+      "rgbMaeRef",
+      "rgbMaeBase",
+      "avgDeltaY",
+      "changed"
+    ],
+    "changedThresholdRgb": 1,
+    "referenceColumns": [
+      "medianY",
+      "meanY",
+      "p99Y"
+    ],
+    "areas": {
+      "frame": {
+        "bounds": [
+          0,
+          0,
+          2560,
+          1440
+        ],
+        "reference": [
+          0.1377295,
+          0.2809293,
+          0.9898627
+        ]
+      },
+      "canopy": {
+        "bounds": [
+          346,
+          22,
+          2214,
+          245
+        ],
+        "reference": [
+          0.7751047,
+          0.688246,
+          0.9981083
+        ]
+      },
+      "wallR": {
+        "bounds": [
+          1664,
+          504,
+          2534,
+          706
+        ],
+        "reference": [
+          0.0929273,
+          0.1748922,
+          0.5723744
+        ]
+      },
+      "glass": {
+        "bounds": [
+          640,
+          742,
+          1882,
+          914
+        ],
+        "reference": [
+          0.0431078,
+          0.0779118,
+          0.664881
+        ]
+      },
+      "shaft": {
+        "bounds": [
+          1221,
+          979,
+          1313,
+          1418
+        ],
+        "reference": [
+          0.0653615,
+          0.0724044,
+          0.197905
+        ]
+      },
+      "floorL": {
+        "bounds": [
+          38,
+          1138,
+          717,
+          1418
+        ],
+        "reference": [
+          0.3961613,
+          0.3561034,
+          0.7027155
+        ]
+      },
+      "floorR": {
+        "bounds": [
+          1894,
+          1138,
+          2522,
+          1418
+        ],
+        "reference": [
+          0.4781641,
+          0.4090957,
+          0.6436645
+        ]
+      }
+    },
+    "shots": [
+      {
+        "dispatch": 6302,
+        "name": "default",
+        "programSha256": "1dd714762af73aebbcb2877e19ff3930b739184ae95ec163c7f9fbe12bdfd25a",
+        "pngSha256": "ccbcd3c1a1cf6d16bd097c5d29c5442e9722c6e4c46cac8fc50d201fafc38ea3",
+        "runSeconds": 109.969,
+        "logSha256": "579e711a4a2662346fbaa3d3740e427b2af84e255bca3e4f03ff3702eafef024",
+        "cache": "saved: bytes=0, state=retained, requests=567, hits=567, feedback=567",
+        "fog": "matched",
+        "delta": {},
+        "phaseMs": {
+          "createGraphicsPipeline": 1306.2838,
+          "initializeMotion": 6.9849,
+          "buildSceneState": 0.0004
+        },
+        "cleanUnload": true,
+        "regions": {
+          "frame": [
+            0.1440276,
+            0.2885342,
+            0.9923548,
+            0.0457277,
+            0.8032568,
+            14.330885,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "canopy": [
+            0.8879231,
+            0.7570004,
+            1.0,
+            0.1455525,
+            0.7354002,
+            22.5628459,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "wallR": [
+            0.068614,
+            0.1602666,
+            0.5773079,
+            -0.2616375,
+            0.8405278,
+            10.9312166,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "glass": [
+            0.0259427,
+            0.063106,
+            0.7046264,
+            -0.3981893,
+            0.5759695,
+            22.8857775,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shaft": [
+            0.0382106,
+            0.0601237,
+            0.2828043,
+            -0.4153956,
+            0.7751062,
+            14.844368,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "floorL": [
+            0.4063093,
+            0.3731583,
+            0.7342736,
+            0.0256158,
+            0.8784759,
+            8.3070342,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "floorR": [
+            0.4976072,
+            0.4391231,
+            0.7110824,
+            0.0406619,
+            0.883998,
+            8.6286605,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      {
+        "dispatch": 6318,
+        "name": "noSky",
+        "programSha256": "1dd714762af73aebbcb2877e19ff3930b739184ae95ec163c7f9fbe12bdfd25a",
+        "pngSha256": "c07752d8030faecbed2573f04e663d45b1be25f6a4f431bb68708657b42cfe27",
+        "runSeconds": 80.906,
+        "logSha256": "8c2fafbd42b94a5be541f32df5d1cf663240f5e71f4f95f6782ead5221c08e39",
+        "cache": "saved: bytes=0, state=retained, requests=567, hits=567, feedback=567",
+        "fog": "matched",
+        "delta": {
+          "skyIntensity": 0.0
+        },
+        "phaseMs": {
+          "createGraphicsPipeline": 207.0017,
+          "initializeMotion": 1.6145,
+          "buildSceneState": 0.0005
+        },
+        "cleanUnload": true,
+        "levelSha256": "7f789341596d240c45020443e412be557e19c9e458564d5340e20f244f633ac0",
+        "regions": {
+          "frame": [
+            0.1440276,
+            0.2885342,
+            0.9923548,
+            0.0457277,
+            0.8032568,
+            14.3308851,
+            1.2e-06,
+            -0.0,
+            0.0
+          ],
+          "canopy": [
+            0.8879231,
+            0.7570004,
+            1.0,
+            0.1455525,
+            0.7354002,
+            22.5628467,
+            8e-07,
+            0.0,
+            0.0
+          ],
+          "wallR": [
+            0.068614,
+            0.1602666,
+            0.5773079,
+            -0.2616375,
+            0.8405278,
+            10.9312166,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "glass": [
+            0.0259427,
+            0.063106,
+            0.7046264,
+            -0.3981893,
+            0.5759695,
+            22.8857775,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "shaft": [
+            0.0382106,
+            0.0601237,
+            0.2828043,
+            -0.4153956,
+            0.7751062,
+            14.844368,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "floorL": [
+            0.4063093,
+            0.3731583,
+            0.7342736,
+            0.0256158,
+            0.878476,
+            8.3070324,
+            1.8e-06,
+            -0.0,
+            0.0
+          ],
+          "floorR": [
+            0.4976072,
+            0.4391231,
+            0.7110824,
+            0.0406619,
+            0.883998,
+            8.6286567,
+            3.8e-06,
+            -0.0,
+            0.0
+          ]
+        }
+      }
+    ],
+    "incidence": {
+      "irDispatch": 6278,
+      "irEv": -2,
+      "irMedianY": 2.271986,
+      "irClippedFraction": 0.195449,
+      "points": [
+        {
+          "pixel": [
+            540,
+            74
+          ],
+          "normalCos": 0.9857,
+          "suffix": "1_001_01",
+          "unexposedY": 3.509295,
+          "anyClipped": false,
+          "defaultRGB": [
+            222,
+            222,
+            222
+          ],
+          "skyZeroRGB": [
+            222,
+            222,
+            222
+          ]
+        },
+        {
+          "pixel": [
+            670,
+            107
+          ],
+          "normalCos": 0.998,
+          "suffix": "1_002_05",
+          "unexposedY": 2.099867,
+          "anyClipped": false,
+          "defaultRGB": [
+            239,
+            239,
+            241
+          ],
+          "skyZeroRGB": [
+            239,
+            239,
+            241
+          ]
+        },
+        {
+          "pixel": [
+            745,
+            121
+          ],
+          "normalCos": 0.9993,
+          "suffix": "1_002_05",
+          "unexposedY": 2.056293,
+          "anyClipped": false,
+          "defaultRGB": [
+            239,
+            239,
+            240
+          ],
+          "skyZeroRGB": [
+            239,
+            239,
+            240
+          ]
+        },
+        {
+          "pixel": [
+            850,
+            92
+          ],
+          "normalCos": 0.9992,
+          "suffix": "1_002_05",
+          "unexposedY": 4.0,
+          "anyClipped": true,
+          "defaultRGB": [
+            254,
+            254,
+            255
+          ],
+          "skyZeroRGB": [
+            254,
+            254,
+            255
+          ]
+        },
+        {
+          "pixel": [
+            1752,
+            121
+          ],
+          "normalCos": 0.9997,
+          "suffix": "1_002_05",
+          "unexposedY": 2.199216,
+          "anyClipped": false,
+          "defaultRGB": [
+            241,
+            240,
+            241
+          ],
+          "skyZeroRGB": [
+            241,
+            240,
+            241
+          ]
+        },
+        {
+          "pixel": [
+            1950,
+            92
+          ],
+          "normalCos": 0.9862,
+          "suffix": "1_001_01",
+          "unexposedY": 4.0,
+          "anyClipped": true,
+          "defaultRGB": [
+            242,
+            240,
+            241
+          ],
+          "skyZeroRGB": [
+            242,
+            240,
+            241
+          ]
+        },
+        {
+          "pixel": [
+            2020,
+            108
+          ],
+          "normalCos": 0.9997,
+          "suffix": "1_002_23",
+          "unexposedY": 1.2346,
+          "anyClipped": false,
+          "defaultRGB": [
+            218,
+            213,
+            213
+          ],
+          "skyZeroRGB": [
+            218,
+            213,
+            213
+          ]
+        }
+      ]
+    },
+    "sky": {
+      "mode": 0,
+      "intensity": 0.25,
+      "color": [
+        0.035,
+        0.045,
+        0.065
+      ]
+    },
+    "defaultDelta": {
+      "full": {
+        "pixelCount": 3686400,
+        "changed": 12,
+        "maxRgbCode": 1,
+        "meanAbsDiff": 1.175e-06
+      },
+      "roof": {
+        "pixelCount": 416564,
+        "changed": 1,
+        "maxRgbCode": 1,
+        "meanAbsDiff": 8e-07
+      }
+    },
+    "incidentDelta": {
+      "full": {
+        "pixelCount": 3686400,
+        "changed": 0,
+        "maxRgbCode": 0,
+        "meanAbsDiff": 0.0
+      },
+      "roof": {
+        "pixelCount": 416564,
+        "changed": 0,
+        "maxRgbCode": 0,
+        "meanAbsDiff": 0.0
+      }
+    },
+    "incidentComparison": {
+      "baseline": 6278,
+      "skyZero": 6323,
+      "baselinePngSha256": "59f92338c14ddd8ce6a3bf585aa6a79924ab25f02bfe1048893b3e581b90d11d",
+      "skyZeroPngSha256": "59f92338c14ddd8ce6a3bf585aa6a79924ab25f02bfe1048893b3e581b90d11d",
+      "levelSha256": "7f789341596d240c45020443e412be557e19c9e458564d5340e20f244f633ac0",
+      "qaExposure": -2,
+      "qaIsolation": "indirect-irradiance",
+      "fog": "disabled",
+      "programSha256": "1dd714762af73aebbcb2877e19ff3930b739184ae95ec163c7f9fbe12bdfd25a",
+      "runSeconds": 130.343,
+      "cleanUnload": true,
+      "cache": "saved: bytes=0, state=retained, requests=556, hits=556, feedback=556",
+      "logSha256": "160d2f2aa5bec0ed5e35b3ca2b43435722a84c98d9406b5da2cbfd28ab3648b2"
+    }
+  }
 }
