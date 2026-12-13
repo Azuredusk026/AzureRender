@@ -85,6 +85,29 @@ bool retainSourceSnapshot(const Json& metadata) {
     if (settings == metadata.end() || !settings->contains("retainSourceSnapshot")) return true;
     return settings->at("retainSourceSnapshot").get<bool>();
 }
+// Workers only inspect immutable inputs. The owner publishes in directory order
+// and runs all cancellation callbacks. Each group joins before its storage dies.
+template<class Inspect>
+void inspectBatch(std::size_t count, Inspect inspect) {
+    std::atomic<std::size_t> next{0};
+    const auto run = [&] {
+        for (;;) {
+            const auto index = next.fetch_add(1, std::memory_order_relaxed);
+            if (index >= count) return;
+            inspect(index);
+        }
+    };
+    std::vector<std::future<void>> readers;
+    readers.reserve(3);
+    if (count >= 64) {
+        for (unsigned worker = 0; worker < 3; ++worker) {
+            try { readers.push_back(std::async(std::launch::async, run)); }
+            catch (const std::system_error&) { break; }
+        }
+    }
+    run();
+    for (auto& reader : readers) reader.get();
+}
 void write(const std::filesystem::path& path, const std::string& data) {
     std::filesystem::create_directories(path.parent_path());
     auto temporary = path;temporary += ".tmp";
@@ -282,8 +305,8 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             const auto settings=TextureImportSettings::parse(meta.at("settings").at("texture"));
             meta["settings"]["texture"]=settings.describe();
         }
-        // Snapshot publication independently rechecks the source identity.
-        if (speculative && !retainSourceSnapshot(meta)) return std::nullopt;
+        // Snapshot policy controls persistence, not fingerprinting. Live assets
+        // are hashed here too and readSource checks their content on every use.
         const auto metadataTime = speculative ? observedMetadataTime : std::filesystem::last_write_time(sidecar);
         auto source = bytes(entry.path,check);
         const auto contentHash = hash(source);
@@ -293,22 +316,19 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         return PreparedSource{sourceTime, metadataTime, size, std::move(meta), id,
             readsDocument(extension) ? std::move(source) : std::string{}, contentHash, fingerprint, bytesRead};
     };
+    const auto reuse = [&](const Entry& entry, const SourceState& state) {
+        if (!candidate.emplace(state.id,AssetRecord{state.id,entry.virtualPath,entry.path,state.baseFingerprint,state.contentHash,{}}).second)
+            throw std::runtime_error("Duplicate asset UUID: "+state.id);
+        paths[entry.virtualPath]=state.id;
+        sources[entry.path]=state;
+        ++statistics_.filesReused;
+    };
     const auto process = [&](Entry& entry, PreparedSource* prepared = nullptr) {
         const auto& virtualPath = entry.virtualPath;
         const auto& path = entry.path;
         const auto& sidecar = entry.sidecar;
-        const auto previous=sources_->find(path);
         const auto time=std::filesystem::last_write_time(path);
         const auto size=std::filesystem::file_size(path);
-        if(!verifyAll && previous!=sources_->end() && std::filesystem::exists(sidecar)
-            && previous->second.sourceTime==time && previous->second.size==size
-            && previous->second.metadataTime==std::filesystem::last_write_time(sidecar)){
-            const auto& state=previous->second;
-            if(!candidate.emplace(state.id,AssetRecord{state.id,virtualPath,path,state.baseFingerprint,state.contentHash,{}}).second)
-                throw std::runtime_error("Duplicate asset UUID: "+state.id);
-            paths[virtualPath]=state.id;
-            sources[path]=state;++statistics_.filesReused;return;
-        }
         const auto extension=assetExtension(path);
         const bool unchanged = prepared && prepared->sourceTime == time && prepared->size == size
             && prepared->bytesRead == size
@@ -350,13 +370,44 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         sources[path]={time,fresh.metadataTime,size,id,std::move(fresh.metadata),std::move(references),record.contentHash,record.fingerprint};
         paths[virtualPath] = id;
     };
-    // A cold synchronous scan can publish independent sidecars together.
-    // Cancellable and warm scans continue to process entries as they are read.
+    // Keep cancellable scans bounded. A changed or missing input always goes
+    // through the owner's regular read, validation and metadata creation path.
     const bool collect = !check && sources_->empty();
+    const bool incremental = !verifyAll && !sources_->empty();
     std::vector<Entry> entries;
     for (const auto& mount : project_.mounts) {
         const auto root = std::filesystem::weakly_canonical(mount.second);
         const auto prefix = mount.first + ":/";
+        const auto resolve = [&](Entry& item) {
+            const auto path = std::filesystem::weakly_canonical(item.path);
+            const auto inside = path.lexically_relative(root);
+            if (inside.empty() || *inside.begin() == "..")
+                throw std::runtime_error("Project path escapes mount: " + item.virtualPath);
+            item.path = path;
+            item.sidecar = path;
+            item.sidecar += ".azmeta";
+        };
+        const auto flush = [&] {
+            std::vector<const SourceState*> hits(entries.size());
+            inspectBatch(entries.size(), [&](std::size_t i) {
+                auto& item = entries[i];
+                resolve(item);
+                const auto found = sources_->find(item.path);
+                if (found == sources_->end()) return;
+                const auto& state = found->second;
+                std::error_code error;
+                if (state.sourceTime == std::filesystem::last_write_time(item.path)
+                    && state.size == std::filesystem::file_size(item.path)
+                    && state.metadataTime == std::filesystem::last_write_time(item.sidecar, error) && !error)
+                    hits[i] = &state;
+            });
+            for (std::size_t i = 0; i < entries.size(); ++i) {
+                if (check) check();
+                if (hits[i]) reuse(entries[i], *hits[i]);
+                else process(entries[i]);
+            }
+            entries.clear();
+        };
         for (const auto& entry : std::filesystem::recursive_directory_iterator(mount.second)) {
             if(check)check();
             if (!entry.is_regular_file() || entry.path().extension() == ".azmeta" || entry.path().extension() == ".tmp") continue;
@@ -364,17 +415,17 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             const auto virtualPath = prefix + relative;
             if (relative.empty() || relative.find(':') != std::string::npos)
                 throw std::runtime_error("Invalid virtual path: " + virtualPath);
-            // The mount root is shared by the scan. Resolve each entry, including
-            // links, before checking containment against that root.
-            const auto path = std::filesystem::weakly_canonical(root / std::filesystem::u8path(relative));
-            const auto inside = path.lexically_relative(root);
-            if (inside.empty() || *inside.begin() == "..")
-                throw std::runtime_error("Project path escapes mount: " + virtualPath);
-            auto sidecar = path;sidecar += ".azmeta";
-            Entry pending{virtualPath, path, std::move(sidecar), std::nullopt};
+            Entry pending{virtualPath, root / std::filesystem::u8path(relative), {}, std::nullopt};
+            if (incremental) {
+                entries.push_back(std::move(pending));
+                if (entries.size() == 128) flush();
+                continue;
+            }
+            resolve(pending);
             if (collect) entries.push_back(std::move(pending));
             else process(pending);
         }
+        if (incremental && !entries.empty()) flush();
     }
     if (entries.size() >= 64) {
         std::atomic<std::size_t> next{0};
@@ -400,32 +451,19 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
     }
     if (entries.size() >= 64) {
         std::vector<std::optional<PreparedSource>> prepared(entries.size());
-        std::atomic<std::size_t> next{0};
-        const auto prepareNext = [&] {
-            for (;;) {
-                const auto index = next.fetch_add(1, std::memory_order_relaxed);
-                if (index >= entries.size()) return;
-                const auto& entry = entries[index];
-                try {
-                    const auto extension = assetExtension(entry.path);
-                    // Retain only small metadata and fingerprints between preparation and publication.
-                    if (!entry.metadata && !readsDocument(extension)) {
-                        prepared[index] = prepare(entry, extension,
-                            std::filesystem::last_write_time(entry.path),std::filesystem::file_size(entry.path),true);
-                    }
-                } catch (...) {
-                    // The owner retries in enumeration order with the normal error handling.
+        inspectBatch(entries.size(), [&](std::size_t index) {
+            const auto& entry = entries[index];
+            try {
+                const auto extension = assetExtension(entry.path);
+                // Retain only small metadata and fingerprints between preparation and publication.
+                if (!entry.metadata && !readsDocument(extension)) {
+                    prepared[index] = prepare(entry, extension,
+                        std::filesystem::last_write_time(entry.path),std::filesystem::file_size(entry.path),true);
                 }
+            } catch (...) {
+                // The owner retries in enumeration order with the normal error handling.
             }
-        };
-        std::vector<std::future<void>> readers;
-        readers.reserve(3);
-        for (unsigned worker = 0; worker < 3; ++worker) {
-            try { readers.push_back(std::async(std::launch::async, prepareNext)); }
-            catch (const std::system_error&) { break; }
-        }
-        prepareNext();
-        for (auto& reader : readers) reader.get();
+        });
         for (std::size_t index = 0; index < entries.size(); ++index)
             process(entries[index], prepared[index] ? &*prepared[index] : nullptr);
     } else {
