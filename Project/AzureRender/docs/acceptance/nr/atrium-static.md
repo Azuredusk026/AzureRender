@@ -1,6 +1,7 @@
 # 中庭固定机位静帧校准
 
 [核验清单](evidence/2026-12-13/atrium-static.json)记录场景、相机、输入摘要和分区结果。
+[偏差归因](atrium-render-handoff.md)记录本轮单变量诊断与素材交接包。
 [交互入口](atrium-neutral.md)保持 `1bda4ce` 验收配置。
 固定机位采用同一播放器、着色器和角色工程。
 本机对照图位于 `D:/Projects/FYP-coordination/FINAL_LAUNCH/demos/01_endfield_static_3534.png`。
