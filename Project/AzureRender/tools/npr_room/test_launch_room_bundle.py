@@ -35,6 +35,28 @@ class RoomBundleTest(unittest.TestCase):
     def save_manifest(self):
         self.lock.write_text(json.dumps(self.spec), encoding="utf-8")
 
+    def test_large_manifest_preserves_batch_order_and_checks_reused_session(self):
+        for index in range(255):
+            self.add(f"item-{index}", f"room/assets/group-{index}.txt")
+        self.save_manifest()
+        manifest = prepare(self.lock, self.output)
+        for item in manifest["files"]:
+            self.assertEqual(sha(self.output / item["target"]), item["sha256"])
+        self.assertEqual(prepare(self.lock, self.output), manifest)
+        (self.source / "item-254").unlink()
+        with self.assertRaises(FileNotFoundError):
+            prepare(self.lock, self.output)
+
+    def test_large_manifest_rejects_source_escape_before_publication(self):
+        source = self.spec["files"][1]
+        for index in range(255):
+            self.spec["files"].append(dict(source, target=f"room/assets/group-{index}.txt"))
+        self.spec["files"][-1]["source"] = "../outside.txt"
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, "relative bundle path"):
+            prepare(self.lock, self.output)
+        self.assertFalse(self.output.exists())
+
     def test_session_keeps_profile_and_shares_only_asset(self):
         self.save_manifest()
         manifest = prepare(self.lock, self.output)

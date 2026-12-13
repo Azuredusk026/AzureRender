@@ -1,6 +1,7 @@
 """Launch a room from a SHA-256 manifest and an independent writable session."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -40,6 +41,18 @@ def linked_media(path):
     )
 
 
+def resolve_sources(paths):
+    """Resolve every input strictly, preserving manifest order across bounded I/O batches."""
+    def resolve_batch(batch):
+        return [path.resolve(strict=True) for path in batch]
+
+    if len(paths) < 256:
+        return resolve_batch(paths)
+    batches = (paths[i:i + 64] for i in range(0, len(paths), 64))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return [path for batch in pool.map(resolve_batch, batches) for path in batch]
+
+
 def prepare(lock, output):
     lock, output = lock.resolve(strict=True), output.absolute()
     if output.is_symlink() or (output.exists() and output.resolve() != output):
@@ -52,9 +65,10 @@ def prepare(lock, output):
     if any(output.is_relative_to(root) or root.is_relative_to(output) for root in roots.values()):
         raise ValueError("Place the writable session outside the input directories")
 
+    sources = resolve_sources([roots[item["root"]] / local_path(item["source"]) for item in manifest["files"]])
     entries = {}
     destinations = set()
-    for record in manifest["files"]:
+    for record, source in zip(manifest["files"], sources, strict=True):
         target = local_path(record["target"])
         key = target.as_posix().casefold()
         if key in destinations or key == RECEIPT:
@@ -63,7 +77,6 @@ def prepare(lock, output):
         if record["mode"] not in ("copy", "link") or record["mode"] == "link" and not linked_media(target):
             raise ValueError(f"Writable bundle path requires an independent copy: {target}")
         root = roots[record["root"]]
-        source = (root / local_path(record["source"])).resolve(strict=True)
         if not source.is_relative_to(root):
             raise ValueError(f"Source path escapes its bundle root: {record['source']}")
         entries[target] = (source, record["sha256"], record["mode"])
