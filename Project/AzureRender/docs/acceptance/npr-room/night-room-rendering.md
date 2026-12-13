@@ -282,3 +282,34 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 [离桌](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/lift.png) ·
 [手持](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/held.png) ·
 [放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/returned.png)
+
+### 夜间主镜头调色候选
+
+[调色工具](../../../tools/npr_room/room_night_finish.py)读取含桌面遮挡的待打包工程。
+输入包括脸部、头发、桌板三份材质和房间关卡。
+脸部基色的绿色通道为 1，亮度倍率为 1.07。
+身体材质由锁骨与手掌共用，两处保留原有参数。
+
+发缘使用视线与表面法线的夹角控制高光。
+边缘光的线性 RGB 为 (0.10, 0.56, 1)，强度为 0.43，宽度参数为 0.58。
+桌板基色为 (0.48, 0.39, 0.35)，灯 48930 的线性 RGB 为 (1, 0.61, 0.072)。
+灯位和静态遮挡沿用桌面实测配置。
+
+批次 5853 使用参考帧 7068 对应的主镜头和姿态。
+实机按每秒 60 帧固定步进，采集 1280 × 720 画面的第 2 帧。
+脸颊灰紫色减弱，左上发缘可见冷青高光。
+下颌阴影偏浅，刘海光带偏窄，桌面琥珀色仍略浓。
+
+在引擎目录中，将 `$assets` 指向待整合会话的资源目录。
+先预览四项改动，再写入和复核。界面线负责生成资源锁和验证正式入口。
+
+```powershell
+python -B -m tools.npr_room.room_night_finish --assets "$assets"
+python -B -m tools.npr_room.room_night_finish --assets "$assets" --apply
+python -B -m tools.npr_room.room_night_finish --assets "$assets"
+python -B -m unittest tools.npr_room.test_room_night_finish
+```
+
+[同机位对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.html) ·
+[候选实拍](../../../build/runs/20261212-180556-room-night-focus-0377b4/registered-eval/night-selected/Night.png) ·
+[实测与交接](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.md)
