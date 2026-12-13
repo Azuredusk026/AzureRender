@@ -710,3 +710,61 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [逐对检查](../../../build/runs/20261212-180556-room-night-focus-0377b4/topo_pairs.py) ·
 [邻域分析](../../../build/runs/20261212-180556-room-night-focus-0377b4/topo_study.py) ·
 [隔离脚本](../../../build/runs/20261212-180556-room-night-focus-0377b4/topo_counterfactual.py)
+
+### 逐灯卡通分色
+
+源工程的面部、身体和服装材质均启用阴影、背光与边缘光。
+三者的阴影模糊宽度为零。皮肤分界为 0.56，服装为 0.60。
+这些数值来自只读材质配置，运行时覆盖值仍待核实。
+
+批次 6241 的上衣和外套共用服装材质，脸与身体各有独立材质。
+三份配置均声明 `generic` 类别、漫反射色阶和阴影颜色表。
+[场景光照](../../../shaders/mesh.frag)按主光方向选择颜色。
+点光和聚光的响应乘以法线与入射方向点积的正部，产生连续渐变。
+
+批次 6282 通过 `sceneBands` 汇总入射能量，再按主光方向分色。
+附加光权重为 0.25，常亮混合比例为 0.15。
+皮肤和服装的光强上限分别为 0.8 与 1。
+持杯时手指与袖口趋于平色，调度耗时 110.718 秒。
+
+批次 6287 使用[角色材质分类](../../../shaders/character_surface.glsl)和逐灯颜色表。
+脸与身体使用 `skin`，内衫与外套使用 `fabric`。
+每盏灯以法线与入射方向点积的一半加 0.5 查表。
+原有的光源衰减、主光阴影、材质底色、剔除设置和姿态法线均保留。
+
+[生成工具](../../../tools/npr_room/room_toon_bands.py)以均匀球面方向为采样假设。
+设分界为 b，点积分界为 t = 2b − 1。
+两段余弦响应的均值分别为 t² / (2 + 2t) 和 (1 + t) / 2。
+按着色器漫反射比例 0.68 换算，写入 256 项线性颜色表。
+
+此配置用逐灯色阶控制明暗，暗面颜色由环境和各灯共同决定。
+源材质的独立背光项及阴影颜色表仍需单独核验。
+运行调度耗时 80.203 秒，截图范围为动作 8 的第 4.017 至 4.100 秒。
+三组实机各记录 441 个饮水帧，杯底遮挡错位均为零。
+
+| 批次 | 前臂绿色标准差 | 前臂横向最大跳变 | 袖肘横向最大跳变 |
+| --- | ---: | ---: | ---: |
+| 6241 连续补光 | 10.65 | 4 | 3 |
+| 6282 合光分色 | 0.59 | 1 | 1 |
+| 6287 逐灯分色 | 10.31 | 28 | 42 |
+
+前臂取样框为 (621, 379) 至 (633, 392)，袖肘为 (572, 455) 至 (610, 502)。
+横向跳变按实机原图绿色通道相邻像素的绝对差统计。
+6287 的暖光面边界清楚，指节与袖口可分辨，颈下偏冷且肘部折线明显。
+侧面轮廓、衣层间距和运动时分色稳定性仍待验收。
+
+在 6241 的独立暂存副本中运行下列命令。首次预览应列出十个文件。
+应用后再次预览应返回空对象。6287 的工程锁涵盖 23 个文件。
+
+```powershell
+python -B -m tools.npr_room.room_toon_bands --assets $assets
+python -B -m tools.npr_room.room_toon_bands --assets $assets --apply
+```
+
+[三组同机位原图](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-review.html) ·
+[取样与时刻](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-measures.json) ·
+[实机日志](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-step/stderr.log) ·
+[杯底时序](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-step/trace-summary.json) ·
+[独立工程指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step-handoff.json) ·
+[工程锁](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step.project-lock.json) ·
+[108 项回归](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step-regression.log)
