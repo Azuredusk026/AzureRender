@@ -656,7 +656,29 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
         graphicsPreparationContext_ = context;
         graphicsPreparationContext_->sceneViewPreparation = nullptr;
     } else {
-        enqueue("pipelines",loadTimings_.pipelinesMs,[this,context]{createGraphicsPipeline(context);initializeMotion(context);buildSceneState();},true);
+        // Keep the synchronous load job atomic and retain its aggregate timing.
+        enqueue("pipelines", loadTimings_.pipelinesMs, [this, context] {
+            const auto phase = [](const char* name, auto&& action) {
+                auto& log = RuntimeDiagnostics::instance();
+                const std::string label = std::string("Scene load phase ") + name;
+                log.info("render", label + " begin");
+                const auto start = std::chrono::steady_clock::now();
+                const auto elapsed = [&] {
+                    return std::to_string(std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - start).count()) + " ms";
+                };
+                try {
+                    action();
+                } catch (...) {
+                    log.warning("render", label + " failed after " + elapsed());
+                    throw;
+                }
+                log.info("render", label + " complete: " + elapsed());
+            };
+            phase("createGraphicsPipeline", [&] { createGraphicsPipeline(context); });
+            phase("initializeMotion", [&] { initializeMotion(context); });
+            phase("buildSceneState", [&] { buildSceneState(); });
+        }, true);
     }
     loadTimings_.cpuPrepareMs=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-prepareStart).count();
     RuntimeDiagnostics::instance().info("render","Scene load CPU preparation: "+std::to_string(loadTimings_.cpuPrepareMs)
@@ -4155,6 +4177,23 @@ void CharacterSceneRenderer::createDescriptorSets() {
 
 void CharacterSceneRenderer::createGraphicsPipeline(
     const RenderContext& context) {
+    // Report slow groups only at completed batch boundaries, never per draw.
+    auto previousBatch = std::chrono::steady_clock::now();
+    const auto progress = [&](const char* group) {
+        const auto now = std::chrono::steady_clock::now();
+        const auto duration = now - previousBatch;
+        previousBatch = now;
+        if (duration < std::chrono::seconds(1)) return;
+        std::string message = std::string("Scene graphics group ") + group + " complete: "
+            + std::to_string(std::chrono::duration<double, std::milli>(duration).count()) + " ms";
+        if (const auto* backend = dynamic_cast<const rhi::VulkanRhi*>(rhi_)) {
+            const auto usage = backend->pipelineCacheUsage();
+            message += ", deviceRequests=" + std::to_string(usage.requests)
+                + ", deviceHits=" + std::to_string(usage.hits)
+                + ", deviceFeedback=" + std::to_string(usage.feedback);
+        }
+        RuntimeDiagnostics::instance().info("render", std::move(message));
+    };
     if(!context.displayMaskEnabled){
         const auto requireScene=[](const LoadedAsset& asset){for(const auto& material:asset.materials)
             if(material.displayTransform!=MaterialDisplayTransform::Scene)
@@ -4340,13 +4379,15 @@ void CharacterSceneRenderer::createGraphicsPipeline(
         if(singlePassOpaquePrepared_){depthDesc.colorWriteMasks[2]=0xf;depthDesc.colorWriteMasks[3]=0xf;depthDesc.colorWriteMasks[4]=0xf;}
         try {
             createFacingFamilies({{&opaquePipelines_, &materialDesc}, {&overlayDepthPipelines_, &depthDesc}});
+            progress("opaque");
+            initializeMaterialClassPipelines(context, integralBase, depthDesc, meshVertexPath(objectShadowPrepared_ ? "mesh_object" : "mesh"));
+            initializeSurfaceOverlayPipelines(integralBase, depthDesc);
         } catch (...) {
             destroyMaterialShaderModule(depthModule);
             throw;
         }
-        try{initializeMaterialClassPipelines(context,integralBase,depthDesc,meshVertexPath(objectShadowPrepared_?"mesh_object":"mesh"));initializeSurfaceOverlayPipelines(integralBase,depthDesc);}
-        catch(...){destroyMaterialShaderModule(depthModule);throw;}
         destroyMaterialShaderModule(depthModule);
+        progress("materialClasses");
         const auto simpleDepthModule=createUvShaderModule(mainFragmentPath(bindlessTextures_
             ?"/character_snapshot_depth_bindless.frag.spv":"/character_snapshot_depth.frag.spv"));
         VkShaderModule simpleDepthVertex=VK_NULL_HANDLE;
@@ -4460,6 +4501,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
                 needsVertexColorBlend |= vertexColor;
             }
         };
+        progress("depthAndStencil");
         inspectTransparency(asset_);
         for (const auto& resource : additionalResources_) inspectTransparency(resource->asset);
         auto blendDesc = materialDesc;
@@ -4631,6 +4673,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
             createFacingPipelines(additiveBlendPipelines_,composed);
             if(coloredAdditive){composed.vertexBindings[1].stride=sizeof(std::array<float,4>);
                 createFacingPipelines(vertexColorAdditiveBlendPipelines_,composed);}}
+        progress("transparency");
         if(viewFog_)viewFog_->initializePipelines(*this,context,materialDesc,bindlessTextures_,computeSkinningEnabled_,asset_,additionalResources_);
         materialDesc.cullMode=VK_CULL_MODE_NONE;
         initializeHairIntegralPipelines(context,integralBase);
@@ -4816,6 +4859,7 @@ void CharacterSceneRenderer::createGraphicsPipeline(
     destroyUvShaderModule(outlineVertexModule);
     destroyMaterialShaderModule(fragmentModule);
     destroyUvShaderModule(vertexModule);
+    progress("remaining");
 }
 
 

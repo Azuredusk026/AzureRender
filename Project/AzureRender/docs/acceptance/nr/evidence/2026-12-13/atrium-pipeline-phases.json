@@ -1,0 +1,1773 @@
+{
+  "run": "20261213-234314-endfield-pipeline-phases-57f88f",
+  "source": "src/scenes/CharacterSceneRenderer.cpp",
+  "sourceSha256": "5bcbbc4f9db19ab9a57a3aa4dc3a15771a0ff6e437730825c03a1f9794a3af55",
+  "appSha256": "1dd714762af73aebbcb2877e19ff3930b739184ae95ec163c7f9fbe12bdfd25a",
+  "shaderSetSha256": "c26497d5c03a90d17bd5085c4d560fce1e85ee3af24648be342141dc6bb60796",
+  "shaderProfile": "97a37d1f5ebce7e8",
+  "seedSha256": "e637eb44324f72faa50ecdd18afdc36af6fbac0978b6bfaa1f5aa875b055a10a",
+  "baseline": "20261213-212343-endfield-radiance-242cb4/half",
+  "baselinePngSha256": "ccbcd3c1a1cf6d16bd097c5d29c5442e9722c6e4c46cac8fc50d201fafc38ea3",
+  "fixture": {
+    "dispatch": 6225,
+    "normalLogSha256": "afaaf91809c9faad33974f281f1ac3ba9f2861b677c75ecd9c217e7362874ffc",
+    "defaultRgbSha256": "67907ec1bf1ac271ffc5e3a427c61c36f47ae12bd7f1ba30d24c11a408204c51",
+    "matchesGrid2": true,
+    "missingLogSha256": "4c49b7d39c9db74bc861a758ac29691286a0af47692a36eee7cb795349a4eb2a",
+    "missingError": "mesh_object_bindless.frag.spv",
+    "failureMs": 0.7705,
+    "otherPhasesSkipped": true,
+    "bothCleanUnload": true
+  },
+  "priorRun": "20261213-231118-endfield-qa-views-2153b0",
+  "priorTimeouts": {
+    "6185": {
+      "name": "occlusion",
+      "logSha256": "5dad5e597cf90d216a98918aa45996fdb679cf45d6c4753e676c67fcc67f9bc8",
+      "phaseMs": {},
+      "phaseStarted": [],
+      "timingMs": {
+        "CPU preparation": 46031.729,
+        "descriptors": 79.4806
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=6048601, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": false,
+      "observedWindow": {
+        "first": " Scene load descriptors: 79.480600 ms",
+        "last": " Scene load descriptors: 79.480600 ms",
+        "n": 3,
+        "wallSec": 2.094,
+        "cpuSec": 2.03125,
+        "largestCommonThreadCpuSec": 2.0625
+      }
+    },
+    "6196": {
+      "name": "incident2",
+      "logSha256": "c788317801b93b7abe7f352988e3fa35023d46d21b26fca4120e9b4fca876de0",
+      "phaseMs": {},
+      "phaseStarted": [],
+      "timingMs": {
+        "CPU preparation": 44262.7362,
+        "descriptors": 70.5564
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=14640681, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": false,
+      "observedWindow": {
+        "first": " Scene load descriptors: 70.556400 ms",
+        "last": " Scene load descriptors: 70.556400 ms",
+        "n": 40,
+        "wallSec": 40.422,
+        "cpuSec": 40.109375,
+        "largestCommonThreadCpuSec": 39.875
+      }
+    }
+  },
+  "acquisition": {
+    "resolution": [
+      2560,
+      1440
+    ],
+    "cameraFrame": 3534,
+    "dispatchTimeoutSeconds": 150,
+    "sampleIntervalSeconds": 0.35,
+    "checkpointFields": [
+      "deviceRequests",
+      "deviceHits",
+      "payloadBytes"
+    ],
+    "warmScope": "仅预热程序记录耗时至少 20 毫秒的图形管线创建调用。并行调用累计耗时可能重叠。",
+    "roi": "各区域按像素逆 sRGB、消除曝光后取线性亮度中位数。边界右下端点为开区间。",
+    "commonArgs": [
+      "--project",
+      "$RUN\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN",
+      "--save-root",
+      "$RUN\\profile",
+      "--width",
+      "2560",
+      "--height",
+      "1440",
+      "--headless",
+      "--fixed-frame-step",
+      "--capture-fps",
+      "60",
+      "--gpu-timing-output",
+      "$OUT\\timing.json",
+      "--runtime-report",
+      "$OUT\\runtime.json",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--qa-camera",
+      "scene",
+      "--qa-light",
+      "scene",
+      "--capture-dir",
+      "$OUT\\frames",
+      "--capture-frames",
+      "1"
+    ],
+    "pathAliases": {
+      "$RUN": "20261213-234314-endfield-pipeline-phases-57f88f",
+      "$OUT": "$RUN/<name>"
+    },
+    "slowCallTuple": [
+      "wallUs",
+      "threadCpuUs",
+      "feedbackNs",
+      "flags"
+    ]
+  },
+  "dispatch": [
+    {
+      "id": 6213,
+      "task": "ef-phase-core",
+      "kind": "build",
+      "state": "succeeded",
+      "run_seconds": 69.297
+    },
+    {
+      "id": 6222,
+      "task": "ef-phase-helper",
+      "kind": "build",
+      "state": "failed",
+      "run_seconds": 1.86
+    },
+    {
+      "id": 6225,
+      "task": "ef-phase-fixture",
+      "kind": "gpu",
+      "state": "succeeded",
+      "run_seconds": 9.25
+    },
+    {
+      "id": 6232,
+      "task": "ef-phase-helper2",
+      "kind": "build",
+      "state": "succeeded",
+      "run_seconds": 12.672
+    },
+    {
+      "id": 6233,
+      "task": "ef-phase-warm1",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 147.844
+    },
+    {
+      "id": 6235,
+      "task": "ef-phase-warm2",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 149.719
+    },
+    {
+      "id": 6237,
+      "task": "ef-phase-warm3",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 150.297
+    },
+    {
+      "id": 6242,
+      "task": "ef-phase-warm4",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 138.469
+    },
+    {
+      "id": 6246,
+      "task": "ef-phase-warm5",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 139.078
+    },
+    {
+      "id": 6249,
+      "task": "ef-phase-warm6",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 138.969
+    },
+    {
+      "id": 6254,
+      "task": "ef-phase-warm7",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 134.609
+    },
+    {
+      "id": 6260,
+      "task": "ef-phase-warm8",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 135.891
+    },
+    {
+      "id": 6266,
+      "task": "ef-phase-warm9",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 136.437
+    },
+    {
+      "id": 6271,
+      "task": "ef-phase-warm10",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 137.157
+    },
+    {
+      "id": 6274,
+      "task": "ef-phase-warm11",
+      "kind": "gpu",
+      "state": "succeeded",
+      "run_seconds": 124.64
+    },
+    {
+      "id": 6278,
+      "task": "ef-phase-incident",
+      "kind": "gpu",
+      "state": "succeeded",
+      "run_seconds": 80.578
+    },
+    {
+      "id": 6281,
+      "task": "ef-phase-ao",
+      "kind": "gpu",
+      "state": "succeeded",
+      "run_seconds": 106.25
+    },
+    {
+      "id": 6283,
+      "task": "ef-phase-beauty",
+      "kind": "gpu",
+      "state": "failed",
+      "run_seconds": 139.109
+    },
+    {
+      "id": 6286,
+      "task": "ef-phase-defaultMatch",
+      "kind": "gpu",
+      "state": "succeeded",
+      "run_seconds": 110.109
+    }
+  ],
+  "preheat": [
+    {
+      "name": "warm1",
+      "logSha256": "4ca5143158c270476e24cc4e62fa111281d9f012a012a25f8a7f5cfb4bd2f839",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 44791.397,
+        "descriptors": 147.6744
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=14640681, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 33104.6115,
+        "levelMs": 25232.7981,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 1,
+        "sumWallMs": 3005.675,
+        "sumThreadCpuMs": 2968.75,
+        "validFeedback": 1,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          3005675,
+          2968750,
+          3005668000,
+          1
+        ]
+      },
+      "dispatch": 6233,
+      "processLimitSeconds": 143,
+      "samplesSha256": "036062102c7cd67f708d78829303b2592d62ae38239d4eb7a199fbfde6817766",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=3005675 threadCpuUs=2968750 feedbackNs=3005668000 flags=1"
+    },
+    {
+      "name": "warm2",
+      "logSha256": "a24071978401a5756e952f50dec104bb4f294c5212bb24e8506ff8b5b5e55af1",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 41534.83,
+        "descriptors": 140.9673
+      },
+      "slowGroups": [
+        "opaque complete: 7654.265900 ms, deviceRequests=27, deviceHits=22, deviceFeedback=27"
+      ],
+      "cache": [
+        "loaded: bytes=14640681, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          23,
+          17844929
+        ],
+        [
+          70,
+          50,
+          19662447
+        ],
+        [
+          74,
+          50,
+          20700236
+        ],
+        [
+          85,
+          58,
+          21552077
+        ],
+        [
+          88,
+          58,
+          22423657
+        ],
+        [
+          91,
+          58,
+          23315644
+        ],
+        [
+          94,
+          58,
+          24110679
+        ],
+        [
+          97,
+          58,
+          24933955
+        ],
+        [
+          116,
+          74,
+          25756287
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 2354.5933,
+        "levelMs": 5171.7886,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 42,
+        "sumWallMs": 77081.746,
+        "sumThreadCpuMs": 75687.5,
+        "validFeedback": 42,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          3482943,
+          3390625,
+          3482937700,
+          1
+        ]
+      },
+      "dispatch": 6235,
+      "processLimitSeconds": 143,
+      "samplesSha256": "53361fd628e882775ffe27efe098639bbbbcdac04d25babf7676de723b669f5e",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=1479396 threadCpuUs=1406250 feedbackNs=1479390100 flags=1"
+    },
+    {
+      "name": "warm3",
+      "logSha256": "1584ab28e975fdd87db36023a2304e08b24ddb9968b7ad9cde6a42bbae398ee8",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 51960.6539,
+        "descriptors": 136.2347
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=25756287, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          25756287
+        ],
+        [
+          122,
+          116,
+          27361238
+        ],
+        [
+          152,
+          142,
+          28398632
+        ],
+        [
+          155,
+          142,
+          29307266
+        ],
+        [
+          158,
+          142,
+          30185733
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 4475.5824,
+        "levelMs": 20198.9298,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 14,
+        "sumWallMs": 30225.042,
+        "sumThreadCpuMs": 29546.875,
+        "validFeedback": 14,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          2993209,
+          2859375,
+          2993203100,
+          1
+        ]
+      },
+      "dispatch": 6237,
+      "processLimitSeconds": 143,
+      "samplesSha256": "f9b57ba9b3627c405706c85f3e4f2b0cdc6dd71d6861c89fb2bcb32bfb2da904",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Preheat checkpoint requests=158 hits=142 bytes=30185733"
+    },
+    {
+      "name": "warm4",
+      "logSha256": "db1fb74fac91d293dc2e86fa32aa48982ecdaf7b7a978f22a3152d8d3d23ff42",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 52525.478,
+        "descriptors": 140.9183
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=30185733, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          30185733
+        ],
+        [
+          161,
+          158,
+          31065219
+        ],
+        [
+          165,
+          158,
+          32174179
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 6062.6147,
+        "levelMs": 20891.415,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 7,
+        "sumWallMs": 14678.083,
+        "sumThreadCpuMs": 14375.0,
+        "validFeedback": 7,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          2719688,
+          2640625,
+          2719684700,
+          1
+        ]
+      },
+      "dispatch": 6242,
+      "processLimitSeconds": 132,
+      "samplesSha256": "73916d47a2421880c76210f3b25d60bf8596a5ef11557449c863df6e5244466a",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Preheat checkpoint requests=165 hits=158 bytes=32174179"
+    },
+    {
+      "name": "warm5",
+      "logSha256": "72a49e7e380dac2d91932a24bbef00e595bc823ea15984565740ad57009f19d2",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 53187.8073,
+        "descriptors": 144.8384
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=32174179, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          32174179
+        ],
+        [
+          169,
+          165,
+          33249108
+        ],
+        [
+          173,
+          165,
+          34315838
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 4128.125,
+        "levelMs": 19228.2286,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 11,
+        "sumWallMs": 21170.614,
+        "sumThreadCpuMs": 20703.125,
+        "validFeedback": 11,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          2535410,
+          2515625,
+          2535404400,
+          1
+        ]
+      },
+      "dispatch": 6246,
+      "processLimitSeconds": 132,
+      "samplesSha256": "5c708e7aaa0ca88a9136df44a7a948b82c4f0a00b1a095577bf11cd62f4daee0",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=1309698 threadCpuUs=1265625 feedbackNs=1309695600 flags=1"
+    },
+    {
+      "name": "warm6",
+      "logSha256": "f05a678821004f573dc6eca8a03703fab64eade8f85ade7bb846431fc01af944",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 52270.1632,
+        "descriptors": 141.2112
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=34315838, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          34315838
+        ],
+        [
+          205,
+          197,
+          36360348
+        ],
+        [
+          219,
+          205,
+          37861273
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 6245.8165,
+        "levelMs": 20376.3262,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 15,
+        "sumWallMs": 17685.463,
+        "sumThreadCpuMs": 17359.375,
+        "validFeedback": 15,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          1350165,
+          1312500,
+          1350160700,
+          1
+        ]
+      },
+      "dispatch": 6249,
+      "processLimitSeconds": 132,
+      "samplesSha256": "3b6b68c224baba96acdb84d8cef71215abd53b6524a2fa83a5012b1e11195631",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=994871 threadCpuUs=1000000 feedbackNs=994865500 flags=1"
+    },
+    {
+      "name": "warm7",
+      "logSha256": "1d3e258ec6c76a837be1410ca0909f18aac8c1e564efecf1d9233c9e799ce993",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 47733.9832,
+        "descriptors": 141.4921
+      },
+      "slowGroups": [
+        "materialClasses complete: 7560.571400 ms, deviceRequests=239, deviceHits=233, deviceFeedback=239"
+      ],
+      "cache": [
+        "loaded: bytes=37861273, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          37861273
+        ],
+        [
+          236,
+          230,
+          39385280
+        ],
+        [
+          260,
+          248,
+          40073631
+        ],
+        [
+          262,
+          248,
+          40752559
+        ],
+        [
+          265,
+          249,
+          41455130
+        ],
+        [
+          268,
+          250,
+          42090708
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 3602.1301,
+        "levelMs": 10723.6744,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 13,
+        "sumWallMs": 45522.636,
+        "sumThreadCpuMs": 44734.375,
+        "validFeedback": 13,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          4867423,
+          4765625,
+          4867418700,
+          1
+        ]
+      },
+      "dispatch": 6254,
+      "processLimitSeconds": 132,
+      "samplesSha256": "609d2446ef79e419c0081348fe92842c8e71c2ca8335747aa34be85a573b4e76",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=4606688 threadCpuUs=4531250 feedbackNs=4606679900 flags=1"
+    },
+    {
+      "name": "warm8",
+      "logSha256": "fd3bafa9433f9ec527f93aa486f6b23d84f32ab4401890ebd65a050f939dc760",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 48243.1603,
+        "descriptors": 142.4869
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=42090708, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          42090708
+        ],
+        [
+          370,
+          367,
+          43122499
+        ],
+        [
+          380,
+          374,
+          43776534
+        ],
+        [
+          394,
+          385,
+          44457294
+        ],
+        [
+          396,
+          385,
+          45135929
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 5761.3357,
+        "levelMs": 12350.1559,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 12,
+        "sumWallMs": 37547.713,
+        "sumThreadCpuMs": 36843.75,
+        "validFeedback": 12,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          5137953,
+          5125000,
+          5137947000,
+          1
+        ]
+      },
+      "dispatch": 6260,
+      "processLimitSeconds": 132,
+      "samplesSha256": "58de7475c5f64dfc4aaf3884bf42375ba90c6b3d79ce0e6117dde5f62d96a2b0",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Graphics driver wallUs=4467450 threadCpuUs=4359375 feedbackNs=4467447100 flags=1"
+    },
+    {
+      "name": "warm9",
+      "logSha256": "cb3bb03154ffeb4dff0be32c76afbbca137aa60644ca6bb91842a75dc24ceced",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 50331.5329,
+        "descriptors": 142.2487
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=45135929, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          45135929
+        ],
+        [
+          400,
+          397,
+          46156749
+        ],
+        [
+          403,
+          398,
+          46829031
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 4771.6814,
+        "levelMs": 22283.5097,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 5,
+        "sumWallMs": 16200.369,
+        "sumThreadCpuMs": 15812.5,
+        "validFeedback": 5,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          4520856,
+          4406250,
+          4520850000,
+          1
+        ]
+      },
+      "dispatch": 6266,
+      "processLimitSeconds": 132,
+      "samplesSha256": "1f1fd61c9ff95aafd117a9ae1abf29d633303b45a19a75a52e38889906b5c94f",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Preheat checkpoint requests=403 hits=398 bytes=46829031"
+    },
+    {
+      "name": "warm10",
+      "logSha256": "4af42515c2f78d23d2b55c522d04382c282bfcbafc93f08f0dce6b5b5e00c6f6",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 49074.8263,
+        "descriptors": 144.3128
+      },
+      "slowGroups": [
+        "transparency complete: 4273.146900 ms, deviceRequests=503, deviceHits=502, deviceFeedback=503"
+      ],
+      "cache": [
+        "loaded: bytes=46829031, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          46829031
+        ],
+        [
+          504,
+          502,
+          47507746
+        ],
+        [
+          506,
+          502,
+          48178564
+        ]
+      ],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 4479.6016,
+        "levelMs": 22602.0756,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 4,
+        "sumWallMs": 15128.198,
+        "sumThreadCpuMs": 14781.25,
+        "validFeedback": 4,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          4200432,
+          4140625,
+          4200429300,
+          1
+        ]
+      },
+      "dispatch": 6271,
+      "processLimitSeconds": 132,
+      "samplesSha256": "8ccdf1ca2f51823452c0e96f8dd45834fb64600ad3900cb31564fa7667749754",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "lastLog": "Preheat checkpoint requests=506 hits=502 bytes=48178564"
+    },
+    {
+      "name": "warm11",
+      "logSha256": "6fbbe56e0aa945c9f5b87f7345d91ec452ce19f8c43028b0e1ccf6fb979720e8",
+      "phaseMs": {
+        "createGraphicsPipeline": 5587.5006,
+        "initializeMotion": 108.1812,
+        "buildSceneState": 0.0005
+      },
+      "phaseStarted": [
+        "createGraphicsPipeline",
+        "initializeMotion",
+        "buildSceneState"
+      ],
+      "timingMs": {
+        "CPU preparation": 54451.7268,
+        "descriptors": 142.6676,
+        "pipelines": 5696.7031
+      },
+      "slowGroups": [
+        "remaining complete: 5129.039900 ms, deviceRequests=541, deviceHits=530, deviceFeedback=541"
+      ],
+      "cache": [
+        "loaded: bytes=48178564, state=loaded, profile=10926714694617851880",
+        "saved: bytes=48700988, state=stored, requests=556, hits=540, feedback=556"
+      ],
+      "warmCheckpoints": [
+        [
+          36,
+          36,
+          48178564
+        ]
+      ],
+      "cleanUnload": true,
+      "assets": {
+        "indexMs": 3899.1207,
+        "levelMs": 20181.0278,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "insideGraphicsPhaseAtLeast20Ms": {
+        "count": 7,
+        "sumWallMs": 5075.957,
+        "sumThreadCpuMs": 4875.0,
+        "validFeedback": 7,
+        "confirmedHits": 0,
+        "longestUsCpuUsFeedbackNsFlags": [
+          4843163,
+          4671875,
+          4843159300,
+          1
+        ]
+      },
+      "dispatch": 6274,
+      "processLimitSeconds": 132,
+      "samplesSha256": "3c7fc6acc06cd2c868734c9b0303c3154c8508f0831d411d59f2d518e9a0dcd6",
+      "exe": "warm.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ],
+      "preheatPngSha256": "59f92338c14ddd8ce6a3bf585aa6a79924ab25f02bfe1048893b3e581b90d11d"
+    }
+  ],
+  "measurements": [
+    {
+      "name": "incident",
+      "logSha256": "bb0bd10e9546cb531dfac608e5fcb55f3545595e731d4d95cec9d02f2d5b6397",
+      "phaseMs": {
+        "createGraphicsPipeline": 1432.2584,
+        "initializeMotion": 2.2907,
+        "buildSceneState": 0.0003
+      },
+      "phaseStarted": [
+        "createGraphicsPipeline",
+        "initializeMotion",
+        "buildSceneState"
+      ],
+      "timingMs": {
+        "CPU preparation": 44595.4287,
+        "descriptors": 143.0993,
+        "pipelines": 1435.3106
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=48700988, state=loaded, profile=10926714694617851880",
+        "saved: bytes=0, state=retained, requests=556, hits=556, feedback=556"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": true,
+      "assets": {
+        "indexMs": 3090.4652,
+        "levelMs": 5296.1878,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "frame": {
+        "qaCameraPosition": [
+          -0.266043,
+          2.26206,
+          -24.9053
+        ],
+        "qaCameraTarget": [
+          -0.261116,
+          2.32175,
+          -23.9071
+        ],
+        "cameraUp": [
+          -0.0002945943851955235,
+          0.9982167482376099,
+          -0.05969396233558655
+        ],
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.10000000149011612,
+          "offsetNdc": [
+            -0.0002929684706032276,
+            7.717559492448345e-05
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.9986935257911682
+        },
+        "sceneTriangles": 625981,
+        "transparentTriangles": 25083,
+        "loadedResourceIdentityEntries": 374,
+        "jointCapacity": 1264,
+        "skinnedVertices": 153494,
+        "computeSkinningPreparedDispatches": 373,
+        "irradianceResourceKind": "clipmap",
+        "objectShadowPrepared": true,
+        "qaAnimation": false,
+        "qaStateHash": "4f297ac546f03357",
+        "qaExposureEv": -2,
+        "qaIsolation": "indirect-irradiance",
+        "viewFogMatch": "disabled",
+        "screenReflectionProducer": "disabled",
+        "pngSha256": "59f92338c14ddd8ce6a3bf585aa6a79924ab25f02bfe1048893b3e581b90d11d",
+        "rgbSha256": "738873727f507f6b3926177b84b9dc6a0f966976ce3984bdfae77cc10e9ce8bc",
+        "regions": {
+          "bright": {
+            "bounds": [
+              2444,
+              591,
+              2500,
+              603
+            ],
+            "medianLinearY": 0.416297,
+            "rgbMedianCode": [
+              97.0,
+              89.0,
+              89.0
+            ]
+          },
+          "dark": {
+            "bounds": [
+              2444,
+              570,
+              2500,
+              582
+            ],
+            "medianLinearY": 0.46482,
+            "rgbMedianCode": [
+              102.0,
+              94.0,
+              94.0
+            ]
+          },
+          "bright2": {
+            "bounds": [
+              2180,
+              607,
+              2220,
+              614
+            ],
+            "medianLinearY": 0.531426,
+            "rgbMedianCode": [
+              109.0,
+              100.0,
+              100.0
+            ]
+          },
+          "dark2": {
+            "bounds": [
+              2180,
+              622,
+              2220,
+              629
+            ],
+            "medianLinearY": 0.495887,
+            "rgbMedianCode": [
+              105.0,
+              97.0,
+              96.0
+            ]
+          },
+          "facet": {
+            "bounds": [
+              2160,
+              523,
+              2500,
+              678
+            ],
+            "medianLinearY": 0.50972,
+            "rgbMedianCode": [
+              107.0,
+              98.0,
+              98.0
+            ]
+          },
+          "lightPanel": {
+            "bounds": [
+              1780,
+              580,
+              1915,
+              672
+            ],
+            "medianLinearY": 0.767708,
+            "rgbMedianCode": [
+              129.0,
+              119.0,
+              119.0
+            ]
+          },
+          "wallR": {
+            "bounds": [
+              1664,
+              504,
+              2534,
+              706
+            ],
+            "medianLinearY": 0.62359,
+            "rgbMedianCode": [
+              117.0,
+              108.0,
+              108.0
+            ]
+          }
+        },
+        "samplesRgb": {
+          "2472,597": [
+            94,
+            87,
+            87
+          ],
+          "2472,576": [
+            99,
+            91,
+            91
+          ],
+          "2200,610": [
+            107,
+            98,
+            98
+          ],
+          "2200,625": [
+            103,
+            95,
+            95
+          ],
+          "670,107": [
+            190,
+            192,
+            193
+          ]
+        }
+      },
+      "dispatch": 6278,
+      "processLimitSeconds": 132,
+      "samplesSha256": "d6e897dcdbbf688466a0bc94efeed9cb926f9f544c4796714e7eccbc91d46a64",
+      "exe": "AzurePlayer.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "indirect-irradiance",
+        "--qa-exposure",
+        "-2"
+      ]
+    },
+    {
+      "name": "ao",
+      "logSha256": "ad52b1eee72adfa9160085fc30b19c916c20e66ee825bf0fe527d01bde143750",
+      "phaseMs": {
+        "createGraphicsPipeline": 207.1165,
+        "initializeMotion": 1.425,
+        "buildSceneState": 0.0003
+      },
+      "phaseStarted": [
+        "createGraphicsPipeline",
+        "initializeMotion",
+        "buildSceneState"
+      ],
+      "timingMs": {
+        "CPU preparation": 42396.5509,
+        "descriptors": 138.2621,
+        "pipelines": 209.3248
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=48700988, state=loaded, profile=10926714694617851880",
+        "saved: bytes=0, state=retained, requests=556, hits=556, feedback=556"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": true,
+      "assets": {
+        "indexMs": 2603.5349,
+        "levelMs": 20824.7163,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "frame": {
+        "qaCameraPosition": [
+          -0.266043,
+          2.26206,
+          -24.9053
+        ],
+        "qaCameraTarget": [
+          -0.261116,
+          2.32175,
+          -23.9071
+        ],
+        "cameraUp": [
+          -0.0002945943851955235,
+          0.9982167482376099,
+          -0.05969396233558655
+        ],
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.10000000149011612,
+          "offsetNdc": [
+            -0.0002929684706032276,
+            7.717559492448345e-05
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.9986935257911682
+        },
+        "sceneTriangles": 625981,
+        "transparentTriangles": 25083,
+        "loadedResourceIdentityEntries": 374,
+        "jointCapacity": 1264,
+        "skinnedVertices": 153494,
+        "computeSkinningPreparedDispatches": 373,
+        "irradianceResourceKind": "clipmap",
+        "objectShadowPrepared": true,
+        "qaAnimation": false,
+        "qaStateHash": "bb34ab23faa55bb8",
+        "qaExposureEv": 0,
+        "qaIsolation": "ao",
+        "viewFogMatch": "disabled",
+        "screenReflectionProducer": "disabled",
+        "pngSha256": "84d5552bbf17920bf5740274c36d73fc8757f97f829dbee776e660027e86a952",
+        "rgbSha256": "477eb89b60f694bd045a0a70592b980c2021b317532efe8309769f4ab5353c10",
+        "regions": {
+          "bright": {
+            "bounds": [
+              2444,
+              591,
+              2500,
+              603
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 672,
+            "pixels": 672
+          },
+          "dark": {
+            "bounds": [
+              2444,
+              570,
+              2500,
+              582
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 672,
+            "pixels": 672
+          },
+          "bright2": {
+            "bounds": [
+              2180,
+              607,
+              2220,
+              614
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 280,
+            "pixels": 280
+          },
+          "dark2": {
+            "bounds": [
+              2180,
+              622,
+              2220,
+              629
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 280,
+            "pixels": 280
+          },
+          "facet": {
+            "bounds": [
+              2160,
+              523,
+              2500,
+              678
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 52700,
+            "pixels": 52700
+          },
+          "lightPanel": {
+            "bounds": [
+              1780,
+              580,
+              1915,
+              672
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 12420,
+            "pixels": 12420
+          },
+          "wallR": {
+            "bounds": [
+              1664,
+              504,
+              2534,
+              706
+            ],
+            "medianLinearY": 1.0,
+            "rgbMedianCode": [
+              255.0,
+              255.0,
+              255.0
+            ],
+            "whitePixels": 175740,
+            "pixels": 175740
+          }
+        },
+        "samplesRgb": {
+          "2472,597": [
+            255,
+            255,
+            255
+          ],
+          "2472,576": [
+            255,
+            255,
+            255
+          ],
+          "2200,610": [
+            255,
+            255,
+            255
+          ],
+          "2200,625": [
+            255,
+            255,
+            255
+          ],
+          "670,107": [
+            255,
+            255,
+            255
+          ]
+        },
+        "fullFrameWhitePixels": 3686394,
+        "fullFramePixels": 3686400
+      },
+      "dispatch": 6281,
+      "processLimitSeconds": 132,
+      "samplesSha256": "f62dd684b6f99dd65cbcb36432077d78618103794c2ef6878abe3fe1bc104dcd",
+      "exe": "AzurePlayer.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [
+        "--qa-isolation",
+        "ao"
+      ]
+    },
+    {
+      "name": "beauty",
+      "logSha256": "fd6548e0ac23e540743865c3301bb0b2a31294884898fd5a51dbf08d4473e749",
+      "phaseMs": {},
+      "phaseStarted": [
+        "createGraphicsPipeline"
+      ],
+      "timingMs": {
+        "CPU preparation": 42219.7874,
+        "descriptors": 139.8836
+      },
+      "slowGroups": [
+        "opaque complete: 7990.208900 ms, deviceRequests=27, deviceHits=23, deviceFeedback=27"
+      ],
+      "cache": [
+        "loaded: bytes=48700988, state=loaded, profile=10926714694617851880"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": false,
+      "assets": {
+        "indexMs": 2926.3476,
+        "levelMs": 23778.4124,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "dispatch": 6283,
+      "processLimitSeconds": 132,
+      "samplesSha256": "4420d190576fa98d052824e0bd49f573ff7a21b2ee4286a980a9875b2a18a703",
+      "exe": "AzurePlayer.exe",
+      "shaderProfile": "97a37d1f5ebce7e8",
+      "viewArgs": [],
+      "lastLog": "[1797181324819][info][render][code=0] Scene graphics group opaque complete: 7990.208900 ms, deviceRequests=27, deviceHits=23, deviceFeedback=27"
+    },
+    {
+      "name": "defaultMatch",
+      "logSha256": "c3d0ef2e8c4d8ed7fb5e395e16e3dfefa87e7bc107df44dc9b86646208dd3784",
+      "phaseMs": {
+        "createGraphicsPipeline": 244.2523,
+        "initializeMotion": 2.0659,
+        "buildSceneState": 0.0005
+      },
+      "phaseStarted": [
+        "createGraphicsPipeline",
+        "initializeMotion",
+        "buildSceneState"
+      ],
+      "timingMs": {
+        "CPU preparation": 42162.5631,
+        "descriptors": 152.6713,
+        "pipelines": 247.2314
+      },
+      "slowGroups": [],
+      "cache": [
+        "loaded: bytes=70521027, state=loaded, profile=7643615746980733214",
+        "saved: bytes=70524824, state=stored, requests=567, hits=566, feedback=567"
+      ],
+      "warmCheckpoints": [],
+      "cleanUnload": true,
+      "assets": {
+        "indexMs": 2684.0453,
+        "levelMs": 21151.0675,
+        "sourceBytes": 1610240895,
+        "filesRead": 907
+      },
+      "frame": {
+        "qaCameraPosition": [
+          -0.266043,
+          2.26206,
+          -24.9053
+        ],
+        "qaCameraTarget": [
+          -0.261116,
+          2.32175,
+          -23.9071
+        ],
+        "cameraUp": [
+          -0.0002945943851955235,
+          0.9982167482376099,
+          -0.05969396233558655
+        ],
+        "cameraLens": {
+          "farPlane": 10000.0,
+          "nearPlane": 0.10000000149011612,
+          "offsetNdc": [
+            -0.0002929684706032276,
+            7.717559492448345e-05
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.9986935257911682
+        },
+        "sceneTriangles": 625981,
+        "transparentTriangles": 25083,
+        "loadedResourceIdentityEntries": 374,
+        "jointCapacity": 1264,
+        "skinnedVertices": 153494,
+        "computeSkinningPreparedDispatches": 373,
+        "irradianceResourceKind": "clipmap",
+        "objectShadowPrepared": true,
+        "qaAnimation": false,
+        "qaStateHash": "66ca50375beb358a",
+        "qaExposureEv": 0,
+        "qaIsolation": "beauty",
+        "viewFogMatch": "matched",
+        "screenReflectionProducer": "projected-current-frame",
+        "pngSha256": "ccbcd3c1a1cf6d16bd097c5d29c5442e9722c6e4c46cac8fc50d201fafc38ea3",
+        "rgbSha256": "bead2f9ffa752dcc05a085e9dc686963c6ac41b43e39359dfd69ada9b05b3f3d",
+        "baselineComparison": {
+          "qaHashMatches": false,
+          "changedPixels": 0,
+          "maxCodeDelta": 0,
+          "rgbMAE": 0.0,
+          "baselineQaStateHash": "795628cf5fd1d3db",
+          "manifestDifferences": [
+            "asset",
+            "materialTextureCache",
+            "qaStateHash",
+            "sceneLoad",
+            "shadowBoundsTilesPerGroup",
+            "toonRampAtlas",
+            "toonRampProfile"
+          ],
+          "shadowBoundsTilesPerGroup": [
+            8,
+            1
+          ]
+        },
+        "regions": {
+          "bright": {
+            "bounds": [
+              2444,
+              591,
+              2500,
+              603
+            ],
+            "medianLinearY": 0.0304,
+            "rgbMedianCode": [
+              47.0,
+              49.0,
+              51.0
+            ]
+          },
+          "dark": {
+            "bounds": [
+              2444,
+              570,
+              2500,
+              582
+            ],
+            "medianLinearY": 0.029338,
+            "rgbMedianCode": [
+              46.0,
+              48.0,
+              51.0
+            ]
+          },
+          "bright2": {
+            "bounds": [
+              2180,
+              607,
+              2220,
+              614
+            ],
+            "medianLinearY": 0.036539,
+            "rgbMedianCode": [
+              52.0,
+              54.0,
+              56.0
+            ]
+          },
+          "dark2": {
+            "bounds": [
+              2180,
+              622,
+              2220,
+              629
+            ],
+            "medianLinearY": 0.036539,
+            "rgbMedianCode": [
+              52.0,
+              54.0,
+              56.0
+            ]
+          },
+          "facet": {
+            "bounds": [
+              2160,
+              523,
+              2500,
+              678
+            ],
+            "medianLinearY": 0.034004,
+            "rgbMedianCode": [
+              50.0,
+              52.0,
+              54.0
+            ]
+          },
+          "lightPanel": {
+            "bounds": [
+              1780,
+              580,
+              1915,
+              672
+            ],
+            "medianLinearY": 0.326096,
+            "rgbMedianCode": [
+              163.0,
+              152.0,
+              154.0
+            ]
+          },
+          "wallR": {
+            "bounds": [
+              1664,
+              504,
+              2534,
+              706
+            ],
+            "medianLinearY": 0.068614,
+            "rgbMedianCode": [
+              74.0,
+              74.0,
+              74.0
+            ]
+          }
+        },
+        "samplesRgb": {
+          "2472,597": [
+            46,
+            48,
+            50
+          ],
+          "2472,576": [
+            45,
+            47,
+            50
+          ],
+          "2200,610": [
+            52,
+            53,
+            55
+          ],
+          "2200,625": [
+            52,
+            54,
+            56
+          ],
+          "670,107": [
+            239,
+            239,
+            241
+          ]
+        }
+      },
+      "dispatch": 6286,
+      "processLimitSeconds": 132,
+      "samplesSha256": "dc9ddf48b6e29290aa09f79663e765952489478c52a5e94852fd4354740b01c4",
+      "exe": "AzurePlayer.exe",
+      "shaderProfile": "6a139406365e611e",
+      "resourceRootOverride": "20261212-164618-endfield-light-0fa177/neutral",
+      "viewArgs": []
+    }
+  ],
+  "preheatExeSha256": "562425e8b1d691be49dd3d9a99f34f48590d07b1a74d18481edb5ddd64bfea6e",
+  "levelSha256": "f92faf7c8b11b38a0e5b8a042afd0c18ff81dfc4fc70ce0d355266abc874c1bf",
+  "inputIntegrity": {
+    "files": 1840,
+    "bytes": 1606332389,
+    "hashMismatchCount": 0,
+    "shaderSetSha256": "c26497d5c03a90d17bd5085c4d560fce1e85ee3af24648be342141dc6bb60796",
+    "shaderFiles": 1008,
+    "manifestSha256": "459133b2a7050335f54708495b671f1cd35398a27f15691effb1c7d688d547b3",
+    "referenceLevelSha256": "f92faf7c8b11b38a0e5b8a042afd0c18ff81dfc4fc70ce0d355266abc874c1bf",
+    "currentLevelSha256": "f92faf7c8b11b38a0e5b8a042afd0c18ff81dfc4fc70ce0d355266abc874c1bf"
+  },
+  "baselineResourceSet": {
+    "profile": "6a139406365e611e",
+    "shaderSetSha256": "0aedb25863fd6c8203e68c955526cccb2cb1180eb9cd8f1b94986b59ac26a639",
+    "seedSha256": "80dc88f1fee7456253980a4107323704b6f6c7162b8b189eae89de0938c24a70",
+    "matchingShaderFiles": 271,
+    "differentShaderFiles": 737
+  },
+  "preheatCacheFileSha256": "936f4b3e99ff4d7f718082e22978ffbe861ef1fa55202554e7c3e8488f4dd34d",
+  "materialAudit": {
+    "glbFiles": 453,
+    "materialEntries": 437,
+    "entriesContainingSurfaceAo": 4,
+    "nameSuffix": "002_23",
+    "matchingEntries": 4,
+    "matchingEntriesContainingSurfaceAo": 0,
+    "levelContainsSurfaceAo": false,
+    "scope": "原始 GLB 材质 JSON 与关卡文本，统计 surface-ao 字符串。运行时有效系数以独立视图为准。"
+  }
+}
