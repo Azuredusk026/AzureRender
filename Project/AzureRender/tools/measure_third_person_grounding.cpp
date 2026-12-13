@@ -1,4 +1,4 @@
-#include "animation/FootSole.hpp"
+#include "foot_grounding/FootSole.hpp"
 #include "animation/PresentedPose.hpp"
 #include "runtime/LevelSession.hpp"
 #include "runtime/PhysicsWorld.hpp"
@@ -141,7 +141,9 @@ int main(int argc, char** argv) try {
         }
         auto pose = samplePresentedAnimationPose(mesh, frame, &samples);
         for (const auto& bone : footPlant.at("bones")) {
-            pose.local.at(bone.at("index")).rotation = bone.at("rotation");
+            auto& joint=pose.local.at(bone.at("index"));
+            joint.rotation=bone.at("rotation");
+            if (const auto t=bone.find("translation"); t!=bone.end()) joint.translation=*t;
         }
         resolveAssetPose(mesh, pose);
         const auto model = footPlant.at("model").get<internal::Matrix4>();

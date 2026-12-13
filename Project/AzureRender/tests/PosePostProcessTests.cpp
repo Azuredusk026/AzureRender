@@ -3,6 +3,7 @@
 #include "animation/PresentedPose.hpp"
 #include "runtime/GameComponents.hpp"
 #include "runtime/PhysicsWorld.hpp"
+#include "OzzLegFixture.hpp"
 #include <iostream>
 #include <stdexcept>
 
@@ -145,9 +146,9 @@ void aimOnly() {
     cfg["bones"][0]["weight"] = 2;
     rejects([&] { LookAt invalid(cfg); });
 
-    const auto solution = solveTwoBoneKnee({0,1,0},{0,.5F,0},{0,0,0},{0,-2,0});
+    const auto solution = foot_plant::solveTwoBoneKnee({0,1,0},{0,.5F,0},{0,0,0},{0,-2,0});
     check(solution && solution->ankle[1]>0 && solution->ankle[1]<.0001F,"Overreach must preserve lengths");
-    check(!solveTwoBoneKnee({},{},{},{}),"Degenerate chain must skip evaluation");
+    check(!foot_plant::solveTwoBoneKnee({},{},{},{}),"Degenerate chain must skip evaluation");
 }
 }
 

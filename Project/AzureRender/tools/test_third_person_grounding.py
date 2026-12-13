@@ -63,7 +63,9 @@ def prepare(root, swing, terrain):
         "schemaVersion": 1, "acquire": .62, "release": .43, "releaseSeconds": .11,
         "maximumCorrection": .30, "probeDistance": .18, "soleFootprint": footprint,
         "legs": [{"joints": [f"{side}-thigh", f"{side}-calf", f"{side}-foot"],
-                  "sole": [0, -.09, -.26], "heel": [0, -.09, .1]} for side in ("left", "right")],
+                  "sole": [0, -.09, -.26], "heel": [0, -.09, .1],
+                  "supportOffsets": [[x, -.09, z] for x in (-.095, .095) for z in (-.26, .1)]}
+                 for side in ("left", "right")],
         "contacts": [{"clip": 0, "left": [0, 1], "right": [0, 1]},
                      {"clip": 1, "left": [.40, .60], "right": [.90, .10]}],
     }

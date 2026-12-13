@@ -6,7 +6,8 @@
 #include "animation/SpringBone.hpp"
 #include "runtime/RuntimeSpringBones.hpp"
 #include "animation/FootPlant.hpp"
-#include "animation/FootSole.hpp"
+#include "../tools/foot_grounding/FootSole.hpp"
+#include "OzzLegFixture.hpp"
 #include "scene/TransformMath.hpp"
 #include <cstring>
 #include <nlohmann/json.hpp>
@@ -636,7 +637,7 @@ int main(int argc, char** argv) {
         const auto lowered = footContactHeight(.24F,.2F,.01F,true);
         check(lifted == .24F && lowered > .2F && lowered < .24F,
               "A profiled touchdown clears a buried sole immediately and lowers smoothly");
-        const auto knee = solveTwoBoneKnee({0, 1, 0}, {0, .55F, .2F}, {0, .1F, 0}, {.18F, .18F, .2F});
+        const auto knee = foot_plant::solveTwoBoneKnee({0, 1, 0}, {0, .55F, .2F}, {0, .1F, 0}, {.18F, .18F, .2F});
         check(knee && std::abs(vectorLength(subtract(knee->knee, {0, 1, 0})) - std::hypot(.45F,.2F)) < 1e-4F
                    && std::abs(vectorLength(subtract(knee->ankle, knee->knee)) - std::hypot(.45F,.2F)) < 1e-4F,
               "Two-bone solve reaches a different support without stretching the segments");

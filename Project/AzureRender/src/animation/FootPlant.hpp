@@ -1,6 +1,5 @@
 #pragma once
 
-#include "animation/TwoBoneIK.hpp"
 #include "assets/GltfLoader.hpp"
 #include "render/LinearMath.hpp"
 #include <algorithm>
@@ -145,58 +144,5 @@ inline Vector3 rotate(const Rotation& q, const Vector3& vector) {
     return addVectors(vector, addVectors(scaleVector(t, q[3]), cross(axis, t)));
 }
 
-inline void aim(const LoadedAsset& asset, AssetPose& pose, std::size_t node,
-    const Vector3& from, const Vector3& to) {
-    const auto parent = asset.nodes[node].parent;
-    const auto a = parent < 0 ? from : untransformVector(pose.nodeWorldMatrices[parent], from);
-    const auto b = parent < 0 ? to : untransformVector(pose.nodeWorldMatrices[parent], to);
-    pose.local[node].rotation = multiply(between(a, b), pose.local[node].rotation);
-    resolveAssetPose(asset, pose);
-}
-
-// World-space axes captured at touchdown keep the planted sole from rotating
-// with the character root. The same bones resume the sampled swing on release.
-inline void alignAnkle(const LoadedAsset& asset, AssetPose& pose, std::size_t index,
-    const Matrix4& model, const std::array<Vector3, 2>& anchorAxes, float weight) {
-    using namespace internal;
-    const auto parent = asset.nodes[index].parent;
-    const auto parentWorld = internal::multiply(model, pose.nodeWorldMatrices[parent]);
-    const auto ankleWorld = internal::multiply(model, pose.nodeWorldMatrices[index]);
-    const auto blend = [weight](const Vector3& source, const Vector3& target) {
-        const auto axis = addVectors(scaleVector(normalize(source), 1-weight), scaleVector(target, weight));
-        return vectorLength(axis) > 1e-5F ? axis : target;
-    };
-    const auto currentX = normalize(untransformVector(parentWorld, basis(ankleWorld, 0)));
-    const auto desiredX = normalize(untransformVector(parentWorld, blend(basis(ankleWorld, 0), anchorAxes[0])));
-    const auto first = between(currentX, desiredX);
-    const auto currentY = rotate(first, normalize(untransformVector(parentWorld, basis(ankleWorld, 1))));
-    auto desiredY = untransformVector(parentWorld, blend(basis(ankleWorld, 1), anchorAxes[1]));
-    desiredY = subtract(desiredY, scaleVector(desiredX, dot(desiredX, desiredY)));
-    if (vectorLength(desiredY) < 1e-5F) return;
-    // Twist about the aligned X axis, including when the two Y axes are opposite.
-    const float halfTwist = .5F*std::atan2(dot(desiredX,cross(currentY,desiredY)),dot(currentY,desiredY));
-    const auto twistAxis = scaleVector(desiredX,std::sin(halfTwist));
-    const Rotation twist{twistAxis[0],twistAxis[1],twistAxis[2],std::cos(halfTwist)};
-    pose.local[index].rotation = multiply(twist, multiply(first, pose.local[index].rotation));
-    resolveAssetPose(asset, pose);
-}
-
-inline bool constrainLeg(const LoadedAsset& asset, AssetPose& pose, const std::array<std::size_t,3>& joints,
-    const Matrix4& model, const FootPlantTarget& target, const std::array<Vector3,2>& axes) {
-    using namespace internal;
-    const auto [hip, knee, ankle] = joints;
-    const auto hipPoint = origin(pose.nodeWorldMatrices[hip]);
-    const auto kneePoint = origin(pose.nodeWorldMatrices[knee]);
-    const auto anklePoint = origin(pose.nodeWorldMatrices[ankle]);
-    const auto localAnchor = untransformPoint(model, target.position);
-    const auto desired = addVectors(anklePoint, scaleVector(subtract(localAnchor, anklePoint), target.weight));
-    const auto solution = solveTwoBoneKnee(hipPoint, kneePoint, anklePoint, desired);
-    if (!solution) return false;
-    aim(asset, pose, hip, subtract(kneePoint, hipPoint), subtract(solution->knee, hipPoint));
-    const auto movedKnee = origin(pose.nodeWorldMatrices[knee]);
-    aim(asset, pose, knee, subtract(origin(pose.nodeWorldMatrices[ankle]), movedKnee), subtract(solution->ankle, movedKnee));
-    alignAnkle(asset, pose, ankle, model, axes, target.weight);
-    return true;
-}
-}
-}
+} // namespace foot_plant
+} // namespace azurerender
