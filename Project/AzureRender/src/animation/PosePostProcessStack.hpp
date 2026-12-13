@@ -25,6 +25,7 @@ public:
     ~PosePostProcessStack();
 
     bool active() const;
+    bool boundTo(const std::shared_ptr<const LoadedAsset>& mesh) const noexcept { return mesh_ == mesh; }
     std::string targetNode() const;
     void bind(const std::string& path, std::shared_ptr<const LoadedAsset> mesh,
               std::shared_ptr<const PreparedAssetAnimations> animations);

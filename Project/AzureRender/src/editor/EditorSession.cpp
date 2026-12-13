@@ -39,7 +39,7 @@ struct EditorSession::PlayState {
         if(context.isProject())game->setReferenceViews(views);
         if(context.isProject()){const auto& db=levels?levels->assets():context.assets();game->physics().setMeshResolver(collisionMeshAssets(db),collisionMeshAssetFingerprints(db));}
         game->physics().validateScene(runtime);
-        if(levels){presentation=std::make_unique<PresentationRuntime>(runtime,levels->assets());scripts=application::scripts(context.project(),runtime,*game,levels->assets());
+        if(levels){presentation=std::make_unique<PresentationRuntime>(runtime,*levels);scripts=application::scripts(context.project(),runtime,*game,levels->assets());
             scripts->setAudioTransport(*presentation);
             scripts->setLevelSession(*levels);
             game->setBeforeStep([this](double delta){scripts->fixedStep(delta);});

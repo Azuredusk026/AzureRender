@@ -6,6 +6,7 @@
 #include <future>
 #include <atomic>
 namespace azurerender {
+std::shared_ptr<const LoadedAsset> resolveAnimationMesh(const Level* level, const std::filesystem::path& path);
 // A fully prepared, read-only startup shared by host configuration and sessions.
 // Source changes are observed by subsequent session refreshes, not construction.
 class ProjectStartup final {

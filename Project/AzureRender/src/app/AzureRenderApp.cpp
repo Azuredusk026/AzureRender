@@ -131,7 +131,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         kernel_.game->setEventHandler([this](const auto& event) { kernel_.scripts->dispatch(event); });
         kernel_.game->setInteractionHandler([this](const auto& event){kernel_.scripts->dispatchInteraction(event);});
     }
-    if(kernel_.levels){kernel_.presentation=std::make_unique<azurerender::PresentationRuntime>(kernel_.runtime,kernel_.levels->assets());kernel_.scripts->setAudioTransport(*kernel_.presentation);}
+    if(kernel_.levels){kernel_.presentation=std::make_unique<azurerender::PresentationRuntime>(kernel_.runtime,*kernel_.levels);kernel_.scripts->setAudioTransport(*kernel_.presentation);}
     }, [this] {
         kernel_.scripts.reset(); kernel_.game.reset(); kernel_.presentation.reset(); kernel_.levels.reset();
     });
@@ -468,6 +468,8 @@ void AzureRenderApp::createSceneRenderer() {
     playerSceneSnapshots_.clear();playerRenderSceneCache_.clear();
     azurerender::RenderContext context;
     buildRenderContext(context);
+    if (kernel_.levels && !kernel_.levels->current().preparedMeshes.empty())
+        context.preparedMeshes = &kernel_.levels->current().preparedMeshes;
     createTemporalResources();context.motionOutput=sharedMotion_.get();
     std::string rendererId =
         azurerender::sceneTypeName(renderSettings_.sceneType);

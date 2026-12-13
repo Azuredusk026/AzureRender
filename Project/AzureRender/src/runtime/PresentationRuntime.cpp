@@ -1,4 +1,5 @@
 #include "runtime/PresentationRuntime.hpp"
+#include "runtime/LevelSession.hpp"
 #include "runtime/MovementAnimationBinding.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "animation/ExpressionPose.hpp"
@@ -11,28 +12,9 @@ using internal::Matrix4;
 
 PresentationRuntime::PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device):runtime_(runtime),assets_(assets),audio_(device){}
 PresentationRuntime::~PresentationRuntime()=default;
-const PresentationRuntime::CachedPresentationMesh& PresentationRuntime::loadCachedPresentationMesh(const std::string& path) {
-    const auto fsPath = std::filesystem::u8path(path).lexically_normal();
-    const std::string key = fsPath.generic_u8string();
-    std::error_code ec;
-    const auto size = std::filesystem::file_size(fsPath, ec);
-    const auto mtime = ec ? std::filesystem::file_time_type{} : std::filesystem::last_write_time(fsPath, ec);
-    const std::uint64_t fileSize = ec ? 0 : static_cast<std::uint64_t>(size);
-    const std::int64_t mtimeTicks = ec ? 0 : static_cast<std::int64_t>(mtime.time_since_epoch().count());
-    const auto found = meshCache_.find(key);
-    if (found != meshCache_.end() && found->second.mesh && found->second.animations
-        && found->second.fileSize == fileSize && found->second.mtimeTicks == mtimeTicks && !ec) {
-        return found->second;
-    }
-    if (meshCache_.size() >= 8) meshCache_.clear();
-    auto mesh = std::make_shared<const LoadedAsset>(loadGltfAsset(path));
-    auto prepared = std::make_shared<const PreparedAssetAnimations>(*mesh);
-    auto& entry = meshCache_[key];
-    entry.fileSize = fileSize;
-    entry.mtimeTicks = mtimeTicks;
-    entry.mesh = std::move(mesh);
-    entry.animations = std::move(prepared);
-    return entry;
+PresentationRuntime::PresentationRuntime(RuntimeLifecycle& runtime, LevelSession& levels, bool device)
+    : PresentationRuntime(runtime, levels.assets(), device) {
+    level_ = &levels.current();
 }
 
 namespace {
@@ -91,6 +73,8 @@ void PresentationRuntime::synchronize() {
             const auto graph = nlohmann::json::parse(file);
             auto machine = AnimationStateMachine::parse(graph);
             machine.select(value.state);
+            std::shared_ptr<const LoadedAsset> mesh;
+            std::string meshPath;
             if (!machine.clipLayers().empty()) {
                 const auto scene = runtime_.snapshotScene();
                 const auto id = runtime_.nodeId(entity);
@@ -100,9 +84,10 @@ void PresentationRuntime::synchronize() {
                 const auto model = std::find_if(scene.resources.begin(), scene.resources.end(),
                     [&](const auto& resource) { return resource.id == node->resourceId; });
                 if (model == scene.resources.end()) throw std::invalid_argument("Clip layers require a bound model");
-                const auto& cached = loadCachedPresentationMesh(model->path.u8string());
-                if (machine.usesGraph()) machine.bindSkeleton(animationSkeletonPaths(*cached.mesh));
-                validateMaskedAnimationLayers(*cached.mesh, machine.clipLayers());
+                meshPath = model->path.u8string();
+                mesh = resolveAnimationMesh(level_, model->path);
+                if (machine.usesGraph()) machine.bindSkeleton(animationSkeletonPaths(*mesh));
+                validateMaskedAnimationLayers(*mesh, machine.clipLayers());
             }
             bindMovementParameters(machine,runtime_.world(),entity);
             if (machine.advance(value.startTime, 1, 0.)) value.state = machine.state();
@@ -113,7 +98,7 @@ void PresentationRuntime::synchronize() {
             auto post = std::make_unique<PosePostProcessStack>(graph,idle);
             if (!post->active()) post.reset();
             animations_.emplace(entity,Animation{value.asset,value.state,runtime_.nodeId(entity),
-                std::move(machine),std::move(post)});
+                std::move(machine),std::move(post),std::move(meshPath),std::move(mesh)});
         } catch (const std::exception& error) {
             reportFailure(key,error);
         }
@@ -229,8 +214,12 @@ void PresentationRuntime::updateCharacterPose(const scene::SceneDescription& sce
                 [&](const auto& value){return value.id == node->resourceId;});
             if (resource == scene.resources.end()) throw std::invalid_argument("Pose stack requires a bound mesh");
             const auto& path = resource->path;
-            const auto& cached = loadCachedPresentationMesh(path);
-            animation.post->bind(path,cached.mesh,cached.animations);
+            if (animation.meshPath != path || !animation.mesh) {
+                animation.mesh = resolveAnimationMesh(level_,std::filesystem::u8path(path));
+                animation.meshPath = path;
+            }
+            if (!animation.post->boundTo(animation.mesh))
+                animation.post->bind(path,animation.mesh,std::make_shared<const PreparedAssetAnimations>(*animation.mesh));
             const auto model = resolveSingleNodeWorldTransform(scene,static_cast<std::size_t>(node-scene.nodes.begin()));
             std::optional<internal::Vector3> target;
             if (const auto id = animation.post->targetNode(); !id.empty()) {

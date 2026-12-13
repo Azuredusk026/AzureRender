@@ -6,14 +6,17 @@
 #include "runtime/GameComponents.hpp"
 #include "render/RenderContext.hpp"
 #include <set>
-#include <unordered_map>
+
 class PreparedAssetAnimations;
 namespace azurerender {
 class PhysicsWorld;
+class Level;
+class LevelSession;
 class PosePostProcessStack;
 class PresentationRuntime {
 public:
     PresentationRuntime(RuntimeLifecycle& runtime,AssetDatabase& assets,bool device=true);
+    PresentationRuntime(RuntimeLifecycle& runtime, LevelSession& levels, bool device=true);
     ~PresentationRuntime();
     void update(double delta);
     void updateCharacterPose(const scene::SceneDescription& scene, const PhysicsWorld& physics, double delta,
@@ -49,19 +52,14 @@ private:
         std::string asset, state, node;
         AnimationStateMachine machine;
         std::unique_ptr<PosePostProcessStack> post;
+        std::string meshPath;
+        std::shared_ptr<const LoadedAsset> mesh;
     };
     struct Sound { std::string asset,node;AudioRuntime::Handle handle;float volume;bool loop; };
-    struct CachedPresentationMesh {
-        std::uint64_t fileSize = 0;
-        std::int64_t mtimeTicks = 0;
-        std::shared_ptr<const LoadedAsset> mesh;
-        std::shared_ptr<const PreparedAssetAnimations> animations;
-    };
-    const CachedPresentationMesh& loadCachedPresentationMesh(const std::string& path);
+    const Level* level_ = nullptr;
     const Sound* activeAudioSource(ecs::Entity entity) const;
     std::map<ecs::Entity,Animation> animations_;
     std::map<ecs::Entity,Sound> sounds_;
-    std::unordered_map<std::string, CachedPresentationMesh> meshCache_;
     std::set<std::string> failed_;
     std::vector<NodeAnimationFrame> frames_;
     std::vector<std::string> errors_;

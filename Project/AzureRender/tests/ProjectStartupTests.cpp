@@ -27,6 +27,18 @@ int main() {
     const auto root = std::filesystem::temp_directory_path() /
         ("azure-startup-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
+        // No file exists at this path. Both the original snapshot and its replacement
+        // must supply the exact decoded mesh without a second glTF read.
+        Level current;
+        const auto source = root / "assets" / "hero.glb";
+        auto firstMesh = std::make_shared<LoadedAsset>();
+        current.preparedMeshes.emplace(source.generic_u8string(), firstMesh);
+        auto held = resolveAnimationMesh(&current,root / "unused" / ".." / "assets" / "hero.glb");
+        require(held == firstMesh, "Presentation must borrow the prepared mesh");
+        auto secondMesh = std::make_shared<LoadedAsset>();
+        current.preparedMeshes.at(source.generic_u8string()) = secondMesh;
+        require(resolveAnimationMesh(&current,source) == secondMesh && held == firstMesh,
+                "Reload must keep readers of the previous snapshot valid");
         Project::create(root, "Startup reuse");
         auto project = Project::load(root / "project.azureproject");
         FogVolumeData fog; fog.dimensions={1,1,1}; fog.rgba16f={0,0,0,0x3c00};

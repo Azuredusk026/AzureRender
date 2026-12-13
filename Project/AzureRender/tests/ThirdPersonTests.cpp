@@ -367,7 +367,7 @@ void observeProjectReplay(
     std::optional<ThirdPersonCamera::Vector> lastEye;
     float cameraRadius=0;
     if (observeContacts) {
-        presentation=std::make_unique<PresentationRuntime>(runtime,levels.assets(),false);
+        presentation=std::make_unique<PresentationRuntime>(runtime,levels,false);
         scripts->setAudioTransport(*presentation);
         std::string cameraNode;
         runtime.world().each<azurerender::game::ThirdPersonCamera>([&](auto entity,const auto& camera) {

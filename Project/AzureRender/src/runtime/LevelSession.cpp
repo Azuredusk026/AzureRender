@@ -19,12 +19,21 @@ struct LevelMeshLoad {
     std::size_t meshesRead = 0;
 };
 
-LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& check) {
+LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& check, bool animatedOnly = false) {
+    std::set<std::string> animated;
+    if (animatedOnly) {
+        for (const auto& node : level.scene.nodes) {
+            const auto c = level.components.find(node.id);
+            if (c != level.components.end() && c->second.contains("azure.animator"))
+                animated.insert(node.resourceId);
+        }
+    }
     ImmutableBytePool pixelPool;
     LevelMeshLoad timing;
     std::vector<std::pair<std::string, std::string>> sources;
     std::set<std::string> seen;
     for (const auto& resource : level.scene.resources) {
+        if (animatedOnly && !animated.count(resource.id)) continue;
         auto key = resource.path.lexically_normal().generic_u8string();
         if (!level.preparedMeshes.count(key) && seen.insert(key).second)
             sources.emplace_back(std::move(key), resource.path.u8string());
@@ -79,12 +88,22 @@ Level loadProjectLevel(const Project& project, const AssetDatabase& assets, cons
 }
 }
 
+std::shared_ptr<const LoadedAsset> resolveAnimationMesh(const Level* level, const std::filesystem::path& path) {
+    if (level) {
+        const auto it = level->preparedMeshes.find(path.lexically_normal().generic_u8string());
+        if (it != level->preparedMeshes.end()) return it->second;
+    }
+    // Standalone tools and dynamically introduced resources have no preloaded entry.
+    return std::make_shared<const LoadedAsset>(loadGltfAsset(path.u8string()));
+}
+
 ProjectStartup::ProjectStartup(Project project)
     : project_(std::move(project)), assets_(project_) {
     const auto start = LoadClock::now();
     assets_.refresh();
     const auto indexed = LoadClock::now();
     level_=loadProjectLevel(project_, assets_, project_.startupScene);
+    prepareLevelMeshes(level_, [] {}, true);
     const auto& index = assets_.refreshStatistics();
     RuntimeDiagnostics::instance().info("startup", "Project startup assets: indexMs="
         + std::to_string(millisecondsBetween(start, indexed))
