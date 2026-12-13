@@ -142,9 +142,9 @@ private:
         float normalThreshold = 0.20F;
         float diagnosticView = 0.0F;
         float exposureEv = 0.0F;
-        float toneMappingEnabled = 1.0F;
+        std::uint32_t gradeFlags = 1; // bit 0: tone map, bit 1: isolate bloom
         float bloomStrength = 0.16F;
-        float bloomIsolation = 0.0F;
+        std::uint32_t sourceJitterPixels = 0;
         std::array<float, 4> outlineColor{0.008F, 0.013F, 0.022F, 1.0F};
         std::array<float, 4> gradeParameters{1.0F, 1.0F, 1.05F, 0.0F};
         std::array<float, 4> gradeTint{1.0F, 1.0F, 1.0F, 0.0F};

@@ -277,6 +277,8 @@ void validateRenderSettings(const RenderSettings& settings) {
     }
     for (const float coefficient : settings.grade.lensDispersion)
         requireRange(coefficient, -0.05F, 0.05F, "grade.lensDispersion");
+    for (const float offset : settings.grade.sourceJitterPixels)
+        requireRange(offset, -0.5F, 0.5F, "grade.sourceJitterPixels");
     requireRange(settings.grade.vignetteStrength, 0.0F, 1.0F, "grade.vignetteStrength");
     requireRange(settings.grade.vignetteInner, 0.0F, 2.0F, "grade.vignetteInner");
     requireRange(settings.grade.vignetteOuter, 0.05F, 3.0F, "grade.vignetteOuter");

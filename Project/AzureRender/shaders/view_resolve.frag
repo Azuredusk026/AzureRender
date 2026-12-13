@@ -15,7 +15,8 @@ vec3 linearToSrgb(vec3 value) {
 }
 void main() {
     vec3 value=texture(hdrSource,screenUv).rgb;
-    value = disperseLens(hdrSource, screenUv, value, outputTransfer.vignetteExtra.yz);
+    value = disperseLens(hdrSource, screenUv, value, outputTransfer.vignetteExtra.yz,
+                         vec2(outputTransfer.lut.w, outputTransfer.vignetteExtra.w));
     value*=exp2(outputTransfer.grade.x);
     float sceneWeight=outputTransfer.tintTransfer.w>.5?clamp(texture(displayMaskSource,screenUv).r,0,1):1;
     if(outputTransfer.tintTransfer.w>1.5)sceneWeight=clamp(outputTransfer.tintTransfer.w<2.5

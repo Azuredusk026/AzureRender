@@ -76,6 +76,8 @@ struct GradeSettings {
     ColorGradingLutSettings lut;
     // Green and blue radial sampling offsets relative to red in normalized UV.
     std::array<float, 2> lensDispersion{};
+    // Known displacement of a captured sample in HDR input pixels (+right, +down).
+    std::array<float, 2> sourceJitterPixels{};
 };
 
 struct ShadowSettings {

@@ -119,10 +119,23 @@ int main(){try{
     {
         RenderSettings lens;
         check(!encodeLevelRenderSettings(lens).contains("lensDispersion"), "Lens defaults to a neutral image");
+        check(!encodeLevelRenderSettings(lens).contains("sourceJitterPixels"), "Source jitter defaults to zero");
+        decodeLevelRenderSettings(lens, {{"sourceJitterPixels", {-0.5F, 0.375F}}});
         decodeLevelRenderSettings(lens, {{"lensDispersion", {0.004F, -0.006F}}});
         RenderSettings lensCopy;
         decodeLevelRenderSettings(lensCopy, encodeLevelRenderSettings(lens));
         check(lensCopy.grade.lensDispersion == std::array<float, 2>{0.004F, -0.006F}, "Lens dispersion roundtrip");
+        check(lensCopy.grade.sourceJitterPixels == std::array<float, 2>{-0.5F, 0.375F}, "Source jitter roundtrip");
+        for (const auto& invalid : {nlohmann::json::array({0.501F, 0}), nlohmann::json::array({0, -0.501F}),
+                                    nlohmann::json::array({0}), nlohmann::json::array({0, 0, 0}),
+                                    nlohmann::json::array({false, 0})}) {
+            bool rejected = false;
+            try {
+                RenderSettings bad;
+                decodeLevelRenderSettings(bad, {{"sourceJitterPixels", invalid}});
+            } catch (const std::invalid_argument&) { rejected = true; }
+            check(rejected, "Invalid source jitter must be rejected");
+        }
         for (const auto& invalid : {nlohmann::json::array({1.0F, 0.0F}), nlohmann::json::array({0, -0.051F}),
                                     nlohmann::json::array({0.0F}), nlohmann::json::array({0, 0, 0}),
                                     nlohmann::json::array({false, 0})}) {

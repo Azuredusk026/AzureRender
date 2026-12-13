@@ -119,6 +119,8 @@ inline nlohmann::json encodeLevelRenderSettings(const RenderSettings& settings){
     if (settings.grade.gamma != std::array<float, 3>{1.0F, 1.0F, 1.0F}) result["gradeGamma"] = settings.grade.gamma;
     if (settings.grade.lensDispersion != std::array<float, 2>{})
         result["lensDispersion"] = settings.grade.lensDispersion;
+    if (settings.grade.sourceJitterPixels != std::array<float, 2>{})
+        result["sourceJitterPixels"] = settings.grade.sourceJitterPixels;
     if (settings.grade.vignetteStrength != 0.0F) {
         result["vignetteStrength"] = settings.grade.vignetteStrength;
         result["vignetteInner"] = settings.grade.vignetteInner;
@@ -179,6 +181,12 @@ inline void decodeLevelRenderSettings(RenderSettings& target,const nlohmann::jso
         if (!lens.is_array() || lens.size() != 2 || !lens[0].is_number() || !lens[1].is_number())
             throw std::invalid_argument("lensDispersion must contain two numeric coefficients");
         settings.grade.lensDispersion = lens.get<std::array<float, 2>>();
+    }
+    if (data.contains("sourceJitterPixels")) {
+        const auto& jitter = data.at("sourceJitterPixels");
+        if (!jitter.is_array() || jitter.size() != 2 || !jitter[0].is_number() || !jitter[1].is_number())
+            throw std::invalid_argument("sourceJitterPixels must contain two numeric offsets");
+        settings.grade.sourceJitterPixels = jitter.get<std::array<float, 2>>();
     }
     settings.grade.vignetteStrength=data.value("vignetteStrength",settings.grade.vignetteStrength);
     settings.grade.vignetteInner=data.value("vignetteInner",settings.grade.vignetteInner);

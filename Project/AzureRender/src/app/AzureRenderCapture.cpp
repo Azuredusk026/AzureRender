@@ -186,6 +186,9 @@ void AzureRenderApp::writeCaptureManifest(
     const auto& dispersion = effectiveRenderSettings_.grade.lensDispersion;
     if (dispersion != std::array<float, 2>{})
         qaState << "|lensDispersion|" << dispersion[0] << '|' << dispersion[1];
+    const auto& jitter = effectiveRenderSettings_.grade.sourceJitterPixels;
+    if (jitter != std::array<float, 2>{})
+        qaState << "|sourceJitterPixels|" << jitter[0] << '|' << jitter[1];
     for (const float channel : effectiveRenderSettings_.grade.tint) {
         qaState << '|' << channel;
     }
@@ -309,6 +312,7 @@ void AzureRenderApp::writeCaptureManifest(
         << effectiveRenderSettings_.grade.tint[1] << ", "
         << effectiveRenderSettings_.grade.tint[2] << "],\n"
         << "    \"lensDispersion\": [" << dispersion[0] << ", " << dispersion[1] << "],\n"
+        << "    \"sourceJitterPixels\": [" << jitter[0] << ", " << jitter[1] << "],\n"
         << "    \"toneMappingEnabled\": "
         << (effectiveRenderSettings_.grade.toneMappingEnabled ? "true" : "false") << ",\n"
         << "    \"lut\": {\n"

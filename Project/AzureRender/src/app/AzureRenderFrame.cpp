@@ -880,12 +880,13 @@ void AzureRenderApp::recordCommandBuffer(
             effectiveRenderSettings_.outline.normalThreshold,
             static_cast<float>(effectiveRenderSettings_.diagnosticView),
             effectiveRenderSettings_.grade.exposureEv,
-            effectiveRenderSettings_.grade.toneMappingEnabled ? 1.0F : 0.0F,
+            (effectiveRenderSettings_.grade.toneMappingEnabled ? 1U : 0U) |
+                (qaEffectName_ == "bloom" && qaEffectStateName_ == "isolation" ? 2U : 0U),
             effectiveRenderSettings_.bloom.enabled
                 && !(qaEffectName_ == "bloom" && !qaEffectEnabled_)
                 ? effectiveRenderSettings_.bloom.strength : 0.0F,
-            qaEffectName_ == "bloom" && qaEffectStateName_ == "isolation"
-                ? 1.0F : 0.0F,
+            azurerender::ecs::packHalf2x16(effectiveRenderSettings_.grade.sourceJitterPixels[0],
+                                          effectiveRenderSettings_.grade.sourceJitterPixels[1]),
             {
                 effectiveRenderSettings_.outline.color[0],
                 effectiveRenderSettings_.outline.color[1],

@@ -78,10 +78,10 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
         const auto grade=context_.renderSettings?context_.renderSettings->grade:GradeSettings{};
         const std::array<float,24> transfer{grade.exposureEv,grade.saturation,grade.contrast,grade.toneMappingEnabled?1.F:0.F,
             grade.tint[0],grade.tint[1],grade.tint[2],displayMaskEnabled_?1.F+displayHistorySelector:0.F,
-            grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),0,
+            grade.lut.asset.empty()?0.F:static_cast<float>(lut_->dimension()),grade.lut.exposureMultiplier,static_cast<float>(lut_->inputDomain()),grade.sourceJitterPixels[0],
             grade.lift[0],grade.lift[1],grade.lift[2],grade.vignetteStrength,
             grade.gamma[0],grade.gamma[1],grade.gamma[2],grade.vignetteInner,
-            grade.vignetteOuter,grade.lensDispersion[0],grade.lensDispersion[1],0.F};
+            grade.vignetteOuter,grade.lensDispersion[0],grade.lensDispersion[1],grade.sourceJitterPixels[1]};
         commands.pushConstants(layout_,VK_SHADER_STAGE_FRAGMENT_BIT,0,transfer.data(),96);commands.draw(3);commands.endRenderPass();
     });
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);

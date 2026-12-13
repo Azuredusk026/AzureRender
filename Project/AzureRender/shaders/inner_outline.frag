@@ -22,9 +22,9 @@ layout(push_constant) uniform OutlineParameters {
     float normalThreshold;
     float diagnosticView;
     float exposureEv;
-    float toneMappingEnabled;
+    uint gradeFlags;
     float bloomStrength;
-    float bloomIsolation;
+    uint sourceJitterPixels;
     vec4 outlineColor;
     vec4 gradeParameters;
     vec4 gradeTint;
@@ -153,13 +153,15 @@ vec4 shadePixel(vec2 screenUv) {
         return vec4(mix(background, edgeColor, edge), 1.0);
     } else {
         vec3 hdrColor = texture(sceneColorTexture, screenUv).rgb;
-        if (outline.diagnosticView < 0.5 && outline.bloomIsolation < 0.5)
-            hdrColor = disperseLens(sceneColorTexture, screenUv, hdrColor, unpackHalf2x16(outline.lensDispersion));
+        bool bloomIsolation = (outline.gradeFlags & 2u) != 0u;
+        if (outline.diagnosticView < 0.5 && !bloomIsolation)
+            hdrColor = disperseLens(sceneColorTexture, screenUv, hdrColor,
+                unpackHalf2x16(outline.lensDispersion), unpackHalf2x16(outline.sourceJitterPixels));
         vec3 bloom = vec3(0.0);
-        if (outline.bloomStrength > 0.0 || outline.bloomIsolation > 0.5) {
+        if (outline.bloomStrength > 0.0 || bloomIsolation) {
             bloom = filterBloom(screenUv, hdrColor, outline.gradeParameters.z) * outline.bloomStrength;
         }
-        if (outline.bloomIsolation > 0.5) {
+        if (bloomIsolation) {
             vec3 bloomDisplay = clamp(bloom * 4.0, vec3(0.0), vec3(1.0));
             return vec4(bloomDisplay, 1.0);
 
@@ -177,7 +179,7 @@ vec4 shadePixel(vec2 screenUv) {
                 outline.colorGradingLut.y,outline.colorGradingLut.z);
             return vec4(sceneWeight>=1?graded:mix(linearDisplay,graded,sceneWeight),1);
         }
-        vec3 displayLinear = outline.toneMappingEnabled > 0.5
+        vec3 displayLinear = (outline.gradeFlags & 1u) != 0u
             ? acesFitted(hdrColor)
             : clamp(hdrColor, 0.0, 1.0);
         displayLinear *= outline.gradeTint.rgb;
