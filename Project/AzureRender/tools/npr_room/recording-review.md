@@ -97,6 +97,46 @@ $live = 'D:/Projects/FYP-coordination/FINAL_LAUNCH'
 
 ## 安装阶段的管线缓存
 
+正式的 `Room.lnk` 调用 `build/current/room-ui401/Launch Room.cmd`。
+启动脚本传入 `--pipeline-seed` 和独立固定的 `--pipeline-seed-sha256`。
+策略文件为 `prime-6324/autoload.json`。首次启动在创建播放器进程前执行校验。
+已有 `.azure/` 的工程直接使用原运行目录。
+
+[首启接口](pipeline_seed.py)向其他本机程序包提供 `try_install`。
+调用方传入策略路径、固定摘要、实际可执行文件、工程文件和着色器目录。
+策略绑定了清单时，调用方同时传入 `manifest`。
+返回状态为 `installed`、`existing` 或 `skipped`，第二个返回值说明原因。
+
+```python
+from tools.npr_room.pipeline_seed import try_install
+
+status, detail = try_install(policy, pinned_digest, player, project, shaders, manifest=manifest)
+```
+
+路径均使用绝对路径的 `Path` 对象。
+从本机实际加载并成功复用的缓存生成策略，将策略摘要写入受控启动命令。
+策略采用 UTF-8 JSON。每个程序包独立登记以下字段。
+
+| 字段 | 来源与校验 |
+| --- | --- |
+| `schemaVersion`、`file`、`sha256` | 版本 1、同目录管线文件名及完整摘要 |
+| `device`、`profile` | 本机能力报告中的设备信息和启动日志中的着色器标识 |
+| `playerSHA256`、`projectSHA256` | 实际运行的程序和工程入口 |
+| `manifestSHA256` | 选用的安装清单摘要 |
+| `projectFiles`、`runtimeFiles` | 相对路径与摘要的映射，分别以工程目录和程序所在目录的上一级为根 |
+| `shaderSHA256` | 对全部 `.spv` 文件名与摘要映射调用 `shader_digest` 的结果 |
+
+Windows 64 位启动器通过系统 Vulkan 加载器查询设备、驱动和管线缓存 UUID。
+工程首次启动时还会检查运行库和全部着色器。通过后原子安装缓存副本。
+策略缺失、设备不符或写入失败时，程序继续正常启动，由引擎自行构建管线。
+存档始终由原有启动参数指定。
+
+正式启动命令的回退副本位于 `build/current/room-ui401/rollback-auto-6324/`。
+本机脚本 `switch.py restore` 恢复原命令，`switch.py enable` 启用自动预热。
+两项操作均核验目标路径和摘要。已运行过的工程保留当前缓存。
+
+### 独立安装检查
+
 `prime` 面向本机全新项目目录。目标目录需含匹配的工程、资产和工程锁。
 `$caps` 指向目标设备当前的能力报告，`$project` 指向独立安装目录。
 工具核对设备、驱动、管线标识、缓存摘要、程序和资源。

@@ -1,10 +1,13 @@
 """Verify independent session state and manifest integrity before launching."""
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from tools.npr_room.launch_room_bundle import launch_command, prepare, sha
+from tools.npr_room import launch_room_bundle, pipeline_seed
 
 
 class RoomBundleTest(unittest.TestCase):
@@ -25,6 +28,35 @@ class RoomBundleTest(unittest.TestCase):
         self.add("project", self.spec["project"])
         self.add("save.json", "profile/save.json")
         self.add("song.ogg", "room/assets/music/song.ogg", "link")
+
+    def test_optional_seed_falls_through_to_normal_launch(self):
+        self.spec["defaultSession"] = str(self.output)
+        self.save_manifest()
+        args = ["launcher", str(self.lock), "--pipeline-seed", str(self.source / "missing.json"),
+                "--pipeline-seed-sha256", "1" * 64]
+        with patch("sys.argv", args), patch.object(launch_room_bundle.subprocess, "run") as player:
+            launch_room_bundle.main()
+            player.assert_called_once_with(launch_command(self.spec, self.output, 720),
+                                           cwd=self.output, check=True)
+
+    def test_prepare_only_leaves_seed_untouched(self):
+        self.spec["defaultSession"] = str(self.output)
+        self.save_manifest()
+        args = ["launcher", str(self.lock), "--pipeline-seed", "file", "--prepare-only"]
+        with patch("sys.argv", args), patch.object(pipeline_seed, "try_install") as prime, \
+                patch.object(launch_room_bundle.subprocess, "run") as player:
+            launch_room_bundle.main()
+            prime.assert_not_called()
+            player.assert_not_called()
+
+    def test_endpoint_requires_separate_save_root(self):
+        self.spec["defaultSession"] = str(self.output)
+        self.save_manifest()
+        args = ["launcher", str(self.lock), "--validation-endpoint", "endpoint.json"]
+        with patch.dict(os.environ, {"AZURE_STARTUP_TOKEN": "test"}), patch("sys.argv", args), \
+                patch("sys.stderr"), self.assertRaises(SystemExit):
+            launch_room_bundle.main()
+        self.assertFalse(self.output.exists())
 
     def add(self, source, target, mode="copy"):
         original = self.source / source

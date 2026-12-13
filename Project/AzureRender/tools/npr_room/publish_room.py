@@ -5,12 +5,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import struct
 import subprocess
 import tempfile
 
 from .catalog_storage import publish_directory
 from .launch_room_bundle import launch_command, linked_media, local_path, prepare, sha
+from .pipeline_seed import cache_identity, publish_seed
 from .repack_recording import RUNTIME, repack, verify_source
 
 MOVIE = "demos/02_congyin_room_1to1.mp4"
@@ -166,24 +166,6 @@ def install(candidate, bundle, spec, package, inventory):
     return command
 
 
-def cache_identity(cache, device, profile, expected):
-    """Check the native AZVKPC01 envelope and the Vulkan header before installation."""
-    require(cache.is_file() and not cache.is_symlink() and 84 <= cache.stat().st_size <= 128 * 1024**2,
-            "Invalid pipeline file")
-    require(sha(cache) == expected, "Pipeline bytes changed")
-    with cache.open("rb") as stream:
-        header = stream.read(84)
-    magic, vendor, hardware, driver, uuid, length, _ = struct.unpack_from("<8sIII16sQQ", header)
-    require(magic == b"AZVKPC01" and length == cache.stat().st_size - 52, "Bad cache envelope")
-    require([vendor, hardware, driver] == [device[k] for k in ("vendor_id", "device_id", "driver_version")],
-            "GPU or driver mismatch")
-    require(struct.unpack_from("<IIII16s", header, 52) == (32, 1, vendor, hardware, uuid),
-            "Vulkan cache identity mismatch")
-    name = f"vk1-{vendor:x}-{hardware:x}-{driver:x}-{uuid.hex()}-{profile:016x}.azpc"
-    require(cache.name == name, "Shader profile or UUID mismatch")
-    return name
-
-
 def install_seed(project, cache, receipt, spec, device):
     """Install only an independently verified pipeline cache in a fresh project."""
     for key in (*RUNTIME, "manifestSHA256", "assetDigest", "resourceDigest", "markerSHA256", "dlls"):
@@ -191,18 +173,8 @@ def install_seed(project, cache, receipt, spec, device):
     require(project.resolve() == project and sha(project / ".project-lock.json") == spec["projectLockSHA256"] and
             sha(project / "assets/room.azurelevel") == spec["levelSHA256"], "Wrong target project")
     require(receipt["device"] == device, "Device identity changed")
-    filename = cache_identity(cache, device, receipt["profile"], receipt["sha256"])
-    directory = exact(project, ".azure")
-    require(not directory.exists(), "Existing project cache is protected")
-    with tempfile.TemporaryDirectory(dir=project) as temp:
-        stage = Path(temp) / ".azure"
-        output = stage / "cache/vulkan" / filename
-        output.parent.mkdir(parents=True)
-        shutil.copyfile(cache, output)
-        require(sha(output) == receipt["sha256"], "Staged pipeline file changed")
-        write(stage / "installation.json", receipt)
-        publish_directory(stage, directory)
-    return directory / "cache/vulkan" / filename
+    cache_identity(cache, device, receipt["profile"], receipt["sha256"])
+    return publish_seed(project, cache, receipt)
 
 
 def undo_seed(project, receipt):

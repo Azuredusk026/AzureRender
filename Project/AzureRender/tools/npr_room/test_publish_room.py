@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from . import publish_room as pub
+from . import pipeline_seed as seed
 
 
 class PublicationTests(unittest.TestCase):
@@ -94,6 +95,70 @@ class PublicationTests(unittest.TestCase):
             pub.install_seed(*args)
         pub.undo_seed(args[0], args[2])
         self.assertFalse((args[0] / ".azure").exists())
+
+    def automatic_inputs(self):
+        project, cache, receipt, spec, device = self.seed_inputs()
+        player = self.base / "bin/player.exe"
+        player.parent.mkdir()
+        player.write_bytes(b"player")
+        entry = project / "scene.azureproject"
+        entry.write_text("settings")
+        shaders = self.base / "shaders"
+        shaders.mkdir()
+        (shaders / "surface.spv").write_bytes(b"program")
+        (player.parent / "runtime.dll").write_bytes(b"abi")
+        manifest = self.base / "manifest"
+        manifest.write_bytes(b"package")
+        policy = self.base / "autoload.json"
+        pub.write(policy, dict(receipt, schemaVersion=1, playerSHA256=pub.sha(player),
+                  manifestSHA256=pub.sha(manifest), projectSHA256=pub.sha(entry),
+                  projectFiles={".project-lock.json": spec["projectLockSHA256"],
+                                "assets/room.azurelevel": spec["levelSHA256"]},
+                  runtimeFiles={"bin/runtime.dll": pub.sha(player.parent / "runtime.dll")},
+                  shaderSHA256=seed.shader_tree(shaders), file=cache.name))
+        self.device = (1, 2, 3, bytes(range(16)).hex())
+        return dict(policy=policy, digest=pub.sha(policy), player=player, project=entry,
+                    shaders=shaders, manifest=manifest)
+
+    def test_first_launch_and_already_used(self):
+        args = self.automatic_inputs()
+        with patch.object(seed, "vulkan_devices", return_value={self.device}) as query:
+            self.assertEqual(seed.try_install(**args)[0], "installed")
+            file, = args["project"].parent.glob(".azure/cache/vulkan/*.azpc")
+            file.write_bytes(b"user cache")
+            self.assertEqual(seed.try_install(**args)[0], "existing")
+            self.assertEqual(query.call_count, 1)
+            self.assertEqual(file.read_bytes(), b"user cache")
+
+    def test_decline_wrong_hardware_or_unavailable_driver(self):
+        args = self.automatic_inputs()
+        for key in range(4):
+            other = list(self.device)
+            other[key] = None
+            with patch.object(seed, "vulkan_devices", return_value={tuple(other)}):
+                self.assertEqual(seed.try_install(**args)[0], "skipped")
+        with patch.object(seed, "vulkan_devices", side_effect=OSError("unavailable")):
+            self.assertEqual(seed.try_install(**args)[0], "skipped")
+        self.assertFalse((args["project"].parent / ".azure").exists())
+
+    def test_decline_changed_data_and_failed_copy(self):
+        args = self.automatic_inputs()
+        root = args["project"].parent
+        with patch.object(seed, "vulkan_devices", return_value={self.device}):
+            for path in (args["policy"], args["manifest"], args["player"], args["project"],
+                         args["player"].parent / "runtime.dll", root / ".project-lock.json",
+                         root / "assets/room.azurelevel", args["shaders"] / "surface.spv",
+                         next(self.base.glob("*.azpc"))):
+                with self.subTest(path=path.name):
+                    old = path.read_bytes()
+                    path.write_bytes(old + b"x")
+                    self.assertEqual(seed.try_install(**args)[0], "skipped")
+                    path.write_bytes(old)
+            with patch.object(seed.shutil, "copyfile", side_effect=PermissionError("in use")):
+                self.assertEqual(seed.try_install(**args)[0], "skipped")
+            args["policy"].unlink()
+            self.assertEqual(seed.try_install(**args)[0], "skipped")
+        self.assertFalse((root / ".azure").exists())
 
     def test_used_cache_protected(self):
         args = self.seed_inputs()

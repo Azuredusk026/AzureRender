@@ -167,14 +167,35 @@ def main():
     parser.add_argument("--height", type=int, choices=LAYOUTS, default=720)
     parser.add_argument("--player-sha256", help="Verify and run a hash-named sibling of the bundled Player")
     parser.add_argument("--project-lock-sha256", help="Verify the local project variant and its changed files")
+    parser.add_argument("--pipeline-seed", type=Path, help="Optional local first-use pipeline policy")
+    parser.add_argument("--pipeline-seed-sha256", help="Pinned SHA-256 of the pipeline policy")
+    parser.add_argument("--validation-endpoint", type=Path,
+                        help="Record a local validation endpoint for an isolated test session")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
     specification = json.loads(args.manifest.read_bytes())
     output = (args.output or Path(specification["defaultSession"])).absolute()
+    if args.validation_endpoint:
+        if not args.output or output.resolve() == Path(specification["defaultSession"]).resolve():
+            parser.error("Validation requires an independent --output session")
+        if not os.environ.get("AZURE_STARTUP_TOKEN"):
+            parser.error("Missing AZURE_STARTUP_TOKEN")
     manifest = prepare(args.manifest, output)
     output = output.resolve()
     command = launch_command(manifest, output, args.height, args.player_sha256, args.project_lock_sha256)
     if not args.prepare_only:
+        if args.validation_endpoint:
+            command.extend(["--validation-token-env", "AZURE_STARTUP_TOKEN",
+                            "--validation-endpoint", str(args.validation_endpoint.absolute())])
+        if args.pipeline_seed:
+            if __package__:
+                from .pipeline_seed import try_install
+            else:
+                from pipeline_seed import try_install
+            status, detail = try_install(args.pipeline_seed.absolute(), args.pipeline_seed_sha256,
+                                         Path(command[0]), Path(command[2]), Path(command[4]) / "shaders",
+                                         manifest=args.manifest)
+            print(f"Pipeline seed: {status} ({detail})", flush=True)
         subprocess.run(command, cwd=output, check=True)
 
 
