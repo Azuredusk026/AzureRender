@@ -60,3 +60,4 @@ AzureThesisBenchmark --path drlr --gpu NVIDIA --width 1920 --height 1080 --compl
 现有第一章、第四章及预备数据按原状态引用。
 
 [论文统计复核](evidence/2026-12-13-review/README.md)列出前三轮和执行顺序分组的结果。
+[论文与答辩准备](delivery/2026-12-13/答辩准备.md)提供章节定位、实验复算和提交复核说明。

@@ -1,0 +1,40 @@
+{
+  "reviewDate": "2026-12-13",
+  "status": "exploratory-review",
+  "sha256": {
+    "DMT2309242_Evidence.zip": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+    "DMT2309242_FYP2_Review.docx": "ade1d887505f12a6379211a18c4eda4e706937f3b64c0818fa6c272bd8d787c7",
+    "DMT2309242_FYP2_Review.pdf": "bff5dd1d2df3d6c67354484f7395efc92f3740920c692f7083a649a72607406e"
+  },
+  "chapters": 6,
+  "bodyWordsByChapter": [
+    1512,
+    2095,
+    2680,
+    2643,
+    1513,
+    1512
+  ],
+  "abstractWords": 166,
+  "pages": 61,
+  "tables": 13,
+  "figures": 10,
+  "references": 27,
+  "wordPageReferenceTargets": 82,
+  "pdfExternalLinkTargets": 26,
+  "blocks": 30,
+  "plannedBlocks": 40,
+  "measuredFrames": 90000,
+  "pilotRuns": 24,
+  "unpackedArchive": {
+    "highMeshImageDigests": 6,
+    "identicalPng": 12,
+    "sourceDigests": 10,
+    "matchingCsv": 12
+  },
+  "timingDriver": "592.82",
+  "observedDriver": "595.79",
+  "adbDevices": 0,
+  "hardwareTrafficMeasured": false,
+  "institutionalReviewPending": true
+}
