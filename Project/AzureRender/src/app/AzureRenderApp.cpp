@@ -9,6 +9,7 @@
 #include "platform/FramePacingTimer.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "AzureRenderApp.hpp"
+#include "QaIsolation.hpp"
 #include "ecs/PostProcessVolume.hpp"
 #include "app/ProjectRuntimeAssembly.hpp"
 #include "runtime/GameplayKeys.hpp"
@@ -600,6 +601,12 @@ void AzureRenderApp::buildRenderContext(
             context.scene.nodes.push_back(std::move(root));
         }
     }
+    // Scene preparation precedes configureQaHarness. Keep fog out of surface
+    // measurements without modifying the authored scene or an effect override.
+    if (includeScene && !runOptions_.qaIsolation.empty() && runOptions_.qaEffectState != "isolation") {
+        const auto* view = azurerender::findQaIsolation(runOptions_.qaIsolation);
+        if (view && view->excludeViewFog) context.scene.viewFog = {};
+    }
     context.shaderDirectory = resourceLocator_.shaderDirectory().u8string();
     context.referenceCameraPrograms=referenceCameraPrograms_;
     context.referenceSceneDepthPrograms=referenceSceneDepthPrograms_;
@@ -982,30 +989,13 @@ void AzureRenderApp::configureQaHarness() {
         ? "beauty"
         : runOptions_.qaIsolation;
 
-    constexpr std::array<const char*, 28> kIsolationNames = {
-        "beauty", "albedo", "world-normal", "depth", "diffuse-band",
-        "shadow-visibility", "hair-kk", "rim", "specular", "emissive",
-        "outline", "shadow-map", "material-id", "style-mask", "ambient",
-        "direct-diffuse", "shadow-tint", "face-sdf", "overlay", "bloom",
-        "brow-mask", "roughness", "metallic", "direct-specular", "reflection", "shaded-normal", "shadow-color", "object-shadow-visibility",
-    };
-    const auto isolation = std::find(
-        kIsolationNames.begin(), kIsolationNames.end(), qaIsolationName_);
-    if (isolation == kIsolationNames.end()) {
+    const auto* isolation = azurerender::findQaIsolation(qaIsolationName_);
+    if (!isolation) {
         throw std::invalid_argument(
             "Unknown --qa-isolation: " + qaIsolationName_);
     }
-    const std::uint32_t isolationIndex = static_cast<std::uint32_t>(
-        std::distance(kIsolationNames.begin(), isolation));
-    constexpr std::array<std::uint32_t, 28> kPostProcessViews = {
-        0, 0, 1, 4, 0, 0, 0, 0, 0, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0,
-    };
-    constexpr std::array<std::uint32_t, 28> kShaderIsolationModes = {
-        0, 1, 0, 0, 2, 3, 4, 5, 6, 7, 0, 0, 8, 9, 10, 11, 12, 13, 14, 15, 16,
-        17, 18, 19, 20, 21, 22, 23,
-    };
-    renderSettings_.diagnosticView = kPostProcessViews[isolationIndex];
-    qaIsolationMode_ = kShaderIsolationModes[isolationIndex];
+    renderSettings_.diagnosticView = isolation->postProcessView;
+    qaIsolationMode_ = isolation->shaderMode;
 
     if (qaEffectStateName_ == "isolation") {
         constexpr std::array<std::uint32_t, 11> kEffectIsolationModes = {

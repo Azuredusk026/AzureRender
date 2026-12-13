@@ -336,3 +336,106 @@ python -B -m native_render.atrium_static_compare `
 诊断代码和程序仅存在于独立运行目录，恢复正式资源根即可退出。
 所有列入结果的静帧均核对镜头参数，卸载后图像与缓冲区计数均归零。
 正式入口清单的 2904 个文件均通过 SHA-256 复核。
+
+## 正式材质诊断视图
+
+[视图定义](../../../src/app/QaIsolation.hpp)统一登记命令名、编号和曝光权限。
+[命令行](../../../src/app/CommandLine.cpp)校验参数。
+[播放器](../../../src/app/AzureRenderApp.cpp)按定义选择分量与雾。
+[片元着色器](../../../shaders/mesh.frag)复用当前材质和间接光采样。
+
+| `--qa-isolation` | 分量 | 读数 |
+| --- | --- | --- |
+| `albedo` | 底色 | 沿用材质底色 RGB |
+| `shaded-normal` | 着色法线 | 线性 RGB 乘二减一 |
+| `ao` | 环境遮蔽系数 | 启用 `surface-ao` 时读取打包材质红通道，缺省为一 |
+| `indirect-irradiance` | 漫反射入射光 | 乘入材质底色、遮蔽和风格化响应前的 RGB |
+| `ambient` | 间接漫反射 | 已包含材质响应 |
+
+`ao` 的白色表示无遮挡，命令行拒绝为它指定曝光。
+`indirect-irradiance` 使用当前法线、环境旋转和强度。
+网格和分层辐照度场沿用场景查询，环境光仅补足未覆盖权重。
+场景未启用环境照明且无有效辐照度场时，入射光为零。
+
+两个新增视图在渲染上下文中排除视图雾，场景文件保持原样。
+分量输出保留几何遮挡、透明混合和空间抗锯齿。
+测量应选取不透明表面内部，避开轮廓和覆盖层。
+对八位颜色逆转 sRGB 传递，再乘以二的负曝光次方。
+
+### 公开夹具复验
+
+在引擎目录中使用与播放器同次构建的着色器。
+将 `$run` 设为获准的独立运行目录，两个输出目录须尚未创建。
+[验证脚本](../../../tools/native_render/irradiance_view_lab.py)生成两个独立工程。
+每次调用在 GPU 队列中单独调度。
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path tools).Path
+$env:PATH = "$(Resolve-Path build/ninja-msvc-release)" + [IO.Path]::PathSeparator + $env:PATH
+$player = "$run/AzurePlayer.exe"
+$baseline = 'build/ninja-msvc-release/AzurePlayer.exe'
+python -B -m native_render.irradiance_view_lab --scenario grid --player $player --baseline $baseline --output "$run/grid2"
+python -B -m native_render.irradiance_view_lab --scenario sky --player $player --baseline $baseline --output "$run/sky2"
+```
+
+两个工程都使用带颜色的平面，打包材质红通道为 64。
+网格场景启用物理遮蔽，八个网格点中有一个无效。
+天空场景关闭材质遮蔽，保留点光源、解析雾和常量环境。
+常量环境的线性 RGB 为 0.12、0.08、0.04。
+
+下列参数可直接查看网格工程的两个分量。
+底色与法线使用表中的视图名，均可省略曝光参数。
+
+```powershell
+$project = "$run/grid2/project"
+$common = @('--project', "$project/lab.azureproject", '--environment', "$project/global.azenv",
+            '--headless', '--width', '128', '--height', '128', '--fixed-frame-step',
+            '--capture-frames', '1', '--qa-camera', 'scene', '--qa-light', 'scene')
+& $player @common --qa-isolation ao --capture-dir "$run/check-ao"
+& $player @common --qa-isolation indirect-irradiance --qa-exposure -2 --capture-dir "$run/check-irradiance"
+```
+
+[实机记录](evidence/2026-12-13/atrium-qa-views.json)含程序摘要与各点预期值。
+独立运行目录为 `build/runs/20261213-231118-endfield-qa-views-2153b0`。
+调度 6190 通过[命令行单测](../../../tests/CommandLineTests.cpp)。
+728 个着色器变体分三批编译，均通过 SPIR-V 校验。
+
+| 夹具 | 遮蔽中心 RGB | 入射光中心 RGB | 最大线性通道误差 |
+| --- | --- | --- | ---: |
+| 网格 | 137、137、137 | 101、145、162 | 0.001524 |
+| 天空 | 255、255、255 | 97、80、56 | 0.000462 |
+
+每个夹具在三个位置测量遮蔽和两档入射光，共十八组读数。
+线性通道误差均低于 0.012，入射光使用零和负二两档曝光。
+两个夹具的默认输出、显式 `beauty` 与基线 RGB 摘要分别一致。
+无效视图及遮蔽附加曝光均由播放器拒绝。
+
+### 中庭局部夹具
+
+调度 6192 和 6195 使用同一机位的右墙与顶板夹具。
+输入为完整工程中两个可见网格及其父级变换，保留原相机。
+右墙资源为 `exchange-resource-17926049247891384-43`。
+顶板资源为 `exchange-resource-17925937474214734-23`。
+
+间接光输入为 `gi:/captured-mirrored.azic`，强度为一。
+运行日志确认三层辐照度场、六张体纹理和十二个局部反射探针。
+夹具省略其他几何与场景灯光，测量范围限于两个表面。
+镜头参数与第 3534 帧基线一致，分辨率为 2560 × 1440。
+
+| 位置 | 遮蔽系数 | 入射光 RGB 色阶，−2 EV | 复原线性亮度 |
+| --- | ---: | --- | ---: |
+| 右墙 (2472, 597) | 1 | 94、87、87 | 0.39537 |
+| 右墙 (2472, 576) | 1 | 99、91、91 | 0.43561 |
+| 右墙 (2200, 610) | 1 | 107、98、98 | 0.50972 |
+| 右墙 (2200, 625) | 1 | 103、95、95 | 0.47577 |
+| 顶板 (670, 107) | 1 | 190、192、193 | 2.09987 |
+
+两个诊断视图的雾状态均为 `disabled`。
+调度 6189 和 6198 的默认画面均为 `matched`，RGB 摘要一致。
+调度 6197 在既有公共夹具复核底色、法线等八种输出。
+新视图为独立颜色分量，临时打包视图的分区中位数单独保留。
+
+**尚未验证**　完整中庭的两个冷启动批次均超过 141 秒内部时限。
+调度 6185 测试初版遮蔽，6196 测试最终入射光视图。
+两次最后一条日志均为描述符准备结束，均未取得有效静帧。
+局部夹具的结果只用于通道验收，整场相似度和交互帧时沿用独立记录。

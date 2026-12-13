@@ -2191,6 +2191,8 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
     if(camera.screenReflectionTrace.x>.5)qaIsolationMode=0;
 #endif
 #endif
+    // Keep incident diffuse light separate from albedo, AO and material response.
+    vec3 qaIrradiance = vec3(0);
     vec3 sceneReflectionRadiance=vec3(0);
     vec3 sceneReflectionResponse=environmentResponse;
 #if defined(AZURE_PROBE_FIELD)
@@ -2236,16 +2238,17 @@ if(azureOrdinaryOpaque){    beautyColor=azureBeautySum(tintedDiffuse,ambientSpec
             diffuseTexel=probeDiffuseTexel;
         else
             diffuseTexel=textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(envNormal),lastMip).rgb;
-        ambientDiffuse=(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*diffuseTexel*diffuseIntensity;
 #else
         float lastMip = float(textureQueryLevels(AZ_TEX_ENVIRONMENT)-1);
-        ambientDiffuse = (nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo) * textureLod(AZ_TEX_ENVIRONMENT,
+        vec3 diffuseTexel = textureLod(AZ_TEX_ENVIRONMENT,directionToEquirectangular(envNormal),lastMip).rgb;
 #if defined(AZURE_EXTENDED_MATERIAL_LIGHTING)
-            directionToEquirectangular(envNormal),lastMip).rgb * (globalDiffuseEnvironment?globalEnvironmentIntensity:camera.clusterLighting.y);
+        float diffuseIntensity = globalDiffuseEnvironment ? globalEnvironmentIntensity : camera.clusterLighting.y;
 #else
-            directionToEquirectangular(envNormal),lastMip).rgb * camera.clusterLighting.y;
+        float diffuseIntensity = camera.clusterLighting.y;
 #endif
 #endif
+        ambientDiffuse=(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*diffuseTexel*diffuseIntensity;
+        if (qaIsolationMode == 25) qaIrradiance = diffuseTexel * diffuseIntensity;
 #if defined(AZURE_REFRACTION_ENDPOINT)
         if (!skipReflectedLight)
 #endif
@@ -2296,6 +2299,8 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautySum(directDiffuse,directS
         reflectionDiffuseIncident=mix(reflectionDiffuseIncident,volume.rgb,volume.w);
 #endif
         vec3 blended=ambientDiffuse*(1-volume.w)+(nprDiffuse?nprAmbientResponse:diffuseColor*physicalAo)*volume.rgb;
+        // Grid samples are already weighted. Only uncovered energy uses the sky.
+        if (qaIsolationMode == 25) qaIrradiance = qaIrradiance * (1.0 - volume.w) + volume.rgb;
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW) && !defined(AZURE_OPAQUE_SNAPSHOT)
 if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blended,ambientDiffuse);ambientDiffuse=blended;}else{        beautyColor+=blended-ambientDiffuse;ambientDiffuse=blended;}
 #else
@@ -2811,6 +2816,10 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
             : vec3(0);
     } else if (qaIsolationMode == 23) {
         qaColor = vec3(materialObjectVisibility(shadedNormal));
+    } else if (qaIsolationMode == 24) {
+        qaColor = vec3(physicalAo);
+    } else if (qaIsolationMode == 25) {
+        qaColor = qaIrradiance;
     }
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
     if (materialFeatureEnabled(256U) > 0.5) {

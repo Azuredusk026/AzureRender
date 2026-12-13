@@ -1,4 +1,5 @@
 #include "app/CommandLine.hpp"
+#include "app/QaIsolation.hpp"
 
 #include <array>
 #include <cmath>
@@ -34,6 +35,18 @@ void expectError(
 }
 
 void checkTimingAndExposure() {
+    for (const auto& view : azurerender::kQaIsolationViews) {
+        require(azurerender::findQaIsolation(view.name) == &view, "Duplicate QA view name");
+        require(azurerender::parseCommandLine({"--qa-isolation", std::string(view.name)}).options.qaIsolation == view.name,
+                "Registered QA view must be accepted");
+    }
+    require(azurerender::findQaIsolation("ao")->shaderMode == 24
+            && azurerender::findQaIsolation("indirect-irradiance")->shaderMode == 25,
+            "Material diagnostics must match the fragment shader");
+    require(azurerender::parseCommandLine({"--qa-isolation","indirect-irradiance","--qa-exposure","-2"}).options.qaExposureEv == -2.F,
+            "Incident lighting supports diagnostic exposure");
+    expectError(CommandLineErrorCode::InvalidCombination, "--qa-exposure", {"--qa-isolation","ao","--qa-exposure","1"});
+    expectError(CommandLineErrorCode::InvalidValue, "--qa-isolation", {"--qa-isolation","indirect-irradiance-extra"});
     require(azurerender::parseCommandLine({"--headless", "--game-ui-scale", "1.5"}).options.gameUiScale == 1.5F,
             "Offscreen replay retains explicit UI density");
     expectError(CommandLineErrorCode::InvalidValue, "--game-ui-scale", {"--game-ui-scale", "0"});

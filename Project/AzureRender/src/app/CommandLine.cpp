@@ -1,4 +1,5 @@
 #include "CommandLine.hpp"
+#include "QaIsolation.hpp"
 
 #include <charconv>
 #include <cerrno>
@@ -72,6 +73,8 @@ constexpr const char* kHelp =
     "  --qa-camera-pose <px> <py> <pz> <tx> <ty> <tz> <fov-degrees>\n"
     "                                      Override the runtime scene camera for capture\n"
     "  --qa-isolation <view>             Includes roughness, metallic, direct-specular, reflection, shaded-normal, object-shadow-visibility\n"
+    "  --qa-isolation ao                 Material occlusion factor (white = unoccluded)\n"
+    "  --qa-isolation indirect-irradiance  Diffuse incident light before material response and AO\n"
     "  --qa-exposure <-8..8 EV>          Radiometric isolation exposure; default 0 EV\n"
     "  --qa-presentation showcase       Authored character display for QA capture\n"
     "  --qa-light-scan                    Rotate the key light through 120 frames\n"
@@ -296,14 +299,8 @@ void validate(const ParsedCommandLine& parsed) {
         fail(CommandLineErrorCode::InvalidValue, "--qa-effect-state",
              "Unknown --qa-effect-state: " + options.qaEffectState);
     }
-    if (!options.qaIsolation.empty()
-        && !isOneOf(options.qaIsolation, {
-            "beauty", "albedo", "world-normal", "depth", "diffuse-band",
-            "shadow-visibility", "hair-kk", "rim", "specular", "emissive",
-            "outline", "shadow-map", "material-id", "style-mask", "ambient",
-            "direct-diffuse", "shadow-tint", "face-sdf", "overlay",
-            "bloom", "brow-mask", "roughness", "metallic", "direct-specular",
-            "reflection", "shaded-normal", "shadow-color", "object-shadow-visibility"})) {
+    const auto* isolation = findQaIsolation(options.qaIsolation);
+    if (!options.qaIsolation.empty() && !isolation) {
         fail(CommandLineErrorCode::InvalidValue, "--qa-isolation",
              "Unknown --qa-isolation: " + options.qaIsolation);
     }
@@ -318,7 +315,7 @@ void validate(const ParsedCommandLine& parsed) {
     if(options.qaExposureEv){
         if(*options.qaExposureEv < -8.F || *options.qaExposureEv > 8.F)
             fail(CommandLineErrorCode::InvalidValue,"--qa-exposure","Diagnostic exposure requires -8 through 8 EV");
-        if(!isOneOf(options.qaIsolation,{"albedo","hair-kk","rim","specular","emissive","ambient","direct-diffuse","direct-specular","reflection","overlay"})
+        if(!isolation || !isolation->supportsExposure
             || options.qaEffectState=="isolation")
             fail(CommandLineErrorCode::InvalidCombination,"--qa-exposure","Diagnostic exposure requires an explicit radiometric --qa-isolation");
     }
