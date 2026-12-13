@@ -18,6 +18,9 @@
 | 管线缓存与启动耗时 | 读入字节和实际命中次数分别统计。固定工程与存档种子，核实程序摘要、首个输入和存档回读。 | `cc37cd5`、`8c70d02`。[测量口径](../acceptance/player-startup-performance.md)及[统计工具](../../tools/report_player_startup.py)。 |
 | 室内夜景的局部调色与共享材质 | 身体材质同时影响颈部和手掌。用配准画面约束肤色、发缘和桌灯，单独核对手掌区域。 | `4990033`、`ab636f3`。[取样与交接](../acceptance/npr-room/night-room-rendering.md)和[同机位对照](../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.html)。下颌阴影偏浅，发缘光带偏窄。 |
 | 日轮和海面反射的光程一致性 | 近地平线光程受行星曲率和观测高度影响。日轮、云层和海面按同一球壳透射率表求值。 | `ba472b2`。[大气合成](../../shaders/features/atmosphere/atmosphere_composite.frag)、[日出基线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/original/sunrise.png)与[日轮实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/atm/sunrise.png)。[八项回归](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/atm/regression.log)覆盖大气、云和海面。天空外观待审。 |
+| 逐级图分区与像素复用 | 每级直接读取上一级输出。分区独立写入，透明覆盖按整数合并。 | `4b92389`。[三档与交错测量](scene-startup.md)记录生成耗时、整机波动与九组图像摘要。 |
+| 太阳朝向的快照同步 | 太阳节点的世界朝向驱动大气和方向光。完整快照与缓存快照复用同一朝向计算。 | `4d050dc`。[运行契约](../../src/runtime/SunOrientation.hpp)、[昼夜样例](../../projects/OceanClouds/assets/solar-cycle.lua)与[回归记录](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/orient/regression.log)。 |
+| 中庭暗部层次与重载路径 | 材质环境色控制色偏，后侧补光恢复背面细节。场景挂载保持启动与重载路径一致。 | `1bda4ce`。[交互验收](../acceptance/nr/atrium-neutral.md)与[背面取样](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_lighting_back.png)。780 帧路线中计分 480 帧，GPU P95 为 10.29 毫秒。 |
 | 快速打断与关节角速度 | 在相邻姿态中求有向局部角速度，区分姿态阶跃、速度折点与采样误差。 | `cb47fe7`。[原生回放](../../tools/animation_continuity/README.md)。合成骨架在 30、60、120 Hz 共回放 5,466 帧。60 Hz 起身打断时仍出现 177.38 度每秒的速度折点。 |
 
 ## 工程复盘
