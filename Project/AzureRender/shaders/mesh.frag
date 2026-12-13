@@ -78,12 +78,7 @@ layout(binding = 18) uniform sampler2D overlaySceneDepth;
 layout(binding = 19) uniform sampler2D opaqueSceneColor;
 #include "screen_space_reflection.glsl"
 layout(rgba32f,binding=37) uniform readonly image2D computedScreenReflection;
-vec4 sampleComputedScreenReflection(vec2 uv){
-    ivec2 size=imageSize(computedScreenReflection);vec2 pixel=uv*vec2(size)-.5;
-    ivec2 first=ivec2(floor(pixel));vec2 f=fract(pixel);vec4 taps[4];
-    for(int tap=0;tap<4;++tap)taps[tap]=imageLoad(computedScreenReflection,clamp(first+ivec2(tap%2,tap/2),ivec2(0),size-1));
-    return mix(mix(taps[0],taps[1],f.x),mix(taps[2],taps[3],f.x),f.y);
-}
+#include "reflection_bilinear.glsl"
 #endif
 
 layout(binding = 0) uniform CameraData {
