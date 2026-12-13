@@ -46,10 +46,15 @@ def contact_envelope(times, contacts, hold, fade):
     return u*u*(3-2*u)
 
 
-def transport_edges(rest, posed, linear, movable, graph, contact, stiffness, retention):
+def transport_edges(rest, posed, linear, movable, graph, contact, stiffness, retention, *, mobility=None):
     """Alternate rotation-preserving prediction with smoothing the contact boundary."""
     if not (0 <= stiffness <= 1 and 0 <= retention <= 1):
         raise ValueError("Invalid cloth stiffness or contact retention")
+    if mobility is not None:
+        mobility = np.asarray(mobility, dtype=float)
+        if (mobility.shape != (len(rest),) or not np.isfinite(mobility).all()
+                or np.any(mobility < 0.) or np.any(mobility > 1.)):
+            raise ValueError("Invalid per-vertex cloth mobility")
     # The polar factor transports edges without the shrinkage of blended rotations.
     # Preserve the model's uniform scale, including for mirrored transforms.
     u, singular, vt = np.linalg.svd(linear)
@@ -60,7 +65,10 @@ def transport_edges(rest, posed, linear, movable, graph, contact, stiffness, ret
         points = posed + offset
         if step < 4:
             points = points - retention * contact
-        offset += .85 * predict(rest, points, maps, movable, graph)
+        delta = predict(rest, points, maps, movable, graph)
+        if mobility is not None:
+            delta *= mobility[:, None]
+        offset += .85 * delta
     return offset
 
 

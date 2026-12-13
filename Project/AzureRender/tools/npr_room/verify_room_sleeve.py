@@ -14,6 +14,57 @@ from tools.npr_room.room_sleeve import CONFIG, sleeve_mask
 from tools.npr_room.verify_room_seated_actions import CHAIR, TriangleGrid, cells, matrix, reconstruct
 
 
+def visible_length(segment, triangles, bounds):
+    """Unoccluded length of one projected contact segment in a pixel rectangle.
+
+    Inputs contain screen x, y and positive camera depth. The caller projects
+    the segment and opaque triangles, applying material culling first. Both
+    barycentric coordinates and reciprocal depth are affine in screen space.
+    """
+    segment, triangles, bounds = (np.asarray(a, dtype=float) for a in (segment, triangles, bounds))
+    if (segment.shape != (2, 3) or triangles.ndim != 3 or triangles.shape[1:] != (3, 3)
+            or bounds.shape != (4,) or np.any(bounds[2:] <= bounds[:2])
+            or not all(np.isfinite(a).all() for a in (segment, triangles, bounds))
+            or np.any(segment[:, 2] <= 0) or np.any(triangles[:, :, 2] <= 0)):
+        raise ValueError("Expected finite positive-depth geometry and a nonempty rectangle")
+
+    def intervals(values):
+        # Intersect linear half-spaces f(t) >= 0 on the closed segment.
+        start = values[:, 0]
+        slope = values[:, 1] - start
+        cuts = np.divide(-start, slope, out=np.zeros_like(start), where=slope != 0)
+        lower = np.max(np.where(slope > 0, cuts, 0.), axis=1)
+        upper = np.min(np.where(slope < 0, cuts, 1.), axis=1)
+        upper[np.any((slope == 0) & (start < 0), axis=1)] = -1.
+        return lower, upper
+
+    xy = segment[:, :2]
+    length = np.linalg.norm(xy[1]-xy[0])
+    clip = np.column_stack((xy - bounds[:2], bounds[2:] - xy))
+    lo, hi = intervals(clip[None])
+    if hi[0] <= lo[0] or length == 0:
+        return 0.
+    low, high = triangles[:, :, :2].min(1), triangles[:, :, :2].max(1)
+    mesh = triangles[((low <= xy.max(0)) & (high >= xy.min(0))).all(1)]
+    basis = mesh[:, 1:, :2] - mesh[:, :1, :2]
+    valid = np.abs(np.linalg.det(basis)) > 1.e-9
+    uv = (xy - mesh[valid, :1, :2]) @ np.linalg.inv(basis[valid])
+    weights = np.concatenate((1-uv.sum(2, keepdims=True), uv), axis=2)
+    distance = np.sum(weights / mesh[valid, None, :, 2], axis=2) - 1/segment[:, 2]
+    # Exclude the segment's own surfaces, including coincident lining.
+    starts, ends = intervals(np.concatenate((weights, distance[:, :, None]-1.e-8), axis=2))
+    cursor, stop = lo[0], hi[0]
+    visible = 0.
+    for index in np.argsort(starts):
+        start, end = starts[index], ends[index]
+        if start >= stop:
+            break
+        if end > max(cursor, start):
+            visible += max(0., start-cursor)
+            cursor = end
+    return float(length * (visible + max(0., stop-cursor)))
+
+
 def self_crossings(points, faces, groups):
     """Count transversal intersections, excluding faces incident on a shared seam."""
     mesh = points[faces]

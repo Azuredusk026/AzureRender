@@ -13,9 +13,9 @@ from tools.npr_room.garment_orientation import (
     transport_edges,
 )
 from tools.npr_room.room_seat_contact import Skin, add_values
-from tools.npr_room.room_sleeve import bake, fit, measure_contact, sleeve_mask
+from tools.npr_room.room_sleeve import bake, fit, measure_contact, panel_mobility, sleeve_mask
 from tools.npr_room.skinned_mesh_export import add_accessor
-from tools.npr_room.verify_room_sleeve import normal_disagreements, self_crossings
+from tools.npr_room.verify_room_sleeve import normal_disagreements, self_crossings, visible_length
 
 
 class AreaTests(unittest.TestCase):
@@ -24,6 +24,26 @@ class AreaTests(unittest.TestCase):
         self.maps = np.tile(np.eye(3), (4, 1, 1))
         self.faces = np.array([[0, 1, 2]])
         self.free = np.array([False, False, True, True])
+
+    def test_projected_contact_clips_to_frame_and_unions_foreground_occluders(self):
+        segment = [[0., 1., 2.], [10., 1., 2.]]
+        bounds = [1., 0., 9., 2.]
+        # At y = 1 the blockers cover [2, 6] and [4, 8].
+        blocker = np.array([[2., 0., 1.], [10., 0., 1.], [2., 2., 1.]])
+        mesh = np.stack((blocker, blocker+[2., 0., 0.], blocker))
+        self.assertAlmostEqual(visible_length(segment, mesh, bounds), 2.)
+        self.assertAlmostEqual(visible_length(segment[::-1], mesh, bounds), 2.)
+        self.assertAlmostEqual(visible_length(segment, mesh+[0., 0., 1.], bounds), 8.)
+        self.assertAlmostEqual(visible_length(segment, mesh[:0], bounds), 8.)
+        self.assertEqual(visible_length(segment, mesh, [1., 2., 9., 3.]), 0.)
+        with self.assertRaisesRegex(ValueError, "positive-depth"):
+            visible_length(segment, mesh-[0., 0., 1.], bounds)
+
+    def test_subpixel_contact_uses_perspective_depth(self):
+        # 1/z varies from 1 to .25. A front plane at z=2 hides the final third.
+        segment = [[0., 0., 1.], [.3, 0., 4.]]
+        plane = [[[-1., -1., 2.], [1., -1., 2.], [0., 2., 2.]]]
+        self.assertAlmostEqual(visible_length(segment, plane, [-1., -1., 1., 1.]), .2)
 
     def test_folded_seam_is_welded_and_pins_are_fixed(self):
         posed = self.rest.copy()
@@ -61,6 +81,27 @@ class AreaTests(unittest.TestCase):
             self.assertTrue(.013*scale < change[2, 1] <= .015*scale)
         with self.assertRaises(ValueError):
             transport_edges(self.rest, posed, maps, self.free, graph, change, 1.1, .5)
+
+    def test_gradient_limits_edge_prediction_at_a_weak_panel_attachment(self):
+        graph = neighborhood(self.rest, .08)
+        posed = self.rest.copy()
+        posed[2:, 1] -= .01
+        args = (self.rest, posed, self.maps, self.free, graph, np.zeros_like(posed), .75, .38)
+        full = transport_edges(*args)
+        np.testing.assert_array_equal(transport_edges(*args, mobility=np.ones(4)), full)
+        influence = np.array([1., .25, .01, .01])
+        gain = panel_mobility(influence, .25)
+        np.testing.assert_allclose(gain, [1., 1., .04, .04])
+        limited = transport_edges(*args, mobility=gain)
+        self.assertTrue(0 < limited[2, 1] < full[2, 1])
+        np.testing.assert_array_equal(limited[2], limited[3])
+        np.testing.assert_array_equal(limited[:2], 0.)
+        for invalid in (0., 1.2, np.nan, True):
+            with self.assertRaisesRegex(ValueError, "mobility"):
+                panel_mobility(influence, invalid)
+        for invalid in (gain[:2], -gain, gain*np.nan):
+            with self.assertRaisesRegex(ValueError, "mobility"):
+                transport_edges(*args, mobility=invalid)
 
     def test_pose_normals_follow_bend_with_opposite_lining_and_mirrored_scale(self):
         # Both layers share positions but use distinct indices with opposite winding.

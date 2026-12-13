@@ -23,7 +23,7 @@ CONFIG = Path(__file__).with_name("room-sleeve.json")
 TARGET_BUDGET = 64
 
 
-def sleeve_mask(skin, bones):
+def sleeve_influence(skin, bones):
     if (not isinstance(bones, list) or not bones or not all(isinstance(name, str) and name for name in bones)
             or len(set(bones)) != len(bones)):
         raise ValueError("Invalid sleeve bone selection")
@@ -34,10 +34,21 @@ def sleeve_mask(skin, bones):
         raise ValueError("Expected normalized skinning with at most four influences")
     indices = [i for i, node in enumerate(skin.doc["nodes"]) if node.get("name") in bones]
     selected = np.isin(np.asarray(skin.joints)[skin.slots], indices)
-    movable = (selected * skin.weights).sum(axis=1) > .001
-    if len(indices) != len(bones) or not movable.any():
+    influence = (selected * skin.weights).sum(axis=1)
+    if len(indices) != len(bones) or not (influence > .001).any():
         raise ValueError("Missing sleeve skeleton")
-    return movable
+    return influence
+
+
+def sleeve_mask(skin, bones):
+    return sleeve_influence(skin, bones) > .001
+
+
+def panel_mobility(influence, threshold):
+    """Limit edge transport at a panel boundary without pinning area constraints."""
+    if type(threshold) not in (int, float) or not .001 < threshold <= 1:
+        raise ValueError("Invalid full mobility weight")
+    return np.minimum(influence.astype(float)/threshold, 1.)
 
 
 def measure_contact(skin, clip, times, base, panels, trace, support, settings):
@@ -134,7 +145,8 @@ def correction(skin, pose, movable, graph, policy=None, original=None):
     else:
         contact = np.einsum("ijk,ik->ij", linear, base) * movable[:, None]
         offset = transport_edges(skin.position[:, :3], posed, linear, movable, graph, contact,
-                                 policy["edgeStiffness"], policy["contactRetention"])
+                                 policy["edgeStiffness"], policy["contactRetention"],
+                                 mobility=policy.get("mobility"))
         fractions = (.55, .28, .14, .07)
     for fraction in fractions:
         offset += relax(skin.position[:, :3], posed + offset, linear, skin.triangles, movable,
@@ -221,14 +233,17 @@ def bake(skin, config=None, *, trace=None, support=None):
             or "weights" in skin.doc["nodes"][skin.mesh_node]):
         raise ValueError("Unexpected morph count, budget or node override")
     source = np.stack([skin.rows(target["POSITION"], 3) for target in targets])
-    movable = sleeve_mask(skin, settings["bones"])
+    influence = sleeve_influence(skin, settings["bones"])
+    movable = influence > .001
     graph = neighborhood(skin.position[:, :3], settings["neighborhoodMeters"])
     raw = bytearray(skin.binary)
     if (trace is None) != (support is None):
         raise ValueError("Contact fitting requires both trace and support")
     policy = normals = None
     if trace is not None:
-        policy = settings["contact"]
+        policy = dict(settings["contact"], mobility=None)
+        if "fullMobilityWeight" in policy:
+            policy["mobility"] = panel_mobility(influence, policy["fullMobilityWeight"])
         if policy["clip"] not in selected:
             raise ValueError("Contact clip must be selected")
         source, contact_clip, column, envelopes = split_contact(
