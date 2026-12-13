@@ -1,0 +1,198 @@
+{
+  "checksPassed": 862,
+  "checkCount": 863,
+  "manifestChecked": 833,
+  "manifestSize": 852,
+  "rdcChecks": {
+    "1058": true,
+    "2399": true,
+    "3534": true,
+    "4697": true,
+    "5565": true,
+    "6834": true,
+    "8402": true,
+    "8877": true,
+    "10401": true
+  },
+  "retargeted": [
+    {
+      "joints": 52,
+      "pairs": 52,
+      "duration": 8.333333333,
+      "name": "idle"
+    },
+    {
+      "joints": 52,
+      "pairs": 52,
+      "duration": 0.9666666667,
+      "name": "walk"
+    }
+  ],
+  "clipAudit": [],
+  "handOffGlb": {
+    "laevat_g5_animated": {
+      "targets": 0,
+      "clips": [
+        "idle",
+        "walk"
+      ],
+      "weightTracks": 0,
+      "joints": [
+        468
+      ]
+    },
+    "laevat_idle_material_face_sdf": {
+      "targets": 0,
+      "clips": [
+        "Afterglow_ProceduralIdle"
+      ],
+      "weightTracks": 0,
+      "joints": [
+        468
+      ]
+    },
+    "laevat_skinned_material_cq1_v2": {
+      "targets": 0,
+      "clips": [],
+      "weightTracks": 0,
+      "joints": [
+        468
+      ]
+    },
+    "laevat_r5_finished": {
+      "targets": 0,
+      "clips": [],
+      "weightTracks": 0,
+      "joints": [
+        468
+      ]
+    },
+    "laevat_g5_weights": {
+      "targets": 0,
+      "clips": [
+        "idle",
+        "walk"
+      ],
+      "weightTracks": 0,
+      "joints": [
+        468
+      ]
+    }
+  },
+  "skinned": {
+    "count": 17,
+    "targetTotal": 0
+  },
+  "active": {
+    "targets": 2,
+    "clips": [
+      "a_actor_laevat_uiteam_idle_01",
+      "a_actor_laevat_walk_loop_entry",
+      "a_actor_lady_walk_loop",
+      "a_actor_lady_run_loop",
+      "a_actor_lady_walk_start_l_0_r",
+      "a_actor_lady_walk_stop_l",
+      "a_actor_lady_idle_turn_l_90",
+      "a_actor_lady_walk_loop_closed",
+      "a_actor_lady_run_loop_closed",
+      "a_actor_lady_idle_loop_closed"
+    ],
+    "weightTracks": 0,
+    "joints": [
+      313
+    ],
+    "samples": [
+      {
+        "clip": 9,
+        "speed": 0,
+        "duration": 2.0
+      },
+      {
+        "clip": 7,
+        "speed": 1.2,
+        "duration": 1.0666666666666667
+      },
+      {
+        "clip": 8,
+        "speed": 3,
+        "duration": 0.6666666666666666
+      }
+    ],
+    "chains": 15,
+    "targetScope": "eyebrow left/right closed"
+  },
+  "channels": {
+    "T_actor_laevat_cloth_01_P": {
+      "mode": "RGBA",
+      "extrema": [
+        [
+          0,
+          255
+        ],
+        [
+          251,
+          255
+        ],
+        [
+          0,
+          255
+        ],
+        [
+          0,
+          255
+        ]
+      ]
+    },
+    "T_actor_laevat_cloth_02_P": {
+      "mode": "RGBA",
+      "extrema": [
+        [
+          0,
+          255
+        ],
+        [
+          239,
+          255
+        ],
+        [
+          0,
+          255
+        ],
+        [
+          0,
+          255
+        ]
+      ]
+    },
+    "T_actor_laevat_hair_01_P": {
+      "mode": "RGBA",
+      "extrema": [
+        [
+          0,
+          255
+        ],
+        [
+          0,
+          255
+        ],
+        [
+          0,
+          255
+        ],
+        [
+          0,
+          255
+        ]
+      ]
+    }
+  },
+  "expressions": {
+    "cloth_material_graph": 6,
+    "hair_material_graph": 1
+  },
+  "lineEndingOnly": 19,
+  "unmatchedChecksum": "provenance.json",
+  "provenanceSha256": "18b7cec70e54cffbddda76202dbdef99027aec8d0555b6123f2eb04766e34bc1",
+  "expectedProvenance": "d9eb167ca2c31f51d10d3df7f0786695681b91c95d0319541c929ffe32bb1c17",
+  "clientExecutableFileVersion": "2021.3.34.0"
+}
