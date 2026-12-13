@@ -75,7 +75,7 @@ def digest(path):
 
 
 def export_track(exe, source, index, output):
-    result = metrics(run(exe, "--tracks", source, index, output))
+    result = metrics(run(exe, source, index, output))
     assert result["format"] == "azure-ozz-tracks-v1"
     assert float(result["maxMatrixError"]) <= LIMIT
     assert int(result["archiveBytes"]) == output.stat().st_size
@@ -122,15 +122,22 @@ def test_fixtures(exe, out):
 
     for source in (step, spline):
         reject = out / f"reject-{source.stem}.ozztracks"
-        run(exe, "--tracks", source, 0, reject, failure="Skeletal STEP and CUBICSPLINE")
+        run(exe, source, 0, reject, failure="Skeletal STEP and CUBICSPLINE")
         assert not reject.exists()
     reject = out / "reject-far.ozztracks"
-    over_limit = run(exe, "--tracks", far, 0, reject, failure="Native tracks exceed model-space tolerance")
+    over_limit = run(exe, far, 0, reject, failure="Native tracks exceed model-space tolerance")
     assert not reject.exists() and float(metrics(over_limit)["maxMatrixError"]) > LIMIT
     results["farRejected"] = metrics(over_limit)
 
     good = out / "turn.ozztracks"
     original = good.read_bytes()
+    explicit = out / "turn-explicit.ozztracks"
+    explicit_result = metrics(run(exe, "--tracks", turn, 0, explicit))
+    assert explicit_result | {"sha256": digest(explicit)} == results["turn"]
+    assert explicit.read_bytes() == original
+    unspecified = out / "without-format"
+    run(exe, turn, 0, unspecified, failure="Use .ozztracks for a clip")
+    assert not unspecified.exists()
     tampered = bytearray(original)
     tampered[len(tampered) // 2] ^= 1
     for name, content in [("tampered", tampered), ("truncated", original[:-1])]:
@@ -138,7 +145,7 @@ def test_fixtures(exe, out):
         inconsistent.write_bytes(content)
         run(exe, "--verify-tracks", turn, 0, inconsistent, failure="differs from the verified")
     run(exe, "--verify-tracks", small, 0, packed, failure="differs from the verified")
-    run(exe, "--tracks", turn, 0, good, failure="Output must be a new writable file")
+    run(exe, turn, 0, good, failure="Output must be a new writable file")
     assert good.read_bytes() == original
     results["legacy"] = legacy
     results["externalChecks"] = ["same-size tamper", "truncation", "legacy input", "existing output"]

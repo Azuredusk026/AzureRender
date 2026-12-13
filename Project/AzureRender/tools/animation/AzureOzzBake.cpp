@@ -488,9 +488,11 @@ int main(int argc,char** argv) {
             }
         }
         if(argc!=4)throw std::invalid_argument(
-            "AzureOzzBake source.glb <clip_index|--skeleton-only> new_output.ozz\n"
+            "AzureOzzBake source.glb clip_index new_output.ozztracks\n"
             "AzureOzzBake --verify-skeleton source.glb prepared.glb\n"
-            "AzureOzzBake < --tracks | --verify-tracks > source.glb clip_index file.ozztracks");
+            "AzureOzzBake source.glb --skeleton-only new_output.ozz\n"
+            "AzureOzzBake --verify-tracks source.glb clip_index file.ozztracks\n"
+            "AzureOzzBake source.glb clip_index new_output.ozz (legacy Animation)");
         const std::string index=argv[2];
         if(std::string_view(argv[1])=="--verify-skeleton"){
             compareSkeleton(loadGltfAsset(argv[2]),loadGltfAsset(argv[3]));
@@ -502,7 +504,15 @@ int main(int argc,char** argv) {
             writeSkeleton(*skeleton,argv[3]);
             return 0;
         }
-        bake(loadGltfAsset(argv[1]),readClipIndex(index),argv[3]);
+        const auto format=std::filesystem::u8path(argv[3]).extension();
+        const auto clip=readClipIndex(index);
+        if(format==".ozztracks") {
+            bakeTracks(loadGltfAsset(argv[1]),clip,argv[3],false);
+        } else if(format==".ozz") {
+            bake(loadGltfAsset(argv[1]),clip,argv[3]);
+        } else {
+            throw std::invalid_argument("Use .ozztracks for a clip, or .ozz for legacy Animation");
+        }
         return 0;
     }catch(const std::exception& e){
         std::cerr<<e.what()<<'\n';

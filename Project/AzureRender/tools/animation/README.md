@@ -8,12 +8,14 @@
 
 | 用途 | 命令 |
 | --- | --- |
-| 导出高精度骨骼片段 | `AzureOzzBake --tracks source.glb 0 clip-0.ozztracks` |
+| 导出骨骼片段 | `AzureOzzBake source.glb 0 clip-0.ozztracks` |
 | 复核轨道归档 | `AzureOzzBake --verify-tracks source.glb 0 clip-0.ozztracks` |
-| 导出 ozz Animation 片段 | `AzureOzzBake source.glb 0 clip-0.ozz` |
+| 导出兼容格式 `Animation` | `AzureOzzBake source.glb 0 clip-0.ozz` |
 | 导出骨架 | `AzureOzzBake source.glb --skeleton-only rig.ozz` |
 | 对照已打包的骨架 | `AzureOzzBake --verify-skeleton source.glb prepared.glb` |
 
+正式片段归档使用高精度 `.ozztracks`。导出器先重读归档并校验模型空间误差，再写入目标路径。
+`--tracks` 可以显式选择同一导出格式。需要原生 `Animation` 的调用方以 `.ozz` 指定兼容格式。
 片段索引从零开始。骨架以深度优先顺序排列。
 关节名由源节点索引、斜线与节点原名组成。
 缺少骨骼通道时，导出器取绑定姿态。
@@ -56,6 +58,10 @@
 输出记录首个符合门槛的候选体积、等分数和最坏误差位置。
 超限或耗尽预算时，导出器在写入文件前终止。
 验收结论覆盖所测时刻。
+
+原生 `Animation` 使用半精度位移、缩放和量化旋转。
+单位旋转夹具的模型矩阵误差为约 `4.317e-5`。
+同一夹具以单精度轨道归档时，所测矩阵元素误差为零。
 
 ## 复跑
 
