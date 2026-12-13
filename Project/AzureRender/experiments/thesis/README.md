@@ -58,3 +58,5 @@ AzureThesisBenchmark --path drlr --gpu NVIDIA --width 1920 --height 1080 --compl
 实际路径还需命令、着色器及运行检查。
 正式矩阵在设备资格与试运行后冻结。
 现有第一章、第四章及预备数据按原状态引用。
+
+[论文统计复核](evidence/2026-12-13-review/README.md)列出前三轮和执行顺序分组的结果。

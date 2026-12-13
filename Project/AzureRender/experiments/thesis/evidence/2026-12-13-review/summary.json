@@ -1,0 +1,162 @@
+{
+  "pixel6": {
+    "subpasses/traditional": {
+      "all": {
+        "blocks": 14,
+        "medianPct": -15.313029084953866,
+        "lowerMean": 13,
+        "lowerVariance": 14
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": -15.313029084953866,
+        "lowerMean": 12,
+        "lowerVariance": 12
+      },
+      "numeratorFirst": {
+        "blocks": 6,
+        "medianPct": -15.313029084953866,
+        "lowerMean": 5,
+        "lowerVariance": 6
+      },
+      "denominatorFirst": {
+        "blocks": 8,
+        "medianPct": -13.803889338982229,
+        "lowerMean": 8,
+        "lowerVariance": 8
+      }
+    },
+    "drlr/traditional": {
+      "all": {
+        "blocks": 14,
+        "medianPct": -11.590748130358952,
+        "lowerMean": 13,
+        "lowerVariance": 14
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": -11.590748130358952,
+        "lowerMean": 12,
+        "lowerVariance": 12
+      },
+      "numeratorFirst": {
+        "blocks": 8,
+        "medianPct": -11.564459245788994,
+        "lowerMean": 7,
+        "lowerVariance": 8
+      },
+      "denominatorFirst": {
+        "blocks": 6,
+        "medianPct": -11.590748130358952,
+        "lowerMean": 6,
+        "lowerVariance": 6
+      }
+    },
+    "drlr/subpasses": {
+      "all": {
+        "blocks": 14,
+        "medianPct": -0.7077026497303573,
+        "lowerMean": 9,
+        "lowerVariance": 9
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": -0.7077026497303573,
+        "lowerMean": 8,
+        "lowerVariance": 9
+      },
+      "numeratorFirst": {
+        "blocks": 8,
+        "medianPct": -0.9261268139595269,
+        "lowerMean": 7,
+        "lowerVariance": 5
+      },
+      "denominatorFirst": {
+        "blocks": 6,
+        "medianPct": 1.3433393095886537,
+        "lowerMean": 2,
+        "lowerVariance": 4
+      }
+    }
+  },
+  "rtx4060": {
+    "subpasses/traditional": {
+      "all": {
+        "blocks": 16,
+        "medianPct": 0.23039952739091207,
+        "lowerMean": 6,
+        "lowerVariance": 7
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": 0.062141342105037634,
+        "lowerMean": 6,
+        "lowerVariance": 5
+      },
+      "numeratorFirst": {
+        "blocks": 8,
+        "medianPct": 0.6538439970446008,
+        "lowerMean": 1,
+        "lowerVariance": 2
+      },
+      "denominatorFirst": {
+        "blocks": 8,
+        "medianPct": -0.8177651190942714,
+        "lowerMean": 5,
+        "lowerVariance": 5
+      }
+    },
+    "drlr/traditional": {
+      "all": {
+        "blocks": 16,
+        "medianPct": 2.204557841136001,
+        "lowerMean": 5,
+        "lowerVariance": 11
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": 2.4581826967037035,
+        "lowerMean": 4,
+        "lowerVariance": 7
+      },
+      "numeratorFirst": {
+        "blocks": 8,
+        "medianPct": 2.4581826967037035,
+        "lowerMean": 1,
+        "lowerVariance": 4
+      },
+      "denominatorFirst": {
+        "blocks": 8,
+        "medianPct": 0.6218897670421053,
+        "lowerMean": 4,
+        "lowerVariance": 7
+      }
+    },
+    "drlr/subpasses": {
+      "all": {
+        "blocks": 16,
+        "medianPct": 1.7787687417342046,
+        "lowerMean": 5,
+        "lowerVariance": 12
+      },
+      "firstThreeRounds": {
+        "blocks": 12,
+        "medianPct": 2.5507824672089896,
+        "lowerMean": 2,
+        "lowerVariance": 8
+      },
+      "numeratorFirst": {
+        "blocks": 7,
+        "medianPct": 1.809277589226177,
+        "lowerMean": 1,
+        "lowerVariance": 5
+      },
+      "denominatorFirst": {
+        "blocks": 9,
+        "medianPct": 1.3975265420068217,
+        "lowerMean": 4,
+        "lowerVariance": 7
+      }
+    }
+  }
+}
