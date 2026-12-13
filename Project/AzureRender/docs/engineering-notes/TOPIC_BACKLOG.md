@@ -8,6 +8,8 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 坡岸波列与退水 | 坡岸的短浪和涌浪使用相同的传播相位，水膜保留往返流动。以间隔三帧的光流核对岸线法向上的表观运动。 | `9e83810`、`507b23f`。[五镜实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk/final-local.json)在两片水域各取 109 对画面。外侧与内侧的向岸纹理占比分别为 79.3% 和 69.8%。 |
+| 日面遮挡与夜空 | 按可见日面面积连续计算透射，云底与海面反射共用天空辐亮度。按视线方向分布星点，并计入地平线消光。 | `26c47b0`。[五镜成片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/03_ocean_sky_showcase_report.md)中日轮峰值的最大帧间变化为 13 色阶。暮光测得 148 个星点。[远海与浮标计时](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk-proof/performance.json)各取 480 帧，GPU P95 为 6.57 和 6.95 毫秒。 |
 | 足底生产代码与接触复现 | 以 `32ecb87` 的七个文件为基线，统计足底专用生产源码的非空行。Jolt 查询支撑面，ozz 求解膝踝。鞋底网格量测归入金标工具。 | `28e9360`。[文件清单](core-3c-anim-purification.md#足底生产范围)计 1,597 行和 676 行，净减 921 行。冻结入口与录片播放器分别构建。[信使](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_report.md)与[学徒](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_apprentice_report.md)共 1,412 个鞋底样本逐项匹配。 |
 | 骨骼片段归档精度 | 旋转量化的零点落在两个码值之间。高精度片段按单精度原生轨道存储，导出前重读归档并复核模型空间矩阵。播放器使用 glTF 动画和共享骨架。 | `cd7e578`。[导出工具](../../tools/animation/README.md#导出与复核)以 `.ozztracks` 作为正式片段格式。[三套模型共 24 个片段](../../build/runs/20261214-021248-controller-final-acceptance-83181d/core-audit.json)最大误差为 0.00000623，低于 0.00001。兼容格式执行相同门槛。 |
 | 持杯时的颈部与袖口 | 固定 1280 × 720 主机位，按动作阶段对照用户截图。颈部取横坐标 772 至 791、纵坐标 323 至 345。逐行求各通道均值，取相邻行最大绝对差。 | `c59a221`、`fb29d09`。[颈部复算](../../build/runs/20261214-021248-controller-final-acceptance-83181d/neck.json)中，19:19 截图为 22.55 色阶，6324 实拍为 1.75 色阶。[441 帧复验](../acceptance/npr-room/night-room-rendering.md#持杯实拍与衣层复验)未见几何翻面、穿椅或开缝。冷色阴影、肘部折线和层间相交仍可见或可测。 |
