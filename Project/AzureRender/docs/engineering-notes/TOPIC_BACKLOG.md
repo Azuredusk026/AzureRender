@@ -14,6 +14,10 @@
 | 运动与脚本参数的所有权 | 固定步产生速度和接地快照。绑定只接管同名同型输入，触发器由脚本提交。编辑器用默认值复验同一组矩阵。 | `88e7d87`、`2a62429`。[运动绑定](../../src/runtime/MovementAnimationBinding.hpp)、[脚本输入](../../tests/ScriptEntityTests.cpp)与[编辑器预览](../../tests/EditorWorkflowTests.cpp)。 |
 | 近墙相机与角色淡出 | 安全距离受球扫结果限制。角色按该视角的镜距淡出，避免遮住镜头。按相同输入验证转向和贴墙恢复。 | `2a62429`。[镜头](../../src/runtime/ThirdPersonCamera.hpp)、[运动求解](../../src/runtime/physics/CharacterMotor.hpp)与[近身对照](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_before_after.png)。 |
 | 多视图启动的材质准备 | 同一关卡的视图共用可复用画像和设备纹理。资源指纹、纹理映射和采样语义参与复用，网格相关参数逐个解释。 | `f5db3da`、`fa196a4`、`7b0c11c`。[启动剖析](scene-startup.md)。三档启动中位数为 36.79、37.17、35.56 秒。后续性能工作分别跟踪初始索引、主视图解码和首轮逐级图生成。 |
+| 场景加载的并发与发布顺序 | 画像解码耗时不均。空闲线程领取独立任务，宿主按源序发布。网格失败保留当前关卡。 | `feb88d7`、`2c3d2ab`。[批量解码](../../src/assets/AssetDecodeBatch.hpp)与[启动剖析](scene-startup.md)。三档新进程中位数为 25.70、25.99、26.51 秒。九次均命中全部管线请求。 |
+| 管线缓存与启动耗时 | 读入字节和实际命中次数分别统计。固定工程与存档种子，核实程序摘要、首个输入和存档回读。 | `cc37cd5`、`8c70d02`。[测量口径](../acceptance/player-startup-performance.md)及[统计工具](../../tools/report_player_startup.py)。 |
+| 室内夜景的局部调色与共享材质 | 身体材质同时影响颈部和手掌。用配准画面约束肤色、发缘和桌灯，单独核对手掌区域。 | `4990033`、`ab636f3`。[取样与交接](../acceptance/npr-room/night-room-rendering.md)和[同机位对照](../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.html)。下颌阴影偏浅，发缘光带偏窄。 |
+| 日轮和海面反射的光程一致性 | 近地平线光程受行星曲率和观测高度影响。日轮、云层和海面按同一球壳透射率表求值。 | `ba472b2`。[大气合成](../../shaders/features/atmosphere/atmosphere_composite.frag)、[日出基线](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/original/sunrise.png)与[日轮实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/atm/sunrise.png)。[八项回归](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/atm/regression.log)覆盖大气、云和海面。天空外观待审。 |
 | 快速打断与关节角速度 | 在相邻姿态中求有向局部角速度，区分姿态阶跃、速度折点与采样误差。 | `cb47fe7`。[原生回放](../../tools/animation_continuity/README.md)。合成骨架在 30、60、120 Hz 共回放 5,466 帧。60 Hz 起身打断时仍出现 177.38 度每秒的速度折点。 |
 
 ## 工程复盘
