@@ -540,3 +540,28 @@ python -B -m unittest tools.npr_room.test_garment_orientation tools.npr_room.tes
 [杯底遮挡](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-light/trace-summary.json) ·
 [动作与边长核验](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-controls.json) ·
 [独立夹具](../../../tools/npr_room/test_garment_orientation.py)
+
+### 夜间全身材质
+
+原工程 `mt_Face.mat` 与 `mt_Body.mat` 的阴影边界均为 0.56。
+两者的阴影色和亮度上限也相同。
+[人像工具](../../../tools/npr_room/room_portrait.py)的 `--part full-body` 以夜间调色工程为输入。
+该选项独立使用，输出脸部、身体、头发、衣服四份材质与身体材质依赖。
+
+脸、颈、躯干和手臂共用阴影查找表与渐变纹理。
+统一的线性底色倍率为 (1, 0.84, 0.80)，亮度为 1.03，粗糙度为 0.82。
+服装保留逐灯方向响应，边缘光宽度为 0.53，强度为 0.035。
+头发边缘光宽度为 0.34，强度为 0.23。各部位保留独立底图和剔除方式。
+
+批次 6231 使用与 6221 相同的外套几何、播放器与夜景机位。
+调度运行 74.5 秒，主视图复用 240 份材质。
+主镜头内颈部色阶连续，手腕与袖子受台灯照射的一侧有明暗渐变。
+持杯时袖肘底部仍有亮斑，胸前内衫仍有三角形明暗差。
+批次 6221 的服装采用场景分段合光，袖口与前胸大面积平色，仅作诊断。
+两批的材质参数也有差异，画面差异包含多项材质因素。
+
+[逐灯受光](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-angle/held.png) ·
+[放杯](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-angle/placing.png) ·
+[分段合光](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-panel-light/held.png) ·
+[文件指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-angle-stage-lock.json) ·
+[材质测试](../../../tools/npr_room/test_room_portrait.py)

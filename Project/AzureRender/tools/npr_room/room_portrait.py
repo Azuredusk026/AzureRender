@@ -10,7 +10,7 @@ import numpy as np
 
 from tools.npr_room.room_night import digest
 from tools.npr_room.room_night_finish import PALETTE
-from tools.npr_room.room_relight import BODY, FACE, HAIR, apply, encode, material_path, update
+from tools.npr_room.room_relight import BODY, FACE, HAIR, OUTFIT, apply, encode, material_path, update
 from tools.npr_room.room_source_surfaces import shadow_strip
 
 
@@ -43,7 +43,7 @@ def shadow_table():
     return stream.getvalue()
 
 
-def skin_plan(root, read, changes):
+def skin_plan(root, read, changes, *, full=False):
     """Share the per-light ramp and shadow table without sharing albedo or culling."""
     for asset in (FACE_RAMP, FACE_LUT):
         image = material_path(root, asset).with_suffix(".png")
@@ -75,9 +75,12 @@ def skin_plan(root, read, changes):
             update(slot, "asset", expected, target)
             deps[deps.index(old)] = target
         base = PALETTE[FACE]["base"][1] if face else [.95, .79, .88, 1]
-        update(surface["pbrMetallicRoughness"], "baseColorFactor", base, [1, .887, .89, 1])
+        material = surface["pbrMetallicRoughness"]
+        update(material, "baseColorFactor", base, [1, .84, .80, 1] if full else [1, .887, .89, 1])
+        if full:
+            update(material, "roughnessFactor", .5 if face else .82, .82)
         adjustment = profile["colorAdjustment"]
-        update(adjustment, "brightness", 1.07 if face else .96, 1.)
+        update(adjustment, "brightness", 1.07 if face else .96, 1.03 if full else 1.)
         update(adjustment, "tint", PALETTE[FACE]["tint"][1] if face else [.24, .12, .19, .04],
                [.33, .23, .21, .055])
         rim = dict(color=[.46, .36, .35], intensity=.045, width=.76)
@@ -89,6 +92,35 @@ def skin_plan(root, read, changes):
         for target, before, value in ((path, source, doc), (meta, original, record)):
             if json.loads(before) != value:
                 changes[target] = before, encode(value)
+
+
+def dress_plan(root, read, changes):
+    """Keep local light direction on cloth and reduce grazing highlights."""
+    for identity in (HAIR, OUTFIT):
+        path = material_path(root, identity)
+        source = read(path)
+        if not source:
+            raise ValueError(f"Missing full-body material: {path}")
+        doc = json.loads(source)
+        surface, = doc["surface"]["materials"]
+        profile = surface["extras"]["azureRenderMaterial"]
+        light = profile["nprDiffuse"]
+        if light["lightingInputs"] != "host-scene-radiance" or "sceneBands" in light:
+            raise ValueError(f"Unexpected per-light input: {path}")
+        adjustment = profile["colorAdjustment"]
+        if identity == HAIR:
+            rim = PALETTE[HAIR]["rim"][1]
+            update(adjustment, "rim", rim, dict(rim, width=.34, intensity=.23))
+            update(adjustment, "brightness", PALETTE[HAIR]["brightness"][1], 1.03)
+        else:
+            update(surface["pbrMetallicRoughness"], "baseColorFactor",
+                   [.86, .68, .82, 1], [.90, .76, .82, 1])
+            update(adjustment, "brightness", .89, .98)
+            update(adjustment, "saturation", 1.14, 1.07)
+            update(adjustment["rim"], "width", .78, .53)
+            update(adjustment["rim"], "intensity", .06, .035)
+        if doc != json.loads(source):
+            changes[path] = source, encode(doc)
 
 
 def plan(assets, parts=("skin", "hair")):
@@ -108,6 +140,12 @@ def plan(assets, parts=("skin", "hair")):
         elif current != data:
             raise ValueError(f"Conflicting table: {path}")
 
+    if "full-body" in parts:
+        if set(parts) != {"full-body"}:
+            raise ValueError("Choose full-body lighting or individual material adjustments")
+        skin_plan(root, read, changes, full=True)
+        dress_plan(root, read, changes)
+        return changes
     if "skin" in parts:
         if "face" in parts:
             raise ValueError("Choose shared skin or the face-only diagnostic")
@@ -163,7 +201,7 @@ def plan(assets, parts=("skin", "hair")):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets", type=Path, required=True)
-    parser.add_argument("--part", choices=("skin", "face", "hair"), action="append")
+    parser.add_argument("--part", choices=("skin", "face", "hair", "full-body"), action="append")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     changes = plan(args.assets, args.part or ("skin", "hair"))

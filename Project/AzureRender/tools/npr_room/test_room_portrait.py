@@ -113,6 +113,47 @@ class PortraitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "texture"):
             portrait.plan(self.stage)
 
+    def test_full_body_lighting_is_atomic_and_keeps_local_lights(self):
+        self.skin_pair(portrait.FACE_LUT)
+        parts = ("full-body",)
+        with self.assertRaisesRegex(ValueError, "Choose"):
+            portrait.plan(self.stage, (*parts, "face"))
+        outfit = material_path(self.stage, portrait.OUTFIT)
+        body = material_path(self.stage, portrait.BODY)
+        for path, roughness in ((self.face, .5), (body, .82)):
+            doc = json.loads(path.read_bytes())
+            doc["surface"]["materials"][0]["pbrMetallicRoughness"]["roughnessFactor"] = roughness
+            path.write_bytes(encode(doc))
+        light = dict(lightingInputs="host-scene-radiance")
+        hair = self.document(dict(nprDiffuse=light, colorAdjustment=dict(
+            brightness=.9, rim=portrait.PALETTE[HAIR]["rim"][1])))
+        self.hair.write_bytes(encode(hair))
+        dress = self.document(dict(nprDiffuse=light, colorAdjustment=dict(
+            brightness=.89, saturation=1.14, rim=dict(width=.78, intensity=.06))))
+        dress["surface"]["materials"][0]["pbrMetallicRoughness"]["baseColorFactor"] = [.86, .68, .82, 1]
+        outfit.write_bytes(encode(dress))
+        changes = portrait.plan(self.stage, parts)
+        self.assertEqual(set(changes), {self.face, body, self.hair, outfit, Path(str(body)+".azmeta")})
+        original = self.face.read_bytes()
+        light["sceneBands"] = {"schemaVersion": 1}
+        outfit.write_bytes(encode(dress))
+        with self.assertRaisesRegex(ValueError, "per-light"):
+            portrait.plan(self.stage, parts)
+        self.assertEqual(self.face.read_bytes(), original)
+        del light["sceneBands"]
+        outfit.write_bytes(encode(dress))
+        apply(changes)
+        self.assertFalse(portrait.plan(self.stage, parts))
+        for path in (self.face, body, self.hair, outfit):
+            material = json.loads(path.read_bytes())["surface"]["materials"][0]
+            profile = material["extras"]["azureRenderMaterial"]
+            self.assertEqual(profile["nprDiffuse"], light)
+            if path in (body, self.face):
+                self.assertEqual(material["pbrMetallicRoughness"]["roughnessFactor"], .82)
+                self.assertEqual(material["pbrMetallicRoughness"]["baseColorFactor"], [1., .84, .80, 1.])
+            if path == outfit:
+                self.assertEqual(profile["colorAdjustment"]["rim"], dict(width=.53, intensity=.035))
+
     def test_invalid_table_and_rim(self):
         for transform in (lambda x: x[..., 0], lambda x: x + 1, lambda x: x * np.nan):
             with self.assertRaises(ValueError):
