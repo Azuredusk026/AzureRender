@@ -2,10 +2,12 @@
 #extension GL_GOOGLE_include_directive : require
 #include "ocean_surface.glsl"
 #include "ocean_waterline.glsl"
+#include "ocean_swash.glsl"
 layout(binding=0) uniform sampler2DArray detailWaves;
 layout(location=0) out vec3 position;
 layout(location=1) out vec4 swellSlope;
 layout(location=2) out vec2 domain;
+layout(location=3) out vec4 swash;
 const ivec2 corners[6]=ivec2[6](ivec2(0,0),ivec2(1,0),ivec2(0,1),ivec2(1,0),ivec2(1,1),ivec2(0,1));
 void main(){
     int n=int(p.levels.z),cell=gl_VertexIndex/6;
@@ -43,11 +45,15 @@ void main(){
     // displaced trough cannot pull the mesh boundary into the viewport.
     vec2 guard=smoothstep(vec2(.84),vec2(1.),border);
     geometryWeight*=1.-max(guard.x,guard.y);
+    bool sloping=water.bed.w>0.;
+    swash=vec4(0.);
+    if(sloping)swash=swashDisplacement(domain,shift,compression);
     shift*=geometryWeight;
     swellSlope=vec4((g.dxz*g.dyz-g.dzz*g.dyx)/J,(g.dzx*g.dyx-g.dxx*g.dyz)/J,compression,shift.y);
+    swellSlope.xy*=1.-swash.x;
     position=vec3(domain.x,p.eye.w,domain.y)+shift;
     gl_Position=p.vp*vec4(position,1);
-    if (d < 24. && water.foam.w > 0. && gl_Position.w > 0.) {
+    if (swash.x < .01 && d < 24. && water.foam.w > 0. && gl_Position.w > 0.) {
         vec3 screen = gl_Position.xyz / gl_Position.w;
         if (all(lessThan(abs(screen.xy), vec2(1.)))) {
             ivec2 pixel = ivec2((screen.xy * .5 + .5) * water.wind.zw);

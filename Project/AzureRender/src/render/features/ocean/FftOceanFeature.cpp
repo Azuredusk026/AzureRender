@@ -64,12 +64,22 @@ void FftOceanFeature::attach(const RenderContext& context) {
 void FftOceanFeature::prepare(const SceneFrameData& frame) {
     settings_={};
     shore_={};
+    bed_={};
     if(frame.sceneSnapshot) for(const auto& node:frame.sceneSnapshot->nodes) {
         if(!node.renderComponents)continue;
         if(const auto* value=node.renderComponents->get<OceanSurfaceComponent>()) {
             settings_=*value;
-            if(const auto* bed=node.renderComponents->get<ShorelineComponent>();bed && bed->enabled)
+            if(const auto* bed=node.renderComponents->get<ShorelineComponent>();bed && bed->enabled){
                 shore_={bed->depthMeters,bed->foamStrength,bed->bottomVisibility,bed->swashPeriodSeconds};
+                const float angle=bed->landwardDegrees*.01745329252F;
+                bed_={std::cos(angle),std::sin(angle),bed->shorelineOffsetMeters,bed->beachGrade};
+                auto packBend=[](const std::array<float,3>& bend,float extra){
+                    const float waveNumber=6.283185307F/std::max(.5F,std::abs(bend[1]));
+                    return std::array<float,4>{bend[0],waveNumber,bend[2],extra};
+                };
+                firstBend_=packBend(bed->primaryBend,bed->runupMeters);
+                secondBend_=packBend(bed->secondaryBend,0.F);
+            }
             break;
         }
     }
@@ -236,7 +246,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],foamDrift(settings_.windSpeedMetersPerSecond)},
         {settings_.foamCoverage,settings_.foamPersistence,settings_.foamLaceScale,settings_.contactFoamStrength},
         reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
-        light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_};
+        light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_,bed_,firstBend_,secondBend_};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
     drawBindings_->buffer(slot,4,buffer);

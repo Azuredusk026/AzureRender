@@ -14,7 +14,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 SEED = 36201
-VERSION = "OceanCoast 1"
+VERSION = "OceanCoast 2"
 BOUNDS = (-32, 72, -56, 12)
 
 
@@ -23,11 +23,31 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def bed_profile():
+    level = json.loads((ROOT/'assets/coast.azurelevel').read_text(encoding='utf8'))
+    node = next(n for n in level['nodes'] if n['id'] == 'water')
+    return node['components']['azure.shoreline']['data']
+
+
+PROFILE = bed_profile()
+
+
+def shore_distance(x, z, profile=PROFILE):
+    angle = np.deg2rad(profile['landwardDegrees'])
+    nx, nz = np.cos(angle), np.sin(angle)
+    tangent = nz*x - nx*z
+    d = nx*x + nz*z - profile['shorelineOffsetMeters']
+    for field in ('primaryBend', 'secondaryBend'):
+        amplitude, wavelength, phase = profile[field]
+        d += amplitude*np.sin(2*np.pi*tangent/max(.5, abs(wavelength))+phase)
+    return d
+
+
 def beach(x, z):
-    d = .92 * (z + .42*x) + .35*np.sin(.91*x) + 1.25*np.sin(.28*x)
+    d = shore_distance(x, z)
     ripples = .005*np.sin(13*d + np.sin(x*2.5)) + .012*np.sin(3.1*d + x*1.4)
-    berm = .21 * smooth(1, 5, d)
-    return .108*d + berm + ripples - .12*np.maximum(0, -d-7)
+    berm = .21 * smooth(4, 8, d)
+    return PROFILE['beachGrade']*d + berm + ripples - .12*np.maximum(0, -d-7)
 
 
 def unit(v):
@@ -50,7 +70,7 @@ def terrain():
     normal = unit(np.stack([beach(x-eps, z)-beach(x+eps, z), np.full_like(x, 2*eps),
                             beach(x, z-eps)-beach(x, z+eps)], axis=1))
     # Keep a nonzero cross-shore gradient on dry sand above the wet band.
-    d = .92 * (z + .42*x)
+    d = shore_distance(x, z)
     v = .58 - .26*np.tanh(1.65*y) - .019*d
     uv = np.stack([(x-.42*z)/7.3, np.clip(v, .012, .988)], axis=1)
     return np.stack([x, y, z], axis=1), normal, uv, faces

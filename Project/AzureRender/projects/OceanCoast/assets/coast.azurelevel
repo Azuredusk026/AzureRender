@@ -84,7 +84,13 @@
             "depthMeters": 1.45,
             "foamStrength": 0.74,
             "bottomVisibility": 0.78,
-            "swashPeriodSeconds": 4.6
+            "swashPeriodSeconds": 5.8,
+            "beachGrade": 0.108,
+            "landwardDegrees": 67.22,
+            "shorelineOffsetMeters": 0,
+            "runupMeters": 2.72,
+            "primaryBend": [1.25, 24.2, 0],
+            "secondaryBend": [0.35, 7.1, 0]
           }
         },
         "azure.ocean-surface": {

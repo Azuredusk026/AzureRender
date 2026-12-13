@@ -4,6 +4,7 @@
 layout(location=0) in vec3 position;
 layout(location=1) in vec4 swellSlope;
 layout(location=2) in vec2 domain;
+layout(location=3) in vec4 swash;
 layout(location=0) out vec4 color;
 layout(binding=1) uniform sampler2DArray normalsFoam;
 layout(binding=2) uniform sampler2D skyView;
@@ -205,6 +206,10 @@ void main(){
         foam=max(foam,foamWeights[i]*weight*nf.w);
     }
     if(distanceMeters<10.)slope+=microSlope(domain,footprint)*(1.-smoothstep(2.5,10.,distanceMeters));
+    if(water.bed.w>0.){
+        slope*=1.-.86*swash.x;
+        foam*=1.-swash.x;
+    }
     vec3 N=normalize(vec3(slope.x,1,slope.y)),L=normalize(p.sun.xyz);
     float visibility=cloudVisibility(position.xz);
     float nv=clamp(dot(N,V),.018,1.),nl=max(0.,dot(N,L));
@@ -281,7 +286,8 @@ void main(){
     float crestSeed=foam*(.32+.92*activeCrest)+max(0.,coverage-1.)*.32*steepCrest*(folding*.75+.55*windFacing);
     float breaker=clamp(crestSeed*clamp(.70+.36*coverage,0.,1.75),0.,1.25);
     float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
-    shadeShoreline(body,breaker,residual,contact,N,sunlight,skylight,visibility,footprint);
+    shadeShoreline(body,breaker,residual,contact,V,N,sunlight,skylight,visibility,footprint);
+    if (water.bed.w>0. && swash.x>0.) swashFoam(breaker,residual,contact,footprint);
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);
     if(p.sun.w>.5){
@@ -294,6 +300,23 @@ void main(){
         vec3 fogColor=mix(horizon*water.cloud.yzw,horizon,farFade);
         radiance=mix(radiance,fogColor,haze*.62);
         radiance=mix(radiance,horizon,farFade);
+    }
+    if (water.bed.w>0. && swash.x>0. && swash.z<1.) {
+        // The draw already passed opaque depth. Reuse the underlying sand
+        // color and its shadows instead of showing a second moving water patch.
+        vec2 sampleData=imageLoad(opaqueDepth,ivec2(gl_FragCoord.xy)).rg;
+        if(sampleData.r<1. && sampleData.r>gl_FragCoord.z){
+            vec3 sand=unpackUnorm4x8(floatBitsToUint(sampleData.g)).rgb;
+            sand/=max(1.-sand,vec3(.004));
+            float wet=swash.w*exp(-max(0.,-swash.y)*.33);
+            // Thin water in the grains darkens the diffuse return and narrows
+            // the specular lobe. Its influence vanishes at the high-water mark.
+            float roughness=mix(.59,.12,wet);
+            float spec=ggxSun(nh,nv,nl,vh,roughness);
+            vec3 film=sky*(.065+.52*fresnel)+sunlight*visibility*min(spec,.35);
+            vec3 damp=sand*(1.-.46*wet)+film*wet;
+            radiance=mix(radiance,damp,swash.x*(1.-swash.z));
+        }
     }
     color=vec4(radiance,1.);
 }

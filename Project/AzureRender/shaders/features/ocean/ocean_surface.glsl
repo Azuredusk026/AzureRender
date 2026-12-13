@@ -6,6 +6,7 @@ layout(std430,binding=4) readonly buffer SurfaceData {
     mat4 cloudVP;
     vec2 planetRadiusAndHeight;
     vec4 shore; // depth, foam strength, bottom visibility, swash period
+    vec4 bed,firstBend,secondBend;
 } water;
 layout(push_constant) uniform Surface {mat4 vp;vec4 eye;vec4 levels;vec4 sun;vec4 light;} p;
 bool oceanOrthographicView(){

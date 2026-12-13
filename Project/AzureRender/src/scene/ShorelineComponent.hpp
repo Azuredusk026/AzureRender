@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 
 namespace azurerender {
@@ -12,5 +13,13 @@ struct ShorelineComponent {
     float foamStrength = 1.F;
     float bottomVisibility = .76F;
     float swashPeriodSeconds = 4.F;
+    // A zero grade selects optical-only shallows over arbitrary opaque meshes.
+    float beachGrade = 0.F;
+    float landwardDegrees = 90.F;
+    float shorelineOffsetMeters = 0.F;
+    float runupMeters = 2.F;
+    // Amplitude in metres, wavelength in metres and phase in radians.
+    std::array<float,3> primaryBend{0.F,20.F,0.F};
+    std::array<float,3> secondaryBend{0.F,8.F,0.F};
 };
 } // namespace azurerender

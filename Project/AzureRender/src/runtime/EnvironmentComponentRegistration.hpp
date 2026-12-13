@@ -122,7 +122,13 @@ inline void registerEnvironmentComponents(ComponentRegistry& registry) {
             field("depthMeters", "浅水深度", &T::depthMeters, .05, 8, "m", 2),
             field("foamStrength", "碎浪强度", &T::foamStrength, 0, 3, "", 2),
             field("bottomVisibility", "底床可见度", &T::bottomVisibility, 0, 1, "", 2),
-            field("swashPeriodSeconds", "浪舌周期", &T::swashPeriodSeconds, .5, 30, "s", 2)
+            field("swashPeriodSeconds", "浪舌周期", &T::swashPeriodSeconds, .5, 30, "s", 2),
+            field("beachGrade", "滩面坡度", &T::beachGrade, 0, .45, "", 3),
+            field("landwardDegrees", "向岸方位", &T::landwardDegrees, -360, 360, "°", 2),
+            field("shorelineOffsetMeters", "岸线偏移", &T::shorelineOffsetMeters, -100000, 100000, "m", 2),
+            field("runupMeters", "上冲距离", &T::runupMeters, .1, 12, "m", 2),
+            field("primaryBend", "主岸弯参数", &T::primaryBend, -1000, 1000, "", 3),
+            field("secondaryBend", "次岸弯参数", &T::secondaryBend, -1000, 1000, "", 3)
         }));
         registry.setPresentation(T::kTypeId, {"近岸浅水", "环境渲染"});
     }
