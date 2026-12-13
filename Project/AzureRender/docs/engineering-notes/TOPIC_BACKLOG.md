@@ -10,6 +10,9 @@
 | --- | --- | --- |
 | 骨骼求值的单一入口 | Jolt 负责角色接触。统一图提交采样计划，ozz 负责姿态混合。压缩片段由离线工具验证模型矩阵误差。 | `9161648`、`966d023`、`a4b996f`。[评估与四项回归](core-3c-anim-purification.md)列出七个足底文件的 1,597 行基线。三角色首个片段均超过压缩误差限值。 |
 | 渲染路径的配对实验 | 以同一区组的耗时比控制负载。按执行顺序分组时，手机上的中位数改变方向，负载分布也有差异。 | `2ccbdf6`、`43f5d48`、`2055a10`、`7588c10`。[顺序敏感性](../../experiments/thesis/evidence/2026-12-13-review/README.md)与[离线复核](../../experiments/thesis/delivery/2026-12-13/verification.json)覆盖 30 个完整区组。 |
+| 屈膝方向与鞋底穿插 | 关闭足底后，关键帧膝关节位置保持一致。动作屈膝平面和支撑判定分别复核。 | [候选验收](core-3c-anim-purification.md#足底候选验收)覆盖信使 216 帧和学徒 490 帧。候选净减 911 行，信使第三阶出现穿插，补丁已隔离。 |
+| 海天镜头与时域历史 | 每镜先运行四帧。固定机位之间以十八帧叠化过渡，淡入与淡出单独检查。 | `2160d1a`。[九镜校验](../../tests/ocean/check_sky_edit.py)与[解码记录](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/transport/final/verify.json)覆盖 1,440 帧。 |
+| 人像阴影与发缘光 | 脸部曲线与头发材质可单独验证。对照拿杯动作和灯罩、纸面、桌板、杯身取样。 | `88bfb28`。[候选工具](../../tools/npr_room/room_portrait.py)及[夜景验收](../acceptance/npr-room/night-room-rendering.md)。 |
 | 角色与相机的碰撞边界 | 角色原点可配置。Jolt 以脚底为基准，镜头按相对轨迹测量与胶囊轴段的连续净距。 | `966d023`、`7dd20b7`。[镜距判据](../runtime/third-person-animation.md)和[六组离线检查](../../tools/test_grounding_camera.py)。三个生产文件按非空行合计由 938 行减至 920 行。 |
 | 渲染和姿态共用网格 | 按关卡快照共享网格。实例只保留当前绑定，场景切换后旧快照由使用者持有至释放。 | `ebc2922`。[启动与替换测试](../../tests/ProjectStartupTests.cpp)验证未重复访问磁盘和新旧实例隔离。 |
 | 近岸浅水与迎浪碎沫 | 场景深度确定水面到底床的距离，缓坡和礁壁分别控制透色与泡沫。 | `0c1396f`。[海岸工程](../../projects/OceanCoast/shore-interface.md)、[近岸着色](../../shaders/features/ocean/ocean_shoreline.glsl)和[海天复测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/transport/final/performance.json)。 |
