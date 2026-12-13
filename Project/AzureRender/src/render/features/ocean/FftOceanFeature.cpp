@@ -3,12 +3,17 @@
 #include "render/features/ocean/GaussianNoise.hpp"
 #include "render/features/ocean/FoamTexture.hpp"
 #include <cstring>
+#include <cmath>
 #include "render/features/atmosphere/AtmosphereFeature.hpp"
 
 namespace azurerender {
 namespace {
 constexpr unsigned maxCascades=4;
 constexpr unsigned cells=320;
+// Relative motion over the displaced material chart, in metres per second.
+float foamDrift(float windSpeed) {
+    return std::clamp(.028F*windSpeed,0.F,.60F);
+}
 }
 void FftOceanFeature::attach(const RenderContext& context) {
     if (size_<2 || size_>256 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 256");
@@ -86,11 +91,16 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,seconds_,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
-        {settings_.foamCoverage,settings_.foamThreshold,0,settings_.choppiness},lengths};
+        {settings_.foamCoverage,settings_.foamThreshold,0,settings_.choppiness},lengths,{}};
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
                     push.sea[0],push.sea[1],push.sea[2],push.sea[3]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
-    if(!changed && seconds_>=previousTime_)push.hybrid[2]=std::exp(-(seconds_-previousTime_)/settings_.foamPersistence);
+    const float dt=seconds_-previousTime_;
+    if(!changed && dt>=0.F && dt<=1.F){
+        push.hybrid[2]=std::exp(-dt/settings_.foamPersistence);
+        const float distance=dt*foamDrift(settings_.windSpeedMetersPerSecond);
+        push.transport={distance*std::cos(azimuth),distance*std::sin(azimuth),dt,0.F};
+    }
     auto& current=previousFoam_?normals_:otherNormals_;auto& prior=previousFoam_?otherNormals_:normals_;
     computeBindings_->image(slot,6,current->mipView(0));computeBindings_->image(slot,7,prior->mipView(0));
     const auto noise=noise_[slot]->import(graph,"ocean.gaussian",true);
@@ -216,7 +226,7 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->fog:std::array<float,4>{26.F,104.F,500.F,.65F},
         {shadow?shadow->heightMeters:1200.F,light?light->fogTint[0]:1.F,light?light->fogTint[1]:1.F,light?light->fogTint[2]:1.F},waves->lengths,
         {std::cos(angle),std::sin(angle),float(context.renderExtent.width),float(context.renderExtent.height)},
-        {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],0},
+        {reflection?1.F:0.F,shadowOffset[0],shadowOffset[1],foamDrift(settings_.windSpeedMetersPerSecond)},
         {settings_.foamCoverage,settings_.foamPersistence,settings_.foamLaceScale,settings_.contactFoamStrength},
         reflection?reflection->currentWorldToPriorClip:matrices.viewProjection,
         light?light->planetRadiusAndHeight:std::array<float,2>{}};

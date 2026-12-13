@@ -32,7 +32,7 @@ public:
     void onFrameAbandoned() noexcept override { pendingKey_.reset(); }
     void detach(const RenderContext&) noexcept override;
 private:
-    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid,lengths; };
+    struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid,lengths,transport; };
     struct SurfacePush { internal::Matrix4 viewProjection; std::array<float,4> eye,levels,sun,light; };
     struct SurfaceParameters {
         internal::Matrix4 inverseVP;

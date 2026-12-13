@@ -15,6 +15,7 @@ layout(push_constant) uniform Parameters {
     vec4 sea;       // depth, secondary spectral weight, directional offset, short wave damping
     vec4 hybrid;    // foam coverage, foam Jacobian threshold, foam retention, choppiness
     vec4 lengths;   // physical period of each cascade in metres
+    vec4 transport; // integrated wind drift in metres (XZ), dt, reserved
 } p;
 const float pi=3.14159265359,g=9.81;
 shared vec4 firstPair[2][256],secondPair[2][256];
@@ -52,6 +53,20 @@ vec4 initial(uvec2 xy,uint layer,vec2 modes,float dk){
     value.xy=noise[indexOf(xy,layer)]*(sqrt(max(0.,variance)*.5)*dk*float(p.n*p.n));
     return value;
 }
+// Backtrace in the undisplaced, periodic FFT chart. Horizontal orbital
+// motion is already applied to the mesh and must not be added a second time.
+float transportedFoam(uvec2 xy,uint layer,float J){
+    if(p.hybrid.z<=0.)return 0.;
+    vec2 shift=-p.transport.xy*(float(p.n)/p.lengths[layer]);
+    ivec2 at=ivec2(xy)+ivec2(floor(shift)),mask=ivec2(int(p.n)-1);
+    vec2 f=fract(shift);
+    float a=imageLoad(priorNormals,ivec3(at&mask,layer)).w;
+    float b=imageLoad(priorNormals,ivec3((at+ivec2(1,0))&mask,layer)).w;
+    float c=imageLoad(priorNormals,ivec3((at+ivec2(0,1))&mask,layer)).w;
+    float d=imageLoad(priorNormals,ivec3((at+ivec2(1,1))&mask,layer)).w;
+    float spread=exp(-p.transport.z*max(0.,J-1.)*1.4);
+    return mix(mix(a,b,f.x),mix(c,d,f.x),f.y)*p.hybrid.z*spread;
+}
 void updateField(uint lane,uint line,uint layer){
     uvec2 xy=uvec2(lane,line);ivec2 mode=ivec2(xy)-ivec2(greaterThanEqual(xy,uvec2(p.n/2u)))*int(p.n);
     float dk=2.*pi/(p.lengths[layer]);
@@ -82,7 +97,7 @@ void updateField(uint lane,uint line,uint layer){
         vec2 dy=imageLoad(frequency,ivec3(xy,slice+2)).xy;
         vec2 diag=1.+imageLoad(frequency,ivec3(xy,slice+3)).xy;
         float J=diag.x*diag.y-h.y*h.y;vec3 normal=normalize(cross(vec3(h.y,dy.y,diag.y),vec3(diag.x,dy.x,h.y)));
-        float old=p.hybrid.z>0.?imageLoad(priorNormals,ivec3(xy,layer)).w*p.hybrid.z:0.;
+        float old=transportedFoam(xy,layer,J);
         float threshold=clamp(p.hybrid.y,.2,1.25);
         float seeded=(1.-smoothstep(threshold-.77,threshold,J))*clamp(p.hybrid.x,0.,4.);
         float foam=clamp(max(old,seeded),0.,1.5);

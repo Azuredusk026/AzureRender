@@ -66,16 +66,22 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     vec2 along = water.wind.xy;
     mat2 windFrame = mat2(along, vec2(-along.y, along.x));
     vec2 displacement = position.xz - domain;
-    vec2 coords = (domain + .48 * displacement + .24 * swellSlope.xy) * windFrame;
+    // A material point follows both the swell and the FFT displacement.
+    // The thin meniscus has a separate, solid-relative contact chart.
+    vec2 material = domain * windFrame;
+    vec2 shore = (domain + .48 * displacement + .24 * swellSlope.xy) * windFrame;
+    float contactWeight = smoothstep(0., .02, contact.x);
+    vec2 coords = mix(material, shore, contactWeight);
     float scale = max(.25, water.foam.z);
     vec2 uv = coords * scale / 4.6;
     vec2 dx = dFdx(uv), dy = dFdy(uv);
     vec3 projected = vec3(position.xz * windFrame, position.y - p.eye.w);
     vec3 px = dFdx(projected), py = dFdy(projected);
     float time = water.optics.w;
-    uv.x -= .082 * time * scale;
+    float driftSpeed = water.cloudProjection.w / 4.6;
+    uv.x -= mix(driftSpeed, .082, contactWeight) * time * scale;
     vec2 slope = mix(N.xz, swellSlope.xy, .50) * windFrame;
-    vec2 velocity = (.039 * slope + vec2(.088, .007)) * scale;
+    vec2 velocity = (.039 * slope + vec2(.088, .007) * contactWeight) * scale;
     if (max(max(breaker, history), contact.x) < .018) return radiance;
 
     vec4 detail = advectedFoam(uv + .010 * slope, velocity, dx * 1.45, dy * 1.45, time);
@@ -92,9 +98,10 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
         vec3 face = cross(px, py);
         vec3 weights = face * face;
         weights /= max(1e-24, weights.x + weights.y + weights.z);
-        vec3 q = projected * (scale / 4.6);
-        q.x -= .082 * time * scale;
-        vec3 gx = px * (scale / 4.6), gy = py * (scale / 4.6);
+        // Preserve the vertical coordinate on steep faces and carry the
+        // horizontal footprint with the same chart as the retained bubbles.
+        vec3 q = vec3(uv, projected.z * (scale / 4.6));
+        vec3 gx = vec3(dx, px.z * scale / 4.6), gy = vec3(dy, py.z * scale / 4.6);
         vec4 pores = slopeFoam(q, gx, gy, weights);
         vec3 band = vec3(.61, .68, .68);
         vec2 lace = slopeFoam(q * band + vec3(.43, .17, .63), gx * band, gy * band, weights).rg;
@@ -123,7 +130,8 @@ vec3 shadeFoam(vec3 radiance, vec3 N, vec3 L, vec3 sunlight, vec3 skylight, floa
     vec2 micro = windFrame * (detail.ba * 2. - 1.);
     vec3 normal = normalize(N + .22 * vec3(micro.x, 0., micro.y));
     float direct = max(0., dot(normal, L)) * visibility;
-    vec3 sky = (vec3(.145, .196, .22) + 1.18 * skylight) * (.48 + .52 * normal.y);
+    float daylight = p.sun.w > .5 ? smoothstep(-.13, .065, L.y) : 1.;
+    vec3 sky = (vec3(.145, .196, .22) * mix(.028, 1., daylight) + 1.18 * skylight) * (.48 + .52 * normal.y);
     sky += sunlight * (.085 + .12 * crest) * (.3 + .7 * visibility) * (1. - .85 * trough);
     vec3 foamLight = sky + sunlight * vec3(1., .93, .80) * direct / pi;
     float backlit = (1. - direct) * (.46 + .54 * trough);
