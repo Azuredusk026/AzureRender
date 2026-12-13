@@ -9,12 +9,13 @@ from types import SimpleNamespace
 import numpy as np
 
 from tools.npr_room.garment_orientation import (
-    contact_envelope, neighborhood, orientation, predict, relax, signed_area, transport_edges,
+    contact_envelope, neighborhood, orientation, posed_normal_delta, predict, relax, signed_area,
+    transport_edges,
 )
 from tools.npr_room.room_seat_contact import Skin, add_values
 from tools.npr_room.room_sleeve import bake, fit, measure_contact, sleeve_mask
 from tools.npr_room.skinned_mesh_export import add_accessor
-from tools.npr_room.verify_room_sleeve import self_crossings
+from tools.npr_room.verify_room_sleeve import normal_disagreements, self_crossings
 
 
 class AreaTests(unittest.TestCase):
@@ -60,6 +61,33 @@ class AreaTests(unittest.TestCase):
             self.assertTrue(.013*scale < change[2, 1] <= .015*scale)
         with self.assertRaises(ValueError):
             transport_edges(self.rest, posed, maps, self.free, graph, change, 1.1, .5)
+
+    def test_pose_normals_follow_bend_with_opposite_lining_and_mirrored_scale(self):
+        # Both layers share positions but use distinct indices with opposite winding.
+        bent = self.rest[:3].copy()
+        bent[2, 2] += .03
+        points = np.vstack((bent, bent))
+        faces = np.array([[0, 1, 2], [5, 4, 3]])
+        movable = np.ones(6, dtype=bool)
+        movable[0] = False
+        original = np.tile([0., 0., 1.], (6, 1))
+        original[3:] *= -1
+        for sign in (1, -1):
+            maps = np.tile(np.diag([sign, .6, 1.]), (6, 1, 1))
+            delta = posed_normal_delta(points*[sign, 1., 1.], faces, maps, movable, original)
+            np.testing.assert_array_equal(delta[0], 0.)
+            rendered = np.einsum("ijk,ik->ij", maps, original+delta)
+            rendered /= np.linalg.norm(rendered, axis=1)[:, None]
+            np.testing.assert_allclose(rendered[1], np.array([0., -1., 1.])/np.sqrt(2))
+            np.testing.assert_allclose(rendered[1], -rendered[4])
+            mirrored = points*[sign, 1., 1.]
+            self.assertEqual(normal_disagreements(mirrored, faces, maps, original+delta), 0)
+            self.assertEqual(normal_disagreements(mirrored, faces, maps, -original-delta), 2)
+            with self.assertRaisesRegex(ValueError, "normal"):
+                normal_disagreements(mirrored, faces, maps, original*0)
+        maps[1, 1, 1] = 0.
+        with self.assertRaisesRegex(ValueError, "singular"):
+            posed_normal_delta(points, faces, maps, movable, original)
 
     def test_support_trace_matches_source_and_distinguishes_panels(self):
         points = np.vstack((self.rest[:3], self.rest[:3]+[.1, 0., 0.]))

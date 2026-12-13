@@ -78,6 +78,37 @@ def signed_area(points, faces, axis):
     return np.sum(np.cross(b-a, c-a) * axis, axis=1)
 
 
+def posed_normal_delta(points, faces, linear, movable, original):
+    """Fit angularly weighted panel normals to the renderer's linear skin map.
+
+    Preserve the mesh's authored vertex splits. Coincident shell and lining
+    vertices may have opposite normals even when displacement is welded.
+    """
+    def unit(v):
+        return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1.e-12)
+
+    corners = points[faces]
+    first = np.roll(corners, -1, axis=1) - corners
+    second = np.roll(corners, 1, axis=1) - corners
+    cross = np.cross(first, second)
+    size = np.linalg.norm(cross, axis=2)
+    angles = np.arctan2(size, np.sum(first*second, axis=2))
+    total = np.zeros_like(points)
+    np.add.at(total, faces, unit(cross)*angles[:, :, None])
+    active = movable & (np.linalg.norm(total, axis=1) > 1.e-8)
+    maps = linear[active]
+    if (not np.isfinite(total).all() or not np.isfinite(maps).all()
+            or not np.isfinite(original).all() or np.any(np.linalg.cond(maps) > 1.e6)):
+        raise ValueError("Invalid cloth normals or singular skin map")
+    # The vertex shader multiplies the normal by the same blended map as a
+    # direction. Invert that operation and account for mirrored winding.
+    axis = unit(total[active]) * np.sign(np.linalg.det(maps))[:, None]
+    bind = np.linalg.solve(maps, axis[:, :, None])[:, :, 0]
+    delta = np.zeros_like(points)
+    delta[active] = unit(bind) - original[active]
+    return delta
+
+
 def relax(rest, posed, linear, faces, movable, *, fraction=.25, iterations=32):
     """Project inverted faces onto a minimum oriented area with welded UV seams.
 

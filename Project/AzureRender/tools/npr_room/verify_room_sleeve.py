@@ -50,6 +50,19 @@ def layer_crossings(skin, node, triangles):
     return TriangleGrid(points[skin.triangles]).crossings(triangles)
 
 
+def normal_disagreements(points, faces, maps, normals):
+    """Count face centroids whose interpolated shading normal faces inward."""
+    transformed = np.einsum("ijk,ik->ij", maps, normals)
+    length = np.linalg.norm(transformed, axis=1)
+    if not np.isfinite(length).all() or np.any(length[faces] < 1.e-8):
+        raise ValueError("Invalid skinned sleeve normal")
+    unit = transformed / length[:, None]
+    a, b, c = points[faces].transpose(1, 0, 2)
+    winding = np.sign(np.linalg.det(maps[faces].mean(axis=1)))
+    geometric = np.cross(b-a, c-a) * winding[:, None]
+    return int(np.sum(np.sum(geometric*unit[faces].mean(1), axis=1) < 0))
+
+
 def check(assets, trace, clip, *, layers=False):
     jacket = Skin(*parse_glb(assets / "heroine/jacket.glb"))
     chair = TriangleGrid(load_triangles(assets / "meshes/6b243847509b88c46a212517e0b30f36.glb"))
@@ -60,6 +73,9 @@ def check(assets, trace, clip, *, layers=False):
     groups = groups.reshape(-1)
     other = first[groups]
     names = jacket.mesh["extras"]["targetNames"]
+    normal = jacket.rows(jacket.primitive["attributes"]["NORMAL"], 3)
+    offsets = {name: jacket.rows(target["NORMAL"], 3) for name, target in
+               zip(names, jacket.primitive["targets"], strict=True) if "NORMAL" in target}
     inner = {part: Skin(*parse_glb(assets / f"heroine/{part}.glb")) for part in
              (("body", "top") if layers else ())}
     panel = json.loads(CONFIG.read_bytes())["contact"]["target"] + "-panel"
@@ -91,6 +107,8 @@ def check(assets, trace, clip, *, layers=False):
                 world[joint["index"]] = matrix(joint["world"])
             maps = jacket.vertex_maps(world)[:, :3, :3]
             weights, = node["morphs"].values()
+            shading = sum((value*weights[name] for name, value in offsets.items() if weights[name]),
+                          start=normal.astype(float))
             used = [k for k in corrections if weights[k]]
             delta = sum((corrections[k] * weights[k] for k in used), start=np.zeros_like(rest))
             original = points - np.einsum("ijk,ik->ij", maps, delta)
@@ -106,6 +124,7 @@ def check(assets, trace, clip, *, layers=False):
             jitter = step - velocity if velocity is not None else None
             previous, velocity = points[region], step
             rows.append(dict(frame=record["frame"], seconds=node["animation"]["seconds"],
+                             opposedNormals=normal_disagreements(points, faces, maps, shading),
                              panelWeight=weights.get(panel, 0.),
                              meanAbsStrain=float(np.abs(strain).mean()),
                              maxAbsStrain=float(np.abs(strain).max()),
@@ -119,6 +138,7 @@ def check(assets, trace, clip, *, layers=False):
     if not rows or any(b["frame"] != a["frame"]+1 for a, b in zip(rows, rows[1:])):
         raise ValueError("Missing or discontinuous clip trace")
     return dict(clip=clip, faces=len(faces), samples=len(rows), targets=len(corrections),
+                opposedNormals=sum(r["opposedNormals"] for r in rows),
                 panelEdges=int(valid.sum()), panelFrames=sum(r["panelWeight"] > 0 for r in rows),
                 meanAbsStrain=float(np.mean([r["meanAbsStrain"] for r in rows])),
                 maxAbsStrain=max(r["maxAbsStrain"] for r in rows),

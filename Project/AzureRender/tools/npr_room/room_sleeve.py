@@ -8,8 +8,10 @@ import numpy as np
 
 from tools.build_face_sdf import parse_glb, write_glb
 from tools.npr_room.garment_orientation import (
-    contact_envelope, neighborhood, orientation, predict, relax, signed_area, transport_edges,
+    contact_envelope, neighborhood, orientation, posed_normal_delta, predict, relax, signed_area,
+    transport_edges,
 )
+from tools.npr_room.room_eye_binding import accessor_rows
 from tools.npr_room.room_seat_contact import Skin, add_values, change_track, fabric_normals
 from tools.npr_room.room_seat_support import load_triangles
 from tools.npr_room.verify_room_seated_actions import TriangleGrid, matrix
@@ -122,7 +124,7 @@ def split_contact(skin, raw, source, movable, settings, trace, support):
     return source, clip, column, envelopes
 
 
-def correction(skin, pose, movable, graph, policy=None):
+def correction(skin, pose, movable, graph, policy=None, original=None):
     linear, posed, base = pose[:3]
     if policy is None:
         offset = np.zeros_like(posed)
@@ -141,10 +143,12 @@ def correction(skin, pose, movable, graph, policy=None):
     delta[movable] = np.linalg.solve(linear[movable], offset[movable, :, None])[:, :, 0]
     if not np.isfinite(delta).all() or np.linalg.norm(delta, axis=1).max() > .12:
         raise ValueError("Sleeve displacement outside contact envelope")
+    if original is not None:
+        return delta, posed_normal_delta(posed+offset, skin.triangles, linear, movable, original)
     return delta, fabric_normals(skin, base + delta) - fabric_normals(skin, base)
 
 
-def fit(skin, clip, times, weights, source, movable, graph, policy=None):
+def fit(skin, clip, times, weights, source, movable, graph, policy=None, normals=None):
     if not len(times) or not np.isfinite(times).all() or np.any(np.diff(times) <= 0):
         raise ValueError("Expected strictly increasing contact samples")
     faces = skin.triangles[movable[skin.triangles].any(axis=1)]
@@ -166,7 +170,10 @@ def fit(skin, clip, times, weights, source, movable, graph, policy=None):
         return np.maximum(0., minimum - ratio[area > 1.e-10]).max(initial=0.)
 
     def solve(i):
-        result = correction(skin, poses[i], movable, graph, policy)
+        original = None
+        if normals is not None:
+            original = normals[0] + np.einsum("i,ijk->jk", weights[i], normals[1])
+        result = correction(skin, poses[i], movable, graph, policy, original)
         if error(i, result[0], 0.):
             raise ValueError(f"Unresolved inverted faces on clip {clip} sample {i}")
         return result
@@ -219,13 +226,18 @@ def bake(skin, config=None, *, trace=None, support=None):
     raw = bytearray(skin.binary)
     if (trace is None) != (support is None):
         raise ValueError("Contact fitting requires both trace and support")
-    policy = None
+    policy = normals = None
     if trace is not None:
         policy = settings["contact"]
         if policy["clip"] not in selected:
             raise ValueError("Contact clip must be selected")
         source, contact_clip, column, envelopes = split_contact(
             skin, raw, source, movable, policy, trace, support)
+        authored = skin.rows(skin.primitive["attributes"]["NORMAL"], 3)
+        normal_targets = np.stack([
+            accessor_rows(skin.doc, raw, t["NORMAL"], 3, "<f4") if "NORMAL" in t
+            else np.zeros_like(authored) for t in targets])
+        normals = authored, normal_targets
     curves = {}
     for clip, animation in enumerate(animations):
         enabled = animation["name"] in selected
@@ -246,14 +258,14 @@ def bake(skin, config=None, *, trace=None, support=None):
                 raise ValueError(f"Contact target also used by clip {clip}")
         curves[clip] = sampler["input"], times, weights, len(names), []
         if enabled:
-            samples = fit(skin, clip, times, weights, source, movable, graph, policy)
+            samples = fit(skin, clip, times, weights, source, movable, graph, policy, normals)
             if len(names) + len(samples) > TARGET_BUDGET:
                 raise ValueError("Correction exceeds the mesh morph target budget")
-            for row, (delta, normals) in samples.items():
+            for row, (delta, normal_delta) in samples.items():
                 curves[clip][-1].append(times[row])
                 names.append(f"sleeve-area-{clip}-{row}")
                 targets.append({"POSITION": add_values(skin.doc, raw, delta, "VEC3"),
-                                "NORMAL": add_values(skin.doc, raw, normals, "VEC3")})
+                                "NORMAL": add_values(skin.doc, raw, normal_delta, "VEC3")})
     for clip, (accessor, times, original, first, keys) in curves.items():
         weights = np.zeros((len(times), len(names)))
         weights[:, :original.shape[1]] = original
