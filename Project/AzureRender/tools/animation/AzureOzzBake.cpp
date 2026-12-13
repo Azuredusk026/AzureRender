@@ -13,7 +13,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iomanip>
 #include <iostream>
+#include <limits>
 #include <set>
 #include <stdexcept>
 
@@ -21,6 +23,17 @@ namespace {
 using namespace ozz::animation;
 using namespace ozz::animation::offline;
 using namespace ozz::math;
+constexpr float kMatrixErrorLimit = 1.e-5F;
+
+struct MatrixError {
+    float magnitude = 0;
+    float time = 0;
+    std::size_t sourceNode = 0;
+    int column = 0;
+    int row = 0;
+    float source = 0;
+    float compressed = 0;
+};
 
 template<class Node>
 Transform transform(const Node& n) {
@@ -95,7 +108,7 @@ void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
     model.skeleton=skeleton.get();
     model.input=ozz::make_span(locals);
     model.output=ozz::make_span(models);
-    float worst=0;
+    MatrixError worst;
     const auto compare=[&](float time) {
         sample.ratio=time/raw.duration;
         if(!sample.Run()||!model.Run())throw std::runtime_error("ozz pose job failed");
@@ -106,9 +119,10 @@ void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
                 float actual[4];
                 StorePtrU(models[i].cols[c],actual);
                 for(int k=0;k<4;++k){
-                    const float error=std::abs(actual[k]-expected[c*4+k]);
+                    const float source=expected[c*4+k];
+                    const float error=std::abs(actual[k]-source);
                     if(!std::isfinite(error))throw std::runtime_error("Non-finite ozz model transform");
-                    worst=std::max(worst,error);
+                    if(error>worst.magnitude) worst={error,time,order[i],c,k,source,actual[k]};
                 }
             }
         }
@@ -119,8 +133,13 @@ void bake(const LoadedAsset& asset,std::size_t clipIndex,const char* output) {
         compare(time);
         previous=time;
     }
-    std::cout<<"clip="<<clipIndex<<" joints="<<order.size()<<" keys="<<times.size()<<" maxMatrixError="<<worst<<'\n';
-    if(worst>1.e-5F)throw std::runtime_error("Compression exceeds model-space tolerance");
+    std::cout<<std::setprecision(std::numeric_limits<float>::max_digits10)
+             <<"clip="<<clipIndex<<" joints="<<order.size()<<" keys="<<times.size()
+             <<" maxMatrixError="<<worst.magnitude<<" matrixErrorLimit="<<kMatrixErrorLimit
+             <<" sampleTime="<<worst.time<<" sourceNode="<<worst.sourceNode
+             <<" column="<<worst.column<<" row="<<worst.row
+             <<" sourceValue="<<worst.source<<" compressedValue="<<worst.compressed<<'\n';
+    if(worst.magnitude>kMatrixErrorLimit)throw std::runtime_error("Compression exceeds model-space tolerance");
     ozz::io::MemoryStream stream;
     ozz::io::OArchive archive(&stream);
     archive<<*skeleton;

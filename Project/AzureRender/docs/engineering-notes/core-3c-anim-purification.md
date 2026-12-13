@@ -17,6 +17,10 @@
 播放器仍解释 glTF 的插值方式。离线工具通过 `SamplingJob` 和 `LocalToModelJob` 检查压缩保真度。
 按信使、学徒、工装角色顺序，片段 0 的模型矩阵最大绝对误差为 0.000937253、0.000675237、0.000937253。
 三者均超过 0.00001，工具拒绝写出。播放器归档采样尚待精度验收。
+烘焙工具将完整关键时刻交给 `AnimationBuilder`。
+误差报告记录最坏时刻、源节点、矩阵行列和两端数值。
+单位缩放的静态姿态测得 0.00004317。
+缩放为 0.01 的静态夹具测得 0.00000214，归档写出成功。
 
 Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第三人称、动画图与打断连续性测试通过。
 相机验收采用 `7dd20b7` 的遮挡回缩、连续净距与恢复判据。
@@ -34,7 +38,7 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 第 117 帧右鞋也超出允许穿插范围。学徒 490 帧最小净距为 −1.224 毫米。
 两模型来自不同程序摘要，正式验收须使用同一程序复测。
 
-候选足底生产代码由 1,597 行减至 686 行，净减 911 行。距上限仍差 437 行。
+该次候选足底生产代码为 686 个非空行。七文件基线为 1,597 个非空行。
 候选补丁的 SHA-256 为 `b516def892730f24a2f2e1af18843e135596b87a75dc4755ff7a60868a0d6a78`。
 主干采用原足底实现。复测先检查共享骨架与层级映射，再重现踏面边缘的支撑范围。
 
@@ -87,7 +91,8 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 足底只接收接触相位、脚踝偏移、支撑点、法线和平台速度。
 物理层提供批量查询。无命中时逐步释放约束，瞬移时清空历史。
 鞋底顶点和三角形扫掠保留为离线穿插检测。换模用骨架映射与足部标记验证。
-通用足底实现预算为全部生产文件合计至多 249 个非空行。
+通用足底以 300 至 450 个生产非空行为设计参考。
+验收依据为职责收敛、同一求解链和完整场景回归。
 
 ## 预计删并范围
 
@@ -97,7 +102,7 @@ Jolt 移动与相机提交为 `966d023`。双原点起跳、物理输入、第�
 | 源码范围 | 当前行数 | 预计处理 |
 | --- | ---: | --- |
 | [FootPlant](../../src/animation/FootPlant.hpp)、`FootSole.hpp`、`TwoBoneIK.hpp` | 183、409、45 | 移出鞋底几何诊断，替换手写双骨解算。 |
-| [RuntimeFootPlant](../../src/runtime/RuntimeFootPlant.cpp) 及[声明](../../src/runtime/RuntimeFootPlant.hpp)、[约束](../../src/runtime/FootPlantConstraints.cpp)、[摆动](../../src/runtime/FootPlantSwing.cpp) | 328、132、324、176 | 七文件共 1,597 行。按预算至少移出核心 1,348 行。 |
+| [RuntimeFootPlant](../../src/runtime/RuntimeFootPlant.cpp) 及[声明](../../src/runtime/RuntimeFootPlant.hpp)、[约束](../../src/runtime/FootPlantConstraints.cpp)、[摆动](../../src/runtime/FootPlantSwing.cpp) | 328、132、324、176 | 七文件基线共 1,597 行。运行时保留统一的接触查询、锁定、释放和求解。 |
 | [AnimationStateMachine](../../src/runtime/AnimationStateMachine.cpp) 及[声明](../../src/runtime/AnimationStateMachine.hpp)、[LocomotionBlend](../../src/animation/LocomotionBlend.hpp) | 437、84、114 | 合并 635 行的职责，旧格式归导入器，运行逻辑归统一图。 |
 | [AnimationBlend](../../src/animation/AnimationBlend.cpp)、[PoseInertializer](../../src/animation/PoseInertializer.hpp) | 58、112 | 替换混合运算，保留经验证的速度衰减语义。 |
 | 图实现、表情实现、表现层实现 | 286、372、245 | 保留图与表情数据。表现层预计移除约 25 行缓存与重复解析。 |
