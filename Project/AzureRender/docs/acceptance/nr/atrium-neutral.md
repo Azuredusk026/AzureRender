@@ -3,6 +3,7 @@
 本机入口为 `FINAL_LAUNCH/Atrium.lnk`。交互项目使用中性布料环境色和前后两组补光。
 [实测回执](evidence/2026-12-13/atrium-neutral.json)记录计时、取样区域和文件摘要。
 [原创灯光样本](bloom-lab.md)单独记录滤波试验。
+[归档与回放核验](atrium-archive.md)列出路线用途、计分表和两部原片的版本。
 
 ## 交互测量
 

@@ -1,0 +1,292 @@
+{
+  "schemaVersion": 1,
+  "kind": "existing-records-audit",
+  "entryCommit": "1bda4ce",
+  "package": "20261212-164618-endfield-light-0fa177",
+  "run": "20261213-143135-atrium-p1-verify-de7a4f",
+  "entry": {
+    "linkSha256": "c64b4b831e9d99eb4a2a0ad7479380ecbfa14441066ce99f083c0cfd21b8e58a",
+    "target": "neutral/Launch-Atrium.cmd",
+    "launcherSha256": "061d89891ea815a61570358b4f2954e0993d1f8a4b4e9f300aa266ed7f27f1ca",
+    "manifest": "459133b2a7050335f54708495b671f1cd35398a27f15691effb1c7d688d547b3",
+    "verifiedFiles": 2904,
+    "baselineVerifiedFiles": 2897,
+    "startupCheckFrames": 36,
+    "startupDispatch": 5871,
+    "launcher": "neutral/launch.py",
+    "baselineManifest": "202dd9e02b0cf0eaaef7abde9a6fb643fcccc4cf77659f393537a5e3f1e4e64f",
+    "arguments": ""
+  },
+  "projects": [
+    {
+      "project": "neutral.azureproject",
+      "stage": "neutral",
+      "levelSha256": "dca6b2742a443d7cff492e98cf3c6d252809fc9bbb72d72097fc67d54f596b39",
+      "rigidBodyComponents": 109,
+      "lights": 18,
+      "bloom": [
+        1.05,
+        0.095
+      ]
+    },
+    {
+      "project": "cinema.azureproject",
+      "stage": "cinema",
+      "levelSha256": "dd3fe539104732f22a7c7743eb610eec5efe896e4d1828de0f286826b117ae92",
+      "rigidBodyComponents": 109,
+      "lights": 17,
+      "bloom": [
+        0.8,
+        0.118
+      ]
+    },
+    {
+      "project": "playable.azureproject",
+      "stage": "scene",
+      "levelSha256": "6e2f5396e27957429981d638a605be1ad1906303f30eb55f3dc39a9645ca83e9",
+      "rigidBodyComponents": 109,
+      "lights": 17,
+      "bloom": [
+        0.8,
+        0.118
+      ]
+    }
+  ],
+  "interactive": {
+    "frameCount": 780,
+    "trajectorySha256": "447b2446cb879600a884668396725259a4fa175b1812c1fa5ef613f215c38bc2",
+    "clipTransitions": [
+      [
+        1,
+        9
+      ],
+      [
+        36,
+        7
+      ],
+      [
+        127,
+        8
+      ],
+      [
+        245,
+        7
+      ],
+      [
+        254,
+        9
+      ],
+      [
+        275,
+        7
+      ],
+      [
+        305,
+        9
+      ],
+      [
+        396,
+        7
+      ],
+      [
+        425,
+        9
+      ],
+      [
+        549,
+        8
+      ],
+      [
+        602,
+        9
+      ],
+      [
+        706,
+        7
+      ],
+      [
+        761,
+        9
+      ]
+    ],
+    "revisionTransitions": [
+      [
+        1,
+        2
+      ],
+      [
+        451,
+        3
+      ]
+    ],
+    "chainCountPerFrame": 15,
+    "occludedFrames": 0,
+    "route": {
+      "sha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+      "events": 19,
+      "lastActionFrame": 756,
+      "archivedAs": "atrium-interactive-route.json",
+      "source": "build/runs/20261208-021046-atrium-perf-final-7ccbb7/route.json"
+    },
+    "stepHz": 60,
+    "scored": [
+      301,
+      780
+    ],
+    "rank": 456,
+    "p95": {
+      "gpu_ms": 10.29424,
+      "cpu_work_ms": 6.938199999999998
+    },
+    "timingTable": "atrium-frame-times.csv",
+    "sourceCsv": "e3bf91c80a0860b3adce8f558abe7f79b9ccc0e7f6915284c77462d06f214286",
+    "sourceJson": "296c146d39e56b00ced217124bbfc5e076b3921ee1ca72feb46b158500d2ff7e",
+    "baselineMatches": true,
+    "dispatch": 5870,
+    "tableLfSha256": "dc5fd4ebc49002920b56a3fb2d61cc0bd3c7474abe743f0e21bf02a272c0ce6d",
+    "resolution": [
+      1920,
+      1080
+    ],
+    "device": "RTX 4060 Laptop GPU"
+  },
+  "showcase": {
+    "frameCount": 300,
+    "trajectorySha256": "6387b846644b066256faeda21f72566baa609defb540c180f2f8c9c0dd4e0c45",
+    "clipTransitions": [
+      [
+        1,
+        9
+      ],
+      [
+        30,
+        7
+      ],
+      [
+        80,
+        8
+      ],
+      [
+        99,
+        9
+      ],
+      [
+        126,
+        7
+      ],
+      [
+        164,
+        9
+      ],
+      [
+        178,
+        8
+      ],
+      [
+        194,
+        9
+      ],
+      [
+        237,
+        7
+      ],
+      [
+        263,
+        9
+      ]
+    ],
+    "revisionTransitions": [
+      [
+        1,
+        2
+      ]
+    ],
+    "chainCountPerFrame": 15,
+    "occludedFrames": 4,
+    "route": {
+      "sha256": "aebb65a8920d835f48b67bc313b4ccd138a0d8b232ec97632e08c6535d4f1cfb",
+      "events": 15,
+      "lastActionFrame": 280,
+      "source": "tools/endfield_native/atrium-showcase-route.json",
+      "packageName": "showcase-route.json",
+      "sameParsedJson": true
+    },
+    "stepHz": 30,
+    "rangesZeroBased": [
+      [
+        0,
+        101
+      ],
+      [
+        99,
+        200
+      ],
+      [
+        198,
+        299
+      ]
+    ],
+    "sourceCommit": "7e2b9ab",
+    "scriptSha256": "27910f6dc6340cec15daf655648bc61b42f66b6269f238967e06113c09f0c6ea",
+    "occludedFrameNumbers": [
+      280,
+      281,
+      282,
+      283
+    ]
+  },
+  "decodedMedia": {
+    "01_endfield_final.mp4": {
+      "sha256": "8a64a70a2ca9b86c7cce6cac4c30fc5b220b05c4b9c6e91da8b595a67a2a9ec9",
+      "bytes": 18521422,
+      "dimensions": "1920x1080",
+      "timeBase": "1/30",
+      "frames": 300,
+      "firstPts": 0,
+      "lastPts": 299,
+      "decodedMd5SeriesSha256": "27b75bc6e26d088fe9c2fdad4527b488eaa9db3f9798deef48b61ecea6fd4ac4"
+    },
+    "01_endfield_laevat_roam.mp4": {
+      "sha256": "c50ebaca5109e911c040f50efe865107a04a7db1adc59712dcfd3a214023933a",
+      "bytes": 23536200,
+      "dimensions": "1280x720",
+      "timeBase": "1/30",
+      "frames": 780,
+      "firstPts": 0,
+      "lastPts": 779,
+      "decodedMd5SeriesSha256": "8035748edf8f2aac92236e741e4a587f9867e673c1f6258efe6ebc918d137e1f"
+    }
+  },
+  "roamHistoricalRecord": {
+    "sha256": "89a4db1c6723962a58c3659f5f92587daa0ea0f4ca01490a852fd979a3076691",
+    "frames": 690,
+    "seconds": 23
+  },
+  "roamMatchesHistoricalRecord": false,
+  "deliveryHashes": {
+    "01_endfield_lighting_full.png": "cd296e01481611a11cd252ccb1b87f1b7d7ac7de3fc52871de8263ed9bfe6a9b",
+    "01_endfield_lighting_edges.png": "c79dc2428ac1f3df922406d9eba638914f0f98ba75311fb15c0a3da5d3dfbc32",
+    "01_endfield_lighting_back.png": "0e93ac9734ed6e2a7b5847ff8a3c32c251441ac3a505ed47ee7150d6a20efc70",
+    "01_endfield_hero_render.png": "c51d47b95a7cba408d6628650ef591246a7437a1e0ec28d64d4fd33491728dab",
+    "01_endfield_final_report.md": "61bcbed7b6099b097725e7ced50091839852fd75ba424732461260c79d935848",
+    "01_endfield_laevat_roam_report.md": "a983d1a93b22410c9bf99d227a6c4b968c59a488c8c9e81e0f28938032563308"
+  },
+  "directEvidence": {
+    "20261213-143135-atrium-p1-verify-de7a4f/back.py": "c9e7a573f67003d47c3436a6bac186b8b9fde80f84f17ed70e03dd2ffa9bd5a1",
+    "20261213-143135-atrium-p1-verify-de7a4f/rear-perf/log.txt": "20b3392cff5d4fb8c18c7a2a871147f0b88b31647ff16d0bd23641902ee94a93",
+    "20261213-143135-atrium-p1-verify-de7a4f/rear-perf/runtime.json": "571a306971b886bcebedf1fe3787cc4c68cb9d98237011f79b3d16411c6564c7",
+    "20261212-164618-endfield-light-0fa177/perf/runtime.json": "7fcf39e02280857e0ad15f9a78d640b6d8a7a45af2940f73f10987195f50145d",
+    "20261212-164618-endfield-light-0fa177/showcase/runtime.json": "e311e0c8cc90fe997cd7dbafdddbf7c12470da1734b218b17aed7c56eb9cbc70",
+    "20261212-164618-endfield-light-0fa177/showcase/showcase.json": "de5f1b8f4f33be6d7a1717de1eea4d9eeb0272ce02c02f4e4c1b434366d91431",
+    "20261212-164618-endfield-light-0fa177/film.py": "c4baeaa006d1542b5c02bd6b945d4610448e5332429e7192e1ca150fcc783822",
+    "20261212-164618-endfield-light-0fa177/neutral/sessions/headless-check/runtime.json": "df2fbc998e515277573dbd4e137750b31943a92981b9bc4639507e92854575c9",
+    "20261212-164618-endfield-light-0fa177/neutral/Launch-Atrium.cmd": "d60bd9481db8a01c8cce61317facdf55b584e33b386aba7f6a63d30531ef0e65",
+    "20261212-164618-endfield-light-0fa177/neutral/rollback/Atrium.lnk": "057902a4b0315ef8d02938a3a9fef4150a4cc41410a27b8428ee88cda5814224",
+    "20261212-164618-endfield-light-0fa177/tail-0/validation.json": "f4cb24008afd55106be797e2ca1306d53af540ba1e78cc423621430bff383f57",
+    "20261212-164618-endfield-light-0fa177/tail-99/validation.json": "2922869faaa2665fcd1cb65f843ecc67a7cf00425972f3e882fe43fda073ff32",
+    "20261212-164618-endfield-light-0fa177/tail-198/validation.json": "b8e04af76463fc0bc493f0cb3bc72fe5ba6f28ef7d6de4b2bfc744a1c92b2fbc",
+    "20261212-164618-endfield-light-0fa177/tail-0/runtime.json": "62b6ea82931f2ac26ec3b6d894baca390943d443e3f65c71ca94f25f69e01d77",
+    "20261212-164618-endfield-light-0fa177/tail-99/runtime.json": "e311e0c8cc90fe997cd7dbafdddbf7c12470da1734b218b17aed7c56eb9cbc70",
+    "20261212-164618-endfield-light-0fa177/tail-198/runtime.json": "10720e6eef499db933cd8cbe102ae2f928f98990e1ba4abbd3a49ed50f72961e"
+  }
+}
