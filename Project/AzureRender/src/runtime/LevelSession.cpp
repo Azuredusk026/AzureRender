@@ -1,5 +1,6 @@
 #include "runtime/LevelSession.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
+#include "assets/AssetDecodeBatch.hpp"
 #include "assets/GltfLoader.hpp"
 #include "assets/MaterialPixelStorage.hpp"
 #include "render/ViewFogBindingJson.hpp"
@@ -21,22 +22,36 @@ struct LevelMeshLoad {
 LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& check) {
     ImmutableBytePool pixelPool;
     LevelMeshLoad timing;
+    std::vector<std::pair<std::string, std::string>> sources;
+    std::set<std::string> seen;
     for (const auto& resource : level.scene.resources) {
-        const auto key = resource.path.lexically_normal().generic_u8string();
-        if (level.preparedMeshes.count(key)) continue;
+        auto key = resource.path.lexically_normal().generic_u8string();
+        if (!level.preparedMeshes.count(key) && seen.insert(key).second)
+            sources.emplace_back(std::move(key), resource.path.u8string());
+    }
+    const auto workers = detail::decodeConcurrency(4);
+    const auto batch = workers * 4;
+    for (std::size_t first = 0; first < sources.size(); first += batch) {
         check();
+        const auto count = std::min(batch, sources.size() - first);
+        std::vector<std::shared_ptr<LoadedAsset>> meshes(count);
         const auto decodeStart = LoadClock::now();
-        auto mesh = loadGltfAsset(resource.path.u8string());
+        detail::decodeAssetBatch(count, workers, [&](std::size_t i) {
+            check();
+            meshes[i] = std::make_shared<LoadedAsset>(loadGltfAsset(sources[first + i].second));
+        });
         const auto decoded = LoadClock::now();
         timing.decodeMs += millisecondsBetween(decodeStart, decoded);
-        for (auto& material : mesh.materials) {
+        for (std::size_t i = 0; i < count; ++i) {
+            for (auto& material : meshes[i]->materials) {
+                check();
+                prepareMaterialPixels(material, pixelPool);
+            }
             check();
-            prepareMaterialPixels(material, pixelPool);
+            level.preparedMeshes.emplace(sources[first + i].first, std::move(meshes[i]));
+            ++timing.meshesRead;
         }
         timing.pixelsMs += millisecondsBetween(decoded, LoadClock::now());
-        check();
-        level.preparedMeshes.emplace(key, std::make_shared<const LoadedAsset>(std::move(mesh)));
-        ++timing.meshesRead;
     }
     return timing;
 }

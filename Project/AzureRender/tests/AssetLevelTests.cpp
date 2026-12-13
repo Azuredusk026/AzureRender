@@ -365,6 +365,29 @@ int main() {
   auto settle=[&]{const auto end=std::chrono::steady_clock::now()+std::chrono::seconds(5);bool committed=false;
     do{committed=session.poll()||committed;std::this_thread::yield();}while(session.loading()&&std::chrono::steady_clock::now()<end);check(!session.loading());return committed;};
   check(settle() && runtime.snapshotScene().nodes[0].translation[0]==7);
+  {
+      auto batchLevel = level;
+      const auto source = db.resolveReference("engine:/assets_public/test_model.gltf");
+      for (int i = 0; i < 17; ++i) {
+          const auto name = "batch-" + std::to_string(i);
+          std::filesystem::copy_file(source, root / "assets" / (name + ".gltf"));
+          batchLevel["resources"].push_back({{"id",name},{"asset","assets:/" + name + ".gltf"}});
+      }
+      batchLevel["resources"].push_back({{"id","duplicate"},{"asset","assets:/batch-0.gltf"}});
+      write(root/"assets/batch.azurelevel", batchLevel.dump());
+      session.request("assets:/batch.azurelevel");
+      check(settle() && session.current().preparedMeshes.size()==18);
+      for (const auto& item : session.current().preparedMeshes) check(item.second != nullptr);
+      session.request("assets:/start.azurelevel");
+      check(settle());
+      const auto revision = session.revision();
+      // A valid JSON document reaches the mesh decoder and fails geometry validation.
+      write(root/"assets/batch-1.gltf", R"({"asset":{"version":"2.0"},"scenes":[{"nodes":[]}],"scene":0})");
+      session.request("assets:/batch.azurelevel");
+      check(!settle() && !session.lastError().empty() && session.revision()==revision);
+      check(session.currentReference()=="assets:/start.azurelevel");
+      std::filesystem::copy_file(source, root/"assets/batch-1.gltf",std::filesystem::copy_options::overwrite_existing);
+  }
   const auto reopenRevision=session.revision();
   const auto runtimeRevision=runtime.sceneRevision();
   const auto& authored=session.current();
