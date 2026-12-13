@@ -2678,13 +2678,22 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         // explicitly with mirrored texel addressing for this material model.
         ivec2 extent=textureSize(opaqueSceneColor,0);
         vec2 pixel=safeUv*vec2(extent)-.5;ivec2 first=ivec2(floor(pixel));vec2 f=fract(pixel);
-        vec3 taps[4];
+        // The nearest depth can be behind the pane while a neighbouring
+        // bilinear tap is in front. Filter coverage together with color.
+        ivec2 depthExtent=textureSize(overlaySceneDepth,0);
+        vec4 taps[4];
+        float depthMargin=1.e-4*max(1.0,abs(depth));
         for(int tap=0;tap<4;++tap) {
             ivec2 p=first+ivec2(tap%2,tap/2);ivec2 period=extent*2;
             p=ivec2(mod(vec2(p),vec2(period)));p=min(p,period-1-p);
-            taps[tap]=texelFetch(opaqueSceneColor,p,0).rgb;
+            ivec2 dp=ivec2((vec2(p)+.5)*vec2(depthExtent)/vec2(extent));
+            float z=texelFetch(overlaySceneDepth,min(dp,depthExtent-1),0).r;
+            bool occluded=z>0.0 && z+depthMargin<depth;
+            taps[tap]=occluded?vec4(0.0):vec4(texelFetch(opaqueSceneColor,p,0).rgb,1.0);
         }
-        vec3 background=mix(mix(taps[0],taps[1],f.x),mix(taps[2],taps[3],f.x),f.y);
+        vec4 filtered=mix(mix(taps[0],taps[1],f.x),mix(taps[2],taps[3],f.x),f.y);
+        vec3 background=filtered.a>1.e-5 ? filtered.rgb/filtered.a :
+            textureLod(opaqueSceneColor,uv,0.0).rgb;
         background*=material.matcapColor.rgb*material.hairParameters.y;
         beautyColor=sceneRefractionSurface(directDiffuse+ambientDiffuse,directSpecular+ambientSpecular,
             background,outputAlpha,material.hairParameters.x)+emissive;

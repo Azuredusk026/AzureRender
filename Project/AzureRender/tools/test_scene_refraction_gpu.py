@@ -29,7 +29,7 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
     surface(assets / 'glass.gltf', double_sided=True, alpha=True)
     glass = json.loads((assets / 'glass.gltf').read_text())
     image = io.BytesIO()
-    Image.new('RGBA', (1, 1), (128, 128, 255, 255)).save(image, format='PNG')
+    Image.new('RGBA', (1, 1), (255, 128, 255, 255)).save(image, format='PNG')
     glass['images'] = [{'uri': 'data:image/png;base64,' + base64.b64encode(image.getvalue()).decode()}]
     glass['textures'] = [{'source': 0}]
     material = glass['materials'][0]
@@ -52,7 +52,23 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
     project.write_text(json.dumps({'schemaVersion': 1, 'id': 'refraction', 'name': 'Refraction contract',
         'mounts': [{'name': 'assets', 'path': 'assets'}], 'startupScene': 'assets:/scene.azurelevel'}))
     results = {}
-    for mode in ['hidden', 'transmit', 'dark', 'fixed']:
+    # The left edge of the blue plane projects exactly onto the image center.
+    # Shift by less than half a pixel: the nearest depth is still the rear
+    # plane, but the adjacent bilinear color tap touches the blue plane.
+    surface(assets / 'edge.gltf', double_sided=True)
+    edge = json.loads((assets / 'edge.gltf').read_text())
+    edge['materials'][0].update(emissiveFactor=[0, 0, 1])
+    edge['materials'][0]['pbrMetallicRoughness']['baseColorFactor'] = [0, 0, 0, 1]
+    (assets / 'edge.gltf').write_text(json.dumps(edge))
+    for mode in ['hidden', 'transmit', 'dark', 'fixed', 'foreground', 'background']:
+        if mode == 'foreground':
+            level['resources'].append({'id': 'edge', 'asset': 'assets:/edge.gltf'})
+            level['nodes'].append({'id': 'edge', 'resourceId': 'edge', 'components': {
+                'azure.transform': component('azure.transform',
+                    {'translation': [.25, 0, 1], 'scale': [.5, 1, 1]})}})
+            material['extras']['azureRenderMaterial']['sceneRefraction']['distortionStrength'] = .375 / 320
+        if mode == 'background':
+            level['nodes'][-1]['components']['azure.transform']['data']['translation'][2] = -.5
         level['nodes'][1]['components']['azure.renderable'] = component('azure.renderable', {'visible': mode != 'hidden'})
         material['extras']['azureRenderMaterial']['sceneRefraction']['brightness'] = 0 if mode == 'dark' else 1
         (assets / 'glass.gltf').write_text(json.dumps(glass))
@@ -78,7 +94,13 @@ def run(executable, root, quality="existing", expected_validation="enabled"):
     darkening = float((results['transmit'][crop] - results['dark'][crop]).mean())
     fallback = float(np.abs(results['transmit'] - results['fixed']).mean())
     assert transmitted < 1 and darkening > 10 and fallback < .1, (transmitted, darkening, fallback)
-    summary = {'frames': 4, 'qualityMode': quality, 'expectedValidation': expected_validation, 'transmissionDifference': transmitted, 'brightnessResponse': darkening,
+    border = (slice(100, 140), 159, 2)
+    blue = {mode: float(results[mode][border].mean()) for mode in ('transmit', 'foreground', 'background')}
+    for mode in ('foreground', 'background'):
+        assert results[mode][100:140, 161, 2].mean() > blue['transmit'] + 10, mode
+    assert blue['background'] > blue['transmit'] + 10, blue
+    assert abs(blue['foreground'] - blue['transmit']) <= 1, blue
+    summary = {'frames': len(results), 'edgeBlue': blue, 'qualityMode': quality, 'expectedValidation': expected_validation, 'transmissionDifference': transmitted, 'brightnessResponse': darkening,
         'fixedDescriptorCpuDifference': fallback, 'validationErrors': 0}
     (root / 'summary.json').write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary))
