@@ -77,11 +77,14 @@ RaySample fullTrace(ivec2 id,ivec2 size){
     vec3 ambient=cloud.temporal.w>.5?textureLod(skyView,vec2(.5,.85),0.).rgb:vec3(.28,.35,.46);
     vec2 skyCoord=skyUV(ray);
     vec3 airlight=cloud.temporal.w>.5?textureLod(skyView,skyCoord,0.).rgb:ambient;
+    // One screen-space interleaved gradient and a full-cycle permutation
+    // of the 256 submitted frames. Each depth stratum gets a distinct phase.
+    float pixelNoise=fract(52.9829189*fract(dot(vec2(id),vec2(.06711056,.00583715))));
+    float jitter=fract(pixelNoise+cloud.temporal.z*(159./256.));
     if(hit.y>hit.x){
         int count=int(cloud.wind.z);
         float fine=clamp((hit.y-hit.x)/float(count),24.,173.);
         float travel=hit.x;
-        float jitter=fract(52.9829189*fract(dot(vec2(id),vec2(.06711056,.00583715)))+cloud.temporal.z*.618034);
         float mu=clamp(dot(ray,cloud.sun.xyz),-1.,1.);
         float phase=mix(hg(mu,-.30),hg(mu,.78),.79);
         // HDR solar radiance remains visible at 0.6% transmission.
@@ -90,12 +93,13 @@ RaySample fullTrace(ivec2 id,ivec2 size){
         float refineUntil=hit.x,lastRefinedEnd=hit.x;
         for(int i=0;i<count && travel<hit.y && T>cutoff;++i) {
             float ds=min(coarse?fine*3.:fine,hit.y-travel);
+            float phaseDepth=fract(jitter+float(i)*.754877666);
             if(coarse){
                 // Scout the un-eroded field. Thin cloud edges can disappear
                 // between point samples of the fully eroded density.
                 vec3 unusedPoint;float unusedHeight;
                 vec3 start=viewRay.origin+ray*travel;
-                float scout=.5+.30*(jitter-.5);
+                float scout=.15+.70*phaseDepth;
                 float base=cloudBase(start+ray*(ds*scout),unusedPoint,unusedHeight,false);
                 if(base>.0001){
                     refineUntil=travel+ds;
@@ -104,7 +108,7 @@ RaySample fullTrace(ivec2 id,ivec2 size){
                 }else travel+=ds;
                 continue;
             }
-            float sampleDistance=travel+ds*mix(.22,.78,jitter);
+            float sampleDistance=travel+ds*(.04+.92*phaseDepth);
             vec3 p=viewRay.origin+ray*sampleDistance;
             float detailWeight=1.-smoothstep(5500.,22000.,travel);
             float rho=densityAt(p,detailWeight);
@@ -112,21 +116,24 @@ RaySample fullTrace(ivec2 id,ivec2 size){
                 float delta=extinction(rho,ds);
                 float tau=lightOpticalDepth(p,detailWeight,rho);
                 float scatter=cloud.scattering.y;
-                float direct=exp(-tau)*phase+scatter*exp(-.48*tau)*hg(mu,.38)
-                           +scatter*scatter*exp(-.23*tau)*.0795775;
+                float direct=exp(-tau)*phase+scatter*exp(-.55*tau)*hg(mu,.38)
+                           +scatter*scatter*exp(-.29*tau)*.0795775;
                 direct/=1.+scatter+scatter*scatter;
                 float powder=1.-exp(-2.*tau);
                 direct*=1.+cloud.scattering.x*powder*(1.-max(mu,0.));
                 float h=clamp((altitude(p)-cloud.layer.x)/cloud.layer.y,0.,1.);
                 float day=smoothstep(-.11,.18,cloud.sun.y);
-                vec3 bottom=mix(vec3(.002,.004,.011),vec3(.061,.112,.186),day);
-                vec3 skylight=mix(bottom,ambient*.78+vec3(.10,.13,.17)*day,smoothstep(.04,.78,h));
+                vec3 bottom=mix(vec3(.006,.010,.023),vec3(.073,.123,.188),day);
+                vec3 skylight=mix(bottom,ambient*.58+vec3(.075,.105,.15)*day,smoothstep(.04,.78,h));
                 float skyDepth=skyOpticalDepth(p,detailWeight,rho);
                 vec3 sunTint=sunTransmission(p);
                 float rim=exp(-tau*.75)*(1.-exp(-rho*6.))*hg(mu,.65);
-                vec3 light=skylight*cloud.tint.rgb*(.38+.62*exp(-1.5*skyDepth))
-                          +cloud.irradiance.rgb*sunTint*(direct*.82+scatter*rim*.28);
-                vec3 bounce=(.12*ambient+vec3(.007,.015,.023))*day;
+                float topVisibility=exp(-1.45*skyDepth);
+                float forwardExposure=exp(-.82*tau);
+                // Open overhead and sunward paths contribute independently.
+                vec3 light=skylight*cloud.tint.rgb*(.25+.51*topVisibility+.24*forwardExposure)
+                          +cloud.irradiance.rgb*sunTint*(direct*.86+scatter*rim*.39);
+                vec3 bounce=(.14*ambient+vec3(.010,.022,.036))*day;
                 light+=bounce*(1.-smoothstep(.03,.46,h))*(.4+.6*(1.-exp(-tau)));
                 float haze=1.-exp(-travel/26000.)*(1.-smoothstep(11500.,27000.,travel));
                 light=mix(light,airlight,haze);
@@ -141,11 +148,15 @@ RaySample fullTrace(ivec2 id,ivec2 size){
     // Below the opaque threshold, unresolved subpixel paths scatter the residual disk energy.
     T*=smoothstep(.002,.016,T);
     iceLayer(viewRay.origin,ray,limit,airlight,radiance,T,weightedDistance);
-    gapLight(viewRay.origin,ray,limit,radiance,T,weightedDistance);
+    gapLight(viewRay.origin,ray,limit,pixelNoise,radiance,T,weightedDistance);
+    // Compress high radiance at constant chromaticity before HDR compositing.
+    float luma=dot(radiance,vec3(.2126,.7152,.0722));
+    float high=max(luma-.46,0.);
+    radiance*=1.-(high/max(luma,.46))*(high/(high+1.80));
     float distance=(1.-T)>.01?weightedDistance/(1.-T):max(1.,(hit.x+hit.y)*.5);
     return RaySample(vec4(radiance,T),vec4(limit,distance,T,0.));
 }
-shared uint rejectTile;
+
 bool rangesOverlap(vec2 a,vec2 b){
     return all(lessThan(abs(a-b),max(vec2(4.,100.),vec2(.025,.08)*a)));
 }
@@ -158,7 +169,7 @@ bool historyPixel(CloudViewRay ray,float scatterDistance,ivec2 size,out vec2 p){
     return all(greaterThanEqual(p,vec2(1.))) && all(lessThan(p,vec2(size)-2.));
 }
 // Each half-resolution lane checks its opaque limit and reprojected medium.
-// One mismatch invalidates reconstruction for the entire workgroup.
+// Require full support from every contributing anchor and history tap.
 bool compatibleHistory(vec2 prevPixel,vec2 depths,float freshT,ivec2 size){
     ivec2 p=ivec2(floor(prevPixel+.5));
     const ivec2 crossTap[5]=ivec2[5](ivec2(0),ivec2(-1,0),ivec2(1,0),ivec2(0,-1),ivec2(0,1));
@@ -166,11 +177,11 @@ bool compatibleHistory(vec2 prevPixel,vec2 depths,float freshT,ivec2 size){
         ivec2 tap=p+crossTap[i];
         if(!inHistory(tap,size))return false;
         vec4 m=texelFetch(priorMedium,tap,0);
-        if(1.-m.z<=.22 || !rangesOverlap(depths,m.xy))return false;
+        if(!rangesOverlap(depths,m.xy) || abs(freshT-m.z)>.10)return false;
     }
-    return 1.-freshT>.22;
+    return true;
 }
-RaySample reconstruct(ivec2 id,ivec2 size,vec2 old,vec2 depths,ivec2 qSize) {
+bool reconstruct(ivec2 id,ivec2 size,vec2 old,vec2 depths,ivec2 qSize,out RaySample result) {
     vec2 grid=(vec2(id-phase()))*.5;
     ivec2 first=ivec2(floor(grid));
     vec2 fraction=fract(grid);
@@ -180,12 +191,13 @@ RaySample reconstruct(ivec2 id,ivec2 size,vec2 old,vec2 depths,ivec2 qSize) {
         ivec2 q=clamp(first+ivec2(x,y),ivec2(0),qSize-1);
         vec4 v=texelFetch(anchors,q,0),m=texelFetch(anchorDepth,q,0);
         float w=(x==1?fraction.x:1.-fraction.x)*(y==1?fraction.y:1.-fraction.y);
+        if(!rangesOverlap(depths,m.xy))return false;
         vec2 e=abs(depths-m.xy)/max(vec2(4.,100.),depths*vec2(.025,.08));
         w*=exp(-dot(e,e));
         fresh+=w*v;scatterDistance+=w*m.y;total+=w;
         lo=min(lo,v);hi=max(hi,v);
     }
-    if(total<.0001)return fullTrace(id,size);
+    if(total<.0001)return false;
     fresh/=total;scatterDistance/=total;
     vec4 previous=vec4(0.);float support=0.;
     ivec2 origin=ivec2(floor(old+.5));
@@ -198,9 +210,10 @@ RaySample reconstruct(ivec2 id,ivec2 size,vec2 old,vec2 depths,ivec2 qSize) {
         float w=exp(-.5*dot(offset,offset)-dot(e,e)-t*t);
         previous+=w*texelFetch(historyColor,p,0);support+=w;
     }
-    if(support<.0001)return fullTrace(id,size);
+    if(support<.0001)return false;
     vec4 reconstructed=mix(fresh,clamp(previous/support,lo,hi),cloud.temporal.x);
-    return RaySample(reconstructed,vec4(depths.x,scatterDistance,reconstructed.a,1.));
+    result=RaySample(reconstructed,vec4(depths.x,scatterDistance,reconstructed.a,1.));
+    return true;
 }
 void renderRay(){
     ivec2 p=ivec2(gl_GlobalInvocationID.xy);
@@ -211,38 +224,23 @@ void renderRay(){
         imageStore(outputColor,p,sampleRay.color);imageStore(outputDistance,p,sampleRay.medium);
         return;
     }
-    ivec2 qSize=textureSize(anchors,0),id=min(p,size-1);
-    // Padded lanes participate in both barriers even at odd viewport sizes.
-    uint lane=gl_LocalInvocationIndex;
-    if(lane==0u)rejectTile=0u;
-    barrier();
-    bool allow=cloud.temporal.x>0.;
-    vec2 old=vec2(0.);vec4 guide=texelFetch(anchorDepth,id/2,0);
-    vec2 uv=(vec2(id)+.5)/vec2(size);float depth=textureLod(sceneDepth,uv,0.).r;
-    CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
-    vec2 depths=vec2(cloudSceneLimit(ray,depth),guide.y);
-    if(allow){
-        allow=historyPixel(ray,guide.y,size,old);
-        if(allow)allow=compatibleHistory(old,depths,guide.z,size);
-        // A one-anchor border adds two half-resolution pixels of fresh support.
-        if(lane<36u){
-            ivec2 q=ivec2(gl_WorkGroupID.xy)*4+ivec2(int(lane)%6-1,int(lane)/6-1);
-            if(!inHistory(q,qSize))allow=false;
-            else{
-                vec4 m=texelFetch(anchorDepth,q,0);
-                if(1.-m.z<=.22 || !rangesOverlap(depths,m.xy))allow=false;
-            }
-        }
-    }
-    if(!allow)atomicOr(rejectTile,1u);
-    barrier();
     if(any(greaterThanEqual(p,size)))return;
+    ivec2 id=p;
+    vec4 guide=texelFetch(anchorDepth,id/2,0);
     RaySample result;
     if(all(equal(id,anchorRay(id/2,size)))){
         result=RaySample(texelFetch(anchors,id/2,0),guide);
-    }else if(rejectTile!=0u){
-        result=fullTrace(id,size);
-    }else result=reconstruct(id,size,old,depths,qSize);
+    }else{
+        vec2 uv=(vec2(id)+.5)/vec2(size);
+        float depth=textureLod(sceneDepth,uv,0.).r;
+        CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,depth);
+        vec2 depths=vec2(cloudSceneLimit(ray,depth),guide.y);
+        vec2 old;
+        bool valid=cloud.temporal.x>0. && historyPixel(ray,guide.y,size,old)
+            && compatibleHistory(old,depths,guide.z,size)
+            && reconstruct(id,size,old,depths,textureSize(anchors,0),result);
+        if(!valid)result=fullTrace(id,size);
+    }
     imageStore(outputColor,id,result.color);imageStore(outputDistance,id,result.medium);
 }
 void main(){renderRay();}

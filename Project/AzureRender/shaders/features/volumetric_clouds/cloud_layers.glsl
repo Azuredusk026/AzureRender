@@ -34,8 +34,8 @@ void iceLayer(vec3 eye,vec3 ray,float limit,vec3 airlight,inout vec3 L,inout flo
     vec3 curl=textureLod(detailNoise,vec3(q/13200.,.61),0.).rgb-.5;
     // Long, curved fallstreaks with shorter ice fibres along the wind shear.
     q.y+=2350.*(weather.g-.5)+920.*(weather.r-.5)+715.*curl.r+90.*curl.b;
-    vec3 streak=textureLod(detailNoise,vec3(q/vec2(12600.,4600.),.26),0.).rgb;
-    float fibre=textureLod(detailNoise,vec3(q/vec2(5800.,1150.),streak.g*.08+.55),0.).r;
+    vec3 streak=textureLod(detailNoise,vec3(q/vec2(10300.,5400.),.26),0.).rgb;
+    float fibre=textureLod(detailNoise,vec3(q/vec2(4900.,1430.),streak.g*.08+.55),0.).r;
     float veil=smoothstep(.46,.77,weather.r*.66+weather.b*.34)
               *smoothstep(.26,.80,streak.r+.32*(fibre-.45)+.26*curl.g);
     float alpha=min(1.,cloud.layer.w*1000.)*.26*veil*min(1.,cloud.curvature.z*cloud.layer.z*2.)*(1.-smoothstep(15500.,59000.,t));
@@ -48,7 +48,7 @@ void iceLayer(vec3 eye,vec3 ray,float limit,vec3 airlight,inout vec3 L,inout flo
 
 // The shadow map stores the column transmittance at y=0. Project the entire
 // observer segment along sunlight, then integrate air below the cloud base.
-void gapLight(vec3 eye,vec3 ray,float limit,inout vec3 L,inout float T,inout float moment){
+void gapLight(vec3 eye,vec3 ray,float limit,float jitter,inout vec3 L,inout float T,inout float moment){
     float mu=dot(ray,cloud.sun.xyz);
     if(cloud.layer.w<=0. || cloud.sun.y<.045 || mu<.5 || eye.y>=cloud.layer.x || ray.y<.003 || cloud.layer.z<=0. || cloud.curvature.z<=0.)return;
     float distance=min(min(8000.,limit),(cloud.layer.x-eye.y)/ray.y);
@@ -58,7 +58,8 @@ void gapLight(vec3 eye,vec3 ray,float limit,inout vec3 L,inout float T,inout flo
     float lit=0.,shade=0.;
     const int samples=24;
     for(int i=0;i<samples;++i){
-        float t=(float(i)+.5)/float(samples);
+        float stratum=fract(jitter+float(i)*.56984029);
+        float t=(float(i)+.04+.92*stratum)/float(samples);
         vec2 q=base+delta*t;
         float inside=1.-smoothstep(.40,.50,max(abs(q.x),abs(q.y)));
         float visibility=textureLod(groundVisibility,.5+q,0.).r;

@@ -117,7 +117,7 @@ void main() {
         else {
             // The night floor is also visible to sky reflections and cloud ambient.
             float night=1.-smoothstep(-.21,-.025,a.sun.y);
-            vec3 airglow=mix(vec3(.009,.016,.034),vec3(.001,.002,.007),smoothstep(0.,.64,dir.y));
+            vec3 airglow=mix(vec3(.009,.016,.034),vec3(.003,.005,.014),smoothstep(0.,.64,dir.y));
             float twilight=exp(-abs(a.sun.y+.065)*17.);
             float horizon=exp(-max(dir.y,0.)*8.);
             vec3 dusk=twilight*(vec3(.011,.024,.066)*(.48+.52*horizon)
