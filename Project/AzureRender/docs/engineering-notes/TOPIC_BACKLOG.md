@@ -8,6 +8,8 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 足底生产代码与接触复现 | 以 `32ecb87` 的七个文件为基线，统计足底专用生产源码的非空行。Jolt 查询支撑面，ozz 求解膝踝。鞋底网格量测归入金标工具。 | `28e9360`。[文件清单](core-3c-anim-purification.md#足底生产范围)计 1,597 行和 676 行，净减 921 行。冻结入口与录片播放器分别构建。[信使](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_report.md)与[学徒](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_apprentice_report.md)共 1,412 个鞋底样本逐项匹配。 |
+| 骨骼片段归档精度 | 旋转量化的零点落在两个码值之间。高精度片段按单精度原生轨道存储，导出前重读归档并复核模型空间矩阵。播放器使用 glTF 动画和共享骨架。 | `cd7e578`。[导出工具](../../tools/animation/README.md#导出与复核)以 `.ozztracks` 作为正式片段格式。[三套模型共 24 个片段](../../build/runs/20261214-021248-controller-final-acceptance-83181d/core-audit.json)最大误差为 0.00000623，低于 0.00001。兼容格式执行相同门槛。 |
 | 持杯时的颈部与袖口 | 固定 1280 × 720 主机位，按动作阶段对照用户截图。颈部取横坐标 772 至 791、纵坐标 323 至 345。逐行求各通道均值，取相邻行最大绝对差。 | `c59a221`、`fb29d09`。[颈部复算](../../build/runs/20261214-021248-controller-final-acceptance-83181d/neck.json)中，19:19 截图为 22.55 色阶，6324 实拍为 1.75 色阶。[441 帧复验](../acceptance/npr-room/night-room-rendering.md#持杯实拍与衣层复验)未见几何翻面、穿椅或开缝。冷色阴影、肘部折线和层间相交仍可见或可测。 |
 | 中庭反射与分区偏差 | 同时检查全幅结构相似度、平均绝对误差和关键反射区域的线性亮度。固定角色路线核对帧时。 | `7530f99`、`bd426f4`。[综合配置](../acceptance/nr/atrium-render-handoff.md#综合配置与画面边界)的相似度由 0.8033 升至 0.8091。平均绝对误差由 14.33 增至 14.68，灯柱带偏亮 21.66%。[780 帧回放](../acceptance/nr/atrium-render-handoff.md#综合配置交互性能)的 GPU 和 CPU 帧时第 95 百分位为 9.42 和 6.48 毫秒。 |
 | 晨浪的白沫面积 | 用同一机位的无沫画面扣除浪脊反光。晨浪与远海共用 1.75 米浪高和破碎阈值，比较整段白沫影响的画面面积。 | `8c2c653`。[确认机位](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/opening/cameras.json)高 3.38 米，垂直视场角为 40°。第 25 帧起的[晨浪测量](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/opening/review.json)均值为 14.51%，标准差为 2.45 个百分点。 |
