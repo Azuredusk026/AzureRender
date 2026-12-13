@@ -322,6 +322,7 @@ def check_passages(text, blocks, proof=False):
         tables = tables_from_runs(blocks)
         first = next(b for b in phone if b.number == 1)
         statements[31][1] = f"U = {u} (adjusted p = {display_p(p)})"
+        statements[35] = [f"Holm-adjusted p of {display_p(p)}"]
         statements[37] = [f"U = {u}, adjusted p = {display_p(p)}"]
         statements[38] = statements[38][1:]
         statements[29] = [
@@ -338,7 +339,7 @@ def check_passages(text, blocks, proof=False):
         statements[41] = [
             f"first phone block ({first.load}), DRLR took {first.runs[2][0]:.3f} ms "
             f"against {first.runs[1][0]:.3f} ms for subpasses, a {first.percent(2, 1):.2f}% increase",
-            f"median change across all {len(phone)} phone blocks was {signed(median(direct), 2)}%",
+            f"median across all {len(phone)} paired changes was {signed(median(direct), 2)}%",
         ]
     for page, phrases in statements.items():
         for phrase in phrases:

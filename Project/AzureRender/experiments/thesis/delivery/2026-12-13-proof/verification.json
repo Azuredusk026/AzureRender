@@ -9,9 +9,9 @@
     2251,
     1794,
     1610,
-    1457
+    1455
   ],
-  "bodyWords": 10735,
+  "bodyWords": 10733,
   "abstractWords": 164,
   "verifiedNavigationLinks": 84,
   "blankPages": 0,
@@ -34,9 +34,9 @@
   "hardwareTrafficMeasured": false,
   "originalEvidenceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
   "sha256": {
-    "DMT2309242_FYP2_Thesis.pdf": "2520fb0afd959ff676f10804d2d63ca1348fab57264fae4b30f371dcff365b4b",
-    "DMT2309242_FYP2_Thesis.docx": "7d7b261a38d46373f547053d8fbf32fa597d97ce3f983573462793899877f5e3"
+    "DMT2309242_FYP2_Thesis.pdf": "9baad9cafeaafe7b7a1060e48e2c71065e651dc918ce45bb33e087097a30a4a4",
+    "DMT2309242_FYP2_Thesis.docx": "595ae77f0b0e6fd627e354bbe690229148e1e4c44800419fdcfe5b3cc1315d96"
   },
   "wordVersion": "16.0",
-  "proofChecks": 26
+  "proofChecks": 27
 }
