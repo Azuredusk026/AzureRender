@@ -276,14 +276,14 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 [逐帧检查工具](../../../tools/npr_room/check_pickup_trace.py)读取绘制记录，检查动作连续性、桌杯和手持杯的互斥关系、遮挡层与桌杯的同步关系。
 [合成记录测试](../../../tools/npr_room/test_check_pickup_trace.py)覆盖残影、双杯、漏帧与重复切换。
 批次 5796 另行验证了手持杯与桌杯共用同一图案。两批证据归属光影线的独立候选会话。
-核验时，现役入口 `room-ui401` 的安装包与默认会话均未启用桌面遮挡增量。界面线负责整合与入口复验。
+现役入口通过工程锁选择带桌面遮挡的会话，复验记录见下文。
 
 [实测报告与复核命令](../../../build/runs/20261212-180556-room-night-focus-0377b4/cup-sync-report.md) ·
 [离桌](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/lift.png) ·
 [手持](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/held.png) ·
 [放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-cup-matched/returned.png)
 
-### 夜间主镜头调色候选
+### 夜间主镜头调色
 
 [调色工具](../../../tools/npr_room/room_night_finish.py)读取含桌面遮挡的待打包工程。
 输入包括脸部、头发、桌板三份材质和房间关卡。
@@ -301,7 +301,7 @@ python -B -m unittest tools.npr_room.test_room_night tools.npr_room.test_room_re
 下颌阴影偏浅，刘海光带偏窄，桌面琥珀色仍略浓。
 
 在引擎目录中，将 `$assets` 指向待整合会话的资源目录。
-先预览四项改动，再写入和复核。界面线负责生成资源锁和验证正式入口。
+先预览四项改动，再写入和复核。已应用调色的工程应返回空清单。
 
 ```powershell
 python -B -m tools.npr_room.room_night_finish --assets "$assets"
@@ -313,3 +313,33 @@ python -B -m unittest tools.npr_room.test_room_night_finish
 [同机位对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.html) ·
 [候选实拍](../../../build/runs/20261212-180556-room-night-focus-0377b4/registered-eval/night-selected/Night.png) ·
 [实测与交接](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-selected.md)
+
+### 现役夜景回归
+
+批次 5977 按 `Room.lnk` 的播放器和工程锁摘要解析启动路径。
+[启动器](../../../tools/npr_room/launch_room_bundle.py)选择 `room-ui401/session/room-<工程锁摘要>` 下的工程。
+启动前和退出后各核验 15 项文件，四项调色预览均为空。
+复验使用独立测试存档、默认窗景和夜间时段。
+
+主镜头位于 (1.876, 1.074, −2.687)，分辨率为 1280 × 720。
+待机帧对照交付图 `02_congyin_room_hud.png`。
+灯罩、纸面、桌板和杯身四个取样框的 RGB 最大绝对误差均为 0。
+下颌阴影偏浅，左侧刘海的冷青光带仍较窄。
+
+固定每秒 60 帧，通过 F7 触发饮水动作。
+共核对 441 个连续动作帧，其中 355 帧显示手持杯。
+第 61 帧隐藏桌杯及遮挡，第 416 帧同步恢复，错位 0 帧。
+九张截图中灯罩均值稳定，六张无遮挡纸面均值为 (212.20, 197.05, 134.76)。
+
+本次带绘制跟踪的测试进房用时 106.953 秒。
+启动日志记录资源索引用时 51.020 秒，读取 1,671 个文件。
+应用管线缓存命中 408 次，退出时缓冲区和图像计数均为零。
+该单次记录用于定位慢样本，默认启动性能见室内交互专项。
+
+[待机](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/rest.png) ·
+[手持](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/held.png) ·
+[放回](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/returned.png) ·
+[摘要和像素取样框](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/review.json) ·
+[绘制与采样记录](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/cup-analysis.json) ·
+[启动日志](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-active-night/stderr.log) ·
+[84 项测试](../../../build/runs/20261212-180556-room-night-focus-0377b4/active-night-tests.log)
