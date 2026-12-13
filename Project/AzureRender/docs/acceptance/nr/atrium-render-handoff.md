@@ -3,6 +3,7 @@
 状态：诊断轮完成，静态验收仍未通过。
 本轮运行目录为 `build/runs/20261213-200517-atrium-static-tune-e9dbb7`。
 交接包位于 `D:/Projects/FYP-coordination/render-handoff/`。
+[接力提示词](../../../../../FYP-coordination/render-handoff/reports/handoff-prompt.md)给出下一轮的任务队列、已排除假设与复算命令。
 [同机位校准](atrium-static.md)与[交互验收](atrium-neutral.md)保持原状态。
 
 ## 复现
