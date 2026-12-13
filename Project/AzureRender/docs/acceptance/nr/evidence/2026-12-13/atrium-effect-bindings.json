@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "scope": "3534 / existing project metadata and pre-existing mip digests",
+  "status": "incomplete-bindings",
+  "inputs": {
+    "build/runs/20261022-212213-native-binding-restoration-d39ea8/frame3534-manifest.json": "e7162731abf9bf69fc0c16ef282a822e8cea9e1d47e0c870742883ebda373718",
+    "build/runs/20261028-021151-native-vfx-layer-conversion-d389a1/native-vfx-raw-scan.json": "c95fb9901dc395641211f6cf0543afa8eec174d46a29061de09249cee6b325d9",
+    "build/runs/20261022-051129-character-logistics-restoration-0f2e71/scene-audit/logistics-l4/layers.json": "8b57443fe4c2e7669805d49206dc84b0acaf87921283e017edbfc2a112f1804a"
+  },
+  "scan": {
+    "events": 1021,
+    "vfxDraws": 134,
+    "sourceProgramMatches": 29,
+    "authoredProfiles": 7,
+    "authoredVertexOffsetProfiles": 0,
+    "geometryKey": ["firstThreeVertexBuffers", "indexBuffer", "numIndices", "indexOffset", "baseVertex", "vertexOffset"],
+    "streamColumns": ["resource", "byteOffset", "stride"],
+    "constantColumns": ["VS slot", "resource", "byteOffset", "bytes"]
+  },
+  "events": {
+    "9869": {"geometryPeers": [9869], "streams": [[11593, 13815744, 16], [11593, 13821504, 8], [11593, 13824384, 4]], "index": [11593, 13825824, 2], "count": 360, "instances": 1, "stages": {"VS": {"shader": 19526, "bytecode": "910ed37d4d0c23a52f819146d29195d046a6356bb4cec64f351cc3009f3600d5", "peers": [9869], "srv": [399, 12224]}, "PS": {"shader": 19527, "bytecode": "a2469f1823403167080b23338987eff4114ea53c41099f2da2fe98349a74b91a", "peers": [9869], "srv": [10229, 5802, 359, 14727]}}, "uniqueVsDescriptors": [[3, 405, 276480, 65536], [4, 466, 2669568, 768]]},
+    "10942": {"geometryPeers": [9197, 9210, 9223, 9236, 9249, 9262, 9275, 9288, 9301, 9314, 9327, 9340, 9411, 9424, 10270, 10285, 10302, 10337, 10350, 10366, 10383, 10398, 10415, 10450, 10463, 10497, 10510, 10596, 10609, 10942], "streams": [[9934, 11181072, 40], [9934, 11181232, 8], [9934, 11181072, 40]], "index": [9934, 11181264, 2], "count": 6, "instances": 2, "stages": {"VS": {"shader": 16226, "bytecode": "38b5f354863fb9935d87592ff8b0552729128a3d5027d2a4a5bfd2f81d9188bc", "peers": [9160, 9699, 10270, 10285, 10383, 10398, 10875, 10942, 10958], "srv": [399]}, "PS": {"shader": 16228, "bytecode": "98b4bdbfb0711d55a776f956482705191653eeff48f2ae6568cd92d84a388c6d", "peers": [9160, 9699, 10270, 10285, 10383, 10398, 10875, 10942, 10958], "srv": [11720, 359, 14727]}}, "uniqueVsDescriptors": [[3, 405, 291840, 65536], [4, 466, 2677760, 512]]},
+    "10958": {"geometryPeers": [10958], "streams": [[11593, 9758928, 16], [11593, 9759312, 8], [11593, 9758928, 16]], "index": [11593, 9759504, 2], "count": 36, "instances": 1, "stages": {"VS": {"shader": 16226, "bytecode": "38b5f354863fb9935d87592ff8b0552729128a3d5027d2a4a5bfd2f81d9188bc", "peers": [9160, 9699, 10270, 10285, 10383, 10398, 10875, 10942, 10958], "srv": [399]}, "PS": {"shader": 16228, "bytecode": "98b4bdbfb0711d55a776f956482705191653eeff48f2ae6568cd92d84a388c6d", "peers": [9160, 9699, 10270, 10285, 10383, 10398, 10875, 10942, 10958], "srv": [11720, 359, 14727]}}, "uniqueVsDescriptors": [[3, 405, 292352, 65536], [4, 466, 2467840, 512]]}
+  },
+  "textures": {
+    "10229": {"dimensions": [64, 64], "mips": 7, "byteSize": 5488, "vsUsers": [], "psUsers": [9078, 9094, 9160, 9869, 10285, 10302, 10398, 10415, 10480, 10751], "nativePayloadSha256": "0ae2eb58fa45e300bf65ba212e23d6c03f9b65706ce23b39be65c76d4ca84c36"},
+    "5802": {"dimensions": [64, 64], "mips": 7, "byteSize": 5488, "vsUsers": [], "psUsers": [9869]},
+    "12224": {"dimensions": [128, 128], "mips": 1, "byteSize": 16384, "vsUsers": [9869], "psUsers": []},
+    "11720": {"dimensions": [256, 128], "mips": 9, "byteSize": 43728, "vsUsers": [], "psUsers": [10942, 10958]}
+  },
+  "inventory": {
+    "handoff": {"files": 503, "primitives": 559, "withIndices360": [["geometry/content-central/mesh-56b1aacb8f46b9fa.glb", 216, 360, "M_mod_map01_zmdbuliding+1_002_04", ["POSITION", "NORMAL", "TEXCOORD_0"]]], "withVertices360": [], "quads": 64, "vfxQuads": [10127, 10337, 10350, 10366, 10450, 10463, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715], "events": [9057, 9078, 9094, 9114, 9129, 9142, 9160, 9179, 9391, 10127, 10164, 10199, 10251, 10337, 10350, 10366, 10450, 10463, 10480, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715, 10791, 10842, 10855, 10875, 10975, 11023], "meshPeers10942": [10337, 10350, 10366, 10450, 10463, 10497, 10510, 10596, 10609], "dds": 82, "mipPayloadMatches": ["textures/captured-central-glyph/10480-2.dds", "textures/captured-distortion/9078-1.dds", "textures/captured-distortion/9094-1.dds", "textures/captured-fog/9160.dds"], "dds256x128": 0, "dimensionMatches": {"dds-64x64": 20, "dds-128x128": 4}},
+    "production": {"files": 503, "primitives": 559, "withIndices360": [["content-central/mesh-56b1aacb8f46b9fa.glb", 216, 360, "M_mod_map01_zmdbuliding+1_002_04", ["POSITION", "NORMAL", "TEXCOORD_0"]]], "withVertices360": [], "quads": 64, "vfxQuads": [10127, 10337, 10350, 10366, 10450, 10463, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715], "events": [9057, 9078, 9094, 9114, 9129, 9142, 9160, 9179, 9391, 10127, 10164, 10199, 10251, 10337, 10350, 10366, 10450, 10463, 10480, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715, 10791, 10842, 10855, 10875, 10975, 11023], "meshPeers10942": [10337, 10350, 10366, 10450, 10463, 10497, 10510, 10596, 10609], "dds": 82, "mipPayloadMatches": ["captured-central-glyph/10480-2.dds", "captured-distortion/9078-1.dds", "captured-distortion/9094-1.dds", "captured-fog/9160.dds"], "dds256x128": 0, "dimensionMatches": {"dds-64x64": 20, "dds-128x128": 4}},
+    "verification": {"files": 520, "primitives": 576, "withIndices360": [["content-central/mesh-56b1aacb8f46b9fa.glb", 216, 360, "M_mod_map01_zmdbuliding+1_002_04", ["POSITION", "NORMAL", "TEXCOORD_0"]]], "withVertices360": [], "quads": 65, "vfxQuads": [10127, 10337, 10350, 10366, 10450, 10463, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715], "events": [9057, 9078, 9094, 9114, 9129, 9142, 9160, 9179, 9391, 10127, 10164, 10199, 10251, 10337, 10350, 10366, 10450, 10463, 10480, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715, 10791, 10842, 10855, 10875, 10975, 11023], "meshPeers10942": [10337, 10350, 10366, 10450, 10463, 10497, 10510, 10596, 10609], "dds": 82, "mipPayloadMatches": ["captured-central-glyph/10480-2.dds", "captured-distortion/9078-1.dds", "captured-distortion/9094-1.dds", "captured-fog/9160.dds"], "dds256x128": 0, "dimensionMatches": {"dds-64x64": 20, "dds-128x128": 4}},
+    "opticalEntry": {"files": 613, "primitives": 669, "withIndices360": [["content-central/mesh-56b1aacb8f46b9fa.glb", 216, 360, "M_mod_map01_zmdbuliding+1_002_04", ["POSITION", "NORMAL", "TEXCOORD_0"]]], "withVertices360": [], "quads": 65, "vfxQuads": [10127, 10337, 10350, 10366, 10450, 10463, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715], "events": [9057, 9078, 9094, 9114, 9129, 9142, 9160, 9179, 9391, 10127, 10164, 10199, 10251, 10337, 10350, 10366, 10450, 10463, 10480, 10497, 10510, 10527, 10544, 10596, 10609, 10698, 10715, 10791, 10842, 10855, 10875, 10975, 11023], "meshPeers10942": [10337, 10350, 10366, 10450, 10463, 10497, 10510, 10596, 10609], "dds": 81, "mipPayloadMatches": ["captured-central-glyph/10480-2.dds", "captured-distortion/9078-1.dds", "captured-distortion/9094-1.dds", "captured-fog/9160.dds"], "dds256x128": 0, "dimensionMatches": {"dds-64x64": 20, "dds-128x128": 4}}
+  },
+  "missing": {
+    "9869": ["verified source geometry and color stream", "vertex deformation and resource 12224", "PS resource 5802", "material constants and world transform"],
+    "10942": ["PS resource 11720", "two instance transforms and material state"]
+  },
+  "projectRoots": {
+    "handoff": "D:/Projects/FYP-coordination/render-handoff/scene",
+    "production": "assets_private/atrium-joint-production",
+    "verification": "assets_private/atrium-joint-verification-80",
+    "opticalEntry": "build/runs/20261214-023210-endfield-optical-entry-beec29/project"
+  },
+  "dds128": {
+    "captured-distortion/9094-0.dds": {"mips": 8, "sha256": "410479cff40da961dfcfe04a47397c9b01704df1d4d109adaf4ba48a08ebe8bf"},
+    "captured-vfx-depth-fade/ResourceId-5848-bias-1p0.dds": {"mips": 1, "sha256": "6e386bbcc75d2561ae0db59eebd29ba2b781b97c09598b3f71781ef30ebd061e"},
+    "captured-vfx-extended/ResourceId-5848-bias-1p0.dds": {"mips": 1, "sha256": "6e386bbcc75d2561ae0db59eebd29ba2b781b97c09598b3f71781ef30ebd061e"},
+    "captured-vfx-vertex-color/ResourceId-5848-bias-1p0.dds": {"mips": 1, "sha256": "6e386bbcc75d2561ae0db59eebd29ba2b781b97c09598b3f71781ef30ebd061e"}
+  },
+  "payloadOrigin": "build/runs/20261028-064046-native-base-uv-distortion-e1de77/native-mips/ResourceId-10229-mip{0..6}.bin",
+  "geometryAlternate": {
+    "relative": "content-central/mesh-56b1aacb8f46b9fa.glb",
+    "sha256": "c5c246ce7dd851abd5f3aea8421bd613d23c1a17a6ed0960a4d46ffd71aca193"
+  },
+  "textureDimensionsScope": ["DDS", "external PNG", "GLB bufferView PNG"],
+  "validation": "same-frame descriptor intersection, scene inventory and DDS payload digest only"
+}
