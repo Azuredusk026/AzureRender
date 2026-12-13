@@ -16,17 +16,20 @@ float noise(vec2 uv,int period) {
 void main() {
     ivec2 pixel=ivec2(gl_GlobalInvocationID.xy);
     vec2 uv=(vec2(pixel)+.5)/vec2(imageSize(weather));
-    float front=.55*noise(uv+.27,3)+.30*noise(uv+.19,7)+.15*noise(uv,15);
-    float top=.70*noise(uv+.46,5)+.30*noise(uv,11);
-    vec2 warp=vec2(noise(uv+.13,11),noise(uv-.21,9))-.5;
-    vec2 cell=(uv+.080*warp)*9.;
+    // Periodic, warped fronts break the lattice without a seam at the tile edge.
+    vec2 q=uv+.115*(vec2(noise(uv+.13,5),noise(uv-.21,7))-.5);
+    q+=.032*(vec2(noise(q+.34,17),noise(q-.19,19))-.5);
+    float front=.45*noise(q+.27,3)+.38*noise(q+.19,7)+.17*noise(q,17);
+    float top=.62*noise(q+.46,5)+.38*noise(q,13);
+    vec2 cell=q*9.;
     ivec2 base=ivec2(floor(cell));
     float nearest=2.;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-        ivec2 offset=ivec2(x,y);
-        vec2 center=.18+.64*vec2(hashCell(base+offset,9),hashCell(base+offset+ivec2(3,2),9));
-        nearest=min(nearest,length(vec2(offset)+center-fract(cell)));
+        ivec2 offset=ivec2(x,y),index=base+offset;
+        vec2 center=.06+.88*vec2(hashCell(index,9),hashCell(index+ivec2(3,2),9));
+        float radius=mix(.64,1.35,hashCell(index+ivec2(2,5),9));
+        nearest=min(nearest,length(vec2(offset)+center-fract(cell))/radius);
     }
-    float dome=1.-smoothstep(.12,.68,nearest);
+    float dome=1.-smoothstep(.09,.72,nearest+.12*(noise(q,27)-.5));
     imageStore(weather,pixel,vec4(front,top,dome,1.));
 }

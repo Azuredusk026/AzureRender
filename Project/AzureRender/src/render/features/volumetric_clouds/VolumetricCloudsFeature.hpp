@@ -6,6 +6,7 @@
 
 namespace azurerender {
 struct AtmosphereLighting;
+inline constexpr RenderGraphKey<internal::Matrix4> cloudHistoryProjection{"environment.cloud-history-projection"};
 class VolumetricCloudsFeature final : public IExecutableRenderFeature {
 public:
     std::string_view name() const noexcept override { return "environment.volumetric-clouds"; }
@@ -30,10 +31,13 @@ private:
         std::array<float,2> atmosphereShell;
     };
     struct ViewPush {internal::Matrix4 vp;Vec4 eye;};
-    struct Medium {FeatureImageBinding shape,detail,weather;RenderGraph::ResourceId parameters;};
+    struct Medium {FeatureImageBinding shape,detail,weather,shadow;RenderGraph::ResourceId parameters;};
     inline static constexpr RenderGraphKey<Medium> medium{"environment.cloud-medium"};
     void receiver(RenderGraph&,const SceneGraphResources&,const RenderContext&,const FeatureImageBinding&);
-    void integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const AtmosphereLighting*,const CloudReflection*);
+    struct Resolved {FeatureImageBinding current,dist;};
+    inline static constexpr RenderGraphKey<Resolved> resolved{"environment.cloud-layer"};
+    void composite(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Resolved&);
+    Resolved integrate(RenderGraph&,const SceneGraphResources&,const RenderContext&,const Medium&,const AtmosphereLighting*);
     std::array<std::unique_ptr<FeatureTexture>,2> noise_,color_,distance_;
     std::unique_ptr<FeatureTexture> shadow_,weather_,rawColor_,traceColor_,traceDepth_;
     std::vector<std::unique_ptr<FeatureBuffer>> parameters_;

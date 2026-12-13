@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "sky_coordinates.glsl"
+#include "ambient_response.glsl"
 #include "transmittance_coordinates.glsl"
 layout(local_size_x=8,local_size_y=8,local_size_z=1) in;
 layout(constant_id=0) const int table=0;
@@ -109,13 +110,19 @@ void main() {
         float h=clamp(a.solar.w,0.,a.sphere.y),d=boundary(h,dir.y);
         if(volume)d=min(d,exp2(float(id.z+1)/float(size.z)*16.)-1.);
         vec3 L,T,F; integrate(h,dir,a.sun.xyz,d,true,L,T,F);
-        if(volume)imageStore(aerial,id,vec4(L*a.solar.rgb,dot(T,vec3(.2126,.7152,.0722))));
+        if(volume){
+            float response=ambientDaylight(a.solar.rgb,a.sun.y);
+            imageStore(aerial,id,vec4(L*a.solar.rgb,response*dot(T,vec3(.2126,.7152,.0722))));
+        }
         else {
             // The night floor is also visible to sky reflections and cloud ambient.
-            float night=1.-smoothstep(-.17,-.015,a.sun.y);
+            float night=1.-smoothstep(-.21,-.025,a.sun.y);
             vec3 airglow=mix(vec3(.009,.016,.034),vec3(.001,.002,.007),smoothstep(0.,.64,dir.y));
-            float twilight=exp(-abs(a.sun.y+.059)*25.)*exp(-max(dir.y,0.)*4.);
-            vec3 dusk=vec3(.047,.016,.028)*twilight*pow(max(0.,dot(a.sun.xyz,dir)),4.);
+            float twilight=exp(-abs(a.sun.y+.065)*17.);
+            float horizon=exp(-max(dir.y,0.)*8.);
+            vec3 dusk=twilight*(vec3(.011,.024,.066)*(.48+.52*horizon)
+                +vec3(.235,.057,.025)*horizon*pow(max(0.,dot(a.sun.xyz,dir)),4.));
+            dusk*=clamp(a.solar.rgb*.38,0.,1.);
             imageStore(skyView,id.xy,vec4(L*a.solar.rgb+night*airglow+dusk,1));
         }
     }

@@ -18,7 +18,7 @@ void main() {
     vec2 depth=medium.rg;
     vec2 uv=(vec2(p)+.5)/vec2(size);
     CloudViewRay ray=cloudViewRay(cloud.inverseVP,cloud.eyeTime.xyz,uv,1.);
-    vec3 point=ray.origin+ray.direction*depth.y-vec3(cloud.wind.x,0.,cloud.wind.y)*cloud.temporal.y;
+    vec3 point=ray.origin+ray.direction*depth.y;
     vec4 clip=cloud.previousVP*vec4(point,1.);
     if(cloud.temporal.x>0. && clip.w>0.) {
         vec2 old=clip.xy/clip.w*.5+.5;

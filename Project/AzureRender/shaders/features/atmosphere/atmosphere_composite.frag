@@ -1,6 +1,7 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 #include "sky_coordinates.glsl"
+#include "ambient_response.glsl"
 layout(location=0) in vec2 uv;
 layout(location=0) out vec4 color;
 layout(binding=0) uniform sampler2D skyView;
@@ -42,6 +43,8 @@ void main() {
     else {
         float slice=log2(1.+length(offset))/16.;
         vec4 medium=texture(aerial,vec3(sky,clamp(slice-.5/float(textureSize(aerial,0).z),0.,1.)));
-        color=vec4(medium.rgb,1.-medium.a);
+        // Already shaded geometry carries its own direct and emissive lighting.
+        float optical=medium.a/ambientDaylight(p.solar.rgb,p.sun.y);
+        color=vec4(medium.rgb,1.-clamp(optical,0.,1.));
     }
 }

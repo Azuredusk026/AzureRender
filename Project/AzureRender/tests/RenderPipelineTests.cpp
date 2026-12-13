@@ -1,6 +1,7 @@
 #include "extensions/RenderPipeline.hpp"
 #include "render/RenderViewService.hpp"
 #include "render/features/EnvironmentLighting.hpp"
+#include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "rhi/NullRhi.hpp"
 #include "runtime/SceneDocument.hpp"
 #include "runtime/ComponentRegistry.hpp"
@@ -381,7 +382,7 @@ SampleRecording captureView(const RenderContext& context, RenderViewService::Fac
 
 class CloudReflectionProbe final : public IExecutableRenderFeature {
 public:
-    std::optional<internal::Matrix4> reflection;
+    std::optional<internal::Matrix4> reflection,history;
     CloudShadowBinding shadow{};
     internal::Matrix4 currentVP{};
 
@@ -393,6 +394,8 @@ public:
                        RenderGraphBlackboard& board) override {
         currentVP = board.require(RenderGraphKey<FeatureViewMatrices>{"view.projection-matrices"}).viewProjection;
         shadow = board.require(cloudGroundShadow);
+        const auto* prior = board.find(cloudHistoryProjection);
+        history = prior ? std::optional{*prior} : std::nullopt;
         const auto* field = board.find(cloudReflection);
         reflection = field ? std::optional{field->currentWorldToPriorClip} : std::nullopt;
     }
@@ -480,11 +483,20 @@ void cloudReflectionLighting(const RenderContext& context) {
         const bool readsPrior=std::any_of(surface->uses.begin(),surface->uses.end(),[&](const auto& use) {
             return !use.write && graph.resources().at(use.resource).name=="clouds.prior-color";
         });
-        require(readsPrior==expected,reason);
+        require(!readsPrior,"Water must never sample a stale cloud frame");
+        const bool readsCurrent=std::any_of(surface->uses.begin(),surface->uses.end(),[&](const auto& use) {
+            return !use.write && graph.resources().at(use.resource).name=="clouds.color";
+        });
+        const bool rebuild=std::any_of(passes.begin(),passes.end(),[](const auto& pass) {
+            return pass.name=="atmosphere.transmittance";
+        });
+        require(readsCurrent!=rebuild,"Water must sample current cloud radiance whenever optical tables are stable");
+        require(probe->history.has_value()==expected,reason);
+        require(probe->reflection.has_value(),"Cloud reflection transform is missing");
+        checkCloudProjection(*probe->reflection,probe->currentVP,clouds,0.);
         checkShadowProjection(probe->shadow,atmosphere.enabled?atmosphere.sunDirection:fallback.direction);
         if(expected){
-            require(probe->reflection.has_value(),"Cloud reflection transform is missing");
-            checkCloudProjection(*probe->reflection,previousVP,clouds,dt);
+            checkCloudProjection(*probe->history,previousVP,clouds,dt);
         }
         const auto trace=std::find_if(passes.begin(),passes.end(),[](const auto& pass) {
             return pass.name=="clouds.quarter-trace";
@@ -494,6 +506,12 @@ void cloudReflectionLighting(const RenderContext& context) {
         });
         require(trace!=passes.end() && march!=passes.end() && trace<march,
                 "Missing quarter-resolution cloud transport");
+        require(march<surface,"Current cloud light must precede water");
+        for(auto stage:{trace,march}) {
+            require(std::any_of(stage->uses.begin(),stage->uses.end(),[&](const auto& use) {
+                return !use.write && graph.resources().at(use.resource).name=="clouds.ground-shadow";
+            }),"Light shaft integration requires the current cloud shadow");
+        }
         for(const auto* name:{"clouds.quarter-scattering","clouds.quarter-distance"}) {
             const auto output=std::find_if(trace->uses.begin(),trace->uses.end(),[&](const auto& use) {
                 return use.write && graph.resources().at(use.resource).name==name;
@@ -505,7 +523,7 @@ void cloudReflectionLighting(const RenderContext& context) {
         const bool resolves=std::any_of(passes.begin(),passes.end(),[](const auto& pass) {
             return pass.name=="clouds.temporal-resolve";
         });
-        require(resolves==expected,"Cloud resolve and water must agree on lighting history");
+        require(resolves==expected,"Cloud resolve must honor lighting history");
         rhi::NullCommandRecorder recorder;
         graph.execute(&recorder);
         require(views.submitted(serial),"Cloud history frame was not submitted");
@@ -534,6 +552,8 @@ void cloudReflectionLighting(const RenderContext& context) {
     checkFrame(false,"Authored sun changes cloud lighting");
     atmosphere.sunDirection={.8F,.04F,-.55F};
     checkFrame(false,"Low sun changes cloud lighting");
+    atmosphere.sunDirection[1]+=.003F;
+    checkFrame(true,"Small sun motion should preserve projected cloud history");
     views.release(handle);
     views.complete(serial);
     const auto allocated=context.allocator->statistics();

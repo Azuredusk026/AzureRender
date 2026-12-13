@@ -26,8 +26,8 @@ float cloudBase(vec3 world,out vec3 point,out float height,bool meanErosionOnly)
     point.xz-=cloud.wind.xy*height*cloud.curvature.y*80.;
     float horizontalFrequency=cloud.scattering.z;
     vec3 weather=textureLod(weatherMap,point.xz*sqrt(horizontalFrequency)/32000.+vec2(.29,.42),0.).rgb;
-    float top=(.50+.50*weather.g)*(.22+.78*weather.b);
-    float envelope=smoothstep(0.,.10,height)*(1.-smoothstep(top*.55,top,height));
+    float top=(.48+.52*weather.g)*(.24+.76*weather.b);
+    float envelope=smoothstep(0.,.055,height)*(1.-smoothstep(top*.50,top,height));
     float scale=envelope*mix(.55,1.12,weather.b);
     float threshold=clamp(.84-.40*cloud.layer.z+.68*(.53-weather.r),.08,.91);
     // Both normalized shape channels are bounded by one.
@@ -40,7 +40,7 @@ float cloudBase(vec3 world,out vec3 point,out float height,bool meanErosionOnly)
     }
     vec3 shapePoint=point*vec3(horizontalFrequency,1.,horizontalFrequency);
     vec3 warp=textureLod(detailNoise,shapePoint/3100.+.23,0.).rgb-.48;
-    vec4 shape=textureLod(shapeNoise,shapePoint*vec3(1.,.68,1.)/5100.+.16*warp,0.);
+    vec4 shape=textureLod(shapeNoise,shapePoint*vec3(1.,1.28*pow(horizontalFrequency,.70),1.)/5100.+.16*warp,0.);
     float body=(shape.r+.16*(shape.b-.48))*scale;
     return clamp((body-threshold)/(1.-threshold),0.,1.);
 }
@@ -53,6 +53,8 @@ float densityAt(vec3 world,float detailWeight) {
     if(detailWeight>0.){
         vec3 detail=textureLod(detailNoise,point/710.,0.).rgb;
         float resolved=grain*(1.-detail.r)+pockets*(1.-smoothstep(.24,.68,detail.b));
+        // Increase the contrast of the resolved erosion while preserving its mean.
+        resolved=clamp(erosion+1.15*(resolved-erosion),0.,grain+pockets);
         erosion=mix(erosion,resolved,detailWeight);
     }
     return clamp((base-erosion)/(1.-erosion)*cloud.curvature.z*2.8,0.,1.);

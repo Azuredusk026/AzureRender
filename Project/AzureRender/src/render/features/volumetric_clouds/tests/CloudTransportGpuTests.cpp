@@ -1,6 +1,9 @@
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "render/features/volumetric_clouds/CloudMedium.hpp"
 #include "support/VulkanComputeFixture.hpp"
+#include "scene/SceneDescription.hpp"
+#include "scene/RenderComponentSet.hpp"
+#include <fstream>
 #include <iostream>
 
 using namespace azurerender;
@@ -47,7 +50,7 @@ void checkTileEdges(const std::uint16_t* values,int size,int depth,int channels)
 double smooth(double a,double b,double x){double t=std::clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 }
 int main(int argc,char** argv) try {
-    if(argc!=2)throw std::invalid_argument("Expected shader directory");
+    if(argc!=2 && argc!=3)throw std::invalid_argument("Expected shader directory");
     test::VulkanComputeFixture host;
     RenderContext ctx;ctx.rhi=host.backend.get();ctx.allocator=&host.allocator;ctx.shaderDirectory=argv[1];ctx.renderExtent={64,64};
     VolumetricCloudsFeature feature;feature.attach(ctx);
@@ -97,16 +100,18 @@ int main(int argc,char** argv) try {
             std::array<double,3> weatherUV{px/32000.+.29,Z/32000.+.42,0.};
             const double cover=noise(values(3),256,weatherUV,0,true);
             const double dome=noise(values(3),256,weatherUV,2,true);
-            const double top=(.50+.50*noise(values(3),256,weatherUV,1,true))*(.22+.78*dome);
-            const double envelope=smooth(0.,.10,h)*(1.-smooth(top*.55,top,h));
+            const double top=(.48+.52*noise(values(3),256,weatherUV,1,true))*(.24+.76*dome);
+            const double envelope=smooth(0.,.055,h)*(1.-smooth(top*.50,top,h));
             const std::array<double,3> warpUV{px/3100.+.23,Y/3100.+.23,Z/3100.+.23};
-            std::array<double,3> shapeUV{px/5100.,Y*.68/5100.,Z/5100.};
+            std::array<double,3> shapeUV{px/5100.,Y*1.28/5100.,Z/5100.};
             for(int axis=0;axis<3;++axis)shapeUV[axis]+=.16*(noise(values(1),64,warpUV,axis)-.48);
             const double shape=noise(values(0),128,shapeUV)+.16*(noise(values(0),128,shapeUV,2)-.48);
             const double threshold=std::clamp(.84-.40*c.coverage+.68*(.53-cover),.08,.91);
             const double base=std::clamp((shape*envelope*(.55+.57*dome)-threshold)/(1.-threshold),0.,1.);
             const std::array<double,3> uv{px/710.,Y/710.,Z/710.};
-            const double erosion=(.24+.17*h)*(1.-noise(values(1),64,uv,0))+(.19+.09*h)*(1.-smooth(.24,.68,noise(values(1),64,uv,2)));
+            const double rawErosion=(.24+.17*h)*(1.-noise(values(1),64,uv,0))+(.19+.09*h)*(1.-smooth(.24,.68,noise(values(1),64,uv,2)));
+            const double mean=.5*((.24+.17*h)+(.19+.09*h));
+            const double erosion=std::clamp(mean+1.15*(rawErosion-mean),0.,2.*mean);
             samples[i]=float(std::clamp((base-erosion)/(1.-erosion)*c.densityMultiplier*2.8,0.,1.));
         }
         clouds::MarchSettings settings;settings.extinction=c.extinctionPerMeter;settings.maxSteps=24;settings.stepLength=1;
@@ -115,7 +120,45 @@ int main(int argc,char** argv) try {
         double actual=halfValue(values(2)[4*(128*y+x)]);
         worst=std::max(worst,std::abs(actual-ref.transmittance));minT=std::min(minT,actual);maxT=std::max(maxT,actual);++rays;
     }
+    feature.onFrameSubmitted(1);
+    // Oblique sunlight must resolve both deep shade and open gaps at the ground.
+    VolumetricCloudComponent deck;
+    deck.baseAltitudeMeters=820.F;deck.layerThicknessMeters=1340.F;
+    deck.shapeScale=.38F;deck.coverage=.635F;deck.extinctionPerMeter=.011F;
+    deck.densityMultiplier=.70F;deck.shadowSpanMeters=10240.F;deck.windDirectionDegrees=32.F;
+    auto components=std::make_shared<scene::RenderComponentSet>();
+    components->values.emplace(VolumetricCloudComponent::kTypeId,deck);
+    auto scene=std::make_shared<scene::SceneDescription>();
+    scene->nodes.emplace_back().renderComponents=components;
+    frame.sceneSnapshot=scene;feature.prepare(frame);
+    RenderGraph slant;RenderGraphBlackboard lighting;
+    lighting.publish(environmentSun,EnvironmentSun{{.28F,.28F,-.91826F},{1,1,1}});
+    feature.declarePasses(slant,{},ctx,lighting);
+    const auto visibility=lighting.require(cloudGroundShadow);
+    auto read=slant.addCommandPass("read-oblique-shadow",[&](auto& cmd){
+        VkBufferImageCopy r{};r.imageExtent=visibility.extent;r.imageSubresource.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
+        r.imageSubresource.layerCount=1;
+        const auto& target=outputs[2];
+        vkCmdCopyImageToBuffer(active,slant.image(visibility.resource),VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,target.buffer,1,&r);
+        cmd.bufferBarrier({target.buffer,0,target.size,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,
+                           VK_ACCESS_TRANSFER_WRITE_BIT,VK_ACCESS_HOST_READ_BIT});
+    });
+    slant.use(read,visibility.resource,RenderGraphUsage::TransferSrc,false);
+    if(!slant.compile(error))throw std::runtime_error(error);
+    host.submit([&](auto& cmd,VkCommandBuffer h){active=h;slant.execute(&cmd);});
+    host.allocator.invalidate(outputs[2],0,outputs[2].size);
+    unsigned shaded=0,clear=0;
+    std::ofstream csv;
+    if(argc==3){csv.open(argv[2]);if(!csv)throw std::runtime_error("Cannot export shadow image");}
+    for(unsigned i=0;i<128*128;++i){
+        float T=halfValue(values(2)[4*i]);
+        if(!(T>=0.F && T<=1.F))throw std::runtime_error("Invalid oblique transmittance");
+        shaded+=T<.05F;clear+=T>.85F;
+        if(csv.is_open())csv<<T<<((i%128==127)?'\n':',');
+    }
+    std::cout<<"Oblique shadow: "<<shaded<<" dark, "<<clear<<" open out of 16384 texels\n";
     feature.detach(ctx);
+    if(shaded<64 || clear<64)throw std::runtime_error("Cloud gaps have insufficient contrast");
     std::cout<<rays<<" vertical cloud shadow rays, T range "<<minT<<".."<<maxT<<", max absolute CPU error "<<worst<<'\n';
     if(worst>.012||maxT-minT<.12||host.errors.load())throw std::runtime_error("Cloud transport mismatch");
     return 0;

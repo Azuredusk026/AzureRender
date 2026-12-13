@@ -15,9 +15,10 @@ vec3 celestialRadiance(vec3 dir, vec3 sun, float sunPixel) {
     h += dot(h, h.yzx + 19.19);
     h = fract((h.xxy+h.yzz)*h.zyx);
     vec2 delta = fract(star) - (.17 + .66 * h.xy);
-    float radius = clamp(.075 + sunPixel * 100., .08, .21);
+    float magnitude = pow(h.z,36.);
+    float radius = clamp(.048 + .105*magnitude + sunPixel * 66., .07, .22);
     float core = exp(-dot(delta,delta) * 3. / (radius*radius));
     light += mix(vec3(.74,.85,1.),vec3(1.,.82,.66),h.x)
-           * core * pow(h.z,26.) * edge;
+           * core * (.42*pow(h.z,19.)+1.34*magnitude*magnitude) * edge;
     return light * night * smoothstep(.0,.13,dir.y);
 }
