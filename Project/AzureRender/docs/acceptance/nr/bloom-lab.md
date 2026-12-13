@@ -71,4 +71,4 @@ python -B -m native_render.bloom_lab --player $player --resources $resources --o
 
 运行 `python -B -m native_render.bloom_motion $project` 生成独立项目。播放器使用该目录中的 `lab.azureproject`，保留场景相机与灯光，固定步长，以每秒 30 帧运行 240 帧。采集使用 `--capture-frames 240` 及独立输出目录，计时使用 `--smoke-frames 240`。两次运行的相机与补光终点一致。
 
-移动样本关闭逐帧输出时 GPU 帧时 P95 为 7.95 毫秒，逐帧采集时为 28.10 毫秒。两项来自分次运行，时间差包含设备运行状态等因素。7.12 毫秒对应静态组合配置。[109 刚体中庭](atrium-render-finish.md)沿用历史交互实测 9.95 毫秒。本次采集仅覆盖原创灯光样本。
+移动样本关闭逐帧输出时 GPU 帧时 P95 为 7.95 毫秒，逐帧采集时为 28.10 毫秒。两项来自分次运行，时间差包含设备运行状态等因素。7.12 毫秒对应静态组合配置。[109 刚体中庭](atrium-neutral.md)另有独立的交互测量。历史基线为 9.95 毫秒。本次采集仅覆盖原创灯光样本。

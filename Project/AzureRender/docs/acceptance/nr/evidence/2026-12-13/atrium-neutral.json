@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "run": "20261213-143135-atrium-p1-verify-de7a4f",
+  "base": "20261212-164618-endfield-light-0fa177",
+  "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "baselineManifest": "202dd9e02b0cf0eaaef7abde9a6fb643fcccc4cf77659f393537a5e3f1e4e64f",
+  "candidateManifest": "459133b2a7050335f54708495b671f1cd35398a27f15691effb1c7d688d547b3",
+  "shaderPair": {
+    "shaders/inner_outline.frag.spv": {
+      "before": "20410105e596c990da8d11de6388b523a7b95c5c34d8a6c82c0a4a2a6acbde75",
+      "after": "929ab9efdda13f7e895370a6764a3a2c8d67207c712c89d646412e6994a2c92f"
+    },
+    "shaders/inner_outline_showcase.frag.spv": {
+      "before": "72852aa282818bcfffaddf21ac11e7d08e88d6f947ea4f2bac4be831b85a1d14",
+      "after": "9ec08078e9aa756dd3bc77567d909c77eb57c094c4d43abb107904a1074a6ba6"
+    }
+  },
+  "launchFrames": 36,
+  "interactive": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpuP95": 10.29424,
+    "cpuP95": 6.938199999999998,
+    "size": [
+      1920,
+      1080
+    ],
+    "singlePass": true,
+    "generated": true,
+    "ssr": true,
+    "sameTrackFrames": 780,
+    "rigidBodies": 109,
+    "chains": 15,
+    "scored": [
+      301,
+      780
+    ],
+    "passBudget": true
+  },
+  "neutralOnly": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpuP95": 10.182432,
+    "cpuP95": 6.902399999999948,
+    "size": [
+      1920,
+      1080
+    ],
+    "singlePass": true,
+    "generated": true,
+    "ssr": true,
+    "sameTrackFrames": 780,
+    "rigidBodies": 109,
+    "chains": 15,
+    "scored": [
+      301,
+      780
+    ],
+    "passBudget": true
+  },
+  "invalidRun": {
+    "gpuP95": 12.632224,
+    "cpuP95": 7.6361,
+    "firstMismatch": 450,
+    "differentRouteFrames": 330
+  },
+  "comparison": {
+    "front": {
+      "rectangles": {
+        "chest": [
+          1499,
+          542,
+          1575,
+          561
+        ],
+        "sleeve": [
+          1636,
+          601,
+          1677,
+          624
+        ],
+        "skirt": [
+          1518,
+          771,
+          1568,
+          818
+        ],
+        "face": [
+          1530,
+          389,
+          1590,
+          449
+        ],
+        "flame": [
+          1780,
+          897,
+          1952,
+          1161
+        ],
+        "lamp": [
+          1824,
+          133,
+          1920,
+          397
+        ],
+        "glass": [
+          1120,
+          540,
+          1336,
+          636
+        ]
+      },
+      "frames": {
+        "original": {
+          "chest": {
+            "mean": 34.1953,
+            "spread": 20.9286,
+            "blueRed": 4.6447,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "sleeve": {
+            "mean": 21.7156,
+            "spread": 11.5467,
+            "blueRed": 8.0445,
+            "nearBlack": 0.015907,
+            "hot": 0.0
+          },
+          "skirt": {
+            "mean": 27.0921,
+            "spread": 15.3523,
+            "blueRed": 3.7928,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "face": {
+            "mean": 95.0202,
+            "spread": 115.8989,
+            "blueRed": -50.3939,
+            "nearBlack": 0.000556,
+            "hot": 0.0
+          },
+          "flame": {
+            "mean": 50.3742,
+            "spread": 79.225,
+            "blueRed": -8.4582,
+            "nearBlack": 0.0,
+            "hot": 8.8e-05
+          },
+          "lamp": {
+            "mean": 93.3957,
+            "spread": 140.396,
+            "blueRed": -12.9477,
+            "nearBlack": 0.0,
+            "hot": 0.000395
+          },
+          "glass": {
+            "mean": 52.6828,
+            "spread": 54.6322,
+            "blueRed": -7.0842,
+            "nearBlack": 0.0,
+            "hot": 0.026283
+          },
+          "sha256": "d34d36e1872f7583d9e1abe6c72d55c2d9cbad721fe5d050ed68e9b8515893f2",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 0.8,
+            "strength": 0.118
+          }
+        },
+        "hero": {
+          "chest": {
+            "mean": 33.7258,
+            "spread": 20.4304,
+            "blueRed": 3.4771,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "sleeve": {
+            "mean": 21.372,
+            "spread": 11.0,
+            "blueRed": 7.1029,
+            "nearBlack": 0.018028,
+            "hot": 0.0
+          },
+          "skirt": {
+            "mean": 26.5107,
+            "spread": 15.7834,
+            "blueRed": 2.7374,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "face": {
+            "mean": 94.169,
+            "spread": 115.4015,
+            "blueRed": -52.41,
+            "nearBlack": 0.000556,
+            "hot": 0.0
+          },
+          "flame": {
+            "mean": 49.9779,
+            "spread": 79.5947,
+            "blueRed": -7.6038,
+            "nearBlack": 0.0,
+            "hot": 6.6e-05
+          },
+          "lamp": {
+            "mean": 93.3452,
+            "spread": 140.1952,
+            "blueRed": -12.8754,
+            "nearBlack": 0.0,
+            "hot": 0.000395
+          },
+          "glass": {
+            "mean": 51.6708,
+            "spread": 51.7766,
+            "blueRed": -7.1094,
+            "nearBlack": 0.0,
+            "hot": 0.026283
+          },
+          "sha256": "8c52a3b826f9d2c178d22d555b6cbafd46fe87fe00fca4b0eec728c472308a53",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 1.05,
+            "strength": 0.095
+          }
+        },
+        "rear-hero": {
+          "chest": {
+            "mean": 38.3334,
+            "spread": 22.0,
+            "blueRed": 4.063,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "sleeve": {
+            "mean": 24.6142,
+            "spread": 11.7874,
+            "blueRed": 8.3499,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "skirt": {
+            "mean": 31.3417,
+            "spread": 16.2808,
+            "blueRed": 3.1851,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "face": {
+            "mean": 97.8722,
+            "spread": 120.7695,
+            "blueRed": -53.2064,
+            "nearBlack": 0.000278,
+            "hot": 0.0
+          },
+          "flame": {
+            "mean": 51.128,
+            "spread": 77.5852,
+            "blueRed": -7.7889,
+            "nearBlack": 0.0,
+            "hot": 6.6e-05
+          },
+          "lamp": {
+            "mean": 93.3452,
+            "spread": 140.1952,
+            "blueRed": -12.8754,
+            "nearBlack": 0.0,
+            "hot": 0.000395
+          },
+          "glass": {
+            "mean": 51.6708,
+            "spread": 51.7766,
+            "blueRed": -7.1094,
+            "nearBlack": 0.0,
+            "hot": 0.026283
+          },
+          "sha256": "c51d47b95a7cba408d6628650ef591246a7437a1e0ec28d64d4fd33491728dab",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 1.05,
+            "strength": 0.095
+          }
+        }
+      },
+      "camera": {
+        "qaCameraPosition": [
+          1.65,
+          2.43,
+          13.2
+        ],
+        "qaCameraTarget": [
+          -0.6,
+          2,
+          9
+        ],
+        "cameraLens": {
+          "farPlane": 100.0,
+          "nearPlane": 0.10000000149011612,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.5759586691856384
+        },
+        "cameraUp": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "antiAliasing": 1
+      }
+    },
+    "back": {
+      "rectangles": {
+        "leftSleeve": [
+          1118,
+          528,
+          1210,
+          597
+        ],
+        "rightSleeve": [
+          1355,
+          513,
+          1446,
+          595
+        ],
+        "waist": [
+          1214,
+          610,
+          1360,
+          751
+        ],
+        "hem": [
+          1020,
+          798,
+          1115,
+          870
+        ],
+        "hair": [
+          1248,
+          318,
+          1348,
+          409
+        ]
+      },
+      "frames": {
+        "stock-back": {
+          "leftSleeve": {
+            "mean": 13.8817,
+            "spread": 19.7208,
+            "blueRed": 0.1879,
+            "nearBlack": 0.347196,
+            "hot": 0.0
+          },
+          "rightSleeve": {
+            "mean": 10.127,
+            "spread": 2.8596,
+            "blueRed": -0.1784,
+            "nearBlack": 0.488073,
+            "hot": 0.0
+          },
+          "waist": {
+            "mean": 16.675,
+            "spread": 17.0762,
+            "blueRed": 1.9228,
+            "nearBlack": 0.090693,
+            "hot": 0.0
+          },
+          "hem": {
+            "mean": 13.083,
+            "spread": 1.7874,
+            "blueRed": 1.1019,
+            "nearBlack": 0.000292,
+            "hot": 0.0
+          },
+          "hair": {
+            "mean": 10.8712,
+            "spread": 10.2223,
+            "blueRed": -7.6622,
+            "nearBlack": 0.801209,
+            "hot": 0.0
+          },
+          "sha256": "46797469bebbca48c2c12b4f1711a79d3418e689423dc6a413a20f26fa8dc2e0",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 0.8,
+            "strength": 0.118
+          }
+        },
+        "fixed-back": {
+          "leftSleeve": {
+            "mean": 13.7689,
+            "spread": 19.5748,
+            "blueRed": -0.0714,
+            "nearBlack": 0.364997,
+            "hot": 0.0
+          },
+          "rightSleeve": {
+            "mean": 10.069,
+            "spread": 2.7874,
+            "blueRed": -0.3346,
+            "nearBlack": 0.517556,
+            "hot": 0.0
+          },
+          "waist": {
+            "mean": 16.3238,
+            "spread": 16.9318,
+            "blueRed": 1.0829,
+            "nearBlack": 0.112115,
+            "hot": 0.0
+          },
+          "hem": {
+            "mean": 12.9344,
+            "spread": 1.7874,
+            "blueRed": 0.6589,
+            "nearBlack": 0.000292,
+            "hot": 0.0
+          },
+          "hair": {
+            "mean": 10.8658,
+            "spread": 10.2187,
+            "blueRed": -7.6754,
+            "nearBlack": 0.801758,
+            "hot": 0.0
+          },
+          "sha256": "72670cb1b872e5d40fa224006b4544d7ed18a9f8a3b1f263dc37b35d08a1b031",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 1.05,
+            "strength": 0.095
+          }
+        },
+        "rear-back": {
+          "leftSleeve": {
+            "mean": 16.0842,
+            "spread": 24.353,
+            "blueRed": 0.3839,
+            "nearBlack": 0.208097,
+            "hot": 0.0
+          },
+          "rightSleeve": {
+            "mean": 11.4028,
+            "spread": 3.7874,
+            "blueRed": 0.2159,
+            "nearBlack": 0.302332,
+            "hot": 0.0
+          },
+          "waist": {
+            "mean": 19.2036,
+            "spread": 20.2848,
+            "blueRed": 1.7591,
+            "nearBlack": 0.031381,
+            "hot": 0.0
+          },
+          "hem": {
+            "mean": 14.8071,
+            "spread": 2.0722,
+            "blueRed": 1.4798,
+            "nearBlack": 0.0,
+            "hot": 0.0
+          },
+          "hair": {
+            "mean": 13.9293,
+            "spread": 9.937,
+            "blueRed": -14.4027,
+            "nearBlack": 0.04967,
+            "hot": 0.0
+          },
+          "sha256": "1ae2d3164517348133131e3ef899ac139e02109aa0ec9d97078d6cd37f44065e",
+          "bloom": {
+            "schemaVersion": 1,
+            "enabled": true,
+            "threshold": 1.05,
+            "strength": 0.095
+          }
+        }
+      },
+      "camera": {
+        "qaCameraPosition": [
+          -0.52,
+          2.25,
+          5.5
+        ],
+        "qaCameraTarget": [
+          0,
+          2.02,
+          9
+        ],
+        "cameraLens": {
+          "farPlane": 100.0,
+          "nearPlane": 0.10000000149011612,
+          "offsetNdc": [
+            0.0,
+            0.0
+          ],
+          "projection": "perspective",
+          "schemaVersion": 1,
+          "verticalFovRadians": 0.6108652353286743
+        },
+        "cameraUp": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "antiAliasing": 1
+      }
+    }
+  },
+  "retainedFilm": {
+    "sha256": "8a64a70a2ca9b86c7cce6cac4c30fc5b220b05c4b9c6e91da8b595a67a2a9ec9",
+    "frames": 300,
+    "fps": 30,
+    "fullDecode": true,
+    "version": "7e2b9ab"
+  },
+  "updated": {
+    "01_endfield_lighting_full.png": "cd296e01481611a11cd252ccb1b87f1b7d7ac7de3fc52871de8263ed9bfe6a9b",
+    "01_endfield_lighting_edges.png": "c79dc2428ac1f3df922406d9eba638914f0f98ba75311fb15c0a3da5d3dfbc32",
+    "01_endfield_lighting_back.png": "0e93ac9734ed6e2a7b5847ff8a3c32c251441ac3a505ed47ee7150d6a20efc70",
+    "01_endfield_hero_render.png": "c51d47b95a7cba408d6628650ef591246a7437a1e0ec28d64d4fd33491728dab",
+    "01_endfield_final_report.md": "61bcbed7b6099b097725e7ced50091839852fd75ba424732461260c79d935848"
+  },
+  "status": "frozen"
+}

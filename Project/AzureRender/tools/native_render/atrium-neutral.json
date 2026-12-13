@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "ambientColor": [0.78, 0.78, 0.78],
+  "fill": {"id": "atrium-character-fill", "color": [1.0, 0.98, 0.96], "intensity": 0.56},
+  "rearFill": {
+    "id": "atrium-rear-fill", "direction": [0.36, -0.48, 0.8],
+    "color": [1.0, 0.98, 0.96], "intensity": 0.72, "specularScale": 0.08
+  },
+  "bloom": {"threshold": 1.05, "strength": 0.095},
+  "materials": ["material-2.azurematerial", "material-4.azurematerial", "material-5.azurematerial"]
+}
