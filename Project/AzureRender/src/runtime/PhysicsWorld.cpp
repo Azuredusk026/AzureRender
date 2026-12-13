@@ -192,12 +192,20 @@ struct PhysicsWorld::Impl {
     JPH::TempAllocatorImpl allocator{16 * 1024 * 1024};
     JPH::JobSystemSingleThreaded jobs{1024};
     struct Body { JPH::BodyID id; std::string node; game::RigidBody settings; std::array<float, 3> position; std::array<float, 3> angles; std::array<float, 3> scale; std::optional<internal::Matrix4> basis; };
+    struct PushPolicy final : JPH::CharacterContactListener {
+        void OnContactAdded(const JPH::CharacterVirtual* actor, const JPH::CharacterContact&,
+                            JPH::CharacterContactSettings& contact) override {
+            contact.mCanReceiveImpulses = actor->GetMaxStrength() > 0;
+        }
+        void OnContactPersisted(const JPH::CharacterVirtual* actor, const JPH::CharacterContact& hit,
+                                JPH::CharacterContactSettings& contact) override {
+            OnContactAdded(actor, hit, contact);
+        }
+    } pushPolicy;
     struct Character {
         JPH::Ref<JPH::CharacterVirtual> value;
         std::string node;
         game::Character settings;
-        float groundAge = 1, jumpBuffer = 0;
-        bool jumping = false;
         std::array<float,3> actualVelocity{};
         motor::History history{};
     };
@@ -385,84 +393,69 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
             || found->second.settings.centerOffset != settings.centerOffset || found->second.settings.maximumSlope != settings.maximumSlope)) {
             p.characters.erase(found); found = p.characters.end();
         }
+        // Jolt measures the support plane from the feet. ECS retains the authored model pivot.
+        const float halfExtent = settings.halfHeight + settings.radius;
+        const auto up = JPH::Vec3::sAxisY();
+        const auto pivotToFeet = up * (settings.centerOffset - halfExtent);
+        const JPH::RVec3 feet(vec(transform.translation) + pivotToFeet);
         if (found == p.characters.end()) {
             JPH::CharacterVirtualSettings create;
             create.mShape = new JPH::CapsuleShape(settings.halfHeight, settings.radius);
-            create.mInnerBodyShape = create.mShape; create.mInnerBodyLayer = 1;
-            create.mSupportingVolume = JPH::Plane(JPH::Vec3::sAxisY(), -settings.radius);
+            create.mShapeOffset = up * halfExtent;
+            constexpr float innerScale = .9F; // Jolt CharacterBaseTest::cInnerShapeFraction
+            create.mInnerBodyShape = new JPH::CapsuleShape(settings.halfHeight * innerScale, settings.radius * innerScale);
+            create.mInnerBodyLayer = 1;
+            create.mSupportingVolume = JPH::Plane(up, -settings.radius);
             create.mMaxSlopeAngle = JPH::DegreesToRadians(settings.maximumSlope);
-            auto center = transform.translation; center[1] += settings.centerOffset;
-            JPH::Ref<JPH::CharacterVirtual> character = new JPH::CharacterVirtual(&create, JPH::RVec3(vec(center)), JPH::Quat::sIdentity(), entity, &p.system);
-            found = p.characters.emplace(entity, Impl::Character{character, runtime.nodeId(entity), settings}).first;
+            JPH::Ref<JPH::CharacterVirtual> actor = new JPH::CharacterVirtual(&create, feet, JPH::Quat::sIdentity(), entity, &p.system);
+            actor->SetListener(&p.pushPolicy);
+            found = p.characters.emplace(entity, Impl::Character{actor, runtime.nodeId(entity), settings}).first;
         }
-        auto& character = *found->second.value;
-        auto center = transform.translation; center[1] += settings.centerOffset;
-        const auto difference = JPH::Vec3(character.GetPosition()) - vec(center);
-        const bool relocated=difference.LengthSq() > 0.000001F;
-        if (relocated) character.SetPosition(JPH::RVec3(vec(center)));
         auto& state = found->second;
-        if (settings.inertialMovement) {
-            character.SetMass(settings.mass);
-            character.SetMaxStrength(settings.pushForce);
-            if (relocated || !state.history.tick) {
-                state.history={};
-                character.SetLinearVelocity(JPH::Vec3::sZero());
-                character.RefreshContacts(p.system.GetDefaultBroadPhaseLayerFilter(1),
-                    p.system.GetDefaultLayerFilter(1),{},{},p.allocator);
-            }
+        auto& character = *state.value;
+        auto& history = state.history;
+        character.SetMass(settings.mass);
+        character.SetMaxStrength(settings.pushForce);
+        const auto broad = p.system.GetDefaultBroadPhaseLayerFilter(1);
+        const auto layers = p.system.GetDefaultLayerFilter(1);
+        if (!history.tick || (character.GetPosition() - feet).LengthSq() > 1.e-6F) {
+            history = {};
+            state.actualVelocity = {};
+            character.SetPosition(feet);
+            character.SetLinearVelocity(JPH::Vec3::sZero());
+            character.RefreshContacts(broad, layers, {}, {}, p.allocator);
         }
-        const auto requested = motions.find(entity); const CharacterMotion move = requested == motions.end() ? CharacterMotion{} : requested->second;
-        const float length = std::sqrt(move.x * move.x + move.z * move.z), denominator = std::max(1.0F, length);
-        float vertical = character.GetLinearVelocity().GetY();
-        const bool onGround = character.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
+        using Ground = JPH::CharacterBase::EGroundState;
         character.UpdateGroundVelocity();
-        const auto support=onGround?character.GetGroundVelocity():JPH::Vec3::sZero();
-        const float speed = move.velocity ? 1 : settings.speed / denominator;
-        bool launched=false;
-        if (settings.inertialMovement) {
-            auto& h=state.history;
-            const bool walking=onGround && (!h.spent || vertical<=support.GetY()+.01F);
-            launched=motor::consumeJump(h,settings,move.jump,walking,dt);
-            motor::Vector desired{move.x*speed,0,move.z*speed};
-            if (move.steer || requested==motions.end()) {
-                const auto previous=walking ? h.last.velocity : state.actualVelocity;
-                desired=motor::steer(h.tick?previous:motor::Vector{},desired,settings,walking,dt);
-                transform.rotation[1]=motor::turn(transform.rotation[1],desired,settings,dt);
-            }
-            if (walking) vertical=support.GetY();
-            if (launched) vertical=settings.jumpSpeed+support.GetY();
-            vertical+=p.system.GetGravity().GetY()*dt;
-            const auto target=JPH::Vec3(desired[0],vertical,desired[2])+JPH::Vec3(support.GetX(),0,support.GetZ());
-            character.SetLinearVelocity(character.CancelVelocityTowardsSteepSlopes(target));
-        } else {
-            state.groundAge = onGround ? 0 : state.groundAge + dt;
-            if (onGround && vertical <= support.GetY()+.01F) state.jumping = false;
-            state.jumpBuffer = move.jump ? .1F : std::max(0.0F,state.jumpBuffer-dt);
-            if (onGround && !state.jumping) vertical = support.GetY();
-            if (!state.jumping && state.groundAge <= .1F && state.jumpBuffer > 0) {
-                vertical = settings.jumpSpeed+support.GetY(); state.jumpBuffer = 0; state.groundAge = 1; state.jumping = true;
-            }
-            vertical -= 9.81F * dt;
-            character.SetLinearVelocity({move.x * speed+support.GetX(), vertical, move.z * speed+support.GetZ()});
-        }
+        const auto support = character.GetGroundVelocity();
+        const float vertical = character.GetLinearVelocity().Dot(up);
+        const bool walking = character.GetGroundState() == Ground::OnGround && vertical - support.Dot(up) < .1F;
+        const auto requested = motions.find(entity);
+        const auto move = requested == motions.end() ? CharacterMotion{} : requested->second;
+        const auto previous = walking ? history.last.velocity : state.actualVelocity;
+        const auto desired = motor::intent(settings, previous, move.x, move.z, move.velocity,
+            move.steer || requested == motions.end(), walking, transform.rotation[1], dt);
+        const bool launched = motor::consumeJump(history, settings, move.jump, walking, dt);
+        auto velocity = walking ? support : up * vertical;
+        if (launched) velocity = (walking ? support : JPH::Vec3::sZero()) + up * settings.jumpSpeed;
+        velocity += vec(desired) + p.system.GetGravity() * dt;
+        character.SetLinearVelocity(velocity);
+
+        // ExtendedUpdate owns steep-slope projection, stair traversal and floor adhesion.
         JPH::CharacterVirtual::ExtendedUpdateSettings update;
-        update.mWalkStairsStepUp = {0,settings.stepHeight,0};
-        if (vertical > 0 || launched) update.mStickToFloorStepDown = JPH::Vec3::sZero();
+        update.mWalkStairsStepUp = up * settings.stepHeight;
+        if (launched) update.mStickToFloorStepDown = JPH::Vec3::sZero();
         const auto startPosition = character.GetPosition();
-        character.ExtendedUpdate(dt, p.system.GetGravity(), update, p.system.GetDefaultBroadPhaseLayerFilter(1), p.system.GetDefaultLayerFilter(1), {}, {}, p.allocator);
+        character.ExtendedUpdate(dt, p.system.GetGravity(), update, broad, layers, {}, {}, p.allocator);
         state.actualVelocity = array(JPH::Vec3(character.GetPosition() - startPosition) / dt);
-        if (settings.inertialMovement) {
-            using Ground=JPH::CharacterBase::EGroundState;
-            const auto ground=character.GetGroundState();
-            const bool supported=ground==Ground::OnGround && !launched;
-            const bool steep=ground==Ground::OnSteepGround;
-            motor::record(state.history,state.actualVelocity,
-                supported ? array(character.GetGroundVelocity()) : motor::Vector{},
-                supported||steep ? array(character.GetGroundNormal()) : motor::Vector{0,1,0},
-                supported,steep,launched,vertical,transform.rotation[1]+settings.forwardYaw,dt);
-        }
-        transform.translation = array(JPH::Vec3(character.GetPosition()));
-        transform.translation[1] -= settings.centerOffset;
+        const auto ground = character.GetGroundState();
+        const bool supported = ground == Ground::OnGround && !launched;
+        const bool steep = ground == Ground::OnSteepGround;
+        motor::record(history, state.actualVelocity,
+            supported ? array(character.GetGroundVelocity()) : motor::Vector{},
+            supported || steep ? array(character.GetGroundNormal()) : motor::Vector{0,1,0},
+            supported, steep, launched, velocity.Dot(up), transform.rotation[1] + settings.forwardYaw, dt);
+        transform.translation = array(JPH::Vec3(character.GetPosition()) - pivotToFeet);
     });
     const auto result = p.system.Update(dt, 1, &p.allocator, &p.jobs);
     if (result != JPH::EPhysicsUpdateError::None) throw std::runtime_error("Jolt update capacity exceeded");
@@ -493,7 +486,7 @@ std::vector<PhysicsEvent> PhysicsWorld::step(RuntimeLifecycle& runtime, float dt
 bool PhysicsWorld::contains(ecs::Entity entity) const { return impl_->bodies.count(entity) || impl_->characters.count(entity); }
 std::optional<MovementSample> PhysicsWorld::movement(ecs::Entity entity) const {
     const auto found=impl_->characters.find(entity);
-    if (found==impl_->characters.end() || !found->second.history.tick) return {};
+    if (found == impl_->characters.end() || !found->second.settings.inertialMovement || !found->second.history.tick) return {};
     return found->second.history;
 }
 bool PhysicsWorld::grounded(ecs::Entity entity) const {

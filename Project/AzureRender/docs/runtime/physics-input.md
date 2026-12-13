@@ -29,10 +29,27 @@ PhysicsWorld 持有独立 PhysicsSystem、临时分配器和任务系统，刚�
 
 `raycast()` 的第二个参数为射线位移，结果包含实体与比例。`sphereSweep()` 使用半径执行形状扫掠，并支持排除跟随角色与触发器。
 
+### 胶囊与移动
+
+[物理世界](../../src/runtime/PhysicsWorld.cpp)以胶囊底端作为虚拟角色的局部原点。
+底端高度等于实体高度加 `centerOffset`，再减去 `halfHeight + radius`。
+Jolt 通过 `mShapeOffset` 把碰撞体中心上移到配置位置。
+支撑平面位于底端上方一个半径处，碰撞余量由 Jolt 管理。
+
+外层胶囊负责行走，内层运动体用于刚体接触和触发查询。
+内层半径和半高各取外层的 90%，两者同心。
+接触监听器在新增和持续接触时读取推力上限。
+上限为零时，接触对象仅参与碰撞约束和支撑。
+
+[移动控制](../../src/runtime/physics/CharacterMotor.hpp)给出水平意图和起跳信号。
+脚本指定的水平速度直接参与求解，惯性输入按角色配置转向和变速。
+接地时采用支撑速度，空中沿用竖直速度，起跳按角色配置赋速。
+每步叠加一次世界重力，再由 `ExtendedUpdate` 处理陡坡、台阶与贴地。
+
 ### 角色速度观测
 
 `velocity()` 返回角色控制器的积分速度。
-控制器使用该速度进行加减速和跳跃积分。
+控制器使用该速度的竖直分量衔接空中运动。
 `actualVelocity()` 返回最近物理步的实际位移速度。
 两种观测均使用世界坐标，单位为米每秒。
 
@@ -98,6 +115,14 @@ PhysicsInput 覆盖角色、查询、触发器、删除、暂停、单步、焦�
 ## 参考来源
 
 [Jolt Physics 5.6.0](https://github.com/jrouwe/JoltPhysics/tree/v5.6.0) 通过 vcpkg 固定基线安装，协议为 MIT。适配使用公开的 PhysicsSystem、CharacterVirtual、过滤表和窄相位查询 API。
+
+上游提交为 `e77f175`。
+[碰撞体示例](https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Samples/Tests/Character/CharacterBaseTest.cpp)给出胶囊定位和内层比例。
+[控制器示例](https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Samples/Tests/Character/CharacterVirtualTest.cpp)说明平台速度和接触策略。
+[扩展更新](https://github.com/jrouwe/JoltPhysics/blob/v5.6.0/Jolt/Physics/Character/CharacterVirtual.cpp#L1796)负责原生接触求解。
+
+[回归夹具](../../tests/ModernMovementChecks.hpp)覆盖脚底原点与中心原点。
+对齐两种输入模式的 90 步跳跃轨迹，并核对落地和传送复位。
 
 调用顺序参考 `HelloWorld/HelloWorld.cpp` 与 `Samples/Tests/Character/CharacterVirtualTest.cpp`，本地代码为接口封装。
 

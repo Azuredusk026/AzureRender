@@ -12,14 +12,12 @@ public:
     using Sweep = std::function<float(Vector,Vector,float)>;
     void reset(Vector target, const game::ThirdPersonCamera& settings) {
         validate(settings); target_ = actorAnchor_ = target; target_[1] += settings.targetHeight;
-        yaw_ = 0; pitch_ = std::clamp(15.0F,settings.minimumPitch,settings.maximumPitch);
+        yaw_ = 0; pitch_ = std::clamp(initialPitch,settings.minimumPitch,settings.maximumPitch);
         sampledOrbit_ = {yaw_,pitch_};
-        previousOrbitStep_ = {};
-        previousTargetStep_ = {};
         sweptPose_ = false;
         shoulder_=settings.shoulder;
         fovIncrease_=0;
-        distance_ = actual_ = settings.distance; ready_ = true; place(settings);
+        distance_ = actual_ = settings.distance; ready_ = true; place(direction(yaw_,pitch_));
     }
     void orbit(float x, float y, const game::ThirdPersonCamera& settings) {
         validate(settings);
@@ -43,55 +41,38 @@ public:
         // Reproject the previous lateral offset when the orbit turns. Feeding the
         // collision-limited boom back here makes grazing contacts oscillate.
         if (settings.shoulderResponse>0) {
-            const float yawDelta=std::remainder(yaw_-sampledOrbit_[0],360.F)*.017453292519943295F;
+            const float yawDelta=std::remainder(yaw_-sampledOrbit_[0],360.F)*radians;
             shoulder_*=std::max(0.F,std::cos(yawDelta));
             shoulder_+=(settings.shoulder-shoulder_)*damp(settings.shoulderResponse);
         } else shoulder_=settings.shoulder;
         fovIncrease_ += (settings.sprintFov*std::clamp(sprintFraction,0.F,1.F)-fovIncrease_)
                         *damp(settings.fovResponse);
-        const float response=1-std::exp(-settings.response*dt); target[1]+=settings.targetHeight;
+        const float response=damp(settings.response); target[1]+=settings.targetHeight;
         for(unsigned i=0;i<3;++i)target_[i]+=(target[i]-target_[i])*response;
-        const auto offset=direction(settings);
+        const auto offset=direction(yaw_,pitch_);
+        // Spring-arm length is the safe portion of the requested sweep.
         const auto clearBoom = [&](const Vector& origin,const Vector& ray) {
-            const float fraction=std::clamp(sweep(origin,ray,settings.collisionRadius),0.0F,1.0F);
-            return fraction>=1.F && settings.recoveryResponse>0 ? distance_ :
-                std::max(.05F,distance_*fraction-.03F);
+            const float fraction=std::clamp(sweep(origin,ray,settings.collisionRadius),0.F,1.F);
+            return fraction==1.F ? distance_ : std::max(.05F,distance_*fraction-.03F);
         };
-        constexpr float contactSpeed=36.F;
-        const std::array<float,2> orbitStep{
-            std::remainder(yaw_-sampledOrbit_[0],360.F), pitch_-sampledOrbit_[1]};
-        const float angularStep=std::hypot(orbitStep[0],orbitStep[1]);
-        const float stepChange=std::hypot(orbitStep[0]-previousOrbitStep_[0],
-                                         orbitStep[1]-previousOrbitStep_[1]);
-        sampledOrbit_={yaw_,pitch_};
-        previousOrbitStep_=orbitStep;
         float allowed=clearBoom(target_,offset);
-        // Reserve contact travel for contracting the boom during steady motion.
-        constexpr float radiansPerDegree=.017453292519943295F;
-        const float contactTravel=contactSpeed*dt;
-        const bool predictOrbit=angularStep>.001F && stepChange<=angularStep*.25F &&
-            angularStep*radiansPerDegree*vectorLength(offset)<=contactTravel*.5F;
         const auto targetStep=subtract(target_,previousTarget);
-        const float targetTravel=vectorLength(targetStep);
-        constexpr unsigned predictionSteps=6;
-        const bool steadyTravel=targetTravel>.001F && targetTravel<=contactTravel*.5F &&
-            vectorLength(subtract(targetStep,previousTargetStep_))<=targetTravel*.25F;
-        previousTargetStep_=targetStep;
-        // The widened sweep encloses the predicted parallel rays during translation alone.
-        const bool predictTranslation=steadyTravel && (predictOrbit ||
-            (angularStep<=.001F && sweep(target_,offset,settings.collisionRadius+targetTravel*predictionSteps)<.9999F));
-        if (predictOrbit || predictTranslation) {
-            for (unsigned step=1; step<=predictionSteps; ++step) {
-                const float horizon=static_cast<float>(step);
-                const float futurePitch=std::clamp(pitch_+orbitStep[1]*horizon,
-                                                   settings.minimumPitch,settings.maximumPitch);
-                const auto ray=predictOrbit ? direction(settings,yaw_+orbitStep[0]*horizon,futurePitch) : offset;
-                const auto origin=predictTranslation ? addVectors(target_,scaleVector(targetStep,horizon)) : target_;
-                allowed=std::min(allowed,clearBoom(origin,ray)+contactTravel*.7F*horizon);
+        const float yawStep=std::remainder(yaw_-sampledOrbit_[0],360.F), pitchStep=pitch_-sampledOrbit_[1];
+        sampledOrbit_={yaw_,pitch_};
+        // Reserve travel for retracting before a corner. Translation and orbit share
+        // a single swept arm; stop when even a zero-length future arm cannot constrain it.
+        const float lensStep=vectorLength(targetStep)+std::hypot(yawStep,pitchStep)*radians*vectorLength(offset);
+        const float budget=contactSpeed*dt;
+        if (sweptPose_ && lensStep>1.e-5F && lensStep<=budget*.5F) {
+            const float retract=budget*.7F;
+            for (float step=1; step<=16 && step*retract<allowed; ++step) {
+                const auto origin=addVectors(target_,scaleVector(targetStep,step));
+                const auto pitch=std::clamp(pitch_+pitchStep*step,settings.minimumPitch,settings.maximumPitch);
+                allowed=std::min(allowed,clearBoom(origin,direction(yaw_+yawStep*step,pitch))+step*retract);
             }
         }
         actual_=allowed<actual_?allowed:actual_+(allowed-actual_)*damp(settings.recoveryResponse);
-        place(settings);
+        place(offset);
         const bool firstPose=!sweptPose_;
         sweptPose_=true;
         if (firstPose && !followActor) return;
@@ -162,7 +143,7 @@ public:
                 } else {
                     // Only search when neither the requested ray nor a retreat is safe.
                     const auto candidate = [&](float delta) {
-                        const auto ray=direction(settings,yaw_+delta,pitch_);
+                        const auto ray=direction(yaw_+delta,pitch_);
                         const auto end=addVectors(target_,scaleVector(ray,clearBoom(target_,ray)/distance_));
                         return firstPose ? end : boundedTravel(end,contactSpeed);
                     };
@@ -177,7 +158,7 @@ public:
     float yaw() const { return yaw_; } float pitch() const { return pitch_; }
     float distance() const { return distance_; } float actualDistance() const { return actual_; }
     const Vector& position() const { return position_; } const Vector& target() const { return target_; }
-    float fovIncrease() const { return fovIncrease_*.017453292519943295F; }
+    float fovIncrease() const { return fovIncrease_*radians; }
     static float opacity(Vector eye, Vector anchor, const game::Character& actor,
                          const game::ThirdPersonCamera& settings) {
         if (settings.fadeFar<=0) return 1;
@@ -195,21 +176,20 @@ private:
             ||s.fadeNear<0||s.fadeFar<0||(s.fadeNear>0&&s.fadeNear>=s.fadeFar))
             throw std::invalid_argument("Invalid third-person camera settings");
     }
-    Vector direction(const game::ThirdPersonCamera& settings) const {
-        return direction(settings,yaw_,pitch_);
-    }
-    Vector direction(const game::ThirdPersonCamera&,float yaw,float pitch) const {
-        constexpr float radians=.017453292519943295F;const float y=yaw*radians,p=pitch*radians;
+    static constexpr float radians=.017453292519943295F;
+    static constexpr float contactSpeed=36.F;
+    static constexpr float initialPitch=15.F;
+    Vector direction(float yaw,float pitch) const {
+        const float y=yaw*radians,p=pitch*radians;
         return {-std::sin(y)*std::cos(p)*distance_+std::cos(y)*shoulder_,
                 std::sin(p)*distance_,std::cos(y)*std::cos(p)*distance_+std::sin(y)*shoulder_};
     }
-    void place(const game::ThirdPersonCamera& settings) {
-        const auto offset=direction(settings);
+    void place(const Vector& offset) {
         for(unsigned i=0;i<3;++i)position_[i]=target_[i]+offset[i]*(actual_/distance_);
     }
-    Vector position_{},target_{},actorAnchor_{},previousTargetStep_{};
-    std::array<float,2> sampledOrbit_{},previousOrbitStep_{};
-    float yaw_=0,pitch_=15,distance_=4,actual_=4; bool ready_=false;
+    Vector position_{},target_{},actorAnchor_{};
+    std::array<float,2> sampledOrbit_{};
+    float yaw_=0,pitch_=initialPitch,distance_=4,actual_=4; bool ready_=false;
     float shoulder_=0,fovIncrease_=0;
     bool sweptPose_=false;
 };

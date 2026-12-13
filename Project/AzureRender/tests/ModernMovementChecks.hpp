@@ -211,7 +211,48 @@ void checkFollowLens() {
     }
 }
 
+void checkCapsulePivot() {
+    // Both control profiles must expose the same physical trajectory, regardless
+    // of whether the artist's pivot is at the feet or at the capsule center.
+    const auto sample = [](bool inertial, float centerOffset) {
+        RuntimeLifecycle runtime;
+        setup(runtime);
+        auto& world = runtime.world();
+        const auto hero = runtime.entity("hero");
+        auto& actor = *world.tryGet<game::Character>(hero);
+        actor.inertialMovement = inertial;
+        actor.centerOffset = centerOffset;
+        actor.halfHeight = .7F;
+        actor.radius = .25F;
+        const float pivotHeight = actor.halfHeight + actor.radius - centerOffset;
+        auto& position = world.tryGet<ecs::TransformComponent>(hero)->translation;
+        position[1] = pivotHeight + .35F;
+        PhysicsWorld physics;
+        for (int i=0; i<60; ++i) physics.step(runtime,motorStep,{});
+        check(physics.grounded(hero) && std::abs(position[1]-pivotHeight)<.005F,
+              "The capsule base settles on the floor for either model pivot");
+        std::array<float,90> trajectory{};
+        for (std::size_t i=0; i<trajectory.size(); ++i) {
+            physics.step(runtime,motorStep,{{hero,{0,0,i==0}}});
+            trajectory[i] = position[1] - pivotHeight;
+            check(trajectory[i]>-.005F,"The capsule must not sink below the floor at touchdown");
+        }
+        check(trajectory.front()>.07F && std::abs(trajectory.back())<.005F && physics.grounded(hero),
+              "Takeoff keeps its vertical impulse and returns to the authored pivot");
+        physics.step(runtime,motorStep,{{hero,{0,0,true}}});
+        position[1]=pivotHeight+2;
+        physics.step(runtime,motorStep,{});
+        check(physics.velocity(hero)[1]<0 && !physics.grounded(hero),
+              "Relocation clears the preceding jump velocity and support");
+        return trajectory;
+    };
+    const auto first=sample(false,0), second=sample(true,.95F);
+    for (std::size_t i=0; i<first.size(); ++i)
+        check(std::abs(first[i]-second[i])<.001F,"Matching jump arcs for both input profiles");
+}
+
 void checkModernMovement() {
+    checkCapsulePivot();
     checkMotorWindows();
     checkMotorWorld();
     checkMovingSupport();

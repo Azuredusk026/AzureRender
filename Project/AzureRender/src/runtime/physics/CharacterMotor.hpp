@@ -57,6 +57,17 @@ inline float turn(float yaw,const Vector& velocity,const game::Character& config
     return std::remainder(yaw+std::clamp(std::remainder(desired-yaw,360.F),-limit,limit),360.F);
 }
 
+inline Vector intent(const game::Character& config, Vector previous, float x, float z, bool velocity,
+                     bool steering, bool walking, float& yaw, float dt) {
+    const float speed = velocity ? 1.F : config.speed / std::max(1.F, std::hypot(x,z));
+    const Vector requested{x*speed, 0, z*speed};
+    if (!config.inertialMovement || !steering) return requested;
+    previous[1] = 0;
+    const auto desired = steer(previous, requested, config, walking, dt);
+    yaw = turn(yaw, desired, config, dt);
+    return desired;
+}
+
 inline void record(History& h,Vector actual,Vector support,Vector normal,bool grounded,
                    bool steep,bool launched,float verticalBeforeHit,float facing,float dt) {
     using Phase=game::MovementPhase;
