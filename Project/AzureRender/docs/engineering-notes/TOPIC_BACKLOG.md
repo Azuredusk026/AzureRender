@@ -8,6 +8,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 反射权重与玻璃分组透射 | 投影反射强度为 0.5，探针强度为 1。按原材质分组保持透射亮度比例，两组分别取 0.450 和 0.401。 | `0607a58`。[全图和八区复核](../acceptance/nr/atrium-render-handoff.md#反射与透射校准)中，结构相似度由 0.8033 升至 0.8118，平均绝对误差由 14.33 降至 13.57。灯柱带偏低 7.63%，玻璃偏低 30.42%。右墙由偏低 26.16% 扩大至偏低 30.12%。[正式入口](../../../../../FYP-coordination/FINAL_LAUNCH/demos/01_endfield_final_report.md)对应的交互路线 GPU P95 为 9.42 毫秒，CPU P95 为 6.71 毫秒。 |
 | 坡岸波列与退水 | 坡岸的短浪和涌浪使用相同的传播相位，水膜保留往返流动。以间隔三帧的光流核对岸线法向上的表观运动。 | `9e83810`、`507b23f`。[五镜实测](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk/final-local.json)在两片水域各取 109 对画面。外侧与内侧的向岸纹理占比分别为 79.3% 和 69.8%。 |
 | 日面遮挡与夜空 | 按可见日面面积连续计算透射，云底与海面反射共用天空辐亮度。按视线方向分布星点，并计入地平线消光。 | `26c47b0`。[五镜成片](../../../../../FYP-coordination/FINAL_LAUNCH/demos/03_ocean_sky_showcase_report.md)中日轮峰值的最大帧间变化为 13 色阶。暮光测得 148 个星点。[远海与浮标计时](../../../../../FYP-coordination/FINAL_LAUNCH/demos/sky/swash/dusk-proof/performance.json)各取 480 帧，GPU P95 为 6.57 和 6.95 毫秒。 |
 | 足底生产代码与接触复现 | 以 `32ecb87` 的七个文件为基线，统计足底专用生产源码的非空行。Jolt 查询支撑面，ozz 求解膝踝。鞋底网格量测归入金标工具。 | `28e9360`。[文件清单](core-3c-anim-purification.md#足底生产范围)计 1,597 行和 676 行，净减 921 行。冻结入口与录片播放器分别构建。[信使](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_report.md)与[学徒](../../../../../FYP-coordination/FINAL_LAUNCH/demos/04_reusable_3c_physics_apprentice_report.md)共 1,412 个鞋底样本逐项匹配。 |
