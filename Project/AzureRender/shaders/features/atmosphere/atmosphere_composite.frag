@@ -38,10 +38,7 @@ void main() {
         float halo=exp(-max(0.,angle-radius)/.022);
         float g=clamp(p.sun.w+.12,0.,.96);
         float mie=(1.-g*g)/(4.*pi*pow(1.+g*g-2.*g*clamp(dot(dir,sun),-1.,1.),1.5));
-        vec3 direct=sampleAtmosphereTransmittance(opticalTable,p.shell.xy,p.shell.z,sun.y)*p.solar.rgb;
-        // The limb can remain visible while the centre has already set.
-        if (disk>0. && sun.y<radius*2.)
-            direct=sampleAtmosphereTransmittance(opticalTable,p.shell.xy,p.shell.z,dir.y)*p.solar.rgb;
+        vec3 direct=sampleSolarDisk(opticalTable,p.shell.xy,p.shell.z,sun.y,radius)*p.solar.rgb;
         // The perspective disk is resolved with same-frame cloud transmission.
         // Orthographic cameras have no finite focal point on the sensor.
         float parallelDisk=abs(p.inverseViewProjection[2].w)<1e-7 ? 14.*disk : 0.;

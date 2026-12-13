@@ -21,3 +21,9 @@ vec3 sampleAtmosphereTransmittance(sampler2D table,vec2 shell,float altitude,flo
                      texelFetch(table, hi, 0).rgb, f.x);
     return mix(lower, upper, f.y);
 }
+
+vec3 sampleSolarDisk(sampler2D table,vec2 shell,float h,float mu,float radius) {
+    if (mu>radius || h>shell.y) return sampleAtmosphereTransmittance(table,shell,h,mu);
+    vec2 segment=solarSegment(shell.x,h,mu,radius);
+    return segment.y*sampleAtmosphereTransmittance(table,shell,max(h,0.),segment.x);
+}

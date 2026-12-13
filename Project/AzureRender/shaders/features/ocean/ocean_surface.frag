@@ -23,7 +23,7 @@ vec3 surfaceSunlight(float altitude, float sunCosine) {
     if (p.sun.w < .5)
         return p.light.rgb * mix(vec3(1.,.63,.33), vec3(1.,.98,.91), smoothstep(.15,.78,sunCosine));
 
-    return p.light.rgb * sampleAtmosphereTransmittance(atmosphereTransmittance,water.planetRadiusAndHeight,altitude,sunCosine);
+    return p.light.rgb * sampleSolarDisk(atmosphereTransmittance,water.planetRadiusAndHeight,altitude,sunCosine,.006);
 }
 
 float cloudVisibility(vec2 xz){

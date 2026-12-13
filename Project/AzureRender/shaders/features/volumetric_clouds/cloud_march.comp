@@ -135,6 +135,11 @@ RaySample fullTrace(ivec2 id,ivec2 size){
                           +cloud.irradiance.rgb*sunTint*(direct*.86+scatter*rim*.39);
                 vec3 bounce=(.14*ambient+vec3(.010,.022,.036))*day;
                 light+=bounce*(1.-smoothstep(.03,.46,h))*(.4+.6*(1.-exp(-tau)));
+                // As direct light recedes the cloud base is lit by the
+                // local twilight sky, with less return beneath dense parts.
+                float dusk=1.-smoothstep(-.026,.014,cloud.sun.y);
+                vec3 diffuse=airlight*vec3(.47,.55,.72)*(.6+.4*topVisibility);
+                light=mix(light,diffuse+cloud.irradiance.rgb*sunTint*direct*.64,dusk);
                 float haze=1.-exp(-travel/26000.)*(1.-smoothstep(11500.,27000.,travel));
                 light=mix(light,airlight,haze);
                 float weight=T*(1.-delta);

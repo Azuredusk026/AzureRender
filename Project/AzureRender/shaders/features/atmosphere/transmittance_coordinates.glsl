@@ -7,6 +7,17 @@ bool atmosphereGroundHit(float radius, float h, float mu) {
     return mu < -atmosphereHorizonDistance(radius, h) / (radius + h);
 }
 
+// Finite angular source at a spherical horizon. Approximate the area
+// of a circular segment with a C1 ramp, and move the sampled ray toward
+// the visible portion as the lower limb sets.
+vec2 solarSegment(float radius, float h, float mu, float angularRadius) {
+    h = max(h, 0.);
+    float tangent = -atmosphereHorizonDistance(radius,h)/(radius+h);
+    float width = max(angularRadius, .0001);
+    float visible = smoothstep(-width,width,mu-tangent);
+    return vec2(max(tangent,mu+width*(1.-visible)), visible);
+}
+
 float atmosphereTopDistance(vec2 shell, float h, float mu) {
     float b = (shell.x + h) * mu;
     float q = (shell.y - h) * (2. * shell.x + shell.y + h);

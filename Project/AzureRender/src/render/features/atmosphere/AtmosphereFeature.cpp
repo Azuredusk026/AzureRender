@@ -43,7 +43,7 @@ void AtmosphereFeature::declarePasses(RenderGraph& graph,const SceneGraphResourc
     Push p{{s.planetRadiusMeters,s.atmosphereHeightMeters,s.rayleighScaleHeightMeters,s.mieScaleHeightMeters},
         pack(s.rayleighScatteringPerMeter,s.mieScatteringPerMeter),pack(s.ozoneAbsorptionPerMeter,s.mieAbsorptionPerMeter),
         pack(s.sunDirection,s.mieAnisotropy),pack(s.solarIrradiance,observerAltitude_),pack(s.groundAlbedo,s.ozoneCenterMeters),
-        {s.ozoneHalfWidthMeters,s.rayleighMaximumAltitudeMeters,s.mieMaximumAltitudeMeters,0}};
+        {s.ozoneHalfWidthMeters,s.rayleighMaximumAltitudeMeters,s.mieMaximumAltitudeMeters,s.sunDiskRadiusDegrees*.01745329252F}};
     const OpticalKey key{{p.sphere,p.rayleighMie,p.ozoneMie,p.ground,p.profile,{s.mieAnisotropy,0,0,0}}};
     const bool changed = !submitted_ || *submitted_ != key;
     std::array<FeatureImageBinding,4> images;
@@ -103,6 +103,7 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     if(diffraction){
         push.observer={image.u,image.v,image.radiusPixels,image.edgeWeight};
         push.sun[3]=clouds?1.F:0.F;
+        push.solar[3]=radius;
         push.shell[3]=1.F;
     }
     const auto draw = composite_->schedule(graph,res,context.renderExtent,

@@ -7,7 +7,7 @@ vec3 sunTransmission(vec3 p) {
     vec3 radial=p+vec3(0.,shell.x,0.);
     float radius=length(radial);
     float h=(dot(p,p)+2.*shell.x*p.y)/(radius+shell.x);
-    return sampleAtmosphereTransmittance(atmosphereTransmittance,shell,h,dot(radial,cloud.sun.xyz)/radius);
+    return sampleSolarDisk(atmosphereTransmittance,shell,h,dot(radial,cloud.sun.xyz)/radius,.006);
 }
 
 // A thin ice layer follows the curvature of the lower cloud deck.

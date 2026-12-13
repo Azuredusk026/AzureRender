@@ -8,17 +8,26 @@ vec3 celestialRadiance(vec3 dir, vec3 sun, float sunPixel) {
     float halo = exp(-angle * 29.);
     vec3 light = vec3(.77, .85, 1.) * (2.5 * (1. - edge) + .095 * halo);
 
-    // Octahedral projection of the upper hemisphere, with no azimuth seam.
-    vec2 star = 105. * dir.xz / dot(abs(dir),vec3(1.));
-    vec2 cell = floor(star);
-    vec3 h = fract(vec3(cell.xyx) * vec3(.1031, .11369, .13787));
-    h += dot(h, h.yzx + 19.19);
-    h = fract((h.xxy+h.yzz)*h.zyx);
-    vec2 delta = fract(star) - (.17 + .66 * h.xy);
-    float magnitude = pow(h.z,36.);
-    float radius = clamp(.048 + .105*magnitude + sunPixel * 66., .07, .22);
-    float core = exp(-dot(delta,delta) * 3. / (radius*radius));
-    light += mix(vec3(.74,.85,1.),vec3(1.,.82,.66),h.x)
-           * core * (.42*pow(h.z,19.)+1.34*magnitude*magnitude) * edge;
-    return light * night * smoothstep(.0,.13,dir.y);
+    // A conformal chart avoids stretching at octant boundaries. Map
+    // star offsets back to sensor pixels for a circular point spread.
+    float scale=174./(1.+dir.y);
+    vec2 chart=scale*dir.xz;
+    vec2 cell=floor(chart);
+    vec3 h=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
+    h+=dot(h,h.yzx+19.19);
+    h=fract((h.xxy+h.yzz)*h.zyx);
+    float flux=pow(h.z,28.);
+    vec2 delta=fract(chart)-(.13+.74*h.xy);
+    vec2 dx=dFdx(chart),dy=dFdy(chart);
+    float det=max(abs(dx.x*dy.y-dx.y*dy.x),1.e-10);
+    vec2 pixel=vec2(delta.x*dy.y-delta.y*dy.x,dx.x*delta.y-dx.y*delta.x)/det;
+    float r2=dot(pixel,pixel);
+    float sigma=.53+.28*flux;
+    float spread=exp(-.5*r2/(sigma*sigma))+.038*flux*exp(-.092*r2);
+    float airMass=exp(-.095/max(.012,dir.y));
+    float brightness=(.46*flux+1.88*flux*flux*flux)*airMass;
+    float heat=fract(h.x*39.27+h.y*17.53);
+    vec3 tint=mix(vec3(.74,.85,1.),vec3(1.,.84,.68),heat);
+    light+=tint*brightness*spread*edge;
+    return light * night * smoothstep(.0,.10,dir.y);
 }
