@@ -1,0 +1,522 @@
+{
+  "schemaVersion": 1,
+  "run": "20261213-182733-endfield-static-audit-d8e7a5",
+  "source": "1bda4ce",
+  "entryVerifiedFiles": 2904,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "sceneSha256": "dca6b2742a443d7cff492e98cf3c6d252809fc9bbb72d72097fc67d54f596b39",
+  "lutSha256": "266d3041215d9b50e570a42a8d36241d217c3ffc6bc3b68b8a1a8f9009b00a11",
+  "camera": {
+    "cameraLens": {
+      "farPlane": 10000.0,
+      "nearPlane": 0.10000000149011612,
+      "offsetNdc": [
+        -0.0002929684706032276,
+        7.717559492448345e-05
+      ],
+      "projection": "perspective",
+      "schemaVersion": 1,
+      "verticalFovRadians": 0.9986935257911682
+    },
+    "cameraUp": [
+      -0.0002945943851955235,
+      0.9982167482376099,
+      -0.05969396233558655
+    ],
+    "qaCameraPosition": [
+      -0.266043,
+      2.26206,
+      -24.9053
+    ],
+    "qaCameraTarget": [
+      -0.261116,
+      2.32175,
+      -23.9071
+    ]
+  },
+  "regions": "atrium-static-regions.json",
+  "stillResolution": [
+    2560,
+    1440
+  ],
+  "sampleCount": 1,
+  "referenceSha256": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+  "rdcSha256": "5bf129d05acb43d41ab54042f6648c3d728decb253c94d0250037f01f0b778b3",
+  "results": {
+    "warm": {
+      "viewFogMatch": "generated-height",
+      "screenReflectionProducer": "linear-temporal",
+      "screenReflectionHistoryValid": false,
+      "bloomSettings": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.095
+      },
+      "qaExposureEv": 0,
+      "dispatch": 6015,
+      "manifest": "4aaf380fbfdcb72d36231157175580cc04d4e728b3ac9ff049325aa4edac939c",
+      "imageSha256": "d412b0c66ed922d226b13a1ab8c9368239099073234c94499ec8f21839433f4e",
+      "metrics": {
+        "wallL": {
+          "ssim": 0.8826493,
+          "rgbMAE": 8.7903802,
+          "referenceMedianLinear": 0.2228429,
+          "sampleMedianLinear": 0.2102483,
+          "relativeError": 0.0565177
+        },
+        "wallR": {
+          "ssim": 0.8305678,
+          "rgbMAE": 12.4510622,
+          "referenceMedianLinear": 0.0929273,
+          "sampleMedianLinear": 0.0613734,
+          "relativeError": 0.3395547
+        },
+        "floorL": {
+          "ssim": 0.8994461,
+          "rgbMAE": 8.3277632,
+          "referenceMedianLinear": 0.3961613,
+          "sampleMedianLinear": 0.3933616,
+          "relativeError": 0.0070672
+        },
+        "floorR": {
+          "ssim": 0.9015678,
+          "rgbMAE": 7.095295,
+          "referenceMedianLinear": 0.4781641,
+          "sampleMedianLinear": 0.501806,
+          "relativeError": 0.0494431
+        },
+        "reflect": {
+          "ssim": 0.8439524,
+          "rgbMAE": 15.1950617,
+          "referenceMedianLinear": 0.0571522,
+          "sampleMedianLinear": 0.0400039,
+          "relativeError": 0.300047
+        },
+        "shaft": {
+          "ssim": 0.7273517,
+          "rgbMAE": 20.0292166,
+          "referenceMedianLinear": 0.0653615,
+          "sampleMedianLinear": 0.0322467,
+          "relativeError": 0.5066411
+        },
+        "canopy": {
+          "ssim": 0.7333991,
+          "rgbMAE": 22.0344285,
+          "referenceMedianLinear": 0.7751047,
+          "sampleMedianLinear": 0.8865132,
+          "relativeError": 0.1437334
+        },
+        "lamp": {
+          "ssim": 0.7646804,
+          "rgbMAE": 14.3923154,
+          "referenceMedianLinear": 0.6739586,
+          "sampleMedianLinear": 0.684572,
+          "relativeError": 0.0157479
+        },
+        "glass": {
+          "ssim": 0.5755857,
+          "rgbMAE": 23.4229316,
+          "referenceMedianLinear": 0.0431078,
+          "sampleMedianLinear": 0.0243213,
+          "relativeError": 0.4358036
+        },
+        "frame": {
+          "ssim": 0.8032478,
+          "rgbMAE": 14.831669,
+          "referenceMedianLinear": 0.1377295,
+          "sampleMedianLinear": 0.1347478,
+          "relativeError": 0.0216492
+        }
+      }
+    },
+    "fog": {
+      "viewFogMatch": "matched",
+      "screenReflectionProducer": "linear-temporal",
+      "screenReflectionHistoryValid": false,
+      "bloomSettings": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.095
+      },
+      "qaExposureEv": 0,
+      "dispatch": 6016,
+      "manifest": "e7c98bd2a0a4ae79d55a902fdd9798b7be811e739463866a864cd06342ecd589",
+      "imageSha256": "2b11fe0e623c84df4a23f8bc64f0702333b4e71dc7feb240fc000c75bcbe7225",
+      "metrics": {
+        "wallL": {
+          "ssim": 0.8826398,
+          "rgbMAE": 8.794624,
+          "referenceMedianLinear": 0.2228429,
+          "sampleMedianLinear": 0.2102483,
+          "relativeError": 0.0565177
+        },
+        "wallR": {
+          "ssim": 0.8305569,
+          "rgbMAE": 12.4523216,
+          "referenceMedianLinear": 0.0929273,
+          "sampleMedianLinear": 0.0613734,
+          "relativeError": 0.3395547
+        },
+        "floorL": {
+          "ssim": 0.8994392,
+          "rgbMAE": 8.3241111,
+          "referenceMedianLinear": 0.3961613,
+          "sampleMedianLinear": 0.3933616,
+          "relativeError": 0.0070672
+        },
+        "floorR": {
+          "ssim": 0.9015791,
+          "rgbMAE": 7.092732,
+          "referenceMedianLinear": 0.4781641,
+          "sampleMedianLinear": 0.5021077,
+          "relativeError": 0.0500739
+        },
+        "reflect": {
+          "ssim": 0.8438451,
+          "rgbMAE": 15.215502,
+          "referenceMedianLinear": 0.0571522,
+          "sampleMedianLinear": 0.0399337,
+          "relativeError": 0.3012747
+        },
+        "shaft": {
+          "ssim": 0.7271633,
+          "rgbMAE": 20.0564689,
+          "referenceMedianLinear": 0.0653615,
+          "sampleMedianLinear": 0.032165,
+          "relativeError": 0.5078902
+        },
+        "canopy": {
+          "ssim": 0.733442,
+          "rgbMAE": 22.0619081,
+          "referenceMedianLinear": 0.7751047,
+          "sampleMedianLinear": 0.886761,
+          "relativeError": 0.1440532
+        },
+        "lamp": {
+          "ssim": 0.7646931,
+          "rgbMAE": 14.3964864,
+          "referenceMedianLinear": 0.6739586,
+          "sampleMedianLinear": 0.684669,
+          "relativeError": 0.0158918
+        },
+        "glass": {
+          "ssim": 0.575549,
+          "rgbMAE": 23.4322751,
+          "referenceMedianLinear": 0.0431078,
+          "sampleMedianLinear": 0.0243213,
+          "relativeError": 0.4358036
+        },
+        "frame": {
+          "ssim": 0.8032292,
+          "rgbMAE": 14.8414201,
+          "referenceMedianLinear": 0.1377295,
+          "sampleMedianLinear": 0.1347478,
+          "relativeError": 0.0216492
+        }
+      }
+    },
+    "fognative": {
+      "viewFogMatch": "matched",
+      "screenReflectionProducer": "linear-temporal",
+      "screenReflectionHistoryValid": false,
+      "bloomSettings": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.16
+      },
+      "qaExposureEv": 0,
+      "dispatch": 6018,
+      "manifest": "d75930c82a84920e209b5a0af17387e6c63bb0fea17c663b55e0f3c34b545b6e",
+      "imageSha256": "1b6d06ed4c52c9090fa2d30bc0cbb6a71ee040bd328e3312130cd8e60054e1a4",
+      "metrics": {
+        "wallL": {
+          "ssim": 0.8826936,
+          "rgbMAE": 8.7925889,
+          "referenceMedianLinear": 0.2228429,
+          "sampleMedianLinear": 0.2102483,
+          "relativeError": 0.0565177
+        },
+        "wallR": {
+          "ssim": 0.830568,
+          "rgbMAE": 12.4525606,
+          "referenceMedianLinear": 0.0929273,
+          "sampleMedianLinear": 0.0613734,
+          "relativeError": 0.3395547
+        },
+        "floorL": {
+          "ssim": 0.8994389,
+          "rgbMAE": 8.3240637,
+          "referenceMedianLinear": 0.3961613,
+          "sampleMedianLinear": 0.3933616,
+          "relativeError": 0.0070672
+        },
+        "floorR": {
+          "ssim": 0.901594,
+          "rgbMAE": 7.0929785,
+          "referenceMedianLinear": 0.4781641,
+          "sampleMedianLinear": 0.502227,
+          "relativeError": 0.0503234
+        },
+        "reflect": {
+          "ssim": 0.8439958,
+          "rgbMAE": 15.2065757,
+          "referenceMedianLinear": 0.0571522,
+          "sampleMedianLinear": 0.0399337,
+          "relativeError": 0.3012747
+        },
+        "shaft": {
+          "ssim": 0.7271633,
+          "rgbMAE": 20.0564689,
+          "referenceMedianLinear": 0.0653615,
+          "sampleMedianLinear": 0.032165,
+          "relativeError": 0.5078902
+        },
+        "canopy": {
+          "ssim": 0.7359976,
+          "rgbMAE": 22.1109529,
+          "referenceMedianLinear": 0.7751047,
+          "sampleMedianLinear": 0.8885257,
+          "relativeError": 0.1463299
+        },
+        "lamp": {
+          "ssim": 0.7687284,
+          "rgbMAE": 14.3169889,
+          "referenceMedianLinear": 0.6739586,
+          "sampleMedianLinear": 0.6866754,
+          "relativeError": 0.0188689
+        },
+        "glass": {
+          "ssim": 0.5755384,
+          "rgbMAE": 23.4342552,
+          "referenceMedianLinear": 0.0431078,
+          "sampleMedianLinear": 0.0243288,
+          "relativeError": 0.4356295
+        },
+        "frame": {
+          "ssim": 0.8037326,
+          "rgbMAE": 14.8486145,
+          "referenceMedianLinear": 0.1377295,
+          "sampleMedianLinear": 0.1348542,
+          "relativeError": 0.0208763
+        }
+      }
+    },
+    "fogtuned": {
+      "viewFogMatch": "matched",
+      "screenReflectionProducer": "projected-current-frame",
+      "screenReflectionHistoryValid": false,
+      "bloomSettings": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.095
+      },
+      "qaExposureEv": 0,
+      "dispatch": 6025,
+      "manifest": "3029cc0cf4eed8aec865895730fab49dd6ecca548fbd43adba3d5acef0d52c40",
+      "imageSha256": "ccbcd3c1a1cf6d16bd097c5d29c5442e9722c6e4c46cac8fc50d201fafc38ea3",
+      "metrics": {
+        "wallL": {
+          "ssim": 0.8828547,
+          "rgbMAE": 8.7649189,
+          "referenceMedianLinear": 0.2228429,
+          "sampleMedianLinear": 0.2102483,
+          "relativeError": 0.0565177
+        },
+        "wallR": {
+          "ssim": 0.8405278,
+          "rgbMAE": 10.9312166,
+          "referenceMedianLinear": 0.0929273,
+          "sampleMedianLinear": 0.068614,
+          "relativeError": 0.2616375
+        },
+        "floorL": {
+          "ssim": 0.8784759,
+          "rgbMAE": 8.3070342,
+          "referenceMedianLinear": 0.3961613,
+          "sampleMedianLinear": 0.4063093,
+          "relativeError": 0.0256158
+        },
+        "floorR": {
+          "ssim": 0.883998,
+          "rgbMAE": 8.6286605,
+          "referenceMedianLinear": 0.4781641,
+          "sampleMedianLinear": 0.4976072,
+          "relativeError": 0.0406619
+        },
+        "reflect": {
+          "ssim": 0.8589437,
+          "rgbMAE": 11.3220312,
+          "referenceMedianLinear": 0.0571522,
+          "sampleMedianLinear": 0.0458389,
+          "relativeError": 0.197951
+        },
+        "shaft": {
+          "ssim": 0.7751062,
+          "rgbMAE": 14.844368,
+          "referenceMedianLinear": 0.0653615,
+          "sampleMedianLinear": 0.0382106,
+          "relativeError": 0.4153956
+        },
+        "canopy": {
+          "ssim": 0.7354002,
+          "rgbMAE": 22.5628459,
+          "referenceMedianLinear": 0.7751047,
+          "sampleMedianLinear": 0.8879231,
+          "relativeError": 0.1455525
+        },
+        "lamp": {
+          "ssim": 0.7638975,
+          "rgbMAE": 15.0908612,
+          "referenceMedianLinear": 0.6739586,
+          "sampleMedianLinear": 0.6912469,
+          "relativeError": 0.0256519
+        },
+        "glass": {
+          "ssim": 0.5759695,
+          "rgbMAE": 22.8857775,
+          "referenceMedianLinear": 0.0431078,
+          "sampleMedianLinear": 0.0259427,
+          "relativeError": 0.3981893
+        },
+        "frame": {
+          "ssim": 0.8032568,
+          "rgbMAE": 14.330885,
+          "referenceMedianLinear": 0.1377295,
+          "sampleMedianLinear": 0.1440276,
+          "relativeError": 0.0457277
+        }
+      }
+    },
+    "balance": {
+      "viewFogMatch": "generated-height",
+      "screenReflectionProducer": "projected-current-frame",
+      "screenReflectionHistoryValid": false,
+      "bloomSettings": {
+        "schemaVersion": 1,
+        "enabled": true,
+        "threshold": 1.05,
+        "strength": 0.105
+      },
+      "qaExposureEv": 0,
+      "dispatch": 6032,
+      "manifest": "6eff40607f8e63f1dc8b8eb0a3d86bab9fb01c890d6896534a63a6cf936eeffe",
+      "imageSha256": "754b66a56991d02365061f0e3fbbe9e408497d6b9f2f82895caa1d030386db16",
+      "metrics": {
+        "wallL": {
+          "ssim": 0.8826936,
+          "rgbMAE": 9.3235326,
+          "referenceMedianLinear": 0.2228429,
+          "sampleMedianLinear": 0.2257345,
+          "relativeError": 0.0129759
+        },
+        "wallR": {
+          "ssim": 0.8424703,
+          "rgbMAE": 11.0370206,
+          "referenceMedianLinear": 0.0929273,
+          "sampleMedianLinear": 0.0728249,
+          "relativeError": 0.2163246
+        },
+        "floorL": {
+          "ssim": 0.8768614,
+          "rgbMAE": 9.7245231,
+          "referenceMedianLinear": 0.3961613,
+          "sampleMedianLinear": 0.425126,
+          "relativeError": 0.0731133
+        },
+        "floorR": {
+          "ssim": 0.8831146,
+          "rgbMAE": 10.4868612,
+          "referenceMedianLinear": 0.4781641,
+          "sampleMedianLinear": 0.520318,
+          "relativeError": 0.0881577
+        },
+        "reflect": {
+          "ssim": 0.8604947,
+          "rgbMAE": 10.7233963,
+          "referenceMedianLinear": 0.0571522,
+          "sampleMedianLinear": 0.0487934,
+          "relativeError": 0.146256
+        },
+        "shaft": {
+          "ssim": 0.7796998,
+          "rgbMAE": 13.8381367,
+          "referenceMedianLinear": 0.0653615,
+          "sampleMedianLinear": 0.0409405,
+          "relativeError": 0.3736302
+        },
+        "canopy": {
+          "ssim": 0.741418,
+          "rgbMAE": 22.5181685,
+          "referenceMedianLinear": 0.7751047,
+          "sampleMedianLinear": 0.9052704,
+          "relativeError": 0.167933
+        },
+        "lamp": {
+          "ssim": 0.766983,
+          "rgbMAE": 14.3925157,
+          "referenceMedianLinear": 0.6739586,
+          "sampleMedianLinear": 0.6886865,
+          "relativeError": 0.0218529
+        },
+        "glass": {
+          "ssim": 0.5776663,
+          "rgbMAE": 22.3263678,
+          "referenceMedianLinear": 0.0431078,
+          "sampleMedianLinear": 0.0279746,
+          "relativeError": 0.3510538
+        },
+        "frame": {
+          "ssim": 0.8046444,
+          "rgbMAE": 14.6982774,
+          "referenceMedianLinear": 0.1377295,
+          "sampleMedianLinear": 0.1533791,
+          "relativeError": 0.1136251
+        }
+      },
+      "profile": {
+        "irradianceGain": 1.085,
+        "probeGain": 1.18,
+        "renderSettings": {
+          "bloomStrength": 0.105,
+          "exposure": -0.045
+        },
+        "algorithm": "projected",
+        "offsets": {
+          "moving-logistics-down_b_s04": 0.8172543933990468
+        }
+      }
+    }
+  },
+  "timings": {
+    "baseline-perf": {
+      "dispatch": 6028,
+      "staticProfile": "warm",
+      "sourceCsv": "bbfc40d687fb92cfd3c93e9662f96120c3e751f5112473d4ecf9e2ac4f24114d",
+      "sourceJson": "ee964f842b51d52e2fa71cc550e2496ad3eb9a0384fc28b373f763ea7cc53676",
+      "gpuP95": 10.57088,
+      "cpuWorkP95": 5.3208000000000055
+    },
+    "fogtuned-perf": {
+      "dispatch": 6035,
+      "staticProfile": "fogtuned",
+      "sourceCsv": "47159f5ddd9948c9b959dc36357a892752302ac07cf54d907aff1a380909db10",
+      "sourceJson": "93de74247eb08de4afc8d64e8144d4a017b522fc86646cef97fd75fc49d36098",
+      "gpuP95": 9.430208,
+      "cpuWorkP95": 7.153200000000004
+    }
+  },
+  "timingResolution": [
+    1920,
+    1080
+  ],
+  "scoredFrames": [
+    301,
+    780
+  ],
+  "rank": 456,
+  "panelSha256": "50eba5fdabc9e23e7155bad4ede9e3774b3224b91378a8e7dfbaeaa184f5f1b2"
+}
