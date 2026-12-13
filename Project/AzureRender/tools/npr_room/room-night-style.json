@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "captured-surfaces-night/2312e37cb4835433abb193dea8ada294.azurematerial": {
+      "before": "60f5cd72d722239bfb497d2335e7f94544268bb12d5204efe5afba0e834a8f2e",
+      "after": "17019dcbeabf36d7fc5625f1ca497f5602a8229a3e77a9a2e6915994ffb544a0"
+    },
+    "captured-surfaces-night/2312e37cb4835433abb193dea8ada294.azurematerial.azmeta": {
+      "before": "56c3d090968331538c6e11fd8d1d2dbe964f9b593dc93bedfef91cf45a4ae923",
+      "after": "d9aa383d8de657a8afe3339efb8337d560334703163bf7fdb980f1298e252de2"
+    },
+    "room-surfaces/3dd84408f278df6448dcfde195950ce8.azurematerial": {
+      "before": "b78daa724e8b9b035379ac341301ad2d0e2cb1de2edc1b8eeab2a2817968e83a",
+      "after": "3c2ccba85ae885ea6ecd4f1b956aa365912bc490814bec48fec2fc480ea5779e"
+    },
+    "room-visual-surfaces/2c9b6a68d8a853c68b3b53d8251f07d3.azurematerial": {
+      "before": "72a8cb994e88f3d2386764310bc13fd26dbd34c28ba3963c5626e2efc7cd7f62",
+      "after": "478a372f03037fa175c160e9e3a6ed55309f140affe2ffbfc81ed932fb998a98"
+    },
+    "room-visual-surfaces/326815b0feab5aa5aa9c0421af151e80.png": {
+      "before": null,
+      "after": "14de05e0347fa35522f3765af439db40c0fb7ffa219a9e250f24c915fc462303"
+    },
+    "room-visual-surfaces/326815b0feab5aa5aa9c0421af151e80.png.azmeta": {
+      "before": null,
+      "after": "26546c6d1d1f6aac8f9e21be7bfa3c82e98e78f121f98f9dbc810c59a61e186d"
+    },
+    "room-visual-surfaces/7658b798473f59629cc2ee542f584d3f.azurematerial": {
+      "before": "58d7c6dc4f08c6d5c80515dd30fc98f2530f70b5159c46879b00857e2b24b95c",
+      "after": "22a3f362544d756e9ab2cb968c64048d8e7994f4f73db060114983e5b3c68f0d"
+    },
+    "room-visual-surfaces/7789b1dfde4a5836ac4f50ef90144a9e.azurematerial": {
+      "before": "6eb86d3802456239d6b97feb5fd3831192c9efbc7a1ea391869d088ec5b38131",
+      "after": "1ce09e9c79cf3a3f67323b80049790679449bbac6ab8129759b1861a9f79148a"
+    },
+    "room-visual-surfaces/7789b1dfde4a5836ac4f50ef90144a9e.azurematerial.azmeta": {
+      "before": "feec0b9db9326c217fa9adcecc54cb05a0384080a279a6065e37c12839578cb2",
+      "after": "a8259fe233177487ed13f4aaa0d84371b96628a887144d62661bd9d881fa9b19"
+    },
+    "room-visual-surfaces/86727e490b05578abbd4dd8b71473ace.png": {
+      "before": null,
+      "after": "7b05499e56a965a63d1d86a57bbb1657c248b7f46b23c2f6cefd0f380166374b"
+    },
+    "room-visual-surfaces/86727e490b05578abbd4dd8b71473ace.png.azmeta": {
+      "before": null,
+      "after": "32f2fe2a18e39bd9289fd90a8d41f8bb96c74a159b5f81950e672af11df67e4c"
+    },
+    "room-visual-surfaces/c287ba931e425deabaee626f09b37b25.azurematerial": {
+      "before": "5b040379c2c8e0f0ed233cdcd47bd91ac7e6a1fdbb231f18afac3e820e4bc4e6",
+      "after": "ecf0ae284c8de5a3967e7562af8b9460935f535c5bdba00c82bbbae692e6fdf1"
+    },
+    "room-visual-surfaces/ca56a3c06f005352ab464404c45a6c11.azurematerial": {
+      "before": "478b2f1eb56c90d3f90eb4bb3f011da6e53d11f7abfb0e93009670620883cf32",
+      "after": "809035597cc84670535838c8fd6d224cb49628e1edb6472102659ca63b018d4c"
+    },
+    "room-visual-surfaces/ca56a3c06f005352ab464404c45a6c11.azurematerial.azmeta": {
+      "before": "7f1ac26fb2af39b8f67a9a74fb87e2a850c17fd300dcb6de710d481704b4f747",
+      "after": "1e417a6a6e7d22b75cbd948d78060cb32cec3cd7a871b3bb9f5d4b2a5983a010"
+    },
+    "room-visual-surfaces/cd6aab9eeeb550c1ad95ed05567642c4.azurematerial": {
+      "before": "0a7dc9abeea2e2da656d1bd6f3a1d09420c3e4570f793ae30e9baadaed6384ca",
+      "after": "b34f3df37d0be84b2e4e18cfcfe1d51503f72d209a0e67b997aa93a0e16aa3f7"
+    },
+    "room-visual-surfaces/cd6aab9eeeb550c1ad95ed05567642c4.azurematerial.azmeta": {
+      "before": "2912e189aae41fbc8b5d7b0497b5b949153db5bef90d4c61abc97aa6772cfb84",
+      "after": "e3f4a0c53972ba73a34ef2367134701d92b05c85789faa759d7c25686ad1e267"
+    },
+    "room-visual-surfaces/f5d16c1eee345ffc84364dea7bbabe75.azurematerial": {
+      "before": "ddd02921cf9a17424288fea4734cc11b1408a130e31cc37c0c7e390d90ef9bc4",
+      "after": "17019dcbeabf36d7fc5625f1ca497f5602a8229a3e77a9a2e6915994ffb544a0"
+    },
+    "room-visual-surfaces/f5d16c1eee345ffc84364dea7bbabe75.azurematerial.azmeta": {
+      "before": "06f87d70e1bc8218ba7552344786c086b31ab621a6adf18a3763f37243bd181f",
+      "after": "c990073a051debfe72a2ad24f031bfaeeb6c8eb151981aecf00e2df256eb7727"
+    },
+    "room.azurelevel": {
+      "before": "5540a5f9f6a68fd3255f7c7d090bf5c77c8b452bae6500de6b3c4844e75c1476",
+      "after": "08187b3098613897639d7141ab018b88af36f1017271a29b6faa1c06b749633f"
+    },
+    "source-fixtures/301dc59484ab5f44a340116f9b01486d.gltf": {
+      "before": "a29c1c6f1951142301cf1e85880e532fc57cf679bd39f6b7000855010938378b",
+      "after": "b12331f51a3ac2e4c8343959b27559c0003086c184d20bb06c003f8a5bbdbc2c"
+    }
+  }
+}

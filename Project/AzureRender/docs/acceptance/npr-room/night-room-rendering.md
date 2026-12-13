@@ -768,3 +768,120 @@ python -B -m tools.npr_room.room_toon_bands --assets $assets --apply
 [独立工程指纹](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step-handoff.json) ·
 [工程锁](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step.project-lock.json) ·
 [108 项回归](../../../build/runs/20261212-180556-room-night-focus-0377b4/panel-step-regression.log)
+
+### 夜间材质、灯光与原工程核查
+
+[原帧](../../../assets_private/npr-room-dev/windows-atmosphere-reference/original-room-dynamics/complete-program-frames/frames/Night-00.png)为第 7068 帧，模拟时刻为 9.34172 秒。
+配准机位为 (1.876, 1.074, −2.687)，垂直视场角 35 度。
+配准程序采用原帧骨骼姿态和相机，关闭界面与动画。
+正式入口流程另以独立工程、固定步进和游戏焦点触发 F7 复验。
+
+原工程的 Unity 版本为 2022.3.62f2，材质包为 [lilToon 1.8.5](https://github.com/lilxyzw/lilToon/releases/tag/1.8.5)。
+本机 `Assets/lilToon/Shader/Includes/lil_common_frag.hlsl` 包含阴影计算。
+`lilGetShading` 在分色前结合主光可见度，暗部另受环境光影响。
+运行帧显示脸、身体、发丝和外套均开启材质捕捉贴图。
+
+[角色材质](../../../shaders/mesh.frag)逐灯查表，主光与附加光分开累加。
+独立的材质捕捉、背光和阴影合成仍待验证。
+源工程的材质参数、运行时槽位和最终绘制结果需分别核对。
+持杯图与原帧姿态不同，定量对照使用配准图。
+
+#### 发顶、皮肤与衣料
+
+发丝使用通用材质时，镜面反射参与直接光和环境光合成。
+6296 关闭镜面反射，发顶白斑消退，发缘蓝光仍可见。
+持杯原图取样范围为横向 753 至 802、纵向 114 至 132。
+6287 与 6296 的红通道第 95 百分位分别为 106 和 20。
+
+6324 将发丝的镜面输入倍率设为 0.08，保留其余材质的反射。
+同框红通道第 95 百分位为 80，蓝通道为 148。
+配准样本的发顶仍偏暗，发箍上的反光另行验收。
+色阶表采用宽度 0.024 的平滑过渡，脸与身体共用同一张表。
+
+持杯袖肘的横向绿色通道最大跳变为 19，前臂为 44。
+实际入口的九张截图覆盖待机、取杯、饮水、放杯和松手。
+持杯截图请求区间为 4.033 至 4.100 秒。
+实测 441 个有效动作帧，杯身与杯底遮挡错位零帧。
+
+#### 桌灯与受光材质
+
+第 7068 帧的 `m_plant` 和 `m_bookshelf` 均绑定 `mt_desktop`。
+该材质与 `mt_softbooks` 的阴影分界、宽度、强度及颜色一致。
+[专项工具](../../../tools/npr_room/room_night_style.py)为两个接收物保留同一底色图集。
+书脊、盆栽与咖啡机使用源帧的底色倍率和光强上限。
+
+台灯 48930 的记录类型为点光，强度 0.24，半径 1 米。
+补光与灯座共用位置，灯色按 sRGB 解码，保留照向桌纸的聚光。
+聚光为现有的桌面照明近似。接触遮挡按固定灯位烘焙。
+移动灯具时须重新烘焙，并复验杯身离桌和放回时的遮挡切换。
+
+[Unity URP 2022.3 的距离衰减](https://github.com/Unity-Technologies/Graphics/blob/2022.3/staging/Packages/com.unity.render-pipelines.universal/ShaderLibrary/RealtimeLights.hlsl)使用有限半径内的平方反比响应。
+[引擎灯光衰减](../../../shaders/light_attenuation.glsl)的 `inverse-square` 提供相同的平滑截断形式。
+两者对极近距离均设下限。该核查只覆盖距离项。
+原帧记录五盏灯的阴影配置，附加光逐像素阴影仍待独立验证。
+
+6317 直接输入记录中的灯色，纸面蓝通道均值为 162.1。
+6321 采用线性灯色、灯罩与屏幕发光配置，纸面蓝通道均值为 142.2。
+两组包含多项变动，差值只表明组合效果。
+夜间照度体积共八个单元，实测仅一组不同的系数。
+当前体积可以表达方向差异，空间中的局部反光仍需补充采样。
+
+| 区域 | 原工程 | 6303 配准基线 | 6321 配准候选 |
+| --- | --- | --- | --- |
+| 脸颊 | 164 / 175 / 188 | 154 / 148 / 147 | 159 / 159 / 175 |
+| 下颚区域 | 105 / 108 / 143 | 135 / 122 / 124 | 136 / 124 / 150 |
+| 锁骨 | 155 / 151 / 164 | 151 / 143 / 143 | 155 / 151 / 170 |
+| 书脊 | 155 / 151 / 82 | 116 / 111 / 66 | 137 / 129 / 87 |
+| 灯泡 | 244 / 242 / 176 | 209 / 197 / 104 | 227 / 223 / 176 |
+| 纸面 | 211 / 194 / 133 | 212 / 197 / 135 | 212 / 197 / 142 |
+
+上表使用原图八位 RGB 区域均值。手部、颈下和背景墙仍有可见差异。
+发丝和道具的共享材质会影响其他时段，本轮仅验夜间。
+6303 调度耗时 152.36 秒，超出 150 秒切片上限。
+6310、6317、6321 和 6324 分别耗时 41.98、48.95、100.76 和 120.25 秒。
+
+#### 下颚分界与主光方向
+
+6328 仅恢复原工程的主光方向，耗时 111.58 秒。
+取样框左上角为 (600, 326)，宽 44 像素，高 27 像素。
+框内 1188 个像素的 RGB 与 6321 完全一致。
+纸面均值为 188.7 / 171.4 / 124.2。
+候选保留 [夜间配光](../../../tools/npr_room/room_relight.py)的入窗方向。
+
+对配准图第 334 至 345 行逐行定位亮度下降最快的位置。
+搜索区间为横坐标 612 至 636，亮度按 RGB 算术平均。
+将脸与身体的蒙皮网格投影到原图，按深度取近侧三角形。
+12 行分界的两侧均落在脸部网格内。
+计算逐灯半兰伯特值，检查皮肤色阶中心 0.56 的交点。
+冷色聚光灯 48876 的交点与图像分界相差至多 1 像素。
+此项估算使用顶点法线，未模拟纹理法线、遮挡与后处理。
+后续需固定相机、姿态和曝光，单独关闭该灯复验。
+还需核对原工程附加光进入明暗分区的顺序与遮挡。
+
+#### 候选复验
+
+在引擎目录下将 `$assets` 指向 6287 独立副本的资产目录。
+按顺序检查输入指纹、应用配方、复查差量。
+
+```powershell
+python -B -m tools.npr_room.room_night_style --assets $assets
+python -B -m tools.npr_room.room_night_style --assets $assets --apply
+python -B -m tools.npr_room.room_night_style --assets $assets
+```
+
+工程锁覆盖 35 条路径，写入 20 个文件，复查差量为空。
+6324 供独立复验，统一入口由界面线管理。
+
+[同机位对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-style-review.html) ·
+[取样框](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-match.json) ·
+[原帧灯光](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-direction.json) ·
+[主光方向对照](../../../build/runs/20261212-180556-room-night-focus-0377b4/reg-toon-axis/frames/frame_000001.png) ·
+[下颚逐行核查](../../../build/runs/20261212-180556-room-night-focus-0377b4/jaw-difference.json) ·
+[配准输入](../../../build/runs/20261212-180556-room-night-focus-0377b4/reg-toon-finish/inputs.json) ·
+[持杯实拍](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-toon-finish/held.png) ·
+[取图时刻](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-toon-finish/result.json) ·
+[杯底时序](../../../build/runs/20261212-180556-room-night-focus-0377b4/entry-toon-finish/trace-summary.json) ·
+[工程与播放器](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-finish-handoff.json) ·
+[工程锁](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-finish.project-lock.json) ·
+[重复执行](../../../build/runs/20261212-180556-room-night-focus-0377b4/night-style-repeat.json) ·
+[112 项回归](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-finish-regression.log)
