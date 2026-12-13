@@ -177,19 +177,24 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
     }
     const auto drop=pelvisDrop(inputs);
     if (observe) feet.observation={{"model",model},{"pelvisDrop",drop},{"feet",json::array()},{"bones",json::array()}};
-    if (feet.pelvis && drop>1e-6F) {
-        const auto j=feet.pelvis->index;
-        layer.bones.push_back({j,feet.mesh->nodes[j].name,pose.local[j].rotation,pose.local[j].translation});
-        if (observe) feet.observation["bones"].push_back({{"index",j},{"rotation",pose.local[j].rotation},
-                                                          {"translation",pose.local[j].translation}});
-    }
+    const auto publishBone=[&](std::size_t index,std::optional<Vector3> translation={}) {
+        const auto& rotation=pose.local[index].rotation;
+        layer.bones.push_back({index,feet.mesh->nodes[index].name,rotation,translation});
+        if (!observe) return;
+        json record={{"index",index},{"rotation",rotation}};
+        if (translation) record["translation"]=*translation;
+        feet.observation["bones"].push_back(std::move(record));
+    };
+    if (feet.pelvis && drop>1e-6F)
+        publishBone(feet.pelvis->index,pose.local[feet.pelvis->index].translation);
     for (unsigned i=0; i<2; ++i) {
         auto& leg=feet.legs[i];
         const auto& in=inputs[i];
         const auto target=in.contact && supported && std::abs(in.contact->height-capsuleBase)<.09F &&
             in.contact->primaryLift && footSupportTarget(in.ankle,*in.contact->primaryLift) ?
             footSupportTarget(in.ankle,in.contact->lift) : std::nullopt;
-        const auto current=foot_plant::origin(multiply(model,pose.nodeWorldMatrices[leg.joints[2]]));
+        const auto ankleFrame=multiply(model,pose.nodeWorldMatrices[leg.joints[2]]);
+        const auto current=foot_plant::origin(ankleFrame);
         const bool was=leg.state.planted;
         auto reachableAnchor=leg.state.anchor;
         if (feet.pelvis) reachableAnchor[1]+=feet.pelvis->maximumDrop-feet.pelvis->drop;
@@ -197,7 +202,6 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             (feet.pelvis && foot_plant::canReachAnchor(pose,leg.joints,model,reachableAnchor));
         const auto lock=advanceFootPlant(leg.state,current,target,in.confidence,supported,delta,settings,settled,reachable);
         if (!was && leg.state.planted) {
-            const auto ankleFrame=multiply(model,pose.nodeWorldMatrices[leg.joints[2]]);
             leg.lockedForward=normalize(subtract(transformPosition(ankleFrame,leg.forward),current));
             leg.lockedUp=feet.alignSlope && in.contact ? in.contact->normal :
                 normalize(subtract(transformPosition(ankleFrame,leg.up),current));
@@ -244,14 +248,9 @@ void FootPlantFrame::evaluate(RuntimeBoneLayer& layer, bool observe, std::uint32
             corrected=solve(leg,{addVectors(current,offset),1},false);
         }
         leg.prepared=corrected && steppingOff && lift>0;
-        if (corrected) for (const auto joint : leg.joints) {
-            layer.bones.push_back({joint,feet.mesh->nodes[joint].name,pose.local[joint].rotation});
-            if (observe) feet.observation["bones"].push_back({{"index",joint},{"rotation",pose.local[joint].rotation}});
-        }
-        if (corrected && lock && leg.toeJoint) {
-            const auto joint=*leg.toeJoint;
-            layer.bones.push_back({joint,feet.mesh->nodes[joint].name,pose.local[joint].rotation});
-            if (observe) feet.observation["bones"].push_back({{"index",joint},{"rotation",pose.local[joint].rotation}});
+        if (corrected) {
+            for (const auto joint : leg.joints) publishBone(joint);
+            if (lock && leg.toeJoint) publishBone(*leg.toeJoint);
         }
         if (observe) feet.observation["feet"].push_back({{"confidence",in.confidence},{"planted",leg.state.planted},
             {"weight",leg.state.weight},{"releaseDuration",leg.state.releaseDuration},
