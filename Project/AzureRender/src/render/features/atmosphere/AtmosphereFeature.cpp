@@ -72,7 +72,7 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     if (!light) return;
     if (!drawBindings_) {
         std::vector<rhi::DescriptorBindingDesc> fields;
-        for(unsigned i=0;i<3;++i) fields.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
+        for(unsigned i=0;i<4;++i) fields.push_back({i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT});
         drawBindings_ = std::make_unique<FeatureBindings>(*context.rhi,std::move(fields),context.maxFramesInFlight,
             rhi::PushConstantRangeDesc{VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(ViewPush)});
         linear_ = std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
@@ -88,16 +88,11 @@ void AtmosphereFeature::declareStagePasses(RenderFeatureStage phase, RenderGraph
     constexpr float radiansPerDegree = .01745329252F;
     ViewPush push{featureViewMatrices(board,camera_,aspect).inverseViewProjection,
                   pack(camera_.position,settings_.sunDiskRadiusDegrees*radiansPerDegree),
-                  pack(settings_.sunDirection,settings_.mieAnisotropy),pack(settings_.solarIrradiance,0)};
-    for (unsigned i=0;i<3;++i) {
-        const float verticalDepth=settings_.rayleighScatteringPerMeter[i]*settings_.rayleighScaleHeightMeters
-            *std::exp(-observerAltitude_/settings_.rayleighScaleHeightMeters)
-            +(settings_.mieScatteringPerMeter+settings_.mieAbsorptionPerMeter)*settings_.mieScaleHeightMeters
-            *std::exp(-observerAltitude_/settings_.mieScaleHeightMeters);
-        push.solar[i]*=std::exp(-verticalDepth/std::max(.035F,push.sun[1]));
-    }
-    push.solar[3]=settings_.mieScatteringPerMeter*settings_.mieScaleHeightMeters;
+                  pack(settings_.sunDirection,settings_.mieAnisotropy),pack(settings_.solarIrradiance,settings_.mieScatteringPerMeter*settings_.mieScaleHeightMeters),
+                  {settings_.planetRadiusMeters,settings_.atmosphereHeightMeters,observerAltitude_,0.F}};
+    drawBindings_->image(slot,3,light->transmittance.view,nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     const auto draw = composite_->schedule(graph,res,context.renderExtent,"atmosphere.composite",drawBindings_->set(slot),push);
+    graph.use(draw,light->transmittance.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->skyView.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,light->aerialPerspective.resource,RenderGraphUsage::Sampled,false);
     graph.use(draw,res.depth,RenderGraphUsage::Sampled,false);

@@ -45,7 +45,7 @@ private:
     std::array<std::unique_ptr<FeatureTexture>, 4> tables_;
     std::unique_ptr<FeatureBindings> bindings_;
     std::unique_ptr<FeatureComputeKernel> kernel_;
-    struct ViewPush { internal::Matrix4 viewProjection; Vector4 observer,sun,solar; };
+    struct ViewPush { internal::Matrix4 viewProjection; Vector4 observer,sun,solar,shell; };
     CameraViewDescriptor camera_;
     std::unique_ptr<FeatureBindings> drawBindings_;
     std::unique_ptr<FeatureSampler> linear_, nearest_;

@@ -68,8 +68,12 @@ void integrate(float h,vec3 dir,vec3 sunDir,float d,bool multiple,out vec3 L,out
         vec3 source=(phaseR*ray+phaseM*mie)*transToSun(height,muS);
         if(multiple) {
             vec2 uv=clamp(vec2(muS*.5+.5,height/a.sphere.y),0.,1.);
-            ivec2 id=ivec2(uv*vec2(imageSize(multiscatter)-1)+.5);
-            source+=(ray+mie)*imageLoad(multiscatter,id).rgb;
+            vec2 index=clamp(uv*vec2(imageSize(multiscatter))-.5,vec2(0),vec2(imageSize(multiscatter)-1));
+            ivec2 lo=ivec2(index),hi=min(lo+1,imageSize(multiscatter)-1);
+            vec2 f=fract(index);
+            vec3 lower=mix(imageLoad(multiscatter,lo).rgb,imageLoad(multiscatter,ivec2(hi.x,lo.y)).rgb,f.x);
+            vec3 upper=mix(imageLoad(multiscatter,ivec2(lo.x,hi.y)).rgb,imageLoad(multiscatter,hi).rgb,f.x);
+            source+=(ray+mie)*mix(lower,upper,f.y);
         }
         L+=source*weight;returned+=(ray+mie)*weight;Tr*=T;
     }
@@ -107,7 +111,12 @@ void main() {
         vec3 L,T,F; integrate(h,dir,a.sun.xyz,d,true,L,T,F);
         if(volume)imageStore(aerial,id,vec4(L*a.solar.rgb,dot(T,vec3(.2126,.7152,.0722))));
         else {
-            imageStore(skyView,id.xy,vec4(L*a.solar.rgb,1));
+            // The night floor is also visible to sky reflections and cloud ambient.
+            float night=1.-smoothstep(-.17,-.015,a.sun.y);
+            vec3 airglow=mix(vec3(.009,.016,.034),vec3(.001,.002,.007),smoothstep(0.,.64,dir.y));
+            float twilight=exp(-abs(a.sun.y+.059)*25.)*exp(-max(dir.y,0.)*4.);
+            vec3 dusk=vec3(.047,.016,.028)*twilight*pow(max(0.,dot(a.sun.xyz,dir)),4.);
+            imageStore(skyView,id.xy,vec4(L*a.solar.rgb+night*airglow+dusk,1));
         }
     }
 }
