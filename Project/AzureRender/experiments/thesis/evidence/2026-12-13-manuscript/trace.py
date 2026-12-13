@@ -283,7 +283,7 @@ def check_capture(z, rows):
 
 
 
-def check_passages(text, blocks):
+def check_passages(text, blocks, proof=False):
     """Match selected statements in the results, discussion and conclusion to run-level calculations."""
     phone, laptop = ([b for b in blocks if b.device == dev] for dev in DEVICES)
     sub, dyn = ([b.percent(k, 0) for b in phone] for k in (1, 2))
@@ -318,6 +318,28 @@ def check_passages(text, blocks):
              f"only {signed(median(direct), 2)}%", f"variance in all {len(phone)} blocks",
              f"{min(fine):.4f} and {max(fine):.4f} ms, a spread of just {(max(fine)-min(fine))*1000:.1f} µs"],
     }
+    if proof:
+        tables = tables_from_runs(blocks)
+        first = next(b for b in phone if b.number == 1)
+        statements[31][1] = f"U = {u} (adjusted p = {display_p(p)})"
+        statements[37] = [f"U = {u}, adjusted p = {display_p(p)}"]
+        statements[38] = statements[38][1:]
+        statements[29] = [
+            f"adjusted p = {tables['4.4'][6][-1]}",
+            f"adjusted p value was {tables['4.4'][4][-1]}",
+            f"Holm-adjusted p value of {tables['4.5'][0][-1]}",
+            f"adjusted p = {tables['4.5'][2][-1]}",
+        ]
+        statements[30] = [
+            f"adjusted p values of at least {min(row[-1] for row in tables['4.6'][:3])}",
+            f"adjusted p = {tables['4.6'][7][-1]}",
+            f"adjusted p = {tables['4.5'][8][-1]}",
+        ]
+        statements[41] = [
+            f"first phone block ({first.load}), DRLR took {first.runs[2][0]:.3f} ms "
+            f"against {first.runs[1][0]:.3f} ms for subpasses, a {first.percent(2, 1):.2f}% increase",
+            f"median change across all {len(phone)} phone blocks was {signed(median(direct), 2)}%",
+        ]
     for page, phrases in statements.items():
         for phrase in phrases:
             check(phrase in text[page], (page, phrase))
@@ -328,12 +350,13 @@ def check_passages(text, blocks):
         print(label, "DRLR faster:", sum(v < 0 for v in group), "/", len(group))
 
 
-def verify():
-    manifest = json.loads((PAPER / "verification.json").read_bytes())
+def verify(proof=False):
+    paper = DELIVERY / "2026-12-13-proof" if proof else PAPER
+    manifest = json.loads((paper / "verification.json").read_bytes())
     for path, digest in manifest["sha256"].items():
-        check(sha256((PAPER / path).read_bytes()).hexdigest() == digest, path)
+        check(sha256((paper / path).read_bytes()).hexdigest() == digest, path)
     check(sha256(ARCHIVE.read_bytes()).hexdigest() == manifest["originalEvidenceSha256"], ARCHIVE)
-    with ZipFile(PAPER / "DMT2309242_FYP2_Thesis.docx") as doc, pymupdf.open(PAPER / "DMT2309242_FYP2_Thesis.pdf") as pdf:
+    with ZipFile(paper / "DMT2309242_FYP2_Thesis.docx") as doc, pymupdf.open(paper / "DMT2309242_FYP2_Thesis.pdf") as pdf:
         check(len(pdf) == 62, "pagination")
         tables = compare_documents(doc, pdf)
         text = {p: " ".join(pdf[p+11].get_text().split()) for p in range(1, 51)}
@@ -344,16 +367,16 @@ def verify():
     for number, rows in expected.items():
         compare_cells(number, tables[number][1:], rows)
     print(f"Verified {len(blocks)} blocks, 90 launches and {sum(map(len, expected.values()))} data rows in Chapter 4.")
-    check_passages(text, blocks)
+    check_passages(text, blocks, proof)
     return blocks
 
 
 if __name__ == "__main__":
-    sheet = block_sheet(verify())
+    sheet = block_sheet(verify(sys.argv[1:] == ["--proof"]))
     if sys.argv[1:] == ["--create-sheet"]:
         with (HERE / "blocks.csv").open("x", encoding="utf8", newline="") as stream:
             stream.write(sheet)
     else:
-        check(len(sys.argv) == 1, "unexpected argument")
+        check(sys.argv[1:] in ([], ["--proof"]), "unexpected argument")
         check(sheet == (HERE / "blocks.csv").read_text(encoding="utf8"), "lookup differs")
         print("Verified blocks.csv")

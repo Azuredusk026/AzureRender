@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-13",
+  "status": "unsigned manuscript",
+  "pages": 62,
+  "chapters": 6,
+  "bodyWordsByChapter": [
+    1507,
+    2116,
+    2251,
+    1794,
+    1610,
+    1457
+  ],
+  "bodyWords": 10735,
+  "abstractWords": 164,
+  "verifiedNavigationLinks": 84,
+  "blankPages": 0,
+  "figures": 10,
+  "tables": 15,
+  "chapter4Tables": 10,
+  "references": 32,
+  "externalReferenceTargets": 31,
+  "appendixA": [
+    45,
+    49
+  ],
+  "appendixB": 50,
+  "turnitinReportIncluded": false,
+  "measurementBlocks": 30,
+  "plannedBlocks": 40,
+  "observedRuns": 90,
+  "observedFrames": 90000,
+  "newMeasurements": 0,
+  "hardwareTrafficMeasured": false,
+  "originalEvidenceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+  "sha256": {
+    "DMT2309242_FYP2_Thesis.pdf": "2520fb0afd959ff676f10804d2d63ca1348fab57264fae4b30f371dcff365b4b",
+    "DMT2309242_FYP2_Thesis.docx": "7d7b261a38d46373f547053d8fbf32fa597d97ce3f983573462793899877f5e3"
+  },
+  "wordVersion": "16.0",
+  "proofChecks": 26
+}

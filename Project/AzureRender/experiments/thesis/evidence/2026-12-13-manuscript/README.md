@@ -1,6 +1,7 @@
 # 论文成稿的离线复核
 
 本目录对应 62 页英文成稿。文件摘要见[成稿清单](../../delivery/2026-12-13-manuscript/verification.json)。
+交稿前校样的文件摘要见[校样清单](../../delivery/2026-12-13-proof/verification.json)。
 复核程序读取本机论文和原始实验包，按完整区组重算第 4 章的统计结果。
 [区组查询表](blocks.csv)列出每次比较用到的三条路径、执行顺序和耗时。
 
@@ -18,12 +19,18 @@
 
 ```powershell
 python -B -X utf8 trace.py
+python -B -X utf8 trace.py --proof
 python -B -X utf8 -m unittest -v test_trace
 ```
 
-两个命令均只读。验证失败时，错误信息给出文件、区组或表号。
+上述命令均只读。验证失败时，错误信息给出文件、区组或表号。
 单元格位置以数据区首行为第 1 行，列从 1 起算。
 [测试](test_trace.py)包含顺序列互换、单位错误和精度错误的反例。
+
+`--proof` 读取 `delivery/2026-12-13-proof/` 下的同名文件。
+校样按表格精度核对正文的校正概率，另核对第 41 页的区组示例。
+共检查第 26、29、30、31、34、37、38、40、41、44 页的 26 处数值表述。
+其中第 37 页对应设备间比较，第 38 页对应方差。
 
 ## 证据范围
 
@@ -38,6 +45,8 @@ python -B -X utf8 -m unittest -v test_trace
 统计图输入取自实验包的 `expected/runs.csv` 和 `expected/block_contrasts.csv`。
 两份表中的绘图字段均与原始帧记录的复算值对应。
 [绘图程序](../../delivery/2026-12-13-edited/figures.py)保留图中各点的来源。
+校样的[图 4.4](../../delivery/2026-12-13-proof/figure_4_4.py)将每次运行的 CPU 录制耗时从毫秒换算为微秒。
+运行绘图程序需要 Matplotlib、NumPy 和 Pillow，输出保存在校样目录的 `_local/`。
 
 ## 统计口径
 
