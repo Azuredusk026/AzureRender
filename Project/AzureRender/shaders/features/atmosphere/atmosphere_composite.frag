@@ -42,7 +42,10 @@ void main() {
         // The limb can remain visible while the centre has already set.
         if (disk>0. && sun.y<radius*2.)
             direct=sampleAtmosphereTransmittance(opticalTable,p.shell.xy,p.shell.z,dir.y)*p.solar.rgb;
-        vec3 sunlight=direct*(14.*disk+.88*corona+.25*halo+.75*p.solar.w*mie);
+        // The perspective disk is resolved with same-frame cloud transmission.
+        // Orthographic cameras have no finite focal point on the sensor.
+        float parallelDisk=abs(p.inverseViewProjection[2].w)<1e-7 ? 14.*disk : 0.;
+        vec3 sunlight=direct*(parallelDisk+.24*corona+.18*halo+.75*p.solar.w*mie);
         vec3 night=celestialRadiance(dir,sun,aa);
         color=vec4(texture(skyView,sky).rgb+sunlight+night,1.);
     }
