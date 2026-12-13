@@ -94,6 +94,47 @@ def phase_stats(sample):
     return output
 
 
+def verify_camera(frames, character):
+    """Check the actual eye path against the moving capsule, including between frames."""
+    # Components may omit fields with the defaults in game::Character.
+    radius = float(character.get("radius", .3))
+    half = float(character.get("halfHeight", .6))
+    offset = float(character.get("centerOffset", 0))
+    assert radius > 0 and half > 0
+    eyes = np.array([f["camera"] for f in frames], dtype=float)
+    targets = np.array([f["target"] for f in frames], dtype=float)
+    actors = np.array([hero(f["characters"])["position"] for f in frames], dtype=float)
+    relative = eyes - actors - [0, offset, 0]
+    boom = np.linalg.norm(eyes - targets, axis=1)
+    assert np.isfinite(relative).all() and np.isfinite(boom).all()
+
+    # The squared distance to a vertical segment is piecewise quadratic.
+    # Its minimum occurs at an endpoint or a projection onto the axis or either cap.
+    start, travel = relative[:-1], np.diff(relative, axis=0)
+    def gap(t):
+        point = start + travel * np.clip(t, 0, 1)
+        point[:, 1] -= np.clip(point[:, 1], -half, half)
+        return np.linalg.norm(point, axis=1) - radius
+
+    def projection(origin, delta):
+        length2 = np.sum(delta * delta, axis=1, keepdims=True)
+        return np.divide(-np.sum(origin * delta, axis=1, keepdims=True), length2,
+                         out=np.zeros_like(length2), where=length2 > 0)
+
+    minimum = np.minimum.reduce([gap(0), gap(1), gap(projection(start[:, ::2], travel[:, ::2])),
+                                 gap(projection(start - [0, half, 0], travel)),
+                                 gap(projection(start + [0, half, 0], travel))])
+    assert minimum.min() >= -1e-4, "Follow camera intersects the character capsule"
+    blocked = [i for i in range(190, 210) if frames[i]["cameraObstructed"]]
+    assert blocked, "The wall must obstruct the orbit"
+    shortest = float(boom[blocked].min())
+    assert shortest < radius + .15 and shortest < boom[189] - .1, "The obstructed boom must retract"
+    assert boom[230] > 5.35 and not frames[230]["cameraObstructed"], "The boom must recover by frame 231"
+    return {"obstructedMinimumM": shortest, "recoveredFrame231M": float(boom[230]),
+            "settledM": float(boom[-1]), "minimumCapsuleClearanceM": float(minimum.min()),
+            "capsuleRadiusM": radius, "capsuleHalfHeightM": half, "centerOffsetM": offset}
+
+
 def verify(root, trajectory, reference=None, landing_reference=None):
     off, on = (measure(root / mode) for mode in ("off","on"))
     stats = {name:phase_stats(sample) for name,sample in (("off",off),("on",on))}
@@ -132,9 +173,9 @@ def verify(root, trajectory, reference=None, landing_reference=None):
     assert abs(on["characters"][280]["rotation"][1])>175
     assert np.linalg.norm(on["position"][-1]-on["position"][-20])<.002
     assert on["characters"][-1]["grounded"] and on["characters"][-1]["state"]=="idle"
-    boom=on["boom"]
-    assert any(frame["cameraObstructed"] for frame in on["frames"][190:210])
-    assert boom[190:210].min()<.15 and boom[230]>5.35 and not on["frames"][230]["cameraObstructed"]
+    level = read(root / "on/game/assets/courtyard.azurelevel")
+    actor = next(n for n in level["nodes"] if n["id"] == "hero")
+    camera = verify_camera(on["frames"], actor["components"]["azure.character"]["data"])
     assert stats["on"]["flat"]["swing"]["lowestM"]>=-.002
     assert stats["on"]["flat"]["release"]["lowestM"]>=-.002
     assert stats["on"]["ramp"]["swing"]["lowestM"]>stats["off"]["ramp"]["swing"]["lowestM"]
@@ -209,8 +250,7 @@ def verify(root, trajectory, reference=None, landing_reference=None):
         "groundedFrames":int(on["grounded"].sum()),"support":on["support"],"phaseGeometry":stats,
         "continuousRampSwingM":{mode:value["continuousRampSwing"] for mode,value in (("off",off),("on",on))},
         "walking": {"maxElevationM":float(y.max()),"wallStopZM":float(z.min()),"finalZM":float(z[-1])},
-        "camera": {"obstructedMinimumM":float(boom[190:210].min()),"recoveredFrame231M":float(boom[230]),
-                   "settledM":float(boom[-1])},
+        "camera": camera,
     }
 
 
