@@ -5,9 +5,26 @@ import unittest
 import numpy as np
 
 from check_sky_edit import DISSOLVE, FRAMES, check_fade, inspect, timeline
+from check_dusk_stability import failures
 
 
 class SkyEditTests(unittest.TestCase):
+    def test_local_motion_and_dusk(self):
+        flow = {"inner": {"landward": .71, "median": .42},
+                "outer": {"landward": .62, "median": .26}}
+        sky = dict(corePeak=8., haloPeak=3., rowPeak=.5, starCount=90, starMax=6,
+                   colors=[dict(rgb=[[20., 32., 54.]] * 3 + [[70., 60., 50.]])])
+        self.assertEqual(list(failures(flow, sky)), [])
+        for key, value in (("corePeak", 47.), ("haloPeak", 7.79), ("rowPeak", 1.7),
+                           ("starCount", 0), ("starMax", 26),
+                           ("colors", [dict(rgb=[[24., 18., 39.]] * 4)])):
+            with self.subTest(key=key):
+                self.assertEqual(len(list(failures(flow, {**sky, key: value}))), 1)
+        for key, value in (("landward", .45), ("median", -.19)):
+            with self.subTest(key=key):
+                reverse = {**flow, "outer": {**flow["outer"], key: value}}
+                self.assertEqual(list(failures(reverse, sky)), ["Reverse motion in outer"])
+
     def test_layouts(self):
         for layout, starts in (("nine", list(range(0, 1265, 158))),
                                ("five", [0, 231, 501, 741, 1101])):
