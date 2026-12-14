@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "renderSettings": {
+    "schemaVersion": 20,
+    "sceneLighting": true,
+    "stylized": false,
+    "silhouetteOutline": false,
+    "innerOutline": false,
+    "shadowDistance": 35.0,
+    "skyIntensity": 0.32,
+    "bloomStrength": 0.095,
+    "bloomThreshold": 0.85,
+    "antiAliasing": 1,
+    "lensDispersion": [
+      0.001,
+      0.0015
+    ],
+    "screenSpaceReflection": {
+      "schemaVersion": 2,
+      "enabled": true,
+      "algorithm": "projected",
+      "maxSteps": 80,
+      "maxDistance": 24.0,
+      "normalBias": 0.03,
+      "thickness": 0.15,
+      "maxRoughness": 0.68,
+      "edgeFade": 0.08,
+      "strength": 0.82
+    }
+  },
+  "lights": [
+    {
+      "id": "sun",
+      "nodeId": "sun",
+      "enabled": true,
+      "radius": 1.0,
+      "color": [
+        1.0,
+        0.79,
+        0.57
+      ],
+      "intensity": 3.25,
+      "shape": {
+        "type": "directional",
+        "direction": [
+          -0.7311341375520578,
+          -0.5208078788042056,
+          0.44068358975740474
+        ],
+        "specularScale": 0.7
+      }
+    },
+    {
+      "id": "bounce",
+      "nodeId": "bounce",
+      "enabled": true,
+      "radius": 1.0,
+      "color": [
+        0.58,
+        0.73,
+        1.0
+      ],
+      "intensity": 1.16,
+      "shape": {
+        "type": "directional",
+        "direction": [
+          0.5512693810472418,
+          -0.4009231862161758,
+          -0.7316848148445207
+        ],
+        "specularScale": 0.7
+      }
+    }
+  ],
+  "materials": {
+    "metric.gltf": {
+      "baseColorFactor": [
+        0.26,
+        0.34,
+        0.43,
+        1.0
+      ],
+      "roughnessFactor": 0.23,
+      "metallicFactor": 0.32
+    },
+    "mint.gltf": {
+      "emissiveFactor": [
+        0.07,
+        0.82,
+        1.0
+      ]
+    },
+    "marine.gltf": {
+      "metallicFactor": 0.23,
+      "roughnessFactor": 0.38
+    }
+  }
+}

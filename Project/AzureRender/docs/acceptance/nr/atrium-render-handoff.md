@@ -1282,3 +1282,27 @@ $common = @('--project', "$project/lab.azureproject", '--environment', "$project
 避障标志记录镜臂受限，画面中角色的可见度需另验。
 跨版本还涉及脚底坐标和接触更新。
 正式入口保留原版本。
+
+## 公开角色场景的日光配置
+
+[日光配置](../../../tools/native_render/atrium_workshop.json)用于信使和学徒两项公开样例。
+[生成工具](../../../tools/native_render/atrium_workshop.py)接收活动任务目录。
+用以下命令在独立目录生成工程。
+
+```powershell
+python -B tools/native_render/atrium_workshop.py $run
+```
+
+两个工程共用暖色主光和冷色补光。
+地坪保留刻度贴图，粗糙度为 0.23。
+门框和引导线共用青色自发光材料。
+屏幕反射采用投影追踪，边缘抗锯齿单独生效。
+
+工具校验灯光方向、材质分量和引用范围。
+关卡、修改的材质和元数据各有独立文件。
+只读模型与未改动的几何资源沿用原文件。
+[单元测试](../../../tools/native_render/test_atrium_workshop.py)覆盖两个工程及无效输入。
+
+相机使用工程自身的投影和碰撞参数。
+照度体、调色查找表和固定机位偏移依赖场景。
+两项公开样例采用各自的运行脚本和输入映射。
