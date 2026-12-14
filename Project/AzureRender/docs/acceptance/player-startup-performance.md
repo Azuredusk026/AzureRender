@@ -1,5 +1,19 @@
 # Player 启动与交互延迟
 
+## 02 聪音房间正式验收
+
+2026 年 12 月 14 日，总控批准冻结 02。调度 6847 完成独立解码，调度 6850 执行 `Verify-Delivery.cmd`，耗时 91.859 秒，结果为 `PASS`。整包校验覆盖 210 项、9 个快捷方式及 5 部影片，共解码 3,897 帧。02 核对了 4,498 个清单条目、3,411 项工程资源、播放器、管线预热包和调度 6820 的两轮启动记录。影片由同版播放器录制，包含 8 段实录、14 个选段和 11 项音频，时长 59.125 秒，解码得到 1,419 帧。
+
+正式目录为 `D:/Projects/FYP-coordination/FINAL_LAUNCH/`。验收时 `delivery-lock.json` 的 SHA-256 为 `00508a481564fa14d3213ceda1a6a44292bd6466495051510a6bbeea9b8a022e`。校验日志位于 `build/runs/20261214-162051-controller-abc-review-a92e4b/verify6850.log`。下列相对路径均以引擎目录为基准。
+
+### 运行依赖与回退
+
+`Room.lnk` 指向 `build/runs/20261214-205242-room-c26-mips-e11389/launch2/Launch Room.cmd`。保留该受管任务的原路径及活跃保护。`launch2/` 包含启动脚本、配套输入、预热包和运行会话，同级 `repeat/` 保存两轮隔离验收证据。启动器使用 `build/reinstall-environment/venv/Scripts/python.exe`，从 `build/current/room-ui401/bundle/` 读取基础资源，用户存档沿用 `build/current/room-ui401/session/profile/`。
+
+`build/current/room-ui401/candidate-6820/` 保存安装清单 `installation.json`、运行备份 `launch2.zip` 和证据清单 `protected.json`。恢复运行目录时，按安装清单核对备份摘要和全部 5,505 个文件，并恢复到原路径。
+
+总控通过号见 `rollback/approval-6850.json`。回退前按 `rollback/versions.json` 核对正式五件与 `new/` 的摘要，再校验 `old/`。由总控成组恢复入口、影片、报告和两张展示图，同步对应的交付锁并运行 `Verify-Delivery.cmd`。用户存档独立保留。
+
 ## Windows 快捷方式验收
 
 调度 6820 使用交流供电、工程锁 `e96762066d93` 和播放器 `a51fcddb9cf5`。计时从调用 `ShellExecute` 前开始，以首次点击的目标值从独立存档读回为终点。首次启动耗时 21.973691 秒，复启耗时 20.977856 秒，单轮上限为 25 秒。两轮各点击十次，逐次核对写盘结果，退出时核对存档恢复和关卡卸载。就绪至末次写盘的 122 和 118 次采样均确认交互窗口位于前台。调度 6800 的 441 帧姿态与调度 6626 一致。
