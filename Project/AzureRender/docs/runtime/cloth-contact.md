@@ -5,7 +5,7 @@
 [原生求解器](../../src/animation/cloth/PanelContacts.hpp)接收米制姿态、逆质量、边和接触对。
 同一网格可将固定衣片作为活动衣片的支撑面。
 不同网格可将内层作为外层的支撑面。
-三角形顶点绕序确定朝外方向，支撑顶点的逆质量为零。
+三角形顶点绕序确定朝外方向，点面约束的支撑顶点逆质量为零。
 调用者持有网格和姿态。每次求解只分配本次迭代的乘子和位置。
 结果包含位置、活动约束数和最大残余侵入量。
 
@@ -14,22 +14,32 @@
 接触乘子保持非负，边长约束以输入姿态为基准。
 迭代交替遍历边的方向，单点修正受位移上限约束。
 退化三角形跳过，非法索引与非有限姿态报错。
-适用范围为单向点面对接触与离线姿态校正。
-任意边边碰撞、双向反馈和两帧之间的扫掠检测仍待实现。
+
+边接触将两条线段投影到支撑面的切平面。
+投影交点在两条边的内部时，求解器固定该姿态的插值权重。
+四个端点按逆质量和插值权重分摊法向修正。
+平行线段与端点相交由调用方另行处理。
+求解器处理单帧输入。连续扫掠与任意曲面碰撞仍待验证。
 
 ## 内容工具
 
 构建 `AzurePanelContactTool` 和 `AzurePanelContactTests`。
-[命令行入口](../../tools/cloth/PanelTool.cpp)使用版本 1 的标准输入流。
+[命令行入口](../../tools/cloth/PanelTool.cpp)支持两种标准输入格式。
 首行依次写入版本、点数、边数、接触对数、帧数和步长。
 随后写入间隙、接触范围、位移上限、两种柔度及迭代数。
 逆质量、边端点、接触对和各帧坐标依次排列。
 每个接触对由活动点编号和三个支撑点编号组成。
+版本 1 使用上述格式。版本 2 在迭代数后附加边接触对数。
+点面接触对之后写入外层边两端及支撑三角形的三个编号。
+支撑三角形前两点构成接触边，第三点给出朝向。
 每帧输出活动约束数、最大残余量和活动点的位移。
 
 [室内工具](../../tools/npr_room/cloth/bake_panels.py)从[配方](../../tools/npr_room/cloth/panels.json)读取网格指纹和衣片种子。
 工具沿三角形邻接关系扩展衣片，按绑定位置合并接缝副本。
 每帧将接触位移变换回绑定空间，再投影到既有形变轨道。
+轨道超出位移范围时，对同一顶点的各个系数等比缩放。
+接触模式为 `edge` 时，外层种子三角形提供待检边。
+`includeSeams` 将共享焊点的邻面纳入同一组种子。
 焊接点与相邻衣片的修正依次检查三种相交次数。
 筛选采用形变权重的峰值帧，交付复核使用完整轨迹。
 形变轨道仍为 20 个校正目标，同帧最多激活两个。
@@ -68,10 +78,58 @@ python -B -m tools.npr_room.verify_room_sleeve $candidate $trace $report --clip 
 投影仅计算身体、外套和内衫。
 [校正前的交线](../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-visibility.json)中，肩领框为 78.63 像素。
 动态交线仍可见，视觉验收待定。
-室内渲染线在具备双向边边约束后复验衣层接触与轮廓。
+室内渲染线按接缝覆盖范围复验衣层接触与轮廓。
 
 ## 参考
 
 约束形式参考 [PositionBasedDynamics 的 XPBD 距离求解](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics/blob/10a70bc146a97873dc3c8fef372f5217e010542e/PositionBasedDynamics/XPBD.cpp)。
 该项目采用 [MIT 许可](https://github.com/InteractiveComputerGraphics/PositionBasedDynamics/blob/10a70bc146a97873dc3c8fef372f5217e010542e/LICENSE)。
 本模块独立实现单向支撑、活动范围和形变轨道筛选。
+
+## 肩领边接触复验
+
+在第 3.90 秒，外套面 3002 的三个顶点投影均在内衫面 672 之外。
+两条边穿过内衫面的边界，点面约束无法覆盖交点。
+顶点 1076 和 1840 对应同一焊点，分别影响面 1777 和 3002。
+[邻面检查](../../build/runs/20261214-133116-room-native-contacts-dacbc8/inspect-edge.py)按形变权重的峰值帧统计接缝两侧的相交。
+
+[边接触配方](../../tools/npr_room/cloth/edge_panels.json)使用[补光工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-stage/project.azureproject)的资产。
+输入为调度 6571 的[固定步长姿态](../../build/runs/20261214-133116-room-native-contacts-dacbc8/cup-trace-filtered/pose-frames.jsonl)。
+支撑面采用内衫，外套参与求解。内衫在这组输入中固定。
+[轨道测试](../../tools/npr_room/cloth/test_panel_tracks.py)覆盖位移、接缝和异常输入。
+
+```powershell
+python -B -m unittest tools.npr_room.cloth.test_panel_tracks
+python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --recipe tools/npr_room/cloth/edge_panels.json
+```
+
+调度 6574 通过[原生双向与固定支撑测试](../../tests/cloth/PanelContactTests.cpp)。
+[复现记录](../../build/runs/20261214-133116-room-native-contacts-dacbc8/seam-release.log)的求解与筛选用时 8.25 秒。
+输出摘要为 `e472314180d4f6f7ba19e130f03907c5ce9d0db589236b76ecf883d6beb16fca`。
+[输入版本 1 的输出](../../build/runs/20261214-133116-room-native-contacts-dacbc8/panel-release.log)与点面配方的模型逐字节一致。
+
+调度 6578 验证[独立工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/edge-stage/project.azureproject)和[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/edge-lock.json)。
+[取图收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-edge/result.json)记录 35 项文件摘要校验及播放器指纹。
+[伸手](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-edge/reach.png)、[持杯](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-edge/held.png)与[放回](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-edge/returned.png)均为 1280 × 720。
+[道具收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-edge/trace-summary.json)覆盖 441 帧，状态错配为零。
+
+| 同一轨迹上的检查 | [点面配方](../../build/runs/20261214-133116-room-native-contacts-dacbc8/filtered-live-check.json) | [边接触配方](../../build/runs/20261214-133116-room-native-contacts-dacbc8/edge-live-check.json) |
+| --- | ---: | ---: |
+| 外套自交对次 | 106251 | 106250 |
+| 外套与身体相交对次 | 104442 | 103509 |
+| 外套与内衫相交对次 | 155777 | 153997 |
+| 反向法线次数 | 1295 | 1295 |
+| 最大单步位移（毫米） | 20.65969 | 20.65969 |
+| 最大二阶差分（毫米） | 10.40137 | 10.40137 |
+
+[复算结果](../../build/runs/20261214-133116-room-native-contacts-dacbc8/livepost.log)记录翻面、穿椅、接缝间隙均为零。
+两组轨迹中，身体和内衫相交次数均逐帧下降。
+外套自交仅一帧减少一对，其余 440 帧持平。
+调度 6571 的肩领交线为[点面组 41.55 像素](../../build/runs/20261214-133116-room-native-contacts-dacbc8/filtered-visibility.json)、[边接触组 12.88 像素](../../build/runs/20261214-133116-room-native-contacts-dacbc8/bound-visibility.json)。
+调度 6578 对应[点面组 41.64 像素](../../build/runs/20261214-133116-room-native-contacts-dacbc8/filtered-live-visibility.json)、[边接触组 13.05 像素](../../build/runs/20261214-133116-room-native-contacts-dacbc8/edge-live-visibility.json)。
+两次投影均取第 3.90 秒的骨骼姿态。
+
+调度 6578 的袖口为 11.99 像素，肘部为零。
+交线表示受检网格在相机中的投影长度。全片的交叉对次包括被遮挡区域。
+全身穿插验收仍待完成。室内渲染线在具备袖口开口约束后复验腕部。
+角色使用既有形变目标。运行时双向布料反馈仍待验证。

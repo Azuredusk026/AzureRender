@@ -42,4 +42,24 @@ int main() {
     reject([&] { project(mesh, inverse, {{3, 5}}, contacts, frame); });
     inverse[3] = -1;
     reject([&] { project(mesh, inverse, edges, contacts, frame); });
+
+    // Neither endpoint projects inside the support triangle.
+    mesh = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {.5, -1, -.003}, {.5, 1, -.003}};
+    inverse = {1, 1, 0, 1, 1};
+    const std::vector<EdgeContact> pair{{{3, 4}, {0, 1, 2}}};
+    const auto both = project(mesh, inverse, edges, {}, frame, {}, pair);
+    require(both.active == 1 && both.residual < 2.e-6 && both.positions[2] == mesh[2]);
+    require(both.positions[0][2] < 0 && both.positions[3][2] > -.003);
+    require(std::abs(both.positions[0][2] + both.positions[3][2] + .003) < 1.e-9);
+    inverse[0] = inverse[1] = 0;
+    require(project(mesh, inverse, {}, contacts, frame).active == 0);
+    const auto pinned = project(mesh, inverse, edges, {}, frame, {}, pair);
+    require(pinned.positions[0] == mesh[0] && pinned.positions[4][2] > .00049);
+    require(project(mesh, inverse, edges, {}, frame, bounded, pair).residual > .002);
+    reject([&] { project(mesh, inverse, {}, {}, frame, {}, {{{3, 0}, {0, 1, 2}}}); });
+    reject([&] { project(mesh, inverse, {}, {}, frame, {}, {{{3, 4}, {0, 1, 9}}}); });
+    mesh[4][2] = mesh[3][2] = -.1;
+    require(project(mesh, inverse, {}, {}, frame, {}, pair).active == 0);
+    mesh[4] = {.8, -1, -.003};
+    require(project(mesh, inverse, {}, {}, frame, {}, pair).active == 0);
 }

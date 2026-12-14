@@ -31,6 +31,12 @@ struct Contact {
     unsigned particle;
     Triangle support;
 };
+// The first two support indices form the second edge. Its winding with
+// the third index defines which side of the layer must remain outside.
+struct EdgeContact {
+    Edge outer;
+    Triangle support;
+};
 struct Policy {
     double gap = .0005, reach = .008, limit = .008;
     double edgeCompliance = 1.e-6, contactCompliance = 1.e-7;
@@ -46,7 +52,7 @@ struct Result {
 // region of the same welded mesh. Each frame owns its constraint multipliers.
 inline Result project(const std::vector<Point> &posed, const std::vector<double> &mobility,
                       const std::vector<Edge> &edges, const std::vector<Contact> &contacts, double dt,
-                      const Policy &cfg = {}) {
+                      const Policy &cfg = {}, const std::vector<EdgeContact> &crossings = {}) {
     if (posed.size() != mobility.size() || posed.empty() || !cfg.iterations || cfg.iterations > 256 ||
         !(dt > 0 && dt <= 1 && cfg.gap >= 0 && cfg.gap < cfg.reach && cfg.limit > 0 &&
           std::isfinite(cfg.reach + cfg.limit + cfg.edgeCompliance + cfg.contactCompliance) &&
@@ -82,6 +88,45 @@ inline Result project(const std::vector<Point> &posed, const std::vector<double>
             continue;
         planes.push_back({v, n, dot(posed[i], n) + cfg.gap, 0});
     }
+    struct Crossing {
+        std::array<unsigned, 4> ids;
+        std::array<double, 4> gradient;
+        Point normal;
+        double weight, lambda;
+        double distance(const std::vector<Point> &points) const {
+            double d = 0;
+            for (unsigned i = 0; i < 4; ++i)
+                d += gradient[i] * dot(normal, points[ids[i]]);
+            return d;
+        }
+    };
+    std::vector<Crossing> constraints;
+    for (const auto &pair : crossings) {
+        const auto [a, b] = pair.outer;
+        const auto [i, j, k] = pair.support;
+        if (std::max({a, b, i, j, k}) >= posed.size() || a == b || a == i || a == j || a == k ||
+            b == i || b == j || b == k || i == j || j == k || i == k)
+            throw std::invalid_argument("Edge contact requires disjoint nondegenerate indices");
+        const auto u = diff(posed[b], posed[a]), v = diff(posed[j], posed[i]);
+        const auto face = cross(v, diff(posed[k], posed[i]));
+        if (norm(face) < 1.e-12)
+            continue;
+        const auto n = scaled(face, 1 / norm(face));
+        // Project both segments onto the tangent plane. Endpoint events
+        // belong to point-face contacts. Freeze material coordinates per pose.
+        const double det = dot(cross(u, v), n);
+        if (std::abs(det) <= std::max(1.e-14, norm(u) * norm(v) * 1.e-8))
+            continue;
+        const auto d = diff(posed[i], posed[a]);
+        const double s = dot(cross(d, v), n) / det, t = dot(cross(d, u), n) / det;
+        if (s <= 0 || s >= 1 || t <= 0 || t >= 1)
+            continue;
+        Crossing c{{a, b, i, j}, {1 - s, s, t - 1, -t}, n, 0, 0};
+        for (unsigned q = 0; q < 4; ++q)
+            c.weight += mobility[c.ids[q]] * c.gradient[q] * c.gradient[q];
+        if (c.weight > 0 && std::abs(c.distance(posed)) < cfg.reach)
+            constraints.push_back(c);
+    }
     std::vector<double> lengths, lambda(edges.size());
     for (auto e : edges) {
         if (e.a >= posed.size() || e.b >= posed.size() || e.a == e.b)
@@ -98,6 +143,15 @@ inline Result project(const std::vector<Point> &posed, const std::vector<double>
             const double next = std::max(0., l + (c.target - dot(c.axis, p[c.vertex]) - ac * l) / (inv + ac));
             p[c.vertex] = diff(p[c.vertex], scaled(c.axis, inv * (l - next)));
             l = next;
+        }
+        for (auto &c : constraints) {
+            const double next = std::max(0., c.lambda + (cfg.gap - c.distance(p) - ac * c.lambda) /
+                                                              (c.weight + ac));
+            for (unsigned q = 0; q < 4; ++q) {
+                const auto i = c.ids[q];
+                p[i] = diff(p[i], scaled(c.normal, mobility[i] * c.gradient[q] * (c.lambda - next)));
+            }
+            c.lambda = next;
         }
         for (size_t t = 0; t < edges.size(); ++t) {
             const size_t q = pass % 2 ? edges.size() - 1 - t : t;
@@ -128,6 +182,11 @@ inline Result project(const std::vector<Point> &posed, const std::vector<double>
         if (c.lambda > 0)
             ++result.active;
         result.residual = std::max(result.residual, c.target - dot(c.axis, p[c.vertex]));
+    }
+    for (const auto &c : constraints) {
+        if (c.lambda > 0)
+            ++result.active;
+        result.residual = std::max(result.residual, cfg.gap - c.distance(p));
     }
     return result;
 }

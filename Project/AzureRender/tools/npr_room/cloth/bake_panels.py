@@ -24,6 +24,27 @@ def vertices(skin, node):
     return skin.vertices(world)
 
 
+def bounded_tracks(coeff, limit):
+    """Scale a whole displacement track together before contact validation."""
+    if not np.isfinite(limit) or limit <= 0 or not np.isfinite(coeff).all():
+        raise ValueError("Invalid displacement envelope")
+    peak = np.linalg.norm(coeff, axis=2).max(axis=0)
+    scale = np.ones_like(peak)
+    excess = peak > limit
+    # Reserve one float32 rounding margin for the glTF output.
+    scale[excess] = (limit * (1.0 - np.finfo(np.float32).eps)) / peak[excess]
+    return coeff * scale[None, :, None]
+
+
+def seam_neighbours(skin, seeds):
+    """Return all faces incident to a seed weld, including split UV vertices."""
+    groups = np.unique(skin.position[:, :3].round(6), axis=0, return_inverse=True)[1].ravel()
+    faces = groups[skin.triangles]
+    if not seeds or any(type(i) is not int or i < 0 or i >= len(faces) for i in seeds):
+        raise ValueError("Missing or out-of-range seam seed")
+    return np.flatnonzero(np.isin(faces, faces[seeds]).any(1)).tolist()
+
+
 def bake(assets, trace, tool, target, cfg):
     if target.exists() or target.is_symlink():
         raise FileExistsError(target)
@@ -73,8 +94,11 @@ def bake(assets, trace, tool, target, cfg):
             keep = np.isin(face, np.unique(face[keep])).any(1)
         return np.flatnonzero(keep)
 
-    def solve(sheet, support, ini):
-        a, b = ini
+    def solve(sheet, support, item):
+        a, b = item["outer"], item["support"]
+        mode = item.get("mode", "point")
+        if mode not in ("point", "edge"):
+            raise ValueError("Unknown contact primitive")
         core = np.unique(g[f[region(f, a, 1)]])
         fixed = support.triangles[region(support.triangles, b, 1)]
         obstacle = np.unique(fixed)
@@ -88,16 +112,33 @@ def bake(assets, trace, tool, target, cfg):
         mesh = points[:, shaft]
         coords = sheet[:, obstacle]
         allpoints = np.concatenate((mesh, coords), axis=1)
-        pairs = []
-        for i in np.searchsorted(weld, np.intersect1d(core, move)):
-            for tri in fixed:
-                if support is s and weld[i] in g[tri]:
+        pairs, crossings = [], []
+        local = len(weld) + np.searchsorted(obstacle, fixed)
+        if mode == "point":
+            for i in np.searchsorted(weld, np.intersect1d(core, move)):
+                for face, tri in zip(fixed, local, strict=True):
+                    if support is s and weld[i] in g[face]:
+                        continue
+                    pairs.append([i, *tri])
+        else:
+            # Only named panels supply crossing edges. Their neighbours
+            # transmit length constraints but introduce no new contacts.
+            outer = g[f[a]]
+            ends = np.stack([outer.ravel(), np.roll(outer, 1, axis=1).ravel()], axis=1)
+            for u, v in np.unique(np.sort(ends, axis=1), axis=0):
+                if u == v or u not in move or v not in move:
                     continue
-                pairs.append([i, *(len(weld) + np.searchsorted(obstacle, tri))])
+                for face, tri in zip(fixed, local, strict=True):
+                    if support is s and (u in g[face] or v in g[face]):
+                        continue
+                    for side in range(3):
+                        crossings.append([*np.searchsorted(weld, [u, v]), *np.roll(tri, side)])
+            if not crossings:
+                raise ValueError("No disjoint edges in the requested panels")
         mobility = np.r_[np.isin(weld, move).astype(float), np.zeros(len(obstacle))]
         text = io.StringIO()
         print(
-            1,
+            2 if crossings else 1,
             len(mobility),
             len(border),
             len(pairs),
@@ -107,11 +148,14 @@ def bake(assets, trace, tool, target, cfg):
                 cfg["policy"][k]
                 for k in ("gap", "reach", "limit", "edgeCompliance", "contactCompliance", "iterations")
             ),
+            *([len(crossings)] if crossings else []),
             file=text,
         )
         np.savetxt(text, mobility, fmt="%g")
         np.savetxt(text, np.searchsorted(weld, border), fmt="%d")
         np.savetxt(text, pairs, fmt="%d")
+        if crossings:
+            np.savetxt(text, crossings, fmt="%d")
         np.savetxt(text, allpoints.reshape(-1, 3), fmt="%.11g")
         proc = subprocess.run([str(tool)], input=text.getvalue().encode(), capture_output=True, timeout=60)
         if proc.returncode:
@@ -119,7 +163,7 @@ def bake(assets, trace, tool, target, cfg):
         data = np.loadtxt(io.BytesIO(proc.stdout))
         if data.shape != (len(rows), 2 + 3 * len(move)) or not np.isfinite(data).all():
             raise ValueError("Invalid native panel output")
-        print("contacts", len(move), len(pairs), data[:, 0].mean(), data[:, 1].max(), flush=True)
+        print("contacts", len(move), len(pairs), len(crossings), data[:, 0].mean(), data[:, 1].max(), flush=True)
         model = np.linalg.solve(linear[:, first[move]], data[:, 2:].reshape(len(rows), len(move), 3, 1))[
             ..., 0
         ]
@@ -130,11 +174,17 @@ def bake(assets, trace, tool, target, cfg):
 
     # Face labels identify source panels, not times or individual corrective offsets.
     delta = np.zeros_like(points)
-    for item in cfg["contacts"]:
+    region_labels = []
+    for source in cfg["contacts"]:
+        item = source.copy()
         layer = item["surface"]
         if layer not in ("jacket", "top"):
             raise ValueError("Expected a same-shell or inner-layer contact")
-        delta += solve(points if layer == "jacket" else inner, skins[layer], (item["outer"], item["support"]))
+        if item.get("includeSeams"):
+            item["outer"] = seam_neighbours(s, item["outer"])
+            item["support"] = seam_neighbours(skins[layer], item["support"])
+        delta += solve(points if layer == "jacket" else inner, skins[layer], item)
+        region_labels.append(region(f, item["outer"], 1))
     names = s.mesh["extras"]["targetNames"]
     indices = [i for i, n in enumerate(names) if n.startswith(f"sleeve-area-{cfg['clip']}-")]
     weights = np.array(
@@ -275,8 +325,7 @@ def bake(assets, trace, tool, target, cfg):
                     break
         return result
 
-    region_labels = [region(f, item["outer"], 1) for item in cfg["contacts"]]
-    coeff = filtered(coeff)
+    coeff = filtered(bounded_tracks(coeff, cfg["policy"]["limit"]))
     if not np.isfinite(coeff).all() or np.linalg.norm(coeff, axis=-1).max() > cfg["policy"]["limit"]:
         raise ValueError("Projected coefficient exceeds the configured contact envelope")
     print("fit", len(indices), np.linalg.norm(coeff, axis=-1).max(), time.perf_counter() - start)
@@ -292,11 +341,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("assets", "trace", "tool", "target"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--recipe", type=Path, default=Path(__file__).with_name("panels.json"))
     args = parser.parse_args()
     bake(
         args.assets,
         args.trace,
         args.tool,
         args.target,
-        json.loads(Path(__file__).with_name("panels.json").read_bytes()),
+        json.loads(args.recipe.read_bytes()),
     )
