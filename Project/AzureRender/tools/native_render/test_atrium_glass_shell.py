@@ -33,3 +33,37 @@ class InterfaceTests(unittest.TestCase):
                       dict(materials=[dict(m, alphaMode="OPAQUE")]), dict(materials=[dict(m, extras={})])):
             with self.assertRaises(ValueError):
                 single_interface(other)
+
+    def test_transform_maps_identical_texels_after_flipping_both_inputs(self):
+        from native_render.atrium_glass_shell import flipped_v_transform
+        for source in ([.7, .7, 0., 0.], [1., 1., 0., 0.], [2., -.5, .25, -.7]):
+            u, v, x, y = flipped_v_transform(source)
+            self.assertEqual([u, v, x], source[:3])
+            for t in (-1., .2, 1., 2.3):
+                self.assertAlmostEqual(v * (1. - t) + y, 1. - (v * t + source[3]))
+            for a, b in zip(flipped_v_transform([u, v, x, y]), source):
+                self.assertAlmostEqual(a, b)
+        self.assertAlmostEqual(flipped_v_transform([.7, .7, 0., 0.])[3], .3)
+
+    def test_transform_requires_finite_four_component_input(self):
+        from native_render.atrium_glass_shell import flipped_v_transform
+        for bad in ([], [1, 1, 0], [[1, 1, 0, 0]], [1, 1, 0, float("nan")], [1, 1, 0, float("inf")]):
+            with self.assertRaises(ValueError):
+                flipped_v_transform(bad)
+
+    def test_uv_binding_preserves_primitive_multiplicity_across_seams(self):
+        from native_render.atrium_glass_shell import uv_triangle_counts
+        uv = [[0, 0], [1, 0], [0, 1], [0, 0], [1, 1]]
+        first = uv_triangle_counts(uv, [0, 1, 2, 1, 2, 4])
+        self.assertEqual(first, uv_triangle_counts(uv, [4, 1, 2, 2, 1, 3]))
+        self.assertNotEqual(first, uv_triangle_counts(uv, [0, 1, 2, 2, 1, 3]))
+        self.assertNotEqual(first, uv_triangle_counts(uv, [0, 1, 2, 1, 2, 4, 3, 1, 2]))
+
+    def test_uv_binding_rejects_invalid_indices_and_coordinates(self):
+        from native_render.atrium_glass_shell import uv_triangle_counts
+        for indices in ([], [0], [0, 0, 1], [-1, 0, 0], [0., 0., 0.], [[0, 0, 0]]):
+            with self.assertRaises(ValueError):
+                uv_triangle_counts([[1, 1]], indices)
+        for uv in ([], [[0]], [[1, float("inf")]]):
+            with self.assertRaises(ValueError):
+                uv_triangle_counts(uv, [0, 0, 0])

@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "run": "20261214-141713-endfield-glass-interface-00a356",
+  "reference": 6580,
+  "candidate": 6584,
+  "perf": 6585,
+  "level": "25bb15e0aedf21ff06e4b6222001785f8fc3622ff144906274eff1157f2a6bd4",
+  "native": {
+    "sourceBC7": "1c07d0460688d7b0c11e8ab1c78ac44bea6d306e41b87701adb6b7245587a914",
+    "verifiedRgbaTexels": 4194304,
+    "sha256Manifest": "e7162731abf9bf69fc0c16ef282a822e8cea9e1d47e0c870742883ebda373718",
+    "events": [
+      {
+        "event": 10067,
+        "instance": 0,
+        "trianglesMatched": 260,
+        "postSha256": "4fdf7677a60e75549850169b54f76d56b230f9f2124b07da61b86a5bb20c73a5",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      },
+      {
+        "event": 10225,
+        "instance": 0,
+        "trianglesMatched": 260,
+        "postSha256": "f3b7f46834f7258df0e5a0d022818fdb5c8122a2ae374a988e5baef89101bbf3",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      },
+      {
+        "event": 10225,
+        "instance": 1,
+        "trianglesMatched": 260,
+        "postSha256": "f5b3355e56515602ef2ec03dad36425ff66778b2b6552035f3470683aa828484",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      },
+      {
+        "event": 10570,
+        "instance": 0,
+        "trianglesMatched": 260,
+        "postSha256": "bf8069f6ea8a9b238ca0f255258defacba42dad927a84dcf857d8e545499ef50",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      },
+      {
+        "event": 10570,
+        "instance": 1,
+        "trianglesMatched": 260,
+        "postSha256": "2fff41242fb4ced701d06366544c25bc713fed47d17cc4ad6c114b89599852e2",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      },
+      {
+        "event": 10635,
+        "instance": 0,
+        "trianglesMatched": 260,
+        "postSha256": "5629f4e4eb86d1032c740c00d67e5905bcf90d5d199b1001cd7522729add2d8a",
+        "indexSha256": "956ca76af83d6b9113e9eb181a5db2e21592eff006f1b712ffdaf154d7f7f1f2",
+        "psSha256": "a8d9a930faf0ae50c1550733cc10934bb97f08eb4b6dc53e0f59f61c606fb986"
+      }
+    ],
+    "pixelShaderSamples": {
+      "depth": 15742,
+      "color": 15858,
+      "distortion": 12244
+    },
+    "uvScaleOffset": [
+      0.7,
+      0.7,
+      0,
+      0
+    ],
+    "mip": 0,
+    "distortionStrength": 0.008
+  },
+  "material": {
+    "key": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+    "before": [
+      0.7,
+      0.7,
+      0,
+      0
+    ],
+    "after": [
+      0.7,
+      0.7,
+      0.0,
+      0.3
+    ],
+    "initial": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131",
+    "candidate": "ea01c998d368196caf4beed101851d2dfbfa1dc10b69f2ff8455348c62942bb0",
+    "binarySha256": "8144321a3c619aad2079119a85a93fbb5bf290d815b4f53199cab28a8d85cded"
+  },
+  "depth": {
+    "depthSha256": "8e3f50a0343673677148d7a50bbb27b2b7bb9143b60d39c4b821ab6090cf4ebf",
+    "bounds": [
+      [
+        650,
+        812,
+        1160,
+        870
+      ],
+      [
+        1400,
+        812,
+        1870,
+        870
+      ]
+    ],
+    "events": [
+      {
+        "eid": 10067,
+        "measured": 11734,
+        "measuredNotCovered": 0,
+        "measuredNoEligibleHit": 0,
+        "errorsInsideMeasured": 67
+      },
+      {
+        "eid": 10225,
+        "measured": 31368,
+        "measuredNotCovered": 0,
+        "measuredNoEligibleHit": 0,
+        "errorsInsideMeasured": 308
+      },
+      {
+        "eid": 10570,
+        "measured": 28958,
+        "measuredNotCovered": 0,
+        "measuredNoEligibleHit": 0,
+        "errorsInsideMeasured": 432
+      },
+      {
+        "eid": 10635,
+        "measured": 85911,
+        "measuredNotCovered": 1,
+        "measuredNoEligibleHit": 1,
+        "errorsInsideMeasured": 536
+      }
+    ],
+    "baseErrors": 971,
+    "nativeChanged": 968,
+    "withinSearch": {
+      "0.0008": 45,
+      "0.0002": 14,
+      "0.008": 376,
+      "0.002": 129
+    },
+    "verticalFlip": true,
+    "unit": "m",
+    "centerTolerance": 0.001,
+    "positiveViewDepth": "1/(raw * 9.9999 + 0.0001)",
+    "conservativeRadiusXY": {
+      "0.0008": [
+        3,
+        2
+      ],
+      "0.0002": [
+        1,
+        1
+      ],
+      "0.008": [
+        21,
+        12
+      ],
+      "0.002": [
+        6,
+        3
+      ]
+    },
+    "measuredUncoveredAtErrors": 0,
+    "coverageOnly": true
+  },
+  "measures": [
+    "relativeLinearMedian",
+    "ssim",
+    "rgbMae"
+  ],
+  "paired": {
+    "baseline": "b3ac04c2c1851b2f959015fa3847ef2d67e5b35192f687479cbcb61ef26b5ae5",
+    "baselineMatches": true,
+    "reference": "warm399",
+    "candidate": "uvOrigin",
+    "diff": {
+      "frame": {
+        "changed": 71807,
+        "peak": 176,
+        "delta": [
+          0.0001241,
+          -0.0001707,
+          0.0073184
+        ]
+      },
+      "shaft": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "wallR": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "glass": {
+        "changed": 71792,
+        "peak": 176,
+        "delta": [
+          2.37e-05,
+          -0.0031322,
+          0.1266399
+        ]
+      },
+      "canopy": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "floorL": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "floorR": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "reflect": {
+        "changed": 0,
+        "peak": 0,
+        "delta": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "wallL": {
+        "changed": 1073,
+        "peak": 37,
+        "delta": [
+          0.0,
+          6e-07,
+          -0.000148
+        ]
+      }
+    },
+    "before": {
+      "program": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+      "source": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+      "frame": "b3ac04c2c1851b2f959015fa3847ef2d67e5b35192f687479cbcb61ef26b5ae5",
+      "checks": {
+        "frame": [
+          0.0332484,
+          0.8438504,
+          12.5765578
+        ],
+        "shaft": [
+          -0.0708068,
+          0.8530031,
+          8.3710426
+        ],
+        "wallR": [
+          -0.2997905,
+          0.8564739,
+          11.069618
+        ],
+        "glass": [
+          -0.3007381,
+          0.6203987,
+          20.7129895
+        ],
+        "canopy": [
+          0.1173864,
+          0.7767663,
+          19.1586255
+        ],
+        "floorL": [
+          0.0162592,
+          0.9170989,
+          7.2320271
+        ],
+        "floorR": [
+          0.0440725,
+          0.9267932,
+          7.0480475
+        ],
+        "reflect": [
+          -0.1770551,
+          0.905476,
+          10.1872717
+        ],
+        "wallL": [
+          -0.050446,
+          0.9279809,
+          6.9312576
+        ]
+      },
+      "white": {
+        "left": {
+          "actual": 553,
+          "excess": 357,
+          "absent": 291,
+          "xor": 648
+        },
+        "right": {
+          "actual": 299,
+          "excess": 248,
+          "absent": 75,
+          "xor": 323
+        },
+        "full": {
+          "actual": 2070,
+          "excess": 1311,
+          "absent": 1151,
+          "xor": 2462
+        },
+        "sides": 971
+      },
+      "manifestSha256": "1274006a7387012d13bffc28f0cf37444fb97a3a686c0692fb0ed4c0529d249b"
+    },
+    "after": {
+      "program": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+      "source": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+      "frame": "2977dc353dee61b13783b4c41b4353d044051c785a1381a85d3494a29812d1d4",
+      "checks": {
+        "frame": [
+          0.0333725,
+          0.8436797,
+          12.5838762
+        ],
+        "shaft": [
+          -0.0708068,
+          0.8530031,
+          8.3710426
+        ],
+        "wallR": [
+          -0.2997905,
+          0.8564739,
+          11.069618
+        ],
+        "glass": [
+          -0.3007144,
+          0.6172665,
+          20.8396294
+        ],
+        "canopy": [
+          0.1173864,
+          0.7767663,
+          19.1586255
+        ],
+        "floorL": [
+          0.0162592,
+          0.9170989,
+          7.2320271
+        ],
+        "floorR": [
+          0.0440725,
+          0.9267932,
+          7.0480475
+        ],
+        "reflect": [
+          -0.1770551,
+          0.905476,
+          10.1872717
+        ],
+        "wallL": [
+          -0.050446,
+          0.9279815,
+          6.9311096
+        ]
+      },
+      "white": {
+        "left": {
+          "actual": 528,
+          "excess": 338,
+          "absent": 297,
+          "xor": 635
+        },
+        "right": {
+          "actual": 291,
+          "excess": 238,
+          "absent": 73,
+          "xor": 311
+        },
+        "full": {
+          "actual": 2048,
+          "excess": 1293,
+          "absent": 1155,
+          "xor": 2448
+        },
+        "sides": 946
+      },
+      "manifestSha256": "1764f9113b79358f5b9ea03618e5f1d32566e5c0efbd1cc10c2f0c2d9db920d1"
+    }
+  },
+  "route": {
+    "frames": 780,
+    "actions": 19,
+    "gpuP95": 11.866176,
+    "cpuP95": 7.307999999999982,
+    "bodies": 109,
+    "chains": 15,
+    "endProducer": "projected-history",
+    "sourceJitterPixels": [
+      0,
+      0
+    ],
+    "evidence": {
+      "runtime.json": "be0d929f72301a393a4f3e30b93131a0fe8150604eb5efa3ad1201d0af41ed38",
+      "timing.csv": "cb569c19af9f862e5fe592a583a0d948729a139cfd01cc0165c447aea9e19b37",
+      "timing.json": "02227dd74be0faf7b1553f8c9e132b14199bc95bec16ad8bacee42af933e5350",
+      "cmd.json": "1638fa5eae0fc2bdd1fffd43ec3f1a0e10c6e1e16bc1961e97902b6ca8742be5"
+    },
+    "passed": true,
+    "sameRouteFramesAs": 6582,
+    "canonicalRouteSha256": "3143c8c0ef5be8cdb71589a15686211c76835f4ffc830c0ee0c20339735a6404",
+    "skip": 300,
+    "nearestRank": 456
+  },
+  "switched": false
+}

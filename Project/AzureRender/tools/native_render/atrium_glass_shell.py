@@ -68,3 +68,30 @@ def single_interface(document):
     result = deepcopy(document)
     result["materials"][0]["doubleSided"] = False
     return result
+
+
+def flipped_v_transform(transform):
+    """Express a scale and offset after vertically flipping both mesh UVs and image rows.
+
+    A sample at s*v + b must reach 1 - (s*v + b) when v becomes 1 - v.
+    Preserve offsets outside the unit square for the original addressing mode.
+    """
+    values = np.asarray(transform, dtype=np.float64)
+    if values.shape != (4,) or not np.isfinite(values).all():
+        raise ValueError("Expected finite [scaleU, scaleV, offsetU, offsetV]")
+    su, sv, u, v = values.tolist()
+    return [su, sv, u, 1.0 - sv - v]
+
+
+def uv_triangle_counts(uv, indices):
+    """Count exact UV triangles, allowing reordered vertices, winding and seams."""
+    from collections import Counter
+
+    coords = np.asarray(uv)
+    order = np.asarray(indices)
+    if (coords.ndim != 2 or coords.shape[1] != 2 or coords.dtype.kind not in "fiu"
+            or not np.isfinite(coords).all() or order.ndim != 1 or not order.size
+            or order.size % 3 or order.dtype.kind not in "iu"
+            or np.any(order < 0) or np.any(order >= len(coords))):
+        raise ValueError("Expected finite UV pairs and in-range triangle indices")
+    return Counter(tuple(sorted(map(tuple, tri))) for tri in coords[order.reshape(-1, 3)])
