@@ -19,3 +19,17 @@ class InterfaceTests(unittest.TestCase):
         for mesh in ([], [[[0., 0., 0.]] * 3], [[[0., float("nan"), 0.]] * 3]):
             with self.assertRaises(ValueError):
                 interface_pairs(mesh, [0, 0, 0])
+
+    def test_single_interface_preserves_optics_and_input(self):
+        from native_render.atrium_glass_shell import single_interface
+        glass = dict(schemaVersion=2, features=["scene-refraction"],
+                     sceneRefraction=dict(brightness=.45, distortionStrength=.0008))
+        m = dict(alphaMode="BLEND", doubleSided=True, extras=dict(azureRenderMaterial=glass))
+        doc = dict(materials=[m], meshes=[dict(name="panel")])
+        result = single_interface(doc)
+        self.assertTrue(m["doubleSided"])
+        self.assertEqual(result, dict(doc, materials=[dict(m, doubleSided=False)]))
+        for other in (dict(materials=[]), dict(materials=[m, m]), result,
+                      dict(materials=[dict(m, alphaMode="OPAQUE")]), dict(materials=[dict(m, extras={})])):
+            with self.assertRaises(ValueError):
+                single_interface(other)

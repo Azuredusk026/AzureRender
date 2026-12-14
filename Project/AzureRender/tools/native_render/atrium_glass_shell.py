@@ -51,3 +51,20 @@ def interface_pairs(triangles, eye, max_path=.15):
     return dict(triangles=len(faces), paired=int(paired.sum()),
                 weightedFraction=float(weights[paired].sum() / weights.sum()) if weights.sum() else None,
                 medianPathM=float(np.median(paths[paired])) if paired.any() else None)
+
+def single_interface(document):
+    """Return a metadata-only variant of one explicitly selected refractive shell."""
+    from copy import deepcopy
+
+    materials = document.get("materials", [])
+    if len(materials) != 1:
+        raise ValueError("Select a single material before testing interface culling")
+    material = materials[0]
+    profile = material.get("extras", {}).get("azureRenderMaterial", {})
+    if (material.get("alphaMode") != "BLEND" or material.get("doubleSided") is not True
+            or profile.get("schemaVersion") != 2 or "scene-refraction" not in profile.get("features", [])
+            or not isinstance(profile.get("sceneRefraction"), dict)):
+        raise ValueError("Expected a double-sided refractive blend material")
+    result = deepcopy(document)
+    result["materials"][0]["doubleSided"] = False
+    return result

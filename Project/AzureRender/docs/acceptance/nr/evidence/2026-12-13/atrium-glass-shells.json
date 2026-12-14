@@ -13,7 +13,7 @@
   "maximumPathM": 0.15,
   "triangles": 2320,
   "paired": 2129,
-  "nativeCullStateVerified": false,
+  "nativeCullStateVerified": true,
   "firstVisibleDepthTested": false,
   "measurements": {
     "exchange-node-17925932836136919-68": {
@@ -104,5 +104,7 @@
       "mesh": "project/content-upper/mesh-0a4d1d1676cc72b6.glb",
       "sha256": "5bfff16faafe091cd8afc0fda01dcfec18caef06cbb6e742c38472d5a88258f0"
     }
-  }
+  },
+  "nativeStateEvidence": "atrium-glass-facing.json",
+  "perInstanceBindingVerified": false
 }
