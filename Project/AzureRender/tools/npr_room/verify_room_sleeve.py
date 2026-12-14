@@ -204,6 +204,40 @@ def check(assets, trace, clip, *, layers=False):
                 selfPairs=np.sum([r["selfPairs"] for r in rows], axis=0).tolist(), frames=rows)
 
 
+def regressions(reference, candidate):
+    """Compare layer audits at the same clip times, independent of Player startup."""
+    for field in ("clip", "samples", "faces", "panelEdges", "panelFrames", "seamCopies"):
+        if reference[field] != candidate[field]:
+            raise ValueError(f"Incompatible sleeve audits: {field}")
+    metrics = ("opposedNormals", "meanAbsStrain", "maxAbsStrain", "maxStep",
+               "maxSecondDifference", "maxSeamGap", "maxActive", "targets")
+
+    def values(report):
+        rows = report["frames"]
+        if len(rows) != report["samples"] or not rows:
+            raise ValueError("Incomplete sleeve trace")
+        times = np.asarray([row["seconds"] for row in rows])
+        if not np.all(np.isfinite(times)) or np.any(np.diff(times) <= 0):
+            raise ValueError("Non-monotone sleeve trace")
+        if set(report["layerPairs"]) != {"body", "top"}:
+            raise ValueError("Use --layers on both traces")
+        result = {key: report[key] for key in metrics}
+        result.update(report["layerPairs"], selfPairs=report["selfPairs"][1])
+        if not all(np.isfinite(v) and v >= 0 for v in result.values()):
+            raise ValueError("Invalid sleeve metric")
+        if (not 0 <= report["maxPositionError"] <= 1.e-5 or report["maxSeamGap"] > 1.e-5
+                or report["chairPairs"] or report["inversions"][1]
+                or result["selfPairs"] > report["selfPairs"][0]):
+            raise ValueError("Sleeve audit failed absolute checks")
+        return times, result
+
+    base_times, base = values(reference)
+    times, current = values(candidate)
+    if not np.allclose(times, base_times, atol=1.e-8, rtol=0.):
+        raise ValueError("Mismatched clip times")
+    return {key: (base[key], value) for key, value in current.items() if value > base[key]}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("assets", type=Path)
@@ -212,7 +246,10 @@ if __name__ == "__main__":
     parser.add_argument("--clip", type=int, required=True)
     parser.add_argument("--frames", type=int, required=True)
     parser.add_argument("--layers", action="store_true")
+    parser.add_argument("--baseline", type=Path, help="Compare with a matching full layer audit")
     args = parser.parse_args()
+    if args.baseline and not args.layers:
+        parser.error("--baseline requires --layers")
     report = check(args.assets, args.trace, args.clip, layers=args.layers)
     with args.report.open("x", encoding="utf8") as output:
         json.dump(report, output, indent=2)
@@ -221,3 +258,7 @@ if __name__ == "__main__":
             or report["maxSeamGap"] > 1.e-5 or report["inversions"][1] or report["chairPairs"]
             or report["selfPairs"][1] > report["selfPairs"][0]):
         raise SystemExit("Sleeve verification failed. Inspect per-frame diagnostics.")
+    if args.baseline:
+        worse = regressions(json.loads(args.baseline.read_bytes()), report)
+        if worse:
+            raise SystemExit(f"Sleeve regressions: {worse}")

@@ -1221,3 +1221,45 @@ python -B -m tools.npr_room.room_local_shadows --assets $assets --apply
 肘部框的可见交线为零，袖口为 12.00 像素，肩领为 78.63 像素。
 该投影仅计算身体、外套和内衫，未含其他物件或界面遮挡。
 [专项回归](../../../build/runs/20261214-090835-room-light-alignment-7d5327/fold-contact-regression.log)共通过 132 项。
+
+### 持杯动作的成对检查
+
+[实机对照页](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-review.html)提供六组原图和分界滑块。
+交接使用 [6529 独立工程](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-stage/project.azureproject)。
+[交接记录](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-report.json)列出播放器、八项差量与启动参数。
+运行时将 `--save-root` 指向独立存档副本。
+[持杯实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/held.png)覆盖第 3.883 至 3.983 秒。
+用户提供的 19:19 截图用于同机位姿态对照，动作时刻未知。
+
+[袖管检查器](../../../tools/npr_room/verify_room_sleeve.py)按动作时间对齐完整轨迹。
+`--baseline` 读取包含身体和内衫的同范围检查结果。
+检查保留逐帧重建误差、翻面、接缝和穿椅要求。
+各项相交次数、法线、应变、位移和形变开销单独判定。
+[6487 轨迹](../../../build/runs/20261214-090835-room-light-alignment-7d5327/direction-check.json)与 6529 的 441 个动作时刻一致。
+6529 通过成对检查。视觉验收仍需核查衣领交线与肘尖折线。
+
+```powershell
+python -B -m tools.npr_room.verify_room_sleeve $assets $trace $report --clip 8 --frames 441 --layers --baseline $baseline
+```
+
+### 袖口净空试验
+
+袖口与皮肤的接触区受同一前臂骨骼刚性驱动。
+[6530 径向分离](../../../build/runs/20261214-090835-room-light-alignment-7d5327/cuff-check.json)的平均绝对应变为 0.13748。
+[6531 弹性约束](../../../build/runs/20261214-090835-room-light-alignment-7d5327/elasticity-check.json)的平均绝对应变为 0.11884。
+[第 3.90 秒交线](../../../build/runs/20261214-090835-room-light-alignment-7d5327/elasticity-visibility.json)的袖口框为 3.73 像素。
+肘部框为零，肩领框为 78.55 像素。
+[6531 实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-elasticity/held.png)覆盖第 3.867 至 3.950 秒。
+
+[6531 成对检查](../../../build/runs/20261214-090835-room-light-alignment-7d5327/elasticity-report.json)记录四项退步。
+相对 6529，自交增加 36 对次，反向法线增加一次。
+平均绝对应变增加 0.00224，单步最大位移增加 0.072 毫米。
+6530 与 6531 均留在独立试验目录。
+[专项回归](../../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-final-regression.log)通过 135 项测试。
+
+室内渲染线负责后续衣层验证。
+肩领处外套面 2243 与面 375、376 存在可见交线。
+重试条件为具备同时约束同片折叠、层间净空与边长的连续接触求解。
+验收保留 6529 的逐项上限、全动作轨迹和主机位轮廓。
+渲染管线负责人接入独立局部光阴影通道后，
+室内渲染线复验手臂移动时的桌面投影及主光阴影。
