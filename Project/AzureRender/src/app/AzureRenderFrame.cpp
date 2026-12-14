@@ -71,9 +71,11 @@ void AzureRenderApp::drawFrame() {
         return runOptions_.gpuTimingEnabled ? std::chrono::steady_clock::now()
                                             : std::chrono::steady_clock::time_point{};
     };
+    submissionCounters_.preloadMs = submissionCounters_.rendererCommitMs = submissionCounters_.rendererFallbackMs = 0;
     const auto pollStart = sampleTime();
     const bool committed = kernel_.levels && kernel_.levels->poll();
     const auto pollEnd = sampleTime();
+    const double commitMs = committed ? kernel_.levels->lastCommitMilliseconds() : 0;
     if (committed) {
         runOptions_.sceneDocument = kernel_.runtime.snapshotScene();
         azurerender::RuntimeDiagnostics::instance().info("runtime", "Level committed: " + runOptions_.sceneDocument->sceneId);
@@ -131,8 +133,9 @@ void AzureRenderApp::drawFrame() {
     applicationFrontend_->drawPanels(imageIndex);
     applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
     azurerender::SceneFrameData frameData;
+    SceneFrameTimes sceneTimes{};
     const auto sceneStart = sampleTime();
-    buildSceneFrameData(frameData);
+    buildSceneFrameData(frameData, runOptions_.gpuTimingEnabled ? &sceneTimes : nullptr);
     const auto sceneEnd = sampleTime();
     // UI commands and Play/Stop may replace settings while building this frame.
     // Bind the LUT only after the final settings are available for recording.
@@ -296,6 +299,8 @@ void AzureRenderApp::drawFrame() {
             for(std::size_t count=0;count<submissionCounters_.physicsStepCounts.front();++count)submissionCounters_.physicsSamplesMs.pop_front();
             submissionCounters_.physicsStepCounts.pop_front();
             submissionCounters_.workStagesMs.pop_front();
+            submissionCounters_.sceneFrameTimesMs.pop_front();
+            submissionCounters_.levelPollTimesMs.pop_front();
         }
         submissionCounters_.totalSamplesMs.push_back(total);submissionCounters_.waitSamplesMs.push_back(wait);
         const double work = std::max(0.0, total - wait);
@@ -311,6 +316,16 @@ void AzureRenderApp::drawFrame() {
         const double record = ms(recordEnd - recordStart);
         const double other = work - (poll + snapshot + scene + renderer + record);
         submissionCounters_.workStagesMs.push_back({poll, snapshot, scene, renderer, record, other});
+        // Keep the original six columns. Subtract nested spans only on successful commits.
+        const double preload = submissionCounters_.preloadMs;
+        const double prepare = committed ? submissionCounters_.rendererCommitMs : 0;
+        const double fallback = committed ? submissionCounters_.rendererFallbackMs : 0;
+        submissionCounters_.levelPollTimesMs.push_back({
+            preload, commitMs - prepare, prepare - fallback, fallback, poll - commitMs - preload});
+        double remainder = scene;
+        for (std::size_t i = 0; i + 1 < sceneTimes.size(); ++i) remainder -= sceneTimes[i];
+        sceneTimes.back() = std::max(0.0, remainder);
+        submissionCounters_.sceneFrameTimesMs.push_back(sceneTimes);
         auto* game=activeGame();
         submissionCounters_.physicsStepCounts.push_back(game?game->lastStepSamples().size():0);
         if(game)for(double sample:game->lastStepSamples())submissionCounters_.physicsSamplesMs.push_back(sample);

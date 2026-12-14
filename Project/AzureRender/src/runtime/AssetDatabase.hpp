@@ -29,6 +29,8 @@ public:
     std::string idForPath(const std::string& virtualPath) const;
     std::filesystem::path resolve(const std::string& id) const;
     std::filesystem::path resolveReference(const std::string& reference) const;
+    // Exact resolved path in this published snapshot. Does not inspect the live file.
+    std::optional<std::uint64_t> fingerprintForResolvedPath(const std::filesystem::path& path) const;
     using ReferenceResolver = std::function<std::optional<std::filesystem::path>(const std::string&)>;
     void setReferenceResolver(ReferenceResolver resolver) { referenceResolver_ = std::move(resolver); }
     std::filesystem::path cacheFile(const std::string& id) const;

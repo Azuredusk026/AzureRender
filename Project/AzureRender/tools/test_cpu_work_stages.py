@@ -35,6 +35,25 @@ class WorkStagesTests(unittest.TestCase):
     def test_single_frame(self):
         self.assertEqual(summarize(fixture([0]))["tailFrames"], [1])
 
+    def test_details_follow_parent_frame_and_rolling_offset(self):
+        data = fixture([32, 12, 8], offset=9)
+        data["workDetails"] = {"setup": dict(columns=["load", "other"],
+                                             samplesMs=[[5, 3], [2, 1], [0, 2]])}
+        result = summarize(data, 10)
+        self.assertEqual(result["peakFrame"], 11)
+        self.assertEqual(result.get("peakDetailsMs"), {"setup": {"load": 2, "other": 1}})
+
+    def test_reject_details_unaligned_with_parent_including_warmup(self):
+        for parent, labels, rows in (("absent", ["a"], [[1], [2]]),
+                                     ("setup", ["a"], [[2]]),
+                                     ("setup", ["a"], [[0], [2]]),
+                                     ("setup", ["a", "a"], [[1, 0], [1, 1]]),
+                                     ("setup", ["a", "b"], [[-1, 2], [1, 1]])):
+            data = fixture([4, 8])
+            data["workDetails"] = {parent: dict(columns=labels, samplesMs=rows)}
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                summarize(data, 1)
+
     def test_corrupt_rows_including_warmup_are_rejected(self):
         for change in (dict(workStageColumns=["x", "x"]),
                        dict(workStagesMs=[[1, 0]]),

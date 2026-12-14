@@ -583,8 +583,9 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
     }
     for (const auto& old : records_) if (!candidate.count(old.first)) changed.push_back(old.first);
     if(check)check();
+    auto published = std::make_shared<const std::map<std::filesystem::path,SourceState>>(std::move(sources));
     records_.swap(candidate);
-    sources_=std::make_shared<const std::map<std::filesystem::path,SourceState>>(std::move(sources));
+    sources_ = std::move(published);
     ++version_;
     return changed;
 }
@@ -605,6 +606,12 @@ std::filesystem::path AssetDatabase::resolveReference(const std::string& referen
     const auto result = reference.find(":/") == std::string::npos ? resolve(reference) : project_.resolve(reference);
     if (!std::filesystem::is_regular_file(result)) throw std::runtime_error("Asset reference missing: " + reference);
     return result;
+}
+std::optional<std::uint64_t> AssetDatabase::fingerprintForResolvedPath(const std::filesystem::path& path) const {
+    const auto source = sources_->find(path);
+    if (source == sources_->end()) return std::nullopt;
+    // SourceState holds the base hash. The published record includes dependencies.
+    return records_.at(source->second.id).fingerprint;
 }
 std::filesystem::path AssetDatabase::cacheFile(const std::string& id) const {
     return project_.file.parent_path() / ".azure/cache" / id / (std::to_string(records_.at(id).fingerprint) + ".azcache");

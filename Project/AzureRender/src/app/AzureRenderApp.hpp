@@ -175,6 +175,7 @@ private:
     // Per-frame draw submission counters. These are the primary evidence that
     // a structural change actually reduced CPU-side submission cost, so they
     // are collected whenever GPU timing is enabled.
+    using SceneFrameTimes = std::array<double, 7>;
     struct SubmissionCounters {
         std::uint64_t indirectDrawCalls = 0;
         std::uint64_t instances = 0;
@@ -194,6 +195,9 @@ private:
         std::deque<std::size_t> physicsStepCounts;
         // Kept in lockstep with workSamplesMs, including the rolling eviction.
         std::deque<std::array<double, 6>> workStagesMs;
+        std::deque<SceneFrameTimes> sceneFrameTimesMs;
+        std::deque<std::array<double, 5>> levelPollTimesMs;
+        double preloadMs = 0, rendererCommitMs = 0, rendererFallbackMs = 0;
         std::uint64_t workerRecordedPasses = 0;
         std::uint64_t workerRecordedChunks = 0;
         std::uint64_t frames = 0;
@@ -485,7 +489,7 @@ private:
         bool includeScene=true);
     azurerender::scene::SceneDescription resolveRenderDescription(
         const azurerender::SceneDocument& document) const;
-    void buildSceneFrameData(azurerender::SceneFrameData& frame);
+    void buildSceneFrameData(azurerender::SceneFrameData& frame, SceneFrameTimes* times);
     nlohmann::json observeGameState();
 
     void drawFrame();

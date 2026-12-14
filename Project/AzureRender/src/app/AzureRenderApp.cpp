@@ -179,8 +179,21 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     renderSettings_ = runOptions_.renderSettings;
     if(kernel_.levels){
         rendererResourceKey_=kernel_.levels->current().resourceKey;
-        kernel_.levels->setPrepareHandler([this](const auto& level){prepareLevelRenderer(level);});
-        kernel_.levels->setPreloadHandler([this](const auto& level){return preloadLevelRenderer(level);});
+        kernel_.levels->setPrepareHandler([this](const auto& level){
+            if (!runOptions_.gpuTimingEnabled) return prepareLevelRenderer(level);
+            const auto start = std::chrono::steady_clock::now();
+            prepareLevelRenderer(level);
+            submissionCounters_.rendererCommitMs = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count();
+        });
+        kernel_.levels->setPreloadHandler([this](const auto& level){
+            if (!runOptions_.gpuTimingEnabled) return preloadLevelRenderer(level);
+            const auto start = std::chrono::steady_clock::now();
+            const bool ready = preloadLevelRenderer(level);
+            submissionCounters_.preloadMs = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count();
+            return ready;
+        });
         kernel_.levels->setReadinessHandler([this](const auto& level){return (sceneRenderer_ && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty()) && rendererResourceKey_==level.resourceKey) || (preparedRendererReady_ && preparedRenderSettings_.sceneType==level.scene.renderSettings.sceneType && preparedRenderSettings_.pipeline==level.scene.renderSettings.pipeline && preparedResourceKey_==level.resourceKey);});
     }
     if(!runOptions_.projectFile.empty())autoRotate_=false;
@@ -630,7 +643,15 @@ void AzureRenderApp::buildRenderContext(
 }
 
 void AzureRenderApp::buildSceneFrameData(
-    azurerender::SceneFrameData& frame) {
+    azurerender::SceneFrameData& frame, SceneFrameTimes* times) {
+    using Clock = std::chrono::steady_clock;
+    auto mark = times ? Clock::now() : Clock::time_point{};
+    const auto finish = [&](std::size_t index) {
+        if (!times) return;
+        const auto end = Clock::now();
+        (*times)[index] = std::chrono::duration<double, std::milli>(end - mark).count();
+        mark = end;
+    };
     const double currentTime = frontend_->timeSeconds();
     const float rawDeltaSeconds = (fixedSimulation_ || runOptions_.fixedFrameStep)
         ? (fixedSimulationStarted_ ? fixedDeltaSeconds_ : 0.0F)
@@ -669,10 +690,13 @@ void AzureRenderApp::buildSceneFrameData(
         for (int key : game->input().keys())
             game->input().key(key, frontend_->keyDown(key));
     }
-    double elapsed=0;
-    if(auto sessionTime=applicationFrontend_->advanceSession(rawDeltaSeconds))elapsed=*sessionTime;
-    else
-    {elapsed=game?game->advance(rawDeltaSeconds):kernel_.runtime.beginFrame(rawDeltaSeconds);if(kernel_.presentation)kernel_.presentation->update(elapsed);}
+    finish(0); // Input
+    const auto sessionTime = applicationFrontend_->advanceSession(rawDeltaSeconds);
+    const double elapsed = sessionTime ? *sessionTime :
+        (game ? game->advance(rawDeltaSeconds) : kernel_.runtime.beginFrame(rawDeltaSeconds));
+    finish(1); // Session or game, including scene change notifications
+    if (!sessionTime && kernel_.presentation) kernel_.presentation->update(elapsed);
+    finish(2);
     const float deltaSeconds=static_cast<float>(elapsed);
     std::optional<azurerender::SceneDocument> ownedGameScene;
     azurerender::SceneDocument* gameScene = nullptr;
@@ -685,6 +709,7 @@ void AzureRenderApp::buildSceneFrameData(
             gameScene=&*ownedGameScene;
         }
     }
+    finish(3); // Runtime snapshot and interpolation
     std::shared_ptr<const azurerender::scene::SceneDescription> gameDescription;
     bool needsSceneSnapshot=runOptions_.sceneDocument.has_value()&&!runOptions_.editorMode;
     needsSceneSnapshot=needsSceneSnapshot||applicationFrontend_->hasDocumentSession();
@@ -693,6 +718,7 @@ void AzureRenderApp::buildSceneFrameData(
             playerSceneSnapshots_.sourceIdentity(*gameScene),[this](const auto& document){return resolveRenderDescription(document);});
         else gameDescription=std::make_shared<const azurerender::scene::SceneDescription>(resolveRenderDescription(*gameScene));
     }
+    finish(4); // Render description
     std::optional<azurerender::CameraViewDescriptor> gameView;
     frame.fadingTarget.clear();
     frame.targetOpacity=1;
@@ -719,6 +745,7 @@ void AzureRenderApp::buildSceneFrameData(
         frame.animations=presentation->animations();
     }
     applicationFrontend_->appendPreviewAnimations(frame);
+    finish(5); // Camera and pose
     if(game&&gameInputReplay_&&!runOptions_.runtimeReportPath.empty()&&gameRouteFrames_.size()<8192) {
         auto state=observeGameState();
         if (gameView) {

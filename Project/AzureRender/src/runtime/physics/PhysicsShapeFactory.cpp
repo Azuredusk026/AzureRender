@@ -50,18 +50,11 @@ CollisionMeshFingerprintResolver collisionMeshAssetFingerprints(const AssetDatab
         if (ec) return std::nullopt;
         const auto mtime = std::filesystem::last_write_time(path, ec);
         if (ec) return std::nullopt;
-        std::uint64_t recordFingerprint = 0;
-        for (const auto& [id, record] : assets.records()) {
-            if (record.path == path) {
-                recordFingerprint = record.fingerprint;
-                break;
-            }
-        }
         return CollisionMeshFingerprint{
             path.lexically_normal().generic_u8string(),
             static_cast<std::uint64_t>(size),
             static_cast<std::int64_t>(mtime.time_since_epoch().count()),
-            recordFingerprint};
+            assets.fingerprintForResolvedPath(path).value_or(0)};
     };
 }
 }

@@ -111,7 +111,12 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     }
     if(preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
         // A rejected active instance cannot satisfy the fallback preparation.
+        const auto start = runOptions_.gpuTimingEnabled ? std::chrono::steady_clock::now()
+                                                       : std::chrono::steady_clock::time_point{};
         while(!preloadLevelRenderer(level,false)){}
+        if (runOptions_.gpuTimingEnabled)
+            submissionCounters_.rendererFallbackMs = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count();
     }
     // The previous scene remains cached. Only reusing a renderer with work
     // still in flight needs GPU retirement; ordinary alternating loads reuse

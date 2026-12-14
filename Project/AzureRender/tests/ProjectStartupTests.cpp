@@ -1,4 +1,5 @@
 #include "runtime/LevelSession.hpp"
+#include "runtime/physics/PhysicsShapeFactory.hpp"
 #include "render/FogVolumeData.hpp"
 #include <chrono>
 #include <filesystem>
@@ -48,6 +49,51 @@ int main() {
         scene.viewFog.captureView=CameraViewDescriptor{}; scene.viewFog.projection.extent={1280,720};
         scene.save(root / "assets/startup.azscene");
         AssetDatabase assets(project); assets.refresh();
+        const auto model = root / "assets/index.glb";
+        write(model, "first");
+        assets.refresh();
+        const auto uuid = assets.idForPath("assets:/index.glb");
+        const auto resolved = assets.resolveReference(uuid);
+        const auto fingerprint = collisionMeshAssetFingerprints(assets);
+        const auto original = fingerprint(uuid);
+        require(original && original == fingerprint("assets:/index.glb") &&
+            original->assetFingerprint == assets.records().at(uuid).fingerprint,
+            "UUID and virtual path must use the published fingerprint");
+        auto snapshot = assets;
+        write(model, "second version");
+        const auto changed = fingerprint(uuid);
+        require(changed && changed->size != original->size &&
+            changed->assetFingerprint == original->assetFingerprint,
+            "Live file metadata must change before index publication");
+        assets.refresh(true);
+        require(fingerprint(uuid)->assetFingerprint != original->assetFingerprint &&
+            snapshot.fingerprintForResolvedPath(resolved) == original->assetFingerprint,
+            "Published and retained database snapshots must remain independent");
+        const auto metadata = root / "assets/index.glb.azmeta";
+        auto document = nlohmann::json::parse(std::ifstream(metadata));
+        document["dependencies"] = {"assets:/dependency.glb"};
+        write(metadata, document.dump());
+        const auto dependency = root / "assets/dependency.glb";
+        write(dependency, "one");
+        assets.refresh(true);
+        const auto withDependency = fingerprint(uuid);
+        write(dependency, "two");
+        assets.refresh(true);
+        const auto updated = fingerprint(uuid);
+        require(updated && withDependency && updated->size == withDependency->size &&
+            updated->writeTimeTicks == withDependency->writeTimeTicks &&
+            updated->assetFingerprint != withDependency->assetFingerprint,
+            "Dependency edits must invalidate a mesh even with unchanged file metadata");
+        const auto external = root / "external.glb";
+        write(external, "outside index");
+        snapshot.setReferenceResolver([&](const auto&) { return external; });
+        require(!snapshot.fingerprintForResolvedPath(external) &&
+            collisionMeshAssetFingerprints(snapshot)(uuid)->assetFingerprint == 0,
+            "A redirected reference must not borrow the original UUID fingerprint");
+        std::filesystem::remove(model);
+        rejects([&]{ static_cast<void>(fingerprint(uuid)); }, "Missing source must reject a stale index hit");
+        assets.refresh();
+        require(!assets.fingerprintForResolvedPath(resolved), "Removed asset must leave the index");
         // A prepared resolver must not start a second inventory transaction.
         // The unrelated malformed file makes a hidden fresh scan observable.
         write(root / "assets/later.azurelevel", "broken JSON after snapshot");
@@ -79,7 +125,9 @@ int main() {
             "schemaVersion":1,"id":"prepared-level","sceneType":"sample",
             "resources":[],"prefabs":[],"nodes":[{"id":"node","components":{
                 "azure.transform":{"type":"azure.transform","version":1,"data":{
-                    "translation":[7,8,9],"rotation":[0,0,0],"scale":[1,1,1]}}
+                    "translation":[7,8,9],"rotation":[0,0,0],"scale":[1,1,1]}},
+                "azure.renderable":{"type":"azure.renderable","version":1,"data":{
+                    "primitiveIndex":23,"visible":true}}
             }}]
         })");
         write(root / "assets/start.azurelevel", level.dump());
@@ -102,6 +150,19 @@ int main() {
         require(second.snapshotScene().nodes.at(0).translation[0]==7 &&
             startup.level().scene.nodes.at(0).translation[0]==7,
             "Runtime edits must remain local to their session");
+        const auto stale = first.world().handle(first.entity("node"));
+        first.world().tryGet<ecs::RenderableComponent>(stale.entity)->primitiveIndex = 42;
+        a.setPrepareHandler([](const Level&) { throw std::runtime_error("Rejected preparation"); });
+        a.request(a.currentReference());
+        require(!a.poll() && a.revision()==1 && first.world().valid(stale) &&
+            first.snapshotScene().nodes.at(0).translation[0]==42, "Failed reopen must keep the active world");
+        a.setPrepareHandler({});
+        a.request(a.currentReference());
+        require(a.poll() && a.revision()==2 && !first.world().valid(stale) &&
+            first.snapshotScene().nodes.at(0).translation[0]==7, "Reopen must restore the authored transform");
+        const auto* restored = first.world().tryGet<ecs::RenderableComponent>(first.entity("node"));
+        require(restored && restored->primitiveIndex==23 && restored->visible,
+            "Reopen must restore primitive and authored visibility even without a resource");
         level["id"]="fresh-level";
         level["nodes"][0]["components"]["azure.transform"]["data"]["translation"]={11,12,13};
         write(root / "assets/start.azurelevel", level.dump());

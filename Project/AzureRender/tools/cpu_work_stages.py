@@ -13,6 +13,20 @@ def _duration(value):
     return type(value) in (int, float) and math.isfinite(value) and value >= 0
 
 
+def _validate(columns, rows, totals, offset):
+    if (not isinstance(columns, list) or not columns
+            or not all(isinstance(k, str) and k for k in columns)
+            or len(set(columns)) != len(columns)):
+        raise ValueError("Invalid CPU stage labels")
+    if len(rows) != len(totals):
+        raise ValueError("Unaligned CPU samples")
+    for frame, (value, row) in enumerate(zip(totals, rows), offset+1):
+        if (not _duration(value) or len(row) != len(columns)
+                or not all(_duration(x) for x in row)
+                or not math.isclose(math.fsum(row), value, abs_tol=1e-7, rel_tol=1e-10)):
+            raise ValueError(f"Invalid CPU work breakdown at frame {frame}")
+
+
 def summarize(cpu, warmup=0):
     """Warmup counts completed frames since launch, including evicted frames."""
     offset = cpu["sampleOffsetFrame"]
@@ -22,18 +36,17 @@ def summarize(cpu, warmup=0):
     if not offset <= warmup < completed:
         raise ValueError(f"Requested samples unavailable, retained frames {offset+1}..{completed}")
     columns = cpu["workStageColumns"]
-    if (not columns or not all(isinstance(k, str) and k for k in columns)
-            or len(set(columns)) != len(columns)):
-        raise ValueError("Invalid CPU stage labels")
     rows = cpu["workStagesMs"]
     work = cpu["workSamplesMs"]
-    if len(work) != completed-offset or len(rows) != len(work):
+    if len(work) != completed-offset:
         raise ValueError("Unaligned CPU samples")
-    for frame, (value, row) in enumerate(zip(work, rows), offset+1):
-        if (not _duration(value) or len(row) != len(columns)
-                or not all(_duration(x) for x in row)
-                or not math.isclose(math.fsum(row), value, abs_tol=1e-7, rel_tol=1e-10)):
-            raise ValueError(f"Invalid CPU work breakdown at frame {frame}")
+    _validate(columns, rows, work, offset)
+    details = cpu.get("workDetails", {})
+    if not isinstance(details, dict):
+        raise ValueError("Invalid CPU detail groups")
+    for parent, group in details.items():
+        index = columns.index(parent)
+        _validate(group["columns"], group["samplesMs"], [row[index] for row in rows], offset)
 
     indices = sorted(range(warmup-offset, len(work)), key=work.__getitem__)
     # Use nearest rank. Keep all ties at the threshold when explaining the tail.
@@ -50,7 +63,9 @@ def summarize(cpu, warmup=0):
                 meanMs=means(indices), tailMeanMs=means(tail),
                 tailFrames=sorted(offset+1+i for i in tail),
                 peakFrame=offset+1+peak, peakWorkMs=work[peak],
-                peakMs=dict(zip(columns, rows[peak])))
+                peakMs=dict(zip(columns, rows[peak])),
+                peakDetailsMs={key: dict(zip(group["columns"], group["samplesMs"][peak]))
+                               for key, group in details.items()})
 
 
 def main():

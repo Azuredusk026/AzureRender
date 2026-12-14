@@ -781,6 +781,10 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "    \"workSamplesMs\": " << nlohmann::json(submissionCounters_.workSamplesMs).dump() << ",\n"
         << R"(    "workStageColumns": ["levelPoll","levelSnapshot","sceneFrame","rendererUpdate","recordCommands","other"],)" << "\n"
         << "    \"workStagesMs\": " << nlohmann::json(submissionCounters_.workStagesMs).dump() << ",\n"
+        << R"(    "workDetails": {"levelPoll":{"columns":["preload","runtimeCommit","rendererCommit","fallbackLoad","other"],"samplesMs":)"
+        << nlohmann::json(submissionCounters_.levelPollTimesMs).dump()
+        << R"(},"sceneFrame":{"columns":["input","advance","presentation","renderScene","description","cameraPose","other"],"samplesMs":)"
+        << nlohmann::json(submissionCounters_.sceneFrameTimesMs).dump() << "}},\n"
         << "    \"totalSamplesMs\": " << nlohmann::json(submissionCounters_.totalSamplesMs).dump() << ",\n"
         << "    \"waitSamplesMs\": " << nlohmann::json(submissionCounters_.waitSamplesMs).dump() << ",\n"
         << "    \"physicsSamplesMs\": " << nlohmann::json(submissionCounters_.physicsSamplesMs).dump() << ",\n"

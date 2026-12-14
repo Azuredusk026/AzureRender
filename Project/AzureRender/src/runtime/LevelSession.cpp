@@ -5,7 +5,9 @@
 #include "assets/MaterialPixelStorage.hpp"
 #include "render/ViewFogBindingJson.hpp"
 #include <nlohmann/json.hpp>
+#include <cstdlib>
 #include <set>
+#include <string_view>
 namespace azurerender {
 namespace {
 using LoadClock = std::chrono::steady_clock;
@@ -166,9 +168,24 @@ bool LevelSession::accept(Candidate candidate){
     commit(std::move(candidate.level),candidate.reference);assets_=std::move(candidate.assets);error_.clear();return true;
 }
 void LevelSession::replaceRuntime(const Level& level) {
+    // Only the immutable, successfully installed level may reuse its decoded transforms.
+    // Fresh candidates and nodes with additional bindings take the full installation path.
+    const auto* setting = std::getenv("AZURERENDER_REUSE_LEVEL_COMPONENTS");
+    const bool reuse = &level == &level_ && setting && std::string_view(setting) == "1";
     runtime_.replaceScene(level.scene, [&](auto& runtime) {
-        for (const auto& node : level.components)
-            installComponents(runtime.world(), runtime.entity(node.first), node.second);
+        for (const auto& [id, components] : level.components) {
+            const auto entity = runtime.entity(id);
+            if (reuse && components.contains("azure.transform") &&
+                (components.size() == 1 || (components.size() == 2 && components.contains("azure.renderable")))) {
+                // loadScene already installed the authored TRS. Restore all renderable
+                // fields from the envelope, including visibility without a resource.
+                if (components.size() == 2)
+                    runtimeComponentRegistry().install("azure.renderable", runtime.world(), entity,
+                                                       components.at("azure.renderable"));
+            } else {
+                installComponents(runtime.world(), entity, components);
+            }
+        }
         if (prepare_) prepare_(level);
     });
 }
