@@ -133,3 +133,36 @@ python -B -m tools.npr_room.cloth.bake_panels $assets $trace $tool $output --rec
 交线表示受检网格在相机中的投影长度。全片的交叉对次包括被遮挡区域。
 全身穿插验收仍待完成。室内渲染线在具备袖口开口约束后复验腕部。
 角色使用既有形变目标。运行时双向布料反馈仍待验证。
+
+## 袖口截面检查
+
+[开口检查工具](../../tools/npr_room/cloth/opening.py)用绑定空间位置合并接缝副本。
+`boundary` 从种子顶点查找仅有一个邻面的闭合边环。
+`section` 用最小二乘平面截取身体网格。
+截面有多个连通分量时，采用距边环中心最近的截点所属轮廓。
+
+[独立测试](../../tools/npr_room/cloth/test_opening.py)覆盖分离接缝、多截面和非闭合输入。
+[房间专项回归](../../build/runs/20261214-133116-room-native-contacts-dacbc8/final-room-142.log)通过 142 项测试。
+[室内复验脚本](../../build/runs/20261214-133116-room-native-contacts-dacbc8/crosssection.py)以外套顶点 1891 为种子，检查 14 条边。
+[截面记录](../../build/runs/20261214-133116-room-native-contacts-dacbc8/wrist-section.json)使用米制坐标，均得到 24 条相连线段。
+周长反映局部尺寸关系。接触距离还需按三角形表面另计。
+
+| 输入 | 袖口内缘周长（毫米） | 身体截面周长（毫米） |
+| --- | ---: | ---: |
+| 绑定姿态 | 115.121 | 142.272 |
+| 6578 第 3.90 秒 | 115.115 | 142.273 |
+| 6578 全部 441 帧 | 106.382 至 115.121 | 142.272 至 143.085 |
+
+[最近表面计算](../../build/runs/20261214-133116-room-native-contacts-dacbc8/minimum.py)枚举身体的所有三角形，取面内投影和边界的最短距离。
+[顶点记录](../../build/runs/20261214-133116-room-native-contacts-dacbc8/wrist-minimum.json)按最近面绕序区分两侧。
+顶点 1889 在绑定姿态位于面 80 内侧 12.51 毫米。
+第 3.90 秒对应 12.52 毫米，超出单次校正的 6 毫米上限。
+
+[固定身体试验](../../build/runs/20261214-133116-room-native-contacts-dacbc8/wristcheck.log)以第 6578 批为基线。
+[第 3.90 秒投影](../../build/runs/20261214-133116-room-native-contacts-dacbc8/wrist-visibility.json)的袖口交线为 11.78 像素。
+平均绝对应变从 0.116609 增至 0.117676，该试验未通过。
+独立工程保留第 6578 批的外套与全部验收上限。
+
+复验前需明确袖口内衬与露肤面的边界。
+室内渲染线在具备绑定姿态的开口适配后检查各动作的尺寸和轮廓。
+全片检查仍包含相交、应变、法线、翻面、接缝、穿椅及跨帧位移。
