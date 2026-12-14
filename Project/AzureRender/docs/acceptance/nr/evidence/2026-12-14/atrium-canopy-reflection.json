@@ -1,0 +1,2804 @@
+{
+  "card": "A2.4",
+  "baseline": "196efaf",
+  "run": "20261214-175913-endfield-a24-canopy-392532",
+  "isolated": true,
+  "target": 0.9,
+  "targetMet": false,
+  "dispatch": {
+    "staticBase": 6681,
+    "replayBase": 6685,
+    "native": 6694,
+    "constants": 6698,
+    "control": 6709,
+    "static": 6711,
+    "failedPreGradeDiagnostic": 6713,
+    "replay": 6715
+  },
+  "recipe": {
+    "manifest": "a070276eeb3427df47fc322fd42d50c5cd9a082c2a1191672d19eec68905a40c",
+    "baseline": "20261214-173038-endfield-a23-transmission-3567bb",
+    "observedRun": "20261028-052815-native-logistics-box-bindings-1ef4fa",
+    "obsHash": "0a3a29df74b44a0ad9f40869587ec25f750fdfed6ae3e28783aba11c6916d204",
+    "phaseRun": "20261214-145938-endfield-facade-1247f8",
+    "phaseHash": "7150e5366504494862d0031f4391352077b49bdbb42fa0cc19342c3bbf60db02",
+    "tracks": [
+      {
+        "name": "down_b_s01",
+        "phase": 38.946502685546875,
+        "matches": [
+          {
+            "node": 9,
+            "observedMesh": 0,
+            "event": [
+              6613,
+              0
+            ],
+            "bounds": [
+              [
+                2.4402374151586748,
+                3.7556877934142943,
+                -9.119826891445724
+              ],
+              [
+                3.679791505700654,
+                4.91533824839971,
+                -7.326584463867093
+              ]
+            ]
+          },
+          {
+            "node": 8,
+            "observedMesh": 1,
+            "event": [
+              6613,
+              1
+            ],
+            "bounds": [
+              [
+                2.440237464359972,
+                11.184833431123925,
+                -9.119827037459007
+              ],
+              [
+                3.679791506915493,
+                12.344484968236051,
+                -7.326585409426318
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 9,
+            "dy": -0.1489572881369874,
+            "keys": 1400,
+            "maxStepDifference": 1.9073486328125e-06
+          },
+          {
+            "node": 8,
+            "dy": 0.14837184233915401,
+            "keys": 1400,
+            "maxStepDifference": 1.9073486328125e-06
+          }
+        ],
+        "output": "6f8c0735386afeca723d34112bec2a982e7a8ac7c1bb5cbf1a9132d9f1662f4f",
+        "source": "a8132dfb376873ed1b2bd7043dba596237ac760a7014cb03ca80b5276921851f"
+      },
+      {
+        "name": "down_b_s02",
+        "phase": 22.016366958618164,
+        "matches": [
+          {
+            "node": 1,
+            "observedMesh": 0,
+            "event": [
+              6652,
+              0
+            ],
+            "bounds": [
+              [
+                4.879165998107202,
+                2.9861605292465376,
+                -4.192054618388415
+              ],
+              [
+                6.72207055074998,
+                4.145810714575459,
+                -2.495343753464727
+              ]
+            ]
+          },
+          {
+            "node": 0,
+            "observedMesh": 1,
+            "event": [
+              6652,
+              4
+            ],
+            "bounds": [
+              [
+                4.879165840015956,
+                12.157957185146644,
+                -4.192057103029224
+              ],
+              [
+                6.722070585548647,
+                13.317609118401371,
+                -2.4953455758884147
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 1,
+            "dy": 0.16120963908082153,
+            "keys": 1546,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 0,
+            "dy": -0.16107955536107887,
+            "keys": 1544,
+            "maxStepDifference": 9.5367431640625e-07
+          }
+        ],
+        "output": "f666f783b6f36771246f689c87d0f2fd22897691b83d3a8ed495251cdee2a7f6",
+        "source": "c5cd68193ba11454f4c1c1757defb3b05062fe8a4c501f9f4d05e6c49a441fb7"
+      },
+      {
+        "name": "down_b_s03",
+        "phase": 42.47548294067383,
+        "matches": [
+          {
+            "node": 6,
+            "observedMesh": 0,
+            "event": [
+              6600,
+              2
+            ],
+            "bounds": [
+              [
+                2.3479536284413807,
+                0.831104423934746,
+                -3.1977579500855455
+              ],
+              [
+                4.126891406360613,
+                1.990754687715762,
+                -1.4331249822546965
+              ]
+            ]
+          },
+          {
+            "node": 5,
+            "observedMesh": 1,
+            "event": [
+              6600,
+              3
+            ],
+            "bounds": [
+              [
+                2.3479537128217878,
+                14.966261307640897,
+                -3.1977606928384645
+              ],
+              [
+                4.126891468787678,
+                16.125911826320213,
+                -1.4331266086481413
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 6,
+            "dy": 0.020572354518417265,
+            "keys": 1917,
+            "maxStepDifference": 1.9073486328125e-06
+          },
+          {
+            "node": 5,
+            "dy": -0.02030338626013867,
+            "keys": 1917,
+            "maxStepDifference": 1.9073486328125e-06
+          }
+        ],
+        "output": "483402dbbbca9dc2da1d5270673decbb11f82adea8001c91ca5ba942c56a630c",
+        "source": "538110f24308e6ad9e0fa0ede52d40d9d40c943d9c3563c73d1290d4a9ef9978"
+      },
+      {
+        "name": "down_b_s04",
+        "phase": 36.92969512939453,
+        "matches": [
+          {
+            "node": 17,
+            "observedMesh": 0,
+            "event": [
+              6587,
+              2
+            ],
+            "bounds": [
+              [
+                3.0902387855477356,
+                -0.47970911419070683,
+                0.34520393042348374
+              ],
+              [
+                4.329793070816757,
+                0.6884243375109718,
+                1.9388930145893823
+              ]
+            ]
+          },
+          {
+            "node": 16,
+            "observedMesh": 1,
+            "event": [
+              6587,
+              3
+            ],
+            "bounds": [
+              [
+                3.0902387510326497,
+                4.201705074751503,
+                0.34520418684484255
+              ],
+              [
+                4.329793132358982,
+                5.36983835703024,
+                1.938893598871946
+              ]
+            ]
+          },
+          {
+            "node": 15,
+            "observedMesh": 2,
+            "event": [
+              6587,
+              4
+            ],
+            "bounds": [
+              [
+                3.0902388061739225,
+                8.948836638453084,
+                0.3452021729119501
+              ],
+              [
+                4.32979309635811,
+                10.116970221418994,
+                1.9388917343431196
+              ]
+            ]
+          },
+          {
+            "node": 14,
+            "observedMesh": 3,
+            "event": [
+              6587,
+              5
+            ],
+            "bounds": [
+              [
+                3.0902387616114195,
+                13.684374952346758,
+                0.34520277977993175
+              ],
+              [
+                4.329793122581817,
+                14.852509418533938,
+                1.9388913954933784
+              ]
+            ]
+          },
+          {
+            "node": 13,
+            "observedMesh": 4,
+            "event": [
+              6587,
+              6
+            ],
+            "bounds": [
+              [
+                3.090238807524479,
+                18.270672700145866,
+                0.3452029027723498
+              ],
+              [
+                4.329793128844171,
+                19.43880645575776,
+                1.9388911646949119
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 17,
+            "dy": 0.0031395850485260723,
+            "keys": 1591,
+            "maxStepDifference": 1.1920928955078125e-07
+          },
+          {
+            "node": 16,
+            "dy": 0.008219891666690717,
+            "keys": 1590,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 15,
+            "dy": -0.0012883355597601565,
+            "keys": 1591,
+            "maxStepDifference": 1.9073486328125e-06
+          },
+          {
+            "node": 14,
+            "dy": 0.00224068727447424,
+            "keys": 1591,
+            "maxStepDifference": 1.9073486328125e-06
+          },
+          {
+            "node": 13,
+            "dy": -0.013900457898657237,
+            "keys": 1590,
+            "maxStepDifference": 4.76837158203125e-07
+          }
+        ],
+        "output": "2a26971415b94328bf99225c3a5b9d40869a0d6c958263658d84027b476ff29b",
+        "source": "5eddf2f6ba5c30648cbb2300e5dcba3e30f1fe7dfc747f76cd1b66c2672a49be"
+      },
+      {
+        "name": "up_b_s01",
+        "phase": 18.763416290283203,
+        "matches": [
+          {
+            "node": 0,
+            "observedMesh": 0,
+            "event": [
+              6613,
+              2
+            ],
+            "bounds": [
+              [
+                -4.618054411581397,
+                3.9061019294300237,
+                -0.03006990071583715
+              ],
+              [
+                -3.3819166317876745,
+                5.062556104683654,
+                1.7582265501396037
+              ]
+            ]
+          },
+          {
+            "node": 1,
+            "observedMesh": 1,
+            "event": [
+              6613,
+              3
+            ],
+            "bounds": [
+              [
+                -4.585707673716943,
+                16.26742959637182,
+                0.03325833381317622
+              ],
+              [
+                -3.414263109168523,
+                17.3633609705835,
+                1.727967096139377
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 0,
+            "dy": -0.0687522517116883,
+            "keys": 1077,
+            "maxStepDifference": 4.76837158203125e-07
+          },
+          {
+            "node": 1,
+            "dy": 0.06423176792730563,
+            "keys": 1079,
+            "maxStepDifference": 4.76837158203125e-07
+          }
+        ],
+        "output": "7420a55aae45ec39d1e4b7eaa97239f04339ae0d772625daa6c24ab73580343a",
+        "source": "3cae8993cadcd480305794909be02f002d4db2a50c4b49eb64982a06fb461173"
+      },
+      {
+        "name": "up_b_s02",
+        "phase": 37.98761749267578,
+        "matches": [
+          {
+            "node": 7,
+            "observedMesh": 0,
+            "event": [
+              6652,
+              1
+            ],
+            "bounds": [
+              [
+                -2.931682370316873,
+                4.569618138720651,
+                -3.4421657536462007
+              ],
+              [
+                -1.2499936106382397,
+                5.692159002015415,
+                -1.6983015482092263
+              ]
+            ]
+          },
+          {
+            "node": 6,
+            "observedMesh": 1,
+            "event": [
+              6652,
+              2
+            ],
+            "bounds": [
+              [
+                -2.890085386164692,
+                -2.043218618092151,
+                -3.3909656276718323
+              ],
+              [
+                -1.2978853794165979,
+                -0.9804122036189717,
+                -1.7398992104190754
+              ]
+            ]
+          },
+          {
+            "node": 8,
+            "observedMesh": 2,
+            "event": [
+              6652,
+              3
+            ],
+            "bounds": [
+              [
+                -2.9477420655452975,
+                12.089618439361889,
+                -3.461932260471258
+              ],
+              [
+                -1.2315035291893082,
+                13.235222779954515,
+                -1.68224171742375
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 7,
+            "dy": -0.10625473947240138,
+            "keys": 1371,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 6,
+            "dy": 0.005671644441376245,
+            "keys": 1371,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 8,
+            "dy": 0.09650554161277508,
+            "keys": 1371,
+            "maxStepDifference": 9.5367431640625e-07
+          }
+        ],
+        "output": "e5d6e8f149b995ffa813f731eb00962e9a967d36a821e3f457190661fbb9bab3",
+        "source": "cc8a9a3f74fcb404b53fbd57f45ebfaf54a5709004be541dd5c9fd24e2990ba6"
+      },
+      {
+        "name": "up_b_s03",
+        "phase": 0.23503385484218597,
+        "matches": [
+          {
+            "node": 5,
+            "observedMesh": 0,
+            "event": [
+              6600,
+              0
+            ],
+            "bounds": [
+              [
+                -6.695653384508378,
+                2.742781818746239,
+                -6.095669613430921
+              ],
+              [
+                -4.937413165183032,
+                3.849156642703207,
+                -4.476904153189448
+              ]
+            ]
+          },
+          {
+            "node": 6,
+            "observedMesh": 1,
+            "event": [
+              6600,
+              1
+            ],
+            "bounds": [
+              [
+                -6.710874675547526,
+                9.694199385420635,
+                -6.110889393851881
+              ],
+              [
+                -4.91721782747539,
+                10.82286081949408,
+                -4.459517902290578
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 5,
+            "dy": 0.10144314170703073,
+            "keys": 1277,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 6,
+            "dy": -0.09519797372764227,
+            "keys": 1277,
+            "maxStepDifference": 1.9073486328125e-06
+          }
+        ],
+        "output": "d9359699dda2375402f411b5b6a9bb0eeebb26269e30e9c8e3e1d4ef2bef08df",
+        "source": "3afe12034513863679b42c6096fa31c4b5b8ff9a7546c2da6c7760e293ca32a5"
+      },
+      {
+        "name": "up_b_s04",
+        "phase": 32.02016830444336,
+        "matches": [
+          {
+            "node": 6,
+            "observedMesh": 0,
+            "event": [
+              6587,
+              0
+            ],
+            "bounds": [
+              [
+                -3.735819841392904,
+                3.4828312606514467,
+                -8.926288895621862
+              ],
+              [
+                -2.148783491090343,
+                4.627589501466358,
+                -7.3182783407168905
+              ]
+            ]
+          },
+          {
+            "node": 7,
+            "observedMesh": 1,
+            "event": [
+              6587,
+              1
+            ],
+            "bounds": [
+              [
+                -3.711131097025941,
+                12.578590370963976,
+                -8.900690180210301
+              ],
+              [
+                -2.1715402909931423,
+                13.689125666087252,
+                -7.340750794433614
+              ]
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "node": 6,
+            "dy": -0.008606056266025813,
+            "keys": 1257,
+            "maxStepDifference": 9.5367431640625e-07
+          },
+          {
+            "node": 7,
+            "dy": 0.008078480780791451,
+            "keys": 1257,
+            "maxStepDifference": 9.5367431640625e-07
+          }
+        ],
+        "output": "38d45ed416d697605920268d4a1c326d82b713eaa99f3f14ae099a97d7508de4",
+        "source": "e03add78f9978c0498566bff79eb51d288e5dfbabbc0933b10c17d1eed6148ef"
+      }
+    ],
+    "finalManifest": "fc2fae3ab8bd4cd8e84bb1848142bad2476b27f0fc34c02ede65ef4c6638391e"
+  },
+  "anchorVerification": {
+    "skipped": {
+      "up_q_01": {
+        "event": [
+          6626,
+          0
+        ],
+        "dy": 3.884312359739295e-05,
+        "phase": 9.242500305175781
+      },
+      "up_q_02": {
+        "event": [
+          6626,
+          1
+        ],
+        "dy": 9.857770545814402e-05,
+        "phase": 17.575082778930664
+      }
+    },
+    "tracks": 8,
+    "observations": 22,
+    "anchored": 20,
+    "maxShift": 0.16120963908082153,
+    "beforeRms": 0.08550767931249152,
+    "afterRms": 1.3603655816409077e-07,
+    "maxStep": 1.9073486328125e-06,
+    "changedFiles": [
+      "project/dynamic-logistics/down_b_s01.glb",
+      "project/dynamic-logistics/down_b_s02.glb",
+      "project/dynamic-logistics/down_b_s03.glb",
+      "project/dynamic-logistics/down_b_s04.glb",
+      "project/dynamic-logistics/up_b_s01.glb",
+      "project/dynamic-logistics/up_b_s02.glb",
+      "project/dynamic-logistics/up_b_s03.glb",
+      "project/dynamic-logistics/up_b_s04.glb"
+    ]
+  },
+  "commands": {
+    "control": [
+      "$RUN\\bin\\AzurePlayer.exe",
+      "--project",
+      "$RUN\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN\\neutral",
+      "--save-root",
+      "$RUN\\profile",
+      "--width",
+      "2560",
+      "--height",
+      "1440",
+      "--headless",
+      "--fixed-frame-step",
+      "--capture-fps",
+      "60",
+      "--gpu-timing-output",
+      "$RUN\\control\\timing.json",
+      "--runtime-report",
+      "$RUN\\control\\runtime.json",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--disable-parallel-recording",
+      "--qa-camera",
+      "scene",
+      "--qa-light",
+      "scene",
+      "--capture-dir",
+      "$RUN\\control\\frames",
+      "--capture-frames",
+      "1"
+    ],
+    "heights": [
+      "$RUN\\bin\\AzurePlayer.exe",
+      "--project",
+      "$RUN\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN\\neutral",
+      "--save-root",
+      "$RUN\\profile",
+      "--width",
+      "2560",
+      "--height",
+      "1440",
+      "--headless",
+      "--fixed-frame-step",
+      "--capture-fps",
+      "60",
+      "--gpu-timing-output",
+      "$RUN\\heights\\timing.json",
+      "--runtime-report",
+      "$RUN\\heights\\runtime.json",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--disable-parallel-recording",
+      "--qa-camera",
+      "scene",
+      "--qa-light",
+      "scene",
+      "--capture-dir",
+      "$RUN\\heights\\frames",
+      "--capture-frames",
+      "1"
+    ],
+    "perfHeights": [
+      "$RUN\\bin\\AzurePlayer.exe",
+      "--project",
+      "$RUN\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN\\neutral",
+      "--save-root",
+      "$RUN\\profile",
+      "--width",
+      "1920",
+      "--height",
+      "1080",
+      "--headless",
+      "--fixed-frame-step",
+      "--capture-fps",
+      "60",
+      "--gpu-timing-output",
+      "$RUN\\perfHeights\\timing.json",
+      "--runtime-report",
+      "$RUN\\perfHeights\\runtime.json",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--disable-parallel-recording",
+      "--smoke-frames",
+      "780",
+      "--game-actions",
+      "$ENGINE\\docs\\acceptance\\nr\\evidence\\2026-12-13\\atrium-interactive-route.json"
+    ],
+    "sourceQA/pre": [
+      "$RUN\\sourceQA\\bin\\AzurePlayer.exe",
+      "--project",
+      "$RUN\\sourceQA\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN\\sourceQA\\neutral",
+      "--save-root",
+      "$RUN\\sourceQA\\profile",
+      "--width",
+      "2560",
+      "--height",
+      "1440",
+      "--headless",
+      "--fixed-frame-step",
+      "--capture-fps",
+      "60",
+      "--gpu-timing-output",
+      "$RUN\\sourceQA\\pre\\timing.json",
+      "--runtime-report",
+      "$RUN\\sourceQA\\pre\\runtime.json",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--disable-parallel-recording",
+      "--qa-camera",
+      "scene",
+      "--qa-light",
+      "scene",
+      "--capture-dir",
+      "$RUN\\sourceQA\\pre\\frames",
+      "--capture-frames",
+      "1",
+      "--qa-exposure",
+      "-3",
+      "--qa-isolation",
+      "pre-grade"
+    ]
+  },
+  "tools": {
+    "atrium_canopy_probe.py": "e8ef033763b3d7a5ea3eef78119d2e3162d6bc5b42fc49fc4d21410688ce5ac4",
+    "atrium_reflection_probe.py": "2db07b6e84a2324a7730a6aebb92587cab8fed6c95ba663a2a541742dff7a83a",
+    "test_atrium_canopy_probe.py": "7d02b873983a1df93f3cc7bd739dff035965f3cc0281f77e0ab9eb14771f3156",
+    "test_atrium_reflection_probe.py": "0ce14e9f8a194ae7d309420e19cb271f2ff71ca6eff614a2e569a2bbc9886d35"
+  },
+  "control": {
+    "sameAs": 6681,
+    "changedPixels": 0,
+    "hashes": {
+      "frames/frame_000000.png": "e38fd231a415fd9348dbebb0998d5576cf4001f966676cb296560f7a7e6e0bec",
+      "frames/capture_manifest.json": "61a027692901084b938ace359043ec86c2374b17c248a35412183c58bce1e6c4",
+      "cmd.json": "b14bd33f5069f170bf620fc702c6d15f4df28b8668f6c461baf5df077c159364",
+      "runtime.json": "f101a48d152b9ee6ee00130fe7690d69294c5ecdc4687d9eb7d30efece9a0cfd",
+      "log.txt": "404eb3fcf04ca3e61d23d4bc3810ec82a43b07b926c820984e15d4533dd09f5c"
+    }
+  },
+  "staticHashes": {
+    "frames/frame_000000.png": "590eefad5f19f57eae48eae5a0d2422f0c310600fcfed9827117d21447d19194",
+    "frames/capture_manifest.json": "24e66b1c4e67d1968cf20a1cb15bc72dc4124b1585fb4c751477d27c73bec292",
+    "cmd.json": "0b0d276ceeef2e371f75b646ed945925447e4e386d41a4c15e2efd2c850414c1",
+    "runtime.json": "f101a48d152b9ee6ee00130fe7690d69294c5ecdc4687d9eb7d30efece9a0cfd",
+    "log.txt": "ebc3bc409761d10810635dce8e5a9864fcacd28a05114924935151d5aab83fbc"
+  },
+  "capture": {
+    "path": "build/runs/20261022-201845-endfield-capture-954719/Endfield-games-child_frame3534.rdc",
+    "tool": "RenderDoc 1.46",
+    "events": {
+      "8969": {
+        "15858": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "70e0a3953af2711c953dc5711b7a7ffddb517172f98ac87282a4e6a794a62a22"
+          ]
+        ]
+      },
+      "10198": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "ad8a3cc55db07f6cf08d1969acf3b25ac826aca82ab846cf8c9c739598ba6932"
+          ]
+        ]
+      },
+      "10199": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "c309c4dd12fe7edf8228cee60257304d752efbcf7f5ee5edf6997e9f343c110e"
+          ]
+        ],
+        "blend": [
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.InvSrcAlpha",
+            "BlendOperation.Add"
+          ],
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.InvSrcAlpha",
+            "BlendOperation.Add"
+          ]
+        ],
+        "z": "CompareFunction.GreaterEqual",
+        "blendEnabled": true,
+        "geometry": [
+          26576,
+          "d4dd14afec25996025f13e0790eca0131564aeed7d4f263da5625589c0051e98"
+        ],
+        "post": {
+          "stride": 120,
+          "indices": 2160,
+          "idxStride": 2,
+          "ib": [
+            4320,
+            "f699e58ab6aabd0f2e30b141a6694d67619ec2bd453c443202c5c01703c54f54"
+          ],
+          "vb": [
+            51240,
+            "58f3e5540a8e9d7eab173a843f0d30094a2143d61d2d8fa2d3ae9c13aaddc149"
+          ]
+        },
+        "VSsha": "9e87b36b0585ac18a6b5f8b2e64172752d0e38367072722fa2847576e2098e67",
+        "VS": [
+          13885,
+          "39efe05c928713c9123d401436939c671441ce0635ee8b95c983c2bd0e013087"
+        ],
+        "10199VS0.cb": [
+          256,
+          "42b7d70f9c84b0db1f34dbf720872f2876b48f65f02358043f10ca93e4263efe"
+        ],
+        "10199VS1.cb": [
+          1536,
+          "89e555032b7ff5fef4ea1889d07984f16f5cb631167a2a6baaa9196b87dc72f9"
+        ],
+        "10199VS2.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "10199VS3.cb": [
+          65536,
+          "c0e4ea513086c0390d8be244e2db5808e1086534f527f86c65fc02baf011d582"
+        ],
+        "10199VS4.cb": [
+          512,
+          "8486a52d9466adcfd546d2ab48fc6c4ac1af3fb5e4b047fb010bb7b9b3f5d113"
+        ],
+        "PSsha": "1eabba4eef5b3d037949a1844ea7d957b72633cbe38db9d4dacc87a0c245f66f",
+        "PS": [
+          7755,
+          "110d429050f2982dc5a5c61fb0bad90f0d036e22ee73d2276bd4793120973d28"
+        ],
+        "10199PS0.cb": [
+          1536,
+          "89e555032b7ff5fef4ea1889d07984f16f5cb631167a2a6baaa9196b87dc72f9"
+        ],
+        "10199PS1.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "10199PS2.cb": [
+          65536,
+          "c0e4ea513086c0390d8be244e2db5808e1086534f527f86c65fc02baf011d582"
+        ],
+        "10199PS3.cb": [
+          256,
+          "ea65693eb1e4ccc5ff4dd4f75be209468ec142f30b31970516d975dea0a2877e"
+        ],
+        "10199PS4.cb": [
+          512,
+          "8486a52d9466adcfd546d2ab48fc6c4ac1af3fb5e4b047fb010bb7b9b3f5d113"
+        ]
+      },
+      "10365": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "924cecbc731f762b1bf2f5bbf3b9a480451a7da67b15a67e2d65d606eb352b67"
+          ]
+        ]
+      },
+      "10366": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "1560c9bc90d0d892387a94636da9b07faadb2d5f6861adbbaa12075588caf1d9"
+          ]
+        ],
+        "blend": [
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.InvSrcAlpha",
+            "BlendOperation.Add"
+          ],
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.InvSrcAlpha",
+            "BlendOperation.Add"
+          ]
+        ],
+        "z": "CompareFunction.GreaterEqual",
+        "blendEnabled": true,
+        "geometry": [
+          204,
+          "1e3ba8919b07ee77dd6807966f50537183cdf558a802ab8dd53cd18bfc9d7e5b"
+        ],
+        "post": {
+          "stride": 92,
+          "indices": 6,
+          "idxStride": 2,
+          "ib": [
+            12,
+            "356985bcf3e69dcfa8a3ddaf899ce99bdd1674c6b0305e16ae6b19c6cbecfc38"
+          ],
+          "vb": [
+            368,
+            "23930793e7bc6e81b8cbcc59ef58e24666b6d683a2d8323d1cf256b15755872e"
+          ]
+        },
+        "VSsha": "38b5f354863fb9935d87592ff8b0552729128a3d5027d2a4a5bfd2f81d9188bc",
+        "VS": [
+          10115,
+          "7a12cf1bcd8b82a3b5d990cb5015678b7a6a940941cc7516570ec2e65b5f174e"
+        ],
+        "10366VS0.cb": [
+          256,
+          "42b7d70f9c84b0db1f34dbf720872f2876b48f65f02358043f10ca93e4263efe"
+        ],
+        "10366VS1.cb": [
+          1536,
+          "89e555032b7ff5fef4ea1889d07984f16f5cb631167a2a6baaa9196b87dc72f9"
+        ],
+        "10366VS2.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "10366VS3.cb": [
+          65536,
+          "2d6e6eeb172ff0cee600dd01d4dc57de00a262cd1775e4971c3563b62d87f449"
+        ],
+        "10366VS4.cb": [
+          512,
+          "9f0a8686221cb55fc91b28244d3b49b138029a2f2d15af0027573501d4106c0e"
+        ],
+        "PSsha": "fef95aff6f03e0a1b179c2c13cd72196549a6b96f4605f34507f8d3da04f80c3",
+        "PS": [
+          7775,
+          "17559665d3a61de73be2a79eced89c5b835e63decdcd5d4401b452e36a2a2f43"
+        ],
+        "10366PS0.cb": [
+          1536,
+          "89e555032b7ff5fef4ea1889d07984f16f5cb631167a2a6baaa9196b87dc72f9"
+        ],
+        "10366PS1.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "10366PS2.cb": [
+          65536,
+          "2d6e6eeb172ff0cee600dd01d4dc57de00a262cd1775e4971c3563b62d87f449"
+        ],
+        "10366PS3.cb": [
+          512,
+          "9f0a8686221cb55fc91b28244d3b49b138029a2f2d15af0027573501d4106c0e"
+        ]
+      },
+      "11023": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "41f823fd7614f7c3fcf137b9a57836678f344ad163c40765bd7b00832b63bccd"
+          ]
+        ]
+      },
+      "11045": {
+        "33852": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "d08efc86ed95e54e245210a917cd52e96bd8cae9a0c06432710cbd358f8d6c9a"
+          ]
+        ],
+        "33860": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "73de0cc6d56edd3ea2f6732dfff04e1a2e80554849585e4155526869fef2a179"
+          ]
+        ],
+        "CSsha": "9b148a6107089575794ed316dc2166471041f85a69210bc23c1a1ce5114d943f",
+        "CS": [
+          7396,
+          "cc8f9bc9afc755cd477ffd42729f3643d943cea94f50ca4c3f95d95f2bfc8650"
+        ]
+      },
+      "11127": {
+        "15739": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "41f823fd7614f7c3fcf137b9a57836678f344ad163c40765bd7b00832b63bccd"
+          ]
+        ],
+        "15757": [
+          2560,
+          1440,
+          1,
+          "R16G16B16A16_FLOAT",
+          [
+            29491200,
+            "41d9eeedbce6e1d1ec202df8f3f504f3b7d2a5cc170392e3d3094dba55849637"
+          ]
+        ],
+        "33864": [
+          2560,
+          1440,
+          1,
+          "R16_FLOAT",
+          [
+            7372800,
+            "246183040df81b3ccf969d25f5527bee4e7526b1adbd7eefbd22ef7a4dbc1b5f"
+          ]
+        ],
+        "33884": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "c9a7f6adf3f23c9475209bd4f60b8323c876d499d6253a6f4f2f045c353ee158"
+          ]
+        ],
+        "33983": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "060f27bc64b80522456c3ef04eb1341f91cd2711954216d8cca5868ba38612dc"
+          ]
+        ],
+        "CSsha": "5d7e9ba074ed6ca0fdf91542662a267b64a17fb6e160544bf00c3d783bcb5876",
+        "CS": [
+          2255,
+          "4ba675d68f400a472492ce3b0938a5f01f1d87827c363b94b4e03902abe8d8e3"
+        ]
+      },
+      "11144": {
+        "33852": [
+          2560,
+          1440,
+          1,
+          "R11G11B10_FLOAT",
+          [
+            14745600,
+            "060f27bc64b80522456c3ef04eb1341f91cd2711954216d8cca5868ba38612dc"
+          ]
+        ],
+        "blend": [
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.Zero",
+            "BlendOperation.Add"
+          ],
+          [
+            "BlendMultiplier.One",
+            "BlendMultiplier.Zero",
+            "BlendOperation.Add"
+          ]
+        ],
+        "z": "CompareFunction.AlwaysTrue",
+        "blendEnabled": false,
+        "VSsha": "fb74ef81af3c6b33e5107d98426670e2f7ab346f7d682e98a00e3e01ee6cda3c",
+        "VS": [
+          622,
+          "5cc6d3f567331e45fa8c9094755c160d6c106f4d1c19e19c518e929b8bec0cbf"
+        ],
+        "PSsha": "801579e3538b5e63c15e1fb82ec5f0dbb3de838fad6c10e80228303cab60d54c",
+        "PS": [
+          398,
+          "7f18e6d7e11b6fc9621d4ecb9de2e770717488262133a2419098fe95f953c628"
+        ]
+      }
+    },
+    "constants": {
+      "11045": {
+        "11045-constant-0.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "11045-constant-1.cb": [
+          256,
+          "00ea19851f9753b89e3412c06eee9622ea4ba3e1dde582f6a1e06e3aa5faf44e"
+        ]
+      },
+      "11127": {
+        "11127-constant-0.cb": [
+          3328,
+          "c588caf1f324c256cf22285ccb1dc0317f6373219e0af467189648d550114007"
+        ],
+        "11127-constant-1.cb": [
+          256,
+          "00ea19851f9753b89e3412c06eee9622ea4ba3e1dde582f6a1e06e3aa5faf44e"
+        ]
+      },
+      "11144": {
+        "11144-constant-0.cb": [
+          256,
+          "1c913d40ab77a6a43a62b377e3149a54fe31d906bf06e67d5864bfa938a76c03"
+        ]
+      }
+    },
+    "geometry": {
+      "10199": {
+        "asset": "project/captured-vfx-view-coverage/event-10199.gltf",
+        "sha256": "973e670b12d16b97d38853d508a09f7c180d89542b145682efd390051d6bfc9f",
+        "vertices": 427,
+        "maxError": {
+          "clip": 3.814697265625e-06,
+          "uv": 0.0,
+          "color": 0.0,
+          "tint": 0.0
+        },
+        "texture": 339,
+        "payloadSha256": "8667e718294e9e0df1d30600ba3eeb201f764aad2dad72748643e4a285e1d1f7",
+        "textureFileSha256": "508e92238640e05034d4f6ac7d906a3288e82dbe047b7e8f55ff4d993a7523ef",
+        "payloadCheck": "all white"
+      },
+      "10366": {
+        "asset": "project/captured-vfx-vertex-color/event-10366-0.gltf",
+        "sha256": "12177adc9d789a10bfaf39f1429a0c2147a51d6c0d698d118b61035b23daa45f",
+        "vertices": 4,
+        "maxError": {
+          "clip": 3.814697265625e-06,
+          "uv": 6.461050361394882e-09,
+          "color": 0.0,
+          "tint": 0.0
+        },
+        "texture": 5885,
+        "payloadSha256": "a92c05c95ea71a649d339a5a61fad4fc6fb031bd70a42181284c0261132ff6f5",
+        "textureFileSha256": "0504f55c13f856f7de2a7742b201067e17fe6814b3d95d3f35e96b00adefa767",
+        "payloadCheck": "all BC mip bytes equal"
+      }
+    },
+    "contributionMasks": {
+      "6587": "1ae2a4c5e8d7786db6c70b4e91c225279bbc33085fd98dced1d4e3a0aa18d22b",
+      "6600": "60f9c976900f2814c6288c4fde76f0ccc420a0b190d1e5c401ae4861abf7177f",
+      "6613": "77a75d1cc0d158572e7208f7e4b360b8cb42b34834262fc4c603f6287e3373b8",
+      "6626": "a7380c6b480139b679a6d389131ba8f7975ce0645d960e6714da55e3e65fd342",
+      "6652": "5a4b5741692300def71863b799c81b5a9efe6cfe3cdc8316321a14df53e4faa4"
+    }
+  },
+  "bounds": {
+    "wallL": [
+      90,
+      317,
+      781,
+      806
+    ],
+    "wallR": [
+      1664,
+      504,
+      2534,
+      706
+    ],
+    "floorL": [
+      38,
+      1138,
+      717,
+      1418
+    ],
+    "floorR": [
+      1894,
+      1138,
+      2522,
+      1418
+    ],
+    "reflect": [
+      896,
+      994,
+      1664,
+      1418
+    ],
+    "shaft": [
+      1221,
+      979,
+      1313,
+      1418
+    ],
+    "canopy": [
+      346,
+      22,
+      2214,
+      245
+    ],
+    "lamp": [
+      1188,
+      26,
+      1364,
+      461
+    ],
+    "glass": [
+      640,
+      742,
+      1882,
+      914
+    ],
+    "frame": [
+      0,
+      0,
+      2560,
+      1440
+    ],
+    "glassL": [
+      640,
+      742,
+      840,
+      914
+    ],
+    "glassC": [
+      840,
+      742,
+      1682,
+      914
+    ],
+    "glassR": [
+      1682,
+      742,
+      1882,
+      914
+    ],
+    "shaftLeft": [
+      1221,
+      1138,
+      1260,
+      1418
+    ],
+    "shaftMiddle": [
+      1260,
+      1138,
+      1280,
+      1418
+    ],
+    "shaftRight": [
+      1280,
+      1138,
+      1313,
+      1418
+    ]
+  },
+  "native": {
+    "bindings": {
+      "11045": [
+        [
+          0,
+          "ResourceId::15739"
+        ],
+        [
+          1,
+          "ResourceId::16508"
+        ],
+        [
+          2,
+          "ResourceId::33852"
+        ],
+        [
+          3,
+          "ResourceId::33864"
+        ],
+        [
+          4,
+          "ResourceId::33856"
+        ]
+      ],
+      "11127": [
+        [
+          0,
+          "ResourceId::15739"
+        ],
+        [
+          1,
+          "ResourceId::33864"
+        ],
+        [
+          2,
+          "ResourceId::15757"
+        ],
+        [
+          3,
+          "ResourceId::33884"
+        ]
+      ],
+      "11144": [
+        [
+          0,
+          "ResourceId::33983"
+        ]
+      ]
+    },
+    "rows": {
+      "canopy": {
+        "validation": {
+          "pixels": 416564,
+          "selected": 0,
+          "focusRange": [
+            0.01751708984375,
+            0.0347900390625
+          ],
+          "changed": 0,
+          "mismatches": 0,
+          "copyMismatches": 0
+        },
+        "11023": {
+          "changed": 201622,
+          "meanBefore": 1.3339225863204647,
+          "meanAfter": 1.3010336403665954,
+          "medianBefore": 1.07154375,
+          "medianAfter": 1.073675,
+          "meanAbsolute": 0.11594640560419284
+        },
+        "10199": {
+          "changed": 63510,
+          "meanBefore": 1.2930995916115606,
+          "meanAfter": 1.3072793399437275,
+          "medianBefore": 1.0469374999999999,
+          "medianAfter": 1.05964375,
+          "meanAbsolute": 0.014179748332166781
+        },
+        "10366": {
+          "changed": 191696,
+          "meanBefore": 1.302249875042443,
+          "meanAfter": 1.2805948304428814,
+          "medianBefore": 1.06022265625,
+          "medianAfter": 1.052203125,
+          "meanAbsolute": 0.03088194605681113
+        },
+        "11127": {
+          "changed": 0,
+          "meanBefore": 1.3010336403665954,
+          "meanAfter": 1.3010336403665954,
+          "medianBefore": 1.073675,
+          "medianAfter": 1.073675,
+          "meanAbsolute": 0.0
+        },
+        "11144": {
+          "changed": 0,
+          "meanBefore": 1.3010336403665954,
+          "meanAfter": 1.3010336403665954,
+          "medianBefore": 1.073675,
+          "medianAfter": 1.073675,
+          "meanAbsolute": 0.0
+        }
+      },
+      "reflect": {
+        "validation": {
+          "pixels": 325632,
+          "selected": 325632,
+          "focusRange": [
+            -0.1275634765625,
+            -0.0092010498046875
+          ],
+          "changed": 271093,
+          "mismatches": 0,
+          "copyMismatches": 0
+        },
+        "11023": {
+          "changed": 0,
+          "meanBefore": 0.15135886068224155,
+          "meanAfter": 0.15135886068224155,
+          "medianBefore": 0.10900058593749999,
+          "medianAfter": 0.10900058593749999,
+          "meanAbsolute": 0.0
+        },
+        "10199": {
+          "changed": 0,
+          "meanBefore": 0.15135886068224155,
+          "meanAfter": 0.15135886068224155,
+          "medianBefore": 0.10900058593749999,
+          "medianAfter": 0.10900058593749999,
+          "meanAbsolute": 0.0
+        },
+        "10366": {
+          "changed": 0,
+          "meanBefore": 0.15135886068224155,
+          "meanAfter": 0.15135886068224155,
+          "medianBefore": 0.10900058593749999,
+          "medianAfter": 0.10900058593749999,
+          "meanAbsolute": 0.0
+        },
+        "11127": {
+          "changed": 271093,
+          "meanBefore": 0.15135886068224155,
+          "meanAfter": 0.14927148313672287,
+          "medianBefore": 0.10900058593749999,
+          "medianAfter": 0.107945703125,
+          "meanAbsolute": 0.0023964442118158884
+        },
+        "11144": {
+          "changed": 0,
+          "meanBefore": 0.14927148313672287,
+          "meanAfter": 0.14927148313672287,
+          "medianBefore": 0.107945703125,
+          "medianAfter": 0.107945703125,
+          "meanAbsolute": 0.0
+        }
+      },
+      "shaft": {
+        "validation": {
+          "pixels": 40388,
+          "selected": 40388,
+          "focusRange": [
+            -0.12744140625,
+            -0.0050048828125
+          ],
+          "changed": 35220,
+          "mismatches": 0,
+          "copyMismatches": 0
+        },
+        "11023": {
+          "changed": 0,
+          "meanBefore": 0.12640374016570516,
+          "meanAfter": 0.12640374016570516,
+          "medianBefore": 0.11784570312499999,
+          "medianAfter": 0.11784570312499999,
+          "meanAbsolute": 0.0
+        },
+        "10199": {
+          "changed": 0,
+          "meanBefore": 0.12640374016570516,
+          "meanAfter": 0.12640374016570516,
+          "medianBefore": 0.11784570312499999,
+          "medianAfter": 0.11784570312499999,
+          "meanAbsolute": 0.0
+        },
+        "10366": {
+          "changed": 0,
+          "meanBefore": 0.12640374016570516,
+          "meanAfter": 0.12640374016570516,
+          "medianBefore": 0.11784570312499999,
+          "medianAfter": 0.11784570312499999,
+          "meanAbsolute": 0.0
+        },
+        "11127": {
+          "changed": 35220,
+          "meanBefore": 0.12640374016570516,
+          "meanAfter": 0.12456570141212273,
+          "medianBefore": 0.11784570312499999,
+          "medianAfter": 0.11659101562499999,
+          "meanAbsolute": 0.002118354166731145
+        },
+        "11144": {
+          "changed": 0,
+          "meanBefore": 0.12456570141212273,
+          "meanAfter": 0.12456570141212273,
+          "medianBefore": 0.11659101562499999,
+          "medianAfter": 0.11659101562499999,
+          "meanAbsolute": 0.0
+        }
+      }
+    },
+    "debug": 0.0,
+    "sameSource": true,
+    "sameCopy": true
+  },
+  "diagnostic": {
+    "regions": {
+      "canopy": {
+        "pixels": 416564,
+        "clipped": 30,
+        "nativeOpaque": {
+          "median": 1.07154375,
+          "mean": 1.3339225863204647
+        },
+        "nativeComposite": {
+          "median": 1.073675,
+          "mean": 1.3010336403665954
+        },
+        "nativePost": {
+          "median": 1.073675,
+          "mean": 1.3010336403665954
+        },
+        "localPre": {
+          "median": 1.1530277668644622,
+          "mean": 1.4035371678052089
+        },
+        "nativeFinal": {
+          "median": 0.7751046962491085,
+          "mean": 0.6882460097529951
+        },
+        "localFinal": {
+          "median": 0.8582147277752089,
+          "mean": 0.7291264473688649
+        },
+        "preRatio": 0.07390762275778262,
+        "finalRatio": 0.1072242652228621
+      },
+      "lifts": {
+        "pixels": 43474,
+        "clipped": 18,
+        "nativeOpaque": {
+          "median": 0.37885468749999995,
+          "mean": 0.7981699876751496
+        },
+        "nativeComposite": {
+          "median": 0.3949140625,
+          "mean": 0.811320242493066
+        },
+        "nativePost": {
+          "median": 0.3949140625,
+          "mean": 0.811320242493066
+        },
+        "localPre": {
+          "median": 0.454022570217359,
+          "mean": 0.9812107954894382
+        },
+        "nativeFinal": {
+          "median": 0.3738168971801399,
+          "mean": 0.4664157216002848
+        },
+        "localFinal": {
+          "median": 0.44695038977331236,
+          "mean": 0.5177429277330742
+        },
+        "preRatio": 0.14967435533486229,
+        "finalRatio": 0.19563987916236414
+      },
+      "uncovered": {
+        "pixels": 373090,
+        "clipped": 12,
+        "nativeOpaque": {
+          "median": 1.1317875,
+          "mean": 1.3963507094904943
+        },
+        "nativeComposite": {
+          "median": 1.132853125,
+          "mean": 1.3580970841982547
+        },
+        "nativePost": {
+          "median": 1.132853125,
+          "mean": 1.3580970841982547
+        },
+        "localPre": {
+          "median": 1.2013916892832373,
+          "mean": 1.452748394881935
+        },
+        "nativeFinal": {
+          "median": 0.7978164946841577,
+          "mean": 0.7140945984236938
+        },
+        "localFinal": {
+          "median": 0.870993242157808,
+          "mean": 0.7537577350813374
+        },
+        "preRatio": 0.06050083878546686,
+        "finalRatio": 0.09172127671115615
+      },
+      "ceiling": {
+        "pixels": 215815,
+        "clipped": 0,
+        "nativeOpaque": {
+          "median": 1.2723312500000001,
+          "mean": 1.4572676734639982
+        },
+        "nativeComposite": {
+          "median": 1.2367124999999999,
+          "mean": 1.4032587215857257
+        },
+        "nativePost": {
+          "median": 1.2367124999999999,
+          "mean": 1.4032587215857257
+        },
+        "localPre": {
+          "median": 1.244061432396922,
+          "mean": 1.3912505236857757
+        },
+        "nativeFinal": {
+          "median": 0.8370920176469502,
+          "mean": 0.7509090819353706
+        },
+        "localFinal": {
+          "median": 0.8802217089436081,
+          "mean": 0.7724222909539347
+        },
+        "preRatio": 0.005942312701555208,
+        "finalRatio": 0.05152323805200609
+      },
+      "10199": {
+        "pixels": 63510,
+        "clipped": 12,
+        "nativeOpaque": {
+          "median": 2.0123375,
+          "mean": 2.1314767519567384
+        },
+        "nativeComposite": {
+          "median": 1.8650156249999998,
+          "mean": 2.05479374285717
+        },
+        "nativePost": {
+          "median": 1.8650156249999998,
+          "mean": 2.05479374285717
+        },
+        "localPre": {
+          "median": 2.450096885104792,
+          "mean": 2.50918591057822
+        },
+        "nativeFinal": {
+          "median": 0.9523299900290626,
+          "mean": 0.8510247941250156
+        },
+        "localFinal": {
+          "median": 0.9841323891786966,
+          "mean": 0.9028308473828586
+        },
+        "preRatio": 0.31371386505396814,
+        "finalRatio": 0.03339430605211069
+      },
+      "10366": {
+        "pixels": 191696,
+        "clipped": 12,
+        "nativeOpaque": {
+          "median": 1.342684375,
+          "mean": 1.691588517786702
+        },
+        "nativeComposite": {
+          "median": 1.3036,
+          "mean": 1.644781666641593
+        },
+        "nativePost": {
+          "median": 1.3036,
+          "mean": 1.644781666641593
+        },
+        "localPre": {
+          "median": 1.475799956003528,
+          "mean": 1.8343191555642107
+        },
+        "nativeFinal": {
+          "median": 0.8731221912354858,
+          "mean": 0.7917032383669148
+        },
+        "localFinal": {
+          "median": 0.9405185122972193,
+          "mean": 0.8351680281527458
+        },
+        "preRatio": 0.13209570113802394,
+        "finalRatio": 0.07719002189872914
+      },
+      "reflect": {
+        "pixels": 325632,
+        "clipped": 0,
+        "nativeOpaque": {
+          "median": 0.10900058593749999,
+          "mean": 0.15135886068224155
+        },
+        "nativeComposite": {
+          "median": 0.10900058593749999,
+          "mean": 0.15135886068224155
+        },
+        "nativePost": {
+          "median": 0.107945703125,
+          "mean": 0.14927148313672287
+        },
+        "localPre": {
+          "median": 0.08888196557136839,
+          "mean": 0.11957648716053501
+        },
+        "nativeFinal": {
+          "median": 0.05715220201845457,
+          "mean": 0.09145415138196865
+        },
+        "localFinal": {
+          "median": 0.045858240521634695,
+          "mean": 0.07526671876210463
+        },
+        "preRatio": -0.1766048763567365,
+        "finalRatio": -0.19761200965052983
+      },
+      "shaft": {
+        "pixels": 40388,
+        "clipped": 0,
+        "nativeOpaque": {
+          "median": 0.11784570312499999,
+          "mean": 0.12640374016570516
+        },
+        "nativeComposite": {
+          "median": 0.11784570312499999,
+          "mean": 0.12640374016570516
+        },
+        "nativePost": {
+          "median": 0.11659101562499999,
+          "mean": 0.12456570141212273
+        },
+        "localPre": {
+          "median": 0.10222241696416577,
+          "mean": 0.10795831637782027
+        },
+        "nativeFinal": {
+          "median": 0.06536152177608247,
+          "mean": 0.0724043633541042
+        },
+        "localFinal": {
+          "median": 0.06068578861840886,
+          "mean": 0.06574341475287908
+        },
+        "preRatio": -0.12323933009597388,
+        "finalRatio": -0.07153647942426855
+      },
+      "wallR": {
+        "pixels": 175740,
+        "clipped": 0,
+        "nativeOpaque": {
+          "median": 0.12316875000000001,
+          "mean": 0.20929810240664248
+        },
+        "nativeComposite": {
+          "median": 0.15385351562500002,
+          "mean": 0.22243113190978814
+        },
+        "nativePost": {
+          "median": 0.15385351562500002,
+          "mean": 0.22243113190978814
+        },
+        "localPre": {
+          "median": 0.13831598264822076,
+          "mean": 0.21270270794117893
+        },
+        "nativeFinal": {
+          "median": 0.09292731858124043,
+          "mean": 0.17489221454707984
+        },
+        "localFinal": {
+          "median": 0.09632010665289412,
+          "mean": 0.17885704376807282
+        },
+        "preRatio": -0.10098913186131009,
+        "finalRatio": 0.03651012558473421
+      },
+      "glass": {
+        "pixels": 213624,
+        "clipped": 1,
+        "nativeOpaque": {
+          "median": 0.060281640624999994,
+          "mean": 0.11803060519407695
+        },
+        "nativeComposite": {
+          "median": 0.083278125,
+          "mean": 0.14583848616148573
+        },
+        "nativePost": {
+          "median": 0.083271484375,
+          "mean": 0.14580217796348252
+        },
+        "localPre": {
+          "median": 0.0714682945901971,
+          "mean": 0.1398846228377376
+        },
+        "nativeFinal": {
+          "median": 0.043107786869361425,
+          "mean": 0.07791175036639827
+        },
+        "localFinal": {
+          "median": 0.034734439282959335,
+          "mean": 0.08412731886932304
+        },
+        "preRatio": -0.14174347765495676,
+        "finalRatio": -0.19424211249298418
+      }
+    },
+    "frame": "86028d03e4adee1bf4f62f7e64bce02b004b90e0a136fca26403a63d3cd470c7",
+    "manifest": "be62e235b009096258f70e5f3504b7443921c4b5c11c24cb4306e80d9e40fc1f",
+    "fog": "matched",
+    "grade": {
+      "schemaVersion": 2,
+      "exposureEv": -3,
+      "saturation": 1,
+      "contrast": 1,
+      "tint": [
+        1,
+        1,
+        1
+      ],
+      "lensDispersion": [
+        0,
+        0
+      ],
+      "sourceJitterPixels": [
+        0,
+        0
+      ],
+      "toneMappingEnabled": false,
+      "lut": {
+        "schemaVersion": 1,
+        "asset": "",
+        "exposureMultiplier": 1,
+        "dimension": 0,
+        "inputDomain": "linear",
+        "outputDomain": "linear",
+        "fingerprintAlgorithm": "FNV-1a-64",
+        "fingerprint": ""
+      }
+    },
+    "dispatchStatus": "failed",
+    "reason": "Beauty lens and jitter assertion on a pre-grade capture. Diagnostic only. Rechecked isolation, neutral grade, fog, camera, program and EV offline. Includes bloom, RGB8 quantization and clipping.",
+    "source": 6681
+  },
+  "paired": {
+    "before": {
+      "metrics": {
+        "ssim": 0.8829681362104782,
+        "sides": 856,
+        "glass": 2184,
+        "contributions": {
+          "canopy": [
+            0.0006075121126998953,
+            0.008749378458643353,
+            0.010427914154038227,
+            0.019784804725381473
+          ],
+          "glass": [
+            0.002192565821212253,
+            0.004960469226725082,
+            0.010240583633301555,
+            0.01739361868123889
+          ],
+          "wallR": [
+            0.00013008031585212543,
+            0.0009326876226114581,
+            0.001799987521137022,
+            0.0028627554596006057
+          ],
+          "reflect": [
+            0.00125527153504893,
+            0.002409777738418795,
+            0.00446316750353166,
+            0.008128216776999386
+          ],
+          "outside": [
+            0.005923769998624798,
+            0.01954426955611339,
+            0.043394428591563214,
+            0.0688624681463014
+          ]
+        },
+        "higherContrastLoss": {
+          "canopy": 0.0033350940282084037,
+          "glass": 0.00319531646145619,
+          "wallR": 0.0003447570656954247,
+          "reflect": 0.0011116886082524063,
+          "outside": 0.010826175107542128
+        }
+      },
+      "score": {
+        "program": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+        "source": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+        "frame": "e38fd231a415fd9348dbebb0998d5576cf4001f966676cb296560f7a7e6e0bec",
+        "checks": {
+          "frame": [
+            0.0379542,
+            0.8829681,
+            8.836843
+          ],
+          "shaft": [
+            -0.0715365,
+            0.8504876,
+            8.5262537
+          ],
+          "wallR": [
+            0.0365101,
+            0.9450902,
+            4.7983555
+          ],
+          "glass": [
+            -0.1942421,
+            0.6972591,
+            15.8240632
+          ],
+          "canopy": [
+            0.1072243,
+            0.8246813,
+            11.155183
+          ],
+          "floorL": [
+            0.0162592,
+            0.9172104,
+            7.188765
+          ],
+          "floorR": [
+            0.0441605,
+            0.9267442,
+            7.0479356
+          ],
+          "reflect": [
+            -0.197612,
+            0.9093817,
+            9.4294879
+          ],
+          "wallL": [
+            -0.050446,
+            0.9293763,
+            6.2682044
+          ]
+        },
+        "white": {
+          "left": {
+            "actual": 893,
+            "excess": 500,
+            "absent": 94,
+            "xor": 594
+          },
+          "right": {
+            "actual": 240,
+            "excess": 188,
+            "absent": 74,
+            "xor": 262
+          },
+          "full": {
+            "actual": 2980,
+            "excess": 1627,
+            "absent": 557,
+            "xor": 2184
+          },
+          "sides": 856
+        },
+        "manifestSha256": "3f80556400b218fe3cf8f0d1043c4c92662ee4f29244eb3f7bb6e372980d2f0f"
+      },
+      "regions": {
+        "canopy": {
+          "pixels": 416564,
+          "centres": 416564,
+          "mae": 11.155183037100342,
+          "ssim": 0.8268086286114413,
+          "loss": 0.019784804725381477,
+          "changed": 48437,
+          "overOne": 39700
+        },
+        "reflect": {
+          "pixels": 325632,
+          "centres": 325632,
+          "mae": 9.42948788816824,
+          "ssim": 0.9089784097468054,
+          "loss": 0.008128216776999384,
+          "changed": 55019,
+          "overOne": 21235
+        },
+        "glass": {
+          "pixels": 213624,
+          "centres": 213624,
+          "mae": 15.82406315145614,
+          "ssim": 0.7030959511986593,
+          "loss": 0.017393618681238888,
+          "changed": 16959,
+          "overOne": 8139
+        },
+        "wallR": {
+          "pixels": 175740,
+          "centres": 175740,
+          "mae": 4.798355525207693,
+          "ssim": 0.9405995346339273,
+          "loss": 0.0028627554596006057,
+          "changed": 683,
+          "overOne": 380
+        },
+        "outside": {
+          "pixels": 2554840,
+          "centres": 2514940,
+          "mae": 8.076859868589292,
+          "ssim": 0.9001538843489355,
+          "loss": 0.0688624681463014,
+          "changed": 95585,
+          "overOne": 49996
+        },
+        "lifts": {
+          "pixels": 130949,
+          "centres": 129669,
+          "mae": 23.076889985159617,
+          "ssim": 0.49962074754336205,
+          "loss": 0.01779341211759215,
+          "changed": 104499,
+          "overOne": 82398
+        },
+        "canopyLifts": {
+          "pixels": 43474,
+          "centres": 43474,
+          "mae": 27.004140405759763,
+          "ssim": 0.4382307717579297,
+          "loss": 0.006697478521485195,
+          "changed": 40100,
+          "overOne": 34639
+        },
+        "restCanopy": {
+          "pixels": 373090,
+          "centres": 373090,
+          "mae": 9.308396544176114,
+          "ssim": 0.8720873381690536,
+          "loss": 0.013087326203896283,
+          "changed": 8337,
+          "overOne": 5061
+        },
+        "outsideLifts": {
+          "pixels": 74712,
+          "centres": 73432,
+          "mae": 21.708440411178927,
+          "ssim": 0.5088978016385923,
+          "loss": 0.009889652167852704,
+          "changed": 55844,
+          "overOne": 42123
+        },
+        "10199": {
+          "pixels": 63510,
+          "centres": 63510,
+          "mae": 14.111037631868998,
+          "ssim": 0.7574403799045506,
+          "loss": 0.0042245883648051544,
+          "changed": 2893,
+          "overOne": 2036
+        },
+        "10366": {
+          "pixels": 191696,
+          "centres": 191696,
+          "mae": 12.099649097181649,
+          "ssim": 0.7833699184498071,
+          "loss": 0.011388213386218505,
+          "changed": 17260,
+          "overOne": 12827
+        },
+        "6587": {
+          "pixels": 31188,
+          "centres": 30343,
+          "mae": 21.25048095421316,
+          "ssim": 0.49778247112145213,
+          "loss": 0.00417901727101653,
+          "changed": 25510,
+          "overOne": 16350
+        },
+        "6600": {
+          "pixels": 34683,
+          "centres": 34381,
+          "mae": 21.643812050091785,
+          "ssim": 0.5376608173354118,
+          "loss": 0.004359161782309394,
+          "changed": 29965,
+          "overOne": 23759
+        },
+        "6613": {
+          "pixels": 30059,
+          "centres": 29567,
+          "mae": 27.734400124200185,
+          "ssim": 0.5051518462481737,
+          "loss": 0.004012388691068215,
+          "changed": 27261,
+          "overOne": 23112
+        },
+        "6626": {
+          "pixels": 16657,
+          "centres": 16657,
+          "mae": 12.1265133777591,
+          "ssim": 0.7296462909967318,
+          "loss": 0.0012349600249190837,
+          "changed": 2618,
+          "overOne": 358
+        },
+        "6652": {
+          "pixels": 27441,
+          "centres": 27441,
+          "mae": 28.72063700302467,
+          "ssim": 0.3344721946517304,
+          "loss": 0.00500829521638883,
+          "changed": 26746,
+          "overOne": 24710
+        }
+      }
+    },
+    "after": {
+      "metrics": {
+        "ssim": 0.889879465618791,
+        "sides": 855,
+        "glass": 2186,
+        "contributions": {
+          "canopy": [
+            0.0003980420968355196,
+            0.006682784754613592,
+            0.008821401765838358,
+            0.01590222861728747
+          ],
+          "glass": [
+            0.0021154583188417032,
+            0.004681317013849245,
+            0.010227558097732199,
+            0.017024333430423144
+          ],
+          "wallR": [
+            0.00012630000369846317,
+            0.0009078534547400659,
+            0.00179857783802326,
+            0.002832731296461789
+          ],
+          "reflect": [
+            0.001233691100293657,
+            0.0024078750936672635,
+            0.004441805395525021,
+            0.008083371589485942
+          ],
+          "outside": [
+            0.005464904960983205,
+            0.017882325264587634,
+            0.042930639221979726,
+            0.06627786944755057
+          ]
+        },
+        "higherContrastLoss": {
+          "canopy": 0.0022113304869673823,
+          "glass": 0.0030181655316032785,
+          "wallR": 0.00034088611148677575,
+          "reflect": 0.0011098030314945061,
+          "outside": 0.010048264448692749
+        }
+      },
+      "score": {
+        "program": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+        "source": "af67600fcbb25060f1770a4bedb5e13b64a981229c9b24d9db29492db1fb5e18",
+        "frame": "590eefad5f19f57eae48eae5a0d2422f0c310600fcfed9827117d21447d19194",
+        "checks": {
+          "frame": [
+            0.039773,
+            0.8898795,
+            8.4862402
+          ],
+          "shaft": [
+            -0.0715365,
+            0.8504864,
+            8.5274009
+          ],
+          "wallR": [
+            0.0378883,
+            0.9455715,
+            4.755565
+          ],
+          "glass": [
+            -0.2003516,
+            0.7031788,
+            15.5668012
+          ],
+          "canopy": [
+            0.1097661,
+            0.8598066,
+            9.4172964
+          ],
+          "floorL": [
+            0.0162592,
+            0.9172085,
+            7.1885073
+          ],
+          "floorR": [
+            0.0441605,
+            0.9267487,
+            7.0479925
+          ],
+          "reflect": [
+            -0.1941829,
+            0.9099029,
+            9.3962264
+          ],
+          "wallL": [
+            -0.050446,
+            0.9293756,
+            6.2681985
+          ]
+        },
+        "white": {
+          "left": {
+            "actual": 893,
+            "excess": 500,
+            "absent": 94,
+            "xor": 594
+          },
+          "right": {
+            "actual": 239,
+            "excess": 187,
+            "absent": 74,
+            "xor": 261
+          },
+          "full": {
+            "actual": 2982,
+            "excess": 1629,
+            "absent": 557,
+            "xor": 2186
+          },
+          "sides": 855
+        },
+        "manifestSha256": "24e66b1c4e67d1968cf20a1cb15bc72dc4124b1585fb4c751477d27c73bec292"
+      },
+      "regions": {
+        "canopy": {
+          "pixels": 416564,
+          "centres": 416564,
+          "mae": 9.41729642183834,
+          "ssim": 0.8607957561072518,
+          "loss": 0.015902228617287472,
+          "changed": 48437,
+          "overOne": 39700
+        },
+        "reflect": {
+          "pixels": 325632,
+          "centres": 325632,
+          "mae": 9.39622641509434,
+          "ssim": 0.9094805961912205,
+          "loss": 0.00808337158948594,
+          "changed": 55019,
+          "overOne": 21235
+        },
+        "glass": {
+          "pixels": 213624,
+          "centres": 213624,
+          "mae": 15.566801170904643,
+          "ssim": 0.7093995438057614,
+          "loss": 0.017024333430423148,
+          "changed": 16959,
+          "overOne": 8139
+        },
+        "wallR": {
+          "pixels": 175740,
+          "centres": 175740,
+          "mae": 4.755565039262547,
+          "ssim": 0.9412225180804148,
+          "loss": 0.0028327312964617894,
+          "changed": 683,
+          "overOne": 380
+        },
+        "outside": {
+          "pixels": 2554840,
+          "centres": 2514940,
+          "mae": 7.883026725744078,
+          "ssim": 0.9039013849473574,
+          "loss": 0.06627786944755057,
+          "changed": 95585,
+          "overOne": 49996
+        },
+        "lifts": {
+          "pixels": 130949,
+          "centres": 129669,
+          "mae": 16.083653432506804,
+          "ssim": 0.6408146792587955,
+          "loss": 0.012772576814806319,
+          "changed": 104499,
+          "overOne": 82398
+        },
+        "canopyLifts": {
+          "pixels": 43474,
+          "centres": 43474,
+          "mae": 15.516178252135376,
+          "ssim": 0.6775662134934014,
+          "loss": 0.003844093359272691,
+          "changed": 40100,
+          "overOne": 34639
+        },
+        "restCanopy": {
+          "pixels": 373090,
+          "centres": 373090,
+          "mae": 8.706629320896656,
+          "ssim": 0.8821464252101345,
+          "loss": 0.01205813525801478,
+          "changed": 8337,
+          "overOne": 5061
+        },
+        "outsideLifts": {
+          "pixels": 74712,
+          "centres": 73432,
+          "mae": 16.42741460541814,
+          "ssim": 0.6139671165972955,
+          "loss": 0.00777380136953994,
+          "changed": 55844,
+          "overOne": 42123
+        },
+        "10199": {
+          "pixels": 63510,
+          "centres": 63510,
+          "mae": 12.013682884585105,
+          "ssim": 0.7891287085280978,
+          "loss": 0.0036726822216866894,
+          "changed": 2893,
+          "overOne": 2036
+        },
+        "10366": {
+          "pixels": 191696,
+          "centres": 191696,
+          "mae": 10.685100367248143,
+          "ssim": 0.8091835475350889,
+          "loss": 0.010031194480107936,
+          "changed": 17260,
+          "overOne": 12827
+        },
+        "6587": {
+          "pixels": 31188,
+          "centres": 30343,
+          "mae": 19.52172844256338,
+          "ssim": 0.5240545693437774,
+          "loss": 0.003960403730262379,
+          "changed": 25510,
+          "overOne": 16350
+        },
+        "6600": {
+          "pixels": 34683,
+          "centres": 34381,
+          "mae": 18.475218406712223,
+          "ssim": 0.5715755532967683,
+          "loss": 0.004039396929138573,
+          "changed": 29965,
+          "overOne": 23759
+        },
+        "6613": {
+          "pixels": 30059,
+          "centres": 29567,
+          "mae": 11.024862215420784,
+          "ssim": 0.8085175406688578,
+          "loss": 0.0015526016385695545,
+          "changed": 27261,
+          "overOne": 23112
+        },
+        "6626": {
+          "pixels": 16657,
+          "centres": 16657,
+          "mae": 12.068119509315403,
+          "ssim": 0.7355914558230092,
+          "loss": 0.0012078028576322875,
+          "changed": 2618,
+          "overOne": 358
+        },
+        "6652": {
+          "pixels": 27441,
+          "centres": 27441,
+          "mae": 15.39325583372812,
+          "ssim": 0.6605129330847236,
+          "loss": 0.0025547414241662144,
+          "changed": 26746,
+          "overOne": 24710
+        }
+      }
+    }
+  },
+  "perfBefore": {
+    "frames": 780,
+    "actions": 19,
+    "gpuP95": 11.394912,
+    "cpuP95": 7.843900000000043,
+    "bodies": 109,
+    "chains": 15,
+    "endProducer": "projected-history",
+    "sourceJitterPixels": [
+      0,
+      0
+    ],
+    "evidence": {
+      "runtime.json": "4e6c004487a7f2c0f35df1e77e76b342828df27e870d8417201a7dcb87799e75",
+      "timing.csv": "2151138bcc6a2128783c9cd802dca8a8d2746fcdb73bf432cf1923737284455b",
+      "timing.json": "c036b3befebacdff6145e682e0d5fe120b669e38a622dd61e145d20799b514ca",
+      "cmd.json": "c4499d900795ddd172a0dd5392bae21be6f0aad0ade99964db06863fbb95deb6"
+    },
+    "passed": true,
+    "tail": {
+      "globalStats": {
+        "start": 301,
+        "end": 780,
+        "p95": 7.8439,
+        "median": 5.99645,
+        "above8": 20,
+        "physicsP95": 0.807,
+        "gpuP95": 11.394912,
+        "waitP95": 0.1063,
+        "stepRange": [
+          1,
+          1
+        ]
+      },
+      "segments": [
+        {
+          "start": 301,
+          "end": 360,
+          "p95": 8.6125,
+          "median": 6.5077,
+          "above8": 6,
+          "physicsP95": 0.7896,
+          "gpuP95": 10.94176,
+          "waitP95": 0.1156,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 361,
+          "end": 420,
+          "p95": 6.2522,
+          "median": 5.5367,
+          "above8": 1,
+          "physicsP95": 0.7127,
+          "gpuP95": 11.329952,
+          "waitP95": 0.0824,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 421,
+          "end": 480,
+          "p95": 7.0069,
+          "median": 5.5251,
+          "above8": 1,
+          "physicsP95": 0.7109,
+          "gpuP95": 11.022336,
+          "waitP95": 0.0869,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 481,
+          "end": 540,
+          "p95": 7.6955,
+          "median": 5.96155,
+          "above8": 1,
+          "physicsP95": 0.8386,
+          "gpuP95": 11.07584,
+          "waitP95": 0.1098,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 541,
+          "end": 600,
+          "p95": 6.7775,
+          "median": 5.9754,
+          "above8": 0,
+          "physicsP95": 0.6078,
+          "gpuP95": 10.755712,
+          "waitP95": 0.0923,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 601,
+          "end": 660,
+          "p95": 7.0849,
+          "median": 6.0826,
+          "above8": 1,
+          "physicsP95": 0.5958,
+          "gpuP95": 11.509632,
+          "waitP95": 0.0961,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 661,
+          "end": 720,
+          "p95": 6.5797,
+          "median": 5.78775,
+          "above8": 1,
+          "physicsP95": 0.769,
+          "gpuP95": 11.525312,
+          "waitP95": 0.1068,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 721,
+          "end": 780,
+          "p95": 9.3341,
+          "median": 6.6159,
+          "above8": 9,
+          "physicsP95": 0.8594,
+          "gpuP95": 11.655008,
+          "waitP95": 0.1076,
+          "stepRange": [
+            1,
+            1
+          ]
+        }
+      ],
+      "maxCpu": {
+        "frame": 451,
+        "cpu": 77.33950000000004,
+        "physics": 1.4244999999999948,
+        "gpu": 10.05104,
+        "wait": 0.08689999999995734,
+        "steps": 1,
+        "maxGpuFrame": 632
+      },
+      "over8": [
+        301,
+        302,
+        303,
+        304,
+        307,
+        311,
+        383,
+        451,
+        500,
+        642,
+        720,
+        722,
+        723,
+        725,
+        726,
+        727,
+        728,
+        730,
+        731,
+        732
+      ]
+    },
+    "sameFramesAs": 6660,
+    "skip": 300,
+    "rank": 456,
+    "dispatch": 6685
+  },
+  "perfAfter": {
+    "frames": 780,
+    "actions": 19,
+    "gpuP95": 11.211136,
+    "cpuP95": 6.9632999999999825,
+    "bodies": 109,
+    "chains": 15,
+    "endProducer": "projected-history",
+    "sourceJitterPixels": [
+      0,
+      0
+    ],
+    "evidence": {
+      "runtime.json": "faf203a53b1451dba8dd53069ab763e2e14e2a165b7e689134548a500428da5f",
+      "timing.csv": "956665889e4d86cee3e991cf0309124065118468c4a07e604a702202c0577895",
+      "timing.json": "bfeab7eb7cac06d6113dd5500bd9e4199c02b7ed199de502a2a851564274881c",
+      "cmd.json": "e1ce692cb011e912a9e51bc0f9ca71bc1f40885ba7148d516f239e7760b5e2f7"
+    },
+    "passed": true,
+    "tail": {
+      "globalStats": {
+        "start": 301,
+        "end": 780,
+        "p95": 6.9633,
+        "median": 5.369,
+        "above8": 12,
+        "physicsP95": 0.6968,
+        "gpuP95": 11.211136,
+        "waitP95": 0.0959,
+        "stepRange": [
+          1,
+          1
+        ]
+      },
+      "segments": [
+        {
+          "start": 301,
+          "end": 360,
+          "p95": 7.42,
+          "median": 5.8972,
+          "above8": 2,
+          "physicsP95": 0.7279,
+          "gpuP95": 10.409216,
+          "waitP95": 0.0963,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 361,
+          "end": 420,
+          "p95": 5.5166,
+          "median": 4.77575,
+          "above8": 0,
+          "physicsP95": 0.4778,
+          "gpuP95": 10.845568,
+          "waitP95": 0.0912,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 421,
+          "end": 480,
+          "p95": 6.4153,
+          "median": 5.5379,
+          "above8": 1,
+          "physicsP95": 0.7334,
+          "gpuP95": 10.785632,
+          "waitP95": 0.091,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 481,
+          "end": 540,
+          "p95": 7.6166,
+          "median": 4.6931,
+          "above8": 3,
+          "physicsP95": 0.6867,
+          "gpuP95": 11.388192,
+          "waitP95": 0.1038,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 541,
+          "end": 600,
+          "p95": 6.0277,
+          "median": 5.41725,
+          "above8": 0,
+          "physicsP95": 0.5146,
+          "gpuP95": 10.58608,
+          "waitP95": 0.0918,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 601,
+          "end": 660,
+          "p95": 6.6487,
+          "median": 5.65985,
+          "above8": 0,
+          "physicsP95": 0.7872,
+          "gpuP95": 10.722112,
+          "waitP95": 0.0895,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 661,
+          "end": 720,
+          "p95": 5.8718,
+          "median": 4.95655,
+          "above8": 0,
+          "physicsP95": 0.4595,
+          "gpuP95": 11.110144,
+          "waitP95": 0.0884,
+          "stepRange": [
+            1,
+            1
+          ]
+        },
+        {
+          "start": 721,
+          "end": 780,
+          "p95": 8.5474,
+          "median": 6.1177,
+          "above8": 6,
+          "physicsP95": 0.6935,
+          "gpuP95": 11.861152,
+          "waitP95": 0.1019,
+          "stepRange": [
+            1,
+            1
+          ]
+        }
+      ],
+      "maxCpu": {
+        "frame": 451,
+        "cpu": 74.55590000000001,
+        "physics": 1.5396000000000072,
+        "gpu": 9.491136,
+        "wait": 0.081799999999987,
+        "steps": 1,
+        "maxGpuFrame": 745
+      },
+      "over8": [
+        318,
+        319,
+        451,
+        517,
+        518,
+        520,
+        722,
+        723,
+        725,
+        727,
+        728,
+        770
+      ]
+    },
+    "sameFramesAs": 6685,
+    "skip": 300,
+    "rank": 456,
+    "dispatch": 6715
+  },
+  "launchCpu": {
+    "halfSecondCpuPercent": [
+      29.49,
+      8.447,
+      8.887,
+      21.114
+    ]
+  },
+  "limitsMs": {
+    "gpuP95": 13.81,
+    "cpuP95": 8.0
+  },
+  "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711"
+}
