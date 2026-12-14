@@ -56,3 +56,55 @@ python -B -m tools.npr_room.local_shadows.spot_lab $player $resources $output
 参考 [Filament 的灯光投影与图集边界](https://github.com/google/filament/blob/e0f90eb519105fa148c750c0f771fce2404043ed/filament/src/ShadowMap.cpp)。
 该源码采用 [Apache 2.0 许可](https://github.com/google/filament/blob/e0f90eb519105fa148c750c0f771fce2404043ed/LICENSE)。
 本实现采用项目的对象图集、正向深度与帧快照，独立编写投影和采样逻辑。
+
+## 室内补光复验
+
+[补光工具](../../tools/npr_room/local_shadows/desk_fill.py)从[独立工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/coupled-stage/project.azureproject)读取关卡。
+输出路径须指向新文件。控制组与实验组只切换补光的投影开关。
+时段脚本负责光源启停，主灯和补光强度保持原值。
+
+```powershell
+python -B -m tools.npr_room.local_shadows.desk_fill $level $control --control
+python -B -m tools.npr_room.local_shadows.desk_fill $level $candidate
+python -B -m unittest tools.npr_room.local_shadows.test_desk_fill
+```
+
+主灯的外半角为 0.66 弧度，伸手路径位于光锥外。
+补光向下照射，内外半角分别为 1.3、1.5 弧度。
+补光半径为 1 米，近平面为 31.25 毫米。
+轴向深度 0.45 米处，每个纹素横跨约 12.4 毫米。
+法向偏移按入射余弦绝对值的补数缩放，上限为 26 毫米。
+朝灯偏移为 8 毫米，采样间距为 0.375 纹素。
+接触距离小于偏移量时可能漏光。杯底保留独立近影。
+
+### 接收面与条纹
+
+调度 6568 至 6570 固定机位，去除杯子与杯底遮挡。
+只替换身体、外套和内衫的姿态。
+第 40 与 234 帧对应 0.667 和 3.90 秒。
+点光补光与关闭投影的聚光补光在纸面、袖口和桌前取样框内逐像素一致。
+
+[测量脚本](../../build/runs/20261214-133116-room-native-contacts-dacbc8/measure.py)取横坐标 256 至 383，纵坐标 576 至 639。
+关闭投影时，两姿态的通道差均不超过 1。
+每个姿态取关闭减开启的 RGB 均值，再取伸手减持杯。
+[两次采样](../../build/runs/20261214-133116-room-native-contacts-dacbc8/shadow-measurements.json)按相机射线的最近交点归类。
+接收面候选包括桌面、键盘和鼠标。边界保留未命中数。
+
+| 采样 | 差值大于 3 | 桌面 | 键盘 | 未命中 | 差值小于 −3 | 椅背变化 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [条纹样本](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-40-on/frames/frame_000001.png) | 1144 | 1117 | 25 | 2 | 0 | 0 |
+| [伸手](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-40-bias/frames/frame_000001.png)与[持杯](../../build/runs/20261214-133116-room-native-contacts-dacbc8/repeat-234-bias/frames/frame_000001.png) | 1103 | 1076 | 25 | 2 | 0 | 0 |
+
+袖子取横坐标 567 至 609，纵坐标 485 至 514。
+亮度垂直二阶差分取绝对值的均值。
+关闭投影为 0.652，条纹样本为 2.654，候选为 0.721。
+姿态差分仅验证两个固定姿态的遮挡变化。
+
+### 完整场景
+
+调度 6571 在 50.25 秒内完成[独立工程](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-stage/project.azureproject)复验。
+[工程锁](../../build/runs/20261214-090835-room-light-alignment-7d5327/filtered-lock.json)与[播放器及取图收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/result.json)记录输入指纹。
+[伸手](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/reach.png)、[持杯](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/held.png)与[放回](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/returned.png)使用同一主机位。
+[动作收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/trace-summary.json)中 441 帧道具状态均匹配。
+主视角杯底部分被键盘遮挡，近影与动态投影在该处重叠。
+毫米级接触间隙仍需独立侧视验证。衣层限制见[布片接触](cloth-contact.md)。
