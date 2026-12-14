@@ -973,3 +973,29 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 [同机位基准](../../../build/runs/20261214-090835-room-light-alignment-7d5327/base/frames/frame_000001.png) ·
 [仅关灯表](../../../build/runs/20261214-090835-room-light-alignment-7d5327/off/frames/frame_000001.png) ·
 [同步关闭](../../../build/runs/20261214-090835-room-light-alignment-7d5327/off-control/frames/frame_000001.png)
+
+### 多级皮肤分色
+
+[色阶生成器](../../../tools/npr_room/toon_response.py)使用线性颜色和有序的角度过渡区间。
+每个边界由归一化中心和宽度给出。区间须互不重叠。
+输出为 256 个样本，供逐灯漫反射查表使用。
+同一表同时用于脸、颈部、躯干和四肢。
+
+[双级诊断](../../../build/runs/20261214-090835-room-light-alignment-7d5327/skin/frames/frame_000001.png)的单一分界为 0.72。
+该值来自手背和颈部的法线入射分布，手背暗部过深。
+[三级试验](../../../build/runs/20261214-090835-room-light-alignment-7d5327/bands/frames/frame_000001.png)加入中间色阶。
+两个分界为 0.56 和 0.72，过渡宽度为 0.024 和 0.055。
+中间色用于近掠射补光。该表属于配光近似。
+现有角度查表尚不能表达局部光源的下颚投影。
+
+下表使用配准图的八位 RGB 平均绝对误差。
+[取样区域](../../../build/runs/20261212-180556-room-night-focus-0377b4/toon-match.json)与原帧保持一致。
+
+| 取样区域 | 6477 基准 | 6480 双级 | 6481 三级 |
+| --- | ---: | ---: | ---: |
+| 下颚 | 23.83 | 9.39 | 9.24 |
+| 手背 | 22.62 | 14.09 | 11.32 |
+| 脸颊 | 11.22 | 7.50 | 9.93 |
+| 锁骨 | 2.77 | 9.56 | 6.87 |
+
+三级试验的锁骨颜色仍有偏差。颈侧与手背需核查动态阴影。
