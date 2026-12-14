@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "files": {
+    "room-visual-surfaces/86727e490b05578abbd4dd8b71473ace.png": {
+      "before": "7b05499e56a965a63d1d86a57bbb1657c248b7f46b23c2f6cefd0f380166374b",
+      "after": "f9e324841131c5358bd4eb8ffd5812cc3ee6a959ca72a162872a65de6dbcd98c"
+    },
+    "room-visual-surfaces/c287ba931e425deabaee626f09b37b25.azurematerial": {
+      "before": "ecf0ae284c8de5a3967e7562af8b9460935f535c5bdba00c82bbbae692e6fdf1",
+      "after": "dd9334fc431db0bcd7befbb1cef8afc9e637f5ddb6fc6fe8fa7653c431a8128d"
+    },
+    "room-visual-surfaces/ca56a3c06f005352ab464404c45a6c11.azurematerial": {
+      "before": "809035597cc84670535838c8fd6d224cb49628e1edb6472102659ca63b018d4c",
+      "after": "809035597cc84670535838c8fd6d224cb49628e1edb6472102659ca63b018d4c"
+    },
+    "room-visual-surfaces/cd6aab9eeeb550c1ad95ed05567642c4.azurematerial": {
+      "before": "b34f3df37d0be84b2e4e18cfcfe1d51503f72d209a0e67b997aa93a0e16aa3f7",
+      "after": "b34f3df37d0be84b2e4e18cfcfe1d51503f72d209a0e67b997aa93a0e16aa3f7"
+    }
+  }
+}

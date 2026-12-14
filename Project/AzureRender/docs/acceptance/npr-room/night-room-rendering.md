@@ -999,3 +999,22 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 | 锁骨 | 2.77 | 9.56 | 6.87 |
 
 三级试验的锁骨颜色仍有偏差。颈侧与手背需核查动态阴影。
+
+### 发丝分色与持杯动作
+
+[夜间配方](../../../tools/npr_room/room_night_alignment.py)读取已核验的 6324 独立副本。
+输入包含脸与身体两份材质、共用色阶表和发丝材质。
+[文件指纹](../../../tools/npr_room/room-night-alignment.json)约束输入与生成结果。
+发丝采用 `sceneBands` 汇总附加光，主光决定明暗分界。
+镜面权重为零。逐灯皮肤查表使用三级响应。
+
+[提亮样本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/hair/frames/frame_000001.png)的刘海亮部仍有高光。
+[统一着色样本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-cup/held.png)的耳侧暗部偏蓝。
+[主光分色样本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-direction/held.png)覆盖第 4.033 至 4.133 秒的持杯取图请求。
+该帧头顶取样框的 RGB 第 95 百分位为 40、83.55、126。
+机位与用户截图一致，动作时刻存在差异。
+发顶白斑减弱，刘海亮带与发束之间仍缺层次。
+
+6487 的[正式启动流程](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-direction/result.json)使用独立存档。
+[杯底遮挡](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-direction/trace-summary.json)覆盖 441 帧，错位零帧。
+该样本同时使用桌面局部反光。正式入口保留 6324。
