@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from tools.npr_room.cloth.opening import boundary, section
+from tools.npr_room.cloth.opening import boundary, boundary_distances, section
 
 
 def tube(radius):
@@ -36,3 +36,11 @@ class SectionTest(unittest.TestCase):
             boundary(self.points, self.faces, -1)
         with self.assertRaises(ValueError):
             boundary(self.points, np.tile(self.faces, (2, 1)), 0)
+
+    def test_welded_fan_and_closed_component(self):
+        points = np.vstack((self.points, [[0, 0, 0], [0, 0, 0], [5, 0, 0],
+                                          [6, 0, 0], [5, 1, 0], [5, 0, 1]]))
+        faces = np.array([[0, 1, 5], [1, 2, 5], [3, 4, 6], [4, 0, 6],
+                          [7, 8, 9], [7, 8, 10], [7, 9, 10], [8, 9, 10]])
+        np.testing.assert_array_equal(boundary_distances(points, faces),
+                                      [0, 0, 0, 0, 0, 1, 1, -1, -1, -1, -1])

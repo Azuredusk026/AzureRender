@@ -1,5 +1,5 @@
 """Measure a welded garment opening and its nearest closed body section."""
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 
 import numpy as np
 
@@ -22,15 +22,41 @@ def _component(edges, start):
     return sorted(seen)
 
 
+def _topology(vertices, faces):
+    _, first, groups = np.unique(vertices.round(6), axis=0, return_index=True, return_inverse=True)
+    groups = groups.ravel()
+    tri = groups[faces]
+    counts = Counter(tuple(sorted((a, b))) for a, b in zip(tri.ravel(), np.roll(tri, 1, axis=1).ravel())
+                     if a != b)
+    return first, groups, counts
+
+
+def boundary_distances(vertices, faces):
+    """Count welded edge hops to the nearest open edge, or -1 for closed components."""
+    first, groups, counts = _topology(vertices, faces)
+    neighbours = defaultdict(set)
+    distances = np.full(len(first), -1, dtype=int)
+    for (i, j), count in counts.items():
+        neighbours[i].add(j)
+        neighbours[j].add(i)
+        if count == 1:
+            distances[i] = distances[j] = 0
+    pending = deque(np.flatnonzero(distances == 0))
+    while pending:
+        i = pending.popleft()
+        for j in neighbours[i]:
+            if distances[j] < 0:
+                distances[j] = distances[i] + 1
+                pending.append(j)
+    return distances[groups]
+
+
 def boundary(vertices, faces, seed):
     """Return indices on the open edge loop containing the seed vertex."""
     if not 0 <= seed < len(vertices):
         raise ValueError("Invalid boundary vertex")
-    _, first, groups = np.unique(vertices.round(6), axis=0, return_index=True, return_inverse=True)
-    groups = groups.ravel()
-    tri = groups[faces]
-    counts = Counter(tuple(sorted(pair)) for pair in zip(tri.ravel(), np.roll(tri, 1, axis=1).ravel()))
-    edges = [edge for edge, count in counts.items() if count == 1 and edge[0] != edge[1]]
+    first, groups, counts = _topology(vertices, faces)
+    edges = [edge for edge, count in counts.items() if count == 1]
     keep = set(_component(edges, groups[seed]))
     return first[[pair for pair in edges if pair[0] in keep]]
 
