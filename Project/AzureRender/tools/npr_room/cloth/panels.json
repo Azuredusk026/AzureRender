@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "topSHA256": "c322903ff357ec8d77423e9eebb90ff270ca3fc425deae2f231319f57baa7fa9",
+  "bodySHA256": "1263b55e4cb14ae71093e20101c20fa49da3e22208859ec5bb77a63fa810a23d",
+  "clip": 8,
+  "fps": 60,
+  "samples": 441,
+  "contacts": [
+    {
+      "surface": "jacket",
+      "outer": [
+        2243,
+        2244,
+        2273
+      ],
+      "support": [
+        375,
+        376,
+        380,
+        381
+      ]
+    },
+    {
+      "surface": "top",
+      "outer": [
+        3002,
+        3008
+      ],
+      "support": [
+        654,
+        672,
+        847
+      ]
+    }
+  ],
+  "policy": {
+    "gap": 0.0005,
+    "reach": 0.006,
+    "limit": 0.006,
+    "edgeCompliance": 0.00001,
+    "contactCompliance": 0.000002,
+    "iterations": 28
+  },
+  "jacketSHA256": "fec585b34d0cc4bd4815d0efa29801d98f348229464025417557f6b4ac45c3c3"
+}
