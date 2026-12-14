@@ -1094,3 +1094,42 @@ python -B -m tools.npr_room.room_night_alignment --assets $assets
 
 候选使用强度 0.28。两盏灯的偏差均随全局增益上升，屏幕亮度和书架受光需要分别校准。
 下一次核验需取得源工程对应的发光输出、曝光与泛光参数，并分开检查灯罩边界和书脊漫反射。
+
+### 常态夜景交接与复验
+
+[交互对照](../../../build/runs/20261214-090835-room-light-alignment-7d5327/review.html)收录主机位持杯、原工程第 7068 帧、材质与反光、泛光及开窗。
+[复核清单](../../../build/runs/20261214-090835-room-light-alignment-7d5327/alignment-report.json)记录相机、取样矩形、输出指纹、实机动作时间、启动参数和独立存档来源。
+[核查脚本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/report.py)校验工程锁中的 35 个文件和整个资源目录的路径集合。
+3411 个资源中有三项内容差异，分别为皮肤色阶表、发丝材质和夜间照度网格。
+工程入口与 6324 一致。静态配准关卡的临时元数据保存在候选工程外。
+
+| 项目 | 位置或 SHA-256 |
+| --- | --- |
+| 独立工程 | [aligned/project.azureproject](../../../build/runs/20261214-090835-room-light-alignment-7d5327/aligned/project.azureproject) |
+| 播放器 | `8c57a6acf815e70f5bc16980f19ea9c6be27c58dfccd6fdde0c6f7697618ff71` |
+| 6324 工程锁 | `3ea0419a29e171a74fa4495d995695b7a827276fcc12b962e563107d97ef3e65` |
+| 候选工程锁 | `5b72a6d5c0658353eb1c56d7b6f1a9bb754981397695d6203c67401493ab167e` |
+
+独立复验使用 1280 × 720 客户区、固定步长、每秒上限 60 帧和夜间默认窗景。
+各批次独立复制测试存档，加载完成后提交游戏焦点和按键。
+[专项回归](../../../build/runs/20261214-090835-room-light-alignment-7d5327/regression.log)通过 124 项测试。实机批次均核实夜间照度选择与卸载资源计数。
+启动就绪耗时覆盖 20.75 至 29.22 秒，统计范围为 6487、6504、6505、6506 四批。
+
+| 批次 | 输入与证据 | 复验范围 |
+| --- | --- | --- |
+| 6510、6487 | F7 [持杯近似姿态](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-sip/cup-804.png)、[动作时刻](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-sip/result.json) | 片段 8，取图请求 3.900 至 3.967 秒。杯口靠近嘴部，肘尖有锐折，袖管暗侧有窄缝状深线。 |
+| 6504 | F6 [离座](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-chair/clip-192.png)、[回座](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-chair/clip-186.png) | 片段 192、186。主机位裁掉脚部，脚底和椅缘接触需低机位复核。 |
+| 6505、6509 | F5 [开窗候选](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-window/clip-220.png)、[开窗基线](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-window-control/clip-220.png)、[关窗](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-window/clip-221.png) | 片段 220、221。两次开窗的取图时间交集为 3.233 至 3.300 秒。外套背部均有大块黄色亮区，候选袖口暗部偏暖。 |
+| 6506 | F8 [阅读](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-props/clip-174.png)、F9 [侧身](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-props/clip-46.png)、F10 [视线](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-props/gaze.png) | F8、F9 各取四个片段。F10 仅确认输入和画面，眼球角度待核。 |
+
+主机位持杯匹配使用用户 19 时 19 分截图。
+在左上角 (575, 213)、宽 213 高 176 的矩形内计算灰度梯度幅度，截断上限为 32。
+从 15 次取图中选择边缘平均绝对差最小的样本。
+截图缺少姿态时间戳，该匹配仅供目视核验。
+数值验收使用原工程固定姿态的配准图。
+
+室内渲染线保留独立候选，正式入口使用 6324。
+衣层复验需增加随姿态更新的层间约束和低机位遮挡证据。
+发丝复验需取得方向高光遮罩或等效材质输入。
+灯光复验需分离局部光可见度、二次反光和皮肤明暗分界，覆盖开窗时手臂进出台灯照射区的过程。
+固定灯位或桌面物件位置变动后，需要重烘相关遮挡并重算局部照度。
