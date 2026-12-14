@@ -65,21 +65,31 @@ std::size_t predecodeMaterialProfiles(
     const auto workers = detail::decodeConcurrency(8);
     const auto batch = workers * 4;
     std::size_t decoded = 0;
+    const auto decode = [&](std::size_t index) -> std::optional<AssetMaterial> {
+        try { return readProfile(jobs[index]); }
+        catch (const std::exception&) {
+            // Serial application retries with source-slot diagnostics.
+            return {};
+        }
+    };
+    const auto publish = [&](std::size_t index, std::optional<AssetMaterial>&& result) {
+        if (!result) return;
+        prepareMaterialPixels(*result, cache.pixels);
+        cache.profiles.emplace(std::move(jobs[index].key), std::move(*result));
+        ++decoded;
+    };
+    if (jobs.size() > batch && detail::useDecodeWindow()) {
+        detail::decodeAssetWindow(jobs.size(), workers, 0, decode, publish);
+        return decoded;
+    }
     for (std::size_t first = 0; first < jobs.size(); first += batch) {
         const auto count = std::min(batch, jobs.size() - first);
         std::vector<std::optional<AssetMaterial>> results(count);
         detail::decodeAssetBatch(count, workers, [&](std::size_t i) {
-            try {
-                results[i] = readProfile(jobs[first + i]);
-            } catch (const std::exception&) {
-                // Serial application retries with source-slot diagnostics.
-            }
+            results[i] = decode(first + i);
         });
         for (std::size_t i = 0; i < count; ++i) {
-            if (!results[i]) continue;
-            prepareMaterialPixels(*results[i], cache.pixels);
-            cache.profiles.emplace(std::move(jobs[first + i].key), std::move(*results[i]));
-            ++decoded;
+            publish(first + i, std::move(results[i]));
         }
     }
     return decoded;

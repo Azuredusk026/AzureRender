@@ -100,6 +100,111 @@ void snapshot(const fs::path& project,const fs::path& report) {
     require(result["records"]==records(database),"Warm refresh changed record fingerprints or dependencies");
     write(report,result.dump(2));std::cout<<"Asset scan: "<<elapsed<<" seconds, "<<retained<<" retained bytes\n";
 }
+void snapshotWindow(const fs::path& root) {
+    Project::create(root, "Snapshot window");
+    const auto project = Project::load(root / "project.azureproject");
+    const auto assets = root / "assets";
+    const std::string content(400 * 1024, 'A');
+    for (unsigned i = 0; i < 132; ++i)
+        write(assets / (std::to_string(i) + ".bin"), content);
+    AssetDatabase first(project);
+    first.refresh();
+    const auto expected = records(first);
+    const auto id = first.idForPath("assets:/131.bin");
+    const auto key = first.cacheFile(id);
+    const auto initial = allocations::live.load();
+    allocations::peak = initial;
+    write(key, "corrupt");
+    AssetDatabase second(project);
+    second.refresh();
+    const auto peak = allocations::peak.load() - initial;
+    require(peak < 64 * 1024 * 1024, "Source reservations must stay bounded");
+    require(records(second) == expected && second.readSource(id) == content,
+            "Damaged snapshots must be rebuilt from the exact source");
+    const auto path = assets / "131.bin";
+    const auto stamp = fs::last_write_time(path);
+    auto replacement = content;
+    replacement.back() = 'B';
+    write(path, replacement);
+    fs::last_write_time(path, stamp);
+    AssetDatabase changed(project);
+    changed.refresh();
+    require(second.readSource(id) == content && changed.readSource(id) == replacement,
+            "An unchanged timestamp and length must not authorize stale bytes");
+    AssetDatabase cancelled(project);
+    unsigned checks = 0;
+    try { cancelled.refresh(false, [&] { if (++checks == 65) throw std::runtime_error("cancelled"); }); }
+    catch (const std::runtime_error& error) { require(std::string(error.what()) == "cancelled", "Unexpected failure"); }
+    require(checks == 65 && !cancelled.version() && cancelled.records().empty(),
+            "Cancelled first refresh must leave an empty inventory");
+    std::cout << "Snapshot working allocation peak " << peak << " bytes" << std::endl;
+}
+void verifyPublication(const fs::path& root) {
+    Project::create(root, "Refresh checks");
+    const auto project = Project::load(root/"project.azureproject");
+    const auto source = root/"assets/value.bin";
+    const auto meta = root/"assets/value.bin.azmeta";
+    write(source, "initial");
+    AssetDatabase db(project);
+    db.refresh();
+    const auto id = db.idForPath("assets:/value.bin");
+    unsigned calls = 0;
+    db.refresh(false, [&]{ ++calls; });
+    const auto prior = records(db);
+    const auto version = db.version();
+    for (const auto& path : {source,meta}) {
+        const auto stamp = fs::last_write_time(path);
+        bool rejected = false;
+        unsigned callback = 0;
+        try {
+            db.refresh(false, [&]{
+                if (++callback == calls)
+                    fs::last_write_time(path, stamp - std::chrono::hours(2));
+            });
+        } catch (const std::runtime_error& error) {
+            rejected = std::string(error.what()).find(path.filename().u8string()) != std::string::npos;
+        }
+        fs::last_write_time(path,stamp);
+        require(rejected && db.version()==version && records(db)==prior,
+                "A late source or sidecar change must not publish a stale inventory");
+    }
+    write(source, "modified");
+    db.refresh();
+    require(db.readSource(id)=="modified","Source length changes must refresh");
+    const auto original = records(db);
+    const auto sidecarTime = fs::last_write_time(meta);
+    fs::last_write_time(meta,sidecarTime-std::chrono::hours(1));
+    db.refresh();
+    require(db.refreshStatistics().filesRead == 1 && records(db)==original,
+            "An isolated sidecar timestamp change must revalidate one source");
+    unsigned callbacks = 0;
+    const auto current = db.version();
+    try { db.refresh(false,[&]{ if (++callbacks==3) throw std::runtime_error("stop"); }); }
+    catch(const std::runtime_error& error) { require(std::string(error.what())=="stop","Unexpected error"); }
+    require(callbacks==3 && db.version()==current && records(db)==original,"Cancellation must retain the last inventory");
+    const auto saved = root/"held.meta";
+    fs::copy_file(meta,saved);
+    write(meta, "{");
+    bool invalid = false;
+    try { db.refresh(); } catch (const std::exception&) { invalid=true; }
+    require(invalid && db.version()==current && records(db)==original,
+            "A corrupt sidecar must not publish partial changes");
+    fs::remove(meta);
+    db.refresh();
+    require(fs::is_regular_file(meta) && db.readSource(db.idForPath("assets:/value.bin"))=="modified",
+            "A missing sidecar must follow the regular metadata creation path");
+    fs::copy_file(saved,meta,fs::copy_options::overwrite_existing);
+    fs::last_write_time(meta,sidecarTime-std::chrono::hours(3));
+    db.refresh();
+    require(db.idForPath("assets:/value.bin")==id,"Restoring the metadata must restore the asset identity");
+    fs::remove(source);
+    db.refresh();
+    require(!db.records().count(id),"Removed sources must leave the inventory");
+    write(source,"modified");
+    db.refresh();
+    require(records(db)==original,"Restoring a removed source must recover its original fingerprint");
+
+}
 void exercise(const fs::path& root,bool enforceBudget) {
     Project::create(root,"Dependency index budget");const auto assets=root/"assets";
     write(assets/"base.bin","data");
@@ -167,6 +272,11 @@ int main(int argc,char** argv) {
             if(fs::create_directory(candidate))root=candidate;
         }
         require(!root.empty()&&root.parent_path()==parent,"Cannot reserve an owned fixture directory");
-        exercise(root,!contracts);fs::remove_all(root);return 0;
+        exercise(root,!contracts);snapshotWindow(root/"snapshot-window");
+#if defined(_WIN32) && defined(_MSC_VER)
+        const auto* option=std::getenv("AZURERENDER_REFRESH_WINDOW");
+        if (option && std::string(option)=="1") verifyPublication(root/"refresh-checks");
+#endif
+        fs::remove_all(root);return 0;
     }catch(const std::exception& error){if(!root.empty())fs::remove_all(root);std::cerr<<error.what()<<'\n';return 1;}
 }

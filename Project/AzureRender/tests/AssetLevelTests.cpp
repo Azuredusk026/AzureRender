@@ -1,4 +1,5 @@
 #include "runtime/AssetDatabase.hpp"
+#include "assets/AssetDecodeBatch.hpp"
 #include "render/OctahedralEnvironment.hpp"
 #include "render/FogVolumeData.hpp"
 #include "scene/SceneDescription.hpp"
@@ -22,6 +23,37 @@ void checkAt(bool value,int line) { if (!value) throw std::runtime_error("Asset/
 #define check(value) checkAt((value),__LINE__)
 void write(const std::filesystem::path& p,const std::string& data) { std::ofstream(p) << data; }
 int main() {
+ for (std::size_t n : {1u, 5u, 15u, 16u, 17u, 33u, 313u}) {
+  for (std::size_t tail : {0u, 8u}) {
+   std::atomic_size_t outstanding{0};
+   std::vector<std::size_t> order;
+   const auto owner = std::this_thread::get_id();
+   detail::decodeAssetWindow(n, 4, tail, [&](std::size_t i) {
+       check(++outstanding <= 16);
+       if (!i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+       return std::make_unique<std::size_t>(i);
+   }, [&](std::size_t i, std::unique_ptr<std::size_t> p) {
+       check(std::this_thread::get_id()==owner && order.size()==i && *p==i);
+       order.push_back(i);
+       --outstanding;
+   });
+   check(order.size()==n && !outstanding);
+  }
+ }
+ for (bool failInWorker : {true,false}) {
+  std::size_t published = 0;
+  bool rejected = false;
+  try {
+   detail::decodeAssetWindow(65, 4, 8, [&](std::size_t i) {
+       if (i==64 || (failInWorker && i==3)) throw std::runtime_error(std::to_string(i));
+       return i;
+   }, [&](std::size_t i, std::size_t) {
+       if (!failInWorker && i==3) throw std::runtime_error("3");
+       ++published;
+   });
+  } catch (const std::runtime_error& error) { rejected = std::string(error.what())=="3"; }
+  check(rejected && published==3);
+ }
  const auto token=std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
  auto root=std::filesystem::temp_directory_path()/("azure_asset_level_tests-"+token);
  for(unsigned attempt=0;!std::filesystem::create_directory(root);++attempt)

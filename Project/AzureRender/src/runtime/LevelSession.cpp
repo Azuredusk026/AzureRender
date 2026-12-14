@@ -42,6 +42,28 @@ LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& chec
     }
     const auto workers = detail::decodeConcurrency(4);
     const auto batch = workers * 4;
+    const auto publish = [&](std::size_t index, std::shared_ptr<LoadedAsset> mesh) {
+        for (auto& material : mesh->materials) {
+            check();
+            prepareMaterialPixels(material, pixelPool);
+        }
+        check();
+        level.preparedMeshes.emplace(sources[index].first, std::move(mesh));
+        ++timing.meshesRead;
+    };
+    if (sources.size() > batch && detail::useDecodeWindow()) {
+        const auto start = LoadClock::now();
+        detail::decodeAssetWindow(sources.size(), workers, batch / 2, [&](std::size_t index) {
+            check();
+            return std::make_shared<LoadedAsset>(loadGltfAsset(sources[index].second));
+        }, [&](std::size_t index, std::shared_ptr<LoadedAsset> mesh) {
+            const auto ready = LoadClock::now();
+            publish(index, std::move(mesh));
+            timing.pixelsMs += millisecondsBetween(ready, LoadClock::now());
+        });
+        timing.decodeMs = millisecondsBetween(start, LoadClock::now()) - timing.pixelsMs;
+        return timing;
+    }
     for (std::size_t first = 0; first < sources.size(); first += batch) {
         check();
         const auto count = std::min(batch, sources.size() - first);
@@ -54,13 +76,7 @@ LevelMeshLoad prepareLevelMeshes(Level& level, const std::function<void()>& chec
         const auto decoded = LoadClock::now();
         timing.decodeMs += millisecondsBetween(decodeStart, decoded);
         for (std::size_t i = 0; i < count; ++i) {
-            for (auto& material : meshes[i]->materials) {
-                check();
-                prepareMaterialPixels(material, pixelPool);
-            }
-            check();
-            level.preparedMeshes.emplace(sources[first + i].first, std::move(meshes[i]));
-            ++timing.meshesRead;
+            publish(first + i, std::move(meshes[i]));
         }
         timing.pixelsMs += millisecondsBetween(decoded, LoadClock::now());
     }

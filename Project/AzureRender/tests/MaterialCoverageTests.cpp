@@ -179,6 +179,28 @@ int main(){
         require(predecoded.hits==1 && output.materials.front().slotId=="coverage-slot"
                 && output.materials.front().metallicRoughnessPixels==interpreted.metallicRoughnessPixels,
             "Speculative profiles preserve slot identity and serial material output");
+        {
+            auto changed = bindings;
+            auto& damaged = changed.front().at("2");
+            std::ofstream(damaged.path) << "{ invalid";
+            damaged.fingerprint += "-broken";
+            SceneMaterialCache pending(pool);
+            require(predecodeMaterialProfiles(pending, paths, changed, preparedViews)==profileCount-1,
+                    "A damaged profile must remain available for serial diagnostics");
+            std::ofstream(damaged.path) << document;
+            damaged.fingerprint += "-recovered";
+            // Keep the retry above the three-job speculative threshold.
+            changed.front().at("3").fingerprint += "-updated";
+            changed.front().at("4").fingerprint += "-updated";
+            require(predecodeMaterialProfiles(pending, paths, changed, preparedViews)==3
+                    && pending.profiles.size()==profileCount+2,
+                    "Repaired and invalidated profiles must decode under their new fingerprints");
+            LoadedAsset recovered = *preparedMesh;
+            applyMaterialBindings(recovered, {{"coverage-slot", damaged}}, &pending);
+            require(pending.hits==1
+                    && recovered.materials.front().metallicRoughnessPixels==interpreted.metallicRoughnessPixels,
+                    "Repaired pixels must match direct interpretation");
+        }
         // A full PBR replacement is independent of its destination. A patch is not.
         const auto imageId = "00000000-0000-4000-8000-000000000001";
         std::vector<unsigned char> tiled(128 * 128 * 4);

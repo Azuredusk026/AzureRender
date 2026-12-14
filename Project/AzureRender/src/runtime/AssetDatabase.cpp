@@ -10,6 +10,11 @@
 #include <algorithm>
 #include <fstream>
 #include <atomic>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <thread>
+#include <utility>
 #include <future>
 #include <iomanip>
 #include <random>
@@ -47,7 +52,39 @@ std::string bytes(const std::filesystem::path& path, const std::function<void()>
     if (!input) throw std::runtime_error("Asset read failed: " + path.u8string());
     return data;
 }
-std::string cacheBytes(const std::filesystem::path& path) {
+// Windows keeps a bounded set of immutable source handles until their
+// snapshots are compared or published. A sharing conflict falls back to
+// the regular two-read path. No handle escapes the current refresh.
+struct VerifiedInput {
+    std::shared_ptr<void> handle;
+    std::string bytes;
+};
+
+bool useIndexWindow() {
+#ifdef _WIN32
+    const auto* enabled = std::getenv("AZURERENDER_INDEX_WINDOW");
+    return enabled && std::strcmp(enabled, "1") == 0;
+#else
+    return false;
+#endif
+}
+
+// Directory enumeration on Windows already supplies sizes and write times.
+// Use them only as hints. Confirm every borrowed entry again at publication.
+bool useRefreshWindow() {
+#if defined(_WIN32) && defined(_MSC_VER)
+    const auto* flag = std::getenv("AZURERENDER_REFRESH_WINDOW");
+    return flag && std::strcmp(flag, "1") == 0;
+#else
+    return false;
+#endif
+}
+
+struct ObservedFile {
+    std::filesystem::file_time_type time;
+    std::uintmax_t size;
+};
+std::string cacheBytes(const std::filesystem::path& path, std::shared_ptr<void>* hold = nullptr) {
 #ifdef _WIN32
     const auto fail=[&](const char* message){
         const auto error=GetLastError();
@@ -55,10 +92,10 @@ std::string cacheBytes(const std::filesystem::path& path) {
             std::error_code(static_cast<int>(error),std::system_category()));
     };
     const auto input=CreateFileW(path.c_str(),GENERIC_READ,
-        FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
+        hold ? FILE_SHARE_READ : FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,nullptr,OPEN_EXISTING,
         FILE_ATTRIBUTE_NORMAL|FILE_FLAG_SEQUENTIAL_SCAN,nullptr);
     if(input==INVALID_HANDLE_VALUE)fail("Cannot read asset cache");
-    struct Guard {HANDLE value;~Guard(){CloseHandle(value);}} guard{input};
+    std::shared_ptr<void> guard(input, [](HANDLE file) { CloseHandle(file); });
     LARGE_INTEGER size{};
     if(!GetFileSizeEx(input,&size))fail("Cannot size asset cache");
     if(size.QuadPart<0 || static_cast<std::uint64_t>(size.QuadPart)>std::string().max_size())
@@ -71,14 +108,23 @@ std::string cacheBytes(const std::filesystem::path& path) {
         if(received!=count)throw std::runtime_error("Incomplete asset cache read: "+path.u8string());
         offset+=received;
     }
+    if (hold) *hold = std::move(guard);
     return data;
 #else
+    (void)hold;
     return bytes(path);
 #endif
 }
 std::uint64_t hash(std::string_view data, std::uint64_t result = 14695981039346656037ULL) {
     for (const unsigned char c : data) { result ^= c; result *= 1099511628211ULL; }
     return result;
+}
+std::string readIndexSource(const std::filesystem::path& path, std::shared_ptr<void>* hold = nullptr) {
+    try { return cacheBytes(path, hold); }
+    catch (const std::filesystem::filesystem_error&) {
+        // Preserve the source diagnostics when the fast read is unavailable.
+        return bytes(path);
+    }
 }
 bool retainSourceSnapshot(const Json& metadata) {
     const auto settings = metadata.find("settings");
@@ -88,7 +134,7 @@ bool retainSourceSnapshot(const Json& metadata) {
 // Workers only inspect immutable inputs. The owner publishes in directory order
 // and runs all cancellation callbacks. Each group joins before its storage dies.
 template<class Inspect>
-void inspectBatch(std::size_t count, Inspect inspect) {
+void inspectBatch(std::size_t count, Inspect inspect, unsigned readersCount = 4) {
     std::atomic<std::size_t> next{0};
     const auto run = [&] {
         for (;;) {
@@ -98,9 +144,9 @@ void inspectBatch(std::size_t count, Inspect inspect) {
         }
     };
     std::vector<std::future<void>> readers;
-    readers.reserve(3);
+    readers.reserve(readersCount - 1);
     if (count >= 64) {
-        for (unsigned worker = 0; worker < 3; ++worker) {
+        for (unsigned worker = 1; worker < readersCount; ++worker) {
             try { readers.push_back(std::async(std::launch::async, run)); }
             catch (const std::system_error&) { break; }
         }
@@ -195,9 +241,11 @@ void writeCache(const std::filesystem::path& path, const std::string& data) {
         cleanup();
     }catch(...){cleanup();throw;}
 }
-void cache(const std::filesystem::path& path, const AssetRecord& record) {
-    const auto source = bytes(record.path);
-    if (hash(source) != record.contentHash) throw std::runtime_error("Asset changed during import: " + record.path.u8string());
+void cache(const std::filesystem::path& path, const AssetRecord& record,
+           const VerifiedInput* verified = nullptr, bool bulk = false) {
+    const auto fresh = verified ? std::string{} : bulk ? readIndexSource(record.path) : bytes(record.path);
+    const auto& source = verified ? verified->bytes : fresh;
+    if (!verified && hash(source) != record.contentHash) throw std::runtime_error("Asset changed during import: " + record.path.u8string());
     if(std::filesystem::is_regular_file(path)){
         const auto prior=cacheBytes(path);
         const bool legacyLarge=prior.substr(0,8)=="AZCACHE1"&&source.size()>=kAssetCacheCompressionMinimum&&source.size()<=kAssetCacheCompressionMaximum
@@ -275,12 +323,19 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         std::filesystem::path path, sidecar;
         std::optional<Json> metadata;
     };
+    const bool bulk = !check && sources_->empty() && useIndexWindow();
+    const auto concurrency = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 8u);
+    std::mutex budget;
+    std::uintmax_t remainingBytes = 48u * 1024u * 1024u;
+    unsigned remainingHandles = 128;
+    std::map<std::string, VerifiedInput> verified;
     struct PreparedSource {
         std::filesystem::file_time_type sourceTime, metadataTime;
         std::uintmax_t size;
         Json metadata;
         std::string id, documentBytes;
         std::uint64_t contentHash, fingerprint, bytesRead;
+        std::shared_ptr<void> handle;
     };
     const auto readsDocument = [](std::string_view extension) {
         return extension == ".gltf" || extension == ".azurelevel" || extension == ".azureprefab"
@@ -308,13 +363,25 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         // Snapshot policy controls persistence, not fingerprinting. Live assets
         // are hashed here too and readSource checks their content on every use.
         const auto metadataTime = speculative ? observedMetadataTime : std::filesystem::last_write_time(sidecar);
-        auto source = bytes(entry.path,check);
+        bool retain = false;
+        if (bulk && size >= 65536 && retainSourceSnapshot(meta)) {
+            std::lock_guard lock(budget);
+            if (size <= remainingBytes && remainingHandles) {
+                remainingBytes -= size;
+                --remainingHandles;
+                retain = true;
+            }
+        }
+        std::shared_ptr<void> handle;
+        auto source = bulk ? readIndexSource(entry.path, retain ? &handle : nullptr) : bytes(entry.path,check);
+        if (source.size() != size) handle.reset();
         const auto contentHash = hash(source);
         const auto settingsHash = hash(meta.value("settings", Json::object()).dump(), contentHash);
         const auto fingerprint = hash("importer-v1", settingsHash);
         const auto bytesRead = source.size();
         return PreparedSource{sourceTime, metadataTime, size, std::move(meta), id,
-            readsDocument(extension) ? std::move(source) : std::string{}, contentHash, fingerprint, bytesRead};
+            (readsDocument(extension) || handle) ? std::move(source) : std::string{},
+            contentHash, fingerprint, bytesRead, std::move(handle)};
     };
     const auto reuse = [&](const Entry& entry, const SourceState& state) {
         if (!candidate.emplace(state.id,AssetRecord{state.id,entry.virtualPath,entry.path,state.baseFingerprint,state.contentHash,{}}).second)
@@ -368,14 +435,22 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         const auto& record=candidate.at(id);
         auto references=discoverAssetReferences(document,extension,virtualPath,project_);
         sources[path]={time,fresh.metadataTime,size,id,std::move(fresh.metadata),std::move(references),record.contentHash,record.fingerprint};
+        if (fresh.handle)
+            verified.emplace(id, VerifiedInput{std::move(fresh.handle),std::move(fresh.documentBytes)});
         paths[virtualPath] = id;
     };
     // Keep cancellable scans bounded. A changed or missing input always goes
     // through the owner's regular read, validation and metadata creation path.
     const bool collect = !check && sources_->empty();
     const bool incremental = !verifyAll && !sources_->empty();
+    const bool window = incremental && useRefreshWindow();
+    std::map<std::filesystem::path, ObservedFile> observed;
+    using Observation = decltype(observed)::const_iterator;
+    std::vector<Observation> borrowed;
+    std::set<std::filesystem::path> parents;
     std::vector<Entry> entries;
     for (const auto& mount : project_.mounts) {
+        const auto firstInMount = entries.size();
         const auto root = std::filesystem::weakly_canonical(mount.second);
         const auto prefix = mount.first + ":/";
         const auto resolve = [&](Entry& item) {
@@ -389,20 +464,44 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         };
         const auto flush = [&] {
             std::vector<const SourceState*> hits(entries.size());
-            inspectBatch(entries.size(), [&](std::size_t i) {
+            std::vector<std::exception_ptr> errors(window ? entries.size() : 0);
+            const auto inspect = [&](std::size_t i) {
                 auto& item = entries[i];
                 resolve(item);
+                if (window && !std::as_const(observed).count(item.sidecar) && std::filesystem::is_symlink(item.sidecar))
+                    throw std::runtime_error("Redirected asset metadata: " + item.sidecar.u8string());
                 const auto found = sources_->find(item.path);
                 if (found == sources_->end()) return;
                 const auto& state = found->second;
+                if (window) {
+                    const auto& files = std::as_const(observed);
+                    const auto source = files.find(item.path);
+                    const auto meta = files.find(item.sidecar);
+                    if (source != files.end() && meta != files.end() &&
+                        source->second.time == state.sourceTime && source->second.size == state.size &&
+                        meta->second.time == state.metadataTime)
+                        hits[i] = &state;
+                    return;
+                }
                 std::error_code error;
                 if (state.sourceTime == std::filesystem::last_write_time(item.path)
                     && state.size == std::filesystem::file_size(item.path)
                     && state.metadataTime == std::filesystem::last_write_time(item.sidecar, error) && !error)
                     hits[i] = &state;
-            });
+            };
+            inspectBatch(entries.size(), [&](std::size_t i) {
+                if (!window) { inspect(i); return; }
+                try { inspect(i); }
+                catch (...) { errors[i] = std::current_exception(); }
+            }, window ? concurrency : 4u);
             for (std::size_t i = 0; i < entries.size(); ++i) {
                 if (check) check();
+                if (window && errors[i]) std::rethrow_exception(errors[i]);
+                if (window && hits[i]) {
+                    borrowed.push_back(observed.find(entries[i].path));
+                    borrowed.push_back(observed.find(entries[i].sidecar));
+                    parents.insert(entries[i].path.parent_path());
+                }
                 if (hits[i]) reuse(entries[i], *hits[i]);
                 else process(entries[i]);
             }
@@ -410,7 +509,12 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
         };
         for (const auto& entry : std::filesystem::recursive_directory_iterator(mount.second)) {
             if(check)check();
-            if (!entry.is_regular_file() || entry.path().extension() == ".azmeta" || entry.path().extension() == ".tmp") continue;
+            if (!entry.is_regular_file() || entry.path().extension() == ".tmp") continue;
+            if (window && !entry.is_symlink()) {
+                const auto path = root / entry.path().lexically_relative(mount.second);
+                observed.emplace(path, ObservedFile{entry.last_write_time(), entry.file_size()});
+            }
+            if (entry.path().extension() == ".azmeta") continue;
             const auto relative = entry.path().lexically_relative(mount.second).generic_u8string();
             const auto virtualPath = prefix + relative;
             if (relative.empty() || relative.find(':') != std::string::npos)
@@ -418,12 +522,24 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             Entry pending{virtualPath, root / std::filesystem::u8path(relative), {}, std::nullopt};
             if (incremental) {
                 entries.push_back(std::move(pending));
-                if (entries.size() == 128) flush();
+                if (!window && entries.size() == 128) flush();
+                continue;
+            }
+            if (bulk && collect) {
+                entries.push_back(std::move(pending));
                 continue;
             }
             resolve(pending);
             if (collect) entries.push_back(std::move(pending));
             else process(pending);
+        }
+        if (bulk && !entries.empty()) {
+            std::vector<std::exception_ptr> failures(entries.size() - firstInMount);
+            inspectBatch(failures.size(), [&](std::size_t i) {
+                try { resolve(entries[firstInMount+i]); }
+                catch (...) { failures[i] = std::current_exception(); }
+            }, concurrency);
+            for (auto& error : failures) if (error) std::rethrow_exception(error);
         }
         if (incremental && !entries.empty()) flush();
     }
@@ -463,7 +579,7 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             } catch (...) {
                 // The owner retries in enumeration order with the normal error handling.
             }
-        });
+        }, bulk ? concurrency : 4u);
         for (std::size_t index = 0; index < entries.size(); ++index)
             process(entries[index], prepared[index] ? &*prepared[index] : nullptr);
     } else {
@@ -555,10 +671,14 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
     }
     // Cancellation belongs to the caller. Small and cancellable publications
     // retain the same owner-thread order and checks.
+    const auto publishOne = [&](const auto& path, const AssetRecord& record) {
+        const auto found = std::as_const(verified).find(record.id);
+        cache(path, record, found == verified.end() ? nullptr : &found->second, bulk);
+    };
     if (check || snapshots.size() < 64) {
         for (const auto& [path, record] : snapshots) {
             if (check) check();
-            cache(path, *record);
+            publishOne(path, *record);
         }
     } else {
         std::atomic<std::size_t> next{0};
@@ -569,7 +689,7 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
                     const auto index = next.fetch_add(1, std::memory_order_relaxed);
                     if (index >= snapshots.size()) return;
                     const auto& [path, record] = snapshots[index];
-                    cache(path, *record);
+                    publishOne(path, *record);
                 }
             } catch (...) {
                 failed.store(true, std::memory_order_relaxed);
@@ -577,13 +697,33 @@ std::vector<std::string> AssetDatabase::refresh(bool verifyAll,std::function<voi
             }
         };
         std::vector<std::future<void>> publishers;
-        for (unsigned worker = 0; worker < 4; ++worker)
+        for (unsigned worker = 0; worker < (bulk ? concurrency : 4u); ++worker)
             publishers.push_back(std::async(std::launch::async, publish));
         for (auto& publisher : publishers) publisher.get();
     }
     for (const auto& old : records_) if (!candidate.count(old.first)) changed.push_back(old.first);
     if(check)check();
     auto published = std::make_shared<const std::map<std::filesystem::path,SourceState>>(std::move(sources));
+    if (!borrowed.empty()) {
+        // The owner handles cancellation and reports the earliest stale file.
+        // Fetch the live directory records once per parent, then compare
+        // against the exact values observed during the scan in source order.
+        std::map<std::filesystem::path, ObservedFile> latest;
+        for (const auto& directory : parents) {
+            if (std::filesystem::weakly_canonical(directory) != directory)
+                throw std::runtime_error("Asset directory changed during refresh: " + directory.u8string());
+            for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+                if (entry.is_regular_file() && !entry.is_symlink())
+                    latest.emplace(entry.path(), ObservedFile{entry.last_write_time(), entry.file_size()});
+            }
+        }
+        for (const auto& file : borrowed) {
+            const auto actual = latest.find(file->first);
+            if (actual == latest.end() || actual->second.time != file->second.time ||
+                actual->second.size != file->second.size)
+                throw std::runtime_error("Asset changed during refresh: " + file->first.u8string());
+        }
+    }
     records_.swap(candidate);
     sources_ = std::move(published);
     ++version_;
