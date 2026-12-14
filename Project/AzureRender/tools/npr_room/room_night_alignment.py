@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from tools.npr_room.local_irradiance import local_grid
 from tools.npr_room.room_night import digest
 from tools.npr_room.room_night_style import surface, verify_inputs
 from tools.npr_room.room_relight import BODY, FACE, HAIR, apply, encode, material_path
@@ -45,6 +46,10 @@ def plan(assets):
     hair = material_path(root, HAIR)
     ramp = material_path(root, SKIN).with_suffix(".png")
     outputs = {hair: hair_response(hair.read_bytes()), ramp: skin_response()}
+    probe = "source-atmosphere/night-reading.aziv"
+    source = (root/probe).read_bytes()
+    if digest(source) == files[probe]["before"]:
+        outputs[root/probe] = local_grid(source, **lock["bounce"])
     changes = {}
     for path, data in outputs.items():
         expected = files[path.relative_to(root).as_posix()]

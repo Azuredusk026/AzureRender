@@ -1018,3 +1018,34 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 6487 的[正式启动流程](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-direction/result.json)使用独立存档。
 [杯底遮挡](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-direction/trace-summary.json)覆盖 441 帧，错位零帧。
 该样本同时使用桌面局部反光。正式入口保留 6324。
+
+### 夜间桌面反光
+
+[局部照度工具](../../../tools/npr_room/local_irradiance.py)读取均匀的二阶照度体积。
+每个单元保留原有的方向系数和有效性。
+世界坐标下的常数项叠加有限半径内的漫反射近似。
+增量为线性颜色乘以距离衰减，半径边界的斜率为零。
+非均匀输入、采样点溢出和裁切光照范围均会终止生成。
+
+工作区网格采用 57 × 41 × 57 个单元，间距为 0.125 米。
+中心为 (3.51, 0.88, −2.29)，半径为 0.89 米。
+网格资源占 17050788 字节，运行时沿用三线性插值。
+网格外沿用场景环境贴图。远处窗景需独立复核。
+局部照度与固定灯位绑定，灯位变更需重算照度和接触遮挡。
+
+[6483 均匀体积](../../../build/runs/20261214-090835-room-light-alignment-7d5327/chroma/frames/frame_000001.png)和[6484 局部体积](../../../build/runs/20261214-090835-room-light-alignment-7d5327/grid/frames/frame_000001.png)采用相同机位和角色材质。
+杯身平均通道误差分别为 26.1 和 11.6，书脊为 24.7 和 20.1。
+桌面分别为 7.1 和 4.2，咖啡机为 23.1 和 25.5。
+纸面分别为 7.35 和 7.94。咖啡机偏红，纸面的蓝分量偏高。
+
+在引擎目录中将 `$assets` 指向 6324 独立工程副本。
+按顺序预检、应用及复查。复查应返回空差量。
+
+```powershell
+python -B -m tools.npr_room.room_night_alignment --assets $assets
+python -B -m tools.npr_room.room_night_alignment --assets $assets --apply
+python -B -m tools.npr_room.room_night_alignment --assets $assets
+```
+
+[三项差量](../../../build/runs/20261214-090835-room-light-alignment-7d5327/delta.json)和[工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/candidate.project-lock.json)对应 6487 的独立实机工程。
+复验覆盖输入保护、硬链接分离、重复执行和未知输入拒绝。
