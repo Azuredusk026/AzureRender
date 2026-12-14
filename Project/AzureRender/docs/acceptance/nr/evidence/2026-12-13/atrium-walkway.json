@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "dispatch": 6516,
+  "levelSha256": "95c4061e4bf6dae8bb087955881f7b3274fdf608cd2d0566a2a516d15087b409",
+  "player": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "responsePerSecond": 5,
+  "frames": 780,
+  "skipTiming": 300,
+  "timingRank": 456,
+  "actions": 19,
+  "bodyCount": 109,
+  "chainCount": 15,
+  "excludedFromStepOnly": [
+    361,
+    451
+  ],
+  "changedFields": [
+    "camera",
+    "cameraObstructed",
+    "target"
+  ],
+  "baseline": {
+    "folder": "build/runs/20261214-033501-controller-lens-b7da68/roofSuite/perfLinear",
+    "gpuP95": 9.436992,
+    "cpuP95": 5.387200000000016,
+    "maxFollowStep": 0.5999902709120196,
+    "peakFrame": 284,
+    "minEyeToTarget": 4.77500577476877,
+    "maxHorizontalLag": 0.27583122254077425,
+    "obstructionFrames": [
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289,
+      290,
+      291,
+      292
+    ],
+    "lastReflection": "projected-history",
+    "lastInput": 779,
+    "fovRange": [
+      0.6926040053367615,
+      0.6926040053367615
+    ],
+    "sha256": {
+      "timing.csv": "f679b7b12f3f32ef43b7c0590922f93557adb610d8bd906fdbe02ec448a2fea6",
+      "timing.json": "3c189ad01882f607f5b362f8f438973cb769b2fab5a492b40cd5030db16ebb60",
+      "runtime.json": "61b426776a58262803418e62c2b7bb6df1ec34a22729eb304fe16f0aded10b32",
+      "cmd.json": "8b02b2403669366349332cef3f31af4cf7d744362dd28cc2c039f60e847d86a9"
+    }
+  },
+  "candidate": {
+    "folder": "build/runs/20261214-112003-endfield-follow-light-da1a47/walk",
+    "gpuP95": 9.875712,
+    "cpuP95": 6.397000000000035,
+    "maxFollowStep": 0.05527746757286986,
+    "peakFrame": 203,
+    "minEyeToTarget": 5.353674892420605,
+    "maxHorizontalLag": 0.623464598443084,
+    "obstructionFrames": [],
+    "lastReflection": "projected-history",
+    "lastInput": 779,
+    "fovRange": [
+      0.6926040053367615,
+      0.6926040053367615
+    ],
+    "sha256": {
+      "timing.csv": "3a5d92076faaa4fd511895de861e3cc8a96b0e83d3eb4a12ab5fb056a3179dc3",
+      "timing.json": "184110282a8582417fcb398a101e43f92a3ebf2e2b0922c1960f50f1ecdc0ac9",
+      "runtime.json": "93ae1873259228de5629d814617b61444344eea7cf5a64ba119c5f4ad47388a7",
+      "cmd.json": "31896c094cbd4328caba650774ef93f1494cd26710bfba92a573531d2bd3c0e9"
+    }
+  },
+  "manifestSha256": "770a6b7783bec54f5fd633c413dea6f889fbd93e8dadb2c378a0091ad330a8d8",
+  "lights": 26,
+  "probes": 12,
+  "clipmapLayers": 3,
+  "still": {
+    "follow-shot": {
+      "dispatch": 6512,
+      "sha256": "2c74e9e5dbda4187fd496d400f18ee6f1d30782fa0f52c5c3a6a64f3269bdc2f",
+      "meanDisplayLuma": 67.46513683072915,
+      "whiteFraction": 7.860725308641976e-05,
+      "faceRgbMean": 118.16584967320262,
+      "coatRgbMean": 28.681084347751014,
+      "bootsRgbMean": 30.462418300653596
+    },
+    "bounce-shot": {
+      "dispatch": 6514,
+      "sha256": "b074eef480f32ba75bbb44014ec79772dd3993f2ea42b68443e2b6f9c7d64c9b",
+      "meanDisplayLuma": 67.4524877492284,
+      "whiteFraction": 7.860725308641976e-05,
+      "faceRgbMean": 118.19607843137256,
+      "coatRgbMean": 28.167098333765,
+      "bootsRgbMean": 30.291967664258685
+    },
+    "walk-shot": {
+      "dispatch": 6515,
+      "sha256": "c36c3094feb1dbef1340d7fde306439f0d95f7c3c2d975d9418f867a6e5bb536",
+      "meanDisplayLuma": 75.57338726745756,
+      "whiteFraction": 7.957175925925927e-05,
+      "faceRgbMean": 119.00653594771242,
+      "coatRgbMean": 29.810627643960977,
+      "bootsRgbMean": 34.52820777433781
+    }
+  },
+  "history": {
+    "walk": {
+      "dispatch": 6516,
+      "frames": 780,
+      "inputSubmission": 779,
+      "source": "projected-history",
+      "motionBytes": 41472000,
+      "actions": 19,
+      "distinctEyes": 743,
+      "obstructionFrames": 0,
+      "timingSha256": "184110282a8582417fcb398a101e43f92a3ebf2e2b0922c1960f50f1ecdc0ac9",
+      "runtimeSha256": "93ae1873259228de5629d814617b61444344eea7cf5a64ba119c5f4ad47388a7"
+    },
+    "orbit": {
+      "dispatch": 6518,
+      "frames": 181,
+      "inputSubmission": 180,
+      "source": "projected-history",
+      "motionBytes": 41472000,
+      "actions": 181,
+      "distinctEyes": 180,
+      "obstructionFrames": 19,
+      "timingSha256": "5b52102a8638c44db0f29750ca6d8f959d1612514cdda57c9812dc792785187a",
+      "runtimeSha256": "a800c66620b087e48cddf79179f8829ca36116f4ab2927d6a3e68478874afc6b",
+      "inputSha256": "b8d2946db860c148e2d4545db529bb7db340a0f7af1704e232c0d74eda4a9f92",
+      "lastStepMetres": 0.10823631985424007
+    }
+  },
+  "inputs": {
+    "original": "25bb15e0aedf21ff06e4b6222001785f8fc3622ff144906274eff1157f2a6bd4",
+    "profile": "4b73b2b37b5c8b4173de1d1f13ca56da21c9a6dffb28be62b88c9514c108b366"
+  },
+  "stillRegionsXYXY": {
+    "face": [
+      950,
+      619,
+      974,
+      636
+    ],
+    "coat": [
+      914,
+      706,
+      1013,
+      784
+    ],
+    "boots": [
+      931,
+      928,
+      988,
+      996
+    ]
+  }
+}

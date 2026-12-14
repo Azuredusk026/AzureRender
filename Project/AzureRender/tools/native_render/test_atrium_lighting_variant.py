@@ -6,7 +6,33 @@ import tempfile
 import unittest
 import uuid
 
-from native_render.atrium_lighting_variant import PROFILE, install, read, variant
+from native_render.atrium_lighting_variant import PROFILE, add_walkway_lights, install, read, variant
+
+
+class WalkwayLightsTest(unittest.TestCase):
+    def test_space_and_receivers(self):
+        profile = read(PROFILE.with_name("atrium-walkway.json"))
+        for scene in ({"nodes": []}, {"nodes": [{"id": "actor"}], "lights": [{"id": "key"}]}):
+            before = copy.deepcopy(scene)
+            add_walkway_lights(scene, profile)
+            self.assertEqual(len(scene["nodes"]), len(before["nodes"]) + len(profile["points"]))
+            for light, node in zip(scene["lights"][-8:], scene["nodes"][-8:]):
+                self.assertEqual(node["id"], light["nodeId"])
+                self.assertFalse(node.get("parentId"))
+                self.assertTrue(light["shape"]["receivers"]["characters"])
+                self.assertTrue(light["shape"]["receivers"]["surfaces"])
+            with self.assertRaises(ValueError):
+                add_walkway_lights(scene, profile)
+
+    def test_invalid_profile_leaves_scene_intact(self):
+        for change in ({"position": [0, 1]}, {"position": [0, 0, float("inf")]},
+                       {"id": "actor"}, {"radius": 0}, {"color": [1, 1, -1]}, {"specularScale": 2}):
+            profile = read(PROFILE.with_name("atrium-walkway.json"))
+            profile["points"][-1].update(change)
+            scene = {"nodes": [{"id": "actor"}]}
+            with self.assertRaises(ValueError):
+                add_walkway_lights(scene, profile)
+            self.assertEqual(scene, {"nodes": [{"id": "actor"}]})
 
 
 class VariantTest(unittest.TestCase):

@@ -21,6 +21,35 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
+def add_walkway_lights(level, profile):
+    """Mount finite point sources on the world, independent of the follow camera."""
+    if profile.get("schemaVersion") != 1 or not isinstance(profile.get("points"), list):
+        raise ValueError("Expected a versioned point light list")
+    existing = {n["id"] for n in level["nodes"] + level.get("lights", [])}
+    nodes, lights = [], []
+    for item in profile["points"]:
+        name = item["id"]
+        if not isinstance(name, str) or not name.strip() or name in existing:
+            raise ValueError("Conflicting light identity")
+        position = item["position"]
+        if not isinstance(position, list) or len(position) != 3 or any(
+                type(c) not in (float, int) or not math.isfinite(c) for c in position):
+            raise ValueError("Expected a finite world position")
+        radius = value(item, "radius", 128)
+        if radius == 0:
+            raise ValueError("Expected a positive radius")
+        existing.add(name)
+        transform = dict(type="azure.transform", version=1, data=dict(translation=position[:]))
+        nodes.append(dict(id=name, name=name, components={"azure.transform": transform}))
+        receivers = dict(schemaVersion=1, surfaces=True, characters=True)
+        shape = dict(type="point", falloff="smooth-inverse-square",
+                     specularScale=value(item, "specularScale", 1), receivers=receivers)
+        lights.append(dict(id=name, color=rgb(item["color"]), intensity=value(item, "intensity", 256),
+                           radius=radius, nodeId=name, enabled=True, shape=shape))
+    level["nodes"].extend(nodes)
+    level.setdefault("lights", []).extend(lights)
+
+
 def add_directional_fill(level, source, fields):
     """Reuse the source receiver mask. Keep the new light independent of entity movement."""
     direction = fields["direction"]

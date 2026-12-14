@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "points": [
+    {
+      "id": "gallery-walk-0",
+      "position": [
+        2.9849,
+        4.25,
+        7.2063
+      ],
+      "color": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-1",
+      "position": [
+        7.2063,
+        4.25,
+        2.9849
+      ],
+      "color": [
+        0.63,
+        0.83,
+        1.0
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-2",
+      "position": [
+        7.2063,
+        4.25,
+        -2.9849
+      ],
+      "color": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-3",
+      "position": [
+        2.9849,
+        4.25,
+        -7.2063
+      ],
+      "color": [
+        0.63,
+        0.83,
+        1.0
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-4",
+      "position": [
+        -2.9849,
+        4.25,
+        -7.2063
+      ],
+      "color": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-5",
+      "position": [
+        -7.2063,
+        4.25,
+        -2.9849
+      ],
+      "color": [
+        0.63,
+        0.83,
+        1.0
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-6",
+      "position": [
+        -7.2063,
+        4.25,
+        2.9849
+      ],
+      "color": [
+        1.0,
+        0.86,
+        0.68
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    },
+    {
+      "id": "gallery-walk-7",
+      "position": [
+        -2.9849,
+        4.25,
+        7.2063
+      ],
+      "color": [
+        0.63,
+        0.83,
+        1.0
+      ],
+      "intensity": 13.0,
+      "radius": 7.25,
+      "specularScale": 0.7
+    }
+  ]
+}
