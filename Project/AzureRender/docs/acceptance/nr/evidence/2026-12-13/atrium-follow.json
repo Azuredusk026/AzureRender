@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+  "frames": 780,
+  "skipTiming": 300,
+  "rank": 456,
+  "ignoreCameraInputForStepOnly": [
+    361
+  ],
+  "launchManifestSha256": "c54d33e16f708a7370843e7d131c7d42e881c0997e54e2eeb009a076de750aa9",
+  "verifiedFiles": 2904,
+  "player": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "level": "25bb15e0aedf21ff06e4b6222001785f8fc3622ff144906274eff1157f2a6bd4",
+  "baseline": {
+    "folder": "build/runs/20261214-030506-endfield-component-audit-66fc30/perfGlass",
+    "sha256": "5a779f05b1bd6b248c70eaadb35afc21d613e613fa7e314b5123aef8bc9279ce",
+    "trajectory": "447b2446cb879600a884668396725259a4fa175b1812c1fa5ef613f215c38bc2",
+    "obstruction": [],
+    "levelReset": [
+      451
+    ],
+    "minBoomMetres": 5.323653486998245,
+    "peakUncommandedStepMetres": 0.07426308793041994,
+    "peakFrame": 201,
+    "gpuP95": 9.43248,
+    "cpuP95": 5.983499999999995
+  },
+  "lens": {
+    "folder": "build/runs/20261214-033501-controller-lens-b7da68/perfLinear",
+    "sha256": "dff06d22da0b3dae421dddff74c70661daf58475db083c0f42121416844f5008",
+    "trajectory": "62ad0e9a492c53154cdcdf8a9a80bd3c08c892f34f231f16e2a16e54335c1c45",
+    "obstruction": [
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289,
+      290,
+      291,
+      292
+    ],
+    "levelReset": [
+      451
+    ],
+    "minBoomMetres": 4.77500577476877,
+    "peakUncommandedStepMetres": 0.5999902709120196,
+    "peakFrame": 284,
+    "gpuP95": 9.43744,
+    "cpuP95": 5.5666999999999955
+  },
+  "roof": {
+    "folder": "build/runs/20261214-033501-controller-lens-b7da68/roofSuite/perfLinear",
+    "sha256": "61b426776a58262803418e62c2b7bb6df1ec34a22729eb304fe16f0aded10b32",
+    "trajectory": "62ad0e9a492c53154cdcdf8a9a80bd3c08c892f34f231f16e2a16e54335c1c45",
+    "obstruction": [
+      283,
+      284,
+      285,
+      286,
+      287,
+      288,
+      289,
+      290,
+      291,
+      292
+    ],
+    "levelReset": [
+      451
+    ],
+    "minBoomMetres": 4.77500577476877,
+    "peakUncommandedStepMetres": 0.5999902709120196,
+    "peakFrame": 284,
+    "gpuP95": 9.436992,
+    "cpuP95": 5.387200000000016
+  }
+}
