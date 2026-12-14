@@ -192,6 +192,8 @@ private:
         double cpuFrameMilliseconds = 0.0;
         std::deque<double> workSamplesMs, totalSamplesMs, waitSamplesMs, physicsSamplesMs;
         std::deque<std::size_t> physicsStepCounts;
+        // Kept in lockstep with workSamplesMs, including the rolling eviction.
+        std::deque<std::array<double, 6>> workStagesMs;
         std::uint64_t workerRecordedPasses = 0;
         std::uint64_t workerRecordedChunks = 0;
         std::uint64_t frames = 0;

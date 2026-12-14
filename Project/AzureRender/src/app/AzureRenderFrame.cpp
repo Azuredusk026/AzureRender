@@ -67,11 +67,19 @@ void AzureRenderApp::drawFrame() {
 
     applicationFrontend_->refreshSceneAssets();
 
-    if (kernel_.levels && kernel_.levels->poll()) {
+    const auto sampleTime = [this] {
+        return runOptions_.gpuTimingEnabled ? std::chrono::steady_clock::now()
+                                            : std::chrono::steady_clock::time_point{};
+    };
+    const auto pollStart = sampleTime();
+    const bool committed = kernel_.levels && kernel_.levels->poll();
+    const auto pollEnd = sampleTime();
+    if (committed) {
         runOptions_.sceneDocument = kernel_.runtime.snapshotScene();
         azurerender::RuntimeDiagnostics::instance().info("runtime", "Level committed: " + runOptions_.sceneDocument->sceneId);
     }
 
+    const auto snapshotEnd = committed ? sampleTime() : pollEnd;
     const bool windowed = usesWindowSurface();
     std::uint32_t imageIndex = static_cast<std::uint32_t>(currentFrame_);
     if (windowed) {
@@ -123,7 +131,9 @@ void AzureRenderApp::drawFrame() {
     applicationFrontend_->drawPanels(imageIndex);
     applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
     azurerender::SceneFrameData frameData;
+    const auto sceneStart = sampleTime();
     buildSceneFrameData(frameData);
+    const auto sceneEnd = sampleTime();
     // UI commands and Play/Stop may replace settings while building this frame.
     // Bind the LUT only after the final settings are available for recording.
     applicationFrontend_->applyViewportDiagnostic();
@@ -132,6 +142,7 @@ void AzureRenderApp::drawFrame() {
     if (sceneRenderer_ != nullptr) {
         sceneRenderer_->updateFrame(frameSnapshot.frame());
     }
+    const auto rendererEnd = sampleTime();
     applicationFrontend_->updateGizmoScreenData();
     if (pendingPickRequested_) {
         pendingPickRequested_ = false;
@@ -151,6 +162,7 @@ void AzureRenderApp::drawFrame() {
         if(sceneRenderer_)sceneRenderer_->onFrameAbandoned();
         if(temporalReconstruction_)temporalReconstruction_->cancel();
     };
+    const auto recordStart = sampleTime();
     try {
         recordCommandBuffer(
         commandBuffers_[currentFrame_],
@@ -164,6 +176,7 @@ void AzureRenderApp::drawFrame() {
         throw;
     }
 
+    const auto recordEnd = sampleTime();
     const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
     submitInfo.commandBufferCount = 1;
@@ -282,9 +295,22 @@ void AzureRenderApp::drawFrame() {
             submissionCounters_.workSamplesMs.pop_front();submissionCounters_.totalSamplesMs.pop_front();submissionCounters_.waitSamplesMs.pop_front();
             for(std::size_t count=0;count<submissionCounters_.physicsStepCounts.front();++count)submissionCounters_.physicsSamplesMs.pop_front();
             submissionCounters_.physicsStepCounts.pop_front();
+            submissionCounters_.workStagesMs.pop_front();
         }
         submissionCounters_.totalSamplesMs.push_back(total);submissionCounters_.waitSamplesMs.push_back(wait);
-        submissionCounters_.workSamplesMs.push_back(std::max(0.0,total-wait));
+        const double work = std::max(0.0, total - wait);
+        submissionCounters_.workSamplesMs.push_back(work);
+        const auto ms = [](auto elapsed) {
+            return std::chrono::duration<double, std::milli>(elapsed).count();
+        };
+        // These spans exclude the fence, acquire, submit and present calls.
+        const double poll = ms(pollEnd - pollStart);
+        const double snapshot = ms(snapshotEnd - pollEnd);
+        const double scene = ms(sceneEnd - sceneStart);
+        const double renderer = ms(rendererEnd - sceneEnd);
+        const double record = ms(recordEnd - recordStart);
+        const double other = work - (poll + snapshot + scene + renderer + record);
+        submissionCounters_.workStagesMs.push_back({poll, snapshot, scene, renderer, record, other});
         auto* game=activeGame();
         submissionCounters_.physicsStepCounts.push_back(game?game->lastStepSamples().size():0);
         if(game)for(double sample:game->lastStepSamples())submissionCounters_.physicsSamplesMs.push_back(sample);
