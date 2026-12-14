@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "reach": 0.062,
+  "samples": 24,
+  "strength": 0.72,
+  "bounce": "room-phase-night-desk-bounce",
+  "lamp": "room-phase-night-unity-light-48930",
+  "box": {
+    "rows": [
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0.5,
+        1
+      ]
+    ],
+    "extent": [
+      2,
+      2,
+      0.68
+    ],
+    "offset": [
+      0,
+      0,
+      0.24
+    ]
+  },
+  "meshes": {
+    "m_desk": {
+      "node": "exchange-node-17948423897004914-260",
+      "file": "meshes/81b92068f35180b46b407a12ae07394e.glb",
+      "sha256": "f8e9d785154a3e725455d109ba000c965f8a3afb21d4f6539a3027858e2f760c"
+    },
+    "m_keyboard": {
+      "node": "exchange-node-17948423897004534-202",
+      "file": "meshes/3fdc214d18c6ac646a08eb35e9e645cd.glb",
+      "sha256": "b7ab1a952745b89654ef342efcad354d4e0cc2cd0271f1f5f2ba7e945dcbe5a3"
+    },
+    "m_pencil": {
+      "node": "exchange-node-17948423897005247-308",
+      "file": "meshes/a35c343468ab3424ca5706e4315ea881.glb",
+      "sha256": "86d7326475163389cff511736bdbeb9766b9a4bd00d9f2d6f097867368e87d17"
+    },
+    "m_coffeemaker": {
+      "node": "exchange-node-17948423897005267-311",
+      "file": "meshes/4007cae2078aae74daa24f43f6169aea.glb",
+      "sha256": "e51ad5e52260d478858ec8b9a62602a0c77d5825ce6bec0349b6d1723a835fa8"
+    },
+    "m_mouse": {
+      "node": "exchange-node-17948423897011643-425",
+      "file": "batches/7bde3a7128dc707438e1ab7ebc06a017-2-1.glb",
+      "sha256": "d326c0514377e2480da37c919600b6f1fe1e8d2e8980947d6d4b8f4a97e5978c"
+    },
+    "m_Cup": {
+      "node": "exchange-node-17948423897005101-286",
+      "file": "meshes/08a7cab7a8340534f9b6120563b356ee.glb",
+      "sha256": "41c26cc4e61e97bba14b5836e88d482178123e2bf77fe90ae0132e6586c95ddd"
+    },
+    "m_softbooks_stage0": {
+      "node": "exchange-node-17948423897004767-239",
+      "file": "meshes/7337ea324c277424ba091d22cccc08ed.glb",
+      "sha256": "d8ba85e520fb84142d846993ca3defa14b84b10a0554d13abc7bc7ee76b38905"
+    }
+  },
+  "layers": {
+    "room-night-occlusion-cup.glb": {
+      "casters": [
+        "m_Cup"
+      ],
+      "before": "0744ffe8667e917be3b8e69fcfe79682211ecaf90358417dacbafbc84fcda7b2",
+      "after": "297a36f177118a46419d2bd30830dacb6edbd56d9f6f5a44e9309cecdd1d12aa"
+    },
+    "room-night-occlusion-desk.glb": {
+      "casters": [
+        "m_keyboard",
+        "m_pencil",
+        "m_coffeemaker",
+        "m_mouse"
+      ],
+      "before": "8f9ffdc3c96e288eb71cf304c4f6e19ac63aa3c9be9e6ba7935fee6fc80e4157",
+      "after": "7453ae48d76452da1795ff1c15e1ccc84977db2375d3adba4547f7214845cdf8"
+    },
+    "room-night-occlusion-books.glb": {
+      "casters": [
+        "m_softbooks_stage0"
+      ],
+      "before": "9209da5ffddf07dc3d8b9dda532326d7868c75b42cc310a2d748a3c85a7460ad",
+      "after": "f0494f531228b451b0d52292fcd2d8cc912d65220fa3327de9222b1c6daf67ed"
+    }
+  },
+  "level": {
+    "before": "08187b3098613897639d7141ab018b88af36f1017271a29b6faa1c06b749633f",
+    "after": "124917d1faa0922d38ee145099005569c07827bdf6efeaf2bf29154d69f0baee"
+  },
+  "receiver": "m_desk"
+}

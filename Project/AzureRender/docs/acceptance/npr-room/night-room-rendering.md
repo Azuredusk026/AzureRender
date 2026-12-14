@@ -1187,3 +1187,37 @@ python -B -m tools.npr_room.room_strands --assets $assets --apply
 [6523 持杯实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-strand-fit/held.png)的取图请求覆盖 3.900 至 3.983 秒。
 头顶的孤立白斑在此帧消失，刘海出现沿发束变化的亮带。
 发顶左缘的冷色反光仍偏弱。实际动作沿用[独立工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/strand-lock.json)。
+
+### 台灯补光与遮挡
+
+[灯光转换](../../../tools/npr_room/room_local_shadows.py)使用[场景配方](../../../tools/npr_room/local-shadows.json)指定补光和接收面。
+补光的影响范围通过引擎的 `LightInfluenceBox` 随世界位置衰减。
+灯泡、书架和桌纸仍接收补光。肩背离开桌面时衰减加强。
+该范围限制只控制补光能量。光栅阴影通道仍由主光占用。
+
+开窗片段 220 的实机取图采用相同主机位。
+[6524 接收层试验](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-lamp-receiver/clip-220.png)同时压暗书架。
+[6526 光锥试验](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-aperture/clip-220.png)压暗灯罩。
+[6527 空间衰减](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-penumbra/clip-220.png)的书脊取样均值为 152.3、147.8、102.0。
+肩背取样均值为 157.0、146.2、120.5，袖口仍有直射暖光。
+
+[接触阴影工具](../../../tools/npr_room/receiver_contact.py)对水平接收面进行余弦加权半球采样。
+每个方向按有限射线长度裁切投影三角面，重叠部分只算一次。
+采样数为 24，作用距离为 0.062 米，混合权重为 0.72。
+三组结果写入既有桌面、书本和杯底遮挡图。
+灯位、接收面或投影几何变化时需重烘。移动手臂的动态投影仍待实现。
+
+```powershell
+python -B -m tools.npr_room.room_local_shadows --assets $assets
+python -B -m tools.npr_room.room_local_shadows --assets $assets --apply
+```
+
+[6529 持杯](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/held.png)、[桌面](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/rest.png)和[放回](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/restored.png)共用[独立工程](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-stage/project.azureproject)。
+[测量与指纹](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-report.json)覆盖 3411 个资源文件及八项差量。
+[工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-lock.json)记录 35 项受检文件。
+[杯底同步](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-contact/trace-summary.json)覆盖 441 帧，误配为零。
+[衣层检查](../../../build/runs/20261214-090835-room-light-alignment-7d5327/contact-check.json)记录 107532 对次自交和 1295 次反向法线。
+[交线复核](../../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-visibility.json)按第 3.9 秒的网格遮挡测量。
+肘部框的可见交线为零，袖口为 12.00 像素，肩领为 78.63 像素。
+该投影仅计算身体、外套和内衫，未含其他物件或界面遮挡。
+[专项回归](../../../build/runs/20261214-090835-room-light-alignment-7d5327/fold-contact-regression.log)共通过 132 项。
