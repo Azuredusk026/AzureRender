@@ -39,6 +39,45 @@ class RoomBundleTest(unittest.TestCase):
             player.assert_called_once_with(launch_command(self.spec, self.output, 720),
                                            cwd=self.output, check=True)
 
+    def test_relocated_pair_uses_local_inputs_without_rewriting_lock(self):
+        inputs = self.lock.parent / "inputs"
+        inputs.mkdir()
+        self.spec["roots"]["paired"] = str(self.source / "retired")
+        self.spec["defaultSession"] = str(self.source / "old-session")
+        player = self.spec["files"][0]
+        player["root"] = "paired"
+        (inputs / player["source"]).write_bytes((self.source / player["source"]).read_bytes())
+        self.save_manifest()
+        original = self.lock.read_bytes()
+        manifest = launch_room_bundle.bundle_manifest(self.lock)
+        self.assertEqual(Path(manifest["defaultSession"]), self.output)
+        self.assertEqual(Path(manifest["roots"]["paired"]), inputs)
+        with patch("sys.argv", ["launcher", str(self.lock), "--prepare-only"]):
+            launch_room_bundle.main()
+        self.assertEqual((self.output / player["target"]).read_bytes(), b"player.exe")
+        self.assertEqual(self.lock.read_bytes(), original)
+
+    def test_missing_local_pair_never_opens_the_capture_session(self):
+        self.spec["roots"]["paired"] = str(self.source)
+        self.spec["defaultSession"] = str(self.output)
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, "Missing paired resource root"):
+            launch_room_bundle.bundle_manifest(self.lock)
+        self.assertFalse(self.output.exists())
+
+    def test_local_inputs_require_paired_manifest_and_verified_bytes(self):
+        inputs = self.lock.parent / "inputs"
+        inputs.mkdir()
+        self.save_manifest()
+        self.assertEqual(launch_room_bundle.bundle_manifest(self.lock), self.spec)
+        self.spec["roots"]["paired"] = str(self.source)
+        self.spec["files"][0]["root"] = "paired"
+        (inputs / "player.exe").write_bytes(b"wrong")
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, "SHA-256 verification"):
+            launch_room_bundle.prepare(self.lock, self.output)
+        self.assertFalse(self.output.exists())
+
     def test_prepare_only_leaves_seed_untouched(self):
         self.spec["defaultSession"] = str(self.output)
         self.save_manifest()
@@ -57,6 +96,29 @@ class RoomBundleTest(unittest.TestCase):
                 patch("sys.stderr"), self.assertRaises(SystemExit):
             launch_room_bundle.main()
         self.assertFalse(self.output.exists())
+
+    def test_default_profile_reuses_only_the_same_project_outside_probes(self):
+        self.spec["defaultSession"] = str(self.output)
+        self.save_manifest()
+        previous = self.output.parent / "prior"
+        prepare(self.lock, previous)
+        saved = previous / "profile/save.json"
+        saved.write_text("existing progress", encoding="utf8")
+        args = ["launcher", str(self.lock), "--default-save-session", str(previous)]
+        with patch("sys.argv", args), patch.object(launch_room_bundle.subprocess, "run") as player:
+            launch_room_bundle.main()
+            self.assertEqual(Path(player.call_args.args[0][6]), saved.parent)
+        probe = self.output.parent / "probe"
+        isolated = args + ["--output", str(probe), "--validation-endpoint", str(probe / "endpoint.json")]
+        with patch.dict(os.environ, {"AZURE_STARTUP_TOKEN": "test"}), patch("sys.argv", isolated), \
+                patch.object(launch_room_bundle.subprocess, "run") as player:
+            launch_room_bundle.main()
+            self.assertEqual(Path(player.call_args.args[0][6]), probe / "profile")
+        self.assertEqual(saved.read_text(encoding="utf8"), "existing progress")
+        self.assertFalse(saved.samefile(probe / "profile/save.json"))
+        (previous / self.spec["project"]).write_text("different", encoding="utf8")
+        with patch("sys.argv", args), self.assertRaisesRegex(ValueError, "same project"):
+            launch_room_bundle.main()
 
     def add(self, source, target, mode="copy"):
         original = self.source / source
@@ -88,6 +150,27 @@ class RoomBundleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "relative bundle path"):
             prepare(self.lock, self.output)
         self.assertFalse(self.output.exists())
+
+    def test_grouped_resolution_preserves_interleaved_sources_and_follows_links(self):
+        directory = self.lock.parent / "other"
+        directory.mkdir()
+        outside = directory / "file"
+        outside.touch()
+        alias = self.source / "alias"
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(directory), str(alias))
+        else:
+            alias.symlink_to(directory, target_is_directory=True)
+        link = alias / outside.name
+        player = self.source / "player.exe"
+        self.assertEqual(launch_room_bundle.resolve_sources([player, link] * 128),
+                         [player.resolve(), outside.resolve()] * 128)
+        self.spec["files"].extend(dict(self.spec["files"][0], source="alias/file",
+                                       target=f"room/assets/item-{i}") for i in range(256))
+        self.save_manifest()
+        with self.assertRaisesRegex(ValueError, "escapes its bundle root"):
+            prepare(self.lock, self.output)
 
     def test_session_keeps_profile_and_shares_only_asset(self):
         self.save_manifest()

@@ -53,12 +53,27 @@ def resolve_sources(paths):
         return [path for batch in pool.map(resolve_batch, batches) for path in batch]
 
 
+def bundle_manifest(lock):
+    """Relocate a paired package without invalidating its pinned source manifest."""
+    manifest = json.loads(lock.read_bytes())
+    if "paired" not in manifest.get("roots", {}):
+        return manifest
+    inputs = lock.parent / "inputs"
+    if not inputs.is_dir():
+        raise ValueError("Missing paired resource root")
+    if inputs.resolve() != inputs or inputs.is_symlink():
+        raise ValueError("Redirected paired resource root")
+    manifest["roots"]["paired"] = str(inputs)
+    manifest["defaultSession"] = str(lock.parent / "session")
+    return manifest
+
+
 def prepare(lock, output):
     lock, output = lock.resolve(strict=True), output.absolute()
     if output.is_symlink() or (output.exists() and output.resolve() != output):
         raise ValueError("Use a dedicated session directory")
     output = output.resolve()
-    manifest = json.loads(lock.read_bytes())
+    manifest = bundle_manifest(lock)
     if manifest["schemaVersion"] != 1:
         raise ValueError("Unsupported room bundle manifest")
     roots = {key: Path(value).resolve(strict=True) for key, value in manifest["roots"].items()}
@@ -140,7 +155,8 @@ def selected_project(manifest, output, lock_digest):
     return project
 
 
-def launch_command(manifest, output, height, player_sha256=None, project_lock_sha256=None):
+def launch_command(manifest, output, height, player_sha256=None, project_lock_sha256=None,
+                   *, default_save_session=None):
     width, height = LAYOUTS[height]
     player = output / local_path(manifest["player"])
     if player_sha256 is not None:
@@ -151,11 +167,22 @@ def launch_command(manifest, output, height, player_sha256=None, project_lock_sh
         if (player.is_symlink() or not player.is_file()
                 or player.resolve().parent != player.parent.resolve() or sha(player) != digest):
             raise ValueError("Side-by-side Player missing or changed")
+    project = selected_project(manifest, output, project_lock_sha256)
+    profile = output / local_path(manifest["profile"])
+    if default_save_session is not None:
+        previous = default_save_session.absolute()
+        profile = previous / local_path(manifest["profile"])
+        original = previous / local_path(manifest["project"])
+        if (output.resolve() != Path(manifest["defaultSession"]).resolve()
+                or not (previous / RECEIPT).is_file()
+                or not profile.is_dir() or profile.resolve() != profile
+                or original.resolve() != original or sha(original) != sha(project)):
+            raise ValueError("Expected an existing save session for the same project")
     return [
         str(player),
-        "--project", str(selected_project(manifest, output, project_lock_sha256)),
+        "--project", str(project),
         "--resource-root", str(output / local_path(manifest["resources"])),
-        "--save-root", str(output / local_path(manifest["profile"])),
+        "--save-root", str(profile),
         "--width", str(width), "--height", str(height),
     ]
 
@@ -164,6 +191,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--default-save-session", type=Path,
+                        help="Reuse an existing project profile only when launching without --output")
     parser.add_argument("--height", type=int, choices=LAYOUTS, default=720)
     parser.add_argument("--player-sha256", help="Verify and run a hash-named sibling of the bundled Player")
     parser.add_argument("--project-lock-sha256", help="Verify the local project variant and its changed files")
@@ -173,7 +202,7 @@ def main():
                         help="Record a local validation endpoint for an isolated test session")
     parser.add_argument("--prepare-only", action="store_true")
     args = parser.parse_args()
-    specification = json.loads(args.manifest.read_bytes())
+    specification = bundle_manifest(args.manifest.resolve(strict=True))
     output = (args.output or Path(specification["defaultSession"])).absolute()
     if args.validation_endpoint:
         if not args.output or output.resolve() == Path(specification["defaultSession"]).resolve():
@@ -182,7 +211,8 @@ def main():
             parser.error("Missing AZURE_STARTUP_TOKEN")
     manifest = prepare(args.manifest, output)
     output = output.resolve()
-    command = launch_command(manifest, output, args.height, args.player_sha256, args.project_lock_sha256)
+    command = launch_command(manifest, output, args.height, args.player_sha256, args.project_lock_sha256,
+                             default_save_session=None if args.output else args.default_save_session)
     if not args.prepare_only:
         if args.validation_endpoint:
             command.extend(["--validation-token-env", "AZURE_STARTUP_TOKEN",
