@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "launch": "Atrium.lnk",
+  "run": "20261214-130954-endfield-rail-motion-71be58",
+  "control": {
+    "dispatch": 6562,
+    "shortcut": 6558,
+    "session": "focus",
+    "window": [
+      1280,
+      720
+    ],
+    "moved": true,
+    "physicalInputVerified": false,
+    "replayedActions": 0,
+    "start": [
+      0.0,
+      1.034999966621399,
+      9.0
+    ],
+    "finish": [
+      0.13518953323364258,
+      1.0324134826660156,
+      6.961160182952881
+    ],
+    "samples": 330,
+    "historyInput": 329,
+    "lastReflection": "projected-history",
+    "captures": {
+      "capture_1797227680453.png": "1deb3dfcda18d53794a3fe3a3c418f4b8463a61cdbd61b7ffe0616dace28aa7b",
+      "capture_1797227683177.png": "4a52e13d45e8df186d8e6ba6fea23f975b14cdd9697e8aca80c506bddc4c7c3e",
+      "capture_1797227683680.png": "9dff443a977c555f12a14a2dd591e635a8eb2c745192905245ed6d1a3ddaac66",
+      "capture_1797227683998.png": "7db9cb859633d56f3f339090aa6a12b46a26c11422deaacfe9b1289728c85f6d",
+      "capture_1797227684338.png": "5bc5dc1f00ead1cea015dc989a42473011565feca1931f85bc382625bdee4649",
+      "capture_1797227684624.png": "9a5a2e217f5cfe82cc5be9e1f5d674962611e907da6a65bff3f6b727671207d9",
+      "capture_1797227685894.png": "9e6e60c11b7172cd0668c59903f200d0725a38b634271704661f3fb195cd0185"
+    },
+    "commands": "f5e351f2b5cbaf971f13f22568598ab8bc1c5b11a382a9936fc23539430c1685",
+    "runtime": "246de0db7490527a4d2152a1121fde111dce40047fd4db80fda3ea83d28e9251",
+    "timing": "f727cf94d1cfc769d577abde1516787279397cf12c13cf7b6825dd8355081b0f",
+    "settling": {
+      "walk": [
+        {
+          "frame": 301,
+          "error": 0.20041348665291533,
+          "settleFrames": 17
+        },
+        {
+          "frame": 598,
+          "error": 0.5354391626423136,
+          "settleFrames": 29
+        }
+      ],
+      "fast-walk": [
+        {
+          "frame": 301,
+          "error": 0.1319185627553956,
+          "settleFrames": 8
+        },
+        {
+          "frame": 598,
+          "error": 0.32351842019226607,
+          "settleFrames": 15
+        }
+      ],
+      "input-rail": [
+        {
+          "frame": 511,
+          "error": 0.22384015077913455,
+          "settleFrames": 18
+        }
+      ],
+      "complete-rail": [
+        {
+          "frame": 511,
+          "error": 0.13465174005317884,
+          "settleFrames": 8
+        }
+      ]
+    },
+    "visualReview": true
+  },
+  "launchDispatch": 6558,
+  "headlessFrames": 36,
+  "checkActions": 1,
+  "playerSha256": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "manifestSha256": "216634f041457fa2580b81bdeca562b94461850b973372a2619bd330313ecd1a",
+  "verifiedItems": 2906,
+  "signature": {
+    "Atrium.lnk": "17b815ed5e122d70dc2c8272c31d701366e5ef4ecaae47fc27fbe265a1fd012c",
+    "demos/01_endfield_final_report.md": "6340be846c0d20ddaa41c8245ec9f0150fac596f2216d9047a82e8e3a8880260",
+    "DELIVERY_INDEX.md": "5ee4345ffe507152fa6e29e359bb574e12a8c1e4fe8954d0af0ff4eb6b4281a1",
+    "delivery-lock.json": "6b99ac6bdd4e2b530b57a8f540ec8d0b217ffb03b3050585556109cf6b1cc9b9"
+  },
+  "rollbackSignature": {
+    "Atrium.lnk": "3552f13a6f954ce4b01f02df390406c2707c750acd068e5013abeaec40bf03ec",
+    "demos/01_endfield_final_report.md": "99ce1441b7d9d6c322b8430f77791f3182c78808b4e454f58a274fd4ec6fb71c",
+    "DELIVERY_INDEX.md": "4ecede5ab9864191be1ad1c8a27a22ca701a17ce0bcbc48c27df3ff8b676e554",
+    "delivery-lock.json": "6f1f17113f6b9402a30a2662891dd48b3e95a6d56e61a63d41c085b65b8a7b3c"
+  },
+  "runtimeSha256": "746c0829b427d3599112f1ac645cb0c293ace74367f823a2a53c60e361d19298",
+  "verifyLogSha256": "26e93e8f22274f720b1a89a6f48e2690ee03c0973232f6ed572c199c7793fdcc",
+  "decodedFrames": 3897,
+  "shortcutCount": 9,
+  "appearanceRegraded": false,
+  "physicalInputVerified": false
+}
