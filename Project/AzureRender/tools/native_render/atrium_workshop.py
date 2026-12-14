@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 
@@ -117,9 +118,45 @@ def asset_names(value):
         yield name
 
 
+def write_launchers(output, suite):
+    """Use the same player and shader root as the verified lighting preview."""
+    suite = suite.resolve(strict=True)
+    for name in ("bin/AzurePlayer.exe", "neutral/shaders/mesh.frag.spv",
+                 "neutral/shaders/blackhole.vert.spv"):
+        if not (suite / name).is_file():
+            raise ValueError(f"Incomplete player distribution: {name}")
+    relative = os.path.relpath(suite, output)
+    if "%" in relative or '"' in relative:
+        raise ValueError("Unsafe command path")
+    focus = {"schemaVersion": 1, "actions": [{"frame": 0, "action": "focus", "focused": True}]}
+    with (output / "focus.json").open("x", encoding="utf8") as stream:
+        json.dump(focus, stream)
+    for name, doc in (("Courier", "project"), ("Apprentice", "apprentice")):
+        launcher = output / f"Play-{name}.cmd"
+        command = rf"""@echo off
+setlocal DisableDelayedExpansion
+cd /d "%~dp0" || exit /b 1
+set "suite=%~dp0{relative}"
+set "AZURERENDER_RESOURCE_ROOT=%suite%\bin"
+set "VK_LOADER_DRIVERS_SELECT=*nv-vk64*"
+set "PATH=%suite%\bin;%PATH%"
+set "extra="
+if /I "%~1"=="--headless-check" set "extra=--headless --fixed-frame-step --capture-fps 60 --game-actions focus.json --smoke-frames 36 --runtime-report check-{name}.json"
+if not "%~1"=="" if not defined extra exit /b 2
+echo WASD / Shift / Space / Q E / Mouse / Wheel / Esc
+"%suite%\bin\AzurePlayer.exe" --project "%~dp0{doc}.azureproject" --resource-root "%suite%\neutral" --save-root "%~dp0save-{name}" --width 1920 --height 1080 --set runtime.maxFrameRate=60 %extra%
+exit /b %errorlevel%
+"""
+        with launcher.open("x", encoding="ascii", newline="\r\n") as stream:
+            stream.write(command)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path)
+    parser.add_argument("--suite", type=Path, help="Local preview containing bin/ and neutral/shaders/")
     task = parser.parse_args()
-    print(stage(task.run, PUBLIC,
-                json.loads(PROFILE.read_bytes())))
+    directory = stage(task.run, PUBLIC, json.loads(PROFILE.read_bytes()))
+    if task.suite:
+        write_launchers(directory, task.suite)
+    print(directory)

@@ -1306,3 +1306,25 @@ python -B tools/native_render/atrium_workshop.py $run
 相机使用工程自身的投影和碰撞参数。
 照度体、调色查找表和固定机位偏移依赖场景。
 两项公开样例采用各自的运行脚本和输入映射。
+
+## 日光样例入口
+
+在 AzureRender 根目录运行以下命令。
+本机套件使用联合预览的程序和着色器。
+输出目录按七天保留策略管理。
+
+```powershell
+$suite = "build/runs/20261214-033501-controller-lens-b7da68/roofSuite"
+$task = Split-Path (Split-Path $suite) -Leaf
+$run = python -B tools/artifact_cleanup.py --new-run endfield-workshop --planned-bytes 64000000 --input-run $task --retention-days 7
+python -B tools/native_render/atrium_workshop.py $run --suite $suite
+```
+
+在生成的 `daylight` 目录中选择入口。
+`Play-Courier.cmd` 启动信使。
+`Play-Apprentice.cmd` 启动学徒。
+进入窗口后单击聚焦，按[操作表](../../../projects/Core3CShowcase/README.md#操作)控制角色。
+
+入口使用 1920 × 1080 分辨率，帧率上限为 60。
+`--headless-check` 加载聚焦事件，输出 36 帧报告。
+自动回放由调度工具启动。
