@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "launch": "Atrium.lnk",
+  "run": "20261214-112003-endfield-follow-light-da1a47",
+  "launchDispatch": 6519,
+  "headlessFrames": 36,
+  "checkActions": 1,
+  "playerSha256": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "manifestSha256": "770a6b7783bec54f5fd633c413dea6f889fbd93e8dadb2c378a0091ad330a8d8",
+  "verifiedItems": 2906,
+  "signature": {
+    "Atrium.lnk": "3552f13a6f954ce4b01f02df390406c2707c750acd068e5013abeaec40bf03ec",
+    "demos/01_endfield_final_report.md": "99ce1441b7d9d6c322b8430f77791f3182c78808b4e454f58a274fd4ec6fb71c",
+    "DELIVERY_INDEX.md": "4ddd8daa5a5d823b72768ed3a31289661ecc324e5e0ddb29fac1f64b4b1de2c6",
+    "delivery-lock.json": "1f1f435096487dadf3f8392210d25429835cbe160eceae30131771020d4d6ac2"
+  },
+  "rollbackSignature": {
+    "Atrium.lnk": "8688432a3e669124edd9a9ec9bb48bae13fad2a3528b3d7272cee6898283b834",
+    "demos/01_endfield_final_report.md": "87b880ca371bc4a487f2d063dc4fe969d5bb2d0f3c5f37f46b3215643b2687fc",
+    "DELIVERY_INDEX.md": "4da90aac7218328655748b9991c46404df2b5326b65dc69f951e08f661cd2cc1",
+    "delivery-lock.json": "88792d6fa557ab421eaf66ad3633723b8529b3ad9b5769d9bafc87489689cd2e"
+  },
+  "runtimeSha256": "3d95c30efdb7f2cf453cfbac336d34f92ab06548cb7b21e39e7551b6bf099834",
+  "verifyLogSha256": "8b1bc36b0957cff25c8f9381fccdc4796f07852046cf3e7cd9f7031f7aaa7024",
+  "decodedFrames": 3897,
+  "shortcutCount": 9,
+  "appearanceRegraded": false,
+  "physicalInputVerified": false
+}
