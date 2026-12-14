@@ -2,10 +2,22 @@ import unittest
 
 import numpy as np
 
-from tools.npr_room.cloth.strain_bound import minimum_strain
+from tools.npr_room.cloth.strain_bound import compare_strain, minimum_strain
 
 
 class StrainBoundTest(unittest.TestCase):
+    def test_rebinding_preserves_source_lengths_and_selection(self):
+        ref = np.array([[0., 0., 0.], [2., 0., 0.], [2., 2., 0.]])
+        baseline = np.repeat(ref[None], 2, axis=0)
+        trial = baseline.copy()
+        trial[:, 1, 0] = [3., 1.]
+        trial[:, 2, 1] = 9.
+        base, changed = compare_strain(ref, [[0, 1]], baseline, trial)
+        np.testing.assert_array_equal(base, [[0.], [0.]])
+        np.testing.assert_array_equal(changed, [[0.5], [0.5]])
+        with self.assertRaises(ValueError):
+            compare_strain(ref, [[0, 1]], baseline, trial[1:])
+
     def test_locked_stretched_compressed_and_reachable(self):
         ref = np.array([[0., 0., 0.], [2., 0., 0.]])
         frames = np.repeat(ref[None], 4, axis=0)
