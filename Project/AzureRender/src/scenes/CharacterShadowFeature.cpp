@@ -1,4 +1,5 @@
 #include "scenes/CharacterSceneRenderer.hpp"
+#include "render/local_shadows/SpotShadow.hpp"
 #include "resources/BinaryFile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include <cstring>
@@ -162,7 +163,13 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
             ++context.submissionCounters->pushConstantUpdates;
         }
         std::vector<std::array<std::uint32_t, 3>> objectSpans;
-        if (objectPage)
+        if (objectPage && local_shadows::spot(*objectPage)) {
+            for (const auto& instance : snapshot->instances) {
+                const auto& bounds = instance.worldBounds;
+                if (local_shadows::overlaps(*objectPage,bounds.minimum,bounds.maximum))
+                    objectSpans.push_back({instance.meshKey, instance.sourceIndex, 1});
+            }
+        } else if (objectPage)
             objectSpans.push_back(
                 {snapshot->instances.at(objectPage->instanceIndex).meshKey, objectPage->instanceIndex, 1});
         const auto &cascadeSpans = objectPage                          ? objectSpans
@@ -220,7 +227,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                         primitiveGizmoTransform(snapshot->gizmo, &primitive - mesh.primitives.data());
                     if (objectPage) {
                         const auto world =
-                            internal::multiply(snapshot->instances.at(objectPage->instanceIndex).model,
+                            internal::multiply(snapshot->instances.at(firstInstance).model,
                                                morphConstants.gizmoTransform);
                         morphConstants.gizmoTransform =
                             objectPage->referenceRaster ? world

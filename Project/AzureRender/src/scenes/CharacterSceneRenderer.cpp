@@ -1,4 +1,5 @@
 #include "assets/MaterialPixelStorage.hpp"
+#include "render/local_shadows/SpotShadow.hpp"
 #if defined(AZURE_BATCHED_SHADOW_BOUNDS)
 static constexpr unsigned kShadowBoundsTilesPerGroup=8;
 #else
@@ -1111,7 +1112,9 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         const bool requiredByShadow = cascadeMask != 0;
         const bool consumed = !cullingEnabled_ || requiredByMain || requiredByShadow ||
             std::any_of(objectShadowPages_.begin(), objectShadowPages_.end(), [&](const ObjectShadowPage& page) {
-                return page.instanceIndex == instance.sourceIndex;
+                return local_shadows::spot(page)
+                    ? local_shadows::overlaps(page,worldBounds.minimum,worldBounds.maximum)
+                    : page.instanceIndex == instance.sourceIndex;
             });
         const bool reusable=!mesh.hasSkin&&mesh.animations.empty()&&mesh.morphRanges.empty()
             &&animationPtr==nullptr&&morph[0]==0.F&&morph[1]==0.F
@@ -1412,7 +1415,8 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
         }
     }
     for(std::size_t index=0;index<objectShadowPages_.size();++index)
-        destination[objectShadowPages_[index].instanceIndex].objectShadowIndex=static_cast<std::uint32_t>(index+1);
+        if(!local_shadows::spot(objectShadowPages_[index]))
+            destination[objectShadowPages_[index].instanceIndex].objectShadowIndex=static_cast<std::uint32_t>(index+1);
     if(materialOriginInstances_)for(const auto& copy:materialOriginInstances_->copies()) {
         const auto& instance=sceneInstances_.at(copy.sourceIndex);
         const auto& pose=instancePoses_.at(copy.sourceIndex).pose;
@@ -1443,6 +1447,30 @@ void CharacterSceneRenderer::prepareObjectShadows(){
     }
     if(!inputs.empty()&&!objectShadowPrepared_)throw std::runtime_error("Object shadow layout is unavailable; reload the scene with a supported resource profile");
     objectShadowPages_=buildObjectShadowFrame(inputs,internal::scaleVector(frameCharacterLight_,-1.F)).pages;
+    // An enabled shadow component on a light-only node opts this spot into the
+    // same frame-owned atlas. Resolve after clustering, including light budget cuts.
+    if(!settings.empty()&&!sceneInstances_.empty()) {
+        std::unordered_map<std::uint64_t,const ecs::ObjectShadowComponent*> spots;
+        for(const auto& source:scene_.lights) {
+            if(!source.enabled||source.shape.type!=LightKind::Spot||!settings.count(source.nodeId))continue;
+            const auto node=std::find_if(scene_.nodes.begin(),scene_.nodes.end(),
+                [&](const auto& item){return item.id==source.nodeId;});
+            if(node!=scene_.nodes.end()&&node->resourceId.empty())
+                spots.emplace(stableSceneLightId(source.id),settings.at(source.nodeId));
+        }
+        if(!spots.empty()) {
+            if(!objectShadowPrepared_||referenceObjectVisibilityActive())
+                throw std::runtime_error("Spotlight shadows require an available scene object atlas");
+            const auto& lights=frameLights_.lights();
+            for(std::size_t i=0;i<lights.size();++i) {
+                const auto found=spots.find(lights[i].stableId);
+                if(found==spots.end())continue;
+                auto& gpu=packedLights_.at(i);
+                local_shadows::append(objectShadowPages_,lights[i],*found->second,gpu);
+                std::memcpy(static_cast<char*>(lightBuffers_[currentFrame_].mapped)+i*sizeof(gpu),&gpu,sizeof(gpu));
+            }
+        }
+    }
     if(!objectShadowPrepared_)return;
     const std::size_t count=bindlessTextures_?1:totalMaterialCount();
     const bool materialVisibility=referenceObjectVisibilityActive();

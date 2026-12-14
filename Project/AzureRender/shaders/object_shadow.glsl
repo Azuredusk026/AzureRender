@@ -36,6 +36,32 @@ vec3 objectShadowReceiver(ObjectShadowRecord record,vec3 position,vec3 normal) {
     vec3 projected=(record.worldToUnit*vec4(biased,1)).xyz;
     return vec3(projected.xy,max(1.0-projected.z,.01));
 }
+// Forward perspective depth. Compare before filtering and constrain all taps
+// to the page interior, including receivers close to a light cone edge.
+float spotShadowPcf(texture2D depth,sampler sharedSampler,ObjectShadowRecord record,
+                    vec3 position,vec3 normal) {
+    vec3 toSource=record.receiverSampling.xyz-position;
+    float distanceSquared=dot(toSource,toSource);
+    if(record.receiverSampling.w<=0.0||distanceSquared<1.e-10)return 1.0;
+    vec3 l=toSource*inversesqrt(distanceSquared);
+    float cosine=dot(l,normal);
+    vec3 offset=l*record.biasAndFilter.y+normal*sign(cosine)*(1.0-abs(cosine))*record.biasAndFilter.x;
+    vec4 p=record.worldToUnit*vec4(position+offset,1);
+    if(p.w<=0.0)return 1.0;
+    vec3 q=p.xyz/p.w;
+    if(any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1))))return 1.0;
+    ivec2 size=textureSize(sampler2D(depth,sharedSampler),0);
+    ivec2 origin=ivec2(round(record.atlasRect.xy*vec2(size)));
+    ivec2 extent=ivec2(round(record.atlasRect.zw*vec2(size)));
+    vec2 pixel=q.xy*vec2(extent);
+    float lit=0.0;
+    for(int y=-1;y<=1;++y)for(int x=-1;x<=1;++x) {
+        ivec2 tap=ivec2(floor(pixel+vec2(x,y)*record.biasAndFilter.zw));
+        tap=origin+clamp(tap,ivec2(1),extent-2);
+        lit+=step(q.z-1.0/65535.0,texelFetch(sampler2D(depth,sharedSampler),tap,0).r);
+    }
+    return lit/9.0;
+}
 // Fixed 16-tap distribution; XY rotates the disk and ZW holds its offset.
 const uvec4 objectShadowDiskBits[16]=uvec4[16](
     uvec4(3201081267u,1063955090u,3211864058u,3201061344u),

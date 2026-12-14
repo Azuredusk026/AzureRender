@@ -264,6 +264,12 @@ layout(binding=50) uniform texture2D referenceObjectVisibility;
 layout(binding=51) uniform utexture2D referenceObjectIds;
 #include "object_shadow.glsl"
 vec2 objectShadowRecordPair(uint index) { return shadowBounds.values[index]; }
+float spotShadowVisibility(uint index,vec3 position,vec3 normal) {
+    ivec2 extent=textureSize(AZ_TEX_SHADOW,0)/8;
+    ObjectShadowRecord record;
+    if(!objectShadowLoadRecord(uint(extent.x*extent.y),index,record))return 1.0;
+    return spotShadowPcf(objectShadowDepth,sharedDepthSampler,record,position,normal);
+}
 float materialObjectVisibility(vec3 surfaceNormal){
     if(camera.referenceControl.w!=0u&&AZURE_ALPHA_MODE!=2&&instanceObjectShadow!=0u){
         ivec2 extent=textureSize(referenceObjectVisibility,0);
@@ -322,6 +328,11 @@ SceneLightSample sampleSceneLight(ClusterLight light,vec3 position,bool projecte
         attenuation*=cone*cone;
     }
     attenuation*=lightInfluenceBoxWeight(position,light.boxRows[0],light.boxRows[1],light.boxRows[2],light.boxParameters);
+#if defined(AZURE_OBJECT_SHADOW)
+    uint shadowIndex=uint(light.boxParameters.w)>>2U;
+    if(shadowIndex!=0U&&attenuation>0.0)
+        attenuation*=spotShadowVisibility(shadowIndex,position,normalize(worldNormal));
+#endif
     return SceneLightSample(toLight,pointDirection,distanceSquared,attenuation);
 }
 
