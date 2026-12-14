@@ -3,6 +3,7 @@
 #include "rhi/WorkerCommandPools.hpp"
 #include "render/GpuCulling.hpp"
 #include "render/RecordingWorkerPool.hpp"
+#include "render/RecordingPolicy.hpp"
 #include "render/DeformedBounds.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
 #include <atomic>
@@ -121,6 +122,31 @@ int main() {
     if (azurerender::morphBounds(morphAsset, {0.5F, 0}).maximum[0] != 13.0F) return 1;
     {
         azurerender::RecordingWorkerPool workers(4);
+        using namespace azurerender;
+        std::vector<RenderGraphPass> passes(5);
+        for (auto& pass : passes) pass.parallelRecording = true;
+        passes[1].recordingChunks.resize(10);
+        passes[2].queue = RenderGraphQueue::AsyncCompute;
+        passes[2].recordingChunks.resize(4);
+        passes[3].parallelRecording = false;
+        passes[4].recordingChunks.resize(64);
+        const std::vector<RenderGraph::PassId> order{0, 1, 2, 3};
+        const auto empty = recordingWorkload(passes, {}, false);
+        const auto split = recordingWorkload(passes, order, true);
+        const auto joined = recordingWorkload(passes, order, false);
+        if (empty.passes || empty.chunks || empty.largestPassChunks) return 1;
+        if (split.passes != 2 || split.chunks != 11 || split.largestPassChunks != 10) return 1;
+        if (joined.passes != 3 || joined.chunks != 15 || joined.largestPassChunks != 10) return 1;
+        const auto heavy = recordingWorkload(passes, {4}, false).chunks;
+        if (heavy != 64) return 1;
+        std::atomic<int> completed{0};
+        const auto before = workers.workerWakeBatches();
+        std::vector<RecordingWorkerPool::Task> batch(heavy, [&](std::size_t) { ++completed; });
+        batch[1] = [](std::size_t) { throw std::runtime_error("recording failure"); };
+        bool propagated = false;
+        try { workers.runAdaptive(std::move(batch)); }
+        catch (const std::runtime_error&) { propagated = true; }
+        if (!propagated || completed != 63 || workers.workerWakeBatches() != before + 1) return 1;
         const auto owner = std::this_thread::get_id();
         if (workers.recordingThreadCount() != 5) return 1;
         std::array<std::atomic<int>, 5> participating{};

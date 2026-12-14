@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render/RecordingPolicy.hpp"
+
 #include <vulkan/vulkan.h>
 
 #include <chrono>
@@ -13,7 +15,6 @@ namespace azurerender {
 
 class TransientResourcePool;
 class RecordingWorkerPool;
-class RenderGraph;
 
 namespace rhi {
 class VulkanCommandRecorder;
@@ -50,6 +51,7 @@ struct ViewRecordingMetrics {
     double recordingMilliseconds = 0;
     std::size_t workerPasses = 0;
     std::size_t workerChunks = 0;
+    RecordingWorkload eligible;
 };
 
 // The caller owns device setup, command-pool retirement, and queue submission.

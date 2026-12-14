@@ -7,7 +7,6 @@
 #include "rhi/WorkerCommandPools.hpp"
 #include "rhi/GraphQueueSubmission.hpp"
 
-#include <algorithm>
 #include <functional>
 #include <stdexcept>
 #include <utility>
@@ -53,22 +52,19 @@ ViewRecordingMetrics recordView(
 
     std::vector<std::vector<VkCommandBuffer>> recordedPasses(graph.passes().size());
     std::vector<RecordingWorkerPool::Task> recordingTasks;
-    std::size_t recordingTaskCount = 0;
-    if (!request.parallelRecordingDisabled) {
-        for (const auto& pass : graph.passes())
-            if (pass.parallelRecording)
-                recordingTaskCount += std::max<std::size_t>(1, pass.recordingChunks.size());
-    }
-    recordingTasks.reserve(recordingTaskCount);
+    RecordingWorkload eligible;
+    if (!request.parallelRecordingDisabled || request.timestamps.pool != VK_NULL_HANDLE)
+        eligible = recordingWorkload(graph.passes(), graph.executionOrder(), graph.usesComputeQueue());
     std::vector<RenderGraph::PassId> recordingOrder;
     if (!request.parallelRecordingDisabled) {
-        recordingOrder.reserve(graph.executionOrder().size());
+        recordingTasks.reserve(eligible.chunks);
+        recordingOrder.reserve(eligible.passes);
         for (const auto pass : graph.executionOrder())
-            if (graph.passes()[pass].parallelRecording && (!graph.usesComputeQueue() || graph.passes()[pass].queue == RenderGraphQueue::Graphics))
+            if (recordingChunkCount(graph.passes()[pass], graph.usesComputeQueue()))
                 recordingOrder.push_back(pass);
     }
     for (const auto pass : recordingOrder) {
-        const auto chunkCount = std::max<std::size_t>(1, graph.passes()[pass].recordingChunks.size());
+        const auto chunkCount = recordingChunkCount(graph.passes()[pass], graph.usesComputeQueue());
         recordedPasses[pass].resize(chunkCount, VK_NULL_HANDLE);
         for (std::size_t chunk = 0; chunk < chunkCount; ++chunk) {
             recordingTasks.push_back([&, pass, chunk](std::size_t worker) {
@@ -152,6 +148,7 @@ ViewRecordingMetrics recordView(
     ViewRecordingMetrics metrics;
     if (request.timestamps.pool != VK_NULL_HANDLE) {
         const auto executionEnd = Clock::now();
+        metrics.eligible = eligible;
         using Milliseconds = std::chrono::duration<double, std::milli>;
         metrics.preparationMilliseconds = Milliseconds(workerStart - request.recordingStart).count();
         metrics.workerMilliseconds = Milliseconds(executionStart - workerStart).count();
