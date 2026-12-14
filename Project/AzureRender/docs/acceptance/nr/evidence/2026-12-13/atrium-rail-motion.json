@@ -1,0 +1,288 @@
+{
+  "schemaVersion": 1,
+  "run": "20261214-130954-endfield-rail-motion-71be58",
+  "baselineRun": "20261214-112003-endfield-follow-light-da1a47",
+  "manifestSha256": "216634f041457fa2580b81bdeca562b94461850b973372a2619bd330313ecd1a",
+  "player": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "levelSha256": "aa05012b3ecf3e32451370cc11d6621b979ea0e38224b4eceac3c3cc29d91788",
+  "bodyCount": 109,
+  "chainCount": 15,
+  "lights": 26,
+  "config": {
+    "cam": {
+      "distance": 5.35,
+      "shoulder": 0.2,
+      "target": "hero",
+      "targetHeight": 1.85,
+      "collisionRadius": 0.14,
+      "response": 8.0,
+      "minimumPitch": 12.0
+    },
+    "ssr": {
+      "algorithm": "projected",
+      "edgeFade": 0.15,
+      "enabled": true,
+      "maxDistance": 32.0,
+      "maxRoughness": 0.699999988079071,
+      "maxSteps": 128,
+      "normalBias": 0.029999999329447746,
+      "schemaVersion": 2,
+      "strength": 0.5,
+      "thickness": 0.15000000596046448
+    },
+    "msaa": 1,
+    "levelSha": "aa05012b3ecf3e32451370cc11d6621b979ea0e38224b4eceac3c3cc29d91788",
+    "manifestSha": "216634f041457fa2580b81bdeca562b94461850b973372a2619bd330313ecd1a"
+  },
+  "changedInputs": [
+    "project/neutral/playable.azurelevel"
+  ],
+  "size": [
+    1920,
+    1080
+  ],
+  "dt": 0.016666666666666666,
+  "sort": "ceil(0.95 * count) ascending, one-based",
+  "walkStepExcluded": [
+    361,
+    451
+  ],
+  "walk": {
+    "directory": "fast-walk",
+    "dispatch": 6543,
+    "temporalActiveAtEnd": true,
+    "historyValidAtEnd": true,
+    "routeSha256": "8558679364190fae8058db7f7caf02ad46aaab732f62241a6b115b630d65f711",
+    "baseline": {
+      "frames": 780,
+      "actions": 19,
+      "gpuP95Ms": 9.875712,
+      "cpuP95Ms": 6.397000000000035,
+      "skip": 300,
+      "peakHorizontalLagM": 0.623464598443084,
+      "p95HorizontalLagM": 0.6043448122114315,
+      "peakStepM": 0.05527746757286986,
+      "peakAt": 203,
+      "minDistanceM": 5.353674892420605,
+      "obstructionFrames": 0,
+      "lastReflection": "projected-history",
+      "historyInput": 779,
+      "hashes": {
+        "cmd.json": "31896c094cbd4328caba650774ef93f1494cd26710bfba92a573531d2bd3c0e9",
+        "runtime.json": "93ae1873259228de5629d814617b61444344eea7cf5a64ba119c5f4ad47388a7",
+        "timing.json": "184110282a8582417fcb398a101e43f92a3ebf2e2b0922c1960f50f1ecdc0ac9",
+        "timing.csv": "3a5d92076faaa4fd511895de861e3cc8a96b0e83d3eb4a12ab5fb056a3179dc3"
+      }
+    },
+    "candidate": {
+      "frames": 780,
+      "actions": 19,
+      "gpuP95Ms": 11.010944,
+      "cpuP95Ms": 6.089400000000047,
+      "skip": 300,
+      "peakHorizontalLagM": 0.40049552939735517,
+      "p95HorizontalLagM": 0.39773547583075114,
+      "peakStepM": 0.0626378140408246,
+      "peakAt": 201,
+      "minDistanceM": 5.353677662124353,
+      "obstructionFrames": 0,
+      "lastReflection": "projected-history",
+      "historyInput": 779,
+      "hashes": {
+        "cmd.json": "e55045cf1aa32beef30d467fd5f4fbb6dc90613eb18f5c87988f6a526bd2fa3b",
+        "runtime.json": "292008090d34b1402c77a5a96d4f3c2e6590e09339dca3c5f11ecf32cfd2a7b0",
+        "timing.json": "d7e8ad87984fca2c630578fe788ad622c106e1fed7c9bf2bdf3571b51eb83881",
+        "timing.csv": "82374267787f99e997b996d88d2f8f78cdba18cfa56e0c91face0ee60de7fad3"
+      }
+    },
+    "changed": [
+      "camera",
+      "target"
+    ]
+  },
+  "orbit": {
+    "directory": "complete-rail",
+    "dispatch": 6545,
+    "temporalActiveAtEnd": true,
+    "historyValidAtEnd": true,
+    "routeSha256": "2f9fb19271a9b10e8b5d6cc4f66ac355245d1a23ab833e44c6eb3e0eb8765fe2",
+    "baseline": {
+      "frames": 540,
+      "actions": 187,
+      "gpuP95Ms": 10.497408,
+      "cpuP95Ms": 6.136099999999982,
+      "skip": 0,
+      "peakHorizontalLagM": 0.2599527663000789,
+      "p95HorizontalLagM": 0.24920488868318136,
+      "peakStepM": 0.5999885408831416,
+      "peakAt": 331,
+      "minDistanceM": 2.997710986498849,
+      "obstructionFrames": 114,
+      "lastReflection": "projected-history",
+      "historyInput": 539,
+      "hashes": {
+        "cmd.json": "1ce47dab19160de6d0b28413a59cba2f8bd6ec4bdff8419dd7bdee1c9aa40765",
+        "runtime.json": "cca3ef86b9cb2344f773e7e34cc9c385419f9db6bd320c60080c4c953d737541",
+        "timing.json": "4f2df3cc79e0df5fe1d4eb00cc39053b06eba353c3032bfd015139f801ae50a0",
+        "timing.csv": "22b6f087796f7ff3d6f1316ad03730c810ff401cef8083881ad5e2d96327f08a"
+      }
+    },
+    "candidate": {
+      "frames": 540,
+      "actions": 187,
+      "gpuP95Ms": 10.959072,
+      "cpuP95Ms": 5.990399999999994,
+      "skip": 0,
+      "peakHorizontalLagM": 0.17258649243433974,
+      "p95HorizontalLagM": 0.16018287555004954,
+      "peakStepM": 0.29409059140045757,
+      "peakAt": 302,
+      "minDistanceM": 5.3537339680432305,
+      "obstructionFrames": 0,
+      "lastReflection": "projected-history",
+      "historyInput": 539,
+      "hashes": {
+        "cmd.json": "2905cdddb9efb65889e0b515fc955e8089788c222dc1081337b14e0d027a6ae4",
+        "runtime.json": "0100d9f31f8835836a674c6655e0b80956c7fcf2d4213f8d5f6824c304438d96",
+        "timing.json": "13d2465d594a8ca8c2447003cff0d69d48f79635a505be717f021dcf58b5680b",
+        "timing.csv": "32642a51cb76a8b6fea95f1baaf541dacc26bf2980c8c89372a8d66031697c7a"
+      }
+    },
+    "changed": [
+      "camera",
+      "cameraObstructed",
+      "target"
+    ]
+  },
+  "baselineOrbitDispatch": 6532,
+  "baselineWalkDispatch": 6516,
+  "railSight": {
+    "input-rail": {
+      "frames": 540,
+      "heightsM": [
+        0.1,
+        0.45,
+        0.95,
+        1.25,
+        1.63
+      ],
+      "blockedFrames": [
+        48,
+        48,
+        48,
+        3,
+        0
+      ],
+      "peakHorizontalLagM": 0.2599527663000789,
+      "minimumEyeDistanceM": 2.997710986498849,
+      "orbitDegrees": 360.04875835287265,
+      "peakDegrees": 6.018659884481721,
+      "minDegrees": -0.01860279082939294,
+      "edgeModel": {
+        "0.08": {
+          "edgeTravelUv": 0.055782284293290386,
+          "edgeWeight": 0.6972785536661298
+        },
+        "0.15": {
+          "edgeTravelUv": 0.055782284293290386,
+          "edgeWeight": 0.3718818952886026
+        }
+      }
+    },
+    "complete-rail": {
+      "frames": 540,
+      "heightsM": [
+        0.1,
+        0.45,
+        0.95,
+        1.25,
+        1.63
+      ],
+      "blockedFrames": [
+        48,
+        47,
+        31,
+        0,
+        0
+      ],
+      "peakHorizontalLagM": 0.17258649243433974,
+      "minimumEyeDistanceM": 5.3537339680432305,
+      "orbitDegrees": 360.02763164069654,
+      "peakDegrees": 3.0118756486672935,
+      "minDegrees": 2.999948113279909,
+      "edgeModel": {
+        "0.08": {
+          "edgeTravelUv": 0.055782284293290386,
+          "edgeWeight": 0.6972785536661298
+        },
+        "0.15": {
+          "edgeTravelUv": 0.055782284293290386,
+          "edgeWeight": 0.3718818952886026
+        }
+      }
+    }
+  },
+  "boundary": {
+    "input-rail": {
+      "samples": 2857,
+      "first": 300,
+      "last": 420,
+      "results": [
+        {
+          "fade": 0.08,
+          "samples": 35866,
+          "mean": 0.16598889025241104,
+          "p95": 0.5683053016592686
+        },
+        {
+          "fade": 0.15,
+          "samples": 35866,
+          "mean": 0.16392462333187097,
+          "p95": 0.31557787988147235
+        }
+      ]
+    },
+    "complete-rail": {
+      "samples": 2857,
+      "first": 300,
+      "last": 420,
+      "results": [
+        {
+          "fade": 0.08,
+          "samples": 33921,
+          "mean": 0.16598702791284797,
+          "p95": 0.5358632870278304
+        },
+        {
+          "fade": 0.15,
+          "samples": 33921,
+          "mean": 0.16675502750964005,
+          "p95": 0.2895574284116553
+        }
+      ]
+    }
+  },
+  "warmup": "启动阶段仅对验证进程使用性能核，进入场景准备时恢复全核。正式入口采用系统调度。",
+  "incomplete": [
+    {
+      "id": 6534,
+      "reason": "加载或采样未完成，排除于统计",
+      "childLimitSec": 132
+    },
+    {
+      "id": 6536,
+      "reason": "加载或采样未完成，排除于统计",
+      "childLimitSec": 132
+    },
+    {
+      "id": 6539,
+      "reason": "加载或采样未完成，排除于统计",
+      "childLimitSec": 132
+    },
+    {
+      "id": 6541,
+      "reason": "加载或采样未完成，排除于统计",
+      "childLimitSec": 132
+    }
+  ]
+}

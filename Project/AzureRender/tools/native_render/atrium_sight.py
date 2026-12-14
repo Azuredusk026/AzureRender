@@ -67,6 +67,46 @@ def edge_response(vertical_fov, aspect, yaw_step, fade):
     return dict(edgeTravelUv=distance, edgeWeight=min(1, distance / fade))
 
 
+def boundary_steps(rows, samples, aspect, fades):
+    """Compare hit-weight changes on identical projected world positions.
+
+    Each point represents a possible reflection hit. Occlusion, material and
+    temporal history are excluded so this measures just the edge term.
+    """
+    points = np.asarray(samples, dtype=float)
+    if (len(rows) < 2 or points.ndim != 2 or points.shape[1:] != (3,)
+            or not np.isfinite(points).all() or not math.isfinite(aspect) or aspect <= 0
+            or not fades or any(not 0 < f <= 1 for f in fades)):
+        raise ValueError("Expected valid orbit samples, aspect and fades")
+    distances = []
+    for row in rows:
+        eye = np.asarray(row["camera"], dtype=float)
+        fwd = np.asarray(row["target"], dtype=float) - eye
+        right = np.cross(fwd, [0., 1., 0.])
+        fov = row["viewFovRadians"]
+        if (not np.isfinite([eye, fwd]).all() or np.linalg.norm(right) < 1e-8
+                or not 0 < fov < math.pi):
+            raise ValueError("Invalid view")
+        fwd /= np.linalg.norm(fwd)
+        right /= np.linalg.norm(right)
+        delta = points - eye
+        depth = delta @ fwd
+        radius = np.maximum(depth, 1e-8) * math.tan(fov / 2)
+        edge = np.maximum(np.abs(delta @ right) / aspect, np.abs(delta @ np.cross(right, fwd)))
+        distances.append(np.where(depth > 0, np.maximum(0, .5 * (1 - edge / radius)), 0))
+    uv = np.asarray(distances)
+    active = ((np.minimum(uv[1:], uv[:-1]) < max(fades))
+              & (np.maximum(uv[1:], uv[:-1]) > 0))
+    if not active.any():
+        raise ValueError("No world samples cross the edge region")
+    results = []
+    for fade in fades:
+        change = np.abs(np.diff(np.minimum(1, uv / fade), axis=0))[active]
+        results.append(dict(fade=fade, samples=len(change), mean=float(change.mean()),
+                            p95=float(np.quantile(change, .95, method="inverted_cdf"))))
+    return results
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mesh", type=Path, help="Collider GLB in world metres")

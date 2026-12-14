@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from native_render.atrium_free_camera import calibrate, read_volume, set_follow_rig
+from native_render.atrium_free_camera import calibrate, orbit_profile, read_volume, set_follow_rig
 
 
 class AtriumFreeCameraTests(unittest.TestCase):
@@ -53,6 +53,23 @@ class AtriumFreeCameraTests(unittest.TestCase):
             self.assertEqual(camera["collisionRadius"], .14)
             self.assertEqual(camera["targetHeight"], 1.1 if showcase else 1.85)
             self.assertEqual(camera.get("response"), None if showcase else 5.0)
+
+    def test_orbit_profile_leaves_original_inputs_and_reflection_strength_intact(self):
+        reflection = dict(enabled=True, algorithm="projected", strength=.45, edgeFade=.08)
+        self.level["renderSettings"] = dict(screenSpaceReflection=reflection)
+        original = json.dumps(self.level)
+        result = orbit_profile(self.level, response=8, minimum_pitch=12, edge_fade=.15)
+        self.assertEqual(json.dumps(self.level), original)
+        camera = result["nodes"][0]["components"]["azure.third-person-camera"]["data"]
+        self.assertEqual((camera["response"], camera["minimumPitch"]), (8, 12))
+        self.assertEqual(result["renderSettings"]["screenSpaceReflection"], dict(reflection, edgeFade=.15))
+
+    def test_orbit_profile_requires_valid_camera_and_reflections(self):
+        for enabled, algorithm, pitch, fade in [(False, "projected", 0, .1), (True, "other", 0, .1),
+                                                (True, "projected", 66, .1), (True, "projected", 0, .51)]:
+            self.level["renderSettings"] = dict(screenSpaceReflection=dict(enabled=enabled, algorithm=algorithm))
+            with self.assertRaises(ValueError):
+                orbit_profile(self.level, response=8, minimum_pitch=pitch, edge_fade=fade)
 
     def test_follow_rig_contract(self):
         rig = {"minimumDistance": 2, "maximumDistance": 6, "collisionRadius": .18,

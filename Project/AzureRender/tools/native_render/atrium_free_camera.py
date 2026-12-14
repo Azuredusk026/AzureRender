@@ -76,18 +76,37 @@ def fit_medium(fog, volume):
     return layer, metrics
 
 
-def set_follow_rig(level, *, target_height=1.85, distance=5.35, response=5.0):
-    """Configure one active boom without changing the lens, sweep radius or input."""
+def _follow_rig(level):
     rigs = [node["components"]["azure.third-person-camera"]["data"]
             for node in level["nodes"] if "azure.third-person-camera" in node.get("components", {})]
     if len(rigs) != 1:
         raise ValueError("Expected exactly one follow camera")
-    rig = rigs[0]
+    return rigs[0]
+
+
+def set_follow_rig(level, *, target_height=1.85, distance=5.35, response=5.0):
+    """Configure one active boom without changing the lens, sweep radius or input."""
+    rig = _follow_rig(level)
     if not (-3 <= target_height <= 10 and .01 <= response <= 100
             and max(.5, rig.get("minimumDistance", 1)) <= distance <= min(30, rig.get("maximumDistance", 8))):
         raise ValueError("Invalid follow height, distance or response")
     # A rapid deck descent must not extrapolate the swept origin below the rail.
     rig.update(targetHeight=target_height, distance=distance, response=response)
+
+
+def orbit_profile(source, *, response, minimum_pitch, edge_fade):
+    """Return an independent orbit profile for an existing projected-reflection level."""
+    result = copy.deepcopy(source)
+    rig = _follow_rig(result)
+    reflection = result.get("renderSettings", {}).get("screenSpaceReflection", {})
+    if not reflection.get("enabled") or reflection.get("algorithm") != "projected":
+        raise ValueError("Expected an active projected reflection pass")
+    if not (.01 <= response <= 100 and -85 <= minimum_pitch <= min(85, rig.get("maximumPitch", 65))
+            and .001 <= edge_fade <= .5):
+        raise ValueError("Invalid orbit response, pitch or reflection fade")
+    rig.update(response=response, minimumPitch=minimum_pitch)
+    reflection["edgeFade"] = edge_fade
+    return result
 
 
 def calibrate(source, volume, showcase=False):

@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from native_render.atrium_sight import edge_response, measure_sight
+from native_render.atrium_sight import boundary_steps, edge_response, measure_sight
 
 
 class SightTests(unittest.TestCase):
@@ -29,3 +29,13 @@ class SightTests(unittest.TestCase):
         self.assertAlmostEqual(edge_response(*args, math.pi / 4, .8)["edgeWeight"], .625)
         self.assertEqual(edge_response(*args, .2, .2), edge_response(*args, -.2, .2))
         self.assertEqual(edge_response(*args, .2, .05)["edgeWeight"], 1)
+
+    def test_edge_step_on_world_points(self):
+        rows = [dict(camera=[x, 0, 0], target=[x, 0, -1], viewFovRadians=math.pi / 2)
+                for x in (0, .1)]
+        steps = boundary_steps(rows, [[1, 0, -1], [0, 0, 1]], 1, [.1, .2])
+        self.assertEqual([s["samples"] for s in steps], [1, 1])
+        self.assertAlmostEqual(steps[0]["p95"], .5)
+        self.assertAlmostEqual(steps[1]["p95"], .25)
+        with self.assertRaises(ValueError):
+            boundary_steps(rows, [[0, 0, 1]], 1, [.1])
