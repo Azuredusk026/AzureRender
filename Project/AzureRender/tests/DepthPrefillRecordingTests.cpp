@@ -111,9 +111,11 @@ void verify(const char* shaders,bool indexed,AssetAlphaMode mode,unsigned featur
     for(const auto& handle:allEarlyModules)require(destroyedModules[handle]==1,"Early-depth program ownership must release exactly once");
     require(!backend.allocator().statistics().liveImages&&!backend.allocator().statistics().liveBuffers,"All scene resources must release");
 }
-void verifyConservativeOcclusion(const char* shaders,bool supported){
+void verifyConservativeOcclusion(const char* shaders,bool supported,bool singlePass=false){
     rhi::NullRhi backend;CharacterSceneRenderer renderer;RenderContext context;context.rhi=&backend;context.allocator=&backend.allocator();
     context.shaderDirectory=shaders;context.renderExtent={128,96};context.cullingEnabled=false;
+    // Five color attachments allow opaque shading to resolve directly from the snapshot.
+    context.descriptorLimits.maxColorAttachments=singlePass?5:4;
     context.computeShaders=supported;context.gpuCulling=supported;
     auto& limits=context.descriptorLimits;limits.maxImageDimension2D=4096;limits.maxPerStageResources=4096;
     limits.maxPerStageDescriptorSamplers=limits.maxDescriptorSetSamplers=4096;
@@ -146,7 +148,7 @@ void verifyConservativeOcclusion(const char* shaders,bool supported){
             for(const auto& pass:graph.passes())require(pass.name!="character-main-depth"&&pass.name!="character-occlusion","Absent compute or indirect capability must preserve original recording");
             continue;
         }
-        unsigned depthDraws=0,indirect=0,producers=0,duplicatePrefill=0;
+        unsigned depthDraws=0,indirect=0,producers=0,duplicatePrefill=0,resolves=0;
         std::set<std::string> prefill;
         for(const auto& call:backend.calls)if(call.name=="createGraphicsPipeline"&&call.detail.find("depthBias=1.000000/0.000000")!=std::string::npos&&call.detail.find(" masks=0/0/")!=std::string::npos)
             prefill.insert(call.detail.substr(0,call.detail.find(' ')));
@@ -154,12 +156,19 @@ void verifyConservativeOcclusion(const char* shaders,bool supported){
             if(pass.name!="character-main-depth"&&pass.name!="character-depth-hierarchy"&&pass.name!="character-occlusion"&&pass.name!="character-main-depth-resume"&&pass.name!="character-main")continue;
             rhi::NullCommandRecorder recorder;pass.recordCommands(recorder);
             if(pass.name=="character-main-depth")for(const auto& call:recorder.calls)if(call.name=="drawIndexed")depthDraws+=static_cast<unsigned>(std::stoul(call.detail.substr(call.detail.find(" x")+2)));
-            if(pass.name=="character-main"){std::string pipeline;for(const auto& call:recorder.calls){
+            if(pass.name=="character-main"){std::string pipeline;bool resolvePush=false;for(const auto& call:recorder.calls){
                 if(call.name=="bindPipeline")pipeline=call.detail;
+                if(call.name=="draw"&&call.detail=="3"&&resolvePush)++resolves;
+                resolvePush=call.name=="pushConstants"&&call.detail=="offset=0 size=4 stages="+std::to_string(VK_SHADER_STAGE_FRAGMENT_BIT);
                 if(call.name=="drawIndexedIndirect")++indirect;
                 if(call.name=="drawIndexed"&&prefill.count(pipeline))++duplicatePrefill;
             }}
             if(pass.name!="character-main")++producers;
+        }
+        if(singlePass){
+            require(resolves==1&&producers==0&&indirect==0&&depthDraws==0&&duplicatePrefill==0,
+                "Single-pass opaque resolve must consume the snapshot once without a second main depth pass");
+            continue;
         }
         require(producers==4,"Main depth, hierarchy, command and depth resume producers must be present");
         require(depthDraws==301*opaque->primitives.size(),"Main depth must preserve opaque and faded prefill exactly once");
@@ -195,5 +204,6 @@ int main(int argc,char** argv)try{
     }
     verifyConservativeOcclusion(argv[1],true);
     verifyConservativeOcclusion(argv[1],false);
+    verifyConservativeOcclusion(argv[1],true,true);
     std::cout<<"Depth prefill: two workflows, descriptors, opacity, alpha modes, flags, MSAA fallback and owned recreation passed\n";return 0;
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

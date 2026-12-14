@@ -141,6 +141,8 @@ void verify(const std::filesystem::path& shaders,Kind kind,bool bindless,bool co
     auto& limits=context.descriptorLimits;limits.maxImageDimension2D=4096;
     limits.maxPerStageDescriptorSamplers=limits.maxDescriptorSetSamplers=4096;
     limits.maxPerStageDescriptorSampledImages=limits.maxDescriptorSetSampledImages=4096;
+    // Exercise the depth-prefill path on devices below the five-target resolve threshold.
+    limits.maxColorAttachments=4;
     limits.maxPerStageResources=4096;
     const auto source=std::filesystem::path(AZURERENDER_TEST_SOURCE_DIR);
     context.rampAtlasPath=(source/"assets_public/toon_ramp_atlas.ppm").string();

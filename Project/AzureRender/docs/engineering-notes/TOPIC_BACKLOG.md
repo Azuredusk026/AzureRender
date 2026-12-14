@@ -8,6 +8,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 颜色附件数量与深度预填充 | 四个附件时验证预填充、遮挡和轮廓覆盖。五个附件时按片元常量与三顶点绘制识别单次合成，检查重复深度和间接绘制。 | 调度 6799 和[基线 6807](../../build/runs/20261214-162051-controller-abc-review-a92e4b/extra/base-check0.json)均重现两项失败。6814 将背景也计作合成。调度 6813、6817 与 6799 共同覆盖的[十六项回归](../../build/runs/20261214-162051-controller-abc-review-a92e4b/extra/combined.json)全部通过。 |
 | 空缓存并发创建的适用范围 | 加载线程按片元程序分组，工作线程回收失败批次，预热入口按已有缓存逐条创建。 | `de031c9` 的[管线缓存说明](../runtime/pipeline-cache-checkpoints.md)与[十项测试](../../build/runs/20261214-192132-performance-b3-warm-guard-f0357b/retake/tests/suite.json)覆盖并发创建和失败回收。调度 6795 的[原生窗口事件](../../build/runs/20261214-192132-performance-b3-warm-guard-f0357b/clean-ac-front-native.json)显示前台保持 14.406 秒，首击时已失焦。 |
 | 空缓存并行建管线与预热回退 | 将跟踪版和计时版分开链接，校验二进制标记、管线创建顺序与缓存命中。 | 调度 6777 两个目标共用链接响应文件。6785 的[独立重链](../../build/runs/20261214-192132-performance-b3-warm-guard-f0357b/clean/build.json)与[八组复核](../../build/runs/20261214-162051-controller-abc-review-a92e4b/b3clean-review.json)显示应用空缓存时建管线由 589.990 降至 346.498 毫秒，预热中位数为 151.736 与 152.568 毫秒。6784 与 6792 失焦，帧率上限为 24。 |
 | 录制模式与分块成本 | 以命令执行时间判断是否启用二级命令，记录线程唤醒、描述符绑定与逐帧像素。 | [三模式复核](../../build/runs/20261214-162051-controller-abc-review-a92e4b/b21review.json)的 780 帧像素一致。自动模式每帧绑定六次。[重负载试验](../../build/runs/20261214-184421-performance-b21-record-3b1a8c/verification.json)的稳定中位数从 1.656 毫秒降到 0.5135 毫秒，64 块轻负载高出 0.0074 毫秒。 |
