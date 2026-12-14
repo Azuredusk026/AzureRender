@@ -8,6 +8,7 @@ import os
 from pathlib import Path, PureWindowsPath
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 
@@ -41,8 +42,34 @@ def linked_media(path):
     )
 
 
+def resolve_grouped(paths):
+    """Resolve shared parent directories once and check every leaf in manifest order."""
+    if len(paths) < 256:
+        return [path.resolve(strict=True) for path in paths]
+    groups = {}
+    resolved = [None] * len(paths)
+    for index, path in enumerate(paths):
+        groups.setdefault(path.parent, []).append((index, path))
+
+    def resolve_group(group):
+        directory, records = group
+        parent = directory.resolve(strict=True)
+        with os.scandir(parent) as entries:
+            ordinary = {item.name for item in entries if item.is_file(follow_symlinks=False)
+                        and not (getattr(item.stat(follow_symlinks=False), "st_file_attributes", 0)
+                                 & stat.FILE_ATTRIBUTE_REPARSE_POINT)}
+        for index, path in records:
+            resolved[index] = parent / path.name if path.name in ordinary else path.resolve(strict=True)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(resolve_group, groups.items()))
+    return resolved
+
+
 def resolve_sources(paths):
     """Resolve every input strictly, preserving manifest order across bounded I/O batches."""
+    if len(paths) >= 256 and os.environ.get("AZURERENDER_PARALLEL_VERIFY") == "1":
+        return resolve_grouped(paths)
     def resolve_batch(batch):
         return [path.resolve(strict=True) for path in batch]
 
@@ -136,7 +163,8 @@ def selected_project(manifest, output, lock_digest):
         raise ValueError("Expected a project lock SHA-256 and a project subdirectory")
     folder = original.parent.with_name(f"{original.parent.name}-{lock_digest.lower()}")
     index = folder / ".project-lock.json"
-    if folder.resolve() != folder.absolute() or index.is_symlink() or not index.is_file():
+    resolved_folder = folder.resolve()
+    if resolved_folder != folder.absolute() or index.is_symlink() or not index.is_file():
         raise ValueError("Project lock missing or changed")
     raw = index.read_bytes()
     if hashlib.sha256(raw).hexdigest() != lock_digest.lower():
@@ -148,10 +176,18 @@ def selected_project(manifest, output, lock_digest):
     project = folder / original.name
     if project.is_symlink() or sha(project) != data["projectSHA256"] or sha(original) != data["projectSHA256"]:
         raise ValueError("Project entry changed")
-    for name, digest in data["files"].items():
-        path = folder / local_path(name)
-        if not path.resolve().is_relative_to(folder.resolve()) or not path.is_file() or sha(path) != digest:
-            raise ValueError(f"Project file missing or changed: {name}")
+    def verify(batch):
+        for name, digest in batch:
+            path = folder / local_path(name)
+            if not path.resolve().is_relative_to(resolved_folder) or not path.is_file() or sha(path) != digest:
+                raise ValueError(f"Project file missing or changed: {name}")
+
+    entries = list(data["files"].items())
+    if len(entries) >= 256 and os.environ.get("AZURERENDER_PARALLEL_VERIFY") == "1":
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(verify, (entries[i:i + 32] for i in range(0, len(entries), 32))))
+    else:
+        verify(entries)
     return project
 
 

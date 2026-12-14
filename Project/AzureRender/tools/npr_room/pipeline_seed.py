@@ -118,7 +118,17 @@ def publish_seed(project, cache, receipt):
 
 
 def check_files(root, entries):
-    for name, digest in entries.items():
+    if len(entries) >= 256 and os.environ.get("AZURERENDER_PARALLEL_VERIFY") == "1":
+        records = list(entries.items())
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            list(pool.map(lambda batch: verify_files(root, batch),
+                          (records[i:i + 32] for i in range(0, len(records), 32))))
+    else:
+        verify_files(root, entries.items())
+
+
+def verify_files(root, records):
+    for name, digest in records:
         path = root / name
         require(path.is_relative_to(root) and path.resolve() == path and sha(path) == digest,
                 f"Runtime input mismatch: {name}")
@@ -138,7 +148,9 @@ def try_install(policy, digest, player, project, shaders, *, manifest=None):
         require(data["playerSHA256"] == sha(player), "Player mismatch")
         if "manifestSHA256" in data:
             require(manifest is not None and sha(manifest) == data["manifestSHA256"], "Manifest mismatch")
-        check_files(project.parent, data["projectFiles"])
+        parallel = os.environ.get("AZURERENDER_PARALLEL_VERIFY") == "1"
+        if not parallel:
+            check_files(project.parent, data["projectFiles"])
         check_files(player.parent.parent, data["runtimeFiles"])
         name = data["file"]
         require(re.fullmatch(r"vk1-[0-9a-f-]+\.azpc", name), "Invalid seed name")
@@ -146,8 +158,16 @@ def try_install(policy, digest, player, project, shaders, *, manifest=None):
         cache_identity(cache, data["device"], data["profile"], data["sha256"])
         gpu = data["device"]
         key = (gpu["vendor_id"], gpu["device_id"], gpu["driver_version"], name.split("-")[4])
-        require(key in vulkan_devices(), "No compatible GPU and driver")
-        require(shader_tree(shaders) == data["shaderSHA256"], "Shader digest mismatch")
+        if parallel:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                identities = pool.submit(vulkan_devices)
+                tree = pool.submit(shader_tree, shaders)
+                check_files(project.parent, data["projectFiles"])
+                require(key in identities.result(), "No compatible GPU and driver")
+                require(tree.result() == data["shaderSHA256"], "Shader digest mismatch")
+        else:
+            require(key in vulkan_devices(), "No compatible GPU and driver")
+            require(shader_tree(shaders) == data["shaderSHA256"], "Shader digest mismatch")
         publish_seed(project.parent, cache, data)
         return "installed", name
     except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError, struct.error, OverflowError) as exc:

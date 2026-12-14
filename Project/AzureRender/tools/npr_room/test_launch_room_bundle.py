@@ -281,5 +281,61 @@ class RoomBundleTest(unittest.TestCase):
                     prepare(self.lock, self.output)
 
 
+    def test_relative_locked_project_and_parallel_verification(self):
+        self.save_manifest()
+        prepare(self.lock, self.output)
+        original = self.output / self.spec["project"]
+        variant = self.output / "variant"
+        variant.mkdir()
+        (variant / original.name).write_bytes(original.read_bytes())
+        files = {}
+        for number in range(259):
+            item = variant / str(number)
+            item.write_text(str(number), encoding="ascii")
+            files[item.name] = sha(item)
+        index = variant / ".project-lock.json"
+        index.write_text(json.dumps(dict(schemaVersion=1, manifestSHA256=sha(self.lock),
+                                         projectSHA256=sha(original), files=files)), encoding="utf8")
+        digest = sha(index)
+        variant = variant.rename(self.output / ("room-" + digest))
+        from contextlib import chdir
+        with chdir(self.output.parent):
+            for mode in ("0", "1"):
+                with self.subTest(mode=mode), patch.dict(os.environ, AZURERENDER_PARALLEL_VERIFY=mode):
+                    output = Path("session")
+                    selected = launch_room_bundle.selected_project(self.spec, output, digest)
+                    self.assertEqual(selected, output / variant.name / original.name)
+                    modified = variant / "258"
+                    modified.write_text("285", encoding="ascii")
+                    with self.assertRaisesRegex(ValueError, "missing or changed"):
+                        launch_room_bundle.selected_project(self.spec, output, digest)
+                    modified.write_text("258", encoding="ascii")
+
+    def test_runtime_fingerprints_and_redirects(self):
+        entries = {}
+        for number in range(257):
+            path = self.source / str(number)
+            path.write_text(str(number), encoding="ascii")
+            entries[path.name] = sha(path)
+        target = self.source.parent / "outside"
+        target.mkdir()
+        (target / "file").write_bytes(b"ok")
+        link = self.source / "alias"
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(target), str(link))
+        else:
+            link.symlink_to(target, target_is_directory=True)
+        for mode in ("0", "1"):
+            with self.subTest(mode=mode), patch.dict(os.environ, AZURERENDER_PARALLEL_VERIFY=mode):
+                pipeline_seed.check_files(self.source, entries)
+                path.write_text("287", encoding="ascii")
+                with self.assertRaisesRegex(ValueError, "Runtime input mismatch"):
+                    pipeline_seed.check_files(self.source, entries)
+                path.write_text("256", encoding="ascii")
+                with self.assertRaisesRegex(ValueError, "Runtime input mismatch"):
+                    pipeline_seed.check_files(self.source, {**entries, "alias/file": sha(target / "file")})
+
+
 if __name__ == "__main__":
     unittest.main()
