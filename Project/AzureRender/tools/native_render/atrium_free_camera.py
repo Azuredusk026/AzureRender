@@ -76,6 +76,20 @@ def fit_medium(fog, volume):
     return layer, metrics
 
 
+def set_follow_rig(level, *, target_height=1.85, distance=5.35, response=5.0):
+    """Configure one active boom without changing the lens, sweep radius or input."""
+    rigs = [node["components"]["azure.third-person-camera"]["data"]
+            for node in level["nodes"] if "azure.third-person-camera" in node.get("components", {})]
+    if len(rigs) != 1:
+        raise ValueError("Expected exactly one follow camera")
+    rig = rigs[0]
+    if not (-3 <= target_height <= 10 and .01 <= response <= 100
+            and max(.5, rig.get("minimumDistance", 1)) <= distance <= min(30, rig.get("maximumDistance", 8))):
+        raise ValueError("Invalid follow height, distance or response")
+    # A rapid deck descent must not extrapolate the swept origin below the rail.
+    rig.update(targetHeight=target_height, distance=distance, response=response)
+
+
 def calibrate(source, volume, showcase=False):
     result = copy.deepcopy(source)
     fog = result["viewFog"]
@@ -85,8 +99,7 @@ def calibrate(source, volume, showcase=False):
     fog["analytic"]["height"].update(startViewDepth=0, transmittanceBias=[0, 0, 0, 0], layers=[layer])
     if not showcase:
         # Clear a 2.72 m rail from the 1.03 m deck with the existing 0.14 m sweep.
-        camera = next(n for n in result["nodes"] if n["id"] == "camera")
-        camera["components"]["azure.third-person-camera"]["data"].update(targetHeight=1.85, distance=5.35)
+        set_follow_rig(result)
     return result, metrics
 
 

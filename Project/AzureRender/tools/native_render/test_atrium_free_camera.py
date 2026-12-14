@@ -7,7 +7,7 @@ import unittest
 
 import numpy as np
 
-from native_render.atrium_free_camera import calibrate, read_volume
+from native_render.atrium_free_camera import calibrate, read_volume, set_follow_rig
 
 
 class AtriumFreeCameraTests(unittest.TestCase):
@@ -52,6 +52,24 @@ class AtriumFreeCameraTests(unittest.TestCase):
             camera = result["nodes"][0]["components"]["azure.third-person-camera"]["data"]
             self.assertEqual(camera["collisionRadius"], .14)
             self.assertEqual(camera["targetHeight"], 1.1 if showcase else 1.85)
+            self.assertEqual(camera.get("response"), None if showcase else 5.0)
+
+    def test_follow_rig_contract(self):
+        rig = {"minimumDistance": 2, "maximumDistance": 6, "collisionRadius": .18,
+               "sensitivity": .12, "shoulder": .3, "target": "worker"}
+        node = {"id": "follow", "components": {"azure.third-person-camera": {"data": rig}}}
+        level = {"nodes": [node, {"id": "worker"}]}
+        original = rig.copy()
+        for invalid in ({"distance": 1}, {"distance": 7}, {"response": 0},
+                        {"target_height": float("nan")}):
+            with self.assertRaises(ValueError):
+                set_follow_rig(level, **invalid)
+        self.assertEqual(rig, original)
+        set_follow_rig(level, distance=4, target_height=1.2, response=8)
+        self.assertEqual(rig, dict(original, distance=4, targetHeight=1.2, response=8))
+        for nodes in ([], [node, node]):
+            with self.assertRaises(ValueError):
+                set_follow_rig({"nodes": nodes})
 
     def test_bad_volume_or_projection(self):
         data = self.path.read_bytes()
