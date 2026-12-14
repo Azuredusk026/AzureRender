@@ -1,5 +1,20 @@
 {
   "schemaVersion": 1,
+  "roomCandidate": {
+    "baseLock": "3ea0419a29e171a74fa4495d995695b7a827276fcc12b962e563107d97ef3e65",
+    "fillSplit": {
+      "upperId": "room-phase-night-desk-upper",
+      "normal": [0, 1, 0.5],
+      "offset": -0.195,
+      "fade": 0.2,
+      "overlap": 0.26
+    },
+    "jacket": "e472314180d4f6f7ba19e130f03907c5ce9d0db589236b76ecf883d6beb16fca",
+    "level": "b8dbc55eee138df2ef325415b94f3639f2606b1cbe29ddcbfb2d3489207d11dc",
+    "assetDigest": "6fcc2e48b5bf969c27dd3099df4aea252d9a2a73d332ca05b8581a4d85c36793",
+    "player": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+    "resources": "a74d2a10bed17a2c6471e5eb08a6cf0dbe779aff72a231a81bd1656818fd9530"
+  },
   "reach": 0.062,
   "samples": 24,
   "strength": 0.72,

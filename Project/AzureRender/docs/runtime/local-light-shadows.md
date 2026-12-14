@@ -108,3 +108,67 @@ python -B -m unittest tools.npr_room.local_shadows.test_desk_fill
 [动作收据](../../build/runs/20261214-133116-room-native-contacts-dacbc8/entry-filtered/trace-summary.json)中 441 帧道具状态均匹配。
 主视角杯底部分被键盘遮挡，近影与动态投影在该处重叠。
 毫米级接触间隙仍需独立侧视验证。衣层限制见[布片接触](cloth-contact.md)。
+
+## 房间合并配置
+
+[房间装配工具](../../tools/npr_room/local_shadows/room_candidate.py)从正式工程读取关卡和资产锁。
+[配置](../../tools/npr_room/local-shadows.json)的 `roomCandidate` 固定输入和输出摘要。
+夜间桌面使用向下的宽角聚光灯。上方点光源照亮灯罩和人物。
+两盏灯共用补光节点，时段脚本统一控制启停。
+主灯、桌面遮挡与环境照明沿用正式工程数据。
+
+补光范围按灯位的相对坐标计算。分界沿 `y + 0.5z = −0.195` 米布置。
+两个影响区域沿该轴重叠 0.26 米。各自的衰减区宽 0.20 米。
+衰减阈值为 0.8，权重按边界距离的平方计算。
+分界处每盏灯的权重均为 0.4225。
+
+装配需要正式工程目录、受检工程目录和两个独立输出目录。
+首次装配指定正式清单和支持聚光投影的播放器。
+播放器同级的 `resources/shaders/` 提供配套着色器。
+复用受检运行目录时，提供新的候选目录即可。
+
+```powershell
+python -B -m tools.npr_room.local_shadows.room_candidate $base $reviewed $bundle $output --pair-from $manifest $player
+python -B -m unittest tools.npr_room.local_shadows.test_room_candidate tools.npr_room.local_shadows.test_desk_fill
+```
+
+工具在临时目录内生成工程锁、完整清单和运行文件。
+[发布校验](../../tools/npr_room/publish_room.py)通过后才生成候选目录。
+输入摘要、补光参数或运行资源不匹配时，装配报告错误。
+本地清单包含运行目录路径。不同目录各自生成清单和工程锁。
+
+[独立清单复核](../../build/runs/20261214-162114-room-c1-merge-54d248/recheck.json)覆盖 3411 项资产。
+按配方重建关卡后，资产、播放器和资源摘要一致。
+候选工程只替换 `room.azurelevel` 与 `heroine/jacket.glb`。
+[回退记录](../../build/runs/20261214-162114-room-c1-merge-54d248/rollback.json)保留正式入口和影片的摘要。
+
+### 灯罩与前襟测量
+
+[固定姿态对照](../../build/runs/20261214-162114-room-c1-merge-54d248/colors.json)使用相同播放器和着色器。
+灯罩取横坐标 90 至 220、纵坐标 185 至 239。
+亮度按截图红、绿、蓝三个通道的加权和计算。
+各通道系数依次为 0.2126、0.7152 和 0.0722。
+
+点光源的灯罩平均亮度为 103.83，向下聚光灯为 61.09。
+聚光灯在关闭投影和两组投影参数下均为 61.09。
+该处暖光损失来自光锥覆盖范围。
+
+前襟取横坐标 700 至 757、纵坐标 490 至 506。
+分界强度采用相邻两行的亮度差绝对值。
+
+| 持杯主视角 | 灯罩亮度 | 脸部亮度 | 颈部亮度 | 前襟亮度差第 95 百分位 |
+| --- | ---: | ---: | ---: | ---: |
+| [6604 正式工程](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-base/held.png) | 102.24 | 94.45 | 122.57 | 1.26 |
+| [6609 向下聚光](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-merged/held.png) | 52.05 | 89.88 | 114.47 | 1.93 |
+| [6619 硬分界](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-split/held.png) | 99.73 | 94.49 | 121.22 | 10.19 |
+| [6626 平滑衰减](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-smooth/held.png) | 99.73 | 94.45 | 121.21 | 1.26 |
+
+调度 6626 在 RTX 4060 Laptop GPU 上使用 1280 × 720 主视角。
+[实机收据](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-smooth/result.json)记录截图前后的动作时间。
+持杯时脸部与杯子取样框均与正式图逐像素一致。
+颈部取样框的 RGB 平均绝对差为 1.32。
+
+[伸手图](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-smooth/reach.png)的袖面亮度二阶差分均值为 0.564。
+完整工程使用活动角色、道具与界面。固定姿态的 0.721 属于独立光照测量。
+[动作收据](../../build/runs/20261214-162114-room-c1-merge-54d248/entry-smooth/trace-summary.json)记录 441 帧，杯子和近影状态错配为零。
+[房间专项测试](../../build/runs/20261214-162114-room-c1-merge-54d248/smooth-suite.log)通过 152 项。

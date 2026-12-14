@@ -5,14 +5,15 @@ import json
 from pathlib import Path
 
 
-def candidate(level, bindings, enabled):
+def candidate(level, bindings, enabled, *, template=None):
     result = deepcopy(level)
     nodes = result["nodes"]
     lamp, = (v for v in nodes if v["id"] == bindings["lamp"])
     fill, = (v for v in nodes if v["id"] == bindings["bounce"])
     light, = (v for v in result["lights"] if v["id"] == bindings["bounce"])
     key = "azure.object-shadow"
-    template = lamp["components"][key]
+    if template is None:
+        template = lamp["components"][key]
     if (light["nodeId"] != fill["id"] or fill.get("resourceId") or key in fill["components"]
             or light["shape"]["type"] != "point" or light["radius"] != 1
             or template["version"] != 1 or template["data"]["atlasPage"] != 8):
