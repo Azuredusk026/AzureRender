@@ -1166,3 +1166,24 @@ python -B -m unittest tools.npr_room.test_garment_fold tools.npr_room.test_garme
 形变轨道保持 20 个校正目标，同帧最多使用两个。
 独立铰链与接缝夹具在内的 27 项测试通过。
 [独立工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-lock.json)覆盖生成的外套，重复生成的文件摘要一致。
+
+### 方向性发丝高光
+
+[发丝转换](../../../tools/npr_room/room_strands.py)以夜景校准工程为输入。
+[配方](../../../tools/npr_room/room-strands.json)使用二版发丝材质和各向异性高光。
+通用分色、镜面来源和颜色调整由各自的材质类别持有。
+6517 和 6520 的运行日志分别记录镜面来源、颜色调整与发丝类别冲突。
+转换使用发丝材质的基础色、辐亮度增益和方向性高光上限。
+同一配方重复执行返回空差量。遇到未知指纹时拒绝写入。
+
+```powershell
+python -B -m tools.npr_room.room_strands --assets $assets
+python -B -m tools.npr_room.room_strands --assets $assets --apply
+```
+
+使用[低能量样本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/hair-lobe/frames/frame_000001.png)和[高能量样本](../../../build/runs/20261214-090835-room-light-alignment-7d5327/hair-energy/frames/frame_000001.png)估计通道增益。
+[6525 配准帧](../../../build/runs/20261214-090835-room-light-alignment-7d5327/hair-final/frames/frame_000001.png)采用亮度倍率 3.4 和主峰上限 0.011。
+按第 7068 帧的取样框，发顶和发丝的平均绝对误差分别为 7.20 和 7.02。
+[6523 持杯实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-strand-fit/held.png)的取图请求覆盖 3.900 至 3.983 秒。
+头顶的孤立白斑在此帧消失，刘海出现沿发束变化的亮带。
+发顶左缘的冷色反光仍偏弱。实际动作沿用[独立工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/strand-lock.json)。

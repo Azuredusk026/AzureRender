@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "before": "dd9334fc431db0bcd7befbb1cef8afc9e637f5ddb6fc6fe8fa7653c431a8128d",
+  "after": "91c42592d06103fa031d8d9576ad116f5769522d55084968d5ba66a7e1adf086",
+  "baseColorFactor": [
+    0.288,
+    0.62,
+    1,
+    1
+  ],
+  "radianceScale": 3.4,
+  "rim": 0.27,
+  "hair": {
+    "power": 220,
+    "strength": 0.48,
+    "rampRow": 0,
+    "strandShift": 0.18,
+    "upperLimit": 0.011
+  }
+}
