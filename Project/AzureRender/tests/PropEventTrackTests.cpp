@@ -16,7 +16,7 @@
 namespace {
 using namespace azurerender;
 using Json = nlohmann::json;
-constexpr double step = 1.0 / 60.0;
+constexpr double simulationStepSeconds = 1.0 / 60.0;
 
 void require(bool result, const char* error) {
     if (!result) throw std::runtime_error(error);
@@ -116,7 +116,7 @@ end
     driver->asset = "assets:/missing-driver.lua";
     {
         ScriptRuntime diagnostic(runtime,game,assets);
-        diagnostic.update(step);
+        diagnostic.update(simulationStepSeconds);
         require(diagnostic.errors().size()==1 &&
             diagnostic.errors().front().find("Missing prop node: missing")!=std::string::npos,
             "A missing binding must identify the target in the load error");
@@ -134,13 +134,13 @@ end
     const auto tick = [&](int sourceStep, int generation, bool cancel=false) {
         auto* input = runtime.world().tryGet<ecs::TransformComponent>(owner);
         input->translation = {static_cast<float>(sourceStep),static_cast<float>(generation),cancel?1.F:0.F};
-        const double layerSeconds = static_cast<double>(rows.size()) * step;
+        const double layerSeconds = static_cast<double>(rows.size()) * simulationStepSeconds;
         overlay.bones[0].translation[1] = static_cast<float>(layerSeconds * .125);
         auto* animator = runtime.world().tryGet<game::Animator>(prop);
         animator->expression = expressionPoseToJson(overlay).dump();
         animator->expressionWeight = layerWeight;
-        scripts.update(step);
-        presentation.update(step);
+        scripts.update(simulationStepSeconds);
+        presentation.update(simulationStepSeconds);
         require(scripts.errors().empty() && presentation.errors().empty(), "Prop event fixture error");
         NodeAnimationFrame value;
         bool found = false;
@@ -162,7 +162,7 @@ end
         const auto layerY = pose.nodeWorldMatrices[1][13];
         require(std::abs(layerY - (.2 + layerSeconds * .125 * layerWeight)) < 1e-5,
                 "The independent layer must follow its own clock across cancellation and retrigger");
-        rows.push_back({{"sourceSeconds",sourceStep*step},{"generation",generation},{"clip",value.clip},
+        rows.push_back({{"sourceSeconds",sourceStep*simulationStepSeconds},{"generation",generation},{"clip",value.clip},
                         {"propSeconds",value.time},{"loop",value.loop},{"localX",local},{"markerWorldX",child},
                         {"overlaySeconds",layerSeconds},{"overlayWeight",value.expressionWeight},{"markerWorldY",layerY}});
         return value;
@@ -172,20 +172,20 @@ end
         const unsigned clip = i<6 ? 0 : i<18 ? 1 : i<54 ? 2 : 3;
         require(frame.clip==clip && frame.loop==(clip==2),"Expected authored start, loop and finish boundaries");
         if (i==6 || i==18 || i==54)
-            require(std::abs(frame.time-step)<1e-10,"Prop must start at its first step on the authored cue");
+            require(std::abs(frame.time-simulationStepSeconds)<1e-10,"Prop must start at its first step on the authored cue");
         if (i==36) require(frame.time>.2,"The looping segment must continue through its first cycle");
     }
     require(tick(0,2).clip==3,"A retrigger must leave the prop in its end pose until the next cue");
     require(tick(6,2).clip==1,"Retrigger must dispatch the first stroke again");
     auto reentered=tick(6,3);
-    require(reentered.clip==1 && std::abs(reentered.time-step)<1e-10,
+    require(reentered.clip==1 && std::abs(reentered.time-simulationStepSeconds)<1e-10,
         "Retrigger while already in the same stroke must reset its native clip clock");
     require(tick(12,3,true).clip==1,"Cancel must stop forwarding events");
     require(tick(54,3).clip==1,"A stale advance must not send a cancelled return event");
-    require(std::abs(tick(6,4).time-step)<1e-10 && std::abs(tick(6,5).time-step)<1e-10,
+    require(std::abs(tick(6,4).time-simulationStepSeconds)<1e-10 && std::abs(tick(6,5).time-simulationStepSeconds)<1e-10,
             "Repeated cue generations must each restart the target clock");
     const auto pending = tick(0,6);
-    require(pending.clip==1 && std::abs(pending.time-2*step)<1e-10,
+    require(pending.clip==1 && std::abs(pending.time-2*simulationStepSeconds)<1e-10,
             "A pending cue must preserve the current clip and advance its clock until the trigger");
     levels.current().save(root/"assets/saved-prop-events.azurelevel");
     runtime.stop();
@@ -206,8 +206,8 @@ end
         const int i = reopenInputs[index];
         auto* input = reopened.world().tryGet<ecs::TransformComponent>(reopened.entity("driver"));
         input->translation = {static_cast<float>(i),1,0};
-        newScripts.update(step);
-        newPresentation.update(step);
+        newScripts.update(simulationStepSeconds);
+        newPresentation.update(simulationStepSeconds);
         require(newScripts.errors().empty() && newPresentation.errors().empty(),"Reopened fixture error");
         const NodeAnimationFrame* frame = nullptr;
         const NodeAnimationFrame* other = nullptr;
@@ -217,12 +217,12 @@ end
         }
         require(frame && frame->clip == (i<6 ? 0U : 1U) && !frame->expression,
                 "The saved level must reopen at idle and apply only the new cue");
-        const double expectedSeconds = (index%2+1)*step;
+        const double expectedSeconds = (index%2+1)*simulationStepSeconds;
         require(std::abs(frame->time-expectedSeconds)<1e-10,
                 "Reopened idle and cue clocks must each advance from their first frame");
-        require(other && other->clip==0 && std::abs(other->time-(otherAnimator.startTime+(index+1)*step))<1e-10,
+        require(other && other->clip==0 && std::abs(other->time-(otherAnimator.startTime+(index+1)*simulationStepSeconds))<1e-10,
                 "The untargeted animator must reopen at its authored offset and advance independently");
-        rows.push_back({{"phase","reopened"},{"sourceSeconds",i*step},{"clip",frame->clip},
+        rows.push_back({{"phase","reopened"},{"sourceSeconds",i*simulationStepSeconds},{"clip",frame->clip},
                         {"propSeconds",frame->time},{"overlayActive",static_cast<bool>(frame->expression)},
                         {"level",reopenedLevels.currentReference()},{"otherPropSeconds",other->time}});
     }
