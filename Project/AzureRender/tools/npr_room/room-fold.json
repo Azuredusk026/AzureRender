@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "bones": [
+    "Character_RightArm",
+    "Character_RightForeArm"
+  ],
+  "clip": "anim_wild_tea_base",
+  "sampleRate": 60,
+  "fold": {
+    "radius": 0.082,
+    "gap": 0.003,
+    "limit": 0.026
+  }
+}

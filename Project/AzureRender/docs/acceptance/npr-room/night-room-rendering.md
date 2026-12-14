@@ -1133,3 +1133,36 @@ python -B -m tools.npr_room.room_night_alignment --assets $assets
 发丝复验需取得方向高光遮罩或等效材质输入。
 灯光复验需分离局部光可见度、二次反光和皮肤明暗分界，覆盖开窗时手臂进出台灯照射区的过程。
 固定灯位或桌面物件位置变动后，需要重烘相关遮挡并重算局部照度。
+
+### 双骨关节内侧分离
+
+[折叠约束](../../../tools/npr_room/garment_fold.py)在关节角平分面两侧检测重叠。
+算法按近端和远端的穿入深度确定分界面，限制顶点沿法向移动。
+边长约束和有向面积约束共享标量位移，接缝副本共享自由度。
+顶点法线按相邻面夹角加权，再将面心法线投向有向半球。
+输入需具有有效的蒙皮矩阵和正向面片。
+
+[烘焙入口](../../../tools/npr_room/room_fold.py)读取[关节配置](../../../tools/npr_room/room-fold.json)。
+版本 1 采用相邻骨骼名称、动作和采样率选择既有形变轨道。
+作用半径 0.082 米，目标间隙 0.003 米，位移上限 0.026 米。
+这些参数是约束目标，真实相交仍需用动作轨迹逐帧测量。
+输入为 6324 外套，输出指定新文件。
+命令在引擎目录执行。
+
+```powershell
+python -B -m tools.npr_room.room_fold $source $target
+python -B -m unittest tools.npr_room.test_garment_fold tools.npr_room.test_garment_orientation tools.npr_room.test_room_seat_contact
+```
+
+[6513 实拍](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-joint/held.png)与[6510 对照](../../../build/runs/20261214-090835-room-light-alignment-7d5327/entry-sip/cup-804.png)均覆盖持杯第 3.90 秒。
+按绑定顶点的连通片归类，右袖同片相交分别为 4 对和 32 对。
+右袖与相邻袖片分别为零对和 29 对。面 661 与面 695 在 6513 此时刻分离。
+肘尖仍可见深色折线，不能据此推断衣层完全分离。
+
+[6513 全轨迹](../../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-check.json)覆盖 441 帧。
+外套自交 107532 对次，身体 104976 对次，内衫 155919 对次。
+几何翻面、穿椅和接缝间隙均为零。法线反向累计 1295 次。
+平均绝对边长应变为 0.11661，单步最大位移为 0.02066 米。
+形变轨道保持 20 个校正目标，同帧最多使用两个。
+独立铰链与接缝夹具在内的 27 项测试通过。
+[独立工程锁](../../../build/runs/20261214-090835-room-light-alignment-7d5327/joint-lock.json)覆盖生成的外套，重复生成的文件摘要一致。
