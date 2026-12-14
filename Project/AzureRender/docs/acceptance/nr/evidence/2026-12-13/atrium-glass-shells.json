@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "run": "20261214-141713-endfield-glass-interface-00a356",
+  "levelSha256": "25bb15e0aedf21ff06e4b6222001785f8fc3622ff144906274eff1157f2a6bd4",
+  "inputCamera": [
+    -0.266043,
+    2.26206,
+    -24.9053
+  ],
+  "meshCount": 5,
+  "instances": 11,
+  "minimumPathM": 0.0001,
+  "maximumPathM": 0.15,
+  "triangles": 2320,
+  "paired": 2129,
+  "nativeCullStateVerified": false,
+  "firstVisibleDepthTested": false,
+  "measurements": {
+    "exchange-node-17925932836136919-68": {
+      "triangles": 92,
+      "paired": 92,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.044523492026634415,
+      "mesh": "project/content-central/mesh-45f0d8f79eda5688.glb",
+      "sha256": "450e996a0dffed1cca0f0e03593be8c102e47b5b42732a5618261b553fb8148d"
+    },
+    "exchange-node-17925932836137473-199": {
+      "triangles": 92,
+      "paired": 91,
+      "weightedFraction": 0.9999460537529239,
+      "medianPathM": 0.06996537223258947,
+      "mesh": "project/content-central/mesh-45f0d8f79eda5688.glb",
+      "sha256": "450e996a0dffed1cca0f0e03593be8c102e47b5b42732a5618261b553fb8148d"
+    },
+    "exchange-node-17925932836137088-111": {
+      "triangles": 260,
+      "paired": 260,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.04083909428165988,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836137308-159": {
+      "triangles": 260,
+      "paired": 260,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.030000147614529737,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836137393-180": {
+      "triangles": 260,
+      "paired": 188,
+      "weightedFraction": 0.7685798235508311,
+      "medianPathM": 0.062326135467213106,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836137714-254": {
+      "triangles": 260,
+      "paired": 260,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.034498676334597356,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836137859-260": {
+      "triangles": 260,
+      "paired": 190,
+      "weightedFraction": 0.7995519914900928,
+      "medianPathM": 0.06512679856343428,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836138043-292": {
+      "triangles": 260,
+      "paired": 260,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.04132870196068694,
+      "mesh": "project/content-central/mesh-a5c32fbe1c6e5f0b.glb",
+      "sha256": "acc5fbe84e4c0289f5ebbf87810d4cf6d0b7b2b1c549fe71c238b3cf3f6b0131"
+    },
+    "exchange-node-17925932836137913-271": {
+      "triangles": 280,
+      "paired": 280,
+      "weightedFraction": 1.0,
+      "medianPathM": 0.04651135101157777,
+      "mesh": "project/content-central/mesh-c2d1be0fc7e5b5b6.glb",
+      "sha256": "6305cca3f52a30c4dba29326af4cd1ae55c1d50d083d5dc2ee60a0c08f7b4b52"
+    },
+    "exchange-node-17925932836136992-84": {
+      "triangles": 92,
+      "paired": 91,
+      "weightedFraction": 0.9999500733209103,
+      "medianPathM": 0.06432536057996785,
+      "mesh": "project/content-central/mesh-d4edcafbfc645791.glb",
+      "sha256": "699ef04609ce36e630ab7b415ce68f69df38550150975ec923830fae6632a5b2"
+    },
+    "exchange-node-17925937474310108-184": {
+      "triangles": 204,
+      "paired": 157,
+      "weightedFraction": 0.460638541025403,
+      "medianPathM": 0.07231185744241841,
+      "mesh": "project/content-upper/mesh-0a4d1d1676cc72b6.glb",
+      "sha256": "5bfff16faafe091cd8afc0fda01dcfec18caef06cbb6e742c38472d5a88258f0"
+    }
+  }
+}
