@@ -1,0 +1,115 @@
+{
+  "dispatch": 6769,
+  "owner": "controller",
+  "command": "FINAL_LAUNCH/Verify-Delivery.cmd",
+  "passed": true,
+  "log": "build/runs/20261214-162051-controller-abc-review-a92e4b/verify6769.log",
+  "logSha256": "cd3fd89e46c76e68c09d6029f1216d335caf66d530fb2a79018a7ff4731fd9ff",
+  "candidate": "atrium-interactive-candidate.json",
+  "candidateSha256": "94b1548621f9b01796a4df7048ba2c160ab85f9e4a46294f381fbc6210faa7a0",
+  "installedShortcutSha256": "325e3dc5c20396b82f405513437c2c33667e27400b6d9454a83d4d6e0f033be6",
+  "launcherCommandSha256": "d60bd9481db8a01c8cce61317facdf55b584e33b386aba7f6a63d30531ef0e65",
+  "manifestSha256": "5a652ebb9778903683e85567f99a69b701e6fa6833a46a95d2a74b413950d971",
+  "deliveryItems": 192,
+  "shortcuts": 9,
+  "atriumFiles": 2920,
+  "static": {
+    "dispatch": 6730,
+    "ssim": 0.9019501814893953,
+    "target": 0.9,
+    "frame": "d222a64b0bb2ae67f490de384cac30c20cfb64934c5fc6849c71ac50e6172adf",
+    "score": {
+      "frame": [
+        0.0421028,
+        0.9019502,
+        8.2858705
+      ],
+      "shaft": [
+        -0.0715365,
+        0.8504854,
+        8.5273844
+      ],
+      "wallR": [
+        0.0378883,
+        0.9455708,
+        4.755584
+      ],
+      "glass": [
+        -0.1949444,
+        0.7043331,
+        15.504664
+      ],
+      "canopy": [
+        0.1097661,
+        0.8598073,
+        9.4171924
+      ],
+      "floorL": [
+        0.0162592,
+        0.9172101,
+        7.1885178
+      ],
+      "floorR": [
+        0.0441605,
+        0.9267522,
+        7.0475565
+      ],
+      "reflect": [
+        -0.1941829,
+        0.9099028,
+        9.3962305
+      ],
+      "wallL": [
+        -0.050446,
+        0.9293762,
+        6.2681649
+      ]
+    },
+    "resolution": [
+      2560,
+      1440
+    ]
+  },
+  "interactive": {
+    "dispatch": 6747,
+    "sourceState": 6715,
+    "frames": 780,
+    "actions": 19,
+    "ac": true,
+    "skip": 300,
+    "rank": 456,
+    "gpuP95": 10.40464,
+    "cpuP95": 6.4583999999999575,
+    "limitsMs": [
+      13.81,
+      8
+    ],
+    "peakCpu": {
+      "frame": 451,
+      "cpu": 65.88129999999998,
+      "physics": 1.2593999999999994,
+      "gpu": 9.456416,
+      "wait": 0.07690000000002328,
+      "steps": 1,
+      "maxGpuFrame": 369
+    },
+    "hashes": {
+      "runtime.json": "9baa5e84eafb06c0b9ded4599a40775859c0fc6c3f1cc1572512076af0caac2f",
+      "timing.csv": "eeec1f7aa366c2b4dd78880fecf1988f23158fcc441a5b1a742403dd62ec5797",
+      "timing.json": "da7f30ef71ad0938138cb8df2e1a1b46907e478ec2b57305a7af8f24b83c85b9",
+      "cmd.json": "102d48a6de3f995c3c7c4df8e082e89dada38cb2f92f4add61d819ef685a1794"
+    }
+  },
+  "livePerformanceRerun": false,
+  "chains": 15,
+  "tracks": 10,
+  "films": {
+    "01_endfield_final.mp4": 300,
+    "02_congyin_room_1to1.mp4": 1419,
+    "03_ocean_sky_showcase.mp4": 1440,
+    "04_reusable_3c_physics.mp4": 248,
+    "04_reusable_3c_physics_apprentice.mp4": 490
+  },
+  "decodedFrames": 3897,
+  "atriumFilmSource": "7e2b9ab"
+}

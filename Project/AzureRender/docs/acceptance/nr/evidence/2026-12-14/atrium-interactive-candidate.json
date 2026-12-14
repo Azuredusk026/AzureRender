@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "run": "20261214-184328-endfield-a3-launch-57f565",
+  "workstream": "endfield",
+  "card": "A3",
+  "scope": "isolated candidate only",
+  "formalSwitch": false,
+  "sourceRun": "20261214-181926-endfield-a25-normal-899483",
+  "sourceCommit": "07b9d8b",
+  "baselineRun": "20261214-130954-endfield-rail-motion-71be58",
+  "candidateLink": "Atrium.lnk",
+  "linkSha256": "325e3dc5c20396b82f405513437c2c33667e27400b6d9454a83d4d6e0f033be6",
+  "target": "neutral/Launch-Atrium.cmd",
+  "commandSha256": "d60bd9481db8a01c8cce61317facdf55b584e33b386aba7f6a63d30531ef0e65",
+  "launcherSha256": "06b833254c41a7723d711ca4b408bb3ca94a3fe2278083d49dd1eff5358b1e9b",
+  "playerSha256": "fdd360fff8d01ab5812048ebec291569353cdee9e11d0f8161b732b884e029d7",
+  "levelSha256": "50c29dae4a973518d091c014afe018d39a7d55691e78716309bf44c3e934fcb2",
+  "manifestSha256": "5a652ebb9778903683e85567f99a69b701e6fa6833a46a95d2a74b413950d971",
+  "files": {
+    "files": 2920,
+    "sourceFiles": 2918,
+    "bytes": 1987830485,
+    "failures": [],
+    "manifest": "5a652ebb9778903683e85567f99a69b701e6fa6833a46a95d2a74b413950d971",
+    "staged": "c6a1124229df5371a7a539896a2739b6ac568fde0fabd7ab68ef32f9b2ca6e09",
+    "backup": {
+      "Atrium.lnk": "17b815ed5e122d70dc2c8272c31d701366e5ef4ecaae47fc27fbe265a1fd012c",
+      "DELIVERY_INDEX.md": "5dcf196dbd3b253875de9fe4bdac6f79e5611c0c8f2fe462bf839f6412acaaaa",
+      "delivery-lock.json": "02b06b1a304ee2f301c8340acc1a9470d0b00049d25c35c9e2f82bbcf44fc9fa",
+      "demos/01_endfield_final_report.md": "6340be846c0d20ddaa41c8245ec9f0150fac596f2216d9047a82e8e3a8880260"
+    },
+    "changedOfficialSinceBackup": []
+  },
+  "launchDispatch": 6754,
+  "headlessFrames": 36,
+  "checkActions": 1,
+  "cleanUnload": true,
+  "headlessCommand": [
+    "$RUN\\bin\\AzurePlayer.exe",
+    "--project",
+    "$RUN\\project\\neutral.azureproject",
+    "--resource-root",
+    "$RUN\\neutral",
+    "--save-root",
+    "$RUN\\neutral\\sessions\\headless-check\\profile",
+    "--width",
+    "1920",
+    "--height",
+    "1080",
+    "--set",
+    "runtime.maxFrameRate=60",
+    "--disable-parallel-recording",
+    "--headless",
+    "--fixed-frame-step",
+    "--capture-fps",
+    "60",
+    "--game-actions",
+    "$RUN\\neutral\\sessions\\headless-check\\focus.json",
+    "--smoke-frames",
+    "36",
+    "--runtime-report",
+    "$RUN\\neutral\\sessions\\headless-check\\runtime.json"
+  ],
+  "headlessExit": 0,
+  "runtimeSha256": "7c1cfebc1568e59d564e6ee7a1bca354286f7e855f06e4372eeee81fd4dab572",
+  "headlessLogSha256": "4b08dc3c5652ace5a52e0cca8b4c69e70a73b813f7feb17109054168d582cdc8",
+  "bodyCount": 109,
+  "chainCount": 15,
+  "lights": 18,
+  "tracks": 10,
+  "serial": true,
+  "initialFramesMatched": 29,
+  "firstExtraAction": {
+    "frame": 30,
+    "action": "key",
+    "key": 68,
+    "down": true
+  },
+  "static": {
+    "dispatch": 6730,
+    "ssim": 0.9019501814893953,
+    "target": 0.9,
+    "frame": "d222a64b0bb2ae67f490de384cac30c20cfb64934c5fc6849c71ac50e6172adf",
+    "score": {
+      "frame": [
+        0.0421028,
+        0.9019502,
+        8.2858705
+      ],
+      "shaft": [
+        -0.0715365,
+        0.8504854,
+        8.5273844
+      ],
+      "wallR": [
+        0.0378883,
+        0.9455708,
+        4.755584
+      ],
+      "glass": [
+        -0.1949444,
+        0.7043331,
+        15.504664
+      ],
+      "canopy": [
+        0.1097661,
+        0.8598073,
+        9.4171924
+      ],
+      "floorL": [
+        0.0162592,
+        0.9172101,
+        7.1885178
+      ],
+      "floorR": [
+        0.0441605,
+        0.9267522,
+        7.0475565
+      ],
+      "reflect": [
+        -0.1941829,
+        0.9099028,
+        9.3962305
+      ],
+      "wallL": [
+        -0.050446,
+        0.9293762,
+        6.2681649
+      ]
+    },
+    "resolution": [
+      2560,
+      1440
+    ]
+  },
+  "interactive": {
+    "dispatch": 6747,
+    "sourceState": 6715,
+    "frames": 780,
+    "actions": 19,
+    "ac": true,
+    "skip": 300,
+    "rank": 456,
+    "gpuP95": 10.40464,
+    "cpuP95": 6.4583999999999575,
+    "limitsMs": [
+      13.81,
+      8
+    ],
+    "peakCpu": {
+      "frame": 451,
+      "cpu": 65.88129999999998,
+      "physics": 1.2593999999999994,
+      "gpu": 9.456416,
+      "wait": 0.07690000000002328,
+      "steps": 1,
+      "maxGpuFrame": 369
+    },
+    "hashes": {
+      "runtime.json": "9baa5e84eafb06c0b9ded4599a40775859c0fc6c3f1cc1572512076af0caac2f",
+      "timing.csv": "eeec1f7aa366c2b4dd78880fecf1988f23158fcc441a5b1a742403dd62ec5797",
+      "timing.json": "da7f30ef71ad0938138cb8df2e1a1b46907e478ec2b57305a7af8f24b83c85b9",
+      "cmd.json": "102d48a6de3f995c3c7c4df8e082e89dada38cb2f92f4add61d819ef685a1794"
+    }
+  },
+  "battery": {
+    "dispatch": 6734,
+    "passed": false,
+    "gpuP95": 68.213792,
+    "cpuP95": 53.53669999999998
+  },
+  "control": {
+    "dispatch": 6756,
+    "shortcut": 6754,
+    "frames": 252,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "cmd": [
+      "$RUN\\bin\\AzurePlayer.exe",
+      "--project",
+      "$RUN\\project\\neutral.azureproject",
+      "--resource-root",
+      "$RUN\\neutral",
+      "--save-root",
+      "$RUN\\live\\save",
+      "--width",
+      "1920",
+      "--height",
+      "1080",
+      "--set",
+      "runtime.maxFrameRate=60",
+      "--disable-parallel-recording",
+      "--runtime-report",
+      "$RUN\\live\\runtime.json",
+      "--gpu-timing-output",
+      "$RUN\\live\\timing.json"
+    ],
+    "replayedActions": 0,
+    "moved": true,
+    "start": [
+      0.0,
+      1.034999966621399,
+      9.0
+    ],
+    "end": [
+      0.32492294907569885,
+      1.0324134826660156,
+      7.143513202667236
+    ],
+    "horizontalDistance": 1.8847063833676883,
+    "visible": true,
+    "liveRuntime": "a429c7787378da8f92103c925bf89d4074fae90cf06120d3cec7fa48d6cbacdf",
+    "timing": "4606b25d68fa9a49f9c0e55e37008c7f75759609de3daf6874e4ef5e359e65f5",
+    "log": "a74cb24cc3700b8d5f527c4130c0b418f9fe6f69912f9bbc41a24030f6407e6e",
+    "commands": "3d9f632b9a6d12a6dcac0817496afa2495f5b142c3e5fe5abb2ee132d21abfb6",
+    "events": "665f287ab1eedc170ed1f44e4900bd0d21609e12c07222eacdcaa05b29ae928d",
+    "captures": {
+      "capture_1797246116312.png": "28aa94ba570c232b91b176a4cec166ea2a13011e4dfe51e838e88f444784b221",
+      "capture_1797246119019.png": "a86ab991c607a58140929f594a7814efff7c127ca7ada1cfe619780187aea140",
+      "capture_1797246119522.png": "3f6b45881e322b98458b40cf3eecddc3872722776310daba539ddf731544dac8",
+      "capture_1797246119977.png": "a74d1772b4b98d5e289f7e50a9f397bd19182780821ff7a6d4ac36d1e6efc62a",
+      "capture_1797246120456.png": "5db7a33a63751ba97e001f4bb97d8b728ea2a246b6649cd21afcbbde32f523a0",
+      "capture_1797246121724.png": "19c21004140e8d4ffbeeca1d7539b65eda8b304344a47628d3d88002d747b905"
+    },
+    "visualReview": true,
+    "reviewed": [
+      "capture_1797246116312.png",
+      "capture_1797246121724.png"
+    ],
+    "physicalInputVerified": false,
+    "inputs": "Window-local messages. Direct candidate player with separate profile, timing and runtime outputs. No QA, fixed step or game action replay.",
+    "reflection": "projected-history",
+    "historyInput": 251,
+    "cleanUnload": true
+  },
+  "rollback": "rollback/checksums.json",
+  "verifyDelivery": "Pending controller switch and release audit"
+}
