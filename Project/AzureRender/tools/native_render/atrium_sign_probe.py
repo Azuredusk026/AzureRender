@@ -50,12 +50,13 @@ def depth_hits(clip, indices, depth, changed):
     return np.isfinite(nearest), (nearest >= depth[changed]) & (nearest >= 0) & (nearest <= 1)
 
 
-def sign_streams(raw, transforms):
+def quad_streams(raw, transforms):
     """Expand instanced float3 positions and float2 UVs into one world mesh."""
     matrices = np.asarray(transforms, dtype="<f4")
-    if (len(raw) != 204 or matrices.shape != (2, 4, 3)
+    if (len(raw) != 204 or matrices.ndim != 3 or matrices.shape[1:] != (4, 3)
+            or not 1 <= len(matrices) <= 16384
             or not np.isfinite(matrices).all()):
-        raise ValueError("Expected two 4x3 matrices and four vertices")
+        raise ValueError("Expected 4x3 matrices and four vertices per instance")
     positions = np.frombuffer(raw, "<f4", 40).reshape(4, 10)[:, :3]
     uv = np.frombuffer(raw, "<f4", 8, 160).reshape(4, 2)
     faces = np.frombuffer(raw, "<u2", 6, 192)
@@ -68,11 +69,19 @@ def sign_streams(raw, transforms):
             raise ValueError("Degenerate normal")
         world.append(positions @ matrix[:3] + matrix[3])
         normals.append(np.tile(matrix[2] / scale, (4, 1)))
-    return (np.vstack(world), np.vstack(normals), np.tile(uv, (2, 1)),
-            np.hstack((faces, faces + 4)), np.ones((8, 4)))
+    count = len(matrices)
+    indices = faces + 4 * np.arange(count, dtype="<u2")[:, None]
+    return (np.vstack(world), np.vstack(normals), np.tile(uv, (count, 1)),
+            indices.ravel(), np.ones((4 * count, 4)))
 
 
-def replay(capture, destination):
+def sign_streams(raw, transforms):
+    if len(transforms) != 2:
+        raise ValueError("Expected two sign instances")
+    return quad_streams(raw, transforms)
+
+
+def replay(capture, destination, with_glass=False):
     """Standalone entry point for qrenderdoc --python in a managed run."""
     import os
     import traceback
@@ -110,6 +119,14 @@ def replay(capture, destination):
                 data = (controller.GetTextureData(t.resourceId, rd.Subresource(i, 0, 0))
                         for i in range(t.mips))
                 (output / f"{texture}.raw").write_bytes(b"".join(map(bytes, data)))
+        if with_glass:
+            for event, texture in ((10383, 12179), (10635, 12241)):
+                controller.SetFrameEvent(event, True)
+                t = textures[f"ResourceId::{texture}"]
+                levels = t.mips if texture == 12179 else 1
+                data = (controller.GetTextureData(t.resourceId, rd.Subresource(i, 0, 0))
+                        for i in range(levels))
+                (output / f"{texture}.raw").write_bytes(b"".join(map(bytes, data)))
         result = 0
     except Exception:
         (output / "replay-error.txt").write_text(traceback.format_exc(), encoding="utf8")
@@ -121,10 +138,10 @@ def replay(capture, destination):
     os._exit(result)
 
 
-def emit_replay(capture, destination):
+def emit_replay(capture, destination, with_glass=False):
     destination.mkdir()
     script = inspect.getsource(replay)
-    script += f"\nreplay({str(capture.resolve())!r}, {str(destination.resolve())!r})\n"
+    script += f"\nreplay({str(capture.resolve())!r}, {str(destination.resolve())!r}, {with_glass!r})\n"
     (destination / "extract.py").write_text(script, encoding="utf8")
 
 
