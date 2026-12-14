@@ -1,7 +1,7 @@
 #include "SurfaceCoverage.hpp"
 #include <manifold/cross_section.h>
 #include <manifold/polygon.h>
-#include "assets/generators/ProceduralInternal.hpp"
+#include "EmbeddedGltfWriter.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -183,7 +183,7 @@ nlohmann::json measureSurfaceCoverage(const std::vector<SurfaceMesh>& candidates
         {"minimumAbsoluteNormalDot",.99999},{"includesPeerVisuals",includePeers},{"workUsed",workLimit-remaining},{"inputFaces",faceCount}};
 }
 std::string collisionProxyGltf(const std::vector<SurfaceTriangle>& local,const nlohmann::json& provenance) {
-    procedural::GltfWriter writer;
+    geometry::EmbeddedGltfWriter writer("AzureProcedural/1 Manifold/3.5.2");
     std::vector<float> points;
     std::vector<std::uint32_t> indices;
     for(const auto& t:local)for(const auto& p:t){

@@ -1,5 +1,6 @@
 #pragma once
 #include "ProceduralContracts.hpp"
+#include "assets/geometry/EmbeddedGltfWriter.hpp"
 #ifdef _MSC_VER
 #pragma warning(push)
 // The dependency's hash routine intentionally narrows a 64-bit hash word.
@@ -36,18 +37,11 @@ struct Evaluation {
     vec3 triple(const Json&,const Json& scope);
     Manifold solid(const Json&,const Json& scope,std::size_t depth=1);
 };
-class GltfWriter {
+class GltfWriter : public geometry::EmbeddedGltfWriter {
 public:
-    Json data={{"asset",{{"version","2.0"},{"generator","AzureProcedural/1 Manifold/3.5.2"}}},
-        {"scene",0},{"scenes",Json::array()},{"nodes",Json::array()},{"meshes",Json::array()},
-        {"materials",Json::array()},{"accessors",Json::array()},{"bufferViews",Json::array()}};
-    std::vector<unsigned char> bytes;
-    std::size_t accessor(const std::vector<float>&,std::size_t stride,const std::string& type,bool bounds=false);
-    std::size_t indices(const std::vector<std::uint32_t>&);
-    std::size_t joints(const std::vector<std::uint16_t>&);
+    GltfWriter() : EmbeddedGltfWriter("AzureProcedural/1 Manifold/3.5.2") {}
     Json primitive(const std::vector<vec3>&,const std::vector<std::uint32_t>&,std::size_t material,const std::vector<std::uint16_t>& joint={});
     std::size_t material(const Json&);
-    std::string finish();
 };
 void mesh(const Manifold&,std::vector<vec3>&,std::vector<std::uint32_t>&);
 }
