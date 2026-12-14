@@ -60,35 +60,53 @@ void CharacterSceneRenderer::destroyMaterialShaderModule(VkShaderModule module) 
     }
     destroyUvShaderModule(module);
 }
-VkPipeline CharacterSceneRenderer::createMaterialGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc) {
-    auto it=std::find_if(materialShaderVariants_.begin(),materialShaderVariants_.end(),
+namespace {
+struct LightingRequirements {
+    bool fallback, integral, ordinary, coverage;
+};
+template<class Shaders, class Classes, class Load, class Emit>
+void visitLightingVariants(const rhi::GraphicsPipelineDesc& desc, Shaders& shaders,
+                           const Classes& classes, LightingRequirements requirements,
+                           Load load, Emit emit) {
+    auto it=std::find_if(shaders.begin(),shaders.end(),
         [&](const auto& variant){return variant.scene==desc.fragmentShader;});
-    bool needed=desc.alphaBlend?lightingBlendNeeded_:lightingFallbackNeeded_;
-    if(it!=materialShaderVariants_.end()&&integralMaterialProgram(it->path))
-        needed=lightingIntegralNeeded_;
+    if (it == shaders.end()) return;
+    bool needed = requirements.fallback;
+    if(integralMaterialProgram(it->path))
+        needed = requirements.integral;
     else for(const auto& value:desc.fragmentSpecialization){
-        if(value.id==0&&value.value)needed=lightingOrdinaryNeeded_;
-        if(value.id==1)needed=value.value<lightingClassesNeeded_.size()&&lightingClassesNeeded_[value.value];
+        if(value.id==0&&value.value)needed=requirements.ordinary;
+        if(value.id==1)needed=value.value<classes.size()&&classes[value.value];
     }
-    if(it==materialShaderVariants_.end()||(!needed&&!independentCoverageNeeded_))return createMaterialDepthPipeline(desc);
+    if (!needed && !requirements.coverage) return;
+    const auto& path = it->path;
+    const auto end = path.rfind(".frag.spv");
+    const bool cached = end != std::string::npos &&
+        ((end >= 15 && path.compare(end-15,15,"_radiance_stats")==0) ||
+         (end >= 9 && path.compare(end-9,9,"_radiance")==0));
+    for (unsigned policy = 1; policy < 4; ++policy) {
+        if ((policy & 1U) && !needed) continue;
+        if ((policy & 2U) && !requirements.coverage) continue;
+        auto& module = policy == 1 ? it->lighting : policy == 2 ? it->coverage : it->lightingCoverage;
+        if (!module) module = load(materialFallbackFragment(path,(policy&1U)!=0,(policy&2U)!=0));
+        auto extended = desc;
+        extended.fragmentShader = module;
+        if (cached && extended.colorAttachmentCount > 3)
+            for (std::size_t i = 2; i < extended.colorWriteMasks.size(); ++i) extended.colorWriteMasks[i] = 0;
+        emit(policy-1, std::move(extended));
+    }
+}
+}
+VkPipeline CharacterSceneRenderer::createMaterialGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc) {
     const auto scene=createMaterialDepthPipeline(desc);
     std::array<VkPipeline,3> variants{};
     try{
-        for(unsigned policy=1;policy<4;++policy){
-            if((policy&1U)&&!needed)continue;
-            if((policy&2U)&&!independentCoverageNeeded_)continue;
-            auto& module=policy==1?it->lighting:policy==2?it->coverage:it->lightingCoverage;
-            auto path=it->path;const auto cachedEnd=path.rfind(".frag.spv");
-            const auto cached=cachedEnd!=std::string::npos&&cachedEnd>=15&&path.compare(cachedEnd-15,15,"_radiance_stats")==0?cachedEnd-15:
-                cachedEnd!=std::string::npos&&cachedEnd>=9&&path.compare(cachedEnd-9,9,"_radiance")==0?cachedEnd-9:std::string::npos;
-            if(!module)module=createUvShaderModule(
-                materialFallbackFragment(path,(policy&1U)!=0,(policy&2U)!=0));
-            auto extended=desc;extended.fragmentShader=module;
-            if(cached!=std::string::npos&&extended.colorAttachmentCount>3)
-                for(std::size_t i=2;i<extended.colorWriteMasks.size();++i)extended.colorWriteMasks[i]=0;
-            variants[policy-1]=createMaterialDepthPipeline(extended);
-        }
-        materialLightingPipelines_.push_back({scene,variants,{}});
+        visitLightingVariants(desc, materialShaderVariants_, lightingClassesNeeded_,
+            {desc.alphaBlend ? lightingBlendNeeded_ : lightingFallbackNeeded_,
+             lightingIntegralNeeded_, lightingOrdinaryNeeded_, independentCoverageNeeded_},
+            [&](const auto& path) { return createUvShaderModule(path); },
+            [&](unsigned index, const auto& variant) { variants[index] = createMaterialDepthPipeline(variant); });
+        if (variants[0] || variants[1]) materialLightingPipelines_.push_back({scene,variants,{}});
     }catch(...){for(auto pipeline:variants)if(pipeline)rhi_->destroyPipeline(pipeline);rhi_->destroyPipeline(scene);throw;}
     return scene;
 }
@@ -367,20 +385,42 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                 }}
 
         }
-        // Renderer-side variant maps are owned by the loading thread. Only plain
-        // opaque variants can be created directly on independent workers.
+        // Only the loading thread resolves modules and mutates the variant maps.
         RecordingWorkerPool* workers = nullptr;
+        RecordingWorkerPool* lightingWorkers = nullptr;
 #if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
-        if (dynamic_cast<rhi::VulkanRhi*>(rhi_)
-            && !materialUvNeeded_ && !independentCoverageNeeded_ && !lightingOrdinaryNeeded_
-            && std::none_of(lightingClassesNeeded_.begin(), lightingClassesNeeded_.end(),
-                            [](bool needed) { return needed; })) {
-            workers = context.preparationWorkers;
+        const auto* vulkan = dynamic_cast<rhi::VulkanRhi*>(rhi_);
+        if (context.preparationWorkers && vulkan && !materialUvNeeded_) {
+            if (!independentCoverageNeeded_ && !lightingOrdinaryNeeded_ &&
+                std::none_of(lightingClassesNeeded_.begin(), lightingClassesNeeded_.end(),
+                             [](bool needed) { return needed; })) {
+                workers = context.preparationWorkers;
+            } else if (vulkan->startedWithEmptyPipelineCache() && !color.alphaBlend && !snapshot.alphaBlend) {
+                const auto* flag = std::getenv("AZURERENDER_PARALLEL_MATERIAL_PIPELINES");
+                if (flag && std::string_view(flag) == "1") lightingWorkers = context.preparationWorkers;
+            }
         }
 #endif
+        struct OpaqueGroup {
+            VkPipeline* output;
+            std::size_t base;
+            std::array<std::size_t, 3> variants{}; // Zero is reserved for the first base pipeline.
+        };
+        std::vector<OpaqueGroup> groups;
+        std::vector<rhi::GraphicsPipelineDesc> plans;
         std::vector<RecordingWorkerPool::Task> pending;
         const auto createVariant = [&](VkPipeline& output, const rhi::GraphicsPipelineDesc& desc) {
-            if (workers) {
+            if (lightingWorkers) {
+                groups.push_back({&output, plans.size()});
+                plans.push_back(desc);
+                visitLightingVariants(desc, materialShaderVariants_, lightingClassesNeeded_,
+                    {lightingFallbackNeeded_, lightingIntegralNeeded_, lightingOrdinaryNeeded_, independentCoverageNeeded_},
+                    [&](const auto& path) { return createUvShaderModule(path); },
+                    [&](unsigned index, auto variant) {
+                        groups.back().variants[index] = plans.size();
+                        plans.push_back(std::move(variant));
+                    });
+            } else if (workers) {
                 pending.emplace_back([this, slot = &output, desc](std::size_t) {
                     *slot = rhi_->createGraphicsPipeline(desc);
                 });
@@ -418,7 +458,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
         }
         // Only specialize observed feature sets. The class pipeline stays available
         // for fades, alternate lighting settings and uncommon material combinations.
-        const auto prepareLit = [&](VkPipeline base, const rhi::GraphicsPipelineDesc& desc,
+        const auto compileLit = [&](VkPipeline base, const rhi::GraphicsPipelineDesc& desc,
                                     unsigned index, unsigned facing, bool early) {
             const auto type = static_cast<AssetMaterialClass>(index);
             const bool cloth = type == AssetMaterialClass::Fabric && early;
@@ -479,6 +519,15 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             for (const auto& resource : additionalResources_) visit(resource->asset);
         };
 
+        std::vector<std::function<void()>> deferredLit;
+        const auto prepareLit = [&](VkPipeline& base, const rhi::GraphicsPipelineDesc& desc,
+                                    unsigned index, unsigned facing, bool early) {
+            if (lightingWorkers) {
+                deferredLit.emplace_back([&, slot = &base, desc, index, facing, early] {
+                    compileLit(*slot, desc, index, facing, early);
+                });
+            } else compileLit(base, desc, index, facing, early);
+        };
         for(unsigned index=0;index<classes.size();++index)if(classes[index]){
             const auto policy=fixedMaterialFeatures(intersections[index],combined[index]);
             materialClassFeatureSpecializations_[index]=policy;
@@ -506,6 +555,26 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             }
         }
         if (!pending.empty()) workers->runWithCaller(std::move(pending));
+        if (!plans.empty()) {
+            // Reserve before dispatch so publishing handles cannot allocate.
+            materialLightingPipelines_.reserve(materialLightingPipelines_.size() + groups.size());
+            RuntimeDiagnostics::instance().info("render", "Parallel material pipelines: " +
+                std::to_string(plans.size()) + " requests, " +
+                std::to_string(lightingWorkers->recordingThreadCount()) + " available threads");
+            const auto pipelines = rhi::createPipelineBatch(*lightingWorkers, plans.size(),
+                [&](std::size_t index) { return plans[index].fragmentShader; },
+                [&](std::size_t index) { return rhi_->createGraphicsPipeline(plans[index]); },
+                [&](VkPipeline pipeline) { rhi_->destroyPipeline(pipeline); });
+            for (const auto& group : groups) {
+                *group.output = pipelines[group.base];
+                std::array<VkPipeline, 3> variants{};
+                for (std::size_t i = 0; i < variants.size(); ++i)
+                    if (group.variants[i]) variants[i] = pipelines[group.variants[i]];
+                if (variants[0] || variants[1])
+                    materialLightingPipelines_.push_back({*group.output, variants, {}});
+            }
+            for (const auto& prepare : deferredLit) prepare();
+        }
     }catch(...){if(historyVertex)rhi_->destroyShaderModule(historyVertex);if(validationModule)destroyUvShaderModule(validationModule);if(identityVertex)destroyUvShaderModule(identityVertex);destroyMaterialClassPipelines();throw;}
     if(historyVertex)rhi_->destroyShaderModule(historyVertex);
     if(validationModule)destroyUvShaderModule(validationModule);

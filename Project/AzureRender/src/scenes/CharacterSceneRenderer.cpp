@@ -8,6 +8,7 @@ static constexpr unsigned kShadowBoundsTilesPerGroup=1;
 #include "render/SkinnedVertex.hpp"
 #include "render/RecordingWorkerPool.hpp"
 #include "rhi/VulkanRhi.hpp"
+#include "rhi/VulkanPipelineCache.hpp"
 #if defined(AZURE_SURFACE_RADIANCE_DIAGNOSTICS)
 static constexpr bool kSurfaceRadianceDiagnostics=true;
 #else
@@ -71,6 +72,7 @@ static constexpr bool kSurfaceRadianceFrameSelection=false;
 #include <cstddef>
 #include <cstring>
 #include <cstdlib>
+#include <functional>
 #include <fstream>
 #include <iomanip>
 #include <limits>

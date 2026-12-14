@@ -5,6 +5,7 @@
 #include "rhi/PipelineInspection.hpp"
 
 #include <functional>
+#include <optional>
 #include <unordered_map>
 #include <mutex>
 #include <atomic>
@@ -27,6 +28,7 @@ class VulkanRhi final : public IRhi {
 public:
     struct CacheUsage {std::uint64_t requests=0,hits=0,feedback=0;};
     CacheUsage pipelineCacheUsage()const noexcept{return {cacheRequests_.load(),cacheHits_.load(),cacheFeedback_.load()};}
+    bool startedWithEmptyPipelineCache() const noexcept { return emptyCacheAtStartup_; }
     VulkanRhi(
         VkDevice device,
         VkPhysicalDevice physicalDevice,
@@ -34,13 +36,15 @@ public:
         VkCommandPool commandPool,
         GpuAllocator& allocator, bool samplerAnisotropyEnabled=false,
         PipelineInspection* pipelineInspection=nullptr,bool sampleShadingEnabled=false,bool exactDepthBiasEnabled=false,
-        VkPipelineCache pipelineCache=VK_NULL_HANDLE, bool shaderFloatControls2Enabled=false, bool dynamicRenderingEnabled=false)
+        VkPipelineCache pipelineCache=VK_NULL_HANDLE, bool shaderFloatControls2Enabled=false, bool dynamicRenderingEnabled=false,
+        std::optional<std::uint64_t> loadedCacheBytes=std::nullopt)
         : device_(device),
           physicalDevice_(physicalDevice),
           graphicsQueue_(graphicsQueue),
           commandPool_(commandPool),
           samplerAnisotropyEnabled_(samplerAnisotropyEnabled),allocator_(&allocator),
           pipelineInspection_(pipelineInspection),sampleShadingEnabled_(sampleShadingEnabled),exactDepthBiasEnabled_(exactDepthBiasEnabled),pipelineCache_(pipelineCache),
+          emptyCacheAtStartup_(pipelineCache && loadedCacheBytes && *loadedCacheBytes == 0),
           shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRendering_(DynamicRenderingCommands::load(device, dynamicRenderingEnabled)) {
         if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
     }
@@ -155,6 +159,7 @@ private:
     std::mutex renderPassMutex_;
     VkPipelineCache pipelineCache_=VK_NULL_HANDLE;
     bool cacheFeedbackEnabled_=false;
+    bool emptyCacheAtStartup_=false;
     VulkanPipelineCache* checkpointOwner_ = nullptr;
     std::shared_mutex checkpointMutex_;
     std::atomic<std::int64_t> nextCheckpointMs_{0};

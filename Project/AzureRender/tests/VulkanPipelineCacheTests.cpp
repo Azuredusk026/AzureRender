@@ -2,8 +2,11 @@
 #include "resources/BinaryFile.hpp"
 #include "resources/ResourceLocator.hpp"
 #include "render/RenderViewService.hpp"
+#include "render/RecordingWorkerPool.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "support/VulkanComputeFixture.hpp"
+#include <array>
+#include <atomic>
 #include <filesystem>
 #include <chrono>
 #include <thread>
@@ -13,6 +16,43 @@
 using namespace azurerender;
 namespace {
 void require(bool value,const char* message){if(!value)throw std::runtime_error(message);}
+void checkBatchFailure() {
+    RecordingWorkerPool workers(3);
+    std::array<int, 8> handles{};
+    std::array<unsigned, 8> releases{};
+    const auto owner = std::this_thread::get_id();
+    const auto handle = [&](std::size_t i) { return reinterpret_cast<VkPipeline>(&handles[i]); };
+    const auto program = [](std::size_t i) { return i % 4; };
+    const auto destroy = [&](VkPipeline value) {
+        require(std::this_thread::get_id() == owner, "Only the owner may reclaim the batch");
+        ++releases[reinterpret_cast<int*>(value) - handles.data()];
+    };
+    for (const auto failed : {0u, 5u}) {
+        releases.fill(0);
+        bool rejected = false;
+        try {
+            rhi::createPipelineBatch(workers, handles.size(), program, [&](std::size_t i) {
+                if (i == failed) throw std::runtime_error("pipeline failure");
+                return handle(i);
+            }, destroy);
+        } catch (const std::runtime_error& e) { rejected = std::string(e.what()) == "pipeline failure"; }
+        require(rejected, "Creation must propagate caller and worker failures");
+        for (std::size_t i = 0; i < handles.size(); ++i) {
+            const bool skipped = program(i) == program(failed) && i >= failed;
+            require(releases[i] == (skipped ? 0u : 1u), "Release all successful creations exactly once");
+        }
+    }
+    releases.fill(0);
+    std::array<std::atomic<unsigned>, 4> visits{};
+    for (auto& count : visits) count = 0;
+    const auto complete = rhi::createPipelineBatch(workers, handles.size(), program, [&](std::size_t i) {
+        require(visits[program(i)]++ == i / 4, "Compile each program in request order");
+        return handle(i);
+    }, destroy);
+    for (std::size_t i = 0; i < handles.size(); ++i)
+        require(complete.at(i) == handle(i) && !releases[i], "Preserve order and transfer ownership");
+    require(rhi::createPipelineBatch(workers, 0, program, handle, destroy).empty(), "Empty batch");
+}
 std::vector<unsigned char> render(test::VulkanComputeFixture& host,rhi::IRhi& backend,const std::filesystem::path& shaders){
     RenderContext base;base.rhi=&backend;base.allocator=&host.allocator;base.device=host.device;base.physicalDevice=host.physical;
     base.graphicsQueue=host.queue;base.commandPool=host.pool;base.graphicsQueueFamily=host.family;base.descriptorLimits=host.properties.limits;
@@ -30,21 +70,30 @@ std::vector<unsigned char> render(test::VulkanComputeFixture& host,rhi::IRhi& ba
     require(service.submitted(1),"Cached graphics view must receive a submission");service.complete(1);auto pixels=service.readPixels(handle);
     service.clear();service.complete(1);require(pixels.size()==96*64*4,"Cached graphics readback must be complete");return pixels;
 }
-rhi::VulkanRhi::CacheUsage create(test::VulkanComputeFixture& host,rhi::VulkanPipelineCache& cache,const std::vector<char>& code,bool checkpoint=false){
-    rhi::VulkanRhi backend(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,cache.handle());
+rhi::VulkanRhi::CacheUsage create(test::VulkanComputeFixture& host,rhi::VulkanPipelineCache& cache,const std::vector<char>& code,bool checkpoint=false,RecordingWorkerPool* pool=nullptr){
+    rhi::VulkanRhi backend(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,
+                           cache.handle(),false,false,cache.statistics().loadedBytes);
+    require(backend.startedWithEmptyPipelineCache() == (cache.handle() && cache.statistics().loadedBytes == 0),
+            "Only an accepted empty cache selects cold creation");
     if (checkpoint) {
         backend.enablePipelineCacheCheckpoints(cache, std::chrono::milliseconds(1));
         std::this_thread::sleep_for(std::chrono::milliseconds(3));
     }
     const auto set=backend.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},{1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
     const auto layout=backend.createPipelineLayout(set,nullptr);const auto shader=backend.createShaderModule(code);
-    const auto pipeline=backend.createComputePipeline({shader,layout});
-    backend.destroyPipeline(pipeline);backend.destroyShaderModule(shader);backend.destroyPipelineLayout(layout);backend.destroyDescriptorSetLayout(set);
+    const auto make = [&](std::size_t) { return backend.createComputePipeline({shader,layout}); };
+    const auto release = [&](VkPipeline value) { backend.destroyPipeline(value); };
+    if (pool) {
+        const auto key = [](std::size_t i) { return i; };
+        for (auto value : rhi::createPipelineBatch(*pool, 16, key, make, release)) release(value);
+    } else release(make(0));
+    backend.destroyShaderModule(shader);backend.destroyPipelineLayout(layout);backend.destroyDescriptorSetLayout(set);
     return backend.pipelineCacheUsage();
 }
 }
 int main(int argc,char** argv)try{
     if(argc!=3)throw std::runtime_error("Expected shader and dedicated cache directory");
+    checkBatchFailure();
     ResourceLocator locations;
     if(locations.installationRoot().empty())
         require(locations.generatedCacheDirectory("one/project.azureproject")==locations.generatedCacheDirectory("two/project.azureproject"),"Development projects must share the bounded cache pool");
@@ -54,6 +103,7 @@ int main(int argc,char** argv)try{
         const auto directory = root / "checkpoint";
         rhi::VulkanPipelineCache owner(host.device,host.physical,directory,{},*profile);
         rhi::VulkanRhi probe(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,owner.handle());
+        require(!probe.startedWithEmptyPipelineCache(), "A borrowed cache with unknown contents must preserve the default path");
         rhi::VulkanPipelineCache other(host.device,host.physical,directory,{},*profile+1);
         bool rejected = false;
         try { probe.enablePipelineCacheCheckpoints(other, std::chrono::seconds(1)); }
@@ -77,6 +127,19 @@ int main(int argc,char** argv)try{
             if (second.hits == second.requests)
                 require(!resumed.statistics().writtenBytes, "Full cache hits must not rewrite a checkpoint");
         }
+    }
+    {
+        RecordingWorkerPool workers(3);
+        const auto directory = root / "concurrent";
+        rhi::VulkanPipelineCache owner(host.device,host.physical,directory,{},*profile);
+        const auto usage = create(host,owner,code,true,&workers);
+        require(usage.requests == 16 && usage.hits <= usage.requests, "Count concurrent cache requests");
+        if (usage.hits == usage.requests)
+            require(!owner.statistics().writtenBytes, "Concurrent full hits must skip checkpoints");
+        else require(owner.statistics().writtenBytes >= 32, "Persist concurrent misses");
+        require(owner.flush(), "Flush after all creators join");
+        rhi::VulkanPipelineCache resumed(host.device,host.physical,directory,{},*profile);
+        require(resumed.statistics().loadedBytes == owner.statistics().writtenBytes, "Reload concurrent cache");
     }
     std::filesystem::path cacheFile;std::uint64_t saved=0,loaded=0,hits=0;
     {
