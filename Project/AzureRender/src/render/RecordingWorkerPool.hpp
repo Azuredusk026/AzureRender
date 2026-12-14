@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render/RecordingPolicy.hpp"
+#include <utility>
 #include <condition_variable>
 #include <atomic>
 #include <exception>
@@ -28,6 +30,22 @@ public:
     RecordingWorkerPool(const RecordingWorkerPool&) = delete;
     RecordingWorkerPool& operator=(const RecordingWorkerPool&) = delete;
 
+    class ViewScope {
+    public:
+        explicit ViewScope(RecordingWorkerPool& pool) : pool_(pool) {
+            if (std::this_thread::get_id() != pool_.owner_ || pool_.dispatching_ || pool_.recordingView_)
+                throw std::logic_error("View recording requires an idle owner thread");
+            pool_.recordingView_ = true;
+            history = std::exchange(pool_.history_, RecordingHistory{});
+        }
+        ~ViewScope() { pool_.recordingView_ = false; }
+        ViewScope(const ViewScope&) = delete;
+        ViewScope& operator=(const ViewScope&) = delete;
+        void commit() noexcept { pool_.history_ = history; }
+        RecordingHistory history;
+    private:
+        RecordingWorkerPool& pool_;
+    };
     void run(std::vector<Task> tasks) {
         dispatch(std::move(tasks), false);
     }
@@ -139,6 +157,8 @@ private:
     bool stopping_ = false;
     bool dispatching_ = false;
     const std::thread::id owner_;
+    bool recordingView_ = false;
+    RecordingHistory history_;
 };
 
 }  // namespace azurerender

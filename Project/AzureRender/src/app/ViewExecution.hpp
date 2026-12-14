@@ -52,6 +52,9 @@ struct ViewRecordingMetrics {
     std::size_t workerPasses = 0;
     std::size_t workerChunks = 0;
     RecordingWorkload eligible;
+    double eligibleMicroseconds = 0;
+    bool usedSecondary = false;
+    bool usedExecutionBound = false;
 };
 
 // The caller owns device setup, command-pool retirement, and queue submission.

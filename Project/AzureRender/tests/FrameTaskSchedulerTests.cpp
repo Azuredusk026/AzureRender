@@ -19,7 +19,122 @@
 static_assert(!std::is_copy_constructible_v<azurerender::RenderFrameSnapshot>);
 static_assert(!std::is_move_constructible_v<azurerender::RenderFrameSnapshot>);
 
+
+namespace {
+bool verifyAdaptiveRecording() {
+    using namespace azurerender;
+    using Mode = RecordingMode;
+    for (const char* option : {static_cast<const char*>(nullptr), "", "auto", "serial", "secondary", "unknown"})
+        if (recordingMode(true, option) != Mode::Serial) return false;
+    if (recordingMode(false, nullptr) != Mode::Secondary ||
+        recordingMode(false, "") != Mode::Secondary ||
+        recordingMode(false, "unknown") != Mode::Secondary ||
+        recordingMode(false, "AUTO") != Mode::Secondary ||
+        recordingMode(false, "secondary") != Mode::Secondary ||
+        recordingMode(false, "serial") != Mode::Serial ||
+        recordingMode(false, "auto") != Mode::Automatic) return false;
+    RecordingWorkerPool workers(2);
+    RecordingKey key{&workers, nullptr, 1, 4, 16, 0, 1, true};
+    RecordingHistory selection;
+    for (unsigned i = 1; i <= 3; ++i) {
+        if (selection.begin(Mode::Automatic, key, i)) return false;
+        selection.finish(2000, 250);
+    }
+    if (!selection.begin(recordingMode(false, nullptr), key, 4) ||
+        selection.begin(Mode::Automatic, key, 5) ||
+        selection.begin(recordingMode(true, "auto"), key, 6) ||
+        selection.begin(Mode::Automatic, key, 7)) return false;
+    auto empty = key;
+    empty.chunks = 0;
+    if (selection.begin(Mode::Secondary, empty, 8)) return false;
+    RecordingHistory light;
+    if (light.begin(Mode::Automatic, key, 1)) return false;
+    light.finish(100,20);
+    if (!light.useExecutionBound(Mode::Automatic,2) || light.useExecutionBound(Mode::Automatic,3) ||
+        light.useExecutionBound(Mode::Serial,2) || light.useExecutionBound(Mode::Secondary,2)) return false;
+    light.finishBound(2,340);
+    if (!light.useExecutionBound(Mode::Automatic,3)) return false;
+    light.finishBound(3,1100);
+    if (light.useExecutionBound(Mode::Automatic,4)) return false;
+    for (unsigned i=4; i<=6; ++i) {
+        if (light.begin(Mode::Automatic,key,i)) return false;
+        light.finish(2400,190);
+    }
+    if (!light.begin(Mode::Automatic,key,7)) return false;
+    RecordingHistory h;
+    std::uint64_t serial = 0;
+    const auto frame = [&](bool expectSecondary, double us, double largest = 0) {
+        const auto path = h.begin(Mode::Automatic, key, ++serial);
+        h.finish(us, largest);
+        return path == expectSecondary;
+    };
+    for (int i = 0; i < 80; ++i) if (!frame(false, 220)) return false;
+    for (int i = 0; i < 6; ++i) if (!frame(false, 2700, 2600)) return false;
+    if (!frame(false, 3200) || !frame(false, 180) || !frame(false, 1800) ||
+        !frame(false, 1900) || !frame(false, 1700) || !frame(true, 1600)) return false;
+    for (int i = 0; i < 63; ++i) if (!frame(false, 2000)) return false;
+    if (!frame(true, 1000) || !frame(true, 2200) || !frame(true, 1650) ||
+        !frame(true, 2400) || !frame(true, 2300) || !frame(false, 3000)) return false;
+    for (int reason = 0; reason < 10; ++reason) {
+        h = {};
+        for (int i = 0; i < 3; ++i) if (!frame(false, 1200)) return false;
+        switch (reason) {
+            case 0: ++serial; break;
+            case 1: ++key.signature; break;
+            case 2: ++key.compute; break;
+            case 3: ++key.graphics; break;
+            case 4: ++key.scenePasses; break;
+            case 5: ++key.chunks; break;
+            case 6: key.timestamps = !key.timestamps; break;
+            case 7: key.resources = &h; break;
+            case 8: key.pools = &key; break;
+            case 9: if (h.begin(Mode::Serial, key, ++serial)) return false; break;
+        }
+        if (!frame(false, 2500)) return false;
+    }
+    h = {};
+    for (int i = 0; i < 3; ++i) if (!frame(false, 2200)) return false;
+    for (int i = 0; i < 24; ++i) if (!frame(true, 1100)) return false;
+    if (!frame(false, 200) || h.begin(Mode::Automatic, key, 0)) return false;
+    std::vector<RenderGraphPass> graph(3);
+    for (auto& p : graph) p.parallelRecording = true;
+    const auto signature = recordingSignature(graph, {0,1,2}, false);
+    if (signature == recordingSignature(graph, {0,2,1}, false) ||
+        signature == recordingSignature(graph, {0,1,2}, true)) return false;
+    graph[1].queue = RenderGraphQueue::AsyncCompute;
+    if (signature == recordingSignature(graph, {0,1,2}, false) ||
+        recordingWorkload(graph,{0,1,2}, true).chunks != 2) return false;
+    {
+        RecordingWorkerPool::ViewScope view(workers);
+        try { RecordingWorkerPool::ViewScope nested(workers); return false; }
+        catch (const std::logic_error&) {}
+        for (unsigned i = 1; i <= 3; ++i) {
+            if (view.history.begin(Mode::Automatic, key, i)) return false;
+            view.history.finish(1400,0);
+        }
+        view.commit();
+    }
+    try {
+        RecordingWorkerPool::ViewScope failed(workers);
+        if (!failed.history.begin(Mode::Automatic,key,4)) return false;
+        workers.runWithCaller({[](std::size_t){throw std::runtime_error("record failed");},
+                              [](std::size_t){}});
+        return false;
+    } catch (const std::runtime_error&) {}
+    RecordingWorkerPool::ViewScope retry(workers);
+    if (retry.history.begin(Mode::Automatic,key,5)) return false;
+    std::atomic<bool> rejected{false};
+    std::thread other([&] {
+        try { RecordingWorkerPool::ViewScope invalid(workers); }
+        catch (const std::logic_error&) { rejected = true; }
+    });
+    other.join();
+    return rejected && workers.workerWakeBatches() == 1;
+}
+}
+
 int main() {
+    if (!verifyAdaptiveRecording()) return 1;
     std::vector<azurerender::scene::SceneInstance> sourceInstances(1);
     sourceInstances[0].meshKey = 7;
     const azurerender::SceneInstanceSnapshot instances(sourceInstances, {0}, {{7,0,1}}, {}, {0}, {0});

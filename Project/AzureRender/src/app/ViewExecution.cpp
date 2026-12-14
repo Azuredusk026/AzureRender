@@ -7,6 +7,7 @@
 #include "rhi/WorkerCommandPools.hpp"
 #include "rhi/GraphQueueSubmission.hpp"
 
+#include <cstdlib>
 #include <functional>
 #include <stdexcept>
 #include <utility>
@@ -22,7 +23,10 @@ ViewRecordingMetrics recordView(
     const ViewRecordingRequest& request) {
     using internal::vkCheck;
     using Clock = std::chrono::steady_clock;
+    RecordingWorkerPool::ViewScope scope(recordingWorkers);
     auto commandBuffer = request.commandBuffer;
+    const auto mode = recordingMode(request.parallelRecordingDisabled, std::getenv("AZURERENDER_RECORDING_MODE"));
+    using Microseconds = std::chrono::duration<double, std::micro>;
 
     std::string graphError;
     if (!graph.compile(graphError, request.graphicsFamily, request.computeFamily)) throw std::runtime_error(graphError);
@@ -50,13 +54,26 @@ ViewRecordingMetrics recordView(
             0);
     }
 
-    std::vector<std::vector<VkCommandBuffer>> recordedPasses(graph.passes().size());
+    const bool split = graph.usesComputeQueue();
+    const auto eligible = recordingWorkload(graph.passes(), graph.executionOrder(), split);
+    const bool bounded = scope.history.useExecutionBound(mode, request.submission);
+    const bool learn = !bounded && mode == RecordingMode::Automatic && request.submission && eligible.chunks >= 2;
+    const RecordingKey key{&workerCommandPools, request.transientResources,
+        learn ? recordingSignature(graph.passes(), graph.executionOrder(), split) : 0,
+        request.scenePassCount, eligible.chunks, request.graphicsFamily, request.computeFamily,
+        request.timestamps.pool != VK_NULL_HANDLE};
+    const bool secondaryMode = !bounded && scope.history.begin(mode, key, request.submission);
+    // A graph with no eligible chunks still uses the default primary recorder
+    // and chunk callbacks in secondary mode.
+    const bool standard = mode == RecordingMode::Secondary;
+    const bool inlineScene = !standard && !secondaryMode;
+    const auto planningStart = learn && secondaryMode ? Clock::now() : Clock::time_point{};
+    double measured = 0, longestUnsplit = 0;
+    std::vector<std::vector<VkCommandBuffer>> recordedPasses;
     std::vector<RecordingWorkerPool::Task> recordingTasks;
-    RecordingWorkload eligible;
-    if (!request.parallelRecordingDisabled || request.timestamps.pool != VK_NULL_HANDLE)
-        eligible = recordingWorkload(graph.passes(), graph.executionOrder(), graph.usesComputeQueue());
     std::vector<RenderGraph::PassId> recordingOrder;
-    if (!request.parallelRecordingDisabled) {
+    if (secondaryMode) {
+        recordedPasses.resize(graph.passes().size());
         recordingTasks.reserve(eligible.chunks);
         recordingOrder.reserve(eligible.passes);
         for (const auto pass : graph.executionOrder())
@@ -88,7 +105,12 @@ ViewRecordingMetrics recordView(
         }
     }
     const auto workerStart = Clock::now();
-    recordingWorkers.runAdaptive(std::move(recordingTasks));
+    if (secondaryMode) {
+        if (standard) recordingWorkers.runAdaptive(std::move(recordingTasks));
+        else recordingWorkers.runWithCaller(std::move(recordingTasks));
+    }
+    const auto workerEnd = learn && secondaryMode ? Clock::now() : workerStart;
+    if (learn && secondaryMode) measured = Microseconds(workerEnd - planningStart).count();
     std::function<void(RenderGraph::PassId, bool)> passTiming;
     std::vector<int> passSlots;
     if (request.timestamps.passNames) {
@@ -100,7 +122,13 @@ ViewRecordingMetrics recordView(
             passSlots[pass] = static_cast<int>(names.size());
             names.push_back(graph.passes()[pass].name);
         }
+    }
+    const bool raw = inlineScene && std::any_of(graph.executionOrder().begin(), graph.executionOrder().end(),
+        [&](auto id) { return static_cast<bool>(graph.passes()[id].record); });
+    if (raw || request.timestamps.passNames) {
         passTiming = [&](RenderGraph::PassId pass, bool begin) {
+            if (begin && raw && graph.passes()[pass].record) serialSceneRecorder.invalidatePipelineBindings();
+            if (!request.timestamps.passNames) return;
             const int slot = passSlots[pass];
             if (slot < 0) return;
             const auto query = request.timestamps.frameQueryCount + 2 * static_cast<unsigned>(slot) + (begin ? 0 : 1);
@@ -109,17 +137,29 @@ ViewRecordingMetrics recordView(
     }
     const auto executionStart = Clock::now();
     graph.execute(&commandRecorder, [&](RenderGraph::PassId pass) {
-        if (recordedPasses[pass].empty()) {
-            if (request.parallelRecordingDisabled && pass < request.scenePassCount
-                && graph.passes()[pass].recordCommands) {
-                const auto& scenePass = graph.passes()[pass];
-                if (scenePass.graphicsPass) serialSceneRecorder.beginRenderPass(scenePass.renderPass);
-                scenePass.recordCommands(serialSceneRecorder);
-                if (scenePass.graphicsPass) serialSceneRecorder.endRenderPass();
-                return true;
+        const auto& scenePass = graph.passes()[pass];
+        if (!secondaryMode || recordedPasses[pass].empty()) {
+            if (standard) return false;
+            const bool scene = pass < request.scenePassCount;
+            const bool sample = learn && !secondaryMode && recordingChunkCount(scenePass, split);
+            if (secondaryMode || (!scene && !sample)) {
+                serialSceneRecorder.invalidatePipelineBindings();
+                return false;
             }
-            return false;
+            auto& recorder = scene ? serialSceneRecorder : commandRecorder;
+            const auto before = sample ? Clock::now() : Clock::time_point{};
+            if (scenePass.graphicsPass) recorder.beginRenderPass(scenePass.renderPass);
+            scenePass.recordCommands(recorder);
+            if (scenePass.graphicsPass) recorder.endRenderPass();
+            if (sample) {
+                const auto elapsed = Microseconds(Clock::now() - before).count();
+                measured += elapsed;
+                if (scenePass.recordingChunks.size() <= 1) longestUnsplit = std::max(longestUnsplit, elapsed);
+            }
+            if (!scene || scenePass.afterRenderPass) serialSceneRecorder.invalidatePipelineBindings();
+            return true;
         }
+        const auto before = learn ? Clock::now() : Clock::time_point{};
         const auto& graphics = graph.passes()[pass].renderPass;
         if (graphics.renderPass != VK_NULL_HANDLE) {
             VkRenderPassBeginInfo renderBegin{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -131,10 +171,12 @@ ViewRecordingMetrics recordView(
             vkCmdBeginRenderPass(commandBuffer, &renderBegin, VK_SUBPASS_CONTENTS_SECONDARY_COMMAND_BUFFERS);
         }
         vkCmdExecuteCommands(commandBuffer, static_cast<std::uint32_t>(recordedPasses[pass].size()), recordedPasses[pass].data());
+        if (!standard) commandRecorder.invalidatePipelineBindings();
         serialSceneRecorder.invalidatePipelineBindings();
         if (graphics.renderPass != VK_NULL_HANDLE) vkCmdEndRenderPass(commandBuffer);
+        if (learn) measured += Microseconds(Clock::now() - before).count();
         return true;
-    }, request.parallelRecordingDisabled, passTiming, [&](RenderGraphQueue queue) -> rhi::ICommandRecorder& {
+    }, inlineScene, passTiming, [&](RenderGraphQueue queue) -> rhi::ICommandRecorder& {
         const auto next = request.queues->select(queue == RenderGraphQueue::AsyncCompute);
         if (commandBuffer != next) {
             commandBuffer = next;
@@ -146,12 +188,17 @@ ViewRecordingMetrics recordView(
     });
 
     ViewRecordingMetrics metrics;
+    const auto executionEnd = (bounded || request.timestamps.pool) ? Clock::now() : Clock::time_point{};
     if (request.timestamps.pool != VK_NULL_HANDLE) {
-        const auto executionEnd = Clock::now();
+        metrics.usedExecutionBound = bounded;
         metrics.eligible = eligible;
+        metrics.eligibleMicroseconds = measured;
+        metrics.usedSecondary = secondaryMode;
         using Milliseconds = std::chrono::duration<double, std::milli>;
-        metrics.preparationMilliseconds = Milliseconds(workerStart - request.recordingStart).count();
-        metrics.workerMilliseconds = Milliseconds(executionStart - workerStart).count();
+        // Preserve the default timing boundary, including timestamp slot setup.
+        const auto dispatchEnd = standard ? executionStart : workerEnd;
+        metrics.preparationMilliseconds = Milliseconds((workerStart - request.recordingStart) + (executionStart - dispatchEnd)).count();
+        metrics.workerMilliseconds = Milliseconds(dispatchEnd - workerStart).count();
         metrics.executionMilliseconds = Milliseconds(executionEnd - executionStart).count();
         metrics.recordingMilliseconds = Milliseconds(Clock::now() - request.recordingStart).count();
         for (const auto& buffers : recordedPasses) {
@@ -160,6 +207,9 @@ ViewRecordingMetrics recordView(
         }
     }
     vkCheck(vkEndCommandBuffer(commandBuffer), "vkEndCommandBuffer");
+    if (bounded) scope.history.finishBound(request.submission, Microseconds(executionEnd - executionStart).count());
+    else scope.history.finish(measured, longestUnsplit);
+    scope.commit();
     return metrics;
 }
 
