@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 1,
+  "run": "20261214-103224-endfield-playable-gate-18fafd",
+  "player": "79fd2acbc1f886b88e1e40e218bb0f84d93f321782fc93c0c72c0778bd5ad629",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "profile": "1f3d5b4c200e489494d879b92a8e6c23256d1558a87a33ce3f4cab5fb4928ce3",
+  "course.json": {
+    "original": {
+      "rawFrames": 766,
+      "events": 12,
+      "gpuP95": 6.983904,
+      "cpuP95": 1.3874,
+      "gpuAfter300P95": 6.728192,
+      "cpuAfter300P95": 1.3567,
+      "obstructionFrames": 203,
+      "clips": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "routeDigest": "d1c209a388f209d44ecc770f449619546cdf89acf08fd9518a49423ac065ad0a",
+      "inputSha256": "d207bd4725d0143c31a357455a3d4c883c0e619f890489f46184591f035bd0ea",
+      "stillSha256": "c40060f95cff6b6c42349aeee38434bd34b9e27f5e3f85fcb768790317630088",
+      "motion": {
+        "screenReflectionProducer": "disabled",
+        "screenReflectionHistoryValid": false,
+        "screenReflectionHistoryInputSubmission": 0,
+        "screenReflectionHistorySubmission": 0,
+        "capturedFrames": 106,
+        "lastFovRadians": [
+          0.6926040649414062,
+          0.6926040649414062
+        ],
+        "frame106Sha256": "79dae79af1e6e5fc7576293c70e0fb8b6d82450ed9a55a259937452c50d59783"
+      },
+      "hashes": {
+        "cmd.json": "c7b3c9b5fc59b4b0184768ac7615d09f3440d139ac9e5ff9e82271906ab1f258",
+        "timing.json": "76a1e252ef14a61fa5777ed998d904dad76f2dc0e1e3c0c5f211633463d88160",
+        "timing.csv": "41a8436a41cd6c3b71d0bb52006df061b93523d89ca7929cd04940c1f8f58035",
+        "runtime.json": "ac967038158da1c49e1396b4c715738fc5641a268f3c3e30831f2be97fd1b678"
+      }
+    },
+    "daylight": {
+      "rawFrames": 766,
+      "events": 12,
+      "gpuP95": 6.764768,
+      "cpuP95": 1.6748,
+      "gpuAfter300P95": 6.80752,
+      "cpuAfter300P95": 1.633,
+      "obstructionFrames": 203,
+      "clips": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "routeDigest": "d1c209a388f209d44ecc770f449619546cdf89acf08fd9518a49423ac065ad0a",
+      "inputSha256": "d207bd4725d0143c31a357455a3d4c883c0e619f890489f46184591f035bd0ea",
+      "stillSha256": "fbafc87cf6713466248b15231b1b5910107e2973281de35d002b02bf6bdd0351",
+      "motion": {
+        "screenReflectionProducer": "projected-history",
+        "screenReflectionHistoryValid": true,
+        "screenReflectionHistoryInputSubmission": 105,
+        "screenReflectionHistorySubmission": 106,
+        "capturedFrames": 106,
+        "lastFovRadians": [
+          0.6926040649414062,
+          0.6926040649414062
+        ],
+        "frame106Sha256": "23020ff4d7a8ced6b18a599397e84236192695535f58ec8eb33fd7892b531e9d"
+      },
+      "hashes": {
+        "cmd.json": "baa67940572fa7559383d460d0a7b3d9ba5f11e7426c0685d99da3c83e792690",
+        "timing.json": "28964f62f364d868562cd1608b76dcd9de7101aa307468da9befd5fd7a5a1d81",
+        "timing.csv": "373ec367382d24e135b7584c57cfe2805aabb3760080559be4c90822c52bef3d",
+        "runtime.json": "838bc8f03ba6f8b6899fe4aa6d67bd599039968d79c893b8c7a5a1b7b95f7c1d"
+      }
+    },
+    "allFrameFieldsEqual": true,
+    "startup": {
+      "frames": 36,
+      "reportSha256": "f8fa39cb9ed0950037ca11ff502cf138fe0b775ca29736ae08091abf9c62c32a",
+      "launcherSha256": "f1b0a545448e871b8252da481397ea338205f8629fbdb0473f393b843bb6d54b"
+    }
+  },
+  "apprentice.json": {
+    "original": {
+      "rawFrames": 490,
+      "events": 10,
+      "gpuP95": 6.74096,
+      "cpuP95": 1.152,
+      "gpuAfter300P95": 6.746048,
+      "cpuAfter300P95": 1.1052,
+      "obstructionFrames": 0,
+      "clips": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "routeDigest": "21fc38b8bf3c5fa37577ebf311c7cef87e13c3fb5d4b7419fb73f18ffdb429e7",
+      "inputSha256": "3154c7409af4b8dff405abdf8882f8c545881ee991825954e1e2b1f9dacba907",
+      "stillSha256": "2ea047e87558a0e0ddb1b7c8d07b112ed45e8dc8cb925710263f283dd4c2faf7",
+      "motion": {
+        "screenReflectionProducer": "disabled",
+        "screenReflectionHistoryValid": false,
+        "screenReflectionHistoryInputSubmission": 0,
+        "screenReflectionHistorySubmission": 0,
+        "capturedFrames": 106,
+        "lastFovRadians": [
+          0.6976670026779175,
+          0.697262167930603
+        ],
+        "frame106Sha256": "a233a44c6bd8c07a3deb8bf6df2617d3480f9b6503e954c7dff8e186cd658073"
+      },
+      "hashes": {
+        "cmd.json": "08e28759d3ea83db1c01b3d44589488b81d281c95ac713140517bede85207e11",
+        "timing.json": "167ed8b315897e5774e81a5ebcb81f45bcb07b0c048b0930b8af3b4dd2a1f4d3",
+        "timing.csv": "948d8a2b8103a76d42880eb50bb6806cd2b7f59ce7ee669d90718d63dbdac2c0",
+        "runtime.json": "aa83b41c0a7e0f9c8c540c4f658880937748923ab22efbad1061129fd4188316"
+      }
+    },
+    "daylight": {
+      "rawFrames": 490,
+      "events": 10,
+      "gpuP95": 6.688608,
+      "cpuP95": 1.2802,
+      "gpuAfter300P95": 6.712448,
+      "cpuAfter300P95": 1.2154,
+      "obstructionFrames": 0,
+      "clips": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "routeDigest": "21fc38b8bf3c5fa37577ebf311c7cef87e13c3fb5d4b7419fb73f18ffdb429e7",
+      "inputSha256": "3154c7409af4b8dff405abdf8882f8c545881ee991825954e1e2b1f9dacba907",
+      "stillSha256": "45f5aa86ade9f51feff570ef0caa08574efdb0e815bb88bacb87ddef0f281dcf",
+      "motion": {
+        "screenReflectionProducer": "projected-current-frame",
+        "screenReflectionHistoryValid": false,
+        "screenReflectionHistoryInputSubmission": 0,
+        "screenReflectionHistorySubmission": 106,
+        "capturedFrames": 106,
+        "lastFovRadians": [
+          0.6976670026779175,
+          0.697262167930603
+        ],
+        "frame106Sha256": "b3c04179c5eede566bc45412d5e3f6e21133d96486003204f7696c7050e89457"
+      },
+      "hashes": {
+        "cmd.json": "3357e13203934c1a4cc09447ee901160778c7612d98df50dea5cc8007c28e220",
+        "timing.json": "62ec3252fe67a95d509912b0ecf75719b7de34f1886b34e561b52706c6f3be78",
+        "timing.csv": "0a023b877bd10d803504d9c516aeffb341af96383bc624e8379353de3148ce14",
+        "runtime.json": "0f14f3e40caa9a6b8239db7b63cbbb0a08ef7abee1cd195a0fcd011653bac7c0"
+      }
+    },
+    "allFrameFieldsEqual": true,
+    "startup": {
+      "frames": 36,
+      "reportSha256": "c761990cf9e9f2b5e4c155479c6853cf14a51c157c5f0186efdeece590f1d0a0",
+      "launcherSha256": "94d2ed5fcd74d4e79cd076bd1f7b842112803e278d2e77b2b85cedbb0c8ad42f"
+    }
+  },
+  "dispatch": {
+    "originalPerformance": [
+      6492,
+      6493
+    ],
+    "daylightPerformance": [
+      6497,
+      6498
+    ],
+    "originalStills": [
+      6489,
+      6496
+    ],
+    "daylightStills": [
+      6494,
+      6495
+    ],
+    "motion": {
+      "daylightApprentice": 6500,
+      "baseApprentice": 6501,
+      "daylightCourier": 6502,
+      "baseCourier": 6503
+    },
+    "launch": 6508
+  },
+  "diagnostics": {
+    "6488": "shader-root-missing",
+    "6490": "invalid-direction-length",
+    "6507": "route-empty-without-actions"
+  },
+  "motionSize": [
+    960,
+    540
+  ],
+  "comparisonSha256": "c2911c380d4a23a6569c3667cf1447611f6462de6efd1ba09c02c3c535c6c45a",
+  "meshShaderSha256": "f8475638ae21001b64ef4e5830c09b0a4f38dca106d2040101d0042a35ec4815"
+}
