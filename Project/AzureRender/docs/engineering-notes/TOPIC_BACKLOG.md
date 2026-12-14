@@ -8,6 +8,7 @@
 
 | 题目 | 架构决策与取舍 | 实验与索引 |
 | --- | --- | --- |
+| 中庭后墙反照率 | 按事件 8912 的深度筛选像素。用左半幅估计底色，在右半幅复核。等值底色保留局部误差。 | `78681f6` 的[表面试验](../acceptance/nr/evidence/2026-12-13/atrium-opaque-wall.json)在右半幅测得 SSIM 0.924187。[全图复算](../../build/runs/20261214-162051-controller-abc-review-a92e4b/baseline.json)为 0.871666，四区外占总损失的 58.74%。 |
 | CPU 工作时间分段 | 六个分段与完成帧共用滚动窗口。按总工作时间排序，用相同的帧号复算各段的尾部均值。 | [中庭与公开场景复验](../runtime/playable-performance.md#分段复验记录)核对 780 帧状态与 8,201 帧滚动边界。重载帧耗时 82.2935 毫秒，构建场景帧占 54.7824 毫秒。 |
 | 串行录制图形命令 | 保持相机、关卡与 19 个回放动作一致，核对静帧摘要及逐帧状态。 | `0c6a31d` 的[串行试验](../acceptance/nr/evidence/2026-12-13/atrium-phase-recording.json)保留全图 SSIM 0.8648444。GPU 和 CPU 工作时间 P95 分别为 11.237 和 6.415 毫秒。 |
 | 运输轨道起始时间与固定机位 | 以空间包围盒拟合十组轨道的起始时间。复算固定投影全图损失和两轮交互计时。 | `cba5cfa` 的[静帧与计时](../acceptance/nr/evidence/2026-12-13/atrium-motion-phase.json)中，SSIM 为 0.8648444。CPU 工作时间 P95 为 8.0038 和 8.1950 毫秒。[离线复核](../../build/runs/20261214-151000-controller-phase-regression-0d5642/process.log)保留两轮超限记录。 |
