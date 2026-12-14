@@ -1,0 +1,48 @@
+{
+  "dispatch": 6532,
+  "path": "20261214-130954-endfield-rail-motion-71be58/input-rail",
+  "projectRoot": "20261214-112003-endfield-follow-light-da1a47",
+  "route": "tools/endfield_native/atrium-rail-orbit.json",
+  "sha256": {
+    "runtime.json": "cca3ef86b9cb2344f773e7e34cc9c385419f9db6bd320c60080c4c953d737541",
+    "timing.json": "4f2df3cc79e0df5fe1d4eb00cc39053b06eba353c3032bfd015139f801ae50a0",
+    "timing.csv": "22b6f087796f7ff3d6f1316ad03730c810ff401cef8083881ad5e2d96327f08a",
+    "cmd.json": "1ce47dab19160de6d0b28413a59cba2f8bd6ec4bdff8419dd7bdee1c9aa40765"
+  },
+  "colliderSha256": "db2b66649f9d08e58840861f9e26de5a6de2a3ded05f67d05f047dc42976a766",
+  "profileSha256": "95c4061e4bf6dae8bb087955881f7b3274fdf608cd2d0566a2a516d15087b409",
+  "routeSha256": "2f9fb19271a9b10e8b5d6cc4f66ac355245d1a23ab833e44c6eb3e0eb8765fe2",
+  "measurements": {
+    "frames": 540,
+    "heightsM": [
+      0.1,
+      0.45,
+      0.95,
+      1.25,
+      1.63
+    ],
+    "blockedFrames": [
+      48,
+      48,
+      48,
+      3,
+      0
+    ],
+    "peakHorizontalLagM": 0.2599527663000789,
+    "minimumEyeDistanceM": 2.997710986498849,
+    "orbitDegrees": 360.04875835287265,
+    "peakDegrees": 6.018659884481721,
+    "minDegrees": -0.01860279082939294,
+    "edgeModel": {
+      "0.08": {
+        "edgeTravelUv": 0.055782284293290386,
+        "edgeWeight": 0.6972785536661298
+      },
+      "0.15": {
+        "edgeTravelUv": 0.055782284293290386,
+        "edgeWeight": 0.3718818952886026
+      }
+    },
+    "edgeModelDescription": "理想纯偏航每帧 3° 的投影估算，采用运行时视场角和 16:9 宽高比。"
+  }
+}

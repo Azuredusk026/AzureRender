@@ -1426,3 +1426,18 @@ python -B tools/native_render/atrium_workshop.py $run --suite $suite
 入口清单核对 2906 份文件。
 交付核验覆盖九个快捷方式和五部影片的 3897 帧。
 `rollback/` 保留交互配置 `0607a58` 的配套入口。
+
+## 贴栏转镜的视线检查
+
+[贴栏路线](../../../tools/endfield_native/atrium-rail-orbit.json)在 540 帧内完成横移、绕角色转镜和后退。
+[调度 6532 的实测](evidence/2026-12-13/atrium-rail-sight.json)采用环廊配置 `7bfa755` 和 `3ca8b8c`。
+转镜段累计偏航 360.05°，最短镜距 2.998 米。
+相机至角色中轴线上 0.95、1.25、1.63 米高处的线段，分别有 48、3、0 帧与栏板碰撞网格相交。
+这些数据表示几何遮挡风险。玻璃透光程度和最终像素可见度需结合实机画面检查。
+
+在引擎根目录将 `PYTHONPATH` 设为 `tools`，用下列命令复算。
+输入网格采用世界坐标，节点及关卡实例均为单位变换，角色位置以脚底为原点。
+
+```text
+python -B -m native_render.atrium_sight native-railing-collision.glb runtime.json --actor hero --heights .10 .45 .95 1.25 1.63
+```
