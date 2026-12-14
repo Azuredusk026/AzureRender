@@ -1,6 +1,6 @@
 #pragma once
 
-#include "gameplay/MovementBlackboard.hpp"
+#include "runtime/physics/MovementBlackboard.hpp"
 #include <cstdint>
 
 namespace azurerender {

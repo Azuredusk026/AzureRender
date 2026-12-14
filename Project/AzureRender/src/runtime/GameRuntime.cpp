@@ -1,7 +1,7 @@
 #include "scene/SceneDescription.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "runtime/GameComponents.hpp"
-#include "gameplay/MovementBlackboard.hpp"
+#include "runtime/physics/MovementBlackboard.hpp"
 #include <chrono>
 namespace azurerender {
 RuntimeSystemContext GameRuntime::systemContext() { return {runtime_,input_,physics_,*this,1.0/60.0}; }

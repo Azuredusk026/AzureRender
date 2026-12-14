@@ -1,6 +1,6 @@
 #pragma once
 #include "ecs/World.hpp"
-#include "gameplay/MovementBlackboard.hpp"
+#include "runtime/physics/MovementBlackboard.hpp"
 #include "runtime/AnimationStateMachine.hpp"
 #include <cmath>
 
