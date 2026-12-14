@@ -946,3 +946,30 @@ python -B -m tools.npr_room.room_night_style --assets $assets
 [离线试验](../../../build/runs/20261212-180556-room-night-focus-0377b4/held_layer_gap.py) ·
 [轨迹复算](../../../build/runs/20261212-180556-room-night-focus-0377b4/held_gap_exact.py) ·
 [候选复验](../../../build/runs/20261212-180556-room-night-focus-0377b4/held-layer-gap-exact.json)
+
+### 夜间运行时绑定核验
+
+正式入口的播放器摘要前缀为 `8c57a6acf815`，工程锁为 `3ea0419a29e1`。
+[核查工具](../../../tools/npr_room/room_light_audit.py)接受三个位置参数。
+依次传入参考帧记录、正式房间关卡和已配准的静态关卡。
+工具检查七个网格的首个材质槽和对应材质文件。
+主角五个网格的源材质均启用阴影、边缘光和材质捕捉。
+书架与盆栽的源材质均为 `mt_desktop`。
+原帧为线性空间，采用三色环境光，灯光强度按线性值记录。
+
+[核查结果](../../../build/runs/20261214-090835-room-light-alignment-7d5327/p0/audit.json)对应夜间第 7068 帧。
+配准关卡启用五盏对应灯和一盏桌面补光。
+工具核对灯具参数和局部变换，另列源帧记录。
+材质槽与文件匹配只证明输入一致，渲染等价需要实拍验证。
+
+[运行时快照](../../../src/runtime/RuntimeLifecycle.hpp)优先读取节点的灯光控制组件。
+静态实验用 `omit_light` 同步关卡与节点状态，并检查其他灯具。
+动态关卡还需核验脚本写入的开关。
+6477 为同机位基准，6478 仅关闭灯表的 48876，像素差为零。
+6479 同步关闭节点后，1280 × 720 图像中有 597738 个像素变化。
+颈侧分界消退，脸颊、锁骨及内衫同时明显变暗。
+该实验确认此灯的贡献，保留正式入口的灯光状态。
+
+[同机位基准](../../../build/runs/20261214-090835-room-light-alignment-7d5327/base/frames/frame_000001.png) ·
+[仅关灯表](../../../build/runs/20261214-090835-room-light-alignment-7d5327/off/frames/frame_000001.png) ·
+[同步关闭](../../../build/runs/20261214-090835-room-light-alignment-7d5327/off-control/frames/frame_000001.png)
