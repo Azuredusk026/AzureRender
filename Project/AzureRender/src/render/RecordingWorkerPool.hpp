@@ -1,6 +1,7 @@
 #pragma once
 
-#include "render/RecordingPolicy.hpp"
+#include "render/RecordingHistory.hpp"
+
 #include <utility>
 #include <condition_variable>
 #include <atomic>
