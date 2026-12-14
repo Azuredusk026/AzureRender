@@ -8,8 +8,12 @@
 #include <unordered_map>
 #include <mutex>
 #include <atomic>
+#include <chrono>
+#include <shared_mutex>
 
 namespace azurerender::rhi {
+
+class VulkanPipelineCache;
 
 struct DynamicRenderingCommands {
     PFN_vkCmdBeginRendering begin = nullptr;
@@ -40,6 +44,10 @@ public:
           shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRendering_(DynamicRenderingCommands::load(device, dynamicRenderingEnabled)) {
         if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
     }
+
+    // Configure once before starting any pipeline workers. The owner outlives
+    // the backend, and all use of its cache must go through this backend.
+    void enablePipelineCacheCheckpoints(VulkanPipelineCache& owner, std::chrono::milliseconds interval);
 
     GpuAllocator& allocator() override { return *allocator_; }
     DynamicRenderingCommands dynamicRenderingCommands() const noexcept { return dynamicRendering_; }
@@ -147,6 +155,11 @@ private:
     std::mutex renderPassMutex_;
     VkPipelineCache pipelineCache_=VK_NULL_HANDLE;
     bool cacheFeedbackEnabled_=false;
+    VulkanPipelineCache* checkpointOwner_ = nullptr;
+    std::shared_mutex checkpointMutex_;
+    std::atomic<std::int64_t> nextCheckpointMs_{0};
+    std::chrono::milliseconds checkpointInterval_{0};
+    void checkpointAfterMiss(const VkPipelineCreationFeedback& feedback) noexcept;
     bool shaderFloatControls2Enabled_ = false;
     DynamicRenderingCommands dynamicRendering_;
     std::atomic<std::uint64_t> cacheRequests_{0},cacheHits_{0},cacheFeedback_{0};

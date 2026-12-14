@@ -5,6 +5,8 @@
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "support/VulkanComputeFixture.hpp"
 #include <filesystem>
+#include <chrono>
+#include <thread>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -28,8 +30,12 @@ std::vector<unsigned char> render(test::VulkanComputeFixture& host,rhi::IRhi& ba
     require(service.submitted(1),"Cached graphics view must receive a submission");service.complete(1);auto pixels=service.readPixels(handle);
     service.clear();service.complete(1);require(pixels.size()==96*64*4,"Cached graphics readback must be complete");return pixels;
 }
-rhi::VulkanRhi::CacheUsage create(test::VulkanComputeFixture& host,rhi::VulkanPipelineCache& cache,const std::vector<char>& code){
+rhi::VulkanRhi::CacheUsage create(test::VulkanComputeFixture& host,rhi::VulkanPipelineCache& cache,const std::vector<char>& code,bool checkpoint=false){
     rhi::VulkanRhi backend(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,cache.handle());
+    if (checkpoint) {
+        backend.enablePipelineCacheCheckpoints(cache, std::chrono::milliseconds(1));
+        std::this_thread::sleep_for(std::chrono::milliseconds(3));
+    }
     const auto set=backend.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},{1,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
     const auto layout=backend.createPipelineLayout(set,nullptr);const auto shader=backend.createShaderModule(code);
     const auto pipeline=backend.createComputePipeline({shader,layout});
@@ -44,10 +50,39 @@ int main(int argc,char** argv)try{
         require(locations.generatedCacheDirectory("one/project.azureproject")==locations.generatedCacheDirectory("two/project.azureproject"),"Development projects must share the bounded cache pool");
     test::VulkanComputeFixture host(true);const auto code=readBinaryFile(argv[1]);const std::filesystem::path root=argv[2];
     const auto profile=rhi::shaderCacheProfile(std::filesystem::path(argv[1]).parent_path());require(profile.has_value(),"Program catalogue must have a bounded cache profile");
+    {
+        const auto directory = root / "checkpoint";
+        rhi::VulkanPipelineCache owner(host.device,host.physical,directory,{},*profile);
+        rhi::VulkanRhi probe(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,owner.handle());
+        rhi::VulkanPipelineCache other(host.device,host.physical,directory,{},*profile+1);
+        bool rejected = false;
+        try { probe.enablePipelineCacheCheckpoints(other, std::chrono::seconds(1)); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "A checkpoint must belong to its pipeline cache");
+        rejected = false;
+        try { probe.enablePipelineCacheCheckpoints(owner, std::chrono::milliseconds(0)); }
+        catch (const std::invalid_argument&) { rejected = true; }
+        require(rejected, "Checkpoint interval must be positive");
+        const auto first = create(host,owner,code,true);
+        std::cout << "Checkpoint loaded=" << owner.statistics().loadedBytes
+                  << " written=" << owner.statistics().writtenBytes << " hits=" << first.hits << '\n';
+        require(first.requests == 1, "A checkpoint probe must create a compute pipeline");
+        if (first.hits) {
+            require(!owner.statistics().writtenBytes, "A warm probe must not write a checkpoint");
+        } else {
+            require(owner.statistics().writtenBytes >= 32, "A cold miss must persist before shutdown");
+            rhi::VulkanPipelineCache resumed(host.device,host.physical,directory,{},*profile);
+            require(resumed.statistics().loadedBytes == owner.statistics().writtenBytes, "Resume a live checkpoint");
+            const auto second = create(host,resumed,code,true);
+            if (second.hits == second.requests)
+                require(!resumed.statistics().writtenBytes, "Full cache hits must not rewrite a checkpoint");
+        }
+    }
     std::filesystem::path cacheFile;std::uint64_t saved=0,loaded=0,hits=0;
     {
         rhi::VulkanPipelineCache cache(host.device,host.physical,root,{},*profile);require(cache.handle()!=VK_NULL_HANDLE,"Device cache must initialize");
         require(create(host,cache,code).requests==1,"RHI must record a cached creation request");
+        require(!cache.statistics().writtenBytes,"Default creation must leave persistence to shutdown");
         require(cache.flush(),"Device cache must persist");saved=cache.statistics().writtenBytes;cacheFile=cache.file();
     }
     {
@@ -56,6 +91,7 @@ int main(int argc,char** argv)try{
         const auto usage=create(host,cache,code);require(usage.requests==1,"Reloaded cache must reach pipeline creation");hits=usage.hits;
         const auto control=render(host,*host.backend,std::filesystem::path(argv[1]).parent_path());
         rhi::VulkanRhi cached(host.device,host.physical,host.queue,host.pool,host.allocator,false,nullptr,false,false,cache.handle());
+        cached.enablePipelineCacheCheckpoints(cache, std::chrono::milliseconds(500));
         require(render(host,cached,std::filesystem::path(argv[1]).parent_path())==control,"Cached graphics must preserve independently rendered pixels");
         require(cached.pipelineCacheUsage().requests>0,"Graphics requests must use the cache-enabled RHI");
         require(cache.flush(),"Reloaded cache must remain writable");

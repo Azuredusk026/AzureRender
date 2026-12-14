@@ -1,5 +1,8 @@
 #include "rhi/VulkanRhi.hpp"
 #include "rhi/VulkanSpecialization.hpp"
+#include "rhi/VulkanPipelineCache.hpp"
+#include <cstdio>
+#include <limits>
 
 #include "rhi/VulkanResult.hpp"
 
@@ -12,6 +15,48 @@
 #include <iterator>
 
 namespace azurerender::rhi {
+
+namespace {
+std::int64_t checkpointTimeMs() noexcept {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+}
+
+void VulkanRhi::enablePipelineCacheCheckpoints(VulkanPipelineCache& owner, std::chrono::milliseconds interval) {
+    if (!pipelineCache_ || owner.handle() != pipelineCache_ || interval.count() <= 0 ||
+        interval > std::chrono::hours(24))
+        throw std::invalid_argument("Invalid pipeline cache checkpoint owner or interval");
+    if (checkpointOwner_ || cacheRequests_.load())
+        throw std::logic_error("Configure pipeline cache checkpoints once before creation");
+    checkpointInterval_ = interval;
+    nextCheckpointMs_.store(checkpointTimeMs() + interval.count());
+    checkpointOwner_ = &owner;
+}
+
+void VulkanRhi::checkpointAfterMiss(const VkPipelineCreationFeedback& feedback) noexcept {
+    if ((feedback.flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT) &&
+        (feedback.flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT)) return;
+    auto due = nextCheckpointMs_.load();
+    if (checkpointTimeMs() < due ||
+        !nextCheckpointMs_.compare_exchange_strong(due, (std::numeric_limits<std::int64_t>::max)())) return;
+    // Drain both kinds of creation before reading driver data. No reader
+    // upgrades its lock, and other workers cannot queue duplicate snapshots.
+    try {
+        const std::unique_lock<std::shared_mutex> exclusive(checkpointMutex_);
+        const auto usage = pipelineCacheUsage();
+        const bool saved = checkpointOwner_->flush();
+        const auto& stats = checkpointOwner_->statistics();
+        std::fprintf(stderr, "Pipeline cache checkpoint: requests=%llu hits=%llu bytes=%llu state=%s\n",
+            static_cast<unsigned long long>(usage.requests), static_cast<unsigned long long>(usage.hits),
+            static_cast<unsigned long long>(saved ? stats.writtenBytes : 0), stats.writeState.c_str());
+        std::fflush(stderr);
+    } catch (...) {
+        // A failed optional snapshot must not invalidate a created pipeline.
+        std::fputs("Pipeline cache checkpoint unavailable\n", stderr);
+    }
+    nextCheckpointMs_.store(checkpointTimeMs() + checkpointInterval_.count());
+}
 
 DynamicRenderingCommands DynamicRenderingCommands::load(VkDevice device, bool enabled) {
     if (!enabled) return {};
@@ -450,8 +495,14 @@ VkPipeline VulkanRhi::createComputePipeline(const ComputePipelineDesc& desc) {
     VkPipelineCreationFeedback feedback{};VkPipelineCreationFeedbackCreateInfo cacheFeedback{VK_STRUCTURE_TYPE_PIPELINE_CREATION_FEEDBACK_CREATE_INFO};cacheFeedback.pPipelineCreationFeedback=&feedback;
     if(cacheFeedbackEnabled_)info.pNext=&cacheFeedback;
     VkPipeline pipeline = VK_NULL_HANDLE;
+    std::shared_lock<std::shared_mutex> creationLock(checkpointMutex_, std::defer_lock);
+    if (checkpointOwner_) creationLock.lock();
     vkCheck(vkCreateComputePipelines(device_, pipelineCache_, 1, &info, nullptr, &pipeline), "vkCreateComputePipelines");
     notePipelineCache(feedback);
+    if (checkpointOwner_) {
+        creationLock.unlock();
+        checkpointAfterMiss(feedback);
+    }
     if (pipelineInspection_) {
         const std::lock_guard<std::mutex> lock(pipelineInspectionMutex());
         pipelineInspection_->inspect(pipeline,info.flags);
@@ -654,11 +705,17 @@ VkPipeline VulkanRhi::createGraphicsPipeline(
     }
 
     VkPipeline pipeline = VK_NULL_HANDLE;
+    std::shared_lock<std::shared_mutex> creationLock(checkpointMutex_, std::defer_lock);
+    if (checkpointOwner_) creationLock.lock();
     vkCheck(
         vkCreateGraphicsPipelines(
             device_, pipelineCache_, 1, &pipelineInfo, nullptr, &pipeline),
         "vkCreateGraphicsPipelines");
     notePipelineCache(feedback);
+    if (checkpointOwner_) {
+        creationLock.unlock();
+        checkpointAfterMiss(feedback);
+    }
     if (pipelineInspection_) {
         const std::lock_guard<std::mutex> lock(pipelineInspectionMutex());
         pipelineInspection_->inspect(pipeline,pipelineInfo.flags);

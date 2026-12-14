@@ -30,6 +30,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdlib>
+#include <string_view>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -300,6 +302,9 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
         device_, physicalDevice_, graphicsQueue_, commandPool_,
         gpuAllocator_, [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(physicalDevice_), pipelineInspection_.get(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(physicalDevice_),exactDepthBiasEnabled_,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, shaderFloatControls2Enabled_,dynamicRenderingEnabled_);
+    const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
+    if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
+        rhi_->enablePipelineCacheCheckpoints(*pipelineCache_, std::chrono::seconds(8));
     createPostProcessDescriptorSetLayout();
     resolvedAssetPath_ = resourceLocator_.resolveAsset(std::filesystem::u8path(assetPath)).u8string();
     phase("shadow resources", [this] { createShadowResources(); });
