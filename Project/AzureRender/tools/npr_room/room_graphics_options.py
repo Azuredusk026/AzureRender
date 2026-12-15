@@ -9,6 +9,15 @@ from .room_ui_project import replace_once
 QUALITY = ("low", "medium", "high")
 ACTIONS = tuple("settings-quality-" + name for name in QUALITY)
 SCALE_ID = "settings-scale-percent"
+PREVIEW_STYLE = """
+#display-panel #settings-quality-row button { width: 10vh; }
+#display-panel #settings-scale-percent {
+    width: 30vh; height: 2.4vh; padding: .4vh .6vh; background-color: #373550;
+}
+#settings-scale-percent slidertrack { height: 2.4vh; background-color: #57537a; }
+#settings-scale-percent sliderbar { width: 2.4vh; height: 2.4vh; background-color: #76dddf; }
+#settings-scale-value { width: 8vh; margin-left: 1vh; }
+"""
 LABELS = {
     "quality": ("描画品質", "Render quality", "渲染质量", "渲染品質", "Qualidade", "렌더링 품질", "Качество"),
     "low": ("低", "Low", "低", "低", "Baixa", "낮음", "Низкое"),
@@ -20,7 +29,7 @@ LABELS = {
 
 def markup():
     buttons = "".join(f'<button id="{name}" data-action="{name}"></button>' for name in ACTIONS)
-    return f"""<div class="settings-row"><span class="settings-row-label" id="settings-quality-label"></span>{buttons}</div>
+    return f"""<div class="settings-row" id="settings-quality-row"><span class="settings-row-label" id="settings-quality-label"></span>{buttons}</div>
 <div class="settings-row"><span class="settings-row-label" id="settings-scale-label"></span>
 <input id="{SCALE_ID}" type="range" min="35" max="100" step="1" value="100"/>
 <span id="settings-scale-value"></span></div>
@@ -109,6 +118,7 @@ def assemble_preview(project, document, controller):
     actions.update({name: [] for name in ACTIONS})
     row = '<div class="settings-row"><span class="settings-row-label" id="display-vsync-label">'
     document = replace_once(document, row, markup() + row)
+    document = replace_once(document, "</head>", "<style>" + PREVIEW_STYLE + "</style>\n</head>")
     labels = ",\n".join(key + "={" + ",".join(json.dumps(s, ensure_ascii=False) for s in values) + "}"
                         for key, values in LABELS.items())
     options = CONTROLLER.replace("@labels@", "{\n" + labels + "\n}")

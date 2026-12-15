@@ -45,6 +45,18 @@
 
 `graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。真实滑杆拖动、物理写盘、重启、渲染目标重建和质量切换效果均待播放器验证。
 
+## 控件布局和指针交互
+
+调度 7793 和 7794 使用 Release 构建的 `AzureRuntime.lib`，以及与 6850 摘要相同的 RmlUi 和 Lua 动态库。探针加载正式 `timer.rml` 的隔离副本与配套字体，在预览工具中追加质量按钮和滑杆样式。窗口和存档由夹具提供。渲染接口采用无 GPU 实现，贴图尺寸使用占位值，验收范围为排版、可见性、命中和控件事件。
+
+调度 7794 分别在 1280×720 和 1920×1080 使用 1.0 与 1.5 两种像素密度。每组检查 22 个控件的祖先可见性、边框范围、相互重叠和中心命中，逐一点击设置入口、图形页签、三档质量与关闭按钮。每个目标比例经过十步指针拖动，轨迹单调，表单与百分比标签均依次达到 35%、50%、75%、100%。每组记录 43 次内存保存请求，覆盖三次选档与四段连续拖动。
+
+证据位于 `build/runs/20261215-120328-room-c43-gameui-71d501/dpi/result.json`。在 Windows 使用下列命令复验。`$run` 指已登记预算的独立目录，输出子目录须为新路径，编译由共享队列调度。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_probe --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --output "$run/dpi"
+```
+
 ## 空间升频来源
 
 Recovery 的 `Assets/RecoveryShaderLibrary/` 中，`ffx_fsr1.hlsl` 标识为 FSR 1 `v1.20210629`。`FSRCommon.hlsl` 引入该文件，`EdgeAdaptiveSpatialUpsampling.shader` 与 `FinalPost.shader` 分别调用 `ApplyEASU` 和 `ApplyRCAS`。复验逐项核对四个文件的 SHA-256。版本证据限于恢复工程的着色器源码，发行版实际编译版本、运行分支与锐化参数仍需独立核验。

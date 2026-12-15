@@ -206,7 +206,7 @@ def exercise(installation, recovery):
 class GraphicsOptionsTest(unittest.TestCase):
     def setUp(self):
         self.project = {"runtime": {"input": {"display-toggle": []}}}
-        self.doc = '<div class="settings-row"><span class="settings-row-label" id="display-vsync-label"></span></div>'
+        self.doc = '<head></head><div class="settings-row"><span class="settings-row-label" id="display-vsync-label"></span></div>'
         self.script = "function init()\n    loadFrameRates()\nend\n    if open then editFrameRates() end"
 
     def test_preview_is_detached(self):
