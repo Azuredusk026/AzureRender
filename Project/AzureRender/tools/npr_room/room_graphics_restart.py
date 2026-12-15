@@ -80,6 +80,11 @@ def settings(base, slot):
         _, quality, _ = payload(slot)
     except (UnicodeError, ValueError, RecursionError):
         return config, "invalid"
+    return _apply_quality(config, quality)
+
+
+def _apply_quality(config, quality):
+    values = config["values"]
     authored_count = len(values)
     mode = values.setdefault(AA, 1 if quality == 0 else 4)
     if mode == 4 and quality:
@@ -113,6 +118,31 @@ def restart_layer(project, profile):
                         missing=b'{"schemaVersion":1,"values":{}}')
     target = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
     return settings(base, guarded_read(target, 4096))
+
+
+def factory_settings(base, slot):
+    """Use Room's high startup preset for a missing or invalid slot. Scale stays on the window."""
+    config, status = settings(base, slot)
+    if status in ("absent", "invalid"):
+        _apply_quality(config, 2)
+        return config, "factory-" + status
+    return config, status
+
+
+def factory_restart_layer(project, profile):
+    """Read only the committed private slot. Never create a save or consult a default profile."""
+    root = project.parent
+    require(root.name == "room" and project == root / "p" and profile == root / "save"
+            and root.parent.parent == ENGINE / "build/runs" and "-room-c416-" in root.parent.name
+            and root.resolve(strict=True) == root and profile.resolve() == profile,
+            "Expected isolated factory Room")
+    entry = guarded_read(project / "project.azureproject", 2 * 1024**2)
+    token = document(entry).get("id")
+    require(type(token) is str and re.fullmatch(r"c416-[0-9a-f]{32}", token), "Expected factory test ID")
+    base = guarded_read(project / "config/engine-settings.json", 2 * 1024**2,
+                        missing=b'{"schemaVersion":1,"values":{}}')
+    target = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
+    return factory_settings(base, guarded_read(target, 4096))
 
 
 def matrix_case(quality, percent):

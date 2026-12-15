@@ -7,7 +7,7 @@ from unittest.mock import patch
 from .room_graphics_options import LABELS
 from .room_graphics_restart import (
     AA, CONTROL_KEYS, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, control_case, label_restart, matrix_case,
-    restart_layer, slider_position,
+    factory_restart_layer, factory_settings, restart_layer, slider_position,
     settings, strict_json, validate_observations, validate_upscaling,
 )
 
@@ -272,6 +272,62 @@ class RestartTests(unittest.TestCase):
                 files[root / "p/project.azureproject"] = encode(dict(id=bad, schemaVersion=1))
                 with self.assertRaises(ValueError):
                     restart_layer(root / "p", root / "save")
+
+    def test_factory_defaults_and_compatibility(self):
+        base = authored({"render.exposure": 1})
+        high = {"render.exposure": 1, AA: 4, SAMPLES: 4, STENCIL: True, SHADOW: 2}
+        bad = (b"", b"{", b"null", b"\\xff", slot(False, 100), slot(3, 50), slot(1, 34), slot(0, 101),
+               encode(dict(schemaVersion=2, payload=[1, 0, 70])), encode(dict(schemaVersion=1, payload=[2, 1, 80])),
+               b'{"schemaVersion":1,"payload":[1,0,75],"payload":[1,1,75]}')
+        for raw in (None, *bad):
+            state = "absent" if raw is None else "invalid"
+            self.assertEqual(settings(base, raw), (json.loads(base), state))
+            config, reason = factory_settings(base, raw)
+            self.assertEqual(reason, "factory-" + state)
+            self.assertEqual(config["values"], high)
+            self.assertNotIn(SCALE, config["values"])
+        self.assertEqual(factory_settings(base, None)[0], factory_settings(base, slot(2, 100))[0])
+
+    def test_factory_preserves_saved_matrix(self):
+        for quality in range(3):
+            for percent in range(35, 101):
+                raw = slot(quality, percent)
+                self.assertEqual(factory_settings(authored({}), raw), settings(authored({}), raw))
+                self.assertNotIn(SCALE, factory_settings(authored({}), raw)[0]["values"])
+
+    def test_factory_override_and_restoration(self):
+        forced = {AA: 1, SHADOW: 0, SCALE: 42, STENCIL: False, SAMPLES: 2}
+        for raw in (None, b"{", slot(1, 75), slot(2, 100)):
+            self.assertEqual(factory_settings(authored(forced), raw)[0]["values"], forced)
+            partial = factory_settings(authored({SHADOW: 0, SCALE: 50}), raw)[0]["values"]
+            self.assertEqual((partial[SHADOW], partial[SCALE]), (0, 50))
+            restored = factory_settings(authored({}), raw)[0]["values"]
+            self.assertEqual((restored[SHADOW], restored[SAMPLES]), (1, 2) if raw == slot(1, 75) else (2, 4))
+            self.assertNotIn(SCALE, restored)
+            with self.assertRaisesRegex(ValueError, SAMPLES):
+                factory_settings(authored({SAMPLES: 3}), raw)
+
+    def test_factory_rejected_write_and_scope(self):
+        root = ENGINE / "build/runs/test-room-c416-factory/room"
+        token = "c416-" + "a" * 32
+        target = root / "save" / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
+        files = {root / "p/project.azureproject": encode(dict(schemaVersion=1, id=token)),
+                 target.with_suffix(".pending"): slot(0, 35)}
+        with patch.object(type(root), "resolve", lambda path, **kw: path), patch(
+                "tools.npr_room.room_graphics_restart.guarded_read",
+                side_effect=lambda path, limit, **kw: files.get(path, kw.get("missing"))):
+            for raw in (None, slot(1, 75), b"{"):
+                if raw is not None:
+                    files[target] = raw
+                before = files.copy()
+                actual = factory_restart_layer(root / "p", root / "save")
+                self.assertEqual(actual, factory_settings(authored({}), raw))
+                self.assertEqual(files, before)
+            with self.assertRaises(ValueError):
+                factory_restart_layer(root / "p", root / "other")
+            files[root / "p/project.azureproject"] = encode(dict(schemaVersion=1, id="production"))
+            with self.assertRaises(ValueError):
+                factory_restart_layer(root / "p", root / "save")
 
     def test_restart_caption(self):
         initial = "quality={" + ",".join(json.dumps(v, ensure_ascii=False) for v in LABELS["quality"]) + "}"
