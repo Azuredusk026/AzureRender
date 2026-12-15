@@ -158,6 +158,9 @@ void validateRenderSettings(const RenderSettings& settings) {
     builtinSceneSettings().validate(settings.sceneSettings);
 
     requireRange(settings.outline.silhouetteWidthPixels,0.F,8.F,"outline.silhouetteWidthPixels");
+    if (settings.scalePercent < RenderSettings::kMinScalePercent ||
+        settings.scalePercent > RenderSettings::kMaxScalePercent)
+        throw std::invalid_argument("Scene scale must be within 35..100 percent");
     if (settings.antiAliasing > 4) throw std::invalid_argument("Unknown anti-aliasing quality");
     requireRange(settings.styleMaskStrength, 0.0F, 2.0F, "styleMaskStrength");
     requireRange(settings.cameraNear,.01F,10,"cameraNear");
@@ -246,6 +249,9 @@ void validateRenderSettings(const RenderSettings& settings) {
 namespace azurerender {
 void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.shadowDistance","Shadow coverage distance in metres",100.0,.01,5000.,false,true,false});
+    r.add({"render.scalePercent", "Scene resolution as an integer percentage of the output",
+           RenderSettings::kMaxScalePercent, RenderSettings::kMinScalePercent,
+           RenderSettings::kMaxScalePercent, false, true, false});
     r.add({"render.antiAliasing","Anti-aliasing: off, edge adaptive, supersampling, temporal, multisampling",1,0.,4.,false,true,false});
     r.add({"render.diagnosticView","Diagnostic view: beauty, normal, outline, shadow, depth",0,0.,4.,false,true,false});
     r.add({"render.exposure","Temporary exposure in EV",0.0,-8.,8.,false,true,false});

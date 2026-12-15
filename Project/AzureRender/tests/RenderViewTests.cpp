@@ -1,3 +1,5 @@
+#include "render/SceneRenderExtent.hpp"
+#include "foundation/SettingRegistry.hpp"
 #include "render/RenderViewService.hpp"
 #include "rhi/NullRhi.hpp"
 #include "scenes/SampleSceneRenderer.hpp"
@@ -9,7 +11,65 @@
 using namespace azurerender;
 void require(bool ok,const char* reason){if(!ok)throw std::runtime_error(reason);}
 template<class F>void reject(F f){bool failed=false;try{f();}catch(const std::exception&){failed=true;}require(failed,"Invalid view use must be rejected");}
+void checkSceneRenderExtent() {
+    RenderSettings settings;
+    require(settings.scalePercent == 100, "Default scene scale preserves native rendering");
+    auto expect = [&](unsigned width, unsigned height, unsigned x, unsigned y) {
+        const auto actual = resolveSceneRenderExtent(width, height, settings);
+        require(actual.width == x && actual.height == y, "Unexpected physical scene dimensions");
+    };
+    for (unsigned mode = 0; mode <= 4; ++mode) {
+        settings.antiAliasing = mode;
+        const auto factor = mode == 2 ? 2U : 1U;
+        for (auto percent : {35U, 50U, 75U, 100U}) {
+            settings.scalePercent = percent;
+            expect(1920, 1080, 1920 * percent / 100 * factor, 1080 * percent / 100 * factor);
+        }
+    }
+    settings.antiAliasing = 3;
+    settings.scalePercent = 35;
+    expect(1, 2, 1, 1);
+    expect(101, 103, 35, 36);
+    settings.scalePercent = 50;
+    expect(65, 99, 33, 50);
+    settings.antiAliasing = 2;
+    expect(65, 99, 66, 100);
+    reject([&]{ (void)resolveSceneRenderExtent(65, 99, settings, 99); });
+    settings.scalePercent = 100;
+    const auto edge = resolveSceneRenderExtent(2048, 2048, settings, 4096);
+    require(edge.width == 4096 && edge.height == 4096, "Exact device limit is legal");
+    reject([&]{ (void)resolveSceneRenderExtent(2049, 1, settings, 4096); });
+    reject([&]{ (void)resolveSceneRenderExtent(1, UINT32_MAX, settings); });
+    settings.antiAliasing = 0;
+    expect(UINT32_MAX, 1, UINT32_MAX, 1);
+    reject([&]{ (void)resolveSceneRenderExtent(0, 64, settings); });
+    reject([&]{ (void)resolveSceneRenderExtent(64, 0, settings); });
+    settings.scalePercent = 35;
+    reject([&]{ (void)resolveSceneRenderExtent(4097, 1, settings, 4096); });
+    for (auto invalid : {0U, 34U, 101U, UINT32_MAX}) {
+        settings.scalePercent = invalid;
+        reject([&]{ (void)resolveSceneRenderExtent(1920, 1080, settings); });
+        reject([&]{ validateRenderSettings(settings); });
+    }
+    SettingRegistry registry;
+    registerRenderSettings(registry);
+    constexpr auto key = "render.scalePercent";
+    require(registry.get(key) == 100, "Registered scale defaults to native");
+    registry.start();
+    for (auto invalid : {0, 34, 101})
+        require(!registry.set(key, invalid, SettingSource::Console).passed, "Reject out-of-range scale");
+    require(!registry.set(key, 50.5, SettingSource::Console).passed, "Reject fractional scale");
+    require(!registry.set(key, true, SettingSource::Console).passed, "Reject boolean scale");
+    require(registry.set(key, 35, SettingSource::Console).passed, "Accept minimum scale");
+    registry.applyPending();
+    require(registry.get(key) == 35, "Apply scene scale at a frame boundary");
+    require(registry.reset(key, SettingSource::Console).passed, "Reset scale override");
+    registry.applyPending();
+    require(registry.get(key) == 100, "Reset restores native resolution");
+}
+
 int main(int argc,char** argv){try{
+    checkSceneRenderExtent();
     require(argc==2,"Expected compiled shader directory");
     rhi::NullRhi rhi;rhi::NullCommandRecorder commands;RenderContext base;
     base.rhi=&rhi;base.allocator=&rhi.allocator();base.device=reinterpret_cast<VkDevice>(1);
@@ -101,5 +161,27 @@ int main(int argc,char** argv){try{
     require(limited.describe(maximum).at("frameExtent")==nlohmann::json({4096,4096}),"Renderers consume the physical AA scene dimensions in their per-frame uniforms");
     limited.release(maximum);limited.complete(1);
     require(rhi.allocator().statistics().liveImages==beforeFailure,"The device-limit boundary remains usable after an oversized AA request");
+    auto scaled = descriptor;
+    scaled.settings.scalePercent = 35;
+    scaled.extent = {1920,1080};
+    const auto scaledView = limited.create(scaled);
+    const auto verifyScaledView = [&](unsigned serial, unsigned w, unsigned h, unsigned x, unsigned y) {
+        limited.request(scaledView);
+        RenderGraph scaledGraph;
+        limited.schedule(scaledGraph,frame,base,serial);
+        require(scaledGraph.compile(error), "Scaled view graph must compile");
+        scaledGraph.execute(&commands);
+        require(limited.submitted(serial), "Scaled view must submit");
+        const auto description = limited.describe(scaledView);
+        require(description.at("extent") == nlohmann::json({w,h}), "View output keeps the requested size");
+        require(description.at("sceneExtent") == nlohmann::json({x,y}) &&
+                description.at("frameExtent") == nlohmann::json({x,y}), "Scene and frame extents must agree");
+        limited.complete(serial);
+    };
+    verifyScaledView(2, 1920, 1080, 672, 378);
+    limited.resize(scaledView, {101,103});
+    verifyScaledView(3, 101, 103, 35, 36);
+    limited.release(scaledView);
+    require(rhi.allocator().statistics().liveImages==beforeFailure,"Scaled view resources must be released");
     std::cout<<"View isolation, demand scheduling, generation and sampled-resource retirement passed\n";
 }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

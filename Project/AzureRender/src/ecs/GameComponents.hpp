@@ -345,6 +345,11 @@ struct ScreenGlitch {
     AZURE_FIELD("Far plane", 1, 10000)
     float farPlane = 1000.F;
 };
+AZURE_TYPE("azure.scene-sampling", 1)
+struct SceneSampling {
+    AZURE_FIELD("Scene resolution percent", 35, 100)
+    std::uint32_t scalePercent = 100;
+};
 AZURE_TYPE("azure.window-presentation", 1)
 struct WindowPresentation {
     AZURE_FIELD("Window mode", 0, 1)

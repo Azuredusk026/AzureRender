@@ -1,3 +1,4 @@
+#include "app/SceneSamplingSettings.hpp"
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
@@ -614,7 +615,8 @@ void AzureRenderApp::buildRenderContext(
     context.rampAtlasPath = resourceLocator_.rampAtlas().u8string();
     if(frameSettings)context.renderSettings=frameSettings;
     else {
-        effectiveRenderSettings_=engineSettings_?azurerender::resolveRenderSettings(*engineSettings_,renderSettings_):renderSettings_;
+        effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
+            engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
         context.renderSettings=&effectiveRenderSettings_;
     }
     context.motionOutput=sharedMotion_.get();
@@ -751,7 +753,8 @@ void AzureRenderApp::buildSceneFrameData(
         frame.timeSeconds = currentTime - pausedTimeOffset_;
     }
     frame.simulationPresentationSeconds=game?std::optional<double>(game->presentationSeconds()):std::nullopt;
-    effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
+    effectiveRenderSettings_ = azurerender::resolveAllocatedRenderSettings(
+        engineSettings_, renderSettings_, effectiveRenderSettings_.scalePercent);
     azurerender::ecs::applyActivePostProcessVolume(kernel_.runtime.world(), effectiveRenderSettings_);
     effectiveRenderSettings_.characterPresentation.showcaseBackdrop = runOptions_.qaShowcasePresentation;
     const auto* compositeView = !runOptions_.qaIsolation.empty()

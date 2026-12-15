@@ -1,4 +1,5 @@
 #include "scenes/BlackholeSettings.hpp"
+#include "app/SceneSamplingSettings.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/SceneDocument.hpp"
@@ -10,7 +11,56 @@
 #include <iostream>
 using namespace azurerender;
 void check(bool v,const char* m){if(!v)throw std::runtime_error(m);}
+void checkSceneSampling() {
+    SettingRegistry registry;
+    registerEngineSettings(registry);
+    using Request = game::SceneSampling;
+    ecs::World world;
+    RenderSettings authored;
+    const auto scale = [&] {
+        return resolveSceneSamplingSettings(&registry, authored, &world).scalePercent;
+    };
+    check(scale() == 100 && !world.findComponentArray<Request>(), "Absent sampling stays allocation-free");
+    const auto first = world.createEntity();
+    const auto second = world.createEntity();
+    world.addComponent(first, Request{});
+    check(scale() == 100, "Default scene scale");
+    auto& request = *world.tryGet<Request>(first);
+    for (const auto percent : {35U, 50U, 75U, 100U}) {
+        request.scalePercent = percent;
+        check(scale() == percent, "Active scale request");
+    }
+    authored.scalePercent = 90;
+    for (const auto invalid : {0U, 34U, 101U, (std::numeric_limits<std::uint32_t>::max)()}) {
+        request.scalePercent = invalid;
+        check(scale() == 90, "Out-of-range requests leave authored scale intact");
+    }
+    request.scalePercent = 35;
+    world.addComponent(second, Request{75});
+    check(scale() == 90, "Ambiguous requests leave authored scale intact");
+    world.removeComponent<Request>(first);
+    check(scale() == 75, "Remaining request after dense storage compaction");
+    check(resolveSceneSamplingSettings(nullptr, authored, &world).scalePercent == 75, "No registry");
+    check(resolveSceneSamplingSettings(&registry, authored, nullptr).scalePercent == 90, "No active world");
+    const auto allocated = scale();
+    world.tryGet<Request>(second)->scalePercent = 50;
+    check(resolveAllocatedRenderSettings(&registry, authored, allocated).scalePercent == 75 &&
+          scale() == 50, "Recompute at the next frame boundary");
+    registry.start();
+    for (const auto source : {SettingSource::DefaultFile, SettingSource::UserFile, SettingSource::Project,
+                              SettingSource::CommandLine, SettingSource::Console}) {
+        check(registry.set("render.scalePercent", 100, source).passed, "Explicit scale layer");
+        registry.applyPending();
+        check(scale() == 100, "Explicit native scale takes precedence over the scene");
+        check(registry.reset("render.scalePercent", source).passed, "Release explicit scale layer");
+        registry.applyPending();
+        check(scale() == 50, "Restored scene scale");
+    }
+    world.destroyEntity(second);
+    check(scale() == 90 && authored.scalePercent == 90, "Removal restores authoring");
+}
 int main(){try{
+    checkSceneSampling();
     {
         SettingRegistry settings;
         registerEngineSettings(settings);

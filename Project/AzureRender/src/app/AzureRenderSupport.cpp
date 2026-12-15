@@ -1,3 +1,5 @@
+#include "app/SceneSamplingSettings.hpp"
+#include "render/SceneRenderExtent.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "rhi/QueueOwnership.hpp"
 #include "AzureRenderApp.hpp"
@@ -591,12 +593,15 @@ void AzureRenderApp::framebufferResizeCallback(GLFWwindow* window, int, int) {
 }
 
 void AzureRenderApp::updateSceneRenderExtent() {
-    const auto settings=engineSettings_?azurerender::resolveRenderSettings(*engineSettings_,renderSettings_):renderSettings_;
-    const unsigned scale=settings.antiAliasing==2?2:1;
-    VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
-    if(renderExtent_.width>properties.limits.maxImageDimension2D/scale || renderExtent_.height>properties.limits.maxImageDimension2D/scale)
-        throw std::runtime_error("Supersampling extent exceeds device image limit");
-    sceneRenderExtent_={renderExtent_.width*scale,renderExtent_.height*scale};
+    const auto* samplingRuntime = activeRuntime();
+    const auto settings = azurerender::resolveSceneSamplingSettings(
+        engineSettings_, renderSettings_, samplingRuntime ? &samplingRuntime->world() : nullptr);
+    VkPhysicalDeviceProperties properties{};
+    vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
+    const auto physical = azurerender::resolveSceneRenderExtent(
+        renderExtent_.width, renderExtent_.height, settings, properties.limits.maxImageDimension2D);
+    sceneRenderExtent_ = {physical.width, physical.height};
+    effectiveRenderSettings_.scalePercent = settings.scalePercent;
 }
 
 void AzureRenderApp::createSwapchain() {

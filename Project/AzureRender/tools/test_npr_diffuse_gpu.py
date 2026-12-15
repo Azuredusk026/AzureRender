@@ -6,6 +6,8 @@ GLSL helper. Native runtime globals remain outside this host fixture.
 import argparse
 import base64
 import copy
+from concurrent.futures import ThreadPoolExecutor
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -72,7 +74,12 @@ def run(player,output,require_validation=False):
         ('specular-npr',False,0,0,.7,False,False),('specular-plain',False,0,0,.7,False,False),
         ('emissive-npr',False,0,0,.7,False,False),('emissive-plain',False,0,0,.7,False,False)]
     results=[];frames={};controls={};face_controls={}
-    for name,volume,ramp_alpha,ao,scale,fixed,dark in cases:
+    workers=int(os.environ.get('AZURE_NPR_CAPTURE_WORKERS','1'))
+    if not 1 <= workers <= 3:
+        raise ValueError('AZURE_NPR_CAPTURE_WORKERS must be 1, 2 or 3')
+
+    def capture(case):
+        name,volume,ramp_alpha,ao,scale,fixed,dark=case
         local=name.startswith('local-')
         face=name.startswith('face-')
         indirect=name.startswith('indirect-') or face
@@ -163,6 +170,13 @@ def run(player,output,require_validation=False):
         (folder/'command.json').write_text(json.dumps(command,indent=2))
         with (folder/'player.log').open('w',encoding='utf8') as stream:
             subprocess.run(command,stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=120)
+        return case,folder,local,face,indirect,control
+
+    # Each capture owns a separate project. Keep analysis in the original case order.
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        captured=list(pool.map(capture,cases))
+    for case,folder,local,face,indirect,control in captured:
+        name,volume,ramp_alpha,ao,scale,fixed,dark=case
         log=(folder/'player.log').read_text(encoding='utf8',errors='replace')
         assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
         assert 'Allocator after unload: buffers=0 images=0' in log,name

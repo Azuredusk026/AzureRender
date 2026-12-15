@@ -152,6 +152,11 @@ struct RenderSettings {
     std::uint32_t pathTraceBounces=6;
     bool pathTraceDenoise=false;
     std::uint32_t pathTraceSeed=0;
+
+    // Per-view runtime setting. Scene documents retain their authored sampling mode.
+    static constexpr std::uint32_t kMinScalePercent = 35;
+    static constexpr std::uint32_t kMaxScalePercent = 100;
+    std::uint32_t scalePercent = kMaxScalePercent;
 };
 
 void validateRenderSettings(const RenderSettings& settings);

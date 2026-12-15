@@ -1,3 +1,4 @@
+#include "render/SceneRenderExtent.hpp"
 #include "RenderViewService.hpp"
 #include "RenderViewOutput.hpp"
 #include "TemporalReconstruction.hpp"
@@ -89,11 +90,13 @@ struct RenderViewService::State {
         context.sceneWorldCoordinates=descriptor.sceneWorldCoordinates;
         context.displayMaskEnabled=true;
         context.gpuTimingEnabled=false;context.timestampQueryPool=VK_NULL_HANDLE;context.submissionCounters=nullptr;
-        context.renderExtent=descriptor.extent;context.swapchainExtent=descriptor.extent;
-        if(descriptor.settings.antiAliasing==2){context.renderExtent.width*=2;context.renderExtent.height*=2;}
-        const auto imageLimit=context.descriptorLimits.maxImageDimension2D;
-        if(imageLimit&&(context.renderExtent.width>imageLimit||context.renderExtent.height>imageLimit||context.shadowMapSize>imageLimit))
-            throw std::invalid_argument("Render view sampling extent exceeds the device image limit");
+        const auto imageLimit = context.descriptorLimits.maxImageDimension2D;
+        const auto physical = resolveSceneRenderExtent(descriptor.extent.width, descriptor.extent.height,
+                                                       descriptor.settings, imageLimit);
+        context.swapchainExtent = descriptor.extent;
+        context.renderExtent = {physical.width, physical.height};
+        if (imageLimit && context.shadowMapSize > imageLimit)
+            throw std::invalid_argument("Render view shadow extent exceeds the device image limit");
         context.qaInstanceCount=1;context.preparedMeshes=nullptr;
         auto& rhi=*context.rhi;
         const auto shadowExtent=std::max(1u,context.shadowMapSize);

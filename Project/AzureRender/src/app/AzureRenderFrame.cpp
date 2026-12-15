@@ -1,3 +1,5 @@
+#include "app/SceneSamplingSettings.hpp"
+#include "render/SceneRenderExtent.hpp"
 #include "assets/AssetDeformation.hpp"
 #include "assets/image/ImageCodec.hpp"
 #include "AzureRenderApp.hpp"
@@ -50,15 +52,19 @@ void AzureRenderApp::drawFrame() {
         submissionCounters_.frameSlotWaitMilliseconds += std::chrono::duration<double, std::milli>(fenceEnd - frameStart).count();
     applicationFrontend_->synchronizeRuntime();
     synchronizeGameUi();
-    engineSettings_->applyPending();effectiveRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,renderSettings_);
+    engineSettings_->applyPending();
+    const auto* samplingRuntime = activeRuntime();
+    effectiveRenderSettings_ = azurerender::resolveSceneSamplingSettings(
+        engineSettings_, renderSettings_, samplingRuntime ? &samplingRuntime->world() : nullptr);
     if(settingsRevision_!=engineSettings_->revision()) {
         settingsRevision_=engineSettings_->revision();
         if(engineSettings_->get("diagnostics.verbose").get<bool>())
             azurerender::RuntimeDiagnostics::instance().info("settings","Applied setting layers: "+engineSettings_->describe().dump());
     }
     applicationFrontend_->synchronizeViewportCamera();
-    const unsigned samplingScale=effectiveRenderSettings_.antiAliasing==2?2:1;
-    if((sceneRenderExtent_.width!=renderExtent_.width*samplingScale || sceneRenderExtent_.height!=renderExtent_.height*samplingScale
+    const auto desired = azurerender::resolveSceneRenderExtent(
+        renderExtent_.width, renderExtent_.height, effectiveRenderSettings_);
+    if ((sceneRenderExtent_.width != desired.width || sceneRenderExtent_.height != desired.height
         ||(effectiveRenderSettings_.antiAliasing==3)!=temporalRequested_
         ||(effectiveRenderSettings_.antiAliasing==4)!=multisampleRequested_)
         &&!recreateSwapchain())return;

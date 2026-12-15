@@ -25,15 +25,25 @@ def run(executable,root):
             base=json.loads(call('query',name='document.version'))
             return call('edit',passed=passed,requestId='sampling-'+str(len(evidence)),commandId=command,parameters=parameters,baseVersion=base)
         def frames():call('wait-frames',frames=12,timeoutMs=30000)
-        def inspect(quality):
+        def inspect(quality,percent=100):
             frames();value=json.loads(call('query',name='render.sampling'));scale=2 if quality==2 else 1
-            assert value['quality']==quality and value['sceneExtent']==[v*scale for v in value['outputExtent']],value
+            assert value['quality']==quality and value['sceneExtent']==[max(1,(v*percent+50)//100)*scale for v in value['outputExtent']],value
             return value
         frames();initial=call('query',name='document.version')
         for quality in quality_switches:
             edit('settings.set',name='render.antiAliasing',value=quality);inspect(quality)
         edit('settings.set',passed=False,name='render.antiAliasing',value=5)
         assert call('query',name='document.version')==initial
+        for quality in (1,2,3,4):
+            edit('settings.set',name='render.antiAliasing',value=quality)
+            output=inspect(quality)['outputExtent']
+            for percent in (35,50,75,100):
+                edit('settings.set',name='render.scalePercent',value=percent)
+                assert inspect(quality,percent)['outputExtent']==output
+        for invalid in (34,101,50.5):
+            edit('settings.set',passed=False,name='render.scalePercent',value=invalid)
+        edit('settings.reset',name='render.scalePercent')
+        edit('settings.set',name='render.antiAliasing',value=2)
         before=inspect(2);window=NativeWindow(process.pid);assert window.find()
         window.user.SetWindowPos.argtypes=[wintypes.HWND,wintypes.HWND,ctypes.c_int,ctypes.c_int,ctypes.c_int,ctypes.c_int,wintypes.UINT]
         assert window.user.SetWindowPos(window.handle,None,0,0,1440,900,0x14)

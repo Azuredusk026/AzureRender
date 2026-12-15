@@ -26,6 +26,8 @@ void RenderSettingOverlay::apply(const SettingRegistry& registry,RenderSettings&
         write(registry.get(name));found->second.last=read();
     };
     apply("render.shadowDistance",[&]()->Json{return settings.shadowDistance;},[&](const Json& v){settings.shadowDistance=v.get<float>();});
+    apply("render.scalePercent", [&]() -> Json { return settings.scalePercent; },
+          [&](const Json& value) { settings.scalePercent = value.get<std::uint32_t>(); });
     apply("render.antiAliasing",[&]()->Json{return settings.antiAliasing;},[&](const Json& v){settings.antiAliasing=v.get<unsigned>();});
     apply("render.diagnosticView",[&]()->Json{return settings.diagnosticView;},[&](const Json& v){settings.diagnosticView=v.get<unsigned>();});
     apply("render.exposure",[&]()->Json{return settings.grade.exposureEv;},[&](const Json& v){settings.grade.exposureEv=v.get<float>();});
