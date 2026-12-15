@@ -108,6 +108,21 @@
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_binding --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --run "$bindingRun"
 ```
 
+## 场景采样比例请求
+
+隔离工具 `room_graphics_sampling.py` 在内存中复制 `room.azurelevel`，为唯一的 `room-display-window` 实体添加版本为 1 的 `azure.scene-sampling`。字段 `scalePercent` 默认值为 100，取值范围为 35 至 100 的整数。窗口缺失、重复或场景已有采样组件时，组装中止。
+
+控制器在读取有效图形档或保存成功后，检查窗口是否带有采样组件。已保存比例与组件值不同时，控制器向该字段写入已保存比例。拖动预览、写入失败、同值确认及单独切换画质均保持采样比例。三档画质仅记录项目选择。显式配置优先级由宿主处理。
+
+协议复验使用 6850 随包 Lua 库，窗口组件与存档服务在内存中模拟。198 组画质和比例组合分别覆盖垂直同步开关，共检查 396 组有效档加载、重复重开、拒写和恢复提交。另行检查 10 份无效档、缺少可选组件的窗口，以及调度 7834 的七段拖动轨迹。70 个中间位置均保持已提交比例。真实组件注册、显式配置优先级、场景目标尺寸及采样和阴影效果仍待宿主核验。
+
+本机收据为 `build/runs/20261215-122715-room-c46-sampling-994018/protocol.json`。以下命令只在内存中组装候选。
+
+```powershell
+$events = 'build/runs/20261215-122042-room-c45-binding-858fa1/bind-a88dea8ad529428a8b468710176e3b78/binding.json'
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.test_room_graphics_sampling --installation build/current/room-ui401/candidate-6820 --events $events
+```
+
 ## 空间升频来源
 
 Recovery 的 `Assets/RecoveryShaderLibrary/` 中，`ffx_fsr1.hlsl` 标识为 FSR 1 `v1.20210629`。`FSRCommon.hlsl` 引入该文件，`EdgeAdaptiveSpatialUpsampling.shader` 与 `FinalPost.shader` 分别调用 `ApplyEASU` 和 `ApplyRCAS`。复验逐项核对四个文件的 SHA-256。版本证据限于恢复工程的着色器源码，发行版实际编译版本、运行分支与锐化参数仍需独立核验。
@@ -125,7 +140,7 @@ Recovery 的 `Assets/RecoveryShaderLibrary/` 中，`ffx_fsr1.hlsl` 标识为 FSR
 
 ```powershell
 $py = 'build/reinstall-environment/venv/Scripts/python.exe'
-& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options
+& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling
 & $py -B -m tools.npr_room.room_parity_audit --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820 --delivery D:/Projects/FYP-coordination/FINAL_LAUNCH
 & $py -B -m tools.npr_room.test_room_graphics_options --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820
 ```
