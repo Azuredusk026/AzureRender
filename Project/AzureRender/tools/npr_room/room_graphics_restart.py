@@ -1,6 +1,7 @@
 """Derive an isolated player restart configuration from a committed graphics slot."""
 
 import json
+import math
 from pathlib import Path
 import re
 import stat
@@ -19,6 +20,8 @@ QUALITY = ("画質・再起動後", "Quality on restart", "画质（重启生效
 AA = "render.antiAliasing"
 SAMPLES = "render.msaaSamples"
 STENCIL = "render.multisampleStencil"
+SHADOW = "render.mainLightShadowQuality"
+SCALE = "render.scalePercent"
 
 
 def label_restart(controller):
@@ -36,7 +39,13 @@ def unique_pairs(pairs):
 def strict_json(raw):
     def invalid(value):
         raise ValueError("Invalid JSON number")
-    return json.loads(raw.decode("utf8"), object_pairs_hook=unique_pairs, parse_constant=invalid)
+
+    def finite(value):
+        number = float(value)
+        require(math.isfinite(number), "Non-finite JSON number")
+        return number
+
+    return json.loads(raw.decode("utf8"), object_pairs_hook=unique_pairs, parse_constant=invalid, parse_float=finite)
 
 
 def document(raw):
@@ -59,19 +68,23 @@ def settings(base, slot):
     values = config.get("values")
     require(len(config) == 2 and type(values) is dict and
             all(k.startswith(("render.", "runtime.", "input.")) for k in values), "Invalid project settings")
+    for key, allowed in ((AA, range(5)), (SAMPLES, (2, 4)), (SHADOW, range(3)), (SCALE, range(35, 101))):
+        if key in values:
+            require(type(values[key]) is int and values[key] in allowed, f"Invalid project setting: {key}")
+    require(STENCIL not in values or type(values[STENCIL]) is bool, f"Invalid project setting: {STENCIL}")
     if slot is None:
         return config, "absent"
     try:
         _, quality, _ = payload(slot)
     except (UnicodeError, ValueError, RecursionError):
         return config, "invalid"
-    if AA in values:
-        return config, "authored"
-    values[AA] = 1 if quality == 0 else 4
-    if quality:
+    authored_count = len(values)
+    mode = values.setdefault(AA, 1 if quality == 0 else 4)
+    if mode == 4 and quality:
         values.setdefault(SAMPLES, 1 << quality)
         values.setdefault(STENCIL, True)
-    return config, "saved"
+    values.setdefault(SHADOW, quality)
+    return config, "authored" if len(values) == authored_count else "saved"
 
 
 def guarded_read(path, maximum, *, missing=None):
@@ -92,8 +105,8 @@ def restart_layer(project, profile):
             and project.parent.name == "room" and "-room-c48-" in project.parent.parent.name
             and project.parent.parent.parent == ENGINE / "build/runs", "Expected detached Room")
     entry = guarded_read(project / "project.azureproject", 2 * 1024**2)
-    token = document(entry)["id"]
-    require(re.fullmatch(r"c48-[0-9a-f]{32}", token), "Expected test project ID")
+    token = document(entry).get("id")
+    require(type(token) is str and re.fullmatch(r"c48-[0-9a-f]{32}", token), "Expected test project ID")
     base = guarded_read(project / "config/engine-settings.json", 2 * 1024**2,
                         missing=b'{"schemaVersion":1,"values":{}}')
     target = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
@@ -106,7 +119,6 @@ def matrix_case(quality, percent):
     slot = dict(schemaVersion=1, payload=[1, quality, percent])
     config, status = settings(b'{"schemaVersion":1,"values":{}}', json.dumps(slot).encode())
     require(status == "saved", "Matrix input rejected")
-    config["values"]["render.mainLightShadowQuality"] = quality
     size = (0, 2048, 4096)[quality]
     shadow = dict(quality=quality, enabled=bool(size), atlasSize=size, storageSize=size or 16, tileSize=size // 2,
                   configuredCascades=1 << quality, activeCascades=(1 << quality) if size else 0)
@@ -271,7 +283,8 @@ def emit(room_run, run, patch, matrix=None):
     slot = profile / ("project-" + verified["project"].encode().hex()) / "save-room-graphics-options.json"
     require(snapshot(slot) == verified["after"], "Unexpected committed slot")
     config, result = restart_layer(project, profile)
-    require(result == "saved" and config["values"] == {AA: 4, SAMPLES: 4, STENCIL: True}, "Unexpected preset")
+    require(result == "saved" and config["values"] == {AA: 4, SAMPLES: 4, STENCIL: True, SHADOW: 2},
+            "Unexpected preset")
     text = label_restart((project / "assets/display.lua").read_text(encoding="utf8"))
     if matrix is not None:
         prepare_matrix(run, matrix)

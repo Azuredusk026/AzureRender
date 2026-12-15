@@ -4,9 +4,11 @@ import json
 import unittest
 from unittest.mock import patch
 
-from .room_graphics_restart import AA, SAMPLES, STENCIL, QUALITY, ENGINE, label_restart, restart_layer, settings
 from .room_graphics_options import LABELS
-from .room_graphics_restart import matrix_case, strict_json, validate_observations, validate_upscaling
+from .room_graphics_restart import (
+    AA, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, label_restart, matrix_case, restart_layer,
+    settings, strict_json, validate_observations, validate_upscaling,
+)
 
 
 def encode(value):
@@ -104,7 +106,7 @@ class RestartTests(unittest.TestCase):
             for percent in range(35, 101):
                 config, status = settings(authored({"render.exposure": 1}), slot(quality, percent))
                 self.assertEqual(status, "saved")
-                expected = {"render.exposure": 1, AA: 4 if quality else 1}
+                expected = {"render.exposure": 1, AA: 4 if quality else 1, SHADOW: quality}
                 if quality:
                     expected.update({SAMPLES: (1 << quality), STENCIL: True})
                 self.assertEqual(config, dict(schemaVersion=1, values=expected))
@@ -121,13 +123,42 @@ class RestartTests(unittest.TestCase):
 
     def test_overrides_and_restore(self):
         saved = slot(2, 50)
-        base = authored({AA: 0, "render.scalePercent": 100})
+        base = authored({AA: 0, SCALE: 100, SHADOW: 1})
         self.assertEqual(settings(base, saved), (json.loads(base), "authored"))
-        layer, _ = settings(authored({SAMPLES: 2, STENCIL: False}), saved)
-        self.assertEqual(layer["values"], {AA: 4, SAMPLES: 2, STENCIL: False})
-        layer, _ = settings(authored({}), saved)
-        self.assertEqual(layer["values"], {AA: 4, SAMPLES: 4, STENCIL: True})
+        for overrides, additions in (
+            ({AA: 0, SCALE: 100}, {SHADOW: 2}),
+            ({AA: 4}, {SAMPLES: 4, STENCIL: True, SHADOW: 2}),
+            ({SHADOW: 0}, {AA: 4, SAMPLES: 4, STENCIL: True}),
+            ({SAMPLES: 2, STENCIL: False}, {AA: 4, SHADOW: 2}),
+            ({SCALE: 35, SAMPLES: 2}, {AA: 4, STENCIL: True, SHADOW: 2}),
+            ({}, {AA: 4, SAMPLES: 4, STENCIL: True, SHADOW: 2}),
+        ):
+            layer, status = settings(authored(overrides), saved)
+            self.assertEqual(status, "saved")
+            self.assertEqual(layer["values"], overrides | additions)
+        for mode in range(5):
+            layer, _ = settings(authored({AA: mode}), slot(0, 75))
+            self.assertEqual(layer["values"], {AA: mode, SHADOW: 0})
         self.assertEqual(saved, slot(2, 50))
+
+    def test_matrix_uses_restart_layer(self):
+        for quality in range(3):
+            for percent in (35, 50, 75, 100):
+                layer, _ = settings(authored({}), slot(quality, percent))
+                self.assertEqual(matrix_case(quality, percent)["config"], layer)
+                self.assertNotIn(SCALE, layer["values"])
+
+    def test_invalid_authored_fields(self):
+        for key, bad in ((AA, (-1, 5)), (SAMPLES, (1, 3, 5)), (STENCIL, (0, 1, "true")),
+                         (SHADOW, (-1, 3)), (SCALE, (34, 101, 50.0))):
+            for value in (*bad, None, "1", 1.0, [], {}):
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                    settings(authored({key: value}), slot(2, 50))
+            if key != STENCIL:
+                with self.assertRaisesRegex(ValueError, key):
+                    settings(authored({key: True}), None)
+        with self.assertRaises(ValueError):
+            settings(b'{"schemaVersion":1,"values":{"render.exposure":1e999}}', slot(0, 100))
 
     def test_authored_errors(self):
         for raw in (b"{}", authored({"private": 1}), authored(None)):
@@ -146,12 +177,18 @@ class RestartTests(unittest.TestCase):
         with patch("tools.npr_room.room_graphics_restart.guarded_read",
                    side_effect=lambda path, limit, **kw: files.get(path, kw.get("missing"))):
             layer, status = restart_layer(root / "p", root / "save")
-            self.assertEqual((status, layer["values"][SAMPLES]), ("saved", 2))
+            self.assertEqual((status, layer["values"][SAMPLES], layer["values"][SHADOW]), ("saved", 2, 1))
             self.assertEqual(files, original)
             with self.assertRaises(ValueError):
                 restart_layer(root / "p", root / "other")
+            files[target] = slot(1, 34)
+            self.assertEqual(restart_layer(root / "p", root / "save"), (json.loads(authored({})), "invalid"))
             del files[target]
             self.assertEqual(restart_layer(root / "p", root / "save")[1], "absent")
+            for bad in (None, False, token.upper(), "../save", ""):
+                files[root / "p/project.azureproject"] = encode(dict(id=bad, schemaVersion=1))
+                with self.assertRaises(ValueError):
+                    restart_layer(root / "p", root / "save")
 
     def test_restart_caption(self):
         initial = "quality={" + ",".join(json.dumps(v, ensure_ascii=False) for v in LABELS["quality"]) + "}"
