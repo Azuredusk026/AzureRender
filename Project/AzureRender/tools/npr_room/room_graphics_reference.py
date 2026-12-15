@@ -1,12 +1,14 @@
 """Compare registered room lighting and isolated sampling controls in image space."""
 
 import argparse
+import json
 from copy import deepcopy
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
+from .room_graphics_live import REGIONS as ROOM_REGIONS
 from .room_graphics_live import checked, load, region_metrics, require, save_json, sha
 
 
@@ -370,14 +372,127 @@ def emission_report(assets, repaired, scalar, project, reference, original):
                 gradeContribution=effect_regions(tinted, probes["grade"]))
 
 
+LAMP_SCOPE = "37f3b50a599945ba14c161927878e42d16ab9e29ac1dbc77640f14226a70abc8"
+ROOM_BASE = "368088f41190de986714e60b433d199e9c17814f7062dd8d737bfa160acd0ed2"
+
+
+def lamp_delta(baseline, candidate):
+    """Count every changed RGB pixel, including changes below the three-level threshold."""
+    require(baseline.shape == candidate.shape == (720, 1280, 3)
+            and baseline.dtype == candidate.dtype == np.uint8, "Expected matched 720p RGB frames")
+    delta = np.abs(candidate.astype(np.int16) - baseline).max(axis=2)
+    counts = {}
+    for key, (x, y, u, v) in {**ROOM_REGIONS, "books": REGIONS["books"]}.items():
+        area = delta[y:v, x:u]
+        counts[key] = dict(changed=int(np.count_nonzero(area)), over3=int(np.count_nonzero(area > 3)))
+    counts["frame"] = dict(changed=int(np.count_nonzero(delta)), over3=int(np.count_nonzero(delta > 3)))
+    counts["outsideLampROI"] = {k: n - counts["lamp"][k] for k, n in counts["frame"].items()}
+    return counts
+
+
+def lamp_findings(frames, measurements):
+    require(len(frames) == 9, "Expected nine registered frames")
+    rim = measurements["rim"]
+    return dict(spillFrames=[i for i, row in enumerate(frames) if row["outsideLampROI"]["changed"]],
+                rimExcess=rim["testLuma"] - rim["nativeLuma"],
+                rimRgbMae=rim["rgbMae"])
+
+
+def lamp_diagnostics(original, base, point, near):
+    """Recompute the two isolated C49 lighting experiments without launching a player."""
+    def pinned(path, digest):
+        checked(path, digest)
+        return load(path)
+
+    summary = pinned(base / "summary.json", ROOM_BASE)
+    scope = pinned(near / "scope.json", LAMP_SCOPE)
+    row = pinned(original / "publication.json", PUBLICATION)["frames"]["Cloudy-00"]
+    source = pinned(original / "frames" / row["metadata"], row["metadataSHA256"])
+    reference = pixels(original / "frames/Cloudy-00.png", row["colorSHA256"])
+    geometry = pinned(point / "geometry.json", scope["geometry"])
+    visible = point / "Cloudy-visible.npy"
+    checked(visible, geometry["reference"]["Cloudy"]["visible"])
+    y, x = np.load(visible, allow_pickle=False)
+    left, top, right, bottom = REGIONS["rim"]
+    rim = (x >= left) & (x < right) & (y >= top) & (y < bottom)
+    require(int(rim.sum()) == geometry["geometry"]["Cloudy"]["coverage"]["rim"]["matched"],
+            "Depth match count changed")
+    fixture = np.zeros(reference.shape[:2], dtype=bool)
+    fixture[y, x] = True
+    y, x = y[rim], x[rim]
+
+    def rim_mean(frame):
+        return float((frame[y, x].astype(float) @ [.2126, .7152, .0722]).mean())
+
+    def scene(root, digest):
+        folder = root / "matrix/q2-s100/scene"
+        receipt = pinned(folder / "result.json", digest)
+        obs = receipt["observation"]
+        capture = pinned(folder / "frames/capture_manifest.json", obs["capture"])
+        check_camera(source, capture)
+        require(receipt["proof"]["player"] == summary["player"] and obs["case"] == "q2-s100"
+                and len(obs["frames"]) == 9, "Unexpected player or frame set")
+        return receipt["signature"], [pixels(folder / f"frames/frame_{i:06}.png", h)
+                                      for i, h in enumerate(obs["frames"])]
+
+    key = summary["groups"]["q2-s100/scene"]["report"]
+    signature, baseline = scene(base, key)
+    before = regions(reference, baseline[-1])
+    static = {k: dict(source=v["nativeLuma"], luminance=[v["testLuma"]], rgbMAE=[v["rgbMae"]])
+              for k, v in before.items()}
+    report = dict(sourceFrame=row["frame"], sourceQuality=None, sourceScale=None,
+                  scope=LAMP_SCOPE, baseline=ROOM_BASE, player=summary["player"], controls={},
+                  order=["spot", "point", "near"], visibleRim=dict(samples=len(y), source=rim_mean(reference),
+                                                                  spot=rim_mean(baseline[-1])))
+    for label, root, digest in (("point", point, scope["prior"]), ("near", near, scope["comparison"])):
+        comparison = pinned(root / "comparison.json", digest)
+        shot = pinned(root / "shot.json", comparison["shot"])
+        require(shot["original"] == key and shot["sync"] and shot["geometry"] == scope["geometry"],
+                "Mismatched lighting control")
+        observed, frames = scene(root, shot["result"])
+        if label == "near":
+            require(observed["actualNodeCount"] == 617, "Missing diagnostic light")
+            observed = observed["original616"]
+        require(observed == signature, "Camera or pose mismatch")
+        deltas = [lamp_delta(a, b) for a, b in zip(baseline, frames)]
+        for i, counts in enumerate(deltas):
+            prior = scope["rows"][i]
+            require(prior["frame"] == i and all(prior[label][area][k] == n for area, values in counts.items()
+                                                for k, n in values.items()), "Lighting spill mismatch")
+        after = regions(reference, frames[-1])
+        for k, values in after.items():
+            static[k]["luminance"].append(values["testLuma"])
+            static[k]["rgbMAE"].append(values["rgbMae"])
+        report["visibleRim"][label] = rim_mean(frames[-1])
+        for name in ("source", "spot", label):
+            expected = comparison["visible"]["rim"][name]["luma"]
+            require(np.isclose(report["visibleRim"][name], expected, rtol=0, atol=1e-8), "Visible rim mismatch")
+        outside = int(np.count_nonzero(np.any(frames[-1] != baseline[-1], axis=2) & ~fixture))
+        require(outside == scope["rows"][-1][label]["outsideDepthMatch"]["changed"], "Fixture spill mismatch")
+        report["controls"][label] = dict(comparison=digest, frames=deltas, finalOutsideDepthMatch=outside,
+                                         findings=lamp_findings(deltas, after))
+    require(static == scope["staticFinal"], "Static lamp measurement mismatch")
+    report["staticFinal"] = static
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser()
-    for key in ("original", "recordings", "repaired", "output"):
-        parser.add_argument("--" + key, type=Path, required=True)
+    parser.add_argument("--original", type=Path, required=True)
+    parser.add_argument("--lamp-runs", type=Path, nargs=3, metavar=("BASE", "POINT", "NEAR"))
+    for key in ("recordings", "repaired", "output"):
+        parser.add_argument("--" + key, type=Path)
     parser.add_argument("--control", type=Path)
     parser.add_argument("--emission", type=Path)
     parser.add_argument("--unity-assets", type=Path)
     args = parser.parse_args()
+    if args.lamp_runs:
+        if any((args.recordings, args.repaired, args.output, args.control, args.emission, args.unity_assets)):
+            parser.error("--lamp-runs accepts only --original and prints diagnostics to stdout")
+        print(json.dumps(lamp_diagnostics(args.original, *args.lamp_runs), allow_nan=False))
+        return
+    if not (args.recordings and args.repaired and args.output):
+        parser.error("Expected --recordings, --repaired and --output")
     if args.emission or args.unity_assets:
         require(args.emission and args.unity_assets and args.control, "Need scalar and tint controls and Unity assets")
     result, baseline, reference = audit(args.original, args.recordings, args.repaired,

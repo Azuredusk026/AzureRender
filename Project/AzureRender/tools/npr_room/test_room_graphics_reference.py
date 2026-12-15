@@ -6,8 +6,8 @@ import unittest
 
 import numpy as np
 
-from .room_graphics_reference import (check_camera, check_effect, effect_regions, lamp_control, regions,
-                                      response, source_emission, uniform_emitter)
+from .room_graphics_reference import (check_camera, check_effect, effect_regions, lamp_control, lamp_delta,
+                                      lamp_findings, regions, response, source_emission, uniform_emitter)
 
 
 class RoomReferenceTests(unittest.TestCase):
@@ -115,6 +115,40 @@ class RoomReferenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 regions(rgb, sample)
         self.assertFalse(response(rgb, rgb, rgb)["lampAndBulbImproved"])
+
+    def test_point_spill_is_counted_in_every_frame(self):
+        base = np.zeros((720, 1280, 3), np.uint8)
+        point = base.copy()
+        point[150, 90, 0] = 255
+        point[150, 242, 1] = 1
+        point[347, 153, 0] = 3
+        point[224, 633, 1] = 4
+        point[364, 663, 2] = 255
+        counts = lamp_delta(base, point)
+        self.assertEqual(counts["frame"], dict(changed=5, over3=3))
+        self.assertEqual(counts["outsideLampROI"], dict(changed=4, over3=2))
+        self.assertEqual(counts["books"], dict(changed=1, over3=0))
+        self.assertEqual(counts["glasses"]["over3"], 1)
+        self.assertEqual(counts["collar"]["over3"], 1)
+        self.assertEqual(lamp_delta(point, base), counts)
+        sequence = [lamp_delta(base, base)] * 9
+        sequence[2] = counts
+        self.assertEqual(lamp_findings(sequence, regions(base, base))["spillFrames"], [2])
+        with self.assertRaises(ValueError):
+            lamp_findings(sequence[:-1], regions(base, base))
+
+    def test_near_light_can_overshoot_without_spill(self):
+        base = np.zeros((720, 1280, 3), np.uint8)
+        reference, near = base.copy(), base.copy()
+        reference[217:225, 142:177] = 100
+        near[217:225, 142:177] = 160
+        result = lamp_findings([lamp_delta(base, near)] * 9, regions(reference, near))
+        self.assertEqual(result["spillFrames"], [])
+        self.assertAlmostEqual(result["rimExcess"], 60, places=3)
+        self.assertEqual(result["rimRgbMae"], 60)
+        for invalid in (near[:, :-1], near.astype(float)):
+            with self.assertRaises(ValueError):
+                lamp_delta(base, invalid)
 
     def test_change_and_spill(self):
         ref = np.zeros((720, 1280, 3), np.uint8)
