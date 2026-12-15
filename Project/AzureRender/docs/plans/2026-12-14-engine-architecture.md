@@ -85,6 +85,10 @@
 
 [头发反射探针测试](../../tools/native_render/probe_field_hair_lab.py)对五种材质与采样组合、两种描述符路径分别验证立方体贴图和纹理数组。环境变量 `AZURE_PROBE_HAIR_CAPTURE_WORKERS` 控制独立采集进程数，取值 1 至 5，默认值为 1。各进程使用独立目录，主进程按用例顺序核对全部 20 次采集、图像像素、管线计数与资源释放。
 
+[着色器缺失测试](../../tools/test_material_coverage_failure_gpu.py)覆盖六类程序与两种描述符路径。每例在独立资源目录排除指定程序，核对非零退出码、缺失文件名与验证层诊断。播放器须在出帧前退出，卸载后缓冲和图像计数归零。临时着色器链接须全部释放。
+
+环境变量 `AZURE_COVERAGE_FAILURE_CAPTURE_WORKERS` 控制采集进程数，默认 1，可选 2。分批执行时用 `--case` 指定程序族，保留各批的 `summary.json`。最终测试从 `AZURE_COVERAGE_FAILURE_RECEIPTS` 读取绝对路径与 SHA-256 组成的二元数组列表。它复核程序、依赖、项目、命令和日志，并要求 12 例各出现一次。
+
 [标准探索安装包测试](../../tools/test_playable_package.py)默认连续执行发布、迁移、任务回放和关卡循环。启动前检查包内日志路径，启动后从 `captures/game-startup.log` 核验渲染帧数、验证信息和资源释放。
 
 限时调度使用相同的构建、安装包与证据目录。环境变量 `AZURE_PLAYABLE_STAGE` 指定执行阶段。第一片 `quest` 完成移动安装包、隔离项目和引擎、入口启动与 940 帧任务，记录 `quest-proof.json`。第二片 `cycles` 连续运行 6600 帧，记录 `cycles-proof.json`。后两片用 `AZURE_PLAYABLE_PROOF_SHA256` 传入上一片收据的摘要。最终由原注册测试以 `verify` 复核包清单、工具和输入输出摘要、关卡提交、资源稳定性及篡改检测。仅最终验证通过时计入通过项。
