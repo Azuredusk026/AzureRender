@@ -196,7 +196,24 @@ def measure(folder, profile, project, exe, resources, runtime, deadline):
     return measure_legacy(folder, code)
 
 
-def launch_capture(folder, profile, project, exe, resources, runtime, deadline, actions, options):
+def validation_environment(enabled):
+    if not enabled:
+        return {}
+    return dict(VK_LAYER_SYNCVAL_SUBMIT_TIME_VALIDATION="1", VK_LAYER_REPORT_FLAGS="error,warn,info",
+                VK_INSTANCE_LAYERS="VK_LAYER_KHRONOS_validation", VK_LAYER_VALIDATE_SYNC="1",
+                VK_LOADER_DEBUG="error,layer")
+
+
+def check_sync_log(raw):
+    require(b'Inserted device layer "VK_LAYER_KHRONOS_validation"' in raw
+            and b"Khronos Validation Layer Active" in raw
+            and b"Current Enables: VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT" in raw
+            and not any(mark in raw for mark in (b"VUID-", b"SYNC-HAZARD", b"Validation Error",
+                                                 b"VK_ERROR_DEVICE_LOST", b"UNASSIGNED-Threading")),
+            "Vulkan validation layer missing or reported errors")
+
+
+def launch_capture(folder, profile, project, exe, resources, runtime, deadline, actions, options, *, validate=False):
     save_json(folder / "actions.json", dict(schemaVersion=1, actions=actions))
     args = list(map(str, [exe, "--project", project / ENTRY, "--resource-root", resources,
                           "--save-root", profile, "--width", 1280, "--height", 720, "--headless",
@@ -208,6 +225,7 @@ def launch_capture(folder, profile, project, exe, resources, runtime, deadline, 
     env.update(PATH=f"{runtime};{system}\\System32;{system}", TMP=str(folder), TEMP=str(folder),
                VK_LOADER_DRIVERS_SELECT="*nv-vk64*", AZURERENDER_RESOURCE_ROOT=str(runtime),
                AZURERENDER_REUSE_LEVEL_COMPONENTS="1")
+    env.update(validation_environment(validate))
     save_json(folder / "command.json", args)
     power = ctypes.create_string_buffer(12)
     require(ctypes.windll.kernel32.GetSystemPowerStatus(power) and power.raw[0] == 1, "AC required")
@@ -219,6 +237,8 @@ def launch_capture(folder, profile, project, exe, resources, runtime, deadline, 
     require(proc.returncode == 0 and b"Allocator after unload: buffers=0 images=0" in raw, "Player unload failed")
     require(not any(error in raw for error in (b"Validation Error", b"VUID-", b"[warning][game-ui]", b"[error]")),
             "Player diagnostics")
+    if validate:
+        check_sync_log(raw)
     return args, proc.returncode
 
 
@@ -480,9 +500,9 @@ def verify_view(folder, case, view, token):
                                                     "engine-settings.json", "before.json")})
 
 
-def capture_case(run, name, view, prepared, manifest, digest, *, stop_at=None):
+def capture_case(run, name, view, prepared, manifest, digest, *, stop_at=None, validate=False):
     from .room_graphics_restart import guarded_read, settings
-    deadline = time.monotonic() + 116
+    deadline = time.monotonic() + (129 if validate and stop_at is not None else 116)
     if stop_at is not None:
         deadline = min(deadline, stop_at)
     limit = matrix_root(run)
@@ -503,7 +523,7 @@ def capture_case(run, name, view, prepared, manifest, digest, *, stop_at=None):
     save_json(folder / "engine-settings.json", cfg)
     save_json(folder / "before.json", dict(save=before, prepared=prepared, host=digest, player=sha(exe)))
     args, code = launch_capture(folder, profile, project, exe, resources, runtime, deadline, matrix_actions(view),
-                                ["--project-settings", folder / "engine-settings.json"])
+                                ["--project-settings", folder / "engine-settings.json"], validate=validate)
     result = verify_view(folder, case, view, token)
     require(code == 0 and load(folder / "command.json") == args, "Player command or exit mismatch")
     check_room_size(run, limit, MIB)
@@ -668,6 +688,8 @@ def matrix_main(argv):
     record.add_argument("--case", required=True)
     record.add_argument("--view", choices=VIEWS, required=True)
     record.add_argument("--host", type=Path, required=True)
+    record.add_argument("--validate-sync", action="store_true",
+                        help="Require Vulkan synchronization validation and verify layer activation in the player log")
     for p in (record, commands.add_parser("summarize"), commands.add_parser("compare-controls")):
         p.add_argument("--prepared", required=True)
         p.add_argument("--digest", required=True)
@@ -684,7 +706,7 @@ def matrix_main(argv):
     elif args.action == "compare-controls":
         compare_controls(run, args.prepared, args.digest)
     elif args.action == "record":
-        capture_case(run, args.case, args.view, args.prepared, args.host, args.digest)
+        capture_case(run, args.case, args.view, args.prepared, args.host, args.digest, validate=args.validate_sync)
     else:
         summarize(run, args.prepared, args.digest)
 

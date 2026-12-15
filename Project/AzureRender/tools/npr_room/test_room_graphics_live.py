@@ -100,6 +100,29 @@ class RoomMatrixTests(unittest.TestCase):
                             live.capture_case(None, None, None, None, None, None, stop_at=deadline)
                         folder.mkdir.assert_called_once_with()
 
+    @patch("tools.npr_room.room_graphics_live.capture_case")
+    def test_sync_validation_cli_is_opt_in(self, record):
+        args = ["--run", "test", "record", "--case", "q0-s100", "--view", "scene",
+                "--host", "handoff.json", "--prepared", "prepared", "--digest", "digest"]
+        for flags, expected in (([], False), (["--validate-sync"], True)):
+            live.matrix_main(args + flags)
+            self.assertIs(record.call_args.kwargs["validate"], expected)
+
+    def test_optional_vulkan_sync_validation(self):
+        self.assertEqual(live.validation_environment(False), {})
+        flags = live.validation_environment(True)
+        self.assertEqual(flags["VK_INSTANCE_LAYERS"], "VK_LAYER_KHRONOS_validation")
+        self.assertEqual(flags["VK_LAYER_VALIDATE_SYNC"], "1")
+        self.assertEqual(flags["VK_LAYER_SYNCVAL_SUBMIT_TIME_VALIDATION"], "1")
+        inserted = b'Inserted device layer "VK_LAYER_KHRONOS_validation"'
+        layer = (inserted + b"\nKhronos Validation Layer Active:\n"
+                 b"Current Enables: VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT.")
+        live.check_sync_log(layer)
+        for line in (b"", inserted, layer + b" VUID-03320",
+                     layer + b" SYNC-HAZARD", layer + b" UNASSIGNED-Threading"):
+            with self.assertRaises(ValueError):
+                live.check_sync_log(line)
+
     def test_views(self):
         self.assertEqual(set(live.VIEWS), {"scene", "panel"})
         for view, key in (("scene", 292), ("panel", 290)):
