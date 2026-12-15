@@ -209,6 +209,29 @@ $binding = 'build/runs/20261215-124323-room-c46-sampling-ad10d6/s8a4fd/binding.j
 & $py -B -m tools.npr_room.room_graphics_sampling --installation build/current/room-ui401/candidate-6820 --host $hostRun --binding $binding --run "$matrixRun" --scales 35 50 75 100
 ```
 
+## 真实房间的图形页
+
+调度 7929 使用播放器 `edaacdac1ea8` 和 6850 锁定的房间。隔离项目直入 `room.azurelevel`，保留 616 个实体、313 项资源、16 盏灯、8 个脚本、材质模板及原有渲染设置。独立项目标识与存档目录仅用于本次回放。加载过程省略入口场景，启动耗时由正式入口另行验收。
+
+工具逐项核验 3,413 份文件，其中项目锁仅参与核验。1,366 份已批准的介质通过硬链接只读复用，2,046 份文件独立安装。隔离元数据关闭源快照留存，源文件仍校验摘要。调度 7922 的文件数校验和 7925 的环境变量读取均在播放器启动前中止。7929 以 7925 的准备收据重新核对全部输入，复用同一测试档。
+
+| 观测项 | 结果 |
+| --- | --- |
+| 图形页 | 读取 7880 的中档 50% 存档，四个按键事件打开图形页并保存高档 50% |
+| 场景和界面 | 场景 640×360，输出 1280×720，第 7、9 帧滑块中心横坐标均为 640 |
+| 渲染 | `antiAliasing=1`，单采样，`multisampleRequested=false`，回退原因为空，放大路径为 `linear-display-spatial-v1` |
+| 生命周期 | 9 帧完整解码，脚本及界面诊断通过，进程退出码为 0，卸载后缓冲与图像计数均为 0 |
+
+三档画质当前保存项目意图。原作高档目标为 4 倍多采样、4096 主光阴影和四级级联。房间文档的 `sample` 类型在包含资源时经 `BuiltinRendererCatalog` 选择角色渲染器。固定宿主的主光图集边长为 4096，四个分区各为 2048。每档的实际阴影开关与资源切换仍需单独采集。低比例放大的 FSR 效果也待实测。
+
+本地证据位于 `build/runs/20261215-131548-room-c48-f7cbd0/room/resume/`。核对 `verified.json`、`frames/capture_manifest.json` 和 `frames/frame_000008.png`。末图左上角含诊断叠字，适合验证输入和场景尺寸。原作同镜头对照需要独立采集。
+
+在已登记预算的独立压缩目录内通过共享调度执行，`$hostRun` 和 `$binding` 沿用前节路径。恢复参数 `--resume` 仅接受进程创建前中断的准备收据摘要。
+
+```powershell
+& $py -B -m tools.npr_room.room_graphics_live --installation build/current/room-ui401/candidate-6820 --host $hostRun --binding $binding --run "$roomRun" --recovery 'D:/Unity/Unity Project/Recovery'
+```
+
 ## 后续验收
 
 - 质量三档与比例 66 个整数值分别保存并读回。切换质量时保持比例及垂直同步。拒绝写入时保持已生效状态。
@@ -222,7 +245,7 @@ $binding = 'build/runs/20261215-124323-room-c46-sampling-ad10d6/s8a4fd/binding.j
 
 ```powershell
 $py = 'build/reinstall-environment/venv/Scripts/python.exe'
-& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling
+& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling tools.npr_room.test_room_graphics_live
 & $py -B -m tools.npr_room.room_parity_audit --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820 --delivery D:/Projects/FYP-coordination/FINAL_LAUNCH
 & $py -B -m tools.npr_room.test_room_graphics_options --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820
 ```
