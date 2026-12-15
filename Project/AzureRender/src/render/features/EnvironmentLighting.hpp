@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include "extensions/IExecutableRenderFeature.hpp"
 #include "render/features/FeatureViewMatrices.hpp"
 #include "render/features/FeatureGpuResources.hpp"
@@ -30,4 +31,17 @@ struct CloudShadowBinding : FeatureImageBinding {
     }
 };
 inline constexpr RenderGraphKey<CloudShadowBinding> cloudGroundShadow{"environment.cloud-shadow"};
+
+struct AtmosphereLighting {
+    FeatureImageBinding transmittance, multipleScattering, skyView, aerialPerspective;
+    std::array<float, 3> sunDirection, solarIrradiance;
+    std::array<float,4> fog;
+    std::array<float,3> fogTint;
+    std::array<float,2> planetRadiusAndHeight;
+    bool opticalTablesChanged{};
+};
+inline bool canReuseAtmosphereLighting(bool previouslyEnabled,const AtmosphereLighting* current) noexcept {
+    return previouslyEnabled==(current!=nullptr) && (!current || !current->opticalTablesChanged);
+}
+inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
 }

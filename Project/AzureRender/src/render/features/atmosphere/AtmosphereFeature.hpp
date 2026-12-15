@@ -7,25 +7,15 @@
 #include "render/CameraProjection.hpp"
 
 namespace azurerender {
-struct AtmosphereLighting {
-    FeatureImageBinding transmittance, multipleScattering, skyView, aerialPerspective;
-    std::array<float, 3> sunDirection, solarIrradiance;
-    std::array<float,4> fog;
-    std::array<float,3> fogTint;
-    std::array<float,2> planetRadiusAndHeight;
-    bool opticalTablesChanged{};
-};
-inline bool canReuseAtmosphereLighting(bool previouslyEnabled,const AtmosphereLighting* current) noexcept {
-    return previouslyEnabled==(current!=nullptr) && (!current || !current->opticalTablesChanged);
-}
-inline constexpr RenderGraphKey<AtmosphereLighting> atmosphereLighting{"environment.atmosphere"};
-
 class AtmosphereFeature final : public IExecutableRenderFeature {
 public:
     std::string_view name() const noexcept override { return "environment.atmosphere"; }
     RenderFeatureStage stage() const noexcept override { return RenderFeatureStage::SkyAtmosphere; }
     void attach(const RenderContext&) override;
-    void resize(const RenderContext&) override { composite_.reset(); }
+    void resize(const RenderContext&) override {
+        composite_.reset();
+        if (drawBindings_) drawBindings_->invalidateTargets();
+    }
     bool supportsMultisampleShading() const noexcept override { return false; }
     bool participatesIn(RenderFeatureStage phase) const noexcept override {
         return phase == RenderFeatureStage::ComputePrepass || phase == stage() || phase == RenderFeatureStage::OpaqueScene

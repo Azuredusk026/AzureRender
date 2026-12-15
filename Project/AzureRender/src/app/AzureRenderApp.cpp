@@ -1096,7 +1096,8 @@ void AzureRenderApp::cleanup() {
     applicationFrontend_->stopSessionOperations();
     kernel_.modules.stop();
     if (gpu_.info().device != VK_NULL_HANDLE) {
-        vkDeviceWaitIdle(gpu_.info().device);
+        const auto idle = vkDeviceWaitIdle(gpu_.info().device);
+        if (rhi_) rhi_->retireOneShotBeforePoolDestroy(idle);
         clearRoomGlitch();
         releasePreparedGlitchView();
         applicationFrontend_->releaseDeveloperViews();

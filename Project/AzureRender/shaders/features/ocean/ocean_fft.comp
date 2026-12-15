@@ -22,19 +22,7 @@ shared vec4 firstPair[2][256],secondPair[2][256];
 vec2 mul(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
 vec2 timesI(vec2 a){return vec2(-a.y,a.x);}
 uint indexOf(uvec2 xy,uint layer){return (layer*p.n+xy.y)*p.n+xy.x;}
-float directional(float angle,float ratio,float speed,float peak,float swell){
-    float s=ratio<1.?6.97*pow(ratio,4.06):9.77*pow(ratio,-2.33-1.45*(speed*peak/g-1.17));
-    s=clamp(max(s,p.transport.w)+12.*swell,1.,80.);
-    float cosine=abs(cos(angle*.5));
-    return .5*sqrt((s+.25)/pi)*pow(cosine,2.*s);
-}
-float density(float omega,float peak,float heading,float theta,float swell){
-    float ratio=omega/peak,sigma=ratio<1.?.07:.09;
-    float peakWeight=exp(-.5*pow((ratio-1.)/sigma,2.));
-    float alpha=.076*pow(g*p.wind.z/(p.wind.x*p.wind.x),-.22);
-    float j=alpha*g*g*pow(omega,-5.)*exp(-1.25*pow(1./ratio,4.))*pow(p.wind.w,peakWeight);
-    return j*directional(theta-heading,ratio,p.wind.x,peak,swell);
-}
+#include "ocean_jonswap.glsl"
 vec4 initial(uvec2 xy,uint layer,vec2 modes,float dk){
     float m=length(modes),k=m*dk;
     if(m==0.)return vec4(0);
@@ -43,9 +31,9 @@ vec4 initial(uvec2 xy,uint layer,vec2 modes,float dk){
     if(p.wind.x<.05||(layer+1u<p.cascades&&m<4.)||(layer>0u&&m>=4.*p.lengths[layer]/p.lengths[layer-1u]))return value;
     float cutoff=smoothstep(.5,1.5,m);
     if(cutoff==0.)return value;
-    float peak=22.*pow(g*g/(p.wind.x*p.wind.z),1./3.);
+    float peak=peakFactor*pow(g*g/(p.wind.x*p.wind.z),1./3.);
     float theta=atan(modes.y,modes.x);
-    float spectra=density(omega,peak,p.wind.y,theta,0.)+p.sea.y*density(omega,peak*.78,p.wind.y+p.sea.z,theta,1.);
+    float spectra=density(omega,peak,p.wind.y,theta,0.)+p.sea.y*density(omega,peak*swellPeakRatio,p.wind.y+p.sea.z,theta,1.);
     float w=omega*sqrt(p.sea.x/g);
     float tma=w<1.?.5*w*w:(w<2.?1.-.5*(2.-w)*(2.-w):1.);
     float group=.5*g*(th+kd*(1.-th*th))/omega;
@@ -64,7 +52,9 @@ float transportedFoam(uvec2 xy,uint layer,float J){
     float b=imageLoad(priorNormals,ivec3((at+ivec2(1,0))&mask,layer)).w;
     float c=imageLoad(priorNormals,ivec3((at+ivec2(0,1))&mask,layer)).w;
     float d=imageLoad(priorNormals,ivec3((at+ivec2(1,1))&mask,layer)).w;
-    float spread=exp(-p.transport.z*max(0.,J-1.)*1.4);
+    // The Jacobian excess is dimensionless and transport.z is elapsed time in seconds.
+    const float expansionDecayPerSecond = 1.4;
+    float spread = exp(-p.transport.z * max(0., J - 1.) * expansionDecayPerSecond);
     return mix(mix(a,b,f.x),mix(c,d,f.x),f.y)*p.hybrid.z*spread;
 }
 void updateField(uint lane,uint line,uint layer){
@@ -98,9 +88,15 @@ void updateField(uint lane,uint line,uint layer){
         vec2 diag=1.+imageLoad(frequency,ivec3(xy,slice+3)).xy;
         float J=diag.x*diag.y-h.y*h.y;vec3 normal=normalize(cross(vec3(h.y,dy.y,diag.y),vec3(diag.x,dy.x,h.y)));
         float old=transportedFoam(xy,layer,J);
-        float threshold=clamp(p.hybrid.y,.2,1.25);
-        float seeded=(1.-smoothstep(threshold-.77,threshold,J))*clamp(p.hybrid.x,0.,4.);
-        float foam=clamp(max(old,seeded),0.,1.5);
+        const float minJacobianThreshold = .2;
+        const float maxJacobianThreshold = 1.25;
+        const float jacobianFadeWidth = .77;
+        const float maxSeedStrength = 4.;
+        const float maxStoredFoam = 1.5;
+        float threshold = clamp(p.hybrid.y, minJacobianThreshold, maxJacobianThreshold);
+        float seeded = (1. - smoothstep(threshold - jacobianFadeWidth, threshold, J))
+                     * clamp(p.hybrid.x, 0., maxSeedStrength);
+        float foam = clamp(max(old, seeded), 0., maxStoredFoam);
         imageStore(displacement,ivec3(xy,layer),vec4(xz.x,h.x,xz.y,J));
         imageStore(normals,ivec3(xy,layer),vec4(normal,foam));return;
     }

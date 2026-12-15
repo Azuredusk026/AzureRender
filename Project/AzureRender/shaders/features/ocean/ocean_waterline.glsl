@@ -8,16 +8,41 @@ vec3 opaqueHit(ivec2 pixel, float depth) {
     return hit.xyz / max(hit.w, 1e-7);
 }
 
+#ifdef OCEAN_SHORE_SAMPLE
+// The vertical shoaling limit is independent of the camera-ray contact gap.
+struct ShoreSample {
+    float depth;
+    float bed;
+    float packedColor;
+};
+#endif
+
 // Neighbours determine the solid's orientation only. Coverage always
 // comes from the signed depth at this pixel, including at silhouettes.
 vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
-               vec2 domain, float heightNorm, float compression) {
+               vec2 domain, float heightNorm, float compression
+#ifdef OCEAN_SHORE_SAMPLE
+               , out ShoreSample shore
+#endif
+) {
+#ifdef OCEAN_SHORE_SAMPLE
+    vec2 center = imageLoad(opaqueDepth, pixel).rg;
+    shore = ShoreSample(0., 0., center.g);
+    float depth = center.r;
+#else
     float depth = imageLoad(opaqueDepth, pixel).r;
+#endif
     if (depth >= 1. || depth <= surfaceDepth) return vec3(0.);
     vec3 hit = opaqueHit(pixel, depth);
     vec3 delta = position - hit;
     float gap = length(delta);
+#ifdef OCEAN_SHORE_SAMPLE
+    // A grazing ray can miss contact and still see a shallow bed.
+    bool shallow = water.shore.x > 0. && delta.y < water.shore.x;
+    if (delta.y <= 0. || (gap >= .35 && !shallow)) return vec3(0.);
+#else
     if (delta.y <= 0. || gap >= .35) return vec3(0.);
+#endif
     float edge = exp(-5.5 * gap) * (1. - smoothstep(.25, .35, gap));
     ivec2 last = imageSize(opaqueDepth) - 1;
     ivec2 x = min(pixel + ivec2(1, 0), last);
@@ -25,7 +50,18 @@ vec3 waterline(ivec2 pixel, float surfaceDepth, vec3 position, vec3 V,
     vec3 a = opaqueHit(x, imageLoad(opaqueDepth, x).r) - hit;
     vec3 b = opaqueHit(y, imageLoad(opaqueDepth, y).r) - hit;
     vec3 face = cross(a, b);
+#ifdef OCEAN_SHORE_SAMPLE
+    float invLength = inversesqrt(max(dot(face, face), 1e-20));
+    if (shallow) {
+        float up = abs(face.y) * invLength;
+        shore.depth = delta.y;
+        shore.bed = smoothstep(.72, .96, up) * (1. - smoothstep(.12, .44, max(length(a), length(b))));
+    }
+    if (gap >= .35) return vec3(0.);
+    face *= sign(dot(face, V)) * invLength;
+#else
     face *= sign(dot(face, V)) * inversesqrt(max(dot(face, face), 1e-20));
+#endif
     float facing = smoothstep(-.76, .46, -dot(face.xz, water.wind.xy));
     // Deep-water dispersion for the local incident wave packet.
     float k = 2. * 3.14159265 / clamp(water.optics.z, .65, 2.6);

@@ -8,10 +8,10 @@ layout(location=0) out vec3 position;
 layout(location=1) out vec4 swellSlope;
 layout(location=2) out vec2 domain;
 layout(location=3) out vec4 swash;
-const ivec2 corners[6]=ivec2[6](ivec2(0,0),ivec2(1,0),ivec2(0,1),ivec2(1,0),ivec2(1,1),ivec2(0,1));
 void main(){
-    int n=int(p.levels.z),cell=gl_VertexIndex/6;
-    vec2 uv=vec2(ivec2(cell%n,cell/n)+corners[gl_VertexIndex%6])/float(n);
+    int n = int(p.levels.z);
+    int stride = n + 1;
+    vec2 uv = vec2(ivec2(gl_VertexIndex % stride, gl_VertexIndex / stride)) / float(n);
     vec2 ndc=(uv*2.-1.)*vec2(1.22,1.38);
     // Keep a full wave outside the viewport before constraining the
     // boundary. Without overscan, displaced guard vertices can project

@@ -809,3 +809,7 @@ if(WIN32 AND AZURE_DXC_EXECUTABLE)
         --config "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json")
     set_tests_properties(AzureRender.ShaderCatalogCompilation PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
 endif()
+
+add_executable(AzureOceanSamplerCacheTests tests/ocean/OceanSamplerCacheTests.cpp)
+target_include_directories(AzureOceanSamplerCacheTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+add_test(NAME AzureRender.OceanSamplerCache COMMAND AzureOceanSamplerCacheTests)

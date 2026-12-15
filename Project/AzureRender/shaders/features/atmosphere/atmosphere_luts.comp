@@ -36,9 +36,9 @@ void medium(float h,out vec3 ext,out vec3 ray,out float mie) {
 }
 vec3 optical(float h,float mu,float d) {
     vec3 depth=vec3(0);
-    const int steps=128;
-    float ds=d/steps;
-    for(int i=0;i<steps;i++) {
+    const int transmittanceSamples = 128;
+    float ds = d / transmittanceSamples;
+    for (int i = 0; i < transmittanceSamples; i++) {
         vec3 ext,ray;float mie;
         medium(altitude(h,mu,(float(i)+.5)*ds),ext,ray,mie);
         depth+=ext*ds;
@@ -46,7 +46,8 @@ vec3 optical(float h,float mu,float d) {
     return exp(-depth);
 }
 vec3 transToSun(float h,float mu) {
-    vec2 sun=solarSegment(a.sphere.x,h,mu,max(.00465,a.profile.w));
+    const float minSolarRadiusRadians = .00465;
+    vec2 sun = solarSegment(a.sphere.x, h, mu, max(minSolarRadiusRadians, a.profile.w));
     if(sun.y<=0.)return vec3(0);
     vec2 uv=atmosphereTransmittanceUV(a.sphere.xy,h,sun.x);
     vec2 pixel=uv*vec2(imageSize(transmittance)-1);
@@ -59,14 +60,17 @@ void integrate(float h,vec3 dir,vec3 sunDir,float d,bool multiple,out vec3 L,out
     L=vec3(0);Tr=vec3(1);returned=vec3(0);
     // Sky rays cross the moving planetary penumbra. Resolve it near
     // the observer instead of advancing the shadow one long slab at a time.
-    const int steps=table==2 ? 48 : 24;
+    const int skyViewTable = 2;
+    const int skyViewSamples = 48;
+    const int otherRaySamples = 24;
+    const int steps = table == skyViewTable ? skyViewSamples : otherRaySamples;
     float ds=d/float(steps),cosTheta=dot(dir,sunDir),g=a.sun.w;
     float phaseR=3./(16.*pi)*(1.+cosTheta*cosTheta);
     float phaseM=(1.-g*g)/(4.*pi*pow(max(.001,1.+g*g-2.*g*cosTheta),1.5));
     for(int i=0;i<steps;i++) {
         float u=(float(i)+.5)/float(steps);
         float s=d*u;
-        if(table==2){
+        if (table == skyViewTable) {
             s*=u;
             ds=d*(2.*u/float(steps));
         }
@@ -102,15 +106,20 @@ void main() {
         ivec2 size=imageSize(multiscatter);if(any(greaterThanEqual(id.xy,size)))return;
         vec2 uv=(vec2(id.xy)+.5)/vec2(size);float h=uv.y*a.sphere.y,mu=uv.x*2.-1.;
         vec3 sunDir=vec3(sqrt(max(0.,1.-mu*mu)),mu,0),sum=vec3(0),feedback=vec3(0);
-        const int rays=16;
-        for(int i=0;i<rays;i++){
-            float y=1.-2.*(float(i)+.5)/rays,phi=2.39996323*float(i),xz=sqrt(1.-y*y);
+        const int scatteringDirections = 16;
+        const float goldenAngleRadians = 2.39996323;
+        const float maxFeedbackFraction = .98;
+        for (int i = 0; i < scatteringDirections; i++) {
+            float y = 1. - 2. * (float(i) + .5) / scatteringDirections;
+            float phi = goldenAngleRadians * float(i);
+            float xz = sqrt(1. - y * y);
             vec3 dir=vec3(xz*cos(phi),y,xz*sin(phi)),L,T,F;float d=boundary(h,y);
             integrate(h,dir,sunDir,d,false,L,T,F);
             if(atmosphereGroundHit(a.sphere.x,h,y))L+=T*a.ground.rgb*transToSun(0.,mu)*max(0.,mu)/pi;
             sum+=L;feedback+=F;
         }
-        imageStore(multiscatter,id.xy,vec4(sum/(float(rays)-min(feedback,vec3(.98*float(rays)))),1));
+        imageStore(multiscatter, id.xy, vec4(sum / (float(scatteringDirections)
+            - min(feedback, vec3(maxFeedbackFraction * float(scatteringDirections)))), 1));
     } else {
         bool volume=table==3;
         ivec3 size=volume?imageSize(aerial):ivec3(imageSize(skyView),1);

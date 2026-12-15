@@ -6,6 +6,14 @@
 #include <vector>
 
 namespace azurerender::ocean {
+// Positive spatial phase requires negative FFT time on a sloping shore.
+// Foam transport and the Gerstner train use forward simulation time.
+struct SpectrumPropagation {
+    bool sloping = false;
+    constexpr float fftTime(float seconds) const { return sloping ? -seconds : seconds; }
+    constexpr float directionalFloor() const { return sloping ? 12.F : 0.F; }
+};
+
 enum class SpectrumModel { Phillips, TmaJonswap };
 struct SpectrumConfig {
     std::uint32_t size = 64;
@@ -16,6 +24,7 @@ struct SpectrumConfig {
     SpectrumModel model=SpectrumModel::Phillips;
     double depth=35,fetch=45000,peakEnhancement=3.3,secondaryWeight=.22,secondaryAngleDegrees=32;
     double shortWaveFade=.12,heightScale=1;
+    double directionalFloor = 0.;
 };
 
 // Row-major unshifted Fourier coefficients. World Z indexes the rows.

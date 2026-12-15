@@ -24,7 +24,7 @@ public:
     }
     bool supportsMultisampleShading() const noexcept override { return false; }
     void attach(const RenderContext&) override;
-    void resize(const RenderContext&) override { surface_.reset(); depthSnapshot_.reset(); }
+    void resize(const RenderContext&) override;
     void prepare(const SceneFrameData&) override;
     void declarePasses(RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
     void declareStagePasses(RenderFeatureStage,RenderGraph&,const SceneGraphResources&,const RenderContext&,RenderGraphBlackboard&) override;
@@ -32,6 +32,8 @@ public:
     void onFrameAbandoned() noexcept override { pendingKey_.reset(); }
     void detach(const RenderContext&) noexcept override;
 private:
+    void configureFoam(const RenderContext& context);
+    void prepareFoam();
     struct SpectrumPush { unsigned n,cascades; float patch,time; std::array<float,4> wind,sea,hybrid,lengths,transport; };
     struct SurfacePush { internal::Matrix4 viewProjection; std::array<float,4> eye,levels,sun,light; };
     struct SurfaceParameters {
@@ -44,6 +46,7 @@ private:
         std::array<float,4> shore,bed,firstBend,secondBend;
     };
     std::vector<std::unique_ptr<FeatureBuffer>> surfaceParameters_;
+    std::unique_ptr<FeatureBuffer> gridIndices_;
     unsigned size_;
     float seconds_{};
     CameraViewDescriptor camera_;

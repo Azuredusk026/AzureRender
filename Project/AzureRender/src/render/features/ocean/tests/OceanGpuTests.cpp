@@ -1,14 +1,97 @@
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/OceanSpectrum.hpp"
 #include "render/features/ocean/OceanSurfaceSampler.hpp"
+#include "rhi/NullRhi.hpp"
+#include "OceanGridTests.hpp"
 #include "scene/RenderComponentSet.hpp"
+#include "scene/ShorelineComponent.hpp"
+#include "OceanPropagationTests.hpp"
 #include "scene/SceneDescription.hpp"
 #include "support/VulkanComputeFixture.hpp"
 
+#include <cfenv>
 #include <complex>
 #include <iostream>
+#include <limits>
+#include <sstream>
 using namespace azurerender;
 using HalfTexel=std::array<std::uint16_t,4>;
+
+void checkOceanInputs(const char* shaders) {
+    rhi::NullRhi backend;
+    RenderContext context;
+    context.rhi = &backend;
+    context.allocator = &backend.allocator();
+    context.shaderDirectory = shaders;
+    FftOceanFeature feature(16);
+    feature.attach(context);
+    auto components = std::make_shared<scene::RenderComponentSet>();
+    auto snapshot = std::make_shared<scene::SceneDescription>();
+    snapshot->nodes.emplace_back().renderComponents = components;
+    SceneFrameData frame;
+    frame.sceneSnapshot = snapshot;
+    OceanSurfaceComponent water;
+    std::ostringstream errors;
+    const auto record = [&](std::uint32_t requested, unsigned expected) {
+        water.cascadeCount = requested;
+        components->values[OceanSurfaceComponent::kTypeId] = water;
+        feature.prepare(frame);
+        RenderGraph graph;
+        RenderGraphBlackboard board;
+        std::feclearexcept(FE_ALL_EXCEPT);
+        feature.declarePasses(graph, {}, context, board);
+        if (std::fetestexcept(FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW))
+            errors << "Invalid foam arithmetic at persistence " << water.foamPersistence
+                   << " and elapsed time " << frame.timeSeconds << '\n';
+        const auto* waves = board.find(oceanWaves);
+        if (!waves || waves->cascades != expected) {
+            errors << "Unexpected FFT cascade count for " << requested << '\n';
+            feature.onFrameAbandoned();
+            return;
+        }
+        rhi::NullCommandRecorder recorder;
+        for (const auto& pass : graph.passes()) {
+            if (pass.name == "ocean.twiddle") continue;
+            pass.recordCommands(recorder);
+        }
+        unsigned dispatches = 0;
+        for (const auto& call : recorder.calls) {
+            if (call.name != "dispatch") continue;
+            ++dispatches;
+            if (call.detail.substr(call.detail.rfind('x') + 1) != std::to_string(expected))
+                throw std::runtime_error("FFT or mip dispatch exceeds the active cascades");
+        }
+        // Four evolution/integration passes and four mip levels on a 16 x 16 grid.
+        if (dispatches < 8) throw std::runtime_error("Missing FFT or mip dispatch");
+        feature.onFrameAbandoned();
+    };
+    record(0, 1);
+    record(1, 1);
+    record(2, 2);
+    record(3, 3);
+    record(4, 4);
+    record(5, 4);
+    record(std::numeric_limits<std::uint32_t>::max(), 4);
+
+    water.cascadeCount = 4;
+    components->values[OceanSurfaceComponent::kTypeId] = water;
+    feature.prepare(frame);
+    RenderGraph graph;
+    RenderGraphBlackboard board;
+    feature.declarePasses(graph, {}, context, board);
+    feature.onFrameSubmitted(1);
+    for (double elapsed : {0., 1.}) {
+        frame.timeSeconds = elapsed;
+        for (float lifetime : {0.F, -1.F, std::numeric_limits<float>::denorm_min(),
+                               std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()}) {
+            water.foamPersistence = lifetime;
+            record(4, 4);
+        }
+    }
+    feature.detach(context);
+    if (!errors.str().empty()) throw std::runtime_error(errors.str());
+}
+
 double decodeHalf(std::uint16_t bits){
     const int exponent=(bits>>10)&31;
     if(exponent==31)throw std::runtime_error("Nonfinite normal/foam texel");
@@ -32,8 +115,8 @@ void verifyMipMeans(const HalfTexel* finer,unsigned n,unsigned levels,unsigned l
         finer=coarser;
     }
 }
-void compareDisplacements(const char* shaders,unsigned n) {
-    test::VulkanComputeFixture host;
+void compareDisplacements(const char* shaders,unsigned n, bool slope = false) {
+    test::VulkanComputeFixture host(true); // Imported textures may have graphics readers.
     RenderContext context;context.rhi=host.backend.get();context.allocator=&host.allocator;context.shaderDirectory=shaders;
     constexpr unsigned cascades=4;
     FftOceanFeature feature(n);
@@ -44,10 +127,46 @@ void compareDisplacements(const char* shaders,unsigned n) {
     authored.patchLengthMeters=4.3F;
     authored.choppiness=1.25F;
     authored.shortWaveFadeMeters=.014F;
+    ShorelineComponent shore;
+    shore.beachGrade = .108F;
+    if (slope) {
+        authored.secondarySwellWeight = .48F;
+        authored.secondaryDirectionDegrees = -57.F;
+        components->values.emplace(ShorelineComponent::kTypeId, shore);
+    }
     components->values.emplace(OceanSurfaceComponent::kTypeId,authored);
     auto sceneSnapshot=std::make_shared<scene::SceneDescription>();
+    auto inactive = std::make_shared<scene::RenderComponentSet>();
+    OceanSurfaceComponent disabled;
+    disabled.enabled = false;
+    inactive->values.emplace(OceanSurfaceComponent::kTypeId, disabled);
+    sceneSnapshot->nodes.emplace_back().renderComponents = inactive;
+    SceneFrameData frame;
+    frame.timeSeconds = 2.25;
+    frame.sceneSnapshot = sceneSnapshot;
+    feature.prepare(frame);
+    {
+        RenderGraph graph;
+        RenderGraphBlackboard board;
+        feature.declarePasses(graph, {}, context, board);
+        if (board.find(oceanWaves) || !graph.passes().empty())
+            throw std::runtime_error("Disabled ocean scheduled waves");
+    }
     sceneSnapshot->nodes.emplace_back().renderComponents=components;
-    SceneFrameData frame;frame.timeSeconds=2.25;frame.sceneSnapshot=sceneSnapshot;feature.prepare(frame);
+    auto later = std::make_shared<scene::RenderComponentSet>();
+    later->values.emplace(OceanSurfaceComponent::kTypeId, OceanSurfaceComponent{});
+    sceneSnapshot->nodes.emplace_back().renderComponents = later;
+    feature.prepare(frame);
+    {
+        RenderGraph graph;
+        RenderGraphBlackboard board;
+        feature.declarePasses(graph, {}, context, board);
+        const auto* waves = board.find(oceanWaves);
+        if (!waves || waves->cascades != cascades)
+            throw std::runtime_error("Expected the first enabled ocean");
+        feature.onFrameAbandoned();
+    }
+    feature.prepare(frame);
     const VkDeviceSize bytes=n*n*cascades*4*sizeof(float);
     auto output=host.allocator.createBuffer(bytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,true);
     unsigned levels=1;
@@ -99,7 +218,14 @@ void compareDisplacements(const char* shaders,unsigned n) {
         ocean::SpectrumConfig config;config.size=n;config.seed+=layer;config.model=ocean::SpectrumModel::TmaJonswap;
         config.patchLength=lengths[layer];
         config.shortWaveFade=settings.shortWaveFadeMeters;
-        const auto spectrum=ocean::OceanSpectrum(config).evolve(frame.timeSeconds);
+        if (slope) {
+            config.secondaryWeight = settings.secondarySwellWeight;
+            config.secondaryAngleDegrees = settings.secondaryDirectionDegrees;
+            config.directionalFloor = 12.;
+        }
+        // The inverse DFT uses positive spatial phase. The reference signs
+        // time independently of the production propagation helper.
+        const auto spectrum = ocean::OceanSpectrum(config).evolve(slope ? -frame.timeSeconds : frame.timeSeconds);
         // Exhaust the small grid; probe both workgroup halves and Nyquist seams at production resolution.
         const std::vector<unsigned> probes{0,1,n/2-1,n/2,n/2+1,n-1};
         for(unsigned z=0;z<n;++z)for(unsigned x=0;x<n;++x) {
@@ -149,18 +275,18 @@ void compareDisplacements(const char* shaders,unsigned n) {
         }
     }
     std::vector<HalfTexel> prior(normalValues,normalValues+n*n*cascades);
+    double lockError = 0.;
     if(n==256){
         ocean::OceanSurfaceSampler sampler;
-        sampler.configure(authored);
+        sampler.configure(authored, slope ? &shore : nullptr);
         const auto cpu=sampler.evaluateFftDisplacement(0.F,0.F,float(frame.timeSeconds),1.F);
         std::array<double,3> gpuSum{};
         for(unsigned layer=2;layer<cascades;++layer){
             const auto& texel=values[(layer*n)*n];
             for(unsigned c=0;c<3;++c)gpuSum[c]+=texel[c];
         }
-        const double lockError=std::max({std::abs(cpu[0]-gpuSum[0]),std::abs(cpu[1]-gpuSum[1]),std::abs(cpu[2]-gpuSum[2])});
+        lockError=std::max({std::abs(cpu[0]-gpuSum[0]),std::abs(cpu[1]-gpuSum[1]),std::abs(cpu[2]-gpuSum[2])});
         std::cout<<"CPU/GPU sampler lock error at (0,0)="<<lockError<<" m\n";
-        if(lockError>5e-4)throw std::runtime_error("CPU OceanSurfaceSampler diverged from GPU FFT displacement");
     }
     // Disable the source and compare a second submitted frame against an
     // independent periodic backtrace, including dilution on expanding faces.
@@ -190,10 +316,34 @@ void compareDisplacements(const char* shaders,unsigned n) {
         }
     }
     std::cout<<"Foam transport error="<<driftError<<", stationary error="<<stationaryError<<'\n';
-    if(driftError>.002 || (n==256 && stationaryError<.01))
-        throw std::runtime_error("Ocean foam must follow material-space drift and decay");
+    if (n == 16) {
+        // Each probe reads the same submitted foam, without a new foam source.
+        const auto checkDecay = [&](float lifetime, double elapsed, double expected) {
+            feature.onFrameAbandoned();
+            driftOnly.foamPersistence = lifetime;
+            components->values[OceanSurfaceComponent::kTypeId] = driftOnly;
+            frame.timeSeconds = 2.25 + elapsed;
+            feature.prepare(frame);
+            capture();
+            for (std::size_t i = 0; i < prior.size(); ++i) {
+                const double retained = decodeHalf(prior[i][3]) * expected;
+                if (std::abs(decodeHalf(normalValues[i][3]) - retained) > .002)
+                    throw std::runtime_error("Unexpected foam lifetime response");
+            }
+        };
+        for (float invalid : {0.F, -1.F, std::numeric_limits<float>::infinity(),
+                              -std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN()})
+            checkDecay(invalid, 0., 0.);
+        constexpr float tick = 0x1p-22F; // One float step at 2.25 seconds.
+        checkDecay(tick, tick, std::exp(-1.));
+        checkDecay(std::numeric_limits<float>::denorm_min(), 0., 1.);
+        checkDecay(std::numeric_limits<float>::denorm_min(), tick, 0.);
+    }
     host.allocator.destroyBuffer(normals);
     host.allocator.destroyBuffer(output);feature.detach(context);
+    if(lockError>5e-4)throw std::runtime_error("CPU OceanSurfaceSampler diverged from GPU FFT displacement");
+    if(driftError>.002 || (n==256 && stationaryError<.01))
+        throw std::runtime_error("Ocean foam must follow material-space drift and decay");
     std::cout<<"4 cascades, "<<measured<<" displacement texels, peak="<<signal<<", max absolute DFT error="<<worst<<'\n';
     std::cout<<"Crest mean J-1="<<crestCompression/crests<<", crest/trough foam="<<crestFoam/crests<<"/"<<troughFoam/troughs<<'\n';
     if(!(crests && troughs && crestCompression<0 && crestFoam/crests>troughFoam/troughs))
@@ -203,7 +353,12 @@ void compareDisplacements(const char* shaders,unsigned n) {
 }
 int main(int argc,char** argv) try {
     if(argc!=2)throw std::invalid_argument("Expected shader directory");
+    checkOceanInputs(argv[1]);
+    test::checkOceanGrid(argv[1]);
+    test::verifyOceanPropagation();
     compareDisplacements(argv[1],16);
     compareDisplacements(argv[1],256);
+    compareDisplacements(argv[1],16,true);
+    compareDisplacements(argv[1],256,true);
     return 0;
 }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

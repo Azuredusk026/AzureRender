@@ -1,5 +1,6 @@
 #include "render/features/volumetric_clouds/VolumetricCloudsFeature.hpp"
 #include "render/features/volumetric_clouds/CloudMedium.hpp"
+#include "CloudFrameTests.hpp"
 #include "support/VulkanComputeFixture.hpp"
 #include "scene/SceneDescription.hpp"
 #include "scene/RenderComponentSet.hpp"
@@ -51,7 +52,8 @@ double smooth(double a,double b,double x){double t=std::clamp((x-a)/(b-a),0.,1.)
 }
 int main(int argc,char** argv) try {
     if(argc!=2 && argc!=3)throw std::invalid_argument("Expected shader directory");
-    test::VulkanComputeFixture host;
+    for (unsigned slots : {1u, 2u, 3u, 4u}) test::checkCloudFrames(argv[1], slots);
+    test::VulkanComputeFixture host(true); // Imported textures may have graphics readers.
     RenderContext ctx;ctx.rhi=host.backend.get();ctx.allocator=&host.allocator;ctx.shaderDirectory=argv[1];ctx.renderExtent={64,64};
     VolumetricCloudsFeature feature;feature.attach(ctx);
     SceneFrameData frame;frame.camera.view.position={0,4,18};frame.camera.view.target={0,4,0};feature.prepare(frame);
@@ -129,12 +131,48 @@ int main(int argc,char** argv) try {
     auto components=std::make_shared<scene::RenderComponentSet>();
     components->values.emplace(VolumetricCloudComponent::kTypeId,deck);
     auto scene=std::make_shared<scene::SceneDescription>();
+    auto inactive = std::make_shared<scene::RenderComponentSet>();
+    VolumetricCloudComponent disabled;
+    disabled.enabled = false;
+    inactive->values.emplace(VolumetricCloudComponent::kTypeId, disabled);
+    scene->nodes.emplace_back().renderComponents = inactive;
+    frame.sceneSnapshot = scene;
+    feature.prepare(frame);
+    {
+        RenderGraph empty;
+        RenderGraphBlackboard boardWithoutClouds;
+        feature.declarePasses(empty, {}, ctx, boardWithoutClouds);
+        if (boardWithoutClouds.find(cloudGroundShadow) || !empty.passes().empty())
+            throw std::runtime_error("Disabled clouds scheduled a shadow");
+    }
+    AtmosphereComponent first;
+    first.enabled = true;
+    first.sunDirection = {1.F, 0.F, 0.F};
+    components->values.emplace(AtmosphereComponent::kTypeId, first);
     scene->nodes.emplace_back().renderComponents=components;
-    frame.sceneSnapshot=scene;feature.prepare(frame);
+    auto later = std::make_shared<scene::RenderComponentSet>();
+    auto other = first;
+    other.sunDirection = {0.F, 1.F, 0.F};
+    later->values.emplace(AtmosphereComponent::kTypeId, other);
+    later->values.emplace(VolumetricCloudComponent::kTypeId, VolumetricCloudComponent{});
+    scene->nodes.emplace_back().renderComponents = later;
+    feature.prepare(frame);
+    {
+        RenderGraph standalone;
+        RenderGraphBlackboard authored;
+        feature.declarePasses(standalone, {}, ctx, authored);
+        const auto& selected = authored.require(cloudGroundShadow);
+        if (selected.spanMeters != deck.shadowSpanMeters || selected.sunDirection != first.sunDirection)
+            throw std::runtime_error("Clouds must use the first enabled deck and sun");
+        feature.onFrameAbandoned();
+    }
+    feature.prepare(frame);
     RenderGraph slant;RenderGraphBlackboard lighting;
     lighting.publish(environmentSun,EnvironmentSun{{.28F,.28F,-.91826F},{1,1,1}});
     feature.declarePasses(slant,{},ctx,lighting);
     const auto visibility=lighting.require(cloudGroundShadow);
+    if (visibility.sunDirection != lighting.require(environmentSun).direction)
+        throw std::runtime_error("Published environment sun must take priority");
     auto read=slant.addCommandPass("read-oblique-shadow",[&](auto& cmd){
         VkBufferImageCopy r{};r.imageExtent=visibility.extent;r.imageSubresource.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;
         r.imageSubresource.layerCount=1;

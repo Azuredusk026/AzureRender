@@ -79,34 +79,76 @@ std::mutex& pipelineInspectionMutex() {
 
 using azurerender::rhi::vkCheck;
 
+namespace {
+struct OneShotOps {
+    VkDevice device;
+    VkCommandPool pool;
+    VkQueue queue;
+
+    VkResult allocate(VkCommandBuffer& cmd) const noexcept {
+        VkCommandBufferAllocateInfo info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
+        info.commandPool = pool;
+        info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+        info.commandBufferCount = 1;
+        return vkAllocateCommandBuffers(device, &info, &cmd);
+    }
+    VkResult begin(VkCommandBuffer cmd) const noexcept {
+        VkCommandBufferBeginInfo info{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+        info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        return vkBeginCommandBuffer(cmd, &info);
+    }
+    VkResult end(VkCommandBuffer cmd) const noexcept { return vkEndCommandBuffer(cmd); }
+    VkResult submit(VkCommandBuffer cmd) const noexcept {
+        VkSubmitInfo info{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+        info.commandBufferCount = 1;
+        info.pCommandBuffers = &cmd;
+        return vkQueueSubmit(queue, 1, &info, VK_NULL_HANDLE);
+    }
+    VkResult wait() const noexcept { return vkQueueWaitIdle(queue); }
+    VkResult waitDevice() const noexcept { return vkDeviceWaitIdle(device); }
+    void free(VkCommandBuffer cmd) const noexcept {
+        vkFreeCommandBuffers(device, pool, 1, &cmd);
+    }
+    void report(VkResult deviceIdle, VkResult completion) const noexcept {
+        std::fprintf(stderr, "Vulkan one-shot shutdown: device=%d completion=%d\n",
+                     static_cast<int>(deviceIdle), static_cast<int>(completion));
+    }
+    [[noreturn]] void fatal(const char* label, VkResult first, VkResult last) const noexcept {
+        std::fprintf(stderr, "Unrecoverable Vulkan one-shot %s: outstanding work, "
+                     "no transferable owner, waits=%d,%d\n", label,
+                     static_cast<int>(first), static_cast<int>(last));
+        std::fflush(stderr);
+        std::terminate();
+    }
+};
+} // namespace
+
+VulkanRhi::~VulkanRhi() {
+    // Standalone backends are destroyed before their borrowed command pool.
+    if (oneShot_.pending()) retireOneShotBeforePoolDestroy(vkDeviceWaitIdle(device_));
+}
+
+void VulkanRhi::retireOneShotBeforePoolDestroy(VkResult deviceIdle) noexcept {
+    OneShotOps ops{device_, commandPool_, graphicsQueue_};
+    oneShot_.beforePoolDestroy(ops, deviceIdle);
+}
+
 void VulkanRhi::runOneShot(
     const char* label,
-    const std::function<void(VkCommandBuffer)>& record) {
-    VkCommandBufferAllocateInfo allocateInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = commandPool_;
-    allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocateInfo.commandBufferCount = 1;
+    const std::function<void(VkCommandBuffer)>& record,
+    std::shared_ptr<void> owner) {
+    OneShotOps ops{device_, commandPool_, graphicsQueue_};
+    oneShot_.run(ops, label, std::move(owner), record);
+}
 
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    vkCheck(
-        vkAllocateCommandBuffers(device_, &allocateInfo, &commandBuffer),
-        label);
-    VkCommandBufferBeginInfo beginInfo{
-        VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkCheck(vkBeginCommandBuffer(commandBuffer, &beginInfo), label);
-    record(commandBuffer);
-    vkCheck(vkEndCommandBuffer(commandBuffer), label);
-
-    VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(
-        vkQueueSubmit(graphicsQueue_, 1, &submitInfo, VK_NULL_HANDLE),
-        label);
-    vkCheck(vkQueueWaitIdle(graphicsQueue_), label);
-    vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
+void VulkanRhi::executeOwnedOneShot(
+    std::shared_ptr<void> owner,
+    const std::function<void(ICommandRecorder&)>& record) {
+    if (!owner) throw std::invalid_argument("Missing one-shot owner");
+    runOneShot("executeOwnedOneShot", [&](VkCommandBuffer cmd) {
+        VulkanCommandRecorder recorder(cmd, false, dynamicRendering_);
+        record(recorder);
+    }, std::move(owner));
 }
 
 void VulkanRhi::copyBuffer(

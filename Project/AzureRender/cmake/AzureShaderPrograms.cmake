@@ -67,6 +67,7 @@ function(compile_shader source_file)
     endif()
 endfunction()
 
+compile_shader("${SHADER_SOURCE_DIR}/features/fullscreen_triangle.vert")
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_luts.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_composite.frag")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_fft.comp")

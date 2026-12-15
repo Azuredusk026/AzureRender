@@ -2,6 +2,7 @@
 
 #include "rhi/GpuAllocator.hpp"
 #include "rhi/Rhi.hpp"
+#include "rhi/OneShotSubmission.hpp"
 #include "rhi/PipelineInspection.hpp"
 
 #include <functional>
@@ -22,8 +23,7 @@ struct DynamicRenderingCommands {
     static DynamicRenderingCommands load(VkDevice device, bool enabled);
 };
 
-// Production backend. Owns nothing beyond what its create calls return;
-// callers destroy through the matching destroy methods.
+// Callers own created resources. Unresolved owned submissions stay here until idle.
 class VulkanRhi final : public IRhi {
 public:
     struct CacheUsage {std::uint64_t requests=0,hits=0,feedback=0;};
@@ -48,6 +48,13 @@ public:
           shaderFloatControls2Enabled_(shaderFloatControls2Enabled),dynamicRendering_(DynamicRenderingCommands::load(device, dynamicRenderingEnabled)) {
         if(pipelineCache_&&physicalDevice_){VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);cacheFeedbackEnabled_=properties.apiVersion>=VK_API_VERSION_1_3;}
     }
+
+    ~VulkanRhi() override;
+    // The device owner calls this before destroying a borrowed command pool.
+    void retireOneShotBeforePoolDestroy(VkResult deviceIdle) noexcept;
+    void executeOwnedOneShot(
+        std::shared_ptr<void> owner,
+        const std::function<void(ICommandRecorder&)>& record) override;
 
     // Configure once before starting any pipeline workers. The owner outlives
     // the backend, and all use of its cache must go through this backend.
@@ -144,7 +151,8 @@ private:
     // Records a one-shot command buffer, submits, and waits for idle.
     void runOneShot(
         const char* label,
-        const std::function<void(VkCommandBuffer)>& record);
+        const std::function<void(VkCommandBuffer)>& record,
+        std::shared_ptr<void> owner = {});
 
     VkDevice device_ = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
@@ -168,6 +176,7 @@ private:
     bool shaderFloatControls2Enabled_ = false;
     DynamicRenderingCommands dynamicRendering_;
     std::atomic<std::uint64_t> cacheRequests_{0},cacheHits_{0},cacheFeedback_{0};
+    OneShotSubmission oneShot_;
     void notePipelineCache(const VkPipelineCreationFeedback& feedback)noexcept{
         if(!pipelineCache_)return;
         cacheRequests_.fetch_add(1,std::memory_order_relaxed);

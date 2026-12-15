@@ -20,7 +20,7 @@ int main(int argc, char** argv) try {
        moved.u!=solar.u || moved.v!=solar.v || solar.edgeWeight!=1.F ||
        atmosphere::projectSolarImage(lens,{0,0,1},.01F,1920,1080).edgeWeight!=0.F)
         throw std::runtime_error("Solar sensor projection mismatch");
-    test::VulkanComputeFixture host;
+    test::VulkanComputeFixture host(true); // Imported textures may have graphics readers.
     RenderContext context;
     context.rhi=host.backend.get();context.allocator=&host.allocator;context.shaderDirectory=argv[1];
     AtmosphereFeature feature;

@@ -1,90 +1,184 @@
-#include "scene/RenderComponentSet.hpp"
+#include "render/features/EnvironmentSelection.hpp"
+#include "render/features/ocean/OceanSpectrum.hpp"
 #include "scene/ShorelineComponent.hpp"
 #include "render/features/ocean/FftOceanFeature.hpp"
 #include "render/features/ocean/GaussianNoise.hpp"
 #include "render/features/ocean/FoamTexture.hpp"
+#include <algorithm>
 #include <cstring>
 #include <cmath>
-#include "render/features/atmosphere/AtmosphereFeature.hpp"
+#include <limits>
+#include "render/features/EnvironmentLighting.hpp"
 
 namespace azurerender {
 namespace {
-constexpr unsigned maxCascades=4;
-constexpr unsigned cells=320;
+constexpr unsigned maxCascades = 4;
+constexpr unsigned cells = 320;
+constexpr std::uint32_t gridIndexCount = cells * cells * 6;
+
+std::unique_ptr<FeatureBuffer> makeGridIndices(const RenderContext& context) {
+    constexpr VkDeviceSize bytes = gridIndexCount * sizeof(std::uint32_t);
+    constexpr std::uint32_t stride = cells + 1;
+    auto& allocator = *context.allocator;
+    FeatureBuffer staging(allocator, bytes, true, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+    auto* out = static_cast<std::uint32_t*>(staging.value().mapped);
+    if (!out) throw std::runtime_error("Ocean grid staging buffer is not mapped");
+    for (std::uint32_t y = 0; y < cells; ++y) {
+        for (std::uint32_t x = 0; x < cells; ++x) {
+            const auto a = y * stride + x;
+            const auto b = a + stride;
+            *out++ = a;
+            *out++ = a + 1;
+            *out++ = b;
+            *out++ = a + 1;
+            *out++ = b + 1;
+            *out++ = b;
+        }
+    }
+    allocator.flush(staging.value(), 0, bytes);
+    auto indices = std::make_unique<FeatureBuffer>(allocator, bytes, false,
+        VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+    context.rhi->copyBuffer(staging.value(), indices->value(), bytes);
+    return indices;
+}
+
 // Relative motion over the displaced material chart, in metres per second.
 float foamDrift(float windSpeed) {
     return std::clamp(.028F*windSpeed,0.F,.60F);
 }
+
+float foamRetention(float elapsed, float lifetime) {
+    if (lifetime == 0.F) return 0.F;
+    // A subnormal lifetime can overflow a float quotient even for a one-second step.
+    if (lifetime < std::numeric_limits<float>::min())
+        return static_cast<float>(std::exp(-static_cast<double>(elapsed) / lifetime));
+    return std::exp(-elapsed / lifetime);
+}
 }
 void FftOceanFeature::attach(const RenderContext& context) {
     if (size_<2 || size_>256 || (size_&(size_-1))) throw std::invalid_argument("Ocean FFT requires a power-of-two grid of 2 to 256");
+    auto indices = makeGridIndices(context);
     const auto elements=size_*size_*maxCascades;
     auto& allocator=*context.allocator;
     const auto slots=context.maxFramesInFlight;
-    fallback_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,VkExtent3D{1,1,1},VK_FORMAT_R16G16B16A16_SFLOAT);
+    using namespace textureUse;
+    FeatureTextureBatch batch(*context.rhi);
+    batch.add(fallback_, VK_IMAGE_VIEW_TYPE_2D, {1, 1, 1}, VK_FORMAT_R16G16B16A16_SFLOAT, 1, 1,
+              {fragmentRead, fragmentRead});
     seeds_.resize(slots);
     for(unsigned i=0;i<slots;++i)surfaceParameters_.push_back(std::make_unique<FeatureBuffer>(allocator,sizeof(SurfaceParameters),true));
     for (unsigned i=0;i<slots;++i) noise_.push_back(std::make_unique<FeatureBuffer>(allocator,elements*2*sizeof(float),true));
     coefficients_=std::make_unique<FeatureBuffer>(allocator,elements*4*sizeof(float),false);
     roots_=std::make_unique<FeatureBuffer>(allocator,size_*sizeof(float),false);
-    for(auto* target:{&frequencies_,&rows_})
-        *target=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R32G32_SFLOAT,4*maxCascades);
-    unsigned levels=1;
-    while(levels<6 && (1u<<levels)<=size_) ++levels;
-    for(auto* target:{&normals_,&otherNormals_})
-        *target=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},
-            VK_FORMAT_R16G16B16A16_SFLOAT,maxCascades,levels);
-    displacement_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D_ARRAY,VkExtent3D{size_,size_,1},VK_FORMAT_R32G32B32A32_SFLOAT,maxCascades);
-    if(levels>1){
+    const VkExtent3D grid{size_, size_, 1};
+    for (auto* target : {&frequencies_, &rows_})
+        batch.add(*target, VK_IMAGE_VIEW_TYPE_2D_ARRAY, grid, VK_FORMAT_R32G32_SFLOAT, 4 * maxCascades);
+    unsigned levels = 1;
+    while (levels < 6 && (1u << levels) <= size_) ++levels;
+    for (auto* target : {&normals_, &otherNormals_})
+        batch.add(*target, VK_IMAGE_VIEW_TYPE_2D_ARRAY, grid, VK_FORMAT_R16G16B16A16_SFLOAT, maxCascades, levels,
+                  {computeRead | computeWrite, fragmentRead | copySource});
+    batch.add(displacement_, VK_IMAGE_VIEW_TYPE_2D_ARRAY, grid, VK_FORMAT_R32G32B32A32_SFLOAT, maxCascades, 1,
+              {computeWrite, vertexRead | copySource});
+    batch.commit();
+
+    if (levels > 1) {
         const std::vector<rhi::DescriptorBindingDesc> mipFields{
-            {0,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},
-            {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT}};
-        mipBindings_=std::make_unique<FeatureBindings>(*context.rhi,mipFields,2*(levels-1),rhi::PushConstantRangeDesc{});
-        unsigned set=0;
-        for(auto* target:{otherNormals_.get(),normals_.get()}){
-            for(unsigned level=1;level<levels;++level,++set){
-                mipBindings_->image(set,0,target->mipView(level-1));
-                mipBindings_->image(set,1,target->mipView(level));
+            {0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT},
+            {1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT}};
+        // Each normal history image needs a descriptor set for every adjacent mip pair.
+        constexpr unsigned normalHistoryCount = 2;
+        mipBindings_ = std::make_unique<FeatureBindings>(
+            *context.rhi, mipFields, normalHistoryCount * (levels - 1), rhi::PushConstantRangeDesc{});
+
+        unsigned set = 0;
+        for (auto* target : {otherNormals_.get(), normals_.get()}) {
+            for (unsigned level = 1; level < levels; ++level, ++set) {
+                mipBindings_->image(set, 0, target->mipView(level - 1));
+                mipBindings_->image(set, 1, target->mipView(level));
             }
         }
-        mipKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_normal_mip.comp.spv",mipBindings_->layout(),1);
+        mipKernel_ = std::make_unique<FeatureComputeKernel>(
+            *context.rhi, context.shaderDirectory + "/ocean_normal_mip.comp.spv", mipBindings_->layout(), 1);
     }
+
+    constexpr unsigned fftBufferCount = 3;
+    constexpr unsigned fftBindingCount = 8;
     std::vector<rhi::DescriptorBindingDesc> bindings;
-    for(unsigned i=0;i<8;++i)bindings.push_back({i,i<3?VK_DESCRIPTOR_TYPE_STORAGE_BUFFER:VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT});
-    computeBindings_=std::make_unique<FeatureBindings>(*context.rhi,std::move(bindings),slots,
-        rhi::PushConstantRangeDesc{VK_SHADER_STAGE_COMPUTE_BIT,sizeof(SpectrumPush)});
-    for(unsigned i=0;i<slots;++i){
-        computeBindings_->buffer(i,0,noise_[i]->value());computeBindings_->buffer(i,1,coefficients_->value());
-        computeBindings_->buffer(i,2,roots_->value());
-        computeBindings_->image(i,3,frequencies_->view());computeBindings_->image(i,4,rows_->view());
-        computeBindings_->image(i,5,displacement_->view());
+    for (unsigned i = 0; i < fftBindingCount; ++i) {
+        bindings.push_back({i, i < fftBufferCount ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
+                            1, VK_SHADER_STAGE_COMPUTE_BIT});
     }
-    fft_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_fft.comp.spv",computeBindings_->layout(),6);
+    computeBindings_ = std::make_unique<FeatureBindings>(
+        *context.rhi, std::move(bindings), slots,
+        rhi::PushConstantRangeDesc{VK_SHADER_STAGE_COMPUTE_BIT, sizeof(SpectrumPush)});
+
+    // Bindings 6 and 7 follow the current and previous foam images at dispatch.
+    for (unsigned i = 0; i < slots; ++i) {
+        computeBindings_->buffer(i, 0, noise_[i]->value());
+        computeBindings_->buffer(i, 1, coefficients_->value());
+        computeBindings_->buffer(i, 2, roots_->value());
+        computeBindings_->image(i, 3, frequencies_->view());
+        computeBindings_->image(i, 4, rows_->view());
+        computeBindings_->image(i, 5, displacement_->view());
+    }
+    fft_ = std::make_unique<FeatureComputeKernel>(
+        *context.rhi, context.shaderDirectory + "/ocean_fft.comp.spv", computeBindings_->layout(), 6);
+    gridIndices_ = std::move(indices);
+    configureFoam(context);
 }
+
+void FftOceanFeature::resize(const RenderContext& context) {
+    surface_.reset();
+    if (depthBindings_) depthBindings_->invalidateTargets();
+    configureFoam(context);
+}
+
+void FftOceanFeature::configureFoam(const RenderContext& context) {
+    // A compute-only view has no water material. Renderable views may mount
+    // or enable an ocean later, after the initial scene was attached.
+    if (foamTextures_ || context.sceneColorFormat == VK_FORMAT_UNDEFINED) return;
+    foamTextures_ = std::make_unique<SampledTextureCache>(*context.allocator, *context.rhi);
+    OceanSurfaceComponent initial;
+    if (selectEnvironmentComponent(&context.scene, initial)) prepareFoam();
+}
+
+void FftOceanFeature::prepareFoam() {
+    SampledTextureUpload upload;
+    upload.width = upload.height = ocean::foamResolution;
+    upload.sampler.addressU = upload.sampler.addressV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+    upload.sampler.maxAnisotropy = 4.F;
+    // Publish only after the cache owns a complete image, mip chain and sampler.
+    const auto binding = foamTextures_->acquire(ocean::makeFoamTexture(), upload);
+    foamTextures_->seal();
+    foamDetail_ = binding;
+}
+
 void FftOceanFeature::prepare(const SceneFrameData& frame) {
-    settings_={};
-    shore_={};
-    bed_={};
-    if(frame.sceneSnapshot) for(const auto& node:frame.sceneSnapshot->nodes) {
-        if(!node.renderComponents)continue;
-        if(const auto* value=node.renderComponents->get<OceanSurfaceComponent>()) {
-            settings_=*value;
-            if(const auto* bed=node.renderComponents->get<ShorelineComponent>();bed && bed->enabled){
-                shore_={bed->depthMeters,bed->foamStrength,bed->bottomVisibility,bed->swashPeriodSeconds};
-                const float angle=bed->landwardDegrees*.01745329252F;
-                bed_={std::cos(angle),std::sin(angle),bed->shorelineOffsetMeters,bed->beachGrade};
-                auto packBend=[](const std::array<float,3>& bend,float extra){
-                    const float waveNumber=6.283185307F/std::max(.5F,std::abs(bend[1]));
-                    return std::array<float,4>{bend[0],waveNumber,bend[2],extra};
-                };
-                firstBend_=packBend(bed->primaryBend,bed->runupMeters);
-                secondBend_=packBend(bed->secondaryBend,0.F);
-            }
-            break;
-        }
+    const auto* ocean = selectEnvironmentComponent(frame.sceneSnapshot.get(), settings_);
+    const auto* bed = ocean ? ocean->get<ShorelineComponent>() : nullptr;
+    shore_ = {};
+    bed_ = {};
+    firstBend_ = {};
+    secondBend_ = {};
+    if (bed && bed->enabled) {
+        shore_ = {bed->depthMeters, bed->foamStrength, bed->bottomVisibility, bed->swashPeriodSeconds};
+        const float angle = bed->landwardDegrees * .01745329252F;
+        bed_ = {std::cos(angle), std::sin(angle), bed->shorelineOffsetMeters, bed->beachGrade};
+        auto packBend = [](const std::array<float, 3>& bend, float extra) {
+            const float waveNumber = 6.283185307F / std::max(.5F, std::abs(bend[1]));
+            return std::array<float, 4>{bend[0], waveNumber, bend[2], extra};
+        };
+        firstBend_ = packBend(bed->primaryBend, bed->runupMeters);
+        secondBend_ = packBend(bed->secondaryBend, 0.F);
     }
-    seconds_=static_cast<float>(frame.simulationPresentationSeconds.value_or(frame.timeSeconds));
-    camera_=frame.camera.view;
+    settings_.cascadeCount = std::clamp<std::uint32_t>(settings_.cascadeCount, 1U, maxCascades);
+    if (!std::isfinite(settings_.foamPersistence) || settings_.foamPersistence <= 0.F)
+        settings_.foamPersistence = 0.F;
+    seconds_ = static_cast<float>(frame.simulationPresentationSeconds.value_or(frame.timeSeconds));
+    camera_ = frame.camera.view;
+    // Includes the procedural default selected by an explicit FFT feature.
+    if (settings_.enabled && foamTextures_ && !foamDetail_.view) prepareFoam();
 }
 void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources&,const RenderContext& context,RenderGraphBlackboard& board) {
     if(!settings_.enabled)return;
@@ -105,29 +199,27 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
     const float azimuth=settings_.windDirectionDegrees*.01745329252F;
     const float patch=settings_.patchLengthMeters;
     const std::array<float,4> lengths{patch,patch*(17.9F/4.3F),patch*(67.3F/4.3F),patch*(239.F/4.3F)};
-    // The inverse FFT uses positive spatial phase. On a sloping shore the
-    // spectrum must share k.x - omega*t with Gerstner and incoming swash.
-    // Retention and material advection still use forward elapsed time.
-    const bool shoaling=bed_[3]>0.F;
-    const float spectralTime=shoaling ? -seconds_ : seconds_;
+    const ocean::SpectrumPropagation propagation{bed_[3] > 0.F};
+    const float spectralTime = propagation.fftTime(seconds_);
     SpectrumPush push{size_,settings_.cascadeCount,settings_.patchLengthMeters,spectralTime,
         {settings_.windSpeedMetersPerSecond,azimuth,settings_.fetchMeters,settings_.peakEnhancement},
         {settings_.waterDepthMeters,settings_.secondarySwellWeight,settings_.secondaryDirectionDegrees*.01745329252F,settings_.shortWaveFadeMeters},
         {settings_.foamCoverage,settings_.foamThreshold,0,settings_.choppiness},lengths,{}};
     // A refracted wave train has less directional spread at a beach.
     // Keep the two configured swell bearings and their independent weights.
-    push.transport[3]=shoaling ? 12.F : 0.F;
+    push.transport[3] = propagation.directionalFloor();
     SpectrumKey key{push.patch,float(push.cascades),push.wind[0],push.wind[1],push.wind[2],push.wind[3],
                     push.sea[0],push.sea[1],push.sea[2],push.sea[3],push.transport[3]};
     const bool changed=!submittedKey_||*submittedKey_!=key||previousSeed_!=settings_.seed;
     const float dt=seconds_-previousTime_;
     if(!changed && dt>=0.F && dt<=1.F){
-        push.hybrid[2]=std::exp(-dt/settings_.foamPersistence);
+        push.hybrid[2] = foamRetention(dt, settings_.foamPersistence);
         const float distance=dt*foamDrift(settings_.windSpeedMetersPerSecond);
         push.transport={distance*std::cos(azimuth),distance*std::sin(azimuth),dt,push.transport[3]};
     }
     auto& current=previousFoam_?normals_:otherNormals_;auto& prior=previousFoam_?otherNormals_:normals_;
-    computeBindings_->image(slot,6,current->mipView(0));computeBindings_->image(slot,7,prior->mipView(0));
+    computeBindings_->storage(slot, 6, current->baseMip());
+    computeBindings_->storage(slot, 7, prior->baseMip());
     const auto noise=noise_[slot]->import(graph,"ocean.gaussian",true);
     const auto root=roots_->import(graph,"ocean.twiddle"),h0=coefficients_->import(graph,"ocean.h0");
     const auto freq=frequencies_->import(graph,"ocean.frequency"),rows=rows_->import(graph,"ocean.horizontal");
@@ -175,7 +267,9 @@ void FftOceanFeature::declarePasses(RenderGraph& graph,const SceneGraphResources
 void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& graph,const SceneGraphResources& res,
                                        const RenderContext& context,RenderGraphBlackboard& board) {
     if(phase==stage()){declarePasses(graph,res,context,board);return;}
+    if (!context.renderExtent.width || !context.renderExtent.height) return;
     const auto* waves=board.find(oceanWaves);if(!waves)return;
+    if (!foamDetail_.view) throw std::logic_error("Water surface requires a prepared foam texture");
     const auto* light=board.find(atmosphereLighting);
     const auto* shadow=board.find(cloudGroundShadow);
     const auto* reflection=board.find(cloudReflection);
@@ -191,53 +285,64 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
             {7,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {9,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT}};
-        SampledTextureUpload upload;
-        upload.width=upload.height=ocean::foamResolution;
-        upload.sampler.addressU=upload.sampler.addressV=VK_SAMPLER_ADDRESS_MODE_REPEAT;
-        upload.sampler.maxAnisotropy=4.F;
-        foamTextures_=std::make_unique<SampledTextureCache>(*context.allocator,*context.rhi);
-        foamDetail_=foamTextures_->acquire(ocean::makeFoamTexture(),upload);
-        foamTextures_->seal();
-        drawBindings_=std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
+        auto bindings = std::make_unique<FeatureBindings>(*context.rhi,fields,context.maxFramesInFlight,rhi::PushConstantRangeDesc{both,sizeof(SurfacePush)});
         repeat_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR,true,true,8.F);
         clamp_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_LINEAR);
+        // These bindings and the foam cache live for this view's entire attachment.
+        for (unsigned i = 0; i < context.maxFramesInFlight; ++i) {
+            bindings->buffer(i, 4, surfaceParameters_.at(i)->value());
+            bindings->image(i, 9, foamDetail_.view, foamDetail_.sampler, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
+        drawBindings_ = std::move(bindings);
     }
     if(!depthBindings_){
         const std::vector<rhi::DescriptorBindingDesc> bindings{
             {0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT},
             {1,VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,1,VK_SHADER_STAGE_COMPUTE_BIT},
             {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_COMPUTE_BIT}};
-        depthBindings_=std::make_unique<FeatureBindings>(*context.rhi,bindings,context.maxFramesInFlight,
+        auto descriptors = std::make_unique<FeatureBindings>(*context.rhi,bindings,context.maxFramesInFlight,
             rhi::PushConstantRangeDesc{VK_SHADER_STAGE_COMPUTE_BIT,sizeof(unsigned)});
         nearest_=std::make_unique<FeatureSampler>(*context.rhi,VK_FILTER_NEAREST);
-        depthKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_depth.comp.spv",depthBindings_->layout(),1);
+        depthKernel_=std::make_unique<FeatureComputeKernel>(*context.rhi,context.shaderDirectory+"/ocean_depth.comp.spv",descriptors->layout(),1);
+        depthBindings_ = std::move(descriptors);
     }
     const VkExtent3D extent{context.renderExtent.width,context.renderExtent.height,1};
-    if(!depthSnapshot_)depthSnapshot_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_2D,extent,VK_FORMAT_R32G32_SFLOAT);
-    if(!fallbackVolume_)fallbackVolume_=std::make_unique<FeatureTexture>(*context.rhi,VK_IMAGE_VIEW_TYPE_3D,VkExtent3D{1,1,1},VK_FORMAT_R16G16B16A16_SFLOAT);
+    if (!depthSnapshot_ || !depthSnapshot_->matches(extent) || !fallbackVolume_) {
+        using namespace textureUse;
+        FeatureTextureBatch batch(*context.rhi);
+        if (!depthSnapshot_ || !depthSnapshot_->matches(extent))
+            batch.add(depthSnapshot_, VK_IMAGE_VIEW_TYPE_2D, extent, VK_FORMAT_R32G32_SFLOAT, 1, 1,
+                      {computeWrite, vertexRead | fragmentRead});
+        if (!fallbackVolume_)
+            batch.add(fallbackVolume_, VK_IMAGE_VIEW_TYPE_3D, {1, 1, 1}, VK_FORMAT_R16G16B16A16_SFLOAT, 1, 1,
+                      {fragmentRead, fragmentRead});
+        batch.commit();
+    }
     if(!surface_)surface_=std::make_unique<FeatureColorPass>(context,"ocean_surface.vert","ocean_surface.frag",drawBindings_->layout(),true);
     const unsigned slot=context.currentFrame;
     const auto opaque=depthSnapshot_->import(graph,"ocean.opaque-depth");
-    depthBindings_->image(slot,0,graph.imageView(res.depth),nearest_->get(),VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-    depthBindings_->image(slot,1,opaque.view);
-    depthBindings_->image(slot,2,graph.imageView(res.color),nearest_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    depthBindings_->screen(slot, 0, graph, res.depth, *nearest_, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    depthBindings_->storage(slot, 1, opaque);
+    depthBindings_->screen(slot, 2, graph, res.color, *nearest_, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     auto copy=graph.addCommandPass("ocean.depth-snapshot",[this,extent,slot](auto& cmd){
         depthKernel_->dispatch(cmd,0,depthBindings_->set(slot),0u,(extent.width+7)/8,(extent.height+7)/8);
     });
     graph.use(copy,res.depth,RenderGraphUsage::ComputeSampled,false);
     graph.use(copy,res.color,RenderGraphUsage::ComputeSampled,false);
     graph.use(copy,opaque.resource,RenderGraphUsage::Storage,true);
-    drawBindings_->image(slot,6,opaque.view);
-    drawBindings_->image(slot,9,foamDetail_.view,foamDetail_.sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    drawBindings_->image(slot,7,reflection?reflection->radiance.view:fallback_->view(),clamp_->get(),
-        reflection?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
-    drawBindings_->image(slot,8,light?light->transmittance.view:fallback_->view(),nearest_->get(),
-        light?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
-    drawBindings_->image(slot,0,waves->displacement.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    drawBindings_->image(slot,1,waves->normalsFoam.view,repeat_->get(),VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    // A regular 2D fallback is required by the descriptor type even when sky lighting is disabled.
-    drawBindings_->image(slot,2,light?light->skyView.view:fallback_->view(),clamp_->get(),light?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
-    drawBindings_->image(slot,3,shadow?shadow->view:fallback_->view(),clamp_->get(),shadow?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->storage(slot, 6, opaque);
+    constexpr auto sampled = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+    const auto fallback = fallback_->binding();
+    drawBindings_->sampled(slot, 7, reflection ? reflection->radiance : fallback, *clamp_,
+                           reflection ? sampled : VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->sampled(slot, 8, light ? light->transmittance : fallback, *nearest_,
+                           light ? sampled : VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->sampled(slot, 0, waves->displacement, *repeat_);
+    drawBindings_->sampled(slot, 1, waves->normalsFoam, *repeat_);
+    drawBindings_->sampled(slot, 2, light ? light->skyView : fallback, *clamp_,
+                           light ? sampled : VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->sampled(slot, 3, shadow ? static_cast<const FeatureImageBinding&>(*shadow) : fallback, *clamp_,
+                           shadow ? sampled : VK_IMAGE_LAYOUT_GENERAL);
     const float aspect=float(context.renderExtent.width)/context.renderExtent.height;
     const auto& matrices=featureViewMatrices(board,camera_,aspect);
     const auto& rc=settings_.refractionColor;const auto& sc=settings_.scatteringColor;
@@ -257,15 +362,21 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         light?light->planetRadiusAndHeight:std::array<float,2>{},{},shore_,bed_,firstBend_,secondBend_};
     const auto& buffer=surfaceParameters_.at(slot)->value();
     std::memcpy(buffer.mapped,&parameters,sizeof(parameters));context.allocator->flush(buffer,0,sizeof(parameters));
-    drawBindings_->buffer(slot,4,buffer);
-    drawBindings_->image(slot,5,light?light->aerialPerspective.view:fallbackVolume_->view(),clamp_->get(),light?VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_GENERAL);
+    drawBindings_->sampled(slot, 5, light ? light->aerialPerspective : fallbackVolume_->binding(), *clamp_,
+                           light ? sampled : VK_IMAGE_LAYOUT_GENERAL);
     auto sun=light?light->sunDirection:std::array<float,3>{.4F,.8F,.4472F};
     auto irradiance=light?light->solarIrradiance:std::array<float,3>{1,1,1};
     SurfacePush push{matrices.viewProjection,
         {camera_.position[0],camera_.position[1],camera_.position[2],settings_.waterLevelMeters},
         {waves->lengths[0],float(waves->cascades),float(cells),camera_.farPlane*.92F},
         {sun[0],sun[1],sun[2],light?1.F:0.F},{irradiance[0],irradiance[1],irradiance[2],shadow?shadow->spanMeters:0.F}};
-    const auto pass=surface_->schedule(graph,res,context.renderExtent,"ocean.projected-grid",drawBindings_->set(slot),push,cells*cells*6);
+    const auto& grid = gridIndices_->value();
+    rhi::BufferBarrierDesc uploaded{grid.buffer, 0, grid.size};
+    uploaded.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
+    uploaded.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    const auto indices = graph.importBuffer("ocean.grid-indices", uploaded);
+    const auto pass = surface_->scheduleIndexed(graph, res, context.renderExtent, "ocean.projected-grid",
+                                               drawBindings_->set(slot), push, indices, gridIndexCount);
     graph.use(pass,surfaceParameters_[slot]->import(graph,"ocean.surface-parameters",true),RenderGraphUsage::GraphicsStorage,false);
     graph.use(pass,opaque.resource,RenderGraphUsage::GraphicsStorage,false);
     if(reflection)graph.use(pass,reflection->radiance.resource,RenderGraphUsage::Sampled,false);
@@ -278,19 +389,52 @@ void FftOceanFeature::declareStagePasses(RenderFeatureStage phase,RenderGraph& g
         graph.use(pass,light->transmittance.resource,RenderGraphUsage::Sampled,false);
     }
 }
+
 void FftOceanFeature::onFrameSubmitted(std::uint64_t) noexcept {
-    if(!pendingKey_)return;
-    submittedKey_=pendingKey_;pendingKey_.reset();previousFoam_=1-previousFoam_;
-    previousTime_=seconds_;previousSeed_=settings_.seed;
+    if (!pendingKey_) return;
+
+    submittedKey_ = pendingKey_;
+    pendingKey_.reset();
+    previousFoam_ = 1 - previousFoam_;
+    previousTime_ = seconds_;
+    previousSeed_ = settings_.seed;
 }
+
 void FftOceanFeature::detach(const RenderContext&) noexcept {
-    mipKernel_.reset();mipBindings_.reset();
-    depthKernel_.reset();depthBindings_.reset();depthSnapshot_.reset();nearest_.reset();
-    surface_.reset();drawBindings_.reset();repeat_.reset();clamp_.reset();fft_.reset();computeBindings_.reset();
-    foamDetail_={};foamTextures_.reset();
-    pendingKey_.reset();submittedKey_.reset();previousFoam_=0;
-    roots_.reset();coefficients_.reset();otherNormals_.reset();
-    surfaceParameters_.clear();fallbackVolume_.reset();
-    displacement_.reset();normals_.reset();fallback_.reset();frequencies_.reset();rows_.reset();noise_.clear();seeds_.clear();
+    gridIndices_.reset();
+    mipKernel_.reset();
+    mipBindings_.reset();
+
+    depthKernel_.reset();
+    depthBindings_.reset();
+    depthSnapshot_.reset();
+    nearest_.reset();
+
+    surface_.reset();
+    drawBindings_.reset();
+    repeat_.reset();
+    clamp_.reset();
+
+    fft_.reset();
+    computeBindings_.reset();
+    foamDetail_ = {};
+    foamTextures_.reset();
+
+    pendingKey_.reset();
+    submittedKey_.reset();
+    previousFoam_ = 0;
+
+    roots_.reset();
+    coefficients_.reset();
+    otherNormals_.reset();
+    surfaceParameters_.clear();
+    fallbackVolume_.reset();
+    displacement_.reset();
+    normals_.reset();
+    fallback_.reset();
+    frequencies_.reset();
+    rows_.reset();
+    noise_.clear();
+    seeds_.clear();
 }
 } // namespace azurerender

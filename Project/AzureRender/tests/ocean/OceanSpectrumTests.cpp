@@ -1,4 +1,5 @@
 #include "OceanDftReference.hpp"
+#include "render/features/ocean/Jonswap.hpp"
 #include "render/features/ocean/FoamTexture.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -9,6 +10,70 @@ using azurerender::ocean::test::inverseDft;
 namespace {
 void check(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
+}
+
+void checkJonswapLimits() {
+    constexpr double pi = 3.14159265358979323846;
+    for (const double speed : {.05, 100.}) {
+        for (const double fetch : {100., 1.e6}) {
+            for (const double gamma : {1., 8.}) {
+                for (const double floor : {0., 12.}) {
+                    const jonswap::Spectrum wind{speed, fetch, gamma, floor};
+                    const double peak = wind.peakFrequency();
+                    for (const double ratio : {.65, 1., 1.8}) {
+                        for (const double offset : {-pi, -.7, .7, pi}) {
+                            for (const double weight : {0., 1.}) {
+                                const double omega = peak * ratio;
+                                const double value = wind.combinedDensity(omega, peak, .2, .6, weight, offset);
+                                const double mirror = wind.combinedDensity(omega, peak, -.2, -.6, weight, -offset);
+                                check(std::isfinite(value) && value >= 0. && value == mirror,
+                                      "JONSWAP limit or mirrored heading mismatch");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    SpectrumConfig calm;
+    calm.model = SpectrumModel::TmaJonswap;
+    calm.size = 8;
+    calm.wind = {0., 0.};
+    check(OceanSpectrum(calm).evolve(1.) == std::vector<FrequencySample>(64),
+          "Calm JONSWAP spectrum must vanish");
+}
+
+
+void checkJonswapDensity() {
+    checkJonswapLimits();
+    // Fixed spectral-density samples from a separate double precision evaluation.
+    struct Sample {
+        double ratio, angle, secondary, minimum, expected;
+    };
+    constexpr Sample samples[]{
+        {.90, .20, 0., 0., .0983293407055753},
+        {1., 0., 0., 0., .3629986622644451},
+        {1.15, -.45, 1., 0., .22869414057147952},
+        {.90, .20, 0., 12., .14586761731087794},
+        {1., 0., 0., 12., .401364731872513},
+        {1.15, -.45, 1., 12., .19904164071404423},
+        {2.1, 1., 1., 12., 9.005779411895521e-5},
+        {.65, -.2, 1., 12., .012751670273735092}
+    };
+    static_assert(jonswap::Spectrum::swellPeakRatio == .78);
+    const jonswap::Spectrum slope{12., 45000., 3.3, 12.};
+    const double peakOmega = slope.peakFrequency();
+    check(std::abs(peakOmega - 1.2380478561870931) < 1.e-12, "JONSWAP peak mismatch");
+    const double solo = slope.density(peakOmega, peakOmega, .3, -.1, 0.);
+    const double swell = slope.density(peakOmega, .78 * peakOmega, -.2, -.1, 1.);
+    check(std::abs(slope.combinedDensity(peakOmega, peakOmega, .3, -.1, .22, -.5) - (solo + .22 * swell)) < 1.e-12,
+          "JONSWAP secondary heading or weight mismatch");
+    for (const auto& sample : samples) {
+        const jonswap::Spectrum wind{12., 45000., 3.3, sample.minimum};
+        const double peak = wind.peakFrequency() * (sample.secondary > 0. ? .78 : 1.);
+        const double value = wind.density(sample.ratio * peak, peak, 0., sample.angle, sample.secondary);
+        check(std::abs(value - sample.expected) < 1.e-12, "JONSWAP spectral density mismatch");
+    }
 }
 
 void checkFoamDetail() {
@@ -55,6 +120,7 @@ void checkDftScale() {
 }
 
 int main() try {
+    checkJonswapDensity();
     checkFoamDetail();
     checkDftScale();
     constexpr unsigned n = 8;

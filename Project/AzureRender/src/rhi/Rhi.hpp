@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <cmath>
 #include <stdexcept>
@@ -543,6 +544,16 @@ public:
     virtual bool supportsExactDepthBias() const noexcept {return false;}
     // Read-only storage buffers used by a fragment stage, including set capacity.
     virtual bool supportsFragmentStorageBuffers(VkDeviceSize,std::uint32_t=1) const {return false;}
+
+    // The owner covers every resource used by the recorded commands. A backend
+    // that can return before completion must retain it until safe retirement.
+    // The synchronous recording mock consumes it entirely within this call.
+    virtual void executeOwnedOneShot(
+        std::shared_ptr<void> owner,
+        const std::function<void(ICommandRecorder&)>& record) {
+        if (!owner) throw std::invalid_argument("Missing one-shot owner");
+        executeOneShot(record);
+    }
 };
 
 }  // namespace azurerender::rhi

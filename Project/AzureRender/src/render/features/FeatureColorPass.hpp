@@ -42,6 +42,27 @@ public:
     template<class Push>
     RenderGraph::PassId schedule(RenderGraph& graph, const SceneGraphResources& resources, VkExtent2D extent,
                                  const char* name, VkDescriptorSet set, const Push& push, unsigned vertices = 3) {
+        return scheduleDraw(graph, resources, extent, name, set, push,
+                            [vertices](auto& commands) { commands.draw(vertices); });
+    }
+    template<class Push>
+    RenderGraph::PassId scheduleIndexed(RenderGraph& graph, const SceneGraphResources& resources, VkExtent2D extent,
+                                        const char* name, VkDescriptorSet set, const Push& push,
+                                        RenderGraph::ResourceId indices, std::uint32_t count) {
+        const auto buffer = graph.buffer(indices);
+        if (!buffer || !count) throw std::invalid_argument("Missing feature index data");
+        const auto pass = scheduleDraw(graph, resources, extent, name, set, push, [buffer, count](auto& commands) {
+            commands.bindIndexBuffer(buffer, 0);
+            commands.drawIndexed(count, 0);
+        });
+        graph.use(pass, indices, RenderGraphUsage::IndexBuffer, false);
+        return pass;
+    }
+
+private:
+    template<class Push, class Draw>
+    RenderGraph::PassId scheduleDraw(RenderGraph& graph, const SceneGraphResources& resources, VkExtent2D extent,
+                                    const char* name, VkDescriptorSet set, const Push& push, Draw draw) {
         const auto color = graph.imageView(resources.color);
         const auto depth = depth_ ? graph.imageView(resources.depth) : VK_NULL_HANDLE;
         if (!color || (depth_ && !depth)) throw std::logic_error("Missing feature render target view");
@@ -57,13 +78,12 @@ public:
             commands.bindPipeline(pipeline_);commands.bindDescriptorSet(layout_,set);
             commands.pushConstants(layout_,depth_ ? VkShaderStageFlags(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
                                                    : VkShaderStageFlags(VK_SHADER_STAGE_FRAGMENT_BIT),0,&push,sizeof(push));
-            commands.draw(vertices);
+            draw(commands);
         });
         graph.attachment(pass,resources.color,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,true);
         if(depth_) graph.attachment(pass,resources.depth,RenderGraphUsage::DepthAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true);
         return pass;
     }
-private:
     void release() noexcept {
         for(auto [key,frame]:frames_)backend_.destroyFramebuffer(frame);
         if(pipeline_)backend_.destroyPipeline(pipeline_);

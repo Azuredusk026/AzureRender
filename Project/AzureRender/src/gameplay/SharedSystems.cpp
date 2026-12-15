@@ -2,6 +2,7 @@
 #include "gameplay/SystemConfiguration.hpp"
 #include "runtime/GameRuntime.hpp"
 #include "render/features/ocean/OceanSurfaceSampler.hpp"
+#include "scene/ShorelineComponent.hpp"
 #include "scene/TransformEditing.hpp"
 namespace azurerender::gameplay {
 namespace {
@@ -139,9 +140,10 @@ public:
     }
     void initialize(RuntimeSystemContext& c) override {
         auto& world=c.runtime.world();
-        const auto* surface=world.tryGet<OceanSurfaceComponent>(c.runtime.entity(surface_));
+        const auto surfaceEntity = c.runtime.entity(surface_);
+        const auto* surface = world.tryGet<OceanSurfaceComponent>(surfaceEntity);
         if(!surface||!surface->enabled){sceneChanged(c);return;}
-        sampler_.configure(*surface);
+        sampler_.configure(*surface, world.tryGet<ShorelineComponent>(surfaceEntity));
         for(auto& body:bodies_){
             const auto entity=c.runtime.entity(body.node);
             auto* pose=world.tryGet<ecs::TransformComponent>(entity);
@@ -165,9 +167,10 @@ public:
     }
     void fixedStep(RuntimeSystemContext& c) override {
         auto& world=c.runtime.world();
-        const auto* surface=world.tryGet<OceanSurfaceComponent>(c.runtime.entity(surface_));
+        const auto surfaceEntity = c.runtime.entity(surface_);
+        const auto* surface = world.tryGet<OceanSurfaceComponent>(surfaceEntity);
         if(!surface||!surface->enabled){sceneChanged(c);return;}
-        sampler_.configure(*surface);
+        sampler_.configure(*surface, world.tryGet<ShorelineComponent>(surfaceEntity));
         const float seconds=static_cast<float>((c.game.steps()+1)*c.fixedStep);
         const auto dt=static_cast<float>(c.fixedStep);
         for(auto& body:bodies_){

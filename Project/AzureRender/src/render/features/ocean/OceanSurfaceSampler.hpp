@@ -1,7 +1,10 @@
 #pragma once
 
 #include "render/features/ocean/GaussianNoise.hpp"
+#include "render/features/ocean/Jonswap.hpp"
 #include "render/features/ocean/GerstnerSurface.hpp"
+#include "render/features/ocean/OceanSpectrum.hpp"
+#include "scene/ShorelineComponent.hpp"
 #include "scene/EnvironmentComponents.hpp"
 
 #include <algorithm>
@@ -14,17 +17,21 @@
 
 namespace azurerender::ocean {
 
+// Serialize configuration and sampling on each instance. Const queries write
+// phase scratch even at the same time. Give each concurrent worker its own sampler.
 class OceanSurfaceSampler final {
 public:
     static constexpr unsigned kGridSize = 256;
 
-    void configure(const OceanSurfaceComponent& settings) {
-        const CacheKey key = makeKey(settings);
+    void configure(const OceanSurfaceComponent& settings, const ShorelineComponent* shore = nullptr) {
+        const bool sloping = shore && shore->enabled && shore->beachGrade > 0.F;
+        const CacheKey key = makeKey(settings, sloping);
         if (configured_ && key == key_) return;
         key_ = key;
         configured_ = true;
         preparedTime_ = std::numeric_limits<float>::quiet_NaN();
 
+        const double spreadFloor = SpectrumPropagation{sloping}.directionalFloor();
         train_ = makeGerstnerWaves(settings);
         choppiness_ = settings.choppiness;
         cascades_.clear();
@@ -52,25 +59,9 @@ public:
         const double secondaryWeight = settings.secondarySwellWeight;
         const double secondaryOffset = settings.secondaryDirectionDegrees * pi / 180.0;
         const double shortFade = settings.shortWaveFadeMeters;
-        const double peak = 22.0 * std::cbrt(gravity * gravity / (speed * fetch));
+        const jonswap::Spectrum wind{speed, fetch, peakEnhancement, spreadFloor};
+        const double peak = wind.peakFrequency();
 
-        auto directional = [&](double angle, double ratio, double pk, double swell) {
-            double s = ratio < 1.0
-                ? 6.97 * std::pow(ratio, 4.06)
-                : 9.77 * std::pow(ratio, -2.33 - 1.45 * (speed * pk / gravity - 1.17));
-            s = std::clamp(s + 12.0 * swell, 1.0, 80.0);
-            const double cosine = std::abs(std::cos(angle * 0.5));
-            return 0.5 * std::sqrt((s + 0.25) / pi) * std::pow(cosine, 2.0 * s);
-        };
-        auto density = [&](double omega, double pk, double heading, double theta, double swell) {
-            const double ratio = omega / pk;
-            const double sigma = ratio < 1.0 ? 0.07 : 0.09;
-            const double peakWeight = std::exp(-0.5 * std::pow((ratio - 1.0) / sigma, 2.0));
-            const double alpha = 0.076 * std::pow(gravity * fetch / (speed * speed), -0.22);
-            const double j = alpha * gravity * gravity * std::pow(omega, -5.0)
-                * std::exp(-1.25 * std::pow(1.0 / ratio, 4.0)) * std::pow(peakEnhancement, peakWeight);
-            return j * directional(theta - heading, ratio, pk, swell);
-        };
         auto smoothstep = [](double edge0, double edge1, double x) {
             const double t = std::clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
             return t * t * (3.0 - 2.0 * t);
@@ -100,8 +91,8 @@ public:
                     const double th = std::tanh(kd);
                     const double omega = std::sqrt(gravity * k * th);
                     const double theta = std::atan2(static_cast<double>(mz), static_cast<double>(mx));
-                    const double spectra = density(omega, peak, azimuth, theta, 0.0)
-                        + secondaryWeight * density(omega, peak * 0.78, azimuth + secondaryOffset, theta, 1.0);
+                    const double spectra = wind.combinedDensity(
+                        omega, peak, azimuth, theta, secondaryWeight, secondaryOffset);
                     const double w = omega * std::sqrt(depth / gravity);
                     const double tma = w < 1.0 ? 0.5 * w * w : (w < 2.0 ? 1.0 - 0.5 * (2.0 - w) * (2.0 - w) : 1.0);
                     const double group = 0.5 * gravity * (th + kd * (1.0 - th * th)) / omega;
@@ -137,18 +128,11 @@ public:
         float dy = 0.0F;
         float dz = 0.0F;
 
-        std::vector<float> exRe;
-        std::vector<float> exIm;
-        std::vector<float> ezRe;
-        std::vector<float> ezIm;
+        auto& [exRe, exIm, ezRe, ezIm] = phaseScratch_;
 
         for (const auto& band : cascades_) {
             if (band.modes.empty()) continue;
             const unsigned limit = band.maxAbsMode;
-            exRe.resize(limit + 1U);
-            exIm.resize(limit + 1U);
-            ezRe.resize(limit + 1U);
-            ezIm.resize(limit + 1U);
 
             const float dk = tau / band.length;
             const float stepX = dk * u;
@@ -230,18 +214,20 @@ private:
         std::uint32_t cascadeCount = 0;
         std::uint32_t seed = 0;
         std::uint32_t swellCount = 0;
+        bool sloping = false;
         std::array<float, 15> floats{};
         bool operator==(const CacheKey& other) const {
             return cascadeCount == other.cascadeCount && seed == other.seed &&
-                   swellCount == other.swellCount && floats == other.floats;
+                   swellCount == other.swellCount && sloping == other.sloping && floats == other.floats;
         }
     };
 
-    static CacheKey makeKey(const OceanSurfaceComponent& s) {
+    static CacheKey makeKey(const OceanSurfaceComponent& s, bool sloping) {
         return {
             s.cascadeCount,
             s.seed,
             s.swellCount,
+            sloping,
             {
                 s.patchLengthMeters,
                 s.windSpeedMetersPerSecond,
@@ -265,11 +251,12 @@ private:
     void prepareTime(float seconds) const {
         if (preparedTime_ == seconds) return;
         preparedTime_ = seconds;
+        const float fftTime = SpectrumPropagation{key_.sloping}.fftTime(seconds);
         for (const auto& band : cascades_) {
             const auto count = band.modes.size();
             for (std::size_t i = 0; i < count; ++i) {
                 const auto& mode = band.modes[i];
-                const float phase = mode.omega * seconds;
+                const float phase = mode.omega * fftTime;
                 const float c = std::cos(phase);
                 const float s = std::sin(phase);
                 band.evolvedRe[i] = mode.cRe * c - mode.cIm * s;
@@ -277,6 +264,11 @@ private:
             }
         }
     }
+
+    // The signed FFT modes include -N/2. Each evaluation writes [0, limit]
+    // before reading the axis phases. Like the time cache, this is per sampler.
+    using AxisPhases = std::array<float, kGridSize / 2 + 1>;
+    mutable std::array<AxisPhases, 4> phaseScratch_{};
 
     bool configured_ = false;
     CacheKey key_{};

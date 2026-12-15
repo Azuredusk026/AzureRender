@@ -10,7 +10,9 @@ layout(binding=1) uniform sampler2DArray normalsFoam;
 layout(binding=2) uniform sampler2D skyView;
 layout(binding=3) uniform sampler2D cloudShadow;
 layout(binding=5) uniform sampler3D aerial;
+#define OCEAN_SHORE_SAMPLE
 #include "ocean_waterline.glsl"
+#undef OCEAN_SHORE_SAMPLE
 layout(binding=7) uniform sampler2D priorClouds;
 layout(binding=8) uniform sampler2D atmosphereTransmittance;
 layout(binding=9) uniform sampler2D foamDetail;
@@ -255,7 +257,9 @@ void main(){
     vec3 body=water.scattering.rgb*(1.-transmittance)*(diffuseSky+.62*nl*visibility)*water.subsurface.w;
     body+=vec3(.008,.019,.029)*transmittance;
     float heightNorm=swellSlope.w/max(2.,water.optics.z);
-    vec2 contact=waterline(ivec2(gl_FragCoord.xy),gl_FragCoord.z,position,V,domain,heightNorm,swellSlope.z).xy;
+    ShoreSample shore;
+    vec2 contact = waterline(ivec2(gl_FragCoord.xy), gl_FragCoord.z, position, V,
+                             domain, heightNorm, swellSlope.z, shore).xy;
     float crestPinch=smoothstep(.08,.55,swellSlope.z);
     float ridge=smoothstep(.28,.90,heightNorm)*(.35+.65*crestPinch);
     float crest=ridge*water.subsurface.y;
@@ -286,7 +290,7 @@ void main(){
     float crestSeed=foam*(.32+.92*activeCrest)+max(0.,coverage-1.)*.32*steepCrest*(folding*.75+.55*windFacing);
     float breaker=clamp(crestSeed*clamp(.70+.36*coverage,0.,1.75),0.,1.25);
     float residual=clamp(foam*(.64+.40*coverage)*smoothstep(.03,.24,foam)+breaker*.44,0.,1.30);
-    shadeShoreline(body,breaker,residual,contact,V,N,sunlight,skylight,visibility,footprint);
+    shadeShoreline(body,breaker,residual,contact,shore,V,N,sunlight,skylight,visibility,footprint);
     if (water.bed.w>0. && swash.x>0.) swashFoam(breaker,residual,contact,footprint);
     vec3 radiance=mix(body,sky,fresnel)+transmitted*(1.-fresnel)+sunlight*(glint/(1.+glint*.13))*visibility;
     radiance=shadeFoam(radiance,N,L,sunlight,skylight,visibility,breaker,residual,heightNorm,trough,contact);
