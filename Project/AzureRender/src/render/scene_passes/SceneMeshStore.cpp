@@ -1,3 +1,4 @@
+#include "render/scene_passes/StaticDepthIndices.hpp"
 #include "render/scene_passes/SceneMeshStore.hpp"
 #include "assets/GltfLoader.hpp"
 #include <array>
@@ -45,8 +46,13 @@ void SceneMeshStore::upload(std::size_t key, const LoadedAsset& mesh) {
         }
         pending.vertices = transfer(mesh.vertices.data(), mesh.vertices.size() * sizeof(AssetVertex),
             VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        pending.indices = transfer(mesh.indices.data(), mesh.indices.size() * sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+        const auto combined = depth_index::withinBudget(mesh.indices.size(), expectedMeshes_)
+            ? depth_index::build(mesh) : std::vector<std::uint32_t>{};
+        const auto& indices = combined.empty() ? mesh.indices : combined;
+        const auto requested = indices.size() * sizeof(std::uint32_t);
+        pending.indices = transfer(indices.data(), requested, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+        if (pending.indices.size != requested)
+            throw std::runtime_error("Unexpected index stream size");
         if (!mesh.vertexColors.empty())
             pending.colors = transfer(mesh.vertexColors.data(), mesh.vertexColors.size() * sizeof(std::array<float,4>),
                 VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);

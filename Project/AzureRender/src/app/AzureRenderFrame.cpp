@@ -714,6 +714,7 @@ void AzureRenderApp::recordCommandBuffer(
         else temporalReconstruction_->cancel();
     }
     auto sceneResources=resources;
+    graph.offerDepthHistory(resources.shadow, frameExecution_.submitted());
     const azurerender::game::ScreenBlackout* blackout = nullptr;
     const azurerender::game::ScreenChromatic* chromatic = nullptr;
     const azurerender::game::ScreenMove* screenMove = nullptr;

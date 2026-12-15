@@ -1,3 +1,4 @@
+#include "render/scene_passes/StaticDepthIndices.hpp"
 #include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
@@ -36,21 +37,34 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
     VkClearValue shadowClear{};
     shadowClear.depthStencil = {1.0F, 0};
     shadowBegin.clearValues = {shadowClear};
-    const auto shadow = graph.addGraphicsPass(
-        "character-shadow", shadowBegin,
-        [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
-            const auto &context = *frozenContext;
-            renderer.recordShadowDraws(context, 0, context.shadowCascadeCount,
-                                       frozenInstances.get(), &commands);
-        },
-        [frozenContext](rhi::ICommandRecorder &commands) {
-            const auto &context = *frozenContext;
-            if (context.gpuTimingEnabled)
-                commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+    const auto previous = graph.resources().at(resources.shadow).previousDepthSubmission;
+    const bool hit = renderer_.prepareStaticDraws(context, previous) &&
+        graph.retainDepthHistory(resources.shadow, context.shadowImage, previous);
+    RenderGraph::PassId shadow;
+    if (hit) {
+        shadow = graph.addCommandPass("character-shadow", [frozenContext](rhi::ICommandRecorder& commands) {
+            if (frozenContext->gpuTimingEnabled)
+                commands.writeTimestamp(frozenContext->timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         });
-    geometry.use(graph, shadow, true);
-    graph.attachment(shadow, resources.shadow, RenderGraphUsage::DepthAttachment,
-                     VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+        graph.use(shadow, resources.shadow, RenderGraphUsage::Sampled, false);
+    } else {
+        renderer_.staticDraws_.redrawShadow();
+        shadow = graph.addGraphicsPass(
+            "character-shadow", shadowBegin,
+            [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
+                const auto &context = *frozenContext;
+                renderer.recordShadowDraws(context, 0, context.shadowCascadeCount,
+                                           frozenInstances.get(), &commands);
+            },
+            [frozenContext](rhi::ICommandRecorder &commands) {
+                const auto &context = *frozenContext;
+                if (context.gpuTimingEnabled)
+                    commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+            });
+        geometry.use(graph, shadow, true);
+        graph.attachment(shadow, resources.shadow, RenderGraphUsage::DepthAttachment,
+                         VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+    }
     auto *bounds = renderer_.shadowBounds_[context.currentFrame].get();
     rhi::BufferBarrierDesc boundsInitial{};
     boundsInitial.buffer = bounds->buffer().buffer;
@@ -65,6 +79,7 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
             renderer.recordShadowHistoryReady(commands, slot);
             bounds->record(commands);
         });
+    if (hit) graph.dependsOn(boundsPass, shadow);
     graph.use(boundsPass, resources.shadow, RenderGraphUsage::ComputeSampled, false);
     graph.use(boundsPass, boundsResource, RenderGraphUsage::Storage, true);
     std::optional<RenderGraph::ResourceId> objectRecordsResource, objectAtlasResource;
@@ -261,7 +276,11 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                             commands.pushConstants(
                                 graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                 sizeof(MaterialPushConstants), &morphConstants, sizeof(morphConstants));
-                            commands.drawIndexed(primitive.indexCount, primitive.firstIndex, run.instanceCount,
+                            const bool covered = !objectPage && !referenceCamera_ && meshes_ && !meshes_->empty()
+                                && pipeline == graphics_.view().shadows.depth;
+                            const auto bytes = covered ? meshes_->at(meshKey).indices.size : 0;
+                            const auto firstIndex = depth_index::first(mesh, primitive, bytes, covered);
+                            commands.drawIndexed(primitive.indexCount, firstIndex, run.instanceCount,
                                                  run.firstInstance);
                             if (context.submissionCounters != nullptr) {
                                 ++context.submissionCounters->drawCalls;

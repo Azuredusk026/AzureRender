@@ -180,7 +180,7 @@ void appendShowcasePlatform(LoadedAsset& asset, const Vector3& footPivot) {
         38, 50, 66, 255, 38, 50, 66, 255,
         38, 50, 66, 255, 38, 50, 66, 255,
     };
-    platformMaterial.normalTexturePresent = false;
+    platformMaterial.normalTexturePresent = true;
     platformMaterial.normalWidth = 2;
     platformMaterial.normalHeight = 2;
     platformMaterial.normalPixels = {
@@ -769,6 +769,7 @@ bool CharacterSceneRenderer::finishPreparedGraphics() {
     return true;
 }
 bool CharacterSceneRenderer::reuseScene(const RenderContext& context){
+    if (!shadowBinding().matches(context)) return false;
     if(!referencePass_.compatible(referenceDemand(context),context.referenceObjectVisibilityNumerics))return false;
     if(!objectShadowPrepared_&&std::any_of(context.scene.nodes.begin(),context.scene.nodes.end(),
         [](const auto& node){return node.objectShadow&&node.objectShadow->enabled;}))return false;
@@ -792,6 +793,7 @@ bool CharacterSceneRenderer::reuseScene(const RenderContext& context){
 
 void CharacterSceneRenderer::onSwapchainRecreate(
     const RenderContext& context) {
+    shadowBinding().requireCompatible(context);
     invalidateTemporalHistory();
     motion_.releaseTarget();
     gpuTransparentSort_.reset();gpuTransparentTickets_={};gpuTransparentAttempted_=false;gpuTransparentFallback_.clear();
@@ -806,6 +808,7 @@ void CharacterSceneRenderer::onSwapchainRecreate(
 }
 
 void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
+    shadowBinding().requireCompatible(context);
     // Optional targets can choose different attachment formats or become available
     // under a different pixel budget. Re-evaluate their full resource profile.
     if (context.sceneRenderPass!=sampling_.renderPass() ||
@@ -1560,6 +1563,97 @@ CharacterResource importHostStorage(RenderGraph& graph, const std::string& name,
 }
 }
 
+bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, std::uint64_t previous) {
+    const auto& s = *instanceSnapshot_;
+    const auto& settings = s.settings;
+    const auto fallback = [this] {
+        staticDraws_.invalidate();
+        return false;
+    };
+    if (!s.singlePassOpaqueActive || s.frameIndex != context.currentFrame || currentFrame_ != s.frameIndex ||
+        context.currentFrame >= kMaxFramesInFlight || !context.depthTestEnabled ||
+        !context.renderExtent.width || !context.renderExtent.height || s.instances.empty() ||
+        rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT || context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT ||
+        settings.antiAliasing > 1 || settings.diagnosticView || settings.screenSpaceReflection.enabled ||
+        settings.characterPresentation.platformEnabled || referenceCamera_ || referencePass_.ready() ||
+        referencePass_.hasObjects() || surfaceRadiance_ || opaqueRadianceActive_ || shadowHistory_ ||
+        !s.objectShadowPages.empty() || viewFog_ || scene_.irradianceVolume.enabled ||
+        scene_.reflectionProbe.field || !s.nodeWorldOpacities.empty() || s.indirectBuffer ||
+        gizmoActive_ || selectedPrimitiveIndex_ >= 0 || qaIsolationMode_ || qaEffectMode_ ||
+        snapshotMultisampling_ || s.instances.size() != instancePoses_.size()) return fallback();
+
+    // Mesh data and material descriptors are immutable for a renderer load.
+    // Pipeline rebuilds, resource replacement and scene reuse invalidate all slots.
+    auto key = staticDraws_.begin();
+    auto& shadow = key.shadow;
+    auto& opaque = key.opaque;
+    shadow.add(temporalSceneGeneration_, context.shadowImage, context.shadowImageView,
+               context.shadowFramebuffer, context.shadowRenderPass, context.shadowMapSize,
+               context.shadowFormat, context.shadowCascadeCount, context.faceCullingEnabled,
+               cascadeLightViewProjections_);
+    shadow.add(meshResourceCount_);
+    for (std::uint32_t index = 0; index < meshResourceCount_; ++index) {
+        const auto& mesh = index == 0 ? asset_ : additionalResources_.at(index - 1)->asset;
+        if (!staticSnapshotGeometry(mesh))
+            return fallback();
+        const auto& source = meshes_->at(index);
+        shadow.add(source.vertices.buffer, source.indices.buffer, mesh.primitives.size());
+        for (const auto& primitive : mesh.primitives) {
+            const auto& material = mesh.materials.at(primitive.materialIndex);
+            if (material.showcasePlatform > .5F) continue;
+            if (!staticSnapshotMaterial(material)) return fallback();
+            shadow.add(primitive.firstIndex, primitive.indexCount, primitive.materialIndex, material.doubleSided);
+            opaque.add(materialFeaturesForFrame(material), material.materialProfileVersion);
+        }
+    }
+    // Include culled casters, instance ordering and the exact cascades used by shadow.vert.
+    shadow.add(s.instances.size());
+    for (const auto& instance : s.instances) {
+        const auto& pose = instancePoses_.at(instance.sourceIndex);
+        if (pose.pose != loadedBindPoses_.at(instance.meshKey) ||
+            pose.morph[0] != 0.F || pose.morph[1] != 0.F ||
+            std::signbit(pose.morph[0]) || std::signbit(pose.morph[1])) return fallback();
+        shadow.add(instance.sourceIndex, instance.meshKey, instance.model);
+    }
+    shadow.sequence(s.shadowSpans);
+    shadow.add(s.shadowViewSpans.size());
+    for (const auto& spans : s.shadowViewSpans) shadow.sequence(spans);
+
+    const auto slot = s.frameIndex;
+    opaque.add(context.renderExtent, context.sceneColorFormat, context.normalFormat, context.depthFormat,
+               context.shadowSampler, context.displayMaskEnabled, settings.antiAliasing, settings.renderPath,
+               settings.morphWeights, snapshotFramebuffer(slot), opaqueSceneColor_[slot].image.image,
+               overlaySceneDepth_[slot].image.image, overlayDepthAttachments_[slot].image,
+               singlePassNormal_[slot].image.image, singlePassSsrResponse_[slot].image.image,
+               singlePassSsrAmbient_[slot].image.image);
+    opaque.add(viewMatrix_, samplingProjectionMatrix_, staticCamera_);
+    opaque.sequence(s.visibleSpans);
+    opaque.sequence(s.opaqueSpans);
+    opaque.sequence(s.buffers.vertices);
+    opaque.sequence(s.buffers.indices);
+    opaque.sequence(packedLights_);
+    // Directional lights occupy every cluster. Receiver masks and the
+    // ordered GPU light records determine every entry of the four ranges.
+    const auto& lights = frameLights_.lights();
+    const bool directional = std::all_of(lights.begin(), lights.end(), [](const RenderLight& light) {
+        return light.shape.type == LightKind::Directional;
+    });
+    opaque.add(directional);
+    if (directional) {
+        for (const auto& light : lights) {
+            const auto& shape = light.shape;
+            opaque.add(shape.receivers.surfaces, shape.receivers.characters,
+                       shape.characterResponse.isColorBlend());
+        }
+    } else {
+        opaque.sequence(packedClusterHeaders_);
+        opaque.sequence(packedClusterIndices_);
+    }
+    return staticDraws_.prepare(slot, previous, std::move(key)).shadow;
+}
+
+
+
 void CharacterSceneRenderer::registerPasses(RenderGraph& graph, const SceneGraphResources& resources,
                                            const RenderContext& context) {
     RenderGraphBlackboard board;
@@ -1571,7 +1665,10 @@ void CharacterSceneRenderer::registerStagePasses(RenderFeatureStage stage,Render
     const SceneGraphResources& resources,const RenderContext& context,RenderGraphBlackboard& board) {
     switch(stage) {
         case RenderFeatureStage::ComputePrepass: declareGeometryInputs(graph,resources,context,board); break;
-        case RenderFeatureStage::Shadow: shadowFeature_.declarePasses(graph,resources,context,board); break;
+        case RenderFeatureStage::Shadow:
+            staticOpaqueDeclared_ = false;
+            shadowFeature_.declarePasses(graph,resources,context,board);
+            break;
         case RenderFeatureStage::OpaqueScene: declareOpaquePasses(graph,resources,context,board); break;
         default: break;
     }
@@ -1806,8 +1903,18 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         graph.dependsOn(pass,*referenceVisibilityPass);
         graph.use(pass,*referenceMaterialIds,RenderGraphUsage::Sampled,false);
     };
+    const bool cachedOpaque = staticDraws_.opaqueReady();
+    const auto preserve = [cachedOpaque](rhi::ImageBarrierDesc& state) {
+        if (!cachedOpaque) return;
+        const bool depth = (state.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT) != 0;
+        state.newLayout = depth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+                                : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        state.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+        state.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    };
     rhi::ImageBarrierDesc overlayInitial{};overlayInitial.image=overlaySceneDepth_[context.currentFrame].image.image;
     overlayInitial.newLayout=VK_IMAGE_LAYOUT_UNDEFINED;
+    preserve(overlayInitial);
     const auto overlayDepth=graph.importImage("character-overlay-depth",overlayInitial);
     rhi::RenderPassBeginDesc overlayBegin{};overlayBegin.renderPass=snapshotPass();
     overlayBegin.framebuffer=snapshotFramebuffer(context.currentFrame);overlayBegin.extent=context.renderExtent;
@@ -1818,17 +1925,22 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind)overlayBegin.clearValues.push_back(SurfaceRadianceCache::clearValue(kind));
     else if(singlePassOpaquePrepared_)for(unsigned kind=0;kind<3;++kind)overlayBegin.clearValues.push_back(VkClearValue{});
     rhi::ImageBarrierDesc snapshotState{};snapshotState.image=opaqueSceneColor_[context.currentFrame].image.image;
+    preserve(snapshotState);
     const auto snapshotColor=graph.importImage(kCameraOpaqueColorResource,snapshotState);
     rhi::ImageBarrierDesc depthState{};depthState.image=overlayDepthAttachments_[context.currentFrame].image;
     depthState.aspectMask = depthBarrierAspects(context.depthFormat);
+    preserve(depthState);
     const auto snapshotDepth=graph.importImage("character-opaque-hardware-depth",depthState);
     std::array<std::optional<RenderGraph::ResourceId>,3> singlePassResources{};
     if(singlePassOpaquePrepared_){
         rhi::ImageBarrierDesc normalState{};normalState.image=singlePassNormal_[context.currentFrame].image.image;
+        preserve(normalState);
         singlePassResources[0]=graph.importImage("character-single-pass-normal",normalState);
         rhi::ImageBarrierDesc responseState{};responseState.image=singlePassSsrResponse_[context.currentFrame].image.image;
+        preserve(responseState);
         singlePassResources[1]=graph.importImage("character-single-pass-ssr-response",responseState);
         rhi::ImageBarrierDesc ambientState{};ambientState.image=singlePassSsrAmbient_[context.currentFrame].image.image;
+        preserve(ambientState);
         singlePassResources[2]=graph.importImage("character-single-pass-ssr-ambient",ambientState);
     }
     std::optional<RenderGraph::ResourceId> opaqueStorage;
@@ -1845,50 +1957,62 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
             [this,slot](rhi::ICommandRecorder& commands) { opaqueRadiance_->recordClear(commands,slot); });
         graph.use(clear,*opaqueStorage,RenderGraphUsage::Storage,true);
     }
-    const auto prepass=graph.addGraphicsPass("character-opaque-depth",overlayBegin,[this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){
-        recordOverlayDepth(*frozenContext,*frozenInstances,commands);
-    });
-    useReferenceVisibility(prepass);
-    if (opaqueStorage) graph.use(prepass,*opaqueStorage,RenderGraphUsage::FragmentStorage,true);
-
-    if(snapshotMultisampling_){
-        for(unsigned i=0;i<3;++i)graph.attachment(prepass,snapshotSources[i],i==1?RenderGraphUsage::DepthAttachment:RenderGraphUsage::ColorAttachment,
-            i==1?VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        snapshotMultisampling_->schedule(graph,context.currentFrame,context.currentFrame,snapshotSources,{snapshotColor,snapshotDepth,overlayDepth},"character-opaque-resolve");
-    }else{
-        graph.attachment(prepass,overlayDepth,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        graph.attachment(prepass,snapshotColor,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        graph.attachment(prepass,snapshotDepth,RenderGraphUsage::DepthAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
-        if(singlePassOpaquePrepared_)for(const auto& resource:singlePassResources)
-            graph.attachment(prepass,*resource,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    }
     std::optional<RenderGraph::ResourceId> radianceStatisticsResource;
-    if(surfaceRadiance_&&surfaceRadiance_->statisticsEnabled()){
-        const auto& buffer=surfaceRadiance_->statisticsBuffer(context.currentFrame);rhi::BufferBarrierDesc initial{};
-        initial.buffer=buffer.buffer;initial.size=buffer.size;initial.dstStageMask=VK_PIPELINE_STAGE_HOST_BIT;initial.dstAccessMask=VK_ACCESS_HOST_WRITE_BIT;
-        radianceStatisticsResource=graph.importBuffer("character-radiance-statistics",initial);
-        graph.use(prepass,*radianceStatisticsResource,RenderGraphUsage::FragmentStorage,true);
-    }
     std::array<RenderGraph::ResourceId,SurfaceRadianceCache::kAttachments> radianceResources{};
-    if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind){
-        rhi::ImageBarrierDesc initial;initial.image=surfaceRadiance_->texture(context.currentFrame,kind).image.image;
-        radianceResources[kind]=graph.importImage("character-surface-radiance-"+std::to_string(kind),initial);
-        graph.attachment(prepass,radianceResources[kind],RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    RenderGraph::PassId prepass;
+    if (cachedOpaque) {
+        // The graphics pass clears its attachments on begin. Publish the
+        // preserved images through a read-only graph node instead.
+        prepass = graph.addCommandPass("character-opaque-depth", [](rhi::ICommandRecorder&) {});
+        for (const auto id : {overlayDepth, snapshotColor, snapshotDepth})
+            graph.use(prepass, id, RenderGraphUsage::Sampled, false);
+        for (const auto& id : singlePassResources)
+            graph.use(prepass, *id, RenderGraphUsage::Sampled, false);
+    } else {
+        prepass = graph.addGraphicsPass("character-opaque-depth",overlayBegin,[this,frozenContext,frozenInstances](rhi::ICommandRecorder& commands){
+            recordOverlayDepth(*frozenContext,*frozenInstances,commands);
+        });
+        useReferenceVisibility(prepass);
+        if (opaqueStorage) graph.use(prepass,*opaqueStorage,RenderGraphUsage::FragmentStorage,true);
+
+        if(snapshotMultisampling_){
+            for(unsigned i=0;i<3;++i)graph.attachment(prepass,snapshotSources[i],i==1?RenderGraphUsage::DepthAttachment:RenderGraphUsage::ColorAttachment,
+                i==1?VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL:VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            snapshotMultisampling_->schedule(graph,context.currentFrame,context.currentFrame,snapshotSources,{snapshotColor,snapshotDepth,overlayDepth},"character-opaque-resolve");
+        }else{
+            graph.attachment(prepass,overlayDepth,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            graph.attachment(prepass,snapshotColor,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+            graph.attachment(prepass,snapshotDepth,RenderGraphUsage::DepthAttachment,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
+            if(singlePassOpaquePrepared_)for(const auto& resource:singlePassResources)
+                graph.attachment(prepass,*resource,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
+        if(surfaceRadiance_&&surfaceRadiance_->statisticsEnabled()){
+            const auto& buffer=surfaceRadiance_->statisticsBuffer(context.currentFrame);rhi::BufferBarrierDesc initial{};
+            initial.buffer=buffer.buffer;initial.size=buffer.size;initial.dstStageMask=VK_PIPELINE_STAGE_HOST_BIT;initial.dstAccessMask=VK_ACCESS_HOST_WRITE_BIT;
+            radianceStatisticsResource=graph.importBuffer("character-radiance-statistics",initial);
+            graph.use(prepass,*radianceStatisticsResource,RenderGraphUsage::FragmentStorage,true);
+        }
+        if(surfaceRadiance_)for(unsigned kind=0;kind<SurfaceRadianceCache::kAttachments;++kind){
+            rhi::ImageBarrierDesc initial;initial.image=surfaceRadiance_->texture(context.currentFrame,kind).image.image;
+            radianceResources[kind]=graph.importImage("character-surface-radiance-"+std::to_string(kind),initial);
+            graph.attachment(prepass,radianceResources[kind],RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        }
+        graph.use(prepass,resources.shadow,RenderGraphUsage::Sampled,false);
+        graph.use(prepass,jointResource,RenderGraphUsage::VertexStorage,false);
+        graph.use(prepass,morphTargetResource,RenderGraphUsage::VertexStorage,false);
+        graph.use(prepass,morphWeightResource,RenderGraphUsage::VertexStorage,false);
+        graph.use(prepass,boundsResource,RenderGraphUsage::FragmentStorage,false);
+        graph.use(prepass,instanceResource,RenderGraphUsage::VertexStorage,false);
+        if(objectRecordsResource)graph.use(prepass,*objectRecordsResource,RenderGraphUsage::FragmentStorage,false);
+        if(objectAtlasResource)graph.use(prepass,*objectAtlasResource,RenderGraphUsage::Sampled,false);
+        graph.use(prepass,lightResource,RenderGraphUsage::FragmentStorage,false);
+        if(grid)graph.use(prepass,*grid,RenderGraphUsage::FragmentStorage,false);
+        graph.use(prepass,clusterHeaderResource,RenderGraphUsage::FragmentStorage,false);
+        graph.use(prepass,clusterIndexResource,RenderGraphUsage::FragmentStorage,false);
+        if(skinnedResource)graph.use(prepass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
+        for(std::uint32_t key=0;key<meshResourceCount_;++key){graph.use(prepass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);graph.use(prepass,indexResources[key],RenderGraphUsage::IndexBuffer,false);}
     }
-    graph.use(prepass,resources.shadow,RenderGraphUsage::Sampled,false);
-    graph.use(prepass,jointResource,RenderGraphUsage::VertexStorage,false);
-    graph.use(prepass,morphTargetResource,RenderGraphUsage::VertexStorage,false);
-    graph.use(prepass,morphWeightResource,RenderGraphUsage::VertexStorage,false);
-    graph.use(prepass,boundsResource,RenderGraphUsage::FragmentStorage,false);
-    graph.use(prepass,instanceResource,RenderGraphUsage::VertexStorage,false);
-    if(objectRecordsResource)graph.use(prepass,*objectRecordsResource,RenderGraphUsage::FragmentStorage,false);
-    if(objectAtlasResource)graph.use(prepass,*objectAtlasResource,RenderGraphUsage::Sampled,false);
-    graph.use(prepass,lightResource,RenderGraphUsage::FragmentStorage,false);
-    if(grid)graph.use(prepass,*grid,RenderGraphUsage::FragmentStorage,false);
-    graph.use(prepass,clusterHeaderResource,RenderGraphUsage::FragmentStorage,false);
-    graph.use(prepass,clusterIndexResource,RenderGraphUsage::FragmentStorage,false);
-    if(skinnedResource)graph.use(prepass,*skinnedResource,RenderGraphUsage::VertexStorage,false);
-    for(std::uint32_t key=0;key<meshResourceCount_;++key){graph.use(prepass,vertexResources[key],RenderGraphUsage::VertexBuffer,false);graph.use(prepass,indexResources[key],RenderGraphUsage::IndexBuffer,false);}
+    staticOpaqueDeclared_ = true;
     outlineFeature_.declarePasses(graph,resources,context,board);
     const auto& outlineMaskResource=board.require(characterOutline);
     board.publish(characterReflectionInputs, CharacterReflectionInputs{snapshotDepth,overlayDepth,snapshotColor,gpuTransparentResource});
@@ -2005,6 +2129,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         });
     }
     if (graphics_.view().surfaces.ordered.empty()) graph.setRecordingChunks(main, std::move(mainChunks));
+    if (cachedOpaque) graph.dependsOn(main, prepass);
     useReferenceVisibility(main);
     graph.use(main, overlayDepth,RenderGraphUsage::Sampled,false);
     graph.use(main,snapshotColor,RenderGraphUsage::Sampled,false);
@@ -2069,6 +2194,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
 }
 
 void CharacterSceneRenderer::recordScene(const RenderContext& context) {
+    staticDraws_.invalidate();
     if (!instanceSnapshot_) throw std::logic_error("Direct recording requires a prepared snapshot");
     instanceSnapshot_->validateForRecording();
     if(viewFog_){
@@ -2296,6 +2422,8 @@ void CharacterSceneRenderer::appendCaptureManifestFields(std::ostream& json) con
         objectShadowAtlas_&&objectShadowAtlas_->image().image,platformPrepared_};
     const Report::Materials materials{materialTable_,materialPixelPool_.get(),loadTimings_,decodedMaterialPixelBytes_,
         kTextureBindingLayoutVersion};
+    json << "  \"staticOpaqueHits\": " << staticDraws_.opaqueHits() << ",\n"
+         << "  \"staticShadowHits\": " << staticDraws_.shadowHits() << ",\n";
     Report::appendCaptureManifestFields(json,geometry,lighting,stats,frame,reflection,raster,materials,playback_.clip());
 }
 
@@ -3017,6 +3145,7 @@ void CharacterSceneRenderer::createSnapshotAttachments(const RenderContext& cont
 }
 
 void CharacterSceneRenderer::releaseSnapshotAttachments() {
+    staticDraws_.invalidate();
     for(std::size_t i=0;i<kMaxFramesInFlight;++i){
         if(outlineMaskFramebuffers_[i])rhi_->destroyFramebuffer(outlineMaskFramebuffers_[i]);outlineMaskFramebuffers_[i]=VK_NULL_HANDLE;
         auto& mask=outlineMasks_[i];if(mask.view)rhi_->destroyImageView(mask.view);allocator_->destroyImage(mask.image);mask={};
@@ -3338,6 +3467,7 @@ void CharacterSceneRenderer::initializeMotion(const RenderContext& context){
 }
 
 void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {
+    staticDraws_.invalidate();
     motion_.clearHistory(state_.temporalFrame);
     referencePass_.abandon();
     reflectionPendingSlot_.reset();
@@ -3346,6 +3476,9 @@ void CharacterSceneRenderer::invalidateTemporalHistory() noexcept {
 }
 
 void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept {
+    if (staticOpaqueDeclared_) staticDraws_.submit(submission);
+    else staticDraws_.invalidate();
+    staticOpaqueDeclared_ = false;
     commitSkinningOutputs(submission);
     commitShadowHistory(submission);
     referencePass_.submit(submission);
@@ -3362,6 +3495,8 @@ void CharacterSceneRenderer::onFrameSubmitted(std::uint64_t submission) noexcept
 }
 
 void CharacterSceneRenderer::onFrameAbandoned() noexcept {
+    staticDraws_.abandon();
+    staticOpaqueDeclared_ = false;
     abandonSkinningOutputs();
     cancelShadowHistory();
     referencePass_.abandon();
@@ -3395,6 +3530,7 @@ void CharacterSceneRenderer::prepareMotion(){
 }
 
 void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
+    staticDraws_.invalidate();
     if (viewFog_) viewFog_->releasePipelines();
     surfaceOverlays_.reset();
     sampling_.reset();
@@ -4449,6 +4585,10 @@ void CharacterSceneRenderer::updateUniformBuffer(
     sampling_.beginFrame(currentFrame_, depthAvailable,
         {uniform.clusterLighting[0],uniform.qaParameters[0],uniform.qaParameters[1],uniform.qaParameters[2],uniform.screenReflectionTrace[0]},
         lit, opaqueRadianceActive_, qaIsolationMode_, qaEffectMode_);
+    // Only the audited ordinary opaque path can use this copy. Its shaders
+    // have no time-dependent texture layers or refraction.
+    staticCamera_ = uniform;
+    staticCamera_.unlitTimeExposure[0] = 0.F;
     std::memcpy(
         uniformBuffers_[currentFrame_].mapped,
         &uniform,

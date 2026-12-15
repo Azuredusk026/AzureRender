@@ -1,3 +1,4 @@
+#include "render/scene_passes/StaticDepthIndices.hpp"
 #include "render/scene_passes/SceneMeshStore.hpp"
 #include "rhi/NullRhi.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
@@ -22,6 +23,64 @@ template<class E, class F>
 void expect(F operation) {
     try { operation(); } catch (const E&) { return; }
     throw std::runtime_error("Expected operation to fail");
+}
+
+void staticDepthStream() {
+    LoadedAsset mesh;
+    mesh.vertices.resize(8192);
+    mesh.indices.resize(3 * mesh.vertices.size());
+    for (std::size_t i = 0; i < mesh.indices.size(); ++i)
+        mesh.indices[i] = static_cast<std::uint32_t>(i % mesh.vertices.size());
+    mesh.materials.resize(1);
+    AssetPrimitive primitive{};
+    primitive.materialIndex = 0;
+    primitive.indexCount = static_cast<std::uint32_t>(mesh.indices.size());
+    mesh.primitives.push_back(primitive);
+
+    const auto count = primitive.indexCount;
+    const auto bytes = count * sizeof(std::uint32_t);
+    const auto stream = depth_index::build(mesh);
+    check(stream.size() == count * 2 && std::equal(mesh.indices.begin(), mesh.indices.end(), stream.begin()),
+          "Color and depth draws must share the original prefix");
+    check(std::all_of(stream.begin() + count, stream.end(), [](auto index) { return index == 0; }),
+          "Equal static positions must share the depth vertex");
+    primitive.firstIndex = 3;
+    primitive.indexCount -= 3;
+    check(depth_index::first(mesh, primitive, bytes * 2, true) == count + 3 &&
+          depth_index::first(mesh, primitive, bytes * 2, false) == 3 &&
+          depth_index::first(mesh, primitive, bytes, true) == 3, "Invalid depth index selection");
+    ++primitive.indexCount;
+    check(depth_index::first(mesh, primitive, bytes * 2, true) == 3, "Invalid span selected the depth stream");
+
+    mesh.vertices[1].position[0] = 1;
+    mesh.vertices[2].weights[0] = .5F;
+    const auto checked = depth_index::build(mesh);
+    check(checked.size() == count * 2 && checked[count + 1] == 1 && checked[count + 2] == 2,
+          "Distinct geometry must keep its original index");
+    mesh.vertices[1].position[0] = std::numeric_limits<float>::infinity();
+    check(depth_index::build(mesh).empty(), "Non-finite positions are ineligible");
+    mesh.vertices[1].position[0] = 0;
+    mesh.materials[0].coverageTexture.present = true;
+    check(depth_index::build(mesh).empty(), "Texture coverage requires the original stream");
+    mesh.materials[0].coverageTexture.present = false;
+    mesh.hasSkin = true;
+    check(depth_index::build(mesh).empty(), "Skinned vertices must preserve identity");
+    mesh.hasSkin = false;
+    mesh.indices.back() = 8192;
+    check(depth_index::build(mesh).empty(), "Invalid vertex must reject the entire stream");
+    mesh.indices.back() = 8191;
+    check(depth_index::withinBudget(2097152, 1) && !depth_index::withinBudget(2097153, 1) &&
+          depth_index::withinBudget(1048576, 8) && !depth_index::withinBudget(1048577, 8) &&
+          !depth_index::withinBudget(1, 0), "Depth stream allocation limits");
+
+    rhi::NullGpuAllocator allocator;
+    for (const auto expected : {1u, 342u}) {
+        SceneMeshStore store(allocator, [](const auto&, const auto&, VkDeviceSize) {}, expected);
+        store.upload(0, mesh);
+        check(store.at(0).indices.size == (expected == 1 ? bytes * 2 : bytes), "Depth stream residency");
+        store.clear();
+        check(!allocator.statistics().liveBuffers, "Depth stream retirement");
+    }
 }
 
 void ownership() {
@@ -208,6 +267,7 @@ void staged(const std::filesystem::path& root, const char* shaders) {
 
 int main(int argc, char** argv) try {
     check(argc == 3, "Expected a shader directory and project root");
+    staticDepthStream();
     ownership();
     staged(std::filesystem::u8path(argv[2]), argv[1]);
     return 0;

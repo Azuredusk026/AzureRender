@@ -372,7 +372,13 @@ void verifyRenderer(const char* shaders, bool indexed, bool compute, bool outlin
         renderer.appendHudText(hud);
         manifest << std::fixed << std::setprecision(6);
         renderer.appendCaptureManifestFields(manifest);
-        const auto values = parse(manifest.str());
+        const auto fields = manifest.str();
+        const std::string reuse =
+            "  \"staticOpaqueHits\": 0,\n"
+            "  \"staticShadowHits\": 0,\n";
+        require(fields.compare(0, reuse.size(), reuse) == 0,
+                "fresh renderer must report both reuse counters in order and at zero");
+        const auto values = parse(fields.substr(reuse.size()));
         require(hud.str().find("ANIM : NONE  0.00/0.00 S  ") == 0 && values.at("animation") == "" &&
                     values.at("animationIndex") == 0,
                 "no animation");

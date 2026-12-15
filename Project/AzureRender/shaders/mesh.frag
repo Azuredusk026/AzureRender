@@ -771,6 +771,20 @@ float sampleCascadeShadow(int cascade,float normalDotLight,vec2 depthGradient,fl
     float radius=clamp(contactRadius+separation*.035/max(worldTexel,1e-6),contactRadius,maximumRadius);
     float visible=0,totalWeight=0;
     int bound=int(ceil(radius+.5));
+#if defined(AZURE_ORDINARY_EARLY_DEPTH) && defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_EXTENDED_MATERIAL_LIGHTING) && !defined(AZURE_SHADOW_HISTORY)
+    if (azureOrdinaryOpaque && interior) {
+        for(int y=-bound;y<=bound;y+=2)for(int x=-bound;x<=bound;x+=2){
+            vec4 weights=shadowDiskQuadWeights(vec2(x,y)-fraction,radius);
+            vec4 planeDepths=vec4(receiver)+(interior?dot(vec2(x,y)-fraction,depthPerTexel)+vec4(0,depthPerTexel.x,depthPerTexel.y,depthPerTexel.x+depthPerTexel.y):shadowPlaneQuad(base+ivec2(x,y),lo,hi,uv,vec2(extent),depthGradient));
+            float weight=dot(weights,vec4(1));
+            // Four nonnegative weights with a zero sum contribute zero to both accumulators.
+            vec4 depths=textureGather(AZ_TEX_SHADOW,(vec2(base+ivec2(x,y))+1.0)/vec2(extent)).wzxy;
+            visible+=dot(weights,step(planeDepths,depths));
+            totalWeight+=weight;
+        }
+        return visible/max(totalWeight,1e-6);
+    }
+#endif
     for(int y=-bound;y<=bound;y+=2)for(int x=-bound;x<=bound;x+=2){
         vec4 weights=shadowDiskQuadWeights(vec2(x,y)-fraction,radius);
         vec4 planeDepths=vec4(receiver)+(interior?dot(vec2(x,y)-fraction,depthPerTexel)+vec4(0,depthPerTexel.x,depthPerTexel.y,depthPerTexel.x+depthPerTexel.y):shadowPlaneQuad(base+ivec2(x,y),lo,hi,uv,vec2(extent),depthGradient));

@@ -18,6 +18,8 @@ struct RenderGraphResource {
     std::uint32_t transient = UINT32_MAX;
     VkImageView view = VK_NULL_HANDLE;
     bool restoreImportLayout = false;
+    // Opt-in owner continuity for a persistent sampled depth image.
+    std::uint64_t previousDepthSubmission = 0;
 };
 
 enum class RenderGraphUsage { Sampled, VertexSampled, ComputeSampled, ColorAttachment, DepthAttachment, Storage, VertexStorage, FragmentStorage, GraphicsStorage, TransferSrc, TransferDst, Present, VertexBuffer, IndexBuffer, IndirectBuffer, DepthReadAttachment, FragmentUniform };
@@ -80,6 +82,33 @@ public:
     // submission fence has completed. Imported resources stay caller-owned.
     void realizeResources(TransientResourcePool& pool, std::uint64_t submission);
     [[nodiscard]] VkImage image(ResourceId resource) const { return resources_.at(resource).initial.image; }
+    void offerDepthHistory(ResourceId id, std::uint64_t submission) {
+        resources_.at(id).previousDepthSubmission = submission;
+    }
+    // Only the owning producer can attest to the contents. Reject an already
+    // consumed image or any importer that supplied its own initial state.
+    bool retainDepthHistory(ResourceId id, VkImage image, std::uint64_t submission) {
+        auto& resource = resources_.at(id);
+        auto& state = resource.initial;
+        if (compiled_ || !submission || submission != resource.previousDepthSubmission ||
+            !image || image != state.image || resource.transient != UINT32_MAX ||
+            state.newLayout != VK_IMAGE_LAYOUT_UNDEFINED || (state.aspectMask != VK_IMAGE_ASPECT_DEPTH_BIT &&
+             state.aspectMask != (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT)))
+            return false;
+        for (const auto& pass : passes_) {
+            // Import IDs are not unique image identities.
+            for (auto read : pass.reads) if (resources_.at(read).initial.image == image) return false;
+            for (auto write : pass.writes) if (resources_.at(write).initial.image == image) return false;
+        }
+        state.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        state.dstStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+                             VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT |
+                             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+                             VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+        state.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_SHADER_READ_BIT;
+        return true;
+    }
+
     [[nodiscard]] VkBuffer buffer(ResourceId resource) const { return resources_.at(resource).initialBuffer.buffer; }
     PassId addPass(std::string name, std::function<void()> record = {});
     PassId addCommandPass(std::string name,

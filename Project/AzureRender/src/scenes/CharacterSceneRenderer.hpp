@@ -43,6 +43,8 @@
 #include "render/GpuCullingResources.hpp"
 #include "render/DeformedBounds.hpp"
 #include "render/SceneInstanceSnapshot.hpp"
+#include "scenes/StaticSnapshotReuse.hpp"
+#include "scenes/SceneShadowBinding.hpp"
 #include "render/ObjectShadowAtlas.hpp"
 #include "render/SceneInstanceGpuData.hpp"
 #include "render/SkinningBatch.hpp"
@@ -139,6 +141,9 @@ private:
     std::array<float,2> samplingJitter_{};
     std::uint64_t temporalSceneGeneration_=1;
     bool faceSdfPrepared_=false,platformPrepared_=false;
+    SceneShadowBinding shadowBinding() const noexcept {
+        return {shadowImageView_, shadowSampler_, shadowCascadeResolution_, activeShadowCascades_};
+    }
     void initializeLoad(const RenderContext& context, bool blocking);
     std::deque<std::function<void()>> loadJobs_;
     std::optional<RenderContext> graphicsPreparationContext_;
@@ -340,6 +345,11 @@ private:
         ReferenceRasterProjectionParameters referenceCamera;
     };
     static_assert(sizeof(UniformBufferObject)==50*16);
+    UniformBufferObject staticCamera_{};
+    StaticSnapshotReuse<kMaxFramesInFlight> staticDraws_;
+    bool staticOpaqueDeclared_ = false;
+    bool prepareStaticDraws(const RenderContext&, std::uint64_t previous);
+
     static_assert(offsetof(UniformBufferObject,referenceCamera)==43*16);
     static_assert(offsetof(UniformBufferObject,referenceCamera)+offsetof(ReferenceRasterProjectionParameters,control)==48*16);
     static_assert(offsetof(UniformBufferObject,unlitTimeExposure)==41*16);

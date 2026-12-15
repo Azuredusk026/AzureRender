@@ -14,6 +14,12 @@ target_link_libraries(AzureRenderFeatures PRIVATE AzureFoundation Vulkan::Vulkan
 target_sources(AzureRenderCore PRIVATE $<TARGET_OBJECTS:AzureRenderFeatures>)
 
 if(BUILD_TESTING)
+    add_executable(AzureStaticSnapshotTests tests/ocean/StaticSnapshotTests.cpp)
+    target_link_libraries(AzureStaticSnapshotTests PRIVATE AzureRenderCore)
+    add_test(NAME AzureEngine.StaticSnapshot COMMAND AzureStaticSnapshotTests)
+    add_executable(AzureStaticShadowGraphTests tests/ocean/StaticShadowGraphTests.cpp)
+    target_link_libraries(AzureStaticShadowGraphTests PRIVATE AzureGraph)
+    add_test(NAME AzureEngine.StaticShadowGraph COMMAND AzureStaticShadowGraphTests)
     add_executable(AzureOneShotSubmissionTests tests/ocean/OneShotSubmissionTests.cpp)
     target_include_directories(AzureOneShotSubmissionTests PRIVATE "${CMAKE_CURRENT_LIST_DIR}/..")
     target_link_libraries(AzureOneShotSubmissionTests PRIVATE Vulkan::Vulkan)
