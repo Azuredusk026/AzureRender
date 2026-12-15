@@ -71,6 +71,12 @@ class RestartTests(unittest.TestCase):
                                uiDrawCalls=1, replayedActions=2, replayDelayedFrames=0, mainLightShadow=case["shadow"],
                                sceneUpscaling=trace)
                 validate_observations(case, capture, runtime, save, save)
+                hidden = runtime | dict(uiDrawCalls=0)
+                validate_observations(case, capture, hidden, save, save, panel=False)
+                with self.assertRaises(ValueError):
+                    validate_observations(case, capture, hidden, save, save)
+                with self.assertRaises(ValueError):
+                    validate_observations(case, capture, hidden | dict(replayedActions=0), save, save, panel=False)
                 for change in (dict(multisampleFallback="unsupported"), dict(multisampleFallback=None),
                                dict(sceneUpscaler="incomplete"), dict(sceneUpscaling=trace | dict(enabled=not active)),
                                dict(rasterizationSamples=True), dict(width=1280.0),

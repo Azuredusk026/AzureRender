@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import stat
 import subprocess
+import sys
 import time
 import uuid
 
@@ -76,7 +77,7 @@ def approved(installation):
     return root, info["files"], load(lock)
 
 
-def materialize(root, files, lock, project, token):
+def materialize(root, files, lock, project, token, *, matrix=False):
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -103,6 +104,12 @@ def materialize(root, files, lock, project, token):
             f"Unexpected copy budget: {len(sources)} {len(links)} {private} {shared}")
     edits = preview(load(sources[ENTRY]), load(sources[LEVEL]), sources[UI].read_text(encoding="utf8"),
                     sources[SCRIPT].read_text(encoding="utf8"), token)
+    if matrix:
+        from .room_graphics_restart import label_restart
+        inputs = edits[ENTRY]["runtime"]["input"]
+        require(not inputs["room-ui-hide"] and not any(292 in keys for keys in inputs.values()), "Hide key collision")
+        inputs["room-ui-hide"] = [292]
+        edits[SCRIPT] = label_restart(edits[SCRIPT])
     require(links.keys().isdisjoint(edits), "Mutable file selected for sharing")
     project.mkdir()
     def install(rel):
@@ -185,10 +192,15 @@ def quality_evidence(profiles, quality, data):
 def measure(folder, profile, project, exe, resources, runtime, deadline):
     actions = [dict(frame=f, action="key", key=key, down=bool(f % 2))
                for f, key in enumerate((290, 290, 291, 291), 1)]
+    _, code = launch_capture(folder, profile, project, exe, resources, runtime, deadline, actions, ["--hud"])
+    return measure_legacy(folder, code)
+
+
+def launch_capture(folder, profile, project, exe, resources, runtime, deadline, actions, options):
     save_json(folder / "actions.json", dict(schemaVersion=1, actions=actions))
     args = list(map(str, [exe, "--project", project / ENTRY, "--resource-root", resources,
                           "--save-root", profile, "--width", 1280, "--height", 720, "--headless",
-                          "--fixed-frame-step", "--capture-fps", 60, "--hud", "--game-actions", folder / "actions.json",
+                          "--fixed-frame-step", "--capture-fps", 60, *options, "--game-actions", folder / "actions.json",
                           "--runtime-report", folder / "runtime.json", "--capture-dir", folder / "frames",
                           "--capture-frames", FRAMES, "--gpu-pass-timing", "--gpu-timing-output", folder / "timing.json"]))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("AZURERENDER_", "VK_"))}
@@ -200,16 +212,21 @@ def measure(folder, profile, project, exe, resources, runtime, deadline):
     power = ctypes.create_string_buffer(12)
     require(ctypes.windll.kernel32.GetSystemPowerStatus(power) and power.raw[0] == 1, "AC required")
     require(deadline - time.monotonic() >= 40, "Insufficient dispatch time")
-    proc = subprocess.run(args, cwd=folder, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          timeout=deadline - time.monotonic())
-    raw = proc.stdout
-    (folder / "player.log").write_bytes(raw)
+    with (folder / "player.log").open("xb") as log:
+        proc = subprocess.run(args, cwd=folder, env=env, stdout=log, stderr=subprocess.STDOUT,
+                              timeout=deadline - time.monotonic())
+    raw = (folder / "player.log").read_bytes()
     require(proc.returncode == 0 and b"Allocator after unload: buffers=0 images=0" in raw, "Player unload failed")
     require(not any(error in raw for error in (b"Validation Error", b"VUID-", b"[warning][game-ui]", b"[error]")),
             "Player diagnostics")
+    return args, proc.returncode
+
+
+def measure_legacy(folder, code):
+    require(code == 0, "Player did not exit successfully")
     state = load(folder / "runtime.json")
     require(not state["scriptErrors"] and not state["presentationErrors"] and state["activeScripts"] == 8
-            and state["replayedActions"] == len(actions) and not state["replayDelayedFrames"] and state["uiDrawCalls"],
+            and state["replayedActions"] == 4 and not state["replayDelayedFrames"] and state["uiDrawCalls"],
             "Room action or UI failure")
     capture = folder / "frames/capture_manifest.json"
     data = load(capture)
@@ -227,7 +244,7 @@ def measure(folder, profile, project, exe, resources, runtime, deadline):
                       thumbX=[thumb_center(p, 50, True) for p in (images[6], images[-1])],
                       scripts=state["activeScripts"], actions=state["replayedActions"], hud=state["uiDrawCalls"],
                       capture=sha(capture), last=sha(images[-1]), runtime=sha(folder / "runtime.json"),
-                      log=sha(folder / "player.log"), exitCode=proc.returncode, unloaded=True)
+                      log=sha(folder / "player.log"), exitCode=code, unloaded=True)
 
 
 def run_live(installation, host, binding, recovery, run, resume=None):
@@ -284,7 +301,304 @@ def run_live(installation, host, binding, recovery, run, resume=None):
     print(folder / "verified.json")
 
 
+MATRIX_PLAN = "dec214f55e09f16a078b587798d46544b521eb24aaee413c70f021b5c9d01cb0"
+VIEWS = {"scene": 292, "panel": 290}
+# Regions on the detached Room's 720p camera only. Never score against unrelated original pixels.
+REGIONS = {"lamp": (90, 150, 242, 243), "cup": (136, 485, 269, 606),
+           "glasses": (633, 224, 806, 334), "collar": (663, 364, 837, 511),
+           "chair": (934, 289, 1089, 568), "window": (273, 6, 584, 187)}
+
+
+def matrix_actions(view):
+    require(view in VIEWS, "Unknown Room view")
+    return [dict(frame=i, action="key", key=VIEWS[view], down=i == 1) for i in (1, 2)]
+
+
+def matrix_host(manifest, digest):
+    """The caller pins a local inventory from the integrated build, including all sibling DLLs and SPIR-V."""
+    from .room_graphics_restart import strict_json
+    checked(manifest, digest)
+    data = strict_json(manifest.read_bytes())
+    exe, resources, runtime = (Path(data[k]) for k in ("player", "resources", "runtime"))
+    paths = {Path(k): v for k, v in data["files"].items()}
+    require(len(paths) == len(data["files"]) and exe.name == "AzurePlayer.exe" and exe in paths,
+            "Ambiguous player manifest")
+    for path in (exe, resources, runtime, *paths):
+        require(path.is_absolute() and path == path.resolve(strict=True) and path.is_relative_to(ENGINE / "build")
+                and ".." not in path.parts, "Redirected player dependency")
+    shaders = set((resources / "shaders").glob("*.spv"))
+    dlls = set(runtime.glob("*.dll")) | set(exe.parent.glob("*.dll"))
+    require({"fsr1_easu.frag.spv", "fsr1_rcas.frag.spv", "scene_multisample_display_resolve.frag.spv",
+             "scene_multisample_resolve.frag.spv"} <= {p.name for p in shaders}
+            and {"lua.dll", "rmlui.dll"} <= {p.name.lower() for p in dlls}
+            and (dlls | shaders) <= paths.keys(), "Incomplete player handoff")
+    verify_files(paths)
+    return exe, resources, runtime
+
+
+def matrix_root(run, *, plan=True):
+    require(run.is_absolute() and run.resolve(strict=True) == run and run.parent == ENGINE / "build/runs"
+            and "-room-c411-" in run.name and run.stat().st_file_attributes & stat.FILE_ATTRIBUTE_COMPRESSED,
+            "Expected isolated compressed matrix run")
+    budget = load(run / "budget.json")
+    require(budget["allowed"] is True and 0 < budget["plannedBytes"] <= 1024 * MIB
+            and shutil.disk_usage(run).free >= 60 * 1024**3 + budget["plannedBytes"], "Disk or run budget")
+    if plan:
+        checked(run / "matrix/plan.json", MATRIX_PLAN)
+    return budget["plannedBytes"]
+
+
+def prepare_room(run, installation):
+    require(matrix_root(run) >= 512 * MIB, "Insufficient recording budget")
+    root, files, lock = approved(installation)
+    folder = run / "room"
+    folder.mkdir()
+    token = "c411-" + uuid.uuid4().hex
+    pinned, preparation = materialize(root, files, lock, folder / "p", token, matrix=True)
+    verify_files({folder / "p" / rel: digest for rel, digest in pinned.items()})
+    proof = folder / "prepared.json"
+    save_json(proof, dict(project=token, source=PROJECT, plan=MATRIX_PLAN, **preparation))
+    print(sha(proof))
+
+
+def check_project(run, prepared):
+    proof = run / "room/prepared.json"
+    checked(proof, prepared)
+    info = load(proof)
+    token = info["project"]
+    index = proof.parent / "inputs.json"
+    checked(index, info["inputs"])
+    pinned = load(index)
+    project = proof.parent / "p"
+    require(info["source"] == PROJECT and info["plan"] == MATRIX_PLAN and token == "c411-" + uuid.UUID(token[5:]).hex
+            and len(pinned) == 3412 and load(project / ENTRY)["id"] == token, "Unexpected detached Room")
+    verify_files({project / k: digest for k, digest in pinned.items()})
+    return project, token
+
+
+def case_paths(run, name, view):
+    from .room_graphics_restart import matrix_case
+    require(view in VIEWS, "Unknown view")
+    case = next((c for c in load(run / "matrix/plan.json")["cases"] if c["name"] == name), None)
+    require(case and case == matrix_case(*case["slot"]["payload"][1:]), "Unknown or altered case")
+    case_root = run / "matrix" / name
+    folder = case_root / view
+    require(folder.resolve() == folder and case_root.resolve(strict=True) == case_root, "Redirected case")
+    return case, folder
+
+
+def scene_signature(capture, runtime):
+    import hashlib
+    import json
+    require(capture["diagnosticView"] == "beauty" and runtime["scene"] == "room"
+            and runtime["fixedSteps"] == 8 and len(runtime["nodes"]) == 616
+            and runtime["animations"] and capture["fps"] == 60 and capture["hudEnabled"] is False,
+            "Unexpected time, HUD or scene")
+
+    def digest(source, fields):
+        raw = json.dumps({k: source[k] for k in fields}, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        return hashlib.sha256(raw.encode()).hexdigest()
+    return dict(camera=digest(capture, ("qaCameraPosition", "qaCameraTarget", "cameraLens", "cameraProjection",
+                                        "cameraUp", "qaExposureEv", "qaLight", "qaLightScan", "gradeSettings",
+                                        "nprLighting", "shadowSettings", "shadowDistance", "materialInventory")),
+                pose=digest(runtime, ("nodes", "animations", "animationFrames", "fixedSteps", "scene", "levelRevision")))
+
+
+def pass_evidence(case, capture, runtime, timing):
+    rows = timing["gpuPassTimings"]
+    times = {row["name"]: row for row in rows}
+    require(len(times) == len(rows), "Duplicate GPU timing")
+    names = ["character-shadow", "shadow-tile-bounds", "character-main"]
+    samples = case["samples"]
+    if samples > 1:
+        names.extend(("character-opaque-resolve", "main-multisample-resolve"))
+    if case["upscaler"] == "fsr1-easu-rcas":
+        names.append("fsr1-easu")
+    require(all(capture[key] == samples and type(capture[key]) is int
+                for key in ("snapshotRasterizationSamples", "outlineMaskSamples")), "Character sample mismatch")
+    require(all(key in times and type(times[key]["samples"]) is int and 0 < times[key]["samples"] <= FRAMES
+                and type(times[key]["averageMs"]) in (int, float) and times[key]["averageMs"] >= 0
+                for key in names), "Missing render pass samples")
+    # The disabled layout still clears the placeholder. A timestamp does not count shadow draws.
+    layout = runtime["mainLightShadow"]
+    require(all(type(layout.get(k)) is type(v) and layout[k] == v for k, v in case["shadow"].items()),
+            "Shadow layout mismatch")
+    size = layout["tileSize"]
+    return dict(reported=layout, expectedTiles=[[i % 2 * size, i // 2 * size, size, size]
+                for i in range(layout["activeCascades"])], observedViewports=None,
+                timings={key: times[key] for key in names})
+
+
+def verify_view(folder, case, view, token):
+    from .room_graphics_restart import verify_recording, strict_json
+    proof = strict_json((folder / "before.json").read_bytes())
+    save = folder / "save" / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
+    observation = verify_recording(folder, *case["slot"]["payload"][1:], save, proof["save"], panel=view == "panel")
+    capture = strict_json((folder / "frames/capture_manifest.json").read_bytes())
+    runtime = strict_json((folder / "runtime.json").read_bytes())
+    timing = strict_json((folder / "timing.json").read_bytes())
+    require(strict_json((folder / "actions.json").read_bytes()) == dict(schemaVersion=1, actions=matrix_actions(view))
+            and strict_json((folder / "engine-settings.json").read_bytes()) == case["config"], "Input drift")
+    return dict(observation=observation, signature=scene_signature(capture, runtime), proof=proof,
+                gpu=capture["gpu"], evidence=pass_evidence(case, capture, runtime, timing),
+                hashes={n: sha(folder / n) for n in ("player.log", "timing.json", "command.json", "actions.json",
+                                                    "engine-settings.json", "before.json")})
+
+
+def capture_case(run, name, view, prepared, manifest, digest):
+    from .room_graphics_restart import guarded_read, settings
+    deadline = time.monotonic() + 116
+    limit = matrix_root(run)
+    case, folder = case_paths(run, name, view)
+    project, token = check_project(run, prepared)
+    exe, resources, runtime = matrix_host(manifest, digest)
+    check_room_size(run, limit, 48 * MIB)
+    folder.mkdir()
+    profile = folder / "save"
+    save = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
+    save.parent.mkdir(parents=True)
+    save_json(save, case["slot"])
+    before = snapshot(save)
+    cfg, status = settings(b'{"schemaVersion":1,"values":{}}', guarded_read(save, 4096))
+    require(status == "saved" and cfg == case["config"], "Save-to-layer mismatch")
+    save_json(folder / "engine-settings.json", cfg)
+    save_json(folder / "before.json", dict(save=before, prepared=prepared, host=digest, player=sha(exe)))
+    args, code = launch_capture(folder, profile, project, exe, resources, runtime, deadline, matrix_actions(view),
+                                ["--project-settings", folder / "engine-settings.json"])
+    result = verify_view(folder, case, view, token)
+    require(code == 0 and load(folder / "command.json") == args, "Player command or exit mismatch")
+    check_room_size(run, limit, MIB)
+    save_json(folder / "result.json", result)
+    print(name, view, sha(folder / "result.json"))
+
+
+def check_room_size(run, limit, reserve):
+    private = sum(p.stat().st_size for p in run.rglob("*") if p.is_file() and p.stat().st_nlink == 1)
+    require(private + reserve <= limit, "Private byte budget exceeded")
+
+
+def read_pixels(folder):
+    from PIL import Image
+    import numpy as np
+    with Image.open(folder / "frames/frame_000008.png") as im:
+        require(im.size == (1280, 720), "Expected 720p")
+        return np.asarray(im.convert("RGB"))
+
+
+def region_metrics(native, test):
+    """All deltas are in encoded RGB levels on a 0..255 scale. Edges use the native frame only."""
+    import numpy as np
+    require(native.shape == test.shape and native.ndim == 3 and native.shape[2] == 3
+            and min(native.shape[:2]) >= 3 and native.dtype == test.dtype == np.uint8, "Invalid RGB pair")
+    a, b = native.astype(np.float32), test.astype(np.float32)
+
+    def planes(rgb):
+        y = rgb @ np.array([.2126, .7152, .0722], dtype=np.float32)
+        mid = y[1:-1, 1:-1]
+        edge = np.hypot(y[1:-1, 2:] - y[1:-1, :-2], y[2:, 1:-1] - y[:-2, 1:-1]) * .5
+        detail = abs(4 * mid - y[2:, 1:-1] - y[:-2, 1:-1] - y[1:-1, 2:] - y[1:-1, :-2])
+        return y, edge, detail
+    ya, ea, da = planes(a)
+    yb, eb, db = planes(b)
+    edges = ea >= 12
+
+    def edge_mean(values):
+        return float(values[edges].mean()) if edges.any() else None
+    return dict(rgbBias=(b - a).mean(axis=(0, 1)).tolist(), rgbMae=float(abs(b - a).mean()),
+                nativeLuma=float(ya.mean()), testLuma=float(yb.mean()), lumaMae=float(abs(yb - ya).mean()),
+                nativeEdgePixels=int(edges.sum()), edgeMae=edge_mean(abs(eb - ea)),
+                nativeEdge=edge_mean(ea), testEdge=edge_mean(eb),
+                nativeDetail=float(da.mean()), testDetail=float(db.mean()), detailMae=float(abs(db - da).mean()))
+
+
+def compare_regions(native, test):
+    return {key: region_metrics(native[y:v, x:u], test[y:v, x:u]) for key, (x, y, u, v) in REGIONS.items()}
+
+
+def ui_difference(scene, panel):
+    import numpy as np
+    require(scene.shape == panel.shape == (720, 1280, 3), "UI pair size mismatch")
+    mask = abs(panel.astype(np.int16) - scene.astype(np.int16)).max(axis=2) > 3
+    inside = mask[48:568, 323:957].mean()
+    outside = mask[150:570, 130:300].mean()
+    clock = mask[65:175, 1100:1220].mean()
+    require(inside > .50 and clock > .50 and outside < .02, "Missing panel, clock still visible or scene drift")
+    return mask, dict(panelFraction=float(inside), controlFraction=float(outside), clockFraction=float(clock),
+                      changedPixels=int(mask.sum()))
+
+
+def summarize(run, prepared, digest):
+    from PIL import Image
+    limit = matrix_root(run)
+    _, token = check_project(run, prepared)
+    check_room_size(run, limit, 4 * MIB)
+    results = {}
+    identity = None
+    for case in load(run / "matrix/plan.json")["cases"]:
+        name = case["name"]
+        for view in VIEWS:
+            _, folder = case_paths(run, name, view)
+            result = verify_view(folder, case, view, token)
+            require(result == load(folder / "result.json") and result["proof"]["prepared"] == prepared
+                    and result["proof"]["host"] == digest, "Recording changed or mixed builds")
+            stamp = result["signature"], result["gpu"], result["proof"]["player"]
+            if identity is None:
+                identity = stamp
+            require(stamp == identity, "Camera, pose, device or player mismatch: " + name + "/" + view)
+        scene, panel = (read_pixels(folder.parent / key) for key in VIEWS)
+        _, ui = ui_difference(scene, panel)
+        ref = matrix_native(case)
+        native = read_pixels(run / "matrix" / ref / "scene")
+        results[name] = dict(native=ref, ui=ui, regions=compare_regions(native, scene),
+                             reports={key: sha(folder.parent / key / "result.json") for key in VIEWS})
+    target = run / "comparison"
+    target.mkdir()
+    for name, data in results.items():
+        root = run / "matrix" / name
+        mask, _ = ui_difference(read_pixels(root / "scene"), read_pixels(root / "panel"))
+        output = target / (name + ".png")
+        Image.fromarray(mask).save(output)
+        data["mask"] = sha(output)
+    save_json(target / "results.json", dict(identity=identity, cases=results, regions=REGIONS, originalPairs=0,
+              referenceSources=load(run / "matrix/plan.json")["sources"]))
+    print(sha(target / "results.json"))
+
+
+def matrix_native(case):
+    return "q%d-s100" % case["slot"]["payload"][1]
+
+
+def matrix_main(argv):
+    from .room_graphics_restart import prepare_matrix
+    parser = argparse.ArgumentParser(description="C4.11 isolated Room matrix")
+    parser.add_argument("--run", required=True, type=Path)
+    commands = parser.add_subparsers(dest="action", required=True)
+    commands.add_parser("plan").add_argument("--recovery", type=Path, required=True)
+    commands.add_parser("prepare").add_argument("--installation", type=Path, required=True)
+    record = commands.add_parser("record")
+    record.add_argument("--case", required=True)
+    record.add_argument("--view", choices=VIEWS, required=True)
+    record.add_argument("--host", type=Path, required=True)
+    for p in (record, commands.add_parser("summarize")):
+        p.add_argument("--prepared", required=True)
+        p.add_argument("--digest", required=True)
+    args = parser.parse_args(argv)
+    run = args.run.absolute()
+    if args.action == "plan":
+        matrix_root(run, plan=False)
+        prepare_matrix(run, args.recovery)
+        matrix_root(run)
+    elif args.action == "prepare":
+        prepare_room(run, args.installation)
+    elif args.action == "record":
+        capture_case(run, args.case, args.view, args.prepared, args.host, args.digest)
+    else:
+        summarize(run, args.prepared, args.digest)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["matrix"]:
+        sys.exit(matrix_main(sys.argv[2:]))
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("installation", "host", "binding", "recovery", "run"):
         parser.add_argument("--" + option, type=Path, required=True)

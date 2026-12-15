@@ -4,6 +4,8 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
+from . import room_graphics_live as live
+from .room_graphics_restart import matrix_case
 from .room_graphics_live import media_source, preview, quality_evidence, verify_files
 from .room_graphics_probe import sha
 
@@ -66,6 +68,121 @@ class RoomContractTests(unittest.TestCase):
         assemble.return_value = (dict(entry, runtime=dict(input=inputs)), level, "", "")
         with self.assertRaisesRegex(ValueError, "collision"):
             preview(entry, level, "", "", "test")
+
+
+class RoomMatrixTests(unittest.TestCase):
+    @patch("tools.npr_room.room_graphics_live.measure_legacy")
+    @patch("tools.npr_room.room_graphics_live.launch_capture")
+    def test_single_run_passes_exit_status(self, launch, inspect):
+        launch.return_value = ([], 0)
+        live.measure("one", None, None, None, None, None, 0)
+        inspect.assert_called_once_with("one", 0)
+        self.assertEqual(launch.call_args.args[-1], ["--hud"])
+        self.assertEqual([e["key"] for e in launch.call_args.args[-2]], [290, 290, 291, 291])
+
+    def test_views(self):
+        self.assertEqual(set(live.VIEWS), {"scene", "panel"})
+        for view, key in (("scene", 292), ("panel", 290)):
+            events = live.matrix_actions(view)
+            self.assertEqual([(e["frame"], e["key"], e["down"]) for e in events],
+                             [(1, key, True), (2, key, False)])
+        with self.assertRaises(ValueError):
+            live.matrix_actions("unknown")
+
+    @patch("tools.npr_room.room_graphics_live.load")
+    def test_matrix_rejects_altered_case_and_bad_paths(self, reader):
+        case = matrix_case(1, 75)
+        reader.return_value = dict(cases=[case])
+        for name, view in (("../q1-s75", "scene"), ("q1-s75", "../output"), ("q1-s35", "panel")):
+            with self.assertRaises(ValueError):
+                live.case_paths(Path("run"), name, view)
+        case["config"]["values"]["render.mainLightShadowQuality"] = 2
+        with self.assertRaises(ValueError):
+            live.case_paths(Path("run"), "q1-s75", "panel")
+
+    def test_references(self):
+        for level in range(3):
+            for scale in (35, 50, 75, 100):
+                self.assertEqual(live.matrix_native(matrix_case(level, scale)), f"q{level}-s100")
+        for x, y, right, bottom in live.REGIONS.values():
+            self.assertTrue(0 <= x < right <= 1280 and 0 <= y < bottom <= 720)
+
+    def test_timestamp_is_not_a_draw_count(self):
+        for level in range(3):
+            case = matrix_case(level, 75)
+            runtime = dict(mainLightShadow=case["shadow"])
+            count = case["samples"]
+            capture = dict(snapshotRasterizationSamples=count, outlineMaskSamples=count)
+            names = ["character-shadow", "shadow-tile-bounds", "character-main", "fsr1-easu"]
+            if level:
+                names += ["character-opaque-resolve", "main-multisample-resolve"]
+            rows = [dict(name=key, samples=9, averageMs=.15) for key in names]
+            timing = dict(gpuPassTimings=rows)
+            evidence = live.pass_evidence(case, capture, runtime, timing)
+            self.assertEqual(len(evidence["expectedTiles"]), (0, 2, 4)[level])
+            self.assertIsNone(evidence["observedViewports"])
+            if level:
+                side = 512 << level
+                self.assertEqual(evidence["expectedTiles"][-1], [side, 0 if level == 1 else side, side, side])
+            if level == 1:
+                with self.assertRaises(ValueError):
+                    live.pass_evidence(case, dict(capture, snapshotRasterizationSamples=4), runtime, timing)
+            for broken in (rows[:-1], rows + [rows[0]], rows[:-1] + [dict(rows[-1], samples=False)]):
+                with self.assertRaises(ValueError):
+                    live.pass_evidence(case, capture, runtime, dict(gpuPassTimings=broken))
+            with self.assertRaises(ValueError):
+                live.pass_evidence(case, dict(capture, outlineMaskSamples=3), runtime, timing)
+
+    def test_same_frame_guard(self):
+        runtime = dict(scene="room", fixedSteps=8, nodes=[{}] * 616, animations=[1], animationFrames=720,
+                       levelRevision=1)
+        capture = dict(diagnosticView="beauty", fps=60, hudEnabled=False, qaCameraPosition=[1, 2, 3],
+                       qaCameraTarget=[0, 0, 0], cameraLens={}, cameraProjection={}, cameraUp=[0, 1, 0],
+                       qaExposureEv=0, nprLighting={}, shadowSettings={}, shadowDistance=9,
+                       qaLight={}, qaLightScan=False, gradeSettings={}, materialInventory=[])
+        ref = live.scene_signature(capture, runtime)
+        self.assertNotEqual(ref, live.scene_signature(dict(capture, qaExposureEv=1), runtime))
+        self.assertNotEqual(ref, live.scene_signature(capture, dict(runtime, animations=[2])))
+        self.assertNotEqual(ref, live.scene_signature(dict(capture, materialInventory=[1]), runtime))
+        self.assertEqual(ref, live.scene_signature(capture, dict(runtime, simulationMilliseconds=900)))
+        for bad in (dict(capture, hudEnabled=True), dict(capture, diagnosticView="shadow"), dict(capture, fps=30)):
+            with self.assertRaises(ValueError):
+                live.scene_signature(bad, runtime)
+        with self.assertRaises(ValueError):
+            live.scene_signature(capture, dict(runtime, fixedSteps=9))
+
+    def test_ui_pair(self):
+        import numpy as np
+        scene = np.zeros((720, 1280, 3), np.uint8)
+        panel = scene.copy()
+        panel[48:568, 323:957] = 100
+        with self.assertRaises(ValueError):
+            live.ui_difference(scene, panel)
+        panel[65:175, 1100:1220] = 100
+        mask, evidence = live.ui_difference(scene, panel)
+        self.assertEqual(evidence["panelFraction"], 1)
+        self.assertEqual(evidence["controlFraction"], 0)
+        self.assertTrue(mask[75, 1123] and not mask[250, 210])
+        panel[172:252, 145:208] = 255
+        with self.assertRaises(ValueError):
+            live.ui_difference(scene, panel)
+
+    def test_edge_and_detail(self):
+        import numpy as np
+        a = np.zeros((10, 20, 3), np.uint8)
+        self.assertIsNone(live.region_metrics(a, a)["edgeMae"])
+        a[:, 10:] = 100
+        same = live.region_metrics(a, a)
+        self.assertEqual(same["nativeEdgePixels"], 16)
+        self.assertEqual((same["edgeMae"], same["detailMae"], same["lumaMae"]), (0, 0, 0))
+        softer = live.region_metrics(a, a // 2)
+        self.assertGreater(softer["detailMae"], 0)
+        self.assertGreater(softer["nativeEdge"], softer["testEdge"])
+        self.assertEqual(softer["rgbBias"], [-25] * 3)
+        warm = live.region_metrics(a, a + np.array([10, 0, 0], np.uint8))
+        self.assertAlmostEqual(warm["lumaMae"], 2.126, places=4)
+        with self.assertRaises(ValueError):
+            live.region_metrics(a, a[1:])
 
 
 if __name__ == "__main__":

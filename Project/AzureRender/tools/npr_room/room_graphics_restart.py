@@ -127,7 +127,7 @@ def matrix_case(quality, percent):
                 upscaler="native" if percent == 100 else "fsr1-easu-rcas")
 
 
-def validate_observations(case, capture, runtime, before, after):
+def validate_observations(case, capture, runtime, before, after, *, panel=True):
     require(isinstance(runtime, dict) and isinstance(capture, dict), "Missing recording reports")
     for report, names in (
         (runtime, ("activeScripts", "uiDrawCalls", "replayedActions", "replayDelayedFrames")),
@@ -143,7 +143,7 @@ def validate_observations(case, capture, runtime, before, after):
     require(before == after and before["data"] == case["slot"], "Restart changed saved settings")
     require(runtime.get("renderer") == "character" and runtime["activeScripts"] == 8
             and runtime.get("scriptErrors") == [] and runtime.get("presentationErrors") == []
-            and runtime["uiDrawCalls"] > 0 and runtime["replayedActions"] == 2
+            and (not panel or runtime["uiDrawCalls"] > 0) and runtime["replayedActions"] == 2
             and not runtime["replayDelayedFrames"], "Room replay mismatch")
     shadow = runtime.get("mainLightShadow")
     require(isinstance(shadow, dict) and all(type(shadow.get(k)) is type(v) and shadow[k] == v
@@ -205,7 +205,7 @@ def validate_upscaling(case, observation, frames, previous=None):
     return count
 
 
-def verify_recording(folder, quality, percent, save, before):
+def verify_recording(folder, quality, percent, save, before, *, panel=True):
     """Read a completed isolated nine-frame recording and its pre-launch save identity."""
     from PIL import Image
     case = matrix_case(quality, percent)
@@ -213,7 +213,7 @@ def verify_recording(folder, quality, percent, save, before):
     capture = strict_json(manifest.read_bytes())
     runtime = strict_json((folder / "runtime.json").read_bytes())
     after = snapshot(save)
-    validate_observations(case, capture, runtime, before, after)
+    validate_observations(case, capture, runtime, before, after, panel=panel)
     log = (folder / "player.log").read_bytes()
     require(b"Allocator after unload: buffers=0 images=0" in log and
             not any(key in log for key in (b"VUID-", b"Validation Error", b"[error]", b"[warning][game-ui]")),
@@ -224,10 +224,11 @@ def verify_recording(folder, quality, percent, save, before):
         with Image.open(image) as frame:
             frame.load()
             require(list(frame.size) == case["output"], "Unexpected decoded dimensions")
+    thumb = [thumb_center(p, percent, panel) for p in (frames[6], frames[-1])]
     return dict(case=case["name"], capture=sha(manifest), runtime=sha(folder / "runtime.json"), save=after["sha256"],
                 upscaling=runtime["sceneUpscaling"], shadow=runtime["mainLightShadow"],
                 samples=capture["rasterizationSamples"],
-                panel=sha(frames[-1]), thumbX=[thumb_center(p, percent, True) for p in (frames[6], frames[-1])])
+                **{"panel" if panel else "scene": sha(frames[-1])}, thumbX=thumb, frames=[sha(f) for f in frames])
 
 
 def prepare_matrix(run, recovery):
