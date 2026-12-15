@@ -8,7 +8,7 @@ import stat
 
 from .room_graphics_options import LABELS
 from .room_graphics_probe import ENGINE, sha
-from .room_graphics_sampling import save_json, thumb_center
+from .room_graphics_sampling import save_json
 from .room_graphics_store import snapshot
 from .room_parity_audit import checked, load, require
 from .room_ui_project import replace_once
@@ -232,6 +232,48 @@ def validate_upscaling(case, observation, frames, previous=None):
     return count
 
 
+def slider_position(rgb, percent, visible, *, fade_background=None):
+    """Check the 720p graphics page against the rendered slider and track together."""
+    import numpy as np
+    require(rgb.shape == (720, 1280, 3) and rgb.dtype == np.uint8, "Unexpected frame")
+    region = rgb[276:293, 586:802].astype(np.int16)
+    r, g, b = region.transpose(2, 0, 1)
+    cyan = (g - r > 40) & (b - r > 40) & (abs(g - b) < 25) & (g >= 150) & (b >= 155)
+    track = (abs(g - r) <= 12) & (b - r >= 15) & (b - r <= 44) & (r >= 62) & (b <= 135)
+    if fade_background is not None:
+        require(visible and fade_background.shape == rgb.shape and fade_background.dtype == rgb.dtype,
+                "Unexpected slider background")
+        # Frame 7 is translucent. Fit on the paired 50% and 100% views in linear light.
+        background = fade_background[276:293, 586:802].astype(float)
+        predicted = (np.array([68., 65., 97.]) ** 2.2 + .137 * background ** 2.2) ** (1 / 2.2)
+        track = np.max(np.abs(region - predicted), axis=2) <= 8
+    if not visible:
+        require(track.mean() < .5 and not np.any(cyan.sum(axis=0) >= 10)
+                and not np.any(cyan.sum(axis=1) >= 10), "Unexpected slider or track")
+        return None
+    columns = np.flatnonzero(cyan[8])
+    require(15 <= len(columns) <= 19 and columns[-1] - columns[0] + 1 == len(columns),
+            "Missing or split slider")
+    left, right = columns[0], columns[-1]
+    center = 586 + float(left + right) / 2
+    require(abs(center - (595 + (percent - 35) * 199 / 65)) <= 2 and
+            cyan[:, left:right + 1].all() and cyan.sum() == 17 * len(columns) and
+            track[:, :left].sum() + track[:, right + 1:].sum() >= .97 * 17 * (216 - len(columns)),
+            "Misplaced, clipped or discolored slider or missing track")
+    return center
+
+
+def room_thumb(image, percent, visible):
+    import numpy as np
+    from PIL import Image
+    background = None
+    if visible and image.name == "frame_000006.png" and image.parents[1].name == "panel":
+        with Image.open(image.parents[2] / "scene/frames" / image.name) as scene:
+            background = np.asarray(scene.convert("RGB"))
+    with Image.open(image) as frame:
+        return slider_position(np.asarray(frame.convert("RGB")), percent, visible, fade_background=background)
+
+
 def verify_recording(folder, quality, percent, save, before, *, panel=True, control=None):
     """Read a completed isolated nine-frame recording and its pre-launch save identity."""
     from PIL import Image
@@ -255,7 +297,7 @@ def verify_recording(folder, quality, percent, save, before, *, panel=True, cont
         with Image.open(image) as frame:
             frame.load()
             require(list(frame.size) == case["output"], "Unexpected decoded dimensions")
-    thumb = [thumb_center(p, percent, panel) for p in (frames[6], frames[-1])]
+    thumb = [room_thumb(p, percent, panel) for p in (frames[6], frames[-1])]
     return dict(case=case["name"], capture=sha(manifest), runtime=sha(folder / "runtime.json"), save=after["sha256"],
                 upscaling=runtime["sceneUpscaling"], shadow=runtime["mainLightShadow"],
                 samples=capture["rasterizationSamples"],

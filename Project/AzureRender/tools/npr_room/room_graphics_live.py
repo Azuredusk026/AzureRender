@@ -480,14 +480,17 @@ def verify_view(folder, case, view, token):
                                                     "engine-settings.json", "before.json")})
 
 
-def capture_case(run, name, view, prepared, manifest, digest):
+def capture_case(run, name, view, prepared, manifest, digest, *, stop_at=None):
     from .room_graphics_restart import guarded_read, settings
     deadline = time.monotonic() + 116
+    if stop_at is not None:
+        deadline = min(deadline, stop_at)
     limit = matrix_root(run)
     case, folder = case_paths(run, name, view)
     project, token = check_project(run, prepared)
     exe, resources, runtime = matrix_host(manifest, digest)
     check_room_size(run, limit, 48 * MIB)
+    require(deadline - time.monotonic() >= 42, "Insufficient time for a separate launch")
     folder.mkdir()
     profile = folder / "save"
     save = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"

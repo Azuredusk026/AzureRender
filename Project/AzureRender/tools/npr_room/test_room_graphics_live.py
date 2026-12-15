@@ -80,6 +80,26 @@ class RoomMatrixTests(unittest.TestCase):
         self.assertEqual(launch.call_args.args[-1], ["--hud"])
         self.assertEqual([e["key"] for e in launch.call_args.args[-2]], [290, 290, 291, 291])
 
+    def test_second_capture_requires_time_before_creating_a_profile(self):
+        with patch.object(live, "matrix_root"), patch.object(live, "case_paths") as paths, \
+                patch.object(live, "check_project", return_value=(None, None)), \
+                patch.object(live, "matrix_host", return_value=(None, None, None)), \
+                patch.object(live, "check_room_size"), patch.object(live.time, "monotonic", return_value=100):
+            from unittest.mock import Mock
+            folder = Mock()
+            paths.return_value = {}, folder
+            for deadline in (141, 1500):
+                with self.subTest(stop_at=deadline):
+                    if deadline == 141:
+                        with self.assertRaisesRegex(ValueError, "Insufficient time"):
+                            live.capture_case(None, None, None, None, None, None, stop_at=deadline)
+                        folder.mkdir.assert_not_called()
+                    else:
+                        folder.mkdir.side_effect = FileExistsError
+                        with self.assertRaises(FileExistsError):
+                            live.capture_case(None, None, None, None, None, None, stop_at=deadline)
+                        folder.mkdir.assert_called_once_with()
+
     def test_views(self):
         self.assertEqual(set(live.VIEWS), {"scene", "panel"})
         for view, key in (("scene", 292), ("panel", 290)):

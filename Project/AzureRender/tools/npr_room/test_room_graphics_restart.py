@@ -7,7 +7,7 @@ from unittest.mock import patch
 from .room_graphics_options import LABELS
 from .room_graphics_restart import (
     AA, CONTROL_KEYS, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, control_case, label_restart, matrix_case,
-    restart_layer,
+    restart_layer, slider_position,
     settings, strict_json, validate_observations, validate_upscaling,
 )
 
@@ -25,6 +25,53 @@ def authored(values):
 
 
 class RestartTests(unittest.TestCase):
+    def test_room_slider_background(self):
+        import numpy as np
+        rgb = np.zeros((720, 1280, 3), np.uint8)
+        self.assertIsNone(slider_position(rgb, 50, False))
+        rgb[284, [633, 634, 642, 643]] = (106, 188, 193)
+        self.assertIsNone(slider_position(rgb, 50, False))
+        with self.assertRaises(ValueError):
+            slider_position(rgb, 50, True)
+
+    def test_fading_track_requires_the_correct_background(self):
+        import numpy as np
+        scene = np.full((720, 1280, 3), 180, np.uint8)
+        rgb = scene.copy()
+        rgb[276:293, 586:802] = np.rint((np.array([68., 65., 97.]) ** 2.2 + .137 * 180 ** 2.2) ** (1 / 2.2))
+        rgb[276:293, 708:725] = (105, 171, 178)
+        self.assertEqual(slider_position(rgb, 75, True, fade_background=scene), 716)
+        with self.assertRaises(ValueError):
+            slider_position(rgb, 75, True, fade_background=np.zeros_like(rgb))
+        for wrong in ((180, 180, 180), (99, 76, 119)):
+            damaged = rgb.copy()
+            damaged[276:293, 600:612] = wrong
+            with self.assertRaises(ValueError):
+                slider_position(damaged, 75, True, fade_background=scene)
+
+    def test_room_slider_and_track(self):
+        import numpy as np
+        rgb = np.zeros((720, 1280, 3), np.uint8)
+        for percent, cx in ((35, 595), (50, 640), (75, 717), (100, 793)):
+            rgb[276:293, 586:802] = (76, 72, 108)
+            rgb[276:293, cx - 8:cx + 9] = (106, 188, 193)
+            self.assertEqual(slider_position(rgb, percent, True), cx)
+            with self.assertRaises(ValueError):
+                slider_position(rgb, percent, False)
+        for box, color in (((276, 293, 586, 785), (0, 0, 0)),
+                           ((276, 277, 785, 802), (76, 72, 108)),
+                           ((276, 293, 793, 794), (76, 72, 108)),
+                           ((276, 293, 785, 802), (0, 255, 32)),
+                           ((276, 293, 785, 802), (76, 72, 108))):
+            damaged = rgb.copy()
+            y, v, x, u = box
+            damaged[y:v, x:u] = color
+            for visible in (True, False):
+                with self.assertRaises(ValueError):
+                    slider_position(damaged, 100, visible)
+        with self.assertRaises(ValueError):
+            slider_position(rgb, 75, True)
+
     def test_conflicting_report_json(self):
         for text in (b'{"sceneUpscaling":{},"sceneUpscaling":{}}',
                      b'{"sceneUpscaling":{"path":"native","path":"incomplete"}}',
