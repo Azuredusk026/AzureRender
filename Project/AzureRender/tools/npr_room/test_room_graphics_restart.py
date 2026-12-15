@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from .room_graphics_restart import AA, SAMPLES, STENCIL, QUALITY, ENGINE, label_restart, restart_layer, settings
 from .room_graphics_options import LABELS
-from .room_graphics_restart import matrix_case, validate_observations
+from .room_graphics_restart import matrix_case, strict_json, validate_observations, validate_upscaling
 
 
 def encode(value):
@@ -22,6 +22,26 @@ def authored(values):
 
 
 class RestartTests(unittest.TestCase):
+    def test_conflicting_report_json(self):
+        for text in (b'{"sceneUpscaling":{},"sceneUpscaling":{}}',
+                     b'{"sceneUpscaling":{"path":"native","path":"incomplete"}}',
+                     b'{"sceneUpscaling":{"sharpnessStops":NaN}}'):
+            with self.assertRaises(ValueError):
+                strict_json(text)
+
+    def test_native_after_previous_upscale(self):
+        before = dict(submission=8, submittedFrames=8, easuFrames=4, rcasFrames=4)
+        native = dict(path="native", enabled=False, spatialEnabled=True, scalePercent=100, easuExecuted=False,
+                      rcasExecuted=False, renderWidth=1280, renderHeight=720, inputWidth=1280, inputHeight=720,
+                      outputWidth=1280, outputHeight=720, sharpnessStops=None, fallbackReason="native-resolution",
+                      submission=9, submittedFrames=9, easuFrames=4, rcasFrames=4)
+        case = matrix_case(2, 100)
+        self.assertEqual(validate_upscaling(case, native, 1, before), 0)
+        with self.assertRaises(ValueError):
+            validate_upscaling(case, native, 9)
+        with self.assertRaises(ValueError):
+            validate_upscaling(case, native | dict(easuFrames=5, rcasFrames=5), 1, before)
+
     def test_matrix_checker_with_simulated_reports(self):
         for quality in range(3):
             for percent in (35, 50, 75, 100):
@@ -37,16 +57,43 @@ class RestartTests(unittest.TestCase):
                                sceneDisplayMaskImages=2, sceneDisplayMaskBytes=2 * pixels, antiAliasing=4 if quality else 1,
                                multisampleRequested=bool(quality), requestedRasterizationSamples=samples,
                                rasterizationSamples=samples, multisampleFallback="", sceneAttachmentFormats=[97, 130, 37],
-                               multisampleSourceSlots=slots, multisampleBytes=size, multisampleAllocatedBytes=size,
-                               sceneUpscaler="native" if percent == 100 else "fsr1-easu-rcas")
+                               multisampleSourceSlots=slots, multisampleBytes=size, multisampleAllocatedBytes=size)
+                active = percent < 100
+                trace = dict(path="fsr1-easu-rcas" if active else "native", enabled=active, spatialEnabled=True,
+                             scalePercent=percent, easuExecuted=active, rcasExecuted=active, renderWidth=width,
+                             renderHeight=height, inputWidth=width, inputHeight=height, outputWidth=1280,
+                             outputHeight=720, sharpnessStops=.20000000298023224 if active else None,
+                             fallbackReason=None if active else "native-resolution", submission=9,
+                             submittedFrames=9, easuFrames=7 if active else 0, rcasFrames=7 if active else 0)
                 runtime = dict(renderer="character", activeScripts=8, scriptErrors=[], presentationErrors=[],
-                               uiDrawCalls=1, replayedActions=2, replayDelayedFrames=0, mainLightShadow=case["shadow"])
+                               uiDrawCalls=1, replayedActions=2, replayDelayedFrames=0, mainLightShadow=case["shadow"],
+                               sceneUpscaling=trace)
                 validate_observations(case, capture, runtime, save, save)
-                for change in (dict(sceneUpscaler=None), dict(multisampleFallback="unsupported"),
+                for change in (dict(multisampleFallback="unsupported"), dict(multisampleFallback=None),
+                               dict(sceneUpscaler="incomplete"), dict(sceneUpscaling=trace | dict(enabled=not active)),
+                               dict(rasterizationSamples=True), dict(width=1280.0),
                                dict(sceneRenderWidth=width + 1), dict(sceneDisplayMaskBytes=0),
                                dict(rasterizationSamples=3), dict(sceneAttachmentFormats=[97, 126, 37])):
                     with self.assertRaises(ValueError):
                         validate_observations(case, capture | change, runtime, save, save)
+                for change in (dict(inputWidth=width+1), dict(renderHeight=height-1), dict(outputHeight=1080),
+                               dict(scalePercent=0), dict(sharpnessStops=.4), dict(path="held-frame"),
+                               dict(submission=True), dict(rcasFrames=-1), dict(easuFrames=False),
+                               dict(scalePercent=float(percent)), dict(sharpnessStops=float("nan")),
+                               dict(sharpnessStops=float("inf")), dict(enabled=int(active)), dict(spatialEnabled=False),
+                               dict(enabled=not active), dict(rcasExecuted=not active), dict(easuFrames=8),
+                               dict(easuFrames=10, rcasFrames=10), dict(submittedFrames=0), dict(submission=0),
+                               dict(fallbackReason="diagnostic-view")):
+                    with self.assertRaises(ValueError):
+                        validate_observations(case, capture, runtime | dict(sceneUpscaling=trace | change), save, save)
+                with self.assertRaises(ValueError):
+                    validate_observations(case, capture, runtime | dict(sceneUpscaling=None), save, save)
+                with self.assertRaises(ValueError):
+                    validate_observations(case, capture | dict(sceneUpscaling=trace),
+                                          runtime | dict(sceneUpscaling=trace | dict(path="none")), save, save)
+                with self.assertRaises(ValueError):
+                    shadow = case["shadow"] | dict(enabled=int(bool(quality)))
+                    validate_observations(case, capture, runtime | dict(mainLightShadow=shadow), save, save)
                 with self.assertRaises(ValueError):
                     validate_observations(case, capture, runtime | dict(mainLightShadow={}), save, save)
                 with self.assertRaises(ValueError):

@@ -33,10 +33,14 @@ def unique_pairs(pairs):
     return result
 
 
-def document(raw):
+def strict_json(raw):
     def invalid(value):
         raise ValueError("Invalid JSON number")
-    result = json.loads(raw.decode("utf8"), object_pairs_hook=unique_pairs, parse_constant=invalid)
+    return json.loads(raw.decode("utf8"), object_pairs_hook=unique_pairs, parse_constant=invalid)
+
+
+def document(raw):
+    result = strict_json(raw)
     require(type(result) is dict and type(result.get("schemaVersion")) is int
             and result["schemaVersion"] == 1, "Unknown schema")
     return result
@@ -112,31 +116,81 @@ def matrix_case(quality, percent):
 
 
 def validate_observations(case, capture, runtime, before, after):
+    require(isinstance(runtime, dict) and isinstance(capture, dict), "Missing recording reports")
+    for report, names in (
+        (runtime, ("activeScripts", "uiDrawCalls", "replayedActions", "replayDelayedFrames")),
+        (capture, ("width", "height", "sceneRenderWidth", "sceneRenderHeight", "capturedFrames", "renderedFrames",
+                   "sceneDisplayMaskImages", "sceneDisplayMaskBytes", "antiAliasing", "requestedRasterizationSamples",
+                   "rasterizationSamples", "multisampleSourceSlots", "multisampleBytes", "multisampleAllocatedBytes")),
+    ):
+        require(all(type(report.get(k)) is int and report[k] >= 0 for k in names), "Invalid numeric report field")
+        require("sceneUpscaler" not in report or report["sceneUpscaler"] == case["upscaler"],
+                "Conflicting upscaling path")
+    require("sceneUpscaling" not in capture or capture["sceneUpscaling"] == runtime.get("sceneUpscaling"),
+            "Conflicting upscaling reports")
     require(before == after and before["data"] == case["slot"], "Restart changed saved settings")
-    require(runtime["renderer"] == "character" and runtime["activeScripts"] == 8
-            and not runtime["scriptErrors"] and not runtime["presentationErrors"]
+    require(runtime.get("renderer") == "character" and runtime["activeScripts"] == 8
+            and runtime.get("scriptErrors") == [] and runtime.get("presentationErrors") == []
             and runtime["uiDrawCalls"] > 0 and runtime["replayedActions"] == 2
             and not runtime["replayDelayedFrames"], "Room replay mismatch")
-    require(all(runtime["mainLightShadow"].get(k) == v for k, v in case["shadow"].items()),
+    shadow = runtime.get("mainLightShadow")
+    require(isinstance(shadow, dict) and all(type(shadow.get(k)) is type(v) and shadow[k] == v
+                                             for k, v in case["shadow"].items()),
             "Main-light shadow mismatch")
     require([capture["width"], capture["height"]] == case["output"]
             and [capture["sceneRenderWidth"], capture["sceneRenderHeight"]] == case["scene"]
             and capture["capturedFrames"] == capture["renderedFrames"] == 9, "Frame dimensions or count mismatch")
     pixels = case["scene"][0] * case["scene"][1]
     require(capture["sceneDisplayMaskImages"] == 2 and capture["sceneDisplayMaskBytes"] == 2 * pixels
-            and capture["sceneDisplayMaskFormat"] == "R8_UNORM", "Display mask mismatch")
+            and capture.get("sceneDisplayMaskFormat") == "R8_UNORM", "Display mask mismatch")
     count = case["samples"]
     require(capture["antiAliasing"] == case["config"]["values"][AA]
-            and capture["multisampleRequested"] is (count > 1)
+            and capture.get("multisampleRequested") is (count > 1)
             and capture["requestedRasterizationSamples"] == capture["rasterizationSamples"] == count
-            and not capture["multisampleFallback"], "Unexpected sample count or fallback")
-    color, depth, normal = capture["sceneAttachmentFormats"]
+            and capture.get("multisampleFallback") == "", "Unexpected sample count or fallback")
+    formats = capture.get("sceneAttachmentFormats")
+    require(type(formats) is list and len(formats) == 3 and all(type(v) is int for v in formats), "Invalid formats")
+    color, depth, normal = formats
     require((color, normal) == (97, 37) and depth in (129, 130), "Missing HDR, normal or depth-stencil attachment")
     slots = 2 if count > 1 else 0
     expected = pixels * slots * count * (21 if depth == 130 else 17)
     require(capture["multisampleSourceSlots"] == slots and capture["multisampleBytes"] == expected
             and expected <= capture["multisampleAllocatedBytes"] <= 512 * 1024**2, "MSAA source mismatch")
-    require(capture.get("sceneUpscaler") == case["upscaler"], "Missing or unexpected upscaler observation")
+    validate_upscaling(case, runtime.get("sceneUpscaling"), capture["renderedFrames"])
+
+
+def validate_upscaling(case, observation, frames, previous=None):
+    """Validate the last submitted main view and its independent pass counters."""
+    require(isinstance(observation, dict), "Missing sceneUpscaling runtime report")
+    require(type(frames) is int and frames > 0, "No submitted frames")
+    counters = ("submission", "submittedFrames", "easuFrames", "rcasFrames")
+    if previous is None:
+        previous = dict.fromkeys(counters, 0)
+    require(isinstance(previous, dict) and all(type(previous.get(k)) is int and previous[k] >= 0 for k in counters)
+            and previous["easuFrames"] == previous["rcasFrames"] <= previous["submittedFrames"],
+            "Invalid initial upscaling counters")
+    percent = case["slot"]["payload"][2]
+    active = percent < 100
+    expected = dict(path=case["upscaler"], enabled=active, spatialEnabled=True, scalePercent=percent,
+                    easuExecuted=active, rcasExecuted=active, submittedFrames=previous["submittedFrames"] + frames,
+                    fallbackReason=None if active else "native-resolution")
+    for name, size in (("render", case["scene"]), ("input", case["scene"]), ("output", case["output"])):
+        expected[name + "Width"], expected[name + "Height"] = size
+    for key, value in expected.items():
+        require(key in observation and type(observation[key]) is type(value) and observation[key] == value,
+                "Unexpected sceneUpscaling field: " + key)
+    for key in ("submission", "easuFrames", "rcasFrames"):
+        require(type(observation.get(key)) is int, "Missing upscaling counter: " + key)
+    count = observation["easuFrames"] - previous["easuFrames"]
+    # A saved scale may take effect after the initial native submissions.
+    require(observation["submission"] > previous["submission"]
+            and count == observation["rcasFrames"] - previous["rcasFrames"]
+            and (0 < count <= frames if active else count == 0), "Unpaired or missing FSR passes")
+    stops = observation.get("sharpnessStops")
+    require("sharpnessStops" in observation and
+            (type(stops) is float and abs(stops - .2) < 1e-5 if active else stops is None),
+            "Unexpected RCAS sharpness")
+    return count
 
 
 def verify_recording(folder, quality, percent, save, before):
@@ -144,8 +198,8 @@ def verify_recording(folder, quality, percent, save, before):
     from PIL import Image
     case = matrix_case(quality, percent)
     manifest = folder / "frames/capture_manifest.json"
-    capture = load(manifest)
-    runtime = load(folder / "runtime.json")
+    capture = strict_json(manifest.read_bytes())
+    runtime = strict_json((folder / "runtime.json").read_bytes())
     after = snapshot(save)
     validate_observations(case, capture, runtime, before, after)
     log = (folder / "player.log").read_bytes()
@@ -159,6 +213,8 @@ def verify_recording(folder, quality, percent, save, before):
             frame.load()
             require(list(frame.size) == case["output"], "Unexpected decoded dimensions")
     return dict(case=case["name"], capture=sha(manifest), runtime=sha(folder / "runtime.json"), save=after["sha256"],
+                upscaling=runtime["sceneUpscaling"], shadow=runtime["mainLightShadow"],
+                samples=capture["rasterizationSamples"],
                 panel=sha(frames[-1]), thumbX=[thumb_center(p, percent, True) for p in (frames[6], frames[-1])])
 
 
