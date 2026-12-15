@@ -23,10 +23,14 @@ def main():
     if args.composition:report['compositionDirectory']=str(args.composition.resolve())
     try:
         cases=[('positive',True),('wide-edge',True),('history-static',True),('nonfinite-motion',True)]
+        layer_cases=('history-alpha-layer-reference','history-alpha-layer','history-alpha-layer-empty')
         if args.motion_contract:
             cases=[('history-response-tracked',True),('history-response-moving',True),('history-response-assumed',True),('history-response-cutout',True),('history-response-partial',True),('response-current',True),('history-offset',True),('history-wrong-offset',False)]
             cases.extend((name,False) for name in ('history-response-moving-depth','history-response-background','history-response-missing','history-response-reactive','history-response-nonfinite','history-response-depth','history-response-zero-depth','history-response-outside'))
-        elif args.composition:cases.extend([('history-reset',False),('history-tinted',True),('history-shifted',True),('history-wrong-pose',False),('history-disoccluded',False)])
+        elif args.composition:
+            cases.extend([('history-reset',False),('history-color-occluded',False),('history-tinted',True),
+                          ('history-shifted',True),('history-wrong-pose',False),('history-disoccluded',False)])
+            cases.extend((name,True) for name in layer_cases)
         else:cases.extend([('wrong-convention',False),('wrong-motion',False)])
         for mode,success in cases:
             output=run/mode
@@ -49,6 +53,16 @@ def main():
                 (run/(mode+'-control.log')).write_bytes(reference.stdout+reference.stderr)
                 control_result=json.loads((control/'result.json').read_text(encoding='utf-8'))
                 assert reference.returncode==(0 if success else 1) and control_result['validationErrors']==control_result['liveBuffers']==control_result['liveImages']==0,control_result
+                assert control_result['composition']=='manual',control_result
+                for reading in (child,control_result):
+                    if mode in ('history-color-occluded','history-reset'):
+                        assert reading['blueHits']*4>=reading['regionPixels']*3,reading
+                        assert reading['filteredBlueHits']*4>=reading['regionPixels']*3,reading
+                        assert reading['redLeaks']==reading['redHits']==reading['filteredRedHits']==0,reading
+                        if mode=='history-color-occluded':
+                            assert reading['freshHits']==reading['regionPixels'],reading
+                        else:
+                            assert reading['freshHits']==0,reading
                 differences=[]
                 for i in range(4):
                     actual=(output/f'{i}.bin').read_bytes();expected=(control/f'{i}.bin').read_bytes()
@@ -75,7 +89,21 @@ def main():
                 ratios.append(dict(mode=mode,expectedAcceptance=.25,maximumUnormByteError=maximum,colorExact=True,footprintExact=True))
             assert all((run/'history-response-assumed'/name).read_bytes()==(run/'history-response-tracked'/name).read_bytes() for name in ('0.bin','1.bin','2.bin'))
             for mode in ('history-response-moving-depth','history-response-background','history-response-missing','history-response-reactive','history-response-nonfinite','history-response-depth','history-response-zero-depth','history-response-outside'):
-                assert not any((run/mode/'2.bin').read_bytes()),mode
+                # A rejected history can recover a fresh hit in the public composition.
+                # Trace again without a current color to check history confidence in isolation.
+                fresh=json.loads((run/mode/'result.json').read_text(encoding='utf-8'))
+                assert fresh['freshHits']*4>=fresh['regionPixels']*3 and fresh['staticHits']==0,fresh
+                history_only=run/(mode+'-history-only')
+                command=[str(args.executable.resolve()),str(args.shader.resolve()),str(history_only),mode,
+                         str(args.composition.resolve()/'projected_reflection_prepare.comp.spv')]
+                result=subprocess.run(command,cwd=engine,capture_output=True,timeout=60)
+                (run/(mode+'-history-only.log')).write_bytes(result.stdout+result.stderr)
+                history=json.loads((history_only/'result.json').read_text(encoding='utf-8'))
+                assert result.returncode==1 and history['status']=='failed' and history['composition']=='none',history
+                assert history['surfacePreparation'] and history['regionPixels']==2432 and history['redHits']==0,history
+                assert history['validationErrors']==history['liveBuffers']==history['liveImages']==0,history
+                assert not any((history_only/'2.bin').read_bytes()),mode
+                report.setdefault('historyOnly',{})[mode]=dict(command=command,result=history)
             report['motionResponse']=dict(ratios=ratios,defaultPolicyControlExact=True,invalidConfidenceAllZero=True,partialBlendRejected=True)
         else:
             baseline=(run/'positive/2.bin').read_bytes();wide=(run/'wide-edge/2.bin').read_bytes()
@@ -84,17 +112,6 @@ def main():
             assert all((run/'positive'/name).read_bytes()==(run/'wide-edge'/name).read_bytes() for name in ('0.bin','1.bin'))
             report['edgeSensitivity']=dict(confidenceDifferentBytes=different,monotonic=True,colorExact=True,footprintExact=True)
             if args.composition:
-                layer_cases=('history-alpha-layer-reference','history-alpha-layer','history-alpha-layer-empty')
-                for mode in layer_cases:
-                    output=run/mode
-                    command=[str(args.executable.resolve()),str(args.shader.resolve()),str(output),
-                             mode,'--composition',str(args.composition.resolve())]
-                    result=subprocess.run(command,cwd=engine,capture_output=True,timeout=60)
-                    (run/(mode+'.log')).write_bytes(result.stdout+result.stderr)
-                    child=json.loads((output/'result.json').read_text(encoding='utf-8'))
-                    report['cases'].append(dict(mode=mode,exitCode=result.returncode,result=child,command=command))
-                    assert result.returncode==0 and child['status']=='passed',child
-                    assert child['validationErrors']==child['liveBuffers']==child['liveImages']==0,child
                 reference=run/layer_cases[0]
                 report['historyColorLayer']={
                     mode:[hashlib.sha256((run/mode/f'{i}.bin').read_bytes()).hexdigest() for i in range(4)]

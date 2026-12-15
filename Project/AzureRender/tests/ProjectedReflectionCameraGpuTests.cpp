@@ -31,12 +31,12 @@ int main(int argc,char** argv)try{
     if(!std::filesystem::create_directory(output))throw std::runtime_error("Expected a new output directory");
     const auto& mode=args[3];const std::set<std::string> modes{"positive","wide-edge","history-static","nonfinite-motion","wrong-convention","wrong-motion","history-tinted","history-shifted","history-wrong-pose","history-disoccluded",
         "history-response-tracked","history-response-moving","history-response-moving-depth","history-response-assumed","history-response-cutout","history-response-partial","history-response-background","history-response-missing","history-response-reactive","history-response-nonfinite","history-response-depth","history-response-zero-depth","history-response-outside","history-response-mixed","response-current","history-offset","history-wrong-offset",
-        "history-reset","history-alpha-layer","history-alpha-layer-empty","history-alpha-layer-reference"};
+        "history-reset","history-color-occluded","history-alpha-layer","history-alpha-layer-empty","history-alpha-layer-reference"};
     if(!modes.count(mode))throw std::runtime_error("Unknown physical mirror mode");
     const bool response=mode.rfind("history-response-",0)==0,offset=mode=="history-offset"||mode=="history-wrong-offset";
     const bool historyUsed=mode.rfind("history-",0)==0,shifted=mode=="history-shifted"||mode=="history-wrong-pose"||offset;
     const bool alphaLayer=mode=="history-alpha-layer",emptyLayer=mode=="history-alpha-layer-empty";
-    if((alphaLayer||emptyLayer||mode=="history-alpha-layer-reference")&&!composed)
+    if((alphaLayer||emptyLayer||mode=="history-alpha-layer-reference")&&!filtered)
         throw std::runtime_error("Alpha layer requires the composition fixture");
     const bool reduced=mode=="history-response-cutout"||mode=="history-response-partial";
     const unsigned minimumConfidence=reduced?32U:128U;
@@ -85,6 +85,15 @@ int main(int argc,char** argv)try{
         normal[i*4]=.5F;normal[i*4+1]=value[1]>0?.5F-.04F/1.08F:1.F;normal[i*4+2]=value[1]>0?.15F:1.F;
         eligibility[i]=value[1]>0?255:0;}
     std::vector<std::uint32_t> tiles;for(unsigned y=0;y<traceHeight/8;++y)for(unsigned x=0;x<traceWidth/8;++x)tiles.push_back((x<<16)|y);
+    // Keep the current surface identical across the premultiplied history controls.
+    auto currentColor=scene;
+    if(mode=="history-reset"||mode=="history-color-occluded"){
+        for(std::size_t i=0;i<currentColor.size();i+=4){currentColor[i]=currentColor[i+1]=0;currentColor[i+2]=1;}
+    }else if(mode=="history-tinted"||alphaLayer||emptyLayer||mode=="history-alpha-layer-reference"){
+        // Change intensity without introducing a chromatic disocclusion.
+        for(std::size_t i=0;i<currentColor.size();i+=4)
+            if(currentColor[i]==1.F)currentColor[i]=.25F;
+    }
     std::vector<float> previousLayer;
     if(alphaLayer||emptyLayer){
         previousLayer.resize(scene.size());
@@ -105,11 +114,9 @@ int main(int argc,char** argv)try{
         test::ComputeTexture surfaceMask(backend,traceWidth,traceHeight,1,VK_FORMAT_R8_UNORM,bytes(mask),1);
         test::ComputeTexture normalRoughness(backend,traceWidth,traceHeight,1,VK_FORMAT_R32G32B32A32_SFLOAT,bytes(normal),16);
         test::ComputeTexture snapshotSurface(backend,width,height,1,VK_FORMAT_R32G32B32A32_SFLOAT,bytes(snapshot),16);
-        auto pastSnapshot=snapshot,currentColor=scene;
+        auto pastSnapshot=snapshot;
         if(mode=="history-disoccluded")for(std::size_t i=0;i<pastSnapshot.size();i+=4)pastSnapshot[i]=1;
         if(mode=="history-response-zero-depth")for(std::size_t i=0;i<pastSnapshot.size();i+=4)pastSnapshot[i]=100000;
-        if(mode=="history-reset"||mode=="history-tinted"||alphaLayer||emptyLayer||mode=="history-alpha-layer-reference")
-            for(std::size_t i=0;i<currentColor.size();i+=4){currentColor[i]=currentColor[i+1]=0;currentColor[i+2]=1;}
         test::ComputeTexture previousSurface(backend,width,height,1,VK_FORMAT_R32G32B32A32_SFLOAT,bytes(pastSnapshot),16);
         test::ComputeTexture changedColor(backend,width,height,1,VK_FORMAT_R32G32B32A32_SFLOAT,bytes(currentColor),16);
         test::ComputeTexture occludedDepth(backend,traceWidth,traceHeight,1,VK_FORMAT_R32_SFLOAT,bytes(std::vector<float>(traceWidth*traceHeight,mode=="history-response-zero-depth"?0.F:(1.F-view.depthReciprocal[1])/view.depthReciprocal[0])),4);
@@ -121,6 +128,10 @@ int main(int argc,char** argv)try{
         ProjectedReflectionRayGpu kernel(backend,1,readBinaryFile(args[1]));ProjectedReflectionInputs inputs;
         inputs.previousColor=color.view;inputs.previousDepth=inputs.currentDepth=deviceDepth.view;inputs.motion=delta.view;inputs.surfaceMask=surfaceMask.view;inputs.normalRoughness=normalRoughness.view;
         if(mode=="history-reset"){inputs.previousColor=changedColor.view;settings.motionBlend=1;}
+        else if(control&&historyUsed){
+            inputs.currentColor=changedColor.view;
+            inputs.previousColorLayer=layer?layer->view:VK_NULL_HANDLE;
+        }
         inputs.sourceExtent={width,height};inputs.traceExtent={traceWidth,traceHeight};inputs.tiles=buffers.values[0].buffer;inputs.tileBytes=tileData.size();inputs.tileCount=static_cast<unsigned>(tiles.size());
         ProjectedReflectionOutputs outputs{outputColor.view,outputFootprint.view,outputConfidence.view,{traceWidth,traceHeight}};
         std::unique_ptr<ProjectedReflectionPreparationGpu> preparation;
@@ -186,14 +197,24 @@ int main(int argc,char** argv)try{
         });
         for(unsigned i=0;i<(filtered?4U:3U);++i){auto& buffer=buffers.values[i+1];host.allocator.invalidate(buffer,0,buffer.size);std::ofstream file(output/(std::to_string(i)+".bin"),std::ios::binary);file.write(static_cast<const char*>(buffer.mapped),static_cast<std::streamsize>(buffer.size));if(!file)throw std::runtime_error("Cannot save mirror output");}
         unsigned region=0,redHits=0,staticHits=0,filteredRedHits=0;
+        unsigned blueHits=0,filteredBlueHits=0,redLeaks=0,freshHits=0;
         const auto* colors=static_cast<const char*>(buffers.values[1].mapped);const auto* footprints=static_cast<const char*>(buffers.values[2].mapped);const auto* confidence=static_cast<const unsigned char*>(buffers.values[3].mapped);
         for(unsigned y=traceHeight*80/100;y<traceHeight*88/100;++y)for(unsigned x=traceWidth*30/100;x<traceWidth*70/100;++x){const auto index=y*traceWidth+x;++region;
             std::uint32_t packed=0;std::uint16_t attenuation=0;std::memcpy(&packed,colors+index*4,4);std::memcpy(&attenuation,footprints+index*4,2);
             const bool red=packed==0x380U&&confidence[index]>=minimumConfidence;redHits+=red;staticHits+=red&&attenuation==65535;
+            if(filtered){
+                const auto* rgba=static_cast<const float*>(buffers.values[4].mapped)+index*4;
+                blueHits+=packed==0x70000000U&&confidence[index]>=minimumConfidence;
+                filteredBlueHits+=rgba[2]>.95F&&rgba[0]<.05F&&rgba[1]<.05F&&rgba[3]>=.5F;
+                redLeaks+=(packed&0x7ffU)!=0U||rgba[0]!=0.F;
+                std::uint32_t footprint=0;std::memcpy(&footprint,footprints+index*4,4);
+                freshHits+=footprint==0&&confidence[index]>=minimumConfidence;
+            }
             if(filtered){const auto* result=static_cast<const float*>(buffers.values[4].mapped)+index*4;filteredRedHits+=result[0]>.95F&&result[1]<.05F&&result[2]<.05F&&result[3]>=(reduced?.125F:.5F);}}
         correct=redHits*4>=region*3&&staticHits*4>=region*3;
         if(filtered){correct=correct&&filteredRedHits*4>=region*3;report["filteredRedHits"]=filteredRedHits;const auto* values=static_cast<const float*>(buffers.values[4].mapped);
             for(unsigned i=0;i<traceWidth*traceHeight*4;++i)if(!std::isfinite(values[i])||values[i]<0||(i%4==3&&values[i]>1))throw std::runtime_error("Filtered reflection must be finite nonnegative HDR with unit confidence");}
+        if(filtered)report.update({{"blueHits",blueHits},{"filteredBlueHits",filteredBlueHits},{"redLeaks",redLeaks},{"freshHits",freshHits}});
         report.update({{"regionPixels",region},{"redHits",redHits},{"staticHits",staticHits},{"minimumFraction",.75},{"minimumConfidence",minimumConfidence}});
     }
     report["validationErrors"]=host.errors.load();report["liveBuffers"]=host.allocator.statistics().liveBuffers;report["liveImages"]=host.allocator.statistics().liveImages;
