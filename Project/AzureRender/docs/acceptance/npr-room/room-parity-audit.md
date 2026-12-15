@@ -232,6 +232,42 @@ $binding = 'build/runs/20261215-124323-room-c46-sampling-ad10d6/s8a4fd/binding.j
 & $py -B -m tools.npr_room.room_graphics_live --installation build/current/room-ui401/candidate-6820 --host $hostRun --binding $binding --run "$roomRun" --recovery 'D:/Unity/Unity Project/Recovery'
 ```
 
+## 多采样与材质模板
+
+隔离候选使用 `render.antiAliasing=4` 选择多采样模式，启动时读取 `render.msaaSamples` 和 `render.multisampleStencil`。默认请求 4 个样本，模板兼容开关默认关闭。启用后，模板写入与比较使用深度模板附件，深度采样使用独立视图。源通道负责模板清空及逐样本测试，解析通道按实际样本数合成颜色，深度取最近值。请求及结果分别记录在 `requestedRasterizationSamples`、`rasterizationSamples`、`multisampleFallback`。
+
+调度 7939 通过单元测试及普通、显示掩码两种解析着色器校验。调度 7950 的 8 个宿主编译单元通过。独立图形测试在 7946 遇到图像标志类型收窄，在 7950 缺少 Vulkan 视图和深度读回链接单元，完整日志保存在 `gpu01.log` 与 `gpu02.log`。
+
+调度 7954 在 RTX 4060 Laptop 上使用 Vulkan 同步验证，核对 32×32 双源槽的 4 倍普通深度、4 倍深度模板和 2 倍深度模板。每组覆盖辅助附件均值、最小深度和最近深度所对应的完整元数据。模板路径先写入模板值，再按模板比较绘制。共核对 147,456 个数值，验证层错误和卸载后的图像、缓冲计数均为零。普通法线附件下，2 倍与 4 倍模板源图像分别占用 81,920 和 163,840 字节。设备支持这两种采样数。缺少 2 倍能力时的拒绝路径由模拟后端覆盖。
+
+调度 7959 逐项核验 448×252、640×360、960×540、1280×720 的四个源附件和两个独立输出槽。每种尺寸均覆盖 2 倍和 4 倍采样。第一槽的显示掩码按样本交替写入 0 和 1，解析结果为半覆盖。第二槽完整覆盖。颜色、法线、最近深度与 R8 掩码共核对 71,331,840 个值，最大源分配为 165,150,720 字节。记录见 `mask01.log`。缩放后的内部目标与最终放大后的输出分别验收。
+
+候选和证据位于 `build/runs/20261215-133042-room-c49-c23fb9/`。按 `review02.json` 核对 `review02.patch`，构建与实测记录为 `unit01.log`、`host-units.json` 和 `gpu03.log`。采样数 3 在注册表整数范围内，应用层仅接受 2 或 4。源码规定无效请求进入单采样回退并记录原因。该分支与完整房间的模板遮挡均待组合播放器复核。
+
+## 重启应用画质
+
+隔离图形页显示“画质（重启生效）”。启动准备工具只读取独立测试项目正式写入的图形槽，核对外层与载荷版本、整数档位及 35 至 100 的整数比例。缺失或无效的载荷保留项目设置。低档沿用单采样，中档和高档分别请求 2 倍和 4 倍多采样，并启用模板兼容。项目指定抗锯齿模式时整组沿用项目值，单项样本数或模板开关也保留显式值。运行中的比例由 `azure.scene-sampling` 发布。启动层保留已有显式比例。
+
+工具用 7929 的高档 50% 存档生成独立的 `engine-settings.json` 与 `display.lua`，原项目、脚本和存档保持原样。对 7880 存档快照的复算覆盖拒写前后中档 75% 和恢复写入后的中档 50%。单元测试模拟 198 组输入、无效档、临时文件、显式覆盖和解除覆盖。实际标签显示、命令行优先级与整包重启后的采样数需使用组合播放器验收。
+
+受管证据位于 `build/runs/20261215-134748-room-c410-546cf2/` 的 `restart/receipt.json` 和 `reject.json`。在引擎根目录执行，`$restartRun` 指向新建的受管压缩目录。
+
+```powershell
+$params = @('--room', 'build/runs/20261215-131548-room-c48-f7cbd0', '--patch', 'build/runs/20261215-133042-room-c49-c23fb9/review02.patch', '--run', $restartRun)
+& $py -B -m tools.npr_room.room_graphics_restart @params
+& $py -B -m tools.npr_room.room_graphics_restart @params --matrix 'D:/Unity/Unity Project/Recovery'
+```
+
+## 实房组合与原作对照
+
+`matrix/plan.json` 记录三档画质与 35%、50%、75%、100% 的 12 个输入。每组独立生成测试槽和启动配置。计划中的槽由工具合成，已实测组合播放器的组数为 0。七种语言的重启提示已通过 Lua 验证，界面、组件和写盘服务由测试程序模拟，见 `labels.json`。
+
+1. 为每组建立独立测试项目和存档目录，保存启动前的 `snapshot`。使用对应的 `engine-settings.json` 作为项目设置，按项目标识安装该组的 `save-room-graphics-options.json`。锁定同一播放器、房间、镜头、时段、天气、动作及固定步长。
+2. 按 7929 的采集参数输出 1280×720、60 帧每秒的 9 帧序列，使用 `matrix/actions.json` 在前两帧按下并释放图形页按键。每组进程正常退出后，用 `verify_recording` 核验存档身份、场景及输出尺寸、逐帧解码、脚本、主光图集与级联、模板格式、实际样本数、显示掩码、滑块位置和资源释放。低档的 16×16 占位图对应 0 个活动级联。
+3. 低于 100% 时核对 EASU 与 RCAS 的末帧执行记录，100% 时核对原生输出。自动检查要求明确的放大路径字段，字段缺失时该组保持待验。采样模式与放大路径分别记录。
+4. 对照图形页时使用高档 100% 的第 9 帧及 `original-graphics-settings.png`。日间对照另取相同条件下关闭面板、完成预热的画面和 `original-day-room-1280.png`。原作窗口截图为 856×511，包含标题栏，配置分辨率为 1280×720。保留原件，标注客户区边界，在客户区相对坐标中核对台灯、窗框、杯沿、耳机和椅背。诊断文字区域单列。
+5. 7929 的角色位置、窗框投影、手部动作及窗外光照与日间原图存在差异，且设置面板的页签和画质控件形式不同。构图、动作和光照匹配后再评估对应区域的采样与阴影误差。现有证据仅支持分项核对。
+
 ## 后续验收
 
 - 质量三档与比例 66 个整数值分别保存并读回。切换质量时保持比例及垂直同步。拒绝写入时保持已生效状态。
@@ -245,7 +281,7 @@ $binding = 'build/runs/20261215-124323-room-c46-sampling-ad10d6/s8a4fd/binding.j
 
 ```powershell
 $py = 'build/reinstall-environment/venv/Scripts/python.exe'
-& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling tools.npr_room.test_room_graphics_live
+& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling tools.npr_room.test_room_graphics_live tools.npr_room.test_room_graphics_restart
 & $py -B -m tools.npr_room.room_parity_audit --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820 --delivery D:/Projects/FYP-coordination/FINAL_LAUNCH
 & $py -B -m tools.npr_room.test_room_graphics_options --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820
 ```

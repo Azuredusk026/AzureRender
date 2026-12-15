@@ -1,0 +1,246 @@
+"""Derive an isolated player restart configuration from a committed graphics slot."""
+
+import json
+from pathlib import Path
+import re
+import stat
+
+from .room_graphics_options import LABELS
+from .room_graphics_probe import ENGINE, sha
+from .room_graphics_sampling import save_json, thumb_center
+from .room_graphics_store import snapshot
+from .room_parity_audit import checked, load, require
+from .room_ui_project import replace_once
+
+
+PATCH = "0f9dec3753ee303ee18808ae4edd0e09d35c73f600aa8557fbe7ce625a2ba263"
+QUALITY = ("画質・再起動後", "Quality on restart", "画质（重启生效）", "畫質（重啟生效）",
+           "Qualidade ao reiniciar", "재시작 후 화질", "Качество при запуске")
+AA = "render.antiAliasing"
+SAMPLES = "render.msaaSamples"
+STENCIL = "render.multisampleStencil"
+
+
+def label_restart(controller):
+    def translations(values):
+        return "quality={" + ",".join(json.dumps(s, ensure_ascii=False) for s in values) + "}"
+    return replace_once(controller, translations(LABELS["quality"]), translations(QUALITY))
+
+
+def unique_pairs(pairs):
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate key")
+    return result
+
+
+def document(raw):
+    def invalid(value):
+        raise ValueError("Invalid JSON number")
+    result = json.loads(raw.decode("utf8"), object_pairs_hook=unique_pairs, parse_constant=invalid)
+    require(type(result) is dict and type(result.get("schemaVersion")) is int
+            and result["schemaVersion"] == 1, "Unknown schema")
+    return result
+
+
+def payload(raw):
+    data = document(raw)
+    saved = data.get("payload")
+    require(len(data) == 2 and type(saved) is list and len(saved) == 3 and all(type(i) is int for i in saved)
+            and saved[0] == 1 and 0 <= saved[1] <= 2 and 35 <= saved[2] <= 100, "Invalid graphics payload")
+    return saved
+
+
+def settings(base, slot):
+    config = document(base)
+    values = config.get("values")
+    require(len(config) == 2 and type(values) is dict and
+            all(k.startswith(("render.", "runtime.", "input.")) for k in values), "Invalid project settings")
+    if slot is None:
+        return config, "absent"
+    try:
+        _, quality, _ = payload(slot)
+    except (UnicodeError, ValueError, RecursionError):
+        return config, "invalid"
+    if AA in values:
+        return config, "authored"
+    values[AA] = 1 if quality == 0 else 4
+    if quality:
+        values.setdefault(SAMPLES, 1 << quality)
+        values.setdefault(STENCIL, True)
+    return config, "saved"
+
+
+def guarded_read(path, maximum, *, missing=None):
+    if not path.exists():
+        require(path.resolve() == path and not path.is_symlink(), "Redirected input")
+        return missing
+    info = path.stat()
+    require(path.resolve(strict=True) == path and path.is_file() and info.st_nlink == 1, "Shared input")
+    with path.open("rb") as stream:
+        raw = stream.read(maximum + 1)
+    require(len(raw) <= maximum, "Oversized input")
+    return raw
+
+
+def restart_layer(project, profile):
+    """Read the committed destination only. A missing/invalid slot preserves authored settings."""
+    require(project.parent == profile.parent and project.name == "p" and profile.name == "save"
+            and project.parent.name == "room" and "-room-c48-" in project.parent.parent.name
+            and project.parent.parent.parent == ENGINE / "build/runs", "Expected detached Room")
+    entry = guarded_read(project / "project.azureproject", 2 * 1024**2)
+    token = document(entry)["id"]
+    require(re.fullmatch(r"c48-[0-9a-f]{32}", token), "Expected test project ID")
+    base = guarded_read(project / "config/engine-settings.json", 2 * 1024**2,
+                        missing=b'{"schemaVersion":1,"values":{}}')
+    target = profile / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
+    return settings(base, guarded_read(target, 4096))
+
+
+def matrix_case(quality, percent):
+    require(type(quality) is int and quality in (0, 1, 2) and type(percent) is int
+            and percent in (35, 50, 75, 100), "Unknown matrix input")
+    slot = dict(schemaVersion=1, payload=[1, quality, percent])
+    config, status = settings(b'{"schemaVersion":1,"values":{}}', json.dumps(slot).encode())
+    require(status == "saved", "Matrix input rejected")
+    config["values"]["render.mainLightShadowQuality"] = quality
+    size = (0, 2048, 4096)[quality]
+    shadow = dict(quality=quality, enabled=bool(size), atlasSize=size, storageSize=size or 16, tileSize=size // 2,
+                  configuredCascades=1 << quality, activeCascades=(1 << quality) if size else 0)
+    return dict(name=f"q{quality}-s{percent}", slot=slot, config=config, samples=1 << quality,
+                shadow=shadow, scene=[1280 * percent // 100, 720 * percent // 100], output=[1280, 720],
+                upscaler="native" if percent == 100 else "fsr1-easu-rcas")
+
+
+def validate_observations(case, capture, runtime, before, after):
+    require(before == after and before["data"] == case["slot"], "Restart changed saved settings")
+    require(runtime["renderer"] == "character" and runtime["activeScripts"] == 8
+            and not runtime["scriptErrors"] and not runtime["presentationErrors"]
+            and runtime["uiDrawCalls"] > 0 and runtime["replayedActions"] == 2
+            and not runtime["replayDelayedFrames"], "Room replay mismatch")
+    require(all(runtime["mainLightShadow"].get(k) == v for k, v in case["shadow"].items()),
+            "Main-light shadow mismatch")
+    require([capture["width"], capture["height"]] == case["output"]
+            and [capture["sceneRenderWidth"], capture["sceneRenderHeight"]] == case["scene"]
+            and capture["capturedFrames"] == capture["renderedFrames"] == 9, "Frame dimensions or count mismatch")
+    pixels = case["scene"][0] * case["scene"][1]
+    require(capture["sceneDisplayMaskImages"] == 2 and capture["sceneDisplayMaskBytes"] == 2 * pixels
+            and capture["sceneDisplayMaskFormat"] == "R8_UNORM", "Display mask mismatch")
+    count = case["samples"]
+    require(capture["antiAliasing"] == case["config"]["values"][AA]
+            and capture["multisampleRequested"] is (count > 1)
+            and capture["requestedRasterizationSamples"] == capture["rasterizationSamples"] == count
+            and not capture["multisampleFallback"], "Unexpected sample count or fallback")
+    color, depth, normal = capture["sceneAttachmentFormats"]
+    require((color, normal) == (97, 37) and depth in (129, 130), "Missing HDR, normal or depth-stencil attachment")
+    slots = 2 if count > 1 else 0
+    expected = pixels * slots * count * (21 if depth == 130 else 17)
+    require(capture["multisampleSourceSlots"] == slots and capture["multisampleBytes"] == expected
+            and expected <= capture["multisampleAllocatedBytes"] <= 512 * 1024**2, "MSAA source mismatch")
+    require(capture.get("sceneUpscaler") == case["upscaler"], "Missing or unexpected upscaler observation")
+
+
+def verify_recording(folder, quality, percent, save, before):
+    """Read a completed isolated nine-frame recording and its pre-launch save identity."""
+    from PIL import Image
+    case = matrix_case(quality, percent)
+    manifest = folder / "frames/capture_manifest.json"
+    capture = load(manifest)
+    runtime = load(folder / "runtime.json")
+    after = snapshot(save)
+    validate_observations(case, capture, runtime, before, after)
+    log = (folder / "player.log").read_bytes()
+    require(b"Allocator after unload: buffers=0 images=0" in log and
+            not any(key in log for key in (b"VUID-", b"Validation Error", b"[error]", b"[warning][game-ui]")),
+            "Runtime diagnostics or unreleased resources")
+    frames = sorted((folder / "frames").glob("frame_*.png"))
+    require([p.name for p in frames] == [f"frame_{i:06}.png" for i in range(9)], "Incomplete frame set")
+    for image in frames:
+        with Image.open(image) as frame:
+            frame.load()
+            require(list(frame.size) == case["output"], "Unexpected decoded dimensions")
+    return dict(case=case["name"], capture=sha(manifest), runtime=sha(folder / "runtime.json"), save=after["sha256"],
+                panel=sha(frames[-1]), thumbX=[thumb_center(p, percent, True) for p in (frames[6], frames[-1])])
+
+
+def prepare_matrix(run, recovery):
+    from .room_parity_audit import pipelines
+    reference = pipelines(recovery)
+    captures = recovery / "Evidence/OriginalGameCapture"
+    sources = {"capture-manifest.json": "8e712ff364da9794354ced58a067e8c8506b0c0d6c3b8e58ace893c5b6afd9da",
+               "original-graphics-settings.png": "4dd9a185d384c71d8692ec78834a3c25f220c3d0c4ef66c49838f27658de5087",
+               "original-day-room-1280.png": "967c78f2d7bfbd0c46e5aa7cf4813d1af8c60870acbc5b0dab17b843b9e4bd94"}
+    for name, digest in sources.items():
+        checked(captures / name, digest)
+    cases = []
+    for quality, profile in enumerate(reference.values()):
+        original = profile["settings"]
+        for percent in (35, 50, 75, 100):
+            case = matrix_case(quality, percent)
+            target = original["MainLightShadowmapResolution"] if original["MainLightShadowsSupported"] else 0
+            require(case["samples"] == original["MSAA"] and case["shadow"]["atlasSize"] == target
+                    and case["shadow"]["configuredCascades"] == original["ShadowCascadeCount"], "URP mismatch")
+            cases.append(case)
+    require(len(cases) == 12, "Incomplete matrix")
+    directory = run / "matrix"
+    directory.mkdir()
+    for case in cases:
+        folder = directory / case["name"]
+        folder.mkdir()
+        save_json(folder / "engine-settings.json", case["config"])
+        save_json(folder / "save-room-graphics-options.json", case["slot"])
+    save_json(directory / "actions.json", dict(schemaVersion=1, actions=[
+        dict(frame=i, action="key", key=290, down=(i == 1)) for i in (1, 2)]))
+    save_json(directory / "plan.json", dict(inputs="synthetic", observedCases=0, sources=sources, cases=cases,
+              matchedReferenceFrames=0, originalWindow=[856, 511], originalConfigured=[1280, 720]))
+    print(directory / "plan.json")
+
+
+def emit(room_run, run, patch, matrix=None):
+    require(run.absolute() == run.resolve(strict=True) and run.parent == ENGINE / "build/runs"
+            and "-room-c410-" in run.name and run.stat().st_file_attributes & stat.FILE_ATTRIBUTE_COMPRESSED,
+            "Expected compressed restart run")
+    budget = load(run / "budget.json")
+    require(budget["allowed"] and 0 < budget["plannedBytes"] <= 4 * 1024**2, "Expected bounded run")
+    require(patch.parent.parent == ENGINE / "build/runs" and "-room-c49-" in patch.parent.name,
+            "Expected isolated sampling candidate")
+    checked(patch, PATCH)
+    receipt = room_run / "room/resume/verified.json"
+    checked(receipt, "56cdd598f41e8aeab4e874299ff695e9b798f6f619b30558b3d6d548e5dbecbe")
+    verified = load(receipt)
+    index = room_run / "room/inputs.json"
+    checked(index, verified["preparation"]["inputs"])
+    project, profile = room_run / "room/p", room_run / "room/save"
+    for name in ("project.azureproject", "assets/display.lua"):
+        checked(project / name, load(index)[name])
+    slot = profile / ("project-" + verified["project"].encode().hex()) / "save-room-graphics-options.json"
+    require(snapshot(slot) == verified["after"], "Unexpected committed slot")
+    config, result = restart_layer(project, profile)
+    require(result == "saved" and config["values"] == {AA: 4, SAMPLES: 4, STENCIL: True}, "Unexpected preset")
+    text = label_restart((project / "assets/display.lua").read_text(encoding="utf8"))
+    if matrix is not None:
+        prepare_matrix(run, matrix)
+        return
+    directory = run / "restart"
+    directory.mkdir()
+    layer = directory / "engine-settings.json"
+    save_json(layer, config)
+    controller = directory / "display.lua"
+    with controller.open("x", encoding="utf8", newline="\n") as stream:
+        stream.write(text)
+    require(snapshot(slot) == verified["after"], "Source save changed")
+    for name in ("project.azureproject", "assets/display.lua"):
+        checked(project / name, load(index)[name])
+    save_json(directory / "receipt.json", dict(source=7929, saved=verified["after"]["sha256"], candidate=PATCH,
+              settings=sha(layer), controller=sha(controller), values=config["values"], scaleSource="azure.scene-sampling",
+              restart=True, playerLaunched=False, actualSamples=None, renderedLabelVerified=False))
+    print(directory / "receipt.json")
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--matrix", type=Path, metavar="RECOVERY", help="Prepare the 12 combined test inputs")
+    for name in ("room", "run", "patch"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    args = parser.parse_args()
+    emit(args.room.absolute(), args.run.absolute(), args.patch.absolute(), args.matrix)
