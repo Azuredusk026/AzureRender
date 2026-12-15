@@ -431,6 +431,51 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 
 调度 8375 生成 `summary.json` 后超出时间预算，原调度保留超时状态。调度 8379 独立读回 27 组全部帧、日志和校验文件，结果一致。`summary.json` 的 SHA-256 为 `e6f63bb216ffccb349d6ed45012d67389396a0175ff238ff9ef352a18dc5218e`，`readback.json` 的 SHA-256 为 `a7493434736af675be40ebaec9d2fcb0113cd7dd653b77f9ce3b956574bd097b`。按 `summary.json` 的 `groups` 读取各组最终视图，`separateFailed` 保留四份原始差异。`comparison/results.json` 用于核对首次场景及原始面板。复验命令使用 `matrix record`，同步验证进程追加 `--validate-sync`。
 
+## 静态区域与灯具发光
+
+以原作多云和夜晚第 1 帧为色彩与结构参照，采集分辨率为 1280×720，内部分辨率及画质档位未知。工具按相机位置、目标点、上方向、视野、裁切面、宽高比与雾相机状态核验投影。静态区域包含两盏灯、左灯灯芯和下沿、杯子、书脊、左右窗外、墙面及海报。矩形仅用于读回测量。光照、显示映射和局部遮挡差异仍会进入误差值。
+
+`main616Cloudy` 使用 616 节点主房间的 12 个档位与比例组合及三个单因素对照。每个条目使用第 9 帧的无遮挡画面。配套面板保留在同步验证记录中。`visual587` 单列 587 节点回放与各自天气的原帧。下表各列为相对于对应原作的平均绝对误差，边缘与细节使用前述梯度和四邻域算法。数值反映多个渲染因素的共同结果，单项归因限同一项目只改变一项输入的对照。
+
+| 场景与条件 | 左灯颜色 | 左灯边缘 | 左灯细节 | 书脊边缘 | 杯子细节 |
+|---|---:|---:|---:|---:|---:|
+| 多云主房间，高档 100% | 23.92 | 18.13 | 6.07 | 10.42 | 11.93 |
+| 同一条件关闭主光阴影 | 23.89 | 18.18 | 6.07 | 11.41 | 12.38 |
+| 同一条件关闭多采样 | 24.36 | 25.20 | 8.87 | 10.73 | 12.96 |
+| 多云主房间，高档 50% FSR | 23.35 | 13.51 | 4.39 | 8.25 | 11.19 |
+| 多云主房间，高档 50% 线性 | 22.62 | 12.27 | 4.00 | 9.42 | 10.09 |
+| 多云独立回放 | 40.79 | 26.67 | 5.15 | 17.17 | 21.07 |
+| 夜晚独立回放 | 45.03 | 15.61 | 5.17 | 11.93 | 18.08 |
+
+高档 100% 关闭主光阴影时，灯芯与下沿均无颜色变化，杯子和书脊的通道平均绝对变化为 3.54 与 2.34。关闭多采样时，灯芯亮度均值为 198.8。高档 50% 使用 FSR 和线性放大时，该值分别为 199.8、199.0。原作多云灯芯均值为 246.36。三类设置对灯芯亮度的影响均小于现有差距。
+
+### 左灯独立试验
+
+原作两份记录中，可见的 `m_standlight_mobile (1)/m_standlight` 使用 `mt_komono` 的 `_EmissionMap`，贴图名为 `t_komono_00_emi`。隔离项目使用对应灯具的既有发光贴图与白色因子。调度 8393 核对 3412 份输入。除测试项目标识外，唯一修改为 `assets/source-fixtures/301dc59484ab5f44a340116f9b01486d.gltf` 的 `KHR_materials_emissive_strength`。试验值 3.6 取自主房间右灯的项目参数。调度 8397 使用修复版高档 100%、相同镜头、曝光、动作及输入序列，开启同步验证。亮度为编码亮度均值。
+
+| 条件 | 灯芯亮度 | 下沿亮度 | 左灯整体颜色误差 | 左灯整体边缘误差 |
+|---|---:|---:|---:|---:|
+| 原作多云 | 246.36 | 101.70 | 0 | 0 |
+| 主房间 1.6 | 199.21 | 59.95 | 23.92 | 18.13 |
+| 隔离试验 3.6 | 220.60 | 60.36 | 23.21 | 16.84 |
+
+第 9 帧共 995 个像素变化，最小包围框为 `[88,189) × [128,219)`，其余七个静态区域的测量值一致。提高发光强度可部分补足灯芯亮度，灯芯蓝色通道偏差为正 34.36，下沿亮度仍低 41.34。正式配置保持 1.6。下一项可对灯芯色温、发光纹理亮度与光晕扩散分别取证。
+
+### 复算记录
+
+实测目录为 `build/runs/20261215-195458-room-c413-reference-544abe`。调度 8385 在读取纹理字段时中止，原始记录将贴图名保存在 `texture`。调度 8388 在并发创建目录期间触发路径断言，原日志缺少失败路径。串行检查全部路径时未复现，调度 8393 先核对已有的 526 个文件，逐级确认目标目录以及重定向状态，再按清单补齐。调度 8400 独立读回并复核 `baseline.json` 与新画面，`reference.json` 的 SHA-256 为 `c78c946432b39de14970cf19a6e7e608eca17787cc3da916e248e573683d4ca8`。
+
+以下命令使用全新受管目录中的输出路径，交由调度器运行。省略 `--control` 时仅生成原作、主房间与独立回放的区域报告。
+
+```powershell
+& $py -B -m tools.npr_room.room_graphics_reference `
+  --original assets_private/npr-room-dev/windows-atmosphere-reference/original-room-dynamics/complete-program-frames `
+  --recordings build/runs/20261215-143236-room-c411-matrix-186451 `
+  --repaired build/runs/20261215-173947-room-c411-recheck-c412-00f908 `
+  --control build/runs/20261215-195458-room-c413-reference-544abe `
+  --output $newReport
+```
+
 ## 后续验收
 
 - 质量三档与比例 66 个整数值分别保存并读回。切换质量时保持比例及垂直同步。拒绝写入时保持已生效状态。
@@ -444,7 +489,7 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 
 ```powershell
 $py = 'build/reinstall-environment/venv/Scripts/python.exe'
-& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling tools.npr_room.test_room_graphics_live tools.npr_room.test_room_graphics_restart
+& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options tools.npr_room.test_room_graphics_sampling tools.npr_room.test_room_graphics_live tools.npr_room.test_room_graphics_restart tools.npr_room.test_room_graphics_reference
 & $py -B -m tools.npr_room.room_parity_audit --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820 --delivery D:/Projects/FYP-coordination/FINAL_LAUNCH
 & $py -B -m tools.npr_room.test_room_graphics_options --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820
 ```
