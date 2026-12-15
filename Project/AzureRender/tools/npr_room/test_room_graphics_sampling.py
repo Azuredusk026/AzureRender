@@ -16,7 +16,7 @@ import uuid
 from .room_graphics_options import CONTROLLER
 from .room_graphics_probe import BRIDGE, ENGINE, check_layout, prepare_preview
 from .room_graphics_sampling import (PRESENTATION, SAMPLING, WINDOW, assemble_sampling_preview,
-                                     attach_sampling, sampling_controller)
+                                     attach_sampling, initialize_panel_before_input, sampling_controller)
 from .room_parity_audit import Script, checked, load, require, run_lua
 from .test_room_graphics_options import inspect_preview
 
@@ -173,6 +173,40 @@ assert(points==70 and effectiveRequest==50)
 """
 
 
+# Replay the host's ordering: init effects are committed on the next beginFrame,
+# but the first update and subsequent UI effects execute immediately.
+PANEL_ORDER = """
+local staged, panel, inInit = {}, nil, false
+self.ui_visible=function(_, name, visible)
+    if name~="display-panel" then return end
+    if inInit then table.insert(staged, visible) else panel=visible end
+end
+local function start(early)
+    inInit=true
+    init()
+    inInit=false
+    if early then press("display-toggle") else update() end
+    local first = panel
+    for _,v in ipairs(staged) do panel=v end
+    staged={}
+    update()
+    return first,panel
+end
+local first,second=start(true)
+assert(first and second==expectOpen)
+local default,restored=start(false)
+assert(not restored)
+if expectOpen then assert(default==false) end
+press("display-toggle")
+assert(panel)
+press("settings-tab-general")
+press("settings-tab-graphics")
+check(1,50)
+press("settings-close")
+assert(not panel)
+"""
+
+
 def drag_traces(events):
     checked(events, "c2b1253eb6597e45918cb7e6ebdf094ac872e74279570446cadfb2e20f561bbb")
     rows = []
@@ -206,7 +240,9 @@ def exercise(installation, events):
     require(set(bindings.values()) <= actions.keys(), "Unbound input")
     table = ",".join(f'["{k}"]="{v}"' for k, v in bindings.items())
     trace = drag_traces(events)
-    run_lua(library, [Script(program + "\nlocal bindings={" + table + "}\n" + trace + "\n" + EXERCISE)])
+    fixture = "\nlocal bindings={" + table + "}\n" + trace + "\n" + EXERCISE
+    for candidate, visible in ((program, "false"), (initialize_panel_before_input(program), "true")):
+        run_lua(library, [Script(candidate + fixture + "\nlocal expectOpen=" + visible + "\n" + PANEL_ORDER)])
     return dict(stage="Lua protocol with simulated ECS and store", base=6850, inputs=hashes,
                 sourceDispatch=7834, entity=WINDOW, component=window["components"][SAMPLING],
                 scriptSHA256=hashlib.sha256(program.encode()).hexdigest(),
@@ -241,6 +277,15 @@ class SamplingTest(unittest.TestCase):
         for invalid in ("", CONTROLLER * 2, CONTROLLER.replace("persist(", "store(")):
             with self.assertRaises(ValueError):
                 sampling_controller(invalid)
+
+    def test_first_step_reset_precedes_input(self):
+        source = ('function init()\n    self:ui_visible("display-panel", false)\nend\n'
+                  'function update()\n    local value = current()\nend')
+        result = initialize_panel_before_input(source)
+        self.assertLess(result.index("function update()"), result.index("self:ui_visible"))
+        self.assertLess(result.index("resetPanel = false"), result.index("local value = current()"))
+        with self.assertRaises(ValueError):
+            initialize_panel_before_input(result)
 
 
 def check_fonts(installation, events, build, run):
