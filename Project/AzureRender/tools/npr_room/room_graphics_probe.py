@@ -21,11 +21,16 @@ local node = {
     get=function(_, c, key) return state[key] end,
     set=function(_, c, key, value) state[key]=value end
 }
-local saves, event = {}, ""
+local saves, pending = {}, {}
 writes=0
 self = {
     find=function(_, name) assert(name=="room-display-window"); return node end,
-    pressed=function(_, name) return event==name end,
+    pressed=function(_, key)
+        for _,action in ipairs(pending) do
+            if action==key then return true end
+        end
+        return false
+    end,
     ui_class=function(_, ...) bridge("class", ...) end,
     ui_text=function(_, ...) bridge("text", ...) end,
     ui_focus=function(_, ...) bridge("focus", ...) end,
@@ -34,6 +39,7 @@ self = {
     ui_set_value=function(_, ...) bridge("set", ...) end,
     read_save=function(_, name) return saves[name] end,
     try_write_save=function(_, name, data)
+        if reject then return false end
         saves[name]=data
         writes=writes+1
         return true
@@ -42,10 +48,11 @@ self = {
 bridge("text", "settings-presets-title", "帧率预设")
 bridge("text", "settings-rates-reset", "恢复默认帧率")
 init()
-function tick(action)
-    event=action
+function tick(...)
+    pending={...}
     update()
     local request=graphicsRequest()
+    committed=request["render.scalePercent"]
     local saved=saves["room-graphics-options"]
     if saved then
         assert(saved[3]==request["render.scalePercent"] and qualityNames[saved[2]+1]==request.quality)
@@ -87,7 +94,7 @@ def check_layout(result, width, height):
     require("error" not in result, result.get("error", "Unexpected error"))
     panel = result["panel"]
     controls = result["bounds"]
-    require(len(controls) == 22 and len(result["clicks"]) == 6, "Incomplete control sample")
+    require(len(controls) == 22 and len(result["clicks"]) == 10, "Incomplete control sample")
     for key, (x, y, w, h) in controls.items():
         require(w > 0 and h > 0 and x >= 0 and y >= 0 and x+w <= width and y+h <= height, f"Clipped: {key}")
         require(x >= panel[0] and y >= panel[1] and x+w <= panel[0]+panel[2] and
@@ -105,7 +112,11 @@ def check_layout(result, width, height):
                 steps == sorted(steps, reverse=drag["from"] > drag["to"]), "Non-monotonic drag")
         require(drag["value"] == drag["target"] and drag["label"] == str(drag["target"])+"%",
                 f"Drag mismatch: {drag}")
-    require(result["memoryWrites"] >= 7, "Missing preference updates")
+        require(drag["writes"] == 1 and drag["events"] == ["settings-scale-commit"], "Bad release")
+    require(result["memoryWrites"] == 7 and result["totalWrites"] == 10, "Unexpected preference writes")
+    outside = result["outside"]
+    require(outside["afterBlur"] == 35 and outside["onRelease"] == (35 if outside["releaseEvents"] else 96),
+            "Incorrect outside-release or blur behavior")
 
 
 def probe(installation, build, output):

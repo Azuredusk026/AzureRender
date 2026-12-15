@@ -82,11 +82,19 @@ void measure(const char* font, int width, int height, float density, Json& repor
     if (luaL_dofile(lua, "preview.lua")) throw std::runtime_error(lua_tostring(lua, -1));
     std::vector<std::string> actions;
     ui.setActionHandler([&](std::string action) { actions.push_back(action); });
+    auto counter = [&](const char* name) {
+        lua_getglobal(lua, name);
+        const int value = static_cast<int>(lua_tointeger(lua, -1));
+        lua_pop(lua, 1);
+        return value;
+    };
     auto tick = [&]() {
-        lua_getglobal(lua, "tick");
-        lua_pushstring(lua, actions.empty() ? "" : actions.back().c_str());
-        if (lua_pcall(lua, 1, 0, 0)) throw std::runtime_error(lua_tostring(lua, -1));
+        const auto pending = std::move(actions);
         actions.clear();
+        lua_getglobal(lua, "tick");
+        for (const auto& action : pending) lua_pushstring(lua, action.c_str());
+        if (lua_pcall(lua, static_cast<int>(pending.size()), 0, 0))
+            throw std::runtime_error(lua_tostring(lua, -1));
         ui.update(1.0 / 60);
     };
     auto settle = [&]() { for (int i = 0; i < 18; ++i) tick(); };
@@ -95,6 +103,7 @@ void measure(const char* font, int width, int height, float density, Json& repor
         const int x = midpoint(r[0], r[2]), y = midpoint(r[1], r[3]);
         require(ui.wantsPointer(x, y), "Inactive pointer target: " + id);
         ui.pointer(x, y, true);
+        tick();
         ui.pointer(x, y, false);
         report["clicks"].push_back({{"id", id}, {"point", {x, y}}, {"events", actions}});
         require(actions == std::vector<std::string>{expected}, "Wrong click target: " + id);
@@ -142,6 +151,7 @@ void measure(const char* font, int width, int height, float density, Json& repor
     }
     require(bar.IsVisible(true) && track.IsVisible(true), "Slider not visible");
     for (const int target : {35, 50, 75, 100}) {
+        const int before = counter("writes"), old = counter("committed");
         const auto b = bounds(bar), t = bounds(track);
         const int x = midpoint(b[0], b[2]), y = midpoint(b[1], b[3]);
         const float position = static_cast<float>(target - 35) / 65.f;
@@ -153,18 +163,92 @@ void measure(const char* font, int width, int height, float density, Json& repor
         for (int step = 1; step <= 10; ++step) {
             ui.pointer(x + (to - x) * step / 10, y, true);
             tick();
-            steps.push_back(std::stof(ui.formValue(range)));
+            const float value = std::stof(ui.formValue(range));
+            steps.push_back(value);
+            require(ui.text("settings-scale-value") == std::to_string(static_cast<int>(value)) + "%",
+                    "Preview label lagged the thumb");
+            require(counter("writes") == before && counter("committed") == old, "Premature commit");
         }
         ui.pointer(to, y, false);
+        const auto events = actions;
         tick();
         report["drags"].push_back({{"from", x}, {"to", to}, {"y", y}, {"target", target}, {"steps", steps},
+                                   {"events", events}, {"writes", counter("writes") - before},
                                    {"value", std::stof(ui.formValue(range))}, {"label", ui.text("settings-scale-value")}});
+        require(counter("committed") == target, "Release did not commit");
     }
+    report["memoryWrites"] = counter("writes");
+    auto key = [&](int code) {
+        require(ui.wantsNavigationKey(code), "Unexpected keyboard routing");
+        ui.key(code, true);
+        report["keys"].push_back({{"key", code}, {"events", actions}});
+        tick();
+        ui.key(code, false);
+        tick();
+        report["keys"].back()["preview"] = ui.text("settings-scale-value");
+        report["keys"].back()["committed"] = counter("committed");
+    };
+    auto focusSlider = [&]() {
+        ui.focus(range);
+        report["focusEvents"].push_back(actions);
+        tick();
+    };
+    focusSlider();
+    key(263);
+    key(263);
+    require(counter("committed") == 100 && ui.text("settings-scale-value") == "98%", "Keyboard preview");
+    key(257);
+    key(257);
+    require(counter("committed") == 98 && counter("writes") == 8, "Keyboard commit or same value");
+    lua_pushboolean(lua, 1);
+    lua_setglobal(lua, "reject");
+    key(263);
+    key(257);
+    require(counter("committed") == 98 && ui.text("settings-scale-value") == "98%" &&
+            std::stof(ui.formValue(range)) == 98 && counter("writes") == 8, "Failed save recovery");
+    lua_pushboolean(lua, 0);
+    lua_setglobal(lua, "reject");
+    key(263);
+    click("settings-tab-general", "settings-tab-general");
+    require(counter("committed") == 97 && counter("writes") == 9, "Tab switch commit");
+    click("settings-tab-graphics", "settings-tab-graphics");
+    settle();
+    focusSlider();
+    key(263);
     click("settings-close", "display-toggle");
     settle();
     require(!doc.GetElementById("display-panel")->IsVisible(), "Panel did not close");
-    lua_getglobal(lua, "writes");
-    report["memoryWrites"] = lua_tointeger(lua, -1);
+    require(counter("committed") == 96, "Close commit");
+    report["totalWrites"] = counter("writes");
+
+    // A release off the control may not produce a click. Record exactly
+    // what GameUi delivered and require the subsequent blur to settle it.
+    click("display-toggle", "display-toggle");
+    settle();
+    const auto thumb = bounds(bar);
+    const int x = midpoint(thumb[0], thumb[2]), y = midpoint(thumb[1], thumb[3]);
+    const int outside = static_cast<int>(bounds(track)[0]) - 30;
+    ui.pointer(x, y, true);
+    tick();
+    for (int i = 1; i <= 10; ++i) {
+        ui.pointer(x + (outside - x) * i / 10, y, true);
+        tick();
+        require(counter("writes") == 10 && counter("committed") == 96, "Early outside commit");
+    }
+    ui.pointer(outside, y, false);
+    report["outside"]["releaseEvents"] = actions;
+    settle();
+    report["outside"]["onRelease"] = counter("committed");
+    report["outside"]["preview"] = ui.text("settings-scale-value");
+    require(ui.text("settings-scale-value") == "35%", "Outside preview mismatch");
+    ui.focus("settings-close");
+    report["outside"]["blurEvents"] = actions;
+    tick();
+    report["outside"]["afterBlur"] = counter("committed");
+    require(counter("committed") == 35 && counter("writes") == 11, "Outside commit count");
+    click("settings-close", "display-toggle");
+    settle();
+    require(counter("writes") == 11, "Redundant close commit");
 }
 } // namespace
 

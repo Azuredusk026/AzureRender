@@ -7,7 +7,9 @@ from .room_ui_project import replace_once
 
 
 QUALITY = ("low", "medium", "high")
-ACTIONS = tuple("settings-quality-" + name for name in QUALITY)
+QUALITY_ACTIONS = tuple("settings-quality-" + name for name in QUALITY)
+COMMIT = "settings-scale-commit"
+ACTIONS = (*QUALITY_ACTIONS, COMMIT)
 SCALE_ID = "settings-scale-percent"
 PREVIEW_STYLE = """
 #display-panel #settings-quality-row button { width: 10vh; }
@@ -28,10 +30,11 @@ LABELS = {
 
 
 def markup():
-    buttons = "".join(f'<button id="{name}" data-action="{name}"></button>' for name in ACTIONS)
+    buttons = "".join(f'<button id="{name}" data-action="{name}"></button>' for name in QUALITY_ACTIONS)
     return f"""<div class="settings-row" id="settings-quality-row"><span class="settings-row-label" id="settings-quality-label"></span>{buttons}</div>
 <div class="settings-row"><span class="settings-row-label" id="settings-scale-label"></span>
-<input id="{SCALE_ID}" type="range" min="35" max="100" step="1" value="100"/>
+<input id="{SCALE_ID}" type="range" min="35" max="100" step="1" value="100"
+       data-action="{COMMIT}" data-action-on-blur="{COMMIT}"/>
 <span id="settings-scale-value"></span></div>
 """
 
@@ -42,13 +45,13 @@ CONTROLLER = """
 local graphicsSlot = "room-graphics-options"
 local qualityNames = {"low", "medium", "high"}
 local labels = @labels@
-local quality, percent, optionsLocale
+local quality, percent, preview, optionsLocale
 
 local function validOption(number, minimum, maximum)
     return type(number) == "number" and number >= minimum and number <= maximum and number % 1 == 0
 end
 
-local function showOptions()
+local function showOptions(reset)
     local locale = window:get(component, "locale")
     if not labels.quality[locale] then locale = 2 end
     if locale ~= optionsLocale then
@@ -62,8 +65,11 @@ local function showOptions()
     for index, name in ipairs(qualityNames) do
         self:ui_class("settings-quality-" .. name, "selected", index == quality + 1)
     end
-    self:ui_set_value("settings-scale-percent", tostring(percent))
-    self:ui_text("settings-scale-value", tostring(percent) .. "%")
+    if reset then
+        preview = percent
+        self:ui_set_value("settings-scale-percent", tostring(percent))
+    end
+    self:ui_text("settings-scale-value", tostring(preview) .. "%")
 end
 
 local function loadOptions()
@@ -73,28 +79,33 @@ local function loadOptions()
         and validOption(data[2], 0, 2) and validOption(data[3], 35, 100) then
         quality, percent = math.floor(data[2]), math.floor(data[3])
     end
-    showOptions()
+    showOptions(true)
 end
 
 local function editOptions()
     local selected = quality
+    local commit = self:pressed("settings-scale-commit") or self:pressed("settings-tab-general")
+        or self:pressed("display-toggle")
     for index, name in ipairs(qualityNames) do
-        if self:pressed("settings-quality-" .. name) then selected = index - 1 end
+        if self:pressed("settings-quality-" .. name) then
+            selected, commit = index - 1, true
+        end
     end
     local raw = self:ui_value("settings-scale-percent")
     local scale = type(raw) == "string" and raw:match("^%d+%.?%d*$") and tonumber(raw)
     if not validOption(scale, 35, 100) then
-        showOptions()
+        showOptions(true)
         return
     end
     scale = math.floor(scale)
-    if selected ~= quality or scale ~= percent then
+    if commit and (selected ~= quality or scale ~= percent) then
         if persist(graphicsSlot, {1, selected, scale}) then
             quality, percent = selected, scale
         end
-        showOptions()
-    elseif optionsLocale ~= window:get(component, "locale") then
-        showOptions()
+        showOptions(true)
+    elseif preview ~= scale or optionsLocale ~= window:get(component, "locale") then
+        preview = scale
+        showOptions(false)
     end
 end
 

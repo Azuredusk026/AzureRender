@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import unittest
 
-from tools.npr_room.room_graphics_options import ACTIONS, LABELS, SCALE_ID, assemble_preview
+from tools.npr_room.room_graphics_options import ACTIONS, COMMIT, LABELS, QUALITY_ACTIONS, SCALE_ID, assemble_preview
 from tools.npr_room.room_parity_audit import Controls, Script, checked, load, require, run_lua
 
 
@@ -20,6 +20,8 @@ class PreviewControls(Controls):
         values = dict(attrs)
         if values.get("id") == SCALE_ID:
             require(tag == "input" and self.scale is None, "Duplicate or invalid range")
+            require(values.get("data-action") == values.get("data-action-on-blur") == COMMIT, "Missing commit")
+            self.bindings[SCALE_ID] = COMMIT
             self.scale = [values.get(k) for k in ("type", "min", "max", "step", "value")]
         else:
             super().handle_starttag(tag, attrs)
@@ -30,7 +32,8 @@ def inspect_preview(document, actions):
     ui.feed(document)
     ui.close()
     require(ui.scale == ["range", "35", "100", "1", "100"], "Scale range mismatch")
-    require(all(ui.bindings.get(key) == key and key in actions for key in ACTIONS), "Quality mapping mismatch")
+    require(all(ui.bindings.get(key) == key for key in QUALITY_ACTIONS)
+            and set(ACTIONS) <= actions.keys(), "Quality mapping mismatch")
     return ui.bindings
 
 
@@ -94,6 +97,23 @@ end
 reopen()
 expect(2,100,false)
 assert(writes==0)
+for _,boundary in ipairs({slider, "settings-tab-general", "settings-close"}) do
+    local before=writes
+    for i=99,35,-1 do
+        fields[slider]=tostring(i)
+        update()
+        assert(writes==before and labels["settings-scale-value"]==i.."%")
+        assert(graphicsRequest()["render.scalePercent"]==100)
+    end
+    press(boundary)
+    assert(writes==before+1 and saves[slot][3]==35)
+    reopen()
+    expect(2,35,false)
+    fields[slider]="100"
+    press(slider)
+    press(slider)
+    assert(writes==before+2)
+end
 for _,sync in ipairs({false,true}) do
     if not sync then press("settings-vsync-on") end
     press(sync and "settings-vsync-on" or "settings-vsync-off")
@@ -101,6 +121,7 @@ for _,sync in ipairs({false,true}) do
     for scale=35,100 do
         fields[slider]=string.format("%d.000", scale)
         update()
+        press(slider)
         for q=0,2 do
             press("settings-quality-" .. names[q+1])
             expect(q,scale,sync)
@@ -213,7 +234,7 @@ class GraphicsOptionsTest(unittest.TestCase):
         original = deepcopy(self.project)
         project, doc, program = assemble_preview(self.project, self.doc, self.script)
         self.assertEqual(self.project, original)
-        self.assertEqual(set(inspect_preview(doc, project["runtime"]["input"])), set(ACTIONS))
+        self.assertEqual(set(inspect_preview(doc, project["runtime"]["input"]).values()), set(ACTIONS))
         self.assertIn('["render.scalePercent"]', program)
         self.assertNotIn("@labels@", program)
         self.assertTrue(all(len(values) == 7 and all(values) for values in LABELS.values()))
@@ -230,6 +251,8 @@ class GraphicsOptionsTest(unittest.TestCase):
         project, doc, _ = assemble_preview(self.project, self.doc, self.script)
         with self.assertRaisesRegex(ValueError, "Scale range"):
             inspect_preview(doc.replace('min="35"', 'min="0"'), project["runtime"]["input"])
+        with self.assertRaisesRegex(ValueError, "Missing commit"):
+            inspect_preview(doc.replace("data-action-on-blur", "other"), project["runtime"]["input"])
         with self.assertRaisesRegex(ValueError, "Quality mapping"):
             inspect_preview(doc, {})
 
