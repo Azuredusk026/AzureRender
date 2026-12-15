@@ -3,7 +3,11 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "app/ProjectRuntimeAssembly.hpp"
+#ifdef ROOM_TEST_SAMPLING
+#include "app/SceneSamplingSettings.hpp"
+#endif
 #include "foundation/NativeFilePath.hpp"
+#include "runtime/ComponentCodec.hpp"
 #include "runtime/GameComponents.hpp"
 #include "runtime/GameUi.hpp"
 #include "runtime/ProjectSaveStore.hpp"
@@ -51,20 +55,53 @@ Rml::Element& part(Rml::Element& el, const std::string& tag) {
 
 int midpoint(float x, float width) { return static_cast<int>(std::lround(x + width * .5f)); }
 
-void exercise(const std::string& mode, const fs::path& font, Json& log) {
+constexpr auto samplingType = "azure.scene-sampling";
+
+void installWindow(RuntimeLifecycle& runtime, ecs::Entity actor, Json& log) {
+    auto& registry = runtimeComponentRegistry();
+    registry.seal();
+    Json components;
+    std::ifstream("window.json") >> components;
+    const auto defaults = registry.defaults(samplingType);
+    require(defaults == components.at(samplingType) && defaults.at("version") == 1 &&
+            defaults.at("data").at("scalePercent") == 100, "Sampling defaults mismatch");
+    for (int percent = 35; percent <= 100; ++percent)
+        registry.validateWrite(samplingType, "scalePercent", percent, false);
+    for (const auto& invalid : Json::array({34, 101, 50.5, "75", true})) {
+        bool rejected = false;
+        try {
+            registry.validateWrite(samplingType, "scalePercent", invalid, false);
+        } catch (const std::invalid_argument&) {
+            rejected = !invalid.is_number_integer();
+        } catch (const std::out_of_range&) {
+            rejected = invalid.is_number_integer();
+        }
+        require(rejected, "Invalid sampling value accepted");
+    }
+    installComponents(runtime.world(), actor, components);
+    log["component"] = registry.describe(samplingType);
+    log["initial"] = registry.encode(samplingType, runtime.world(), actor);
+    require(log["initial"] == defaults, "Component installation failed");
+}
+
+void exercise(const std::string& mode, const fs::path& font, const std::string& token, Json& log) {
     constexpr auto slot = "room-graphics-options";
+    const bool sampling = !token.empty();
+    const auto tag = sampling ? "-room-c46-sampling-" : "-room-c45-binding-";
     const auto cwd = fs::current_path();
     const auto runs = fs::path(__FILE__).parent_path().parent_path().parent_path() / "build/runs";
     const auto leaf = cwd.filename().string();
-    const auto profile = cwd / "test-profile";
+    const bool invalidSave = sampling && mode == "invalid";
+    const auto profile = cwd / (invalidSave ? "invalid-profile" : "test-profile");
+    const auto profileId = sampling ? token : (leaf.substr(0, 5) == "bind-" ? leaf.substr(5) : "");
     require(runs.is_absolute() && cwd.parent_path().parent_path() == runs &&
-            cwd.parent_path().filename().string().find("-room-c45-binding-") != std::string::npos &&
+            cwd.parent_path().filename().string().find(tag) != std::string::npos &&
             fs::is_regular_file(cwd.parent_path() / "budget.json") &&
-            leaf.size() == 37 && leaf.substr(0, 5) == "bind-" &&
-            leaf.find_first_not_of("0123456789abcdef", 5) == std::string::npos &&
+            profileId.size() == 32 && profileId.find_first_not_of("0123456789abcdef") == std::string::npos &&
+            leaf == (sampling ? "s" + profileId.substr(0, 5) : "bind-" + profileId) &&
             fs::is_directory(profile) && fs::canonical(profile) == profile, "Invalid test root");
     Project project;
-    project.id = "c45-" + leaf.substr(5);
+    project.id = (sampling ? "c46-" : "c45-") + profileId + (invalidSave ? "-invalid" : "");
     project.file = cwd / "test.azureproject";
     project.mounts.emplace("assets", cwd / "assets");
     std::ifstream(cwd / "input.json") >> project.runtimeConfiguration;
@@ -73,8 +110,9 @@ void exercise(const std::string& mode, const fs::path& font, Json& log) {
     const auto target = directory / "save-room-graphics-options.json";
     require(directory.parent_path() == nativeFilePath(profile) &&
             nativeFilePath(fs::weakly_canonical(directory)) == directory, "Redirected profile");
-    if (mode == "create") {
+    if (mode == "create" || invalidSave) {
         require(fs::is_empty(profile), "Already used test profile");
+        if (invalidSave) store->write(slot, Json::array({1, 1, 34}));
     } else {
         require(fs::is_regular_file(target) && nativeFilePath(fs::canonical(target)) == target &&
                 fs::hard_link_count(target) == 1, "Missing or redirected snapshot");
@@ -88,9 +126,27 @@ void exercise(const std::string& mode, const fs::path& font, Json& log) {
     runtime.loadScene(scene);
     runtime.start();
     const auto actor = runtime.entity("room-display-window");
-    game::WindowPresentation state;
-    state.locale = 3;
-    runtime.world().addComponent(actor, state);
+#ifdef ROOM_TEST_SAMPLING
+    require(sampling, "Missing sampling project ID");
+    SettingRegistry settings;
+    registerEngineSettings(settings);
+    settings.start();
+    RenderSettings authored;
+    authored.scalePercent = 63;
+    const auto resolved = [&] {
+        return resolveSceneSamplingSettings(&settings, authored, &runtime.world()).scalePercent;
+    };
+    require(resolved() == 63, "Missing authored fallback");
+#else
+    require(!sampling, "Sampling requires matching host objects");
+#endif
+    if (sampling) {
+        installWindow(runtime, actor, log);
+    } else {
+        game::WindowPresentation state;
+        state.locale = 3;
+        runtime.world().addComponent(actor, state);
+    }
     runtime.world().addComponent(actor, game::Script{"assets:/display.lua", true});
     GameRuntime simulation(runtime, application::systems(), application::configuration(project));
     Renderer renderer;
@@ -115,6 +171,19 @@ void exercise(const std::string& mode, const fs::path& font, Json& log) {
         ui.update(elapsed);
         if (!scripts->errors().empty()) throw std::runtime_error(scripts->errors().front());
         require(elapsed > 0 && scripts->activeCount() == 1, "Inactive display script");
+        if (sampling) {
+            const auto component = runtimeComponentRegistry().encode(samplingType, runtime.world(), actor);
+            const auto value = component.at("data").at("scalePercent").get<int>();
+            const auto saved = store->read(slot);
+            require(value == (saved.is_null() || invalidSave ? 100 : saved.at(2).get<int>()),
+                    "ECS and saved scale diverged");
+            log["scaleByStep"].push_back(value);
+#ifdef ROOM_TEST_SAMPLING
+            const auto actual = resolved();
+            require(actual == static_cast<unsigned>(value), "Host resolver and ECS diverged");
+            log["resolvedByStep"].push_back(actual);
+#endif
+        }
     };
     const auto settle = [&] { for (int i = 0; i < 10; ++i) tick(); };
     const auto click = [&](const std::string& id, const std::string& action) {
@@ -181,7 +250,10 @@ void exercise(const std::string& mode, const fs::path& font, Json& log) {
                 "Unexpected disk value");
         require(ui.text("settings-scale-value") == std::to_string(after.at(2).get<int>()) + "%", "Stale label");
     };
-    if (mode == "create") {
+    if (invalidSave) {
+        check("high/100/0");
+        require(store->read(slot) == log["before"] && log["writes"].empty(), "Bad save was mutated");
+    } else if (mode == "create") {
         check("high/100/0");
         click("settings-vsync-on", "settings-vsync-on");
         for (const std::string name : {"low", "medium", "high"}) {
@@ -225,14 +297,34 @@ void exercise(const std::string& mode, const fs::path& font, Json& log) {
     log["diagnostics"] = 0;
     log["after"] = store->read(slot);
     log["vsync"] = store->read("room-vsync");
+#ifdef ROOM_TEST_SAMPLING
+    const auto restored = resolved();
+    constexpr auto key = "render.scalePercent";
+    for (const auto explicitValue : {100U, 42U}) {
+        require(settings.set(key, explicitValue, SettingSource::CommandLine).passed, "Override rejected");
+        settings.applyPending();
+        const auto applied = resolved();
+        require(applied == explicitValue, "Explicit layer lost priority");
+        log["explicit"].push_back(applied);
+    }
+    require(settings.reset(key, SettingSource::CommandLine).passed, "Override reset failed");
+    settings.applyPending();
+    require(resolved() == restored, "Override reset lost request");
+    runtimeComponentRegistry().remove(samplingType, runtime.world(), actor);
+    log["removed"] = resolved();
+    require(log["removed"] == 63, "Removed request remained active");
+    runtimeComponentRegistry().install(samplingType, runtime.world(), actor, log.at("initial"));
+    log["reinstalled"] = resolved();
+    require(log["reinstalled"] == 100, "Reinstalled request inherited state");
+#endif
 }
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     Json log;
     try {
-        exercise(argv[1], fs::u8path(argv[2]), log);
+        exercise(argv[1], fs::u8path(argv[2]), argc == 4 ? argv[3] : "", log);
         std::cout << log.dump() << '\n';
         return 0;
     } catch (const std::exception& error) {
