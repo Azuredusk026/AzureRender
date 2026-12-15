@@ -37,6 +37,18 @@
 
 影片采用固定步长和每秒 24 帧输出。高亮变化证明界面响应，实际帧率需要独立计时。控制器复验覆盖帧率复位、窗口分辨率选项、垂直同步写入失败、后台帧率失焦提交和重新初始化后的读回。夹具模拟存档，真实写盘和窗口尺寸须由播放器验证。[启动验收](../player-startup-performance.md)中的 20 次写盘针对计时模式。
 
+## 隔离控制器验证
+
+项目工具 `room_graphics_options.assemble_preview` 仅在内存中组合 6850 的显示控制器、项目动作和界面。三档按钮使用项目动作，整数滑杆通过表单值读取。设置存入独立槽位 `room-graphics-options`，内容依次为版本号 1、质量编号 0 至 2 和比例 35 至 100。默认值为高档、100%。切换质量保留比例，垂直同步继续读取窗口控制器。写入失败时恢复已保存选项。高版本存档保留原内容。
+
+隔离用例使用随包 Lua 库和模拟存档，覆盖 198 种质量与比例组合。垂直同步开关各测一轮，共验证 396 次重新初始化读回和 396 次拒写回退。另行覆盖非法值、重复操作、七种语言的标签、帧率复位及隐藏页的输入隔离。
+
+`graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。真实滑杆拖动、物理写盘、重启、渲染目标重建和质量切换效果均待播放器验证。
+
+## 空间升频来源
+
+Recovery 的 `Assets/RecoveryShaderLibrary/` 中，`ffx_fsr1.hlsl` 标识为 FSR 1 `v1.20210629`。`FSRCommon.hlsl` 引入该文件，`EdgeAdaptiveSpatialUpsampling.shader` 与 `FinalPost.shader` 分别调用 `ApplyEASU` 和 `ApplyRCAS`。复验逐项核对四个文件的 SHA-256。版本证据限于恢复工程的着色器源码，发行版实际编译版本、运行分支与锐化参数仍需独立核验。
+
 ## 后续验收
 
 - 质量三档与比例 66 个整数值分别保存并读回。切换质量时保持比例及垂直同步。拒绝写入时保持已生效状态。
@@ -50,6 +62,7 @@
 
 ```powershell
 $py = 'build/reinstall-environment/venv/Scripts/python.exe'
-& $py -B -m unittest tools.npr_room.test_room_parity_audit
+& $py -B -m unittest tools.npr_room.test_room_parity_audit tools.npr_room.test_room_graphics_options
 & $py -B -m tools.npr_room.room_parity_audit --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820 --delivery D:/Projects/FYP-coordination/FINAL_LAUNCH
+& $py -B -m tools.npr_room.test_room_graphics_options --recovery 'D:/Unity/Unity Project/Recovery' --installation build/current/room-ui401/candidate-6820
 ```
