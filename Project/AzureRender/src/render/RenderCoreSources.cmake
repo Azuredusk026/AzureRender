@@ -88,6 +88,23 @@ add_library(AzureRenderCore STATIC
     src/scenes/CharacterReflectionFeature.cpp
     src/scenes/CharacterSkinning.cpp
     src/scenes/CharacterSceneRenderer.cpp
+    src/render/scene_passes/SceneSurfaceOverlays.cpp
+    src/render/scene_passes/SceneDescriptorBindings.cpp
+    src/render/scene_passes/SceneDescriptorWriter.cpp
+    src/render/scene_passes/ScenePipelineRegistry.cpp
+    src/render/scene_passes/ScenePipelineResources.cpp
+    src/render/scene_passes/SceneOutlinePass.cpp
+    src/render/scene_passes/SceneReferenceDepthPass.cpp
+    src/render/scene_passes/SceneOcclusionPass.cpp
+    src/render/scene_passes/SceneMotionPass.cpp
+    src/render/scene_passes/SceneDiagnostics.cpp
+    src/render/scene_passes/ScenePlaybackBridge.cpp
+    src/render/scene_passes/SceneRadianceSelection.cpp
+    src/render/scene_passes/SceneMaterialTable.cpp
+    src/render/scene_passes/SceneMeshStore.cpp
+    src/render/scene_passes/SceneMaterialSampling.cpp
+    src/render/scene_passes/SceneComputedMaterialView.cpp
+    src/render/scene_passes/SceneMaterialUv.cpp
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/render/pathtracing/TraceScene.cpp
     src/render/sky/SkyPass.cpp
@@ -95,3 +112,13 @@ add_library(AzureRenderCore STATIC
     src/scenes/BuiltinRendererCatalog.cpp
     src/scenes/SampleSceneRenderer.cpp
 )
+
+# Sampling policies use the same optional material and radiance programs as the scene.
+get_source_file_property(azure_scene_definitions src/scenes/CharacterSceneRenderer.cpp COMPILE_DEFINITIONS)
+if(azure_scene_definitions)
+    set_property(SOURCE src/render/scene_passes/SceneMaterialSampling.cpp
+        src/render/scene_passes/ScenePipelineRegistry.cpp
+        src/render/scene_passes/SceneComputedMaterialView.cpp APPEND PROPERTY
+        COMPILE_DEFINITIONS "${azure_scene_definitions}")
+endif()
+unset(azure_scene_definitions)

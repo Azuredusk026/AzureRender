@@ -68,7 +68,7 @@ void CharacterSceneRenderer::createComputeSkinningResources() {
         rhi_->createPipelineLayout(skinningDescriptorSetLayout_, &pushRange);
     skinningPipeline_ = rhi_->createComputePipeline(
         {shader, skinningPipelineLayout_});
-    destroyUvShaderModule(shader);
+    rhi_->destroyShaderModule(shader);
 
     const auto writeSet = [this](const std::size_t frame,
         const std::uint32_t meshKey,
@@ -92,13 +92,12 @@ void CharacterSceneRenderer::createComputeSkinningResources() {
         }
     };
     for (std::size_t frame = 0; frame < kMaxFramesInFlight; ++frame) {
-        writeSet(frame, 0, vertexBuffer_, skinnedVertexBuffers_[frame]);
+        writeSet(frame, 0, meshes_->at(0).vertices, skinnedVertexBuffers_[frame]);
         for (std::size_t index = 0; index < additionalResources_.size(); ++index) {
-            AdditionalResource& resource = *additionalResources_[index];
             writeSet(
                 frame,
                 static_cast<std::uint32_t>(index + 1),
-                resource.vertexBuffer,
+                meshes_->at(index + 1).vertices,
                 skinnedVertexBuffers_[frame]);
         }
     }

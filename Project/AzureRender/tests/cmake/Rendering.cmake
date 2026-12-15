@@ -58,6 +58,12 @@ add_test(NAME AzureRender.ResourceAccessProfile COMMAND AzureResourceAccessProfi
 add_executable(AzureSceneNodeGroupingTests tests/SceneNodeGroupingTests.cpp)
 target_include_directories(AzureSceneNodeGroupingTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_test(NAME AzureRender.SceneNodeGrouping COMMAND AzureSceneNodeGroupingTests)
+add_executable(AzureSceneMeshStoreTests tests/scene_passes/SceneMeshStoreTests.cpp)
+target_link_libraries(AzureSceneMeshStoreTests PRIVATE AzureRenderCore)
+add_dependencies(AzureSceneMeshStoreTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneMeshStore COMMAND AzureSceneMeshStoreTests
+    "${SHADER_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+
 add_executable(AzureStaticSkinningRecordingTests tests/StaticSkinningRecordingTests.cpp)
 target_link_libraries(AzureStaticSkinningRecordingTests PRIVATE AzureRenderCore)
 target_compile_definitions(AzureStaticSkinningRecordingTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -267,6 +273,28 @@ add_test(NAME AzureRender.MaterialCoverageMipsGpu
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_material_coverage_mips_gpu.py"
         --executable "$<TARGET_FILE:AzurePlayer>")
 set_tests_properties(AzureRender.MaterialCoverageMipsGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 600)
+foreach(component IN ITEMS SceneMaterialTable SceneMaterialSampling)
+    add_executable(Azure${component}Tests tests/scene_passes/${component}Tests.cpp)
+    target_link_libraries(Azure${component}Tests PRIVATE AzureRenderCore)
+    if(component STREQUAL "SceneMaterialSampling")
+        add_dependencies(AzureSceneMaterialSamplingTests AzureRenderShaders)
+        add_test(NAME AzureRender.SceneMaterialSampling COMMAND AzureSceneMaterialSamplingTests
+            "${SHADER_BINARY_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+    else()
+        add_test(NAME AzureRender.${component} COMMAND Azure${component}Tests)
+    endif()
+endforeach()
+
+add_executable(AzureSceneMaterialUvTests tests/scene_passes/SceneMaterialUvTests.cpp)
+target_link_libraries(AzureSceneMaterialUvTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneMaterialUv COMMAND AzureSceneMaterialUvTests
+    "${CMAKE_BINARY_DIR}/test-artifacts/scene-material-uv")
+
+add_executable(AzureSceneComputedMaterialViewTests tests/scene_passes/SceneComputedMaterialViewTests.cpp)
+target_link_libraries(AzureSceneComputedMaterialViewTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneComputedMaterialView COMMAND AzureSceneComputedMaterialViewTests
+    "${CMAKE_BINARY_DIR}/test-artifacts/scene-computed-material-view")
+
 add_executable(AzureMaterialUvPolicyTests tests/MaterialUvPolicyTests.cpp)
 target_link_libraries(AzureMaterialUvPolicyTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.MaterialUvPolicy COMMAND AzureMaterialUvPolicyTests)
@@ -312,6 +340,59 @@ add_dependencies(AzureSurfaceResponseGpuTests AzureRenderShaders)
 add_test(NAME AzureRender.SurfaceResponseGpu COMMAND AzureSurfaceResponseGpuTests "${SHADER_BINARY_DIR}/surface_response_test.comp.spv" "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/showcase_looks.json")
 set_tests_properties(AzureRender.SurfaceResponseGpu PROPERTIES LABELS gpu RUN_SERIAL TRUE TIMEOUT 120)
 add_executable(AzureOpaqueTransparencyScratchTests tests/OpaqueTransparencyScratchTests.cpp)
+add_executable(AzureSceneRadianceSelectionTests tests/scene_passes/SceneRadianceSelectionTests.cpp)
+target_link_libraries(AzureSceneRadianceSelectionTests PRIVATE AzureRenderCore)
+add_dependencies(AzureSceneRadianceSelectionTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneRadianceSelection COMMAND AzureSceneRadianceSelectionTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneMotionPassTests tests/scene_passes/SceneMotionPassTests.cpp)
+target_link_libraries(AzureSceneMotionPassTests PRIVATE AzureRenderCore)
+target_compile_definitions(AzureSceneMotionPassTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_dependencies(AzureSceneMotionPassTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneMotionPass COMMAND AzureSceneMotionPassTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneDiagnosticsTests tests/scene_passes/SceneDiagnosticsTests.cpp)
+target_link_libraries(AzureSceneDiagnosticsTests PRIVATE AzureRenderCore)
+target_compile_definitions(AzureSceneDiagnosticsTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_dependencies(AzureSceneDiagnosticsTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneDiagnostics COMMAND AzureSceneDiagnosticsTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureScenePlaybackBridgeTests tests/scene_passes/ScenePlaybackBridgeTests.cpp)
+target_link_libraries(AzureScenePlaybackBridgeTests PRIVATE AzureRenderCore)
+target_compile_definitions(AzureScenePlaybackBridgeTests PRIVATE AZURERENDER_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_dependencies(AzureScenePlaybackBridgeTests AzureRenderShaders)
+add_test(NAME AzureRender.ScenePlaybackBridge COMMAND AzureScenePlaybackBridgeTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneOcclusionPassTests tests/scene_passes/SceneOcclusionPassTests.cpp)
+target_link_libraries(AzureSceneOcclusionPassTests PRIVATE AzureRenderCore)
+add_dependencies(AzureSceneOcclusionPassTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneOcclusionPass COMMAND AzureSceneOcclusionPassTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneReferenceDepthPassTests tests/scene_passes/SceneReferenceDepthPassTests.cpp)
+target_link_libraries(AzureSceneReferenceDepthPassTests PRIVATE AzureRenderCore)
+add_dependencies(AzureSceneReferenceDepthPassTests AzureRenderShaders)
+add_test(NAME AzureRender.SceneReferenceDepthPass COMMAND AzureSceneReferenceDepthPassTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneOutlinePassTests tests/scene_passes/SceneOutlinePassTests.cpp)
+target_link_libraries(AzureSceneOutlinePassTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneOutlinePass COMMAND AzureSceneOutlinePassTests)
+
+add_executable(AzureScenePipelineRegistryTests tests/scene_passes/ScenePipelineRegistryTests.cpp)
+target_link_libraries(AzureScenePipelineRegistryTests PRIVATE AzureRenderCore)
+add_dependencies(AzureScenePipelineRegistryTests AzureRenderShaders)
+add_test(NAME AzureRender.ScenePipelineRegistry COMMAND AzureScenePipelineRegistryTests "${SHADER_BINARY_DIR}")
+
+add_executable(AzureSceneDescriptorBindingsTests tests/scene_passes/SceneDescriptorBindingsTests.cpp)
+target_link_libraries(AzureSceneDescriptorBindingsTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneDescriptorBindings COMMAND AzureSceneDescriptorBindingsTests)
+add_executable(AzureSceneDescriptorWriterTests tests/scene_passes/SceneDescriptorWriterTests.cpp)
+target_link_libraries(AzureSceneDescriptorWriterTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneDescriptorWriter COMMAND AzureSceneDescriptorWriterTests)
+
+add_executable(AzureSceneSurfaceOverlaysTests tests/scene_passes/SceneSurfaceOverlaysTests.cpp)
+target_link_libraries(AzureSceneSurfaceOverlaysTests PRIVATE AzureRenderCore)
+add_test(NAME AzureRender.SceneSurfaceOverlays COMMAND AzureSceneSurfaceOverlaysTests)
+
 add_executable(AzureSurfaceRadianceFrameSelectionTests tests/SurfaceRadianceFrameSelectionTests.cpp)
 target_link_libraries(AzureSurfaceRadianceFrameSelectionTests PRIVATE AzureRenderCore)
 add_test(NAME AzureRender.SurfaceRadianceFrameSelection COMMAND AzureSurfaceRadianceFrameSelectionTests)

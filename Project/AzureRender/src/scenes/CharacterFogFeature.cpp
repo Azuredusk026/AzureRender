@@ -111,7 +111,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
                             material.cullMode = facing >= 2 || !context.faceCullingEnabled
                                                     ? VK_CULL_MODE_NONE
                                                     : VK_CULL_MODE_BACK_BIT;
-                            materials[additive][color][facing] = owner.createMaterialDepthPipeline(material);
+                            materials[additive][color][facing] = owner.sampling_.createMaterialDepthPipeline(material);
                         }
                     }
         }

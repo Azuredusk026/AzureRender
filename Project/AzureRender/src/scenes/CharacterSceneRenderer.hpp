@@ -1,27 +1,33 @@
-#include "render/GpuPredicateDrawSelection.hpp"
+#include "render/scene_passes/SceneRadianceSelection.hpp"
 #include "render/StaticSkinningOutputCache.hpp"
 #include <mutex>
 #include "assets/TextureMipChain.hpp"
 #pragma once
+#include "render/scene_passes/SceneDiagnostics.hpp"
+#include "render/scene_passes/ScenePlaybackBridge.hpp"
 #include "render/IrradianceVolume.hpp"
 #include "render/EnvironmentCubeTexture.hpp"
 #include "render/OctahedralEnvironmentGpu.hpp"
-#include "render/SampledTextureCache.hpp"
+#include "render/scene_passes/SceneMaterialTable.hpp"
+#include "render/scene_passes/SceneMaterialSampling.hpp"
 #include "foundation/ImmutableBytes.hpp"
 #include "render/MaterialPipelinePolicy.hpp"
+#include "render/scene_passes/SceneSurfaceOverlays.hpp"
+#include "render/scene_passes/SceneDescriptorBindings.hpp"
+#include "render/scene_passes/ScenePipelineResources.hpp"
 #include "render/ComputedMaterialView.hpp"
 #include <atomic>
 #include "render/StableDepthOrder.hpp"
+#include "render/scene_passes/SceneMeshStore.hpp"
 #include "render/TransparentTopology.hpp"
 #include "render/GpuTransparentIndexSort.hpp"
-#include "render/GpuConservativeOcclusion.hpp"
-#include "render/DepthPrepassSplit.hpp"
+#include "render/scene_passes/SceneOcclusionPass.hpp"
 #include "render/SurfaceRadianceCache.hpp"
 #include "render/ShadowHistoryCache.hpp"
 #include "render/ShadowHistoryPolicy.hpp"
 #include "render/OutlineProjectionResources.hpp"
 #include "render/SceneMultisampling.hpp"
-#include "render/SceneReferenceDepthTargets.hpp"
+#include "render/scene_passes/SceneReferenceDepthPass.hpp"
 #include "render/ScreenReflectionGpu.hpp"
 #include "render/ProjectedScreenReflectionGpu.hpp"
 #include "render/ReflectionReprojection.hpp"
@@ -44,7 +50,7 @@
 #include "render/TemporalViewState.hpp"
 #include "render/ReferenceRasterFrustum.hpp"
 #include "render/ReferenceRasterProjection.hpp"
-#include "render/MotionVectorPass.hpp"
+#include "render/scene_passes/SceneMotionPass.hpp"
 #include "render/ShadowTileBounds.hpp"
 #include "scene/Frustum.hpp"
 #include "scene/RenderBatching.hpp"
@@ -65,7 +71,6 @@
 namespace azurerender {
 
 class IrradianceClipmapGpu;
-class ScreenObjectVisibilityGpu;
 // The stylized character pipeline, migrated from the monolith application
 // class into the first concrete ISceneRenderer. It owns the loaded glTF
 // asset, its GPU resources (buffers/textures/descriptors/pipelines), the
@@ -113,137 +118,36 @@ private:
     friend class CharacterReflectionFeature;
     CharacterReflectionFeature reflectionFeature_{*this};
     void declareMotionInputs(RenderGraph&,RenderGraph::PassId,const RenderContext&,const CharacterGeometryBindings&,std::optional<CharacterResource>) const;
-    TemporalViewState temporalView_;
-    MotionPoseHistory motionPoses_;
-    std::vector<MotionPoseState> motionPoseScratch_;
-    std::unique_ptr<MotionVectorPass> motionPass_;
-    MotionVectorTarget* motionTarget_=nullptr;
-    std::vector<MotionVectorDraw> motionDraws_,reflectionMotionDraws_;
-    std::uint32_t motionPreviousValidObjects_=0;
+    void invalidateTemporalHistory() noexcept;
     void initializeMotion(const RenderContext&);
     void prepareMotion();
     void prepareTemporalFrame(const SceneFrameData&);
     std::uint32_t materialFeaturesForFrame(const AssetMaterial&) const noexcept;
     bool temporalMaterialSamplesActive() const noexcept;
-    void initializeHairIntegralPipelines(const RenderContext&,const rhi::GraphicsPipelineDesc&);
-    void destroyHairIntegralPipelines() noexcept;
-    void initializeMaterialClassPipelines(const RenderContext&,const rhi::GraphicsPipelineDesc&,const rhi::GraphicsPipelineDesc&,const std::string& vertexPath);
-    void destroyMaterialClassPipelines() noexcept;
-    void prepareMaterialLightingPipelines();
-    VkShaderModule createUvShaderModule(const std::string&);
-    std::vector<char> readReferenceVertexProgram(const std::string&) const;
+    void releaseGraphicsPipelines() noexcept;
+    void populateGraphicsPipelines(const RenderContext&, ScenePipelineResources::View&);
     bool referenceCameraPrepared_=false,referenceProjectedSurface_=false;
     std::optional<PreparedReferenceCameraView> referenceCamera_;
-    std::unique_ptr<SceneReferenceDepthTargets> referenceSceneDepth_;
-    std::unique_ptr<ScreenObjectVisibilityGpu> referenceObjectVisibility_;
-    std::shared_ptr<const ScreenObjectVisibilityNumerics> referenceObjectVisibilityNumerics_;
+    SceneReferenceDepthPass referencePass_;
     rhi::GpuImage referenceObjectIdFallback_{};
     VkImageView referenceObjectIdFallbackView_{};
-    std::array<std::array<VkPipeline, 3>, 3> referenceSceneDepthPipelines_{};
-    std::array<std::array<VkPipeline, 2>, 2> referenceSceneOutlineDepthPipelines_{};
-    std::array<std::array<VkPipeline, 3>, 3> referenceSceneVisibilityPipelines_{};
-    struct ReferenceDepthSubmission {unsigned slot;bool visibilityInputs;bool objectVisibility;std::uint64_t submission;};
-    std::optional<ReferenceDepthSubmission> pendingReferenceDepth_;
-    std::optional<ReferenceDepthSubmission> submittedReferenceDepth_;
-    bool referenceDepthActive() const noexcept;
-    bool referenceVisibilityActive() const noexcept;
-    bool referenceObjectVisibilityActive() const noexcept;
-    void writeReferenceMaterialVisibilityDescriptors(VkDescriptorSet,unsigned slot,bool active);
-    void recordReferenceObjectVisibility(rhi::ICommandRecorder&,unsigned slot,const SceneInstanceSnapshot&);
-    void createReferenceDepthPipelines(rhi::GraphicsPipelineDesc desc,const RenderContext& context,bool visibilityInputs);
-    void createReferenceOutlineDepthPipelines(rhi::GraphicsPipelineDesc desc,const RenderContext& context);
-    void destroyUvShaderModule(VkShaderModule);
-    VkPipeline createMaterialUvGraphicsPipeline(const rhi::GraphicsPipelineDesc&);
-    VkPipeline materialUvPipeline(const AssetMaterial&,VkPipeline) const;
-    void destroyMaterialUvPipelines() noexcept;
-    std::vector<std::pair<VkShaderModule,std::string>> materialUvShaderPaths_;
-    std::vector<std::pair<VkPipeline,VkPipeline>> materialUvPipelines_;
-    bool materialUvNeeded_=false;
-    std::uint32_t materialUvClassesNeeded_=0;
-    void initializeComputedMaterialView(const RenderContext&);
-    void prepareComputedMaterialViewPipeline(VkPipeline,const rhi::GraphicsPipelineDesc&);
-    VkPipeline computedMaterialViewPipeline(VkPipeline) const;
-    void destroyComputedMaterialViewPipelines() noexcept;
-    ComputedMaterialViewCapabilities computedMaterialViewCapabilities_;
-    std::uint8_t computedMaterialOrdinaryPolicies_=0;
-    std::array<std::uint8_t,unsigned(AssetMaterialClass::Showcase)+1> computedMaterialClassPolicies_{};
-    std::vector<std::pair<VkPipeline,VkPipeline>> computedMaterialViewPipelines_;
-    mutable std::atomic<std::uint64_t> computedMaterialViewRequests_{0},computedMaterialViewSelections_{0};
-    std::string computedMaterialViewFallback_;
-    VkShaderModule createMaterialShaderModule(const std::string&);
-    void destroyMaterialShaderModule(VkShaderModule);
-    VkPipeline createMaterialGraphicsPipeline(const rhi::GraphicsPipelineDesc&);
-    VkPipeline createMaterialDepthPipeline(const rhi::GraphicsPipelineDesc&);
-    void prepareDefaultIsolationPipeline(VkPipeline,const rhi::GraphicsPipelineDesc&);
-    VkPipeline createCoverageGraphicsPipeline(const rhi::GraphicsPipelineDesc&,const std::string&);
-    VkPipeline materialLightingPipeline(const AssetMaterial&,VkPipeline) const;
-    void destroyMaterialLightingPipelines() noexcept;
-    struct MaterialShaderVariant {
-        VkShaderModule scene=VK_NULL_HANDLE,lighting=VK_NULL_HANDLE;
-        std::string path;
-        VkShaderModule coverage=VK_NULL_HANDLE,lightingCoverage=VK_NULL_HANDLE;
-        std::array<VkShaderModule,4> defaultIsolation{};
-    };
-    std::vector<MaterialShaderVariant> materialShaderVariants_;
-    struct MaterialLightingGroup {
-        VkPipeline first;
-        std::array<VkPipeline,3> second;
-        struct Variant {
-            LitSurfaceKey first;
-            VkPipeline second{};
-            VkPipeline reuse{};
-        };
-        std::vector<Variant> lit;
-    };
-    std::vector<MaterialLightingGroup> materialLightingPipelines_;
-    std::vector<std::pair<VkPipeline,VkPipeline>> defaultIsolationPipelines_;
-    VkRenderPass defaultIsolationRenderPass_=VK_NULL_HANDLE;
-    std::string defaultIsolationFallback_;
-    bool independentCoverageNeeded_=false;
-    bool ellipseCoverageNeeded_=false;
-    std::array<bool,6> materialDepthPoliciesNeeded_{};
-    // Slot 0 is read-only early depth, 1-3 are authored states, 4-5 are early versions of 2-3, 6 specializes refraction.
-    std::vector<std::pair<VkPipeline,std::array<VkPipeline,7>>> materialDepthPipelines_;
-    std::array<VkPipeline,3> outlineMaskCoveragePipelines_{};
-    std::array<VkPipeline,2> outlineCoveragePipelines_{},outlineDepthCoveragePipelines_{};
-    bool lightingOrdinaryNeeded_=false,lightingBlendNeeded_=false;
-    bool lightingFallbackNeeded_=false,lightingIntegralNeeded_=false;
-    std::array<VkPipeline,4> ordinaryOpaquePipelines_{};
-    std::array<VkPipeline,4> ordinaryOpaqueSnapshotPipelines_{};
-    std::array<VkPipeline,4> ordinaryEarlyDepthPipelines_{},ordinaryEarlyDepthSnapshotPipelines_{};
-    std::array<VkPipeline,4> opaqueRadianceColor_{},opaqueRadianceSnapshot_{};
-    std::array<VkPipeline,4> ordinaryRadiancePipelines_{},ordinaryRadianceValidationPipelines_{};
-    VkPipeline ordinaryOpaquePipeline(const AssetMaterial&,bool mirrored,bool snapshot,float nodeOpacity) const noexcept;
-    static constexpr unsigned kMaterialClassVariantCount=unsigned(AssetMaterialClass::Showcase)+1;
-    std::array<bool,kMaterialClassVariantCount> lightingClassesNeeded_{};
-    std::array<std::array<VkPipeline,4>,kMaterialClassVariantCount> materialClassPipelines_{};
-    std::array<std::array<VkPipeline,4>,kMaterialClassVariantCount> materialClassSnapshotPipelines_{};
-    std::array<std::array<VkPipeline,4>,kMaterialClassVariantCount> materialClassEarlyDepthPipelines_{},materialClassEarlyDepthSnapshotPipelines_{};
-    std::array<MaterialFeatureSpecialization,kMaterialClassVariantCount> materialClassFeatureSpecializations_{};
-    VkPipeline materialClassPipeline(const AssetMaterial&,bool mirrored,bool snapshot,float nodeOpacity=0) const noexcept;
+    SceneDescriptorBindings sceneBindings_;
+    ScenePipelineResources graphics_;
+    SceneMaterialSampling sampling_;
     VkPipeline hairIntegralPipeline(const AssetMaterial&,bool mirrored,bool snapshot) const;
-    std::array<VkPipeline,8> hairIntegralPipelines_{};
-    std::array<VkPipeline,4> hairIntegralSnapshotPipelines_{};
     VkSampleCountFlagBits rasterizationSamples_=VK_SAMPLE_COUNT_1_BIT;
     std::array<float,2> samplingJitter_{};
     std::uint64_t temporalSceneGeneration_=1;
     bool faceSdfPrepared_=false,platformPrepared_=false;
-    std::uint32_t faceSdfTextureCount_=0;
-    struct GpuMaterial;
     void initializeLoad(const RenderContext& context, bool blocking);
     std::deque<std::function<void()>> loadJobs_;
     std::optional<RenderContext> graphicsPreparationContext_;
     std::future<void> graphicsPreparation_;
     bool finishPreparedGraphics();
     bool loadInitialized_=false;
-    struct LoadTimings {
-        double cpuPrepareMs=0,meshUploadMs=0,materialUploadMs=0,sharedTexturesMs=0;
-        double buffersMs=0,skinningMs=0,descriptorsMs=0,pipelinesMs=0;
-    } loadTimings_;
+    SceneDiagnostics::LoadTimings loadTimings_;
     std::uint64_t decodedMaterialPixelBytes_=0;
-    void uploadMaterialTexture(LoadedAsset& asset,std::vector<GpuMaterial>& materials,std::size_t index,unsigned slot);
     static constexpr std::size_t kMaxFramesInFlight = 2;
-    std::array<bool,kMaxFramesInFlight> computedMaterialViewFrame_{};
     static constexpr std::uint32_t kClusterGridX = 16;
     static constexpr std::uint32_t kClusterGridY = 9;
     static constexpr std::uint32_t kClusterGridZ = 24;
@@ -257,8 +161,8 @@ private:
     // Indexed textures start with environment and toon ramp. Depth images
     // use an independent binding with a shared filtering sampler.
     static constexpr std::uint32_t kTextureBindingLayoutVersion = 1;
-    static constexpr std::uint32_t kSharedTextureSlots = 2;
-    static constexpr std::uint32_t kMaterialTextureSlots = 9;
+    static constexpr std::uint32_t kSharedTextureSlots = SceneMaterialTable::sharedSlots;
+    static constexpr std::uint32_t kMaterialTextureSlots = SceneMaterialTable::materialSlots;
     static constexpr std::uint32_t kMaterialColorAttachmentCount = 2;
     static constexpr std::uint32_t kAssetVertexWordCount = 27;
 
@@ -274,17 +178,7 @@ private:
     };
     static_assert(sizeof(IblPrefilterPushConstants) == 8);
 
-    struct GpuMaterial {
-        SampledTextureBinding baseColor;
-        SampledTextureBinding normal;
-        SampledTextureBinding metallicRoughness;
-        SampledTextureBinding specularEmissive;
-        SampledTextureBinding styleMask;
-        SampledTextureBinding matcap;
-        SampledTextureBinding hairData;
-        SampledTextureBinding faceSdf;
-        SampledTextureBinding shadowColorLut;
-    };
+    using GpuMaterial = SceneMaterialTable::Bindings;
 
     void createScreenReflectionResources(const RenderContext&);
     void destroyScreenReflectionResources();
@@ -309,12 +203,12 @@ private:
     std::unique_ptr<ReflectionReprojectionGpu> reflectionReprojection_;
     bool projectedReflectionHistoryPrepared_=false;
     std::unique_ptr<MotionVectorTarget> reflectionOwnedMotion_;
+    SceneMotionPass motion_;
     std::array<VkFramebuffer,kMaxFramesInFlight> reflectionMotionFramebuffers_{};
     std::array<GpuTexture,kMaxFramesInFlight> projectedHistoryLayer_{};
     std::array<VkFramebuffer,kMaxFramesInFlight> projectedHistoryLayerFrames_{};
     VkRenderPass projectedHistoryLayerPass_{};
     // [depth comparison][vertex color stream][facing]
-    std::array<std::array<std::array<VkPipeline,4>,2>,2> projectedHistoryLayerPipelines_{};
     std::array<bool,kMaxFramesInFlight> reflectionHistoryValid_{};
     std::optional<unsigned> reflectionPendingSlot_;
     std::optional<ReflectionTraceView> reflectionPendingView_;
@@ -347,10 +241,8 @@ private:
     std::array<GpuTexture,kMaxFramesInFlight> singlePassSsrResponse_;
     std::array<GpuTexture,kMaxFramesInFlight> singlePassSsrAmbient_;
     VkDescriptorSetLayout opaqueSsrResolveLayout_=VK_NULL_HANDLE;
-    VkPipelineLayout opaqueSsrResolvePipelineLayout_=VK_NULL_HANDLE;
     VkDescriptorPool opaqueSsrResolvePool_=VK_NULL_HANDLE;
     std::array<VkDescriptorSet,kMaxFramesInFlight> opaqueSsrResolveSets_{};
-    VkPipeline opaqueSsrResolvePipeline_=VK_NULL_HANDLE;
     std::uint32_t snapshotColorAttachmentCount() const noexcept {
         return surfaceRadiance_ ? 6U : (singlePassOpaquePrepared_ ? 5U : 2U);
     }
@@ -359,20 +251,9 @@ private:
     void destroyOpaqueSsrResolveDescriptors() noexcept;
     void recordSinglePassOpaqueResolve(const RenderContext& context,const SceneInstanceSnapshot& snapshot,
         rhi::ICommandRecorder& commands,SceneSubmissionCounters* counters);
-    std::array<VkPipeline,3> snapshotDepthOnlyPipelines_{};
-    std::array<VkPipeline,3> snapshotCoveragePipelines_{};
-    std::array<VkPipeline,3> snapshotPrefillPipelines_{};
-    std::array<VkPipeline,3> mainPrefillPipelines_{};
-    std::array<VkPipeline,3> snapshotCoveredPrefillPipelines_{};
-    std::array<VkPipeline,3> mainCoveredPrefillPipelines_{};
-    void destroyCoveredPrefillPipelines();
-    std::array<VkPipeline,4> overlayDepthPipelines_{};
     std::array<GpuTexture,kMaxFramesInFlight> outlineMasks_;
     std::array<VkFramebuffer,kMaxFramesInFlight> outlineMaskFramebuffers_{};
     VkRenderPass outlineMaskPass_=VK_NULL_HANDLE;
-    VkPipeline outlineMaskPipeline_=VK_NULL_HANDLE;
-    VkPipeline outlineMaskMirroredPipeline_=VK_NULL_HANDLE;
-    VkPipeline outlineMaskDoubleSidedPipeline_=VK_NULL_HANDLE;
     VkExtent2D outlineMaskViewExtent_{};
     std::uint32_t outlineMaskMaxDimension_=0;
     void prepareOutlineMaskResources(const std::vector<std::vector<float>>& opacities,RecordingBufferSet& buffers);
@@ -383,9 +264,8 @@ private:
     void createOverlayDepth(const RenderContext& context);
     void destroyOverlayDepth();
     void recordOverlayDepth(const RenderContext& context, const SceneInstanceSnapshot& snapshot, rhi::ICommandRecorder& commands);
-    void initializeSurfaceOverlayPipelines(const rhi::GraphicsPipelineDesc& color,const rhi::GraphicsPipelineDesc& snapshot);
-    void recordSurfaceOverlays(const RenderContext& context,const SceneInstanceSnapshot& snapshot,
-        rhi::ICommandRecorder& commands,bool snapshotColor,SceneSubmissionCounters* counters=nullptr);
+    void recordSurfaceOverlays(const SceneInstanceSnapshot& snapshot, rhi::ICommandRecorder& commands,
+        SceneSurfaceOverlays::Target target, SceneSubmissionCounters* counters = nullptr);
     enum class DepthCoverageMode {SnapshotDepth,SnapshotColor,SnapshotPrefill,MainPrefill,RadianceValidation,ReferenceDepth};
     void recordDepthCoverage(const RenderContext& context,const SceneInstanceSnapshot& snapshot,
         rhi::ICommandRecorder& commands,DepthCoverageMode mode,SceneSubmissionCounters* counters=nullptr);
@@ -487,10 +367,6 @@ private:
     struct AdditionalResource {
         std::string path;
         LoadedAsset asset;
-        rhi::GpuBuffer vertexBuffer;
-        rhi::GpuBuffer indexBuffer;
-        rhi::GpuBuffer vertexColorBuffer;
-        std::vector<GpuMaterial> gpuMaterials;
         std::vector<rhi::GpuBuffer> skinnedVertexBuffers;
         std::uint32_t jointBase = 0;
         std::uint32_t textureBase = 0;
@@ -525,58 +401,18 @@ private:
     bool gpuTransparentAttempted_=false;
     std::string gpuTransparentFallback_;
     bool prepareGpuTransparentIndices(std::size_t,const internal::Vector3&);
-    struct ConservativeFrame {
-        std::unique_ptr<GpuConservativeOcclusion> commands;
-        std::unique_ptr<GpuPredicateDrawSelection> selection;
-        std::optional<GpuPredicateDrawSelection::Ticket> selectionTicket;
-        std::unique_ptr<DepthPyramidGpu> pyramid;
-        rhi::GpuBuffer source{};
-        std::optional<GpuConservativeOcclusion::Ticket> ticket;
-        std::uint32_t capacity=0,lastZeroCommands=0;
-        std::string failure;
-    };
-    std::array<ConservativeFrame,kMaxFramesInFlight> conservativeFrames_;
-    std::array<bool,kMaxFramesInFlight> mainDepthSplitRecorded_{};
-    std::vector<bool> conservativeMeshes_;
-    std::vector<std::size_t> conservativeOffsets_;
-    std::vector<std::uint32_t> conservativeSlots_;
     std::vector<internal::Matrix4> conservativeClipMatrices_;
-    std::shared_ptr<const rhi::RenderPassDesc> mainPassDescription_;
-    std::unique_ptr<DepthPrepassSplit> mainDepthSplit_;
-    VkExtent2D conservativeExtent_{};
-    bool conservativeAllowed_=false;
-    std::string conservativeFallback_;
-    void prepareConservativeOcclusion();
-    void prepareRadianceSelection();
-    bool radianceSelectionActive(const RenderContext&) const;
-    static bool radianceSelectionMaterial(const AssetMaterial&) noexcept;
-    void recordRadianceSelection(rhi::ICommandRecorder&,const RenderContext&);
-    std::string radianceSelectionFallback_;
-    VkRenderPass radianceValidationPass_=VK_NULL_HANDLE;
-    VkPipeline radianceCommitPipeline_=VK_NULL_HANDLE;
-    VkPipeline radianceDepthCopyPipeline_=VK_NULL_HANDLE;
-    VkRenderPass radianceDepthCopyPass_=VK_NULL_HANDLE;
-    std::array<GpuTexture,kMaxFramesInFlight> radianceValidationDepth_{};
-    void recordRadianceDepthCopy(rhi::ICommandRecorder&,const RenderContext&);
-    std::array<VkFramebuffer,kMaxFramesInFlight> radianceValidationFrames_{};
-    std::array<VkImageView,kMaxFramesInFlight> radianceValidationViews_{};
-    rhi::RenderPassBeginDesc radianceValidationDescription(const RenderContext&);
+    SceneOcclusionPass occlusion_;
+    SceneRadianceSelection radianceSelection_;
 
-
-    void destroyConservativeOcclusion();
+    SceneOcclusionPass::Attachments occlusionAttachments(const RenderContext&) const;
     bool mainDepthSplitActive(const RenderContext&) const;
-    rhi::RenderPassBeginDesc conservativeDepthPass(const RenderContext&) const;
-    void recordConservativeHierarchy(rhi::ICommandRecorder&,const RenderContext&);
-    void recordConservativeOcclusion(const RenderContext&,const SceneInstanceSnapshot&);
     RecordingWorkerPool* preparationWorkers_=nullptr;
     bool surfaceRadianceCapable_=false;
     std::unique_ptr<SurfaceRadianceCache> surfaceRadiance_;
     bool opaqueRadianceCapable_ = false;
     bool opaqueRadianceActive_ = false;
     std::unique_ptr<OpaqueRadianceCache> opaqueRadiance_;
-    void createOpaqueRadiancePipelines(const rhi::GraphicsPipelineDesc& color,
-        const rhi::GraphicsPipelineDesc& snapshot, unsigned facings, bool cull);
-    void destroyOpaqueRadiancePipelines() noexcept;
     bool shadowHistoryCapable_=false,shadowHistoryRecorded_=false;
     std::unique_ptr<ShadowHistoryCache> shadowHistory_;
     std::array<rhi::GpuBuffer,kMaxFramesInFlight> shadowHistoryInputs_{};
@@ -592,7 +428,6 @@ private:
     void prepareShadowHistory();
     void recordShadowHistoryReady(rhi::ICommandRecorder&,unsigned);
     void recordShadowHistoryReadback(rhi::ICommandRecorder&,unsigned);
-    void writeShadowHistoryDescriptors(VkDescriptorSet,unsigned);
     void commitShadowHistory(std::uint64_t)noexcept;
     void cancelShadowHistory()noexcept;
     TransparentTopologyWorkspace transparencyScratch_;
@@ -614,7 +449,7 @@ private:
     std::array<std::unique_ptr<ShadowTileBounds>,kMaxFramesInFlight> shadowBounds_;
     std::unique_ptr<ObjectShadowAtlas> objectShadowAtlas_;
     std::array<VkImageView,kMaxFramesInFlight> objectShadowBoundViews_{};
-    std::array<bool,kMaxFramesInFlight> referenceMaterialVisibilityBound_{};
+    std::array<std::optional<bool>,kMaxFramesInFlight> referenceMaterialVisibilityBound_{};
     bool objectShadowPrepared_=false;
     unsigned objectShadowMaxDimension_=0;
     std::vector<ObjectShadowPage> objectShadowPages_;
@@ -651,12 +486,7 @@ private:
         0.0F, 1.0F, 0.0F,
         0.0F, 0.0F, 1.0F,
     };
-    rhi::GpuBuffer vertexBuffer_;
-    rhi::GpuBuffer indexBuffer_;
-    rhi::GpuBuffer vertexColorBuffer_,whiteVertexColorBuffer_;
-    std::vector<GpuMaterial> gpuMaterials_;
-    std::shared_ptr<SampledTextureCache> materialTextureCache_;
-    bool sharesSceneTextures_ = false;
+    SceneMaterialTable materialTable_;
     std::unique_ptr<ImmutableBytePool> materialPixelPool_;
     std::unique_ptr<OutlineProjectionResources> outlineProjection_;
     bool outlineProjectionEnabled_=false;
@@ -713,6 +543,7 @@ private:
     bool clusteredLightingReported_ = false;
     std::uint32_t instanceCapacity_ = 0;
     std::uint32_t qaInstanceCount_ = 1;
+    std::optional<SceneMeshStore> meshes_;
     std::vector<rhi::GpuBuffer> skinnedVertexBuffers_;
     struct SkinningOutputTicket {std::uint32_t slot=0;std::uint64_t generation=0;};
     std::array<StaticSkinningOutputCache,kMaxFramesInFlight> staticSkinningOutputs_;
@@ -730,47 +561,13 @@ private:
     std::uint32_t meshResourceCount_ = 0;
     std::uint32_t shadowCascadeResolution_ = 1024;
     std::size_t oitIndexBufferSize_ = 0;
-    VkDescriptorSetLayout descriptorSetLayout_ = VK_NULL_HANDLE;
-    VkDescriptorPool descriptorPool_ = VK_NULL_HANDLE;
-    std::vector<VkDescriptorSet> descriptorSets_;
-    VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
-    std::array<VkPipeline,4> opaquePipelines_{};
-    std::array<VkPipeline,4> blendPipelines_{};
-    struct OrderedStencilPipelines {
-        AssetMaterial::MaterialStencil state;
-        bool additive = false, vertexColor = false;
-        std::array<VkPipeline,4> facing{};
-    };
-    std::vector<OrderedStencilPipelines> orderedStencilPipelines_;
-    void destroyOrderedStencilPipelines() noexcept;
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&,
                               SceneSubmissionCounters*, bool early);
-    std::array<VkPipeline,4> vertexColorBlendPipelines_{};
-    std::array<VkPipeline,4> additiveBlendPipelines_{},vertexColorAdditiveBlendPipelines_{};
-    // [additive][depthLessOrEqual][vertexColor][facing]
-    std::array<std::array<std::array<std::array<VkPipeline,4>,2>,2>,2> unlitBlendEarlyPipelines_{};
-    void destroyUnlitBlendEarlyPipelines() noexcept;
-    std::array<std::array<VkPipeline,4>,2> surfaceOverlayPipelines_{},surfaceOverlaySnapshotPipelines_{};
-    std::array<VkPipeline,4> multiplyPipelines_{};
-    std::array<VkPipeline,4> multiplyDepthPipelines_{};
-    std::array<VkPipeline,2> sceneTintPipelines_{};
-    VkPipeline outlinePipeline_ = VK_NULL_HANDLE;
-    VkPipeline outlineDepthPipeline_=VK_NULL_HANDLE;
-    VkPipeline outlineDepthMirroredPipeline_=VK_NULL_HANDLE;
-    VkPipeline outlineMirroredPipeline_ = VK_NULL_HANDLE;
-    VkPipeline backgroundPipeline_ = VK_NULL_HANDLE;
-    VkPipeline shadowPipeline_ = VK_NULL_HANDLE;
-    VkPipeline shadowDepthOnlyPipeline_ = VK_NULL_HANDLE;
-    VkPipeline objectShadowDepthOnlyPipeline_ = VK_NULL_HANDLE;
-    VkPipeline shadowCoveragePipeline_ = VK_NULL_HANDLE;
-    VkPipeline objectShadowCoveragePipeline_ = VK_NULL_HANDLE;
-    VkPipeline objectShadowPipeline_ = VK_NULL_HANDLE;
+    SceneSurfaceOverlays surfaceOverlays_;
 
     // Per-frame state.
     std::size_t currentFrame_ = 0;
-    std::size_t animationIndex_ = 0;
-    float animationTime_ = 0.0F;
-    bool animationPlaying_ = true;
+    ScenePlaybackBridge playback_;
     std::array<float, 3> cameraPosition_{0.0F, 0.0F, 0.0F};
     std::array<float, 3> cameraTarget_{0.0F, 0.0F, 0.0F};
     float rotationAngle_ = 0.0F;
@@ -834,11 +631,8 @@ private:
     RendererSceneState state_;
 
     // Resource creation.
-    void createVertexBuffer();
-    void createIndexBuffer();
-    void createTexture(bool uploadMaterials=true);
+    void createTexture();
     void createEnvironmentPrefilter();
-    void createAdditionalResources();
     void createComputeSkinningResources();
     void recordComputeSkinning(const RenderContext& context);
     void recordComputeSkinningMesh(
@@ -850,10 +644,6 @@ private:
         std::uint32_t frameIndex) const;
     [[nodiscard]] const rhi::GpuBuffer& renderIndexBuffer(
         std::uint32_t meshKey) const;
-    void createMeshBuffers(
-        LoadedAsset& asset,
-        rhi::GpuBuffer& vertexBuffer,
-        rhi::GpuBuffer& indexBuffer,rhi::GpuBuffer& vertexColorBuffer);
     template <typename Pixels>
     void uploadTextureData(
         const Pixels& pixels,
@@ -863,22 +653,12 @@ private:
         bool clampVertical,
         GpuTexture& texture,
         std::uint32_t mipLevels = 1,TextureFilterSemantic semantic=TextureFilterSemantic::Linear,float alphaCutoff=0,const TextureImportSettings* importSettings=nullptr);
-    void uploadMaterialTextures(
-        LoadedAsset& asset,
-        std::vector<GpuMaterial>& gpuMaterials);
     void createUniformBuffers(bool referenceObjectRaster,float maximumSamplerLodBias);
     void createJointBuffers();
     void createOitIndexBuffers();
-    void createDescriptorSetLayout();
-    void createDescriptorPool();
-    void createDescriptorSets();
-    [[nodiscard]] std::size_t totalMaterialCount() const noexcept {
-        std::size_t total = asset_.materials.size();
-        for (const auto& resource : additionalResources_) {
-            total += resource->asset.materials.size();
-        }
-        return total;
-    }
+    void rebuildSceneBindings();
+    void writeSceneDescriptors(const SceneDescriptorBindings::Sets& sets);
+    [[nodiscard]] std::size_t totalMaterialCount() const noexcept { return materialTable_.size(); }
     void createGraphicsPipeline(const RenderContext& context);
     void destroyResources();
 
@@ -918,7 +698,6 @@ private:
         const SceneInstanceSnapshot* snapshot = nullptr, bool snapshotSurfaceOverlay=false,bool allowConservative=false,
         bool projectedHistoryLayer=false);
     void buildSceneState();
-    void destroyGraphicsPipelinesForRecreate();
 };
 
 }  // namespace azurerender

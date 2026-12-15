@@ -1,3 +1,4 @@
+#include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
 #include "resources/BinaryFile.hpp"
@@ -128,13 +129,13 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
     rhi::ICommandRecorder &commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
 
     const std::uint32_t cascadeResolution = objectPage ? kObjectShadowTileSize : context.shadowMapSize / 2;
-    VkPipeline boundPipeline = objectPage ? objectShadowPipeline_ : shadowPipeline_;
+    VkPipeline boundPipeline = objectPage ? graphics_.view().shadows.object : graphics_.view().shadows.shaded;
     commands.bindPipeline(boundPipeline);
     if (context.submissionCounters != nullptr) {
         ++context.submissionCounters->pipelineBinds;
     }
     if (bindlessTextures_) {
-        commands.bindDescriptorSet(pipelineLayout_, descriptorSets_[context.currentFrame]);
+        commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[context.currentFrame]);
         if (context.submissionCounters != nullptr) {
             ++context.submissionCounters->descriptorSetBinds;
         }
@@ -156,7 +157,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
             commands.setScissor({cascadeResolution, cascadeResolution}, cascadeOffset);
         const std::uint32_t shadowLayer =
             objectPage && objectPage->referenceRaster ? 5 + objectPage->page : cascade;
-        commands.pushConstants(pipelineLayout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+        commands.pushConstants(graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                sizeof(MaterialPushConstants) + sizeof(MorphPushConstants), &shadowLayer,
                                sizeof(shadowLayer));
         if (context.submissionCounters != nullptr) {
@@ -196,7 +197,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                     if (!bindlessTextures_) {
                         const std::size_t descriptorIndex = context.currentFrame * totalMaterialCount() +
                                                             globalMaterialBase + primitive.materialIndex;
-                        commands.bindDescriptorSet(pipelineLayout_, descriptorSets_[descriptorIndex]);
+                        commands.bindDescriptorSet(graphics_.view().layout, sceneBindings_.sets()[descriptorIndex]);
                         if (context.submissionCounters != nullptr) {
                             ++context.submissionCounters->descriptorSetBinds;
                         }
@@ -218,7 +219,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                         material.materialProfileVersion,
                         static_cast<std::uint32_t>((globalMaterialBase + primitive.materialIndex) << 1U),
                     };
-                    commands.pushConstants(pipelineLayout_,
+                    commands.pushConstants(graphics_.view().layout,
                                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
                                            &materialConstants, sizeof(materialConstants));
                     MorphPushConstants morphConstants{};
@@ -242,13 +243,13 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                         [&](const PrimitiveOpacityRun &run) {
                             if (run.opacity == 0)
                                 return;
-                            const VkPipeline pipeline = materialUvPipeline(
+                            const VkPipeline pipeline = sampling_.materialUvPipeline(
                                 material,
                                 fullyCoveredShadow(material, run.opacity)
-                                    ? (objectPage ? objectShadowDepthOnlyPipeline_ : shadowDepthOnlyPipeline_)
-                                : independentCoverageNeeded_ && material.coverageTexture.present
-                                    ? (objectPage ? objectShadowCoveragePipeline_ : shadowCoveragePipeline_)
-                                    : (objectPage ? objectShadowPipeline_ : shadowPipeline_));
+                                    ? (objectPage ? graphics_.view().shadows.objectDepth : graphics_.view().shadows.depth)
+                                : sampling_.needsCoverage() && material.coverageTexture.present
+                                    ? (objectPage ? graphics_.view().shadows.objectCoverage : graphics_.view().shadows.coverage)
+                                    : (objectPage ? graphics_.view().shadows.object : graphics_.view().shadows.shaded));
                             if (pipeline != boundPipeline) {
                                 commands.bindPipeline(pipeline);
                                 boundPipeline = pipeline;
@@ -257,7 +258,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                             }
                             morphConstants.nodeOpacity = run.opacity;
                             commands.pushConstants(
-                                pipelineLayout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                                graphics_.view().layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
                                 sizeof(MaterialPushConstants), &morphConstants, sizeof(morphConstants));
                             commands.drawIndexed(primitive.indexCount, primitive.firstIndex, run.instanceCount,
                                                  run.firstInstance);
@@ -320,15 +321,6 @@ void CharacterSceneRenderer::cancelShadowHistory() noexcept {
     shadowHistoryClear_.reset();
     shadowHistoryRecorded_ = false;
 }
-void CharacterSceneRenderer::writeShadowHistoryDescriptors(VkDescriptorSet set, unsigned slot) {
-    if (!shadowHistory_)
-        return;
-    for (auto entry : {std::pair<unsigned, const rhi::GpuBuffer *>{45, &shadowHistory_->buffer(slot ^ 1U, 0)},
-                       {46, &shadowHistory_->buffer(slot, 0)},
-                       {49, &shadowHistoryInputs_.at(slot)}})
-        rhi_->writeDescriptorBuffer(
-            {set, entry.first, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, entry.second->buffer, entry.second->size});
-}
 void CharacterSceneRenderer::prepareShadowHistory() {
     shadowHistoryRecorded_ = false;
     shadowHistoryClear_.reset();
@@ -349,9 +341,8 @@ void CharacterSceneRenderer::prepareShadowHistory() {
         auto replacement = allocator_->createBuffer(bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
         allocator_->destroyBuffer(buffer);
         buffer = replacement;
-        const auto first = bindlessTextures_ ? slot : slot * totalMaterialCount();
-        for (std::size_t i = 0; i < (bindlessTextures_ ? 1 : totalMaterialCount()); ++i)
-            writeShadowHistoryDescriptors(descriptorSets_.at(first + i), slot);
+        SceneDescriptorWriter::updateHistory(*rhi_, sceneBindings_, slot,
+            {shadowHistory_->buffer(slot ^ 1U, 0), shadowHistory_->buffer(slot, 0), buffer});
     }
     std::vector<float> identity;
     identity.reserve(256 + count * 17);

@@ -1,26 +1,158 @@
-// Optional material shader variants share the renderer's layout and ownership.
-void CharacterSceneRenderer::prepareMaterialLightingPipelines() {
+#include "render/scene_passes/SceneMaterialSampling.hpp"
+#include "assets/MaterialUvPolicy.hpp"
+#include "diagnostics/RuntimeDiagnostics.hpp"
+#include "render/MaterialSampling.hpp"
+#include "render/RecordingWorkerPool.hpp"
+#include "render/RenderContext.hpp"
+#include "resources/BinaryFile.hpp"
+#include "rhi/VulkanRhi.hpp"
+#include "rhi/VulkanPipelineCache.hpp"
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <functional>
+#include <stdexcept>
+#include <string_view>
+
+namespace azurerender {
+#if defined(AZURE_SURFACE_RADIANCE_DIAGNOSTICS)
+static constexpr bool kSurfaceRadianceDiagnostics=true;
+#else
+static constexpr bool kSurfaceRadianceDiagnostics=false;
+#endif
+#if defined(AZURE_SURFACE_RADIANCE_FRAME_SELECTION)
+static constexpr bool kSurfaceRadianceFrameSelection=true;
+#else
+static constexpr bool kSurfaceRadianceFrameSelection=false;
+#endif
+
+void SceneMaterialSampling::destroyUvShaderModule(VkShaderModule module) {
+    if (!materialUv_.releaseShader(module)) rhi_->destroyShaderModule(module);
+}
+
+VkPipeline SceneMaterialSampling::createMaterialUvGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc) {
+    const auto original = rhi_->createGraphicsPipeline(desc);
+    try {
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS)
+        computedView_.prepare(original, desc, materialUv_.shaderPaths());
+#endif
+        if (materialUv_.needed()) materialUv_.prepare(original, desc);
+        return original;
+    } catch (...) {
+        rhi_->destroyPipeline(original);
+        throw;
+    }
+}
+
+void SceneMaterialSampling::prepare(const RenderContext& context, const Setup& setup, const Sources& sources) {
+    if (!context.rhi || rhi_) throw std::logic_error("Material sampling requires a fresh backend binding");
+    if (std::find(sources.begin(), sources.end(), nullptr) != sources.end())
+        throw std::invalid_argument("Material sampling requires valid source assets");
+    shaderDirectory_ = context.shaderDirectory;
+    rhi_ = context.rhi;
+    defaultIsolationRenderPass_ = context.sceneRenderPass;
+    rasterizationSamples_ = context.rasterizationSamples;
+    objectShadowPrepared_ = setup.objectShadows;
+    bindlessTextures_ = setup.bindless;
+    irradianceClipmapActive_ = setup.clipmap;
+    probeFieldActive_ = setup.probeField;
+    referenceCameraPrepared_ = setup.referenceCamera;
+    opaqueRadiance_ = setup.opaqueRadiance;
+    surfaceRadiance_ = setup.surfaceRadiance;
+    shadowHistory_ = setup.shadowHistory;
+    singlePassOpaquePrepared_ = setup.singlePassOpaque;
+    overlayDepthPass_ = setup.overlay;
+    radianceValidationPass_ = setup.validation;
+    radianceDepthCopyPass_ = setup.depthCopy;
+    snapshotAttachments_ = setup.snapshotAttachments;
+    try {
+        const auto policies = prepareMaterialLightingPipelines(sources);
+        computedView_.initialize(*rhi_, querySceneMaterialView({
+            context.physicalDevice, context.depthTestEnabled, context.fragmentQuadControl,
+            bindlessTextures_, rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT, materialUv_.needed(),
+            referenceCameraPrepared_, irradianceClipmapActive_, probeFieldActive_, objectShadowPrepared_}),
+            policies, setup.frameCount);
+    } catch (...) {
+        reset();
+        throw;
+    }
+}
+
+void SceneMaterialSampling::beginFrame(std::size_t slot, bool depthAvailable, const ComputedMaterialViewInputs& view, bool lit, bool radiance,
+                                       std::uint32_t isolation, std::uint32_t effect) {
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS)
+    computedView_.updateFrame(slot, depthAvailable, view);
+#else
+    (void)depthAvailable;
+    (void)view;
+#endif
+    currentFrame_ = slot;
+    lightingEnabled_ = lit;
+    opaqueRadianceActive_ = radiance;
+    qaIsolationMode_ = isolation;
+    qaEffectMode_ = effect;
+}
+
+void SceneMaterialSampling::reset() noexcept {
+    if (!rhi_) return;
+    destroyMaterialLightingPipelines();
+    destroyMaterialClassPipelines();
+    destroyHairIntegralPipelines();
+    materialUv_.reset();
+    rhi_ = nullptr;
+    lightingEnabled_ = opaqueRadianceActive_ = false;
+    independentCoverageNeeded_ = ellipseCoverageNeeded_ = false;
+    lightingOrdinaryNeeded_ = lightingBlendNeeded_ = lightingFallbackNeeded_ = lightingIntegralNeeded_ = false;
+    materialDepthPoliciesNeeded_ = {};
+    lightingClassesNeeded_ = {};
+    currentFrame_ = qaIsolationMode_ = qaEffectMode_ = 0;
+}
+
+VkPipeline SceneMaterialSampling::lightingVariant(VkPipeline base) const {
+    const auto it = std::find_if(materialLightingPipelines_.begin(), materialLightingPipelines_.end(),
+        [base](const auto& group) { return group.first == base; });
+    return it == materialLightingPipelines_.end() ? VK_NULL_HANDLE : it->second[0];
+}
+
+void SceneMaterialSampling::prepareReadOnlyDepth(VkPipeline reference, const rhi::GraphicsPipelineDesc& early, bool refraction) {
+    auto slot = std::find_if(materialDepthPipelines_.begin(), materialDepthPipelines_.end(),
+        [reference](const auto& entry) { return entry.first == reference; });
+    if (slot == materialDepthPipelines_.end()) {
+        materialDepthPipelines_.emplace_back(reference, std::array<VkPipeline,7>{});
+        slot = std::prev(materialDepthPipelines_.end());
+    }
+    if (slot->second[0]) throw std::logic_error("Read-only depth pipeline already prepared");
+    slot->second[0] = rhi_->createGraphicsPipeline(early);
+    if (refraction) {
+        auto glass = early;
+        constexpr auto policy = refractionBlendFeatures();
+        glass.fragmentSpecialization = {{1, static_cast<std::uint32_t>(AssetMaterialClass::Generic)},
+            {2, policy.fixedMask}, {3, policy.fixedValue}};
+        try {
+            slot->second[6] = rhi_->createGraphicsPipeline(glass);
+        } catch (const std::exception& error) {
+            RuntimeDiagnostics::instance().info("render", std::string("Refraction specialization fallback: ") + error.what());
+        }
+    }
+}
+
+SceneMaterialViewPolicies SceneMaterialSampling::prepareMaterialLightingPipelines(const Sources& sources) {
     lightingOrdinaryNeeded_=lightingBlendNeeded_=lightingFallbackNeeded_=lightingIntegralNeeded_=false;
     lightingClassesNeeded_={};
-    independentCoverageNeeded_=ellipseCoverageNeeded_=materialUvNeeded_=false;materialUvClassesNeeded_=0;
+    independentCoverageNeeded_=ellipseCoverageNeeded_=false;
+    materialUv_.initialize(*rhi_, referenceCameraPrepared_);
     materialDepthPoliciesNeeded_={};
-#if defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS)
-    computedMaterialOrdinaryPolicies_=0;computedMaterialClassPolicies_.fill(0);
-#endif
+    SceneMaterialViewPolicies policies;
     const auto inspect=[&](const auto& asset){for(const auto& material:asset.materials){
         validateMaterialUvPolicy(material);
         independentCoverageNeeded_|=material.coverageTexture.present;
         ellipseCoverageNeeded_|=material.coverageTexture.lodPolicy==AssetMaterial::CoverageTexture::LodPolicy::EllipseMajor;
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS)
-        if(material.alphaMode!=AssetAlphaMode::Blend){
-            const auto policy=(extendedMaterialLighting(material)?1U:0U)|(material.coverageTexture.present?2U:0U);
-            const auto bit=static_cast<std::uint8_t>(1U<<(policy+4U*unsigned(material.doubleSided)));
-            const auto index=unsigned(material.materialClass);
-            if(ordinaryOpaqueMaterial(material))computedMaterialOrdinaryPolicies_|=bit;
-            else if(index<computedMaterialClassPolicies_.size())computedMaterialClassPolicies_[index]|=bit;
-        }
+        policies.observe(material);
 #endif
-        if(material.materialFeatures&MaterialFeatureMirroredCoarseUv){materialUvNeeded_=true;materialUvClassesNeeded_|=1U<<unsigned(material.materialClass);}
+        if (material.materialFeatures & MaterialFeatureMirroredCoarseUv) {
+            materialUv_.requireClass(material.materialClass);
+        }
         if(material.unlitTextureLayers.present&&material.unlitTextureLayers.depthCompare==UnlitTextureLayers::DepthCompare::LessOrEqual)
             materialDepthPoliciesNeeded_[1]=true;
         if(material.blendDepth.present)materialDepthPoliciesNeeded_[(material.blendDepth.write?2U:0U)
@@ -40,15 +172,16 @@ void CharacterSceneRenderer::prepareMaterialLightingPipelines() {
         else lightingFallbackNeeded_=true;
         if(material.materialFeatures&MaterialFeatureSceneTint)lightingBlendNeeded_=true;
     }};
-    inspect(asset_);for(const auto& resource:additionalResources_)inspect(resource->asset);
+    for (const auto* source : sources) inspect(*source);
+    return policies;
 }
-VkShaderModule CharacterSceneRenderer::createMaterialShaderModule(const std::string& path) {
+VkShaderModule SceneMaterialSampling::createMaterialShaderModule(const std::string& path) {
     const auto module=createUvShaderModule(path);
     try{materialShaderVariants_.push_back({module,VK_NULL_HANDLE,path});}
     catch(...){destroyUvShaderModule(module);throw;}
     return module;
 }
-void CharacterSceneRenderer::destroyMaterialShaderModule(VkShaderModule module) {
+void SceneMaterialSampling::destroyMaterialShaderModule(VkShaderModule module) {
     const auto it=std::find_if(materialShaderVariants_.begin(),materialShaderVariants_.end(),
         [&](const auto& variant){return variant.scene==module;});
     if(it!=materialShaderVariants_.end()){
@@ -97,7 +230,7 @@ void visitLightingVariants(const rhi::GraphicsPipelineDesc& desc, Shaders& shade
     }
 }
 }
-VkPipeline CharacterSceneRenderer::createMaterialGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc) {
+VkPipeline SceneMaterialSampling::createMaterialGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc) {
     const auto scene=createMaterialDepthPipeline(desc);
     std::array<VkPipeline,3> variants{};
     try{
@@ -110,7 +243,7 @@ VkPipeline CharacterSceneRenderer::createMaterialGraphicsPipeline(const rhi::Gra
     }catch(...){for(auto pipeline:variants)if(pipeline)rhi_->destroyPipeline(pipeline);rhi_->destroyPipeline(scene);throw;}
     return scene;
 }
-VkPipeline CharacterSceneRenderer::createMaterialDepthPipeline(const rhi::GraphicsPipelineDesc& desc) {
+VkPipeline SceneMaterialSampling::createMaterialDepthPipeline(const rhi::GraphicsPipelineDesc& desc) {
     const auto scene=createMaterialUvGraphicsPipeline(desc);
     prepareDefaultIsolationPipeline(scene,desc);
     if(!desc.alphaBlend||!desc.depthTest
@@ -156,7 +289,7 @@ VkPipeline CharacterSceneRenderer::createMaterialDepthPipeline(const rhi::Graphi
     }
     return scene;
 }
-void CharacterSceneRenderer::prepareDefaultIsolationPipeline(VkPipeline scene,const rhi::GraphicsPipelineDesc& desc) {
+void SceneMaterialSampling::prepareDefaultIsolationPipeline(VkPipeline scene,const rhi::GraphicsPipelineDesc& desc) {
 #if defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
     // Preparation runs before submission; the original pipeline remains caller-owned.
     if(!defaultIsolationFallback_.empty()||desc.renderPass!=defaultIsolationRenderPass_
@@ -192,21 +325,20 @@ void CharacterSceneRenderer::prepareDefaultIsolationPipeline(VkPipeline scene,co
     (void)scene;(void)desc;
 #endif
 }
-VkPipeline CharacterSceneRenderer::createCoverageGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc,const std::string& path) {
+VkPipeline SceneMaterialSampling::createCoverageGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc,const std::string& path) {
     const auto module=createUvShaderModule(sceneFragmentVariant(path,false,false,false,false,true));
     try{auto variant=desc;variant.fragmentShader=module;const auto pipeline=createMaterialUvGraphicsPipeline(variant);
         destroyUvShaderModule(module);return pipeline;
     }catch(...){destroyUvShaderModule(module);throw;}
 }
-VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial& material,VkPipeline scene) const {
+VkPipeline SceneMaterialSampling::materialLightingPipeline(const AssetMaterial& material,VkPipeline scene) const {
     const auto policy=(extendedMaterialLighting(material)?1U:0U)|(material.coverageTexture.present?2U:0U);
     if(policy) {
         const auto it=std::find_if(materialLightingPipelines_.begin(),materialLightingPipelines_.end(),
             [&](const auto& variant){return variant.first==scene;});
         if(it==materialLightingPipelines_.end()||!it->second[policy-1])throw std::logic_error("Explicit material lighting/coverage pipeline is unavailable");
         scene=it->second[policy-1];
-        if (!it->lit.empty() && renderSettings_ && renderSettings_->sceneLightingEnabled
-            && renderSettings_->nprLighting.enabled && !qaIsolationMode_ && !qaEffectMode_
+        if (!it->lit.empty() && lightingEnabled_ && !qaIsolationMode_ && !qaEffectMode_
             && specializedLitSurface(material)) {
             const auto key = litSurfaceKey(material);
             for (const auto& entry : it->lit) if (entry.first == key && entry.second) {
@@ -235,16 +367,17 @@ VkPipeline CharacterSceneRenderer::materialLightingPipeline(const AssetMaterial&
             [&](const auto& entry){return entry.first==scene;});
         if(found!=defaultIsolationPipelines_.end())return found->second;
     }
-    return computedMaterialViewPipeline(scene);
+#if defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS)
+    return computedView_.select(scene, currentFrame_);
+#else
+    return scene;
+#endif
 }
-void CharacterSceneRenderer::destroyMaterialLightingPipelines() noexcept {
-    destroyMaterialUvPipelines();
+void SceneMaterialSampling::destroyMaterialLightingPipelines() noexcept {
+    computedView_.reset();
+    materialUv_.releaseVariants();
     if(rhi_){
         for(const auto& entry:defaultIsolationPipelines_)rhi_->destroyPipeline(entry.second);
-        for(auto* group:{&surfaceOverlayPipelines_,&surfaceOverlaySnapshotPipelines_})
-            for(auto& facing:*group)for(auto& pipeline:facing) {
-                if(pipeline)rhi_->destroyPipeline(pipeline);pipeline=VK_NULL_HANDLE;
-            }
         for(const auto& variant:materialDepthPipelines_)for(auto pipeline:variant.second)if(pipeline)rhi_->destroyPipeline(pipeline);
         for(const auto& variant:materialLightingPipelines_)for(auto pipeline:variant.second)if(pipeline)rhi_->destroyPipeline(pipeline);
         for (const auto& group : materialLightingPipelines_)
@@ -263,7 +396,7 @@ void CharacterSceneRenderer::destroyMaterialLightingPipelines() noexcept {
     materialDepthPipelines_.clear();materialLightingPipelines_.clear();materialShaderVariants_.clear();
     defaultIsolationPipelines_.clear();defaultIsolationFallback_.clear();defaultIsolationRenderPass_=VK_NULL_HANDLE;
 }
-void CharacterSceneRenderer::destroyOpaqueRadiancePipelines() noexcept {
+void SceneMaterialSampling::destroyOpaqueRadiancePipelines() noexcept {
     for (auto* set : {&opaqueRadianceColor_, &opaqueRadianceSnapshot_}) {
         for (auto& pipeline : *set) {
             if (pipeline) rhi_->destroyPipeline(pipeline);
@@ -272,7 +405,7 @@ void CharacterSceneRenderer::destroyOpaqueRadiancePipelines() noexcept {
     }
 }
 
-void CharacterSceneRenderer::createOpaqueRadiancePipelines(const rhi::GraphicsPipelineDesc& color,
+void SceneMaterialSampling::createOpaqueRadiancePipelines(const rhi::GraphicsPipelineDesc& color,
         const rhi::GraphicsPipelineDesc& snapshot, unsigned facings, bool cull) {
     const auto compatible = [](const auto& desc) {
         return desc.depthTest && desc.depthWrite && desc.depthCompare == VK_COMPARE_OP_LESS && !desc.alphaBlend;
@@ -305,8 +438,8 @@ void CharacterSceneRenderer::createOpaqueRadiancePipelines(const rhi::GraphicsPi
     for (auto module : programs) if (module) rhi_->destroyShaderModule(module);
 }
 
-void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContext& context,
-    const rhi::GraphicsPipelineDesc& color,const rhi::GraphicsPipelineDesc& snapshot,const std::string& vertexPath) {
+void SceneMaterialSampling::initializeMaterialClassPipelines(const RenderContext& context,
+    const rhi::GraphicsPipelineDesc& color,const rhi::GraphicsPipelineDesc& snapshot,const std::string& vertexPath, const Sources& sources) {
     VkShaderModule identityVertex=VK_NULL_HANDLE;
     VkShaderModule historyVertex=VK_NULL_HANDLE;
     VkShaderModule validationModule=VK_NULL_HANDLE;
@@ -332,7 +465,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             }
         }
     }};
-    inspect(asset_);for(const auto& resource:additionalResources_)inspect(resource->asset);
+    for (const auto* source : sources) inspect(*source);
     if(!needed&&std::none_of(classes.begin(),classes.end(),[](bool value){return value;}))return;
     try{
         const auto earlyModule=[&](VkShaderModule module){
@@ -370,13 +503,13 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
             cachedColor=cachedModule(earlyColorModule,kSurfaceRadianceFrameSelection);cachedSnapshot=cachedModule(earlySnapshotModule);
             if(kSurfaceRadianceFrameSelection)validationModule=createUvShaderModule(shaderDirectory_+"/surface_radiance_validation.frag.spv");
             if(kSurfaceRadianceFrameSelection){auto commit=createUvShaderModule(shaderDirectory_+"/surface_radiance_draw_commit.comp.spv");
-                try{radianceCommitPipeline_=rhi_->createComputePipeline({commit,pipelineLayout_});}catch(...){destroyUvShaderModule(commit);throw;}
+                try{radianceCommitPipeline_=rhi_->createComputePipeline({commit,color.layout});}catch(...){destroyUvShaderModule(commit);throw;}
                 destroyUvShaderModule(commit);
                 if(radianceDepthCopyPass_){
                     auto vertex=createUvShaderModule(shaderDirectory_+"/surface_radiance_depth_copy.vert.spv");
                     VkShaderModule fragment=VK_NULL_HANDLE;
                     try{fragment=createUvShaderModule(shaderDirectory_+"/surface_radiance_depth_copy.frag.spv");
-                        rhi::GraphicsPipelineDesc copy;copy.vertexShader=vertex;copy.fragmentShader=fragment;copy.layout=pipelineLayout_;
+                        rhi::GraphicsPipelineDesc copy;copy.vertexShader=vertex;copy.fragmentShader=fragment;copy.layout=color.layout;
                         copy.renderPass=radianceDepthCopyPass_;copy.colorAttachmentCount=0;copy.cullMode=VK_CULL_MODE_NONE;
                         copy.depthWrite=true;copy.depthCompare=VK_COMPARE_OP_ALWAYS;
                         radianceDepthCopyPipeline_=createMaterialUvGraphicsPipeline(copy);
@@ -390,7 +523,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
         RecordingWorkerPool* lightingWorkers = nullptr;
 #if !defined(AZURE_COMPUTED_MATERIAL_VIEW_PROGRAMS) && !defined(AZURE_DEFAULT_ISOLATION_VARIANTS)
         const auto* vulkan = dynamic_cast<rhi::VulkanRhi*>(rhi_);
-        if (context.preparationWorkers && vulkan && !materialUvNeeded_) {
+        if (context.preparationWorkers && vulkan && !materialUv_.needed()) {
             if (!independentCoverageNeeded_ && !lightingOrdinaryNeeded_ &&
                 std::none_of(lightingClassesNeeded_.begin(), lightingClassesNeeded_.end(),
                              [](bool needed) { return needed; })) {
@@ -515,8 +648,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
                     }
                 }
             };
-            visit(asset_);
-            for (const auto& resource : additionalResources_) visit(resource->asset);
+            for (const auto* source : sources) visit(*source);
         };
 
         std::vector<std::function<void()>> deferredLit;
@@ -580,7 +712,7 @@ void CharacterSceneRenderer::initializeMaterialClassPipelines(const RenderContex
     if(validationModule)destroyUvShaderModule(validationModule);
     if(identityVertex)destroyUvShaderModule(identityVertex);
 }
-void CharacterSceneRenderer::destroyMaterialClassPipelines() noexcept {
+void SceneMaterialSampling::destroyMaterialClassPipelines() noexcept {
     materialClassFeatureSpecializations_={};
     if(!rhi_)return;
     destroyOpaqueRadiancePipelines();
@@ -594,7 +726,7 @@ void CharacterSceneRenderer::destroyMaterialClassPipelines() noexcept {
         for(auto& pipeline:*pipelines){if(pipeline)rhi_->destroyPipeline(pipeline);pipeline=VK_NULL_HANDLE;}
 }
 
-VkPipeline CharacterSceneRenderer::ordinaryOpaquePipeline(const AssetMaterial& material,bool mirrored,bool snapshot,float nodeOpacity) const noexcept {
+VkPipeline SceneMaterialSampling::ordinaryOpaquePipeline(const AssetMaterial& material,bool mirrored,bool snapshot,float nodeOpacity) const noexcept {
     const auto facing=surfaceFacingIndex(material.doubleSided,mirrored);
     if (opaqueRadianceActive_ && opaqueRadianceMaterial(material,nodeOpacity)) {
         const auto cached = (snapshot ? opaqueRadianceSnapshot_ : opaqueRadianceColor_)[facing];
@@ -605,7 +737,7 @@ VkPipeline CharacterSceneRenderer::ordinaryOpaquePipeline(const AssetMaterial& m
     return (snapshot?ordinaryOpaqueSnapshotPipelines_:ordinaryOpaquePipelines_)[facing];
 }
 
-VkPipeline CharacterSceneRenderer::materialClassPipeline(const AssetMaterial& material,bool mirrored,bool snapshot,float nodeOpacity) const noexcept {
+VkPipeline SceneMaterialSampling::materialClassPipeline(const AssetMaterial& material,bool mirrored,bool snapshot,float nodeOpacity) const noexcept {
     const auto index=unsigned(material.materialClass);
     if(material.alphaMode==AssetAlphaMode::Blend||index>=kMaterialClassVariantCount)return VK_NULL_HANDLE;
     if(!materialClassFeatureSpecializations_[index].matches(material.materialFeatures))return VK_NULL_HANDLE;
@@ -616,14 +748,14 @@ VkPipeline CharacterSceneRenderer::materialClassPipeline(const AssetMaterial& ma
     return (snapshot?materialClassSnapshotPipelines_:materialClassPipelines_)[index][surfaceFacingIndex(material.doubleSided,mirrored)];
 }
 
-void CharacterSceneRenderer::initializeHairIntegralPipelines(const RenderContext& context,
-    const rhi::GraphicsPipelineDesc& base) {
+void SceneMaterialSampling::initializeHairIntegralPipelines(const RenderContext& context,
+    const rhi::GraphicsPipelineDesc& base, const Sources& sources) {
     bool opaque=false,blend=false;
     const auto inspect=[&](const auto& asset){for(const auto& material:asset.materials){
         if((material.materialFeatures&MaterialFeatureHairPixelIntegral)==0)continue;
         if(material.alphaMode==AssetAlphaMode::Blend)blend=true;else opaque=true;
     }};
-    inspect(asset_);for(const auto& resource:additionalResources_)inspect(resource->asset);
+    for (const auto* source : sources) inspect(*source);
     const bool multisample=context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT;
     if((!opaque&&!blend)||multisample)return;
     std::string suffix=objectShadowPrepared_?"_object":"";
@@ -641,7 +773,7 @@ void CharacterSceneRenderer::initializeHairIntegralPipelines(const RenderContext
                 desc.alphaBlend=kind==1;desc.depthWrite=kind==0;
                 hairIntegralPipelines_[kind*4+facing]=createMaterialGraphicsPipeline(desc);
                 if(kind==0){
-                    desc.fragmentShader=snapshot;desc.renderPass=overlayDepthPass_;desc.colorAttachmentCount=snapshotColorAttachmentCount();
+                    desc.fragmentShader=snapshot;desc.renderPass=overlayDepthPass_;desc.colorAttachmentCount=snapshotAttachments_;
                     desc.colorWriteMasks.assign(desc.colorAttachmentCount,0);desc.colorWriteMasks[0]=0xf;desc.colorWriteMasks[1]=0xf;
                     if(singlePassOpaquePrepared_){desc.colorWriteMasks[2]=0xf;desc.colorWriteMasks[3]=0xf;desc.colorWriteMasks[4]=0xf;}
                     desc.rasterizationSamples=VK_SAMPLE_COUNT_1_BIT;desc.minSampleShading=0;
@@ -657,20 +789,17 @@ void CharacterSceneRenderer::initializeHairIntegralPipelines(const RenderContext
     if(color)destroyMaterialShaderModule(color);
     if(snapshot)destroyMaterialShaderModule(snapshot);
 }
-void CharacterSceneRenderer::destroyHairIntegralPipelines() noexcept {
+void SceneMaterialSampling::destroyHairIntegralPipelines() noexcept {
     if(!rhi_)return;
     for(auto& pipeline:hairIntegralPipelines_){if(pipeline)rhi_->destroyPipeline(pipeline);pipeline=VK_NULL_HANDLE;}
     for(auto& pipeline:hairIntegralSnapshotPipelines_){if(pipeline)rhi_->destroyPipeline(pipeline);pipeline=VK_NULL_HANDLE;}
 }
-VkPipeline CharacterSceneRenderer::hairIntegralPipeline(const AssetMaterial& material,bool mirrored,bool snapshot) const {
-    if(rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT){
-        if(snapshot)return overlayDepthPipelines_[surfaceFacingIndex(material.doubleSided,mirrored)];
-        if(material.alphaMode==AssetAlphaMode::Blend)return blendPipelines_[surfaceFacingIndex(material.doubleSided,mirrored)];
-        return opaquePipelines_[surfaceFacingIndex(material.doubleSided,mirrored)];
-    }
+VkPipeline SceneMaterialSampling::hairIntegralPipeline(const AssetMaterial& material,bool mirrored,bool snapshot) const {
     const unsigned facing=surfaceFacingIndex(material.doubleSided,mirrored);
     const auto pipeline=snapshot?hairIntegralSnapshotPipelines_[facing]
         :hairIntegralPipelines_[(material.alphaMode==AssetAlphaMode::Blend?4U:0U)+facing];
     if(!pipeline)throw std::logic_error("Hair pixel integral pipeline is unavailable for the material");
     return pipeline;
 }
+
+} // namespace azurerender

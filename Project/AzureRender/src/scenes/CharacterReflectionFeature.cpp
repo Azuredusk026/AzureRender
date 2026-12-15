@@ -1,3 +1,4 @@
+#include "render/scene_passes/SceneDescriptorWriter.hpp"
 #include "scenes/CharacterSceneRenderer.hpp"
 #include "resources/BinaryFile.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
@@ -20,16 +21,16 @@ void CharacterReflectionFeature::declarePasses(RenderGraph &graph, const SceneGr
             reflectionMotionResources = {resources.motion, resources.motionSurfaceDepth};
         } else {
             rhi::ImageBarrierDesc initial;
-            initial.image = renderer_.motionTarget_->image().image;
+            initial.image = renderer_.motion_.target()->image().image;
             reflectionMotionResources[0] = graph.importImage("character-reflection-motion", initial);
-            initial.image = renderer_.motionTarget_->surfaceDepthImage().image;
+            initial.image = renderer_.motion_.target()->surfaceDepthImage().image;
             reflectionMotionResources[1] = graph.importImage("character-reflection-surface-depth", initial);
         }
         const auto motion =
             graph.addCommandPass("character-reflection-motion",
                                  [&renderer = renderer_, frozenContext,
-                                  draws = renderer_.reflectionMotionDraws_](rhi::ICommandRecorder &commands) {
-                                     renderer.motionPass_->recordToFramebuffer(
+                                  draws = renderer_.motion_.reflections()](rhi::ICommandRecorder &commands) {
+                                     renderer.motion_.encoder().recordToFramebuffer(
                                          commands, frozenContext->currentFrame,
                                          renderer.reflectionMotionFramebuffer(frozenContext->currentFrame),
                                          frozenContext->renderExtent, draws);
@@ -123,7 +124,7 @@ void CharacterSceneRenderer::declareMotionInputs(RenderGraph &graph, RenderGraph
     if (outlineProjectionEnabled_)
         graph.use(pass, importHostStorage("character-motion-outline", outlineProjection_->buffer()),
                   RenderGraphUsage::VertexStorage, false);
-    graph.use(pass, importHostStorage("character-previous-poses", motionPass_->previous(context.currentFrame)),
+    graph.use(pass, importHostStorage("character-previous-poses", motion_.encoder().previous(context.currentFrame)),
               RenderGraphUsage::VertexStorage, false);
     for (std::uint32_t key = 0; key < meshResourceCount_; ++key) {
         graph.use(pass, geometry.indices[key], RenderGraphUsage::IndexBuffer, false);
@@ -131,7 +132,7 @@ void CharacterSceneRenderer::declareMotionInputs(RenderGraph &graph, RenderGraph
             graph.use(pass, geometry.vertices[key], RenderGraphUsage::VertexBuffer, false);
         else {
             rhi::BufferBarrierDesc initial;
-            const auto &source = (key == 0 ? vertexBuffer_ : additionalResources_[key - 1]->vertexBuffer);
+            const auto& source = meshes_->at(key).vertices;
             initial.buffer = source.buffer;
             initial.size = source.size;
             initial.dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -292,6 +293,8 @@ void CharacterSceneRenderer::destroyReflectionHistoryResources() {
         framebuffer = VK_NULL_HANDLE;
     }
     reflectionReprojection_.reset();
+    if (reflectionOwnedMotion_ && motion_.target() == reflectionOwnedMotion_.get())
+        motion_.releaseTarget();
     reflectionOwnedMotion_.reset();
     reflectionPendingSlot_.reset();
     reflectionPendingView_.reset();
@@ -352,13 +355,6 @@ void CharacterSceneRenderer::createProjectedHistoryLayer(const RenderContext &co
 void CharacterSceneRenderer::destroyProjectedHistoryLayer() noexcept {
     if (!rhi_)
         return;
-    for (auto &depths : projectedHistoryLayerPipelines_)
-        for (auto &variants : depths)
-            for (auto &pipeline : variants) {
-                if (pipeline)
-                    rhi_->destroyPipeline(pipeline);
-                pipeline = {};
-            }
     for (unsigned slot = 0; slot < kMaxFramesInFlight; ++slot) {
         auto &framebuffer = projectedHistoryLayerFrames_[slot];
         if (framebuffer)
@@ -433,7 +429,7 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
             commands, slot,
             {inputs.surface,
              inputs.color,
-             projectedReflectionHistoryPrepared_ ? motionTarget_->view() : VK_NULL_HANDLE,
+             projectedReflectionHistoryPrepared_ ? motion_.target()->view() : VK_NULL_HANDLE,
              {inputs.width, inputs.height}},
             view, parameters, valid ? &history : nullptr);
         reflectionHistoryValid_[slot] = valid;
@@ -461,7 +457,7 @@ void CharacterSceneRenderer::recordScreenReflection(rhi::ICommandRecorder &comma
     }
     reflectionReprojection_->record(
         commands, slot,
-        {inputs.surface, motionTarget_->view(),
+        {inputs.surface, motion_.target()->view(),
          valid ? reflectionReprojection_->output(reflectionHistorySlot_).motion : VK_NULL_HANDLE, inputs.width,
          inputs.height},
         parameters);
@@ -485,16 +481,8 @@ void CharacterSceneRenderer::publishScreenReflectionOutput(unsigned frame) {
     if (reflectionDescriptorPublished_.at(frame))
         return;
     const auto output = screenReflectionOutput(frame);
-    const auto count = bindlessTextures_ ? 1U : static_cast<unsigned>(totalMaterialCount());
-    for (unsigned index = 0; index < count; ++index)
-        rhi_->writeDescriptorImage({descriptorSets_.at(frame * count + index), 37,
-                                    VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, output.view, VK_NULL_HANDLE,
-                                    output.layout});
-    if (opaqueSsrResolveSets_.at(frame) != VK_NULL_HANDLE)
-        rhi_->writeDescriptorImage({opaqueSsrResolveSets_.at(frame), 5,
-                                    VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, output.view, VK_NULL_HANDLE,
-                                    output.layout});
-    reflectionDescriptorPublished_[frame] = true;
+    SceneDescriptorWriter::publishReflection(*rhi_, sceneBindings_, frame, output.view, output.layout,
+                                             opaqueSsrResolveSets_.at(frame), reflectionDescriptorPublished_[frame]);
 }
 ReflectionFilterOutput CharacterSceneRenderer::screenReflectionOutput(unsigned slot) const {
     if (projectedReflections_)
