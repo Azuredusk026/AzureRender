@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from .room_graphics_options import LABELS
 from .room_graphics_restart import (
-    AA, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, label_restart, matrix_case, restart_layer,
+    AA, CONTROL_KEYS, ENGINE, QUALITY, SAMPLES, SCALE, SHADOW, STENCIL, control_case, label_restart, matrix_case,
+    restart_layer,
     settings, strict_json, validate_observations, validate_upscaling,
 )
 
@@ -30,6 +31,35 @@ class RestartTests(unittest.TestCase):
                      b'{"sceneUpscaling":{"sharpnessStops":NaN}}'):
             with self.assertRaises(ValueError):
                 strict_json(text)
+
+    def test_explicit_filter_flag(self):
+        for value in [False, True]:
+            key = CONTROL_KEYS["linear"]
+            layer, _ = settings(authored({key: value}), slot(2, 50))
+            self.assertIs(layer["values"][key], value)
+        for value in [0, 1, None, "false", {}]:
+            with self.assertRaises(ValueError):
+                settings(authored({key: value}), slot(2, 50))
+
+    def test_explicit_linear_only(self):
+        trace = dict(path="linear", enabled=False, spatialEnabled=True, scalePercent=50, easuExecuted=False,
+                     rcasExecuted=False, renderWidth=640, renderHeight=360, inputWidth=640, inputHeight=360,
+                     outputWidth=1280, outputHeight=720, sharpnessStops=None, fallbackReason="no-upscaler",
+                     submission=9, submittedFrames=9, easuFrames=0, rcasFrames=0)
+        control = control_case("linear")
+        self.assertEqual(validate_upscaling(control, trace, 9), 0)
+        for change in (dict(path="native"), dict(fallbackReason=None), dict(enabled=True),
+                       dict(easuFrames=1, rcasFrames=1), dict(spatialEnabled=False)):
+            with self.assertRaises(ValueError):
+                validate_upscaling(control, trace | change, 9)
+        for quality in range(3):
+            main = matrix_case(quality, 50)
+            for candidate in (main, main | dict(upscaler="linear")):
+                with self.assertRaises(ValueError):
+                    validate_upscaling(candidate, trace, 9)
+        control["config"]["values"][CONTROL_KEYS["linear"]] = 0
+        with self.assertRaises(ValueError):
+            validate_upscaling(control, trace, 9)
 
     def test_native_after_previous_upscale(self):
         before = dict(submission=8, submittedFrames=8, easuFrames=4, rcasFrames=4)

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from . import room_graphics_live as live
-from .room_graphics_restart import matrix_case
+from .room_graphics_restart import AA, CONTROL_KEYS, SHADOW, control_case, matrix_case
 from .room_graphics_live import media_source, preview, quality_evidence, verify_files
 from .room_graphics_probe import sha
 
@@ -99,6 +99,58 @@ class RoomMatrixTests(unittest.TestCase):
         case["config"]["values"]["render.mainLightShadowQuality"] = 2
         with self.assertRaises(ValueError):
             live.case_paths(Path("run"), "q1-s75", "panel")
+
+    def test_one_setting_controls(self):
+        for name, percent, key, value in (("msaa-off", 100, AA, 0), ("shadow-off", 100, SHADOW, 0),
+                                          ("linear", 50, "render.spatialUpscaling", False)):
+            base, test = matrix_case(2, percent), control_case(name)
+            self.assertEqual(test["slot"], base["slot"])
+            self.assertEqual(test["reference"], base["name"])
+            self.assertEqual(test["scene"], base["scene"])
+            self.assertEqual(test["config"]["values"], base["config"]["values"] | {key: value})
+            self.assertEqual(live.control_settings(test, base["config"]), test["config"])
+            self.assertEqual(test["samples"], 1 if name == "msaa-off" else 4)
+            self.assertEqual(test["shadow"]["activeCascades"], 0 if name == "shadow-off" else 4)
+            self.assertEqual(test["upscaler"], "linear" if name == "linear" else "native")
+            self.assertEqual(CONTROL_KEYS[name], key)
+            with self.assertRaises(ValueError):
+                live.case_paths(Path("run"), name, "panel")
+        with self.assertRaises(ValueError):
+            control_case("unknown")
+
+    @patch("tools.npr_room.room_graphics_live.verify_view")
+    @patch("tools.npr_room.room_graphics_live.load")
+    def test_control_provenance(self, read, verify):
+        case = control_case("shadow-off")
+        data = dict(signature={"pose": "pose", "camera": "camera"}, gpu="gpu",
+                    proof=dict(player="player", prepared="prepared", host="host"))
+        args = (Path("run"), case, "scene", "token", "prepared", "host")
+        read.return_value = verify.return_value = data
+        stamp = live.checked_view(*args, None)
+        for mismatch in [dict(gpu="device"), dict(signature={"camera": "other"}),
+                         *(dict(proof=data["proof"] | {k: "other"}) for k in data["proof"])]:
+            read.return_value = verify.return_value = data | mismatch
+            with self.assertRaises(ValueError):
+                live.checked_view(*args, stamp)
+        verify.return_value = data
+        with self.assertRaises(ValueError):
+            live.checked_view(*args, stamp)
+        with self.assertRaises(ValueError):
+            live.control_settings(case, matrix_case(1, 100)["config"])
+
+    def test_control_deltas(self):
+        import numpy as np
+        native = np.zeros((720, 1280, 3), np.uint8)
+        variant = native.copy()
+        variant[201, 145] = 120
+        delta = live.control_metrics("shadow-off", native, variant, native)
+        self.assertEqual(delta["regions"]["lamp"]["brighterPixels"], 1)
+        self.assertEqual(delta["regions"]["cup"]["changedPixels"], 0)
+        self.assertNotIn("againstNative", delta)
+        self.assertFalse(live.control_metrics("msaa-off", native, native, native)["signalObserved"])
+        linear = live.control_metrics("linear", native, variant, native)["againstNative"]
+        self.assertGreater(linear["linear"]["lamp"]["lumaMae"], 0)
+        self.assertEqual(linear["fsr"]["lamp"]["lumaMae"], 0)
 
     def test_references(self):
         for level in range(3):

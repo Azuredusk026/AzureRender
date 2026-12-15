@@ -248,7 +248,7 @@ $binding = 'build/runs/20261215-124323-room-c46-sampling-ad10d6/s8a4fd/binding.j
 
 隔离图形页显示“画质（重启生效）”。启动准备工具只读取独立测试项目正式写入的图形槽，核对外层与载荷版本、整数档位及 35 至 100 的整数比例。缺失或无效的载荷保留项目设置。低档使用单采样并关闭主光阴影。中档请求 2 倍多采样和 2048 主光阴影图集，高档请求 4 倍多采样和 4096 图集。主光档位由 `render.mainLightShadowQuality` 指定，取值依次为 0、1、2。
 
-项目显式指定的抗锯齿模式、样本数、模板开关、主光档位和比例分别优先。中档与高档仅在有效抗锯齿模式为多采样时补齐缺省样本数和模板开关。运行中的比例由 `azure.scene-sampling` 发布，启动工具仅保留项目已有的显式比例。项目抗锯齿模式要求 0 至 4 的整数，样本数限整数 2 或 4，模板开关要求布尔值。项目中这五项的类型或取值有误时停止生成，并报告字段名。
+项目显式指定的抗锯齿模式、样本数、模板开关、主光档位和比例分别优先。中档与高档仅在有效抗锯齿模式为多采样时补齐缺省样本数和模板开关。运行中的比例由 `azure.scene-sampling` 发布，启动工具仅保留项目已有的显式比例。项目抗锯齿模式要求 0 至 4 的整数，样本数限整数 2 或 4，模板开关要求布尔值。空间放大开关 `render.spatialUpscaling` 要求布尔值。上述设置的类型或取值有误时停止生成，并报告字段名。
 
 工具用 7929 的高档 50% 存档生成独立的 `engine-settings.json` 与 `display.lua`，原项目、脚本和存档保持原样。7880 的七份存档快照中，拒写前后均为中档 75%，恢复写入后为中档 50%，这六份有效快照均生成中档主光与 2 倍多采样请求。比例为 34 的无效快照保留项目原值。单元测试覆盖 198 组输入、无效档、临时文件、分项覆盖和解除覆盖。
 
@@ -294,6 +294,30 @@ $matrix = @('-B', '-m', 'tools.npr_room.room_graphics_live', 'matrix', '--run', 
 `comparison/results.json` 以同档 100% 隐藏界面的画面为基准，按台灯、杯子、眼镜、衣领、椅背和窗框六个区域报告结果。RGB 使用 0 至 255 编码值，记录逐通道平均偏差和平均绝对误差。亮度按 0.2126、0.7152、0.0722 加权。以原生帧中心差分梯度幅值至少为 12 的像素衡量边缘，缺少边缘时结果为空。细节使用四邻域拉普拉斯绝对值。指标仅用于同场景、同档位的缩放比较。
 
 主光记录包括运行报告、阴影通道计时和按级联推算的图集分区。低档仍会清空占位深度图，通道计时仅证明通道执行。实际视口取证前，`observedViewports` 保持为空。调度 8000 已在隔离源码中编译验证快照采样数读取。验收要求主附件、快照和轮廓掩码样本数一致。接收掩码每样本占两位，半精度存储的 CPU 复算覆盖 2 倍采样的 16 种组合和 4 倍采样的 256 种组合。
+
+## 单因素画面对照
+
+调度 8066 已在预检目录内准备隔离项目，逐项核验 3412 份输入，含 1366 份只读复用介质。项目含 616 个节点，材质模板保持开启。`room/prepared.json` 的 SHA-256 为 `51ebf5acf595812542830d7bd20af6de725db6211942432fbb99c0891477c0b7`。`control-inputs.json` 记录三份单项配置与 `joint04.json` 的源码摘要。当前证据覆盖配置和工具，实房渲染结果待组合播放器采集。
+
+| 对照名称 | 同帧参照 | 唯一覆盖项 | 观察量 |
+|---|---|---|---|
+| `shadow-off` | 高档 100% | `render.mainLightShadowQuality=0` | 保持 4 倍多采样，核对 0 个活动级联、占位图与局部亮暗像素数 |
+| `msaa-off` | 高档 100% | `render.antiAliasing=0` | 保持 4096 图集，核对主附件、快照和轮廓均为单采样，比较边缘梯度与细节 |
+| `linear` | 高档 50% | `render.spatialUpscaling=false` | 保持 640×360 场景与 4 倍多采样，核对线性放大路径，分别测量两种放大结果与高档原生帧的差异 |
+
+三组都沿用参照的存档和固定步进。每组只需额外采集隐藏界面的序列。高档 100% 和 50% 的正测须含场景与图形页两种画面。线性对照须报告 `path=linear`、`fallbackReason=no-upscaler`，EASU 和 RCAS 执行次数均为零。低于 100% 的正测仍要求两段放大实际执行。
+
+对照图减去参照图得到有符号颜色偏差。任一通道绝对偏差超过 3 级时计入变化像素。关闭主光阴影的对照另按亮度变化超过正负 3 级分别统计变亮与变暗像素。六个区域内均未观察到超过阈值的变化时，`signalObserved` 为假，画面效果仍需核验。上述指标只用于定位变化。各画质档位之间同时改变采样与阴影，跨档结果仅用于整体观察。
+
+新目录执行一次 `controls` 生成配置。每个 `record` 独立调度，`compare-controls` 生成 `controls/results.json`，十二组正测单独汇总。
+
+```powershell
+& $py @matrix controls
+& $py @matrix record --case shadow-off --view scene --host $manifest --digest $digest --prepared $prepared
+& $py @matrix record --case msaa-off --view scene --host $manifest --digest $digest --prepared $prepared
+& $py @matrix record --case linear --view scene --host $manifest --digest $digest --prepared $prepared
+& $py @matrix compare-controls --digest $digest --prepared $prepared
+```
 
 ## 后续验收
 

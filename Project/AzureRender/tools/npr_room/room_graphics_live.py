@@ -376,8 +376,40 @@ def check_project(run, prepared):
     return project, token
 
 
+def prepare_controls(run):
+    from .room_graphics_restart import CONTROL_KEYS, control_case
+    matrix_root(run)
+    folder = run / "controls"
+    folder.mkdir()
+    for name in CONTROL_KEYS:
+        case = control_case(name)
+        root = folder / name
+        root.mkdir()
+        save_json(root / "case.json", case)
+        print(name, sha(root / "case.json"))
+
+
+def control_settings(case, cfg):
+    from .room_graphics_restart import CONTROL_KEYS, control_case, matrix_case
+    if "reference" not in case:
+        return cfg
+    name = case["name"]
+    require(case == control_case(name) and cfg == matrix_case(*case["slot"]["payload"][1:])["config"],
+            "Unexpected control preset")
+    key = CONTROL_KEYS[name]
+    value = case["config"]["values"][key]
+    return dict(cfg, values={**cfg["values"], key: value})
+
+
 def case_paths(run, name, view):
-    from .room_graphics_restart import matrix_case
+    from .room_graphics_restart import CONTROL_KEYS, control_case, matrix_case, strict_json
+    if name in CONTROL_KEYS:
+        folder = run / "controls" / name / view
+        require(view == "scene" and folder.resolve() == folder, "Invalid control view")
+        case = control_case(name)
+        document = strict_json((folder.parent / "case.json").read_bytes())
+        require(document == case, "Control changed")
+        return case, folder
     require(view in VIEWS, "Unknown view")
     case = next((c for c in load(run / "matrix/plan.json")["cases"] if c["name"] == name), None)
     require(case and case == matrix_case(*case["slot"]["payload"][1:]), "Unknown or altered case")
@@ -414,6 +446,8 @@ def pass_evidence(case, capture, runtime, timing):
         names.extend(("character-opaque-resolve", "main-multisample-resolve"))
     if case["upscaler"] == "fsr1-easu-rcas":
         names.append("fsr1-easu")
+    elif "fsr1-easu" in times:
+        raise ValueError("Unexpected EASU execution")
     require(all(capture[key] == samples and type(capture[key]) is int
                 for key in ("snapshotRasterizationSamples", "outlineMaskSamples")), "Character sample mismatch")
     require(all(key in times and type(times[key]["samples"]) is int and 0 < times[key]["samples"] <= FRAMES
@@ -433,7 +467,8 @@ def verify_view(folder, case, view, token):
     from .room_graphics_restart import verify_recording, strict_json
     proof = strict_json((folder / "before.json").read_bytes())
     save = folder / "save" / ("project-" + token.encode().hex()) / "save-room-graphics-options.json"
-    observation = verify_recording(folder, *case["slot"]["payload"][1:], save, proof["save"], panel=view == "panel")
+    observation = verify_recording(folder, *case["slot"]["payload"][1:], save, proof["save"], panel=view == "panel",
+                                   control=case["name"] if "reference" in case else None)
     capture = strict_json((folder / "frames/capture_manifest.json").read_bytes())
     runtime = strict_json((folder / "runtime.json").read_bytes())
     timing = strict_json((folder / "timing.json").read_bytes())
@@ -460,6 +495,7 @@ def capture_case(run, name, view, prepared, manifest, digest):
     save_json(save, case["slot"])
     before = snapshot(save)
     cfg, status = settings(b'{"schemaVersion":1,"values":{}}', guarded_read(save, 4096))
+    cfg = control_settings(case, cfg)
     require(status == "saved" and cfg == case["config"], "Save-to-layer mismatch")
     save_json(folder / "engine-settings.json", cfg)
     save_json(folder / "before.json", dict(save=before, prepared=prepared, host=digest, player=sha(exe)))
@@ -527,6 +563,15 @@ def ui_difference(scene, panel):
                       changedPixels=int(mask.sum()))
 
 
+def checked_view(folder, case, view, token, prepared, digest, identity):
+    result = verify_view(folder, case, view, token)
+    require(result == load(folder / "result.json") and result["proof"]["prepared"] == prepared
+            and result["proof"]["host"] == digest, "Recording changed or mixed builds")
+    stamp = result["signature"], result["gpu"], result["proof"]["player"]
+    require(identity is None or stamp == identity, "Camera, pose, device or player mismatch: " + case["name"] + "/" + view)
+    return stamp
+
+
 def summarize(run, prepared, digest):
     from PIL import Image
     limit = matrix_root(run)
@@ -538,13 +583,7 @@ def summarize(run, prepared, digest):
         name = case["name"]
         for view in VIEWS:
             _, folder = case_paths(run, name, view)
-            result = verify_view(folder, case, view, token)
-            require(result == load(folder / "result.json") and result["proof"]["prepared"] == prepared
-                    and result["proof"]["host"] == digest, "Recording changed or mixed builds")
-            stamp = result["signature"], result["gpu"], result["proof"]["player"]
-            if identity is None:
-                identity = stamp
-            require(stamp == identity, "Camera, pose, device or player mismatch: " + name + "/" + view)
+            identity = checked_view(folder, case, view, token, prepared, digest, identity)
         scene, panel = (read_pixels(folder.parent / key) for key in VIEWS)
         _, ui = ui_difference(scene, panel)
         ref = matrix_native(case)
@@ -568,6 +607,52 @@ def matrix_native(case):
     return "q%d-s100" % case["slot"]["payload"][1]
 
 
+def control_metrics(name, baseline, variant, native):
+    import numpy as np
+    from .room_graphics_restart import CONTROL_KEYS
+    require(name in CONTROL_KEYS and native.shape == baseline.shape == variant.shape == (720, 1280, 3),
+            "Unexpected control input")
+    regions = compare_regions(baseline, variant)
+    for key, (x, y, u, v) in REGIONS.items():
+        delta = variant[y:v, x:u].astype(np.int16) - baseline[y:v, x:u].astype(np.int16)
+        change = abs(delta).max(axis=2) > 3
+        regions[key]["changedPixels"] = int(change.sum())
+        if name == "shadow-off":
+            bias = delta @ np.array([.2126, .7152, .0722])
+            regions[key].update(brighterPixels=int((bias > 3).sum()), darkerPixels=int((bias < -3).sum()))
+    result = dict(comparedKey=CONTROL_KEYS[name], regions=regions,
+                  signalObserved=any(values["changedPixels"] > 0 for values in regions.values()))
+    if name == "linear":
+        result["againstNative"] = dict(fsr=compare_regions(native, baseline), linear=compare_regions(native, variant))
+    return result
+
+
+def compare_controls(run, prepared, digest):
+    from .room_graphics_restart import CONTROL_KEYS
+    limit = matrix_root(run)
+    _, token = check_project(run, prepared)
+    check_room_size(run, limit, MIB)
+    frames, sources, reports = {}, {}, {}
+    identity = None
+    for name in ("q2-s100", "q2-s50", *CONTROL_KEYS):
+        case, folder = case_paths(run, name, "scene")
+        identity = checked_view(folder, case, "scene", token, prepared, digest, identity)
+        frames[name] = read_pixels(folder)
+        sources[name] = sha(folder / "result.json")
+        if name in CONTROL_KEYS:
+            ref = case["reference"]
+            metrics = control_metrics(name, frames[ref], frames[name], frames["q2-s100"])
+            reports[name] = dict(reference=ref, **metrics)
+        else:
+            panel = folder.parent / "panel"
+            checked_view(panel, case, "panel", token, prepared, digest, identity)
+            sources[name + "-panel"] = sha(panel / "result.json")
+            ui_difference(frames[name], read_pixels(panel))
+    target = run / "controls/results.json"
+    save_json(target, dict(identity=identity, sources=sources, comparisons=reports, originalPairs=0))
+    print(sha(target))
+
+
 def matrix_main(argv):
     from .room_graphics_restart import prepare_matrix
     parser = argparse.ArgumentParser(description="C4.11 isolated Room matrix")
@@ -575,11 +660,12 @@ def matrix_main(argv):
     commands = parser.add_subparsers(dest="action", required=True)
     commands.add_parser("plan").add_argument("--recovery", type=Path, required=True)
     commands.add_parser("prepare").add_argument("--installation", type=Path, required=True)
+    commands.add_parser("controls")
     record = commands.add_parser("record")
     record.add_argument("--case", required=True)
     record.add_argument("--view", choices=VIEWS, required=True)
     record.add_argument("--host", type=Path, required=True)
-    for p in (record, commands.add_parser("summarize")):
+    for p in (record, commands.add_parser("summarize"), commands.add_parser("compare-controls")):
         p.add_argument("--prepared", required=True)
         p.add_argument("--digest", required=True)
     args = parser.parse_args(argv)
@@ -590,6 +676,10 @@ def matrix_main(argv):
         matrix_root(run)
     elif args.action == "prepare":
         prepare_room(run, args.installation)
+    elif args.action == "controls":
+        prepare_controls(run)
+    elif args.action == "compare-controls":
+        compare_controls(run, args.prepared, args.digest)
     elif args.action == "record":
         capture_case(run, args.case, args.view, args.prepared, args.host, args.digest)
     else:

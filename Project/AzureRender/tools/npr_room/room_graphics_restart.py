@@ -22,6 +22,7 @@ SAMPLES = "render.msaaSamples"
 STENCIL = "render.multisampleStencil"
 SHADOW = "render.mainLightShadowQuality"
 SCALE = "render.scalePercent"
+UPSCALING = "render.spatialUpscaling"
 
 
 def label_restart(controller):
@@ -71,7 +72,8 @@ def settings(base, slot):
     for key, allowed in ((AA, range(5)), (SAMPLES, (2, 4)), (SHADOW, range(3)), (SCALE, range(35, 101))):
         if key in values:
             require(type(values[key]) is int and values[key] in allowed, f"Invalid project setting: {key}")
-    require(STENCIL not in values or type(values[STENCIL]) is bool, f"Invalid project setting: {STENCIL}")
+    for key in (STENCIL, UPSCALING):
+        require(key not in values or type(values[key]) is bool, f"Invalid project setting: {key}")
     if slot is None:
         return config, "absent"
     try:
@@ -125,6 +127,25 @@ def matrix_case(quality, percent):
     return dict(name=f"q{quality}-s{percent}", slot=slot, config=config, samples=1 << quality,
                 shadow=shadow, scene=[1280 * percent // 100, 720 * percent // 100], output=[1280, 720],
                 upscaler="native" if percent == 100 else "fsr1-easu-rcas")
+
+
+CONTROL_KEYS = {"shadow-off": SHADOW, "msaa-off": AA, "linear": UPSCALING}
+
+
+def control_case(name):
+    """Use the same high-quality slot and change one startup setting only."""
+    require(name in CONTROL_KEYS, "Unknown control")
+    percent = 50 if name == "linear" else 100
+    case = matrix_case(2, percent)
+    case.update(name=name, reference=case["name"])
+    case["config"]["values"][CONTROL_KEYS[name]] = False if name == "linear" else 0
+    if name == "shadow-off":
+        case["shadow"] = matrix_case(0, percent)["shadow"]
+    elif name == "msaa-off":
+        case["samples"] = 1
+    else:
+        case["upscaler"] = "linear"
+    return case
 
 
 def validate_observations(case, capture, runtime, before, after, *, panel=True):
@@ -182,10 +203,16 @@ def validate_upscaling(case, observation, frames, previous=None):
             and previous["easuFrames"] == previous["rcasFrames"] <= previous["submittedFrames"],
             "Invalid initial upscaling counters")
     percent = case["slot"]["payload"][2]
-    active = percent < 100
+    linear = case["name"] == "linear"
+    if linear:
+        require(case == control_case("linear") and case["config"]["values"][CONTROL_KEYS["linear"]] is False,
+                "Unverified linear override")
+    active = percent < 100 and not linear
+    require(case["upscaler"] == ("linear" if linear else "fsr1-easu-rcas" if active else "native"),
+            "Unexpected upscaling policy")
     expected = dict(path=case["upscaler"], enabled=active, spatialEnabled=True, scalePercent=percent,
                     easuExecuted=active, rcasExecuted=active, submittedFrames=previous["submittedFrames"] + frames,
-                    fallbackReason=None if active else "native-resolution")
+                    fallbackReason=None if active else "no-upscaler" if linear else "native-resolution")
     for name, size in (("render", case["scene"]), ("input", case["scene"]), ("output", case["output"])):
         expected[name + "Width"], expected[name + "Height"] = size
     for key, value in expected.items():
@@ -205,10 +232,14 @@ def validate_upscaling(case, observation, frames, previous=None):
     return count
 
 
-def verify_recording(folder, quality, percent, save, before, *, panel=True):
+def verify_recording(folder, quality, percent, save, before, *, panel=True, control=None):
     """Read a completed isolated nine-frame recording and its pre-launch save identity."""
     from PIL import Image
     case = matrix_case(quality, percent)
+    if control is not None:
+        variant = control_case(control)
+        require(not panel and variant["reference"] == case["name"], "Wrong control reference")
+        case = variant
     manifest = folder / "frames/capture_manifest.json"
     capture = strict_json(manifest.read_bytes())
     runtime = strict_json((folder / "runtime.json").read_bytes())
