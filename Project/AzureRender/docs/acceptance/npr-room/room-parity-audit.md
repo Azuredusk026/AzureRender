@@ -43,7 +43,7 @@
 
 隔离用例使用随包 Lua 库和模拟存档，覆盖 198 种质量与比例组合。垂直同步开关各测一轮，共验证 396 次重新初始化读回和 396 次拒写回退。另行覆盖非法值、重复操作、七种语言的标签、帧率复位及隐藏页的输入隔离。
 
-`graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。真实滑杆拖动、物理写盘、重启、渲染目标重建和质量切换效果均待播放器验证。
+`graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。播放器内的鼠标输入、脚本绑定、重启读回、渲染目标重建和质量切换效果仍待验证。
 
 ## 控件布局和指针交互
 
@@ -67,6 +67,27 @@
 
 ```powershell
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_probe --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --output "$run/dpi"
+```
+
+## 图形设置跨进程存档
+
+调度 7814 使用六个独立进程，逐个打开同一份专用测试档。测试程序回放调度 7800 在 1280×720、密度系数为 1 时记录的滑杆数值轨迹，按确认动作提交。隔离 Lua 控制器经测试适配器调用运行时的 `ProjectSaveStore::read` 和 `ProjectSaveStore::write`。适配器只传递图形设置的三个整数。界面节点与输入动作由测试程序提供，完整播放器的脚本绑定、窗口和渲染设备属于后续验收范围。
+
+| 进程操作 | 尝试写入 | 成功写入 | 退出时读回 |
+| --- | ---: | ---: | --- |
+| 新建，四次选档和五次连续拖动 | 9 | 9 | 中档，75% |
+| 重开，确认相同值并切页 | 0 | 0 | 中档，75% |
+| 锁定测试文件，拖至 35% | 1 | 0 | 中档，75% |
+| 拒写后重开 | 0 | 0 | 中档，75% |
+| 解除锁定后拖至 50% | 1 | 1 | 中档，50% |
+| 最终重开并确认 | 0 | 0 | 中档，50% |
+
+拖动期间逐步核对百分比标签及上次已提交值，每次连续操作至多写入一次。拒写由 Windows 文件共享冲突触发，错误码为 32。控制器恢复到中档 75%，文件摘要、文件标识及修改时间与锁定前一致。各进程退出后只保留测试档及存档锁文件。
+
+本机记录位于 `build/runs/20261215-121220-room-c44-store-902d9c/store-c20d0b0dfc76423b93fc8f341013789e/store.json`。复验时将 `$storeRun` 设为已登记预算的独立压缩目录，任务名为 `room-c44-store`。每次运行在目录内新建唯一的项目标识与 `test-profile`，显式指定存档根目录。下列命令由共享队列调度。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_store --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --run "$storeRun" --events build/runs/20261215-120328-room-c43-gameui-71d501/boundary/result.json
 ```
 
 ## 空间升频来源

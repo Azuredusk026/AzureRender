@@ -66,7 +66,7 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def compile_probe(build, output, env):
+def compile_probe(build, output, env, *, source=SOURCE):
     cache = (build / "CMakeCache.txt").read_text(encoding="utf8")
 
     def setting(key):
@@ -85,7 +85,7 @@ def compile_probe(build, output, env):
     libraries = [str(build / name) if (build / name).is_file() else name for name in spec.split()]
     args = [str(compiler), "/nologo", "/std:c++17", "/MD", "/EHsc", "/utf-8", "/W4", "/WX", "/DNDEBUG",
             "/I" + str(ENGINE / "src"), "/external:W0", "/external:I" + str(prefix / "include"),
-            str(SOURCE), "/Fe:probe.exe", "/link", "/INCREMENTAL:NO", str(prefix / "lib/lua.lib"), *libraries]
+            str(source), "/Fe:probe.exe", "/link", "/INCREMENTAL:NO", str(prefix / "lib/lua.lib"), *libraries]
     with (output / "build.log").open("wb") as log:
         subprocess.run(args, cwd=output, env=env, check=True, stdout=log, stderr=subprocess.STDOUT, timeout=85)
 
