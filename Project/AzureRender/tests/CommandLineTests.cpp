@@ -1,3 +1,4 @@
+#include "scenes/BlackholeSettings.hpp"
 #include "app/CommandLine.hpp"
 #include "app/QaIsolation.hpp"
 
@@ -32,6 +33,65 @@ void expectError(
         require(error.code() == expected, "Unexpected command-line error code");
         require(error.option() == option, "Unexpected command-line error option");
     }
+}
+
+void checkSceneExtensions() {
+    using namespace azurerender;
+    const auto defaults = blackholeSettings(parseCommandLine({}).options.renderSettings.sceneSettings);
+    require(defaults.quality == BlackholeQuality::Cinematic && defaults.camera == BlackholeCamera::Front,
+        "Default scene options changed");
+    for (unsigned q = 0; q != 3; ++q) {
+        for (unsigned c = 0; c != 5; ++c) {
+            const auto quality = static_cast<BlackholeQuality>(q);
+            const auto camera = static_cast<BlackholeCamera>(c);
+            const auto parsed = parseCommandLine({"--blackhole-quality", std::string(blackholeQualityName(quality)),
+                "--blackhole-camera", std::string(blackholeCameraName(camera))});
+            const auto value = blackholeSettings(parsed.options.renderSettings.sceneSettings);
+            require(value.quality == quality && value.camera == camera, "Legacy option mapping changed");
+        }
+    }
+    expectError(CommandLineErrorCode::InvalidValue, "--blackhole-camera", {"--blackhole-camera", "side"});
+    expectError(CommandLineErrorCode::MissingValue, "--blackhole-quality", {"--blackhole-quality"});
+    expectError(CommandLineErrorCode::MissingValue, "--blackhole-camera", {"--blackhole-camera"});
+    require(std::string(commandLineHelp()).find("--blackhole-camera front|orbit-left|high|close|over-shoulder")
+            != std::string::npos && std::string(commandLineUsage()).find("--blackhole-quality") != std::string::npos,
+        "Registered options must appear in help and usage");
+
+    auto registry = builtinSceneSettings();
+    const SceneOption probe{"previewGrid", "--preview-grid", {"off", "fine", "coarse"}, 0, 7, {}, {}};
+    registry.add(probe);
+    const auto parsed = parseCommandLine({"--preview-grid", "coarse", "--blackhole-quality", "balanced"}, {}, registry);
+    const auto& state = parsed.options.renderSettings.sceneSettings;
+    registry.validate(state);
+    require(probe.read(state) == 2 && blackholeSettings(state).quality == BlackholeQuality::Balanced,
+        "Independent extensions must coexist");
+    auto copy = state;
+    registry.migrate(copy, 6);
+    require(probe.read(copy) == 0 && probe.read(state) == 2
+            && blackholeSettings(copy).quality == BlackholeQuality::Balanced, "Independent migration and copy");
+    expectError(CommandLineErrorCode::UnknownOption, "--preview-grid", {"--preview-grid", "fine"});
+    auto collision = registry;
+    collision.add({"shadowHelp", "--help", {"off", "on"}, 0, 1, {}, {}});
+    try {
+        (void)parseCommandLine({"--help"}, {}, collision);
+        throw std::runtime_error("An extension must not shadow a host command");
+    } catch (const CommandLineError& error) {
+        require(error.code() == CommandLineErrorCode::InvalidCombination && error.option() == "--help",
+            "Report the conflicting option");
+    }
+    const auto invalid = [](auto action) {
+        try { action(); } catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    require(invalid([&]{ registry.add(probe); }), "Duplicate registration");
+    require(invalid([&]{ registry.add({"invalid", "--invalid", {"same", "same"}, 0, 1, {}, {}}); }),
+        "Duplicate option value");
+    require(invalid([&]{ registry.add({"invalid", "--invalid", {"first"}, 1, 1, {}, {}}); }),
+        "Out-of-range default");
+    require(invalid([&]{ builtinSceneSettings().validate(state); }), "Unregistered state must be diagnosed");
+    require(invalid([&]{ probe.write(copy, 3); }) && probe.read(copy) == 0, "Rejected write changed state");
+    require(invalid([&]{ setBlackholeSettings(copy, {BlackholeQuality::Performance, static_cast<BlackholeCamera>(9)}); })
+            && blackholeSettings(copy).quality == BlackholeQuality::Balanced, "Rejected typed write changed state");
 }
 
 void checkTimingAndExposure() {
@@ -276,18 +336,18 @@ void checkSceneSelection() {
         "--blackhole-quality", "balanced",
         "--blackhole-camera", "high"});
     require(
-        blackholeProfile.options.renderSettings.blackhole.quality
+        azurerender::blackholeSettings(blackholeProfile.options.renderSettings.sceneSettings).quality
             == azurerender::BlackholeQuality::Balanced,
         "Blackhole quality profile was not parsed");
     require(
-        blackholeProfile.options.renderSettings.blackhole.camera
+        azurerender::blackholeSettings(blackholeProfile.options.renderSettings.sceneSettings).camera
             == azurerender::BlackholeCamera::High,
         "Blackhole camera preset was not parsed");
     const auto overShoulder = azurerender::parseCommandLine({
         "--scene-type", "blackhole",
         "--blackhole-camera", "over-shoulder"});
     require(
-        overShoulder.options.renderSettings.blackhole.camera
+        azurerender::blackholeSettings(overShoulder.options.renderSettings.sceneSettings).camera
             == azurerender::BlackholeCamera::OverShoulder,
         "Over-shoulder blackhole camera was not parsed");
     expectError(CommandLineErrorCode::InvalidValue, "--blackhole-quality",
@@ -378,6 +438,7 @@ void checkInvalidArguments() {
 }  // namespace
 
 int main() try {
+    checkSceneExtensions();
     checkTimingAndExposure();
     checkProjectOptions();
     checkCameraDiagnostics();

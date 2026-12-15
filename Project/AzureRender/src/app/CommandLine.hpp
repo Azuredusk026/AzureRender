@@ -45,6 +45,9 @@ struct ParsedCommandLine {
 [[nodiscard]] ParsedCommandLine parseCommandLine(
     const std::vector<std::string>& arguments,
     AzureRenderOptions initialOptions = {});
+[[nodiscard]] ParsedCommandLine parseCommandLine(
+    const std::vector<std::string>& arguments, AzureRenderOptions initialOptions,
+    const SceneSettingsRegistry& registry);
 [[nodiscard]] const char* commandLineUsage() noexcept;
 [[nodiscard]] const char* commandLineHelp() noexcept;
 

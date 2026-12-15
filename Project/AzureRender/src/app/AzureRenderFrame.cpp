@@ -29,6 +29,7 @@
 #include <limits>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 using namespace azurerender::internal;
@@ -39,11 +40,10 @@ void AzureRenderApp::drawFrame() {
         +submissionCounters_.submitMilliseconds+submissionCounters_.presentMilliseconds;
     ++gameplayFrame_;
     if (runOptions_.gpuTimingEnabled) ++submissionCounters_.frameAttempts;
-    vkCheck(
-        vkWaitForFences(device_, 1, &inFlightFences_[currentFrame_], VK_TRUE, UINT64_MAX),
-        "vkWaitForFences");
-    graphicsCompleted_=std::max(graphicsCompleted_,graphicsFrameSubmissions_[currentFrame_]);
-    if (viewGraphPool_) viewGraphPool_->retireFrame(graphicsCompleted_);
+    auto& sync = gpu_.sync();
+    const auto frameSlot = sync.slot();
+    sync.wait();
+    frameExecution_.retire(frameSlot);
     applicationFrontend_->retireFrameViews();
     const auto fenceEnd = std::chrono::steady_clock::now();
     if (runOptions_.gpuTimingEnabled)
@@ -62,8 +62,8 @@ void AzureRenderApp::drawFrame() {
         ||(effectiveRenderSettings_.antiAliasing==3)!=temporalRequested_
         ||(effectiveRenderSettings_.antiAliasing==4)!=multisampleRequested_)
         &&!recreateSwapchain())return;
-    collectGpuTiming(currentFrame_);
-    workerCommandPools_->resetFrame(currentFrame_, inFlightFences_[currentFrame_]);
+    collectGpuTiming(frameSlot);
+    frameExecution_.resetWorkers(frameSlot, sync.fence());
 
     applicationFrontend_->refreshSceneAssets();
 
@@ -82,18 +82,11 @@ void AzureRenderApp::drawFrame() {
     }
 
     const auto snapshotEnd = committed ? sampleTime() : pollEnd;
-    const bool windowed = usesWindowSurface();
-    std::uint32_t imageIndex = static_cast<std::uint32_t>(currentFrame_);
+    const bool windowed = gpu_.usesWindowSurface();
+    std::uint32_t imageIndex = 0;
+    const auto acquireStart = windowed ? std::chrono::steady_clock::now() : decltype(frameStart){};
+    const VkResult acquireResult = sync.acquire(imageIndex);
     if (windowed) {
-        const auto acquireStart = std::chrono::steady_clock::now();
-        const VkResult acquireResult = vkAcquireNextImageKHR(
-            device_,
-            swapchain_,
-            UINT64_MAX,
-            imageAvailableSemaphores_[currentFrame_],
-            VK_NULL_HANDLE,
-            &imageIndex);
-
         if (runOptions_.gpuTimingEnabled)
             submissionCounters_.acquireMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - acquireStart).count();
         if (acquireResult == VK_ERROR_OUT_OF_DATE_KHR) {
@@ -106,29 +99,12 @@ void AzureRenderApp::drawFrame() {
         }
     }
 
-    const bool captureSequenceFrame =
-        fixedSimulation_
-        && capturedFrames_ < runOptions_.captureFrameLimit;
-    const bool captureThisFrame =
-        screenshotRequested_ || captureSequenceFrame;
-    screenshotRequested_ = false;
-    azurerender::TransientResourceLease readback{};
-    if (captureThisFrame) {
-        if (!capturePool_) capturePool_ = std::make_unique<azurerender::TransientResourcePool>(gpuAllocator_);
-        const VkDeviceSize screenshotSize =
-            static_cast<VkDeviceSize>(swapchainExtent_.width)
-            * swapchainExtent_.height
-            * 4;
-        if (readbackBufferSize_ != screenshotSize) {
-            capturePool_->trim();
-            readbackBufferSize_ = screenshotSize;
-        }
-        readback = capturePool_->acquireBuffer(
-            screenshotSize, VK_BUFFER_USAGE_TRANSFER_DST_BIT, true, ++captureSerial_);
-    }
+    const auto readback = captureReplay_.needsReadback()
+        ? captureReplay_.acquire(gpu_.allocator(), gpu_.output().extent, gpu_.output().format)
+        : VK_NULL_HANDLE;
 
     if (runOptions_.technicalSequence) {
-        updateTechnicalSequenceState(capturedFrames_);
+        updateTechnicalSequenceState(captureReplay_.captured());
     }
     applicationFrontend_->drawPanels(imageIndex);
     applicationFrontend_->synchronizeRuntime();synchronizeGameUi();
@@ -153,123 +129,62 @@ void AzureRenderApp::drawFrame() {
     }
     // The frame fence retired this window's previous contents, so the ring
     // cursor restarts at the window base before any upload allocates.
-    uploadRing_.beginFrame(static_cast<std::uint32_t>(currentFrame_));
-    updateHudBuffer(currentFrame_);
+    uploadRing_.beginFrame(static_cast<std::uint32_t>(frameSlot));
+    updateHudBuffer(frameSlot);
     updateGameUi(frameData.deltaSeconds);
-    vkCheck(vkResetFences(device_, 1, &inFlightFences_[currentFrame_]), "vkResetFences");
-    vkCheck(vkResetCommandBuffer(commandBuffers_[currentFrame_], 0), "vkResetCommandBuffer");
-    const auto abandonRecording=[this]{
-        if (viewGraphPool_) viewGraphPool_->abandonFrame(graphicsSubmission_ + 1);
-        if(roomGlitchViews_)roomGlitchViews_->cancel(graphicsSubmission_+1);
+    const auto abandonRecording = [this] {
+        captureReplay_.cancelUnsubmitted();
+        frameExecution_.abandon();
+        if(roomGlitchViews_)roomGlitchViews_->cancel(frameExecution_.nextSubmission());
         applicationFrontend_->cancelFrameViews();
         if(sceneRenderer_)sceneRenderer_->onFrameAbandoned();
         if(temporalReconstruction_)temporalReconstruction_->cancel();
     };
-    const auto recordStart = sampleTime();
+    std::chrono::steady_clock::time_point recordStart;
     try {
-        recordCommandBuffer(
-        commandBuffers_[currentFrame_],
-        imageIndex,
-        captureThisFrame
-            ? readback.buffer.buffer
-            : VK_NULL_HANDLE,
-        frameSnapshot.frame());
-    } catch(...) {
+        const auto primary = frameExecution_.begin(frameSlot);
+        recordStart = sampleTime();
+        recordCommandBuffer(primary, imageIndex,
+            readback, frameSnapshot.frame());
+    } catch (...) {
         abandonRecording();
         throw;
     }
 
     const auto recordEnd = sampleTime();
-    const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
-    submitInfo.commandBufferCount = 1;
-    submitInfo.pCommandBuffers = &commandBuffers_[currentFrame_];
-    if (windowed) {
-        submitInfo.waitSemaphoreCount = 1;
-        submitInfo.pWaitSemaphores = &imageAvailableSemaphores_[currentFrame_];
-        submitInfo.pWaitDstStageMask = &waitStage;
-        submitInfo.signalSemaphoreCount = 1;
-        submitInfo.pSignalSemaphores = &renderFinishedSemaphores_[imageIndex];
+    std::chrono::steady_clock::time_point submitStart;
+    try {
+        sync.prepareSubmit(submitInfo, imageIndex);
+        const auto fence = sync.fence();
+        submitStart = std::chrono::steady_clock::now();
+        frameExecution_.submit(submitInfo, fence);
+    } catch (...) {
+        // A reset fence may never signal and the acquire wait may be unconsumed.
+        // Exit the frame loop. Cleanup waits for device idle and destroys both.
+        abandonRecording();
+        throw;
     }
-    const auto submitStart = std::chrono::steady_clock::now();
-    auto& queues = graphQueues_[currentFrame_];
-    const auto submitResult = queues && queues->pending()
-        ? queues->submit(graphicsQueue_, computeQueue_, submitInfo, inFlightFences_[currentFrame_])
-        : vkQueueSubmit(graphicsQueue_,1,&submitInfo,inFlightFences_[currentFrame_]);
-    if(submitResult!=VK_SUCCESS)abandonRecording();
-    vkCheck(submitResult,"vkQueueSubmit");
-    graphicsFrameSubmissions_[currentFrame_]=++graphicsSubmission_;
-    if(roomGlitchViews_)roomGlitchViews_->submitted(graphicsSubmission_);
-    if(sceneRenderer_)sceneRenderer_->onFrameSubmitted(graphicsSubmission_);
-    if(temporalReconstruction_)temporalReconstruction_->commit(graphicsSubmission_);
+    if (readback) captureReplay_.submitted();
+    if(roomGlitchViews_)roomGlitchViews_->submitted(frameExecution_.submitted());
+    if(sceneRenderer_)sceneRenderer_->onFrameSubmitted(frameExecution_.submitted());
+    if(temporalReconstruction_)temporalReconstruction_->commit(frameExecution_.submitted());
     applicationFrontend_->submitFrameViews();
     if (runOptions_.gpuTimingEnabled)
         submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();
     if (runOptions_.gpuTimingEnabled) {
-        timestampQuerySubmitted_[currentFrame_] = true;
+        timestampQuerySubmitted_[frameSlot] = true;
     }
 
-    if (captureThisFrame) {
-        vkCheck(
-            vkWaitForFences(
-                device_,
-                1,
-                &inFlightFences_[currentFrame_],
-                VK_TRUE,
-                UINT64_MAX),
-            "vkWaitForFences(screenshot)");
-        try {
-            std::string outputPath;
-            if (captureSequenceFrame) {
-                std::ostringstream filename;
-                filename
-                    << "frame_" << std::setfill('0') << std::setw(6)
-                    << capturedFrames_ << ".png";
-                outputPath =
-                    (std::filesystem::u8path(runOptions_.captureDirectory)
-                     / filename.str()).u8string();
-            } else if (!pendingScreenshotLabel_.empty()) {
-                const std::filesystem::path captureDirectory =
-                    resourceLocator_.captureDirectory();
-                std::filesystem::create_directories(captureDirectory);
-                outputPath = (captureDirectory
-                    / std::filesystem::u8path(pendingScreenshotLabel_ + ".png")).u8string();
-            }
-            saveScreenshot(
-                readback.buffer.mapped,
-                swapchainExtent_.width,
-                swapchainExtent_.height,
-                outputPath, captureSequenceFrame);
-            ++validationScreenshots_;
-            if (captureSequenceFrame) {
-                ++capturedFrames_;
-                if (capturedFrames_ == 1
-                    || capturedFrames_ == runOptions_.captureFrameLimit
-                    || capturedFrames_ % runOptions_.captureFps == 0) {
-                    azurerender::RuntimeDiagnostics::instance().info(
-                        "capture",
-                        "Capture progress: " + std::to_string(capturedFrames_)
-                            + " / "
-                            + std::to_string(runOptions_.captureFrameLimit));
-                }
-            }
-            capturePool_->retireFrame(readback.frame);
-            pendingScreenshotLabel_.clear();
-        } catch (...) {
-            throw;
-        }
+    if (readback) {
+        sync.wait("vkWaitForFences(screenshot)");
+        captureReplay_.complete(captureReplay_.sequence() && !captureReplay_.done()
+            ? std::filesystem::path{} : resourceLocator_.captureDirectory());
     }
 
     if (windowed) {
-        VkPresentInfoKHR presentInfo{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
-        presentInfo.waitSemaphoreCount = 1;
-        presentInfo.pWaitSemaphores = &renderFinishedSemaphores_[imageIndex];
-        presentInfo.swapchainCount = 1;
-        presentInfo.pSwapchains = &swapchain_;
-        presentInfo.pImageIndices = &imageIndex;
-
         const auto presentStart = std::chrono::steady_clock::now();
-        const VkResult presentResult = vkQueuePresentKHR(presentQueue_, &presentInfo);
+        const VkResult presentResult = sync.present(gpu_.info().presentQueue, imageIndex);
         if (runOptions_.gpuTimingEnabled)
             submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - presentStart).count();
         if (presentResult == VK_ERROR_OUT_OF_DATE_KHR
@@ -331,7 +246,7 @@ void AzureRenderApp::drawFrame() {
         if(game)for(double sample:game->lastStepSamples())submissionCounters_.physicsSamplesMs.push_back(sample);
         const auto revision=activeRuntime()?activeRuntime()->sceneRevision():0;
         if(gameplayFrame_%240==0 || revision!=sampledLevelRevision_){
-            const auto& allocation=gpuAllocator_.statistics();
+            const auto& allocation=gpu_.allocator().statistics();
             azurerender::ResourceFrameSample sample;
             sample.frame=gameplayFrame_;sample.revision=revision;
             sample.workMs=std::max(0.0,total-wait);sample.waitMs=wait;
@@ -353,7 +268,7 @@ void AzureRenderApp::drawFrame() {
             sampledLevelRevision_=revision;
         }
     }
-    currentFrame_ = (currentFrame_ + 1) % kMaxFramesInFlight;
+    sync.advance();
 }
 
 
@@ -456,8 +371,8 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
         std::memcpy(slice.mapped, hudScratch_.data(), bytes);
         hudVertexOffsets_[frameIndex] = slice.offset;
     };
-    const float width = static_cast<float>(swapchainExtent_.width);
-    const float height = static_cast<float>(swapchainExtent_.height);
+    const float width = static_cast<float>(gpu_.output().extent.width);
+    const float height = static_cast<float>(gpu_.output().extent.height);
     const auto toNdc = [width, height](const float x, const float y) {
         return std::array<float, 2>{
             x / width * 2.0F - 1.0F,
@@ -533,7 +448,7 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
     if (runOptions_.technicalSequence) {
         const std::uint64_t chapterFrames =
             runOptions_.captureFrameLimit / 5;
-        localChapterFrame = capturedFrames_ % chapterFrames;
+        localChapterFrame = captureReplay_.captured() % chapterFrames;
         fadeFrames = std::min<std::uint64_t>(
             chapterFrames / 3,
             std::max<std::uint64_t>(
@@ -658,9 +573,9 @@ void AzureRenderApp::updateHudBuffer(const std::size_t frameIndex) {
 
     std::ostringstream text;
     text << "AZURERENDER VULKAN RENDERER\n"
-         << "GPU  : " << printableHudText(selectedGpuName_, 46) << '\n'
-         << "FRAME: " << swapchainExtent_.width << 'X'
-         << swapchainExtent_.height
+         << "GPU  : " << printableHudText(gpu_.info().selectedGpuName, 46) << '\n'
+         << "FRAME: " << gpu_.output().extent.width << 'X'
+         << gpu_.output().extent.height
          << "  VIEW: " << kDiagnosticNames[effectiveRenderSettings_.diagnosticView]
          << "  STYLE: " << (effectiveRenderSettings_.stylizedLightingEnabled ? "ON" : "OFF")
          << "  OUTLINE: " << (effectiveRenderSettings_.innerOutlineEnabled ? "ON" : "OFF")
@@ -732,10 +647,10 @@ void AzureRenderApp::recordCommandBuffer(
     GroundGridUniform grid{};
     applicationFrontend_->configureGrid(grid);
     auto& gridBuffer=groundGridUniforms_.at(imageIndex);
-    std::memcpy(gridBuffer.mapped,&grid,sizeof(grid));gpuAllocator_.flush(gridBuffer,0,sizeof(grid));
+    std::memcpy(gridBuffer.mapped,&grid,sizeof(grid));gpu_.allocator().flush(gridBuffer,0,sizeof(grid));
     azurerender::RenderContext sceneContext;
     buildRenderContext(sceneContext,frame.renderSettings,frame.sceneSnapshot.get(),false);
-    sceneContext.currentFrame = static_cast<std::uint32_t>(currentFrame_);
+    sceneContext.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
     sceneContext.imageIndex = imageIndex;
     sceneContext.commandBuffer = commandBuffer;
     azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer, false, rhi_->dynamicRenderingCommands());
@@ -747,7 +662,7 @@ void AzureRenderApp::recordCommandBuffer(
     }
     if (runOptions_.gpuTimingEnabled && !timestampQueryPools_.empty()) {
         sceneContext.timestampQueryPool =
-            timestampQueryPools_[currentFrame_];
+            timestampQueryPools_[gpu_.sync().slot()];
     }
     sceneContext.timestampQueryCount = kTimestampQueryCount;
     sceneContext.gpuTimingEnabled = runOptions_.gpuTimingEnabled;
@@ -773,14 +688,14 @@ void AzureRenderApp::recordCommandBuffer(
         importAttachment("shadow-map", shadowImage_.image, VK_IMAGE_ASPECT_DEPTH_BIT)};
     resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};
-    outputState.image = swapchainImages_[imageIndex];
+    outputState.image = gpu_.output().images[imageIndex];
     // Match the attachment's final layout before a capture transitions the output.
-    outputState.newLayout = presentationOutputLayout();
+    outputState.newLayout = gpu_.presentationOutputLayout();
     outputState.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     outputState.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     const auto output = graph.importImage("output", outputState);
     azurerender::rhi::VulkanCommandRecorder serialSceneRecorder(commandBuffer, true, rhi_->dynamicRenderingCommands());
-    if (runOptions_.parallelRecordingDisabled) sceneContext.commands = &serialSceneRecorder;
+    if (frameExecution_.serialRecording()) sceneContext.commands = &serialSceneRecorder;
     bool temporalReady=false;std::array<azurerender::RenderGraph::ResourceId,2> temporalMotion{};
     if(temporalReconstruction_&&sceneRenderer_&&sceneRenderer_->capabilities().supportsMotionVectors){
         temporalMotion=temporalReconstruction_->importMotion(graph,"main");resources.motion=temporalMotion[0];resources.motionSurfaceDepth=temporalMotion[1];
@@ -835,11 +750,11 @@ void AzureRenderApp::recordCommandBuffer(
         const auto timeline = assets->resolveReference(blackout->timeline);
         if (!screenBlackout_ || !screenBlackout_->matches(ramp, timeline)) {
             VkPhysicalDeviceProperties properties{};
-            vkGetPhysicalDeviceProperties(physicalDevice_, &properties);
+            vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
             auto candidate = std::make_unique<azurerender::ScreenBlackoutGpu>(*rhi_, postProcessRenderPass_,
                 static_cast<std::uint32_t>(kMaxFramesInFlight), resourceLocator_.shaderDirectory(), ramp, timeline,
                 properties.vendorID == 0x10DE);
-            if (screenBlackout_) vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(replace screen blackout)");
+            if (screenBlackout_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen blackout)");
             screenBlackout_ = std::move(candidate);
         }
         screenBlackout_->bindOpaqueColor(sceneContext.currentFrame, graph.resources().at(*opaqueColor).initial.image,
@@ -876,10 +791,10 @@ void AzureRenderApp::recordCommandBuffer(
         roomGlitchViews_->setCamera(roomGlitchView_, camera);
     }
     if (roomGlitchViews_) {
-        roomGlitchViews_->complete(graphicsCompleted_);
-        roomGlitchViews_->schedule(graph, frame, sceneContext, graphicsSubmission_ + 1);
+        roomGlitchViews_->complete(frameExecution_.completed());
+        roomGlitchViews_->schedule(graph, frame, sceneContext, frameExecution_.nextSubmission());
         if (glitch && glitch->ratio > 0)
-            glitchInput = roomGlitchViews_->sampleForGraph(roomGlitchView_, graph, graphicsSubmission_ + 1);
+            glitchInput = roomGlitchViews_->sampleForGraph(roomGlitchView_, graph, frameExecution_.nextSubmission());
     }
     if (glitchInput) {
         auto* assets = activeAssets();
@@ -888,16 +803,16 @@ void AzureRenderApp::recordCommandBuffer(
         const std::initializer_list<azurerender::ScreenEffectTexture> textures{{timeline, {64, 1}, VK_FILTER_LINEAR}};
         if (!screenGlitch_ || !screenGlitch_->matches(textures)) {
             auto effect = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
-                swapchainFormat_, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight), screenAttachmentSampler_,
+                gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight), screenAttachmentSampler_,
                 resourceLocator_.shaderDirectory() / "opening_glitch.frag.spv", textures, true);
-            if (screenGlitch_) vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(replace screen glitch)");
+            if (screenGlitch_) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen glitch)");
             screenGlitch_ = std::move(effect);
         }
         screenGlitch_->bindInput(sceneContext.currentFrame, glitchInput->view);
     }
     const auto scenePassCount = graph.passes().size();
     const bool showcaseDisplay=runOptions_.qaShowcasePresentation;
-    const bool encodeSrgb=swapchainFormat_!=VK_FORMAT_B8G8R8A8_SRGB && swapchainFormat_!=VK_FORMAT_R8G8B8A8_SRGB;
+    const bool encodeSrgb=gpu_.output().format!=VK_FORMAT_B8G8R8A8_SRGB && gpu_.output().format!=VK_FORMAT_R8G8B8A8_SRGB;
     const auto drawGrade=[&] {
         vkCmdBindPipeline(
             commandBuffer,
@@ -1060,7 +975,7 @@ void AzureRenderApp::recordCommandBuffer(
         else gradeInputs(pass);
     };
     auto displayTarget = output;
-    const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : presentationOutputLayout();
+    const auto displayLayout = editorUiEnabled_ ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : gpu_.presentationOutputLayout();
     const auto* holdRuntime = activeRuntime();
     bool holdRequested = false;
     if (holdRuntime && effectiveRenderSettings_.diagnosticView == 0) {
@@ -1078,7 +993,7 @@ void AzureRenderApp::recordCommandBuffer(
     if (captureHold || replayHold) {
         if (!heldScreen_) {
             heldScreen_ = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
-                swapchainFormat_, renderExtent_, 1, screenAttachmentSampler_,
+                gpu_.output().format, renderExtent_, 1, screenAttachmentSampler_,
                 resourceLocator_.shaderDirectory() / "temporal_copy.frag.spv",
                 std::initializer_list<azurerender::ScreenEffectTexture>{});
         }
@@ -1091,12 +1006,12 @@ void AzureRenderApp::recordCommandBuffer(
             heldState.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         }
         heldColor = graph.importImage("held-scene-color", heldState);
-        heldScreenSubmission_ = graphicsSubmission_ + 1;
-    } else if (heldScreen_ && heldScreenSubmission_ <= graphicsCompleted_) {
+        heldScreenSubmission_ = frameExecution_.nextSubmission();
+    } else if (heldScreen_ && heldScreenSubmission_ <= frameExecution_.completed()) {
         heldScreen_.reset();
         heldScreenReady_ = false;
     }
-    const auto displayImage = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : swapchainImages_[imageIndex];
+    const auto displayImage = editorUiEnabled_ ? editorViewportImages_[imageIndex].image : gpu_.output().images[imageIndex];
     if (editorUiEnabled_ && (chromatic || screenMove || heldColor))
         displayTarget = importAttachment("viewport-display-color", displayImage, VK_IMAGE_ASPECT_COLOR_BIT);
     std::optional<azurerender::RenderGraph::ResourceId> chromaticInput;
@@ -1125,9 +1040,9 @@ void AzureRenderApp::recordCommandBuffer(
                                       const char* imageName, const char* copyName, const char* targetName) {
             if (!gpu || !gpu->matches(textures)) {
                 auto candidate = std::make_unique<azurerender::ScreenEffectGpu>(*rhi_, postProcessRenderPass_,
-                    swapchainFormat_, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight),
+                    gpu_.output().format, renderExtent_, static_cast<std::uint32_t>(kMaxFramesInFlight),
                     screenAttachmentSampler_, resourceLocator_.shaderDirectory() / shader, textures);
-                if (gpu) vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(replace screen effect)");
+                if (gpu) vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(replace screen effect)");
                 gpu = std::move(candidate);
             }
             const auto destination = gpu->inputImage(sceneContext.currentFrame);
@@ -1164,7 +1079,7 @@ void AzureRenderApp::recordCommandBuffer(
             }
             if (!screenMove_) {
                 VkPhysicalDeviceProperties properties{};
-                vkGetPhysicalDeviceProperties(physicalDevice_, &properties);
+                vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice, &properties);
                 screenMovePrecedingBand_ = properties.vendorID == 0x10DE;
             }
             const std::initializer_list<azurerender::ScreenEffectTexture> textures{
@@ -1221,7 +1136,7 @@ void AzureRenderApp::recordCommandBuffer(
         vkCmdDraw(commandBuffer, 3, 1, 0, 0);
     }
     if (!captureHold && (hudEnabled_ || runOptions_.technicalSequence) &&
-        hudVertexCounts_[currentFrame_] > 0) {
+        hudVertexCounts_[gpu_.sync().slot()] > 0) {
         vkCmdBindPipeline(
             commandBuffer,
             VK_PIPELINE_BIND_POINT_GRAPHICS,
@@ -1232,10 +1147,10 @@ void AzureRenderApp::recordCommandBuffer(
             0,
             1,
             &hudBuffer,
-            &hudVertexOffsets_[currentFrame_]);
+            &hudVertexOffsets_[gpu_.sync().slot()]);
         vkCmdDraw(
             commandBuffer,
-            hudVertexCounts_[currentFrame_],
+            hudVertexCounts_[gpu_.sync().slot()],
             1,
             0,
             0);
@@ -1284,12 +1199,12 @@ void AzureRenderApp::recordCommandBuffer(
         vkCmdWriteTimestamp(
             commandBuffer,
             VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
-            timestampQueryPools_[currentFrame_],
+            timestampQueryPools_[gpu_.sync().slot()],
             3);
     }
 
     if (screenshotBuffer != VK_NULL_HANDLE) {
-        commandRecorder.copyImageToBuffer(swapchainImages_[imageIndex], screenshotBuffer, swapchainExtent_);
+        commandRecorder.copyImageToBuffer(gpu_.output().images[imageIndex], screenshotBuffer, gpu_.output().extent);
     }
     });
     if (screenshotBuffer != VK_NULL_HANDLE) {
@@ -1297,22 +1212,13 @@ void AzureRenderApp::recordCommandBuffer(
     } else {
         graph.read(capture, output);
     }
-    if (usesWindowSurface() && (screenshotBuffer != VK_NULL_HANDLE || captureHold)) {
+    if (gpu_.usesWindowSurface() && (screenshotBuffer != VK_NULL_HANDLE || captureHold)) {
         const auto present = graph.addPass("present");
         graph.use(present, output, azurerender::RenderGraphUsage::Present, false);
         graph.dependsOn(present, capture);
     }
-    if (!viewGraphPool_) viewGraphPool_ = std::make_unique<azurerender::TransientResourcePool>(gpuAllocator_);
     azurerender::ViewRecordingRequest request{};
-    request.transientResources = viewGraphPool_.get();
-    request.submission = graphicsSubmission_ + 1;
-    request.commandBuffer = commandBuffer;
-    if (computeQueue_ && computeQueueFamily_ != graphicsQueueFamily_) {
-        auto& queues = graphQueues_[currentFrame_];
-        if (!queues) queues = std::make_unique<azurerender::rhi::GraphQueueSubmission>(device_, graphicsQueueFamily_, computeQueueFamily_);
-        request.queues = queues.get();
-        request.graphicsFamily = graphicsQueueFamily_;
-        request.computeFamily = computeQueueFamily_;
+    if (frameExecution_.usesSplitQueue()) {
         request.setCommandBuffer = [&](VkCommandBuffer next) {
             commandBuffer = next;
             sceneContext.commandBuffer = next;
@@ -1320,20 +1226,18 @@ void AzureRenderApp::recordCommandBuffer(
             applicationFrontend_->setViewCommandBuffer(next);
         };
     }
-    request.frameIndex = currentFrame_;
     request.scenePassCount = scenePassCount;
-    request.parallelRecordingDisabled = runOptions_.parallelRecordingDisabled;
     request.recordingStart = recordingStart;
     if (runOptions_.gpuTimingEnabled) {
-        request.timestamps.pool = timestampQueryPools_[currentFrame_];
+        request.timestamps.pool = timestampQueryPools_[gpu_.sync().slot()];
         request.timestamps.frameQueryCount = kTimestampQueryCount;
     }
     if (runOptions_.gpuPassTimingEnabled) {
         request.timestamps.maximumTimedPasses = kMaximumTimedPasses;
-        request.timestamps.passNames = &timestampPassNames_[currentFrame_];
+        request.timestamps.passNames = &timestampPassNames_[gpu_.sync().slot()];
     }
-    const auto metrics = azurerender::recordView(
-        graph, commandRecorder, serialSceneRecorder, *workerCommandPools_, recordingWorkers_, request);
+    const auto metrics = frameExecution_.record(
+        graph, commandRecorder, serialSceneRecorder, std::move(request));
     if (runOptions_.gpuTimingEnabled) {
         submissionCounters_.graphPreparationMilliseconds += metrics.preparationMilliseconds;
         submissionCounters_.workerWaitMilliseconds += metrics.workerMilliseconds;

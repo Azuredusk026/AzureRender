@@ -1,3 +1,4 @@
+#include "scenes/BlackholeSettings.hpp"
 #include "editor/SceneModel.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 
@@ -547,10 +548,8 @@ int main() {
         auto document = azurerender::SceneDocument::fromAsset("hero.glb");
         document.renderSettings.sceneType =
             azurerender::SceneType::Blackhole;
-        document.renderSettings.blackhole.quality =
-            azurerender::BlackholeQuality::Balanced;
-        document.renderSettings.blackhole.camera =
-            azurerender::BlackholeCamera::OverShoulder;
+        azurerender::setBlackholeSettings(document.renderSettings.sceneSettings,
+            {azurerender::BlackholeQuality::Balanced, azurerender::BlackholeCamera::OverShoulder});
         document.renderSettings.characterPresentation.backgroundEnabled = false;
         document.renderSettings.characterPresentation.platformEnabled = false;
         azurerender::SceneNode instance;
@@ -568,10 +567,31 @@ int main() {
         const auto loaded = azurerender::SceneDocument::load(scenePath);
         assert(loaded.renderSettings.sceneType
             == azurerender::SceneType::Blackhole);
-        assert(loaded.renderSettings.blackhole.quality
+        assert(azurerender::blackholeSettings(loaded.renderSettings.sceneSettings).quality
             == azurerender::BlackholeQuality::Balanced);
-        assert(loaded.renderSettings.blackhole.camera
+        assert(azurerender::blackholeSettings(loaded.renderSettings.sceneSettings).camera
             == azurerender::BlackholeCamera::OverShoulder);
+        {
+            std::ifstream saved(scenePath);
+            std::string text((std::istreambuf_iterator<char>(saved)), std::istreambuf_iterator<char>());
+            saved.close();
+            const std::string fields = "blackholeQuality balanced\nblackholeCamera over-shoulder\n";
+            const auto position = text.find(fields);
+            assert(position != std::string::npos);
+            auto malformed = text;
+            malformed.replace(position, fields.size(), "blackholeCamera unsupported\n");
+            std::ofstream(scenePath) << malformed;
+            bool rejected = false;
+            try { (void)azurerender::SceneDocument::load(scenePath); }
+            catch (const std::runtime_error&) { rejected = true; }
+            assert(rejected);
+            text.erase(position, fields.size());
+            std::ofstream(scenePath) << text;
+            const auto absent = azurerender::SceneDocument::load(scenePath);
+            const auto defaults = azurerender::blackholeSettings(absent.renderSettings.sceneSettings);
+            assert(defaults.quality == azurerender::BlackholeQuality::Cinematic);
+            assert(defaults.camera == azurerender::BlackholeCamera::Front);
+        }
         assert(!loaded.renderSettings.characterPresentation.backgroundEnabled);
         assert(!loaded.renderSettings.characterPresentation.platformEnabled);
         assert(loaded.nodes.size() == 2);

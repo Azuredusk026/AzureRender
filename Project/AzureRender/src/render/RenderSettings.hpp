@@ -1,6 +1,7 @@
 #pragma once
 
 #include "extensions/SceneType.hpp"
+#include "extensions/SceneSettings.hpp"
 #include "render/EnvironmentSpecular.hpp"
 #include "render/ScreenSpaceReflection.hpp"
 #include "render/NprLighting.hpp"
@@ -87,32 +88,6 @@ struct ShadowSettings {
     float maximumFilterRadiusTexels = 8.0F;
 };
 
-enum class BlackholeQuality : std::uint32_t {
-    Performance = 0,
-    Balanced = 1,
-    Cinematic = 2,
-};
-
-enum class BlackholeCamera : std::uint32_t {
-    Front = 0,
-    OrbitLeft = 1,
-    High = 2,
-    Close = 3,
-    OverShoulder = 4,
-};
-
-struct BlackholeSettings {
-    static constexpr std::uint32_t kSchemaVersion = 1;
-    BlackholeQuality quality = BlackholeQuality::Cinematic;
-    BlackholeCamera camera = BlackholeCamera::Front;
-};
-
-struct BlackholeQualityParameters {
-    std::uint32_t maxTraceSteps;
-    std::uint32_t samplesPerPixel;
-    float nearStepScale;
-};
-
 struct CharacterPresentationSettings {
     bool backgroundEnabled = true;
     bool platformEnabled = true;
@@ -170,7 +145,7 @@ struct RenderSettings {
     OutlineSettings outline;
     ShadowSettings shadow;
     GradeSettings grade;
-    BlackholeSettings blackhole;
+    SceneSettings sceneSettings;
     CharacterPresentationSettings characterPresentation;
     SkySettings sky;
     std::uint32_t pathTraceSamples=256;
@@ -185,13 +160,6 @@ void validateRenderSettings(const RenderSettings& settings);
     std::uint32_t sourceSchemaVersion);
 
 [[nodiscard]] std::string_view showcasePresetName(std::uint32_t preset);
-[[nodiscard]] std::string_view blackholeQualityName(BlackholeQuality quality);
-[[nodiscard]] std::string_view blackholeCameraName(BlackholeCamera camera);
-[[nodiscard]] BlackholeQualityParameters blackholeQualityParameters(
-    BlackholeQuality quality);
-[[nodiscard]] bool blackholeHistoryNeedsReset(
-    const BlackholeSettings& previous,
-    const BlackholeSettings& current) noexcept;
 void applyShowcasePresetLook(
     RenderSettings& settings,
     std::uint32_t preset);

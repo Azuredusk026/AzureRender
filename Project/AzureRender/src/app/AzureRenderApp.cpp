@@ -57,16 +57,6 @@ nlohmann::json animationObservation(const azurerender::NodeAnimationFrame& frame
         {"blend",frame.blend},{"morph",frame.morph},{"samples",std::move(samples)}};
 }
 
-void destroyDebugUtilsMessenger(
-    const VkInstance instance,
-    const VkDebugUtilsMessengerEXT messenger) {
-    const auto function = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
-        vkGetInstanceProcAddr(instance, "vkDestroyDebugUtilsMessengerEXT"));
-    if (function != nullptr) {
-        function(instance, messenger, nullptr);
-    }
-}
-
 }  // namespace
 
 AzureRenderApp::AzureRenderApp() : AzureRenderApp(azurerender::makeGlfwHostFrontend) {}
@@ -151,14 +141,10 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
     azurerender::validateRenderSettings(runOptions_.renderSettings);
     renderSettings_ = runOptions_.renderSettings;
     editorUiEnabled_=applicationFrontend_->supportsEditorUi() && applicationFrontend_->hasDocumentSession();
-    fixedSimulation_ = runOptions_.captureFrameLimit > 0;
-    fixedSimulationStarted_ = false;
-    fixedSimulationTime_ = 0.0;
-    fixedDeltaSeconds_ = 1.0F / static_cast<float>(runOptions_.captureFps);
-    capturedFrames_ = 0;
-    if (fixedSimulation_) {
-        prepareCaptureDirectory();
-    }
+    captureReplay_.configure({std::filesystem::u8path(runOptions_.captureDirectory),
+                              std::filesystem::u8path(runOptions_.gameActionsPath),
+                              runOptions_.captureFrameLimit, runOptions_.captureFps,
+                              runOptions_.fixedFrameStep});
     if (!runOptions_.gpuTimingOutput.empty()
         && std::filesystem::exists(std::filesystem::u8path(runOptions_.gpuTimingOutput))) {
         throw std::runtime_error(
@@ -239,18 +225,18 @@ void AzureRenderApp::initWindow() {
     azurerender::HostFrontendConfig config;
     config.width = runOptions_.width;
     config.height = runOptions_.height;
-    config.resizable = !fixedSimulation_;
+    config.resizable = !captureReplay_.sequence();
     // Deterministic capture uses a hidden surface so framebuffer dimensions
     // are not clamped by the Windows work area (required for native 2K/4K).
-    config.visible = !fixedSimulation_;
-    config.decorated = !fixedSimulation_;
+    config.visible = !captureReplay_.sequence();
+    config.decorated = !captureReplay_.sequence();
     config.userPointer = this;
     config.framebufferSizeCallback = framebufferResizeCallback;
     config.keyCallback = keyCallback;
     config.scrollCallback = scrollCallback;
     config.dropCallback = fileDropCallback;
     createFrontend(config);
-    if (!fixedSimulation_) {
+    if (!captureReplay_.sequence()) {
         frontend_->applyWindowPresentation(
             static_cast<azurerender::WindowMode>(engineSettings_->get("runtime.windowMode").get<int>()),
             static_cast<azurerender::WindowResolution>(engineSettings_->get("runtime.windowResolution").get<int>()),
@@ -274,6 +260,17 @@ void AzureRenderApp::initWindow() {
         "F12 screenshot");
 }
 
+void AzureRenderApp::openDevice() {
+    azurerender::DeviceOptions options;
+    options.gpuTimingEnabled = runOptions_.gpuTimingEnabled;
+    options.bindlessDisabled = runOptions_.bindlessDisabled;
+    options.disableSurfaceRadianceReuse = runOptions_.qaDisableSurfaceRadianceReuse;
+    options.pipelineInspectionDisabled = runOptions_.pipelineInspectionDisabled;
+    options.pipelineStatistics = runOptions_.pipelineStatistics;
+    options.captureDirectory = runOptions_.captureDirectory;
+    gpu_.open(*frontend_, options, kMaxFramesInFlight);
+}
+
 void AzureRenderApp::initVulkan(const std::string& assetPath) {
     const auto phase = [](const char* name, auto&& initialize) {
         auto& diagnostics = azurerender::RuntimeDiagnostics::instance();
@@ -285,36 +282,27 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
         diagnostics.info("startup", std::string("Completed ") + name
             + " in " + std::to_string(elapsed) + " ms");
     };
-    azurerender::RuntimeDiagnostics::instance().print(
-        "gpu", "Validation layer: "
-            + std::string(kEnableValidation ? "enabled" : "disabled"));
-    createInstance();
-    setupDebugMessenger();
-    createSurface();
-    pickPhysicalDevice();
-    phase("logical device", [this] { createLogicalDevice(); });
-    // The allocator must outlive every GPU resource, so it is created directly
-    // after the device and torn down just before it.
-    gpuAllocator_.initialize(
-        instance_, physicalDevice_, device_, VK_API_VERSION_1_3);
+    openDevice();
     // 1 MiB per in-flight frame comfortably covers HUD vertices (288 KiB at
     // the vertex cap) and leaves headroom for upcoming uniform ring slices.
     uploadRing_.initialize(
-        gpuAllocator_,
+        gpu_.allocator(),
         1024 * 1024,
         kMaxFramesInFlight,
-        uploadRingAlignment_);
-    createCommandPool();
+        gpu_.info().uploadRingAlignment);
+    frameExecution_.open({gpu_.info().device, gpu_.info().graphicsQueue, gpu_.info().computeQueue, gpu_.info().graphicsQueueFamily,
+                          gpu_.info().computeQueueFamily, gpu_.allocator()},
+                         kMaxFramesInFlight, runOptions_.parallelRecordingDisabled);
     try{
         const auto base=resourceLocator_.generatedCacheDirectory(std::filesystem::u8path(runOptions_.projectFile));
         const auto profile=azurerender::rhi::shaderCacheProfile(resourceLocator_.shaderDirectory());
         const auto directory=base.empty()||!profile?std::filesystem::path{}:base/"vulkan";
-        pipelineCache_=std::make_unique<azurerender::rhi::VulkanPipelineCache>(device_,physicalDevice_,directory,azurerender::rhi::PipelineCacheLimits{},profile.value_or(0));
+        pipelineCache_=std::make_unique<azurerender::rhi::VulkanPipelineCache>(gpu_.info().device,gpu_.info().physicalDevice,directory,azurerender::rhi::PipelineCacheLimits{},profile.value_or(0));
         azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache loaded: bytes="+std::to_string(pipelineCache_->statistics().loadedBytes)+", state="+pipelineCache_->statistics().readState+", profile="+std::to_string(profile.value_or(0)));
     }catch(const std::exception&){pipelineCache_.reset();azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache unavailable; using normal pipeline creation");}
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
-        device_, physicalDevice_, graphicsQueue_, commandPool_,
-        gpuAllocator_, [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(physicalDevice_), pipelineInspection_.get(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(physicalDevice_),exactDepthBiasEnabled_,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, shaderFloatControls2Enabled_,dynamicRenderingEnabled_,
+        gpu_.info().device, gpu_.info().physicalDevice, gpu_.info().graphicsQueue, frameExecution_.commandPool(),
+        gpu_.allocator(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(gpu_.info().physicalDevice), gpu_.inspection(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(gpu_.info().physicalDevice),gpu_.info().exactDepthBiasEnabled,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, gpu_.info().shaderFloatControls2Enabled,gpu_.info().dynamicRenderingEnabled,
         pipelineCache_ ? std::optional{pipelineCache_->statistics().loadedBytes} : std::nullopt);
     const char* checkpoints = std::getenv("AZURERENDER_PIPELINE_CHECKPOINTS");
     if (pipelineCache_ && pipelineCache_->handle() && checkpoints && std::string_view(checkpoints) == "1")
@@ -323,17 +311,16 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     resolvedAssetPath_ = resourceLocator_.resolveAsset(std::filesystem::u8path(assetPath)).u8string();
     phase("shadow resources", [this] { createShadowResources(); });
     createSwapchain();
-    if (fixedSimulation_
-        && (swapchainExtent_.width != runOptions_.width
-            || swapchainExtent_.height != runOptions_.height)) {
+    if (captureReplay_.sequence()
+        && (gpu_.output().extent.width != runOptions_.width
+            || gpu_.output().extent.height != runOptions_.height)) {
         throw std::runtime_error(
             "Capture framebuffer extent does not match requested resolution: "
-            + std::to_string(swapchainExtent_.width) + "x"
-            + std::to_string(swapchainExtent_.height) + " instead of "
+            + std::to_string(gpu_.output().extent.width) + "x"
+            + std::to_string(gpu_.output().extent.height) + " instead of "
             + std::to_string(runOptions_.width) + "x"
             + std::to_string(runOptions_.height));
     }
-    createImageViews();
     createEditorViewportResources();
     createSceneColorResources();
     createDepthResources();
@@ -346,9 +333,6 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
     createPostProcessDescriptorSets();
-    createSwapchainSemaphores();
-    createCommandBuffers();
-    createSyncObjects();
     createTimestampQueryPools();
     phase("scene renderer", [this] { createSceneRenderer(); });
     phase("editor interface", [this] { initEditorUi(); });
@@ -370,7 +354,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         if(applicationFrontend_->shouldClose())break;
         const auto hostFrameStart = std::chrono::steady_clock::now();
         applicationFrontend_->pollEvents();
-        if(validation_)validation_->pump(gameplayFrame_);
+        captureReplay_.pump(gameplayFrame_);
         drawFrame();
         const double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - hostFrameStart).count();
         const auto maximumRate = effectiveFrameRateLimit();
@@ -383,20 +367,19 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         }
         ++renderedFrames;
         if (smokeFrameLimit > 0 && renderedFrames >= smokeFrameLimit) {
-            if(validation_&&!validation_->complete())continue;
+            if (!captureReplay_.probesComplete()) continue;
             if(!applicationFrontend_->automationComplete())continue;
             frontend_->requestClose();
         }
-        if (fixedSimulation_
-            && capturedFrames_ >= runOptions_.captureFrameLimit) {
+        if (captureReplay_.done()) {
             frontend_->requestClose();
         }
     }
 
-    if (pendingSequenceWrite_.valid()) pendingSequenceWrite_.get();
+    captureReplay_.finishWrites();
     applicationFrontend_->endSceneChanges();
-    if (device_ != VK_NULL_HANDLE) {
-        vkDeviceWaitIdle(device_);
+    if (gpu_.info().device != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(gpu_.info().device);
     }
     if (runOptions_.gpuTimingEnabled) {
         for (std::size_t frame = 0;
@@ -427,9 +410,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         if(sceneRenderer_){data["renderer"]=std::string(sceneRenderer_->name());if(const auto* state=sceneRenderer_->sceneState())data["renderProgress"]={{"samples",state->accumulatedSamples},{"target",state->targetSamples}};}
         data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
 
-        data["routeFrames"]=gameRouteFrames_;
-        data["replayedActions"]=gameInputReplay_?gameInputReplay_->consumed():0;
-        data["replayDelayedFrames"]=gameInputReplay_?gameInputReplay_->delayedFrames():0;
+        captureReplay_.appendReplayReport(data);
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
             data["animations"].push_back(animationObservation(animation));
@@ -440,11 +421,11 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
     kernel_.modules.stop();
     azurerender::RuntimeDiagnostics::instance().print(
         "render", "Rendered frames: " + std::to_string(renderedFrames));
-    if (fixedSimulation_) {
+    if (captureReplay_.sequence()) {
         writeCaptureManifest(renderedFrames);
         azurerender::RuntimeDiagnostics::instance().print(
             "capture",
-            "Captured frames: " + std::to_string(capturedFrames_) + " at "
+            "Captured frames: " + std::to_string(captureReplay_.captured()) + " at "
                 + std::to_string(runOptions_.captureFps) + " fps");
     }
 }
@@ -452,7 +433,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
 void AzureRenderApp::createTemporalResources(){
     temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_.clear();temporalRequested_=effectiveRenderSettings_.antiAliasing==3;
     if(temporalRequested_)try{
-        VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);
+        VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
         if(properties.limits.maxPerStageDescriptorStorageBuffers<6)throw std::runtime_error("Temporal geometry requires six vertex storage bindings");
         if(std::uint64_t(sceneRenderExtent_.width)*sceneRenderExtent_.height>azurerender::TemporalReconstruction::kMaximumBytes/(azurerender::TemporalReconstruction::kBytesPerPixel+azurerender::TemporalReconstruction::kDisplayMaskBytesPerPixel))
             throw std::invalid_argument("Temporal resources exceed the combined view budget");
@@ -461,8 +442,8 @@ void AzureRenderApp::createTemporalResources(){
         std::string shaders=resourceLocator_.shaderDirectory().u8string();
         shaders=applicationFrontend_->shaderDirectory(std::move(shaders));
         std::vector<VkImageView> depths;for(const auto& source:sources)depths.push_back(source.depthView);
-        sharedMotion_=std::make_unique<azurerender::MotionVectorTarget>(*rhi_,gpuAllocator_,sceneRenderExtent_,depthFormat_,depths);
-        temporalReconstruction_=std::make_unique<azurerender::TemporalReconstruction>(*rhi_,gpuAllocator_,sceneRenderExtent_,depthFormat_,std::move(sources),shaders,sharedMotion_.get());
+        sharedMotion_=std::make_unique<azurerender::MotionVectorTarget>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,depths);
+        temporalReconstruction_=std::make_unique<azurerender::TemporalReconstruction>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,std::move(sources),shaders,sharedMotion_.get());
     }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
     updateTemporalDisplayDescriptors();
 }
@@ -477,7 +458,7 @@ void AzureRenderApp::createMultisampleResources(){
             std::vector<azurerender::SceneMultisampleDestination> destinations;
             for(std::size_t i=0;i<sceneColorImages_.size();++i)destinations.push_back({{sceneColorImages_[i].image,depthImages_[i].image,normalImages_[i].image,displayMaskImages_[i].image},
                 {sceneColorImageViews_[i],depthImageViews_[i],normalImageViews_[i],displayMaskImageViews_[i]}});
-            sceneMultisampling_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpuAllocator_,sceneRenderExtent_,depthFormat_,normalFormat_,
+            sceneMultisampling_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
                 azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory);
         }catch(const std::exception& error){multisampleFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Multisample AA spatial fallback: "+multisampleFallback_);}
     }
@@ -537,44 +518,40 @@ void AzureRenderApp::applyProjectReferenceViews(const azurerender::ProjectRefere
 void AzureRenderApp::buildRenderContext(
     azurerender::RenderContext& context,const azurerender::RenderSettings* frameSettings,
     const azurerender::scene::SceneDescription* frameScene,bool includeScene) {
-    context.device = device_;
-    context.physicalDevice = physicalDevice_;
-    context.graphicsQueue = graphicsQueue_;
-    context.graphicsQueueFamily = graphicsQueueFamily_;
-    context.computeQueue = computeQueue_;
-    context.computeQueueFamily = computeQueueFamily_;
-    context.commandPool = commandPool_;
-    context.allocator = &gpuAllocator_;
+    context.device = gpu_.info().device;
+    context.physicalDevice = gpu_.info().physicalDevice;
+    context.graphicsQueue = gpu_.info().graphicsQueue;
+    context.graphicsQueueFamily = gpu_.info().graphicsQueueFamily;
+    context.computeQueue = gpu_.info().computeQueue;
+    context.computeQueueFamily = gpu_.info().computeQueueFamily;
+    context.commandPool = frameExecution_.commandPool();
+    context.allocator = &gpu_.allocator();
     context.rhi = rhi_.get();
     context.bindlessTextures =
-        bindlessTexturesSupported_ && !runOptions_.bindlessDisabled;
-    context.rgba16fStorageImage = rgba16fStorageImageSupported_;
-    context.computeShaders = computeShaderSupported_;
+        gpu_.info().bindlessTexturesSupported && !runOptions_.bindlessDisabled;
+    context.rgba16fStorageImage = gpu_.info().rgba16fStorageImageSupported;
+    context.computeShaders = gpu_.info().computeShaderSupported;
     context.computeSkinning =
-        computeShaderSupported_ && !runOptions_.computeSkinningDisabled;
+        gpu_.info().computeShaderSupported && !runOptions_.computeSkinningDisabled;
     context.cullingEnabled = !runOptions_.cullingDisabled;
     context.faceCullingEnabled = !runOptions_.qaDisableFaceCulling;
     context.depthTestEnabled = !runOptions_.qaDisableDepthTest;
-    context.gpuCulling = computeShaderSupported_ && indirectFirstInstanceSupported_
+    context.gpuCulling = gpu_.info().computeShaderSupported && gpu_.info().indirectFirstInstanceSupported
         && !runOptions_.gpuCullingDisabled;
-    context.multiDrawIndirect = multiDrawIndirectSupported_ && !runOptions_.multiDrawIndirectDisabled;
-    if (cachedPhysicalDevice_ != physicalDevice_) {
-        vkGetPhysicalDeviceProperties(physicalDevice_, &cachedPhysicalDeviceProperties_);
-        cachedPhysicalDevice_ = physicalDevice_;
-    }
-    const VkPhysicalDeviceProperties& indirectProperties = cachedPhysicalDeviceProperties_;
+    context.multiDrawIndirect = gpu_.info().multiDrawIndirectSupported && !runOptions_.multiDrawIndirectDisabled;
+    const auto& indirectProperties = gpu_.info().properties;
     context.maxDrawIndirectCount = indirectProperties.limits.maxDrawIndirectCount;
     context.descriptorLimits = indirectProperties.limits;
     context.visibilityPrototype = context.gpuCulling && runOptions_.visibilityPrototype &&
         azurerender::VisibilityPrototype::supported(indirectProperties.limits);
     context.qaInstanceCount = std::max(runOptions_.instanceCount, 1U);
     context.maxFramesInFlight = kMaxFramesInFlight;
-    context.preparationWorkers=runOptions_.parallelRecordingDisabled?nullptr:&recordingWorkers_;
-    context.fragmentPrimitiveIdentity=fragmentPrimitiveIdentity_;
-    context.fragmentStorageAtomics=fragmentStorageAtomics_;
-    context.fragmentQuadControl=fragmentQuadControl_;
+    context.preparationWorkers=frameExecution_.preparationWorkers();
+    context.fragmentPrimitiveIdentity=gpu_.info().fragmentPrimitiveIdentity;
+    context.fragmentStorageAtomics=gpu_.info().fragmentStorageAtomics;
+    context.fragmentQuadControl=gpu_.info().fragmentQuadControl;
     context.renderExtent = sceneRenderExtent_;
-    context.swapchainExtent = swapchainExtent_;
+    context.swapchainExtent = gpu_.output().extent;
     context.sceneColorFormat = kHdrSceneColorFormat;
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
@@ -654,19 +631,15 @@ void AzureRenderApp::buildSceneFrameData(
         mark = end;
     };
     const double currentTime = frontend_->timeSeconds();
-    const float rawDeltaSeconds = (fixedSimulation_ || runOptions_.fixedFrameStep)
-        ? (fixedSimulationStarted_ ? fixedDeltaSeconds_ : 0.0F)
+    const float rawDeltaSeconds = (captureReplay_.fixedStep())
+        ? captureReplay_.frameDelta()
         : static_cast<float>(
               std::max(currentTime - lastRotationTime_, 0.0));
     auto* game=activeGame();
-    if(game&&(gameInputReplay_||!runOptions_.gameActionsPath.empty())) {
-        if(!gameInputReplay_){std::ifstream input(runOptions_.gameActionsPath);nlohmann::json document;input>>document;
-            gameInputReplay_=azurerender::GameInputReplay::parse(document);}
-        auto* levels=activeServices().levels;
-        gameInputReplay_->apply(gameplayFrame_,*game,levels);
-    }
+    if (game && captureReplay_.hasInput())
+        captureReplay_.apply(gameplayFrame_, *game, activeServices().levels);
     const bool runtimeOwnsInput = applicationFrontend_->ownsGameInput();
-    if (game&&!gameInputReplay_&&runtimeOwnsInput) {
+    if (game&&!captureReplay_.replaying()&&runtimeOwnsInput) {
         const auto pointer = frontend_->pointerState();
         bool focused = pointer.focused;
         bool captureRequested = pointer.leftDown;
@@ -747,13 +720,13 @@ void AzureRenderApp::buildSceneFrameData(
     }
     applicationFrontend_->appendPreviewAnimations(frame);
     finish(5); // Camera and pose
-    if(game&&gameInputReplay_&&!runOptions_.runtimeReportPath.empty()&&gameRouteFrames_.size()<8192) {
+    if (game && !runOptions_.runtimeReportPath.empty() && captureReplay_.acceptsRouteFrame()) {
         auto state=observeGameState();
         if (gameView) {
             state["viewFovRadians"]=gameView->fov;
             state["targetOpacity"]=frame.targetOpacity;
         }
-        gameRouteFrames_.push_back(std::move(state));
+        captureReplay_.appendRouteFrame(std::move(state));
     }
     applicationFrontend_->prepareSceneSnapshot(frame,gameScene!=nullptr,gameDescription);
     pausedTimeOffset_ += static_cast<double>(rawDeltaSeconds - deltaSeconds);
@@ -767,15 +740,13 @@ void AzureRenderApp::buildSceneFrameData(
     if (runOptions_.sceneDocument.has_value() && !runOptions_.editorMode)
         frame.sceneSnapshot = gameDescription?gameDescription:playerRenderSceneCache_.prepare(*runOptions_.sceneDocument,
             playerSceneSnapshots_.sourceIdentity(*runOptions_.sceneDocument),[this](const auto& document){return resolveRenderDescription(document);});
-    fixedSimulationStarted_ = true;
     lastRotationTime_ = currentTime;
     if (autoRotate_) {
         rotationAngle_ += deltaSeconds * rotationSpeed_;
     }
     frame.deltaSeconds = deltaSeconds;
-    if (fixedSimulation_ || runOptions_.fixedFrameStep) {
-        fixedSimulationTime_ += deltaSeconds;
-        frame.timeSeconds = fixedSimulationTime_;
+    if (captureReplay_.fixedStep()) {
+        frame.timeSeconds = captureReplay_.advance(deltaSeconds);
     } else {
         frame.timeSeconds = currentTime - pausedTimeOffset_;
     }
@@ -831,12 +802,12 @@ void AzureRenderApp::buildSceneFrameData(
     frame.qaEffectEnabled = qaEffectEnabled_;
     frame.qaHarnessEnabled = qaHarnessEnabled_;
     frame.qaLightScan = runOptions_.qaLightScan;
-    frame.capturedFrames = capturedFrames_;
+    frame.capturedFrames = captureReplay_.captured();
     frame.captureFps = runOptions_.captureFps;
-    frame.captureActive = fixedSimulation_;
+    frame.captureActive = captureReplay_.sequence();
     frame.technicalSequence = runOptions_.technicalSequence;
     frame.technicalSequenceChapter = technicalSequenceChapter_;
-    frame.currentFrame = static_cast<std::uint32_t>(currentFrame_);
+    frame.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
     frame.selectedPrimitiveIndex = selectedPrimitiveIndex_;
     frame.gizmoActive =
         selectedPrimitiveIndex_ >= 0
@@ -1121,16 +1092,16 @@ void AzureRenderApp::updateTechnicalSequenceState(
 }
 
 void AzureRenderApp::cleanup() {
-    if(validation_)validation_->stop();
+    captureReplay_.stopProbes();
     applicationFrontend_->stopSessionOperations();
     kernel_.modules.stop();
-    if (device_ != VK_NULL_HANDLE) {
-        vkDeviceWaitIdle(device_);
+    if (gpu_.info().device != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(gpu_.info().device);
         clearRoomGlitch();
         releasePreparedGlitchView();
         applicationFrontend_->releaseDeveloperViews();
         gameUi_.reset();gameUiRenderer_.reset();
-        workerCommandPools_.reset();
+        frameExecution_.retireAll();
         applicationFrontend_->shutdownInterface();
         if(preparedRenderer_){azurerender::RenderContext context;buildRenderContext(context);preparedRenderer_->onUnload(context);preparedRenderer_.reset();}
         cleanupSwapchain();
@@ -1141,48 +1112,38 @@ void AzureRenderApp::cleanup() {
             sceneRenderer_.reset();
         }
 
-        for (const auto semaphore : imageAvailableSemaphores_) {
-            vkDestroySemaphore(device_, semaphore, nullptr);
-        }
-        for (const auto fence : inFlightFences_) {
-            vkDestroyFence(device_, fence, nullptr);
-        }
         for (const VkQueryPool pool : timestampQueryPools_) {
-            vkDestroyQueryPool(device_, pool, nullptr);
+            vkDestroyQueryPool(gpu_.info().device, pool, nullptr);
         }
         timestampQueryPools_.clear();
 
         if (screenAttachmentSampler_ != VK_NULL_HANDLE) {
-            vkDestroySampler(device_, screenAttachmentSampler_, nullptr);
+            vkDestroySampler(gpu_.info().device, screenAttachmentSampler_, nullptr);
         }
         if (postProcessDescriptorSetLayout_ != VK_NULL_HANDLE) {
             vkDestroyDescriptorSetLayout(
-                device_,
+                gpu_.info().device,
                 postProcessDescriptorSetLayout_,
                 nullptr);
         }
-        for (auto& queues : graphQueues_) queues.reset();
-        viewGraphPool_.reset();
-        capturePool_.reset();
+        captureReplay_.releaseAfterIdle();
         uploadRing_.shutdown();
         if (shadowFramebuffer_ != VK_NULL_HANDLE) {
-            vkDestroyFramebuffer(device_, shadowFramebuffer_, nullptr);
+            vkDestroyFramebuffer(gpu_.info().device, shadowFramebuffer_, nullptr);
         }
         if (shadowRenderPass_ != VK_NULL_HANDLE) {
-            vkDestroyRenderPass(device_, shadowRenderPass_, nullptr);
+            vkDestroyRenderPass(gpu_.info().device, shadowRenderPass_, nullptr);
         }
         if (shadowSampler_ != VK_NULL_HANDLE) {
-            vkDestroySampler(device_, shadowSampler_, nullptr);
+            vkDestroySampler(gpu_.info().device, shadowSampler_, nullptr);
         }
         if (shadowImageView_ != VK_NULL_HANDLE) {
-            vkDestroyImageView(device_, shadowImageView_, nullptr);
+            vkDestroyImageView(gpu_.info().device, shadowImageView_, nullptr);
         }
-        gpuAllocator_.destroyImage(shadowImage_);
-        if (commandPool_ != VK_NULL_HANDLE) {
-            vkDestroyCommandPool(device_, commandPool_, nullptr);
-        }
+        gpu_.allocator().destroyImage(shadowImage_);
         const auto cacheUsage=rhi_?rhi_->pipelineCacheUsage():azurerender::rhi::VulkanRhi::CacheUsage{};
         rhi_.reset();
+        frameExecution_.close();
         if(pipelineCache_){
             const bool allCacheHits = cacheUsage.requests != 0 && cacheUsage.feedback == cacheUsage.requests
                 && cacheUsage.hits == cacheUsage.requests;
@@ -1192,27 +1153,12 @@ void AzureRenderApp::cleanup() {
             azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache saved: bytes="+std::to_string(cache.writtenBytes)+", state="+cache.writeState+", requests="+std::to_string(cacheUsage.requests)+", hits="+std::to_string(cacheUsage.hits)+", feedback="+std::to_string(cacheUsage.feedback));
             pipelineCache_.reset();
         }
-        const auto& unloaded = gpuAllocator_.statistics();
+        const auto& unloaded = gpu_.allocator().statistics();
         azurerender::RuntimeDiagnostics::instance().print(
             "render", "Allocator after unload: buffers=" + std::to_string(unloaded.liveBuffers)
                 + " images=" + std::to_string(unloaded.liveImages));
-        gpuAllocator_.shutdown();
-        vkDestroyDevice(device_, nullptr);
-        device_ = VK_NULL_HANDLE;
     }
-
-    if (surface_ != VK_NULL_HANDLE && instance_ != VK_NULL_HANDLE) {
-        vkDestroySurfaceKHR(instance_, surface_, nullptr);
-        surface_ = VK_NULL_HANDLE;
-    }
-    if (debugMessenger_ != VK_NULL_HANDLE && instance_ != VK_NULL_HANDLE) {
-        destroyDebugUtilsMessenger(instance_, debugMessenger_);
-        debugMessenger_ = VK_NULL_HANDLE;
-    }
-    if (instance_ != VK_NULL_HANDLE) {
-        vkDestroyInstance(instance_, nullptr);
-        instance_ = VK_NULL_HANDLE;
-    }
+    gpu_.close();
     frontend_.reset();
     applicationFrontend_->releaseInterface();
 }
@@ -1336,7 +1282,7 @@ void AzureRenderApp::keyCallback(
                     "--hud or --gpu-timing to enable it");
             }
         } else if (key == GLFW_KEY_F12) {
-            application->screenshotRequested_ = true;
+            application->captureReplay_.request();
             azurerender::RuntimeDiagnostics::instance().print(
                 "input", "Screenshot requested");
         } else if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F3) {

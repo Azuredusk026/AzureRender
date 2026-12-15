@@ -45,7 +45,7 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
     layoutInfo.pBindings = bindings.data();
     vkCheck(
         vkCreateDescriptorSetLayout(
-            device_,
+            gpu_.info().device,
             &layoutInfo,
             nullptr,
             &postProcessDescriptorSetLayout_),
@@ -61,7 +61,7 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
     samplerInfo.maxLod = 1.0F;
     vkCheck(
         vkCreateSampler(
-            device_,
+            gpu_.info().device,
             &samplerInfo,
             nullptr,
             &screenAttachmentSampler_),
@@ -74,7 +74,7 @@ void AzureRenderApp::createPostProcessDescriptorSetLayout() {
 void AzureRenderApp::createPostProcessDescriptorSets() {
     synchronizeColorGradingLut(renderSettings_);
     const std::uint32_t descriptorCount =
-        static_cast<std::uint32_t>(swapchainImages_.size());
+        static_cast<std::uint32_t>(gpu_.output().images.size());
     VkDescriptorPoolSize poolSize{};
     poolSize.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
     poolSize.descriptorCount = descriptorCount * 8;
@@ -86,7 +86,7 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
     poolInfo.maxSets = descriptorCount;
     vkCheck(
         vkCreateDescriptorPool(
-            device_,
+            gpu_.info().device,
             &poolInfo,
             nullptr,
             &postProcessDescriptorPool_),
@@ -103,14 +103,14 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
     postProcessDescriptorSets_.resize(descriptorCount);
     vkCheck(
         vkAllocateDescriptorSets(
-            device_,
+            gpu_.info().device,
             &allocateInfo,
             postProcessDescriptorSets_.data()),
         "vkAllocateDescriptorSets(post process)");
 
     groundGridUniforms_.resize(descriptorCount);
-    for (std::size_t index = 0; index < swapchainImages_.size(); ++index) {
-        groundGridUniforms_[index]=gpuAllocator_.createBuffer(sizeof(GroundGridUniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
+    for (std::size_t index = 0; index < gpu_.output().images.size(); ++index) {
+        groundGridUniforms_[index]=gpu_.allocator().createBuffer(sizeof(GroundGridUniform),VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,true);
         const VkDescriptorBufferInfo gridInfo{groundGridUniforms_[index].buffer,0,sizeof(GroundGridUniform)};
         VkDescriptorImageInfo normalInfo{};
         normalInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -171,7 +171,7 @@ void AzureRenderApp::createPostProcessDescriptorSets() {
         writes[6].descriptorType=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;writes[6].descriptorCount=1;writes[6].pImageInfo=&displayMaskInfo;
         for(unsigned i=7;i<9;++i){writes[i]=writes[6];writes[i].dstBinding=i;}
         vkUpdateDescriptorSets(
-            device_,
+            gpu_.info().device,
             static_cast<std::uint32_t>(writes.size()),
             writes.data(),
             0,
@@ -189,7 +189,7 @@ void AzureRenderApp::updateTemporalDisplayDescriptors(){
             writes[history].dstBinding=7+history;writes[history].descriptorCount=1;writes[history].descriptorType=VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
             writes[history].pImageInfo=&images[history];
         }
-        vkUpdateDescriptorSets(device_,2,writes.data(),0,nullptr);
+        vkUpdateDescriptorSets(gpu_.info().device,2,writes.data(),0,nullptr);
     }
 }
 
@@ -204,7 +204,7 @@ void AzureRenderApp::synchronizeColorGradingLut(const azurerender::RenderSetting
     if(colorGradingLut_&&colorGradingLutKey_==key)return;
     const auto lut=binding.asset.empty()?azurerender::makeIdentityColorGradingLut():azurerender::loadColorGradingLut(path);
     // A settings change is a load boundary: descriptors and immutable image are replaced only after completion.
-    vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(color grading LUT reload)");
+    vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(color grading LUT reload)");
     auto candidate=std::make_unique<azurerender::ColorGradingLutGpu>(*rhi_,lut,binding.asset.empty()
         ?azurerender::ColorGradingLutUpload::IdentityPlaceholder:azurerender::ColorGradingLutUpload::Float32);
     for(const auto set:postProcessDescriptorSets_)

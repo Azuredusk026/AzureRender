@@ -1,3 +1,4 @@
+#include "scenes/BlackholeSettings.hpp"
 #include "runtime/EngineSettings.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include "runtime/SceneDocument.hpp"
@@ -10,6 +11,29 @@
 using namespace azurerender;
 void check(bool v,const char* m){if(!v)throw std::runtime_error(m);}
 int main(){try{
+    {
+        SettingRegistry settings;
+        registerEngineSettings(settings);
+        RenderSettings authored;
+        setBlackholeSettings(authored.sceneSettings, {BlackholeQuality::Balanced, BlackholeCamera::Close});
+        check(!settings.set("render.blackholeQuality",3,SettingSource::Console).passed, "Invalid scene quality");
+        check(settings.set("render.blackholeQuality",0,SettingSource::Console).passed, "Legacy quality overlay");
+        settings.applyPending();
+        RenderSettingOverlay layer;
+        layer.apply(settings,authored);
+        const auto overridden = blackholeSettings(authored.sceneSettings);
+        check(overridden.quality==BlackholeQuality::Performance && overridden.camera==BlackholeCamera::Close,
+            "Quality override must preserve the scene camera");
+        check(settings.reset("render.blackholeQuality",SettingSource::Console).passed,"Reset scene quality");
+        settings.applyPending();
+        layer.apply(settings,authored);
+        check(blackholeSettings(authored.sceneSettings).quality==BlackholeQuality::Balanced,
+            "Reset must restore the authored quality");
+        const auto legacy = blackholeSettings(migrateRenderSettings(authored,4).sceneSettings);
+        check(legacy.quality==BlackholeQuality::Cinematic && legacy.camera==BlackholeCamera::Front,"Version 4 defaults");
+        check(blackholeSettings(migrateRenderSettings(authored,5).sceneSettings).camera==BlackholeCamera::Close,
+            "Version 5 preserves the authored scene options");
+    }
     RenderSettings styled;
     decodeLevelRenderSettings(styled,{{"nprLighting",{{"schemaVersion",1},{"enabled",true},
         {"ambientColor",{1.2,.9,.8}},{"ambientDirection",{0,1,0}},{"directionBias",.15},

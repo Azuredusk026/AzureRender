@@ -238,17 +238,13 @@ void BlackholeSceneRenderer::updateFrame(const SceneFrameData& frame) {
         renderSettings_ = &frameRenderSettings_;
     }
     if (frame.renderSettings != nullptr) {
-        const BlackholeQuality nextQuality =
-            frame.renderSettings->blackhole.quality;
-        const BlackholeCamera nextCamera =
-            frame.renderSettings->blackhole.camera;
         const BlackholeSettings previous{quality_, camera_};
-        const BlackholeSettings next{nextQuality, nextCamera};
+        const auto next = blackholeSettings(frame.renderSettings->sceneSettings);
         if (frameSeen_ && blackholeHistoryNeedsReset(previous, next)) {
             invalidateHistory();
         }
-        quality_ = nextQuality;
-        camera_ = nextCamera;
+        quality_ = next.quality;
+        camera_ = next.camera;
     }
     const BlackholeQualityParameters qualityParameters =
         blackholeQualityParameters(quality_);

@@ -110,12 +110,12 @@ void AzureRenderApp::createRenderPass() {
     scenePassDescription_.reset();
     try{scenePassDescription_=std::make_shared<const azurerender::rhi::RenderPassDesc>(azurerender::rhi::describeRenderPass(createInfo));}
     catch(const std::invalid_argument&){/* Optional split metadata is unavailable. */}
-    vkCheck(vkCreateRenderPass(device_, &createInfo, nullptr, &renderPass_), "vkCreateRenderPass");
+    vkCheck(vkCreateRenderPass(gpu_.info().device, &createInfo, nullptr, &renderPass_), "vkCreateRenderPass");
 }
 
 void AzureRenderApp::createPostProcessRenderPass() {
     VkAttachmentDescription colorAttachment{};
-    colorAttachment.format = swapchainFormat_;
+    colorAttachment.format = gpu_.output().format;
     colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -124,7 +124,7 @@ void AzureRenderApp::createPostProcessRenderPass() {
     colorAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     colorAttachment.finalLayout = editorUiEnabled_
         ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-        : presentationOutputLayout();
+        : gpu_.presentationOutputLayout();
 
     VkAttachmentReference colorReference{};
     colorReference.attachment = 0;
@@ -171,7 +171,7 @@ void AzureRenderApp::createPostProcessRenderPass() {
     createInfo.pDependencies = dependencies.data();
     vkCheck(
         vkCreateRenderPass(
-            device_,
+            gpu_.info().device,
             &createInfo,
             nullptr,
             &postProcessRenderPass_),
@@ -183,7 +183,7 @@ void AzureRenderApp::createEditorUiRenderPass() {
         return;
     }
     VkAttachmentDescription colorAttachment{};
-    colorAttachment.format = swapchainFormat_;
+    colorAttachment.format = gpu_.output().format;
     colorAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
     colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
     colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -223,7 +223,7 @@ void AzureRenderApp::createEditorUiRenderPass() {
     createInfo.pDependencies = &dependency;
     vkCheck(
         vkCreateRenderPass(
-            device_, &createInfo, nullptr, &editorUiRenderPass_),
+            gpu_.info().device, &createInfo, nullptr, &editorUiRenderPass_),
         "vkCreateRenderPass(editor UI)");
 }
 
@@ -339,7 +339,7 @@ void AzureRenderApp::createGraphicsPipeline() {
             &postProcessPushRange;
         vkCheck(
             vkCreatePipelineLayout(
-                device_,
+                gpu_.info().device,
                 &postProcessLayoutInfo,
                 nullptr,
                 &postProcessPipelineLayout_),
@@ -348,7 +348,7 @@ void AzureRenderApp::createGraphicsPipeline() {
             VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO};
         vkCheck(
             vkCreatePipelineLayout(
-                device_,
+                gpu_.info().device,
                 &hudLayoutInfo,
                 nullptr,
                 &hudPipelineLayout_),
@@ -371,17 +371,17 @@ void AzureRenderApp::createGraphicsPipeline() {
         pipelineInfo.renderPass = runOptions_.qaShowcasePresentation
             ? postProcessRenderPass_ : spatialAntiAliasing_.at(0)->inputPass();
         pipelineInfo.subpass = 0;
-        pipelineInfo.flags=pipelineInspection_?pipelineInspection_->creationFlags():0;
+        pipelineInfo.flags=gpu_.inspection()?gpu_.inspection()->creationFlags():0;
         vkCheck(
             vkCreateGraphicsPipelines(
-                device_,
+                gpu_.info().device,
                 VK_NULL_HANDLE,
                 1,
                 &pipelineInfo,
                 nullptr,
                 &innerOutlinePipeline_),
             "vkCreateGraphicsPipelines(inner outline)");
-        if (pipelineInspection_) pipelineInspection_->inspect(innerOutlinePipeline_,pipelineInfo.flags);
+        if (gpu_.inspection()) gpu_.inspection()->inspect(innerOutlinePipeline_,pipelineInfo.flags);
 
         VkVertexInputBindingDescription hudBinding{};
         hudBinding.binding = 0;
@@ -417,14 +417,14 @@ void AzureRenderApp::createGraphicsPipeline() {
         pipelineInfo.renderPass = postProcessRenderPass_;
         vkCheck(
             vkCreateGraphicsPipelines(
-                device_,
+                gpu_.info().device,
                 VK_NULL_HANDLE,
                 1,
                 &pipelineInfo,
                 nullptr,
                 &hudPipeline_),
             "vkCreateGraphicsPipelines(HUD)");
-        if (pipelineInspection_) pipelineInspection_->inspect(hudPipeline_,pipelineInfo.flags);
+        if (gpu_.inspection()) gpu_.inspection()->inspect(hudPipeline_,pipelineInfo.flags);
 
         screenNoiseModule = createShaderModule(screenNoiseCode);
         auto noiseStages = innerOutlineShaderStages;
@@ -432,39 +432,39 @@ void AzureRenderApp::createGraphicsPipeline() {
         pipelineInfo.pStages = noiseStages.data();
         pipelineInfo.pVertexInputState = &emptyVertexInput;
         pipelineInfo.layout = postProcessPipelineLayout_;
-        vkCheck(vkCreateGraphicsPipelines(device_, VK_NULL_HANDLE, 1, &pipelineInfo,
+        vkCheck(vkCreateGraphicsPipelines(gpu_.info().device, VK_NULL_HANDLE, 1, &pipelineInfo,
             nullptr, &screenNoisePipeline_), "vkCreateGraphicsPipelines(screen noise)");
-        if (pipelineInspection_) pipelineInspection_->inspect(screenNoisePipeline_, pipelineInfo.flags);
+        if (gpu_.inspection()) gpu_.inspection()->inspect(screenNoisePipeline_, pipelineInfo.flags);
     } catch (...) {
-        if (screenNoiseModule) vkDestroyShaderModule(device_, screenNoiseModule, nullptr);
-        vkDestroyShaderModule(device_, hudFragmentModule, nullptr);
-        vkDestroyShaderModule(device_, hudVertexModule, nullptr);
+        if (screenNoiseModule) vkDestroyShaderModule(gpu_.info().device, screenNoiseModule, nullptr);
+        vkDestroyShaderModule(gpu_.info().device, hudFragmentModule, nullptr);
+        vkDestroyShaderModule(gpu_.info().device, hudVertexModule, nullptr);
         vkDestroyShaderModule(
-            device_,
+            gpu_.info().device,
             innerOutlineFragmentModule,
             nullptr);
         vkDestroyShaderModule(
-            device_,
+            gpu_.info().device,
             innerOutlineVertexModule,
             nullptr);
         throw;
     }
-    vkDestroyShaderModule(device_, screenNoiseModule, nullptr);
-    vkDestroyShaderModule(device_, hudFragmentModule, nullptr);
-    vkDestroyShaderModule(device_, hudVertexModule, nullptr);
+    vkDestroyShaderModule(gpu_.info().device, screenNoiseModule, nullptr);
+    vkDestroyShaderModule(gpu_.info().device, hudFragmentModule, nullptr);
+    vkDestroyShaderModule(gpu_.info().device, hudVertexModule, nullptr);
     vkDestroyShaderModule(
-        device_,
+        gpu_.info().device,
         innerOutlineFragmentModule,
         nullptr);
     vkDestroyShaderModule(
-        device_,
+        gpu_.info().device,
         innerOutlineVertexModule,
         nullptr);
 }
 
 void AzureRenderApp::createFramebuffers() {
-    swapchainFramebuffers_.resize(swapchainImageViews_.size());
-    for (std::size_t index = 0; index < swapchainImageViews_.size(); ++index) {
+    swapchainFramebuffers_.resize(gpu_.output().views.size());
+    for (std::size_t index = 0; index < gpu_.output().views.size(); ++index) {
         const std::array attachments = {
             sceneColorImageViews_[index],
             materialStencil_ ? depthStencilViews_[index] : depthImageViews_[index],
@@ -479,7 +479,7 @@ void AzureRenderApp::createFramebuffers() {
         createInfo.height = sceneRenderExtent_.height;
         createInfo.layers = 1;
         vkCheck(
-            vkCreateFramebuffer(device_, &createInfo, nullptr, &swapchainFramebuffers_[index]),
+            vkCreateFramebuffer(gpu_.info().device, &createInfo, nullptr, &swapchainFramebuffers_[index]),
             "vkCreateFramebuffer");
     }
 }
@@ -488,7 +488,7 @@ void AzureRenderApp::createPostProcessFramebuffers() {
     createSpatialAntiAliasingResources();
     const std::vector<VkImageView>& targetViews = editorUiEnabled_
         ? editorViewportImageViews_
-        : swapchainImageViews_;
+        : gpu_.output().views;
     postProcessFramebuffers_.resize(targetViews.size());
     for (std::size_t index = 0;
          index < targetViews.size();
@@ -503,7 +503,7 @@ void AzureRenderApp::createPostProcessFramebuffers() {
         createInfo.layers = 1;
         vkCheck(
             vkCreateFramebuffer(
-                device_,
+                gpu_.info().device,
                 &createInfo,
                 nullptr,
                 &postProcessFramebuffers_[index]),
@@ -514,7 +514,7 @@ void AzureRenderApp::createPostProcessFramebuffers() {
 void AzureRenderApp::createSpatialAntiAliasingResources(){
     if(runOptions_.qaShowcasePresentation || !spatialAntiAliasing_.empty())return;
     const auto shaders=resourceLocator_.shaderDirectory().u8string();
-    for(std::size_t index=0;index<swapchainImages_.size();++index)
+    for(std::size_t index=0;index<gpu_.output().images.size();++index)
         spatialAntiAliasing_.push_back(std::make_unique<azurerender::SpatialAntiAliasing>(
             *rhi_,sceneRenderExtent_,shaders,postProcessRenderPass_));
 }
@@ -523,20 +523,20 @@ void AzureRenderApp::createEditorUiFramebuffers() {
     if (!editorUiEnabled_) {
         return;
     }
-    editorUiFramebuffers_.resize(swapchainImageViews_.size());
+    editorUiFramebuffers_.resize(gpu_.output().views.size());
     for (std::size_t index = 0;
-         index < swapchainImageViews_.size(); ++index) {
+         index < gpu_.output().views.size(); ++index) {
         VkFramebufferCreateInfo createInfo{
             VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO};
         createInfo.renderPass = editorUiRenderPass_;
         createInfo.attachmentCount = 1;
-        createInfo.pAttachments = &swapchainImageViews_[index];
-        createInfo.width = swapchainExtent_.width;
-        createInfo.height = swapchainExtent_.height;
+        createInfo.pAttachments = &gpu_.output().views[index];
+        createInfo.width = gpu_.output().extent.width;
+        createInfo.height = gpu_.output().extent.height;
         createInfo.layers = 1;
         vkCheck(
             vkCreateFramebuffer(
-                device_, &createInfo, nullptr, &editorUiFramebuffers_[index]),
+                gpu_.info().device, &createInfo, nullptr, &editorUiFramebuffers_[index]),
             "vkCreateFramebuffer(editor UI)");
     }
 }

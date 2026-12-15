@@ -2,6 +2,7 @@
 
 #include "extensions/ISceneRenderer.hpp"
 #include "render/RenderSettings.hpp"
+#include "scenes/BlackholeSettings.hpp"
 #include "render/EnvironmentAsset.hpp"
 #include "render/ShaderSharedTypes.hpp"
 #include "rhi/IGpuAllocator.hpp"

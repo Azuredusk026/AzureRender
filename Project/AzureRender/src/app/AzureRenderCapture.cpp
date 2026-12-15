@@ -4,8 +4,6 @@
 #include "extensions/ISceneRenderer.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 
-#include "assets/image/ImageEncoder.hpp"
-
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -63,37 +61,10 @@ std::string fnv1a64FileHex(const std::filesystem::path& path) {
 
 }  // namespace
 
-void AzureRenderApp::prepareCaptureDirectory() {
-    const std::filesystem::path directory = std::filesystem::u8path(runOptions_.captureDirectory);
-    if (std::filesystem::exists(directory)) {
-        if (!std::filesystem::is_directory(directory)) {
-            throw std::runtime_error(
-                "Capture path is not a directory: "
-                + directory.u8string());
-        }
-        if (!std::filesystem::is_empty(directory)) {
-            throw std::runtime_error(
-                "Capture directory must be empty: "
-                + directory.u8string());
-        }
-    } else if (!std::filesystem::create_directories(directory)) {
-        throw std::runtime_error(
-            "Failed to create capture directory: "
-            + directory.u8string());
-    }
-}
-
 void AzureRenderApp::writeCaptureManifest(
     const std::uint64_t renderedFrames) const {
-    const std::filesystem::path outputPath =
-        std::filesystem::u8path(runOptions_.captureDirectory)
-        / "capture_manifest.json";
-    std::ofstream output(outputPath, std::ios::binary);
-    if (!output) {
-        throw std::runtime_error(
-            "Failed to create capture manifest: "
-            + outputPath.u8string());
-    }
+    const auto outputPath = captureReplay_.manifestPath();
+    std::ostringstream output;
     constexpr std::array<const char*, 5> kDiagnosticNames = {
         "beauty",
         "world-normal",
@@ -232,14 +203,14 @@ void AzureRenderApp::writeCaptureManifest(
         << "{\n"
         << "  \"format\": \"Afterglow PNG sequence v1\",\n"
         << "  \"asset\": " << std::quoted(resolvedAssetPath_) << ",\n"
-        << "  \"gpu\": " << std::quoted(selectedGpuName_) << ",\n"
+        << "  \"gpu\": " << std::quoted(gpu_.info().selectedGpuName) << ",\n"
         << "  \"width\": " << runOptions_.width << ",\n"
         << "  \"height\": " << runOptions_.height << ",\n"
         << "  \"fps\": " << runOptions_.captureFps << ",\n"
-        << "  \"capturedFrames\": " << capturedFrames_ << ",\n"
+        << "  \"capturedFrames\": " << captureReplay_.captured() << ",\n"
         << "  \"renderedFrames\": " << renderedFrames << ",\n"
         << "  \"durationSeconds\": "
-        << static_cast<double>(capturedFrames_)
+        << static_cast<double>(captureReplay_.captured())
                / static_cast<double>(runOptions_.captureFps)
         << ",\n"
         << "  \"portfolioMode\": "
@@ -542,13 +513,8 @@ void AzureRenderApp::writeCaptureManifest(
     output
         << "  \"framePattern\": \"frame_%06d.png\"\n"
         << "}\n";
-    if (!output) {
-        throw std::runtime_error(
-            "Failed to write capture manifest: "
-            + outputPath.u8string());
-    }
-    azurerender::RuntimeDiagnostics::instance().print(
-        "capture", "Capture manifest: " + outputPath.u8string());
+    if (!output) throw std::runtime_error("Failed to assemble capture manifest");
+    captureReplay_.writeManifest(output.str());
 }
 
 
@@ -559,7 +525,7 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
     }
     std::array<std::uint64_t, kTimestampQueryCount * 2> queryResults{};
     const VkResult queryResult = vkGetQueryPoolResults(
-        device_,
+        gpu_.info().device,
         timestampQueryPools_[frameIndex],
         0,
         kTimestampQueryCount,
@@ -582,14 +548,14 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
         timestamps[index] = queryResults[resultIndex];
     }
 
-    const std::uint64_t mask = timestampValidBits_ >= 64
+    const std::uint64_t mask = gpu_.info().timestampValidBits >= 64
         ? std::numeric_limits<std::uint64_t>::max()
-        : (std::uint64_t{1} << timestampValidBits_) - 1;
+        : (std::uint64_t{1} << gpu_.info().timestampValidBits) - 1;
     const auto elapsedMilliseconds =
         [&](const std::uint64_t begin, const std::uint64_t end) {
         const std::uint64_t ticks = (end - begin) & mask;
         return static_cast<double>(ticks)
-            * timestampPeriodNanoseconds_ * 1.0e-6;
+            * gpu_.info().timestampPeriodNanoseconds * 1.0e-6;
     };
     const double shadowMs =
         elapsedMilliseconds(timestamps[0], timestamps[1]);
@@ -625,15 +591,15 @@ void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex) {
     const auto& names=timestampPassNames_[frameIndex];if(names.empty())return;
     std::array<std::uint64_t,kMaximumTimedPasses*4> values{};
     const auto count=static_cast<std::uint32_t>(names.size()*2);
-    const auto result=vkGetQueryPoolResults(device_,timestampQueryPools_[frameIndex],kTimestampQueryCount,count,
+    const auto result=vkGetQueryPoolResults(gpu_.info().device,timestampQueryPools_[frameIndex],kTimestampQueryCount,count,
         count*2*sizeof(std::uint64_t),values.data(),2*sizeof(std::uint64_t),VK_QUERY_RESULT_64_BIT|VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
     if(result!=VK_SUCCESS&&result!=VK_NOT_READY)vkCheck(result,"vkGetQueryPoolResults(pass timestamps)");
-    const auto mask=timestampValidBits_>=64?std::numeric_limits<std::uint64_t>::max():(std::uint64_t{1}<<timestampValidBits_)-1;
+    const auto mask=gpu_.info().timestampValidBits>=64?std::numeric_limits<std::uint64_t>::max():(std::uint64_t{1}<<gpu_.info().timestampValidBits)-1;
     nlohmann::json entries=nlohmann::json::array();
     for(std::size_t i=0;i<names.size();++i){
         if(!values[4*i+1]||!values[4*i+3]){entries.push_back({{"name",names[i]},{"available",false}});continue;}
         const auto ticks=(values[4*i+2]-values[4*i])&mask;
-        const double ms=static_cast<double>(ticks)*timestampPeriodNanoseconds_*1.e-6;
+        const double ms=static_cast<double>(ticks)*gpu_.info().timestampPeriodNanoseconds*1.e-6;
         entries.push_back({{"name",names[i]},{"available",true},{"milliseconds",ms}});
         auto found=std::find_if(gpuPassTiming_.begin(),gpuPassTiming_.end(),[&](const auto& item){return item.name==names[i];});
         if(found==gpuPassTiming_.end()){
@@ -741,25 +707,25 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << std::fixed << std::setprecision(6)
         << "{\n"
         << "  \"format\": \"Afterglow GPU timing v1\",\n"
-        << "  \"gpu\": " << std::quoted(selectedGpuName_) << ",\n"
+        << "  \"gpu\": " << std::quoted(gpu_.info().selectedGpuName) << ",\n"
         << "  \"asset\": " << std::quoted(resolvedAssetPath_) << ",\n"
-        << "  \"width\": " << swapchainExtent_.width << ",\n"
-        << "  \"height\": " << swapchainExtent_.height << ",\n"
+        << "  \"width\": " << gpu_.output().extent.width << ",\n"
+        << "  \"height\": " << gpu_.output().extent.height << ",\n"
         << "  \"samples\": " << gpuTiming_.samples << ",\n"
         << "  \"framePacing\": " << nlohmann::json{{"maximumRate", engineSettings_->get("runtime.maxFrameRate")},
-            {"vsync", usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>()},
-            {"presentMode", !usesWindowSurface() ? "OFFSCREEN" :
-                (selectedPresentMode_ == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")},
+            {"vsync", gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>()},
+            {"presentMode", !gpu_.usesWindowSurface() ? "OFFSCREEN" :
+                (gpu_.output().presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")},
             {"waitFrames", framePacingWaitFrames_}, {"waitMilliseconds", framePacingWaitMilliseconds_}}.dump() << ",\n"
-        << "  \"pipelineInspection\": " << (pipelineInspection_ ? pipelineInspection_->jsonReport() : "null") << ",\n"
-        << "  \"runtimeTraceFrames\": " << gameRouteFrames_.size() << ",\n"
+        << "  \"pipelineInspection\": " << (gpu_.inspection() ? gpu_.inspection()->jsonReport() : "null") << ",\n"
+        << "  \"runtimeTraceFrames\": " << captureReplay_.routeFrames() << ",\n"
         << "  \"gpuPassTimings\": " << passTimings.dump() << ",\n"
         << "  \"deviceExecution\": " << nlohmann::json{
-            {"graphicsFamily", graphicsQueueFamily_},
-            {"computeFamily", computeQueue_ ? nlohmann::json(computeQueueFamily_) : nlohmann::json(nullptr)},
-            {"dynamicRendering", dynamicRenderingEnabled_}}.dump() << ",\n"
+            {"graphicsFamily", gpu_.info().graphicsQueueFamily},
+            {"computeFamily", gpu_.info().computeQueue ? nlohmann::json(gpu_.info().computeQueueFamily) : nlohmann::json(nullptr)},
+            {"dynamicRendering", gpu_.info().dynamicRenderingEnabled}}.dump() << ",\n"
         << "  \"timestampPeriodNanoseconds\": "
-        << timestampPeriodNanoseconds_ << ",\n"
+        << gpu_.info().timestampPeriodNanoseconds << ",\n"
         << "  \"shadowAverageMs\": " << shadowAverage << ",\n"
         << "  \"mainSceneAverageMs\": " << sceneAverage << ",\n"
         << "  \"internalOutlineAverageMs\": " << postAverage << ",\n"
@@ -823,26 +789,26 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  },\n"
         << "  \"allocator\": {\n"
         << "    \"bufferAllocations\": "
-        << gpuAllocator_.statistics().bufferAllocations << ",\n"
+        << gpu_.allocator().statistics().bufferAllocations << ",\n"
         << "    \"imageAllocations\": "
-        << gpuAllocator_.statistics().imageAllocations << ",\n"
+        << gpu_.allocator().statistics().imageAllocations << ",\n"
         << "    \"liveBuffers\": "
-        << gpuAllocator_.statistics().liveBuffers << ",\n"
+        << gpu_.allocator().statistics().liveBuffers << ",\n"
         << "    \"liveImages\": "
-        << gpuAllocator_.statistics().liveImages << ",\n"
+        << gpu_.allocator().statistics().liveImages << ",\n"
         << "    \"bufferBytes\": "
-        << gpuAllocator_.statistics().bufferBytes << ",\n"
+        << gpu_.allocator().statistics().bufferBytes << ",\n"
         << "    \"imageBytes\": "
-        << gpuAllocator_.statistics().imageBytes << ",\n"
-        << "    \"liveBufferBytes\": " << gpuAllocator_.statistics().liveBufferBytes << ",\n"
-        << "    \"liveImageBytes\": " << gpuAllocator_.statistics().liveImageBytes << ",\n"
-        << "    \"deviceLocalPeakBytes\": " << gpuAllocator_.statistics().deviceLocalPeakBytes << ",\n"
+        << gpu_.allocator().statistics().imageBytes << ",\n"
+        << "    \"liveBufferBytes\": " << gpu_.allocator().statistics().liveBufferBytes << ",\n"
+        << "    \"liveImageBytes\": " << gpu_.allocator().statistics().liveImageBytes << ",\n"
+        << "    \"deviceLocalPeakBytes\": " << gpu_.allocator().statistics().deviceLocalPeakBytes << ",\n"
         << "    \"bufferMemoryProperties\": {\n"
-        << "      \"samples\": " << gpuAllocator_.statistics().bufferMemoryPropertySamples << ",\n"
-        << "      \"liveDeviceLocalBytes\": " << gpuAllocator_.statistics().liveDeviceLocalBufferBytes << ",\n"
-        << "      \"liveNonDeviceLocalBytes\": " << gpuAllocator_.statistics().liveNonDeviceLocalBufferBytes << ",\n"
-        << "      \"liveMappedDeviceBytes\": " << gpuAllocator_.statistics().liveMappedDeviceBufferBytes << ",\n"
-        << "      \"liveMappedNonLocalDeviceBytes\": " << gpuAllocator_.statistics().liveMappedNonLocalDeviceBufferBytes << "\n"
+        << "      \"samples\": " << gpu_.allocator().statistics().bufferMemoryPropertySamples << ",\n"
+        << "      \"liveDeviceLocalBytes\": " << gpu_.allocator().statistics().liveDeviceLocalBufferBytes << ",\n"
+        << "      \"liveNonDeviceLocalBytes\": " << gpu_.allocator().statistics().liveNonDeviceLocalBufferBytes << ",\n"
+        << "      \"liveMappedDeviceBytes\": " << gpu_.allocator().statistics().liveMappedDeviceBufferBytes << ",\n"
+        << "      \"liveMappedNonLocalDeviceBytes\": " << gpu_.allocator().statistics().liveMappedNonLocalDeviceBufferBytes << "\n"
         << "    }\n"
         << "  },\n"
         << "  \"resourceFrames\": ";
@@ -872,60 +838,5 @@ std::string AzureRenderApp::renderPathName() const {
         return "dynamic";
     default:
         return "traditional";
-    }
-}
-
-void AzureRenderApp::saveScreenshot(
-    const void* pixelData,
-    const std::uint32_t width,
-    const std::uint32_t height,
-    const std::string& requestedOutputPath, bool sequenceFrame) {
-    if (pendingSequenceWrite_.valid()) pendingSequenceWrite_.get();
-    const std::size_t byteCount =
-        static_cast<std::size_t>(width) * height * 4;
-    std::vector<std::uint8_t> rgba(byteCount);
-    std::memcpy(rgba.data(), pixelData, byteCount);
-
-    const bool bgra =
-        swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB
-        || swapchainFormat_ == VK_FORMAT_B8G8R8A8_UNORM;
-    const bool rgbaFormat =
-        swapchainFormat_ == VK_FORMAT_R8G8B8A8_SRGB
-        || swapchainFormat_ == VK_FORMAT_R8G8B8A8_UNORM;
-    if (!bgra && !rgbaFormat) {
-        throw std::runtime_error(
-            "Screenshot only supports 8-bit RGBA/BGRA swapchain formats");
-    }
-    if (bgra) {
-        for (std::size_t pixel = 0; pixel < byteCount; pixel += 4) {
-            std::swap(rgba[pixel], rgba[pixel + 2]);
-        }
-    }
-
-    std::filesystem::path outputPath;
-    if (requestedOutputPath.empty()) {
-        const std::filesystem::path captureDirectory =
-            resourceLocator_.captureDirectory();
-        std::filesystem::create_directories(captureDirectory);
-        const auto timestamp = std::chrono::duration_cast<
-            std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch()).count();
-        outputPath =
-            captureDirectory
-            / ("capture_" + std::to_string(timestamp) + ".png");
-    } else {
-        outputPath = std::filesystem::u8path(requestedOutputPath);
-    }
-    if (sequenceFrame) {
-        pendingSequenceWrite_ = std::async(std::launch::async,
-            [outputPath, width, height, pixels = std::move(rgba)] {
-                azurerender::writeRgba8Png(outputPath, width, height, pixels.data());
-            });
-        return;
-    }
-    azurerender::writeRgba8Png(outputPath,width,height,rgba.data());
-    if (requestedOutputPath.empty()) {
-        azurerender::RuntimeDiagnostics::instance().print(
-            "capture", "Screenshot saved: " + outputPath.u8string());
     }
 }

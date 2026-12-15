@@ -33,16 +33,14 @@ constexpr const char* kUsage =
     "[--qa-morph-weights <w0> <w1>] "
     "[--qa-effect <effect> --qa-effect-state <state>] "
     "[--qa-isolation <view>] [--qa-exposure <-8..8 EV>] [--qa-presentation showcase] [--render-path <traditional|subpasses|dynamic>] "
-    "[--scene-type <character|blackhole>] "
-    "[--blackhole-quality <performance|balanced|cinematic>] "
-    "[--blackhole-camera <front|orbit-left|high|close|over-shoulder>] "
+    "[--scene-type <renderer>] "
     "[--capture-dir <empty directory> "
     "--capture-frames <positive integer> --capture-fps <1-240>]";
 
 constexpr const char* kHelp =
     "AzureRender 0.1 command-line reference\n\n"
     "Scenes:\n"
-    "  --scene-type character|blackhole|sample\n"
+    "  --scene-type <renderer>\n"
     "                                      Select the renderer\n"
     "  --asset <gltf/glb>                  Character asset\n"
     "  --scene <azscene>                   Load a saved scene\n"
@@ -83,8 +81,6 @@ constexpr const char* kHelp =
     "  --qa-isolation brow-mask           Show visible eyebrow regions\n"
     "  Face cameras: face-front, face-three-quarter-left/right, face-side-left/right\n"
     "  --qa-morph-weights <w0> <w1>      Set Morph target weights\n"
-    "  --blackhole-quality performance|balanced|cinematic\n"
-    "  --blackhole-camera front|orbit-left|high|close|over-shoulder\n"
     "  --diagnostic-view beauty|normal|outline|shadow\n"
     "  --hud --no-stylized --no-inner-outline\n"
     "  --disable-bindless                Force legacy per-material descriptors\n"
@@ -361,19 +357,41 @@ CommandLineError::CommandLineError(
       option_(std::move(option)) {}
 
 const char* commandLineUsage() noexcept {
-    return kUsage;
+    static const auto usage = [] {
+        std::string result(kUsage);
+        for (const auto& option : builtinSceneSettings().options())
+            result += " [" + option.flag + " <" + option.alternatives() + ">]";
+        return result;
+    }();
+    return usage.c_str();
 }
 
 const char* commandLineHelp() noexcept {
-    return kHelp;
+    static const auto help = [] {
+        std::string result(kHelp);
+        result += "\nScene renderers:";
+        for (unsigned i = 0; i < static_cast<unsigned>(SceneType::Count); ++i)
+            result += std::string(" ") + sceneTypeName(static_cast<SceneType>(i));
+        result += '\n';
+        for (const auto& option : builtinSceneSettings().options())
+            result += "  " + option.flag + " " + option.alternatives() + "\n";
+        return result;
+    }();
+    return help.c_str();
 }
 
 ParsedCommandLine parseCommandLine(
     const std::vector<std::string>& arguments, AzureRenderOptions initialOptions) {
+    return parseCommandLine(arguments, std::move(initialOptions), builtinSceneSettings());
+}
+
+ParsedCommandLine parseCommandLine(const std::vector<std::string>& arguments,
+    AzureRenderOptions initialOptions, const SceneSettingsRegistry& registry) {
     ParsedCommandLine parsed;
     parsed.options = std::move(initialOptions);
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string& argument = arguments[index];
+        const auto* sceneOption = registry.findFlag(argument);
         if (argument == "--help") {
             parsed.showHelp = true;
         } else if (argument == "--create-game") {
@@ -599,43 +617,7 @@ ParsedCommandLine parseCommandLine(
                 fail(
                     CommandLineErrorCode::InvalidValue,
                     argument,
-                    "--scene-type must be character, blackhole or sample");
-            }
-        } else if (argument == "--blackhole-quality") {
-            const std::string& value = requireValue(arguments, index, argument);
-            if (value == "performance") {
-                parsed.options.renderSettings.blackhole.quality =
-                    BlackholeQuality::Performance;
-            } else if (value == "balanced") {
-                parsed.options.renderSettings.blackhole.quality =
-                    BlackholeQuality::Balanced;
-            } else if (value == "cinematic") {
-                parsed.options.renderSettings.blackhole.quality =
-                    BlackholeQuality::Cinematic;
-            } else {
-                fail(CommandLineErrorCode::InvalidValue, argument,
-                    "--blackhole-quality must be performance, balanced or cinematic");
-            }
-        } else if (argument == "--blackhole-camera") {
-            const std::string& value = requireValue(arguments, index, argument);
-            if (value == "front") {
-                parsed.options.renderSettings.blackhole.camera =
-                    BlackholeCamera::Front;
-            } else if (value == "orbit-left") {
-                parsed.options.renderSettings.blackhole.camera =
-                    BlackholeCamera::OrbitLeft;
-            } else if (value == "high") {
-                parsed.options.renderSettings.blackhole.camera =
-                    BlackholeCamera::High;
-            } else if (value == "close") {
-                parsed.options.renderSettings.blackhole.camera =
-                    BlackholeCamera::Close;
-            } else if (value == "over-shoulder") {
-                parsed.options.renderSettings.blackhole.camera =
-                    BlackholeCamera::OverShoulder;
-            } else {
-                fail(CommandLineErrorCode::InvalidValue, argument,
-                    "--blackhole-camera must be front, orbit-left, high, close or over-shoulder");
+                    "Unknown scene type: " + sceneTypeName);
             }
         } else if (argument == "--qa-isolation") {
             parsed.options.qaIsolation = requireValue(arguments, index, argument);
@@ -646,11 +628,23 @@ ParsedCommandLine parseCommandLine(
             parsed.options.qaShowcasePresentation = true;
         } else if (argument == "--qa-exposure") {
             parsed.options.qaExposureEv=parseFiniteFloat(requireValue(arguments,index,argument),argument);
+        } else if (sceneOption) {
+            const auto& value = requireValue(arguments, index, argument);
+            try {
+                sceneOption->parse(parsed.options.renderSettings.sceneSettings, value);
+            } catch (const std::invalid_argument& error) {
+                fail(CommandLineErrorCode::InvalidValue, argument, error.what());
+            }
+            continue;
         } else {
             fail(
                 CommandLineErrorCode::UnknownOption,
                 argument,
-                "Unknown option: " + argument + "\n" + kUsage);
+                "Unknown option: " + argument + "\n" + commandLineUsage());
+        }
+        if (sceneOption) {
+            fail(CommandLineErrorCode::InvalidCombination, argument,
+                "Scene option conflicts with a host command: " + argument);
         }
     }
     validate(parsed);

@@ -118,12 +118,11 @@ void writeDocument(std::ostream& output, const SceneDocument& document) {
            << "characterBackgroundEnabled " << std::boolalpha
            << document.renderSettings.characterPresentation.backgroundEnabled << '\n'
            << "characterPlatformEnabled " << std::boolalpha
-           << document.renderSettings.characterPresentation.platformEnabled << '\n'
-           << "blackholeQuality "
-           << blackholeQualityName(document.renderSettings.blackhole.quality) << '\n'
-           << "blackholeCamera "
-           << blackholeCameraName(document.renderSettings.blackhole.camera) << '\n'
-           << "sceneRenderer "
+           << document.renderSettings.characterPresentation.platformEnabled << '\n';
+    for (const auto& option : builtinSceneSettings().options()) {
+        output << option.field << ' ' << option.choices.at(option.read(document.renderSettings.sceneSettings)) << '\n';
+    }
+    output << "sceneRenderer "
            << sceneTypeName(document.renderSettings.sceneType) << '\n';
     if (document.renderSettings.pipeline)
         output << "renderPipeline " << encodeRenderPipeline(*document.renderSettings.pipeline).dump() << '\n';
@@ -381,14 +380,12 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
         throw std::runtime_error("Missing .azscene gradeExposureEv");
     }
     decodeRenderEnvironment(document.renderSettings, {{"exposure",exposure}});
-    // Blackhole settings and sceneRenderer are optional for backward
     if(renderSettingsVersion>=14){
         std::string serialized;
         if(!(input>>key>>std::quoted(serialized))||key!="gradeLut")throw std::runtime_error("Missing .azscene gradeLut");
         decodeLevelRenderSettings(document.renderSettings,{{"gradeLut",nlohmann::json::parse(serialized)}});
     }
-    // compatibility with schema v1 documents.
-    // documents that predate the pluggable scene renderer.
+    // Version 1 allows the document to end before renderer options.
     if (!(input >> key)) {
         // Reached end of file: keep the default Character renderer.
         document.renderSettings.sceneType = SceneType::Character;
@@ -409,41 +406,16 @@ SceneDocument SceneDocument::load(const std::filesystem::path& path) {
                     "Invalid .azscene characterPlatformEnabled");
             }
         }
-        if (key == "blackholeQuality") {
+        for (const auto& option : builtinSceneSettings().options()) {
+            if (key != option.field) continue;
             std::string value;
-            if (!(input >> value)) {
-                throw std::runtime_error("Invalid .azscene blackholeQuality");
+            if (!(input >> value)) throw std::runtime_error("Invalid .azscene " + key);
+            try {
+                option.parse(document.renderSettings.sceneSettings, value);
+            } catch (const std::invalid_argument&) {
+                throw std::runtime_error("Unsupported .azscene " + key + ": " + value);
             }
-            if (value == "performance") {
-                document.renderSettings.blackhole.quality = BlackholeQuality::Performance;
-            } else if (value == "balanced") {
-                document.renderSettings.blackhole.quality = BlackholeQuality::Balanced;
-            } else if (value != "cinematic") {
-                throw std::runtime_error("Unsupported .azscene blackholeQuality: " + value);
-            }
-            if (!(input >> key)) {
-                throw std::runtime_error("Missing .azscene blackholeCamera");
-            }
-        }
-        if (key == "blackholeCamera") {
-            std::string value;
-            if (!(input >> value)) {
-                throw std::runtime_error("Invalid .azscene blackholeCamera");
-            }
-            if (value == "orbit-left") {
-                document.renderSettings.blackhole.camera = BlackholeCamera::OrbitLeft;
-            } else if (value == "high") {
-                document.renderSettings.blackhole.camera = BlackholeCamera::High;
-            } else if (value == "close") {
-                document.renderSettings.blackhole.camera = BlackholeCamera::Close;
-            } else if (value == "over-shoulder") {
-                document.renderSettings.blackhole.camera = BlackholeCamera::OverShoulder;
-            } else if (value != "front") {
-                throw std::runtime_error("Unsupported .azscene blackholeCamera: " + value);
-            }
-            if (!(input >> key)) {
-                throw std::runtime_error("Missing .azscene sceneRenderer");
-            }
+            if (!(input >> key)) throw std::runtime_error("Missing .azscene sceneRenderer");
         }
         if (key != "sceneRenderer") {
             throw std::runtime_error("Invalid .azscene trailing field: " + key);

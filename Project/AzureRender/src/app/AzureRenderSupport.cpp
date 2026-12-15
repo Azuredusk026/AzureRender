@@ -1,5 +1,5 @@
 #include "runtime/EngineSettings.hpp"
-#include "rhi/PresentationPolicy.hpp"
+#include "rhi/QueueOwnership.hpp"
 #include "AzureRenderApp.hpp"
 #include "diagnostics/RuntimeDiagnostics.hpp"
 #include "extensions/ISceneRenderer.hpp"
@@ -21,124 +21,12 @@
 
 using namespace azurerender::internal;
 
-namespace {
-
-constexpr std::array<const char*, 1> kValidationLayers = {
-    "VK_LAYER_KHRONOS_validation",
-};
-
-constexpr std::array<const char*, 1> kDeviceExtensions = {
-    VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-};
-
-}  // namespace
-
-AzureRenderApp::QueueFamilyIndices AzureRenderApp::findQueueFamilies(
-    const VkPhysicalDevice device) const {
-    QueueFamilyIndices indices;
-    std::uint32_t queueFamilyCount = 0;
-    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, nullptr);
-    std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
-    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, queueFamilies.data());
-
-    for (std::uint32_t index = 0; index < queueFamilyCount; ++index) {
-        if ((queueFamilies[index].queueFlags & VK_QUEUE_GRAPHICS_BIT) != 0U) {
-            indices.graphics = index;
-            if (!usesWindowSurface()) {
-                indices.present = index;
-                break;
-            }
-        }
-        if (!usesWindowSurface()) continue;
-        VkBool32 presentSupport = VK_FALSE;
-        vkGetPhysicalDeviceSurfaceSupportKHR(device, index, surface_, &presentSupport);
-        if (presentSupport == VK_TRUE) {
-            indices.present = index;
-        }
-        if (indices.complete()) {
-            break;
-        }
-    }
-    return indices;
-}
-
-AzureRenderApp::SwapchainSupport AzureRenderApp::querySwapchainSupport(
-    const VkPhysicalDevice device) const {
-    SwapchainSupport support;
-    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface_, &support.capabilities);
-
-    std::uint32_t formatCount = 0;
-    vkGetPhysicalDeviceSurfaceFormatsKHR(device, surface_, &formatCount, nullptr);
-    support.formats.resize(formatCount);
-    if (formatCount > 0) {
-        vkGetPhysicalDeviceSurfaceFormatsKHR(
-            device, surface_, &formatCount, support.formats.data());
-    }
-
-    std::uint32_t presentModeCount = 0;
-    vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface_, &presentModeCount, nullptr);
-    support.presentModes.resize(presentModeCount);
-    if (presentModeCount > 0) {
-        vkGetPhysicalDeviceSurfacePresentModesKHR(
-            device, surface_, &presentModeCount, support.presentModes.data());
-    }
-    return support;
-}
-
-bool AzureRenderApp::isDeviceSuitable(const VkPhysicalDevice device) const {
-    const QueueFamilyIndices indices = findQueueFamilies(device);
-    if (!usesWindowSurface()) {
-        VkFormatProperties format{};
-        vkGetPhysicalDeviceFormatProperties(device, VK_FORMAT_B8G8R8A8_SRGB, &format);
-        constexpr auto outputFeatures = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_TRANSFER_SRC_BIT;
-        return indices.complete() && (format.optimalTilingFeatures & outputFeatures) == outputFeatures;
-    }
-    const bool extensionsSupported = checkDeviceExtensionSupport(device);
-    bool swapchainAdequate = false;
-    if (extensionsSupported) {
-        const SwapchainSupport support = querySwapchainSupport(device);
-        swapchainAdequate = !support.formats.empty() && !support.presentModes.empty();
-    }
-    return indices.complete() && extensionsSupported && swapchainAdequate;
-}
-
-bool AzureRenderApp::checkDeviceExtensionSupport(const VkPhysicalDevice device) const {
-    std::uint32_t extensionCount = 0;
-    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
-    std::vector<VkExtensionProperties> available(extensionCount);
-    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, available.data());
-    std::set<std::string> required(kDeviceExtensions.begin(), kDeviceExtensions.end());
-    for (const auto& extension : available) {
-        required.erase(extension.extensionName);
-    }
-    return required.empty();
-}
-
-bool AzureRenderApp::checkValidationLayerSupport() const {
-    std::uint32_t layerCount = 0;
-    vkEnumerateInstanceLayerProperties(&layerCount, nullptr);
-    std::vector<VkLayerProperties> available(layerCount);
-    vkEnumerateInstanceLayerProperties(&layerCount, available.data());
-
-    return std::all_of(
-        kValidationLayers.begin(),
-        kValidationLayers.end(),
-        [&available](const char* requiredLayer) {
-            return std::any_of(
-                available.begin(),
-                available.end(),
-                [requiredLayer](const VkLayerProperties& layer) {
-                    return std::strcmp(requiredLayer, layer.layerName) == 0;
-                });
-        });
-}
-
 bool AzureRenderApp::recreateSwapchain() {
     const auto waitStart=frontend_->timeSeconds();
     bool suspended=false;
     const auto drawable=azurerender::waitForDrawableSurface(*frontend_,[this,&suspended] {
         suspended=true;
-        if(validation_)validation_->pump(gameplayFrame_);
+        captureReplay_.pump(gameplayFrame_);
         return applicationFrontend_->pollSuspended();
     });
     if(suspended) {
@@ -149,25 +37,20 @@ bool AzureRenderApp::recreateSwapchain() {
     if(!drawable)return false;
 
     applicationFrontend_->beforeSurfaceWait();
-    vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(swapchain recreate)");
-    if (viewGraphPool_) {
-        viewGraphPool_->retireFrame(graphicsSubmission_);
-        viewGraphPool_->trim();
-    }
-    graphicsCompleted_=graphicsSubmission_;
+    vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(swapchain recreate)");
+    frameExecution_.retireAll(true);
     releasePreparedRenderer();
     applicationFrontend_->releaseSurfaceViews();
-    const auto previousFormat = swapchainFormat_;
+    const auto previousFormat = gpu_.output().format;
     cleanupSwapchain();
     createSwapchain();
-    createImageViews();
     createEditorViewportResources();
     createSceneColorResources();
     createDepthResources();
     createNormalResources();
     createRenderPass();
     createPostProcessRenderPass();
-    if (gameUiRenderer_ && previousFormat != swapchainFormat_) {
+    if (gameUiRenderer_ && previousFormat != gpu_.output().format) {
         gameUiRenderer_->recreatePipeline(postProcessRenderPass_, resourceLocator_.shaderDirectory());
     }
     createEditorUiRenderPass();
@@ -176,7 +59,6 @@ bool AzureRenderApp::recreateSwapchain() {
     createPostProcessFramebuffers();
     createEditorUiFramebuffers();
     createPostProcessDescriptorSets();
-    createSwapchainSemaphores();
     createTemporalResources();
     createMultisampleResources();
     if (sceneRenderer_ != nullptr) {
@@ -186,8 +68,8 @@ bool AzureRenderApp::recreateSwapchain() {
     }
     initEditorUi();
     azurerender::RuntimeDiagnostics::instance().print(
-        "surface", "Swapchain recreated: " + std::to_string(swapchainExtent_.width)
-            + "x" + std::to_string(swapchainExtent_.height));
+        "surface", "Swapchain recreated: " + std::to_string(gpu_.output().extent.width)
+            + "x" + std::to_string(gpu_.output().extent.height));
     return true;
 }
 
@@ -201,27 +83,20 @@ void AzureRenderApp::recreateEditorViewportResources() {
     const VkExtent2D newExtent{
         std::clamp(
             requestedEditorViewportExtent_.width,
-            std::min(64U, swapchainExtent_.width),
-            swapchainExtent_.width),
+            std::min(64U, gpu_.output().extent.width),
+            gpu_.output().extent.width),
         std::clamp(
             requestedEditorViewportExtent_.height,
-            std::min(64U, swapchainExtent_.height),
-            swapchainExtent_.height),
+            std::min(64U, gpu_.output().extent.height),
+            gpu_.output().extent.height),
     };
     if (newExtent.width == renderExtent_.width
         && newExtent.height == renderExtent_.height) {
         return;
     }
 
-    vkCheck(
-        vkWaitForFences(
-            device_,
-            static_cast<std::uint32_t>(inFlightFences_.size()),
-            inFlightFences_.data(),
-            VK_TRUE,
-            UINT64_MAX),
-        "vkWaitForFences(editor viewport resize)");
-    graphicsCompleted_=graphicsSubmission_;
+    gpu_.sync().waitAll();
+    frameExecution_.retireAll();
     releasePreparedRenderer();
     applicationFrontend_->clearViewportTextures();
     cleanupEditorViewportResources(false);
@@ -261,20 +136,20 @@ void AzureRenderApp::cleanupEditorViewportResources(
     screenChromatic_.reset();
     screenMove_.reset();
     if (postProcessDescriptorPool_ != VK_NULL_HANDLE) {
-        vkDestroyDescriptorPool(device_, postProcessDescriptorPool_, nullptr);
+        vkDestroyDescriptorPool(gpu_.info().device, postProcessDescriptorPool_, nullptr);
         postProcessDescriptorPool_ = VK_NULL_HANDLE;
     }
     postProcessDescriptorSets_.clear();
     colorGradingLut_.reset();colorGradingLutKey_.clear();
-    for(auto& buffer:groundGridUniforms_)gpuAllocator_.destroyBuffer(buffer);
+    for(auto& buffer:groundGridUniforms_)gpu_.allocator().destroyBuffer(buffer);
     groundGridUniforms_.clear();
 
     for (const auto framebuffer : swapchainFramebuffers_) {
-        vkDestroyFramebuffer(device_, framebuffer, nullptr);
+        vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
     }
     swapchainFramebuffers_.clear();
     for (const auto framebuffer : postProcessFramebuffers_) {
-        vkDestroyFramebuffer(device_, framebuffer, nullptr);
+        vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
     }
     postProcessFramebuffers_.clear();
     spatialAntiAliasing_.clear();
@@ -286,10 +161,10 @@ void AzureRenderApp::cleanupEditorViewportResources(
                                    auto& views,
                                    auto& images) {
         for (const auto view : views) {
-            vkDestroyImageView(device_, view, nullptr);
+            vkDestroyImageView(gpu_.info().device, view, nullptr);
         }
         for (auto& image : images) {
-            gpuAllocator_.destroyImage(image);
+            gpu_.allocator().destroyImage(image);
         }
         views.clear();
         images.clear();
@@ -300,132 +175,68 @@ void AzureRenderApp::cleanupEditorViewportResources(
     destroyImages(
         sceneColorImageViews_,
         sceneColorImages_);
-    for (const auto view : depthStencilViews_) if (view) vkDestroyImageView(device_, view, nullptr);
+    for (const auto view : depthStencilViews_) if (view) vkDestroyImageView(gpu_.info().device, view, nullptr);
     depthStencilViews_.clear();
     destroyImages(depthImageViews_, depthImages_);
     destroyImages(normalImageViews_, normalImages_);
     destroyImages(displayMaskImageViews_,displayMaskImages_);
 
     if (destroySampler && editorViewportSampler_ != VK_NULL_HANDLE) {
-        vkDestroySampler(device_, editorViewportSampler_, nullptr);
+        vkDestroySampler(gpu_.info().device, editorViewportSampler_, nullptr);
         editorViewportSampler_ = VK_NULL_HANDLE;
     }
 }
 
 void AzureRenderApp::cleanupSwapchain() {
     screenBlackout_.reset();
-    for (const auto semaphore : renderFinishedSemaphores_) {
-        vkDestroySemaphore(device_, semaphore, nullptr);
-    }
-    renderFinishedSemaphores_.clear();
-
     cleanupEditorViewportResources(true);
     for (const auto framebuffer : editorUiFramebuffers_) {
-        vkDestroyFramebuffer(device_, framebuffer, nullptr);
+        vkDestroyFramebuffer(gpu_.info().device, framebuffer, nullptr);
     }
     editorUiFramebuffers_.clear();
 
     if (innerOutlinePipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(device_, innerOutlinePipeline_, nullptr);
+        vkDestroyPipeline(gpu_.info().device, innerOutlinePipeline_, nullptr);
         innerOutlinePipeline_ = VK_NULL_HANDLE;
     }
     if (hudPipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(device_, hudPipeline_, nullptr);
+        vkDestroyPipeline(gpu_.info().device, hudPipeline_, nullptr);
         hudPipeline_ = VK_NULL_HANDLE;
     }
     if (screenNoisePipeline_ != VK_NULL_HANDLE) {
-        vkDestroyPipeline(device_, screenNoisePipeline_, nullptr);
+        vkDestroyPipeline(gpu_.info().device, screenNoisePipeline_, nullptr);
         screenNoisePipeline_ = VK_NULL_HANDLE;
     }
     if (postProcessPipelineLayout_ != VK_NULL_HANDLE) {
         vkDestroyPipelineLayout(
-            device_,
+            gpu_.info().device,
             postProcessPipelineLayout_,
             nullptr);
         postProcessPipelineLayout_ = VK_NULL_HANDLE;
     }
     if (hudPipelineLayout_ != VK_NULL_HANDLE) {
         vkDestroyPipelineLayout(
-            device_,
+            gpu_.info().device,
             hudPipelineLayout_,
             nullptr);
         hudPipelineLayout_ = VK_NULL_HANDLE;
     }
     if (renderPass_ != VK_NULL_HANDLE) {
-        vkDestroyRenderPass(device_, renderPass_, nullptr);
+        vkDestroyRenderPass(gpu_.info().device, renderPass_, nullptr);
         renderPass_ = VK_NULL_HANDLE;
     }
     if (postProcessRenderPass_ != VK_NULL_HANDLE) {
         vkDestroyRenderPass(
-            device_,
+            gpu_.info().device,
             postProcessRenderPass_,
             nullptr);
         postProcessRenderPass_ = VK_NULL_HANDLE;
     }
     if (editorUiRenderPass_ != VK_NULL_HANDLE) {
-        vkDestroyRenderPass(device_, editorUiRenderPass_, nullptr);
+        vkDestroyRenderPass(gpu_.info().device, editorUiRenderPass_, nullptr);
         editorUiRenderPass_ = VK_NULL_HANDLE;
     }
-    for (const auto imageView : swapchainImageViews_) {
-        vkDestroyImageView(device_, imageView, nullptr);
-    }
-    swapchainImageViews_.clear();
-    swapchainImages_.clear();
-    for (auto& image : offscreenOutputImages_) gpuAllocator_.destroyImage(image);
-    offscreenOutputImages_.clear();
-
-    if (swapchain_ != VK_NULL_HANDLE) {
-        vkDestroySwapchainKHR(device_, swapchain_, nullptr);
-        swapchain_ = VK_NULL_HANDLE;
-    }
-}
-
-std::vector<const char*> AzureRenderApp::requiredInstanceExtensions() const {
-    std::vector<const char*> extensions =
-        frontend_->requiredVulkanExtensions();
-    if (kEnableValidation) {
-        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-    }
-    return extensions;
-}
-
-VkSurfaceFormatKHR AzureRenderApp::chooseSurfaceFormat(
-    const std::vector<VkSurfaceFormatKHR>& formats) {
-    const auto preferred = std::find_if(
-        formats.begin(),
-        formats.end(),
-        [](const VkSurfaceFormatKHR& format) {
-            return format.format == VK_FORMAT_B8G8R8A8_SRGB
-                && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
-        });
-    return preferred != formats.end() ? *preferred : formats.front();
-}
-
-VkPresentModeKHR AzureRenderApp::choosePresentMode(
-    const std::vector<VkPresentModeKHR>& presentModes, bool synchronized) {
-    return azurerender::rhi::selectPresentMode(presentModes, synchronized);
-}
-
-VkExtent2D AzureRenderApp::chooseExtent(
-    const VkSurfaceCapabilitiesKHR& capabilities) const {
-    if (capabilities.currentExtent.width != std::numeric_limits<std::uint32_t>::max()) {
-        return capabilities.currentExtent;
-    }
-
-    const auto [width, height] = frontend_->framebufferSize();
-    VkExtent2D extent{
-        static_cast<std::uint32_t>(width),
-        static_cast<std::uint32_t>(height),
-    };
-    extent.width = std::clamp(
-        extent.width,
-        capabilities.minImageExtent.width,
-        capabilities.maxImageExtent.width);
-    extent.height = std::clamp(
-        extent.height,
-        capabilities.minImageExtent.height,
-        capabilities.maxImageExtent.height);
-    return extent;
+    gpu_.releaseOutput();
 }
 
 VkFormat AzureRenderApp::findDepthFormat(bool stencil) const {
@@ -437,7 +248,7 @@ VkFormat AzureRenderApp::findDepthFormat(bool stencil) const {
     for (const VkFormat format : candidates) {
         if (stencil && format == VK_FORMAT_D32_SFLOAT) continue;
         VkFormatProperties properties{};
-        vkGetPhysicalDeviceFormatProperties(physicalDevice_, format, &properties);
+        vkGetPhysicalDeviceFormatProperties(gpu_.info().physicalDevice, format, &properties);
         constexpr VkFormatFeatureFlags requiredFeatures =
             VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
             | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
@@ -456,13 +267,13 @@ void AzureRenderApp::copyBuffer(
     const VkDeviceSize size) const {
     VkCommandBufferAllocateInfo allocateInfo{
         VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = commandPool_;
+    allocateInfo.commandPool = frameExecution_.commandPool();
     allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocateInfo.commandBufferCount = 1;
 
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     vkCheck(
-        vkAllocateCommandBuffers(device_, &allocateInfo, &commandBuffer),
+        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
         "vkAllocateCommandBuffers(copy)");
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -475,9 +286,9 @@ void AzureRenderApp::copyBuffer(
     VkSubmitInfo submitInfo{VK_STRUCTURE_TYPE_SUBMIT_INFO};
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
-    vkCheck(vkQueueSubmit(graphicsQueue_, 1, &submitInfo, VK_NULL_HANDLE), "vkQueueSubmit(copy)");
-    vkCheck(vkQueueWaitIdle(graphicsQueue_), "vkQueueWaitIdle(copy)");
-    vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
+    vkCheck(vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE), "vkQueueSubmit(copy)");
+    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(copy)");
+    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
 }
 
 void AzureRenderApp::transitionImageLayout(
@@ -487,12 +298,12 @@ void AzureRenderApp::transitionImageLayout(
     const std::uint32_t mipLevels) const {
     VkCommandBufferAllocateInfo allocateInfo{
         VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = commandPool_;
+    allocateInfo.commandPool = frameExecution_.commandPool();
     allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocateInfo.commandBufferCount = 1;
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     vkCheck(
-        vkAllocateCommandBuffers(device_, &allocateInfo, &commandBuffer),
+        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
         "vkAllocateCommandBuffers(image transition)");
 
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
@@ -547,10 +358,10 @@ void AzureRenderApp::transitionImageLayout(
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
     vkCheck(
-        vkQueueSubmit(graphicsQueue_, 1, &submitInfo, VK_NULL_HANDLE),
+        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
         "vkQueueSubmit(image transition)");
-    vkCheck(vkQueueWaitIdle(graphicsQueue_), "vkQueueWaitIdle(image transition)");
-    vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
+    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(image transition)");
+    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
 }
 
 void AzureRenderApp::generateMipmaps(
@@ -560,7 +371,7 @@ void AzureRenderApp::generateMipmaps(
     const std::uint32_t height,
     const std::uint32_t mipLevels) const {
     VkFormatProperties formatProperties{};
-    vkGetPhysicalDeviceFormatProperties(physicalDevice_, format, &formatProperties);
+    vkGetPhysicalDeviceFormatProperties(gpu_.info().physicalDevice, format, &formatProperties);
     if (!(formatProperties.optimalTilingFeatures
           & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)) {
         throw std::runtime_error(
@@ -569,12 +380,12 @@ void AzureRenderApp::generateMipmaps(
 
     VkCommandBufferAllocateInfo allocateInfo{
         VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = commandPool_;
+    allocateInfo.commandPool = frameExecution_.commandPool();
     allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocateInfo.commandBufferCount = 1;
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     vkCheck(
-        vkAllocateCommandBuffers(device_, &allocateInfo, &commandBuffer),
+        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
         "vkAllocateCommandBuffers(mipmap)");
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -687,10 +498,10 @@ void AzureRenderApp::generateMipmaps(
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
     vkCheck(
-        vkQueueSubmit(graphicsQueue_, 1, &submitInfo, VK_NULL_HANDLE),
+        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
         "vkQueueSubmit(mipmap)");
-    vkCheck(vkQueueWaitIdle(graphicsQueue_), "vkQueueWaitIdle(mipmap)");
-    vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
+    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(mipmap)");
+    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
 }
 
 void AzureRenderApp::copyBufferToImage(
@@ -700,12 +511,12 @@ void AzureRenderApp::copyBufferToImage(
     const std::uint32_t height) const {
     VkCommandBufferAllocateInfo allocateInfo{
         VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
-    allocateInfo.commandPool = commandPool_;
+    allocateInfo.commandPool = frameExecution_.commandPool();
     allocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocateInfo.commandBufferCount = 1;
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     vkCheck(
-        vkAllocateCommandBuffers(device_, &allocateInfo, &commandBuffer),
+        vkAllocateCommandBuffers(gpu_.info().device, &allocateInfo, &commandBuffer),
         "vkAllocateCommandBuffers(image copy)");
 
     VkCommandBufferBeginInfo beginInfo{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
@@ -727,10 +538,10 @@ void AzureRenderApp::copyBufferToImage(
     submitInfo.commandBufferCount = 1;
     submitInfo.pCommandBuffers = &commandBuffer;
     vkCheck(
-        vkQueueSubmit(graphicsQueue_, 1, &submitInfo, VK_NULL_HANDLE),
+        vkQueueSubmit(gpu_.info().graphicsQueue, 1, &submitInfo, VK_NULL_HANDLE),
         "vkQueueSubmit(image copy)");
-    vkCheck(vkQueueWaitIdle(graphicsQueue_), "vkQueueWaitIdle(image copy)");
-    vkFreeCommandBuffers(device_, commandPool_, 1, &commandBuffer);
+    vkCheck(vkQueueWaitIdle(gpu_.info().graphicsQueue), "vkQueueWaitIdle(image copy)");
+    vkFreeCommandBuffers(gpu_.info().device, frameExecution_.commandPool(), 1, &commandBuffer);
 }
 
 VkImageView AzureRenderApp::createImageView(
@@ -747,7 +558,7 @@ VkImageView AzureRenderApp::createImageView(
     createInfo.subresourceRange.layerCount = 1;
 
     VkImageView imageView = VK_NULL_HANDLE;
-    vkCheck(vkCreateImageView(device_, &createInfo, nullptr, &imageView), "vkCreateImageView");
+    vkCheck(vkCreateImageView(gpu_.info().device, &createInfo, nullptr, &imageView), "vkCreateImageView");
     return imageView;
 }
 
@@ -769,7 +580,7 @@ VkShaderModule AzureRenderApp::createShaderModule(const std::vector<char>& code)
     createInfo.pCode = reinterpret_cast<const std::uint32_t*>(code.data());
     VkShaderModule shaderModule = VK_NULL_HANDLE;
     vkCheck(
-        vkCreateShaderModule(device_, &createInfo, nullptr, &shaderModule),
+        vkCreateShaderModule(gpu_.info().device, &createInfo, nullptr, &shaderModule),
         "vkCreateShaderModule");
     return shaderModule;
 }
@@ -779,41 +590,59 @@ void AzureRenderApp::framebufferResizeCallback(GLFWwindow* window, int, int) {
     application->framebufferResized_ = true;
 }
 
-VKAPI_ATTR VkBool32 VKAPI_CALL AzureRenderApp::debugCallback(
-    const VkDebugUtilsMessageSeverityFlagBitsEXT severity,
-    VkDebugUtilsMessageTypeFlagsEXT,
-    const VkDebugUtilsMessengerCallbackDataEXT* callbackData,
-    void*) {
-    const char* prefix = severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-        ? "validation error"
-        : "validation warning";
-    azurerender::RuntimeDiagnostics::instance().log(
-        severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT
-            ? azurerender::DiagnosticLevel::Error
-            : azurerender::DiagnosticLevel::Warning,
-        "validation",
-        azurerender::DiagnosticCode::VulkanInitialization,
-        std::string("[") + prefix + "] " + callbackData->pMessage);
-    return VK_FALSE;
-}
-
-void AzureRenderApp::populateDebugMessengerCreateInfo(
-    VkDebugUtilsMessengerCreateInfoEXT& createInfo) {
-    createInfo = {VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT};
-    createInfo.messageSeverity =
-        VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT
-        | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    createInfo.messageType =
-        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT
-        | VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-    createInfo.pfnUserCallback = debugCallback;
-}
-
 void AzureRenderApp::updateSceneRenderExtent() {
     const auto settings=engineSettings_?azurerender::resolveRenderSettings(*engineSettings_,renderSettings_):renderSettings_;
     const unsigned scale=settings.antiAliasing==2?2:1;
-    VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(physicalDevice_,&properties);
+    VkPhysicalDeviceProperties properties{};vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
     if(renderExtent_.width>properties.limits.maxImageDimension2D/scale || renderExtent_.height>properties.limits.maxImageDimension2D/scale)
         throw std::runtime_error("Supersampling extent exceeds device image limit");
     sceneRenderExtent_={renderExtent_.width*scale,renderExtent_.height*scale};
+}
+
+void AzureRenderApp::createSwapchain() {
+    gpu_.createOutput(*frontend_, gpu_.usesWindowSurface() && effectiveVsync());
+    const auto extent = gpu_.output().extent;
+    if (!gpu_.usesWindowSurface()) {
+        renderExtent_ = extent;
+        updateSceneRenderExtent();
+        return;
+    }
+    if (editorUiEnabled_
+        && requestedEditorViewportExtent_.width > 0
+        && requestedEditorViewportExtent_.height > 0) {
+        renderExtent_.width = std::clamp(
+            requestedEditorViewportExtent_.width,
+            std::min(64U, extent.width),
+            extent.width);
+        renderExtent_.height = std::clamp(
+            requestedEditorViewportExtent_.height,
+            std::min(64U, extent.height),
+            extent.height);
+    } else {
+        renderExtent_ = extent;
+    }
+    updateSceneRenderExtent();
+    if (editorUiEnabled_) {
+        azurerender::RuntimeDiagnostics::instance().print(
+            "editor",
+            "Editor viewport render extent: "
+                + std::to_string(renderExtent_.width) + 'x'
+                + std::to_string(renderExtent_.height));
+    }
+}
+
+void AzureRenderApp::createTimestampQueryPools() {
+    if (!runOptions_.gpuTimingEnabled) {
+        return;
+    }
+    timestampQueryPools_.resize(kMaxFramesInFlight);
+    VkQueryPoolCreateInfo createInfo{
+        VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
+    createInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
+    createInfo.queryCount = kTimestampQueryCount+(runOptions_.gpuPassTimingEnabled?2*kMaximumTimedPasses:0);
+    for (VkQueryPool& pool : timestampQueryPools_) {
+        vkCheck(
+            vkCreateQueryPool(gpu_.info().device, &createInfo, nullptr, &pool),
+            "vkCreateQueryPool(timestamp)");
+    }
 }

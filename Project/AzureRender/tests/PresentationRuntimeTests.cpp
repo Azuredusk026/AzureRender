@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <optional>
+#include <filesystem>
 #include <iostream>
 #include <stdexcept>
 #include <thread>
@@ -285,21 +287,21 @@ int main(int argc,char** argv){
   presentation.update(.05);
   check(presentation.audioStarts()==1 && presentation.mixedEnergy()==energy,"A volume change must not replay the source");
   {
-   PresentationRuntime recovery(runtime,levels.assets(),false);
+   AssetDatabase recoveryAssets(levels.assets().project());
+   // Simulate the missing reference locally while other players keep using the project.
+   recoveryAssets.setReferenceResolver([](const std::string& ref) -> std::optional<std::filesystem::path> {
+    if (ref == "assets:/portal.wav") return std::filesystem::path{};
+    return std::nullopt;
+   });
+   PresentationRuntime recovery(runtime,recoveryAssets,false);
    auto* audio=runtime.world().tryGet<game::AudioSource>(entity);
    audio->volume=.5F;
-   const auto path=levels.assets().resolveReference("assets:/portal.wav");
-   const auto unavailable=std::filesystem::path(path.string()+".unavailable");
-   std::filesystem::rename(path,unavailable);
-   try {
-    recovery.update(0);
-    recovery.stop(entity);
-    recovery.pause(entity,true);
-    recovery.pause(entity,false);
-    check(recovery.soundCount()==0,"Silent transport commands must preserve an unavailable source");
-   }
-   catch (...) { std::filesystem::rename(unavailable,path);throw; }
-   std::filesystem::rename(unavailable,path);
+   recovery.update(0);
+   recovery.stop(entity);
+   recovery.pause(entity,true);
+   recovery.pause(entity,false);
+   check(recovery.soundCount()==0,"Silent transport commands must preserve an unavailable source");
+   recoveryAssets.setReferenceResolver({});
    check(!recovery.errors().empty() && recovery.soundCount()==0,"Unavailable audio must retain a diagnostic");
    recovery.update(0);
    check(recovery.soundCount()==0,"Passive synchronization must keep failed sources bounded");

@@ -33,8 +33,8 @@ nlohmann::json EditorContext::documentContent() const {
     render["diagnosticView"]=settings.diagnosticView;render["morphWeights"]=settings.morphWeights;
     render["faceMirror"]=settings.faceSdf.mirrorHorizontal;render["noseShadow"]=settings.faceSdf.noseShadowStrength;
     render["jawShadow"]=settings.faceSdf.jawShadowStrength;render["faceShadowColor"]=settings.faceSdf.shadowColor;
-    render["blackholeQuality"]=static_cast<unsigned>(settings.blackhole.quality);
-    render["blackholeCamera"]=static_cast<unsigned>(settings.blackhole.camera);
+    for (const auto& option : builtinSceneSettings().options())
+        render[option.field] = option.read(settings.sceneSettings);
     auto references=nlohmann::json::object();
     for(const auto& reference:resourceReferences_)references[reference.first.generic_u8string()]=reference.second;
     auto source=sourceLevel_.is_object()?sourceLevel_:nlohmann::json::object();

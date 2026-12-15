@@ -1,3 +1,4 @@
+#include "scenes/BlackholeSettings.hpp"
 #include "editor/EditorSession.hpp"
 #include "editor/EditorAutomation.hpp"
 #include "editor/commands/EditService.hpp"
@@ -73,9 +74,13 @@ int main() {
         require(first->documentContent()==stable&&menu.edits().version()==stableVersion&&first->undoCount()==undo&&first->redoCount()==redo&&first->dirty()==dirty,
                 "A failed single operation must retain document, version, dirty state and history");
         const auto renderProposal=request(menu.edits(),"node.rename",{{"value","obsolete-render"}});
-        first->renderSettings().blackhole.quality=BlackholeQuality::Performance;
+        setBlackholeSettings(first->renderSettings().sceneSettings, {BlackholeQuality::Performance, BlackholeCamera::Front});
         require(menu.edits().execute(renderProposal).status==EditStatus::Stale,
                 "The content fingerprint must include all render settings");
+        const auto cameraProposal=request(menu.edits(),"node.rename",{{"value","obsolete-camera"}});
+        setBlackholeSettings(first->renderSettings().sceneSettings, {BlackholeQuality::Performance, BlackholeCamera::High});
+        require(menu.edits().execute(cameraProposal).status==EditStatus::Stale,
+                "The content fingerprint must include the scene camera");
         const auto valid=first->documentContent();const auto validVersion=menu.edits().version();
         menu.edits().registry().add({"extension.invalid",1,descriptor.parameters,true,true,true},
             [](EditorContext& c,const nlohmann::json&)->nlohmann::json { c.scene().nodes.push_back(SceneNode{});return nullptr; });

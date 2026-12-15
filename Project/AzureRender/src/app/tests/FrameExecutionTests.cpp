@@ -1,0 +1,170 @@
+#include "app/FrameExecutionSlots.hpp"
+
+#include <cstdio>
+#include <type_traits>
+
+namespace {
+template<class T> T handle(std::uintptr_t value) {
+    if constexpr (std::is_pointer_v<T>) return reinterpret_cast<T>(value);
+    else return static_cast<T>(value);
+}
+
+void require(bool condition) {
+    if (!condition) throw std::runtime_error("Frame execution contract violated");
+}
+
+template<class F> void rejects(F call) {
+    try { call(); } catch (const std::logic_error&) { return; }
+    throw std::runtime_error("Unexpected frame state transition");
+}
+
+struct Submission {
+    VkQueue queue;
+    VkCommandBuffer primary;
+    VkSemaphore wait, signal;
+    VkFence fence;
+};
+
+struct Trace {
+    std::uintptr_t next = 100;
+    int pools = 0, semaphores = 0, resets = 0, drains = 0;
+    bool drainedBeforeDestroy = true;
+    std::size_t failAt = 0;
+    std::vector<Submission> calls;
+} trace;
+} // namespace
+
+// Exercise the same queue segmentation code as the host, including failures
+// after an earlier submission has signalled a binary semaphore.
+extern "C" {
+VKAPI_ATTR VkResult VKAPI_CALL vkCreateCommandPool(VkDevice, const VkCommandPoolCreateInfo* info,
+    const VkAllocationCallbacks*, VkCommandPool* pool) {
+    require(info->queueFamilyIndex == 1 || info->queueFamilyIndex == 3);
+    *pool = handle<VkCommandPool>(trace.next++);
+    ++trace.pools;
+    return VK_SUCCESS;
+}
+VKAPI_ATTR void VKAPI_CALL vkDestroyCommandPool(VkDevice, VkCommandPool, const VkAllocationCallbacks*) {
+    --trace.pools;
+    if (trace.failAt > 1 && !trace.drains) trace.drainedBeforeDestroy = false;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkResetCommandPool(VkDevice, VkCommandPool, VkCommandPoolResetFlags) {
+    ++trace.resets;
+    return VK_SUCCESS;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkAllocateCommandBuffers(VkDevice, const VkCommandBufferAllocateInfo* info,
+    VkCommandBuffer* buffer) {
+    require(info->commandBufferCount == 1 && info->level == VK_COMMAND_BUFFER_LEVEL_PRIMARY);
+    *buffer = handle<VkCommandBuffer>(trace.next++);
+    return VK_SUCCESS;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkCreateSemaphore(VkDevice, const VkSemaphoreCreateInfo*,
+    const VkAllocationCallbacks*, VkSemaphore* semaphore) {
+    *semaphore = handle<VkSemaphore>(trace.next++);
+    ++trace.semaphores;
+    return VK_SUCCESS;
+}
+VKAPI_ATTR void VKAPI_CALL vkDestroySemaphore(VkDevice, VkSemaphore, const VkAllocationCallbacks*) {
+    --trace.semaphores;
+    if (trace.failAt > 1 && !trace.drains) trace.drainedBeforeDestroy = false;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkBeginCommandBuffer(VkCommandBuffer, const VkCommandBufferBeginInfo*) {
+    return VK_SUCCESS;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkEndCommandBuffer(VkCommandBuffer) { return VK_SUCCESS; }
+VKAPI_ATTR VkResult VKAPI_CALL vkDeviceWaitIdle(VkDevice) {
+    ++trace.drains;
+    return VK_SUCCESS;
+}
+VKAPI_ATTR VkResult VKAPI_CALL vkQueueSubmit(VkQueue queue, std::uint32_t count, const VkSubmitInfo* info,
+    VkFence fence) {
+    require(count == 1 && info->commandBufferCount == 1);
+    require(info->waitSemaphoreCount == 1 && info->signalSemaphoreCount == 1);
+    trace.calls.push_back({queue, *info->pCommandBuffers, *info->pWaitSemaphores,
+                           *info->pSignalSemaphores, fence});
+    return trace.calls.size() == trace.failAt ? VK_ERROR_DEVICE_LOST : VK_SUCCESS;
+}
+}
+
+int main() {
+    using azurerender::detail::FrameExecutionSlots;
+    rejects([] { FrameExecutionSlots empty(0); (void)empty; });
+    {
+        FrameExecutionSlots frames(2);
+        const auto device = handle<VkDevice>(1);
+        const auto graphics = handle<VkQueue>(2), compute = handle<VkQueue>(3);
+        const auto a = handle<VkCommandBuffer>(4), b = handle<VkCommandBuffer>(5);
+        const auto acquire = handle<VkSemaphore>(6), present = handle<VkSemaphore>(7);
+        const auto fence = handle<VkFence>(8);
+        const VkPipelineStageFlags wait = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        VkSubmitInfo info{VK_STRUCTURE_TYPE_SUBMIT_INFO};
+        info.waitSemaphoreCount = info.signalSemaphoreCount = 1;
+        info.pWaitSemaphores = &acquire;
+        info.pWaitDstStageMask = &wait;
+        info.pSignalSemaphores = &present;
+        auto submit = [&] { return frames.submit(graphics, compute, info, fence); };
+        auto split = [&] {
+            auto& lanes = frames.segments(device, 1, 3);
+            lanes.begin(frames.primary());
+            const auto middle = lanes.select(true);
+            require(middle != frames.primary() && lanes.select(true) == middle);
+            require(lanes.select(false) != middle);
+        };
+        frames.retire(0); // Acquisition returned out of date.
+        frames.retire(0);
+        require(!frames.active() && frames.submitted() == 0 && trace.calls.empty());
+        frames.begin(0, a);
+        rejects([&] { frames.begin(1, b); });
+        rejects([&] { frames.retire(0); });
+        split();
+        info.waitSemaphoreCount = 2;
+        rejects([&] { (void)submit(); });
+        info.waitSemaphoreCount = 1;
+        info.pWaitDstStageMask = nullptr;
+        rejects([&] { (void)submit(); });
+        info.pWaitDstStageMask = &wait;
+        require(trace.calls.empty() && frames.active() && frames.submitted() == 0);
+        frames.abandon();
+        frames.abandon();
+        require(!frames.active() && !trace.pools && !trace.semaphores);
+        for (std::size_t fail : {1u, 2u}) {
+            trace.failAt = fail;
+            trace.calls.clear();
+            frames.begin(0, a);
+            split();
+            require(submit() == VK_ERROR_DEVICE_LOST);
+            require(trace.calls.size() == fail && trace.drains == (fail == 1 ? 0 : 1));
+            require(trace.drainedBeforeDestroy && !trace.pools && !trace.semaphores);
+            require(!frames.active() && !frames.submitted() && !frames.completed());
+        }
+        trace.failAt = 0;
+        trace.calls.clear();
+        frames.begin(0, a);
+        split();
+        require(submit() == VK_SUCCESS && trace.calls.size() == 3);
+        const auto& calls = trace.calls;
+        require(calls[0].queue == graphics && calls[1].queue == compute && calls[2].queue == graphics);
+        require(calls[0].primary == a && calls[0].wait == acquire && calls[2].signal == present);
+        require(calls[0].signal == calls[1].wait && calls[1].signal == calls[2].wait);
+        require(!calls[0].fence && !calls[1].fence && calls[2].fence == fence);
+        frames.begin(1, b);
+        require(submit() == VK_SUCCESS && calls.size() == 4 && calls.back().primary == b);
+        require(frames.submitted() == 2 && frames.completed() == 0);
+        rejects([&] { frames.begin(0, a); });
+        frames.retire(0);
+        require(frames.completed() == 1);
+        frames.begin(0, a);
+        split();
+        require(trace.resets == 2 && trace.semaphores == 2);
+        require(submit() == VK_SUCCESS && frames.submitted() == 3);
+        frames.retireAll(); // Device idle before rebuilding the swapchain.
+        frames.retire(1);
+        require(frames.completed() == 3);
+        frames.begin(1, b);
+        require(submit() == VK_SUCCESS && frames.submitted() == 4);
+        frames.retireAll();
+    }
+    require(!trace.pools && !trace.semaphores && trace.drains == 1);
+    std::printf("Frame execution passed: %zu successful segments, %d drains, %d pool resets\n",
+                trace.calls.size(), trace.drains, trace.resets);
+}

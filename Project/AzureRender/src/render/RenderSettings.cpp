@@ -73,43 +73,6 @@ void loadShowcasePresetCatalog(const std::filesystem::path& path) {
     showcaseLooks() = std::move(loaded);
 }
 
-std::string_view blackholeQualityName(const BlackholeQuality quality) {
-    switch (quality) {
-    case BlackholeQuality::Performance: return "performance";
-    case BlackholeQuality::Balanced: return "balanced";
-    case BlackholeQuality::Cinematic: return "cinematic";
-    }
-    return "unknown";
-}
-
-std::string_view blackholeCameraName(const BlackholeCamera camera) {
-    switch (camera) {
-    case BlackholeCamera::Front: return "front";
-    case BlackholeCamera::OrbitLeft: return "orbit-left";
-    case BlackholeCamera::High: return "high";
-    case BlackholeCamera::Close: return "close";
-    case BlackholeCamera::OverShoulder: return "over-shoulder";
-    }
-    return "unknown";
-}
-
-BlackholeQualityParameters blackholeQualityParameters(
-    const BlackholeQuality quality) {
-    switch (quality) {
-    case BlackholeQuality::Performance: return {600, 1, 0.85F};
-    case BlackholeQuality::Balanced: return {1100, 1, 0.65F};
-    case BlackholeQuality::Cinematic: return {1800, 4, 0.48F};
-    }
-    throw std::invalid_argument("Unknown blackhole quality profile");
-}
-
-bool blackholeHistoryNeedsReset(
-    const BlackholeSettings& previous,
-    const BlackholeSettings& current) noexcept {
-    return previous.quality != current.quality
-        || previous.camera != current.camera;
-}
-
 RenderSettings migrateRenderSettings(
     RenderSettings settings,
     const std::uint32_t sourceSchemaVersion) {
@@ -120,9 +83,7 @@ RenderSettings migrateRenderSettings(
     if (sourceSchemaVersion < 4) {
         settings.sceneType = SceneType::Character;
     }
-    if (sourceSchemaVersion < 5) {
-        settings.blackhole = {};
-    }
+    builtinSceneSettings().migrate(settings.sceneSettings, sourceSchemaVersion);
     if (sourceSchemaVersion < 6) {
         settings.characterPresentation = {};
     }
@@ -194,12 +155,7 @@ void validateRenderSettings(const RenderSettings& settings) {
     requireRange(settings.sky.intensity,0.F,32.F,"sky.intensity");
     requireRange(settings.sky.rotationDegrees,-360.F,360.F,"sky.rotationDegrees");
     for(float value:settings.sky.color)requireRange(value,0.F,1.F,"sky.color");
-    if (blackholeQualityName(settings.blackhole.quality) == "unknown") {
-        throw std::invalid_argument("Unknown blackhole quality profile");
-    }
-    if (blackholeCameraName(settings.blackhole.camera) == "unknown") {
-        throw std::invalid_argument("Unknown blackhole camera preset");
-    }
+    builtinSceneSettings().validate(settings.sceneSettings);
 
     requireRange(settings.outline.silhouetteWidthPixels,0.F,8.F,"outline.silhouetteWidthPixels");
     if (settings.antiAliasing > 4) throw std::invalid_argument("Unknown anti-aliasing quality");
@@ -293,6 +249,10 @@ void registerRenderSettings(SettingRegistry& r) {
     r.add({"render.antiAliasing","Anti-aliasing: off, edge adaptive, supersampling, temporal, multisampling",1,0.,4.,false,true,false});
     r.add({"render.diagnosticView","Diagnostic view: beauty, normal, outline, shadow, depth",0,0.,4.,false,true,false});
     r.add({"render.exposure","Temporary exposure in EV",0.0,-8.,8.,false,true,false});
-    r.add({"render.blackholeQuality","Blackhole quality: performance, balanced, cinematic",2,0.,2.,false,true,false,false});
+    for (const auto& option : builtinSceneSettings().options()) {
+        if (!option.overlayKey.empty())
+            r.add({option.overlayKey, option.description, static_cast<int>(option.defaultValue),
+                0., static_cast<double>(option.choices.size() - 1), false, true, false, false});
+    }
 }
 }

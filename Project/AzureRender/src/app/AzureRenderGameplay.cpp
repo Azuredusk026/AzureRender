@@ -40,12 +40,12 @@ std::unique_ptr<azurerender::RenderViewService> AzureRenderApp::createRoomGlitch
     descriptor.settings.antiAliasing=1;
     descriptor.transfer=azurerender::ViewColorTransfer::Linear;
     VkPhysicalDeviceProperties properties{};
-    vkGetPhysicalDeviceProperties(physicalDevice_,&properties);
+    vkGetPhysicalDeviceProperties(gpu_.info().physicalDevice,&properties);
     glitchVendorId_=properties.vendorID;
     auto base=context;base.preparedMeshes=nullptr;base.renderSettings=nullptr;base.scene={};
     auto views=std::make_unique<azurerender::RenderViewService>(std::move(base),
         [](const auto& id){return azurerender::BuiltinRendererCatalog::createRegistry().create(id);},
-        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(room glitch camera)");},1,
+        [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(room glitch camera)");},1,
         [](const auto& id,const auto& features){return azurerender::BuiltinRendererCatalog::createPipeline({id,features});});
     handle=deferLoad?views->createDeferred(descriptor):views->create(descriptor);
     return views;
@@ -121,10 +121,10 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     // The previous scene remains cached. Only reusing a renderer with work
     // still in flight needs GPU retirement; ordinary alternating loads reuse
     // a renderer whose last submission completed many frames earlier.
-    if(preparedRendererLastSubmission_>graphicsCompleted_ ||
-        (screenBlackout_ && graphicsSubmission_>graphicsCompleted_)){
-        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(renderer reuse)");
-        graphicsCompleted_=graphicsSubmission_;
+    if(preparedRendererLastSubmission_>frameExecution_.completed() ||
+        (screenBlackout_ && frameExecution_.submitted()>frameExecution_.completed())){
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer reuse)");
+        frameExecution_.retireAll();
     }
     publishGlitch();
     screenBlackout_.reset();
@@ -133,14 +133,14 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     preparedResourceKey_=rendererResourceKey_;rendererResourceKey_=level.resourceKey;
     preparedRenderSettings_=renderSettings_;renderSettings_=level.scene.renderSettings;
     preparedRendererReady_=static_cast<bool>(preparedRenderer_);
-    preparedRendererLastSubmission_=graphicsSubmission_;
+    preparedRendererLastSubmission_=frameExecution_.submitted();
 }
 void AzureRenderApp::releasePreparedRenderer(){
     releasePreparedGlitchView();
     if(preparedRenderer_){
-        if(preparedRendererLastSubmission_>graphicsCompleted_){
-            vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(renderer eviction)");
-            graphicsCompleted_=graphicsSubmission_;
+        if(preparedRendererLastSubmission_>frameExecution_.completed()){
+            vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(renderer eviction)");
+            frameExecution_.retireAll();
         }
         azurerender::RenderContext context;buildRenderContext(context);
         preparedRenderer_->onUnload(context);preparedRenderer_.reset();
@@ -155,7 +155,7 @@ void AzureRenderApp::releasePreparedGlitchView(){
 }
 unsigned AzureRenderApp::effectiveFrameRateLimit() {
     constexpr auto key = "runtime.maxFrameRate";
-    if (!fixedSimulation_ && engineSettings_->source(key) == azurerender::SettingSource::Default) {
+    if (!captureReplay_.sequence() && engineSettings_->source(key) == azurerender::SettingSource::Default) {
         if (const auto* window = windowPresentation(activeRuntime())) {
             if (effectiveVsync()) return 0;
             const auto rate = frontend_->isForeground() ? window->activeFrameRate : window->inactiveFrameRate;
@@ -166,13 +166,13 @@ unsigned AzureRenderApp::effectiveFrameRateLimit() {
 }
 bool AzureRenderApp::effectiveVsync() {
     constexpr auto key = "runtime.vsync";
-    if (!fixedSimulation_ && engineSettings_->source(key) == azurerender::SettingSource::Default) {
+    if (!captureReplay_.sequence() && engineSettings_->source(key) == azurerender::SettingSource::Default) {
         if (const auto* window = windowPresentation(activeRuntime())) return window->vsync;
     }
     return engineSettings_->get(key).get<bool>();
 }
 void AzureRenderApp::synchronizeGameUi(){
-    if (!fixedSimulation_) {
+    if (!captureReplay_.sequence()) {
         constexpr auto menuAction = "display-topmost-menu";
         auto* game = activeGame();
         bool menuEnabled = false;

@@ -71,3 +71,19 @@ add_test(NAME AzureAssets.GenerationManifest COMMAND AzureGenerationManifestTest
 add_executable(AzureValidationProbe tests/ValidationProbe.cpp)
 target_link_libraries(AzureValidationProbe PRIVATE AzureHostValidation)
 add_test(NAME AzureTools.ValidationProtocol COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_validation_protocol.py" --probe "$<TARGET_FILE:AzureValidationProbe>")
+
+add_executable(AzureGltfMaterialsTests tests/GltfMaterialsTests.cpp)
+target_link_libraries(AzureGltfMaterialsTests PRIVATE AzureRenderCore)
+add_test(NAME AzureAssets.GltfMaterials COMMAND AzureGltfMaterialsTests)
+
+add_executable(AzureGltfGeometryTests tests/GltfGeometryTests.cpp)
+target_link_libraries(AzureGltfGeometryTests PRIVATE AzureRenderCore)
+add_test(NAME AzureAssets.GltfGeometry COMMAND AzureGltfGeometryTests)
+
+add_executable(AzureGltfAnimationTests tests/GltfAnimationTests.cpp)
+target_link_libraries(AzureGltfAnimationTests PRIVATE AzureRenderCore ozz::ozz_animation_offline)
+add_test(NAME AzureAssets.GltfAnimation COMMAND AzureGltfAnimationTests)
+
+add_executable(AzureGltfContainerTests tests/GltfContainerTests.cpp)
+target_link_libraries(AzureGltfContainerTests PRIVATE AzureRenderCore)
+add_test(NAME AzureAssets.GltfContainer COMMAND AzureGltfContainerTests)

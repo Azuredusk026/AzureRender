@@ -15,7 +15,7 @@ namespace azurerender {
 using namespace internal;
 void EditorFrontend::retireFrameViews() {
     app_.pollDevtools();
-    if(state_.editorLayer)state_.editorLayer->completePreviewTextures(app_.graphicsCompleted_);
+    if(state_.editorLayer)state_.editorLayer->completePreviewTextures(app_.frameExecution_.completed());
 }
 void EditorFrontend::synchronizeViewportCamera() {
     if(app_.runOptions_.editorSession && app_.runOptions_.editorSession->editCameraActive()){
@@ -42,21 +42,20 @@ void EditorFrontend::refreshSceneAssets() {
         }
         std::string captureLabel;
         if (!state_.editorSceneReload && !state_.editorReloadQueued && session.consumeCaptureRequest(captureLabel)) {
-            app_.pendingScreenshotLabel_ = std::move(captureLabel);
-            app_.screenshotRequested_ = true;
+            app_.captureReplay_.request(std::move(captureLabel));
         }
     }
 }
 void EditorFrontend::drawPanels(unsigned imageIndex) {
     if (state_.editorLayer != nullptr) {
         state_.editorLayer->setViewportImageIndex(imageIndex);
-        state_.editorLayer->setPreviewSubmission(app_.graphicsSubmission_+1);
+        state_.editorLayer->setPreviewSubmission(app_.frameExecution_.nextSubmission());
         state_.editorLayer->setCameraState(app_.cameraPosition_,app_.cameraTarget_);
         const auto view=azurerender::characterView(app_.effectiveRenderSettings_,app_.cameraPosition_,app_.cameraTarget_);
         const auto projection=azurerender::characterProjection(app_.effectiveRenderSettings_,static_cast<float>(app_.renderExtent_.width)/app_.renderExtent_.height);
         app_.runOptions_.editorSession->context().setViewportCameraMatrices(view,projection);
         app_.runOptions_.editorSession->context().setDebugProjection(multiply(projection,view));
-        state_.editorLayer->newFrame((app_.fixedSimulation_||app_.runOptions_.fixedFrameStep)?app_.fixedDeltaSeconds_:0.F);
+        state_.editorLayer->newFrame(app_.captureReplay_.fixedStep() ? app_.captureReplay_.step():0.F);
         const auto* renderState=app_.sceneRenderer_?app_.sceneRenderer_->sceneState():nullptr;
         state_.editorLayer->setRenderProgress(renderState?renderState->accumulatedSamples:0,renderState?renderState->targetSamples:0);
         state_.editorLayer->drawPanels();
@@ -117,10 +116,10 @@ void EditorFrontend::applyViewportDiagnostic() {
     }
 }
 void EditorFrontend::cancelFrameViews() {
-        if(state_.renderViews)state_.renderViews->cancel(app_.graphicsSubmission_+1);
+        if(state_.renderViews)state_.renderViews->cancel(app_.frameExecution_.nextSubmission());
 }
 void EditorFrontend::submitFrameViews() {
-    if(state_.renderViews)state_.renderViews->submitted(app_.graphicsSubmission_);
+    if(state_.renderViews)state_.renderViews->submitted(app_.frameExecution_.submitted());
 }
 bool EditorFrontend::readyForViewportResize() const {
     return !state_.editorSceneReload;
@@ -324,7 +323,7 @@ void EditorFrontend::configureGrid(GroundGridUniform& grid) const {
 }
 void EditorFrontend::scheduleFrameViews(RenderGraph& graph,const SceneFrameData& frame,const RenderContext& sceneContext) {
     // All views consume the same snapshot after the host advances simulation.
-    if(state_.renderViews)state_.renderViews->schedule(graph,frame,sceneContext,app_.graphicsSubmission_+1);
+    if(state_.renderViews)state_.renderViews->schedule(graph,frame,sceneContext,app_.frameExecution_.nextSubmission());
 }
 void EditorFrontend::recordInterface(VkCommandBuffer commandBuffer,unsigned imageIndex) {
     if (app_.editorUiEnabled_ && state_.editorLayer != nullptr) {
@@ -337,17 +336,17 @@ void EditorFrontend::recordInterface(VkCommandBuffer commandBuffer,unsigned imag
             VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
         editorPassInfo.renderPass = app_.editorUiRenderPass_;
         editorPassInfo.framebuffer = app_.editorUiFramebuffers_[imageIndex];
-        editorPassInfo.renderArea.extent = app_.swapchainExtent_;
+        editorPassInfo.renderArea.extent = app_.gpu_.output().extent;
         editorPassInfo.clearValueCount = 1;
         editorPassInfo.pClearValues = &editorClear;
         vkCmdBeginRenderPass(
             commandBuffer, &editorPassInfo, VK_SUBPASS_CONTENTS_INLINE);
         VkViewport editorViewport{};
-        editorViewport.width = static_cast<float>(app_.swapchainExtent_.width);
-        editorViewport.height = static_cast<float>(app_.swapchainExtent_.height);
+        editorViewport.width = static_cast<float>(app_.gpu_.output().extent.width);
+        editorViewport.height = static_cast<float>(app_.gpu_.output().extent.height);
         editorViewport.maxDepth = 1.0F;
         VkRect2D editorScissor{};
-        editorScissor.extent = app_.swapchainExtent_;
+        editorScissor.extent = app_.gpu_.output().extent;
         vkCmdSetViewport(commandBuffer, 0, 1, &editorViewport);
         vkCmdSetScissor(commandBuffer, 0, 1, &editorScissor);
         state_.editorLayer->render(commandBuffer);

@@ -25,10 +25,10 @@ void AzureRenderApp::discardEditorSceneReload(bool restart) {
     if (editorState_->editorLayer)editorState_->editorLayer->setSceneResourcesPending(false);
 }
 void AzureRenderApp::rebuildEditorSceneRenderer() {
-    vkCheck(vkDeviceWaitIdle(device_), "vkDeviceWaitIdle(asset reload)");
-    graphicsCompleted_=graphicsSubmission_;
+    vkCheck(vkDeviceWaitIdle(gpu_.info().device), "vkDeviceWaitIdle(asset reload)");
+    frameExecution_.retireAll();
     releasePreparedRenderer();
-    if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+    if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
     screenBlackout_.reset();
     if (sceneRenderer_) {
         azurerender::RenderContext old;
@@ -84,10 +84,10 @@ void AzureRenderApp::advanceEditorSceneReload() {
         }
         const auto capabilities=pending.renderer->capabilities();
         session.setViewportDiagnosticModes(capabilities.diagnosticViewNames);
-        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor resource publication)");
-        graphicsCompleted_=graphicsSubmission_;
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(editor resource publication)");
+        frameExecution_.retireAll();
         releasePreparedRenderer();
-        if (editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+        if (editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
         clearRoomGlitch();
         screenBlackout_.reset();
         if (sceneRenderer_)sceneRenderer_->onUnload(pending.context);
@@ -126,8 +126,8 @@ void AzureRenderApp::synchronizeEditorRuntime(){
         if(!session.playing() && editorState_->editorWasPlaying){cameraPosition_=editorState_->savedEditorCamera;cameraTarget_=editorState_->savedEditorTarget;}
         editorState_->editorWasPlaying=session.playing();gameViewportFocus_=false;gameCursorPrimed_=false;
         frontend_->setCursorCaptured(false);
-        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
-        invalidatePreviews();graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(editor runtime)");gameUi_.reset();gameUiPath_.clear();
+        invalidatePreviews();frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
         releasePreparedRenderer();
         screenBlackout_.reset();
         azurerender::RenderContext context;buildRenderContext(context);if(sceneRenderer_){sceneRenderer_->onUnload(context);sceneRenderer_.reset();}
@@ -159,7 +159,7 @@ bool EditorFrontend::pollSuspended(){
 void EditorFrontend::beforeSurfaceWait(){app_.discardEditorSceneReload(true);}
 void EditorFrontend::releaseSurfaceViews(){
     app_.invalidatePreviews();
-    if(state_.renderViews)state_.renderViews->complete(app_.graphicsCompleted_);
+    if(state_.renderViews)state_.renderViews->complete(app_.frameExecution_.completed());
     if(state_.editorLayer)state_.editorLayer->shutdownVulkan();
 }
 void EditorFrontend::clearViewportTextures(){if(state_.editorLayer)state_.editorLayer->clearViewportImages();}

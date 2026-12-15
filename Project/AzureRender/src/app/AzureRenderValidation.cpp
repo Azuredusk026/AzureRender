@@ -2,23 +2,23 @@
 #include "extensions/ISceneRenderer.hpp"
 #include "runtime/LevelRenderSettings.hpp"
 #include <cstdlib>
-#include <fstream>
+#include "runtime/GameplayKeys.hpp"
+#include "validation/ValidationTransport.hpp"
 void AzureRenderApp::initializeValidation() {
     const bool editorQueries=applicationFrontend_->needsObservations();
     if(runOptions_.validationScript.empty()&&runOptions_.validationTokenEnvironment.empty()&&!editorQueries)return;
     using namespace azurerender;
     auto observations = std::make_unique<ObservationRegistry>();
-    observations->add("engine.status",[]{return ObservationValue(std::string("ready"));});
     observations->add("game.state",[this]{return ObservationValue(observeGameState().dump());});
     observations->add("render.residency",[this]{
-        const auto& allocation=gpuAllocator_.statistics();
+        const auto& allocation=gpu_.allocator().statistics();
         const auto ui=gameUiRenderer_?gameUiRenderer_->statistics():GameUiGeometryStatistics{};
         return ObservationValue(nlohmann::json{
             {"frame",gameplayFrame_},{"renderer",sceneRenderer_?std::string(sceneRenderer_->name()):std::string()},
             {"activeResourceKey",rendererResourceKey_},{"cachedResourceKey",preparedResourceKey_},
             {"entries",static_cast<unsigned>(!!sceneRenderer_)+static_cast<unsigned>(!!preparedRenderer_)},
             {"cachedReady",preparedRendererReady_},{"cachedLastSubmission",preparedRendererLastSubmission_},
-            {"completedSubmission",graphicsCompleted_},{"buffers",allocation.liveBuffers},{"images",allocation.liveImages},
+            {"completedSubmission",frameExecution_.completed()},{"buffers",allocation.liveBuffers},{"images",allocation.liveImages},
             {"bufferBytes",allocation.liveBufferBytes},{"imageBytes",allocation.liveImageBytes},
             {"uiActiveGeometry",ui.activeGeometry},{"uiRetiredGeometry",ui.retiredGeometry},
             {"uiBuffers",ui.buffers},{"uiBufferBytes",ui.bufferBytes}}.dump());
@@ -30,15 +30,13 @@ void AzureRenderApp::initializeValidation() {
             {"focused",frontend_->isForeground()},
             {"waitFrames",framePacingWaitFrames_}}.dump());
     });
-    observations->add("engine.screenshots",[this]{return ObservationValue(static_cast<std::int64_t>(validationScreenshots_));});
     observations->add("window.displayWakeRequested",[this]{return ObservationValue(frontend_->displayWakeRequested());});
     observations->add("window.surfacePresentation",[this]{
         return ObservationValue(nlohmann::json{
-            {"vsync", usesWindowSurface() && effectiveVsync()},
-            {"mode", !usesWindowSurface() ? "OFFSCREEN" :
-                (selectedPresentMode_ == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")}}.dump());
+            {"vsync", gpu_.usesWindowSurface() && effectiveVsync()},
+            {"mode", !gpu_.usesWindowSurface() ? "OFFSCREEN" :
+                (gpu_.output().presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")}}.dump());
     });
-    observations->add("engine.gameInputSource",[this]{return ObservationValue(std::string(gameInputReplay_?"replay":"window"));});
     observations->add("scene.nodeCount",[this]{
         if(auto count=applicationFrontend_->observedNodeCount())return ObservationValue(static_cast<std::int64_t>(*count));
         return ObservationValue(static_cast<std::int64_t>(kernel_.runtime.snapshotScene().nodes.size()));
@@ -103,40 +101,31 @@ void AzureRenderApp::initializeValidation() {
         }
         if(domain!="game")throw std::invalid_argument("Unknown input domain");
         if(!activeGame())throw std::logic_error("Input requires an active project");
-        if(!gameInputReplay_) {
-            GameInputReplay queued;
-            if(!runOptions_.gameActionsPath.empty()){std::ifstream file(runOptions_.gameActionsPath);nlohmann::json script;file>>script;queued=GameInputReplay::parse(script);}
-            queued.enqueue(event,gameplayFrame_);gameInputReplay_=std::move(queued);
-        }else gameInputReplay_->enqueue(event,gameplayFrame_);
+        captureReplay_.enqueue(event, gameplayFrame_);
         return nlohmann::json{{"queued",true},{"domain",domain}};
     };
-    callbacks.capture=[this](const nlohmann::json& request) {
-        const auto label=request.value("label",std::string("validation"));
-        if(label.empty()||label.size()>128||label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos)
-            throw std::invalid_argument("Screenshot label requires a portable basename");
-        pendingScreenshotLabel_=label;screenshotRequested_=true;return nlohmann::json{{"label",label},{"scheduled",true}};
-    };
-    validation_ = std::make_unique<HostValidationSession>(std::move(observations), std::move(callbacks));
+    captureReplay_.registerProbes(std::move(observations), std::move(callbacks));
     applicationFrontend_->validationReady();
     if (!runOptions_.validationScript.empty())
-        validation_->loadScript(std::filesystem::u8path(runOptions_.validationScript));
+        captureReplay_.loadScript(std::filesystem::u8path(runOptions_.validationScript));
     if (!runOptions_.validationTokenEnvironment.empty()) {
         const auto* token = std::getenv(runOptions_.validationTokenEnvironment.c_str());
-        validation_->listen(
+        captureReplay_.listen(
             ValidationEndpoint{runOptions_.validationAddress, token ? token : "", runOptions_.validationPort},
             std::filesystem::u8path(runOptions_.validationEndpoint));
     }
 }
 void AzureRenderApp::finishValidation() {
-    if(!validation_)return;
-    if(!runOptions_.validationReport.empty()) {
-        auto report=validation_->report();report["mode"]="production";report["fixedFrameStep"]=runOptions_.fixedFrameStep;
-        report["fixedDescriptors"]=runOptions_.bindlessDisabled;report["cpuSkinning"]=runOptions_.computeSkinningDisabled;
-        report["renderSettings"]=encodeLevelRenderSettings(effectiveRenderSettings_);
-        report["window"]={{"width",swapchainExtent_.width},{"height",swapchainExtent_.height}};
-        report["viewport"]={{"width",renderExtent_.width},{"height",renderExtent_.height}};
-        std::ofstream file(runOptions_.validationReport);file<<report.dump(2);if(!file)throw std::runtime_error("Cannot write validation report");
+    if (!captureReplay_.hasProbes()) return;
+    nlohmann::json metadata = nlohmann::json::object();
+    if (!runOptions_.validationReport.empty()) {
+        metadata["mode"] = "production";
+        metadata["fixedFrameStep"] = runOptions_.fixedFrameStep;
+        metadata["fixedDescriptors"] = runOptions_.bindlessDisabled;
+        metadata["cpuSkinning"] = runOptions_.computeSkinningDisabled;
+        metadata["renderSettings"] = encodeLevelRenderSettings(effectiveRenderSettings_);
+        metadata["window"] = {{"width", gpu_.output().extent.width}, {"height", gpu_.output().extent.height}};
+        metadata["viewport"] = {{"width", renderExtent_.width}, {"height", renderExtent_.height}};
     }
-    validation_->stop();
-    if(!validation_->report().at("passed").get<bool>())throw std::runtime_error("Validation script failed");
+    captureReplay_.finishProbes(std::filesystem::u8path(runOptions_.validationReport), metadata);
 }

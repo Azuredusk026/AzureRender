@@ -29,7 +29,11 @@ void RenderSettingOverlay::apply(const SettingRegistry& registry,RenderSettings&
     apply("render.antiAliasing",[&]()->Json{return settings.antiAliasing;},[&](const Json& v){settings.antiAliasing=v.get<unsigned>();});
     apply("render.diagnosticView",[&]()->Json{return settings.diagnosticView;},[&](const Json& v){settings.diagnosticView=v.get<unsigned>();});
     apply("render.exposure",[&]()->Json{return settings.grade.exposureEv;},[&](const Json& v){settings.grade.exposureEv=v.get<float>();});
-    apply("render.blackholeQuality",[&]()->Json{return static_cast<int>(settings.blackhole.quality);},[&](const Json& v){settings.blackhole.quality=static_cast<BlackholeQuality>(v.get<int>());});
+    for (const auto& option : builtinSceneSettings().options()) {
+        if (!option.overlayKey.empty())
+            apply(option.overlayKey, [&]() -> Json { return static_cast<int>(option.read(settings.sceneSettings)); },
+                [&](const Json& value) { option.write(settings.sceneSettings, value.get<std::uint32_t>()); });
+    }
     validateRenderSettings(settings);
 }
 RenderSettings resolveRenderSettings(const SettingRegistry& registry,RenderSettings authored) {

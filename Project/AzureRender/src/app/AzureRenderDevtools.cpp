@@ -60,7 +60,7 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
     if(parameters.contains("target"))descriptor.cameraTarget=parameters.at("target").get<std::array<float,3>>();
     else descriptor.cameraTarget=cameraTarget_;
     // UNORM presentation expects encoded samples; sRGB presentation encodes linear samples.
-    descriptor.transfer=(swapchainFormat_==VK_FORMAT_B8G8R8A8_SRGB || swapchainFormat_==VK_FORMAT_R8G8B8A8_SRGB)
+    descriptor.transfer=(gpu_.output().format==VK_FORMAT_B8G8R8A8_SRGB || gpu_.output().format==VK_FORMAT_R8G8B8A8_SRGB)
         ?ViewColorTransfer::Linear:ViewColorTransfer::SrgbEncoded;
     const auto transfer=parameters.value("transfer",std::string());
     if(transfer=="srgb")descriptor.transfer=ViewColorTransfer::SrgbEncoded;
@@ -71,7 +71,7 @@ RenderViewDescriptor AzureRenderApp::previewDescriptor(const nlohmann::json& par
 void AzureRenderApp::initializeDevtools(){
     RenderContext base;buildRenderContext(base);
     editorState_->renderViews=std::make_unique<RenderViewService>(base,[](const std::string& id){return BuiltinRendererCatalog::createRegistry().create(id);},
-        [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
+        [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
     if(!runOptions_.shaderReloadConfig.empty())editorState_->shaderReloader=std::make_unique<ShaderHotReloader>(loadShaderReloadOptions(std::filesystem::u8path(runOptions_.shaderReloadConfig)));
     if(!runOptions_.previewViews.empty()){
         const auto path=std::filesystem::u8path(runOptions_.previewViews);
@@ -87,7 +87,7 @@ void AzureRenderApp::initializeDevtools(){
         session->setDeveloperServices({[this](std::uint64_t value){
             PreviewImage image;const auto description=editorState_->renderViews->describe(value);
             if(!description.at("renderCount").get<std::uint64_t>())return image;
-            image.handle=value;image.image=editorState_->renderViews->sample(value,graphicsSubmission_+1);image.sampler=screenAttachmentSampler_;
+            image.handle=value;image.image=editorState_->renderViews->sample(value,frameExecution_.nextSubmission());image.sampler=screenAttachmentSampler_;
             image.width=description.at("extent").at(0).get<std::uint32_t>();image.height=description.at("extent").at(1).get<std::uint32_t>();return image;
         },[this]{return previewOperation("developer.describe",nlohmann::json::object());},
             [this](const std::string& name,const nlohmann::json& parameters){return previewOperation(name,parameters);},
@@ -125,7 +125,7 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
             {"shaderGeneration",status.activeGeneration},{"shaderReplacements",editorState_->shaderReplacements},{"shaderDiagnostic",status.diagnostic},
             {"views",views},{"camera",editorState_->cameraPreview?editorState_->renderViews->describe(editorState_->cameraPreview):nlohmann::json(nullptr)},
             {"thumbnails",editorState_->thumbnails?editorState_->thumbnails->describe():nlohmann::json::array()},
-            {"completedSubmission",graphicsCompleted_},{"diagnostic",editorState_->previewDiagnostic}};
+            {"completedSubmission",frameExecution_.completed()},{"diagnostic",editorState_->previewDiagnostic}};
     }
     if(operation=="developer.shader-rebuild"){
         if(!editorState_->shaderReloader)throw EditRejection("Shader source service is unavailable");editorState_->shaderReloader->requestRebuild();return previewOperation("developer.describe",{});
@@ -144,8 +144,8 @@ nlohmann::json AzureRenderApp::previewOperation(const std::string& operation,con
         if(label.empty() || label.size()>128 || label.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_")!=std::string::npos)
             throw EditRejection("Preview label requires a portable basename");
         const auto description=editorState_->renderViews->describe(handle);
-        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(view capture)");
-        graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(view capture)");
+        frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
         auto pixels=editorState_->renderViews->readPixels(handle);
         if(description.at("outputFormat")=="rgba8-linear")for(std::size_t i=0;i<pixels.size();++i)if(i%4!=3){
             const auto linear=pixels[i]/255.F;
@@ -208,7 +208,7 @@ void AzureRenderApp::invalidatePreviews(bool keepCurrentThumbnails){
     if(session)editorState_->previewDocumentRevision=session->context().revision();
 }
 void AzureRenderApp::pollDevtools(){
-    if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
+    if(editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
     if(auto session=runOptions_.editorSession;session && editorState_->previewDocumentRevision!=session->context().revision()){
         invalidatePreviews();
     }
@@ -225,11 +225,11 @@ void AzureRenderApp::pollDevtools(){
         replacement=BuiltinRendererCatalog::createDocumentPipeline(renderSettings_,id);validateSceneRendererCapabilities(replacement->capabilities());
         replacement->onLoad(context);
         nextViews=std::make_unique<RenderViewService>(context,[](const auto& renderer){return BuiltinRendererCatalog::createRegistry().create(renderer);},
-            [this]{vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
+            [this]{vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(previews)");},engineSettings_->get("developer.maxViews").get<std::size_t>(), createPreviewPipeline);
         if(runOptions_.editorSession)nextThumbnails=std::make_unique<AssetThumbnailService>(*nextViews);
-        vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(shader candidate)");graphicsCompleted_=graphicsSubmission_;
-        invalidatePreviews();if(editorState_->renderViews)editorState_->renderViews->complete(graphicsCompleted_);
-        if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(graphicsCompleted_);
+        vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(shader candidate)");frameExecution_.retireAll();
+        invalidatePreviews();if(editorState_->renderViews)editorState_->renderViews->complete(frameExecution_.completed());
+        if(editorState_->editorLayer)editorState_->editorLayer->completePreviewTextures(frameExecution_.completed());
         if(preparedRenderer_){RenderContext previous;buildRenderContext(previous);preparedRenderer_->onUnload(previous);preparedRenderer_.reset();preparedRendererReady_=false;}
         screenBlackout_.reset();
         RenderContext previous;buildRenderContext(previous);sceneRenderer_->onUnload(previous);sceneRenderer_=std::move(replacement);
@@ -243,7 +243,7 @@ void AzureRenderApp::pollDevtools(){
 }
 void AzureRenderApp::finishDevtools(){
     if(!editorState_->renderViews)return;
-    vkCheck(vkDeviceWaitIdle(device_),"vkDeviceWaitIdle(preview capture)");graphicsCompleted_=graphicsSubmission_;editorState_->renderViews->complete(graphicsCompleted_);
+    vkCheck(vkDeviceWaitIdle(gpu_.info().device),"vkDeviceWaitIdle(preview capture)");frameExecution_.retireAll();editorState_->renderViews->complete(frameExecution_.completed());
     editorState_->devtoolsReport=previewOperation("developer.describe",{});
     if(!runOptions_.previewViews.empty()){
         const auto output=std::filesystem::u8path(runOptions_.runtimeReportPath).parent_path()/"preview-images";

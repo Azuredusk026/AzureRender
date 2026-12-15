@@ -8,6 +8,7 @@
 #include "editor/ImGuiEditorLayer.hpp"
 #include "extensions/ISceneRenderer.hpp"
 #include "scenes/BuiltinRendererCatalog.hpp"
+#include "validation/ValidationService.hpp"
 #ifdef AZURERENDER_HAS_IMGUI
 #include <imgui_impl_glfw.h>
 #endif
@@ -43,7 +44,7 @@ void EditorFrontend::queueEditorEvent(const nlohmann::json& event) {
     }
 void EditorFrontend::validationReady() {
         if(state_.editorAutomation)state_.editorAutomation->setObservations([this](const auto& name){
-            return app_.validation_->observations().query(name);
+            return app_.captureReplay_.query(name);
         });
     }
 void EditorFrontend::configureAutomation() {
@@ -150,13 +151,13 @@ void EditorFrontend::initializeInterface() {
     }
     state_.editorLayer->initialize(
         app_.frontend_->nativeHandle(),
-        app_.instance_,
-        app_.physicalDevice_,
-        app_.device_,
-        app_.graphicsQueueFamily_,
-        app_.graphicsQueue_,
+        app_.gpu_.info().instance,
+        app_.gpu_.info().physicalDevice,
+        app_.gpu_.info().device,
+        app_.gpu_.info().graphicsQueueFamily,
+        app_.gpu_.info().graphicsQueue,
         app_.editorUiRenderPass_,
-        static_cast<std::uint32_t>(app_.swapchainImages_.size()),app_.swapchainFormat_);
+        static_cast<std::uint32_t>(app_.gpu_.output().images.size()),app_.gpu_.output().format);
 #if defined(AZURERENDER_HAS_IMGUI)
     // The backend normally forwards each key to both the game and ImGui.
     // Give focused game navigation one recipient while preserving editor key releases.

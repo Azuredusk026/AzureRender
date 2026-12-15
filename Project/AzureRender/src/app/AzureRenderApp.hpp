@@ -1,17 +1,18 @@
 #pragma once
 #include <deque>
 #include <filesystem>
-#include <future>
 
 #include "AzureRenderOptions.hpp"
+#include "app/DeviceSwapchainHost.hpp"
 #include "app/ApplicationFrontend.hpp"
 #include "app/EngineKernel.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
 #include "runtime/ResourceFrameTrace.hpp"
-#include "app/HostValidationSession.hpp"
+#include "app/CaptureReplayService.hpp"
 #include "app/GpuTimingCsv.hpp"
 #include "platform/HostFrontend.hpp"
-#include "runtime/GameInputReplay.hpp"
+#include "runtime/GameRuntime.hpp"
+#include "runtime/LevelSession.hpp"
 #include "runtime/GameUi.hpp"
 #include "render/GameUiRenderer.hpp"
 #include "assets/GltfLoader.hpp"
@@ -30,9 +31,7 @@
 #include "rhi/GpuAllocator.hpp"
 #include "rhi/UploadRingBuffer.hpp"
 #include "rhi/VulkanRhi.hpp"
-#include "rhi/WorkerCommandPools.hpp"
-#include "rhi/GraphQueueSubmission.hpp"
-#include "render/RecordingWorkerPool.hpp"
+#include "app/FrameExecutionHost.hpp"
 
 #include <GLFW/glfw3.h>
 
@@ -92,19 +91,15 @@ private:
     void invalidatePreviews(bool keepCurrentThumbnails=false);
     nlohmann::json previewOperation(const std::string&,const nlohmann::json&);
     azurerender::RenderViewDescriptor previewDescriptor(const nlohmann::json&);
-    std::uint64_t graphicsSubmission_=0,graphicsCompleted_=0;
-    std::array<std::uint64_t,2> graphicsFrameSubmissions_{};
     azurerender::EngineKernel kernel_;
     azurerender::RuntimeServices activeServices();
     azurerender::SettingRegistry* engineSettings_=nullptr;
     double framePacingWaitMilliseconds_=0;
     std::uint64_t framePacingWaitFrames_=0;
-    VkPresentModeKHR selectedPresentMode_=VK_PRESENT_MODE_FIFO_KHR;
     azurerender::RenderSettings effectiveRenderSettings_;
     void initializeSettings();
     std::uint64_t settingsRevision_=0;
-    std::unique_ptr<azurerender::HostValidationSession> validation_;
-    std::uint64_t validationScreenshots_=0;
+    azurerender::CaptureReplayService captureReplay_;
     void initializeValidation();
     void finishValidation();
     static constexpr std::uint32_t kShadowMapSize = 4096;
@@ -112,29 +107,7 @@ private:
     static constexpr std::uint32_t kTimestampQueryCount = 4;
     static constexpr std::uint32_t kMaximumTimedPasses = 64;
     static constexpr std::size_t kMaxHudVertices = 24576;
-    static constexpr VkFormat kHdrSceneColorFormat =
-        VK_FORMAT_R16G16B16A16_SFLOAT;
-
-#if defined(AZURERENDER_ENABLE_VALIDATION)
-    static constexpr bool kEnableValidation = true;
-#else
-    static constexpr bool kEnableValidation = false;
-#endif
-
-    struct QueueFamilyIndices {
-        std::optional<std::uint32_t> graphics;
-        std::optional<std::uint32_t> present;
-
-        [[nodiscard]] bool complete() const {
-            return graphics.has_value() && present.has_value();
-        }
-    };
-
-    struct SwapchainSupport {
-        VkSurfaceCapabilitiesKHR capabilities{};
-        std::vector<VkSurfaceFormatKHR> formats;
-        std::vector<VkPresentModeKHR> presentModes;
-    };
+    static constexpr VkFormat kHdrSceneColorFormat = azurerender::DeviceSwapchainHost::kHdrSceneColorFormat;
 
     struct PostProcessPushConstants {
         float strength = 0.40F;
@@ -218,10 +191,8 @@ private:
     std::unique_ptr<azurerender::ApplicationFrontend> applicationFrontend_;
     std::unique_ptr<azurerender::HostFrontend> frontend_;
     azurerender::SceneDocument playerSceneScratch_;
-    std::optional<azurerender::GameInputReplay> gameInputReplay_;
     azurerender::ResourceFrameTrace resourceFrameSamples_;
     std::uint64_t sampledLevelRevision_=0;
-    nlohmann::json gameRouteFrames_=nlohmann::json::array();
     std::unique_ptr<azurerender::GameUiRenderer> gameUiRenderer_;
     std::unique_ptr<azurerender::GameUi> gameUi_;
     std::string gameUiPath_;
@@ -235,36 +206,7 @@ private:
     double pausedTimeOffset_ = 0.0;
     bool framebufferResized_ = false;
 
-    VkInstance instance_ = VK_NULL_HANDLE;
-    VkDebugUtilsMessengerEXT debugMessenger_ = VK_NULL_HANDLE;
-    VkSurfaceKHR surface_ = VK_NULL_HANDLE;
-    VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
-    VkPhysicalDevice cachedPhysicalDevice_ = VK_NULL_HANDLE;
-    VkPhysicalDeviceProperties cachedPhysicalDeviceProperties_{};
-    VkDevice device_ = VK_NULL_HANDLE;
-    VkQueue graphicsQueue_ = VK_NULL_HANDLE;
-    VkQueue computeQueue_ = VK_NULL_HANDLE;
-    std::uint32_t computeQueueFamily_ = VK_QUEUE_FAMILY_IGNORED;
-    VkQueue presentQueue_ = VK_NULL_HANDLE;
-    std::uint32_t graphicsQueueFamily_ = 0;
-    double timestampPeriodNanoseconds_ = 0.0;
-    std::uint32_t timestampValidBits_ = 0;
-    // max(minUniformBufferOffsetAlignment, nonCoherentAtomSize) of the picked
-    // device; every upload ring slice honors it.
-    VkDeviceSize uploadRingAlignment_ = 1;
-    bool hdrSceneColorFormatSupported_ = false;
-    bool rgba16fStorageImageSupported_ = false;
-    bool computeShaderSupported_ = false;
-    bool indirectFirstInstanceSupported_ = false;
-    bool multiDrawIndirectSupported_ = false;
-    // Device supports the descriptor-indexing pair the character renderer's
-    // bindless texture array needs (runtimeDescriptorArray plus
-    // shaderSampledImageArrayNonUniformIndexing).
-    bool bindlessTexturesSupported_ = false;
-    bool dynamicRenderingEnabled_ = false;
-    bool fragmentPrimitiveIdentity_ = false;
-    bool fragmentStorageAtomics_ = false;
-    bool fragmentQuadControl_ = false;
+    azurerender::DeviceSwapchainHost gpu_;
     std::vector<VkQueryPool> timestampQueryPools_;
     std::array<std::vector<std::string>, kMaxFramesInFlight> timestampPassNames_;
     struct GpuPassTimingSummary {std::string name;std::uint64_t samples=0;double totalMs=0,minMs=0,maxMs=0;};
@@ -274,34 +216,18 @@ private:
     GpuTimingAccumulator gpuTiming_;
     std::optional<azurerender::GpuTimingCsv> gpuTimingCsv_;
     SubmissionCounters submissionCounters_;
-    // Owns all GPU memory for the process. Initialized right after the logical
-    // device and destroyed before it.
-    azurerender::rhi::GpuAllocator gpuAllocator_;
     // All per-frame CPU-to-GPU uploads are slices of this ring.
     azurerender::rhi::UploadRingBuffer uploadRing_;
     // Resource creation backend handed to scene renderers.
     std::unique_ptr<azurerender::rhi::VulkanPipelineCache> pipelineCache_;
     std::unique_ptr<azurerender::rhi::VulkanRhi> rhi_;
-    std::unique_ptr<azurerender::rhi::PipelineInspection> pipelineInspection_;
-    bool exactDepthBiasEnabled_=false;
-    bool shaderFloatControls2Enabled_ = false;
-
-    VkSwapchainKHR swapchain_ = VK_NULL_HANDLE;
-    std::vector<azurerender::rhi::GpuImage> offscreenOutputImages_;
-    [[nodiscard]] bool usesWindowSurface() const { return surface_ != VK_NULL_HANDLE; }
-    [[nodiscard]] VkImageLayout presentationOutputLayout() const;
-    void createOffscreenOutput();
-    VkFormat swapchainFormat_ = VK_FORMAT_UNDEFINED;
     VkFormat depthFormat_ = VK_FORMAT_UNDEFINED;
     bool materialStencil_ = false;
-    VkExtent2D swapchainExtent_{};
     VkExtent2D renderExtent_{};
     VkExtent2D sceneRenderExtent_{};
     void updateSceneRenderExtent();
     VkExtent2D requestedEditorViewportExtent_{};
     bool editorViewportResizeRequested_ = false;
-    std::vector<VkImage> swapchainImages_;
-    std::vector<VkImageView> swapchainImageViews_;
     std::vector<azurerender::rhi::GpuImage> editorViewportImages_;
     std::vector<VkImageView> editorViewportImageViews_;
     VkSampler editorViewportSampler_ = VK_NULL_HANDLE;
@@ -350,24 +276,16 @@ private:
     VkPipelineLayout hudPipelineLayout_ = VK_NULL_HANDLE;
     VkSampler screenAttachmentSampler_ = VK_NULL_HANDLE;
 
-    VkCommandPool commandPool_ = VK_NULL_HANDLE;
-    std::unique_ptr<azurerender::rhi::WorkerCommandPools> workerCommandPools_;
-    azurerender::RecordingWorkerPool recordingWorkers_{4};
+    azurerender::FrameExecutionHost frameExecution_;
     AzureRenderOptions runOptions_;
     azurerender::ResourceLocator resourceLocator_;
     mutable std::optional<azurerender::PreparedResourcePaths> sceneResourcePaths_;
     azurerender::RuntimeSceneSnapshotCache playerSceneSnapshots_;
     azurerender::RuntimeRenderSnapshotCache playerRenderSceneCache_;
     std::string resolvedAssetPath_;
-    std::string selectedGpuName_;
     // Byte offsets of this frame's HUD vertex slice inside uploadRing_.
     std::array<VkDeviceSize, kMaxFramesInFlight> hudVertexOffsets_{};
     std::vector<HudVertex> hudScratch_;
-    std::unique_ptr<azurerender::TransientResourcePool> capturePool_;
-    std::unique_ptr<azurerender::TransientResourcePool> viewGraphPool_;
-    std::array<std::unique_ptr<azurerender::rhi::GraphQueueSubmission>, kMaxFramesInFlight> graphQueues_;
-    std::uint64_t captureSerial_ = 0;
-    VkDeviceSize readbackBufferSize_ = 0;
     std::array<std::uint32_t, kMaxFramesInFlight> hudVertexCounts_{};
     std::int32_t selectedPrimitiveIndex_ = -1;
     bool ecsRenderableLogged_ = false;
@@ -402,21 +320,8 @@ private:
     std::uint32_t qaIsolationMode_ = 0;
     std::uint32_t qaEffectMode_ = 0;
     bool qaEffectEnabled_ = true;
-    bool screenshotRequested_ = false;
-    std::string pendingScreenshotLabel_;
-    bool fixedSimulation_ = false;
-    bool fixedSimulationStarted_ = false;
-    float fixedDeltaSeconds_ = 0.0F;
-    double fixedSimulationTime_ = 0.0;
-    std::future<void> pendingSequenceWrite_;
-    std::uint64_t capturedFrames_ = 0;
     std::uint32_t technicalSequenceChapter_ =
         std::numeric_limits<std::uint32_t>::max();
-    std::vector<VkCommandBuffer> commandBuffers_;
-    std::vector<VkSemaphore> imageAvailableSemaphores_;
-    std::vector<VkSemaphore> renderFinishedSemaphores_;
-    std::vector<VkFence> inFlightFences_;
-    std::size_t currentFrame_ = 0;
 
     void createFrontend(const azurerender::HostFrontendConfig& config);
     void initWindow();
@@ -428,7 +333,6 @@ private:
     void activatePortfolioOrbit();
     void configureQaHarness();
     void updateTechnicalSequenceState(std::uint64_t frameIndex);
-    void prepareCaptureDirectory();
     void writeCaptureManifest(std::uint64_t renderedFrames) const;
     void createTimestampQueryPools();
     void collectGpuTiming(std::size_t frameIndex);
@@ -441,13 +345,8 @@ private:
     [[nodiscard]] std::string renderPathName() const;
     void cleanup();
 
-    void createInstance();
-    void setupDebugMessenger();
-    void createSurface();
-    void pickPhysicalDevice();
-    void createLogicalDevice();
+    void openDevice();
     void createSwapchain();
-    void createImageViews();
     void createEditorViewportResources();
     void createSceneColorResources();
     void createDepthResources();
@@ -462,12 +361,8 @@ private:
     void createPostProcessFramebuffers();
     void createSpatialAntiAliasingResources();
     void createEditorUiFramebuffers();
-    void createSwapchainSemaphores();
-    void createCommandPool();
     void createPostProcessDescriptorSets();
     void updateTemporalDisplayDescriptors();
-    void createCommandBuffers();
-    void createSyncObjects();
 
     void createSceneRenderer();
     void createTemporalResources();
@@ -500,28 +395,11 @@ private:
         std::uint32_t imageIndex,
         VkBuffer screenshotBuffer,
         const azurerender::SceneFrameData& frame);
-    void saveScreenshot(
-        const void* pixelData,
-        std::uint32_t width,
-        std::uint32_t height,
-        const std::string& outputPath, bool sequenceFrame);
     bool recreateSwapchain();
     void recreateEditorViewportResources();
     void cleanupEditorViewportResources(bool destroySampler);
     void cleanupSwapchain();
 
-    [[nodiscard]] QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) const;
-    [[nodiscard]] SwapchainSupport querySwapchainSupport(VkPhysicalDevice device) const;
-    [[nodiscard]] bool isDeviceSuitable(VkPhysicalDevice device) const;
-    [[nodiscard]] bool checkDeviceExtensionSupport(VkPhysicalDevice device) const;
-    [[nodiscard]] bool checkValidationLayerSupport() const;
-    [[nodiscard]] std::vector<const char*> requiredInstanceExtensions() const;
-
-    [[nodiscard]] static VkSurfaceFormatKHR chooseSurfaceFormat(
-        const std::vector<VkSurfaceFormatKHR>& formats);
-    [[nodiscard]] static VkPresentModeKHR choosePresentMode(
-        const std::vector<VkPresentModeKHR>& presentModes, bool synchronized);
-    [[nodiscard]] VkExtent2D chooseExtent(const VkSurfaceCapabilitiesKHR& capabilities) const;
     [[nodiscard]] static std::vector<char> readBinaryFile(const std::string& path);
     [[nodiscard]] VkShaderModule createShaderModule(const std::vector<char>& code) const;
     [[nodiscard]] VkFormat findDepthFormat(bool stencil = false) const;
@@ -556,12 +434,6 @@ private:
         int scancode,
         int action,
         int modifiers);
-    static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
-        VkDebugUtilsMessageSeverityFlagBitsEXT severity,
-        VkDebugUtilsMessageTypeFlagsEXT type,
-        const VkDebugUtilsMessengerCallbackDataEXT* callbackData,
-        void* userData);
-    static void populateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo);
     VkPipeline screenNoisePipeline_ = VK_NULL_HANDLE;
     std::unordered_map<std::filesystem::path, std::array<float, 64>> screenNoiseTimelines_;
     std::unique_ptr<azurerender::ScreenBlackoutGpu> screenBlackout_;
