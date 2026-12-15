@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import struct
@@ -72,6 +73,32 @@ def encoded(value):
     return np.where(value<=.0031308,value*12.92,1.055*np.maximum(value,0)**(1/2.4)-.055)
 
 
+def capture_file(path, payload, replay):
+    if replay:
+        assert path.read_bytes() == payload, path
+    else:
+        path.write_bytes(payload)
+
+
+def phase_inputs(executable, phases, auxiliary):
+    from gpu_capture_prefix import state
+    return state(executable, __file__, list(range(phases)), dict(auxiliary=auxiliary))
+
+
+def read_parts(receipts, inputs):
+    from gpu_capture_prefix import digest
+    rows = {}
+    for source, pin in json.loads(receipts):
+        path = Path(source)
+        assert path.is_absolute() and path.name == 'part.json' and digest(path) == pin
+        part = json.loads(path.read_text(encoding='utf8'))
+        assert part['inputs'] == inputs
+        for name, row in part['rows'].items():
+            assert name not in rows
+            rows[name] = (path.parent, row)
+    return rows
+
+
 def run(executable,output,phases=8,auxiliary=False):
     output.mkdir(parents=True,exist_ok=True);assets=output/'assets';assets.mkdir(exist_ok=True)
     fixture(assets/'edges.gltf')
@@ -84,23 +111,52 @@ def run(executable,output,phases=8,auxiliary=False):
     project=output/'project.azureproject';project.write_text(json.dumps({'schemaVersion':1,'id':'spatial-aa','name':'Spatial AA fixture',
         'mounts':[{'name':'assets','path':'assets'}],'startupScene':'assets:/scene.azurelevel'}))
     width,height=320,180;frames={};case_results=[]
-    for phase in range(phases):
+    subset = os.getenv('AZURE_SPATIAL_PHASE_RANGE')
+    receipts = os.getenv('AZURE_SPATIAL_PHASE_RECEIPTS')
+    assert not (subset and receipts)
+    staged = bool(subset or receipts)
+    inputs = phase_inputs(executable, phases, auxiliary) if staged else None
+    replay = read_parts(receipts, inputs) if receipts else {}
+    start, stop = map(int, subset.split(':')) if subset else (0, phases)
+    assert 0 <= start < stop <= phases
+    rows = {}
+    for phase in range(start, stop):
         shift=(phase/max(phases,1))*2*math.tan(math.radians(55/2))*5/height
         for mode,scale in [('off',1),('edge',1),('reference',4)]+([('supersample',1)] if phase==0 else []):
-            folder=output/f'{phase:02d}-{mode}';folder.mkdir(exist_ok=True)
+            name = f'{phase:02d}-{mode}'
+            source, expected = replay.pop(name) if receipts else (output, None)
+            folder = source / name
+            if not receipts:
+                folder.mkdir(exist_ok=not staged)
             level=copy.deepcopy(base);level['renderSettings']['antiAliasing']={'off':0,'reference':0,'edge':1,'supersample':2}[mode]
             level['nodes'][1]['components']['azure.transform']['data']['translation'][0]=shift
-            (assets/'scene.azurelevel').write_text(json.dumps(level))
-            command=[str(executable.resolve()),'--project',str(project.resolve()),'--width',str(width*scale),'--height',str(height*scale),
+            case_project, case_assets = project, assets
+            if staged:
+                case_project = folder / 'project.azureproject'
+                case_assets = folder / 'assets'
+                if not receipts:
+                    case_assets.mkdir()
+                capture_file(case_project, project.read_bytes(), receipts)
+                capture_file(case_assets/'edges.gltf', (assets/'edges.gltf').read_bytes(), receipts)
+            capture_file(case_assets/'scene.azurelevel', json.dumps(level).encode(), receipts)
+            command=[str(executable.resolve()),'--project',str(case_project.resolve()),'--width',str(width*scale),'--height',str(height*scale),
                 '--qa-camera','scene','--qa-light','scene','--capture-frames','1','--capture-dir',str(folder/'frames'),'--fixed-frame-step','--gpu-timing']
             if auxiliary:
-                command[1:3]=['--asset',str((assets/'edges.gltf').resolve())]
-                descriptor=folder/'views.json';descriptor.write_text(json.dumps({'schemaVersion':1,'views':[{'renderer':'character',
+                command[1:3]=['--asset',str((case_assets/'edges.gltf').resolve())]
+                descriptor=folder/'views.json';capture_file(descriptor, json.dumps({'schemaVersion':1,'views':[{'renderer':'character',
                     'extent':[width*scale,height*scale],'position':[shift,1,3.5],'target':[shift,1,0],'transfer':'srgb',
-                    'antiAliasing':level['renderSettings']['antiAliasing']}]}))
+                    'antiAliasing':level['renderSettings']['antiAliasing']}]}).encode(), receipts)
                 command.extend(['--preview-views',str(descriptor),'--runtime-report',str(folder/'runtime.json')])
-            with (folder/'run.log').open('w',encoding='utf8') as log:
-                subprocess.run(command,cwd=folder,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120)
+            if not receipts:
+                with (folder/'run.log').open('w',encoding='utf8') as log:
+                    subprocess.run(command,cwd=folder,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120)
+            if staged:
+                from gpu_capture_prefix import digest
+                assert [p.name for p in (folder/'frames').glob('frame_*.png')] == ['frame_000000.png']
+                files = {p.relative_to(folder).as_posix(): digest(p) for p in folder.rglob('*') if p.is_file()}
+                rows[name] = dict(command=command, artifacts=files)
+                if receipts:
+                    assert rows[name] == expected, name
             log=(folder/'run.log').read_text(encoding='utf8',errors='replace')
             assert not re.search(r'VUID-|Validation Error|\[error\]',log),folder
             assert 'Allocator after unload: buffers=0 images=0' in log,folder
@@ -118,6 +174,12 @@ def run(executable,output,phases=8,auxiliary=False):
             case_results.append({'phase':phase,'mode':mode,'outputExtent':[width*scale,height*scale],
                 'sceneExtent':scene_extent})
             print(phase,mode,'captured',flush=True)
+    if staged:
+        assert not replay and inputs == phase_inputs(executable, phases, auxiliary)
+        assert len(rows) == 3 * (stop-start) + (start == 0)
+        if subset:
+            (output/'part.json').write_text(json.dumps(dict(inputs=inputs, rows=rows), indent=2), encoding='utf8')
+            return
     errors={'off':[],'edge':[]};flat=[];integrals=[];references=[];masks=[]
     for phase in range(phases):
         reference=frames[phase,'reference'].reshape(height,4,width,4,3).mean((1,3));references.append(reference)
@@ -150,6 +212,8 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',required=True,type=Path)
     parser.add_argument('--output',type=Path);parser.add_argument('--phases',type=int,default=8)
     parser.add_argument('--auxiliary',action='store_true');args=parser.parse_args()
+    if os.getenv('AZURE_SPATIAL_PHASE_RANGE') and not args.output:
+        parser.error('Phase capture requires a persistent output directory')
     if args.output:run(args.executable,args.output.resolve(),args.phases,args.auxiliary)
     else:
         with tempfile.TemporaryDirectory(prefix='spatial-aa-',dir=Path(__file__).resolve().parents[1]/'build/runs') as output:

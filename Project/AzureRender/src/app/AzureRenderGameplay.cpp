@@ -70,11 +70,14 @@ bool AzureRenderApp::preloadRoomGlitchView(const azurerender::Level& level,doubl
     }catch(...){releasePreparedGlitchView();throw;}
 }
 bool AzureRenderApp::preloadLevelRenderer(const azurerender::Level& level,bool allowActiveReuse){
-    if(allowActiveReuse && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty())){
+    const auto requestedAA = engineSettings_->source("render.antiAliasing") == azurerender::SettingSource::Default
+        ? level.scene.renderSettings.antiAliasing : engineSettings_->get("render.antiAliasing").get<unsigned>();
+    const bool wantsSamples = requestedAA == 4;
+    if(allowActiveReuse && wantsSamples == multisampleRequested_ && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && renderSettings_.sceneType==level.scene.renderSettings.sceneType && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!level.scene.resources.empty())){
         return preloadRoomGlitchView(level,4.0);
     }
     azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();context.preparedMeshes=&level.preparedMeshes;
-    if(!preparedRenderer_ || preparedResourceKey_!=level.resourceKey || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline){
+    if(!preparedRenderer_ || (preparedRenderSettings_.antiAliasing == 4) != wantsSamples || preparedResourceKey_!=level.resourceKey || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline){
         releasePreparedRenderer();
         preparedRenderer_=azurerender::BuiltinRendererCatalog::createDocumentPipeline(level.scene.renderSettings,azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()));
         preparedRenderSettings_=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);preparedResourceKey_=level.resourceKey;preparedRendererReady_=false;
@@ -83,6 +86,7 @@ bool AzureRenderApp::preloadLevelRenderer(const azurerender::Level& level,bool a
     }
     if(!preparedRendererReady_){
         context.renderSettings=&preparedRenderSettings_;
+        prepareSceneSamples(context, *preparedRenderer_);
         context.sceneViewPreparation = preparedSceneViews_.get();
         try{preparedRendererReady_=preparedRenderer_->prepareLoad(context,4.0);}
         catch(...){releasePreparedRenderer();throw;}
@@ -105,11 +109,12 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     applicationFrontend_->invalidateAssetPreviews();
     azurerender::RenderContext context;buildRenderContext(context);context.scene=level.scene.renderDescription();
     auto targetSettings=azurerender::resolveRenderSettings(*engineSettings_,level.scene.renderSettings);context.renderSettings=&targetSettings;
-    if(rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
+    const bool wantsSamples = targetSettings.antiAliasing == 4;
+    if(wantsSamples == multisampleRequested_ && rendererResourceKey_==level.resourceKey && renderSettings_.pipeline==level.scene.renderSettings.pipeline && sceneRenderer_ && sceneRenderer_->name()==azurerender::BuiltinRendererCatalog::documentRendererId(level.scene.renderSettings,!context.scene.resources.empty()) && sceneRenderer_->reuseScene(context)){
         publishGlitch();
         renderSettings_=level.scene.renderSettings;return;
     }
-    if(preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
+    if((preparedRenderSettings_.antiAliasing == 4) != wantsSamples || preparedResourceKey_!=level.resourceKey || !preparedRendererReady_ || preparedRenderSettings_.pipeline!=level.scene.renderSettings.pipeline || preparedRenderSettings_.sceneType!=level.scene.renderSettings.sceneType){
         // A rejected active instance cannot satisfy the fallback preparation.
         const auto start = runOptions_.gpuTimingEnabled ? std::chrono::steady_clock::now()
                                                        : std::chrono::steady_clock::time_point{};
@@ -128,10 +133,14 @@ void AzureRenderApp::prepareLevelRenderer(const azurerender::Level& level){
     }
     publishGlitch();
     screenBlackout_.reset();
+    prepareSceneSamples(context, *preparedRenderer_);
     static_cast<void>(preparedRenderer_->reuseScene(context));
     sceneRenderer_.swap(preparedRenderer_);
+    publishSceneSamples(context);
     preparedResourceKey_=rendererResourceKey_;rendererResourceKey_=level.resourceKey;
-    preparedRenderSettings_=renderSettings_;renderSettings_=level.scene.renderSettings;
+    preparedRenderSettings_=renderSettings_;
+    preparedRenderSettings_.antiAliasing=effectiveRenderSettings_.antiAliasing;
+    renderSettings_=level.scene.renderSettings;
     preparedRendererReady_=static_cast<bool>(preparedRenderer_);
     preparedRendererLastSubmission_=frameExecution_.submitted();
 }

@@ -105,7 +105,6 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         kernel_.levels = std::make_unique<azurerender::LevelSession>(azurerender::Project::load(std::filesystem::u8path(options.projectFile)), kernel_.runtime);
     }
     if (kernel_.levels) {
-        kernel_.levels->setAutomaticRefresh(false);
         kernel_.game = std::make_unique<azurerender::GameRuntime>(kernel_.runtime,azurerender::application::systems(),azurerender::application::configuration(kernel_.levels->project()));
     }
     if (kernel_.game) {
@@ -155,6 +154,8 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
             + runOptions_.gpuTimingOutput);
     }
     initializeSettings();
+    if (kernel_.levels)
+        kernel_.levels->setAutomaticRefresh(engineSettings_->get("developer.levelAutoRefresh").get<bool>());
     mainLightShadow_ = azurerender::mainLightShadowLayout(*engineSettings_);
     spatialUpscaling_ = engineSettings_->get("render.spatialUpscaling").get<bool>();
     if (runOptions_.qaShowcasePresentation) {
@@ -454,25 +455,58 @@ void AzureRenderApp::createTemporalResources(){
     }catch(const std::exception& error){temporalReconstruction_.reset();sharedMotion_.reset();temporalFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Temporal AA spatial fallback: "+temporalFallback_);}
     updateTemporalDisplayDescriptors();
 }
-void AzureRenderApp::createMultisampleResources(){
-    sceneMultisampling_.reset();multisampleFallback_.clear();multisampleRequested_=effectiveRenderSettings_.antiAliasing==4;
-    azurerender::RenderContext context;buildRenderContext(context);
-    if(multisampleRequested_&&sceneRenderer_){
-        try{
+void AzureRenderApp::bindSceneSamples(azurerender::RenderContext& context,
+                                      azurerender::SceneMultisampling* samples) const {
+    context.rasterizationSamples=samples?samples->samples():VK_SAMPLE_COUNT_1_BIT;
+    context.sceneRenderPass = samples?samples->renderPass():renderPass_;
+    context.scenePassDescription=samples?(materialStencil_?samples->sourceDescription():nullptr):scenePassDescription_;
+}
+
+void AzureRenderApp::prepareSceneSamples(azurerender::RenderContext& context,
+                                         const azurerender::ISceneRenderer& renderer) {
+    if (context.renderSettings->antiAliasing != 4 || !renderer.capabilities().supportsMultisampleShading) {
+        bindSceneSamples(context, nullptr);
+        return;
+    }
+    // Allocation failures stay local to this surface generation. Unsupported
+    // renderers neither allocate a target nor disable later capable renderers.
+    if (!multisampleTargets_ && multisampleAllocationError_.empty()) {
+        try {
             if(materialStencil_&&!engineSettings_->get("render.multisampleStencil").get<bool>())
                 throw std::runtime_error("Material stencil requires the single-sample scene target");
             const auto count=engineSettings_->get("render.msaaSamples").get<int>();
             if(count!=2&&count!=4)throw std::runtime_error("Scene multisampling requires two or four samples");
             const auto samples=count==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
-            if(!sceneRenderer_->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
             if(!rhi_->supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
             std::vector<azurerender::SceneMultisampleDestination> destinations;
             for(std::size_t i=0;i<sceneColorImages_.size();++i)destinations.push_back({{sceneColorImages_[i].image,depthImages_[i].image,normalImages_[i].image,displayMaskImages_[i].image},
                 {sceneColorImageViews_[i],materialStencil_?depthStencilViews_[i]:depthImageViews_[i],normalImageViews_[i],displayMaskImageViews_[i]}});
-            sceneMultisampling_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
+            multisampleTargets_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
                 azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory,false,samples);
-        }catch(const std::exception& error){multisampleFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Multisample AA spatial fallback: "+multisampleFallback_);}
+        } catch (const std::exception& error) {
+            multisampleAllocationError_ = error.what();
+        }
     }
+    bindSceneSamples(context, multisampleTargets_.get());
+}
+
+void AzureRenderApp::publishSceneSamples(const azurerender::RenderContext& context) {
+    multisampleRequested_ = context.renderSettings->antiAliasing == 4;
+    sceneMultisampling_ = context.rasterizationSamples == VK_SAMPLE_COUNT_1_BIT ? nullptr : multisampleTargets_.get();
+    multisampleFallback_.clear();
+    if (multisampleRequested_ && !sceneMultisampling_) {
+        multisampleFallback_ = sceneRenderer_->capabilities().supportsMultisampleShading
+            ? multisampleAllocationError_ : "Renderer does not provide multisample shading";
+        azurerender::RuntimeDiagnostics::instance().info("render", "Multisample AA spatial fallback: " + multisampleFallback_);
+    }
+}
+
+void AzureRenderApp::createMultisampleResources() {
+    if (!sceneRenderer_) return;
+    azurerender::RenderContext context;
+    buildRenderContext(context);
+    prepareSceneSamples(context, *sceneRenderer_);
+    publishSceneSamples(context);
 }
 void AzureRenderApp::createSceneRenderer() {
     clearRoomGlitch();
@@ -491,9 +525,8 @@ void AzureRenderApp::createSceneRenderer() {
     sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(renderSettings_, rendererId);
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
-    createMultisampleResources();context.rasterizationSamples=sceneMultisampling_?sceneMultisampling_->samples():VK_SAMPLE_COUNT_1_BIT;
-    context.sceneRenderPass=sceneMultisampling_?sceneMultisampling_->renderPass():renderPass_;
-    if(sceneMultisampling_)context.scenePassDescription=materialStencil_?sceneMultisampling_->sourceDescription():nullptr;
+    prepareSceneSamples(context, *sceneRenderer_);
+    publishSceneSamples(context);
     if (!applicationFrontend_->loadSceneRenderer(capabilities, context)) {
         sceneRenderer_->onLoad(context);
     }
@@ -567,9 +600,7 @@ void AzureRenderApp::buildRenderContext(
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
     context.displayMaskEnabled=!displayMaskImages_.empty();
-    context.rasterizationSamples=sceneMultisampling_?sceneMultisampling_->samples():VK_SAMPLE_COUNT_1_BIT;
-    context.sceneRenderPass = sceneMultisampling_?sceneMultisampling_->renderPass():renderPass_;
-    context.scenePassDescription=sceneMultisampling_?(materialStencil_?sceneMultisampling_->sourceDescription():nullptr):scenePassDescription_;
+    bindSceneSamples(context, sceneMultisampling_);
     context.postProcessRenderPass = postProcessRenderPass_;
     context.postProcessPipelineLayout = postProcessPipelineLayout_;
     context.postProcessDescriptorSetLayout = postProcessDescriptorSetLayout_;

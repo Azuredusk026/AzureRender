@@ -157,7 +157,11 @@ void AzureRenderApp::cleanupEditorViewportResources(
     spatialAntiAliasing_.clear();
     temporalReconstruction_.reset();
     sharedMotion_.reset();
-    sceneMultisampling_.reset();
+    sceneMultisampling_ = nullptr;
+    multisampleTargets_.reset();
+    multisampleAllocationError_.clear();
+    multisampleFallback_.clear();
+    multisampleRequested_ = false;
 
     const auto destroyImages = [this](
                                    auto& views,

@@ -145,6 +145,10 @@ int main(){try{
     check(registry.set("render.features.face-sdf",false,SettingSource::Project).passed,"Project can disable a render feature");registry.applyPending();
     check(!resolveRenderSettings(registry,render).faceSdf.enabled,"Explicit project disable wins over legacy selection");
     check(!registry.set("render.features.unknown",true,SettingSource::Project).passed,"Unknown features produce a typed settings diagnostic");
+    constexpr auto refresh = "developer.levelAutoRefresh";
+    check(registry.get(refresh)==false,"Player level polling is opt-in");
+    check(!registry.set(refresh,1,SettingSource::CommandLine).passed,"Level polling takes a boolean");
+    check(registry.set(refresh,true,SettingSource::CommandLine).passed,"Development runs can opt into level polling");
     check(registry.get("runtime.vsync")==true,"Default synchronized presentation is explicit");
     check(registry.set("runtime.vsync",false,SettingSource::CommandLine).passed,"Startup presentation override");
     registry.applyPending();check(registry.get("runtime.vsync")==false,"Startup override reaches the shared setting");
@@ -160,6 +164,9 @@ int main(){try{
     check(registry.get("runtime.windowMode")==1 && registry.get("runtime.windowResolution")==2
         && registry.get("runtime.alwaysOnTop")==true,"User window preferences reach the startup settings");
     registry.start();
+    check(registry.get(refresh)==true && registry.source(refresh)==SettingSource::CommandLine,
+          "Level polling uses the resolved startup value");
+    check(!registry.set(refresh,false,SettingSource::Console).passed,"Level polling requires a new player session");
     check(!registry.set("runtime.windowResolution",0,SettingSource::Console).passed,"Startup window presets require a new host session");
     check(!registry.set("runtime.vsync",true,SettingSource::Console).passed,"Presentation changes require a new host session");
     check(registry.set("runtime.maxFrameRate",100,SettingSource::Console).passed,"Frame rate is a shared runtime setting");

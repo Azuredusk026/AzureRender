@@ -222,6 +222,7 @@ bool LevelSession::poll() {
         if(runtime_.state()==RuntimeLifecycle::State::Stopped){cancelPending();return false;}
         if(work_.valid()){
             if(work_.wait_for(std::chrono::seconds(0))==std::future_status::ready){
+                nextPoll_=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
                 try{
                     auto candidate=work_.get();
                     if(candidate.generation==generation_){
@@ -237,7 +238,6 @@ bool LevelSession::poll() {
                         }
                     }
                 }catch(const std::exception&){if(cancelled_ && !*cancelled_)throw;}
-                nextPoll_=std::chrono::steady_clock::now()+std::chrono::milliseconds(500);
             }
         }
         if(preparing_){

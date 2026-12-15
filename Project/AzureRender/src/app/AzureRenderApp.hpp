@@ -241,7 +241,11 @@ private:
     std::vector<std::unique_ptr<azurerender::SpatialAntiAliasing>> spatialAntiAliasing_;
     std::unique_ptr<azurerender::MotionVectorTarget> sharedMotion_;
     std::unique_ptr<azurerender::TemporalReconstruction> temporalReconstruction_;
-    std::unique_ptr<azurerender::SceneMultisampling> sceneMultisampling_;
+    // One surface allocation can serve both the active and preloaded renderer.
+    // Only the active renderer may publish it to the frame graph.
+    std::unique_ptr<azurerender::SceneMultisampling> multisampleTargets_;
+    azurerender::SceneMultisampling* sceneMultisampling_ = nullptr;
+    std::string multisampleAllocationError_;
     bool multisampleRequested_=false;
     std::string multisampleFallback_;
     bool temporalRequested_=false;
@@ -370,6 +374,9 @@ private:
     void createSceneRenderer();
     void createTemporalResources();
     void createMultisampleResources();
+    void bindSceneSamples(azurerender::RenderContext&, azurerender::SceneMultisampling*) const;
+    void prepareSceneSamples(azurerender::RenderContext&, const azurerender::ISceneRenderer&);
+    void publishSceneSamples(const azurerender::RenderContext&);
     bool preloadLevelRenderer(const azurerender::Level& level, bool allowActiveReuse = true);
     void prepareLevelRenderer(const azurerender::Level& level);
     void releasePreparedRenderer();

@@ -12,6 +12,8 @@ void registerEngineSettings(SettingRegistry& r) {
     r.add({"runtime.windowResolution","1280 x 720 (0), 1600 x 900 (1), 1920 x 1080 (2), or custom (3)",3,0,3,false,true,true});
     r.add({"runtime.alwaysOnTop","Keep the application window above ordinary windows",false,{},{},false,true,true});
     r.add({"diagnostics.verbose","Verbose development diagnostics",false,{},{},false,true,false});
+    r.add({"developer.levelAutoRefresh", "Watch the active player level and its dependencies for changes",
+           false, {}, {}, false, false, true, false});
     r.add({"developer.maxViews","Maximum owned auxiliary render views",3,1,3,false,true,true});
 }
 void RenderSettingOverlay::apply(const SettingRegistry& registry,RenderSettings& settings) {
