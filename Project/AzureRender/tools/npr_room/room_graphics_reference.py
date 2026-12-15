@@ -23,13 +23,82 @@ REGIONS = dict(leftLamp=(105, 170, 214, 230), bulb=(153, 204, 171, 213), rim=(14
                poster=(1167, 10, 1261, 144))
 
 
-def lamp_control(source, strength):
-    """Change only the scalar on the mapped fixture material in a detached document."""
+EMISSION_SHA = "65f5a142ad655ee847052e349a190eaaadf951a19a1dabc1c48f17a69a46c968"
+SCALAR_REPORT = "c78c946432b39de14970cf19a6e7e608eca17787cc3da916e248e573683d4ca8"
+
+
+def source_emission(material):
+    require(material["name"] == "mt_komono" and material["shader"] == "lilToon", "Wrong source shader")
+    for key, expected in (("_UseEmission", 1), ("_UseEmission2nd", 0), ("_EmissionBlend", 1),
+                          ("_EmissionColor", dict.fromkeys("rgba", 1))):
+        row, = (r for r in material["colors" if key == "_EmissionColor" else "floats"] if r["name"] == key)
+        require(row["value"] == expected and row["propertyBlock"] is False, "Source emission drift")
+    binding, = (r for r in material["textures"] if r["name"] == "_EmissionMap")
+    require(binding["texture"] == "t_komono_00_emi" and binding["scale"] == dict(x=1, y=1)
+            and binding["offset"] == dict(x=0, y=0), "Source texture transform drift")
+    return dict(color=[1, 1, 1, 1], blend=1, secondary=False, binding=binding)
+
+
+def emission_texture(assets, repaired):
+    raw = assets / "Texture2D/t_komono_00_emi.png"
+    metadata = raw.with_suffix(".png.meta")
+    material = assets / "Material/mt_komono.mat"
+    checked(raw, EMISSION_SHA)
+    checked(metadata, "db174eab424c61ac2b57c0923a3b8ea7eac79f474c304cbae472d798dcf74e8c")
+    checked(material, "b85803f9ef4fe2fcdf7029617ccdada8172523eeaffd6b5bb2309fda2ce32df4")
+    guid = "guid: 9fe60e0edb618854f8b1d233496f982d"
+    info = metadata.read_text(encoding="utf8")
+    mapping = material.read_text(encoding="utf8").split("- _EmissionMap:", 1)[1].splitlines()[1]
+    require(guid in info and guid in mapping and "sRGBTexture: 1" in info, "Unity import drift")
+    fixture = repaired / "room/p" / FIXTURE
+    checked(fixture, FIXTURE_SHA)
+    doc = load(fixture)
+    index = doc["materials"][0]["emissiveTexture"]["index"]
+    image = doc["images"][doc["textures"][index]["source"]]["uri"]
+    require(image == EMISSION_SHA + ".png", "Wrong mapped image")
+    checked(fixture.parent / image, EMISSION_SHA)
+    with Image.open(raw) as raster:
+        require(raster.mode == "RGBA" and raster.size == (1024, 1024), "Wrong atlas")
+        counts = raster.getcolors(1024**2)
+    count, color = max((n, c) for n, c in counts if any(c[:3]))
+    return dict(image=EMISSION_SHA, metadata=sha(metadata), material=sha(material), sRGB=True,
+                nonblack=sum(n for n, c in counts if any(c[:3])), dominant=color[:3], count=count)
+
+
+def uniform_emitter(rgb, strength, blue, grade, bloom):
+    """Uniform texel response only. Excludes surface light, edges, fog and scene compositing."""
+    def linear(encoded):
+        x = encoded / 255
+        return np.where(x <= .04045, x / 12.92, ((x + .055) / 1.055)**2.4)
+
+    def srgb(value):
+        return 255 * np.where(value <= .0031308, 12.92 * value, 1.055 * value**(1/2.4) - .055)
+
+    require(grade["toneMappingEnabled"] and not grade["lut"]["asset"] and bloom["enabled"],
+            "Unsupported grade")
+    mapped = np.floor(srgb(linear(np.asarray(rgb)) * [1, 1, blue]) + .5)
+    hdr = linear(mapped) * strength
+    glow = np.maximum(hdr - bloom["threshold"], 0) * bloom["strength"]
+    x = (hdr + glow) * 2**grade["exposureEv"]
+    aces = np.clip(x * (2.51*x + .03) / (x * (2.43*x + .59) + .14), 0, 1)
+    tinted = aces * grade["tint"]
+    luma = tinted @ [.2126, .7152, .0722]
+    balanced = luma + (tinted - luma) * grade["saturation"]
+    display = np.clip((balanced - .5) * grade["contrast"] + .5, 0, 1)
+    return dict(packed=mapped.tolist(), emission=hdr.tolist(), glow=glow.tolist(),
+                aces=aces.tolist(), encoded=srgb(display).tolist())
+
+
+def lamp_control(source, strength, *, blue=1):
+    """Detach the source and vary only the specified emission parameters."""
+    require(type(blue) in (float, int) and 0 <= blue <= 1, "Invalid blue factor")
     require(type(strength) in (float, int) and 0 < strength <= 3.6, "Invalid emission strength")
     result = deepcopy(source)
     material, = result["materials"]
     require(material["name"] == "mt_komono" and material["emissiveTexture"]["index"] == 1
             and material["emissiveFactor"] == [1, 1, 1], "Unexpected fixture binding")
+    if blue != 1:
+        material["emissiveFactor"][2] = blue
     emission = material["extensions"]["KHR_materials_emissive_strength"]
     require(emission == {"emissiveStrength": 1.6}, "Unexpected initial emission strength")
     emission["emissiveStrength"] = strength
@@ -98,20 +167,21 @@ def references(original, recordings):
         require(len(active) == 1 and active[0]["path"].endswith("/m_standlight_mobile (1)/m_standlight"),
                 "Unexpected source lamp")
         material = active[0]["materials"][0]
-        require(any(v["name"] == "_UseEmission" and v["value"] == 1 for v in material["floats"])
-                and any(v["name"] == "_EmissionMap" and v["texture"] == "t_komono_00_emi"
-                        for v in material["textures"]), "Source emission absent")
+        emission = source_emission(material)
+        path = active[0]["path"].rsplit("/", 1)[0] + "/Point Light"
+        light, = (item for item in record["lights"] if item["path"] == path and item["enabled"])
+        emission["light"] = {k: light[k] for k in ("id", "kind", "color", "intensity", "range", "shadows")}
         source = pixels(metadata.with_suffix(".png"), row["colorSHA256"])
         sample = pixels(folder / "scene/frames/frame_000008.png", receipt["frames"][-1])
         manifest = folder / "scene/frames/capture_manifest.json"
         checked(manifest, receipt["manifest"])
-        data[weather] = dict(source=source, record=record, report=dict(frame=row["frame"],
+        data[weather] = dict(source=source, record=record, emission=emission, report=dict(frame=row["frame"],
             raw=row["colorSHA256"], quality=None, scalePercent=None, visual=receipt["frames"][-1],
             cameraError=check_camera(record, load(manifest)), regions=regions(source, sample)))
     return data
 
 
-def audit(original, recordings, repaired):
+def audit(original, recordings, repaired, *, include_emission=False):
     refs = references(original, recordings)
     cloud = refs["Cloudy"]
     checked(repaired / "summary.json", SUMMARY)
@@ -142,14 +212,30 @@ def audit(original, recordings, repaired):
     for key in ("shadow-off", "msaa-off", "linear"):
         base = "q2-s50" if key == "linear" else "q2-s100"
         controls[key] = dict(base=base, regions=regions(frames[base], frames[key]))
-    return dict(summary=SUMMARY, regions=REGIONS, main616Cloudy=cases, controls=controls,
-                visual587={k: v["report"] for k, v in refs.items()}), native, cloud["source"]
+    result = dict(summary=SUMMARY, regions=REGIONS, main616Cloudy=cases, controls=controls,
+                  visual587={k: v["report"] for k, v in refs.items()})
+    if include_emission:
+        level = repaired / "room/p/assets/room.azurelevel"
+        checked(level, "666ded907fe3ca1fdb76038dda20d3efc9f9bfa98c41ff395a54f519956f6272")
+        lamps = load(level)["lights"]
+        script = level.with_name("window-time.lua")
+        checked(script, "6c87652afcdfcf3029b8a0b8a2a0e411f6a1f435c9a8dcd5cdcfdd45fff02406")
+        day = [item for item in lamps if item["id"].startswith("room-phase-day-")]
+        selection = '["Day"]={' + ",".join('"' + item["id"] + '"' for item in day) + '}'
+        require(len(day) == 2 and selection in script.read_text(encoding="utf8"), "Day light group drift")
+        result["sourceBindings"] = {"Day": dict(original=None, projectLights=day,
+                                                 level=sha(level), selector=sha(script))}
+        for weather, source in refs.items():
+            binding = source["emission"]
+            key = f'room-phase-{weather.lower()}-unity-light-{binding["light"]["id"]}'
+            primary, = (item for item in lamps if item["id"] == key)
+            additional = [item for item in lamps if item["id"].startswith(f"room-phase-{weather.lower()}-desk-")]
+            result["sourceBindings"][weather] = dict(original=binding, projectLight=primary, deskLights=additional)
+    return result, native, cloud["source"]
 
 
-def control_response(project, repaired, reference, baseline):
-    """Recheck the isolated scalar-only project and its instrumented 9-frame output."""
-    from .room_graphics_live import check_sync_log, verify_view
-    from .room_graphics_restart import matrix_case
+def control_response(project, repaired, reference, baseline, *, blue=1):
+    """Recheck the isolated project and its instrumented 9-frame output."""
     summary = load(repaired / "summary.json")
     checked(repaired / "summary.json", SUMMARY)
     checked(repaired / "room/prepared.json", summary["prepared"])
@@ -171,20 +257,117 @@ def control_response(project, repaired, reference, baseline):
     require(original["id"] != detached["id"] == receipt["project"] and
             detached == {**original, "id": detached["id"]}, "Project descriptor drift")
     checked(repaired / "room/p" / FIXTURE, FIXTURE_SHA)
-    require(load(stage / FIXTURE) == lamp_control(load(repaired / "room/p" / FIXTURE), 3.6), "Wrong lamp control")
+    require(load(stage / FIXTURE) == lamp_control(load(repaired / "room/p" / FIXTURE), 3.6, blue=blue), "Wrong lamp control")
+    image = checked_view(project, repaired, "scene")
+    return dict(fixture=inputs[FIXTURE], source=FIXTURE_SHA, observation=sha(folder / "result.json"),
+                initial=1.6, tested=3.6, **response(reference, baseline, image))
+
+
+def check_effect(initial, capture, view):
+    expected = {"scene": ("beauty", "none", "enabled"), "beauty": ("beauty", "none", "enabled"),
+                "dark": ("beauty", "bloom", "disabled"), "grade": ("pre-grade", "none", "enabled")}
+    camera = ("none", "current", False) if view == "scene" else ("scene", "scene", True)
+    require((capture["qaCamera"], capture["qaLight"], capture["qaHarnessEnabled"]) == camera
+            and capture["viewFogMatch"] == initial["viewFogMatch"] == "matched"
+            and capture["outlineSettings"] == initial["outlineSettings"], "Diagnostic scene drift")
+    require((capture["qaIsolation"], capture["qaEffect"], capture["qaEffectState"]) == expected[view]
+            and capture["bloomSettings"] == initial["bloomSettings"]
+            and capture["qaPresentation"] == initial["qaPresentation"], "Wrong QA mode")
+    grade = initial["gradeSettings"]
+    expected_grade = grade
+    ev = initial["qaExposureEv"]
+    if view == "grade":
+        expected_grade = dict(grade, toneMappingEnabled=False, saturation=1, contrast=1, tint=[1]*3)
+        ev = grade["exposureEv"]
+    require(capture["qaExposureEv"] == ev and capture["gradeSettings"] == expected_grade, "Grade drift")
+
+
+def effect_regions(beauty, diagnostic):
+    """Signed effect of bloom or grading in encoded display values, with clipping counts."""
+    require(beauty.shape == diagnostic.shape == (720, 1280, 3)
+            and beauty.dtype == diagnostic.dtype == np.uint8, "Invalid views")
+    result = {}
+    for name, (x, y, u, v) in REGIONS.items():
+        shown = beauty[y:v, x:u]
+        probe = diagnostic[y:v, x:u]
+        delta = shown.astype(float) - probe
+        result[name] = dict(changed=int(np.any(delta, axis=2).sum()), pixels=int(delta.size//3),
+                            diagnostic255=(probe == 255).sum(axis=(0, 1)).tolist(),
+                            meanRgb=delta.mean((0, 1)).tolist(),
+                            meanLuma=float((delta @ [.2126, .7152, .0722]).mean()))
+    return result
+
+
+def checked_view(project, repaired, view):
+    from .room_graphics_live import check_sync_log, verify_view, scene_signature
+    from .room_graphics_restart import matrix_case
+    require(view in ("scene", "beauty", "dark", "grade"), "Unknown diagnostic")
+    checked(repaired / "summary.json", SUMMARY)
+    summary = load(repaired / "summary.json")
+    folder = project / view
+    receipt = load(project / "prepared.json")
     before = repaired / "matrix/q2-s100/scene/result.json"
     checked(before, summary["groups"]["matrix/q2-s100/scene"]["report"])
     previous = load(before)
     result = verify_view(folder, matrix_case(2, 100), "scene", receipt["project"])
     proof = result["proof"]
+    capture = load(folder / "frames/capture_manifest.json")
+    manifest = before.parent / "frames/capture_manifest.json"
+    checked(manifest, summary["groups"]["matrix/q2-s100/scene"]["manifest"])
+    initial = load(manifest)
+    check_effect(initial, capture, view)
+    signature = result["signature"]
+    if view != "scene":
+        # The harness calls project lights "scene". Verify all actual pose and lighting fields.
+        camera = dict(capture, qaLight=initial["qaLight"])
+        if view == "grade":
+            camera.update(gradeSettings=initial["gradeSettings"], qaExposureEv=initial["qaExposureEv"])
+        signature = scene_signature(camera, load(folder / "runtime.json"))
+        command = load(project / "scene/command.json")
+        require(not any(arg.startswith("--qa-") for arg in command), "Unexpected QA option")
+        expected = [arg.replace(str(project / "scene") + "/", str(folder) + "/")
+                    .replace(str(project / "scene") + "\\", str(folder) + "\\") for arg in command]
+        flags = ["--qa-camera", "scene", "--qa-light", "scene", "--qa-animation"]
+        if view == "grade":
+            flags += ["--qa-isolation", "pre-grade", "--qa-exposure", str(initial["gradeSettings"]["exposureEv"])]
+        elif view == "dark":
+            flags += ["--qa-effect", "bloom", "--qa-effect-state", "disabled"]
+        index = expected.index("--game-actions")
+        require(load(folder / "command.json") == expected[:index] + flags + expected[index:], "Diagnostic CLI drift")
     check_sync_log((folder / "player.log").read_bytes())
     require(result == load(folder / "result.json") and proof["prepared"] == sha(project / "prepared.json")
             and proof["host"] == summary["host"] and proof["player"] == summary["player"]
-            and result["signature"] == previous["signature"] and result["gpu"] == previous["gpu"]
+            and signature == previous["signature"] and result["gpu"] == previous["gpu"]
             and load(folder / "exit.json") == dict(code=0, log=sha(folder / "player.log")), "Mixed run")
-    image = pixels(folder / "frames/frame_000008.png", result["observation"]["frames"][-1])
-    return dict(fixture=inputs[FIXTURE], source=FIXTURE_SHA, observation=sha(folder / "result.json"),
-                initial=1.6, tested=3.6, **response(reference, baseline, image))
+    return pixels(folder / "frames/frame_000008.png", result["observation"]["frames"][-1])
+
+
+def emission_report(assets, repaired, scalar, project, reference, original):
+    """Separate mapped color, local QA effects and the CPU uniform-patch model."""
+    checked(scalar / "reference.json", SCALAR_REPORT)
+    receipt = load(scalar / "reference.json")["lamp"]
+    checked(scalar / "scene/result.json", receipt["observation"])
+    white = checked_view(scalar, repaired, "scene")
+    require(response(reference, original, white)["after"] == receipt["after"], "Mixed scalar images")
+    texture = emission_texture(assets, repaired)
+    control = control_response(project, repaired, reference, original, blue=.5)
+    tinted = checked_view(project, repaired, "beauty")
+    frames = load(project / "scene/result.json")["observation"]["frames"]
+    require(load(project / "beauty/result.json")["observation"]["frames"] == frames and len(frames) == 9,
+            "QA beauty does not reproduce normal rendering")
+    changes = response(reference, white, tinted)
+    require(changes["after"] == control["after"] and changes["otherRegionsUnchanged"], "Tint control drift")
+    probes = {key: checked_view(project, repaired, key) for key in ("dark", "grade")}
+    manifest = load(project / "scene/frames/capture_manifest.json")
+    grade, bloom = manifest["gradeSettings"], manifest["bloomSettings"]
+    uniform = {name: uniform_emitter(texture["dominant"], strength, blue, grade, bloom)
+               for name, strength, blue in (("baseline", 1.6, 1), ("white", 3.6, 1), ("tinted", 3.6, .5))}
+    paths = {view: sha(project / view / "result.json") for view in ("scene", "beauty", *probes)}
+    return dict(texture=texture, scalarReport=SCALAR_REPORT, views=paths, beautyFrames=frames,
+                fixture=control["fixture"], testedFactor=[1, 1, .5], scalar=3.6, tintOnly=changes,
+                grade=grade, bloom=bloom, uniformPatch=uniform,
+                bloomContribution=effect_regions(tinted, probes["dark"]),
+                gradeContribution=effect_regions(tinted, probes["grade"]))
 
 
 def main():
@@ -192,10 +375,18 @@ def main():
     for key in ("original", "recordings", "repaired", "output"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--control", type=Path)
+    parser.add_argument("--emission", type=Path)
+    parser.add_argument("--unity-assets", type=Path)
     args = parser.parse_args()
-    result, baseline, reference = audit(args.original, args.recordings, args.repaired)
+    if args.emission or args.unity_assets:
+        require(args.emission and args.unity_assets and args.control, "Need scalar and tint controls and Unity assets")
+    result, baseline, reference = audit(args.original, args.recordings, args.repaired,
+                                        include_emission=args.emission is not None)
     if args.control is not None:
         result["lamp"] = control_response(args.control, args.repaired, reference, baseline)
+    if args.emission:
+        result["emission"] = emission_report(args.unity_assets, args.repaired, args.control, args.emission,
+                                             reference, baseline)
     save_json(args.output, result)
     print(sha(args.output))
 
