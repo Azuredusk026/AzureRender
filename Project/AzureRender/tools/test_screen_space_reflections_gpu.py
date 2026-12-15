@@ -11,6 +11,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from gpu_capture_batch import ordered_captures
+from gpu_capture_prefix import CapturePrefix
+import os
+
 import re
 import struct
 import subprocess
@@ -228,8 +232,13 @@ def prepare(root,case):
     return project,expected
 
 
-def capture(player,root,backend,case,prepare_only,expected_validation):
+def capture(player,root,backend,case,prepare_only,expected_validation,prefix=None):
     project,expected=prepare(root,case)
+    name=backend+'-'+case['name']
+    fresh=root
+    if prefix is None:prefix=CapturePrefix(player,__file__,[],{})
+    root=prefix.folder(name,root)
+    project=root/project.name
     command=[str(player.resolve()) if player else '<PLAYER>','--project',str(project.resolve()),
         '--width',str(WIDTH),'--height',str(HEIGHT),'--capture-dir',str(root/'frames'),
         '--capture-frames',str(case.get('frames',1)),'--capture-fps','4','--fixed-frame-step',
@@ -238,18 +247,29 @@ def capture(player,root,backend,case,prepare_only,expected_validation):
     if case.get('motion'):command+=['--qa-animation']
     if case.get('disabled'):command+=['--qa-effect','specular','--qa-effect-state','disabled']
     if backend=='fixed':command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-    write_json(root/'command.json',command)
-    inputs={p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}
+    if name in prefix.rows:
+        row=prefix.load(name,command)
+        inputs=row['inputSha256']
+        regenerated={p.relative_to(fresh).as_posix():sha(p) for p in fresh.rglob('*') if p.is_file()}
+        if regenerated!={k:v for k,v in inputs.items() if k!='command.json'}:
+            raise ValueError('Prepared reflection inputs differ: '+name)
+    else:
+        write_json(root/'command.json',command)
+        inputs={p.relative_to(root).as_posix():sha(p) for p in root.rglob('*') if p.is_file()}
     record=dict(name=backend+'-'+case['name'],case=case,inputSha256=inputs,expected=expected,gpuExecuted=False)
     if prepare_only:return None,record
     startup=None
     if hasattr(subprocess,'STARTUPINFO'):
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-    before=time.monotonic()
-    process=subprocess.run(command,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120,startupinfo=startup)
-    log=process.stdout+process.stderr;(root/'player.log').write_text(log,encoding='utf-8')
-    record.update(gpuExecuted=True,exitCode=process.returncode,elapsedSeconds=time.monotonic()-before)
-    assert process.returncode==0,(record['name'],'Player failure; see player.log')
+    if name in prefix.rows:
+        log=(root/'player.log').read_text(encoding='utf-8')
+        record.update(gpuExecuted=True,preCaptured=True,exitCode=row['exitCode'])
+    else:
+        before=time.monotonic()
+        process=subprocess.run(command,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=120,startupinfo=startup)
+        log=process.stdout+process.stderr;(root/'player.log').write_text(log,encoding='utf-8')
+        record.update(gpuExecuted=True,exitCode=process.returncode,elapsedSeconds=time.monotonic()-before)
+    assert record['exitCode']==0,(record['name'],'Player failure; see player.log')
     assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[validation warning\]|\[error\]',log,re.I),record['name']
     assert f'Character texture access: {backend}' in log,(record['name'],'descriptor path mismatch')
     assert 'Allocator after unload: buffers=0 images=0' in log,(record['name'],'unload leak')
@@ -269,6 +289,7 @@ def capture(player,root,backend,case,prepare_only,expected_validation):
     images=[np.asarray(Image.open(p).convert('RGB')) for p in paths]
     assert all(image.shape==(HEIGHT,WIDTH,3) for image in images)
     assert all(sha(root/key)==value for key,value in inputs.items()),'fixture mutated during capture'
+    if prefix.enabled:record['command']=command
     record['imageSha256']={p.name:sha(p) for p in paths}
     record['allocatorAfterUnload']=dict(buffers=0,images=0)
     if case.get('motion'):
@@ -349,6 +370,7 @@ def self_test():
 
 
 def run(args):
+    stage_count=getattr(args,'stage_count',0)
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=False)
     report=dict(schemaVersion=1,status='preparing',gpuExecuted=False,suite=args.suite,
         budgets=BUDGETS,scriptSha256=sha(Path(__file__)),captures=[],metrics=[],
@@ -361,20 +383,34 @@ def run(args):
     frames={backend:{} for backend in ('indexed','fixed')}
     try:
         self_test()
+        workers=int(os.environ.get('AZURE_SSR_CAPTURE_WORKERS','1'))
+        names=[backend+'-'+case['name'] for backend in frames for case in cases(args.suite)]
+        prefix=CapturePrefix(args.executable,__file__,names,dict(suite=args.suite,validation=args.expected_validation,workers=workers),
+                             stage_count)
         for backend in frames:
-            for case in cases(args.suite):
+            def capture_case(case):
                 name=backend+'-'+case['name']
                 print(json.dumps(dict(capture=name,status='preparing' if args.prepare_only else 'starting')),flush=True)
-                images,record=capture(args.executable,root/name,backend,case,args.prepare_only,args.expected_validation)
+                images,record=capture(args.executable,root/name,backend,case,args.prepare_only,args.expected_validation,prefix)
+                return case,images,record
+
+            selected=cases(args.suite)
+            if stage_count:
+                selected=selected[:max(0,stage_count-len(report['captures']))]
+            for case,images,record in ordered_captures(selected,capture_case,workers):
+                if stage_count:
+                    prefix.collect(record['name'],root/record['name'],record['command'],record['inputSha256'],record['exitCode'])
                 report['captures'].append(record)
                 report['gpuExecuted'] |= record['gpuExecuted']
                 if images is not None:frames[backend][case['name']]=images
         if not args.prepare_only:
-            report['metrics']=evaluate(frames,args.suite)
+            prefix.finish(root,[row['name'] for row in report['captures']])
+            if not stage_count:
+                report['metrics']=evaluate(frames,args.suite)
             assert report['playerSha256']==sha(args.executable),'Player changed during capture'
             assert report['shaderSha256']=={p.name:sha(p) for p in (args.executable.parent/'shaders').glob('*.spv')},'shaders changed during capture'
         assert report['scriptSha256']==sha(Path(__file__)),'script changed during capture'
-        report['status']='prepared' if args.prepare_only else 'passed'
+        report['status']='staged' if stage_count else 'prepared' if args.prepare_only else 'passed'
     except Exception as error:
         report.update(status='failed',error=str(error));raise
     finally:write_json(root/'summary.json',report)
@@ -389,7 +425,12 @@ def main():
     parser.add_argument('--prepare-only',action='store_true')
     parser.add_argument('--self-test',action='store_true')
     parser.add_argument('--expected-validation',choices=('any','enabled','disabled'),default='any')
+    parser.add_argument('--stage-count',type=int,default=0)
     args=parser.parse_args()
+    if args.stage_count and (not args.output or args.prepare_only or args.self_test):
+        parser.error('--stage-count needs an output directory and a live suite')
+    if os.getenv('AZURE_CAPTURE_PREFIX') and (args.self_test or args.prepare_only):
+        parser.error('A staged capture requires the full GPU suite')
     if args.self_test:self_test();return
     if not args.output:
         parent=Path(__file__).resolve().parents[1]/'build/runs'

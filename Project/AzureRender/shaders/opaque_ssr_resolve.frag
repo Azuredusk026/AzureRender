@@ -29,9 +29,10 @@ void main() {
     }
     gl_FragDepth = depth;
     vec3 beauty = texelFetch(opaqueSceneColor, pixel, 0).rgb;
+    vec4 response = texelFetch(singlePassSsrResponse, pixel, 0);
+    uint flags = uint(response.a);
     if (resolve.ssrEnabled != 0u) {
-        vec4 response = texelFetch(singlePassSsrResponse, pixel, 0);
-        if (response.a > 0.5) {
+        if ((flags & 1u) != 0u) {
             vec4 ambient = texelFetch(singlePassSsrAmbient, pixel, 0);
             vec2 uv = gl_FragCoord.xy / vec2(textureSize(opaqueSceneColor, 0));
             vec4 refl = sampleComputedScreenReflection(uv);
@@ -43,5 +44,5 @@ void main() {
     }
     outputColor = vec4(beauty, 1.0);
     outputNormal = texelFetch(singlePassNormal, pixel, 0);
-    outputDisplayMask = vec4(1.0, 0.0, 0.0, 0.0);
+    outputDisplayMask = vec4((flags & 2u) == 0u ? 1.0 : 0.0, 0.0, 0.0, 0.0);
 }

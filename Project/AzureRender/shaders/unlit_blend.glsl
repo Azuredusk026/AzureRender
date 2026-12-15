@@ -60,7 +60,7 @@ bool azureWriteUnlitBlendBeauty(vec4 baseColor,vec3 geometricNormal,float platfo
         *mix(1.0,.68,clamp(material.matcapColor.a,0.0,1.0));
     if(camera.clusterLighting.x>.5)participation=0;
     outputSinglePassNormal=vec4(geometricNormal*.5+.5,participation);
-    outputSinglePassSsrResponse=vec4(0.0);
+    outputSinglePassSsrResponse=vec4(0.0, 0.0, 0.0, azureSnapshotResponseAlpha(false));
     outputSinglePassSsrAmbient=vec4(0.0);
 #endif
 #else

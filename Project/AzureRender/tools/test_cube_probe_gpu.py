@@ -4,6 +4,8 @@ PNG observations use the linear preimage of rounded sRGB8 samples. Decoded
 center errors and output byte differences remain available as diagnostics.
 """
 import argparse
+import os
+from gpu_capture_batch import ordered_captures
 import base64
 import hashlib
 import io
@@ -271,8 +273,9 @@ def run(player,output,expected_validation='any',smoke=False):
     if hasattr(subprocess,'STARTUPINFO'):
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
     try:
+        workers = int(os.environ.get('AZURE_CUBE_CAPTURE_WORKERS','1'))
         for backend in ('indexed','fixed'):
-            for case in case_definitions():
+            def capture(case):
                 name=f"{backend}-{case['name']}"
                 root=output/name
                 if case.get('gradient'):
@@ -290,6 +293,12 @@ def run(player,output,expected_validation='any',smoke=False):
                 (root/'command.json').write_text(json.dumps(command,indent=2))
                 result=subprocess.run(command,capture_output=True,text=True,errors='replace',timeout=120,startupinfo=startup)
                 log=result.stdout+result.stderr;(root/'player.log').write_text(log,encoding='utf8')
+                return case, name, root, expected, result, log
+
+            jobs = case_definitions()
+            if smoke:
+                jobs = jobs[:1]
+            for case, name, root, expected, result, log in ordered_captures(jobs, capture, workers):
                 assert result.returncode==0,(name,'Player failure; see player.log')
                 assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
                 assert 'Allocator after unload: buffers=0 images=0' in log,name

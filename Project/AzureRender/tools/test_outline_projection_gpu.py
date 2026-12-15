@@ -1,5 +1,7 @@
 """Exercise public view-scaled shells through Player with independent image controls."""
+from gpu_capture_batch import ordered_captures
 import argparse
+import os
 import base64
 import hashlib
 import json
@@ -61,7 +63,7 @@ def reference_bounds(positions,size,distance,fov,width,normals=None):
 
 
 def run(player,output,selected=None,validation=None,quality="existing"):
-    names=['wide','zero','mask-zero','mask-half','fixed','document','uv1-zero','uv1-tilt','depth-only',
+    names=['wide','zero','depth-tested','depth-tested-only','mask-zero','mask-half','fixed','document','uv1-zero','uv1-tilt','depth-only',
            'masked-clear','hidden','near','far','narrow-fov','resize','depth-positive','depth-negative',
            'two-assets','two-assets-fixed','uv1-mirror','fading','near-plane','morph','translated',
            'octahedral-forward','octahedral-back','color-only','textured','textured-fixed','textured-gray','textured-coverage','textured-coverage-fixed',
@@ -79,8 +81,9 @@ def run(player,output,selected=None,validation=None,quality="existing"):
     output.mkdir(parents=True,exist_ok=False);digest=hashlib.sha256(player.read_bytes()).hexdigest()
     frames={};rows=[];report=dict(schemaVersion=1,status='running',qualityMode=quality,playerSha256=digest,captures=rows,
         scope='Public color, coverage and lifecycle controls; raw depth and native rim are separate acceptance evidence.')
+    workers=int(os.environ.get('AZURE_OUTLINE_CAPTURE_WORKERS','1'))
     try:
-        for name in names:
+        def capture(name):
             print(name,flush=True);folder=output/name;generate(folder,'directional-near')
             model,payload,positions=sphere();primitive=model['meshes'][0]['primitives'][0]
             uv1=name.startswith(('uv1-','octahedral-'))
@@ -108,6 +111,8 @@ def run(player,output,selected=None,validation=None,quality="existing"):
                 depthOffset=.1 if name=='depth-positive' else -.2 if name=='near-plane' else -.1 if name=='depth-negative' else 0,
                 depthPrepass=name!='color-only',normalSource='tangent-octahedral-uv1' if name.startswith('octahedral-') else 'tangent-uv1' if uv1 else 'geometry',
                 maskTexture=0,color=[1,0,0])
+            if name in ('depth-tested','depth-tested-only'):
+                shape['coverage']='depth-tested'
             if name.startswith('textured'):
                 shape.update(color=[.5,.5,.5],baseColorSaturation=0 if name=='textured-gray' else 1.5)
             if name.startswith('minimum-'):
@@ -116,7 +121,7 @@ def run(player,output,selected=None,validation=None,quality="existing"):
             material=dict(name='public-outline',alphaMode='MASK' if name=='masked-clear' else 'OPAQUE',
                 pbrMetallicRoughness=dict(baseColorTexture=dict(index=1),metallicFactor=0,roughnessFactor=1),
                 extras=dict(azureSlotId='outline',azureRenderMaterial=dict(schemaVersion=2,**{'class':'generic'},
-                    features=[] if name=='depth-only' else ['silhouette-outline'],outlineSurface=shape)))
+                    features=[] if name in ('depth-only','depth-tested-only') else ['silhouette-outline'],outlineSurface=shape)))
             if name.startswith('textured-coverage'):
                 material['alphaMode']='MASK'
                 material['extras']['azureRenderMaterial']['coverageTexture']=dict(schemaVersion=1,texture=0,channel='red')
@@ -176,6 +181,10 @@ def run(player,output,selected=None,validation=None,quality="existing"):
             if name in ['fixed','two-assets-fixed','minimum-supersample-fixed','textured-fixed','textured-coverage-fixed']:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
             with (folder/'player.log').open('w',encoding='utf-8') as log:
                 subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
+            return name,folder,sampled,positions,uv1,capture_count,size,distance,base,shape
+
+        # Compare in fixture order even when independent Players finish out of order.
+        for name,folder,sampled,positions,uv1,capture_count,size,distance,base,shape in ordered_captures(names,capture,workers):
             log=(folder/'player.log').read_text(encoding='utf-8',errors='replace')
             assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
             assert 'Allocator after unload: buffers=0 images=0' in log,name
@@ -258,12 +267,14 @@ def run(player,output,selected=None,validation=None,quality="existing"):
             if max(abs(value-1) for value in ratios)>.02:temporal_failures.append((name,ratios))
         assert not temporal_failures,('Temporal fine outline energy must stay within 2 percent on every converged phase',temporal_failures)
         if 'wide' in frames:
+            if 'depth-tested' in frames:assert np.array_equal(frames['wide'],frames['depth-tested'])
             for name in ['fixed','document','uv1-zero','octahedral-forward','color-only']:
                 if name in frames:assert np.array_equal(frames['wide'],frames[name]),name
             if 'uv1-tilt' in frames:assert np.any(frames['uv1-tilt']!=frames['wide'])
             if 'mask-half' in frames:
                 counts={row['name']:row['outlinePixels'] for row in rows};assert 0<counts['mask-half']<counts['wide']
         if 'zero' in frames:
+            if 'depth-tested-only' in frames:assert np.array_equal(frames['zero'],frames['depth-tested-only'])
             for name in ['mask-zero','depth-only']:
                 if name in frames:assert np.array_equal(frames['zero'],frames[name]),name
         if 'masked-clear' in frames and 'hidden' in frames:assert np.array_equal(frames['masked-clear'],frames['hidden'])

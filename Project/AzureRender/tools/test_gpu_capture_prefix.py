@@ -1,0 +1,164 @@
+"""Exercise capture evidence integrity using temporary byte fixtures without a GPU."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from gpu_capture_prefix import CapturePrefix, digest
+
+
+class CapturePrefixTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, AZURE_CAPTURE_PREFIX="",
+                                     AZURE_CAPTURE_PREFIX_SHA256="", VK_INSTANCE_LAYERS=""))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.program = self.write("player.bin")
+        self.library = self.write("decoder.dll")
+        self.shader = self.write("shaders/example.frag.spv")
+        self.script = self.write("suite.py")
+        self.batch = self.write("gpu_capture_batch.py")
+        self.plan = ["indexed", "fixed", "last"]
+        self.options = dict(diagnostics=True, workers=2, cases=[("sample", 1)])
+
+    def write(self, name):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(str(name).encode())
+        return path
+
+    def segment(self, count=0):
+        return CapturePrefix(self.program, self.script, self.plan, self.options, count)
+
+    def fixture(self, name):
+        folder = self.root / name
+        for item in ("input.bin", "player.log", "runtime.json", "captures/azureplayer.log.jsonl",
+                     "frames/capture_manifest.json", "frames/gpu_capabilities.json",
+                     "frames/frame_000000.png", "frames/frame_000001.png"):
+            self.write(Path(name) / item)
+        command = [str(self.program), "--capture-frames", "2", "--runtime-report", str(folder / "runtime.json")]
+        return name, folder, command, {"input.bin": digest(folder / "input.bin")}, 0
+
+    def use(self, path):
+        os.environ.update(AZURE_CAPTURE_PREFIX=str(path), AZURE_CAPTURE_PREFIX_SHA256=digest(path))
+
+    def publish(self):
+        stage = self.segment(1)
+        self.job = self.fixture("indexed")
+        stage.collect(*self.job, definition={"pixel": [32, 64]})
+        stage.finish(self.root, self.plan[:1])
+        self.manifest = self.root / "prefix.json"
+        self.use(self.manifest)
+
+    def test_default_runs_without_prefetch_or_manifest(self):
+        prefix = CapturePrefix(None, self.script, self.plan, {})
+        self.assertFalse(prefix.enabled)
+        self.assertEqual(prefix.folder("indexed", self.root), self.root)
+        prefix.finish(self.root, self.plan)
+        self.assertFalse((self.root / "prefix.json").exists())
+
+    def test_chain_keeps_source_locations_and_requires_complete_final_order(self):
+        self.publish()
+        second = self.segment(2)
+        second.collect(*self.job)
+        second.collect(*self.fixture("fixed"))
+        folder = self.root / "second"
+        folder.mkdir()
+        second.finish(folder, self.plan[:2])
+        saved = folder / "prefix.json"
+        self.assertEqual(json.loads(saved.read_bytes())["parent"], digest(self.manifest))
+        self.use(saved)
+        final = self.segment()
+        self.assertEqual(final.folder("indexed", folder), self.root / "indexed")
+        self.assertEqual(final.folder("last", folder), folder)
+        self.assertEqual(final.load("indexed", self.job[2])["definition"], {"pixel": [32, 64]})
+        for invalid in (self.plan[:-1], self.plan[::-1], self.plan + ["last"]):
+            with self.subTest(plan=invalid), self.assertRaises(ValueError):
+                final.finish(folder, invalid)
+        final.finish(folder, self.plan)
+
+    def test_invalid_plan_and_empty_work(self):
+        for count in (-1, 3, 4, True, 1.5):
+            with self.subTest(count=count), self.assertRaises(ValueError):
+                self.segment(count)
+        for plan in (["a", "a"], ["a", "../b"], ["a", "."]):
+            with self.subTest(plan=plan), self.assertRaises(ValueError):
+                CapturePrefix(self.program, self.script, plan, self.options, 1)
+        self.publish()
+        with self.assertRaises(ValueError):
+            self.segment(1)
+
+    def test_incomplete_or_failed_job_cannot_publish(self):
+        stage = self.segment(1)
+        job = self.fixture("indexed")
+        with self.assertRaises(ValueError):
+            stage.collect(*job[:-1], 1)
+        with self.assertRaises(ValueError):
+            stage.collect(*self.fixture("fixed"))
+        with self.assertRaises(ValueError):
+            stage.finish(self.root, [])
+        self.assertFalse((self.root / "prefix.json").exists())
+
+    def test_requires_both_manifest_and_correct_digest(self):
+        self.publish()
+        for key in ("AZURE_CAPTURE_PREFIX", "AZURE_CAPTURE_PREFIX_SHA256"):
+            with self.subTest(key=key), patch.dict(os.environ, {key: ""}), self.assertRaises(ValueError):
+                self.segment()
+        self.manifest.write_bytes(self.manifest.read_bytes() + b" ")
+        with self.assertRaises(ValueError):
+            self.segment()
+
+    def test_program_library_shader_and_scripts_are_bound(self):
+        self.publish()
+        active = self.segment()
+        for path in (self.program, self.library, self.shader, self.script, self.batch):
+            with self.subTest(path=path):
+                original = path.read_bytes()
+                path.write_bytes(original + b"!")
+                with self.assertRaises(ValueError):
+                    self.segment()
+                with self.assertRaises(ValueError):
+                    active.finish(self.root, self.plan)
+                path.write_bytes(original)
+
+    def test_launch_plan_and_environment_are_bound(self):
+        self.publish()
+        with self.assertRaises(ValueError):
+            self.segment().load("indexed", self.job[2] + ["--extra"])
+        with patch.dict(os.environ, VK_INSTANCE_LAYERS="changed"), self.assertRaises(ValueError):
+            self.segment()
+        with self.assertRaises(ValueError):
+            CapturePrefix(self.program, self.script, self.plan[::-1], self.options)
+        self.options["workers"] += 1
+        with self.assertRaises(ValueError):
+            self.segment()
+
+    def test_each_input_frame_and_diagnostic_is_rechecked(self):
+        self.publish()
+        active = self.segment()
+        for path in sorted(p for p in self.job[1].rglob("*") if p.is_file()):
+            with self.subTest(path=path):
+                original = path.read_bytes()
+                path.write_bytes(original + b"!")
+                with self.assertRaises(ValueError):
+                    active.load("indexed", self.job[2])
+                with self.assertRaises(ValueError):
+                    active.finish(self.root, self.plan)
+                path.write_bytes(original)
+        self.write("indexed/frames/frame_000002.png")
+        with self.assertRaises(ValueError):
+            active.load("indexed", self.job[2])
+
+    def test_missing_frame_or_outside_input_is_rejected(self):
+        stage = self.segment(1)
+        name, folder, command, _, code = self.fixture("indexed")
+        with self.assertRaises(ValueError):
+            stage.collect(name, folder, command, {"../player.bin": digest(self.program)}, code)
+        (folder / "frames/frame_000000.png").unlink()
+        with self.assertRaises(ValueError):
+            stage.collect(name, folder, command, {}, code)
+
+
+if __name__ == "__main__":
+    unittest.main()

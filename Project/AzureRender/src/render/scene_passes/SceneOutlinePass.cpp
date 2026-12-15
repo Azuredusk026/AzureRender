@@ -58,13 +58,23 @@ void SceneOutlinePass::recordSpan(const View& view, const Bindings& bindings,
             const bool respectStencil = view.stencil && material.referenceDepthStencil ==
                                                             AssetMaterial::ReferenceDepthStencil::Respect;
             commands.bindPipeline(bindings.reference[respectStencil ? 1 : 0][mirrored ? 1 : 0]);
-        } else
-            commands.bindPipeline(bindings.sampling.materialUvPipeline(
-                material, material.coverageTexture.present && view.projection
-                              ? (depthShell ? bindings.outline.depthCoverage
-                                            : bindings.outline.coverage)[mirrored ? 1 : 0]
-                          : depthShell ? (mirrored ? bindings.outline.depthMirrored : bindings.outline.depth)
-                                       : (mirrored ? bindings.outline.mirrored : bindings.outline.normal)));
+        } else {
+            const auto& outline = bindings.outline;
+            const auto& shell = material.outlineSurface;
+            const bool resolved = view.target == Target::Color && view.projection &&
+                                  snapshot.singlePassOpaqueActive && shell.present &&
+                                  shell.depthPrepass && !shell.maskInstanceInterior;
+            const auto side = mirrored ? 1u : 0u;
+            VkPipeline pipeline;
+            if (material.coverageTexture.present && view.projection)
+                pipeline = depthShell ? outline.depthCoverage[side]
+                         : resolved ? outline.resolvedCoverage[side] : outline.coverage[side];
+            else if (depthShell)
+                pipeline = mirrored ? outline.depthMirrored : outline.depth;
+            else
+                pipeline = resolved ? outline.resolvedColor[side] : (mirrored ? outline.mirrored : outline.normal);
+            commands.bindPipeline(bindings.sampling.materialUvPipeline(material, pipeline));
+        }
         if (counters) ++counters->pipelineBinds;
         const auto identity = static_cast<std::uint32_t>(input.materialBase + primitive.materialIndex);
         const auto firstTexture = static_cast<std::uint32_t>(

@@ -78,7 +78,7 @@ struct Commands final : rhi::ICommandRecorder {
     void copyImageToBuffer(VkImage, VkBuffer, VkExtent2D) override {}
     void writeTimestamp(VkQueryPool, unsigned, VkPipelineStageFlagBits) override {}
 };
-SceneInstanceSnapshot snapshot() {
+SceneInstanceSnapshot snapshot(bool active = false, bool mirror = true) {
     RecordingBufferSet buffers;
     buffers.vertices.resize(2);
     buffers.indices.resize(2);
@@ -86,7 +86,7 @@ SceneInstanceSnapshot snapshot() {
     RecordingGizmoState gizmo;
     gizmo.active = true;
     gizmo.selectedPrimitive = 0;
-    gizmo.scale[0] = -1;
+    gizmo.scale[0] = mirror ? -1.F : 1.F;
     RenderSettings settings;
     settings.antiAliasing = 2;
     settings.sceneLightingEnabled = true;
@@ -103,7 +103,7 @@ SceneInstanceSnapshot snapshot() {
             gizmo,
             std::move(buffers),
             {},
-            {{0}, {1}, {1}, {.5F}, {.5F}}};
+            {{0}, {1}, {1}, {.5F}, {.5F}}, {}, {}, active};
 }
 void verify() {
     LoadedAsset mesh;
@@ -185,6 +185,41 @@ void verify() {
     Commands coverage;
     record(coverage);
     require(coverage.sets.empty() && coverage.pipelines.at(0) == outline.coverage[1], "indexed coverage");
+    outline.depth = handle<VkPipeline>(10);
+    outline.coverage[0] = handle<VkPipeline>(11);
+    outline.depthCoverage[0] = handle<VkPipeline>(12);
+    outline.resolvedColor = {handle<VkPipeline>(13), handle<VkPipeline>(14)};
+    outline.resolvedCoverage = {handle<VkPipeline>(15), handle<VkPipeline>(16)};
+    for (bool mirror : {false, true}) {
+        const auto side = mirror ? 1u : 0u;
+        for (bool active : {false, true}) {
+            const auto sample = snapshot(active, mirror);
+            for (bool textured : {false, true}) {
+                m.coverageTexture.present = textured;
+                const auto strict = textured ? outline.coverage[side] : (mirror ? outline.mirrored : outline.normal);
+                const auto equal = textured ? outline.resolvedCoverage[side] : outline.resolvedColor[side];
+                const auto check = [&](Target target, VkPipeline expectedPipeline) {
+                    view.target = target;
+                    Commands captured;
+                    Pass::record(view, bindings, sample, captured, sample.visibleSpans, resolve, nullptr, 1);
+                    require(captured.pipelines.at(0) == expectedPipeline, "conditional shell depth");
+                };
+                m.outlineSurface.maskInstanceInterior = false;
+                m.outlineSurface.depthPrepass = true;
+                check(Target::Color, active ? equal : strict);
+                check(Target::SnapshotDepth, textured ? outline.depthCoverage[side] :
+                      (mirror ? outline.depthMirrored : outline.depth));
+                check(Target::ReferenceDepth, depth.outline[0][side]);
+                m.outlineSurface.depthPrepass = false;
+                check(Target::Color, strict);
+                m.outlineSurface.present = false;
+                check(Target::Color, strict);
+                m.outlineSurface.present = m.outlineSurface.depthPrepass = true;
+                m.outlineSurface.maskInstanceInterior = true;
+                check(Target::Color, strict);
+            }
+        }
+    }
     view.target = Target::SnapshotDepth;
     Commands snapshotDepth;
     record(snapshotDepth);

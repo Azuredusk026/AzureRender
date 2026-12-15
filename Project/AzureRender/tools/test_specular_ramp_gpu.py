@@ -1,6 +1,9 @@
 """Validate specular-ramp ownership and source arithmetic through production draws."""
 import argparse,base64,hashlib,json,re,struct,subprocess,tempfile,uuid
 from pathlib import Path
+from gpu_capture_batch import ordered_captures
+import os
+
 import numpy as np
 from PIL import Image
 from test_character_probe_gpu import prepare as probe_project,linear,PROBE_RGB
@@ -53,17 +56,24 @@ def reference(data,isolation):
 
 def run(player,output,validation=None,resources=None):
     output.mkdir(parents=True,exist_ok=False);rows=[];pictures={}
-    for isolation,names in [('direct-specular',CASES),('reflection',CASES),('direct-diffuse',['ramp','flip','iridescent','omitted']),('emissive',['ramp','flip','iridescent','omitted'])]:
-        for name in names:
-            key=isolation+'-'+name;root=output/key;project,data=prepare(root,name);command=[str(player.resolve()),'--project',str(project.resolve()),'--width','128','--height','128','--capture-dir',str(root/'frames'),'--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--qa-isolation',isolation,'--runtime-report',str(root/'runtime.json')]
-            if name in ['fixed','omitted-fixed']:command+=['--disable-bindless','--disable-parallel-recording']
-            if name=='vertex':command+=['--disable-compute-skinning']
-            if resources:command+=['--resource-root',str(resources.resolve())]
-            (root/'command.json').write_text(json.dumps(command,indent=2));print(key,flush=True)
-            with (root/'player.log').open('w') as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
-            text=(root/'player.log').read_text(errors='replace');assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',text);assert 'Allocator after unload: buffers=0 images=0' in text
-            if validation:assert ('Validation layer: enabled' in text)==(validation=='enabled')
-            runtime=json.loads((root/'runtime.json').read_text());assert not runtime['scriptErrors'] and not runtime['presentationErrors'];frame=root/'frames/frame_000000.png';image=np.asarray(Image.open(frame).convert('RGB'));pictures[key]=image;wanted=reference(data,isolation) if isolation in ['direct-specular','reflection'] else None;error=None if wanted is None else float(np.max(abs(linear(image[64,64])-wanted)));row=dict(case=key,pixel=image[64,64].tolist(),expected=None if wanted is None else wanted.tolist(),maximumLinearError=error,imageSha256=hashlib.sha256(frame.read_bytes()).hexdigest());rows.append(row);(output/'summary.json').write_text(json.dumps(dict(status='running',linearErrorBudget=BUDGET,captures=rows),indent=2));assert error is None or error<=BUDGET,row
+    workers=int(os.environ.get('AZURE_RAMP_CAPTURE_WORKERS','1'))
+    groups=[('direct-specular',CASES),('reflection',CASES),('direct-diffuse',['ramp','flip','iridescent','omitted']),('emissive',['ramp','flip','iridescent','omitted'])]
+
+    def capture(job):
+        isolation,name=job
+        key=isolation+'-'+name;root=output/key;project,data=prepare(root,name);command=[str(player.resolve()),'--project',str(project.resolve()),'--width','128','--height','128','--capture-dir',str(root/'frames'),'--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--qa-isolation',isolation,'--runtime-report',str(root/'runtime.json')]
+        if name in ['fixed','omitted-fixed']:command+=['--disable-bindless','--disable-parallel-recording']
+        if name=='vertex':command+=['--disable-compute-skinning']
+        if resources:command+=['--resource-root',str(resources.resolve())]
+        (root/'command.json').write_text(json.dumps(command,indent=2));print(key,flush=True)
+        with (root/'player.log').open('w') as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180)
+        return isolation,key,root,data
+
+    jobs=((isolation,name) for isolation,names in groups for name in names)
+    for isolation,key,root,data in ordered_captures(jobs,capture,workers):
+        text=(root/'player.log').read_text(errors='replace');assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',text);assert 'Allocator after unload: buffers=0 images=0' in text
+        if validation:assert ('Validation layer: enabled' in text)==(validation=='enabled')
+        runtime=json.loads((root/'runtime.json').read_text());assert not runtime['scriptErrors'] and not runtime['presentationErrors'];frame=root/'frames/frame_000000.png';image=np.asarray(Image.open(frame).convert('RGB'));pictures[key]=image;wanted=reference(data,isolation) if isolation in ['direct-specular','reflection'] else None;error=None if wanted is None else float(np.max(abs(linear(image[64,64])-wanted)));row=dict(case=key,pixel=image[64,64].tolist(),expected=None if wanted is None else wanted.tolist(),maximumLinearError=error,imageSha256=hashlib.sha256(frame.read_bytes()).hexdigest());rows.append(row);(output/'summary.json').write_text(json.dumps(dict(status='running',linearErrorBudget=BUDGET,captures=rows),indent=2));assert error is None or error<=BUDGET,row
     for isolation in ['direct-specular','reflection']:
         for name in ['fixed','document']:assert np.array_equal(pictures[isolation+'-ramp'],pictures[isolation+'-'+name]),(isolation,name)
         assert np.array_equal(pictures[isolation+'-omitted'],pictures[isolation+'-omitted-fixed'])

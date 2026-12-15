@@ -44,6 +44,7 @@ public:
         VkPipeline mask{}, maskMirrored{}, maskDoubleSided{};
         Culling maskCoverage{};
         Pair coverage{}, depthCoverage{};
+        Pair resolvedColor{}, resolvedCoverage{};
     };
     struct Shadows {
         VkPipeline shaded{}, depth{}, coverage{};

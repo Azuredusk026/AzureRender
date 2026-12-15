@@ -53,6 +53,8 @@ void ScenePipelineResources::release(rhi::IRhi& backend, View& view) noexcept {
     retire(backend, outline.maskCoverage);
     retire(backend, outline.coverage);
     retire(backend, outline.depthCoverage);
+    retire(backend, outline.resolvedColor);
+    retire(backend, outline.resolvedCoverage);
 
     auto& shadows = view.shadows;
     retire(backend, shadows.shaded);

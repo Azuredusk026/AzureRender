@@ -2897,7 +2897,20 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     singlePassOpaquePrepared_=false;
     singlePassOpaqueActive_=false;
     singlePassNormalFormat_=context.normalFormat;
-    if(context.rasterizationSamples==VK_SAMPLE_COUNT_1_BIT&&!surfaceRadiance_&&context.depthTestEnabled
+    // Resolve can reuse the snapshot's hardware depth only if every shell
+    // covering that depth also contributes color over exactly the same area.
+    const auto needsIndependentDepth = [](const LoadedAsset& mesh) {
+        return std::any_of(mesh.materials.begin(), mesh.materials.end(), [](const AssetMaterial& m) {
+            const auto& outline = m.outlineSurface;
+            return outline.present && outline.depthPrepass && m.alphaMode != AssetAlphaMode::Blend &&
+                m.materialClass != AssetMaterialClass::Overlay &&
+                (outline.maskInstanceInterior || !(m.materialFeatures & MaterialFeatureSilhouetteOutline));
+        });
+    };
+    const bool separateShellDepth = outlineProjectionEnabled_ &&
+        (needsIndependentDepth(asset_) || std::any_of(additionalResources_.begin(), additionalResources_.end(),
+            [&](const auto& resource) { return needsIndependentDepth(resource->asset); }));
+    if(!separateShellDepth&&context.rasterizationSamples==VK_SAMPLE_COUNT_1_BIT&&!surfaceRadiance_&&context.depthTestEnabled
         &&context.normalFormat!=VK_FORMAT_UNDEFINED
         &&(context.descriptorLimits.maxColorAttachments==0||context.descriptorLimits.maxColorAttachments>=5)
         &&rhi_->supportsSampledImage(context.normalFormat,false)
@@ -3906,6 +3919,18 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
         pending.outline.mirrored = sampling_.createMaterialUvGraphicsPipeline(outlineDesc);
         if(sampling_.needsCoverage()&&outlineProjectionEnabled_)pending.outline.coverage[1]=sampling_.createCoverageGraphicsPipeline(outlineDesc,coverageOutlinePath);
         if(outlineProjectionEnabled_) {
+            if (singlePassOpaquePrepared_) {
+                // Only a shell that wrote the resolved snapshot depth may accept equality.
+                auto resolved = outlineDesc;
+                resolved.depthCompare = VK_COMPARE_OP_LESS_OR_EQUAL;
+                for (unsigned side = 0; side < 2; ++side) {
+                    resolved.frontFace = side ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+                    pending.outline.resolvedColor[side] = sampling_.createMaterialUvGraphicsPipeline(resolved);
+                    if (sampling_.needsCoverage())
+                        pending.outline.resolvedCoverage[side] =
+                            sampling_.createCoverageGraphicsPipeline(resolved, coverageOutlinePath);
+                }
+            }
             if(referencePass_.ready())referencePass_.populateOutline(pending.depth, outlineDesc,
                 {shaderDirectory_, bindlessTextures_, computeSkinningEnabled_, context.faceCullingEnabled});
             const auto depthModule=sampling_.createUvShaderModule(registry.fragmentPath(

@@ -5,6 +5,10 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from gpu_capture_batch import ordered_captures
+from gpu_capture_prefix import CapturePrefix
+import os
+
 import re
 import struct
 import subprocess
@@ -25,7 +29,7 @@ CASES=('alpha','additive','none','disabled','absent','camera-mismatch','aspect-m
        'coplanar-alpha','coplanar-additive','coplanar-document','coplanar-msaa','coplanar-less')
 
 
-def run(player, output, validation, selected):
+def run(player, output, validation, selected, stage=0):
     output.mkdir(parents=True,exist_ok=False)
     dependencies=[player,Path(__file__),Path(__file__).with_name('create_visibility_fixture.py'),
                   Path(__file__).with_name('convert_material_semantics.py'),
@@ -33,92 +37,115 @@ def run(player, output, validation, selected):
                   *sorted((player.parent/'shaders').glob('*.spv'))]
     fingerprint=lambda:{str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in dependencies}
     frozen=fingerprint();records=[];images={};maximum=0
-    for fixed in (False,True):
-        for kind in selected or CASES:
-            name=('fixed-' if fixed else 'indexed-')+kind
-            additive='additive' in kind
-            multisample='msaa' in kind
-            object_shadow=kind.startswith('object-shadow')
-            normalized=kind in ('radiance-quarter','linear-display','linear-additive')
-            coplanar=kind.startswith('coplanar-')
-            root=output/name;assets=root/'assets';assets.mkdir(parents=True)
-            surface(assets/'surface.gltf',double_sided=True)
-            model=json.loads((assets/'surface.gltf').read_text())
-            p=profile();p.update(fogMode='none' if kind=='none' else 'scene',tint=[.45,.25,.1,.5],
-                blendTint=[0,0,0,0],softIntersection=dict(enabled=False,distance=1,bias=0),
-                highlightExpansion=dict(threshold=1,gain=0))
-            if additive:p['composite']='additive'
-            if coplanar:p['depthCompare']='less' if kind=='coplanar-less' else 'less-or-equal'
-            model['images']=[dict(uri=png_uri(np.full((1,1,4),255,dtype=np.uint8)))]
-            model['textures']=[dict(source=0)]
-            model['materials']=[dict(name='FogSurface',alphaMode='BLEND',doubleSided=True,
-                extras=dict(azureSlotId='surface',azureRenderMaterial=dict(schemaVersion=2,
-                **{'class':'generic'},features=['unlit-surface','unlit-texture-layers'],surface=p)))]
-            front=dict(id='surface',resourceId='surface',components={'azure.transform':component('azure.transform',dict(translation=[0,0,0]))})
-            if normalized:model['materials'][0]['extras']['azureRenderMaterial']['radianceScale']=.25
-            if kind=='linear-display':model['materials'][0]['extras']['azureRenderMaterial']['displayTransform']='linear'
-            if object_shadow:
-                front['components']['azure.object-shadow']=component('azure.object-shadow',dict(
-                    enabled=True,center=[0,0,0],halfExtents=[2,2,2],normalBias=.1,lightBias=.05,
-                    filterRadiusX=4,filterRadiusY=2,atlasPage=6))
-            if kind in ('document','coplanar-document'):
-                image_id='11111111-1111-4111-8111-111111111111';material_id='22222222-2222-4222-8222-222222222222'
-                Image.new('RGBA',(1,1),(255,255,255,255)).save(assets/'white.png')
-                (assets/'white.png.azmeta').write_text(json.dumps(dict(schemaVersion=1,id=image_id,settings={},dependencies=[])))
-                model['images'][0]=dict(uri='white.png')
-                document=complete_material_document(model['materials'][0],model,{'0':image_id})
-                (assets/'fog.azurematerial').write_text(json.dumps(document))
-                (assets/'fog.azurematerial.azmeta').write_text(json.dumps(dict(schemaVersion=1,id=material_id,settings={},dependencies=[image_id])))
-                front['materialSlots']={'surface':material_id}
-                model['materials'][0]['extras']['azureRenderMaterial']['surface']=dict(p,fogMode='none')
-            pad_material_profile_index(model)
-            (assets/'surface.gltf').write_text(json.dumps(model))
-            surface(assets/'rear.gltf',double_sided=True)
-            rear=json.loads((assets/'rear.gltf').read_text())
-            rear['materials']=[dict(pbrMetallicRoughness=dict(baseColorFactor=[.07,.09,.11,1]),
-                extras=dict(azureRenderMaterial=dict(schemaVersion=2,**{'class':'generic'},features=['unlit-surface'],
-                surface=dict(schemaVersion=1,lighting='unlit'))))]
-            if kind=='linear-additive':rear['materials'][0]['extras']['azureRenderMaterial'].update(radianceScale=.25,displayTransform='linear')
-            (assets/'rear.gltf').write_text(json.dumps(rear))
-            size=256 if kind=='resize' else 128
-            camera=dict(id='camera',components={'azure.transform':component('azure.transform',dict(translation=[0,0,3])),
-                'azure.camera':dict(type='azure.camera',version=2,data=dict(enabled=True,priority=1,fieldOfView=55,nearPlane=.1,farPlane=20))})
-            if kind=='orthographic':camera['components']['azure.camera']['data'].update(orthographic=True,orthographicHeight=2)
-            view=dict(projection='orthographic' if kind=='orthographic' else 'perspective',position=[0,0,3],target=[0,0,2],up=[0,1,0],
-                fieldOfViewRadians=math.radians(55),orthographicHeight=2 if kind=='orthographic' else 5,
-                nearPlane=.1,farPlane=20,projectionOffset=[0,0])
-            if kind=='camera-mismatch':view['position'][0]=.25
-            projection=dict(schemaVersion=1,extent=[128,64 if kind=='aspect-mismatch' else 128],pixelOrigin='upper-left',
-                framePhase=0,pixelCenterOffset=.5,jitterRadius=0,depthEncoding=[0,1,1],minimumViewDepth=4 if kind=='near' else 0,
-                nearFadeWidth=2 if kind=='near' else .000001)
-            gradient=kind in ('gradient','resize')
-            dims=(2,2,2) if gradient else (1,1,1)
-            payload=bytearray()
-            for z in range(dims[2]):
-                for y in range(dims[1]):
-                    for x in range(dims[0]):payload.extend(struct.pack('<4e',*(x*.125,y*.0625,.03125,.5) if gradient else (.03125,.0625,.125,.5)))
-            (assets/'view.azfog').write_bytes(b'AZFOG001'+struct.pack('<3I',*dims)+payload)
-            settings=dict(schemaVersion=20,sceneLighting=True,skyIntensity=0,platform=False,background=False,stylized=False,
-                silhouetteOutline=False,innerOutline=False,bloomEnabled=False,antiAliasing=4 if multisample else 0,
-                exposure=0,toneMapping=False,contrast=1,saturation=1)
-            if kind in ('linear-display','linear-additive'):
-                header=dict(schemaVersion=1,dimension=2,inputDomain='linear',outputDomain='linear',layout='strip-rgb',precision='float32-le',channels=4,width=4,height=2,
-                    source=dict(generator='azure.view-fog-display.fixture',generatorVersion=1,inputFingerprint='constant-rgb-003-005-008-v1',evidence=0))
-                encoded=json.dumps(header,separators=(',',':')).encode()
-                (assets/'display.azlut').write_bytes(b'AZLUT001'+struct.pack('<I',len(encoded))+encoded+struct.pack('<32f',*([.03,.05,.08,1]*8)))
-                settings['gradeLut']=dict(schemaVersion=1,asset='assets:/display.azlut',exposureMultiplier=1)
-            scene=dict(schemaVersion=1,id=name,sceneType='character',resources=[dict(id='surface',asset='assets:/surface.gltf'),dict(id='rear',asset='assets:/rear.gltf')],
-                nodes=[front,camera,dict(id='rear',resourceId='rear',components={'azure.transform':component('azure.transform',dict(translation=[0,0,0 if coplanar else -2],scale=[10,10,10]))})],
-                lights=[],renderSettings=settings)
-            if kind!='absent':scene['viewFog']=dict(schemaVersion=1,asset='assets:/view.azfog',enabled=kind!='disabled',projection=projection,captureView=view)
-            (assets/'scene.azurelevel').write_text(json.dumps(scene))
-            project=root/'project.azureproject';project.write_text(json.dumps(dict(schemaVersion=1,id='view-fog',name='View fog GPU fixture',
-                mounts=[dict(name='assets',path='assets')],startupScene='assets:/scene.azurelevel')))
-            command=[str(player),'--project',str(project.resolve()),'--width',str(size),'--height',str(size),'--capture-dir',str((root/'frames').resolve()),
-                '--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene']
-            if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
+    workers=int(os.environ.get('AZURE_FOG_CAPTURE_WORKERS','1'))
+
+    plan=[(fixed,kind) for fixed in (False,True) for kind in (selected or CASES)]
+    names=[('fixed-' if fixed else 'indexed-')+kind for fixed,kind in plan]
+    prefix=CapturePrefix(player,__file__,names,dict(validation=validation,workers=workers,diagnostics=True),stage)
+
+    def capture(job):
+        fixed,kind=job
+        name=('fixed-' if fixed else 'indexed-')+kind
+        additive='additive' in kind
+        multisample='msaa' in kind
+        object_shadow=kind.startswith('object-shadow')
+        normalized=kind in ('radiance-quarter','linear-display','linear-additive')
+        coplanar=kind.startswith('coplanar-')
+        root=output/name;assets=root/'assets';assets.mkdir(parents=True)
+        surface(assets/'surface.gltf',double_sided=True)
+        model=json.loads((assets/'surface.gltf').read_text())
+        p=profile();p.update(fogMode='none' if kind=='none' else 'scene',tint=[.45,.25,.1,.5],
+            blendTint=[0,0,0,0],softIntersection=dict(enabled=False,distance=1,bias=0),
+            highlightExpansion=dict(threshold=1,gain=0))
+        if additive:p['composite']='additive'
+        if coplanar:p['depthCompare']='less' if kind=='coplanar-less' else 'less-or-equal'
+        model['images']=[dict(uri=png_uri(np.full((1,1,4),255,dtype=np.uint8)))]
+        model['textures']=[dict(source=0)]
+        model['materials']=[dict(name='FogSurface',alphaMode='BLEND',doubleSided=True,
+            extras=dict(azureSlotId='surface',azureRenderMaterial=dict(schemaVersion=2,
+            **{'class':'generic'},features=['unlit-surface','unlit-texture-layers'],surface=p)))]
+        front=dict(id='surface',resourceId='surface',components={'azure.transform':component('azure.transform',dict(translation=[0,0,0]))})
+        if normalized:model['materials'][0]['extras']['azureRenderMaterial']['radianceScale']=.25
+        if kind=='linear-display':model['materials'][0]['extras']['azureRenderMaterial']['displayTransform']='linear'
+        if object_shadow:
+            front['components']['azure.object-shadow']=component('azure.object-shadow',dict(
+                enabled=True,center=[0,0,0],halfExtents=[2,2,2],normalBias=.1,lightBias=.05,
+                filterRadiusX=4,filterRadiusY=2,atlasPage=6))
+        if kind in ('document','coplanar-document'):
+            image_id='11111111-1111-4111-8111-111111111111';material_id='22222222-2222-4222-8222-222222222222'
+            Image.new('RGBA',(1,1),(255,255,255,255)).save(assets/'white.png')
+            (assets/'white.png.azmeta').write_text(json.dumps(dict(schemaVersion=1,id=image_id,settings={},dependencies=[])))
+            model['images'][0]=dict(uri='white.png')
+            document=complete_material_document(model['materials'][0],model,{'0':image_id})
+            (assets/'fog.azurematerial').write_text(json.dumps(document))
+            (assets/'fog.azurematerial.azmeta').write_text(json.dumps(dict(schemaVersion=1,id=material_id,settings={},dependencies=[image_id])))
+            front['materialSlots']={'surface':material_id}
+            model['materials'][0]['extras']['azureRenderMaterial']['surface']=dict(p,fogMode='none')
+        pad_material_profile_index(model)
+        (assets/'surface.gltf').write_text(json.dumps(model))
+        surface(assets/'rear.gltf',double_sided=True)
+        rear=json.loads((assets/'rear.gltf').read_text())
+        rear['materials']=[dict(pbrMetallicRoughness=dict(baseColorFactor=[.07,.09,.11,1]),
+            extras=dict(azureRenderMaterial=dict(schemaVersion=2,**{'class':'generic'},features=['unlit-surface'],
+            surface=dict(schemaVersion=1,lighting='unlit'))))]
+        if kind=='linear-additive':rear['materials'][0]['extras']['azureRenderMaterial'].update(radianceScale=.25,displayTransform='linear')
+        (assets/'rear.gltf').write_text(json.dumps(rear))
+        size=256 if kind=='resize' else 128
+        camera=dict(id='camera',components={'azure.transform':component('azure.transform',dict(translation=[0,0,3])),
+            'azure.camera':dict(type='azure.camera',version=2,data=dict(enabled=True,priority=1,fieldOfView=55,nearPlane=.1,farPlane=20))})
+        if kind=='orthographic':camera['components']['azure.camera']['data'].update(orthographic=True,orthographicHeight=2)
+        view=dict(projection='orthographic' if kind=='orthographic' else 'perspective',position=[0,0,3],target=[0,0,2],up=[0,1,0],
+            fieldOfViewRadians=math.radians(55),orthographicHeight=2 if kind=='orthographic' else 5,
+            nearPlane=.1,farPlane=20,projectionOffset=[0,0])
+        if kind=='camera-mismatch':view['position'][0]=.25
+        projection=dict(schemaVersion=1,extent=[128,64 if kind=='aspect-mismatch' else 128],pixelOrigin='upper-left',
+            framePhase=0,pixelCenterOffset=.5,jitterRadius=0,depthEncoding=[0,1,1],minimumViewDepth=4 if kind=='near' else 0,
+            nearFadeWidth=2 if kind=='near' else .000001)
+        gradient=kind in ('gradient','resize')
+        dims=(2,2,2) if gradient else (1,1,1)
+        payload=bytearray()
+        for z in range(dims[2]):
+            for y in range(dims[1]):
+                for x in range(dims[0]):payload.extend(struct.pack('<4e',*(x*.125,y*.0625,.03125,.5) if gradient else (.03125,.0625,.125,.5)))
+        (assets/'view.azfog').write_bytes(b'AZFOG001'+struct.pack('<3I',*dims)+payload)
+        settings=dict(schemaVersion=20,sceneLighting=True,skyIntensity=0,platform=False,background=False,stylized=False,
+            silhouetteOutline=False,innerOutline=False,bloomEnabled=False,antiAliasing=4 if multisample else 0,
+            exposure=0,toneMapping=False,contrast=1,saturation=1)
+        if kind in ('linear-display','linear-additive'):
+            header=dict(schemaVersion=1,dimension=2,inputDomain='linear',outputDomain='linear',layout='strip-rgb',precision='float32-le',channels=4,width=4,height=2,
+                source=dict(generator='azure.view-fog-display.fixture',generatorVersion=1,inputFingerprint='constant-rgb-003-005-008-v1',evidence=0))
+            encoded=json.dumps(header,separators=(',',':')).encode()
+            (assets/'display.azlut').write_bytes(b'AZLUT001'+struct.pack('<I',len(encoded))+encoded+struct.pack('<32f',*([.03,.05,.08,1]*8)))
+            settings['gradeLut']=dict(schemaVersion=1,asset='assets:/display.azlut',exposureMultiplier=1)
+        scene=dict(schemaVersion=1,id=name,sceneType='character',resources=[dict(id='surface',asset='assets:/surface.gltf'),dict(id='rear',asset='assets:/rear.gltf')],
+            nodes=[front,camera,dict(id='rear',resourceId='rear',components={'azure.transform':component('azure.transform',dict(translation=[0,0,0 if coplanar else -2],scale=[10,10,10]))})],
+            lights=[],renderSettings=settings)
+        if kind!='absent':scene['viewFog']=dict(schemaVersion=1,asset='assets:/view.azfog',enabled=kind!='disabled',projection=projection,captureView=view)
+        (assets/'scene.azurelevel').write_text(json.dumps(scene))
+        project=root/'project.azureproject';project.write_text(json.dumps(dict(schemaVersion=1,id='view-fog',name='View fog GPU fixture',
+            mounts=[dict(name='assets',path='assets')],startupScene='assets:/scene.azurelevel')))
+        fresh=root
+        root=prefix.folder(name,fresh)
+        project=root/project.name
+        command=[str(player),'--project',str(project.resolve()),'--width',str(size),'--height',str(size),'--capture-dir',str((root/'frames').resolve()),
+            '--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene']
+        if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
+        if name in prefix.rows:
+            row=prefix.load(name,command)
+            inputs=row['inputSha256']
+            regenerated={p.relative_to(fresh).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in fresh.rglob('*') if p.is_file()}
+            if regenerated!={k:v for k,v in inputs.items() if k!='command.json'}:
+                raise ValueError('Fog case changed: '+name)
+            exit_code=row['exitCode']
+        else:
             (root/'command.json').write_text(json.dumps(command,indent=2))
-            with (root/'player.log').open('w') as log:subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120,cwd=root)
+            inputs={p.relative_to(root).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()} if stage else {}
+            with (root/'player.log').open('w') as log:
+                exit_code=subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=120,cwd=root).returncode
+
+        def validate():
+            nonlocal maximum
+            prefix.collect(name,root,command,inputs,exit_code)
             log=(root/'player.log').read_text(errors='replace')
             diagnostics=[json.loads(line) for line in (root/'captures/azureplayer.log.jsonl').read_text().splitlines()]
             assert any(row['message']=='Allocator after unload: buffers=0 images=0' for row in diagnostics),name
@@ -153,8 +180,14 @@ def run(player, output, validation, selected):
             else:images[kind]=pixels
             maximum=max(maximum,*errors);records.append(dict(case=name,maximumLinearError=max(errors),viewMatch=expected_state))
             print(name,'passed',flush=True)
+        return validate
+
+    jobs=plan[:stage] if stage else plan
+    for validate in ordered_captures(jobs,capture,workers):
+        validate()
     assert fingerprint()==frozen,'GPU test inputs changed during execution'
-    report=dict(status='passed',cases=records,maximumLinearError=maximum,budget=.008,descriptorExact=True,inputFingerprints=frozen)
+    prefix.finish(output,[row['case'] for row in records])
+    report=dict(status='staged' if stage else 'passed',cases=records,maximumLinearError=maximum,budget=.008,descriptorExact=not stage,inputFingerprints=frozen)
     (output/'report.json').write_text(json.dumps(report,indent=2));print('View fog checks:',len(records),'maximum linear error:',maximum)
 
 
@@ -163,8 +196,11 @@ if __name__=='__main__':
     parser.add_argument('--executable',type=Path,required=True);parser.add_argument('--output',type=Path)
     parser.add_argument('--expected-validation',choices=('any','enabled','disabled'),default='any')
     parser.add_argument('--case',choices=CASES,action='append')
+    parser.add_argument('--stage-count',type=int,default=0)
     args=parser.parse_args()
-    if args.output:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case)
+    if args.stage_count and (not args.output or args.case):parser.error('--stage-count needs an output directory and the full suite')
+    if args.case and os.getenv('AZURE_CAPTURE_PREFIX'):parser.error('A staged capture needs the full suite')
+    if args.output:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case,args.stage_count)
     else:
         with tempfile.TemporaryDirectory(prefix='view-fog-',dir=Path(__file__).resolve().parents[1]/'build/runs') as temporary:
             run(args.executable.resolve(),Path(temporary)/'check',args.expected_validation,args.case)

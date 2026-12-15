@@ -6,6 +6,9 @@ import hashlib
 import io
 import json
 import math
+import os
+from contextlib import closing
+from gpu_capture_batch import ordered_captures
 from pathlib import Path
 import re
 import struct
@@ -63,8 +66,19 @@ def run(player,root,expected_validation='any',selected=None):
     pattern=np.array([[[230,128,64,255],[64,230,128,255]],[[128,64,230,255],[192,192,192,255]]],dtype=np.uint8)
     records=[];metrics={};baseline={};tolerance=.008;clear_background=None
 
-    def capture(name,kind,*,fixed=False,frames=1):
-        nonlocal clear_background
+    workers = int(os.environ.get('AZURE_LAYER_CAPTURE_WORKERS','1'))
+
+    def capture(job):
+        fixed,kind=job
+        name=('fixed-' if fixed else 'indexed-')+kind
+        frames=3 if kind in ('scroll','clock-frozen','clock-reverse') else 1
+        workspace=root if workers==1 else root/'projects'/name
+        assets=workspace/'assets'
+        project=workspace/'project.azureproject'
+        if workers>1:
+            assets.mkdir(parents=True)
+            project.write_bytes((root/project.name).read_bytes())
+            (assets/'rear.gltf').write_bytes((root/'assets/rear.gltf').read_bytes())
         p=profile();model=copy.deepcopy(template);opacity=.4 if kind in ('node-opacity','coverage-clamp','coverage-soft','view-soft') else 1
         delta=.75 if kind in ('soft-half','node-opacity','diagonal','orthographic') else 2
         if kind=='soft-zero':delta=0
@@ -154,66 +168,70 @@ def run(player,root,expected_validation='any',selected=None):
         (out/'command.json').write_text(json.dumps(command,indent=2))
         result=subprocess.run(command,capture_output=True,encoding='utf8',errors='replace',timeout=120)
         log=result.stdout+result.stderr;(out/'player.log').write_text(log,encoding='utf-8')
-        assert result.returncode==0,(name,'Player failed; see player.log')
-        assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
-        assert 'Allocator after unload: buffers=0 images=0' in log,name
-        validation='Validation layer: enabled' in log
-        if expected_validation!='any':assert validation==(expected_validation=='enabled'),name
-        report=json.loads((out/'runtime.json').read_text());assert not report['scriptErrors'] and not report['presentationErrors'],name
-        manifest=json.loads((out/'frames/capture_manifest.json').read_text())
-        assert manifest['materialSurfaceProfileLayoutVersion']==MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION and manifest['cameraUniformBytes']==CAMERA_UNIFORM_BYTES and manifest['unlitFrameLayoutVersion']==1,name
-        assert np.allclose(manifest['qaCameraPosition'],[camera_x,0,3],atol=1e-6),name
-        images=[np.asarray(Image.open(out/f'frames/frame_{i:06d}.png').convert('RGB')) for i in range(frames)]
-        for i,image in enumerate(images):
-            if kind=='clear-only':
-                assert np.all(image==image[64,64]),(name,'empty display control must be uniform')
-                clear_background=linear(image[64,64]);expected=clear_background
-            elif kind in ('scroll','clock-frozen','clock-reverse'):
-                time=i/4;tau=p['clock']['rate']*time+p['clock']['offsetSeconds']
-                u=.5+(2*(64.5/128)-1)*3*math.tan(math.radians(27.5))+.125*tau
-                sample_coordinate=u*64-.5;first=math.floor(sample_coordinate);fraction=sample_coordinate-first
-                expected=(1-fraction)*linear(pixels[0,first%64,:3])+fraction*linear(pixels[0,(first+1)%64,:3])
-            else:
-                if kind in ('repeat','independent-samplers'):sample_pixel=pattern[0,0]
-                elif kind=='clamp':sample_pixel=pattern[0,1]
-                else:sample_pixel=base_pixel
-                expected=linear(sample_pixel[:3]);alpha=sample_pixel[3]/255
-                if kind=='red-alpha':alpha=expected[0];expected=np.ones(3)
-                expected=expected*np.array(p['tint'][:3]);alpha*=p['tint'][3]
-                if kind in ('mask','document-mask','independent-samplers','view-mask'):
-                    mask=pattern[0,1] if kind=='independent-samplers' else second_pixel
-                    expected*=linear(mask[:3]);alpha*=mask[3]/255
-                if kind.startswith('rectangle-') or kind=='coverage-uv':
-                    alpha*=0 if kind in ('rectangle-behind','rectangle-far','rectangle-outside') else second_pixel[3]/255
-                if kind=='blend':
-                    weight=min(1,max(0,(alpha+second_pixel[3]/255)*.5));expected+=linear(second_pixel[:3])*np.array([2,1,.5])*weight
-                if kind in ('highlight','node-opacity'):expected+=np.maximum(expected-1,0)*3
-                expected=np.clip(expected*colors['exposureGain'],0,1000)
-                luminance=np.dot(expected,[.212673,.715152,.072175]);expected=(luminance+colors['saturation']*(expected-luminance))*np.array(colors['colorGain'])
-                soft=1 if kind=='empty-background' or not p['softIntersection'].get('enabled',True) else min(1,max(0,delta/math.cos(math.radians(yaw))/1.5))
-                fade=1
-                if kind.startswith('view-'):
-                    depth=3/math.cos(math.radians(yaw));ranges=p['viewDepthFade'];near=ranges['near'];far=ranges['far']
-                    fade=min(1,max(0,(depth-near[0])/(near[1]-near[0])))*min(1,max(0,(far[1]-depth)/(far[1]-far[0])))
-                alpha=np.clip(alpha*soft*fade,0,1)*opacity;receiver=clear_background if kind=='empty-background' else np.array([.07,.09,.11])
-                occluded=kind in ('depth-occluded','coplanar-occluded','coplanar-less','coplanar-default','coplanar-mixed-strict')
-                expected=receiver if occluded else expected*alpha+receiver*(1 if p.get('composite')=='additive' else 1-alpha)
-            # The target is an eight-bit presentation image. HDR survives the
-            # transparent blend, then the display attachment clips its range.
-            expected=np.clip(expected,0,1)
-            error=float(np.max(np.abs(linear(image[64,64])-expected)))
-            metrics[f'{name}-{i}']=error
-            assert error<=tolerance,(name,i,'independent linear pixel',error,expected.tolist(),image[64,64].tolist())
-        if frames>1:
-            if kind=='clock-frozen':assert all(np.array_equal(images[0],x) for x in images[1:]),name
-            else:assert max(int(np.abs(images[0].astype(int)-x.astype(int)).max()) for x in images[1:])>2,name
-        equivalence='mask' if kind=='document-mask' else kind
-        if equivalence in baseline:assert all(np.array_equal(a,b) for a,b in zip(baseline[equivalence],images)),(name,'descriptor or document paths differ')
-        else:baseline[equivalence]=images
-        records.append(dict(name=name,kind=kind,frames=frames,validationEnabled=validation,
-            imageSha256=[hashlib.sha256((out/f'frames/frame_{i:06d}.png').read_bytes()).hexdigest() for i in range(frames)],
-            modelSha256=hashlib.sha256((assets/'surface.gltf').read_bytes()).hexdigest(),levelSha256=hashlib.sha256((assets/'scene.azurelevel').read_bytes()).hexdigest()))
-        (root/'progress.json').write_text(json.dumps(dict(records=records,metrics=metrics),indent=2));print(name,flush=True)
+
+        def validate():
+            nonlocal clear_background
+            assert result.returncode==0,(name,'Player failed; see player.log')
+            assert not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]',log),name
+            assert 'Allocator after unload: buffers=0 images=0' in log,name
+            validation='Validation layer: enabled' in log
+            if expected_validation!='any':assert validation==(expected_validation=='enabled'),name
+            report=json.loads((out/'runtime.json').read_text());assert not report['scriptErrors'] and not report['presentationErrors'],name
+            manifest=json.loads((out/'frames/capture_manifest.json').read_text())
+            assert manifest['materialSurfaceProfileLayoutVersion']==MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION and manifest['cameraUniformBytes']==CAMERA_UNIFORM_BYTES and manifest['unlitFrameLayoutVersion']==1,name
+            assert np.allclose(manifest['qaCameraPosition'],[camera_x,0,3],atol=1e-6),name
+            images=[np.asarray(Image.open(out/f'frames/frame_{i:06d}.png').convert('RGB')) for i in range(frames)]
+            for i,image in enumerate(images):
+                if kind=='clear-only':
+                    assert np.all(image==image[64,64]),(name,'empty display control must be uniform')
+                    clear_background=linear(image[64,64]);expected=clear_background
+                elif kind in ('scroll','clock-frozen','clock-reverse'):
+                    time=i/4;tau=p['clock']['rate']*time+p['clock']['offsetSeconds']
+                    u=.5+(2*(64.5/128)-1)*3*math.tan(math.radians(27.5))+.125*tau
+                    sample_coordinate=u*64-.5;first=math.floor(sample_coordinate);fraction=sample_coordinate-first
+                    expected=(1-fraction)*linear(pixels[0,first%64,:3])+fraction*linear(pixels[0,(first+1)%64,:3])
+                else:
+                    if kind in ('repeat','independent-samplers'):sample_pixel=pattern[0,0]
+                    elif kind=='clamp':sample_pixel=pattern[0,1]
+                    else:sample_pixel=base_pixel
+                    expected=linear(sample_pixel[:3]);alpha=sample_pixel[3]/255
+                    if kind=='red-alpha':alpha=expected[0];expected=np.ones(3)
+                    expected=expected*np.array(p['tint'][:3]);alpha*=p['tint'][3]
+                    if kind in ('mask','document-mask','independent-samplers','view-mask'):
+                        mask=pattern[0,1] if kind=='independent-samplers' else second_pixel
+                        expected*=linear(mask[:3]);alpha*=mask[3]/255
+                    if kind.startswith('rectangle-') or kind=='coverage-uv':
+                        alpha*=0 if kind in ('rectangle-behind','rectangle-far','rectangle-outside') else second_pixel[3]/255
+                    if kind=='blend':
+                        weight=min(1,max(0,(alpha+second_pixel[3]/255)*.5));expected+=linear(second_pixel[:3])*np.array([2,1,.5])*weight
+                    if kind in ('highlight','node-opacity'):expected+=np.maximum(expected-1,0)*3
+                    expected=np.clip(expected*colors['exposureGain'],0,1000)
+                    luminance=np.dot(expected,[.212673,.715152,.072175]);expected=(luminance+colors['saturation']*(expected-luminance))*np.array(colors['colorGain'])
+                    soft=1 if kind=='empty-background' or not p['softIntersection'].get('enabled',True) else min(1,max(0,delta/math.cos(math.radians(yaw))/1.5))
+                    fade=1
+                    if kind.startswith('view-'):
+                        depth=3/math.cos(math.radians(yaw));ranges=p['viewDepthFade'];near=ranges['near'];far=ranges['far']
+                        fade=min(1,max(0,(depth-near[0])/(near[1]-near[0])))*min(1,max(0,(far[1]-depth)/(far[1]-far[0])))
+                    alpha=np.clip(alpha*soft*fade,0,1)*opacity;receiver=clear_background if kind=='empty-background' else np.array([.07,.09,.11])
+                    occluded=kind in ('depth-occluded','coplanar-occluded','coplanar-less','coplanar-default','coplanar-mixed-strict')
+                    expected=receiver if occluded else expected*alpha+receiver*(1 if p.get('composite')=='additive' else 1-alpha)
+                # The target is an eight-bit presentation image. HDR survives the
+                # transparent blend, then the display attachment clips its range.
+                expected=np.clip(expected,0,1)
+                error=float(np.max(np.abs(linear(image[64,64])-expected)))
+                metrics[f'{name}-{i}']=error
+                assert error<=tolerance,(name,i,'independent linear pixel',error,expected.tolist(),image[64,64].tolist())
+            if frames>1:
+                if kind=='clock-frozen':assert all(np.array_equal(images[0],x) for x in images[1:]),name
+                else:assert max(int(np.abs(images[0].astype(int)-x.astype(int)).max()) for x in images[1:])>2,name
+            equivalence='mask' if kind=='document-mask' else kind
+            if equivalence in baseline:assert all(np.array_equal(a,b) for a,b in zip(baseline[equivalence],images)),(name,'descriptor or document paths differ')
+            else:baseline[equivalence]=images
+            records.append(dict(name=name,kind=kind,frames=frames,validationEnabled=validation,
+                imageSha256=[hashlib.sha256((out/f'frames/frame_{i:06d}.png').read_bytes()).hexdigest() for i in range(frames)],
+                modelSha256=hashlib.sha256((assets/'surface.gltf').read_bytes()).hexdigest(),levelSha256=hashlib.sha256((assets/'scene.azurelevel').read_bytes()).hexdigest()))
+            (root/'progress.json').write_text(json.dumps(dict(records=records,metrics=metrics),indent=2));print(name,flush=True)
+        return validate
 
     kinds=['clear-only','base','mask','document-mask','blend','red-alpha','highlight','node-opacity','soft-half','soft-zero','depth-occluded',
         'empty-background','diagonal','orthographic','frame-color','repeat','clamp','independent-samplers','scroll','clock-frozen','clock-reverse',
@@ -223,8 +241,10 @@ def run(player,root,expected_validation='any',selected=None):
     if selected:
         assert set(selected)<=set(kinds),'Unknown layer case';kinds=[kind for kind in kinds if kind in selected]
         if 'clear-only' not in kinds:kinds.insert(0,'clear-only')
-    for fixed in (False,True):
-        for kind in kinds:capture(('fixed-' if fixed else 'indexed-')+kind,kind,fixed=fixed,frames=3 if kind in ('scroll','clock-frozen','clock-reverse') else 1)
+    jobs=((fixed,kind) for fixed in (False,True) for kind in kinds)
+    with closing(ordered_captures(jobs,capture,workers)) as results:
+        for validate in results:
+            validate()
     assert fingerprint()==frozen,'Inputs changed during GPU regression'
     summary=dict(schemaVersion=1,status='passed',captures=len(records),frames=sum(x['frames'] for x in records),
         linearTolerance=tolerance,maximumLinearError=max(metrics.values()),descriptorExact=True,clearBackgroundLinear=clear_background.tolist(),

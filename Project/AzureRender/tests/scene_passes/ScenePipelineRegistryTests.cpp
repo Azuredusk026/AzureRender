@@ -296,7 +296,7 @@ void residentLifecycle() {
     Probe gpu;
     const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 80};
     // Two stencil groups. Surfaces, depth, outlines, shadows, background and resolve.
-    constexpr unsigned total = 86 + 44 + 14 + 6 + 2;
+    constexpr unsigned total = 86 + 44 + 18 + 6 + 2;
     unsigned assigned = 0, stop = 0;
     auto populate = [&](Resources::View& view) {
         view.layout = gpu.createPipelineLayout({}, &range);
@@ -343,6 +343,8 @@ void residentLifecycle() {
         group(outline.maskCoverage);
         group(outline.coverage);
         group(outline.depthCoverage);
+        group(outline.resolvedColor);
+        group(outline.resolvedCoverage);
         auto& shadow = view.shadows;
         assign(shadow.shaded);
         assign(shadow.depth);
@@ -460,7 +462,7 @@ int main(int argc, char** argv) try {
         exercise(argv[1],indexed);
         for (bool shadow : {false,true}) mirroredRollback(argv[1],indexed,shadow);
     }
-    std::cout << "152 staged failures, reentry, missing layouts, repeated reset and recycled UV keys passed\n";
+    std::cout << "156 staged failures, reentry, missing layouts, repeated reset and recycled UV keys passed\n";
     std::cout << "16 shader interruptions, 2 layout interruptions, 6 rebuilds and 66 pipeline interruptions and 4 recycled-handle rollbacks passed\n";
     return 0;
 } catch (const std::exception& e) {

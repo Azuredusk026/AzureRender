@@ -6,6 +6,10 @@ import hashlib
 import io
 import json
 from pathlib import Path
+from gpu_capture_batch import ordered_captures
+from gpu_capture_prefix import CapturePrefix
+import os
+
 import re
 import struct
 import subprocess
@@ -107,7 +111,7 @@ def prepare(folder,family,mode):
     save(model_path,model);save(level_path,level)
     return dict(project=definition['project'],pixels=definition['pixels'],oracle=definition['oracle'],frames=frames)
 
-def run(player,output,selected,expected_validation):
+def run(player,output,selected,expected_validation,stage=0):
     output.mkdir(parents=True,exist_ok=False)
     digest=lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
     program=digest(player);shaders={p.name:digest(p) for p in sorted((player.parent/'shaders').glob('*.spv'))}
@@ -120,15 +124,41 @@ def run(player,output,selected,expected_validation):
         visualAcceptanceClaimed=False,captures=[],comparisons=[])
     images={};definitions={}
     try:
-        for name,family,mode,fixed in cases:
-            folder=output/name;definition=prepare(folder,family,mode);definitions[name]=definition
+        workers=int(os.environ.get('AZURE_DISPLAY_CAPTURE_WORKERS','1'))
+
+        prefix=CapturePrefix(player,__file__,[row[0] for row in cases],
+                             dict(validation=expected_validation,workers=workers,diagnostics=True,cases=cases),stage)
+        if stage:cases=cases[:stage]
+
+        def capture(case):
+            name,family,mode,fixed=case
+            folder=prefix.folder(name,output/name)
+            if name in prefix.rows:
+                definition=dict(prefix.rows[name]['definition'])
+                if definition.pop('case')!=list(case):
+                    raise ValueError('Material case changed: '+name)
+                definition['project']=folder/definition['project']
+            else:
+                definition=prepare(folder,family,mode)
             command=[str(player),'--project',str(definition['project']),'--width','128','--height','128',
                 '--capture-frames',str(definition['frames']),'--fixed-frame-step','--capture-dir',str(folder/'frames'),
                 '--qa-camera','scene','--qa-light','scene','--qa-isolation','beauty','--runtime-report',str(folder/'runtime.json')]
             if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
+            if name in prefix.rows:
+                row=prefix.load(name,command)
+                return case,folder,definition,command,row['exitCode'],row['inputSha256']
             save(folder/'command.json',command)
+            inputs={p.relative_to(folder).as_posix():digest(p) for p in folder.rglob('*') if p.is_file()} if prefix.count else {}
             with (folder/'player.log').open('wb') as log:result=subprocess.run(command,stdout=log,stderr=log,timeout=150,cwd=folder)
-            assert result.returncode==0,(name,result.returncode)
+            return case,folder,definition,command,result.returncode,inputs
+
+        for case,folder,definition,command,exit_code,inputs in ordered_captures(cases,capture,workers):
+            name,family,mode,fixed=case
+            definitions[name]=definition
+            assert exit_code==0,(name,exit_code)
+            if prefix.count:
+                local=dict(definition,case=case,project=str(Path(definition['project']).relative_to(folder)))
+                prefix.collect(name,folder,command,inputs,exit_code,local)
             log=(folder/'player.log').read_text(errors='replace');assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',log,re.I),name
             diagnostics=[json.loads(line) for line in (folder/'captures/azureplayer.log.jsonl').read_text().splitlines()]
             assert not any(row['level']=='error' for row in diagnostics),name
@@ -150,6 +180,10 @@ def run(player,output,selected,expected_validation):
             row=dict(name=name,command=command,imageSha256=digest(path),frames=definition['frames'],allocatorUnloadVerified=True)
             report['captures'].append(row);assert digest(player)==program
             print('CAPTURED',name,flush=True);save(output/'summary.json',report)
+        prefix.finish(output,[row['name'] for row in report['captures']])
+        if stage:
+            report['status']='staged'
+            return
         for family in FAMILIES:
             ref,target,scene=[family+'-'+mode for mode in ('reference','linear','scene')]
             if ref not in images or target not in images:continue
@@ -197,10 +231,13 @@ def run(player,output,selected,expected_validation):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',type=Path,required=True);parser.add_argument('--output',type=Path)
-    parser.add_argument('--case',action='append',default=[]);parser.add_argument('--expected-validation',choices=('any','enabled','disabled'),default='any');args=parser.parse_args()
+    parser.add_argument('--case',action='append',default=[]);parser.add_argument('--expected-validation',choices=('any','enabled','disabled'),default='any');parser.add_argument('--stage-count',type=int,default=0)
+    args=parser.parse_args()
+    if args.stage_count and (not args.output or args.case):parser.error('--stage-count needs an output directory and the full suite')
+    if args.case and os.getenv('AZURE_CAPTURE_PREFIX'):parser.error('A staged capture needs the full suite')
     owned=None
     if args.output is None:
         owned=Path(subprocess.check_output([sys.executable,str(ROOT/'tools/artifact_cleanup.py'),'--new-run','material-display-gpu', '--planned-bytes', '67108864'],text=True,cwd=ROOT).strip());args.output=owned/'captures'
-    try:run(args.executable.resolve(),args.output.resolve(),args.case,args.expected_validation)
+    try:run(args.executable.resolve(),args.output.resolve(),args.case,args.expected_validation,args.stage_count)
     finally:
         if owned is not None:subprocess.run([sys.executable,str(ROOT/'tools/artifact_cleanup.py'),'--finish',str(owned)],check=True,cwd=ROOT)

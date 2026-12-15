@@ -1,6 +1,9 @@
 """Check independent coverage dimensions, channels and pass parity in Player."""
 import argparse,base64,copy,hashlib,json,os,re,struct,subprocess,sys,uuid
 from pathlib import Path
+from contextlib import closing
+from gpu_capture_batch import ordered_captures
+from gpu_capture_prefix import CapturePrefix
 import numpy as np
 from PIL import Image
 from create_visibility_fixture import component,surface,pad_material_profile_index
@@ -84,7 +87,7 @@ def prepare(folder,kind,policy,channel,aa,shadow=False):
     if not shadow:write(project,dict(schemaVersion=1,id='independent-coverage',name='Independent coverage',mounts=[dict(name='assets',path='.')],startupScene='assets:/scene.azurelevel'))
     return project
 
-def run(player,output,validation='any',selected=None):
+def run(player,output,validation='any',selected=None,stage=0):
     output.mkdir(parents=True,exist_ok=False);sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
     report=dict(status='running',programSha256=sha(player),toolSha256=sha(Path(__file__)),cases=[],groups=[]);images={}
     cases=[(kind,channel,aa,False) for kind in ['generic','hair'] for channel in ['red','alpha'] for aa in [0,3,4]]
@@ -96,45 +99,79 @@ def run(player,output,validation='any',selected=None):
     env=os.environ.copy();env.setdefault('DOTNET_ROOT','D:/Tools/dotnet9');env.pop('AZURERENDER_RESOURCE_ROOT',None)
     startup=None
     if hasattr(subprocess,'STARTUPINFO'):startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
+    workers = int(os.environ.get('AZURE_COVERAGE_CAPTURE_WORKERS','1'))
+    backends = ('indexed','fixed')
+    policies = ('reference','independent')
+
+    plan=[caseName(case)+'-'+backend+'-'+policy for case in cases for backend in backends for policy in policies]
+    prefix=CapturePrefix(player,__file__,plan,dict(validation=validation,workers=workers),stage)
+    if stage:
+        if stage%4:
+            raise ValueError('Coverage prefixes require full groups of four')
+        cases=cases[:stage//4]
+
+    def capture(job):
+        case,backend,policy=job
+        kind,channel,aa,shadow=case
+        group=caseName(case)
+        label=group+'-'+backend+'-'+policy;folder=prefix.folder(label,output/label);print('START',label,flush=True)
+        if label in prefix.rows:
+            project=folder/('lab/lab.azureproject' if shadow else 'project.azureproject')
+        else:
+            project=prepare(folder,kind,policy,channel,aa,shadow)
+        frames=8 if aa==3 else 1
+        command=[str(player),'--project',str(project),'--width','256' if shadow else '128','--height','256' if shadow else '128','--capture-frames',str(frames),'--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--capture-dir',str(folder/'frames'),'--runtime-report',str(folder/'runtime.json')]
+        if shadow:command+=['--qa-isolation','object-shadow-visibility' if shadow=='object' else 'shadow-visibility']
+        if aa:command+=['--anti-aliasing','temporal' if aa==3 else 'multisample']
+        if backend=='fixed':command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
+        if label in prefix.rows:
+            row=prefix.load(label,command)
+            return label,folder,frames,command,row['inputSha256'],row['exitCode']
+        inputs={p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if p.is_file()}
+        with (folder/'player.log').open('wb') as log:result=subprocess.run(command,cwd=project.parent,env=env,startupinfo=startup,stdout=log,stderr=log,timeout=180)
+        return label,folder,frames,command,inputs,result.returncode
+
+    jobs=((case,backend,policy) for case in cases for backend in backends for policy in policies)
     try:
-        for kind,channel,aa,shadow in cases:
-            group=caseName((kind,channel,aa,shadow))
-            for backend in ['indexed','fixed']:
-                for policy in ['reference','independent']:
-                    label=group+'-'+backend+'-'+policy;folder=output/label;print('START',label,flush=True)
-                    project=prepare(folder,kind,policy,channel,aa,shadow);frames=8 if aa==3 else 1
-                    command=[str(player),'--project',str(project),'--width','256' if shadow else '128','--height','256' if shadow else '128','--capture-frames',str(frames),'--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--capture-dir',str(folder/'frames'),'--runtime-report',str(folder/'runtime.json')]
-                    if shadow:command+=['--qa-isolation','object-shadow-visibility' if shadow=='object' else 'shadow-visibility']
-                    if aa:command+=['--anti-aliasing','temporal' if aa==3 else 'multisample']
-                    if backend=='fixed':command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-                    inputs={p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if p.is_file()}
-                    with (folder/'player.log').open('wb') as log:result=subprocess.run(command,cwd=project.parent,env=env,startupinfo=startup,stdout=log,stderr=log,timeout=180)
-                    assert result.returncode==0,label
-                    log=(folder/'player.log').read_text(errors='replace');assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',log),label
-                    assert 'Allocator after unload: buffers=0 images=0' in log,label
-                    if validation!='any':assert ('Validation layer: enabled' in log)==(validation=='enabled'),label
-                    manifest=json.loads((folder/'frames/capture_manifest.json').read_text());sources=manifest['materialCoverageSources'];assert len(sources)==(policy=='independent'),label
-                    if shadow=='object':assert manifest['objectShadowPages']==1,label
-                    if sources:assert sources[0]['width']==16 and sources[0]['height']==16 and sources[0]['authoredMipLevels']==5 and sources[0]['channel']==channel,label
-                    runtime=json.loads((folder/'runtime.json').read_text());assert not runtime['scriptErrors'] and not runtime['presentationErrors'],label
-                    image=np.asarray(Image.open(folder/'frames'/f'frame_{frames-1:06d}.png').convert('RGB'));images[label]=image
-                    for file,digest in inputs.items():assert sha(folder/file)==digest,file
-                    report['cases'].append(dict(name=label,command=command,inputs=inputs,frames=frames,imageSha256=sha(folder/'frames'/f'frame_{frames-1:06d}.png'),status='captured'))
-                a=images[group+'-'+backend+'-reference'];b=images[group+'-'+backend+'-independent']
-                assert np.array_equal(a,b),(group,backend,int(abs(a.astype(int)-b.astype(int)).max()),int(np.count_nonzero(np.any(a!=b,axis=2))))
-                assert a.max()-a.min()>20,(group,'positive coverage control')
-            assert np.array_equal(images[group+'-indexed-independent'],images[group+'-fixed-independent']),group
-            report['groups'].append(dict(name=group,status='passed',comparison='pixel-exact-reference-and-descriptor-paths'))
-            print('PASS',group,flush=True)
-        assert sha(player)==report['programSha256'];report['status']='passed'
+        with closing(ordered_captures(jobs,capture,workers)) as prepared:
+            for kind,channel,aa,shadow in cases:
+                group=caseName((kind,channel,aa,shadow))
+                for backend in backends:
+                    for policy in policies:
+                        label,folder,frames,command,inputs,exit_code=next(prepared)
+                        assert exit_code==0,label
+                        prefix.collect(label,folder,command,inputs,exit_code)
+                        log=(folder/'player.log').read_text(errors='replace');assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',log),label
+                        assert 'Allocator after unload: buffers=0 images=0' in log,label
+                        if validation!='any':assert ('Validation layer: enabled' in log)==(validation=='enabled'),label
+                        manifest=json.loads((folder/'frames/capture_manifest.json').read_text());sources=manifest['materialCoverageSources'];assert len(sources)==(policy=='independent'),label
+                        if shadow=='object':assert manifest['objectShadowPages']==1,label
+                        if sources:assert sources[0]['width']==16 and sources[0]['height']==16 and sources[0]['authoredMipLevels']==5 and sources[0]['channel']==channel,label
+                        runtime=json.loads((folder/'runtime.json').read_text());assert not runtime['scriptErrors'] and not runtime['presentationErrors'],label
+                        image=np.asarray(Image.open(folder/'frames'/f'frame_{frames-1:06d}.png').convert('RGB'));images[label]=image
+                        for file,digest in inputs.items():assert sha(folder/file)==digest,file
+                        report['cases'].append(dict(name=label,command=command,inputs=inputs,frames=frames,imageSha256=sha(folder/'frames'/f'frame_{frames-1:06d}.png'),status='captured'))
+                    a=images[group+'-'+backend+'-reference'];b=images[group+'-'+backend+'-independent']
+                    assert np.array_equal(a,b),(group,backend,int(abs(a.astype(int)-b.astype(int)).max()),int(np.count_nonzero(np.any(a!=b,axis=2))))
+                    assert a.max()-a.min()>20,(group,'positive coverage control')
+                assert np.array_equal(images[group+'-indexed-independent'],images[group+'-fixed-independent']),group
+                report['groups'].append(dict(name=group,status='passed',comparison='pixel-exact-reference-and-descriptor-paths'))
+                print('PASS',group,flush=True)
+        assert sha(player)==report['programSha256']
+        prefix.finish(output,[row['name'] for row in report['cases']])
+        if prefix.enabled:report['preCaptured']=len(prefix.rows)
+        report['status']='staged' if stage else 'passed'
     finally:
         if report['status']=='running':report['status']='failed'
         write(output/'summary.json',report)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',type=Path,required=True);parser.add_argument('--output',type=Path);parser.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any');parser.add_argument('--case',action='append');args=parser.parse_args()
+    parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',type=Path,required=True);parser.add_argument('--output',type=Path);parser.add_argument('--expected-validation',choices=['any','enabled','disabled'],default='any');parser.add_argument('--case',action='append');parser.add_argument('--stage-count',type=int,default=0)
+    args=parser.parse_args()
+    if args.stage_count and (not args.output or args.case):parser.error('--stage-count needs an output directory and the full suite')
+    if args.case and os.getenv('AZURE_CAPTURE_PREFIX'):parser.error('A staged capture needs the full suite')
     root=Path(__file__).resolve().parents[1];task=None
     if args.output is None:task=Path(subprocess.check_output([sys.executable,str(root/'tools/artifact_cleanup.py'),'--new-run','material-coverage', '--planned-bytes', '67108864'],cwd=root,text=True).strip());args.output=task/'captures'
-    try:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case)
+    try:run(args.executable.resolve(),args.output.resolve(),args.expected_validation,args.case,args.stage_count)
     finally:
         if task:subprocess.run([sys.executable,str(root/'tools/artifact_cleanup.py'),'--finish',str(task)],cwd=root,check=True)

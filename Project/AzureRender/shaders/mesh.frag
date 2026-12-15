@@ -369,6 +369,13 @@ vec4 sampleProjectedHairPrimaryMip(sampler2D image,vec2 uv,int biasLane) {
 float azureMaterialRadianceScale() {
     return materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[19].w;
 }
+#if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+// The FP16 response alpha stores two exact bits: SSR in bit 0 and linear display in bit 1.
+float azureSnapshotResponseAlpha(bool receivesSsr) {
+    float linearDisplay = materialSurfaceProfiles.profiles[material.materialPadding >> 1U].rows[21].x;
+    return (receivesSsr ? 1.0 : 0.0) + 2.0 * linearDisplay;
+}
+#endif
 #if !defined(AZURE_OPAQUE_SNAPSHOT)
 void azureWriteDisplayMask(float coverage) {
     float sceneWeight=1.0-materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[21].x;
@@ -2962,7 +2969,7 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         ;
     outputSinglePassSsrResponse=vec4(
         singlePassSsr?sceneReflectionResponse*characterBlend.a*radianceScale:vec3(0.0),
-        singlePassSsr?1.0:0.0);
+        azureSnapshotResponseAlpha(singlePassSsr));
     outputSinglePassSsrAmbient=vec4(
         singlePassSsr?ambientSpecular:vec3(0.0),
         (materialFeatureEnabled(67108864U)>.5||(framedEye&&qaIsolationMode==0))?1.0:0.0);
