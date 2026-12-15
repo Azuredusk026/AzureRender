@@ -43,7 +43,7 @@
 
 隔离用例使用随包 Lua 库和模拟存档，覆盖 198 种质量与比例组合。垂直同步开关各测一轮，共验证 396 次重新初始化读回和 396 次拒写回退。另行覆盖非法值、重复操作、七种语言的标签、帧率复位及隐藏页的输入隔离。
 
-`graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。播放器内的鼠标输入、脚本绑定、重启读回、渲染目标重建和质量切换效果仍待验证。
+`graphicsRequest()` 只在隔离控制器内返回请求值，包含项目质量名、`render.scalePercent` 和垂直同步状态。正式界面沿用 6850。播放器窗口内的实体鼠标输入、整包重启读回、渲染目标重建和质量切换效果仍待验证。
 
 ## 控件布局和指针交互
 
@@ -88,6 +88,24 @@
 
 ```powershell
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_store --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --run "$storeRun" --events build/runs/20261215-120328-room-c43-gameui-71d501/boundary/result.json
+```
+
+## 界面输入与脚本绑定
+
+调度 7834 在 1280×720、密度系数为 1 的独立项目中运行六个进程。测试程序向 `GameUi` 发送指针坐标和按键状态。RmlUi 命中控件后，`InputActions::activate` 登记动作，`GameRuntime::advance` 驱动 Lua 固定步更新。脚本通过 `ScriptBindingHost` 读取表单、操作窗口组件并调用 `ProjectSaveStore`。项目使用隔离的显示脚本、窗口实体和唯一测试档。
+
+- 首次打开为高档 100%。开启垂直同步后，低、中、高三档与 35%、50%、75%、100% 四个比例均可选。切换至中档 75% 后重开，窗口组件和独立存档均保留垂直同步。
+- 七次拖动各检查十个中间位置。百分比标签随滑块更新，已提交请求和磁盘值保持稳定。每次拖动结束仅调用一次图形设置保存。重复选中相同档位、切页和关闭均保持原值。
+- 六个进程的图形设置保存成功次数依次为 9、0、0、0、1、0。第三个进程锁定测试档，拖至 35% 后收到一次拒写提示，界面与存档保持中档 75%。第四个进程重开确认原值，第五个进程保存中档 50%，最后一个进程核对读回。六个进程的脚本诊断均为零。
+
+测试脚本用 `ui_text` 单独报告 `graphicsRequest()` 的值和 `persist` 的返回值。该观测点只记录控制器请求与保存结果。脚本绑定将 Lua 数组按连续整数索引转换，带字段名的请求表需要按字段传递。项目的 `config/engine-settings.json` 经 `SettingRegistry` 加载，运行时存档由 `ProjectSaveStore` 管理。实际渲染效果须在宿主接收请求后，通过渲染目标、采样和阴影资源核验。
+
+调度 7838 复验两种分辨率与两档密度，四组布局、命中、事件和边界记录均与调度 7800 一致。调度 7831 的编译日志保留了测试常量遮蔽诊断。调度 7834 使用函数局部常量并通过严格编译检查。
+
+本机记录位于 `build/runs/20261215-122042-room-c45-binding-858fa1/`。其中 `bind-a88dea8ad529428a8b468710176e3b78/binding.json` 记录进程、输入、请求、两份存档及代码摘要，`layout/result.json` 记录四组布局。复验时将 `$bindingRun` 设为已登记预算的独立压缩目录，任务名为 `room-c45-binding`。编译由共享队列调度。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_binding --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --run "$bindingRun"
 ```
 
 ## 空间升频来源

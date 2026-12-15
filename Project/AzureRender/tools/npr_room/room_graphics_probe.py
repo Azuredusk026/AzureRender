@@ -66,7 +66,7 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def compile_probe(build, output, env, *, source=SOURCE):
+def compile_probe(build, output, env, *, source=SOURCE, target="AzureGameUiTests"):
     cache = (build / "CMakeCache.txt").read_text(encoding="utf8")
 
     def setting(key):
@@ -81,7 +81,7 @@ def compile_probe(build, output, env, *, source=SOURCE):
             env[key.upper()] = value
     prefix = setting("VCPKG_INSTALLED_DIR") / "x64-windows"
     ninja = (build / "build.ninja").read_text(encoding="utf8")
-    spec = ninja.split("build AzureGameUiTests.exe:", 1)[1].split("  LINK_LIBRARIES = ", 1)[1].splitlines()[0]
+    spec = ninja.split(f"build {target}.exe:", 1)[1].split("  LINK_LIBRARIES = ", 1)[1].splitlines()[0]
     libraries = [str(build / name) if (build / name).is_file() else name for name in spec.split()]
     args = [str(compiler), "/nologo", "/std:c++17", "/MD", "/EHsc", "/utf-8", "/W4", "/WX", "/DNDEBUG",
             "/I" + str(ENGINE / "src"), "/external:W0", "/external:I" + str(prefix / "include"),
@@ -119,7 +119,7 @@ def check_layout(result, width, height):
             "Incorrect outside-release or blur behavior")
 
 
-def probe(installation, build, output):
+def prepare_preview(installation, build, output):
     require(output.absolute() == output.resolve() and output.parent.parent == ENGINE / "build/runs"
             and (output.parent / "budget.json").is_file(), "Use a fresh managed run child")
     require(not output.exists(), "Probe output exists")
@@ -151,6 +151,11 @@ def probe(installation, build, output):
         relative = Path(os.path.relpath(src, output)).as_posix()
         document = document.replace(f'src: "{name}"', f'src: "{relative}"')
     (output / "preview.rml").write_text(document, encoding="utf8")
+    return project, controller, font
+
+
+def probe(installation, build, output):
+    project, controller, font = prepare_preview(installation, build, output)
     (output / "preview.lua").write_text(controller + "\n" + BRIDGE, encoding="utf8")
     env = dict(os.environ, TEMP=str(output), TMP=str(output))
     compile_probe(build, output, env)
