@@ -2,12 +2,19 @@
 
 import argparse
 from copy import deepcopy
+import gzip
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import stat
+import subprocess
 import unittest
+import uuid
 
 from .room_graphics_options import CONTROLLER
+from .room_graphics_probe import BRIDGE, ENGINE, check_layout, prepare_preview
 from .room_graphics_sampling import (PRESENTATION, SAMPLING, WINDOW, assemble_sampling_preview,
                                      attach_sampling, sampling_controller)
 from .room_parity_audit import Script, checked, load, require, run_lua
@@ -236,8 +243,61 @@ class SamplingTest(unittest.TestCase):
                 sampling_controller(invalid)
 
 
+def check_fonts(installation, events, build, run):
+    """Compare path lengths with one measured GameUi binary and identical RML."""
+    require(run == run.resolve() and run.parent == ENGINE / "build/runs" and "-room-c46-sampling-" in run.name
+            and run.stat().st_file_attributes & stat.FILE_ATTRIBUTE_COMPRESSED
+            and load(run / "budget.json")["allowed"], "Expected compressed test run")
+    checked(events, "c2b1253eb6597e45918cb7e6ebdf094ac872e74279570446cadfb2e20f561bbb")
+    prior = events.parent.parent / "layout/result.json"
+    checked(prior, "33ce074dfd41c0c2a839374438976fd4a8d2f74ec85e6a4b7429e12bf0ca4800")
+    reference = load(prior)
+    inputs = reference["inputs"]
+    exe = prior.parent / "probe.exe"
+    checked(exe, inputs[exe.name])
+    for name in ("rmlui.dll", "lua.dll"):
+        checked(build / name, inputs[name])
+    report = dict(executable=inputs[exe.name], sourceDispatch=7838, gpu=False, cases={})
+    token = uuid.uuid4().hex
+    for case, leaf in (("long", "bind-" + token), ("short", "f" + token[:5])):
+        output = run / leaf
+        _, controller, font = prepare_preview(installation, build, output)
+        rml = output / "preview.rml"
+        lua = output / "preview.lua"
+        lua.write_text(controller + "\n" + BRIDGE, encoding="utf8")
+        for path in (rml, lua):
+            checked(path, inputs[path.name])
+        paths = set(re.findall(r'@font-face [^\n]*?src: "([^"]+)"', rml.read_text(encoding="utf8")))
+        lengths = {Path(p).name: len(str(output / p)) for p in paths}
+        require(len(lengths) == 6, "Unexpected font count")
+        env = dict(os.environ, TEMP=str(output), TMP=str(output))
+        env["PATH"] = str(build) + os.pathsep + env["PATH"]
+        proc = subprocess.run([str(exe), str(font), "1280", "720", "1"], env=env, cwd=output,
+                              timeout=12, capture_output=True)
+        lines = proc.stderr.splitlines()
+        layout = json.loads(proc.stdout)
+        report["cases"][case] = dict(directory=leaf, lengths=lengths, exitCode=proc.returncode,
+                                     warnings=sum(b"[warning][game-ui]" in line for line in lines),
+                                     failedFaces=sum(b"Failed to load font face" in line for line in lines),
+                                     stderrSHA256=hashlib.sha256(proc.stderr).hexdigest(),
+                                     matchesLayout=layout == reference["layouts"]["1280x720-1"])
+        (output / "stderr.gz").write_bytes(gzip.compress(proc.stderr))
+        if case == "short":
+            proc.check_returncode()
+            check_layout(layout, 1280, 720)
+            require(not lines and report["cases"][case]["matchesLayout"], "Short path UI regression")
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installation", type=Path, required=True)
     parser.add_argument("--events", type=Path, required=True)
-    print(json.dumps(exercise(**vars(parser.parse_args())), indent=2))
+    parser.add_argument("--font-run", type=Path)
+    parser.add_argument("--build", type=Path)
+    args = parser.parse_args()
+    if bool(args.font_run) != bool(args.build):
+        parser.error("--font-run and --build must be paired")
+    result = (check_fonts(args.installation, args.events, args.build.resolve(), args.font_run.absolute())
+              if args.font_run else exercise(args.installation, args.events))
+    print(json.dumps(result, indent=2))

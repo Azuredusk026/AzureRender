@@ -108,6 +108,25 @@
 & build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.room_graphics_binding --installation build/current/room-ui401/candidate-6820 --build build/ninja-msvc-release --run "$bindingRun"
 ```
 
+## 字体路径与布局复核
+
+脚本诊断和界面警告分别统计。调度 7834 的六个进程各有六个字体文件打开失败，连同后续字体缺失提示，共有 5864 条界面警告。该记录仅用于核对输入、脚本请求、窗口组件与存档。控件布局以调度 7838 的短路径结果为准。
+
+调度 7863 使用调度 7838 的同一个探针，锁定 RML、Lua、字体与依赖库，使用 1280×720 和密度系数 1。下表记录工作目录与字体相对路径拼接后的字符数。
+
+| 路径长度 | 字体打开失败数 | 界面警告数 | 与调度 7838 布局记录一致 |
+| --- | ---: | ---: | --- |
+| 277 至 286 | 6 | 3858 | 否 |
+| 246 至 255 | 0 | 0 | 是 |
+
+采样组件实测使用六字符工作子目录，测试项目标识保留完整 UUID。界面与脚本各自要求零警告或诊断。字体路径对照使用无图形设备的布局探针，字体像素效果仍需播放器画面验收。
+
+本机对照结果位于 `build/runs/20261215-122715-room-c46-sampling-994018/fonts.json`，两个工作子目录分别保留 `stderr.gz`。按下节准备 `$events`，将 `$samplingRun` 设为已登记预算的独立压缩目录，任务名为 `room-c46-sampling`。以下命令由共享队列调度。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.test_room_graphics_sampling --installation build/current/room-ui401/candidate-6820 --events $events --build build/ninja-msvc-release --font-run "$samplingRun"
+```
+
 ## 场景采样比例请求
 
 隔离工具 `room_graphics_sampling.py` 在内存中复制 `room.azurelevel`，为唯一的 `room-display-window` 实体添加版本为 1 的 `azure.scene-sampling`。字段 `scalePercent` 默认值为 100，取值范围为 35 至 100 的整数。窗口缺失、重复或场景已有采样组件时，组装中止。
