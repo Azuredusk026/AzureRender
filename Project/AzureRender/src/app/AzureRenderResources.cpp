@@ -110,8 +110,8 @@ void AzureRenderApp::createNormalResources() {
 void AzureRenderApp::createShadowResources() {
     shadowFormat_ = findDepthFormat();
     shadowImage_ = gpu_.allocator().createImage2D(
-        kShadowMapSize,
-        kShadowMapSize,
+        mainLightShadow_.storageSize(),
+        mainLightShadow_.storageSize(),
         shadowFormat_,
         VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT
             | VK_IMAGE_USAGE_SAMPLED_BIT);
@@ -195,8 +195,8 @@ void AzureRenderApp::createShadowResources() {
     framebufferInfo.renderPass = shadowRenderPass_;
     framebufferInfo.attachmentCount = 1;
     framebufferInfo.pAttachments = &shadowImageView_;
-    framebufferInfo.width = kShadowMapSize;
-    framebufferInfo.height = kShadowMapSize;
+    framebufferInfo.width = mainLightShadow_.storageSize();
+    framebufferInfo.height = mainLightShadow_.storageSize();
     framebufferInfo.layers = 1;
     vkCheck(
         vkCreateFramebuffer(

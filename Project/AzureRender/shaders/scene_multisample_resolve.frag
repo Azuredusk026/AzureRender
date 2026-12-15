@@ -16,7 +16,9 @@ void main(){
     bool displayMask=(policy.flags&256u)!=0u;
     bool snapshotReceivers=(policy.flags&512u)!=0u;
     uint secondaryPolicy=policy.flags&255u,receiverMask=0u;
-    for(int sampleIndex=0;sampleIndex<4;++sampleIndex){
+    int sampleCount=textureSamples(sourceColor);
+    float weight=1.0/float(sampleCount);
+    for(int sampleIndex=0;sampleIndex<sampleCount;++sampleIndex){
         vec4 source=texelFetch(sourceColor,pixel,sampleIndex);color+=source;
         vec4 value=texelFetch(sourceSecondary,pixel,sampleIndex);secondary+=value;nearest=min(nearest,value);
         // Snapshot alpha packs four two-bit classes. RGBA16F stores every value exactly.
@@ -28,9 +30,9 @@ void main(){
         depth=min(depth,texelFetch(sourceDepth,pixel,sampleIndex).r);
         if(displayMask)displayWeight+=texelFetch(sourceDisplayMask,pixel,sampleIndex).r;
     }
-    outColor=color*.25;outSecondary=secondaryPolicy==0?secondary*.25:secondaryPolicy==1?nearest:nearestSample;gl_FragDepth=depth;
+    outColor=color*weight;outSecondary=secondaryPolicy==0?secondary*weight:secondaryPolicy==1?nearest:nearestSample;gl_FragDepth=depth;
     if(snapshotReceivers)outColor.a=float(receiverMask);
 #ifdef AZURE_DISPLAY_MASK
-    outDisplayMask=vec4(displayMask?displayWeight*.25:1,0,0,1);
+    outDisplayMask=vec4(displayMask?displayWeight*weight:1,0,0,1);
 #endif
 }

@@ -17,7 +17,13 @@ public:
     static constexpr std::uint64_t kMaximumBytes=512ULL*1024*1024;
     SceneMultisampling(rhi::IRhi&,rhi::IGpuAllocator&,VkExtent2D,VkFormat depth,VkFormat secondary,
         SceneSecondaryResolve,std::uint32_t sourceSlots,std::vector<SceneMultisampleDestination>,const std::string& shaderDirectory,
-        bool packSnapshotReceivers=false);
+        bool packSnapshotReceivers=false,VkSampleCountFlagBits samples=kSamples);
+    VkSampleCountFlagBits samples() const noexcept{return samples_;}
+    const std::shared_ptr<const rhi::RenderPassDesc>& sourceDescription() const noexcept{return sourceDescription_;}
+    VkImageView depthAttachmentView(std::uint32_t slot) const {
+        const auto& source=sources_.at(slot);
+        return source.depthStencil?source.depthStencil:source.views[1];
+    }
     ~SceneMultisampling();
     SceneMultisampling(const SceneMultisampling&)=delete;
     SceneMultisampling& operator=(const SceneMultisampling&)=delete;
@@ -43,7 +49,9 @@ public:
         std::array<RenderGraph::ResourceId,3> sources,std::array<RenderGraph::ResourceId,3> outputs,const std::string&,
         std::optional<std::array<RenderGraph::ResourceId,2>> displayMask=std::nullopt) const;
 private:
-    struct Source {std::array<rhi::GpuImage,4> images{};std::array<VkImageView,4> views{};VkFramebuffer framebuffer{};};
+    struct Source {std::array<rhi::GpuImage,4> images{};std::array<VkImageView,4> views{};VkFramebuffer framebuffer{};VkImageView depthStencil{};};
+    VkSampleCountFlagBits samples_=kSamples;
+    std::shared_ptr<const rhi::RenderPassDesc> sourceDescription_;
     std::uint32_t attachmentCount_=3;
     rhi::IRhi& rhi_;rhi::IGpuAllocator& allocator_;VkExtent2D extent_{};SceneSecondaryResolve secondaryResolve_{};
     bool packSnapshotReceivers_=false;

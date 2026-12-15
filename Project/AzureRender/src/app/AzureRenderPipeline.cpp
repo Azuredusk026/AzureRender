@@ -516,7 +516,9 @@ void AzureRenderApp::createSpatialAntiAliasingResources(){
     const auto shaders=resourceLocator_.shaderDirectory().u8string();
     for(std::size_t index=0;index<gpu_.output().images.size();++index)
         spatialAntiAliasing_.push_back(std::make_unique<azurerender::SpatialAntiAliasing>(
-            *rhi_,sceneRenderExtent_,shaders,postProcessRenderPass_));
+            *rhi_,sceneRenderExtent_,shaders,postProcessRenderPass_,
+            spatialUpscaling_ ? renderExtent_ : VkExtent2D{},
+            effectiveRenderSettings_.antiAliasing==2));
 }
 
 void AzureRenderApp::createEditorUiFramebuffers() {

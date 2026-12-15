@@ -3,6 +3,7 @@
 #include <filesystem>
 
 #include "AzureRenderOptions.hpp"
+#include "render/MainLightShadowLayout.hpp"
 #include "app/DeviceSwapchainHost.hpp"
 #include "app/ApplicationFrontend.hpp"
 #include "app/EngineKernel.hpp"
@@ -102,7 +103,8 @@ private:
     azurerender::CaptureReplayService captureReplay_;
     void initializeValidation();
     void finishValidation();
-    static constexpr std::uint32_t kShadowMapSize = 4096;
+    azurerender::MainLightShadowLayout mainLightShadow_;
+    bool spatialUpscaling_ = true;
     static constexpr std::size_t kMaxFramesInFlight = 2;
     static constexpr std::uint32_t kTimestampQueryCount = 4;
     static constexpr std::uint32_t kMaximumTimedPasses = 64;
@@ -235,6 +237,7 @@ private:
     std::vector<VkImageView> sceneColorImageViews_;
     std::vector<VkFramebuffer> swapchainFramebuffers_;
     std::vector<VkFramebuffer> postProcessFramebuffers_;
+    azurerender::SceneUpscalingHistory sceneUpscaling_;
     std::vector<std::unique_ptr<azurerender::SpatialAntiAliasing>> spatialAntiAliasing_;
     std::unique_ptr<azurerender::MotionVectorTarget> sharedMotion_;
     std::unique_ptr<azurerender::TemporalReconstruction> temporalReconstruction_;

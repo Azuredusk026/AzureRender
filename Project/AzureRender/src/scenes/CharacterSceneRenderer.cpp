@@ -1,3 +1,4 @@
+#include "render/DepthBarrierAspects.hpp"
 #include "render/scene_passes/SceneOutlinePass.hpp"
 #include "assets/MaterialPixelStorage.hpp"
 #include "render/local_shadows/SpotShadow.hpp"
@@ -329,6 +330,10 @@ void CharacterSceneRenderer::initializeLoad(const RenderContext& context, bool b
     sceneTransforms_.clear();
     const auto prepareStart=std::chrono::steady_clock::now();
     loadTimings_={};decodedMaterialPixelBytes_=0;
+    if (context.shadowCascadeCount != 0 && context.shadowCascadeCount != 2 &&
+        context.shadowCascadeCount != kShadowCascadeCount)
+        throw std::invalid_argument("Unsupported main light cascade count");
+    activeShadowCascades_ = context.shadowCascadeCount;
     shadowCascadeResolution_=context.shadowMapSize/2;
     allocator_ = context.allocator;
     if (allocator_ == nullptr) {
@@ -944,8 +949,8 @@ void CharacterSceneRenderer::updateFrame(const SceneFrameData& frame) {
     }
     if(gpuTransparentTickets_[currentFrame_])recordingBuffers.transparentIndices=gpuTransparentSort_->indices(static_cast<unsigned>(currentFrame_)).buffer;
     else if (!oitIndexBuffers_.empty()) recordingBuffers.transparentIndices = oitIndexBuffers_[currentFrame_].buffer;
-    std::vector<std::vector<std::array<std::uint32_t,3>>> shadowViews(shadowCascadeFrusta_.size());
-    for (std::size_t c = 0; c < shadowCascadeFrusta_.size(); ++c) {
+    std::vector<std::vector<std::array<std::uint32_t,3>>> shadowViews(activeShadowCascades_);
+    for (std::size_t c = 0; c < activeShadowCascades_; ++c) {
         auto& spans = shadowViews[c];
         const std::uint8_t bit = static_cast<std::uint8_t>(1U << c);
         for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
@@ -1121,7 +1126,7 @@ void CharacterSceneRenderer::prepareInstancePoses() {
         const bool requiredByMain = scene::boundsInsideFrustum(viewFrustum_,
             worldBounds.minimum, worldBounds.maximum);
         std::uint8_t cascadeMask = 0;
-        for (std::size_t c = 0; c < shadowCascadeFrusta_.size(); ++c) {
+        for (std::size_t c = 0; c < activeShadowCascades_; ++c) {
             if (scene::boundsInsideFrustum(shadowCascadeFrusta_[c], worldBounds.minimum, worldBounds.maximum))
                 cascadeMask |= static_cast<std::uint8_t>(1U << c);
         }
@@ -1378,7 +1383,7 @@ void CharacterSceneRenderer::rebuildSceneInstances() {
     visibleShadowSpansByMeshKey_.clear();
     for (std::size_t slot = 0; slot < sceneInstances_.size(); ++slot) {
         const scene::SceneInstance* instance = &sceneInstances_[slot];
-        if (cullingEnabled_ && instanceShadowCascadeMasks_[slot] == 0) {
+        if (!activeShadowCascades_ || (cullingEnabled_ && instanceShadowCascadeMasks_[slot] == 0)) {
             continue;
         }
         const std::uint32_t meshKey = instance->meshKey;
@@ -1814,7 +1819,8 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
     else if(singlePassOpaquePrepared_)for(unsigned kind=0;kind<3;++kind)overlayBegin.clearValues.push_back(VkClearValue{});
     rhi::ImageBarrierDesc snapshotState{};snapshotState.image=opaqueSceneColor_[context.currentFrame].image.image;
     const auto snapshotColor=graph.importImage(kCameraOpaqueColorResource,snapshotState);
-    rhi::ImageBarrierDesc depthState{};depthState.image=overlayDepthAttachments_[context.currentFrame].image;depthState.aspectMask=VK_IMAGE_ASPECT_DEPTH_BIT;
+    rhi::ImageBarrierDesc depthState{};depthState.image=overlayDepthAttachments_[context.currentFrame].image;
+    depthState.aspectMask = depthBarrierAspects(context.depthFormat);
     const auto snapshotDepth=graph.importImage("character-opaque-hardware-depth",depthState);
     std::array<std::optional<RenderGraph::ResourceId>,3> singlePassResources{};
     if(singlePassOpaquePrepared_){
@@ -2119,7 +2125,7 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
         referencePass_.recordObjects(*context.commands,slot,*instanceSnapshot_,*referenceCamera_,
                 objectShadowAtlas_ ? objectShadowAtlas_->view() : VK_NULL_HANDLE);
     }
-    context.commands->imageBarrier({context.shadowImage,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,1,VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,VK_IMAGE_ASPECT_DEPTH_BIT});
+    context.commands->imageBarrier({context.shadowImage,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,1,VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,depthBarrierAspects(context.shadowFormat)});
     const auto& bounds=shadowBounds_[context.currentFrame];
     context.commands->bufferBarrier({bounds->buffer().buffer,0,bounds->depthBoundsBytes(),VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_SHADER_READ_BIT,VK_ACCESS_SHADER_WRITE_BIT});
     bounds->record(*context.commands);
@@ -2139,7 +2145,7 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
             context.commands->imageBarrier({image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
         context.commands->imageBarrier({overlayDepthAttachments_[slot].image,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,1,
-            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,VK_IMAGE_ASPECT_DEPTH_BIT});
+            VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,depthBarrierAspects(context.depthFormat)});
     }
     if (opaqueRadianceActive_) opaqueRadiance_->recordPublish(*context.commands,static_cast<unsigned>(context.currentFrame));
     if(snapshotMultisampling_)snapshotMultisampling_->recordResolve(*context.commands,context.currentFrame,context.currentFrame);
@@ -2155,7 +2161,7 @@ void CharacterSceneRenderer::recordScene(const RenderContext& context) {
         const auto slot=context.currentFrame;
         if(screenReflectionTemporalPrepared()){
             context.commands->imageBarrier({overlayDepthAttachments_[slot].image,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,1,
-                VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,VK_IMAGE_ASPECT_DEPTH_BIT});
+                VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,depthBarrierAspects(context.depthFormat)});
             motion_.encoder().recordToFramebuffer(*context.commands,slot,reflectionMotionFramebuffer(slot),context.renderExtent,motion_.reflections());
             context.commands->imageBarrier({motion_.target()->image().image,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,1,
                 VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT});
@@ -2875,8 +2881,8 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     bool screenNormals=needsScreenNormal(asset_);
     for(const auto& resource:additionalResources_)screenNormals|=needsScreenNormal(resource->asset);
     const bool requested=screenNormals||(context.renderSettings&&context.renderSettings->screenSpaceReflection.enabled);
-    const bool multisample=context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT;
-    const bool fits=!multisample||std::uint64_t(context.renderExtent.width)*context.renderExtent.height*112*kMaxFramesInFlight<=SceneMultisampling::kMaximumBytes;
+    const bool multisample=context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT;
+    const bool fits=!multisample||std::uint64_t(context.renderExtent.width)*context.renderExtent.height*(context.depthFormat==VK_FORMAT_D32_SFLOAT_S8_UINT?32U:28U)*context.rasterizationSamples*kMaxFramesInFlight<=SceneMultisampling::kMaximumBytes;
     const auto supported=rhi_->imageSampleCounts(VK_FORMAT_R32G32B32A32_SFLOAT,surfaceUsage);
     reflectionSurfaceFormat_=requested&&fits&&(supported&context.rasterizationSamples)
         &&rhi_->supportsSampledImage(VK_FORMAT_R32G32B32A32_SFLOAT,false)?VK_FORMAT_R32G32B32A32_SFLOAT:VK_FORMAT_R32_SFLOAT;
@@ -2929,13 +2935,13 @@ void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
     }
     pass.depthAttachment=2;pass.externalReadDependency=true;overlayDepthPass_=rhi_->createRenderPass(pass);
     createSnapshotAttachments(context);
-    if(context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT){
+    if(context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT){
         std::vector<SceneMultisampleDestination> destinations;
         for(unsigned frame=0;frame<kMaxFramesInFlight;++frame)
             destinations.push_back({{opaqueSceneColor_[frame].image.image,overlayDepthAttachments_[frame].image,overlaySceneDepth_[frame].image.image},
                 {opaqueSceneColor_[frame].view,overlayDepthViews_[frame],overlaySceneDepth_[frame].view}});
         snapshotMultisampling_=std::make_unique<SceneMultisampling>(*rhi_,*allocator_,context.renderExtent,context.depthFormat,reflectionSurfaceFormat_,
-            reflectionSurfaceFormat_==VK_FORMAT_R32G32B32A32_SFLOAT?SceneSecondaryResolve::MinimumDepthSample:SceneSecondaryResolve::Minimum,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),shaderDirectory_,true);
+            reflectionSurfaceFormat_==VK_FORMAT_R32G32B32A32_SFLOAT?SceneSecondaryResolve::MinimumDepthSample:SceneSecondaryResolve::Minimum,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),shaderDirectory_,true,context.rasterizationSamples);
     }
     if (surfaceRadiance_ && kSurfaceRadianceFrameSelection) {
         radianceSelection_.initialize(*rhi_, *allocator_, *surfaceRadiance_, static_cast<unsigned>(kMaxFramesInFlight),
@@ -3296,7 +3302,7 @@ void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
         : pass == OutlineShellPass::ReferenceDepth ? Target::ReferenceDepth : Target::SnapshotDepth;
     const auto& pipelines = graphics_.view();
     const auto policy = SceneMaterialFrame{temporalMaterialSamplesActive(),
-        (rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT||(motion_.enabled()&&renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame))};
+        (rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT||(motion_.enabled()&&renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame))};
     SceneOutlinePass::record(
         {target, outlineProjectionEnabled_, target == Target::ReferenceDepth &&
             referencePass_.ready() && referencePass_.targets().stencilEnabled(), policy},
@@ -3312,7 +3318,7 @@ void CharacterSceneRenderer::recordOutlineShells(const RenderContext& context,
 
 std::uint32_t CharacterSceneRenderer::materialFeaturesForFrame(const AssetMaterial& material) const noexcept {
     return SceneMaterialFrame{temporalMaterialSamplesActive(),
-        (rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT||(motion_.enabled()&&renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame))}.features(material);
+        (rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT||(motion_.enabled()&&renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame))}.features(material);
 }
 bool CharacterSceneRenderer::temporalMaterialSamplesActive() const noexcept {
     return motion_.enabled()&&renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame&&state_.temporalFrame->previous.has_value();
@@ -3384,7 +3390,7 @@ void CharacterSceneRenderer::prepareMotion(){
         {static_cast<unsigned>(currentFrame_),instanceBuffers_.at(currentFrame_),jointBuffers_.at(currentFrame_),
             morphWeightBuffers_.at(currentFrame_),morphTargetBuffer_,outlineProjectionEnabled_?outlineProjection_.get():nullptr,
             {outlineMasks_[currentFrame_].view,outlineMasks_[currentFrame_].sampler},cameraPosition_,
-            {temporalMaterialSamplesActive(),rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT||
+            {temporalMaterialSamplesActive(),rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT||
                 (renderSettings_&&renderSettings_->antiAliasing==3&&state_.temporalFrame)}});
 }
 
@@ -3396,7 +3402,7 @@ void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
 }
 
 VkPipeline CharacterSceneRenderer::hairIntegralPipeline(const AssetMaterial& material, bool mirrored, bool snapshot) const {
-    if (rasterizationSamples_ != VK_SAMPLE_COUNT_4_BIT)
+    if (rasterizationSamples_ == VK_SAMPLE_COUNT_1_BIT)
         return sampling_.hairIntegralPipeline(material, mirrored, snapshot);
     const auto facing = surfaceFacingIndex(material.doubleSided, mirrored);
     if (snapshot) return graphics_.view().depth.overlay[facing];
@@ -3558,7 +3564,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
             sizeof(MaterialPushConstants) + sizeof(MorphPushConstants) + sizeof(std::uint32_t));
         auto materialDesc = registry.material(pending.layout);
         const auto integralBase=materialDesc;
-        auto depthModule=sampling_.createMaterialShaderModule(shaderDirectory+sceneFragmentVariant((objectShadowPrepared_?(bindlessTextures_?"/character_snapshot_object_bindless.frag.spv":"/character_snapshot_object.frag.spv"):(bindlessTextures_?"/character_snapshot_bindless.frag.spv":"/character_snapshot.frag.spv")),rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,irradianceClipmapActive_,probeFieldActive_));
+        auto depthModule=sampling_.createMaterialShaderModule(shaderDirectory+sceneFragmentVariant((objectShadowPrepared_?(bindlessTextures_?"/character_snapshot_object_bindless.frag.spv":"/character_snapshot_object.frag.spv"):(bindlessTextures_?"/character_snapshot_bindless.frag.spv":"/character_snapshot.frag.spv")),rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT,irradianceClipmapActive_,probeFieldActive_));
         auto depthDesc=materialDesc;depthDesc.fragmentShader=depthModule;depthDesc.renderPass=snapshotPass();
         depthDesc.colorAttachmentCount=snapshotColorAttachmentCount();
         depthDesc.colorWriteMasks.assign(depthDesc.colorAttachmentCount,0);depthDesc.colorWriteMasks[0]=0xf;depthDesc.colorWriteMasks[1]=0xf;
@@ -3599,7 +3605,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
                 pending.depth.snapshotOnly[facing]=sampling_.createMaterialUvGraphicsPipeline(desc);
                 if(sampling_.needsCoverage())pending.depth.snapshotCoverage[facing]=sampling_.createCoverageGraphicsPipeline(desc,
                     shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/character_snapshot_depth_bindless.frag.spv":"/character_snapshot_depth.frag.spv",
-                        rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,false));
+                        rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT,false));
                 // Only prefill is biased; strict LESS color keeps coplanar draw order.
                 auto prefill=desc;prefill.colorWriteMasks.assign(prefill.colorAttachmentCount,0);prefill.depthBias=true;
                 prefill.depthBiasConstant=1.F;prefill.depthBiasSlope=0.F;
@@ -3896,7 +3902,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
             maskDesc.cullMode=context.faceCullingEnabled?VK_CULL_MODE_BACK_BIT:VK_CULL_MODE_NONE;
             maskDesc.frontFace=VK_FRONT_FACE_COUNTER_CLOCKWISE;
             pending.outline.mask=sampling_.createMaterialUvGraphicsPipeline(maskDesc);
-            const auto coverageMaskPath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_mask_bindless.frag.spv":"/outline_mask.frag.spv",rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,false);
+            const auto coverageMaskPath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_mask_bindless.frag.spv":"/outline_mask.frag.spv",rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT,false);
             if(sampling_.needsCoverage())pending.outline.maskCoverage[0]=sampling_.createCoverageGraphicsPipeline(maskDesc,coverageMaskPath);
             maskDesc.frontFace=VK_FRONT_FACE_CLOCKWISE;
             pending.outline.maskMirrored=sampling_.createMaterialUvGraphicsPipeline(maskDesc);
@@ -3913,7 +3919,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
 
         auto outlineDesc = registry.outline(materialDesc);
         pending.outline.normal = sampling_.createMaterialUvGraphicsPipeline(outlineDesc);
-        const auto coverageOutlinePath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_view_scaled_bindless.frag.spv":"/outline_view_scaled.frag.spv",rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,false);
+        const auto coverageOutlinePath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_view_scaled_bindless.frag.spv":"/outline_view_scaled.frag.spv",rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT,false);
         if(sampling_.needsCoverage()&&outlineProjectionEnabled_)pending.outline.coverage[0]=sampling_.createCoverageGraphicsPipeline(outlineDesc,coverageOutlinePath);
         outlineDesc.frontFace = VK_FRONT_FACE_CLOCKWISE;
         pending.outline.mirrored = sampling_.createMaterialUvGraphicsPipeline(outlineDesc);
@@ -3942,7 +3948,7 @@ void CharacterSceneRenderer::populateGraphicsPipelines(
                 shell.depthTest=true;shell.depthWrite=true;shell.depthCompare=VK_COMPARE_OP_LESS;
                 shell.colorWriteMasks.assign(shell.colorAttachmentCount,0);shell.colorWriteMasks[1]=VK_COLOR_COMPONENT_R_BIT;
                 pending.outline.depth=sampling_.createMaterialUvGraphicsPipeline(shell);
-                const auto coverageDepthPath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_depth_bindless.frag.spv":"/outline_depth.frag.spv",rasterizationSamples_==VK_SAMPLE_COUNT_4_BIT,false);
+                const auto coverageDepthPath=shaderDirectory+sceneFragmentVariant(bindlessTextures_?"/outline_depth_bindless.frag.spv":"/outline_depth.frag.spv",rasterizationSamples_!=VK_SAMPLE_COUNT_1_BIT,false);
                 if(sampling_.needsCoverage())pending.outline.depthCoverage[0]=sampling_.createCoverageGraphicsPipeline(shell,coverageDepthPath);
                 shell.frontFace=VK_FRONT_FACE_CLOCKWISE;
                 pending.outline.depthMirrored=sampling_.createMaterialUvGraphicsPipeline(shell);
@@ -4210,10 +4216,15 @@ void CharacterSceneRenderer::updateUniformBuffer(
         lightDirection = {std::cos(angle) * initial[0] - std::sin(angle) * initial[2],
             initial[1], std::sin(angle) * initial[0] + std::cos(angle) * initial[2]};
     }
+    // Positive split distances identify live cascades. Remaining slots are zero.
     cascadeSplits_ = {};
-    const std::vector<float> splits = computeCascadeSplits(
-        settings.cameraNear, settings.shadowDistance, kShadowCascadeCount, 0.65F);
-    std::copy(splits.begin(), splits.end(), cascadeSplits_.begin());
+    if (activeShadowCascades_ != 0) {
+        const auto splits = computeCascadeSplits(
+            settings.cameraNear, settings.shadowDistance, activeShadowCascades_, 0.65F);
+        std::copy(splits.begin(), splits.end(), cascadeSplits_.begin());
+    }
+    for (std::size_t c = activeShadowCascades_; c < kShadowCascadeCount; ++c)
+        cascadeLightViewProjections_[c] = scale(1, 1, 1);
     const Vector3 cameraForward = normalize(
         subtract(cameraTarget_, cameraPosition_));
     const Vector3 worldUp = settings.cameraView?settings.cameraView->up:Vector3{0.0F, 1.0F, 0.0F};
@@ -4224,7 +4235,7 @@ void CharacterSceneRenderer::updateUniformBuffer(
     std::array<float,4> cascadeDepthRanges{},cascadeWorldDiameters{};
     float cascadeNear = settings.cameraNear;
     for (std::size_t cascade = 0;
-         cascade < kShadowCascadeCount;
+         cascade < activeShadowCascades_;
          ++cascade) {
         const float cascadeFar = cascadeSplits_[cascade];
         std::array<Vector3, 8> corners{};

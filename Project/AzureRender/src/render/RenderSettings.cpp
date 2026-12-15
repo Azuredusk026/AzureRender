@@ -246,13 +246,18 @@ void validateRenderSettings(const RenderSettings& settings) {
 }  // namespace azurerender
 
 #include "foundation/SettingRegistry.hpp"
+#include "render/MainLightShadowSettings.hpp"
 namespace azurerender {
 void registerRenderSettings(SettingRegistry& r) {
+    registerMainLightShadowQuality(r);
     r.add({"render.shadowDistance","Shadow coverage distance in metres",100.0,.01,5000.,false,true,false});
     r.add({"render.scalePercent", "Scene resolution as an integer percentage of the output",
            RenderSettings::kMaxScalePercent, RenderSettings::kMinScalePercent,
            RenderSettings::kMaxScalePercent, false, true, false});
     r.add({"render.antiAliasing","Anti-aliasing: off, edge adaptive, supersampling, temporal, multisampling",1,0.,4.,false,true,false});
+    r.add({"render.msaaSamples","Requested scene samples in multisample mode (2 or 4)",4,2.,4.,false,true,true});
+    r.add({"render.spatialUpscaling","Use FSR 1 for reduced-resolution scenes",true,{},{},false,true,true});
+    r.add({"render.multisampleStencil","Allow multisampled depth-stencil attachments",false,{},{},false,true,true});
     r.add({"render.diagnosticView","Diagnostic view: beauty, normal, outline, shadow, depth",0,0.,4.,false,true,false});
     r.add({"render.exposure","Temporary exposure in EV",0.0,-8.,8.,false,true,false});
     for (const auto& option : builtinSceneSettings().options()) {

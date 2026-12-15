@@ -47,7 +47,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
     try {
         vertex = backend.createShaderModule(readBinaryFile(context.shaderDirectory + "/background.vert.spv"));
         fragment = backend.createShaderModule(
-            readBinaryFile(context.shaderDirectory + (context.rasterizationSamples == VK_SAMPLE_COUNT_4_BIT
+            readBinaryFile(context.shaderDirectory + (context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT
                                                           ? "/view_fog_surface_samples.frag.spv"
                                                           : "/view_fog_surface.frag.spv")));
         auto desc = base;
@@ -85,7 +85,7 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
         if (needed[0][0] || needed[0][1] || needed[1][0] || needed[1][1]) {
             const auto file =
                 sceneFragmentVariant(indexed ? "/mesh_fog_bindless.frag.spv" : "/mesh_fog.frag.spv",
-                                     context.rasterizationSamples == VK_SAMPLE_COUNT_4_BIT, false, false);
+                                     context.rasterizationSamples != VK_SAMPLE_COUNT_1_BIT, false, false);
             layered = backend.createShaderModule(readBinaryFile(context.shaderDirectory + file));
             // Unlit fog layers do not consume the object-shadow varying.
             layeredVertex = backend.createShaderModule(readBinaryFile(

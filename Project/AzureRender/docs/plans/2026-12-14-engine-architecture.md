@@ -41,6 +41,22 @@
 
 [场景比例解析](../../src/app/SceneSamplingSettings.hpp)以关卡设置为起点。场景只有一个有效的 `azure.scene-sampling` 组件时，取其整数百分比。显式设置优先，包括 100%。在帧边界解析新请求，当前帧继续使用已分配的尺寸。[尺寸计算](../../src/render/SceneRenderExtent.hpp)分别对宽度和高度四舍五入，再应用超采样网格。窗口、界面和最终拷贝维持输出尺寸。
 
+## 房间图形质量与输出
+
+[启动选项](../../tools/npr_room/room_graphics_restart.py)按成功写入的质量档生成项目设置。启动时创建主光图集和多采样附件，档位在下次启动时生效。渲染比例由活动关卡在帧边界独立发布。命令行可以逐项覆盖项目设置。
+
+| 档位 | 场景采样数 | 主光阴影图 | 活动级联 | 每级边长 |
+| --- | --- | --- | --- | --- |
+| 低 | 1 | 关闭 | 0 | 0 |
+| 中 | 2 | 2048 × 2048 | 2 | 1024 |
+| 高 | 4 | 4096 × 4096 | 4 | 2048 |
+
+低档使用边缘抗锯齿，主光深度绑定使用清空的 16 × 16 占位图。中、高档启用 `render.antiAliasing=4`、`render.multisampleStencil=true` 和相应的 `render.msaaSamples`。设备能力和预算决定实际样本数。采集清单分别记录请求值、实际值和回退原因。深度模板屏障按[附件格式](../../src/render/DepthBarrierAspects.hpp)包含两种分量，深度采样视图只读深度。
+
+内部尺寸小于输出时，空间放大先执行 EASU，再通过 RCAS 锐化。原生尺寸直接输出。`render.spatialUpscaling=false` 选择线性对照。运行报告的 `sceneUpscaling` 记录实际输入输出尺寸和两段执行次数，`mainLightShadow` 记录[主光分区](../../src/render/MainLightShadowLayout.hpp)与实际存储尺寸。
+
+着色器使用 [AMD FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR/tree/a21ffb8f6c13233ba336352bdff293894c706575) 的 `ffx_a.h` 和 `ffx_fsr1.h`，头文件按行清理末尾空白。[MIT 许可](../../shaders/third_party/fsr1/license.txt)与源码一并保留。
+
 ## 性能准入
 
 架构拆分、安全修复和功能接入以工程预算与可复现性为准。每批完成全量编译和链接，CTest 单元测试须全部通过。关键场景按相同输入逐像素比较。预期修复须单列原因与验证范围。卸载后图像和缓冲分配数均为零，队列及同步验证错误数为零。

@@ -15,6 +15,14 @@ int main(int argc,char** argv)try{
     check(backend.calls.empty(),"Invalid dimensions and budget reject before RHI mutation");
     backend.supportedSamples=VK_SAMPLE_COUNT_1_BIT;reject([&]{create({64,48});});
     check(backend.calls.empty(),"Unsupported formats reject before allocation");backend.supportedSamples|=VK_SAMPLE_COUNT_4_BIT;
+    const auto stencilTarget=[&](VkSampleCountFlagBits count){
+        return std::make_unique<SceneMultisampling>(backend,backend.allocator(),VkExtent2D{64,48},
+            VK_FORMAT_D32_SFLOAT_S8_UINT,VK_FORMAT_R8G8B8A8_UNORM,SceneSecondaryResolve::Average,2,
+            std::vector{destination},argv[1],false,count);
+    };
+    reject([&]{stencilTarget(VK_SAMPLE_COUNT_2_BIT);});
+    reject([&]{stencilTarget(VK_SAMPLE_COUNT_1_BIT);});
+    reject([&]{stencilTarget(VK_SAMPLE_COUNT_8_BIT);});
     const auto invalidDestination=destination;destination.images[2]=destination.images[0];reject([&]{create({64,48});});destination=invalidDestination;
     destination.views[1]=VK_NULL_HANDLE;reject([&]{create({64,48});});destination=invalidDestination;
     reject([&]{SceneMultisampling target(backend,backend.allocator(),{64,48},VK_FORMAT_D32_SFLOAT,VK_FORMAT_R8G8B8A8_UNORM,SceneSecondaryResolve::Minimum,2,{destination},argv[1]);});
@@ -67,6 +75,23 @@ int main(int argc,char** argv)try{
         check(graph.executionOrder().back()==1,"Display resolution follows all surface producers");
     }
     check(backend.allocator().statistics().liveImages==0,"Display source destruction releases every allocation");
+    backend.supportedSamples|=VK_SAMPLE_COUNT_2_BIT;
+    for(auto count:{VK_SAMPLE_COUNT_2_BIT,VK_SAMPLE_COUNT_4_BIT}){
+        auto target=stencilTarget(count);
+        check(target->samples()==count,"Source sample count");
+        RenderGraph stencilGraph;
+        auto sourceIds=target->importSources(stencilGraph,0,"stencil");
+        check(stencilGraph.resources().at(sourceIds[1]).initial.aspectMask==
+            (VK_IMAGE_ASPECT_DEPTH_BIT|VK_IMAGE_ASPECT_STENCIL_BIT),"Combined source barrier");
+        check(target->byteSize()==64*48*21*2*static_cast<unsigned>(count),"Stencil and mask budget");
+        check(target->sourceDescription()->attachments.at(1).clearStencil,"Stencil initialized in source pass");
+        for(auto& attachment:target->sourceDescription()->attachments)
+            check(attachment.samples==count,"Consistent attachment samples");
+        for(unsigned i=0;i<2;++i)
+            check(target->depthAttachmentView(i)&&target->depthAttachmentView(i)!=target->sourceView(i,1),
+                "Separate attachment and sampled depth views");
+    }
+    check(backend.allocator().statistics().liveImages==0,"Stencil targets release images");
     const auto beforeInvalid=backend.calls.size();destination.views[3]=VK_NULL_HANDLE;
     reject([&]{create({64,48});});check(backend.calls.size()==beforeInvalid,"Partial display destinations reject before allocation");
     destination=invalidDestination;

@@ -25,7 +25,8 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         rhi::RenderPassDesc pass;pass.attachments={{VK_FORMAT_R8G8B8A8_UNORM,VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,false,true,false}};
         pass.externalReadDependency=true;pass_=rhi.createRenderPass(pass);
         framebuffer_=rhi.createFramebuffer({pass_,{view_},extent.width,extent.height});
-        spatial_=std::make_unique<SpatialAntiAliasing>(rhi,context.renderExtent,context.shaderDirectory,pass_);
+        spatial_=std::make_unique<SpatialAntiAliasing>(rhi,context.renderExtent,context.shaderDirectory,pass_,
+            extent,context.renderSettings && context.renderSettings->antiAliasing==2);
         setLayout_=rhi.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {1,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
             {2,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,1,VK_SHADER_STAGE_FRAGMENT_BIT},
@@ -87,14 +88,17 @@ RenderGraph::ResourceId RenderViewOutput::schedule(RenderGraph& graph,RenderGrap
     graph.use(gradePass,hdr,RenderGraphUsage::Sampled,false);
     if(displayMaskEnabled_)graph.use(gradePass,displayMask,RenderGraphUsage::Sampled,false);
     graph.attachment(gradePass,linear,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-    const auto resolvePass=graph.addCommandPass(name+"-resolve",[this,temporalReady](rhi::ICommandRecorder& commands){
+    const int mode=spatialAntiAliasingMode(context_.renderSettings?context_.renderSettings->antiAliasing:1,
+        temporalReady,context_.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT);
+    const bool diagnostic=context_.renderSettings && context_.renderSettings->diagnosticView!=0;
+    const auto display=spatial_->prepareDisplay(graph,linear,mode,diagnostic);
+    const auto resolvePass=graph.addCommandPass(name+"-resolve",[this,mode,diagnostic](rhi::ICommandRecorder& commands){
         commands.beginRenderPass({pass_,framebuffer_,context_.swapchainExtent,{}});
         commands.setViewport(float(image_.width),float(image_.height));commands.setScissor(context_.swapchainExtent);
-        spatial_->resolve(commands,spatialAntiAliasingMode(context_.renderSettings?context_.renderSettings->antiAliasing:1,temporalReady,context_.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT),
-            transfer_==ViewColorTransfer::SrgbEncoded,context_.renderSettings&&context_.renderSettings->diagnosticView!=0);
+        spatial_->resolve(commands,mode,transfer_==ViewColorTransfer::SrgbEncoded,diagnostic);
         commands.endRenderPass();
     });
-    graph.use(resolvePass,linear,RenderGraphUsage::Sampled,false);
+    graph.use(resolvePass,display,RenderGraphUsage::Sampled,false);
     graph.attachment(resolvePass,output,RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     return output;
 }

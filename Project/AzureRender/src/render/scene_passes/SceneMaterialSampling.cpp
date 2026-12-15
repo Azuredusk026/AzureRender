@@ -163,7 +163,7 @@ SceneMaterialViewPolicies SceneMaterialSampling::prepareMaterialLightingPipeline
         }
         if(!extendedMaterialLighting(material))continue;
         const bool integral=(material.materialFeatures&MaterialFeatureHairPixelIntegral)!=0;
-        if(integral&&rasterizationSamples_!=VK_SAMPLE_COUNT_4_BIT)lightingIntegralNeeded_=true;
+        if(integral&&rasterizationSamples_==VK_SAMPLE_COUNT_1_BIT)lightingIntegralNeeded_=true;
         else if(material.alphaMode==AssetAlphaMode::Blend)lightingBlendNeeded_=true;
         else if(integral)lightingFallbackNeeded_=true;
         else if(ordinaryOpaqueMaterial(material))lightingOrdinaryNeeded_=true;
@@ -756,7 +756,7 @@ void SceneMaterialSampling::initializeHairIntegralPipelines(const RenderContext&
         if(material.alphaMode==AssetAlphaMode::Blend)blend=true;else opaque=true;
     }};
     for (const auto* source : sources) inspect(*source);
-    const bool multisample=context.rasterizationSamples==VK_SAMPLE_COUNT_4_BIT;
+    const bool multisample=context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT;
     if((!opaque&&!blend)||multisample)return;
     std::string suffix=objectShadowPrepared_?"_object":"";
     if(bindlessTextures_)suffix+="_bindless";

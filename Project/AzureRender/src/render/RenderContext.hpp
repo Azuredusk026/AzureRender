@@ -261,6 +261,7 @@ struct RenderContext {
     VkImage shadowImage = VK_NULL_HANDLE;
     VkSampler shadowSampler = VK_NULL_HANDLE;
     std::uint32_t shadowMapSize = 2048;
+    std::uint32_t shadowCascadeCount = 4;
 
     // Current in-flight scene framebuffer the renderer records into.
     VkFramebuffer sceneFramebuffer = VK_NULL_HANDLE;

@@ -40,7 +40,7 @@ void CharacterShadowFeature::declarePasses(RenderGraph &graph, const SceneGraphR
         "character-shadow", shadowBegin,
         [&renderer = renderer_, frozenContext, frozenInstances](rhi::ICommandRecorder &commands) {
             const auto &context = *frozenContext;
-            renderer.recordShadowDraws(context, 0, CharacterSceneRenderer::kShadowCascadeCount,
+            renderer.recordShadowDraws(context, 0, context.shadowCascadeCount,
                                        frozenInstances.get(), &commands);
         },
         [frozenContext](rhi::ICommandRecorder &commands) {
@@ -112,7 +112,7 @@ void CharacterSceneRenderer::recordShadowPass(const RenderContext &context) {
     shadowClear.depthStencil = {1.0F, 0};
     shadowPass.clearValues = {shadowClear};
     commands.beginRenderPass(shadowPass);
-    recordShadowDraws(context, 0, kShadowCascadeCount, instanceSnapshot_.get());
+    recordShadowDraws(context, 0, context.shadowCascadeCount, instanceSnapshot_.get());
     commands.endRenderPass();
     if (context.gpuTimingEnabled) {
         commands.writeTimestamp(context.timestampQueryPool, 1, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
@@ -124,6 +124,7 @@ void CharacterSceneRenderer::recordShadowDraws(const RenderContext &context, std
                                                const SceneInstanceSnapshot *snapshot,
                                                rhi::ICommandRecorder *recordingCommands,
                                                const ObjectShadowPage *objectPage) {
+    if (cascadeCount == 0) return;
     if (snapshot == nullptr)
         throw std::logic_error("Shadow recording requires an instance snapshot");
     rhi::ICommandRecorder &commands = recordingCommands != nullptr ? *recordingCommands : *context.commands;
@@ -367,7 +368,7 @@ void CharacterSceneRenderer::prepareShadowHistory() {
     ShadowHistoryPrimitiveRanges allocator;
     const VkExtent2D tile{shadowCascadeResolution_, shadowCascadeResolution_};
     const auto dirtyBounds = [&](const scene::AxisAlignedBounds &bounds) {
-        for (unsigned cascade = 0; cascade < 4; ++cascade)
+        for (unsigned cascade = 0; cascade < activeShadowCascades_; ++cascade)
             dirty[cascade].include(shadowHistoryProjectBounds(bounds.minimum, bounds.maximum,
                                                               cascadeLightViewProjections_[cascade], tile));
     };

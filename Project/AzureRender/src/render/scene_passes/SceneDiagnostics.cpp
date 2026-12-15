@@ -429,7 +429,7 @@ void appendRaster(std::ostream& json, const SceneDiagnostics::Raster& raster,
                 transparent += primitive.indexCount / 3;
     }
     json << "  \"outlineProjectionLayoutVersion\": " << PackedOutlineProjectionRecord::kLayoutVersion << ",\n"
-         << "  \"snapshotRasterizationSamples\": " << (raster.multisampling ? 4 : 1) << ",\n"
+         << "  \"snapshotRasterizationSamples\": " << (raster.multisampling ? static_cast<unsigned>(raster.multisampling->samples()) : 1U) << ",\n"
          << "  \"snapshotMultisampleBytes\": "
          << (raster.multisampling ? raster.multisampling->byteSize() : 0) << ",\n"
          << "  \"snapshotMultisampleAllocatedBytes\": "

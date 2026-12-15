@@ -16,7 +16,7 @@ std::string ScenePipelineRegistry::meshVertexPath(std::string name) const {
 }
 
 std::string ScenePipelineRegistry::fragmentPath(std::string file, bool materialProgram) const {
-    return programs_.directory + sceneFragmentVariant(std::move(file), raster_.samples == VK_SAMPLE_COUNT_4_BIT,
+    return programs_.directory + sceneFragmentVariant(std::move(file), raster_.samples != VK_SAMPLE_COUNT_1_BIT,
         materialProgram && programs_.clipmap, materialProgram && programs_.probeField);
 }
 
@@ -117,7 +117,7 @@ ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLay
     if (raster_.displayMask) desc.colorWriteMasks[2] = VK_COLOR_COMPONENT_R_BIT;
     desc.renderPass = raster_.scene;
     desc.rasterizationSamples = raster_.samples;
-    desc.minSampleShading = raster_.samples == VK_SAMPLE_COUNT_4_BIT ? 1.F : 0.F;
+    desc.minSampleShading = raster_.samples != VK_SAMPLE_COUNT_1_BIT ? 1.F : 0.F;
     desc.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
     desc.depthTest = raster_.depthTest;
     desc.cullMode = raster_.faceCulling ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;

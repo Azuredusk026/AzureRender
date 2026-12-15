@@ -69,7 +69,7 @@ void CharacterSceneRenderer::prepareOutlineMaskResources(const std::vector<std::
                                         outlineMaskViewExtent_.height, outlineMaskMaxDimension_,
                                         128ULL * 1024 * 1024 / rasterizationSamples_);
     // Multisample shader descriptors always receive a matching image type.
-    if (!layout.width && rasterizationSamples_ == VK_SAMPLE_COUNT_4_BIT)
+    if (!layout.width && rasterizationSamples_ != VK_SAMPLE_COUNT_1_BIT)
         layout.width = layout.height = 1;
     auto &mask = outlineMasks_[currentFrame_];
     if (mask.image.width != layout.width || mask.image.height != layout.height) {

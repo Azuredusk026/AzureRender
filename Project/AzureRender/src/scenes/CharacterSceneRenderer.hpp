@@ -560,6 +560,7 @@ private:
     std::vector<VkDescriptorSet> skinningDescriptorSets_;
     std::uint32_t meshResourceCount_ = 0;
     std::uint32_t shadowCascadeResolution_ = 1024;
+    std::uint32_t activeShadowCascades_ = kShadowCascadeCount;
     std::size_t oitIndexBufferSize_ = 0;
     void recordOrderedStencil(const SceneInstanceSnapshot&, rhi::ICommandRecorder&,
                               SceneSubmissionCounters*, bool early);

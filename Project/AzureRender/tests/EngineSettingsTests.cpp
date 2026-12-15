@@ -64,6 +64,11 @@ int main(){try{
     {
         SettingRegistry settings;
         registerEngineSettings(settings);
+        check(settings.get("render.spatialUpscaling") == true, "FSR startup default");
+        check(settings.set("render.spatialUpscaling", false, SettingSource::CommandLine).passed,
+              "Linear display startup override");
+        settings.applyPending();
+        check(settings.get("render.spatialUpscaling") == false, "Linear display selection");
         RenderSettings authored;
         setBlackholeSettings(authored.sceneSettings, {BlackholeQuality::Balanced, BlackholeCamera::Close});
         check(!settings.set("render.blackholeQuality",3,SettingSource::Console).passed, "Invalid scene quality");

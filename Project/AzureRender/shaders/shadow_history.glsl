@@ -20,14 +20,15 @@ bool azureShadowHistoryCascadeClean(int cascade){
 }
 bool azureShadowHistoryClean(){
     float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
-    int cascade=depth<=camera.cascadeSplits.x?0:(depth<=camera.cascadeSplits.y?1:(depth<=camera.cascadeSplits.z?2:3));
+    int cascade=azureMainShadowCascade(depth);
     if(!azureShadowHistoryCascadeClean(cascade))return false;
-    if(cascade<3){float previous=cascade==0?camera.clusterDepth.x:camera.cascadeSplits[cascade-1];
+    if(azureHasNextMainCascade(cascade)){float previous=cascade==0?camera.clusterDepth.x:camera.cascadeSplits[cascade-1];
         float blend=smoothstep(mix(previous,camera.cascadeSplits[cascade],.90),camera.cascadeSplits[cascade],depth);
         if(blend>0.0&&!azureShadowHistoryCascadeClean(cascade+1))return false;}
     return true;
 }
 float azureSampleShadowHistory(float normalDotLight){
+    if (camera.cascadeSplits.x == 0.0) return 1.0;
     uvec2 pixel=uvec2(gl_FragCoord.xy);
     bool sampled=!gl_HelperInvocation&&(pixel.x&31u)==0u&&(pixel.y&31u)==0u;
     if(sampled)atomicAdd(shadowHistoryInputs.statistics.x,1u);

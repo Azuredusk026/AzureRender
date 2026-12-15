@@ -1,6 +1,8 @@
 #include "app/SceneSamplingSettings.hpp"
+#include "app/SceneUpscalingReport.hpp"
 #include "rhi/VulkanDepthBias.hpp"
 #include "rhi/QueueOwnership.hpp"
+#include "render/MainLightShadowSettings.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include "runtime/InputPreferences.hpp"
 #include "runtime/ProjectReferenceViews.hpp"
@@ -153,6 +155,8 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
             + runOptions_.gpuTimingOutput);
     }
     initializeSettings();
+    mainLightShadow_ = azurerender::mainLightShadowLayout(*engineSettings_);
+    spatialUpscaling_ = engineSettings_->get("render.spatialUpscaling").get<bool>();
     if (runOptions_.qaShowcasePresentation) {
         const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
         if (runOptions_.editorMode || kernel_.levels
@@ -411,10 +415,12 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         if(sceneRenderer_){data["renderer"]=std::string(sceneRenderer_->name());if(const auto* state=sceneRenderer_->sceneState())data["renderProgress"]={{"samples",state->accumulatedSamples},{"target",state->targetSamples}};}
         data["uiDrawCalls"]=uiDrawCalls_;data["animationFrames"]=animationFrames_;data["audioStarts"]=audioStarts_;data["presentationErrors"]=presentationErrors_;
 
+        data["sceneUpscaling"]=azurerender::sceneUpscalingReport(sceneUpscaling_);
         captureReplay_.appendReplayReport(data);
         data["animations"]=nlohmann::json::array();
         if(auto* presentation=activePresentation())for(const auto& animation:presentation->animations())
             data["animations"].push_back(animationObservation(animation));
+        data["mainLightShadow"] = azurerender::mainLightShadowReport(mainLightShadow_);
         applicationFrontend_->extendRuntimeReport(data);
         std::ofstream extended(std::filesystem::u8path(runOptions_.runtimeReportPath));extended<<data.dump(2);
         if (!extended) throw std::runtime_error("Cannot write runtime report");
@@ -453,14 +459,18 @@ void AzureRenderApp::createMultisampleResources(){
     azurerender::RenderContext context;buildRenderContext(context);
     if(multisampleRequested_&&sceneRenderer_){
         try{
-            if(materialStencil_)throw std::runtime_error("Material stencil requires the single-sample scene target");
+            if(materialStencil_&&!engineSettings_->get("render.multisampleStencil").get<bool>())
+                throw std::runtime_error("Material stencil requires the single-sample scene target");
+            const auto count=engineSettings_->get("render.msaaSamples").get<int>();
+            if(count!=2&&count!=4)throw std::runtime_error("Scene multisampling requires two or four samples");
+            const auto samples=count==2?VK_SAMPLE_COUNT_2_BIT:VK_SAMPLE_COUNT_4_BIT;
             if(!sceneRenderer_->capabilities().supportsMultisampleShading)throw std::runtime_error("Renderer does not provide multisample shading");
             if(!rhi_->supportsSampleShading()||!context.descriptorLimits.standardSampleLocations)throw std::runtime_error("Device lacks enabled standard sample shading");
             std::vector<azurerender::SceneMultisampleDestination> destinations;
             for(std::size_t i=0;i<sceneColorImages_.size();++i)destinations.push_back({{sceneColorImages_[i].image,depthImages_[i].image,normalImages_[i].image,displayMaskImages_[i].image},
-                {sceneColorImageViews_[i],depthImageViews_[i],normalImageViews_[i],displayMaskImageViews_[i]}});
+                {sceneColorImageViews_[i],materialStencil_?depthStencilViews_[i]:depthImageViews_[i],normalImageViews_[i],displayMaskImageViews_[i]}});
             sceneMultisampling_=std::make_unique<azurerender::SceneMultisampling>(*rhi_,gpu_.allocator(),sceneRenderExtent_,depthFormat_,normalFormat_,
-                azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory);
+                azurerender::SceneSecondaryResolve::Average,static_cast<std::uint32_t>(kMaxFramesInFlight),std::move(destinations),context.shaderDirectory,false,samples);
         }catch(const std::exception& error){multisampleFallback_=error.what();azurerender::RuntimeDiagnostics::instance().info("render","Multisample AA spatial fallback: "+multisampleFallback_);}
     }
 }
@@ -481,9 +491,9 @@ void AzureRenderApp::createSceneRenderer() {
     sceneRenderer_ = azurerender::BuiltinRendererCatalog::createDocumentPipeline(renderSettings_, rendererId);
     const auto capabilities=sceneRenderer_->capabilities();
     azurerender::validateSceneRendererCapabilities(capabilities);
-    createMultisampleResources();context.rasterizationSamples=sceneMultisampling_?azurerender::SceneMultisampling::kSamples:VK_SAMPLE_COUNT_1_BIT;
+    createMultisampleResources();context.rasterizationSamples=sceneMultisampling_?sceneMultisampling_->samples():VK_SAMPLE_COUNT_1_BIT;
     context.sceneRenderPass=sceneMultisampling_?sceneMultisampling_->renderPass():renderPass_;
-    if(sceneMultisampling_)context.scenePassDescription.reset();
+    if(sceneMultisampling_)context.scenePassDescription=materialStencil_?sceneMultisampling_->sourceDescription():nullptr;
     if (!applicationFrontend_->loadSceneRenderer(capabilities, context)) {
         sceneRenderer_->onLoad(context);
     }
@@ -557,9 +567,9 @@ void AzureRenderApp::buildRenderContext(
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
     context.displayMaskEnabled=!displayMaskImages_.empty();
-    context.rasterizationSamples=sceneMultisampling_?azurerender::SceneMultisampling::kSamples:VK_SAMPLE_COUNT_1_BIT;
+    context.rasterizationSamples=sceneMultisampling_?sceneMultisampling_->samples():VK_SAMPLE_COUNT_1_BIT;
     context.sceneRenderPass = sceneMultisampling_?sceneMultisampling_->renderPass():renderPass_;
-    context.scenePassDescription=sceneMultisampling_?nullptr:scenePassDescription_;
+    context.scenePassDescription=sceneMultisampling_?(materialStencil_?sceneMultisampling_->sourceDescription():nullptr):scenePassDescription_;
     context.postProcessRenderPass = postProcessRenderPass_;
     context.postProcessPipelineLayout = postProcessPipelineLayout_;
     context.postProcessDescriptorSetLayout = postProcessDescriptorSetLayout_;
@@ -570,7 +580,8 @@ void AzureRenderApp::buildRenderContext(
     context.shadowFramebuffer = shadowFramebuffer_;
     context.shadowImageView = shadowImageView_;
     context.shadowSampler = shadowSampler_;
-    context.shadowMapSize = kShadowMapSize;
+    context.shadowMapSize = mainLightShadow_.storageSize();
+    context.shadowCascadeCount = mainLightShadow_.activeCascades();
     if(!includeScene){
         // Recording consumes the renderer's prepared immutable frame. Loading
         // and scene reuse retain their owned description through includeScene.

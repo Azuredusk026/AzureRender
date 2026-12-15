@@ -1,3 +1,4 @@
+#include "render/DepthBarrierAspects.hpp"
 #include "app/SceneSamplingSettings.hpp"
 #include "render/SceneRenderExtent.hpp"
 #include "assets/AssetDeformation.hpp"
@@ -65,6 +66,8 @@ void AzureRenderApp::drawFrame() {
     const auto desired = azurerender::resolveSceneRenderExtent(
         renderExtent_.width, renderExtent_.height, effectiveRenderSettings_);
     if ((sceneRenderExtent_.width != desired.width || sceneRenderExtent_.height != desired.height
+        || (!spatialAntiAliasing_.empty() &&
+            spatialAntiAliasing_.front()->supersampled() != (effectiveRenderSettings_.antiAliasing==2))
         ||(effectiveRenderSettings_.antiAliasing==3)!=temporalRequested_
         ||(effectiveRenderSettings_.antiAliasing==4)!=multisampleRequested_)
         &&!recreateSwapchain())return;
@@ -171,6 +174,7 @@ void AzureRenderApp::drawFrame() {
         abandonRecording();
         throw;
     }
+    if (!runOptions_.runtimeReportPath.empty()) sceneUpscaling_.submitted(frameExecution_.submitted());
     if (readback) captureReplay_.submitted();
     if(roomGlitchViews_)roomGlitchViews_->submitted(frameExecution_.submitted());
     if(sceneRenderer_)sceneRenderer_->onFrameSubmitted(frameExecution_.submitted());
@@ -688,10 +692,10 @@ void AzureRenderApp::recordCommandBuffer(
     azurerender::SceneGraphResources resources{
         importAttachment("scene-color", sceneColorImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, sceneColorImageViews_[imageIndex]),
         importAttachment("scene-depth", depthImages_[imageIndex].image,
-            VK_IMAGE_ASPECT_DEPTH_BIT | (materialStencil_ ? VK_IMAGE_ASPECT_STENCIL_BIT : 0),
+            azurerender::depthBarrierAspects(depthFormat_),
             depthImageViews_[imageIndex]),
         importAttachment("scene-normal", normalImages_[imageIndex].image, VK_IMAGE_ASPECT_COLOR_BIT, normalImageViews_[imageIndex]),
-        importAttachment("shadow-map", shadowImage_.image, VK_IMAGE_ASPECT_DEPTH_BIT)};
+        importAttachment("shadow-map", shadowImage_.image, azurerender::depthBarrierAspects(shadowFormat_))};
     resources.displayMask=importAttachment("display-mask",displayMaskImages_[imageIndex].image,VK_IMAGE_ASPECT_COLOR_BIT);
     azurerender::rhi::ImageBarrierDesc outputState{};
     outputState.image = gpu_.output().images[imageIndex];
@@ -939,6 +943,11 @@ void AzureRenderApp::recordCommandBuffer(
         }
     }
     if (!samplesNoiseTimeline) screenNoiseTimelines_.clear();
+    const int displayMode=spatial ? azurerender::spatialAntiAliasingMode(
+        effectiveRenderSettings_.antiAliasing,temporalReady,sceneMultisampling_!=nullptr) : 0;
+    auto* upscaleTrace=runOptions_.runtimeReportPath.empty() ? nullptr : sceneUpscaling_.begin(
+        sceneRenderExtent_,renderExtent_,effectiveRenderSettings_.scalePercent,displayMode,
+        spatial!=nullptr,effectiveRenderSettings_.diagnosticView!=0);
     std::optional<std::uint32_t> linearDisplay;
     if (spatial) {
         linearDisplay=importAttachment("linear-display",spatial->inputImage().image,VK_IMAGE_ASPECT_COLOR_BIT);
@@ -957,6 +966,7 @@ void AzureRenderApp::recordCommandBuffer(
         });
         gradeInputs(gradePass);
         graph.attachment(gradePass,*linearDisplay,azurerender::RenderGraphUsage::ColorAttachment,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        *linearDisplay=spatial->prepareDisplay(graph,*linearDisplay,displayMode,effectiveRenderSettings_.diagnosticView!=0,upscaleTrace);
     }
     const auto beginDisplayPass = [&] {
         VkRenderPassBeginInfo finalPass{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
@@ -969,9 +979,8 @@ void AzureRenderApp::recordCommandBuffer(
     };
     const auto drawDisplay = [&] {
         if (spatial) {
-            spatial->resolve(commandRecorder, azurerender::spatialAntiAliasingMode(
-                effectiveRenderSettings_.antiAliasing, temporalReady, sceneMultisampling_ != nullptr),
-                encodeSrgb, effectiveRenderSettings_.diagnosticView != 0);
+            spatial->resolve(commandRecorder,displayMode,
+                encodeSrgb, effectiveRenderSettings_.diagnosticView != 0,upscaleTrace);
         } else {
             drawGrade();
         }
@@ -1101,6 +1110,7 @@ void AzureRenderApp::recordCommandBuffer(
     beginDisplayPass();
     if (replayHold) {
         heldScreen_->record(commandRecorder, 0, {});
+        if (upscaleTrace) upscaleTrace->replay=true;
         vkCmdEndRenderPass(commandBuffer);
         return;
     }

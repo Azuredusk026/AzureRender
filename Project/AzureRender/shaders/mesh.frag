@@ -782,6 +782,14 @@ float sampleCascadeShadow(int cascade,float normalDotLight,vec2 depthGradient,fl
     }
     return visible/max(totalWeight,1e-6);
 }
+int azureMainShadowCascade(float depth) {
+    if (depth <= camera.cascadeSplits.x) return 0;
+    if (camera.cascadeSplits.z == 0.0 || depth <= camera.cascadeSplits.y) return 1;
+    return depth <= camera.cascadeSplits.z ? 2 : 3;
+}
+bool azureHasNextMainCascade(int c) {
+    return c < (camera.cascadeSplits.z == 0.0 ? 1 : 3);
+}
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
 #include "selected_receiver.glsl"
 AzureSelectedShadowReceiver selectedShadowReceiver;
@@ -795,7 +803,7 @@ void prepareShadowReceiver() {
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
     shadowReceiverDepth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
     float depth=shadowReceiverDepth;
-    shadowReceiverCascade=depth<=camera.cascadeSplits.x?0:(depth<=camera.cascadeSplits.y?1:(depth<=camera.cascadeSplits.z?2:3));
+    shadowReceiverCascade=azureMainShadowCascade(depth);
     selectedShadowReceiver=azureEmptyShadowReceiver();
 #else
 #endif
@@ -858,6 +866,7 @@ void prepareShadowReceiver() {
     }
 }
 float sampleShadowMap(float normalDotLight) {
+    if (camera.cascadeSplits.x == 0.0) return 1.0;
     // Authored scene cascades require an explicit surface directional owner.
     // Legacy lighting and the explicit QA key retain their cascade provider.
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
@@ -875,10 +884,10 @@ float sampleShadowMap(float normalDotLight) {
 #else
     if(AZURE_SCENE_LIGHTING>.5 && camera.mainLightDirection.w<.5)return 1.0;
     float depth=dot(worldPosition-camera.cameraPosition.xyz,camera.cameraForward.xyz);
-    int c=depth<=camera.cascadeSplits.x?0:(depth<=camera.cascadeSplits.y?1:(depth<=camera.cascadeSplits.z?2:3));
+    int c=azureMainShadowCascade(depth);
     float result=sampleCascadeShadow(c,normalDotLight,shadowReceiverGradients[c],shadowReceiverCurvature);
 #endif
-    if(c<3){float previous=c==0?camera.clusterDepth.x:camera.cascadeSplits[c-1];
+    if(azureHasNextMainCascade(c)){float previous=c==0?camera.clusterDepth.x:camera.cascadeSplits[c-1];
         float blend=smoothstep(mix(previous,camera.cascadeSplits[c],.90),camera.cascadeSplits[c],depth);
 #if defined(AZURE_COMPUTED_MATERIAL_VIEW)
         if(blend>0.0)result=mix(result,sampleCascadeShadow(c+1,normalDotLight,selectedShadowReceiver.nextGradient,shadowReceiverCurvature,selectedShadowReceiver.nextPosition),blend);}
