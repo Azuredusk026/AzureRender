@@ -370,7 +370,7 @@ float azureMaterialRadianceScale() {
     return materialSurfaceProfiles.profiles[material.materialPadding>>1U].rows[19].w;
 }
 #if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
-// The FP16 response alpha stores two exact bits: SSR in bit 0 and linear display in bit 1.
+// FP16 response flags: SSR in bit 0, linear display in bit 1, deferred screen rim in bit 2.
 float azureSnapshotResponseAlpha(bool receivesSsr) {
     float linearDisplay = materialSurfaceProfiles.profiles[material.materialPadding >> 1U].rows[21].x;
     return (receivesSsr ? 1.0 : 0.0) + 2.0 * linearDisplay;
@@ -1003,6 +1003,15 @@ void main()
 #endif
 #endif
 {
+#if defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+    bool deferScreenRim = false;
+#elif !defined(AZURE_OPAQUE_SNAPSHOT) && !defined(AZURE_GEOMETRY_SAMPLES)
+    // Only replay an additive overlay where resolve discarded its snapshot color.
+    if (AZURE_ALPHA_MODE == 2 && material.alphaCutoff < 0.0) {
+        float receiver = texelFetch(opaqueSceneColor, ivec2(AZURE_FRAGMENT_COORD.xy), 0).a;
+        if (receiver != -0.25 && receiver != 1.25 && receiver != 2.25) discard;
+    }
+#endif
 #if defined(AZURE_OPAQUE_RADIANCE) && !defined(AZURE_OPAQUE_SNAPSHOT)
     if (writeOpaqueSurface()) return;
 #endif
@@ -1799,6 +1808,9 @@ void main()
                 sceneRim+=radiance*characterScreenRimResponse(baseColor.rgb,light.characterResponse.z,shadedNormal,
                     pointDirection,camera.cameraForward.xyz,radial,sceneDepth,surfaceDepth);
             }
+#elif !defined(AZURE_GEOMETRY_SAMPLES) && !defined(AZURE_SURFACE_RADIANCE_REUSE)
+            if (attenuation > .0001 && light.colorIntensity.w > 0.0 && (uint(light.boxParameters.w) & 2u) != 0u)
+                deferScreenRim = true;
 #endif
             }
             continue;
@@ -2990,9 +3002,11 @@ if(azureOrdinaryOpaque){        beautyColor=azureBeautyReplace(beautyColor,blend
         &&!globalReflectionEnvironment&&reflectionLayerPlusOne==0U
 #endif
         ;
+    // FP16 receiver codes 0, 1 and 2 retain their 0.5 and 1.5 classification thresholds.
+    if (deferScreenRim) outputColor.a = outputColor.a == 0.0 ? -0.25 : outputColor.a + 0.25;
     outputSinglePassSsrResponse=vec4(
         singlePassSsr?sceneReflectionResponse*characterBlend.a*radianceScale:vec3(0.0),
-        azureSnapshotResponseAlpha(singlePassSsr));
+        azureSnapshotResponseAlpha(singlePassSsr) + (deferScreenRim ? 4.0 : 0.0));
     outputSinglePassSsrAmbient=vec4(
         singlePassSsr?ambientSpecular:vec3(0.0),
         (materialFeatureEnabled(67108864U)>.5||(framedEye&&qaIsolationMode==0))?1.0:0.0);

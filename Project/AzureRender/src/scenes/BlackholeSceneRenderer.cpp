@@ -297,8 +297,7 @@ void BlackholeSceneRenderer::updateFrame(const SceneFrameData& frame) {
     previousRotationAngle_ = frame.rotationAngle;
     captureActive_ = frame.captureActive;
     frameSeen_ = true;
-    aspect_ = static_cast<float>(frame.swapchainWidth)
-        / static_cast<float>(std::max(frame.swapchainHeight, 1U));
+    aspect_ = frame.projectionAspect();
     simulationTime_ += std::max(frame.deltaSeconds, 0.0F);
     renderWidth_ = frame.swapchainWidth;
     renderHeight_ = frame.swapchainHeight;

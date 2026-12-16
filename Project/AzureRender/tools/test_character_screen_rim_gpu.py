@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import numpy as np
@@ -13,6 +14,75 @@ from native_render.light_lab import generate
 from test_npr_diffuse_gpu import linear
 from create_visibility_fixture import pad_material_profile_index
 from render_capture_layout import MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION
+
+
+def add_surface_overlay(model):
+    """Add red energy at exactly the receiver depth without replacing the winning material."""
+    from test_unlit_texture_layers_gpu import layer, png_uri, profile
+    surface = profile()
+    surface.update(composite='additive', depthCompare='less-or-equal', submission='opaque-overlay',
+                   tint=[.15, 0, 0, 1], blendTint=[0, 0, 0, 0], layers=[layer('base', len(model['textures']))],
+                   softIntersection=dict(enabled=False, distance=1, bias=0),
+                   highlightExpansion=dict(threshold=1, gain=0))
+    model['textures'].append(dict(source=len(model['images'])))
+    model['images'].append(dict(uri=png_uri(np.full((1, 1, 4), 255, dtype=np.uint8))))
+    draws = model['meshes'][0]['primitives']
+    draws.append(dict(draws[0], material=len(model['materials'])))
+    model['materials'].append(dict(name='SurfaceRadiance', alphaMode='BLEND', doubleSided=True,
+        extras=dict(azureRenderMaterial={'schemaVersion': 2, 'class': 'generic',
+            'features': ['unlit-surface', 'unlit-texture-layers'], 'surface': surface})))
+
+
+def verify_coplanar(edge, output, expected_validation):
+    """Compare the single pass and full material path at identical depth."""
+    source = json.loads((edge / 'plane.gltf').read_text())
+    command = json.loads((edge / 'command.json').read_text())
+    rim = source['meshes'][0]['primitives'][0]
+    plain = dict(rim, material=0)
+    results = {}
+    samples = {}
+    for name, draws in [('plain', [plain, rim]), ('rim', [rim, plain]),
+                        ('two', [rim, dict(rim, material=2)]),
+                        ('plain-overlay', [plain, rim]), ('rim-overlay', [rim, plain])]:
+        model = copy.deepcopy(source)
+        model['meshes'][0]['primitives'] = draws
+        if name.endswith('-overlay'):
+            add_surface_overlay(model)
+        if name == 'two':
+            second = copy.deepcopy(model['materials'][rim['material']])
+            second['pbrMetallicRoughness']['baseColorFactor'] = [1, .2, .1, 1]
+            model['materials'].append(second)
+        pixels = []
+        for mode in ('single', 'full'):
+            folder = output / f'coplanar-{name}-{mode}'
+            folder.mkdir()
+            for asset in ('level.azurelevel', 'lab.azureproject', 'normal.png', 'lut.png', 'ramp.png'):
+                shutil.copyfile(edge / asset, folder / asset)
+            (folder / 'plane.gltf').write_text(json.dumps(model), encoding='utf-8')
+            args = [arg.replace(str(edge), str(folder)) for arg in command]
+            if mode == 'full':
+                args.extend(['--qa-effect', 'rim', '--qa-effect-state', 'enabled'])
+            (folder / 'command.json').write_text(json.dumps(args, indent=2), encoding='utf-8')
+            with (folder / 'player.log').open('wb') as stream:
+                subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=120)
+            log = (folder / 'player.log').read_text(encoding='utf-8', errors='replace')
+            assert not re.search(r'VUID-|SYNC-HAZARD|Validation (?:Error|Warning)|\[error\]', log), folder
+            assert 'Allocator after unload: buffers=0 images=0' in log
+            if expected_validation:
+                assert ('Validation layer: enabled' in log) == (expected_validation == 'enabled')
+            manifest = json.loads((folder / 'frames/capture_manifest.json').read_text())
+            assert manifest['singlePassOpaqueActive'] == (mode == 'single'), folder
+            with Image.open(folder / 'frames/frame_000000.png') as frame:
+                assert frame.size == (128, 128)
+                pixels.append(frame.convert('RGBA').tobytes())
+                samples[name] = frame.convert('RGBA').getpixel((84, 64))
+        assert pixels[0] == pixels[1], name
+        results[name] = hashlib.sha256(pixels[0]).hexdigest()
+    assert results['plain'] != results['rim'], 'Swapping the front material must change the image'
+    for receiver in ('plain', 'rim'):
+        base, added = samples[receiver], samples[receiver + '-overlay']
+        assert added[0] > base[0] and added[1:] == base[1:], (receiver, base, added)
+    return results
 
 
 def run(player,output,selected=None,expected_validation=None,quality="existing"):
@@ -122,6 +192,8 @@ def run(player,output,selected=None,expected_validation=None,quality="existing")
             if a in frames and b in frames:assert np.array_equal(frames[a],frames[b]),(a,b)
         if 'material-facing-near-depth' in frames and 'material-facing-far-depth' in frames:
             assert np.array_equal(frames['material-facing-near-depth'][64,84],frames['material-facing-far-depth'][64,84])
+        if quality == 'existing' and 'edge' in frames:
+            report['coplanar'] = verify_coplanar(output / 'edge', output, expected_validation)
         report['status']='passed'
     except Exception as error:report.update(status='failed',error=str(error));raise
     finally:(output/'summary.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

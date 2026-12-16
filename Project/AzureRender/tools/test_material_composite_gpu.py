@@ -4,6 +4,8 @@ import base64
 import copy
 import hashlib
 import json
+import os
+import shutil
 from pathlib import Path
 import re
 import subprocess
@@ -20,8 +22,29 @@ def linear(image):
     return np.where(value <= .04045, value / 12.92, ((value + .055) / 1.055) ** 2.4)
 
 
+# Only the default workflow has a resumable capture order.
+COMPOSITE_CASES = '''
+hidden zero half full node-zero node-half combined-alpha coplanar mirror double-back alpha-over
+depth-hidden culled-back fixed eye-receiver non-eye-receiver eye-receiver-occluded
+face-receiver face-receiver-fixed eye-under-face-control generic-under-face-control
+face-under-eye-control face-under-face-occluded beauty-hidden beauty-light-off beauty-full
+normals-hidden normals-opaque-control normals-overlay
+depth-attachment-hidden depth-attachment-opaque-control depth-attachment-overlay
+'''.split()
+
+
+class PrefixComplete(Exception):
+    pass
+
+
 def run(player, root, *, legacy_alpha_red=False, expected_validation='any', receiver_msaa_only=False,
-        nearest_depth_only=False):
+        nearest_depth_only=False, stage_count=0):
+    from gpu_capture_prefix import CapturePrefix, digest, evidence
+    chain = CapturePrefix(player, __file__, COMPOSITE_CASES,
+                          {'expectedValidation': expected_validation}, stage_count)
+    if chain.enabled and (legacy_alpha_red or receiver_msaa_only or nearest_depth_only):
+        raise ValueError('Capture segments require the default composite suite')
+    evidence_rows = {}
     root.mkdir(parents=True, exist_ok=False)
     assets = root / 'assets'
     assets.mkdir()
@@ -192,20 +215,45 @@ def run(player, root, *, legacy_alpha_red=False, expected_validation='any', rece
                 'center': [0, 0, 0], 'halfExtents': [4, 4, 4], 'capturePosition': [0, 0, 0],
                 'intensity': 1, 'blendDistance': 0, 'boxProjection': False}
         (assets / 'scene.azurelevel').write_text(json.dumps(level))
-        output = root / name
-        output.mkdir()
-        command = [str(player.resolve()), '--project', str(project.resolve()),
+        output = chain.folder(name, root / name)
+        replay = name in chain.rows
+        if not replay:
+            output.mkdir()
+        entry = project
+        if chain.enabled:
+            # The scene and both meshes are rewritten at each step.
+            entry = output / 'fixture' / project.name
+            paths = [project, *sorted(assets.glob('*'))]
+            inputs = {'fixture/' + p.relative_to(root).as_posix(): digest(p) for p in paths}
+            if not replay:
+                for path in paths:
+                    dst = entry.parent / path.relative_to(root)
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(path, dst)
+        command = [str(player.resolve()), '--project', str(entry.resolve()),
             '--width', '128', '--height', '128', '--capture-dir', str((output / 'frames').resolve()),
             '--capture-frames', '1', '--fixed-frame-step', '--qa-camera', 'scene',
             '--qa-light', 'scene', '--qa-isolation', isolation,
             '--runtime-report', str((output / 'runtime.json').resolve())]
         if fixed:
             command += ['--disable-bindless', '--disable-compute-skinning', '--disable-parallel-recording']
-        (output / 'command.json').write_text(json.dumps(command, indent=2))
-        result = subprocess.run(command, capture_output=True, encoding='utf8', errors='replace', timeout=120)
-        log = result.stdout + result.stderr
-        (output / 'player.log').write_text(log, encoding='utf8')
-        assert result.returncode == 0 and not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]', log), name + '\n' + log[-3000:]
+        if replay:
+            row = chain.load(name, command)
+            exit_code = row['exitCode']
+            log = (output / 'player.log').read_text(encoding='utf8')
+        else:
+            (output / 'command.json').write_text(json.dumps(command, indent=2))
+            result = subprocess.run(command, capture_output=True, encoding='utf8', errors='replace', timeout=120)
+            exit_code = result.returncode
+            log = result.stdout + result.stderr
+            (output / 'player.log').write_text(log, encoding='utf8')
+        if chain.enabled:
+            inputs['command.json'] = digest(output / 'command.json')
+            if json.loads((output / 'command.json').read_text()) != command:
+                raise ValueError('Launch command changed: ' + name)
+            if replay and row['inputSha256'] != inputs:
+                raise ValueError('Regenerated project differs: ' + name)
+        assert exit_code == 0 and not re.search(r'VUID-|Validation (?:Error|Warning)|\[error\]', log), name + '\n' + log[-3000:]
         validation_enabled='Validation layer: enabled' in log
         if expected_validation!='any':
             assert validation_enabled==(expected_validation=='enabled'), (name, 'validation layer configuration')
@@ -236,6 +284,16 @@ def run(player, root, *, legacy_alpha_red=False, expected_validation='any', rece
             'coplanar': coplanar,
             'effectiveAlpha': alpha * opacity * (128 / 255 if texture_alpha else 1),
             'validationEnabled': validation_enabled})
+        if chain.enabled:
+            chain.collect(name, output, command, inputs, exit_code)
+            evidence_rows[name] = dict(root=str(output), command=command, exitCode=exit_code,
+                                       artifacts=evidence(output, inputs, command, False))
+            if stage_count and len(records) == stage_count:
+                if failures:
+                    raise AssertionError(failures)
+                chain.finish(root, [item['name'] for item in records])
+                finish(status='staged')
+                raise PrefixComplete
         return frames[name][54:74, 54:74]
 
     if nearest_depth_only:
@@ -422,7 +480,8 @@ def run(player, root, *, legacy_alpha_red=False, expected_validation='any', rece
         metrics[prefix + 'MaximumDifference'] = error
         if error > 1:
             failures.append(prefix + ' multiply must preserve the receiver attachment')
-    finish()
+    chain.finish(root, [item['name'] for item in records])
+    finish(**({'evidence': evidence_rows} if chain.enabled else {}))
     assert not failures, failures
 
 
@@ -435,11 +494,22 @@ if __name__ == '__main__':
     parser.add_argument('--expected-validation', choices=('any','enabled','disabled'), default='any')
     parser.add_argument('--receiver-msaa-only', action='store_true')
     parser.add_argument('--nearest-depth-only', action='store_true')
+    parser.add_argument('--stage-count', type=int, default=0)
     args = parser.parse_args()
+    if args.stage_count and not args.output:
+        parser.error('--stage-count requires --output')
+    if os.getenv('AZURE_COMPOSITE_OUTPUT'):
+        if args.output or args.stage_count or not os.getenv('AZURE_CAPTURE_PREFIX'):
+            parser.error('A retained output directory requires a pinned final replay')
+        args.output = Path(os.environ['AZURE_COMPOSITE_OUTPUT'])
     if args.output:
-        run(args.executable, args.output.resolve(), legacy_alpha_red=args.legacy_alpha_red,
-            expected_validation=args.expected_validation, receiver_msaa_only=args.receiver_msaa_only,
-            nearest_depth_only=args.nearest_depth_only)
+        try:
+            run(args.executable, args.output.resolve(), legacy_alpha_red=args.legacy_alpha_red,
+                expected_validation=args.expected_validation, receiver_msaa_only=args.receiver_msaa_only,
+                nearest_depth_only=args.nearest_depth_only, stage_count=args.stage_count)
+        except PrefixComplete:
+            if not args.stage_count:
+                raise
     else:
         runs = Path(__file__).resolve().parents[1] / 'build/runs'
         runs.mkdir(parents=True, exist_ok=True)

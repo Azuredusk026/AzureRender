@@ -860,6 +860,7 @@ void AzureRenderApp::buildSceneFrameData(
     applicationFrontend_->applyGizmoTransform(frame);
     frame.swapchainWidth = sceneRenderExtent_.width;
     frame.swapchainHeight = sceneRenderExtent_.height;
+    frame.projectionExtent = renderExtent_;
 }
 
 void AzureRenderApp::activatePortfolioOrbit() {

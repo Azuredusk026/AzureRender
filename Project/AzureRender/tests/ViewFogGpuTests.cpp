@@ -16,7 +16,8 @@ int main()try{
  binding.captureView=CameraViewDescriptor{};binding.projection.extent={2560,1440};
  FogVolumeData data;data.dimensions={1,1,1};data.rgba16f={0,0,0,0x3c00};
  {
-  ViewFogGpu fog(backend,binding,data,2);
+  auto gated = binding; gated.activationNode="fog";
+  ViewFogGpu fog(backend,gated,data,2);
   check(backend.allocator().statistics().liveImages==1&&backend.allocator().statistics().liveBuffers==2,"View fog retains one image and one parameter buffer per in-flight frame");
   check(fog.updateFrame(0,*binding.captureView,{1280,720})==FogViewMatch::Matched,"Equivalent viewport aspect supports captured fog");
   auto packed=frame(fog,0);check(packed.rows[3][0]==1280&&packed.rows[3][1]==720&&packed.rows[3][2]==1,"Packed frame records current viewport and activation");
@@ -27,6 +28,22 @@ int main()try{
   check(frame(fog,0).rows[3][2]==1,"In-flight frame parameters remain isolated");
   check(fog.updateFrame(1,*binding.captureView,{720,720})==FogViewMatch::AspectMismatch&&frame(fog,1).rows[3][2]==0,"Viewport mismatch disables captured fog");
   check(fog.updateFrame(1,*binding.captureView,{2560,1440})==FogViewMatch::Matched&&frame(fog,1).rows[3][2]==1,"Returning to captured view restores sampling");
+  for (unsigned width : {1280U, 1920U}) {
+   const unsigned height = width * 9 / 16;
+   const float aspect = static_cast<float>(width) / static_cast<float>(height);
+   for (unsigned percent = 35; percent <= 100; ++percent) {
+    const std::array<unsigned,2> raster{(width * percent + 50) / 100, (height * percent + 50) / 100};
+    check(fog.updateFrame(1,*binding.captureView,raster,true,aspect)==FogViewMatch::Matched,
+          "Integer raster rounding preserves a matching output lens");
+    const auto parameters=frame(fog,1);
+    check(parameters.rows[3][0]==static_cast<float>(raster[0]) && parameters.rows[3][1]==static_cast<float>(raster[1])
+          && parameters.rows[3][2]==1,"Fog UVs address the physical raster");
+   }
+  }
+  check(fog.updateFrame(1,*binding.captureView,{883,497})==FogViewMatch::AspectMismatch,"A genuinely different output aspect stays rejected");
+  check(fog.updateFrame(1,camera,{883,497},true,16.F/9.F)==FogViewMatch::CameraMismatch,"Scaling preserves the camera check");
+  check(fog.updateFrame(1,*binding.captureView,{883,497},false,16.F/9.F)==FogViewMatch::Disabled,"Scaling preserves owner visibility");
+  reject([&]{fog.updateFrame(1,*binding.captureView,{883,497},true,0.F);});
   fog.writeDescriptors(VK_NULL_HANDLE,0,34,35);
   reject([&]{fog.updateFrame(2,*binding.captureView,{2560,1440});});
   reject([&]{fog.updateFrame(0,*binding.captureView,{0,1440});});
@@ -57,6 +74,10 @@ int main()try{
    camera.projection=ortho?CameraProjectionKind::Orthographic:CameraProjectionKind::Perspective;
    camera.projectionOffsetX=.23F;camera.projectionOffsetY=-.17F;camera.fov=1.1F;camera.orthoHeight=4.2F;camera.farPlane=500;
    fog.updateFrame(0,camera,{320,180});const auto dataFrame=frame(fog,0);
+   fog.updateFrame(0,camera,{883,497},true,16.F/9.F);
+   const auto scaledFrame=frame(fog,0);
+   for(unsigned row=4;row<8;++row)
+    check(scaledFrame.rows[row]==dataFrame.rows[row],"Analytic rays follow the projection through raster rounding");
    const auto forward=internal::normalize(internal::subtract(camera.target,camera.position));
    for(const auto uv:{std::array<float,2>{.1F,.2F},std::array<float,2>{.5F,.5F},std::array<float,2>{.8F,.9F}})for(float depth:{.5F,3.F,200.F}){
     const auto ray=cameraPickRay(camera,uv[0],uv[1],320.F/180);const float d=internal::dot(ray.direction,forward);

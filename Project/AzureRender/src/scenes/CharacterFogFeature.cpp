@@ -136,8 +136,9 @@ void CharacterSceneRenderer::ViewFogFeature::initializePipelines(
 }
 
 void CharacterSceneRenderer::ViewFogFeature::update(unsigned frame, const CameraViewDescriptor &camera,
-                                                    std::array<std::uint32_t, 2> extent, bool ownerVisible) {
-    const auto current = gpu.updateFrame(frame, camera, extent, ownerVisible);
+                                                    std::array<std::uint32_t, 2> extent,
+                                                    float projectionAspect, bool ownerVisible) {
+    const auto current = gpu.updateFrame(frame, camera, extent, ownerVisible, projectionAspect);
     if (current != match)
         RuntimeDiagnostics::instance().info("render", "View fog: " + std::string(fogViewMatchName(current)));
     match = current;

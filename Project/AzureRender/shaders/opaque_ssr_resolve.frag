@@ -31,6 +31,9 @@ void main() {
     vec3 beauty = texelFetch(opaqueSceneColor, pixel, 0).rgb;
     vec4 response = texelFetch(singlePassSsrResponse, pixel, 0);
     uint flags = uint(response.a);
+    // Leave color and hardware depth untouched until the original material
+    // samples the completed snapshot. Coplanar non-rim winners keep depth.
+    if ((flags & 4u) != 0u) discard;
     if (resolve.ssrEnabled != 0u) {
         if ((flags & 1u) != 0u) {
             vec4 ambient = texelFetch(singlePassSsrAmbient, pixel, 0);

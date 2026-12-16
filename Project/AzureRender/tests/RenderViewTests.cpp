@@ -161,6 +161,12 @@ int main(int argc,char** argv){try{
     require(limited.describe(maximum).at("frameExtent")==nlohmann::json({4096,4096}),"Renderers consume the physical AA scene dimensions in their per-frame uniforms");
     limited.release(maximum);limited.complete(1);
     require(rhi.allocator().statistics().liveImages==beforeFailure,"The device-limit boundary remains usable after an oversized AA request");
+    SceneFrameData projectionProbe{};
+    projectionProbe.swapchainWidth=883;
+    projectionProbe.swapchainHeight=497;
+    require(projectionProbe.projectionAspect()==883.F/497.F, "A standalone frame defaults to its raster");
+    projectionProbe.projectionExtent={1280,720};
+    require(projectionProbe.projectionAspect()==16.F/9.F, "The output lens is independent of rounded sampling");
     auto scaled = descriptor;
     scaled.settings.scalePercent = 35;
     scaled.extent = {1920,1080};
@@ -174,6 +180,7 @@ int main(int argc,char** argv){try{
         require(limited.submitted(serial), "Scaled view must submit");
         const auto description = limited.describe(scaledView);
         require(description.at("extent") == nlohmann::json({w,h}), "View output keeps the requested size");
+        require(description.at("projectionExtent") == nlohmann::json({w,h}), "Auxiliary projection follows its own output");
         require(description.at("sceneExtent") == nlohmann::json({x,y}) &&
                 description.at("frameExtent") == nlohmann::json({x,y}), "Scene and frame extents must agree");
         limited.complete(serial);

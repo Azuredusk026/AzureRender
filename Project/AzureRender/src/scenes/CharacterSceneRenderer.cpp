@@ -4313,9 +4313,7 @@ void CharacterSceneRenderer::updateUniformBuffer(
     currentModel_ = sceneWorldCoordinates_ ? scene::identityMatrix() : model;
     const Matrix4 view = characterView(*renderSettings_,cameraPosition_,cameraTarget_);
     viewMatrix_ = view;
-    const float aspect =
-        static_cast<float>(frame.swapchainWidth)
-        / static_cast<float>(std::max(frame.swapchainHeight, 1U));
+    const float aspect = frame.projectionAspect();
     constexpr float kPi = 3.14159265358979323846F;
     Matrix4 projection = characterProjection(*renderSettings_,aspect);
     projectionMatrix_ = projection;
@@ -4326,7 +4324,7 @@ void CharacterSceneRenderer::updateUniformBuffer(
         const auto& activation=scene_.viewFog.activationNode;
         const bool visible=activation.empty()||std::any_of(scene_.nodes.begin(),scene_.nodes.end(),
             [&](const auto& node){return node.id==activation&&node.visible;});
-        viewFog_->update(frame.currentFrame,camera,{frame.swapchainWidth,frame.swapchainHeight},visible);
+        viewFog_->update(frame.currentFrame, camera, {frame.swapchainWidth, frame.swapchainHeight}, aspect, visible);
     }
     const auto* activeGrid=updateIrradianceVariant(frame.currentFrame);
     prepareTemporalFrame(frame);
@@ -4889,12 +4887,35 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
     }
 
     }
+    bool replaySurfaceOverlays = false;
     if (stage == 0 || stage == 2 || stage == 4) {
     if (snapshot->singlePassOpaqueActive) {
         recordSinglePassOpaqueResolve(context, *snapshot, commands, counters);
     } else if(settings.sceneLightingEnabled&&context.depthTestEnabled&&!mainDepthSplitActive(context))
         recordDepthCoverage(context,*snapshot,commands,DepthCoverageMode::MainPrefill,counters);
     const bool ssrComputedForFrame = reflectionActive_[snapshot->frameIndex];
+    bool screenRim = false, materialRim = false;
+    if (snapshot->singlePassOpaqueActive && snapshot->settings.nprLighting.enabled) {
+        using Mode = LightShape::CharacterResponse::SpecialMode;
+        for (const auto& light : frameLights_.lights()) {
+            const auto& response = light.shape.characterResponse;
+            if (!response.present || !light.shape.receivers.characters || light.intensity <= 0.F) continue;
+            screenRim |= response.specialMode == Mode::ScreenRim;
+            materialRim |= response.specialMode == Mode::MaterialRim;
+        }
+    }
+    // The snapshot flags only winning fragments that need scene depth.
+    // Resolve leaves those pixels open for the original strict LESS pass.
+    const auto drawInMain = [&](const AssetMaterial& m) {
+        if (mainOnlyOpaqueMaterial(m, ssrComputedForFrame)) return true;
+        if (!(screenRim || materialRim) || m.alphaMode == AssetAlphaMode::Blend) return false;
+        if (m.materialFeatures & MaterialFeatureNprDiffuse)
+            return screenRim || m.nprDiffuse.rimResponse == AssetMaterial::NprDiffuse::RimResponse::ScreenDepth;
+        const auto& hair = m.projectedHairRamp;
+        return ((m.materialFeatures & MaterialFeatureEyeRadialSurface) && m.eyeSurface.nprLighting)
+            || ((m.materialFeatures & MaterialFeatureHairProjectedRamp) && hair.lighting.present
+                && hair.surfaceResponse == AssetMaterial::ProjectedHairRamp::SurfaceResponse::StrandDiffuse);
+    };
     for (const std::array<std::uint32_t, 3>& span : snapshot->opaqueSpans) {
         const std::uint32_t meshKey = span[0];
         const std::uint32_t firstInstance = span[1];
@@ -4902,7 +4923,7 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
         const LoadedAsset& spanMesh = meshKey == 0 ? asset_ : additionalResources_[meshKey - 1]->asset;
         if (snapshot->singlePassOpaqueActive
             && std::none_of(spanMesh.primitives.begin(), spanMesh.primitives.end(), [&](const AssetPrimitive& p) {
-                return mainOnlyOpaqueMaterial(spanMesh.materials[p.materialIndex], ssrComputedForFrame);
+                return drawInMain(spanMesh.materials[p.materialIndex]);
             })) {
             continue;
         }
@@ -4913,7 +4934,8 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
             for (const AssetPrimitive& primitive : mesh.primitives) {
                 const auto& material = mesh.materials[primitive.materialIndex];
                 if (material.alphaMode != AssetAlphaMode::Blend
-                    && (!snapshot->singlePassOpaqueActive || mainOnlyOpaqueMaterial(material, ssrComputedForFrame))) {
+                    && (!snapshot->singlePassOpaqueActive || drawInMain(material))) {
+                    replaySurfaceOverlays |= screenRim || materialRim;
                     drawPrimitive(
                         commands,
                         mesh,
@@ -4945,7 +4967,8 @@ void CharacterSceneRenderer::recordMainDraws(const RenderContext& context, std::
     }
     }
     if (stage == 0) recordOrderedStencil(*snapshot, commands, counters, true);
-    if ((stage == 0 || stage == 2 || stage == 4) && !snapshot->singlePassOpaqueActive && surfaceOverlays_.enabled())
+    if ((stage == 0 || stage == 2 || stage == 4) && surfaceOverlays_.enabled()
+        && (!snapshot->singlePassOpaqueActive || replaySurfaceOverlays))
         recordSurfaceOverlays(*snapshot, commands, SceneSurfaceOverlays::Target::Color, counters);
     if(stage==0||stage==1||stage==4)recordOutlineShells(context,*snapshot,commands,snapshot->visibleSpans,OutlineShellPass::Color,counters);
     if((stage==0||stage==4)&&viewFog_){
@@ -5130,8 +5153,10 @@ void CharacterSceneRenderer::drawPrimitive(
             ++counters->descriptorSetBinds;
         }
     }
+    // BLEND has no mask threshold. Reserve its cutoff word for filtered overlay replay.
+    const bool replayOverlay = surfaceOverlay && !snapshotSurfaceOverlay && snapshot && snapshot->singlePassOpaqueActive;
     const MaterialPushConstants materialConstants{
-        material.alphaCutoff,
+        blend ? (replayOverlay ? -1.F : 0.F) : material.alphaCutoff,
         static_cast<std::uint32_t>(material.alphaMode),
         material.emissiveStrength,
         material.showcasePlatform,

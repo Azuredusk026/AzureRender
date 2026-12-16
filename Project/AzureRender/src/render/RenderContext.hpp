@@ -166,6 +166,15 @@ struct SceneFrameData {
 
     std::uint32_t swapchainWidth = 0;
     std::uint32_t swapchainHeight = 0;
+
+    // The output view defines the lens. Shading and depth addressing use the raster above.
+    VkExtent2D projectionExtent{};
+
+    [[nodiscard]] float projectionAspect() const noexcept {
+        if (projectionExtent.width && projectionExtent.height)
+            return static_cast<float>(projectionExtent.width) / static_cast<float>(projectionExtent.height);
+        return static_cast<float>(swapchainWidth) / static_cast<float>(swapchainHeight ? swapchainHeight : 1U);
+    }
 };
 
 // Read-only Vulkan context the engine provides to a scene renderer for the
