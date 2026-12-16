@@ -16,7 +16,8 @@ import uuid
 from .room_graphics_options import CONTROLLER
 from .room_graphics_probe import BRIDGE, ENGINE, check_layout, prepare_preview
 from .room_graphics_sampling import (PRESENTATION, SAMPLING, WINDOW, assemble_sampling_preview,
-                                     attach_sampling, initialize_panel_before_input, sampling_controller)
+                                     assemble_transition_sampling, attach_sampling,
+                                     initialize_panel_before_input, sampling_controller)
 from .room_parity_audit import Script, checked, load, require, run_lua
 from .test_room_graphics_options import inspect_preview
 
@@ -219,6 +220,83 @@ def drag_traces(events):
     return "local traces={" + ",".join(rows) + "}"
 
 
+TRANSITION_EXERCISE = """
+local saved, expected, reads, sets, loads, cancel, retry, ready, failure
+self = {}
+for id, target in pairs({startup="asset-load", ["asset-load"]="entry", entry="transition"}) do
+    self.id = id
+    local calls = 0
+    function self:load_level(path)
+        assert(path == "assets:/" .. target .. ".azurelevel")
+        calls = calls + 1
+    end
+    init()
+    update(1)
+    assert(calls == 1)
+end
+self.id = "transition"
+function self:read_save(key)
+    if key == "room-language" then return nil end
+    assert(key == "room-graphics-options" and reads == 0)
+    reads = reads + 1
+    return saved
+end
+function self:set(component, field, value)
+    assert(component == "azure.scene-sampling" and field == "scalePercent")
+    assert(reads == 1 and sets == 0 and math.type(value) == "integer" and value == expected)
+    sets = sets + 1
+end
+function self:preload_level(path)
+    assert(path == "assets:/room.azurelevel" and reads == 1 and sets == (expected and 1 or 0))
+end
+function self:load_level(path)
+    assert(path == "assets:/room.azurelevel" and ready and failure == "")
+    loads = loads + 1
+end
+function self:pressed(key)
+    return (key == "transition-cancel" and cancel) or (key == "transition-retry" and retry)
+end
+function self:cancel_level_load() assert(cancel) end
+function self:ui_text() end
+function self:level_ready() return ready end
+function self:level_load_error() return failure end
+local function check(data, scale)
+    saved, expected, reads, sets, loads = data, scale, 0, 0, 0
+    cancel, retry, ready, failure = false, false, false, ""
+    init()
+    update(3)
+    cancel = true
+    update(.125)
+    cancel, retry = false, true
+    update(.125)
+    retry, failure = false, "failed"
+    update(.125)
+    failure, retry = "", true
+    update(.125)
+    retry, ready = false, true
+    update(1.75)
+    update(.25)
+    assert(loads == 0)
+    update(.125)
+    update(1)
+    assert(reads == 1 and sets == (expected and 1 or 0) and loads == 1)
+end
+for q=0,2 do for n=35,100 do check({1,q,n}, n) end end
+check(nil)
+local invalid = {true, "bad", {}, {1,1}, {1,1,69,8}, {2,1,69}, {1,-1,69}, {1,3,69},
+                 {1,1.5,69}, {1,1,34}, {1,1,101}, {1,1,69.5}, {1,"1",69}, {1,1,"69"},
+                 {1,false,69}, {1,1,false}}
+assert(#invalid == 16)
+for _,v in ipairs(invalid) do check(v) end
+"""
+
+
+def exercise_transition(library, level, program):
+    scene, script = assemble_transition_sampling(level, program)
+    run_lua(library, [Script(script), Script(TRANSITION_EXERCISE)])
+    return scene, script
+
+
 def exercise(installation, events):
     receipt = installation / "rollback/approval-6850.json"
     checked(receipt, "1246c40990bc5db6647500b285f6009c0a3d5c54a9c06581aa43398dfda462a4")
@@ -243,12 +321,69 @@ def exercise(installation, events):
     fixture = "\nlocal bindings={" + table + "}\n" + trace + "\n" + EXERCISE
     for candidate, visible in ((program, "false"), (initialize_panel_before_input(program), "true")):
         run_lua(library, [Script(candidate + fixture + "\nlocal expectOpen=" + visible + "\n" + PANEL_ORDER)])
+    transition = room / "assets/transition.azurelevel"
+    startup = room / "assets/startup-flow.lua"
+    for path in (transition, startup):
+        checked(path, data["files"][path.relative_to(root).as_posix()])
+    exercise_transition(library, load(transition), startup.read_text(encoding="utf8"))
     return dict(stage="Lua protocol with simulated ECS and store", base=6850, inputs=hashes,
                 sourceDispatch=7834, entity=WINDOW, component=window["components"][SAMPLING],
                 scriptSHA256=hashlib.sha256(program.encode()).hexdigest(),
                 combinations=198, vsyncStates=2, matrixReloads=396, matrixRejections=396, matrixCommits=396,
                 malformedSnapshots=10, dragSteps=70, hostComponentVerified=False,
                 explicitOverrideVerified=False, actualRenderVerified=False)
+
+
+class TransitionSamplingTest(unittest.TestCase):
+    def setUp(self):
+        assets = ENGINE / "examples/npr-room/assets"
+        self.level = load(assets / "transition.azurelevel")
+        self.program = (assets / "startup-flow.lua").read_text(encoding="utf8")
+
+    def test_only_transition_init_publishes_before_preload(self):
+        original = deepcopy(self.level)
+        level, script = assemble_transition_sampling(self.level, self.program)
+        self.assertEqual(self.level, original)
+        sampling = level["nodes"][0]["components"].pop(SAMPLING)
+        self.assertEqual(sampling, {"type": SAMPLING, "version": 1, "data": {"scalePercent": 100}})
+        self.assertEqual(level, original)
+        self.assertEqual(script.count("        publishRoomScale()"), 1)
+        self.assertIn('if self.id == "transition" then\n        publishRoomScale()\n        begin_load()', script)
+        self.assertEqual(script[script.index("function update(dt)"):],
+                         self.program[self.program.index("function update(dt)"):])
+        self.assertNotIn("write_save", script)
+        self.assertNotIn("render.scalePercent", script)
+        for line in CONTROLLER.splitlines():
+            if "number % 1" in line or "validOption(data[" in line or "#data == 3" in line:
+                self.assertIn(line, script)
+
+    def test_reject_drift_or_duplicate(self):
+        level, script = assemble_transition_sampling(self.level, self.program)
+        with self.assertRaises(ValueError):
+            assemble_transition_sampling(level, self.program)
+        for invalid in (None, script, self.program * 2, self.program.replace("preload_level", "load_level"),
+                        self.program.replace("transition-retry", "different")):
+            with self.assertRaises(ValueError):
+                assemble_transition_sampling(self.level, invalid)
+
+    def test_reject_wrong_level_or_component(self):
+        node = self.level["nodes"][0]
+        for bad in (None, {}, dict(self.level, schemaVersion=True), dict(self.level, id="entry"),
+                    dict(self.level, sceneType="character"), dict(self.level, nodes=[node, node]),
+                    dict(self.level, nodes=[dict(node, id="entry")]), dict(self.level, nodes=[{}])):
+            with self.assertRaises(ValueError):
+                assemble_transition_sampling(bad, self.program)
+        for kind in ("azure.script", "azure.game-ui"):
+            for patch in ({"version": True}, {"version": 2}, {"type": SAMPLING}, {"data": None},
+                          {"data": {"asset": "assets:/other.lua"}}):
+                candidate = deepcopy(self.level)
+                candidate["nodes"][0]["components"][kind].update(patch)
+                with self.assertRaises(ValueError):
+                    assemble_transition_sampling(candidate, self.program)
+            candidate = deepcopy(self.level)
+            candidate["nodes"][0]["components"][kind]["data"]["enabled"] = False
+            with self.assertRaises(ValueError):
+                assemble_transition_sampling(candidate, self.program)
 
 
 class SamplingTest(unittest.TestCase):

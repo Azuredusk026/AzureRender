@@ -4,6 +4,7 @@ import argparse
 from copy import deepcopy
 import ctypes
 import gzip
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,28 @@ from .room_ui_project import replace_once
 WINDOW = "room-display-window"
 PRESENTATION = "azure.window-presentation"
 SAMPLING = "azure.scene-sampling"
+
+# Only these reviewed startup programs share the transition-only init branch.
+# Pin the surrounding control flow as well as the insertion point: moving
+# publication to the commit step can invalidate an already prepared renderer.
+STARTUP_PROGRAMS = {
+    "eb798858bb797dc011f4cd811a4e05cc92a654225c79778f2b05a89828c694cf",  # example
+    "b7b64d1e9ecc94776323bdf5fd01c147fdbe9f7458991f6b88fa74f8a426c157",  # localized
+}
+
+TRANSITION_SCALE = """local function validOption(number, minimum, maximum)
+    return type(number) == "number" and number >= minimum and number <= maximum and number % 1 == 0
+end
+
+local function publishRoomScale()
+    local data = self:read_save("room-graphics-options")
+    if type(data) == "table" and #data == 3 and data[1] == 1
+        and validOption(data[2], 0, 2) and validOption(data[3], 35, 100) then
+        self:set("azure.scene-sampling", "scalePercent", math.floor(data[3]))
+    end
+end
+
+"""
 
 # The host owns explicit configuration precedence and target allocation.
 # Only run this preview against a host that registers azure.scene-sampling.
@@ -70,6 +93,37 @@ def sampling_controller(program):
 def assemble_sampling_preview(project, level, document, controller):
     candidate, markup, program = assemble_preview(project, document, controller)
     return candidate, attach_sampling(level), markup, sampling_controller(program)
+
+
+def assemble_transition_sampling(level, program):
+    """Return a detached transition and shared startup script for a sampling-aware Room."""
+    require(isinstance(level, dict) and type(level.get("schemaVersion")) is int
+            and level["schemaVersion"] == 1 and level.get("id") == "transition"
+            and level.get("sceneType") == "sample", "Expected the transition level")
+    nodes = level.get("nodes")
+    require(isinstance(nodes, list) and len(nodes) == 1 and isinstance(nodes[0], dict)
+            and nodes[0].get("id") == "transition", "Expected one transition node")
+    components = nodes[0].get("components")
+    require(isinstance(components, dict) and set(components) == {"azure.script", "azure.game-ui"},
+            "Expected an unmodified transition controller and UI")
+    for kind, asset in (("azure.script", "startup-flow.lua"), ("azure.game-ui", "startup-flow.rml")):
+        item = components[kind]
+        require(isinstance(item, dict) and item.get("type") == kind
+                and type(item.get("version")) is int and item["version"] == 1,
+                f"Expected {kind} v1")
+        data = item.get("data")
+        require(isinstance(data, dict) and data.get("asset") == "assets:/" + asset
+                and data.get("enabled", True) is True, f"Expected enabled {asset}")
+    require(isinstance(program, str), "Expected startup Lua text")
+    source = program.replace("\r\n", "\n")
+    require(hashlib.sha256(source.encode("utf8")).hexdigest() in STARTUP_PROGRAMS,
+            "Unrecognized or already instrumented startup program")
+    branch = 'function init()\n    if self.id == "transition" then\n'
+    patched = replace_once(source, branch, TRANSITION_SCALE + branch + "        publishRoomScale()\n")
+    result = deepcopy(level)
+    result["nodes"][0]["components"][SAMPLING] = {
+        "type": SAMPLING, "version": 1, "data": {"scalePercent": 100}}
+    return result, patched
 
 
 def save_json(path, value):
