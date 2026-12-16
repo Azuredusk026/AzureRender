@@ -45,6 +45,12 @@ def run(player,output,selected=None,validation=None):
            'main-frame-animated','main-frame-control']
     if selected:
         assert set(selected)<=set(names);names=[x for x in names if x in selected]
+    # The original pair also exercises the native output format. Complete it
+    # with a precision-matched beauty control and a pair before quantization.
+    projection_pair = {'main-frame-animated', 'main-frame-control'}
+    extra_views = ['main-frame-fallback', 'main-frame-ambient-animated', 'main-frame-ambient-control']
+    if projection_pair.issubset(names):
+        names.extend(extra_views)
     output.mkdir(parents=True,exist_ok=False);digest=hashlib.sha256(player.read_bytes()).hexdigest()
     report=dict(schemaVersion=1,status='running',playerSha256=digest,linearErrorBudget=.008,captures=[])
     frames={};maximum=0
@@ -76,8 +82,16 @@ def run(player,output,selected=None,validation=None):
                 matcapColor=color,uvScaleOffset=[1,1,0,0],lightingInputs=dict(source='host-authored',
                     illuminationModel='npr-main-ambient',matcapShadowFloor=.55,directWeights=[0,0,0],
                     ambientColor=ambient.tolist(),mainColor=main.tolist(),shadowScale=shadow))
-            if name=='main-frame-animated':eye['lightingInputs']['mainRampFrame']=dict(schemaVersion=1,
+            if name in ('main-frame-animated', 'main-frame-ambient-animated'):eye['lightingInputs']['mainRampFrame']=dict(schemaVersion=1,
                 node='eye-main-frame',basis=[1,0,0,0,1,0,0,0,1])
+            if name == 'main-frame-fallback':
+                # The fixed frame's up axis points along the incoming light.
+                # Its projection vanishes, so the shader uses the world light
+                # while retaining the same R11G11B10 output as the animated eye.
+                model['nodes'][0]['name'] = 'fixed-eye-frame'
+                u = math.sqrt(.5)
+                eye['lightingInputs']['mainRampFrame'] = dict(
+                    schemaVersion=1, node='fixed-eye-frame', basis=[1, 0, 0, 0, u, u, 0, -u, u])
             material.clear();material.update(name='public-eye',doubleSided=True,alphaMode='OPAQUE',
                 pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicFactor=0,roughnessFactor=1),
                 extras=dict(azureSlotId='eye',azureRenderMaterial={'schemaVersion':2,'class':'eye',
@@ -115,6 +129,8 @@ def run(player,output,selected=None,validation=None):
             if frame_case:
                 command[command.index('--capture-frames')+1]='3'
                 command+=['--qa-animation','--capture-fps','3']
+            if name.startswith('main-frame-ambient-'):
+                command += ['--qa-isolation', 'ambient']
             with (folder/'player.log').open('w',encoding='utf-8') as log:
                 subprocess.run(command,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=180,cwd=folder)
             log=(folder/'player.log').read_text(encoding='utf-8',errors='replace')
@@ -150,14 +166,30 @@ def run(player,output,selected=None,validation=None):
         if 'mip-low' in frames and 'mip-high' in frames:
             changed=int(np.any(frames['mip-low']!=frames['mip-high'],axis=2).sum());assert changed>32,changed
             report['mipChangedPixels']=changed
-        if all(name in frames for name in ('main-frame-animated','main-frame-control')):
-            animated,control=(frames[name] for name in ('main-frame-animated','main-frame-control'))
-            assert all(np.array_equal(control[0],frame) for frame in control[1:]),report['frameCaptureSequences']
-            focus=lambda frame:linear(frame[60:69,60:69])
-            errors=[float(np.abs(focus(frame)-focus(control[0])).max()) for frame in animated]
-            report['frameProjectionSeparation']=errors
-            assert np.array_equal(animated[0],animated[1]), report['frameCaptureSequences']
-            assert errors[0]>.015 and errors[2]<=.008, (errors,report['frameCaptureSequences'])
+        if projection_pair.issubset(frames):
+            native = frames['main-frame-control']
+            assert all(np.array_equal(native[0], frame) for frame in native[1:])
+            def focus(frame):
+                return linear(frame[60:69, 60:69])
+
+            report['mixedPrecisionSeparation'] = [
+                float(np.abs(focus(frame) - focus(native[0])).max())
+                for frame in frames['main-frame-animated']
+            ]
+            ambient = frames['main-frame-ambient-control']
+            assert np.abs(focus(native[0]) - focus(ambient[0])).max() <= .008
+            comparisons = (
+                ('frameProjectionSeparation', 'main-frame-animated', 'main-frame-fallback'),
+                ('ambientProjectionSeparation', 'main-frame-ambient-animated', 'main-frame-ambient-control'),
+            )
+            for field, animated_name, control_name in comparisons:
+                animated, control = frames[animated_name], frames[control_name]
+                assert all(np.array_equal(control[0],frame) for frame in control[1:]),report['frameCaptureSequences']
+                errors=[float(np.abs(focus(frame)-focus(control[0])).max()) for frame in animated]
+                report[field]=errors
+                assert np.array_equal(animated[0],animated[1]), report['frameCaptureSequences']
+                assert errors[0]>.015 and errors[2]<=.008, (errors,report['frameCaptureSequences'])
+                assert np.array_equal(animated[2], control[2]), (animated_name, control_name)
         assert hashlib.sha256(player.read_bytes()).hexdigest()==digest
         report.update(status='passed',maximumLinearError=maximum)
     finally:(output/'summary.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

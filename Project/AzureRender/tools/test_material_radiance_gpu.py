@@ -9,6 +9,7 @@ import base64
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -20,6 +21,7 @@ import uuid
 import numpy as np
 from PIL import Image
 
+from gpu_capture_batch import ordered_captures
 from native_render.light_lab import generate
 from create_visibility_fixture import pad_material_profile_index
 from convert_material_semantics import complete_material_document
@@ -142,14 +144,29 @@ def run(player,output,selected=(),expected_validation='any'):
     if selected:
         assert set(selected)<={x[0] for x in cases};cases=[x for x in cases if x[0] in selected]
     summary={'status':'running','programSha256':program_sha,'shaderSha256':shader_hashes,'maximumLinearErrorBudget':BUDGET,'nativeEquivalenceClaimed':False,'captures':[],'comparisons':[]};images={};definitions={}
-    try:
+    workers = int(os.environ.get('AZURE_RADIANCE_CAPTURE_WORKERS', '1'))
+    if workers not in (1, 2):
+        raise ValueError('Expected one or two radiance capture workers')
+
+    def jobs():
         for name,family,gain,ev,fixed in cases:
             folder=output/name;definition=prepare(folder,family,gain,ev);definitions[name]=definition
             command=[str(player),'--project',str(definition['project']),'--width','128','--height','128','--capture-dir',str(folder/'frames'),
                 '--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--qa-isolation',definition['isolation'],'--runtime-report',str(folder/'runtime.json')]
             if family=='hair':command+=['--qa-exposure',str(ev)]
             if fixed:command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
-            save(folder/'command.json',command);result=subprocess.run(command,capture_output=True,encoding='utf-8',errors='replace',timeout=120,cwd=folder)
+            save(folder/'command.json',command)
+            yield name, family, gain, ev, fixed, folder, definition, command
+
+    def capture(job):
+        folder, command = job[5], job[-1]
+        result = subprocess.run(command, capture_output=True, encoding='utf-8',
+                                errors='replace', timeout=120, cwd=folder)
+        return job, result
+
+    captures = ordered_captures(jobs(), capture, workers)
+    try:
+        for (name, family, gain, ev, fixed, folder, definition, command), result in captures:
             log=result.stdout+result.stderr;(folder/'player.log').write_text(log,encoding='utf-8')
             row={'name':name,'command':command,'exitCode':result.returncode};summary['captures'].append(row)
             assert result.returncode==0,(name,result.returncode,log[-1000:])
@@ -198,7 +215,9 @@ def run(player,output,selected=(),expected_validation='any'):
         summary['status']='passed';print(json.dumps({'status':'passed','captures':len(images),'comparisons':len(summary['comparisons'])}))
     except Exception as error:
         summary.update(status='failed',failure=str(error));raise
-    finally:save(output/'summary.json',summary)
+    finally:
+        captures.close()
+        save(output/'summary.json',summary)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--executable',type=Path,required=True);parser.add_argument('--output',type=Path)

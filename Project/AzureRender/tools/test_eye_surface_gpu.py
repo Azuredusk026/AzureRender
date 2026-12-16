@@ -10,6 +10,7 @@ import copy
 import hashlib
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -17,6 +18,7 @@ import subprocess
 
 import numpy as np
 from PIL import Image
+from gpu_capture_batch import ordered_captures
 
 
 SIZE = 128
@@ -228,29 +230,37 @@ def run(player, fixture_root, output, expected_validation, selected):
                                'This suite does not validate original character art or native visual equivalence.']}
     measured = {}
     frames = {}
+
+    workers = int(os.environ.get('AZURE_EYE_SURFACE_CAPTURE_WORKERS', '1'))
+
+    def capture(case):
+        name = case['name']
+        print(json.dumps({'capture': name, 'status': 'starting'}), flush=True)
+        folder = output / name
+        shutil.copytree(fixture_root / case['source'], folder)
+        asset_path, level_path = folder / 'assets/eye.gltf', folder / 'assets/scene.azurelevel'
+        model, level = read(asset_path), read(level_path)
+        edit_fixture(model, level, case['edit'])
+        save(asset_path, model)
+        save(level_path, level)
+        # Save our independent target beside the exact generated inputs.
+        save(folder / 'gpu-target.json', {'pixels': case['pixels'],
+             'linearRgb': None if case['expected'] is None else case['expected'].tolist(),
+             'oracleSource': case['source'], 'edit': case['edit'], 'maximumLinearError': BUDGET})
+        command = [str(player.resolve()), '--project', str((folder / 'test.azureproject').resolve()),
+                   '--width', str(SIZE), '--height', str(SIZE), '--capture-dir', str((folder / 'frames').resolve()),
+                   '--capture-frames', '1', '--fixed-frame-step', '--qa-camera', 'scene', '--qa-light', 'scene',
+                   '--qa-isolation', 'beauty', '--runtime-report', str((folder / 'runtime.json').resolve())]
+        if case.get('fixed'):
+            command += ['--disable-bindless', '--disable-compute-skinning', '--disable-parallel-recording']
+        save(folder / 'command.json', command)
+        result = subprocess.run(command, cwd=folder if workers > 1 else None, capture_output=True, encoding='utf8', errors='replace', timeout=120)
+        return case, folder, asset_path, level_path, result
+
+    captures = ordered_captures(cases, capture, workers)
     try:
-        for case in cases:
+        for case, folder, asset_path, level_path, result in captures:
             name = case['name']
-            print(json.dumps({'capture': name, 'status': 'starting'}), flush=True)
-            folder = output / name
-            shutil.copytree(fixture_root / case['source'], folder)
-            asset_path, level_path = folder / 'assets/eye.gltf', folder / 'assets/scene.azurelevel'
-            model, level = read(asset_path), read(level_path)
-            edit_fixture(model, level, case['edit'])
-            save(asset_path, model)
-            save(level_path, level)
-            # Save our independent target beside the exact generated inputs.
-            save(folder / 'gpu-target.json', {'pixels': case['pixels'],
-                 'linearRgb': None if case['expected'] is None else case['expected'].tolist(),
-                 'oracleSource': case['source'], 'edit': case['edit'], 'maximumLinearError': BUDGET})
-            command = [str(player.resolve()), '--project', str((folder / 'test.azureproject').resolve()),
-                       '--width', str(SIZE), '--height', str(SIZE), '--capture-dir', str((folder / 'frames').resolve()),
-                       '--capture-frames', '1', '--fixed-frame-step', '--qa-camera', 'scene', '--qa-light', 'scene',
-                       '--qa-isolation', 'beauty', '--runtime-report', str((folder / 'runtime.json').resolve())]
-            if case.get('fixed'):
-                command += ['--disable-bindless', '--disable-compute-skinning', '--disable-parallel-recording']
-            save(folder / 'command.json', command)
-            result = subprocess.run(command, capture_output=True, encoding='utf8', errors='replace', timeout=120)
             log = result.stdout + result.stderr
             (folder / 'player.log').write_text(log, encoding='utf8')
             assert result.returncode == 0, (name, 'Player failed', result.returncode)
@@ -321,6 +331,7 @@ def run(player, fixture_root, output, expected_validation, selected):
         summary.update(status='failed', failure=str(error))
         raise
     finally:
+        captures.close()
         save(output / 'summary.json', summary)
     print(json.dumps({'status': summary['status'], 'caseCount': len(summary['captures']), 'completeSuite': not selected}))
 

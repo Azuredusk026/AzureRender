@@ -1,8 +1,22 @@
 """Verify placed geometry changes actual editor pixels in a scene template."""
-import argparse,json,shutil,uuid
+import argparse,json,shutil,time,uuid
 from pathlib import Path
 from PIL import Image,ImageChops
 from editor_test_host import EditorHost
+
+
+def wait_for_scene_publication(host):
+    # The editor consumes viewport.capture only after queued scene reloads finish.
+    # Direct validation screenshots bypass that check.
+    path = host.executable.parent / 'captures' / 'editor_capture.png'
+    previous = path.stat().st_mtime_ns if path.exists() else None
+    host.edit('viewport.capture')
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        host.frames()
+        if path.is_file() and path.stat().st_mtime_ns != previous:
+            return
+    raise TimeoutError('Editor did not publish the viewport capture after placing geometry')
 
 def run(editor,output):
     source=Path(__file__).resolve().parents[1]/'assets_public'
@@ -17,6 +31,7 @@ def run(editor,output):
         host.edit('node.place',resource=asset,id='authored-cube')
         host.edit('node.select',id='authored-cube');host.edit('viewport.frame-selection')
         host.frames(20)
+        wait_for_scene_publication(host)
         shown=host.screenshot('shown');rect=host.workspace()['image']
         host.edit('node.visible',value=False);host.frames(20)
         hidden=host.screenshot('hidden')

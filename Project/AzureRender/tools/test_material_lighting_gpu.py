@@ -2,6 +2,7 @@
 import argparse
 import base64
 import copy
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -15,6 +16,7 @@ import uuid
 
 import numpy as np
 from PIL import Image
+from gpu_capture_batch import ordered_captures
 from test_character_probe_gpu import prepare as probe_fixture, linear
 from native_render.light_lab import generate
 from native_render.probe_field_lab import prepare as probe_field_fixture
@@ -224,9 +226,12 @@ def run(player,output,selected=None,backends=('indexed','fixed'),expected_valida
                      if group==('object-shadow' if mode in object_modes else kind+'-environment')]
     names={kind+'-'+mode for kind,mode in definitions}
     if selected:assert set(selected)<=names;definitions=[(k,m) for k,m in definitions if k+'-'+m in selected]
-    sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();frozen=dict(playerSha256=sha(player),scriptSha256=sha(Path(__file__)),shaders={p.name:sha(p) for p in (player.parent/'shaders').glob('*.spv')});report=dict(status='running',linearBudget=BUDGET,cases=[],**frozen);images={};env=os.environ.copy();env.setdefault('DOTNET_ROOT','D:/Tools/dotnet9');startup=None
-    if hasattr(subprocess,'STARTUPINFO'):startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
-    try:
+    sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest();frozen=dict(playerSha256=sha(player),scriptSha256=sha(Path(__file__)),shaders={p.name:sha(p) for p in (player.parent/'shaders').glob('*.spv')});report=dict(status='running',linearBudget=BUDGET,cases=[],**frozen);images={};env=os.environ.copy();env.setdefault('DOTNET_ROOT','D:/Tools/dotnet9')
+    workers = int(os.environ.get('AZURE_MATERIAL_LIGHTING_CAPTURE_WORKERS', '1'))
+    if workers not in (1, 2):
+        raise ValueError('Expected one or two material lighting capture workers')
+
+    def jobs():
         for backend in backends:
             for kind,mode in definitions:
                 name=backend+'-'+kind+'-'+mode;folder=output/name;is_object=mode.startswith('object-')
@@ -234,7 +239,24 @@ def run(player,output,selected=None,backends=('indexed','fixed'),expected_valida
                 project,extra,expected=object_fixture(folder,kind,mode[7:]) if is_object else field_fixture(folder,kind,mode) if mode.startswith('field-') else environment_fixture(folder,kind,mode);write(folder/'expected.json',dict(linearColor=expected.tolist(),budget=BUDGET));inputs={p.relative_to(folder).as_posix():sha(p) for p in folder.rglob('*') if p.is_file()};width=256 if is_object else 128;command=[str(player),'--project',str(project),'--width',str(width),'--height',str(width),'--capture-dir',str(folder/'frames'),'--capture-frames','1','--fixed-frame-step','--qa-camera','scene','--qa-light','scene','--runtime-report',str(folder/'runtime.json'),*extra]
                 if backend=='fixed':command+=['--disable-bindless','--disable-compute-skinning','--disable-parallel-recording']
                 row=dict(name=name,status='running',command=command,inputs=inputs);report['cases'].append(row);print('START',name,flush=True)
-                with (folder/'player.log').open('wb') as log:result=subprocess.run(command,cwd=folder,stdout=log,stderr=log,env=env,startupinfo=startup,timeout=120)
+                yield folder, command, row, inputs, expected, mode, is_object
+
+    def capture(job):
+        folder, command = job[:2]
+        startup = None
+        if hasattr(subprocess, 'STARTUPINFO'):
+            startup = subprocess.STARTUPINFO()
+            startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            startup.wShowWindow = 0
+        with (folder / 'player.log').open('wb') as log:
+            result = subprocess.run(command, cwd=folder, stdout=log, stderr=log,
+                                    env=env, startupinfo=startup, timeout=120)
+        return job, result
+
+    try:
+        with closing(ordered_captures(jobs(), capture, workers)) as results:
+            for (folder, _, row, inputs, expected, mode, is_object), result in results:
+                name = row['name']
                 row['exitCode']=result.returncode;assert result.returncode==0,(name,'Player failure');logs=[json.loads(line) for line in (folder/'captures/azureplayer.log.jsonl').read_text().splitlines()];assert not any(r['level']=='error' or r['subsystem']=='validation' and r['level']=='warning' for r in logs);assert any(r['message']=='Allocator after unload: buffers=0 images=0' for r in logs);assert not re.search(r'VUID-|Validation (?:Error|Warning)|SYNC-HAZARD|\[error\]',(folder/'player.log').read_text(errors='replace'),re.I)
                 manifest=json.loads((folder/'frames/capture_manifest.json').read_text());assert manifest['capturedFrames']==1 and manifest['materialSurfaceProfileLayoutVersion']==MATERIAL_SURFACE_PROFILE_LAYOUT_VERSION;runtime=json.loads((folder/'runtime.json').read_text());assert not runtime['scriptErrors'] and not runtime['presentationErrors'];image=np.asarray(Image.open(folder/'frames/frame_000000.png').convert('RGB'));images[name]=image
                 validation='Validation layer: enabled' in (folder/'player.log').read_text(errors='replace');row['validationEnabled']=validation
