@@ -301,6 +301,8 @@ Markdown、规则文件和同类说明文以中文完整句子为主。英文用
 
 ## 生成产物与磁盘预算
 
+新增文件遵循[目录与命名规范](Project/AzureRender/docs/development/project-layout.md)。提交前从引擎根目录运行 `python -B tools/check_project_layout.py`，逐项处理新增路径告警。
+
 临时文件统一放入引擎的 `build/runs/`。
 使用 `tools/artifact_cleanup.py --new-run <任务名>` 创建目录。
 日志、截图、临时脚本与测试安装包共享该任务目录。

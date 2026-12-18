@@ -1,18 +1,20 @@
 # 论文实验交付状态
 
-最近复核于 2026 年 12 月 13 日。
+最近复核于 2026 年 12 月 16 日。
 原始采集工作树为 `D:/Projects/FYP-worktrees/thesis-paths`。
 采集分支为 `codex/thesis-render-paths`。
 源码基点为 `3f9c745`。
 
 ## 论文审阅
 
-六章英文校样保存在本机 `delivery/2026-12-13-proof/`，共 62 页。
-[文件清单](../delivery/2026-12-13-proof/verification.json)记录 Word 和 PDF 摘要。
+六章英文审阅稿保存在本机 `delivery/2026-12-16-review/`，共 62 页。
+[文件清单](../delivery/2026-12-16-review/verification.json)记录 Word 和 PDF 摘要、字数及变异系数。
+[论文自检](../delivery/2026-12-16-review/论文自检.md)列出评委追问、原始依据和复核命令。
 [提交核对](../delivery/2026-12-13-proof/提交核对.md)列出签字、报告与独立附件。
 
 实验包位于本机 `delivery/2026-12-13/DMT2309242_Evidence.zip`。
-[逐帧复算](../evidence/2026-12-13-manuscript/README.md)覆盖 30 个完整区组、82 行表格数据及校样的 27 处数值表述。
+[逐帧复算](../evidence/2026-12-13-manuscript/README.md)覆盖 30 个完整区组和 82 行表格数据。
+[审阅稿复核](../delivery/2026-12-16-review/review.py)核对摘要、正文和表格中的 40 处数值表述。
 [答辩索引](../delivery/2026-12-13-proof/答辩索引.md)对应图表页码、负载分布与执行顺序。
 第 31 至 40 组按[真实设备条件](resume.md)暂停采集。
 

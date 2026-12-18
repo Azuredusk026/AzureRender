@@ -1,5 +1,7 @@
 # AzureRender 工程
 
+[目录与命名规范](docs/development/project-layout.md)说明新增文件的位置、提交检查和任务收尾。
+
 日常开发在 `main` 提交，专项流程见[开发规则](../../AGENT.md#单主干开发模式)。
 [独立论文基准](experiments/thesis/README.md)提供冻结证据与只读复算入口。
 物理大气、混合海面与体积云使用独立工程演示。工程入口、浮力接口与 1080p 实测见[海天功能与数值参照](docs/architecture/environment-features.md)。

@@ -1,0 +1,115 @@
+{
+  "sourceSha256": "5c5a4964bb3deec1d5d0e4c6a7a813b22a7e5c58285150e8e0aa45a7cb549f82",
+  "sha256": {
+    "DMT2309242_FYP2_Thesis.docx": "f18025e97e15d316d3551f6384a7490997205b77ff356a82c7afb1d729e24331",
+    "DMT2309242_FYP2_Thesis.pdf": "e5c8d1baf4924e20648edc1a4646f43cc0f34cfb3637763213d493639db68fb5"
+  },
+  "bodyWords": 10441,
+  "chapterWords": [
+    1435,
+    2103,
+    2245,
+    1794,
+    1498,
+    1366
+  ],
+  "abstractWords": 169,
+  "navigationLinks": 84,
+  "referenceURLs": 31,
+  "pages": 62,
+  "figures": 10,
+  "tables": 15,
+  "references": 32,
+  "dataRows": 82,
+  "additionalChecks": 13,
+  "drlrBlocks": {
+    "1.4.305": [
+      1,
+      2,
+      4,
+      8,
+      9,
+      10,
+      14,
+      15,
+      17,
+      18,
+      20,
+      24,
+      28,
+      29
+    ],
+    "1.4.325": [
+      3,
+      5,
+      6,
+      7,
+      11,
+      12,
+      13,
+      16,
+      19,
+      21,
+      22,
+      23,
+      25,
+      26,
+      27,
+      30
+    ]
+  },
+  "exploratoryCV": {
+    "pixel6": {
+      "subpasses": {
+        "lower": 12,
+        "total": 14,
+        "exceptions": [
+          4,
+          10
+        ],
+        "medianDeltaPercentagePoints": -1.672626
+      },
+      "drlr": {
+        "lower": 12,
+        "total": 14,
+        "exceptions": [
+          4,
+          28
+        ],
+        "medianDeltaPercentagePoints": -1.534831
+      }
+    },
+    "rtx4060": {
+      "subpasses": {
+        "lower": 7,
+        "total": 16,
+        "exceptions": [
+          6,
+          7,
+          12,
+          13,
+          21,
+          22,
+          23,
+          25,
+          30
+        ],
+        "medianDeltaPercentagePoints": 0.07911
+      },
+      "drlr": {
+        "lower": 11,
+        "total": 16,
+        "exceptions": [
+          7,
+          11,
+          12,
+          13,
+          16
+        ],
+        "medianDeltaPercentagePoints": -0.15914
+      }
+    }
+  },
+  "status": "unsigned, Turnitin report pending",
+  "newMeasurements": 0
+}
