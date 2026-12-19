@@ -121,8 +121,11 @@ def asset_names(value):
 def write_launchers(output, suite):
     """Use the same player and shader root as the verified lighting preview."""
     suite = suite.resolve(strict=True)
-    for name in ("bin/AzurePlayer.exe", "neutral/shaders/mesh.frag.spv",
-                 "neutral/shaders/blackhole.vert.spv"):
+    # Previously distributed players used a scene-specific name for this stage.
+    vertex = "neutral/shaders/fullscreen_triangle.vert.spv"
+    if not (suite / vertex).is_file():
+        vertex = "neutral/shaders/blackhole.vert.spv"
+    for name in ("bin/AzurePlayer.exe", "neutral/shaders/mesh.frag.spv", vertex):
         if not (suite / name).is_file():
             raise ValueError(f"Incomplete player distribution: {name}")
     relative = os.path.relpath(suite, output)

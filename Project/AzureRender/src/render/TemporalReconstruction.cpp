@@ -86,7 +86,7 @@ TemporalReconstruction::TemporalReconstruction(rhi::IRhi& rhi,rhi::IGpuAllocator
                     rhi_.writeDescriptorImage({set,8,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,views_[5+previous],sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});}
                 rhi_.writeDescriptorBuffer({set,6,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,uniforms_[frame].buffer,uniforms_[frame].size});}
         }
-        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/blackhole.vert.spv"));copy=rhi_.createShaderModule(readBinaryFile(shaders+"/temporal_copy.frag.spv"));resolve=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/temporal_display_resolve.frag.spv":"/temporal_resolve.frag.spv")));
+        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/fullscreen_triangle.vert.spv"));copy=rhi_.createShaderModule(readBinaryFile(shaders+"/temporal_copy.frag.spv"));resolve=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/temporal_display_resolve.frag.spv":"/temporal_resolve.frag.spv")));
         for(unsigned i=0;i<2;++i){layouts_[i]=rhi_.createPipelineLayout(descriptors_[i],nullptr);
             rhi::GraphicsPipelineDesc p;p.vertexShader=vertex;p.fragmentShader=i?resolve:copy;p.layout=layouts_[i];p.renderPass=i?resolvePass_:copyPass_;
             p.depthTest=p.depthWrite=false;p.cullMode=VK_CULL_MODE_NONE;p.colorAttachmentCount=i?(hasDisplayMask()?4:3):1;pipelines_[i]=rhi_.createGraphicsPipeline(p);}

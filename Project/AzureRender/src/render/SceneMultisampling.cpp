@@ -83,7 +83,7 @@ SceneMultisampling::SceneMultisampling(rhi::IRhi& rhi,rhi::IGpuAllocator& alloca
                 sources_[slot].views[hasDisplayMask()?3:0],sampler_,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,sizeof(std::uint32_t)};
         layout_=rhi_.createPipelineLayout(descriptors_,&push);
-        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/blackhole.vert.spv"));fragment=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/scene_multisample_display_resolve.frag.spv":"/scene_multisample_resolve.frag.spv")));
+        vertex=rhi_.createShaderModule(readBinaryFile(shaders+"/fullscreen_triangle.vert.spv"));fragment=rhi_.createShaderModule(readBinaryFile(shaders+(hasDisplayMask()?"/scene_multisample_display_resolve.frag.spv":"/scene_multisample_resolve.frag.spv")));
         rhi::GraphicsPipelineDesc p;p.vertexShader=vertex;p.fragmentShader=fragment;p.layout=layout_;p.renderPass=resolvePass_;
         p.depthTest=p.depthWrite=true;p.depthCompare=VK_COMPARE_OP_ALWAYS;p.cullMode=VK_CULL_MODE_NONE;p.colorAttachmentCount=attachmentCount_-1;
         pipeline_=rhi_.createGraphicsPipeline(p);rhi_.destroyShaderModule(fragment);fragment={};rhi_.destroyShaderModule(vertex);vertex={};

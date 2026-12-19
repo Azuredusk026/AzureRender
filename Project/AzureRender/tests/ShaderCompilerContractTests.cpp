@@ -89,8 +89,28 @@ int main(int argc,char** argv)try{
         auto bad=largerDescriptor;bad["maximumPrograms"]=invalid;write(root/"invalid-capacity.json",bad.dump());
         rejects([&]{loadShaderReloadOptions(root/"invalid-capacity.json");});
     }
+    // A partial edit keeps unchanged programs. A complete build must not
+    // inherit stale outputs from a different build configuration.
+    std::filesystem::create_directories(options.binaryRoot);
+    write(options.binaryRoot / "previous.spv", "old configuration");
+    auto full = largerDescriptor;
+    full["completeCatalog"] = true;
+    full["scratchRoot"] = "full";
+    write(root / "full.json", full.dump());
+    const auto clean = loadShaderReloadOptions(root / "full.json");
+    const std::atomic<bool> running{false};
+    const auto fresh = compileShaderCandidate(clean, snapshotShaders(clean), 1, running);
+    require(fresh.passed && !std::filesystem::exists(fresh.candidate.directory / "previous.spv"),
+        "Complete catalog must contain only declared outputs");
+    require(snapshotShaders(clean).fingerprint != snapshotShaders(options).fingerprint,
+        "Catalog inheritance policy must affect the shader fingerprint");
+    full["completeCatalog"] = 1;
+    write(root / "invalid-mode.json", full.dump());
+    rejects([&]{ loadShaderReloadOptions(root / "invalid-mode.json"); });
     ShaderHotReloader service(options);service.requestRebuild();wait(service);require(service.status().state==ShaderReloadState::Ready,"Mixed GLSL/HLSL compilation failed");
     auto candidate=service.candidate();require(candidate.has_value(),"Complete mixed candidate missing");
+    require(std::filesystem::exists(candidate->directory / "previous.spv"),
+        "Legacy partial catalog must retain untouched programs");
     for(const auto name:{"probe.comp.spv","probe.hlsl.spv"}){require(read(candidate->directory/name).size()>20,"Real SPIR-V output missing");std::filesystem::copy_file(candidate->directory/name,root/"verified"/name);}
     service.finishCandidate(true,{});const auto active=service.status().activeGeneration;
     auto ordered=options;ordered.scratchRoot=root/"ordered";ordered.programs.clear();

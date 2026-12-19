@@ -40,7 +40,7 @@ RenderViewOutput::RenderViewOutput(const RenderContext& context,VkImageView hdr,
         for(unsigned i=0;i<2;++i)rhi.writeDescriptorImage({set_,3+i,VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             displayHistory[i]?displayHistory[i]:displayMaskEnabled_?displayMask:hdr,sampler,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL});
         const rhi::PushConstantRangeDesc push{VK_SHADER_STAGE_FRAGMENT_BIT,96};layout_=rhi.createPipelineLayout(setLayout_,&push);
-        vertex=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"blackhole.vert.spv"));
+        vertex=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"fullscreen_triangle.vert.spv"));
         fragment=rhi.createShaderModule(load(std::filesystem::u8path(context.shaderDirectory)/"view_resolve.frag.spv"));
         rhi::GraphicsPipelineDesc pipeline;pipeline.vertexShader=vertex;pipeline.fragmentShader=fragment;
         pipeline.cullMode=VK_CULL_MODE_NONE;pipeline.depthTest=false;pipeline.depthWrite=false;

@@ -31,7 +31,7 @@ ScreenBlackoutGpu::ScreenBlackoutGpu(rhi::IRhi& backend, VkRenderPass target, st
         }
         constexpr rhi::PushConstantRangeDesc range{stage, 12 * sizeof(float)};
         layout_ = backend_.createPipelineLayout(descriptors_, &range);
-        vertex = backend_.createShaderModule(readBinaryFile((shaders / "inner_outline.vert.spv").u8string()));
+        vertex = backend_.createShaderModule(readBinaryFile((shaders / "fullscreen_triangle.vert.spv").u8string()));
         fragment = backend_.createShaderModule(readBinaryFile((shaders / "opening_blackout.frag.spv").u8string()));
         rhi::GraphicsPipelineDesc description;
         description.vertexShader = vertex;

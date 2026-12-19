@@ -8,32 +8,51 @@
 #include <thread>
 #include <algorithm>
 namespace azurerender {
-ShaderReloadOptions loadShaderReloadOptions(const std::filesystem::path& path){
-    if(std::filesystem::file_size(path)>1024*1024)throw std::invalid_argument("Shader reload descriptor exceeds budget");
-    std::ifstream input(path);nlohmann::json data;input>>data;
-    const auto version=data.at("schemaVersion");
-    if(version!=1&&version!=2)throw std::invalid_argument("Unsupported shader reload descriptor");
-    const auto resolve=[&](const std::string& value){auto p=std::filesystem::u8path(value);return std::filesystem::absolute(p.is_absolute()?p:path.parent_path()/p);};
-    ShaderReloadOptions options;options.sourceRoot=resolve(data.at("sourceRoot").get<std::string>());
-    options.binaryRoot=resolve(data.at("binaryRoot").get<std::string>());options.scratchRoot=resolve(data.at("scratchRoot").get<std::string>());
-    options.compiler=resolve(data.at("compiler").get<std::string>());
-    options.pollIntervalMs=data.value("pollIntervalMs",500u);options.timeoutMs=data.value("timeoutMs",60000u);
-    options.sourceBytes=data.value("sourceBytes",static_cast<std::size_t>(16*1024*1024));
-    if(version==2) {
-        const auto& limit=data.at("maximumPrograms");
-        if(!limit.is_number_integer()||limit<1||limit>1024)
+
+ShaderReloadOptions loadShaderReloadOptions(const std::filesystem::path& path) {
+    if (std::filesystem::file_size(path) > 1024 * 1024)
+        throw std::invalid_argument("Shader reload descriptor exceeds budget");
+    std::ifstream input(path);
+    const auto data = nlohmann::json::parse(input);
+    const auto& version = data.at("schemaVersion");
+    if (version != 1 && version != 2)
+        throw std::invalid_argument("Unsupported shader reload descriptor");
+
+    const auto resolve = [&](const std::string& value) {
+        return std::filesystem::absolute(path.parent_path() / std::filesystem::u8path(value));
+    };
+    ShaderReloadOptions options;
+    options.sourceRoot = resolve(data.at("sourceRoot").get<std::string>());
+    options.binaryRoot = resolve(data.at("binaryRoot").get<std::string>());
+    options.scratchRoot = resolve(data.at("scratchRoot").get<std::string>());
+    options.compiler = resolve(data.at("compiler").get<std::string>());
+    options.pollIntervalMs = data.value("pollIntervalMs", options.pollIntervalMs);
+    options.timeoutMs = data.value("timeoutMs", options.timeoutMs);
+    options.sourceBytes = data.value("sourceBytes", options.sourceBytes);
+    if (version == 2) {
+        const auto& limit = data.at("maximumPrograms");
+        if (!limit.is_number_integer() || limit < 1 || limit > 1024)
             throw std::invalid_argument("Shader maximumPrograms must be an integer within one through 1024");
-        options.maximumPrograms=limit.get<std::size_t>();
+        options.maximumPrograms = limit.get<std::size_t>();
+        if (data.contains("completeCatalog") && !data.at("completeCatalog").is_boolean())
+            throw std::invalid_argument("Shader completeCatalog must be a boolean");
+        options.completeCatalog = data.value("completeCatalog", false);
     }
-    for(const auto& program:data.at("programs")){
-        ShaderProgramDescriptor description{std::filesystem::u8path(program.at("source").get<std::string>()),
-            std::filesystem::u8path(program.at("output").get<std::string>()),program.value("defines",std::vector<std::string>())};
-        const auto compiler=program.value("compiler",std::string());if(!compiler.empty())description.compiler=resolve(compiler);
-        description.arguments=program.value("arguments",std::vector<std::string>());description.outputOption=program.value("outputOption",std::string("-o"));
+
+    for (const auto& program : data.at("programs")) {
+        ShaderProgramDescriptor description;
+        description.source = std::filesystem::u8path(program.at("source").get<std::string>());
+        description.output = std::filesystem::u8path(program.at("output").get<std::string>());
+        description.defines = program.value("defines", std::vector<std::string>{});
+        description.arguments = program.value("arguments", std::vector<std::string>{});
+        description.outputOption = program.value("outputOption", description.outputOption);
+        const auto compiler = program.value("compiler", std::string{});
+        if (!compiler.empty()) description.compiler = resolve(compiler);
         options.programs.push_back(std::move(description));
     }
     return options;
 }
+
 struct ShaderHotReloader::State {
     ShaderReloadOptions options;
     ShaderReloadStatus status;

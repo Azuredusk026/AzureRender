@@ -233,7 +233,7 @@ void AzureRenderApp::createGraphicsPipeline() {
     createSpatialAntiAliasingResources();
     const std::string shaderDirectory = resourceLocator_.shaderDirectory().u8string();
     const auto innerOutlineVertexCode =
-        readBinaryFile(shaderDirectory + "/inner_outline.vert.spv");
+        readBinaryFile(shaderDirectory + "/fullscreen_triangle.vert.spv");
     const auto innerOutlineFragmentCode =
         readBinaryFile(shaderDirectory + (runOptions_.qaShowcasePresentation
             ? "/inner_outline_showcase.frag.spv" : "/inner_outline.frag.spv"));

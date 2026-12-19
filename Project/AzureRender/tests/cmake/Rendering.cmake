@@ -800,6 +800,9 @@ add_executable(AzureHotReloadTests tests/HotReloadTests.cpp)
 target_link_libraries(AzureHotReloadTests PRIVATE AzureDevtools)
 add_executable(AzureShaderCompilerContractTests tests/ShaderCompilerContractTests.cpp)
 target_link_libraries(AzureShaderCompilerContractTests PRIVATE AzureDevtools)
+add_test(NAME AzureRender.ShaderVariants COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tools/test_shader_variants.py"
+    "${CMAKE_CURRENT_BINARY_DIR}/shader-reload.json")
 if(WIN32 AND AZURE_DXC_EXECUTABLE)
     add_dependencies(AzureShaderCompilerContractTests AzureProjectedReflectionShaders)
     add_test(NAME AzureRender.ShaderCompilerContract COMMAND "${Python3_EXECUTABLE}"

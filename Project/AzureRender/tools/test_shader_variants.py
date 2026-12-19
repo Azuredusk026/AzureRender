@@ -1,0 +1,67 @@
+"""Check the configured runtime catalog against the renderer's legal requests."""
+import itertools
+import json
+from pathlib import Path
+import sys
+import unittest
+
+
+class ShaderVariants(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.catalog = json.loads(config.read_bytes())
+        cls.programs = cls.catalog["programs"]
+        cls.outputs = {program["output"]: program for program in cls.programs}
+
+    def test_only_runtime_programs_participate_in_reload(self):
+        self.assertIs(self.catalog["completeCatalog"], True)
+        self.assertEqual(len(self.outputs), len(self.programs))
+        self.assertEqual(len(self.outputs), self.catalog["maximumPrograms"])
+        self.assertLessEqual(len(self.outputs), 1024)
+        for name in self.outputs:
+            self.assertNotIn("_test.", name)
+            self.assertNotIn("multisample_probe.", name)
+            self.assertNotIn("gerstner_probe.", name)
+
+    def test_projected_history_has_only_the_two_texture_binding_modes(self):
+        history = {p["output"] for p in self.programs
+                   if "AZURE_PROJECTED_HISTORY_LAYER=1" in p["defines"]}
+        self.assertEqual(history, {"character_projected_history.frag.spv",
+                                   "character_projected_history_bindless.frag.spv"})
+
+    def test_fullscreen_triangle_is_shared(self):
+        self.assertIn("fullscreen_triangle.vert.spv", self.outputs)
+        self.assertFalse({"blackhole.vert.spv", "inner_outline.vert.spv"} & self.outputs.keys())
+
+    def test_runtime_material_families(self):
+        # Scene and snapshot share resource and lighting policies. Hair requires
+        # those variants too, but it never requests early depth or multisampling.
+        choices = itertools.product((False, True), repeat=8)
+        for snapshot, hair, shadow, indexed, clipmap, field, lighting, coverage in choices:
+            base = "character_snapshot" if snapshot else "mesh"
+            prefix = (base + ("_integral" if hair else "") + ("_object" if shadow else "")
+                      + ("_bindless" if indexed else ""))
+            for samples, early in ((False, False), (True, False), (False, True)):
+                if hair and (samples or early):
+                    continue
+                suffix = (("_samples" if samples else "") + ("_clipmap" if clipmap else "")
+                          + ("_field" if field else "") + ("_early" if early else "")
+                          + ("_lighting" if lighting else "") + ("_coverage" if coverage else ""))
+                output = prefix + suffix + ".frag.spv"
+                self.assertIn(output, self.outputs)
+                shader = self.outputs[output]
+                self.assertEqual(shader["source"], "mesh.frag")
+                expected = {name + "=1" for enabled, name in (
+                    (snapshot, "AZURE_OPAQUE_SNAPSHOT"),
+                    (hair, "AZURE_HAIR_PIXEL_INTEGRAL"), (shadow, "AZURE_OBJECT_SHADOW"),
+                    (indexed, "AZURE_BINDLESS"), (samples, "AZURE_GEOMETRY_SAMPLES"),
+                    (clipmap, "AZURE_IRRADIANCE_CLIPMAP"), (field, "AZURE_PROBE_FIELD"),
+                    (early, "AZURE_ORDINARY_EARLY_DEPTH"),
+                    (lighting, "AZURE_EXTENDED_MATERIAL_LIGHTING"),
+                    (coverage, "AZURE_INDEPENDENT_COVERAGE")) if enabled}
+                self.assertCountEqual(shader["defines"], expected, output)
+
+
+if __name__ == "__main__":
+    config = Path(sys.argv.pop(1))
+    unittest.main()

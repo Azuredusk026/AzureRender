@@ -11,7 +11,7 @@ VkPipeline makePipeline(rhi::IRhi& backend,const std::string& shaders,const char
     VkPipeline pipeline=VK_NULL_HANDLE;
     VkShaderModule vertex=VK_NULL_HANDLE,fragment=VK_NULL_HANDLE;
     try {
-        vertex=backend.createShaderModule(readBinaryFile((std::filesystem::u8path(shaders)/"blackhole.vert.spv").u8string()));
+        vertex=backend.createShaderModule(readBinaryFile((std::filesystem::u8path(shaders)/"fullscreen_triangle.vert.spv").u8string()));
         fragment=backend.createShaderModule(readBinaryFile((std::filesystem::u8path(shaders)/shader).u8string()));
         rhi::GraphicsPipelineDesc desc;
         desc.vertexShader=vertex;

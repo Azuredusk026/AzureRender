@@ -704,7 +704,7 @@ VkPipeline BlackholeSceneRenderer::createFullscreenPipeline(
     const VkRenderPass renderPass,
     const std::uint32_t colorAttachmentCount) {
     const auto vertexCode =
-        azurerender::readBinaryFile(shaderDirectory_ + "/blackhole.vert.spv");
+        azurerender::readBinaryFile(shaderDirectory_ + "/fullscreen_triangle.vert.spv");
     const auto fragmentCode =
         azurerender::readBinaryFile(shaderDirectory_ + "/" + fragmentShader + ".spv");
     const VkShaderModule vertexModule = rhi_->createShaderModule(vertexCode);

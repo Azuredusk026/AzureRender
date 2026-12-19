@@ -45,7 +45,7 @@ ScreenEffectGpu::ScreenEffectGpu(rhi::IRhi& backend, VkRenderPass target, VkForm
         }
         constexpr rhi::PushConstantRangeDesc range{stage, 12 * sizeof(float)};
         layout_ = backend_.createPipelineLayout(descriptors_, &range);
-        vertex = backend_.createShaderModule(readBinaryFile((shader.parent_path() / "inner_outline.vert.spv").u8string()));
+        vertex = backend_.createShaderModule(readBinaryFile((shader.parent_path() / "fullscreen_triangle.vert.spv").u8string()));
         fragment = backend_.createShaderModule(readBinaryFile(shader.u8string()));
         rhi::GraphicsPipelineDesc description;
         description.vertexShader = vertex;

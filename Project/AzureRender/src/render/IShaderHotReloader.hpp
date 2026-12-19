@@ -19,6 +19,8 @@ struct ShaderReloadOptions {
     std::uint32_t pollIntervalMs=500, timeoutMs=60000;
     std::size_t sourceBytes=16*1024*1024;
     std::size_t maximumPrograms=512;
+    // Complete catalogs rebuild every runtime program in an empty directory.
+    bool completeCatalog = false;
 };
 struct ShaderReloadCandidate {
     std::uint64_t generation=0;

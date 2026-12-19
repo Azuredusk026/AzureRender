@@ -71,6 +71,7 @@ ShaderSourceSnapshot snapshotShaders(const ShaderReloadOptions& options){
     }
     std::uint64_t hash=14695981039346656037ULL;
     auto append=[&](const std::string& text){for(const unsigned char c:text){hash^=c;hash*=1099511628211ULL;}hash^=0;hash*=1099511628211ULL;};
+    if (options.completeCatalog) append("completeCatalog");
     for(const auto& [path,text]:result.files){append(path.generic_u8string());append(text);}
     for(const auto& program:options.programs){
         if(!validRelativeShaderPath(program.source) || !validRelativeShaderPath(program.output) || !result.files.count(program.source))
@@ -96,12 +97,14 @@ ShaderCompileResult compileShaderCandidate(const ShaderReloadOptions& options,co
             std::ofstream output(sources/path,std::ios::binary);output.write(text.data(),static_cast<std::streamsize>(text.size()));
             if(!output)throw std::runtime_error("Cannot persist shader snapshot");
         }
-        if(std::filesystem::is_directory(options.binaryRoot))
-            for(const auto& entry:std::filesystem::recursive_directory_iterator(options.binaryRoot))
-                if(entry.is_regular_file() && entry.path().extension()==".spv"){
-                    const auto target=result.candidate.directory/entry.path().lexically_relative(options.binaryRoot);
-                    std::filesystem::create_directories(target.parent_path());std::filesystem::copy_file(entry.path(),target);
-                }
+        if (!options.completeCatalog && std::filesystem::is_directory(options.binaryRoot)) {
+            for (const auto& entry : std::filesystem::recursive_directory_iterator(options.binaryRoot)) {
+                if (!entry.is_regular_file() || entry.path().extension() != ".spv") continue;
+                const auto target = result.candidate.directory / entry.path().lexically_relative(options.binaryRoot);
+                std::filesystem::create_directories(target.parent_path());
+                std::filesystem::copy_file(entry.path(), target);
+            }
+        }
         const auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(options.timeoutMs);
         // Compilers own separate processes and distinct outputs. Preserve the
         // declared order for aliases or non-ASCII output names, whose filesystem

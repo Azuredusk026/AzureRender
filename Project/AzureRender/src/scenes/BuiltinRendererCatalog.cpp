@@ -88,11 +88,11 @@ BuiltinRendererCatalog::shaderFeatures() {
     static const std::vector<ShaderFeatureDescriptor> features{
         {"character.material", "character", {"mesh.vert", "mesh.frag"}},
         {"character.outline", "character", {"outline.vert", "outline.frag"}},
-        {"blackhole.trace", "blackhole", {"blackhole.vert", "blackhole.frag"}},
+        {"blackhole.trace", "blackhole", {"features/fullscreen_triangle.vert", "blackhole.frag"}},
         {"blackhole.temporal", "blackhole", {"blackhole_taa.frag", "blackhole_composite.frag"}},
         {"pathtracing.integrator", "pathtracing", {"pathtracing.comp", "pathtracing.frag"}},
         {"sample.clear", "sample", {}},
-        {kSampleWorldSky, kSampleFeaturePipeline, {"blackhole.vert", "sky.frag"}},
+        {kSampleWorldSky, kSampleFeaturePipeline, {"features/fullscreen_triangle.vert", "sky.frag"}},
         {kSampleShadowClear, kSampleFeaturePipeline, {}},
     };
     return features;

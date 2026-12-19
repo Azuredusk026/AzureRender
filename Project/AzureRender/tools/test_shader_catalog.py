@@ -18,8 +18,9 @@ def main():
     config = args.config.resolve()
     descriptor = json.loads(config.read_bytes())
     binaries = real_path(config.parent / descriptor['binaryRoot'])
-    copied_bytes = sum(p.stat().st_size for p in binaries.rglob('*.spv') if p.is_file())
-    planned_bytes = copied_bytes + 64 * 1024 * 1024
+    assert descriptor['completeCatalog'] is True
+    outputs = {entry['output'] for entry in descriptor['programs']}
+    planned_bytes = sum((binaries / name).stat().st_size for name in outputs) + 64 * 1024 * 1024
     run = Path(subprocess.check_output([
         sys.executable, str(engine / 'tools/artifact_cleanup.py'), '--new-run', 'shader-catalog',
         '--planned-bytes', str(planned_bytes)
@@ -47,7 +48,7 @@ def main():
         sha256 = digest(path)
         assert sha256 == digest(original), relative
         copies[relative.as_posix()] = dict(bytes=path.stat().st_size, sha256=sha256)
-    assert {entry['output'] for entry in descriptor['programs']} <= copies.keys()
+    assert outputs == copies.keys()
     (run / 'binary-copy-sha256.json').write_text(json.dumps(copies, indent=2) + '\n', encoding='utf-8')
     for name in copies:
         (candidate / name).unlink()
