@@ -105,7 +105,8 @@ struct RenderViewService::State {
             const bool depth=i==1 || i==3;const auto width=i==3?shadowExtent:context.renderExtent.width;
             const auto height=i==3?shadowExtent:context.renderExtent.height;
             view->images[i]=context.allocator->createImage2D(width,height,formats[i],
-                (depth?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+                (depth?VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT:VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)|VK_IMAGE_USAGE_SAMPLED_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT
+                |(i==2 ? VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT : 0));
             view->views[i]=rhi.createImageView(view->images[i].image,formats[i],depth?VK_IMAGE_ASPECT_DEPTH_BIT:VK_IMAGE_ASPECT_COLOR_BIT,1);
         }
         rhi::RenderPassDesc pass;
@@ -128,6 +129,8 @@ struct RenderViewService::State {
         rhi::RenderPassDesc shadow;shadow.attachments={{formats[3],VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,true,true,true}};
         shadow.depthAttachment=0;shadow.externalReadDependency=true;view->shadowPass=rhi.createRenderPass(shadow);
         const auto depthAttachment=stencil ? view->depthStencilView : view->views[1];
+        context.sceneDepthAttachmentView=depthAttachment;
+        context.sceneColorViews={view->views[0],view->views[2],view->views[4]};
         view->framebuffer=rhi.createFramebuffer({view->scenePass,{view->views[0],depthAttachment,view->views[2],view->views[4]},context.renderExtent.width,context.renderExtent.height});
         view->shadowFramebuffer=rhi.createFramebuffer({view->shadowPass,{view->views[3]},shadowExtent,shadowExtent});
         view->sampler=rhi.createSampler({VK_FILTER_LINEAR,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,0,false});

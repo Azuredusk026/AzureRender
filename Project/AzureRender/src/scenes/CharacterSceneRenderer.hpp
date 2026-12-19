@@ -3,6 +3,7 @@
 #include <mutex>
 #include "assets/TextureMipChain.hpp"
 #pragma once
+#include "rhi/VulkanLocalReadPass.hpp"
 #include "render/scene_passes/SceneDiagnostics.hpp"
 #include "render/scene_passes/ScenePlaybackBridge.hpp"
 #include "render/IrradianceVolume.hpp"
@@ -80,13 +81,13 @@ class IrradianceClipmapGpu;
 // HDR Scene Color attachment.
 class CharacterSceneRenderer final : public ISceneRenderer {
 public:
-    CharacterSceneRenderer();
+    explicit CharacterSceneRenderer(bool localLighting = false);
     CharacterSceneRenderer(const CharacterSceneRenderer&) = delete;
     CharacterSceneRenderer& operator=(const CharacterSceneRenderer&) = delete;
     ~CharacterSceneRenderer() override;
 
     [[nodiscard]] std::string_view name() const noexcept override {
-        return "character";
+        return localLighting_ ? "character.npr" : "character";
     }
     [[nodiscard]] SceneRendererCapabilities capabilities() const override;
     void onLoad(const RenderContext& context) override;
@@ -386,6 +387,9 @@ private:
     // Engine-owned allocator borrowed for the renderer's lifetime.
     rhi::IGpuAllocator* allocator_ = nullptr;
     // Resource creation and recording backend borrowed for the lifetime.
+    const bool localLighting_;
+    std::unique_ptr<rhi::VulkanLocalReadPass> localPass_;
+    void recordLocalLighting(const RenderContext&, rhi::ICommandRecorder&, const rhi::VulkanLocalReadPass::Draw&);
     rhi::IRhi* rhi_ = nullptr;
     // Global texture array path, enabled when the device offers descriptor
     // indexing. False keeps the per-material fixed descriptor tables.

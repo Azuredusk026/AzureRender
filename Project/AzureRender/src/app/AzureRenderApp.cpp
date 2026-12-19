@@ -392,7 +392,8 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
         for (std::size_t frame = 0;
              frame < kMaxFramesInFlight;
              ++frame) {
-            collectGpuTiming(frame);
+            // The next in-flight slot is the oldest pending submission.
+            collectGpuTiming((gpu_.sync().slot()+frame)%kMaxFramesInFlight);
         }
         if (gpuTimingCsv_) {
             gpuTimingCsv_->finish();
@@ -605,6 +606,7 @@ void AzureRenderApp::buildRenderContext(
     context.depthFormat = depthFormat_;
     context.normalFormat = normalFormat_;
     context.displayMaskEnabled=!displayMaskImages_.empty();
+    context.localReadEnabled=gpu_.info().localReadEnabled;
     bindSceneSamples(context, sceneMultisampling_);
     context.postProcessRenderPass = postProcessRenderPass_;
     context.postProcessPipelineLayout = postProcessPipelineLayout_;

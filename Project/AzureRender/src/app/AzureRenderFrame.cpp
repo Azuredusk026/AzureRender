@@ -184,6 +184,13 @@ void AzureRenderApp::drawFrame() {
         submissionCounters_.submitMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - submitStart).count();
     if (runOptions_.gpuTimingEnabled) {
         timestampQuerySubmitted_[frameSlot] = true;
+        // The UI can change path before this query slot retires.
+        timedSubmissions_[frameSlot]={gameplayFrame_,effectiveRenderSettings_.renderPath};
+        const auto& local=localReadReport_.complete;
+        if(local.serial && (localReadSamples_.empty() || localReadSamples_.back().serial!=local.serial)) {
+            if(localReadSamples_.size()==8192) localReadSamples_.pop_front();
+            localReadSamples_.push_back(local);
+        }
     }
 
     if (readback) {
@@ -195,8 +202,19 @@ void AzureRenderApp::drawFrame() {
     if (windowed) {
         const auto presentStart = std::chrono::steady_clock::now();
         const VkResult presentResult = sync.present(gpu_.info().presentQueue, imageIndex);
-        if (runOptions_.gpuTimingEnabled)
-            submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - presentStart).count();
+        if (runOptions_.gpuTimingEnabled) {
+            const auto returned=std::chrono::steady_clock::now();
+            submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(returned - presentStart).count();
+            if(presentResult==VK_SUCCESS && lastPresentReturn_!=std::chrono::steady_clock::time_point{}) {
+                if(presentReturnFrames_.size()==8192) {
+                    presentReturnFrames_.pop_front();
+                    presentReturnIntervalsMs_.pop_front();
+                }
+                presentReturnFrames_.push_back(gameplayFrame_);
+                presentReturnIntervalsMs_.push_back(std::chrono::duration<double,std::milli>(returned-lastPresentReturn_).count());
+            }
+            lastPresentReturn_=presentResult==VK_SUCCESS ? returned : std::chrono::steady_clock::time_point{};
+        }
         if (presentResult == VK_ERROR_OUT_OF_DATE_KHR
             || presentResult == VK_SUBOPTIMAL_KHR
             || framebufferResized_) {
@@ -663,12 +681,15 @@ void AzureRenderApp::recordCommandBuffer(
     sceneContext.currentFrame = static_cast<std::uint32_t>(gpu_.sync().slot());
     sceneContext.imageIndex = imageIndex;
     sceneContext.commandBuffer = commandBuffer;
+    sceneContext.localReadReport = &localReadReport_;
     azurerender::rhi::VulkanCommandRecorder commandRecorder(commandBuffer, false, rhi_->dynamicRenderingCommands());
     sceneContext.commands = &commandRecorder;
     sceneContext.sceneFramebuffer = sceneMultisampling_?sceneMultisampling_->framebuffer(sceneContext.currentFrame):swapchainFramebuffers_[imageIndex];
     if(!sceneMultisampling_){
         sceneContext.sceneDepthImage=depthImages_[imageIndex].image;sceneContext.sceneDepthView=depthImageViews_[imageIndex];
         sceneContext.sceneColorImages={sceneColorImages_[imageIndex].image,normalImages_[imageIndex].image,displayMaskImages_[imageIndex].image};
+        sceneContext.sceneColorViews={sceneColorImageViews_[imageIndex],normalImageViews_[imageIndex],displayMaskImageViews_[imageIndex]};
+        sceneContext.sceneDepthAttachmentView=materialStencil_ ? depthStencilViews_[imageIndex] : depthImageViews_[imageIndex];
     }
     if (runOptions_.gpuTimingEnabled && !timestampQueryPools_.empty()) {
         sceneContext.timestampQueryPool =

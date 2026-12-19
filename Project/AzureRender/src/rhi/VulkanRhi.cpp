@@ -1,4 +1,5 @@
 #include "rhi/VulkanRhi.hpp"
+#include "rhi/VulkanLocalReadPass.hpp"
 #include "rhi/VulkanSpecialization.hpp"
 #include "rhi/VulkanPipelineCache.hpp"
 #include <cstdio>
@@ -762,6 +763,14 @@ VkPipeline VulkanRhi::createGraphicsPipeline(
         const std::lock_guard<std::mutex> lock(pipelineInspectionMutex());
         pipelineInspection_->inspect(pipeline,pipelineInfo.flags);
     }
+    try {
+        std::shared_lock<std::shared_mutex> guard(localMutex_);
+        const auto found = localPasses_.find(desc.renderPass);
+        if (found != localPasses_.end()) found->second->prepareVariants(pipeline, pipelineInfo);
+    } catch (...) {
+        vkDestroyPipeline(device_, pipeline, nullptr);
+        throw;
+    }
     return pipeline;
 }
 
@@ -1057,7 +1066,8 @@ void VulkanCommandRecorder::setScissor(
 void VulkanCommandRecorder::bindPipeline(const VkPipeline pipeline) {
     if (exclusiveRecording_ && boundGraphicsPipeline_ == pipeline) return;
     vkCmdBindPipeline(
-        commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+        commandBuffer_, VK_PIPELINE_BIND_POINT_GRAPHICS,
+        localPipelines_ ? localPipelines_->at(pipeline) : pipeline);
     boundGraphicsPipeline_ = pipeline;
 }
 

@@ -1,4 +1,7 @@
 compile_shader("${SHADER_SOURCE_DIR}/features/fullscreen_triangle.vert")
+compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag")
+compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag" DEFINES AZURE_INPUT_ATTACHMENT=1 OUTPUT_NAME npr_subpass.frag)
+compile_shader("${SHADER_SOURCE_DIR}/npr_light.frag" DEFINES AZURE_INPUT_ATTACHMENT=1 AZURE_LOCAL_DYNAMIC=1 OUTPUT_NAME npr_dynamic.frag)
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_luts.comp")
 compile_shader("${SHADER_SOURCE_DIR}/features/atmosphere/atmosphere_composite.frag")
 compile_shader("${SHADER_SOURCE_DIR}/features/ocean/ocean_fft.comp")

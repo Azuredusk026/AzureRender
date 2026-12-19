@@ -1,10 +1,12 @@
 #pragma once
+#include <chrono>
 #include <deque>
 #include <filesystem>
 
 #include "AzureRenderOptions.hpp"
 #include "render/MainLightShadowLayout.hpp"
 #include "app/DeviceSwapchainHost.hpp"
+#include "rhi/LocalRead.hpp"
 #include "app/ApplicationFrontend.hpp"
 #include "app/EngineKernel.hpp"
 #include "runtime/RuntimeRenderSnapshotCache.hpp"
@@ -215,6 +217,17 @@ private:
     std::vector<GpuPassTimingSummary> gpuPassTiming_;
     void collectGpuPassTiming(std::size_t frameIndex);
     std::array<bool, kMaxFramesInFlight> timestampQuerySubmitted_{};
+    struct TimedSubmission {
+        std::uint64_t frame=0;
+        azurerender::RenderSettings::RenderPath path{};
+    };
+    std::array<TimedSubmission,kMaxFramesInFlight> timedSubmissions_{};
+    std::optional<azurerender::RenderSettings::RenderPath> measuredPath_;
+    bool mixedPaths_=false;
+    std::chrono::steady_clock::time_point lastPresentReturn_{};
+    std::deque<std::uint64_t> presentReturnFrames_;
+    std::deque<double> presentReturnIntervalsMs_;
+    std::deque<azurerender::rhi::LocalReadSample> localReadSamples_;
     GpuTimingAccumulator gpuTiming_;
     std::optional<azurerender::GpuTimingCsv> gpuTimingCsv_;
     SubmissionCounters submissionCounters_;
@@ -309,6 +322,7 @@ private:
     float rotationSpeed_ = 0.65F;
     double lastRotationTime_ = 0.0;
     bool autoRotate_ = true;
+    azurerender::rhi::LocalReadReport localReadReport_;
     azurerender::RenderSettings renderSettings_;
     std::unique_ptr<azurerender::ISceneRenderer> sceneRenderer_;
     std::unique_ptr<azurerender::ISceneRenderer> preparedRenderer_;
@@ -344,12 +358,13 @@ private:
     void createTimestampQueryPools();
     void collectGpuTiming(std::size_t frameIndex);
     void appendFrameTimingCsv(
+        std::size_t frameIndex,
         double shadowMs,
         double sceneMs,
         double postProcessMs,
         double frameMs);
     void printGpuTimingSummary() const;
-    [[nodiscard]] std::string renderPathName() const;
+    [[nodiscard]] static std::string renderPathName(azurerender::RenderSettings::RenderPath);
     void cleanup();
 
     void openDevice();

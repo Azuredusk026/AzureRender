@@ -584,7 +584,7 @@ void AzureRenderApp::collectGpuTiming(const std::size_t frameIndex) {
             std::max(gpuTiming_.frameMaxMs, frameMs);
     }
     collectGpuPassTiming(frameIndex);
-    appendFrameTimingCsv(shadowMs, sceneMs, postProcessMs, frameMs);
+    appendFrameTimingCsv(frameIndex,shadowMs, sceneMs, postProcessMs, frameMs);
 }
 
 void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex) {
@@ -615,12 +615,16 @@ void AzureRenderApp::collectGpuPassTiming(const std::size_t frameIndex) {
 }
 
 void AzureRenderApp::appendFrameTimingCsv(
+    const std::size_t frameIndex,
     const double shadowMs,
     const double sceneMs,
     const double postProcessMs,
     const double frameMs) {
+    const auto& submitted=timedSubmissions_.at(frameIndex);
+    if(measuredPath_ && *measuredPath_!=submitted.path) mixedPaths_=true;
+    measuredPath_=submitted.path;
     if (gpuTimingCsv_) {
-        gpuTimingCsv_->append(gpuTiming_.samples, renderPathName(), shadowMs, sceneMs, postProcessMs, frameMs);
+        gpuTimingCsv_->append(submitted.frame, renderPathName(submitted.path), shadowMs, sceneMs, postProcessMs, frameMs);
     }
 }
 
@@ -717,7 +721,8 @@ void AzureRenderApp::printGpuTimingSummary() const {
             {"vsync", gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>()},
             {"presentMode", !gpu_.usesWindowSurface() ? "OFFSCREEN" :
                 (gpu_.output().presentMode == VK_PRESENT_MODE_MAILBOX_KHR ? "MAILBOX" : "FIFO")},
-            {"waitFrames", framePacingWaitFrames_}, {"waitMilliseconds", framePacingWaitMilliseconds_}}.dump() << ",\n"
+            {"waitFrames", framePacingWaitFrames_}, {"waitMilliseconds", framePacingWaitMilliseconds_},
+            {"presentReturnFrames",presentReturnFrames_},{"presentReturnIntervalsMs",presentReturnIntervalsMs_}}.dump() << ",\n"
         << "  \"pipelineInspection\": " << (gpu_.inspection() ? gpu_.inspection()->jsonReport() : "null") << ",\n"
         << "  \"runtimeTraceFrames\": " << captureReplay_.routeFrames() << ",\n"
         << "  \"gpuPassTimings\": " << passTimings.dump() << ",\n"
@@ -820,7 +825,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
     if(sceneRenderer_)sceneRenderer_->appendCaptureManifestFields(output);
     output
         << "  \"renderPath\": " << std::quoted(
-               renderPathName()) << "\n"
+               mixedPaths_ ? std::string("mixed") : renderPathName(measuredPath_.value_or(renderSettings_.renderPath))) << "\n"
         << "}\n";
     if (!output) {
         throw std::runtime_error(
@@ -831,8 +836,8 @@ void AzureRenderApp::printGpuTimingSummary() const {
         "gpu", "GPU timing report: " + outputPath.u8string());
 }
 
-std::string AzureRenderApp::renderPathName() const {
-    switch (renderSettings_.renderPath) {
+std::string AzureRenderApp::renderPathName(azurerender::RenderSettings::RenderPath path) {
+    switch (path) {
     case azurerender::RenderSettings::RenderPath::Subpasses:
         return "subpasses";
     case azurerender::RenderSettings::RenderPath::DynamicRendering:

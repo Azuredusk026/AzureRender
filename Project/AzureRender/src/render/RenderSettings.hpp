@@ -126,6 +126,9 @@ struct RenderSettings {
     };
 
     RenderPath renderPath = RenderPath::Traditional;
+    // View-only controls for the optional same-pixel lighting pass.
+    float localLightStrength = 1.0F;
+    unsigned localLightView = 0;
     bool stylizedLightingEnabled = true;
     // Explicit local lights and authored environment, without showcase fill/rim.
     bool sceneLightingEnabled = false;

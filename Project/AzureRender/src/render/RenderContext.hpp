@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include "rhi/LocalRead.hpp"
 
 #include <vulkan/vulkan.h>
 
@@ -281,6 +282,11 @@ struct RenderContext {
     VkImage sceneDepthImage=VK_NULL_HANDLE;
     VkImageView sceneDepthView=VK_NULL_HANDLE;
     std::array<VkImage,3> sceneColorImages{};
+    // Borrowed single-sample views in material output order (HDR, normal, display mask).
+    std::array<VkImageView,3> sceneColorViews{};
+    VkImageView sceneDepthAttachmentView=VK_NULL_HANDLE;
+    bool localReadEnabled=false;
+    rhi::LocalReadReport* localReadReport=nullptr;
 
     // Scene content the renderer instantiates on onLoad: referenced assets
     // and placed nodes. Single-asset scenes carry exactly one resource and

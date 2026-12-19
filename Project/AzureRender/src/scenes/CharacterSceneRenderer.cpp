@@ -100,7 +100,7 @@ std::optional<SceneReferenceDepthCapture> CharacterSceneRenderer::readReferenceS
     return referencePass_.read();
 }
 
-CharacterSceneRenderer::CharacterSceneRenderer() = default;
+CharacterSceneRenderer::CharacterSceneRenderer(bool localLighting) : localLighting_(localLighting) {}
 CharacterSceneRenderer::~CharacterSceneRenderer() = default;
 
 namespace {
@@ -310,7 +310,7 @@ SceneRendererCapabilities CharacterSceneRenderer::capabilities() const {
     caps.requiresSceneNormal = true;
     caps.supportsProjectionOffset=true;
     caps.supportsMotionVectors=true;
-    caps.supportsMultisampleShading=true;
+    caps.supportsMultisampleShading=!localLighting_;
     caps.supportsMaterialDisplayTransform=true;
     caps.supportsMaterialLightingReception=true;
     caps.supportsNprRampComposition=true;
@@ -811,7 +811,8 @@ void CharacterSceneRenderer::onViewportResize(const RenderContext& context) {
     shadowBinding().requireCompatible(context);
     // Optional targets can choose different attachment formats or become available
     // under a different pixel budget. Re-evaluate their full resource profile.
-    if (context.sceneRenderPass!=sampling_.renderPass() ||
+    if(localPass_) localPass_->releaseTargets();
+    if ((!localPass_ && context.sceneRenderPass!=sampling_.renderPass()) ||
         context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT || snapshotMultisampling_ ||
         surfaceRadianceCapable_ || shadowHistoryCapable_ || referencePass_.ready() ||
         referencePass_.hasObjects() || referenceDemand(context).depth ||
@@ -2091,11 +2092,12 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         graph.use(choose,flag,RenderGraphUsage::Storage,true);graph.use(choose,*conservativeIndirectResource,RenderGraphUsage::Storage,false);
         graph.use(choose,*radianceSelectedResource,RenderGraphUsage::Storage,true);
     }
-    const auto main = graph.addGraphicsPass("character-main", mainPassDescription(context), [this, frozenContext, mainCounters, frozenInstances](rhi::ICommandRecorder& commands) {
+    const auto materialDraws = [this, frozenContext, mainCounters, frozenInstances](rhi::ICommandRecorder& commands) {
         const auto& context = *frozenContext;
         recordMainDraws(context, 0, frozenInstances.get(), 0, static_cast<std::size_t>(-1),
             &commands, context.submissionCounters != nullptr ? mainCounters.get() : nullptr);
-    }, [this,frozenContext, mainCounters, stageCounters](rhi::ICommandRecorder& commands) {
+    };
+    const auto afterMaterials = [this,frozenContext, mainCounters, stageCounters](rhi::ICommandRecorder& commands) {
         const auto& context = *frozenContext;
         for (const auto& counters : *stageCounters) {
             mainCounters->drawCalls += counters.drawCalls;
@@ -2117,7 +2119,14 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
         recordShadowHistoryReadback(commands,static_cast<unsigned>(context.currentFrame));
         if (context.gpuTimingEnabled)
             commands.writeTimestamp(context.timestampQueryPool, 2, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
-    });
+    };
+    const auto main = localPass_
+        ? graph.addCommandPass("character-material-lighting",
+            [this,frozenContext,materialDraws,afterMaterials](rhi::ICommandRecorder& commands) {
+                recordLocalLighting(*frozenContext,commands,materialDraws);
+                afterMaterials(commands);
+            })
+        : graph.addGraphicsPass("character-main",mainPassDescription(context),materialDraws,afterMaterials);
     std::vector<std::function<void(rhi::ICommandRecorder&)>> mainChunks;
     for (std::size_t chunk = 0; chunk <= transparentChunks; ++chunk) {
         const auto count = frozenInstances->visibleIndices.size();
@@ -2128,7 +2137,7 @@ void CharacterSceneRenderer::declareOpaquePasses(RenderGraph& graph,const SceneG
                 &commands, frozenContext->submissionCounters != nullptr ? &(*stageCounters)[chunk] : nullptr);
         });
     }
-    if (graphics_.view().surfaces.ordered.empty()) graph.setRecordingChunks(main, std::move(mainChunks));
+    if (!localPass_ && graphics_.view().surfaces.ordered.empty()) graph.setRecordingChunks(main, std::move(mainChunks));
     if (cachedOpaque) graph.dependsOn(main, prepass);
     useReferenceVisibility(main);
     graph.use(main, overlayDepth,RenderGraphUsage::Sampled,false);
@@ -2994,7 +3003,7 @@ SceneOcclusionPass::Attachments CharacterSceneRenderer::occlusionAttachments(con
 }
 
 bool CharacterSceneRenderer::mainDepthSplitActive(const RenderContext& context) const {
-    return occlusion_.prepared(context.currentFrame) && occlusion_.active(context.currentFrame, occlusionAttachments(context));
+    return !localPass_ && occlusion_.prepared(context.currentFrame) && occlusion_.active(context.currentFrame, occlusionAttachments(context));
 }
 
 void CharacterSceneRenderer::createOverlayDepth(const RenderContext& context) {
@@ -3535,6 +3544,7 @@ void CharacterSceneRenderer::releaseGraphicsPipelines() noexcept {
     surfaceOverlays_.reset();
     sampling_.reset();
     graphics_.reset();
+    localPass_.reset();
 }
 
 VkPipeline CharacterSceneRenderer::hairIntegralPipeline(const AssetMaterial& material, bool mirrored, bool snapshot) const {
@@ -3635,8 +3645,22 @@ void CharacterSceneRenderer::writeSceneDescriptors(const SceneDescriptorBindings
 }
 
 void CharacterSceneRenderer::createGraphicsPipeline(const RenderContext& context) {
+    auto materialContext=context;
+    if(localLighting_) {
+        auto* backend=dynamic_cast<rhi::VulkanRhi*>(rhi_);
+        if(!backend || !context.displayMaskEnabled || context.rasterizationSamples!=VK_SAMPLE_COUNT_1_BIT)
+            throw std::invalid_argument("NPR lighting requires a Vulkan single-sample material view with coverage");
+        const auto shader=[&](const char* file){return readBinaryFile(context.shaderDirectory+"/"+file);};
+        const bool stencil=context.depthFormat==VK_FORMAT_D32_SFLOAT_S8_UINT ||
+            context.depthFormat==VK_FORMAT_D24_UNORM_S8_UINT || context.depthFormat==VK_FORMAT_D16_UNORM_S8_UINT;
+        localPass_=std::make_unique<rhi::VulkanLocalReadPass>(*backend,rhi::VulkanLocalReadPass::Setup{
+            context.sceneColorFormat,context.normalFormat,context.depthFormat,stencil,context.localReadEnabled,
+            context.maxFramesInFlight,context.graphicsQueueFamily,shader("fullscreen_triangle.vert.spv"),
+            {shader("npr_light.frag.spv"),shader("npr_subpass.frag.spv"),shader("npr_dynamic.frag.spv")}});
+        materialContext.sceneRenderPass=localPass_->materialPass();
+    }
     graphics_.build(*rhi_, [&](ScenePipelineResources::View& pending) {
-        populateGraphicsPipelines(context, pending);
+        populateGraphicsPipelines(materialContext, pending);
     });
 }
 
@@ -4470,7 +4494,7 @@ void CharacterSceneRenderer::updateUniformBuffer(
         for(unsigned axis=0;axis<3;++axis)uniform.skyForward[axis]+=shift[axis];}
     uniform.skyColor={settings.sky.color[0],settings.sky.color[1],settings.sky.color[2],1};
     uniform.skyParameters={static_cast<float>(settings.sky.mode),settings.sky.intensity,settings.sky.rotationDegrees*kPi/180.F,
-        settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F};
+        localLighting_ && settings.showcasePreset!=0 ? 2.F : (settings.characterPresentation.showcaseBackdrop ? 1.F : 0.F)};
     uniform.clusterLighting={settings.sceneLightingEnabled?1.F:0.F,settings.sky.intensity,settings.sky.rotationDegrees*kPi/180.F,float(settings.environmentSpecularModel)};
     uniform.cameraPosition = {
         cameraPosition_[0], cameraPosition_[1], cameraPosition_[2], 1.0F,
@@ -4703,11 +4727,32 @@ void CharacterSceneRenderer::updateClusteredLighting(
     }
 }
 
+void CharacterSceneRenderer::recordLocalLighting(const RenderContext& context, rhi::ICommandRecorder& commands,
+                                                  const rhi::VulkanLocalReadPass::Draw& draw) {
+    const auto& settings=*context.renderSettings;
+    rhi::VulkanLocalReadPass::Target target{context.renderExtent,context.sceneColorImages,
+        context.sceneColorViews,context.sceneDepthImage,context.sceneDepthAttachmentView,{},context.currentFrame};
+    const auto clear=mainPassDescription(context).clearValues;
+    if(clear.size()!=target.clear.size()) throw std::logic_error("Missing material attachments");
+    std::copy(clear.begin(),clear.end(),target.clear.begin());
+    const auto path=static_cast<rhi::LocalReadPath>(settings.renderPath);
+    localPass_->record(commands,target,path,
+        {settings.localLightStrength,static_cast<float>(settings.localLightView),
+         settings.diffuseBandThreshold,settings.sceneLightingEnabled ? 1.F : 0.F},draw,context.localReadReport);
+    if(context.submissionCounters) ++context.submissionCounters->drawCalls;
+}
+
 void CharacterSceneRenderer::recordMainPass(const RenderContext& context) {
     rhi::ICommandRecorder& commands = *context.commands;
-    commands.beginRenderPass(mainPassDescription(context));
-    recordMainDraws(context, 0, instanceSnapshot_.get());
-    commands.endRenderPass();
+    if(localPass_){
+        recordLocalLighting(context,commands,[&](rhi::ICommandRecorder& recorder) {
+            recordMainDraws(context,0,instanceSnapshot_.get(),0,static_cast<std::size_t>(-1),&recorder);
+        });
+    }else{
+        commands.beginRenderPass(mainPassDescription(context));
+        recordMainDraws(context, 0, instanceSnapshot_.get());
+        commands.endRenderPass();
+    }
     if(surfaceRadiance_)surfaceRadiance_->recordStatisticsReady(commands,static_cast<unsigned>(context.currentFrame));
     recordShadowHistoryReadback(commands,static_cast<unsigned>(context.currentFrame));
     if (context.gpuTimingEnabled) {

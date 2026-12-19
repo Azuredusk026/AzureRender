@@ -16,6 +16,7 @@
 namespace azurerender::rhi {
 
 class VulkanPipelineCache;
+class VulkanLocalReadPass;
 
 struct DynamicRenderingCommands {
     PFN_vkCmdBeginRendering begin = nullptr;
@@ -165,6 +166,10 @@ private:
     bool exactDepthBiasEnabled_=false;
     std::unordered_map<VkRenderPass,VkSampleCountFlagBits> renderPassSamples_;
     std::mutex renderPassMutex_;
+    // A private first-pass handle is also the key for its prebuilt graphics variants.
+    friend class VulkanLocalReadPass;
+    std::unordered_map<VkRenderPass, VulkanLocalReadPass*> localPasses_;
+    std::shared_mutex localMutex_;
     VkPipelineCache pipelineCache_=VK_NULL_HANDLE;
     bool cacheFeedbackEnabled_=false;
     bool emptyCacheAtStartup_=false;
@@ -261,6 +266,8 @@ public:
         VkPipelineStageFlagBits stage) override;
 
 private:
+    friend class VulkanLocalReadPass;
+    const std::unordered_map<VkPipeline, VkPipeline>* localPipelines_ = nullptr;
     VkCommandBuffer commandBuffer_ = VK_NULL_HANDLE;
     bool exclusiveRecording_ = false;
     DynamicRenderingCommands dynamicRendering_;

@@ -407,6 +407,24 @@ void DeviceSwapchainHost::createLogicalDevice(const DeviceOptions& options) {
         dynamicRendering.pNext = &vulkan12Features;
         createInfo.pNext = &dynamicRendering;
     }
+    // This host negotiates Vulkan 1.3. Local read requires the extension even
+    // when the adapter can expose it through a newer core API.
+    VkPhysicalDeviceDynamicRenderingLocalReadFeaturesKHR localRead{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR};
+    if (info_.dynamicRenderingEnabled && std::any_of(availableExtensions.begin(), availableExtensions.end(),
+            [](const auto& ext) {
+                return std::strcmp(ext.extensionName, VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME) == 0;
+            })) {
+        VkPhysicalDeviceFeatures2 query{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        query.pNext = &localRead;
+        vkGetPhysicalDeviceFeatures2(info_.physicalDevice, &query);
+    }
+    info_.localReadEnabled = localRead.dynamicRenderingLocalRead == VK_TRUE;
+    if (info_.localReadEnabled) {
+        enabledExtensions.push_back(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
+        localRead.pNext = &dynamicRendering;
+        createInfo.pNext = &localRead;
+    }
     createInfo.queueCreateInfoCount = static_cast<std::uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
     createInfo.pEnabledFeatures = &deviceFeatures;

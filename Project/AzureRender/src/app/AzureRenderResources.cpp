@@ -95,7 +95,7 @@ void AzureRenderApp::createNormalResources() {
             sceneRenderExtent_.width,
             sceneRenderExtent_.height,
             normalFormat_,
-            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+            VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT
                 | VK_IMAGE_USAGE_SAMPLED_BIT);
         normalImageViews_[index] = createImageView(
             normalImages_[index].image,

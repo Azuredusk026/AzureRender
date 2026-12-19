@@ -86,6 +86,7 @@ struct DeviceInfo {
     bool multiDrawIndirectSupported = false;
     bool bindlessTexturesSupported = false;
     bool dynamicRenderingEnabled = false;
+    bool localReadEnabled = false;
     bool fragmentPrimitiveIdentity = false;
     bool fragmentStorageAtomics = false;
     bool fragmentQuadControl = false;

@@ -57,6 +57,8 @@ SceneRendererRegistry pipelineCatalog(const std::vector<std::string>* requestedF
         [](const auto&) { return std::make_unique<PathTracingSceneRenderer>(); });
     add({"character", SceneRendererRegistry::kApiVersion, {"geometry", "editor", "capture"}, {}}, {},
         [](const auto&) { return std::make_unique<CharacterSceneRenderer>(); });
+    add({"character.npr", SceneRendererRegistry::kApiVersion, {"geometry", "editor", "capture", "local-read"}, {}}, {},
+        [](const auto&) { return std::make_unique<CharacterSceneRenderer>(true); });
     add({"blackhole", SceneRendererRegistry::kApiVersion, {"fullscreen", "temporal", "capture"}, {}}, {},
         [](const auto&) { return std::make_unique<BlackholeSceneRenderer>(); });
     const auto sampleBase = [](const std::vector<std::string>& features) {
@@ -87,6 +89,7 @@ const std::vector<ShaderFeatureDescriptor>&
 BuiltinRendererCatalog::shaderFeatures() {
     static const std::vector<ShaderFeatureDescriptor> features{
         {"character.material", "character", {"mesh.vert", "mesh.frag"}},
+        {"character.lighting", "character.npr", {"npr_light.frag", "npr_subpass.frag", "npr_dynamic.frag"}},
         {"character.outline", "character", {"outline.vert", "outline.frag"}},
         {"blackhole.trace", "blackhole", {"features/fullscreen_triangle.vert", "blackhole.frag"}},
         {"blackhole.temporal", "blackhole", {"blackhole_taa.frag", "blackhole_composite.frag"}},

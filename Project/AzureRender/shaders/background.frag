@@ -113,6 +113,18 @@ vec3 showcaseBackdrop() {
 
 // Infinite sky uses orientation and projection, never camera translation.
 void main() {
+    if (camera.skyParameters.w > 1.5) {
+        // An untextured studio cyclorama. Reflection and ambient maps remain
+        // available to the materials independently of this painted backdrop.
+        vec2 xy = (screenUv - vec2(0.5, 0.44)) * vec2(1.62, 1.0);
+        float pool = exp(-dot(xy, xy) * 3.25);
+        float softbox = smoothstep(-0.75, 0.75, xy.x - xy.y * 0.62);
+        vec3 tint = mix(vec3(1.26, 0.85, 0.92), vec3(0.69, 1.02, 1.42), softbox);
+        vec3 color = camera.skyColor.rgb * camera.skyParameters.y * (0.125 + 0.875 * pool);
+        outputColor = vec4(color * tint, 1.0);
+        outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
+        return;
+    }
     if (camera.skyParameters.w > 0.5) {
         outputColor = vec4(showcaseBackdrop(), 1.0);
         outputNormal = vec4(0.5, 0.5, 1.0, 0.0);
