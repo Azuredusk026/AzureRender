@@ -26,6 +26,8 @@ LEVEL = "assets/room.azurelevel"
 ENTRY = "project.azureproject"
 UI = "assets/timer.rml"
 SCRIPT = "assets/display.lua"
+TRANSITION = "assets/transition.azurelevel"
+STARTUP = "assets/startup-flow.lua"
 FRAMES = 9
 
 
@@ -48,12 +50,33 @@ def verify_files(entries):
         list(pool.map(checked, paths, entries.values()))
 
 
-def preview(project, level, markup, script, token):
+def check_source_scene(project, level):
     settings = level["renderSettings"]
     require(project["materialStencil"] is True and project["startupScene"] == "assets:/boot.azurelevel"
             and settings["renderer"] == "sample" and settings["antiAliasing"] == 1
             and len(level["nodes"]) == 616 and sum("azure.script" in n.get("components", {}) for n in level["nodes"]) == 8,
             "Unexpected Room configuration")
+    return settings
+
+
+def interactive_preview(project, level, markup, script, transition, startup, token, *, initial_tier):
+    """Keep all startup levels and authored inputs. Do not install the measurement shortcuts."""
+    from .room_graphics_restart import label_restart
+    from .room_graphics_sampling import assemble_transition_sampling
+    settings = check_source_scene(project, level)
+    require(type(token) is str and token and token != project.get("id"), "Expected a new project identity")
+    detached, scene, document, controller = assemble_sampling_preview(
+        project, level, markup, script, initial_tier=initial_tier)
+    detached["id"] = token
+    transition_scene, program = assemble_transition_sampling(transition, startup)
+    require(scene["renderSettings"] == settings and detached["materialStencil"], "Rendering policy changed")
+    return {ENTRY: detached, LEVEL: scene, UI: document,
+            SCRIPT: initialize_panel_before_input(label_restart(controller)),
+            TRANSITION: transition_scene, STARTUP: program}
+
+
+def preview(project, level, markup, script, token):
+    settings = check_source_scene(project, level)
     detached, scene, document, controller = assemble_sampling_preview(project, level, markup, script)
     detached.update(id=token, startupScene="assets:/room.azurelevel")
     inputs = detached["runtime"]["input"]
@@ -77,7 +100,8 @@ def approved(installation):
     return root, info["files"], load(lock)
 
 
-def materialize(root, files, lock, project, token, *, matrix=False):
+def materialize(root, files, lock, project, token, *, matrix=False, interactive_tier=None):
+    require(not matrix or interactive_tier is None, "Cannot mix interactive mode and measurement shortcuts")
     prefix = f"session/room-{PROJECT}/"
     base = root / prefix
     checked(base / ".project-lock.json", PROJECT)
@@ -102,8 +126,13 @@ def materialize(root, files, lock, project, token, *, matrix=False):
     # The installation includes the signed project lock, which is verified but never installed in a modified project.
     require((len(sources), len(links), private, shared) == (3412, 1366, 75893082, 774917535),
             f"Unexpected copy budget: {len(sources)} {len(links)} {private} {shared}")
-    edits = preview(load(sources[ENTRY]), load(sources[LEVEL]), sources[UI].read_text(encoding="utf8"),
-                    sources[SCRIPT].read_text(encoding="utf8"), token)
+    source_data = (load(sources[ENTRY]), load(sources[LEVEL]), sources[UI].read_text(encoding="utf8"),
+                   sources[SCRIPT].read_text(encoding="utf8"))
+    if interactive_tier is None:
+        edits = preview(*source_data, token)
+    else:
+        edits = interactive_preview(*source_data, load(sources[TRANSITION]), sources[STARTUP].read_text(encoding="utf8"),
+                                    token, initial_tier=interactive_tier)
     if matrix:
         from .room_graphics_restart import label_restart
         inputs = edits[ENTRY]["runtime"]["input"]
@@ -111,7 +140,13 @@ def materialize(root, files, lock, project, token, *, matrix=False):
         inputs["room-ui-hide"] = [292]
         edits[SCRIPT] = label_restart(edits[SCRIPT])
     require(links.keys().isdisjoint(edits), "Mutable file selected for sharing")
+    if interactive_tier is not None:
+        # An editable, long-lived preview must have no write path back to the approved media.
+        private += shared
+        shared = 0
+        links.clear()
     project.mkdir()
+
     def install(rel):
         path = sources[rel]
         target = project / rel

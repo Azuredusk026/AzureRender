@@ -1,0 +1,120 @@
+"""Check the launch boundary with a synthetic private Room and no device."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import json
+import unittest
+from unittest.mock import patch
+
+from . import room_quality_preview as preview
+from .room_graphics_restart import TIER
+
+
+class RoomQualityPreviewTest(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name).resolve()
+        self.project = root / "p"
+        self.profile = root / "save"
+        (self.project / "assets").mkdir(parents=True)
+        self.profile.mkdir()
+        self.token = "quality-" + "a" * 32
+        self.receipt = {"initialTier": 1, "projectId": self.token}
+        (self.project / preview.ENTRY).write_text(json.dumps({
+            "schemaVersion": 1, "id": self.token, "startupScene": "assets:/boot.azurelevel"}), encoding="utf8")
+        (self.project / preview.SCRIPT).write_text("quality, percent, optionsLocale = 1, 100, nil", encoding="utf8")
+
+    def test_missing_invalid_committed(self):
+        args = self.project, self.profile, self.receipt
+        config, reason = preview.preview_configuration(*args)
+        self.assertEqual((config["values"], reason), ({TIER: 1}, "factory-absent"))
+        self.assertEqual(list(self.profile.iterdir()), [])
+        slot = self.profile / ("project-" + self.token.encode().hex()) / "save-room-graphics-options.json"
+        slot.parent.mkdir()
+        for bad in (b"broken", b'{"schemaVersion":1,"payload":[2,2,75]}'):
+            slot.write_bytes(bad)
+            config, reason = preview.preview_configuration(*args)
+            self.assertEqual((config["values"], reason), ({TIER: 1}, "factory-invalid"))
+            self.assertEqual(slot.read_bytes(), bad)
+        slot.write_bytes(b'{"schemaVersion":1,"payload":[1,2,69]}')
+        before = slot.stat().st_mtime_ns
+        config, reason = preview.preview_configuration(*args)
+        self.assertEqual((config["values"], reason), ({TIER: 2}, "saved"))
+        self.assertEqual(slot.stat().st_mtime_ns, before)
+
+    def test_reject_inconsistent_inputs(self):
+        for receipt in (dict(self.receipt, initialTier=True), dict(self.receipt, initialTier=2),
+                        dict(self.receipt, projectId="not-private"),
+                        dict(self.receipt, projectId="quality-" + "b" * 32)):
+            with self.subTest(receipt=receipt), self.assertRaises(ValueError):
+                preview.preview_configuration(self.project, self.profile, receipt)
+        (self.project / "config").mkdir()
+        (self.project / "config/engine-settings.json").write_text("{}", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "Unexpected authored"):
+            preview.preview_configuration(self.project, self.profile, self.receipt)
+
+    def test_preview_inputs_must_be_private_and_unmodified(self):
+        src = self.project / preview.SCRIPT
+        files = {preview.SCRIPT: preview.sha(src)}
+        inventory = dict(files=1, linkedBytes=0, mediaCount=0)
+        preview.check_private_inputs(self.project, inventory, files)
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            preview.check_private_inputs(self.project, dict(inventory, linkedBytes=10), files)
+        src.write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            preview.check_private_inputs(self.project, inventory, files)
+        (self.profile / "duplicate").hardlink_to(src)
+        with self.assertRaisesRegex(ValueError, "Shared"):
+            preview.check_private_inputs(self.project, inventory, files)
+
+    def test_local_version_and_copy_boundary(self):
+        current = self.project.parent / "current"
+        local = current / "room-quality-preview-0123456789abcdef"
+        local.mkdir(parents=True)
+        with patch.object(preview, "CURRENT", current):
+            self.assertEqual(preview.preview_root(local), local)
+            for fake in ("room-ui401", "room-quality-preview-", "room-quality-preview-0123456789abcdeg"):
+                (current / fake).mkdir()
+                with self.assertRaises(ValueError):
+                    preview.preview_root(current / fake)
+        src = self.project / preview.ENTRY
+        target = local / "p" / preview.ENTRY
+        preview.copy_inputs([(src, target, preview.sha(src))])
+        self.assertEqual(target.read_bytes(), src.read_bytes())
+        self.assertFalse(src.samefile(target))
+        with self.assertRaises(FileExistsError):
+            preview.copy_inputs([(src, target, preview.sha(src))])
+        with self.assertRaises(ValueError):
+            preview.copy_inputs([(src, local / "bad", "0" * 64)])
+        self.assertFalse((local / "p" / preview.SCRIPT).exists())
+
+    def test_resume_requires_exact_immutable_subset(self):
+        target = self.project.parent / "partial"
+        target.mkdir()
+        files = [(self.project / key, target / key, preview.sha(self.project / key))
+                 for key in (preview.ENTRY, preview.SCRIPT)]
+        preview.copy_inputs(files[:1])
+        self.assertEqual(preview.resume_inputs(target, files), files[1:])
+        with self.assertRaises(ValueError):
+            preview.resume_inputs(target, files + files)
+        preview.copy_inputs(files[1:])
+        self.assertEqual(preview.resume_inputs(target, files), [])
+        (target / preview.SCRIPT).write_bytes(b"different")
+        with self.assertRaises(ValueError):
+            preview.resume_inputs(target, files)
+        (target / preview.SCRIPT).write_bytes((self.project / preview.SCRIPT).read_bytes())
+        (target / "save").mkdir()
+        with self.assertRaisesRegex(ValueError, "Unexpected directory"):
+            preview.resume_inputs(target, files)
+
+    def test_no_default_profile_or_foreign_deployment(self):
+        with self.assertRaises(ValueError):
+            preview.local_root(self.profile)
+        with self.assertRaises(ValueError):
+            preview.deployment(Path("handoff.json"), "invalid", "invalid")
+        with patch.dict("os.environ", {"AZURERENDER_EDITOR_CONFIG": "outside", "PATH": "safe"}, clear=True):
+            environment = preview.environment(self.project)
+            self.assertNotIn("AZURERENDER_EDITOR_CONFIG", environment)
+            self.assertEqual(environment["PATH"], "safe")
+            self.assertEqual(environment["AZURERENDER_RESOURCE_ROOT"], str(self.project))

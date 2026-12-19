@@ -49,6 +49,36 @@ class RoomContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             media_source("assets/sample.glb", digest, dict(row, source="../npr_room/" + path.name), roots)
 
+    def test_interactive_preview_keeps_boot_and_original_inputs(self):
+        entry = dict(id="source", materialStencil=True, startupScene="assets:/boot.azurelevel",
+                     runtime={"input": {"display-toggle": [290], "room-ui-hide": [292]}})
+        settings = dict(antiAliasing=1, renderer="sample")
+        nodes = [dict(components={"azure.script": {}}) for _ in range(8)]
+        nodes.append(dict(id="room-display-window", components={"azure.window-presentation": {
+            "type": "azure.window-presentation", "version": 1, "data": {}}}))
+        level = dict(renderSettings=settings, nodes=nodes + [{}] * 607)
+        markup = '<head></head><div class="settings-row"><span class="settings-row-label" id="display-vsync-label"></span></div>'
+        controller = ("function init()\n    loadFrameRates()\n    self:ui_visible(\"display-panel\", false)\nend\n"
+                      "function update()\n    local value = current()\n    if open then editFrameRates() end\nend")
+        args = (entry, level, markup, controller, {}, "source")
+        with patch("tools.npr_room.room_graphics_sampling.assemble_transition_sampling",
+                   return_value=({"id": "transition"}, "published")):
+            values = live.interactive_preview(*args, "detached", initial_tier=1)
+            for token, tier in (("source", 1), ("", 0), ("detached", False), ("detached", 3)):
+                with self.assertRaises(ValueError):
+                    live.interactive_preview(*args, token, initial_tier=tier)
+        self.assertEqual(entry["id"], "source")
+        self.assertEqual(values[live.ENTRY]["id"], "detached")
+        self.assertEqual(values[live.ENTRY]["startupScene"], entry["startupScene"])
+        inputs = values[live.ENTRY]["runtime"]["input"]
+        self.assertEqual({k: v for k, v in inputs.items() if v}, entry["runtime"]["input"])
+        self.assertEqual(values[live.LEVEL]["renderSettings"], settings)
+        self.assertEqual(values[live.STARTUP], "published")
+        self.assertIn("画质（重启生效）", values[live.SCRIPT])
+        self.assertIn("optionsLocale = 1, 100, nil", values[live.SCRIPT])
+        with self.assertRaisesRegex(ValueError, "Cannot mix"):
+            live.materialize(None, {}, None, None, "detached", matrix=True, interactive_tier=1)
+
     def test_sample_scene_protection(self):
         project = dict(materialStencil=True, startupScene="assets:/boot.azurelevel")
         level = dict(renderSettings=dict(antiAliasing=1, renderer="sample"),
