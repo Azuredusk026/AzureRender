@@ -15,7 +15,7 @@ import subprocess
 import time
 import uuid
 
-from .room_graphics_options import assemble_preview
+from .room_graphics_options import DESKTOP_TIER, assemble_preview
 from .room_graphics_probe import ENGINE, sha
 from .room_graphics_store import snapshot
 from .room_parity_audit import checked, load, require
@@ -90,8 +90,8 @@ def sampling_controller(program):
     return replace_once(program, committed, committed + "\n            publishSavedScale()")
 
 
-def assemble_sampling_preview(project, level, document, controller):
-    candidate, markup, program = assemble_preview(project, document, controller)
+def assemble_sampling_preview(project, level, document, controller, *, initial_tier=DESKTOP_TIER):
+    candidate, markup, program = assemble_preview(project, document, controller, initial_tier=initial_tier)
     return candidate, attach_sampling(level), markup, sampling_controller(program)
 
 

@@ -95,8 +95,9 @@ local function expect(index, scale, vsync)
     assert(state.resolution==0 and state.mode==0 and state.alwaysOnTop==false)
 end
 reopen()
-expect(2,100,false)
-assert(writes==0)
+expect(initial,100,false)
+press("settings-quality-"..names[initial+1])
+assert(writes==0 and saves[slot]==nil)
 for _,boundary in ipairs({slider, "settings-tab-general", "settings-close"}) do
     local before=writes
     for i=99,35,-1 do
@@ -108,7 +109,7 @@ for _,boundary in ipairs({slider, "settings-tab-general", "settings-close"}) do
     press(boundary)
     assert(writes==before+1 and saves[slot][3]==35)
     reopen()
-    expect(2,35,false)
+    expect(initial,35,false)
     fields[slider]="100"
     press(slider)
     press(slider)
@@ -164,23 +165,23 @@ for _,bad in ipairs({{1,3,50},{1,-1,90},{1,1.5,35},{1,1,101},{1,1,34},{1,1,"60"}
                       {1,1,75.5},{1,0},{1,0,50,42},{2,0,45}}) do
     saves[slot]=bad
     reopen()
-    expect(2,100,true)
+    expect(initial,100,true)
     assert(writes==count)
 end
-press("settings-quality-low")
+press("settings-quality-" .. names[(initial+1)%3+1])
 assert(writes==count and saves[slot][1]==2)
-expect(2,100,true)
+expect(initial,100,true)
 saves[slot]=nil
 reopen()
 press("settings-tab-general")
 press("settings-quality-low")
-expect(2,100,true)
+expect(initial,100,true)
 press("settings-tab-graphics")
 press("settings-rate-30")
 assert(state.activeFrameRate==30)
 press("settings-rates-reset")
 assert(state.activeFrameRate==60 and state.inactiveFrameRate==24)
-expect(2,100,true)
+expect(initial,100,true)
 """
 
 
@@ -198,7 +199,7 @@ def trace_fsr(recovery):
     return dict(recoveryShaderSource="FSR 1 v1.20210629", sha256=hashes, shippedBinaryVerified=False)
 
 
-def exercise(installation, recovery):
+def exercise(installation, recovery, initial_tier=2):
     receipt = installation / "rollback/approval-6850.json"
     checked(receipt, "1246c40990bc5db6647500b285f6009c0a3d5c54a9c06581aa43398dfda462a4")
     index = installation / "installation.json"
@@ -212,12 +213,13 @@ def exercise(installation, recovery):
     for p in (library, rml, script, entry):
         checked(p, data["files"][p.relative_to(root).as_posix()])
     preview, document, program = assemble_preview(load(entry), rml.read_text(encoding="utf8"),
-                                                  script.read_text(encoding="utf8"))
+                                                  script.read_text(encoding="utf8"), initial_tier=initial_tier)
     actions = preview["runtime"]["input"]
     bindings = inspect_preview(document, actions)
     require(set(bindings.values()) <= actions.keys(), "Unbound input")
     table = ",".join(f'["{k}"]="{v}"' for k, v in bindings.items())
-    run_lua(library, [Script(program + "\nlocal bindings={" + table + "}\n" + EXERCISE)])
+    fixture = f"\nlocal initial={initial_tier}\nlocal bindings={{" + table + "}\n"
+    run_lua(library, [Script(program + fixture + EXERCISE)])
     checksums = [hashlib.sha256(text.encode()).hexdigest() for text in (document, program)]
     return dict(stage="memory-only", base=6850, previewSHA256=checksums, combinations=198,
                 vsyncStates=2, reloads=396, rejectedWrites=396, locales=7,
@@ -238,6 +240,23 @@ class GraphicsOptionsTest(unittest.TestCase):
         self.assertIn('["render.scalePercent"]', program)
         self.assertNotIn("@labels@", program)
         self.assertTrue(all(len(values) == 7 and all(values) for values in LABELS.values()))
+
+    def test_initial_quality_matches_restart_policy(self):
+        from tools.npr_room.room_graphics_restart import tier_settings
+        base = b'{"schemaVersion":1,"values":{}}'
+        default = assemble_preview(self.project, self.doc, self.script)
+        for tier in (0, 1, 2):
+            result = assemble_preview(self.project, self.doc, self.script, initial_tier=tier)
+            config, origin = tier_settings(base, None, initial_tier=tier)
+            self.assertEqual(origin, "factory-absent")
+            self.assertEqual(config["values"], {"render.qualityTier": tier})
+            self.assertEqual(result[:2], default[:2])
+            self.assertIn(f"quality, percent, optionsLocale = {tier}, 100, nil", result[2])
+            if tier == 2:
+                self.assertEqual(result, default)
+        for invalid in (-1, 3, "1", True, 1.0, None):
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                assemble_preview(self.project, self.doc, self.script, initial_tier=invalid)
 
     def test_duplicate_and_incompatible_layout(self):
         for document in ("", self.doc * 2, self.doc + f'<input id="{SCALE_ID}"/>'):
@@ -261,4 +280,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--installation", type=Path, required=True)
     parser.add_argument("--recovery", type=Path, required=True)
+    parser.add_argument("--initial-tier", default=2, type=int, choices=(0, 1, 2))
     print(json.dumps(exercise(**vars(parser.parse_args())), indent=2))

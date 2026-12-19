@@ -9,13 +9,34 @@
 
 项目显式指定的档位和单项均保留。
 比例由窗口实体的 `azure.scene-sampling` 组件发布。
-无档或损坏时，房间按桌面原作的初始高档处理。
-调用方可指定其他初始档，界面的无档状态须与该档位一致。
+无档或损坏时，房间使用装配时指定的初始档，默认与原作桌面高档一致。
+低档、平衡档和高档的编号依次为 0、1、2，初始比例为 100%。
 
 本机输入来自获准复用的工程副本。
 正式入口、影片和用户档案保持原状。
 原作档位证据见[效果与交互复核](room-parity-audit.md)。
 原作配置可核实，实装运行中的每帧样本数尚无同机位记录。
+
+## 独立项目的初始档位
+
+装配图形页和派生启动配置时，向 `assemble_sampling_preview` 与 `tier_restart_layer` 传入同一个 `initial_tier`。
+例如，`initial_tier=1` 让平衡档成为无档项目的初始选项。
+首次点击同一档位保持空档。
+写入成功后，图形页立即更新选中状态，采样比例通过组件发布。
+下次启动根据成功提交的档位选择样本数和主光阴影。
+进入过渡关卡时，由 `assemble_transition_sampling` 装配的脚本发布已保存的采样比例。
+
+[三组 Lua 复核](../../../build/runs/20261220-012447-room-tier-lab-6cc425/option-starts.json)复用本机已验控制器和解释器。
+每个初始档都覆盖 198 种档位与比例组合、两种垂直同步状态、396 次重新载入和 396 次拒写。
+三组共计 1,188 次重新载入和 1,188 次拒写。
+输入、UI 和存储服务使用内存夹具，显示效果和实盘读写独立验收。
+
+在引擎根目录用下列命令复算。将 `--initial-tier` 分别设为 0、1 或 2。
+
+```powershell
+& build/reinstall-environment/venv/Scripts/python.exe -B -m tools.npr_room.test_room_graphics_options `
+    --installation build/current/room-ui401/candidate-6820 --recovery "D:/Unity/Unity Project/Recovery" --initial-tier 1
+```
 
 ## 2026-12-20 主视图复核
 

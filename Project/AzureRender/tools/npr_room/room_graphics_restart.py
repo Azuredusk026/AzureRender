@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import stat
 
-from .room_graphics_options import LABELS
+from .room_graphics_options import DESKTOP_TIER, LABELS, checked_initial_tier
 from .room_graphics_probe import ENGINE, sha
 from .room_graphics_sampling import save_json
 from .room_graphics_store import snapshot
@@ -133,13 +133,13 @@ def factory_settings(base, slot):
     return config, status
 
 
-def tier_settings(base, slot, *, initial_tier=2):
+def tier_settings(base, slot, *, initial_tier=DESKTOP_TIER):
     """Select an engine preset without materializing its individual defaults.
 
     The project can pin a tier (including -1) and any individual setting.
     The window controller owns scale. An invalid slot is never rewritten.
     """
-    require(type(initial_tier) is int and initial_tier in (0, 1, 2), "Invalid initial quality")
+    initial_tier = checked_initial_tier(initial_tier)
     config, _ = settings(base, None)
     values = config["values"]
     if TIER in values:
@@ -155,7 +155,7 @@ def tier_settings(base, slot, *, initial_tier=2):
     return config, reason
 
 
-def tier_restart_layer(project, profile, *, initial_tier=2):
+def tier_restart_layer(project, profile, *, initial_tier=DESKTOP_TIER):
     """Read a specific project and committed profile. Never resolve a user default."""
     require(project.is_absolute() and profile.is_absolute() and project.resolve(strict=True) == project
             and project.is_dir() and profile.resolve() == profile

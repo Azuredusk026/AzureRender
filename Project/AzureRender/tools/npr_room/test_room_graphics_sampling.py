@@ -408,6 +408,16 @@ class SamplingTest(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 attach_sampling(invalid)
 
+    def test_balanced_first_run_keeps_saved_scale_channel(self):
+        project = {"runtime": {"input": {"display-toggle": []}}}
+        doc = '<head></head><div class="settings-row"><span class="settings-row-label" id="display-vsync-label"></span></div>'
+        source = "function init()\n    loadFrameRates()\nend\n    if open then editFrameRates() end"
+        original = assemble_sampling_preview(project, self.level, doc, source)
+        balanced = assemble_sampling_preview(project, self.level, doc, source, initial_tier=1)
+        self.assertEqual(original[:3], balanced[:3])
+        self.assertEqual(balanced[3], original[3].replace("optionsLocale = 2, 100, nil", "optionsLocale = 1, 100, nil"))
+        self.assertEqual(balanced[3].count("publishSavedScale()"), 3)
+
     def test_reject_script_drift(self):
         for invalid in ("", CONTROLLER * 2, CONTROLLER.replace("persist(", "store(")):
             with self.assertRaises(ValueError):

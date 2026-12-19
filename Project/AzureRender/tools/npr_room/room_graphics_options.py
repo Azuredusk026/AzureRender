@@ -7,6 +7,7 @@ from .room_ui_project import replace_once
 
 
 QUALITY = ("low", "medium", "high")
+DESKTOP_TIER = 2
 QUALITY_ACTIONS = tuple("settings-quality-" + name for name in QUALITY)
 COMMIT = "settings-scale-commit"
 ACTIONS = (*QUALITY_ACTIONS, COMMIT)
@@ -74,7 +75,7 @@ end
 
 local function loadOptions()
     local data = self:read_save(graphicsSlot)
-    quality, percent, optionsLocale = 2, 100, nil
+    quality, percent, optionsLocale = @initial@, 100, nil
     if type(data) == "table" and #data == 3 and data[1] == 1
         and validOption(data[2], 0, 2) and validOption(data[3], 35, 100) then
         quality, percent = math.floor(data[2]), math.floor(data[3])
@@ -119,8 +120,15 @@ end
 """
 
 
-def assemble_preview(project, document, controller):
+def checked_initial_tier(value):
+    if type(value) is not int or value not in range(len(QUALITY)):
+        raise ValueError("Invalid initial quality")
+    return value
+
+
+def assemble_preview(project, document, controller, *, initial_tier=DESKTOP_TIER):
     """Return detached inputs for tests. Keep the production bundle unchanged."""
+    initial_tier = checked_initial_tier(initial_tier)
     candidate = deepcopy(project)
     actions = candidate["runtime"]["input"]
     if any(name in actions for name in ACTIONS) or any(
@@ -133,6 +141,7 @@ def assemble_preview(project, document, controller):
     labels = ",\n".join(key + "={" + ",".join(json.dumps(s, ensure_ascii=False) for s in values) + "}"
                         for key, values in LABELS.items())
     options = CONTROLLER.replace("@labels@", "{\n" + labels + "\n}")
+    options = replace_once(options, "@initial@", str(initial_tier))
     controller = replace_once(controller, "function init()", options + "\nfunction init()")
     controller = replace_once(controller, "    loadFrameRates()", "    loadFrameRates()\n    loadOptions()")
     marker = "    if open then editFrameRates() end"
