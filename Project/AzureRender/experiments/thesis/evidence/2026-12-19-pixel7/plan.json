@@ -1,0 +1,282 @@
+{
+  "blocks": [
+    {
+      "block": 1,
+      "repeat": 1,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "drlr",
+        "traditional"
+      ]
+    },
+    {
+      "block": 2,
+      "repeat": 1,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 4,
+      "repeat": 1,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 8,
+      "repeat": 1,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "drlr",
+        "traditional",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 9,
+      "repeat": 2,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "drlr",
+        "subpasses",
+        "traditional"
+      ]
+    },
+    {
+      "block": 10,
+      "repeat": 2,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "traditional",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 14,
+      "repeat": 2,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "subpasses",
+        "drlr",
+        "traditional"
+      ]
+    },
+    {
+      "block": 15,
+      "repeat": 2,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 17,
+      "repeat": 3,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "subpasses",
+        "traditional"
+      ]
+    },
+    {
+      "block": 18,
+      "repeat": 3,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "subpasses",
+        "traditional"
+      ]
+    },
+    {
+      "block": 20,
+      "repeat": 3,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 24,
+      "repeat": 3,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 28,
+      "repeat": 4,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 29,
+      "repeat": 4,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "drlr",
+        "traditional"
+      ]
+    },
+    {
+      "block": 31,
+      "repeat": 4,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "traditional",
+        "drlr"
+      ]
+    },
+    {
+      "block": 32,
+      "repeat": 4,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "subpasses",
+        "drlr",
+        "traditional"
+      ]
+    },
+    {
+      "block": 33,
+      "repeat": 5,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "low",
+      "paths": [
+        "drlr",
+        "traditional",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 35,
+      "repeat": 5,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "low",
+      "paths": [
+        "traditional",
+        "subpasses",
+        "drlr"
+      ]
+    },
+    {
+      "block": 39,
+      "repeat": 5,
+      "device": "pixel7",
+      "width": 2560,
+      "height": 1440,
+      "complexity": "high",
+      "paths": [
+        "traditional",
+        "drlr",
+        "subpasses"
+      ]
+    },
+    {
+      "block": 40,
+      "repeat": 5,
+      "device": "pixel7",
+      "width": 1920,
+      "height": 1080,
+      "complexity": "high",
+      "paths": [
+        "subpasses",
+        "traditional",
+        "drlr"
+      ]
+    }
+  ],
+  "power": [
+    "false",
+    "true",
+    "false"
+  ],
+  "settings": {
+    "capture": false,
+    "validation": false,
+    "present": false,
+    "processesPerBlock": 3
+  },
+  "warmup": 300,
+  "frames": 1000,
+  "frozen": "2026-12-19T08:15:10.024433+00:00",
+  "pilot": "6bc7cb8dc7899446eb76ebd1a926a78f7d7963f1dd751403385db00823b134e1",
+  "runner": "b20d63cbf88faf5a89e89862b2359af20c7a939e482ac217e20e0d555c0fd057",
+  "payload": "12f9a4295766274ea9f838bd4b5461d63d7f85f69ac2052dc703fceb7df2b5c0  benchmark\r\n400d2fad7ea84e1635479e731dfaaea89a46f8f10759da2da4bdf199a726b92a  qualification\r\n516ffc439e8cc0b9228833ebb8fc6d27ccf7ddc75ab6ac0d826c03d14013be40  shaders/contour.frag.spv\r\n1345c7260b14a71cdeede15fa9da351d8671f6826d382324bc50483de0e87ad1  shaders/fullscreen.vert.spv\r\nd2bcd13084e74da0adadbaef58021ab496de02701f016712101aecbdb35fae15  shaders/geometry.frag.spv\r\nb8fec9dc75e0f0cc2388f4a1b86776d536afae60438ef12756de1947cb535b16  shaders/geometry.vert.spv\r\n5216ae516c9ac0e385c56611c2a0351c8c0a3c81276980e11088127b8699b503  shaders/toon-dynamic.frag.spv\r\n70b0d9960d230fe01a172068c69d73b029e07266d50cbcb1193e7055de36cd52  shaders/toon-local.frag.spv\r\n798a18334efb71216d84ded32ad1f5c4bcd0b61aac09eda95efcc118e4e6a4ac  shaders/toon.frag.spv\r\n",
+  "build": "CP3A.261005.002.A1"
+}

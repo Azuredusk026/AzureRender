@@ -1,0 +1,2762 @@
+[
+  {
+    "block": 1,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-01-0-subpasses.json.gz",
+    "rawSha256": "ffa5047db9946042779be3e6ab7418ab82586410d2b7d8c837de3076aa45234b",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.12181470400198,
+      "varianceMs2": 0.026646388528130317,
+      "medianMs": 4.208130014315,
+      "p95Ms": 4.251635875051,
+      "p99Ms": 4.2703105989458,
+      "minMs": 3.72526053308,
+      "maxMs": 4.36161309203
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.103063929,
+      "varianceMs2": 0.06145405610241837,
+      "medianMs": 0.08846,
+      "p95Ms": 0.1455704,
+      "p99Ms": 0.2277515199999995,
+      "minMs": 0.033203,
+      "maxMs": 7.721964
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 1,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-01-0-drlr.json.gz",
+    "rawSha256": "acd186ac0805f53e6453f1f190005b72ef8fa091baa2f5c2d121e75a11d57c62",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.13068909392791,
+      "varianceMs2": 0.3175881961994082,
+      "medianMs": 4.381185032745,
+      "p95Ms": 4.4288046631415,
+      "p99Ms": 4.4711398695424,
+      "minMs": 2.33378099741,
+      "maxMs": 4.73286961405
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.121852599,
+      "varianceMs2": 0.08348936994647067,
+      "medianMs": 0.10239699999999999,
+      "p95Ms": 0.17003149999999997,
+      "p99Ms": 0.31901404999999994,
+      "minMs": 0.039998,
+      "maxMs": 7.900838
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 1,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-01-0-traditional.json.gz",
+    "rawSha256": "b3905cef7e63ecd79d0725f97f6ae978ee5f070bf50a0912e643bf8a3461f396",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.4208192800776698,
+      "varianceMs2": 0.03315402729566631,
+      "medianMs": 3.44449880556,
+      "p95Ms": 3.9288839932164996,
+      "p99Ms": 3.9586776953185,
+      "minMs": 3.02042652668,
+      "maxMs": 3.98490409588
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.117245798,
+      "varianceMs2": 0.008947722163522718,
+      "medianMs": 0.10882549999999999,
+      "p95Ms": 0.171267,
+      "p99Ms": 0.27915970999999984,
+      "minMs": 0.038981,
+      "maxMs": 2.582276
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 2,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-02-0-traditional.json.gz",
+    "rawSha256": "476f7929c99547fe139a4318511d9e6705518abfd6f1216aee5ad6a65a2ae5f3",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.86252034368554,
+      "varianceMs2": 0.03745389440316332,
+      "medianMs": 3.96748873075,
+      "p95Ms": 4.0322043089475,
+      "p99Ms": 4.0665976205738,
+      "minMs": 3.42781586233,
+      "maxMs": 4.16215019517
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.146479987,
+      "varianceMs2": 0.2981479340594202,
+      "medianMs": 0.108114,
+      "p95Ms": 0.17778894999999995,
+      "p99Ms": 0.6862606899999975,
+      "minMs": 0.039673,
+      "maxMs": 16.52893
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 2,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-02-0-drlr.json.gz",
+    "rawSha256": "30ca28d9101f0a5aed86427d48168f884581bfad1306bdf651d42e58ef7dcce3",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.62768297469322,
+      "varianceMs2": 0.14324077657445616,
+      "medianMs": 3.77044689517,
+      "p95Ms": 3.8238791071284997,
+      "p99Ms": 3.8562232650423,
+      "minMs": 2.39782722337,
+      "maxMs": 8.62451198827
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.12321583,
+      "varianceMs2": 0.047338996022529625,
+      "medianMs": 0.104329,
+      "p95Ms": 0.1757084999999999,
+      "p99Ms": 0.32391212999999996,
+      "minMs": 0.04659,
+      "maxMs": 6.754191
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 2,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-02-0-subpasses.json.gz",
+    "rawSha256": "db4ee1d754aa71ebfac351cfb0f0b62cf70b58724aaa3d24dae614036e5361b8",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.81134724638328,
+      "varianceMs2": 0.02755665996772403,
+      "medianMs": 3.76438406946,
+      "p95Ms": 4.0616741178139995,
+      "p99Ms": 4.102997361287501,
+      "minMs": 3.50752777888,
+      "maxMs": 4.23140475463
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.111827295,
+      "varianceMs2": 0.0064103989063142896,
+      "medianMs": 0.09450249999999999,
+      "p95Ms": 0.18447544999999999,
+      "p99Ms": 0.3282549999999998,
+      "minMs": 0.038574,
+      "maxMs": 1.612467
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 4,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-04-0-traditional.json.gz",
+    "rawSha256": "7c374313607b8af56c435652dd7d3751381d424184f7dbd9ccfb2b71899b3d82",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 2.11921893829603,
+      "varianceMs2": 0.10756512019815365,
+      "medianMs": 2.126281804725,
+      "p95Ms": 2.497904537693,
+      "p99Ms": 2.57398771065,
+      "minMs": 1.33740238554,
+      "maxMs": 3.26786305785
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.124556885,
+      "varianceMs2": 0.01081637509693471,
+      "medianMs": 0.10976150000000001,
+      "p95Ms": 0.17291439999999997,
+      "p99Ms": 0.34139213999999996,
+      "minMs": 0.048137,
+      "maxMs": 3.081909
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 4,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-04-0-drlr.json.gz",
+    "rawSha256": "382ed9c0acb623c14f19642bea7d0ce80ccd4872ed4aa2d8dadc88a70b6f73f4",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.06852890448524,
+      "varianceMs2": 0.05795262188074219,
+      "medianMs": 3.160603939915,
+      "p95Ms": 3.24438486701,
+      "p99Ms": 3.2782638556998,
+      "minMs": 2.10758470128,
+      "maxMs": 3.31563324163
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.122038254,
+      "varianceMs2": 0.0028170097227942785,
+      "medianMs": 0.10976150000000001,
+      "p95Ms": 0.18982919999999998,
+      "p99Ms": 0.32165120999999997,
+      "minMs": 0.041667,
+      "maxMs": 0.793497
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 4,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-04-0-subpasses.json.gz",
+    "rawSha256": "31830dc59aefa075f80a01f7cde009feb46b651f3150d78ecf683a8af37324af",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.01843450187818,
+      "varianceMs2": 0.05306151673869333,
+      "medianMs": 3.0933431956249997,
+      "p95Ms": 3.1975485211455,
+      "p99Ms": 3.2429362992621,
+      "minMs": 2.62202970433,
+      "maxMs": 7.78889998299
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.10609437,
+      "varianceMs2": 0.029743351379216312,
+      "medianMs": 0.09027099999999999,
+      "p95Ms": 0.16022724999999993,
+      "p99Ms": 0.2831730999999997,
+      "minMs": 0.043904,
+      "maxMs": 5.283732
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 8,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-08-0-drlr.json.gz",
+    "rawSha256": "18c52aade63378b7f442d3c263cecb835589fee957d0f4c2c8d35af83ac4462f",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.12569077150601,
+      "varianceMs2": 0.06619982070172273,
+      "medianMs": 3.12070729153,
+      "p95Ms": 3.499955350255,
+      "p99Ms": 3.5164848917937,
+      "minMs": 2.66837573443,
+      "maxMs": 3.54252126956
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.100943124,
+      "varianceMs2": 0.0019203194849295535,
+      "medianMs": 0.10056599999999999,
+      "p95Ms": 0.16622715,
+      "p99Ms": 0.23271594999999998,
+      "minMs": 0.040527,
+      "maxMs": 0.827352
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 8,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-08-0-traditional.json.gz",
+    "rawSha256": "3f4d91ac51c75bb2a79785aa6154c6f2ae20bb832112d8615d8ce2eb5842dd53",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 1.80203736913923,
+      "varianceMs2": 0.12146585766793025,
+      "medianMs": 1.63181564344,
+      "p95Ms": 2.6545390640719995,
+      "p99Ms": 2.7820227920144,
+      "minMs": 1.14685062178,
+      "maxMs": 2.8275147368
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.105973172,
+      "varianceMs2": 0.006261276923341758,
+      "medianMs": 0.108805,
+      "p95Ms": 0.15671425,
+      "p99Ms": 0.24182462999999993,
+      "minMs": 0.037272,
+      "maxMs": 1.695516
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 8,
+    "repeat": 1,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-08-0-subpasses.json.gz",
+    "rawSha256": "19d47a1b86c3fe4f95fd379ec4963b7b1b13e9740752c61e799d67737a8c6a3c",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 2.43022346461643,
+      "varianceMs2": 0.004319006758794253,
+      "medianMs": 2.4493408968550003,
+      "p95Ms": 2.547257566582,
+      "p99Ms": 2.5704562163959004,
+      "minMs": 2.23726406731,
+      "maxMs": 2.64917000466
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.085815348,
+      "varianceMs2": 0.005669031701572468,
+      "medianMs": 0.084676,
+      "p95Ms": 0.12098214999999998,
+      "p99Ms": 0.22364401999999964,
+      "minMs": 0.032226,
+      "maxMs": 2.136393
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 9,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-09-0-drlr.json.gz",
+    "rawSha256": "f1f753b9d5a5d8c693b5eadf0fa98fb709f9a7c203510e841e581a60b1c5a35b",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.04985836223499,
+      "varianceMs2": 0.3181883803507316,
+      "medianMs": 4.0527141566000005,
+      "p95Ms": 4.7176026864845,
+      "p99Ms": 4.7397177587916,
+      "minMs": 2.34440111493,
+      "maxMs": 8.96089708992
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.129101458,
+      "varianceMs2": 0.02707620955192416,
+      "medianMs": 0.1057535,
+      "p95Ms": 0.2070612999999998,
+      "p99Ms": 0.6034218899999999,
+      "minMs": 0.054077,
+      "maxMs": 3.556966
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 9,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-09-0-subpasses.json.gz",
+    "rawSha256": "d2b70f1b1057414b7e60b268bb9a72efc09859d79734e41113c1b1c1abc5ac5d",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.90911535653478,
+      "varianceMs2": 0.37007495784913746,
+      "medianMs": 4.22880058788,
+      "p95Ms": 4.5564434203855,
+      "p99Ms": 4.596073955471599,
+      "minMs": 2.23909512206,
+      "maxMs": 4.62955743634
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.111696247,
+      "varianceMs2": 0.02346949995658658,
+      "medianMs": 0.092001,
+      "p95Ms": 0.18002289999999996,
+      "p99Ms": 0.39239835999999984,
+      "minMs": 0.036255,
+      "maxMs": 3.664184
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 9,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-09-0-traditional.json.gz",
+    "rawSha256": "67bcb3e198072d1959ea730f66a2e0715d19e0e5e621454c4393be9bd623839e",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.48224380185386,
+      "varianceMs2": 0.11940012362598439,
+      "medianMs": 3.413147079315,
+      "p95Ms": 4.1338013987115,
+      "p99Ms": 4.1471420566769,
+      "minMs": 3.08805348192,
+      "maxMs": 4.19991061302
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.114864205,
+      "varianceMs2": 0.013254197357660636,
+      "medianMs": 0.10909,
+      "p95Ms": 0.1760782,
+      "p99Ms": 0.32809742999999997,
+      "minMs": 0.037841,
+      "maxMs": 2.788412
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 10,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-10-0-drlr.json.gz",
+    "rawSha256": "cf7b62eb2f154b99cdb664b78e41a2b3f4100ebe2713088b43a6517ae6ac7932",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.05683391714065,
+      "varianceMs2": 0.017923715608232315,
+      "medianMs": 3.09157317604,
+      "p95Ms": 3.19376637585,
+      "p99Ms": 3.2316122429106002,
+      "minMs": 2.76359058115,
+      "maxMs": 3.30350759021
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.128452032,
+      "varianceMs2": 0.04432693947834933,
+      "medianMs": 0.106486,
+      "p95Ms": 0.17724605,
+      "p99Ms": 0.4750600499999996,
+      "minMs": 0.056275,
+      "maxMs": 6.053833
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 10,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-10-0-traditional.json.gz",
+    "rawSha256": "e037f47e9565bb1a04f754b77e3769a8d162052e7351e2e3d85065d63d09120e",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.67527029714363,
+      "varianceMs2": 0.059843055500625394,
+      "medianMs": 3.6179810700950004,
+      "p95Ms": 4.3076478396889994,
+      "p99Ms": 4.3458810765591,
+      "minMs": 3.26167816182,
+      "maxMs": 6.73575867403
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.348039507,
+      "varianceMs2": 0.053739802268476425,
+      "medianMs": 0.337565,
+      "p95Ms": 0.5740784,
+      "p99Ms": 0.80909685,
+      "minMs": 0.078736,
+      "maxMs": 4.786174
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 10,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-10-0-subpasses.json.gz",
+    "rawSha256": "9056067113db7636ed84f078e38d2ac47d9f9f18a290d638deb0893064cc7ba2",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.9133330894141,
+      "varianceMs2": 0.13543998033880936,
+      "medianMs": 3.6632895025,
+      "p95Ms": 4.391766494665,
+      "p99Ms": 4.4534848396886,
+      "minMs": 2.8208008694,
+      "maxMs": 4.84712743012
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.314399873,
+      "varianceMs2": 0.01883217160135022,
+      "medianMs": 0.288208,
+      "p95Ms": 0.5368341999999999,
+      "p99Ms": 0.7412409399999997,
+      "minMs": 0.097331,
+      "maxMs": 2.933472
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 14,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-14-0-subpasses.json.gz",
+    "rawSha256": "bbe5f23bfece94d302d7d4c8a2bc76aeb90cc0024fb5d3ae1cccfa3a93ff0894",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.51359754371924,
+      "varianceMs2": 0.4290560718786062,
+      "medianMs": 5.282470868205,
+      "p95Ms": 7.288269270722999,
+      "p99Ms": 7.3256878916905,
+      "minMs": 4.00203463027,
+      "maxMs": 7.66817244015
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.319852927,
+      "varianceMs2": 0.024115688282574245,
+      "medianMs": 0.28658,
+      "p95Ms": 0.54294225,
+      "p99Ms": 0.86732732,
+      "minMs": 0.056193,
+      "maxMs": 2.850301
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 14,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-14-0-drlr.json.gz",
+    "rawSha256": "caf6ba5d4cd2dccb044b0ba3c181d3920b8df9c6050bf3340bf642ba2561eaa2",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.82562054337874,
+      "varianceMs2": 0.2193713263610917,
+      "medianMs": 6.09667987802,
+      "p95Ms": 6.1525473927855,
+      "p99Ms": 6.1850290832593,
+      "minMs": 4.01700858907,
+      "maxMs": 8.48518906725
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.362336359,
+      "varianceMs2": 0.06243282748647259,
+      "medianMs": 0.32580549999999997,
+      "p95Ms": 0.5867140999999999,
+      "p99Ms": 0.847119219999998,
+      "minMs": 0.073364,
+      "maxMs": 5.161173
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 14,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-14-0-traditional.json.gz",
+    "rawSha256": "3a3e591de61dcea2e24ddfe94d52adaf21ffc7ab6cf64b7094edf197d7651f14",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.9601805342375505,
+      "varianceMs2": 0.0099692442390604,
+      "medianMs": 4.95711278512,
+      "p95Ms": 5.015511224441,
+      "p99Ms": 5.0633851679988995,
+      "minMs": 4.59952813853,
+      "maxMs": 6.79382345449
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.364658323,
+      "varianceMs2": 0.04094303832781648,
+      "medianMs": 0.33874550000000003,
+      "p95Ms": 0.58737935,
+      "p99Ms": 0.6835083099999999,
+      "minMs": 0.08846,
+      "maxMs": 4.521525
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 15,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-15-0-traditional.json.gz",
+    "rawSha256": "61b3d8f4ef2188e19e80a052fb070ae134d36613ba7f304b5f2afd27558b9ff5",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.92153645881107,
+      "varianceMs2": 0.10589001987762309,
+      "medianMs": 3.7470907746449997,
+      "p95Ms": 4.33524590371,
+      "p99Ms": 4.3709783266969,
+      "minMs": 3.27217620903,
+      "maxMs": 4.80293797561
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.374687747,
+      "varianceMs2": 0.02386905825446145,
+      "medianMs": 0.343343,
+      "p95Ms": 0.5923010499999999,
+      "p99Ms": 0.8818812399999999,
+      "minMs": 0.089112,
+      "maxMs": 3.009725
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 15,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-15-0-subpasses.json.gz",
+    "rawSha256": "1a3623a239a12af74eb517b4ae90dfd1606fa9042ffeea11e45c4761a1e96e3b",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.03821394325146,
+      "varianceMs2": 0.7291212512812273,
+      "medianMs": 5.597798840295,
+      "p95Ms": 5.9536745024624995,
+      "p99Ms": 5.9791733639368,
+      "minMs": 3.83076997648,
+      "maxMs": 6.19173196432
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.299076185,
+      "varianceMs2": 0.012559093489071848,
+      "medianMs": 0.2848305,
+      "p95Ms": 0.5227646499999999,
+      "p99Ms": 0.70724743,
+      "minMs": 0.059122,
+      "maxMs": 1.592855
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 15,
+    "repeat": 2,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-15-0-drlr.json.gz",
+    "rawSha256": "8080ccd6470e304374929cbb8a418295569d624c45a99a9aa18615351184bc61",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.46496449499881,
+      "varianceMs2": 0.07104613412432446,
+      "medianMs": 4.39235446669,
+      "p95Ms": 5.2056194660575,
+      "p99Ms": 5.2566025405674,
+      "minMs": 4.13586438706,
+      "maxMs": 5.2712403991
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.35846253299999997,
+      "varianceMs2": 0.0396443924852822,
+      "medianMs": 0.3296915,
+      "p95Ms": 0.5658455499999998,
+      "p99Ms": 0.7095274599999992,
+      "minMs": 0.08903,
+      "maxMs": 3.802287
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 17,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-17-0-drlr.json.gz",
+    "rawSha256": "f1a542fc0e2715a87336ecb75a42a974d96bebe550a9f3e9f4c5d18558653ed1",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.89853690568358,
+      "varianceMs2": 0.1234250265870518,
+      "medianMs": 3.69036876767,
+      "p95Ms": 4.4281739665045,
+      "p99Ms": 4.4774598567153,
+      "minMs": 2.85510262828,
+      "maxMs": 4.53063979002
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.354322892,
+      "varianceMs2": 0.01578104520073307,
+      "medianMs": 0.328349,
+      "p95Ms": 0.56665505,
+      "p99Ms": 0.67020927,
+      "minMs": 0.131918,
+      "maxMs": 2.401612
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 17,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-17-0-subpasses.json.gz",
+    "rawSha256": "c6919b17b918b774a1283682ab516ac25aafcd3b1ad2eeb944c4ffabf9d86cf9",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.89091353304938,
+      "varianceMs2": 0.12731657153341125,
+      "medianMs": 3.6567180504700003,
+      "p95Ms": 4.3903097888865,
+      "p99Ms": 4.4594170501664,
+      "minMs": 2.44991055833,
+      "maxMs": 4.72192397569
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.305802261,
+      "varianceMs2": 0.08138582775447134,
+      "medianMs": 0.28682450000000004,
+      "p95Ms": 0.49807204999999993,
+      "p99Ms": 0.56614013,
+      "minMs": 0.068888,
+      "maxMs": 8.994955
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 17,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-17-0-traditional.json.gz",
+    "rawSha256": "09a976803d41e877b762eab271ad6eb7e41a0909852e64364c6350866890db28",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.59643285164638,
+      "varianceMs2": 0.009611630023924898,
+      "medianMs": 3.6169434724,
+      "p95Ms": 3.668202832729,
+      "p99Ms": 3.7329977566259,
+      "minMs": 3.24662282281,
+      "maxMs": 4.32950859884
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.350070521,
+      "varianceMs2": 0.01973649700499055,
+      "medianMs": 0.340373,
+      "p95Ms": 0.5896285,
+      "p99Ms": 0.7712287799999998,
+      "minMs": 0.055542,
+      "maxMs": 2.048462
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 18,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-18-0-drlr.json.gz",
+    "rawSha256": "d6755f37b6c20aafc5c5821b1ab2f89e9b0bcddf0dbee2710bb992a38d54d8cf",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.38299727922105,
+      "varianceMs2": 0.17251131361422278,
+      "medianMs": 5.32722998418,
+      "p95Ms": 5.400329758602999,
+      "p99Ms": 7.3622682964805,
+      "minMs": 4.71915704852,
+      "maxMs": 13.3972172155
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.350243498,
+      "varianceMs2": 0.017674904973935934,
+      "medianMs": 0.322978,
+      "p95Ms": 0.5499453000000001,
+      "p99Ms": 0.6323089199999999,
+      "minMs": 0.104899,
+      "maxMs": 3.286133
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 18,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-18-0-subpasses.json.gz",
+    "rawSha256": "68f985cab58d09a89c19936423a4ba09f27362e9cb91ebfc895006e97ca15bc9",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 7.09118479191195,
+      "varianceMs2": 0.18732060976430134,
+      "medianMs": 7.2644859041,
+      "p95Ms": 7.32100446055,
+      "p99Ms": 7.3441677099774,
+      "minMs": 6.00842303933,
+      "maxMs": 7.67476423723
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.314229807,
+      "varianceMs2": 0.013205493790512264,
+      "medianMs": 0.290202,
+      "p95Ms": 0.5174371,
+      "p99Ms": 0.6604799299999999,
+      "minMs": 0.071736,
+      "maxMs": 1.809204
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 18,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-18-0-traditional.json.gz",
+    "rawSha256": "b5941221bb648eb5d9271ad0aed401818fb2b8efb28f94131f045576e76c5d9a",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.19450313270583,
+      "varianceMs2": 0.19277068014571308,
+      "medianMs": 5.00838231797,
+      "p95Ms": 5.9315919822345,
+      "p99Ms": 5.9689646233785005,
+      "minMs": 3.94991060521,
+      "maxMs": 6.04593931654
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.364630145,
+      "varianceMs2": 0.010102450216610584,
+      "medianMs": 0.34155250000000004,
+      "p95Ms": 0.5884159999999998,
+      "p99Ms": 0.70464483,
+      "minMs": 0.055989,
+      "maxMs": 1.171428
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 20,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-20-0-traditional.json.gz",
+    "rawSha256": "38d3afc0c9b3c053ceca3b4814fdea3a802ce1f45958eed087cb60a3b30ea0d7",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.8937577932295,
+      "varianceMs2": 0.362057905944279,
+      "medianMs": 5.703369318855,
+      "p95Ms": 6.6758526662995,
+      "p99Ms": 6.6979189104852,
+      "minMs": 4.46875013965,
+      "maxMs": 6.8522544459
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.372750659,
+      "varianceMs2": 0.008365600984923643,
+      "medianMs": 0.342529,
+      "p95Ms": 0.59164825,
+      "p99Ms": 0.6714419299999999,
+      "minMs": 0.13387,
+      "maxMs": 1.112467
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 20,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-20-0-subpasses.json.gz",
+    "rawSha256": "90236fde8b64565d967aec6835b38a4cc89285fc1ca7e41adc5e27320f3f8243",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.81982183714297,
+      "varianceMs2": 0.00193711881615814,
+      "medianMs": 5.819112323775,
+      "p95Ms": 5.868056417097001,
+      "p99Ms": 5.8905417693701,
+      "minMs": 5.60103370368,
+      "maxMs": 6.4639080796
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.31166652,
+      "varianceMs2": 0.006859238605370971,
+      "medianMs": 0.288208,
+      "p95Ms": 0.5102252,
+      "p99Ms": 0.5675783399999998,
+      "minMs": 0.092163,
+      "maxMs": 1.584432
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 20,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-20-0-drlr.json.gz",
+    "rawSha256": "88118f06738049dcbc056f39bea2aea4f0fe0cbffe67c161602cb667cc696d36",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 6.02052834569361,
+      "varianceMs2": 0.0060109464605037745,
+      "medianMs": 6.01955178316,
+      "p95Ms": 6.098722521311,
+      "p99Ms": 6.1218682739931,
+      "minMs": 5.76074236752,
+      "maxMs": 7.67582217997
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.345285199,
+      "varianceMs2": 0.02034837998778118,
+      "medianMs": 0.323161,
+      "p95Ms": 0.5378888,
+      "p99Ms": 0.5931816400000001,
+      "minMs": 0.084961,
+      "maxMs": 3.039836
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 24,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-24-0-traditional.json.gz",
+    "rawSha256": "0e1d12a88a1998ef6a5c5698c2415e2376ccbd61ca5a64fdcf98bff09907726e",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.85245698887873,
+      "varianceMs2": 0.11205206086863934,
+      "medianMs": 3.71215831913,
+      "p95Ms": 4.3150554733845,
+      "p99Ms": 4.3463197158959,
+      "minMs": 2.54764819159,
+      "maxMs": 6.13944517884
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.365162471,
+      "varianceMs2": 0.007848447652465625,
+      "medianMs": 0.344035,
+      "p95Ms": 0.5756131,
+      "p99Ms": 0.65629385,
+      "minMs": 0.098307,
+      "maxMs": 1.47819
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 24,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-24-0-drlr.json.gz",
+    "rawSha256": "24c239152ffc0b6e57182c8fcf0870beefcfe80ddaf19fcebd3c1bc96ca5ab62",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.31276230111485,
+      "varianceMs2": 0.038803966573662405,
+      "medianMs": 4.348042941865,
+      "p95Ms": 4.47416192367,
+      "p99Ms": 4.4891130960164,
+      "minMs": 2.99552418215,
+      "maxMs": 4.64925144737
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.358761262,
+      "varianceMs2": 0.010693905757701056,
+      "medianMs": 0.329712,
+      "p95Ms": 0.5733580499999997,
+      "p99Ms": 0.7208496799999997,
+      "minMs": 0.146485,
+      "maxMs": 1.710571
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 24,
+    "repeat": 3,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-24-0-subpasses.json.gz",
+    "rawSha256": "2c3b94047b6429be1af125b915812a9f1e0deac35d9ab6cfe87511e1d7c1caa4",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.3701209861757,
+      "varianceMs2": 0.15012529336135463,
+      "medianMs": 4.17749036492,
+      "p95Ms": 4.944297436415,
+      "p99Ms": 4.969612785511099,
+      "minMs": 3.18762216993,
+      "maxMs": 5.05952978051
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.316816501,
+      "varianceMs2": 0.014475057764074073,
+      "medianMs": 0.285726,
+      "p95Ms": 0.5250566,
+      "p99Ms": 0.58918089,
+      "minMs": 0.087809,
+      "maxMs": 2.913493
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 28,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-28-0-traditional.json.gz",
+    "rawSha256": "13392bd38bce72875bf09bb763d683b72fda4293cec0951c981a84fa05227bed",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.9677687506204,
+      "varianceMs2": 0.037033571225868735,
+      "medianMs": 5.00435399753,
+      "p95Ms": 5.062262121086,
+      "p99Ms": 5.099044348797,
+      "minMs": 3.18237314632,
+      "maxMs": 5.75260434644
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.369432392,
+      "varianceMs2": 0.00833380983683317,
+      "medianMs": 0.340881,
+      "p95Ms": 0.5898270999999999,
+      "p99Ms": 0.6745559799999998,
+      "minMs": 0.130453,
+      "maxMs": 0.957927
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 28,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-28-0-subpasses.json.gz",
+    "rawSha256": "a8b4c002609f781269f0f783c83be77a7efb3a6190546c9843092ba856b79f04",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 7.33816799461718,
+      "varianceMs2": 3.0028530042346806,
+      "medianMs": 8.737020129805,
+      "p95Ms": 9.0138450896265,
+      "p99Ms": 9.0529446188468,
+      "minMs": 3.78710949335,
+      "maxMs": 9.6588137784
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.294439518,
+      "varianceMs2": 0.022911902877076753,
+      "medianMs": 0.288655,
+      "p95Ms": 0.52354815,
+      "p99Ms": 0.7724359099999999,
+      "minMs": 0.075196,
+      "maxMs": 3.340617
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 28,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-28-0-drlr.json.gz",
+    "rawSha256": "e13e6c8854eb8569be650a9c4348a93acfb2b896097d8041d75db0ed1150258f",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.58209355822964,
+      "varianceMs2": 0.522750787072966,
+      "medianMs": 6.09450295738,
+      "p95Ms": 6.161649769374,
+      "p99Ms": 6.1906455385116,
+      "minMs": 3.53055837856,
+      "maxMs": 6.40348327303
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.33896623,
+      "varianceMs2": 0.055840240719562666,
+      "medianMs": 0.3288575,
+      "p95Ms": 0.55232975,
+      "p99Ms": 0.72503011,
+      "minMs": 0.056112,
+      "maxMs": 5.396606
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 29,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-29-0-subpasses.json.gz",
+    "rawSha256": "ee9f610d82f5b18354e8dcc63f5a0c8ae640dad8e3740ca72196feed690a3706",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.11169462718841,
+      "varianceMs2": 0.005218655107644085,
+      "medianMs": 4.109212368,
+      "p95Ms": 4.207940805327,
+      "p99Ms": 4.2331271667948,
+      "minMs": 3.86848970422,
+      "maxMs": 4.6891277507
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.307775743,
+      "varianceMs2": 0.011718687448223172,
+      "medianMs": 0.289388,
+      "p95Ms": 0.51647905,
+      "p99Ms": 0.5598924099999999,
+      "minMs": 0.048137,
+      "maxMs": 2.204712
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 29,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-29-0-drlr.json.gz",
+    "rawSha256": "bb19e80cd86c466d81df76ad3f33f790e5e499d24a744bdc8dfdb42dd71b4c02",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.35629713320452,
+      "varianceMs2": 0.004803153530917065,
+      "medianMs": 4.34891777913,
+      "p95Ms": 4.45364597251,
+      "p99Ms": 4.4749403253937,
+      "minMs": 4.10416679492,
+      "maxMs": 4.6591798331
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.34253992,
+      "varianceMs2": 0.006240861883833434,
+      "medianMs": 0.32312050000000003,
+      "p95Ms": 0.5452148,
+      "p99Ms": 0.6051909200000001,
+      "minMs": 0.163168,
+      "maxMs": 1.530518
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 29,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-29-0-traditional.json.gz",
+    "rawSha256": "e2045d6c41e5105ad9735e4e957737a44bdf58041d7d805a8dc28ea8a84f41d6",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.31995456208187,
+      "varianceMs2": 0.5668259579021572,
+      "medianMs": 4.875529123714999,
+      "p95Ms": 5.0918702763045,
+      "p99Ms": 5.1195130994358005,
+      "minMs": 2.27827969359,
+      "maxMs": 5.18855810485
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.356644005,
+      "varianceMs2": 0.01527373480719417,
+      "medianMs": 0.341105,
+      "p95Ms": 0.5872173,
+      "p99Ms": 0.68286395,
+      "minMs": 0.088908,
+      "maxMs": 1.860148
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 31,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-31-0-subpasses.json.gz",
+    "rawSha256": "8723671cefdae15b1a7c7bbe78a2a0af6ee387aa794e3c898126bbe42151580e",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 6.6272336055386,
+      "varianceMs2": 0.00349701654018099,
+      "medianMs": 6.6271160925100006,
+      "p95Ms": 6.708457647795,
+      "p99Ms": 6.7327191231615995,
+      "minMs": 6.35160338859,
+      "maxMs": 7.17635113572
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.301945918,
+      "varianceMs2": 0.005005920768145421,
+      "medianMs": 0.285095,
+      "p95Ms": 0.49884444999999983,
+      "p99Ms": 0.58098816,
+      "minMs": 0.092042,
+      "maxMs": 0.718343
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 31,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-31-0-traditional.json.gz",
+    "rawSha256": "e3b7322a7954fc0687000652ab7494f9ff1f704da1104e08fa151979127c4d8b",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.45976665011006,
+      "varianceMs2": 0.08677205708629154,
+      "medianMs": 5.664144057215,
+      "p95Ms": 5.6988181305655,
+      "p99Ms": 5.7193837236501,
+      "minMs": 4.64379897324,
+      "maxMs": 6.15006529636
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.374770401,
+      "varianceMs2": 0.010865321131423623,
+      "medianMs": 0.344401,
+      "p95Ms": 0.5953306,
+      "p99Ms": 0.69121897,
+      "minMs": 0.092896,
+      "maxMs": 1.866089
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 31,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-31-0-drlr.json.gz",
+    "rawSha256": "d0a1c0066515562d3b89b87c5f79ae461336f562ff687e75f58dd1815e3fb4bf",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 6.5645104590473,
+      "varianceMs2": 0.3749034922521043,
+      "medianMs": 6.91721619924,
+      "p95Ms": 6.988019017208,
+      "p99Ms": 7.0239788978817,
+      "minMs": 4.90075698909,
+      "maxMs": 7.30993675187
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.32795903,
+      "varianceMs2": 0.013034749312875977,
+      "medianMs": 0.325073,
+      "p95Ms": 0.5980921499999999,
+      "p99Ms": 0.7039556899999999,
+      "minMs": 0.070312,
+      "maxMs": 1.172445
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 32,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-32-0-subpasses.json.gz",
+    "rawSha256": "60c0fd23440f6b217294f56acd7b8bb52729e4d5bc052b77cf29ea5705a9a244",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.15217553535456,
+      "varianceMs2": 0.13031370143664828,
+      "medianMs": 5.29602067331,
+      "p95Ms": 5.3711875050915,
+      "p99Ms": 5.4255991278848,
+      "minMs": 4.32226576007,
+      "maxMs": 7.03617372248
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.30837957,
+      "varianceMs2": 0.005908100310857958,
+      "medianMs": 0.287964,
+      "p95Ms": 0.51946425,
+      "p99Ms": 0.5780042200000001,
+      "minMs": 0.069865,
+      "maxMs": 0.64685
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 32,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-32-0-drlr.json.gz",
+    "rawSha256": "dcdfa6b33886b3215f98e2c59234cc92a08c3587d482d1ac0b679194f75767ef",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.6921867201985,
+      "varianceMs2": 2.675510877120043,
+      "medianMs": 4.38562025424,
+      "p95Ms": 5.3952333228965,
+      "p99Ms": 6.945824598565399,
+      "minMs": 1.37679040761,
+      "maxMs": 8.24096705441
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.23018053,
+      "varianceMs2": 0.08623582921134244,
+      "medianMs": 0.31899,
+      "p95Ms": 0.5200034499999994,
+      "p99Ms": 0.798991,
+      "minMs": 0.009602,
+      "maxMs": 7.945801
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 32,
+    "repeat": 4,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-32-0-traditional.json.gz",
+    "rawSha256": "a22d28caee8087201b7081020b377bd4e3cd4be3a2816095857c0834f34ede0f",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 2.35146243513691,
+      "varianceMs2": 0.7442669503716682,
+      "medianMs": 2.4732056436949996,
+      "p95Ms": 3.626070263052,
+      "p99Ms": 3.6788050466080997,
+      "minMs": 1.0871989272,
+      "maxMs": 5.14965836405
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.234708403,
+      "varianceMs2": 0.03949495303451711,
+      "medianMs": 0.310913,
+      "p95Ms": 0.48551265,
+      "p99Ms": 0.6334899699999996,
+      "minMs": 0.009847,
+      "maxMs": 4.04305
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 33,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-33-0-drlr.json.gz",
+    "rawSha256": "e4908c516e319f391ce39bb32c16be33b4ab07410040d1f3935c59781372ad81",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.2813415957059,
+      "varianceMs2": 0.6198500195596444,
+      "medianMs": 5.33229590231,
+      "p95Ms": 6.1601238904210005,
+      "p99Ms": 6.2020123194603,
+      "minMs": 3.72558605392,
+      "maxMs": 8.33943710957
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.316019224,
+      "varianceMs2": 0.18859504880846026,
+      "medianMs": 0.326009,
+      "p95Ms": 0.5602135999999999,
+      "p99Ms": 0.9392289399999999,
+      "minMs": 0.037353,
+      "maxMs": 10.830241
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 33,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-33-0-traditional.json.gz",
+    "rawSha256": "77cbfb0a0e47a496385da480455572445570d296fbee5af0e31eeb78f31aa244",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.70597162329848,
+      "varianceMs2": 0.15089009479826718,
+      "medianMs": 4.92964696395,
+      "p95Ms": 5.04370132949,
+      "p99Ms": 5.2484112154456,
+      "minMs": 2.9742025669,
+      "maxMs": 7.54972354322
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.33113317800000003,
+      "varianceMs2": 0.03215368851080913,
+      "medianMs": 0.33579499999999995,
+      "p95Ms": 0.57354125,
+      "p99Ms": 0.6645059699999998,
+      "minMs": 0.025756,
+      "maxMs": 3.633586
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 33,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-33-0-subpasses.json.gz",
+    "rawSha256": "5e6ee65b0aaa747a8ff4221f2f573ff9cf2ca69436c87f8dabfa331b093dc812",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.70629347259251,
+      "varianceMs2": 0.2294587395404323,
+      "medianMs": 5.93137632468,
+      "p95Ms": 6.13533547819,
+      "p99Ms": 6.166547637367399,
+      "minMs": 4.02498384974,
+      "maxMs": 10.2520348256
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.284400041,
+      "varianceMs2": 0.03815133652153685,
+      "medianMs": 0.288554,
+      "p95Ms": 0.5144551500000001,
+      "p99Ms": 0.61342904,
+      "minMs": 0.057251,
+      "maxMs": 4.974854
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 35,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "traditional",
+    "raw": "formal-35-0-traditional.json.gz",
+    "rawSha256": "12ddee31c8224ac45858d022abd0b356af6f9a1e4d868c2512f8c6e5f790579c",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.58885090153969,
+      "varianceMs2": 0.3654369220002809,
+      "medianMs": 3.629048778775,
+      "p95Ms": 4.332936740226001,
+      "p99Ms": 4.3818295640185,
+      "minMs": 2.23819993974,
+      "maxMs": 4.48510756203
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.342638199,
+      "varianceMs2": 0.03282476725834374,
+      "medianMs": 0.337626,
+      "p95Ms": 0.569542,
+      "p99Ms": 0.7347100499999999,
+      "minMs": 0.040283,
+      "maxMs": 4.044718
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 35,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "subpasses",
+    "raw": "formal-35-0-subpasses.json.gz",
+    "rawSha256": "c7825ebb45b4d8c8cde733f53e9961b3be8e4141cc51cef0e53f8f2f132affa1",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.90611690266507,
+      "varianceMs2": 0.4764994368939341,
+      "medianMs": 4.32067884596,
+      "p95Ms": 5.0928956669654974,
+      "p99Ms": 5.3156805046569,
+      "minMs": 2.2558594455,
+      "maxMs": 6.99340842167
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.27974751,
+      "varianceMs2": 0.014804118158164065,
+      "medianMs": 0.286621,
+      "p95Ms": 0.5053665999999999,
+      "p99Ms": 0.6125247499999998,
+      "minMs": 0.055095,
+      "maxMs": 1.622071
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 35,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "low",
+    "path": "drlr",
+    "raw": "formal-35-0-drlr.json.gz",
+    "rawSha256": "7ff46e5cb69483a098c7e96cd3e9c6dd8130c60be2c7bc9ce57a50e3fcca78d1",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.31742375959411,
+      "varianceMs2": 0.18593032470432713,
+      "medianMs": 4.39424655659,
+      "p95Ms": 5.330619469966999,
+      "p99Ms": 5.383710291936399,
+      "minMs": 2.8222657132,
+      "maxMs": 5.85990415448
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.348925898,
+      "varianceMs2": 0.024941036205208805,
+      "medianMs": 0.325033,
+      "p95Ms": 0.5679424999999999,
+      "p99Ms": 0.7616612899999999,
+      "minMs": 0.072917,
+      "maxMs": 3.676636
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 39,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-39-0-traditional.json.gz",
+    "rawSha256": "038d8c5494c6d494ca4adfb46dfd08f651c037056afd4cbf1cf866e2e2049e52",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.61922315737146,
+      "varianceMs2": 0.04679695418826445,
+      "medianMs": 5.69464129124,
+      "p95Ms": 5.735317155136,
+      "p99Ms": 5.7725941745383995,
+      "minMs": 4.40494805432,
+      "maxMs": 6.06644712968
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.365893334,
+      "varianceMs2": 0.022567745689570012,
+      "medianMs": 0.337972,
+      "p95Ms": 0.5970213499999999,
+      "p99Ms": 0.7513114599999999,
+      "minMs": 0.061197,
+      "maxMs": 2.77771
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 294912000,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 39,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-39-0-drlr.json.gz",
+    "rawSha256": "9100c67e3de3c84530416d17cf262dae5516e016c9dba0097643903248142cfd",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 6.09944045753451,
+      "varianceMs2": 0.7307607571377365,
+      "medianMs": 6.1213177368650005,
+      "p95Ms": 6.9910483955555005,
+      "p99Ms": 7.0134796299785,
+      "minMs": 3.96158866547,
+      "maxMs": 7.2877199543
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.337792727,
+      "varianceMs2": 0.05447266750059507,
+      "medianMs": 0.328247,
+      "p95Ms": 0.56500535,
+      "p99Ms": 0.7420788099999999,
+      "minMs": 0.036051,
+      "maxMs": 4.615479
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 39,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 2560,
+    "height": 1440,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-39-0-subpasses.json.gz",
+    "rawSha256": "3faaf431a71c9ebd3d2fa65846860dfec8e9f9f459c15cb532504eb48b4eb7de",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 6.69521456469419,
+      "varianceMs2": 0.015045031846542664,
+      "medianMs": 6.694295456595,
+      "p95Ms": 6.744724738772,
+      "p99Ms": 6.828467417169293,
+      "minMs": 6.25854511745,
+      "maxMs": 8.01155623994
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.311446947,
+      "varianceMs2": 0.022723866148730922,
+      "medianMs": 0.29001849999999996,
+      "p95Ms": 0.51786775,
+      "p99Ms": 0.7841781799999993,
+      "minMs": 0.076497,
+      "maxMs": 2.730224
+    },
+    "attachmentModel": {
+      "logicalBytes": 294912000,
+      "localReuseScenarioBytes": 235929600,
+      "normalStoreBytes": 29491200,
+      "contourNormalReadBytes": 147456000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 40,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "subpasses",
+    "raw": "formal-40-0-subpasses.json.gz",
+    "rawSha256": "0b867a4aa764fdafa6f9f26d04a66cf0014d905ecf7d3265e7392e2359a83ac1",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 3.99300651312786,
+      "varianceMs2": 0.18207106061082876,
+      "medianMs": 4.19051119866,
+      "p95Ms": 4.237475718361,
+      "p99Ms": 4.304372693104599,
+      "minMs": 2.50598152362,
+      "maxMs": 4.59069838565
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.291666251,
+      "varianceMs2": 0.041527876174946944,
+      "medianMs": 0.284729,
+      "p95Ms": 0.5079282999999999,
+      "p99Ms": 0.6882346899999997,
+      "minMs": 0.064087,
+      "maxMs": 4.854573
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 40,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "traditional",
+    "raw": "formal-40-0-traditional.json.gz",
+    "rawSha256": "2c68f648f4155d5f31c3c6d8c1949b50d431e1a7aeceeb76d789f9ed3fe6e6b8",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 4.0472757205528,
+      "varianceMs2": 0.11860286937162334,
+      "medianMs": 4.25657158484,
+      "p95Ms": 4.352274712832499,
+      "p99Ms": 4.381210667516401,
+      "minMs": 2.94567880299,
+      "maxMs": 6.09334328938
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.363791044,
+      "varianceMs2": 0.036337012583779846,
+      "medianMs": 0.344523,
+      "p95Ms": 0.5762775499999997,
+      "p99Ms": 0.7929482799999997,
+      "minMs": 0.071818,
+      "maxMs": 4.727864
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 165888000,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  },
+  {
+    "block": 40,
+    "repeat": 5,
+    "device": "pixel7",
+    "width": 1920,
+    "height": 1080,
+    "complexity": "high",
+    "path": "drlr",
+    "raw": "formal-40-0-drlr.json.gz",
+    "rawSha256": "c131f7af0a041226a8f605b090c136e190f62e5ebf11c4363d06fccaa2a97778",
+    "gpu": {
+      "n": 1000,
+      "meanMs": 5.65632960384363,
+      "varianceMs2": 0.26539947946930265,
+      "medianMs": 5.273600425214999,
+      "p95Ms": 6.3375775092515,
+      "p99Ms": 6.3741477415053005,
+      "minMs": 4.89282241853,
+      "maxMs": 7.05314149645
+    },
+    "cpuRecording": {
+      "n": 1000,
+      "meanMs": 0.354264771,
+      "varianceMs2": 0.03375498222086542,
+      "medianMs": 0.327799,
+      "p95Ms": 0.5696485,
+      "p99Ms": 0.7611066499999999,
+      "minMs": 0.103678,
+      "maxMs": 4.756307
+    },
+    "attachmentModel": {
+      "logicalBytes": 165888000,
+      "localReuseScenarioBytes": 132710400,
+      "normalStoreBytes": 16588800,
+      "contourNormalReadBytes": 82944000,
+      "hardwareMeasured": false,
+      "unit": "uncompressed full-frame-equivalent attachment bytes/frame",
+      "assumptions": [
+        "single sample",
+        "depth write counted equally in all paths",
+        "five normal/depth contour reads, one toon read",
+        "local scenario retains normal store for later contour",
+        "no compression, cache, overdraw, vertex or readback model"
+      ]
+    }
+  }
+]

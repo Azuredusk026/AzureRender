@@ -141,6 +141,23 @@ def audit(directory, pilot_only, output, checkpoint=False):
             raw_files.add(row['raw'])
     assert raw_files == {str(path.relative_to(directory).as_posix()) for path in (directory/'formal').glob('*.json.gz')}
 
+    conditions = condition_rows(planned, groups, scope, plan)
+    prefix = 'checkpoint-' if checkpoint else ''
+    output.mkdir(parents=True, exist_ok=True)
+    (output/f'{prefix}run-summary.json').write_text(json.dumps(dict(dataScope=scope,
+        planSha256=result['planSha256'], indexSha256=sha((directory/'formal-index.json').read_bytes()),
+        completedBlocks=completed, plannedBlocks=len(blocks), independentRuns=len(runs),
+        plannedIndependentRuns=sum(planned.values()), measuredFrames=len(runs)*plan['frames'],
+        rejectedBlocks=len(result['rejected']), runs=runs),indent=2)+'\n',encoding='utf-8')
+    with (output/f'{prefix}condition-summary.csv').open('w',newline='',encoding='utf-8') as file:
+        writer=csv.DictWriter(file,fieldnames=list(dict.fromkeys(field for row in conditions for field in row)))
+        writer.writeheader()
+        writer.writerows(conditions)
+    print(f'{scope}: verified {len(runs)} runs, {completed}/{len(blocks)} blocks, '
+          f'{len(runs)*plan["frames"]} measured frames, {len(result["rejected"])} rejected blocks')
+
+
+def condition_rows(planned, groups, scope, plan):
     columns = ('device','width','height','complexity','path')
     conditions = []
     for group, expected in sorted(planned.items()):
@@ -167,19 +184,7 @@ def audit(directory, pilot_only, output, checkpoint=False):
             entry['pairedGpuMeanChangeVsSubpassesMinPct'] = min(relative)
             entry['pairedGpuMeanChangeVsSubpassesMaxPct'] = max(relative)
         conditions.append(entry)
-    prefix = 'checkpoint-' if checkpoint else ''
-    output.mkdir(parents=True, exist_ok=True)
-    (output/f'{prefix}run-summary.json').write_text(json.dumps(dict(dataScope=scope,
-        planSha256=result['planSha256'], indexSha256=sha((directory/'formal-index.json').read_bytes()),
-        completedBlocks=completed, plannedBlocks=len(blocks), independentRuns=len(runs),
-        plannedIndependentRuns=sum(planned.values()), measuredFrames=len(runs)*plan['frames'],
-        rejectedBlocks=len(result['rejected']), runs=runs),indent=2)+'\n',encoding='utf-8')
-    with (output/f'{prefix}condition-summary.csv').open('w',newline='',encoding='utf-8') as file:
-        writer=csv.DictWriter(file,fieldnames=list(dict.fromkeys(field for row in conditions for field in row)))
-        writer.writeheader()
-        writer.writerows(conditions)
-    print(f'{scope}: verified {len(runs)} runs, {completed}/{len(blocks)} blocks, '
-          f'{len(runs)*plan["frames"]} measured frames, {len(result["rejected"])} rejected blocks')
+    return conditions
 
 
 if __name__ == '__main__':
