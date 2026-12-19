@@ -1,5 +1,6 @@
 """海天短测的原始帧、通道和预算边界。"""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -23,14 +24,41 @@ class FrameBudgetTests(unittest.TestCase):
             "pipelineInspection": {"failed": 0}, "gpuPassTimings": [],
         }
 
-    def measure(self, passes=None):
+    def measure(self, passes=None, orbit=None):
         self.path.write_text(json.dumps(self.meta), encoding="utf-8")
         rows = [f"{i},{value}" for i, value in enumerate(self.frames, 1)]
         self.path.with_suffix(".csv").write_text("frame,frameMs\n" + "\n".join(rows), encoding="utf-8")
         if passes is not None:
             self.path.with_suffix(".passes.jsonl").write_text(
                 "\n".join(map(json.dumps, passes)), encoding="utf-8")
-        return evaluate(self.path, "OceanClouds", profile=passes is not None)
+        if orbit is None:
+            return evaluate(self.path, "OceanClouds", profile=passes is not None)
+        self.path.with_name("runtime.json").write_text(json.dumps(orbit), encoding="utf-8")
+        return evaluate(self.path, "OceanCoast", profile=passes is not None, orbit=True)
+
+    def test_orbit_rejects_stalled_camera_and_scaled_frames(self):
+        rows = [dict(frame=i, camera=[i, 2, 3], target=[0, 1, 0], viewFovRadians=1.)
+                for i in range(1, 601)]
+        route = dict(routeFrames=rows, fixedSteps=599, replayedActions=600, replayDelayedFrames=0,
+                     sceneUpscaling=dict(path="native", scalePercent=100, enabled=False,
+                                         renderWidth=1920, renderHeight=1080))
+        self.meta.update(staticOpaqueHits=0, staticShadowHits=1)
+        track = [[i, [i, 2, 3], [0, 1, 0], 1.] for i in range(1, 601)]
+        expected = sha256(json.dumps(track, separators=(",", ":")).encode()).hexdigest()
+        self.assertEqual(self.measure(orbit=route)["track"], expected)
+        for item, key, bad in [(rows[120], "camera", rows[119]["camera"]),
+                               (rows[122], "camera", rows[120]["camera"]),
+                               (rows[201], "viewFovRadians", float("nan")),
+                               (rows[-1], "frame", 599), (route, "replayDelayedFrames", 1),
+                               (route["sceneUpscaling"], "scalePercent", 80),
+                               (self.meta, "staticOpaqueHits", 1)]:
+            original = item[key]
+            item[key] = bad
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.measure(orbit=route)
+            item[key] = original
+        rows[-1]["target"] = [0, 2, 0]
+        self.assertNotEqual(self.measure(orbit=route)["track"], expected)
 
     def test_linear_p95_and_exact_threshold(self):
         result = self.measure()

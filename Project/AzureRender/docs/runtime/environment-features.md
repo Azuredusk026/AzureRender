@@ -48,6 +48,21 @@ $python = "build/reinstall-environment/venv/Scripts/python.exe"
 & $python -B tests/ocean/test_frame_budget.py
 ```
 
+近岸连续运动对照使用相同的轨道相机、固定 60 Hz 步进和动作序列。
+相机目标为 `[-3, 1, 3]`。第 0 帧设置焦点，第 1 至 599 帧各提交一次
+`camera` 动作，水平输入为 0.5，垂直输入和滚轮输入均为 0。
+将播放器的 `--runtime-report` 写到各自计时文件旁的 `runtime.json`。
+以下命令核对已登记的近岸轨迹。
+
+```powershell
+$orbit = "d17648bf9490be2b67c5b1b1897498132a38fcde496d137d1f690bad1d09d3d9"
+& $python -B tests/ocean/check_frame_budget.py OceanCoast --orbit $orbit $before $after
+```
+
+`--orbit` 逐帧核对相机位置、目标和视场摘要，要求计分期有 480 个不同机位，
+动作无延迟，输出采用原生分辨率。整段回放中不透明快照复用次数为 0，
+阴影复用次数为 1。轨迹或复用条件不符时，命令返回非零退出码。
+
 每份记录对应原生 1920×1080 离屏不限速的连续 600 帧。
 检查覆盖预热帧的完整性。计分窗口为第 121 至 600 帧，P95 使用线性插值。
 CPU 按工作耗时统计，上限为 8 ms。GPU 使用整帧时间。

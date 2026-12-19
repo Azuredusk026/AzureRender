@@ -59,7 +59,30 @@ def profile_costs(lines, summary, scene, tail):
             for name, values in samples.items()}
 
 
-def evaluate(path: Path, scene: str, *, profile: bool):
+def orbit_digest(runtime, meta):
+    rows = runtime["routeFrames"]
+    require(len(rows) == runtime["replayedActions"] == FRAMES and runtime["fixedSteps"] == FRAMES - 1
+            and runtime["replayDelayedFrames"] == 0, "环绕回放帧、动作或固定步数不符")
+    scale = runtime["sceneUpscaling"]
+    require(scale["path"] == "native" and scale["enabled"] is False and scale["scalePercent"] == 100
+            and (scale["renderWidth"], scale["renderHeight"]) == (1920, 1080), "环绕回放使用了缩放")
+    require((meta["staticOpaqueHits"], meta["staticShadowHits"]) == (0, 1),
+            "环绕回放的静态快照或阴影复用次数不符")
+    track = []
+    positions = set()
+    for i, row in enumerate(rows, 1):
+        camera, target, fov = row["camera"], row["target"], row["viewFovRadians"]
+        require(row["frame"] == i and len(camera) == len(target) == 3
+                and all(type(v) in (int, float) and math.isfinite(v) for v in (*camera, *target, fov))
+                and 0 < fov < math.pi, f"第 {i} 帧相机数据不完整")
+        if i > WARMUP:
+            require(camera != track[-1][1] and tuple(camera) not in positions, f"第 {i} 帧机位重复")
+            positions.add(tuple(camera))
+        track.append((i, camera, target, fov))
+    return sha256(json.dumps(track, separators=(",", ":")).encode()).hexdigest()
+
+
+def evaluate(path: Path, scene: str, *, profile: bool, orbit=False):
     digests = {}
 
     def read(file):
@@ -93,9 +116,13 @@ def evaluate(path: Path, scene: str, *, profile: bool):
     if profile:
         lines = read(path.with_suffix(".passes.jsonl")).splitlines()
         passes = profile_costs(lines, summary, scene, tail)
+    track = None
+    if orbit:
+        require(scene == "OceanCoast", "环绕检查只适用于 OceanCoast")
+        track = orbit_digest(json.loads(read(path.with_name("runtime.json"))), meta)
     cpu_ms, gpu_ms = p95(cpu[WARMUP:]), p95(scored)
     return {"device": meta["gpu"], "scene": scene, "asset": meta.get("asset"),
-            "profile": profile, "sha256": digests,
+            "profile": profile, "sha256": digests, "track": track,
             "warmup": WARMUP, "samples": len(scored), "cpuWorkP95Ms": cpu_ms, "gpuP95Ms": gpu_ms,
             "gpuLimitMs": GPU_LIMIT_MS[scene], "withinBudget": cpu_ms <= 8 and gpu_ms <= GPU_LIMIT_MS[scene],
             "tailFrames": [WARMUP + i + 1 for i in tail], "passes": passes}
@@ -106,11 +133,15 @@ def main():
     parser.add_argument("scene", choices=GPU_LIMIT_MS)
     parser.add_argument("timing", type=Path, nargs="+", help="一份或多份同场景 timing.json")
     parser.add_argument("--profile", action="store_true", help="核对独立的分通道诊断")
+    parser.add_argument("--orbit", metavar="SHA256", help="核对近岸连续运动及预登记的相机轨迹摘要")
     args = parser.parse_args()
     failed = False
     for path in args.timing:
         try:
-            result = evaluate(path, args.scene, profile=args.profile)
+            result = evaluate(path, args.scene, profile=args.profile, orbit=args.orbit is not None)
+            if args.orbit is not None and result["track"] != args.orbit:
+                result["error"] = "相机轨迹、目标或视场与预登记数据不一致"
+                failed = True
             failed |= not result["withinBudget"]
         except (OSError, ValueError, KeyError, TypeError, OverflowError, csv.Error) as error:
             result = {"error": str(error)}
