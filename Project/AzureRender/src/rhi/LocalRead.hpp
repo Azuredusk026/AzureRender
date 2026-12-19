@@ -17,8 +17,17 @@ struct LocalReadSample {
     bool hasTimestamp = false;
 };
 
+// A separately retired top-of-frame to end-of-UI timestamp pair.
+// The host associates it with the local workload recorded in that submission.
+struct LocalReadFrameTiming {
+    std::uint64_t serial = 0;
+    LocalReadPath path = LocalReadPath::Sampled;
+    double gpuMs = 0;
+};
+
 struct LocalReadReport {
     LocalReadSample complete;
+    LocalReadFrameTiming frame;
     std::uint64_t recorded = 0;
     std::array<std::uint64_t, 3> draws{};
     bool dynamicSupported = false;

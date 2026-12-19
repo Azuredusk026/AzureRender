@@ -140,6 +140,11 @@ void checkTimingAndExposure() {
             "Offscreen replay retains explicit UI density");
     expectError(CommandLineErrorCode::InvalidValue, "--game-ui-scale", {"--game-ui-scale", "0"});
     require(!azurerender::parseCommandLine({}).options.gpuPassTimingEnabled,"Pass timing defaults off");
+    require(!azurerender::parseCommandLine({}).options.presentTimingEnabled,"Present timing defaults off");
+    expectError(CommandLineErrorCode::InvalidCombination,"--present-timing",{"--present-timing"});
+    const auto presentTiming=azurerender::parseCommandLine({"--present-timing","--gpu-timing-output","times.json"});
+    require(presentTiming.options.presentTimingEnabled && presentTiming.options.gpuTimingEnabled,
+            "Present timing extends the frame report");
     const auto passTiming=azurerender::parseCommandLine({"--gpu-pass-timing"});
     require(passTiming.options.gpuPassTimingEnabled&&passTiming.options.gpuTimingEnabled,"Pass timing implies core timing");
     require(!azurerender::parseCommandLine({}).options.qaDisableSurfaceRadianceReuse,"Radiance diagnostic defaults to off");

@@ -270,6 +270,7 @@ void AzureRenderApp::initWindow() {
 void AzureRenderApp::openDevice() {
     azurerender::DeviceOptions options;
     options.gpuTimingEnabled = runOptions_.gpuTimingEnabled;
+    options.presentTimingEnabled = runOptions_.presentTimingEnabled;
     options.bindlessDisabled = runOptions_.bindlessDisabled;
     options.disableSurfaceRadianceReuse = runOptions_.qaDisableSurfaceRadianceReuse;
     options.pipelineInspectionDisabled = runOptions_.pipelineInspectionDisabled;
@@ -416,6 +417,7 @@ void AzureRenderApp::mainLoop(const std::uint64_t smokeFrameLimit) {
             }
             gpuTimingCsv_.reset();
         }
+        gpu_.timing().finish();
         printGpuTimingSummary();
     }
     applicationFrontend_->finishDeveloperViews();

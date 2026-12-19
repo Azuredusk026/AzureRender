@@ -56,6 +56,7 @@ public:
     void preview(const nlohmann::json&);
     nlohmann::json describe() const;
     Metrics gpu() const;
+    Metrics frameGpu() const;
     Metrics cpu() const;
     Metrics intervals() const;
     double switchMs() const noexcept {return switchMs_;}
@@ -69,8 +70,8 @@ private:
     unsigned path_=0,layer_=0;
     float strength_=1;
     double time_=0,switchMs_=0;
-    std::uint64_t observed_=0,boundary_=0;
-    std::vector<double> gpu_,cpu_,intervals_;
+    std::uint64_t observed_=0,observedFrame_=0,boundary_=0;
+    std::vector<double> gpu_,frameGpu_,cpu_,intervals_;
     unsigned width_=0,height_=0;
     bool reset_=true;
     Clock::time_point previous_{},switchStart_{};

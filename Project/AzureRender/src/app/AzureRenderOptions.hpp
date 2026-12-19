@@ -40,6 +40,7 @@ struct AzureRenderOptions {
     bool portfolioMode = false;
     bool gpuTimingEnabled = false;
     bool gpuPassTimingEnabled = false;
+    bool presentTimingEnabled = false;
     std::string gpuTimingOutput;
     std::string renderGraphOutput;
     // Force the fixed per-material descriptor path even when the device

@@ -53,6 +53,11 @@ void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
         ImGui::End();
         return;
     }
+    if(session_->playing()) {
+        ImGui::TextWrapped("Stop game preview to use the study controls.");
+        ImGui::End();
+        return;
+    }
     const bool compact=ImGui::GetContentRegionAvail().y < ImGui::GetFrameHeight()*17.F;
     if(compact) {
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,ImVec2(6*dpi_,2*dpi_));
@@ -147,11 +152,14 @@ void ImGuiEditorLayer::drawNprStudyPanel(PanelContext& context) {
                 ImGui::TableSetColumnIndex(2);
                 if(values.frames) ImGui::Text("%.3f",values.p95); else ImGui::TextDisabled("--");
             };
-            row("GPU",study.gpu());row("CPU rec.",study.cpu());row("Editor",study.intervals());
+            row("GPU frame",study.frameGpu());
+            row("GPU local",study.gpu());
+            row("CPU rec.",study.cpu());
+            row("Editor",study.intervals());
             ImGui::EndTable();
         }
         if(study.switchMs()>0) ImGui::Text("Switch to retired frame  %.1f ms",study.switchMs());
-        ImGui::TextWrapped("GPU and CPU cover material + lighting. Editor measures the full loop. Live preview only.");
+        ImGui::TextWrapped("GPU frame includes shadows, opaque shading, outlines and UI. GPU local and CPU rec. cover main draws and light bands. Editor tracks loop intervals.");
         float strength=study.strength();
         ImGui::SetNextItemWidth(-1);
         if(ImGui::SliderFloat("##fill",&strength,0,1,"Band strength  %.2f",ImGuiSliderFlags_AlwaysClamp))

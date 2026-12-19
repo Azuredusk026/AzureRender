@@ -127,6 +127,7 @@ void AzureRenderApp::drawFrame() {
     // UI commands and Play/Stop may replace settings while building this frame.
     // Bind the LUT only after the final settings are available for recording.
     applicationFrontend_->applyViewportDiagnostic();
+    const auto localBeforeRecording=localReadReport_.recorded;
     synchronizeColorGradingLut(effectiveRenderSettings_);
     const azurerender::RenderFrameSnapshot frameSnapshot(frameData);
     if (sceneRenderer_ != nullptr) {
@@ -187,7 +188,8 @@ void AzureRenderApp::drawFrame() {
     if (runOptions_.gpuTimingEnabled) {
         timestampQuerySubmitted_[frameSlot] = true;
         // The UI can change path before this query slot retires.
-        timedSubmissions_[frameSlot]={gameplayFrame_,effectiveRenderSettings_.renderPath};
+        timedSubmissions_[frameSlot]={gameplayFrame_,effectiveRenderSettings_.renderPath,
+            localReadReport_.recorded>localBeforeRecording ? localReadReport_.recorded : 0};
         const auto& local=localReadReport_.complete;
         if(local.serial && (localReadSamples_.empty() || localReadSamples_.back().serial!=local.serial)) {
             if(localReadSamples_.size()==8192) localReadSamples_.pop_front();
@@ -203,7 +205,7 @@ void AzureRenderApp::drawFrame() {
 
     if (windowed) {
         const auto presentStart = std::chrono::steady_clock::now();
-        const VkResult presentResult = sync.present(gpu_.info().presentQueue, imageIndex);
+        const VkResult presentResult = sync.present(gpu_.info().presentQueue, imageIndex, gpu_.timing().next(gameplayFrame_));
         if (runOptions_.gpuTimingEnabled) {
             const auto returned=std::chrono::steady_clock::now();
             submissionCounters_.presentMilliseconds += std::chrono::duration<double, std::milli>(returned - presentStart).count();

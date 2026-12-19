@@ -72,6 +72,7 @@ bool NprStudy::selectDocument(const EditorContext& context) {
     for(unsigned i=0;i<scenes_.size();++i) {
         if(context.scenePath().lexically_normal()!=scenes_[i].path) continue;
         index_=i;
+        clean_=true;
         layer_=0;
         path_=0;
         frozen_=!current().animate;
@@ -124,7 +125,7 @@ void NprStudy::pose(std::vector<NodeAnimationFrame>& frames) const {
 
 void NprStudy::resetSamples() {
     reset_=true;
-    gpu_.clear(); cpu_.clear(); intervals_.clear();
+    gpu_.clear(); frameGpu_.clear(); cpu_.clear(); intervals_.clear();
     previous_={};
 }
 
@@ -133,7 +134,7 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
     const auto now=Clock::now();
     if(reset_) {
         boundary_=report.recorded;
-        observed_=boundary_;
+        observed_=observedFrame_=boundary_;
         reset_=false;
     }
     if(previous_!=Clock::time_point{})
@@ -143,7 +144,7 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
     if(sample.serial>observed_ && sample.serial>boundary_ && unsigned(sample.path)==path_) {
         observed_=sample.serial;
         if(sample.width!=width_ || sample.height!=height_) {
-            gpu_.clear(); cpu_.clear(); intervals_.clear();
+            gpu_.clear(); frameGpu_.clear(); cpu_.clear(); intervals_.clear();
             width_=sample.width; height_=sample.height;
         }
         if(sample.hasTimestamp) append(gpu_,sample.gpuMs);
@@ -152,6 +153,11 @@ void NprStudy::apply(RenderSettings& settings,const rhi::LocalReadReport& report
             switchMs_=std::chrono::duration<double,std::milli>(now-switchStart_).count();
             switchStart_={};
         }
+    }
+    const auto& frame=report.frame;
+    if(frame.serial>observedFrame_ && frame.serial<=report.recorded && unsigned(frame.path)==path_) {
+        observedFrame_=frame.serial;
+        append(frameGpu_,frame.gpuMs);
     }
     settings.renderPath=static_cast<RenderSettings::RenderPath>(path_);
     settings.innerOutlineEnabled=outline_;
@@ -186,6 +192,7 @@ void NprStudy::preview(const nlohmann::json& args) {
 }
 
 NprStudy::Metrics NprStudy::gpu() const {return summarize(gpu_);}
+NprStudy::Metrics NprStudy::frameGpu() const {return summarize(frameGpu_);}
 NprStudy::Metrics NprStudy::cpu() const {return summarize(cpu_);}
 NprStudy::Metrics NprStudy::intervals() const {return summarize(intervals_);}
 
@@ -194,7 +201,7 @@ nlohmann::json NprStudy::describe() const {
     return {{"active",true},{"scene",current().file},{"path",path_},{"layer",layer_},
         {"outline",outline_},{"frozen",frozen_},{"seconds",time_},{"strength",strength_},{"clean",clean_},
         {"width",width_},{"height",height_},{"dynamicSupported",dynamicSupported_},
-        {"gpu",metrics(gpu())},{"recording",metrics(cpu())},{"editor",metrics(intervals())},
+        {"gpuFrame",metrics(frameGpu())},{"gpu",metrics(gpu())},{"recording",metrics(cpu())},{"editor",metrics(intervals())},
         {"switchToRetirementMs",switchMs_}};
 }
 

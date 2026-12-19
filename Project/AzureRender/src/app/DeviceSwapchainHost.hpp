@@ -1,6 +1,7 @@
 #pragma once
 
 #include "rhi/GpuAllocator.hpp"
+#include "app/SwapchainTiming.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -43,7 +44,7 @@ public:
     void waitAll() const;
     VkResult acquire(std::uint32_t& image) const;
     void prepareSubmit(VkSubmitInfo& submitInfo, std::uint32_t image) const;
-    VkResult present(VkQueue queue, std::uint32_t image) const;
+    VkResult present(VkQueue queue, std::uint32_t image,const void* next=nullptr) const;
     void advance();
 
 private:
@@ -58,6 +59,7 @@ private:
 
 struct DeviceOptions {
     bool gpuTimingEnabled = false;
+    bool presentTimingEnabled = false;
     bool bindlessDisabled = false;
     bool disableSurfaceRadianceReuse = false;
     bool pipelineInspectionDisabled = false;
@@ -128,6 +130,8 @@ public:
     rhi::GpuAllocator& allocator() noexcept { return gpuAllocator_; }
     const rhi::GpuAllocator& allocator() const noexcept { return gpuAllocator_; }
     rhi::PipelineInspection* inspection() const noexcept { return pipelineInspection_.get(); }
+    SwapchainTiming& timing() noexcept { return timing_; }
+    const SwapchainTiming& timing() const noexcept { return timing_; }
     FrameSynchronization& sync() noexcept { return sync_; }
     const FrameSynchronization& sync() const noexcept { return sync_; }
 
@@ -142,6 +146,7 @@ private:
     std::vector<rhi::GpuImage> offscreenOutputImages_;
     std::size_t slots_ = 0;
     FrameSynchronization sync_;
+    SwapchainTiming timing_;
 
 #if defined(AZURERENDER_ENABLE_VALIDATION)
     static constexpr bool kEnableValidation = true;

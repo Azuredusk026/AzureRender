@@ -25,7 +25,7 @@ constexpr const char* kUsage =
     "[--editor <azscene path>] [--smoke-frames <positive integer>] "
     "[--portfolio] [--headless] [--width <pixels>] [--height <pixels>] "
     "[--anti-aliasing <off|edge|supersample|temporal|multisample>] "
-    "[--gpu-timing] [--gpu-pass-timing] [--gpu-timing-output <json path>] "
+    "[--gpu-timing] [--gpu-pass-timing] [--present-timing] [--gpu-timing-output <json path>] "
     "[--render-graph-output <new json path>] "
     "[--diagnostic-view <beauty|normal|outline|shadow>] "
     "[--no-stylized] [--no-inner-outline] [--hud] "
@@ -67,6 +67,7 @@ constexpr const char* kHelp =
     "  --capture-frames <N> --capture-fps <1-240>\n"
     "  --gpu-timing-output <json>          GPU frame timing\n"
     "  --render-graph-output <new.json>    Create a graph report for the first recorded view\n"
+    "  --present-timing                   Observe Vulkan presentation timestamps in GPU report\n"
     "  --gpu-pass-timing                  Bounded render-graph pass timing\n\n"
     "Quality and QA:\n"
     "  --qa-camera <preset> --qa-light <preset>\n"
@@ -241,6 +242,8 @@ void validateGraphOutput(const AzureRenderOptions& options) {
 void validate(const ParsedCommandLine& parsed) {
     validateGraphOutput(parsed.options);
     const auto& validation=parsed.options;
+    if(validation.presentTimingEnabled && validation.gpuTimingOutput.empty())
+        fail(CommandLineErrorCode::InvalidCombination,"--present-timing","Specify --gpu-timing-output for presentation timestamps");
     if(validation.validationAddress!="127.0.0.1")fail(CommandLineErrorCode::InvalidValue,"--validation-address","Control address requires IPv4 loopback");
     if(validation.validationTokenEnvironment.empty()!=validation.validationEndpoint.empty())
         fail(CommandLineErrorCode::InvalidCombination,"--validation-token-env","Control channel requires token environment and endpoint output");
@@ -522,6 +525,9 @@ ParsedCommandLine parseCommandLine(const std::vector<std::string>& arguments,
                 requireValue(arguments, index, argument), argument);
         } else if (argument == "--portfolio") {
             parsed.options.portfolioMode = true;
+        } else if (argument == "--present-timing") {
+            parsed.options.presentTimingEnabled = true;
+            parsed.options.gpuTimingEnabled = true;
         } else if (argument == "--gpu-pass-timing") {
             parsed.options.gpuPassTimingEnabled = true;
             parsed.options.gpuTimingEnabled = true;

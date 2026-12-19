@@ -108,8 +108,9 @@ void FrameSynchronization::prepareSubmit(VkSubmitInfo& submitInfo, std::uint32_t
     vkCheck(api_.reset(device_, 1, &fences_.at(slot_)), "vkResetFences");
 }
 
-VkResult FrameSynchronization::present(VkQueue queue, std::uint32_t image) const {
+VkResult FrameSynchronization::present(VkQueue queue, std::uint32_t image,const void* next) const {
     VkPresentInfoKHR presentInfo{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+    presentInfo.pNext = next;
     presentInfo.waitSemaphoreCount = 1;
     presentInfo.pWaitSemaphores = &finished_.at(image);
     presentInfo.swapchainCount = 1;
@@ -137,6 +138,7 @@ void DeviceSwapchainHost::createOutput(HostFrontend& frontend, bool synchronized
 }
 
 void DeviceSwapchainHost::releaseOutput() noexcept {
+    timing_.detach();
     sync_.detach();
     for (auto view : output_.views) vkDestroyImageView(info_.device, view, nullptr);
     // Scene unload still reads the last extent and format after releasing the views.
@@ -209,11 +211,13 @@ void DeviceSwapchainHost::createSwapchain(HostFrontend& frontend, bool synchroni
     createInfo.preTransform = support.capabilities.currentTransform;
     createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     createInfo.presentMode = presentMode;
+    createInfo.flags |= timing_.flags();
     createInfo.clipped = VK_TRUE;
 
     VkSwapchainKHR created = VK_NULL_HANDLE;
     vkCheck(vkCreateSwapchainKHR(info_.device, &createInfo, nullptr, &created), "vkCreateSwapchainKHR");
     swapchain_ = created;
+    timing_.attach(info_.device,swapchain_);
     vkCheck(
         vkGetSwapchainImagesKHR(info_.device, swapchain_, &imageCount, nullptr),
         "vkGetSwapchainImagesKHR");

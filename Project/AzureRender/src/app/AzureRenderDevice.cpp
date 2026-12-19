@@ -60,6 +60,7 @@ void DeviceSwapchainHost::open(HostFrontend& frontend, const DeviceOptions& opti
         slots_ = slots;
         RuntimeDiagnostics::instance().print("gpu", "Validation layer: "
             + std::string(kEnableValidation ? "enabled" : "disabled"));
+        timing_.request(options.presentTimingEnabled);
         createInstance(frontend);
         setupDebugMessenger();
         surface_ = frontend.createSurface(info_.instance);
@@ -110,7 +111,8 @@ void DeviceSwapchainHost::createInstance(HostFrontend& frontend) {
     applicationInfo.engineVersion = VK_MAKE_API_VERSION(0, 0, 1, 0);
     applicationInfo.apiVersion = VK_API_VERSION_1_3;
 
-    const auto extensions = requiredInstanceExtensions(frontend);
+    auto extensions = requiredInstanceExtensions(frontend);
+    timing_.instanceExtensions(extensions);
     VkInstanceCreateInfo createInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
     createInfo.pApplicationInfo = &applicationInfo;
     createInfo.enabledExtensionCount = static_cast<std::uint32_t>(extensions.size());
@@ -425,6 +427,9 @@ void DeviceSwapchainHost::createLogicalDevice(const DeviceOptions& options) {
         localRead.pNext = &dynamicRendering;
         createInfo.pNext = &localRead;
     }
+    PresentTimingFeatures presentFeatures;
+    timing_.negotiate(info_.instance,info_.physicalDevice,surface_,availableExtensions,
+                      enabledExtensions,createInfo,presentFeatures);
     createInfo.queueCreateInfoCount = static_cast<std::uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
     createInfo.pEnabledFeatures = &deviceFeatures;

@@ -83,10 +83,23 @@ int main() {
             report.complete.path=rhi::LocalReadPath::Subpass;
             study.apply(settings,report);study.apply(settings,report);
             expect(study.cpu().frames==1 && !study.gpu().frames,"Deduplicate unavailable timestamp");
+            report.frame={2,rhi::LocalReadPath::Subpass,9.5};
+            study.apply(settings,report);
+            study.apply(settings,report);
+            expect(study.frameGpu().frames==1 && study.frameGpu().median==9.5 && !study.gpu().frames,
+                   "Whole-frame sample is independent and counted once");
+            report.recorded=3;
+            report.frame={3,rhi::LocalReadPath::Dynamic,18.0};
+            study.apply(settings,report);
+            expect(study.frameGpu().frames==1,"Drop mismatched whole-frame samples");
+            expect(bool(session.edit("npr.preview",{{"layer",3},{"clean",false}})),"Set a diagnostic layer");
+            report.frame={3,rhi::LocalReadPath::Subpass,12.0};
+            study.apply(settings,report);
+            expect(!study.frameGpu().frames && !study.cleanView(),"Discard timestamps from before a layer change");
             expect(bool(session.edit("document.open",{{"path",detail["file"]}})),"Open detail scene");
             session.pollTasks();
             expect(study.index()==1 && study.frozen() && study.path()==0,"New shot restores declared defaults");
-            expect(study.switchMs()==0 && !study.cpu().frames && !study.gpu().frames,"New scene clears measurements");
+            expect(study.cleanView() && study.switchMs()==0 && !study.cpu().frames && !study.gpu().frames && !study.frameGpu().frames,"New scene clears measurements");
             expect(!session.context().dirty(),"Preview does not dirty scene");
             expect(bool(session.edit("document.save")),"Save");
             EditorSession reopened(EditorContext::openProject(file));

@@ -220,6 +220,7 @@ private:
     struct TimedSubmission {
         std::uint64_t frame=0;
         azurerender::RenderSettings::RenderPath path{};
+        std::uint64_t localSerial=0;
     };
     std::array<TimedSubmission,kMaxFramesInFlight> timedSubmissions_{};
     std::optional<azurerender::RenderSettings::RenderPath> measuredPath_;

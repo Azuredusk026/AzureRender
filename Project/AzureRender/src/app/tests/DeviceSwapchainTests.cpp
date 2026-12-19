@@ -6,6 +6,7 @@
 
 #include <GLFW/glfw3.h>
 #include <iostream>
+#include <nlohmann/json.hpp>
 #include <set>
 #include <stdexcept>
 #include <type_traits>
@@ -30,6 +31,7 @@ struct Trace {
     std::set<VkFence> fences;
     std::set<VkSemaphore> semaphores;
     VkResult result = VK_SUCCESS;
+    const void* chain=nullptr;
     VkSemaphore acquired{}, presented{};
     VkFence reset{};
 } trace;
@@ -78,6 +80,7 @@ VKAPI_ATTR VkResult VKAPI_CALL acquire(VkDevice, VkSwapchainKHR, std::uint64_t, 
 }
 VKAPI_ATTR VkResult VKAPI_CALL present(VkQueue, const VkPresentInfoKHR* info) {
     trace.invalid |= info->swapchainCount != 1 || *info->pImageIndices != 2 || info->waitSemaphoreCount != 1;
+    trace.chain=info->pNext;
     trace.presented = *info->pWaitSemaphores;
     ++trace.presentations;
     return trace.result;
@@ -124,7 +127,8 @@ void verifySync() {
         require(submit.waitSemaphoreCount == 1 && submit.signalSemaphoreCount == 1
                 && *submit.pWaitSemaphores == trace.acquired && trace.reset == sync.fence()
                 && *submit.pWaitDstStageMask == VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, "slot submission");
-        require(sync.present(handle<VkQueue>(4), image) == trace.result
+        const void* chain=frame ? &submit : nullptr;
+        require(sync.present(handle<VkQueue>(4), image,chain) == trace.result && trace.chain==chain
                 && trace.presented == *submit.pSignalSemaphores, "present signal");
         if (frame) require(lastAcquire != trace.acquired && lastFinished == trace.presented, "mixed slot and image");
         lastAcquire = trace.acquired;
@@ -280,6 +284,14 @@ void verifyDevice(bool windowed) {
 int main(int argc, char** argv) {
     try {
         if (argc == 1) {
+            SwapchainTiming timing;
+            timing.request(true);
+            require(!timing.next(1) && !timing.flags() && timing.report()["stage"]=="none",
+                    "No query without device negotiation");
+            timing.finish();
+            timing.detach();
+            timing.request(false);
+            require(timing.report().is_null() && !timing.next(2),"Disabled by default");
             verifySync();
             verifySuspension();
         } else if (argc == 2 && std::string(argv[1]) == "--gpu") {

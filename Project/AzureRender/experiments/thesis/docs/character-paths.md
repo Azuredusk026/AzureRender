@@ -35,12 +35,38 @@
 | `renderPath` 汇总 | 同一批包含多条路径时写 `mixed` |
 | `framePacing.presentReturnFrames` | 成功呈现调用的返回帧号 |
 | `framePacing.presentReturnIntervalsMs` | 两次成功返回间的主机墙钟间隔，最多保留 8192 个 |
+| 整帧 GPU 时间 | 首条时间戳至编辑器界面绘制结束，位于截图复制前 |
 | 局部 GPU 时间 | 记录材质和同像素着色前后的时间戳差 |
 | 局部 CPU 时间 | 上述命令的录制时间，排除查询结果读取和帧缓冲分配 |
 
 GPU 时间区间受流水线重叠影响。查询只读取已回收的帧槽。
 缺失的时间戳按不可用处理。结束时单独说明尚未回收的局部样本。
 呈现调用返回时刻与屏幕实际显示时刻分别报告。
+
+## 呈现诊断
+
+窗口模式下，`--present-timing` 要求同时指定 `--gpu-timing-output`。
+默认关闭。驱动和表面支持时启用 `VK_EXT_present_timing`。
+每次呈现附带宿主帧号，目标时间为零。采集沿用原有垂直同步设置。
+播放期间以非阻塞方式轮询，结束后最多再等 200 ms。
+
+呈现报告位于 GPU 报告的 `presentTiming`。
+按[呈现阶段定义](https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentStageFlagBitsEXT.html)区分首像素可见和首像素输出。
+优先查询 `first-pixel-visible`，其次查询 `first-pixel-out`。
+后一项仅定位呈现引擎的输出，无法测定显示面板发光时刻。
+
+| 字段 | 定义 |
+| --- | --- |
+| `status`、`stage` | 能力协商状态与可用的呈现阶段 |
+| `requests`、`complete`、`skipped` | 已申请、已完成与主动跳过的请求数 |
+| `frame`、`ns` | 宿主帧号与[阶段时间](https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentStageTimeEXT.html)，单位为纳秒 |
+| `generation` | 交换链代次 |
+| `domain`、`domainId`、`epoch` | 返回的时钟域、标识与时钟域计数 |
+
+不支持时保存能力状态。报告最多保留最近 8192 份完整结果。
+缺失、零时间值、时钟域切换和非递增结果单列。
+只在同一交换链代次和时钟域内计算间隔。
+连续帧统计要求帧号相邻。相邻有效输出统计另列跨缺项间隔。
 
 ## 验收记录
 

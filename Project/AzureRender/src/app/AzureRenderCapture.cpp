@@ -621,6 +621,9 @@ void AzureRenderApp::appendFrameTimingCsv(
     const double postProcessMs,
     const double frameMs) {
     const auto& submitted=timedSubmissions_.at(frameIndex);
+    if(submitted.localSerial)
+        localReadReport_.frame={submitted.localSerial,
+            static_cast<azurerender::rhi::LocalReadPath>(submitted.path),frameMs};
     if(measuredPath_ && *measuredPath_!=submitted.path) mixedPaths_=true;
     measuredPath_=submitted.path;
     if (gpuTimingCsv_) {
@@ -717,6 +720,7 @@ void AzureRenderApp::printGpuTimingSummary() const {
         << "  \"width\": " << gpu_.output().extent.width << ",\n"
         << "  \"height\": " << gpu_.output().extent.height << ",\n"
         << "  \"samples\": " << gpuTiming_.samples << ",\n"
+        << "  \"presentTiming\": " << gpu_.timing().report().dump() << ",\n"
         << "  \"framePacing\": " << nlohmann::json{{"maximumRate", engineSettings_->get("runtime.maxFrameRate")},
             {"vsync", gpu_.usesWindowSurface() && engineSettings_->get("runtime.vsync").get<bool>()},
             {"presentMode", !gpu_.usesWindowSurface() ? "OFFSCREEN" :

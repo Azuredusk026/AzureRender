@@ -1,5 +1,6 @@
 target_sources(AzureRenderEngine PRIVATE
     "${CMAKE_CURRENT_LIST_DIR}/../DeviceSwapchainHost.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../SwapchainTiming.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../FrameExecutionHost.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/../CaptureReplayService.cpp")
 
