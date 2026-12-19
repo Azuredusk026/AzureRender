@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "id": "core-3c-apprentice",
+  "id": "core-3c-loading-bay",
   "sceneType": "character",
   "renderSettings": {
     "platform": false
   },
   "resources": [
     {
-      "id": "apprentice",
-      "asset": "assets:/apprentice.glb"
+      "id": "manny",
+      "asset": "assets:/manny.glb"
     },
     {
       "id": "foundation",
@@ -41,8 +41,8 @@
   ],
   "nodes": [
     {
-      "id": "apprentice",
-      "resourceId": "apprentice",
+      "id": "manny",
+      "resourceId": "manny",
       "components": {
         "azure.transform": {
           "type": "azure.transform",
@@ -90,18 +90,18 @@
           "type": "azure.animator",
           "version": 4,
           "data": {
-            "asset": "assets:/apprentice.json",
+            "asset": "assets:/manny.json",
             "state": "gait",
             "locomotion": true,
             "referenceSpeed": 2.25,
-            "crossfade": 0.0
+            "crossfade": 0.12
           }
         },
         "azure.script": {
           "type": "azure.script",
           "version": 2,
           "data": {
-            "asset": "assets:/apprentice.lua"
+            "asset": "assets:/turn.lua"
           }
         }
       }
@@ -113,7 +113,7 @@
           "type": "azure.third-person-camera",
           "version": 1,
           "data": {
-            "target": "apprentice",
+            "target": "manny",
             "distance": 4.55,
             "minimumDistance": 1.35,
             "maximumDistance": 6,

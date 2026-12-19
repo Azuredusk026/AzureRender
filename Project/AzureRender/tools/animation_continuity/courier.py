@@ -10,7 +10,7 @@ from audit import check_pose, compare, frame_at, run_native, velocity
 from source_rotation import confirm_peak, confirm_short_fade
 
 
-PROJECT = Path(__file__).resolve().parents[2] / "projects" / "Core3CShowcase"
+PROJECT = Path(__file__).resolve().parents[2] / "tests/fixtures/character-codecs"
 
 
 def inputs(case):

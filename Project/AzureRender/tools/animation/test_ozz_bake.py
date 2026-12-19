@@ -163,7 +163,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--assets", type=Path, default=Path("projects/Core3CShowcase/assets"))
+    parser.add_argument("--assets", type=Path, default=Path("tests/fixtures/character-codecs/assets"))
     args = parser.parse_args()
     exe, out = args.executable.resolve(), args.output.resolve()
     out.mkdir(parents=True)

@@ -64,7 +64,7 @@ def stage(run, source, profile):
     files = set()
     changes = {}
     assets = source / "assets"
-    for doc in (source / "project.azureproject", source / "apprentice.azureproject"):
+    for doc in (source / "project.azureproject", source / "loading-bay.azureproject"):
         project = json.loads(doc.read_bytes())
         if project["mounts"] != [{"name": "assets", "path": "assets"}]:
             raise ValueError("Only flat assets mounts are supported")
@@ -134,7 +134,7 @@ def write_launchers(output, suite):
     focus = {"schemaVersion": 1, "actions": [{"frame": 0, "action": "focus", "focused": True}]}
     with (output / "focus.json").open("x", encoding="utf8") as stream:
         json.dump(focus, stream)
-    for name, doc in (("Courier", "project"), ("Apprentice", "apprentice")):
+    for name, doc in (("Workshop", "project"), ("LoadingBay", "loading-bay")):
         launcher = output / f"Play-{name}.cmd"
         command = rf"""@echo off
 setlocal DisableDelayedExpansion

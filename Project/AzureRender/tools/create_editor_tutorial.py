@@ -6,18 +6,25 @@ import shutil
 
 SOURCE=Path(__file__).resolve().parents[1]/'assets_public/exploration'
 
-def prepare_empty(game):
+def prepare_empty(game, *, local=False):
     game=Path(game).resolve()
     if game.exists() and any(game.iterdir()):raise ValueError('Tutorial directory must be empty')
     assets=game/'assets';assets.mkdir(parents=True,exist_ok=True)
-    project=json.loads((SOURCE/'project.azureproject').read_text(encoding='utf-8'))
+    source = SOURCE / '.azure/manny' if local else SOURCE
+    project=json.loads((source/'project.azureproject').read_text(encoding='utf-8'))
+    project['mounts']=[dict(name='assets', path='assets')]
     project['name']='Editor Authored Exploration'
     (game/'project.azureproject').write_text(json.dumps(project,indent=2),encoding='utf-8')
     empty=dict(schemaVersion=1,id='editor-exploration',sceneType='character',resources=[],nodes=[],renderSettings=dict(platform=False))
     (assets/'exploration.azurelevel').write_text(json.dumps(empty),encoding='utf-8')
-    for path in (SOURCE/'assets').iterdir():
+    for path in (source/'assets').iterdir():
         if path.suffix in ('.lua','.json','.rml','.txt'):shutil.copy2(path,assets/path.name)
-    shutil.copytree(SOURCE/'assets/prefabs',assets/'prefabs')
+    shutil.copytree(source/'assets/prefabs',assets/'prefabs',ignore=shutil.ignore_patterns('*.azmeta'))
+    if local:
+        for name in ('manny.glb','manny-guide.glb','cube.gltf'):
+            shutil.copyfile(source/'assets'/name,assets/name)
+        (game/'.gitignore').write_text('/.azure/\n/assets/manny*.glb*\n', encoding='utf-8')
+        return game
     for path in (assets/'prefabs').glob('*.azureprefab'):
         value=json.loads(path.read_text(encoding='utf-8'))
         for resource in value['resources']:
@@ -27,4 +34,5 @@ def prepare_empty(game):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args();print(prepare_empty(args.output))
+    from mannequin.samples import installed
+    args=parser.parse_args();print(prepare_empty(args.output, local=installed("Exploration")))

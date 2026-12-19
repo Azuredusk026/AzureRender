@@ -1,0 +1,514 @@
+{
+  "schemaVersion": 6,
+  "initial": "gait",
+  "parameters": [
+    {
+      "name": "speed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "forwardSpeed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "strafe",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "direction",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "verticalSpeed",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "acceleration",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "slopeCosine",
+      "type": "float",
+      "default": 0.0
+    },
+    {
+      "name": "grounded",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "name": "phase",
+      "type": "int",
+      "default": 0
+    }
+  ],
+  "states": [
+    {
+      "name": "gait",
+      "clip": 0,
+      "loop": true
+    },
+    {
+      "name": "stride",
+      "clip": 0,
+      "loop": true,
+      "syncGroup": "feet",
+      "blendSpace": {
+        "x": "speed",
+        "samples": [
+          {
+            "x": 0,
+            "clip": 0,
+            "duration": 7.566666126251221
+          },
+          {
+            "x": 2.25,
+            "clip": 1,
+            "duration": 0.96
+          },
+          {
+            "x": 4.95,
+            "clip": 2,
+            "duration": 0.65
+          }
+        ]
+      }
+    },
+    {
+      "name": "jump-start",
+      "clip": 3,
+      "loop": false
+    },
+    {
+      "name": "jump-air",
+      "clip": 4,
+      "loop": true
+    },
+    {
+      "name": "jump-land",
+      "clip": 5,
+      "loop": false
+    },
+    {
+      "name": "turn-left",
+      "clip": 6,
+      "loop": false
+    },
+    {
+      "name": "turn-right",
+      "clip": 7,
+      "loop": false
+    }
+  ],
+  "transitions": [
+    {
+      "from": "gait",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "turn-left",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "turn-right",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "jump-start",
+      "to": "jump-land",
+      "blendSeconds": 0.07,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "from": "jump-air",
+      "to": "jump-land",
+      "blendSeconds": 0.07,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": true
+        }
+      ]
+    },
+    {
+      "from": "jump-land",
+      "to": "stride",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": ">",
+          "value": 0.55
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "phase",
+          "op": "==",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-start",
+      "blendSeconds": 0.065,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": ">",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "jump-air",
+      "blendSeconds": 0.105,
+      "conditions": [
+        {
+          "parameter": "grounded",
+          "op": "==",
+          "value": false
+        },
+        {
+          "parameter": "verticalSpeed",
+          "op": "<",
+          "value": -1.05
+        }
+      ]
+    },
+    {
+      "from": "gait",
+      "to": "stride",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": ">",
+          "value": 0.55
+        }
+      ]
+    },
+    {
+      "from": "stride",
+      "to": "gait",
+      "blendSeconds": 0.13,
+      "conditions": [
+        {
+          "parameter": "speed",
+          "op": "<",
+          "value": 0.09
+        }
+      ]
+    }
+  ],
+  "timeline": [
+    {
+      "from": "jump-start",
+      "to": "jump-air",
+      "afterSeconds": 0.28,
+      "blendSeconds": 0.09,
+      "publishState": true
+    },
+    {
+      "from": "jump-land",
+      "to": "gait",
+      "afterSeconds": 0.3,
+      "blendSeconds": 0.12,
+      "publishState": true
+    }
+  ],
+  "footPlant": {
+    "schemaVersion": 1,
+    "acquire": 0.57,
+    "release": 0.3,
+    "releaseSeconds": 0.11,
+    "maximumCorrection": 0.28,
+    "probeDistance": 0.32,
+    "legs": [
+      {
+        "joints": [
+          "thigh_l",
+          "calf_l",
+          "foot_l"
+        ],
+        "sole": [
+          -0.07790504655413728,
+          0.02102522332830356,
+          0.1429066140970188
+        ],
+        "heel": [
+          -0.08389770803027254,
+          -0.007411994384098786,
+          -0.04688119718227808
+        ],
+        "toe": "ball_l"
+      },
+      {
+        "joints": [
+          "thigh_r",
+          "calf_r",
+          "foot_r"
+        ],
+        "sole": [
+          0.07791393277310328,
+          -0.021011248778604802,
+          -0.14281367613169127
+        ],
+        "heel": [
+          0.08390659424923853,
+          0.007425968933797544,
+          0.0469741580357892
+        ],
+        "toe": "ball_r"
+      }
+    ],
+    "contacts": [
+      {
+        "clip": 0,
+        "left": [
+          0,
+          1
+        ],
+        "right": [
+          0,
+          1
+        ]
+      },
+      {
+        "clip": 1,
+        "left": [
+          0.01,
+          0.51
+        ],
+        "right": [
+          0.51,
+          0.01
+        ]
+      },
+      {
+        "clip": 2,
+        "left": [
+          0.01,
+          0.25
+        ],
+        "right": [
+          0.51,
+          0.75
+        ]
+      }
+    ],
+    "soleFootprint": {
+      "minimumWeight": 0.57,
+      "bindBand": 0.035,
+      "maximumLift": 0.12,
+      "maximumTangentOffset": 0.011,
+      "swingClearance": {
+        "maximumLift": 0.15,
+        "probeRadius": 0.08,
+        "maximumGrade": 0.08,
+        "stepAware": true,
+        "landingTransfer": true
+      }
+    }
+  },
+  "inertialization": {
+    "schemaVersion": 1
+  }
+}

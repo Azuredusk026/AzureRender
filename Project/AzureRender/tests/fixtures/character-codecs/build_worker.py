@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 PROJECT = Path(__file__).resolve().parent
-TOOLS = PROJECT.parents[1] / 'tools' / 'humanoid_showcase'
+TOOLS = PROJECT.parents[2] / 'tools' / 'humanoid_showcase'
 sys.path.insert(0, str(TOOLS))
 from build import skeleton, write
 from geometry import Source, tangents, unit

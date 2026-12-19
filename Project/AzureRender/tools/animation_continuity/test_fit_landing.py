@@ -33,7 +33,7 @@ class LandingTests(unittest.TestCase):
             fit(b"wrong", {"sha256": "other"}, .01)
 
     def test_public_clip_preserves_arms_and_plants_both_soles(self):
-        project = Path(__file__).resolve().parents[2] / "projects/Core3CShowcase"
+        project = Path(__file__).resolve().parents[2] / "tests/fixtures/character-codecs"
         rig = json.loads((project/"rig.json").read_bytes())
         original = (project/"assets/courier.glb").read_bytes()
         result, report = fit_bytes(original, rig, .0145)

@@ -1,0 +1,7 @@
+# Preserve the bytes hashed by the avatar recipes across Windows checkouts.
+rig.json text eol=lf
+assets/locomotion.json text eol=lf
+assets/apprentice.json text eol=lf
+assets/worker.json text eol=lf
+assets/*.gltf text eol=lf
+assets/*.glb binary

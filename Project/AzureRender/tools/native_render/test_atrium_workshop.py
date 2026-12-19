@@ -11,7 +11,7 @@ class LightingOverlayTests(unittest.TestCase):
         self.profile = json.loads(PROFILE.read_bytes())
 
     def test_preserves_existing_actors_cameras_and_physics(self):
-        for name in ("course", "apprentice"):
+        for name in ("course", "loading-bay"):
             with self.subTest(name=name):
                 source = json.loads((PUBLIC / f"assets/{name}.azurelevel").read_bytes())
                 original = deepcopy(source)

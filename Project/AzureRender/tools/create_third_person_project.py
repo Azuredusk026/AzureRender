@@ -50,4 +50,9 @@ def create(root,primary=None):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--character',type=Path)
-    args=parser.parse_args();create(args.output,args.character)
+    from mannequin.samples import copy_example, installed
+    args=parser.parse_args()
+    if args.character is None and installed("Courtyard"):
+        copy_example("Courtyard", args.output)
+    else:
+        create(args.output, args.character)

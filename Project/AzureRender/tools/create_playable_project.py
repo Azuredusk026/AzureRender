@@ -90,4 +90,9 @@ Pause 与 Resume 按钮控制暂停和恢复。窗口关闭按钮正常退出游
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--character',type=Path)
-    args=parser.parse_args();create(args.output,args.character)
+    from mannequin.samples import copy_example, installed
+    args=parser.parse_args()
+    if args.character is None and installed("Exploration"):
+        copy_example("Exploration", args.output)
+    else:
+        create(args.output, args.character)

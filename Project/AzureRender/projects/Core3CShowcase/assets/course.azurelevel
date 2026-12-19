@@ -7,8 +7,8 @@
   },
   "resources": [
     {
-      "id": "ranger",
-      "asset": "assets:/courier.glb"
+      "id": "manny",
+      "asset": "assets:/manny.glb"
     },
     {
       "id": "foundation",
@@ -45,8 +45,8 @@
   ],
   "nodes": [
     {
-      "id": "ranger",
-      "resourceId": "ranger",
+      "id": "manny",
+      "resourceId": "manny",
       "components": {
         "azure.transform": {
           "type": "azure.transform",
@@ -94,7 +94,7 @@
           "type": "azure.animator",
           "version": 4,
           "data": {
-            "asset": "assets:/locomotion.json",
+            "asset": "assets:/manny.json",
             "state": "gait",
             "locomotion": true,
             "referenceSpeed": 2.25,
@@ -105,7 +105,7 @@
           "type": "azure.script",
           "version": 2,
           "data": {
-            "asset": "assets:/actions.lua"
+            "asset": "assets:/turn.lua"
           }
         }
       }
@@ -117,7 +117,7 @@
           "type": "azure.third-person-camera",
           "version": 1,
           "data": {
-            "target": "ranger",
+            "target": "manny",
             "distance": 4.15,
             "minimumDistance": 1.35,
             "maximumDistance": 6,

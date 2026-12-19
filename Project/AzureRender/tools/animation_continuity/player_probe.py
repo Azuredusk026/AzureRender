@@ -61,10 +61,11 @@ def stage(folder, model, route, fit_height=None, raw_model=None, sha256=None):
         if filename != Path(filename).name:
             raise ValueError("Expected project-local model names")
         if filename != filename_glb:
-            (output / filename).hardlink_to(assets / filename)
+            scenery = Path(__file__).resolve().parents[2] / "projects/Core3CShowcase/assets"
+            (output / filename).hardlink_to(scenery / filename)
         elif fit_height is None:
             (output / filename).hardlink_to(mesh)
-    save(folder / "probe.azureproject", read(PROJECT / "worker.azureproject"))
+    save(folder / "probe.azureproject", read(PROJECT / "probe-project.json"))
     save(output / "worker.azurelevel", level)
     save(output / "worker.json", graph)
     with (output / "actions.lua").open("x", encoding="utf8") as file:

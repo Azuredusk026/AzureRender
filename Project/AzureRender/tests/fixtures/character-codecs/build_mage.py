@@ -10,7 +10,7 @@ from urllib.request import urlopen
 import numpy as np
 
 PROJECT = Path(__file__).resolve().parent
-TOOLS = PROJECT.parents[1] / 'tools'
+TOOLS = PROJECT.parents[2] / 'tools'
 sys.path.insert(0, str(TOOLS))
 from humanoid_contract import bind_humanoid, parents_from_children
 from humanoid_showcase.geometry import Model, Source

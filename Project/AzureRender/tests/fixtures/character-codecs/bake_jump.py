@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 
 PROJECT = Path(__file__).resolve().parent
-sys.path.insert(0, str(PROJECT.parents[1] / 'tools' / 'humanoid_showcase'))
+sys.path.insert(0, str(PROJECT.parents[2] / 'tools' / 'humanoid_showcase'))
 from geometry import Source
-sys.path.insert(0, str(PROJECT.parents[1] / 'tools' / 'animation_continuity'))
+sys.path.insert(0, str(PROJECT.parents[2] / 'tools' / 'animation_continuity'))
 from fit_landing import fit_bytes
 
 SOURCE = '2a62429e463274fe3591f832dd0dd46a0f34f0f2:Project/AzureRender/projects/Core3CShowcase/assets/courier.glb'

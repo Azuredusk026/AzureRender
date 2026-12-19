@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "8248008a-f4e5-5b7c-9053-c9695d216f3a",
   "name": "Core 3C Loading Bay",
-  "startupScene": "assets:/apprentice.azurelevel",
+  "startupScene": "assets:/loading-bay.azurelevel",
   "mounts": [
     {
       "name": "assets",

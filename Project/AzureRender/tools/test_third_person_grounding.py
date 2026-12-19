@@ -32,7 +32,7 @@ def write(path, data):
 def prepare(root, swing, terrain):
     root.mkdir(parents=True, exist_ok=True)
     game = root / "game"
-    shutil.copytree(SOURCE, game)
+    shutil.copytree(SOURCE, game, ignore=shutil.ignore_patterns(".azure"))
     assets = game / "assets"
     courtyard = read(assets / "courtyard.azurelevel")
     nodes = {node["id"]: node for node in courtyard["nodes"]}

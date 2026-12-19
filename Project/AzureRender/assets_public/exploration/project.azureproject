@@ -5,7 +5,8 @@
   "mounts": [
     {
       "name": "assets",
-      "path": "assets"
+      "path": "assets",
+      "localPath": ".azure/manny/assets"
     }
   ],
   "startupScene": "assets:/exploration.azurelevel",

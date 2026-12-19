@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "bones": {
+    "hips": "Armature/root/pelvis",
+    "spine": "Armature/root/pelvis/spine_01",
+    "chest": "Armature/root/pelvis/spine_01/spine_02",
+    "upperChest": "Armature/root/pelvis/spine_01/spine_02/spine_03",
+    "neck": "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01",
+    "head": "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head",
+    "leftShoulder": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_l",
+    "leftUpperArm": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_l/upperarm_l",
+    "leftLowerArm": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_l/upperarm_l/lowerarm_l",
+    "leftHand": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_l/upperarm_l/lowerarm_l/hand_l",
+    "leftUpperLeg": "Armature/root/pelvis/thigh_l",
+    "leftLowerLeg": "Armature/root/pelvis/thigh_l/calf_l",
+    "leftFoot": "Armature/root/pelvis/thigh_l/calf_l/foot_l",
+    "leftToes": "Armature/root/pelvis/thigh_l/calf_l/foot_l/ball_l",
+    "rightShoulder": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_r",
+    "rightUpperArm": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_r/upperarm_r",
+    "rightLowerArm": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_r/upperarm_r/lowerarm_r",
+    "rightHand": "Armature/root/pelvis/spine_01/spine_02/spine_03/clavicle_r/upperarm_r/lowerarm_r/hand_r",
+    "rightUpperLeg": "Armature/root/pelvis/thigh_r",
+    "rightLowerLeg": "Armature/root/pelvis/thigh_r/calf_r",
+    "rightFoot": "Armature/root/pelvis/thigh_r/calf_r/foot_r",
+    "rightToes": "Armature/root/pelvis/thigh_r/calf_r/foot_r/ball_r"
+  },
+  "springBones": {
+    "schemaVersion": 1,
+    "resetDistance": 0.72,
+    "chains": [
+      {
+        "id": "ponytail",
+        "bones": [
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3",
+          "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head/ponytail_0/ponytail_1/ponytail_2/ponytail_3/ponytail_4"
+        ],
+        "stiffness": 145,
+        "damping": 36,
+        "inertia": 0.1,
+        "radius": 0.042,
+        "gravity": [
+          0,
+          -27,
+          -5
+        ],
+        "colliderGroups": [
+          "back"
+        ]
+      },
+      {
+        "id": "coat_l",
+        "bones": [
+          "Armature/root/pelvis/coat_l_0",
+          "Armature/root/pelvis/coat_l_0/coat_l_1",
+          "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2",
+          "Armature/root/pelvis/coat_l_0/coat_l_1/coat_l_2/coat_l_3"
+        ],
+        "stiffness": 140,
+        "damping": 20,
+        "inertia": 0.026,
+        "radius": 0.025,
+        "gravity": [
+          0,
+          -18,
+          0
+        ],
+        "colliderGroups": [
+          "seat"
+        ]
+      },
+      {
+        "id": "coat_r",
+        "bones": [
+          "Armature/root/pelvis/coat_r_0",
+          "Armature/root/pelvis/coat_r_0/coat_r_1",
+          "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2",
+          "Armature/root/pelvis/coat_r_0/coat_r_1/coat_r_2/coat_r_3"
+        ],
+        "stiffness": 140,
+        "damping": 20,
+        "inertia": 0.026,
+        "radius": 0.025,
+        "gravity": [
+          0,
+          -18,
+          0
+        ],
+        "colliderGroups": [
+          "seat"
+        ]
+      }
+    ],
+    "colliders": [
+      {
+        "bone": "Armature/root/pelvis/spine_01/spine_02/spine_03",
+        "group": "back",
+        "start": [
+          0.0,
+          -0.03089576,
+          -0.04806524
+        ],
+        "end": [
+          0.0,
+          0.18070238,
+          -0.03111722
+        ],
+        "radius": 0.149
+      },
+      {
+        "bone": "Armature/root/pelvis/spine_01/spine_02/spine_03/neck_01/Head",
+        "group": "back",
+        "start": [
+          0.0,
+          0.03011203,
+          -0.00347368
+        ],
+        "end": [
+          0.0,
+          0.16005748,
+          -0.00723929
+        ],
+        "radius": 0.091
+      },
+      {
+        "bone": "Armature/root/pelvis",
+        "group": "seat",
+        "start": [
+          -0.09,
+          -0.00449124,
+          -0.01848351
+        ],
+        "end": [
+          0.09,
+          -0.00449124,
+          -0.01848351
+        ],
+        "radius": 0.12
+      },
+      {
+        "bone": "Armature/root/pelvis/thigh_l",
+        "group": "seat",
+        "start": [
+          -0.00030515,
+          0.04120373,
+          0.01599035
+        ],
+        "end": [
+          -0.00030515,
+          0.36120326,
+          0.01391571
+        ],
+        "radius": 0.1
+      },
+      {
+        "bone": "Armature/root/pelvis/thigh_r",
+        "group": "seat",
+        "start": [
+          0.00030515,
+          0.04120373,
+          0.01599035
+        ],
+        "end": [
+          0.00030515,
+          0.36120326,
+          0.01391571
+        ],
+        "radius": 0.1
+      }
+    ]
+  },
+  "footPlant": {
+    "schemaVersion": 1,
+    "acquire": 0.57,
+    "release": 0.3,
+    "releaseSeconds": 0.11,
+    "maximumCorrection": 0.28,
+    "probeDistance": 0.32,
+    "legs": [
+      {
+        "joints": [
+          "thigh_l",
+          "calf_l",
+          "foot_l"
+        ],
+        "sole": [
+          -2.127981606203644e-08,
+          0.0839027862744259,
+          0.04462699043862933
+        ],
+        "heel": [
+          -4.158395139342019e-08,
+          -0.0010199559839674383,
+          0.08720782940774871
+        ],
+        "toe": "ball_l"
+      },
+      {
+        "joints": [
+          "thigh_r",
+          "calf_r",
+          "foot_r"
+        ],
+        "sole": [
+          2.127981606203644e-08,
+          0.0839027862744259,
+          0.04462699043862933
+        ],
+        "heel": [
+          4.158395139342019e-08,
+          -0.0010199559839674383,
+          0.08720782940774871
+        ],
+        "toe": "ball_r"
+      }
+    ],
+    "contacts": [
+      {
+        "clip": 0,
+        "left": [
+          0,
+          1
+        ],
+        "right": [
+          0,
+          1
+        ]
+      },
+      {
+        "clip": 1,
+        "left": [
+          0.95,
+          0.35
+        ],
+        "right": [
+          0.45,
+          0.875
+        ]
+      },
+      {
+        "clip": 2,
+        "left": [
+          0.0,
+          0.05
+        ],
+        "right": [
+          0.5,
+          0.6
+        ]
+      }
+    ],
+    "soleFootprint": {
+      "minimumWeight": 0.57,
+      "bindBand": 0.035,
+      "maximumLift": 0.12,
+      "maximumTangentOffset": 0.011,
+      "swingClearance": {
+        "maximumLift": 0.15,
+        "probeRadius": 0.08,
+        "maximumGrade": 0.08,
+        "stepAware": true,
+        "landingTransfer": true
+      }
+    }
+  },
+  "clips": [
+    {
+      "name": "idle",
+      "clip": 0,
+      "loop": true
+    },
+    {
+      "name": "walk",
+      "clip": 1,
+      "loop": true
+    },
+    {
+      "name": "run",
+      "clip": 2,
+      "loop": true
+    },
+    {
+      "name": "jump-start",
+      "clip": 3,
+      "loop": false
+    },
+    {
+      "name": "jump-air",
+      "clip": 4,
+      "loop": true
+    },
+    {
+      "name": "jump-land",
+      "clip": 5,
+      "loop": false
+    },
+    {
+      "name": "turn-left",
+      "clip": 6,
+      "loop": false
+    },
+    {
+      "name": "turn-right",
+      "clip": 7,
+      "loop": false
+    }
+  ],
+  "locomotion": {
+    "schemaVersion": 1,
+    "smoothingSeconds": 0.1,
+    "maximumCyclesPerSecond": 6,
+    "samples": [
+      {
+        "clip": 0,
+        "speed": 0,
+        "duration": 2.5
+      },
+      {
+        "clip": 1,
+        "speed": 2.25,
+        "duration": 1.3333333730697632
+      },
+      {
+        "clip": 2,
+        "speed": 4.95,
+        "duration": 0.6666666865348816
+      }
+    ]
+  }
+}
