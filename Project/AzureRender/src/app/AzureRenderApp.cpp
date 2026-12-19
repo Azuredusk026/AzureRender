@@ -300,13 +300,26 @@ void AzureRenderApp::initVulkan(const std::string& assetPath) {
     frameExecution_.open({gpu_.info().device, gpu_.info().graphicsQueue, gpu_.info().computeQueue, gpu_.info().graphicsQueueFamily,
                           gpu_.info().computeQueueFamily, gpu_.allocator()},
                          kMaxFramesInFlight, runOptions_.parallelRecordingDisabled);
-    try{
-        const auto base=resourceLocator_.generatedCacheDirectory(std::filesystem::u8path(runOptions_.projectFile));
-        const auto profile=azurerender::rhi::shaderCacheProfile(resourceLocator_.shaderDirectory());
-        const auto directory=base.empty()||!profile?std::filesystem::path{}:base/"vulkan";
-        pipelineCache_=std::make_unique<azurerender::rhi::VulkanPipelineCache>(gpu_.info().device,gpu_.info().physicalDevice,directory,azurerender::rhi::PipelineCacheLimits{},profile.value_or(0));
-        azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache loaded: bytes="+std::to_string(pipelineCache_->statistics().loadedBytes)+", state="+pipelineCache_->statistics().readState+", profile="+std::to_string(profile.value_or(0)));
-    }catch(const std::exception&){pipelineCache_.reset();azurerender::RuntimeDiagnostics::instance().info("startup","Pipeline cache unavailable; using normal pipeline creation");}
+    try {
+        const auto base = resourceLocator_.generatedCacheDirectory(std::filesystem::u8path(runOptions_.projectFile));
+        const auto settings = azurerender::resolveRenderSettings(*engineSettings_, renderSettings_);
+        const azurerender::rhi::PipelineCacheVariant variant{
+            gpu_.info().bindlessTexturesSupported && !runOptions_.bindlessDisabled, settings.antiAliasing == 4};
+        const auto profile = azurerender::rhi::shaderCacheProfile(resourceLocator_.shaderDirectory(), variant);
+        const auto directory = base.empty() || !profile ? std::filesystem::path{} : base / "vulkan";
+        pipelineCache_ = std::make_unique<azurerender::rhi::VulkanPipelineCache>(
+            gpu_.info().device, gpu_.info().physicalDevice, directory,
+            azurerender::rhi::PipelineCacheLimits{}, profile.value_or(0));
+        const auto& cache = pipelineCache_->statistics();
+        azurerender::RuntimeDiagnostics::instance().info(
+            "startup", "Pipeline cache loaded: bytes=" + std::to_string(cache.loadedBytes) +
+                           ", state=" + cache.readState + ", profile=" + std::to_string(profile.value_or(0)) +
+                           ", indexed=" + std::to_string(variant.indexedTextures) +
+                           ", multisampled=" + std::to_string(variant.multisampled));
+    } catch (const std::exception&) {
+        pipelineCache_.reset();
+        azurerender::RuntimeDiagnostics::instance().info("startup", "Pipeline cache unavailable for this view");
+    }
     rhi_ = std::make_unique<azurerender::rhi::VulkanRhi>(
         gpu_.info().device, gpu_.info().physicalDevice, gpu_.info().graphicsQueue, frameExecution_.commandPool(),
         gpu_.allocator(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.samplerAnisotropy==VK_TRUE;}(gpu_.info().physicalDevice), gpu_.inspection(), [] (VkPhysicalDevice physical) {VkPhysicalDeviceFeatures f{};vkGetPhysicalDeviceFeatures(physical,&f);return f.sampleRateShading==VK_TRUE;}(gpu_.info().physicalDevice),gpu_.info().exactDepthBiasEnabled,pipelineCache_?pipelineCache_->handle():VK_NULL_HANDLE, gpu_.info().shaderFloatControls2Enabled,gpu_.info().dynamicRenderingEnabled,

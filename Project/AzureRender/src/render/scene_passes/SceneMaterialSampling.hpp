@@ -30,6 +30,28 @@ public:
     SceneMaterialSampling& operator=(const SceneMaterialSampling&) = delete;
     ~SceneMaterialSampling() { reset(); }
 
+    // A material module also owns the lighting and coverage derivatives created
+    // while building its pipelines. The sampling epoch outlives these leases.
+    class Shader final {
+    public:
+        enum class Kind { Uv, Material };
+        Shader(SceneMaterialSampling& owner, const std::string& path, Kind kind = Kind::Uv)
+            : owner_(owner), kind_(kind), handle_(kind == Kind::Material
+                  ? owner.createMaterialShaderModule(path) : owner.createUvShaderModule(path)) {}
+        Shader(const Shader&) = delete;
+        Shader& operator=(const Shader&) = delete;
+        ~Shader() {
+            if (kind_ == Kind::Material) owner_.destroyMaterialShaderModule(handle_);
+            else owner_.destroyUvShaderModule(handle_);
+        }
+        [[nodiscard]] VkShaderModule get() const noexcept { return handle_; }
+
+    private:
+        SceneMaterialSampling& owner_;
+        Kind kind_;
+        VkShaderModule handle_;
+    };
+
     void prepare(const RenderContext&, const Setup&, const Sources&);
     void reset() noexcept;
     void beginFrame(std::size_t slot, bool depthAvailable, const ComputedMaterialViewInputs& view, bool lit, bool radiance,

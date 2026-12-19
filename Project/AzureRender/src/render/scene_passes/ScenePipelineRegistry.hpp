@@ -1,20 +1,23 @@
 #pragma once
 
 #include "render/scene_passes/SceneMaterialSampling.hpp"
+#include "render/scene_passes/ScenePipelineResources.hpp"
+#include "rhi/ScopedShaderModule.hpp"
 
 #include <array>
 #include <string>
 
 namespace azurerender {
 class RecordingWorkerPool;
-
+struct SceneSurfaceDemand;
 
 // A synchronous creation batch. The caller owns completed pipelines and layouts.
 // Sampling owns its specialization caches and must outlive the batch.
 class ScenePipelineRegistry final {
 public:
     using Description = rhi::GraphicsPipelineDesc;
-    using Facing = std::array<VkPipeline, 4>;
+    using Facing = ScenePipelineResources::Facing;
+    using Surfaces = ScenePipelineResources::Surfaces;
     // One fresh sampling epoch per scene build. Roll back after temporary modules
     // have retired, including all keyed derivatives of unpublished pipelines.
     class Preparation final {
@@ -51,7 +54,6 @@ public:
     };
 
     ScenePipelineRegistry(rhi::IRhi&, SceneMaterialSampling&, Programs, Raster, RecordingWorkerPool*);
-    ~ScenePipelineRegistry();
     ScenePipelineRegistry(const ScenePipelineRegistry&) = delete;
     ScenePipelineRegistry& operator=(const ScenePipelineRegistry&) = delete;
 
@@ -61,14 +63,20 @@ public:
     VkPipelineLayout createLayout(VkDescriptorSetLayout, unsigned pushBytes) const;
     Description material(VkPipelineLayout) const;
     Description outline(const Description&) const;
+    void setFacing(Description&, unsigned facing) const;
     void createFacing(Facing&, const Description&) const;
     void createOpaqueAndDepth(Facing&, const Description&, Facing&, const Description&) const;
+    void createStencil(Surfaces&, const Description&, const SceneSurfaceDemand&, bool supported) const;
+    void createTransparency(Surfaces&, const Description&, const SceneSurfaceDemand&, VkRenderPass history) const;
+    void createComposites(Surfaces&, const Description&, const SceneSurfaceDemand&) const;
     VkPipeline createBackground(const Description&) const;
     VkPipeline createResolve(VkPipelineLayout) const;
     ShadowPipelines createShadows(const Description&, ShadowPass) const;
 
 private:
-    void releaseModules() noexcept;
+    void createRawFacing(Facing&, Description) const;
+    void createBlend(Surfaces&, Description, const SceneSurfaceDemand&) const;
+    void createEarlyBlend(const Facing&, const Description&, const SceneSurfaceDemand&, bool strict, bool lit) const;
     void createFamilies(Facing&, const Description&, Facing*, const Description*) const;
 
     rhi::IRhi& backend_;
@@ -77,7 +85,12 @@ private:
     Raster raster_;
     RecordingWorkerPool* workers_;
     std::string materialPath_, shadowPath_;
-    VkShaderModule vertex_{}, fragment_{}, outlineVertex_{}, outlineFragment_{};
-    VkShaderModule backgroundVertex_{}, backgroundFragment_{}, shadowVertex_{}, shadowFragment_{};
+    // Destruction reverses acquisition, including partially initialized batches.
+    rhi::ScopedShaderModule vertex_;
+    SceneMaterialSampling::Shader fragment_;
+    rhi::ScopedShaderModule outlineVertex_;
+    SceneMaterialSampling::Shader outlineFragment_;
+    rhi::ScopedShaderModule backgroundVertex_, backgroundFragment_, shadowVertex_;
+    SceneMaterialSampling::Shader shadowFragment_;
 };
 } // namespace azurerender

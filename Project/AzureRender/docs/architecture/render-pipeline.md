@@ -45,12 +45,31 @@
 `get()` 返回借用句柄，创建管线的任务须在模块释放前结束。
 材质缓存持有的模块由对应缓存回收。
 
+## 角色材质管线
+
+[CharacterPipelines](../../src/scenes/CharacterPipelines.cpp) 收集主网格与附加网格，
+依次准备采样、管线布局、各组图形管线与视图资源。
+加载期间，[SceneSurfaceDemand](../../src/render/scene_passes/SceneSurfaceDemand.hpp)
+对每个网格的材质做一次表面需求汇总，覆盖当前视锥外的材质。
+
+顶点色变体要求材质声明和网格颜色流同时存在。
+模板状态、叠加方式和颜色流共同组成模板管线键，单视图上限为 32 组。
+带模板附件的视图遇到第 33 组时拒绝构建，诊断所需的额外键仅保留一个。
+变体去重仅用于准备管线，透明物体与模板的绘制顺序由提交阶段决定。
+
+[ScenePipelineRegistry](../../src/render/scene_passes/SceneSurfacePipelines.cpp)
+复用面向、深度比较和混合设置。
+临时采样模块按作用域归还，已创建的管线与布局由待发布的视图持有。
+任一组失败时，资源所有者清空待发布视图，后续构建从空状态开始。
+
 ## 局部验收
 
 `AzureRender.Pipeline` 验证字符串选择、视图隔离和逆序回滚。
 测试执行现有渲染图并记录 NullRhi 指令。
 `AzureRender.NullRhiPass` 逐个注入全屏模块创建失败，核对句柄与显存释放。
 `AzureRender.NullRhi` 检查移动后的唯一所有权。
+`AzureRender.MaterialPipelinePolicy` 验证多网格的表面需求与变体上限。
+`AzureRender.ScenePipelineRegistry` 逐个中断两种纹理绑定方式的管线构建并重试。
 根构建在目标 `AzureRenderCore` 定义后纳入注册片段。
 
 ```cmake

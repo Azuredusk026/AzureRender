@@ -12,8 +12,15 @@ struct PipelineCacheIdentity {
     std::array<std::uint8_t,16> uuid{};
     std::uint64_t profile=0;
 };
-// Bounded, relocation-stable namespace for the direct SPIR-V program set.
-std::optional<std::uint64_t> shaderCacheProfile(const std::filesystem::path&) noexcept;
+// The device still validates every key. Partition the working set by the
+// initial layout and sample mode so one saturated file cannot block all views.
+struct PipelineCacheVariant {
+    bool indexedTextures;
+    bool multisampled;
+};
+// Tools that only inspect shader content can omit the startup variant.
+std::optional<std::uint64_t> shaderCacheProfile(
+    const std::filesystem::path&, std::optional<PipelineCacheVariant> variant = std::nullopt) noexcept;
 struct PipelineCacheLimits {
     std::uint64_t maximumFileBytes=128ULL*1024*1024;
     std::uint64_t maximumPoolBytes=256ULL*1024*1024;

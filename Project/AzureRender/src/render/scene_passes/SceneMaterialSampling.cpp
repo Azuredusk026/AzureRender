@@ -326,10 +326,10 @@ void SceneMaterialSampling::prepareDefaultIsolationPipeline(VkPipeline scene,con
 #endif
 }
 VkPipeline SceneMaterialSampling::createCoverageGraphicsPipeline(const rhi::GraphicsPipelineDesc& desc,const std::string& path) {
-    const auto module=createUvShaderModule(sceneFragmentVariant(path,false,false,false,false,true));
-    try{auto variant=desc;variant.fragmentShader=module;const auto pipeline=createMaterialUvGraphicsPipeline(variant);
-        destroyUvShaderModule(module);return pipeline;
-    }catch(...){destroyUvShaderModule(module);throw;}
+    const Shader module(*this, sceneFragmentVariant(path, false, false, false, false, true));
+    auto variant = desc;
+    variant.fragmentShader = module.get();
+    return createMaterialUvGraphicsPipeline(variant);
 }
 VkPipeline SceneMaterialSampling::materialLightingPipeline(const AssetMaterial& material,VkPipeline scene) const {
     const auto policy=(extendedMaterialLighting(material)?1U:0U)|(material.coverageTexture.present?2U:0U);

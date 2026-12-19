@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 using namespace azurerender::rhi;
 namespace {
@@ -26,6 +27,16 @@ int main(int argc,char** argv)try{
     write(moved/"b.spv",{5,6,7,8});write(moved/"a.spv",{1,2,3,4});
     std::ofstream(moved/"note.txt")<<"unrelated";
     require(shaderCacheProfile(moved)==profile,"Profile must depend on names and bytes, not location or enumeration order");
+    std::set<std::uint64_t> modes;
+    for (const bool indexed : {false, true}) {
+        for (const bool multisampled : {false, true}) {
+            const PipelineCacheVariant variant{indexed, multisampled};
+            const auto key = shaderCacheProfile(shaders, variant);
+            require(key && *key && modes.insert(*key).second, "Distinct pipeline configurations need separate files");
+            require(key == shaderCacheProfile(moved, variant), "A moved shader directory must retain its variant");
+        }
+    }
+    require(modes.count(*profile) == 0, "A saturated legacy cache cannot seed any of the four new variants");
     write(moved/"a.spv",{1,2,3,5});require(shaderCacheProfile(moved)!=profile,"Program changes must select a fresh generation");
     std::filesystem::rename(moved/"a.spv",moved/"c.spv");
     const auto renamed=shaderCacheProfile(moved);require(renamed&&renamed!=profile,"Program names must be included");

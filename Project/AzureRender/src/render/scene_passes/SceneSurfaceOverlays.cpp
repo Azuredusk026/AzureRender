@@ -7,11 +7,13 @@
 #include <stdexcept>
 
 namespace azurerender {
+void SceneSurfaceOverlays::Demand::include(const AssetMaterial& material, bool vertexColor) noexcept {
+    if (opaqueSurfaceOverlay(material)) streams[vertexColor] = true;
+}
+
 void SceneSurfaceOverlays::Demand::include(const LoadedAsset& mesh) noexcept {
-    for (const auto& material : mesh.materials) {
-        if (opaqueSurfaceOverlay(material))
-            streams[material.unlitTextureLayers.useVertexColor && !mesh.vertexColors.empty()] = true;
-    }
+    for (const auto& material : mesh.materials)
+        include(material, material.unlitTextureLayers.useVertexColor && !mesh.vertexColors.empty());
 }
 
 void SceneSurfaceOverlays::initialize(rhi::IRhi& backend, const Demand& demand,

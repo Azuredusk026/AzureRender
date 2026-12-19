@@ -128,7 +128,13 @@ private:
     std::uint32_t materialFeaturesForFrame(const AssetMaterial&) const noexcept;
     bool temporalMaterialSamplesActive() const noexcept;
     void releaseGraphicsPipelines() noexcept;
+    struct PipelineBuild;
+    static SceneReferenceDepthPass::Demand referenceDemand(const RenderContext&);
     void populateGraphicsPipelines(const RenderContext&, ScenePipelineResources::View&);
+    void createOpaquePipelines(const PipelineBuild&);
+    void createSnapshotDepthPipelines(const PipelineBuild&);
+    void createOutlinePipelines(const PipelineBuild&, const rhi::GraphicsPipelineDesc&);
+    void createViewPipelines(const PipelineBuild&, const rhi::GraphicsPipelineDesc&);
     bool referenceCameraPrepared_=false,referenceProjectedSurface_=false;
     std::optional<PreparedReferenceCameraView> referenceCamera_;
     SceneReferenceDepthPass referencePass_;

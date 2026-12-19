@@ -20,55 +20,51 @@ std::string ScenePipelineRegistry::fragmentPath(std::string file, bool materialP
         materialProgram && programs_.clipmap, materialProgram && programs_.probeField);
 }
 
-ScenePipelineRegistry::ScenePipelineRegistry(rhi::IRhi& backend, SceneMaterialSampling& sampling, Programs programs,
-                               Raster raster, RecordingWorkerPool* workers)
-    : backend_(backend), sampling_(sampling), programs_(std::move(programs)), raster_(raster), workers_(workers) {
+namespace {
+ScenePipelineRegistry::Raster checkedRaster(ScenePipelineRegistry::Raster raster) {
     if (!raster.attachments || (raster.displayMask && raster.attachments < 3))
         throw std::invalid_argument("Missing scene color attachments");
-    const auto& dir = programs_.directory;
-    const bool indexed = programs_.indexed;
-    const auto vertex = sampling_.readReferenceVertexProgram(meshVertexPath(programs_.objectShadows ? "mesh_object" : "mesh"));
-    materialPath_ = fragmentPath(programs_.objectShadows
-        ? (indexed ? "/mesh_object_bindless.frag.spv" : "/mesh_object.frag.spv")
-        : (indexed ? "/mesh_bindless.frag.spv" : "/mesh.frag.spv"), true);
-    std::string outlineName = programs_.outlineProjection ? "/outline_view_scaled" : "/outline";
-    if (programs_.computeSkinning) outlineName += "_compute";
-    if (programs_.outlineProjection && indexed) outlineName += "_bindless";
-    const auto outlineVertex = sampling_.readReferenceVertexProgram(dir + outlineName + ".vert.spv");
-    const auto outlinePath = fragmentPath(programs_.outlineProjection
-        ? (indexed ? "/outline_view_scaled_bindless.frag.spv" : "/outline_view_scaled.frag.spv") : "/outline.frag.spv");
-    const auto backgroundVertex = readBinaryFile(dir + "/background.vert.spv");
-    const auto backgroundFragment = readBinaryFile(fragmentPath(indexed ? "/background_bindless.frag.spv" : "/background.frag.spv"));
-    const auto shadowVertex = readBinaryFile(dir + (programs_.computeSkinning ? "/shadow_compute.vert.spv" : "/shadow.vert.spv"));
-    shadowPath_ = dir + (indexed ? "/shadow_bindless.frag.spv" : "/shadow.frag.spv");
-
-    // Only handles acquired by this batch participate in rollback.
-    try {
-        vertex_ = backend_.createShaderModule(vertex);
-        fragment_ = sampling_.createMaterialShaderModule(materialPath_);
-        outlineVertex_ = backend_.createShaderModule(outlineVertex);
-        outlineFragment_ = sampling_.createUvShaderModule(outlinePath);
-        backgroundVertex_ = backend_.createShaderModule(backgroundVertex);
-        backgroundFragment_ = backend_.createShaderModule(backgroundFragment);
-        shadowVertex_ = backend_.createShaderModule(shadowVertex);
-        shadowFragment_ = sampling_.createUvShaderModule(shadowPath_);
-    } catch (...) {
-        releaseModules();
-        throw;
-    }
+    return raster;
 }
 
-ScenePipelineRegistry::~ScenePipelineRegistry() { releaseModules(); }
+std::string outlineVertexPath(const ScenePipelineRegistry::Programs& programs) {
+    std::string name = programs.outlineProjection ? "/outline_view_scaled" : "/outline";
+    if (programs.computeSkinning) name += "_compute";
+    if (programs.outlineProjection && programs.indexed) name += "_bindless";
+    return programs.directory + name + ".vert.spv";
+}
 
-void ScenePipelineRegistry::releaseModules() noexcept {
-    if (shadowFragment_) sampling_.destroyUvShaderModule(shadowFragment_);
-    if (shadowVertex_) backend_.destroyShaderModule(shadowVertex_);
-    if (backgroundFragment_) backend_.destroyShaderModule(backgroundFragment_);
-    if (backgroundVertex_) backend_.destroyShaderModule(backgroundVertex_);
-    if (outlineFragment_) sampling_.destroyUvShaderModule(outlineFragment_);
-    if (outlineVertex_) backend_.destroyShaderModule(outlineVertex_);
-    if (fragment_) sampling_.destroyMaterialShaderModule(fragment_);
-    if (vertex_) backend_.destroyShaderModule(vertex_);
+std::string meshFragment(const ScenePipelineRegistry::Programs& programs) {
+    if (programs.objectShadows)
+        return programs.indexed ? "/mesh_object_bindless.frag.spv" : "/mesh_object.frag.spv";
+    return programs.indexed ? "/mesh_bindless.frag.spv" : "/mesh.frag.spv";
+}
+
+std::string outlineFragment(const ScenePipelineRegistry::Programs& programs) {
+    if (!programs.outlineProjection) return "/outline.frag.spv";
+    return programs.indexed ? "/outline_view_scaled_bindless.frag.spv" : "/outline_view_scaled.frag.spv";
+}
+} // namespace
+
+ScenePipelineRegistry::ScenePipelineRegistry(rhi::IRhi& backend, SceneMaterialSampling& sampling, Programs programs,
+                                             Raster raster, RecordingWorkerPool* workers)
+    : backend_(backend), sampling_(sampling), programs_(std::move(programs)), raster_(checkedRaster(raster)),
+      workers_(workers), materialPath_(fragmentPath(meshFragment(programs_), true)),
+      shadowPath_(programs_.directory + (programs_.indexed ? "/shadow_bindless.frag.spv" : "/shadow.frag.spv")),
+      vertex_(backend, sampling.readReferenceVertexProgram(meshVertexPath(programs_.objectShadows ? "mesh_object" : "mesh"))),
+      fragment_(sampling, materialPath_, SceneMaterialSampling::Shader::Kind::Material),
+      outlineVertex_(backend, sampling.readReferenceVertexProgram(outlineVertexPath(programs_))),
+      outlineFragment_(sampling, fragmentPath(outlineFragment(programs_))),
+      backgroundVertex_(backend, readBinaryFile(programs_.directory + "/background.vert.spv")),
+      backgroundFragment_(backend, readBinaryFile(fragmentPath(
+          programs_.indexed ? "/background_bindless.frag.spv" : "/background.frag.spv"))),
+      shadowVertex_(backend, readBinaryFile(programs_.directory +
+          (programs_.computeSkinning ? "/shadow_compute.vert.spv" : "/shadow.vert.spv"))),
+      shadowFragment_(sampling, shadowPath_) {}
+
+void ScenePipelineRegistry::setFacing(Description& desc, unsigned facing) const {
+    desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
+    desc.cullMode = facing >= 2 || !raster_.faceCulling ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
 }
 
 VkPipelineLayout ScenePipelineRegistry::createLayout(VkDescriptorSetLayout sets, unsigned pushBytes) const {
@@ -79,8 +75,8 @@ VkPipelineLayout ScenePipelineRegistry::createLayout(VkDescriptorSetLayout sets,
 ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLayout layout) const {
     Description desc{};
     desc.layout = layout;
-    desc.vertexShader = vertex_;
-    desc.fragmentShader = fragment_;
+    desc.vertexShader = vertex_.get();
+    desc.fragmentShader = fragment_.get();
     desc.vertexBindings = {{0, static_cast<unsigned>(sizeof(AssetVertex)), VK_VERTEX_INPUT_RATE_VERTEX},
                            {1, 0, VK_VERTEX_INPUT_RATE_VERTEX}};
     desc.vertexAttributes = {
@@ -129,8 +125,8 @@ ScenePipelineRegistry::Description ScenePipelineRegistry::material(VkPipelineLay
 ScenePipelineRegistry::Description ScenePipelineRegistry::outline(const Description& base) const {
     auto desc = base;
     const auto& attributes = base.vertexAttributes;
-    desc.vertexShader = outlineVertex_;
-    desc.fragmentShader = outlineFragment_;
+    desc.vertexShader = outlineVertex_.get();
+    desc.fragmentShader = outlineFragment_.get();
     desc.vertexAttributes = {attributes.at(0), attributes.at(1), attributes.at(4),
                              attributes.at(5), attributes.at(6), attributes.at(7)};
     if (programs_.outlineProjection) {
@@ -169,8 +165,7 @@ void ScenePipelineRegistry::createFamilies(Facing& color, const Description& mai
         for (unsigned facing = 0; facing < 4; ++facing) {
             for (unsigned family = 0; family < (depth ? 2U : 1U); ++family) {
                 auto desc = family ? *snapshot : main;
-                desc.frontFace = (facing & 1U) ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE;
-                desc.cullMode = facing >= 2 || !raster_.faceCulling ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT;
+                setFacing(desc, facing);
                 auto& output = pending[family][facing];
                 if (parallel) {
                     tasks.emplace_back([this, target = &output, desc = std::move(desc)](std::size_t) {
@@ -191,8 +186,8 @@ void ScenePipelineRegistry::createFamilies(Facing& color, const Description& mai
 
 VkPipeline ScenePipelineRegistry::createBackground(const Description& base) const {
     auto desc = base;
-    desc.vertexShader = backgroundVertex_;
-    desc.fragmentShader = backgroundFragment_;
+    desc.vertexShader = backgroundVertex_.get();
+    desc.fragmentShader = backgroundFragment_.get();
     desc.vertexStride = 0;
     desc.vertexBindings.clear();
     desc.vertexAttributes.clear();
@@ -203,7 +198,7 @@ VkPipeline ScenePipelineRegistry::createBackground(const Description& base) cons
 
 VkPipeline ScenePipelineRegistry::createResolve(VkPipelineLayout layout) const {
     Description desc{};
-    desc.vertexShader = backgroundVertex_;
+    desc.vertexShader = backgroundVertex_.get();
     desc.renderPass = raster_.scene;
     desc.layout = layout;
     desc.colorAttachmentCount = raster_.attachments;
@@ -214,16 +209,9 @@ VkPipeline ScenePipelineRegistry::createResolve(VkPipelineLayout layout) const {
     desc.depthTest = desc.depthWrite = true;
     desc.depthCompare = VK_COMPARE_OP_ALWAYS;
     desc.alphaBlend = false;
-    desc.fragmentShader = backend_.createShaderModule(readBinaryFile(programs_.directory + "/opaque_ssr_resolve.frag.spv"));
-    VkPipeline result{};
-    try {
-        result = backend_.createGraphicsPipeline(desc);
-    } catch (...) {
-        backend_.destroyShaderModule(desc.fragmentShader);
-        throw;
-    }
-    backend_.destroyShaderModule(desc.fragmentShader);
-    return result;
+    const rhi::ScopedShaderModule resolve(backend_, readBinaryFile(programs_.directory + "/opaque_ssr_resolve.frag.spv"));
+    desc.fragmentShader = resolve.get();
+    return backend_.createGraphicsPipeline(desc);
 }
 
 ScenePipelineRegistry::ShadowPipelines ScenePipelineRegistry::createShadows(const Description& base, ShadowPass target) const {
@@ -231,8 +219,8 @@ ScenePipelineRegistry::ShadowPipelines ScenePipelineRegistry::createShadows(cons
     const auto& attributes = base.vertexAttributes;
     desc.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
     desc.minSampleShading = 0;
-    desc.vertexShader = shadowVertex_;
-    desc.fragmentShader = shadowFragment_;
+    desc.vertexShader = shadowVertex_.get();
+    desc.fragmentShader = shadowFragment_.get();
     desc.vertexAttributes = {attributes.at(0), attributes.at(3), attributes.at(4),
                              attributes.at(5), attributes.at(6), attributes.at(7)};
     desc.cullMode = VK_CULL_MODE_NONE;

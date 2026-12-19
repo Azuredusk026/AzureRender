@@ -16,6 +16,8 @@
 - `Project::createGame` 的调用方改用 `application::createGameProject`。
 - 自定义模板改用 `Project::createFromTemplate`，保留资源标识与导入选项。
 - RC4 统一九处全屏管线创建，修复片元模块创建失败时的句柄泄漏。
+- 角色材质在管线准备时集中收集表面需求，透明、模板和合成管线共用注册与回滚机制。
+- Vulkan 管线缓存按启动时的纹理访问和多重采样请求分组，保留现有容量限制。
 
 ## 2026-12-20 场景画质分级
 

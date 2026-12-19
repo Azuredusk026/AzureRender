@@ -16,6 +16,7 @@ public:
     enum class Target { Color, Snapshot };
     struct Demand {
         std::array<bool, 2> streams{};
+        void include(const AssetMaterial& material, bool vertexColor) noexcept;
         void include(const LoadedAsset& mesh) noexcept;
     };
     struct MeshView {

@@ -26,6 +26,7 @@
 | 平台与进程 | `src/platform/` | `AzurePlatform` |
 | 渲染机制与设备抽象 | `src/render/`、`src/rhi/`、`shaders/` | `AzureRenderCore`、`AzureGraph`、`AzureRhi` |
 | 场景渲染与注册 | `src/scenes/` | `AzureSceneRenderers` |
+| 角色视图与表面管线 | [场景装配](../../src/scenes/CharacterPipelines.cpp)、[材质需求](../../src/render/scene_passes/SceneSurfaceDemand.cpp)、[管线创建](../../src/render/scene_passes/SceneSurfacePipelines.cpp) | `AzureSceneRenderers`、`AzureRenderCore` |
 | 模型与材质数据 | `src/assets/` | `AzureAssets` |
 | 资源转换与编解码 | `src/assets/AssetTargets.cmake` | `AzureAssetFormats`、`AzureImageCodec`、`AzureAudioCodec` |
 | 世界、场景文档与材质文档 | `src/runtime/`、`src/ecs/` | `AzureRuntime` |

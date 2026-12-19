@@ -1,6 +1,7 @@
 #include "render/scene_passes/ScenePipelineResources.hpp"
 #include "render/scene_passes/ScenePipelineRegistry.hpp"
 #include "render/scene_passes/SceneMaterialSampling.hpp"
+#include "render/scene_passes/SceneSurfaceDemand.hpp"
 #include "render/RenderContext.hpp"
 #include "rhi/NullRhi.hpp"
 
@@ -292,6 +293,70 @@ using Resources = ScenePipelineResources;
 static_assert(std::is_same_v<decltype(std::declval<Resources&>().view()),const Resources::View&>);
 static_assert(!std::is_copy_constructible_v<Resources> && !std::is_move_constructible_v<Resources>);
 
+void surfaceRollback(const std::string& directory, bool indexed) {
+    Probe gpu;
+    SceneMaterialSampling sampling;
+    RenderContext context{};
+    context.rhi = &gpu;
+    context.shaderDirectory = directory;
+    context.bindlessTextures = indexed;
+    LoadedAsset mesh;
+    mesh.materials.emplace_back();
+    SceneMaterialSampling::Setup setup{};
+    setup.frameCount = 2;
+    setup.bindless = indexed;
+    sampling.prepare(context, setup, {&mesh});
+    const auto pass = reinterpret_cast<VkRenderPass>(std::uintptr_t{42});
+    const auto history = reinterpret_cast<VkRenderPass>(std::uintptr_t{43});
+    Registry::Programs programs{directory, indexed, false, false, false, false, false, false};
+    const Registry::Raster raster{pass, VK_SAMPLE_COUNT_1_BIT, 3, true, true, true};
+    SceneSurfaceDemand demand;
+    demand.stencils.push_back({{}, false, false});
+    demand.vertexColorBlend = demand.additive = demand.vertexColorAdditive = true;
+    demand.blendClass = static_cast<unsigned>(AssetMaterialClass::Generic);
+    demand.earlyUnlit.emplace(true, true, true);
+    demand.history.emplace(true, false);
+
+    gpu.expected = gpu.createDescriptorSetLayout({});
+    ScenePipelineResources resources;
+    const auto build = [&](ScenePipelineResources::View& pending) {
+        Registry batch(gpu, sampling, programs, raster, nullptr);
+        pending.layout = batch.createLayout(gpu.expected, 80);
+        auto desc = batch.material(pending.layout);
+        desc.alphaBlend = true;
+        desc.depthWrite = false;
+        batch.createStencil(pending.surfaces, desc, demand, true);
+        batch.createTransparency(pending.surfaces, desc, demand, history);
+    };
+    // Six groups of four facings. Interrupt both cached and directly created programs.
+    constexpr unsigned calls = 24;
+    for (unsigned point = 1; point <= calls; ++point) {
+        gpu.pipelineCall = 0;
+        gpu.failPipeline = point;
+        reject([&] { resources.build(gpu, build); });
+        require(!resources.ready() && gpu.pipelines.empty() && gpu.modules.empty() &&
+                !gpu.layoutCount && !gpu.duplicate, "Partial surface pipeline rollback");
+    }
+    gpu.failPipeline = 0;
+    gpu.recorded.clear();
+    resources.build(gpu, build);
+    require(gpu.pipelines.size() == calls && gpu.modules.empty(), "Failed to retry surface pipeline build");
+    const auto& early = gpu.recorded.at(8);
+    require(early.primaryColorBlend == rhi::PrimaryColorBlend::Additive && !early.colorWriteMasks.at(2) &&
+            early.depthCompare == VK_COMPARE_OP_LESS_OR_EQUAL && early.vertexBindings[1].stride == 16,
+            "Early unlit overlay must preserve the mask and vertex stream");
+    const auto& layer = gpu.recorded.at(15);
+    require(layer.renderPass == history && layer.colorAttachmentCount == 1 && !layer.vertexBindings[1].stride &&
+            layer.frontFace == VK_FRONT_FACE_CLOCKWISE && layer.cullMode == VK_CULL_MODE_NONE,
+            "Projected history must retain mirrored, double-sided draws");
+    resources.reset();
+    demand.stencils.resize(SceneSurfaceDemand::maxStencilVariants + 1);
+    reject<std::runtime_error>([&] { resources.build(gpu, build); });
+    require(gpu.modules.empty() && gpu.pipelines.empty() && !gpu.layoutCount && !gpu.duplicate,
+            "Stencil overflow must release the layout before retry");
+    gpu.destroyDescriptorSetLayout(gpu.expected);
+}
+
 void residentLifecycle() {
     Probe gpu;
     const rhi::PushConstantRangeDesc range{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 80};
@@ -460,9 +525,11 @@ int main(int argc, char** argv) try {
     for (bool indexed : {false,true}) {
         missingLayout(argv[1],indexed);
         exercise(argv[1],indexed);
+        surfaceRollback(argv[1], indexed);
         for (bool shadow : {false,true}) mirroredRollback(argv[1],indexed,shadow);
     }
     std::cout << "156 staged failures, reentry, missing layouts, repeated reset and recycled UV keys passed\n";
+    std::cout << "48 surface pipeline interruptions and both stencil budgets passed\n";
     std::cout << "16 shader interruptions, 2 layout interruptions, 6 rebuilds and 66 pipeline interruptions and 4 recycled-handle rollbacks passed\n";
     return 0;
 } catch (const std::exception& e) {

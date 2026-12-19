@@ -5,7 +5,7 @@ add_library(AzureSceneRenderers STATIC
     src/scenes/CharacterFogFeature.cpp
     src/scenes/CharacterReflectionFeature.cpp
     src/scenes/CharacterSkinning.cpp
-    src/scenes/CharacterSceneRenderer.cpp
+    ${AZURE_CHARACTER_SOURCES}
     src/scenes/pathtracing/PathTracingSceneRenderer.cpp
     src/scenes/BlackholeSceneRenderer.cpp
     src/scenes/BuiltinRendererCatalog.cpp

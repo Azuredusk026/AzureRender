@@ -55,9 +55,9 @@ add_library(AzureRenderCore STATIC
     src/render/TemporalReconstruction.cpp
     src/render/MotionVectorTarget.cpp
     src/render/scene_passes/SceneSurfaceOverlays.cpp
+    src/render/scene_passes/SceneSurfaceDemand.cpp
     src/render/scene_passes/SceneDescriptorBindings.cpp
     src/render/scene_passes/SceneDescriptorWriter.cpp
-    src/render/scene_passes/ScenePipelineRegistry.cpp
     src/render/scene_passes/ScenePipelineResources.cpp
     src/render/scene_passes/SceneOutlinePass.cpp
     src/render/scene_passes/SceneReferenceDepthPass.cpp
@@ -68,8 +68,7 @@ add_library(AzureRenderCore STATIC
     src/render/scene_passes/SceneRadianceSelection.cpp
     src/render/scene_passes/SceneMaterialTable.cpp
     src/render/scene_passes/SceneMeshStore.cpp
-    src/render/scene_passes/SceneMaterialSampling.cpp
-    src/render/scene_passes/SceneComputedMaterialView.cpp
+    ${AZURE_CHARACTER_PROGRAM_PASSES}
     src/render/scene_passes/SceneMaterialUv.cpp
     src/render/pathtracing/TraceScene.cpp
     src/render/sky/SkyPass.cpp
@@ -81,13 +80,3 @@ target_include_directories(AzureRenderCore PRIVATE "${STB_INCLUDE_DIR}")
 if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
     target_compile_definitions(AzureRenderCore PRIVATE AZURE_DEFAULT_ISOLATION_VARIANTS=1)
 endif()
-
-# Sampling policies use the same optional material and radiance programs as the scene.
-get_source_file_property(azure_scene_definitions src/scenes/CharacterSceneRenderer.cpp COMPILE_DEFINITIONS)
-if(azure_scene_definitions)
-    set_property(SOURCE src/render/scene_passes/SceneMaterialSampling.cpp
-        src/render/scene_passes/ScenePipelineRegistry.cpp
-        src/render/scene_passes/SceneComputedMaterialView.cpp APPEND PROPERTY
-        COMPILE_DEFINITIONS "${azure_scene_definitions}")
-endif()
-unset(azure_scene_definitions)

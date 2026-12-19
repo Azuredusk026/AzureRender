@@ -85,32 +85,68 @@ private:
 bool owned(const std::filesystem::path& path){static const std::regex pattern("vk1-[0-9a-f]{1,8}-[0-9a-f]{1,8}-[0-9a-f]{1,8}-[0-9a-f]{32}(-[0-9a-f]{16})?\\.azpc");return std::regex_match(path.filename().string(),pattern);}
 }
 
-std::optional<std::uint64_t> shaderCacheProfile(const std::filesystem::path& directory) noexcept{try{
-    namespace fs=std::filesystem;
-    if(directory.empty()||!safePath(directory)||!fs::is_directory(directory))return {};
-    std::vector<std::string> programs;std::size_t inspected=0;
-    for(const auto& entry:fs::directory_iterator(directory)){
-        if(++inspected>2048)return {};
-        if(entry.path().extension()!=".spv")continue;
-        if(!safePath(entry.path())||!entry.is_regular_file()||programs.size()>=1024)return {};
+std::optional<std::uint64_t> shaderCacheProfile(
+    const std::filesystem::path& directory, std::optional<PipelineCacheVariant> variant) noexcept try {
+    namespace fs = std::filesystem;
+    constexpr std::uint64_t programLimit = 16ULL * 1024 * 1024;
+    constexpr std::uint64_t totalLimit = 512ULL * 1024 * 1024;
+    if (directory.empty() || !safePath(directory) || !fs::is_directory(directory)) return {};
+
+    std::vector<std::string> programs;
+    std::size_t inspected = 0;
+    for (const auto& entry : fs::directory_iterator(directory)) {
+        if (++inspected > 2048) return {};
+        if (entry.path().extension() != ".spv") continue;
+        if (!safePath(entry.path()) || !entry.is_regular_file() || programs.size() >= 1024) return {};
         programs.push_back(entry.path().filename().u8string());
     }
-    if(programs.empty())return {};
+    if (programs.empty()) return {};
     std::sort(programs.begin(), programs.end());
-    std::uint64_t hash=14695981039346656037ULL,total=0;
-    const auto feed=[&](const void* data,std::size_t size){const auto* bytes=static_cast<const unsigned char*>(data);for(std::size_t i=0;i<size;++i){hash^=bytes[i];hash*=1099511628211ULL;}};
-    const auto number=[&](std::uint64_t value){for(unsigned i=0;i<8;++i){const auto byte=static_cast<unsigned char>(value>>(i*8));feed(&byte,1);}};
-    std::array<char,65536> buffer{};number(programs.size());
-    for(const auto& name:programs){
-        const auto path = directory / fs::u8path(name);
-        const auto size=fs::file_size(path);if(!size||size>16ULL*1024*1024||size>512ULL*1024*1024-total)return {};
-        total+=size;number(name.size());feed(name.data(),name.size());number(size);
-        std::ifstream input(path,std::ios::binary);std::uint64_t remaining=size;
-        while(remaining){const auto count=static_cast<std::streamsize>(std::min<std::uint64_t>(remaining,buffer.size()));if(!input.read(buffer.data(),count))return {};feed(buffer.data(),static_cast<std::size_t>(count));remaining-=count;}
-        if(input.peek()!=std::char_traits<char>::eof()||fs::file_size(path)!=size)return {};
+
+    std::uint64_t hash = 14695981039346656037ULL;
+    const auto feed = [&](const void* data, std::size_t size) {
+        const auto* bytes = static_cast<const unsigned char*>(data);
+        for (std::size_t i = 0; i < size; ++i) {
+            hash ^= bytes[i];
+            hash *= 1099511628211ULL;
+        }
+    };
+    const auto number = [&](std::uint64_t value) {
+        for (unsigned i = 0; i < 8; ++i) {
+            const auto byte = static_cast<unsigned char>(value >> (i * 8));
+            feed(&byte, 1);
+        }
+    };
+    if (variant) {
+        constexpr char domain[] = "AzureRender/PipelineCache/1";
+        feed(domain, sizeof(domain) - 1);
+        number(variant->indexedTextures);
+        number(variant->multisampled);
     }
-    return hash?hash:1;
-}catch(...){return {};}}
+    number(programs.size());
+    std::uint64_t total = 0;
+    std::array<char, 65536> buffer{};
+    for (const auto& name : programs) {
+        const auto path = directory / fs::u8path(name);
+        const auto size = fs::file_size(path);
+        if (!size || size > programLimit || size > totalLimit - total) return {};
+        total += size;
+        number(name.size());
+        feed(name.data(), name.size());
+        number(size);
+        std::ifstream input(path, std::ios::binary);
+        for (std::uint64_t remaining = size; remaining;) {
+            const auto count = static_cast<std::streamsize>(std::min<std::uint64_t>(remaining, buffer.size()));
+            if (!input.read(buffer.data(), count)) return {};
+            feed(buffer.data(), static_cast<std::size_t>(count));
+            remaining -= count;
+        }
+        if (input.peek() != std::char_traits<char>::eof() || fs::file_size(path) != size) return {};
+    }
+    return hash ? hash : 1;
+} catch (...) {
+    return {};
+}
 
 std::optional<PipelineCacheBytes> encodePipelineCache(const PipelineCacheIdentity& id,const PipelineCacheBytes& payload,std::uint64_t maximumBytes){
     if(maximumBytes<headerBytes||payload.size()>maximumBytes-headerBytes||!payloadMatches(id,payload))return {};

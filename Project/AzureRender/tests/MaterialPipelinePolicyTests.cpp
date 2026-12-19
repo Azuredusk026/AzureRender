@@ -1,8 +1,67 @@
 #include "render/MaterialPipelinePolicy.hpp"
+#include "render/scene_passes/SceneSurfaceDemand.hpp"
 #include <iostream>
 #include <limits>
+#include <stdexcept>
 using namespace azurerender;
+
+namespace {
+void checkSurfaceDemand() {
+    SceneSurfaceDemand demand;
+    LoadedAsset base;
+    AssetMaterial tint;
+    tint.materialFeatures = MaterialFeatureSceneTint | MaterialFeatureMultiplyComposite;
+    tint.multiplyDepthPrepass = true;
+    tint.materialStencil.enabled = true;
+    tint.outlineSurface.present = tint.outlineSurface.projectSurface = true;
+    base.materials = {tint, tint};
+    demand.include(base);
+    if (!demand.sceneTint || !demand.multiply || !demand.multiplyDepth || !demand.projectedSurface ||
+        demand.stencils.size() != 1 || demand.blendClass || demand.blend || demand.displayMask)
+        throw std::runtime_error("Opaque demand leaked into transparent program selection");
+
+    AssetMaterial layer;
+    layer.displayTransform = MaterialDisplayTransform::Linear;
+    layer.alphaMode = AssetAlphaMode::Blend;
+    layer.materialFeatures = MaterialFeatureUnlitSurface | MaterialFeatureUnlitTextureLayers;
+    layer.unlitTextureLayers.present = true;
+    layer.unlitTextureLayers.useVertexColor = true;
+    layer.unlitTextureLayers.composite = UnlitTextureLayers::Composite::Additive;
+    layer.unlitTextureLayers.depthCompare = UnlitTextureLayers::DepthCompare::LessOrEqual;
+    LoadedAsset effects;
+    effects.vertexColors.emplace_back();
+    effects.materials = {layer, layer};
+    demand.include(effects);
+    if (!demand.displayMask || !demand.vertexColorBlend || demand.blend || !demand.vertexColorAdditive ||
+        demand.earlyUnlit.size() != 1 || !demand.earlyUnlit.count({true, true, true}) ||
+        demand.blendClass != static_cast<unsigned>(layer.materialClass))
+        throw std::runtime_error("Duplicate colored layers need one early additive program");
+
+    layer.unlitTextureLayers.submission = UnlitTextureLayers::Submission::ProjectedHistory;
+    auto overlay = layer;
+    overlay.unlitTextureLayers.submission = UnlitTextureLayers::Submission::OpaqueOverlay;
+    overlay.materialClass = AssetMaterialClass::Emissive;
+    base.materials = {layer, overlay};
+    demand.include(base);
+    if (demand.blendClass != UINT32_MAX || !demand.blend || !demand.history.count({true, false}) ||
+        demand.history.size() != 1 || !demand.overlays.streams[0] || demand.overlays.streams[1] ||
+        demand.blendIntersection != layer.materialFeatures || demand.blendUnion != layer.materialFeatures)
+        throw std::runtime_error("A mesh without colors must use the plain stream");
+
+    SceneSurfaceDemand refraction;
+    AssetMaterial glass;
+    glass.doubleSided = true;
+    glass.alphaMode = AssetAlphaMode::Blend;
+    glass.materialFeatures = MaterialFeatureSceneRefraction;
+    base.materials = {glass};
+    refraction.include(base);
+    if (!refraction.earlyReadOnly || refraction.refraction[0] || !refraction.refraction[1] || refraction.sceneTint)
+        throw std::runtime_error("Refraction demand must preserve facing and scene isolation");
+}
+} // namespace
+
 int main(){
+    checkSurfaceDemand();
     for (const auto type : {AssetMaterialClass::Hair, AssetMaterialClass::Fabric}) {
         AssetMaterial lit;
         lit.alphaMode = AssetAlphaMode::Blend;
