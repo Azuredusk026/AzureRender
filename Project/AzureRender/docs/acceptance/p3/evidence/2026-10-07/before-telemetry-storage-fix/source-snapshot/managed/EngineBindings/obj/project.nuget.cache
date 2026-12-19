@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "/u4h/J5ZLh0=",
+  "success": true,
+  "projectFilePath": "E:\\docs\\projects\\AzureRender\\Project\\AzureRender\\docs\\acceptance\\p3\\evidence\\2026-10-07\\before-telemetry-storage-fix\\source-snapshot\\managed\\EngineBindings\\AzureEngineBindings.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\wuchenfeng\\.nuget\\packages\\microsoft.netcore.app.ref\\9.0.20\\microsoft.netcore.app.ref.9.0.20.nupkg.sha512",
+    "C:\\Users\\wuchenfeng\\.nuget\\packages\\microsoft.windowsdesktop.app.ref\\9.0.20\\microsoft.windowsdesktop.app.ref.9.0.20.nupkg.sha512",
+    "C:\\Users\\wuchenfeng\\.nuget\\packages\\microsoft.aspnetcore.app.ref\\9.0.20\\microsoft.aspnetcore.app.ref.9.0.20.nupkg.sha512"
+  ],
+  "logs": []
+}
