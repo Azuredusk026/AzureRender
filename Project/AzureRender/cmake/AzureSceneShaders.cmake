@@ -43,6 +43,9 @@ compile_shader("${SHADER_SOURCE_DIR}/editor_ui.frag" DEFINES AZURE_EDITOR_SRGB=1
 
 # Geometry and reference depth
 compile_shader("${SHADER_SOURCE_DIR}/mesh.vert")
+compile_shader("${SHADER_SOURCE_DIR}/planar_scene.vert")
+compile_shader("${SHADER_SOURCE_DIR}/planar_scene.frag")
+compile_shader("${SHADER_SOURCE_DIR}/planar_scene.frag" DEFINES AZURE_BINDLESS=1 OUTPUT_NAME planar_scene_bindless.frag)
 compile_shader("${SHADER_SOURCE_DIR}/cull_indirect.comp")
 compile_shader("${SHADER_SOURCE_DIR}/cull_indirect.comp"
     DEFINES AZURE_SURFACE_IDENTITIES=1 OUTPUT_NAME visibility_prototype.comp)

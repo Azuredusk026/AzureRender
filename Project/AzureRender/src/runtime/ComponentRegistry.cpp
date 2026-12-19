@@ -3,6 +3,8 @@
 #include "runtime/AnimationStateMachine.hpp"
 #include "runtime/GeneratedComponents.hpp"
 #include "runtime/EnvironmentComponentRegistration.hpp"
+#include "runtime/IndirectLightRegistration.hpp"
+#include "runtime/PlanarReflectorRegistration.hpp"
 #include "runtime/physics/PhysicsDescriptors.hpp"
 #include "animation/ExpressionPose.hpp"
 #include "render/ReferenceCameraCalibration.hpp"
@@ -100,6 +102,8 @@ void ComponentRegistry::validateComposition(const Json& components) const {
 ComponentRegistry makeRuntimeComponentRegistry() {
     ComponentRegistry result(reflection::makeRuntimeRegistry()); registerGeneratedComponents(result);
     registerEnvironmentComponents(result);
+    registerIndirectLightComponents(result);
+    registerPlanarReflector(result);
     result.setPresentation("azure.transform",{"变换","场景",{},{},false});
     result.setPresentation("azure.renderable",{"渲染可见性","场景",{},{},false});
     result.setPresentation("azure.object-shadow",{"对象阴影","呈现"});
