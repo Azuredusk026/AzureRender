@@ -13,7 +13,7 @@
       "mcp__codemap__get_dependencies",
       "mcp__codemap__get_graph_stats",
       "mcp__codemap__search_knowledge",
-      "mcp__codemap__query_cypher"
+      "mcp__codemap__run_native_query"
     ]
   }
 }

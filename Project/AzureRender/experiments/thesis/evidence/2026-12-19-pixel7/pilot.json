@@ -1,0 +1,326 @@
+[
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:44.781169+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:46.483702+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-high-subpasses.json.gz",
+    "sha256": "ca7613412b7b5cb48379b0526624edfe891125e6211b66f1ccd1147810cf6b96",
+    "image": "48255965a5faa01769915ccfa6fc4932d8f2f10959a976e50090e63fa2a2c27e",
+    "path": "subpasses"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:47.119766+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:48.772482+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-high-drlr.json.gz",
+    "sha256": "6b176f0f1ba05086e392f859c4891d39c9084b132b4796db7d24086a2eb4e8b9",
+    "image": "48255965a5faa01769915ccfa6fc4932d8f2f10959a976e50090e63fa2a2c27e",
+    "path": "drlr"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:49.396355+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:50.992474+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-high-traditional.json.gz",
+    "sha256": "d317783ce5b57bf6db67d3a2b43e6f6ae05b6942404eedcc6f8d6c13775c30e0",
+    "image": "48255965a5faa01769915ccfa6fc4932d8f2f10959a976e50090e63fa2a2c27e",
+    "path": "traditional"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:51.518542+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:53.349703+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-low-traditional.json.gz",
+    "sha256": "36ca4d6005d44891535d4538ba871fb2344df2a12ab19118b0cb852c19638db6",
+    "image": "f61c6ba9d39ec60567ab88b5cbe869762cfa8df2dc9615e9366a439ccd6fdf3a",
+    "path": "traditional"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:54.013678+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:55.695322+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-low-drlr.json.gz",
+    "sha256": "69b80ec3ce47e168ea369a282c77c6a2ab86857876c6283c293dac1ab80b5055",
+    "image": "f61c6ba9d39ec60567ab88b5cbe869762cfa8df2dc9615e9366a439ccd6fdf3a",
+    "path": "drlr"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:56.208398+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:57.973121+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-2560-low-subpasses.json.gz",
+    "sha256": "ce139bb0593fc29fc84457035171a410f5d7a1d6ef14b53c81732cb983b1655a",
+    "image": "f61c6ba9d39ec60567ab88b5cbe869762cfa8df2dc9615e9366a439ccd6fdf3a",
+    "path": "subpasses"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:14:58.536064+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:14:59.578289+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-low-traditional.json.gz",
+    "sha256": "609d7a886507ce8df2c008024af1b09c8f937f88427c7828f009ad89f58362d7",
+    "image": "79a324f85ed8968e5c68199fdb43ffd8c5f067263c7c608f9c1820d9bcce6821",
+    "path": "traditional"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:15:00.280813+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:15:01.632370+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-low-drlr.json.gz",
+    "sha256": "52c81d18e8252bfee6038d2d571ebc6988d69b8dc8bc80cf74473a1a488cb76f",
+    "image": "79a324f85ed8968e5c68199fdb43ffd8c5f067263c7c608f9c1820d9bcce6821",
+    "path": "drlr"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:15:02.214241+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:15:03.596162+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-low-subpasses.json.gz",
+    "sha256": "2ecba48d24460baa7f77e928a291a132eb0bd30cb03bf45886d1935a7cdcc5c7",
+    "image": "79a324f85ed8968e5c68199fdb43ffd8c5f067263c7c608f9c1820d9bcce6821",
+    "path": "subpasses"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:15:04.151834+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:15:05.888905+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-high-drlr.json.gz",
+    "sha256": "39574b61201f6c5030adbf928674602802d882f8c966b7ac7f5e5af0df2a2fc3",
+    "image": "fea969ede2fa01f3d0b12f1f1344a51429b97a649b24aa9ade6035db0224f46a",
+    "path": "drlr"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:15:06.480736+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:15:07.652398+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-high-traditional.json.gz",
+    "sha256": "75edef035f3d08e9af9f358262cde214f15b045dbb5ebf61a6c5db957a47dea5",
+    "image": "fea969ede2fa01f3d0b12f1f1344a51429b97a649b24aa9ade6035db0224f46a",
+    "path": "traditional"
+  },
+  {
+    "before": {
+      "utc": "2026-12-19T08:15:08.270389+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "after": {
+      "utc": "2026-12-19T08:15:09.661187+00:00",
+      "thermal": 0,
+      "power": [
+        "false",
+        "true",
+        "false"
+      ],
+      "temperature": 287
+    },
+    "accepted": true,
+    "raw": "pilot-1920-high-subpasses.json.gz",
+    "sha256": "c9f419a54804ceab8fc747e1805bfe55222ed57b72abad2f907870c8452218e5",
+    "image": "fea969ede2fa01f3d0b12f1f1344a51429b97a649b24aa9ade6035db0224f46a",
+    "path": "subpasses"
+  }
+]

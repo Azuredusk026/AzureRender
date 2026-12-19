@@ -3,7 +3,21 @@
 本目录属于论文独立实验目标。
 源码基点为 `3f9c745`。
 论文材料位于 `D:/Assigment/2609/FYP2`。
-实施与验收见 [执行计划](docs/execution.md)。
+基准实施与验收见[执行计划](docs/execution.md)。
+
+## FYP 研究与答辩程序
+
+开发从[答辩程序交接与任务表](docs/fyp-demo.md)的 F01 开始。该页包含三分钟演示、程序边界、数据约定与验收步骤。
+[研究设计](docs/paper/角色描边与渲染成本研究设计.md)说明样例选择、四组对照和研究假设。两份文档描述待实施方案。
+
+## 移动端实验
+
+当前移动端数据来自 Pixel 7（Mali-G710）。[实验记录](evidence/2026-12-19-pixel7/README.md)列出四组负载的实测结果、设备资格和构建方式。
+[条件表](evidence/2026-12-19-pixel7/condition-summary.csv)按五个独立进程汇总每个条件。执行以下命令可从压缩的逐帧记录复算统计表。
+
+```powershell
+python -B evidence/2026-12-19-pixel7/verify.py
+```
 
 ## 构建入口
 
@@ -17,7 +31,7 @@ python -B tools/artifact_budget.py --planned-bytes 262144
 if ($LASTEXITCODE -ne 0) { throw '论文写入预算检查失败' }
 ```
 
-冻结采集的目录位于主工作树，原始构建由主索引保护。
+2026 年 11 月跨平台采集的目录位于主工作树，原始构建由主索引保护。
 其[续跑入口](docs/resume.md)使用论文专用包装器定位该索引。
 
 本目录的 CMake 工程独立配置。
@@ -59,5 +73,5 @@ AzureThesisBenchmark --path drlr --gpu NVIDIA --width 1920 --height 1080 --compl
 正式矩阵在设备资格与试运行后冻结。
 现有第一章、第四章及预备数据按原状态引用。
 
-[论文统计复核](evidence/2026-12-13-review/README.md)列出前三轮和执行顺序分组的结果。
+[2026 年 12 月 13 日审阅稿统计复核](evidence/2026-12-13-review/README.md)列出前三轮和执行顺序分组的结果。
 [论文与答辩准备](delivery/2026-12-13/答辩准备.md)提供章节定位、实验复算和提交复核说明。

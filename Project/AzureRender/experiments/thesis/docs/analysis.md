@@ -24,7 +24,12 @@ python -B tools/analysis.py <运行一>/run.json <运行二>/run.json --output <
 硬件流量计数与上述模型分别解释。
 顶点、缓存、压缩和读回属于模型边界。
 
-## 正式结果表
+## 移动端结果表
+
+[Pixel 7 实验记录](../evidence/2026-12-19-pixel7/README.md)使用 `verify.py` 核验移动端矩阵，并调用 `tools/audit_experiment.py` 中的 `condition_rows` 汇总条件表。
+每个条件按五个独立进程计算，配对键为分辨率、复杂度与轮次。原始索引中的区组编号保留跨平台计划的编号。
+
+## 跨平台检查点结果表
 
 `tools/audit_experiment.py` 核对冻结矩阵、运行索引、原始文件和试运行，并生成运行表与条件表。
 调用入口和采集条件见[续跑记录](resume.md)。
