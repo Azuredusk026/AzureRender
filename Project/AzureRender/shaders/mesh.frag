@@ -44,6 +44,7 @@ layout(depth_less) out float gl_FragDepth;
 #define AZURE_SEPARATE_SHADOW_SAMPLER 1
 #include "shadow_compare.glsl"
 #include "surface_response.glsl"
+#include "material_roughness.glsl"
 vec2 refractionHeightSlope(sampler2D heightMap,vec2 uv) {
     vec2 texel=1.0/vec2(textureSize(heightMap,0));
     float h=texture(heightMap,uv).r;
@@ -1246,10 +1247,8 @@ void main()
         azureSamplePrimaryUv(AZ_TEX_STYLE_MASK,textureCoordinate).r)
         * styleStrength;
     if(materialFeatureEnabled(2048U)>0.5 || materialFeatureEnabled(8192U)>.5)styleMask=0.0;
-    float normalVariance=max(1.0-normalSample.a,0.0);
-    vec3 dx=dFdx(shadedNormal),dy=dFdy(shadedNormal);
-    normalVariance+=min(dot(dx,dx)+dot(dy,dy),.25);
-    float roughness = clamp(sqrt(packedMaterial.g*packedMaterial.g+normalVariance*.25), 0.08, 1.0);
+    float roughness = filteredMaterialRoughness(packedMaterial.g, normalSample.a,
+                                                dFdx(shadedNormal), dFdy(shadedNormal));
 #if defined(AZURE_OPAQUE_SNAPSHOT)
     if(azureWriteUnlitBlendBeauty(baseColor,geometricNormal,platformMask,shadedNormal,roughness))return;
 #endif

@@ -28,6 +28,15 @@ int main() { try {
     if(ordered.lights()[0].stableId!=30||ordered.lights()[1].stableId!=20||ordered.lights()[2].stableId!=1)
         throw std::runtime_error("Ordered blends must follow additive lights and their authored order");
     const auto blendGpu=ordered.gpuData()[2].characterResponse;
+    std::vector<azurerender::RenderLightGpu> upload(1);
+    upload.reserve(8);
+    const auto* initial = upload.data();
+    ordered.gpuData(upload);
+    if (upload.size() != 3 || upload.back().characterResponse != blendGpu || upload.data() != initial)
+        throw std::runtime_error("Reusable upload must preserve ordered blend records");
+    azurerender::LightBuffer{}.gpuData(upload);
+    if (!upload.empty() || upload.capacity() < 8)
+        throw std::runtime_error("Empty uploads must drop stale records and retain storage");
     if(blendGpu!=std::array<float,4>{3,.7F,.25F,8})throw std::runtime_error("Blend mode must reuse the existing GPU response row");
     bool overflow=false;try{ordered.setLights({modifier,physical},1);}catch(const std::invalid_argument&){overflow=true;}
     if(!overflow)throw std::runtime_error("Truncating ordered color composition must be rejected");

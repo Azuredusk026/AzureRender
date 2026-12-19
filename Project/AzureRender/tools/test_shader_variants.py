@@ -33,6 +33,20 @@ class ShaderVariants(unittest.TestCase):
         self.assertIn("fullscreen_triangle.vert.spv", self.outputs)
         self.assertFalse({"blackhole.vert.spv", "inner_outline.vert.spv"} & self.outputs.keys())
 
+    def test_outline_coverage_requires_projected_materials(self):
+        covered = [p for p in self.programs if p["source"] == "outline.frag"
+                   and "AZURE_INDEPENDENT_COVERAGE=1" in p["defines"]]
+        expected = {"outline_view_scaled" + binding + samples + "_coverage" + uv + ".frag.spv"
+                    for binding, samples, uv in itertools.product(("", "_bindless"), ("", "_samples"),
+                                                                  ("", "_uvquad"))}
+        self.assertEqual({p["output"] for p in covered}, expected)
+        self.assertTrue(all("AZURE_VIEW_SCALED_OUTLINE=1" in p["defines"] for p in covered))
+        self.assertTrue({"outline.frag.spv", "outline_samples.frag.spv"} <= self.outputs.keys())
+
+    def test_unused_clear_kernel_is_not_a_runtime_requirement(self):
+        self.assertNotIn("clear.comp.spv", self.outputs.keys())
+        self.assertIn("shadow_history_clear.comp.spv", self.outputs)
+
     def test_runtime_material_families(self):
         # Scene and snapshot share resource and lighting policies. Hair requires
         # those variants too, but it never requests early depth or multisampling.

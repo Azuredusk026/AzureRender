@@ -17,7 +17,7 @@ int main(int argc,char** argv) try {
         if(layout)backend.destroyPipelineLayout(layout);if(pool)backend.destroyDescriptorPool(pool);
         if(setLayout)backend.destroyDescriptorSetLayout(setLayout);host.allocator.destroyBuffer(output);
     });
-    constexpr unsigned probeCount=323;
+    constexpr unsigned probeCount=331;
     output=host.allocator.createBuffer(probeCount*sizeof(float),VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,true);
     std::memset(output.mapped,0xCD,output.size);host.allocator.flush(output,0,output.size);
     setLayout=backend.createDescriptorSetLayout({{0,VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,1,VK_SHADER_STAGE_COMPUTE_BIT}});
@@ -98,7 +98,9 @@ int main(int argc,char** argv) try {
         1,1,1,1.0625,1.25,1.25,
         1.6107845306396484,.6069936156272888,.6283171772956848,
         1.0528208022097276,1.0995388982890015,1.1462569943682757,
-        16384,16384,16*std::pow(255./256.,2),4*std::pow(15./16.,2),0,0};
+        16384,16384,16*std::pow(255./256.,2),4*std::pow(15./16.,2),0,0,
+        // Roughness floor, base, texture variance, gradient cap and saturation.
+        .08, .3, std::sqrt(.2225), std::sqrt(.1525), std::sqrt(.1525), 1., .6, std::sqrt(.1839)};
     static_assert(sizeof(expected)/sizeof(*expected)==probeCount);
     bool passed=true;
     for(unsigned i=0;i<probeCount;++i){

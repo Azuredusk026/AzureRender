@@ -267,7 +267,6 @@ compile_shader(
     DEFINES AZURE_COMPUTE_BLOOM=1
     OUTPUT_NAME blackhole_taa_compute.frag)
 compile_shader("${SHADER_SOURCE_DIR}/blackhole_composite.frag")
-compile_shader("${SHADER_SOURCE_DIR}/clear.comp")
 compile_shader("${SHADER_SOURCE_DIR}/view_resolve.frag")
 compile_shader("${SHADER_SOURCE_DIR}/spatial_antialiasing.frag")
 compile_shader("${SHADER_SOURCE_DIR}/fsr1_easu.frag")

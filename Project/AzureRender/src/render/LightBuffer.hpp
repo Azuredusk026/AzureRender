@@ -55,7 +55,12 @@ public:
     [[nodiscard]] const std::vector<RenderLight>& lights() const noexcept { return lights_; }
     [[nodiscard]] std::vector<RenderLightGpu> gpuData() const {
         std::vector<RenderLightGpu> packed;
+        gpuData(packed);
+        return packed;
+    }
+    void gpuData(std::vector<RenderLightGpu>& packed) const {
         packed.reserve(lights_.size());
+        packed.clear();
         for (const RenderLight& light : lights_) {
             RenderLightGpu value{};
             value.positionRadius[0] = light.position[0];
@@ -83,7 +88,6 @@ public:
             if(response.present&&response.schemaVersion==5)value.characterResponse={6,response.rimWidth,response.rimSurfaceTint,0};
             packed.push_back(value);
         }
-        return packed;
     }
 private:
     std::vector<RenderLight> lights_;

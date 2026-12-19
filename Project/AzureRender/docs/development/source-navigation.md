@@ -30,6 +30,7 @@
 | 角色生命周期 | [入口](../../src/scenes/CharacterSceneRenderer.cpp)、[加载](../../src/scenes/CharacterLoad.cpp)、[回收](../../src/scenes/CharacterResources.cpp) | `AzureSceneRenderers` |
 | 帧数据与实例 | [视图](../../src/scenes/CharacterFrame.cpp)、[实例](../../src/scenes/CharacterInstances.cpp)、[光照](../../src/scenes/CharacterLighting.cpp) | `AzureSceneRenderers` |
 | 渲染图与命令 | [通道](../../src/scenes/CharacterGraph.cpp)、[录制](../../src/scenes/CharacterRecording.cpp)、[绘制](../../src/scenes/CharacterDraws.cpp) | `AzureSceneRenderers` |
+| 灯光分配与材质响应 | [接收区间](../../src/render/ClusteredLightGrid.hpp)、[视图上传](../../src/scenes/CharacterLighting.cpp)、[粗糙度](../../shaders/material_roughness.glsl) | `AzureSceneRenderers`、`AzureRenderShaders` |
 | 角色视图与表面管线 | [场景装配](../../src/scenes/CharacterPipelines.cpp)、[材质需求](../../src/render/scene_passes/SceneSurfaceDemand.cpp)、[管线创建](../../src/render/scene_passes/SceneSurfacePipelines.cpp) | `AzureSceneRenderers`、`AzureRenderCore` |
 | 模型与材质数据 | `src/assets/` | `AzureAssets` |
 | 资源转换与编解码 | `src/assets/AssetTargets.cmake` | `AzureAssetFormats`、`AzureImageCodec`、`AzureAudioCodec` |

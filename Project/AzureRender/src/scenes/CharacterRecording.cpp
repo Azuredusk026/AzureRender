@@ -100,8 +100,9 @@ bool CharacterSceneRenderer::prepareStaticDraws(const RenderContext& context, st
                        shape.characterResponse.isColorBlend());
         }
     } else {
-        opaque.sequence(packedClusterHeaders_);
-        opaque.sequence(packedClusterIndices_);
+        const auto& receivers = clusteredLightGrid_->gpuReceiverData();
+        opaque.sequence(receivers.headers);
+        opaque.sequence(receivers.indices);
     }
     return staticDraws_.prepare(slot, previous, std::move(key)).shadow;
 }

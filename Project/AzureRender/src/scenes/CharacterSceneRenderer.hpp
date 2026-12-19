@@ -569,8 +569,6 @@ private:
     LightBuffer frameLights_;
     std::unique_ptr<ClusteredLightGrid> clusteredLightGrid_;
     std::vector<RenderLightGpu> packedLights_;
-    std::vector<std::array<std::uint32_t, 2>> packedClusterHeaders_;
-    std::vector<std::uint32_t> packedClusterIndices_;
     bool clusteredLightingReported_ = false;
     std::uint32_t instanceCapacity_ = 0;
     std::uint32_t qaInstanceCount_ = 1;
@@ -688,11 +686,7 @@ private:
 
     // Frame recording.
     void updateUniformBuffer(const SceneFrameData& frame);
-    void updateClusteredLighting(
-        const azurerender::internal::Matrix4& view,
-        const azurerender::internal::Matrix4& projection,
-        std::uint32_t width,
-        std::uint32_t height);
+    void updateClusteredLighting(const internal::Matrix4& view, const internal::Matrix4& projection);
     void rebuildSceneInstances();
     void recordShadowPass(const RenderContext& context);
     void prepareObjectShadows();

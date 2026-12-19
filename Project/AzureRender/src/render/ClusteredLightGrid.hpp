@@ -37,6 +37,11 @@ public:
     static constexpr std::uint32_t kReceiverRangeLayoutVersion=2;
     static constexpr std::uint32_t kReceiverRangeCount=4;
     enum class ReceiverRange : std::uint32_t { Surface=0,Character=1,SurfaceEmission=2,CharacterBlend=3 };
+    struct ReceiverData {
+        using Header = std::array<std::uint32_t, 2>; // offset and count in indices
+        std::vector<Header> headers;
+        std::vector<std::uint32_t> indices;
+    };
     explicit ClusteredLightGrid(ClusterGridDesc desc) { configure(desc); }
 
     // Starts a new assignment while retaining storage for an equal cell count.
@@ -49,7 +54,11 @@ public:
         }
         for(float offset:{desc.projectionOffsetX,desc.projectionOffsetY})if(!std::isfinite(offset)||std::abs(offset)>2)
             throw std::invalid_argument("Invalid clustered projection offset");
-        const auto count=static_cast<std::size_t>(desc.x)*desc.y*desc.z;
+        // The shader addresses four consecutive headers with a 32-bit index.
+        const auto plane = std::uint64_t(desc.x) * desc.y;
+        if (plane > UINT32_MAX / kReceiverRangeCount / desc.z)
+            throw std::length_error("Cluster receiver headers exceed the GPU range");
+        const auto count = static_cast<std::size_t>(plane * desc.z);
         if(count!=clusters_.size()){
             std::vector<std::vector<std::uint32_t>> replacement(count);
             clusters_.swap(replacement);
@@ -61,6 +70,7 @@ public:
 
     // Only membership inputs participate: colour/intensity updates keep the list.
     void assign(const std::vector<RenderLight>& lights) {
+        if (lights.size() > UINT32_MAX) throw std::length_error("Too many lights for cluster indices");
         nextKeys_.clear();nextKeys_.reserve(lights.size());
         for(const auto& light:lights)nextKeys_.push_back(assignmentKey(light));
         if(assignmentCached_ && nextKeys_==priorKeys_)return;
@@ -170,9 +180,14 @@ public:
         gpuIndexData(result);
         return result;
     }
+    [[nodiscard]] std::size_t referenceCount() const noexcept {
+        std::size_t count = 0;
+        for (const auto& cluster : clusters_) count += cluster.size();
+        return count;
+    }
     void gpuIndexData(std::vector<std::uint32_t>& result) const {
-        std::size_t count=0;for(const auto& cluster:clusters_)count+=cluster.size();
-        result.reserve(count);result.clear();
+        result.reserve(referenceCount());
+        result.clear();
         for (const auto& cluster : clusters_) result.insert(result.end(), cluster.begin(), cluster.end());
     }
     [[nodiscard]] std::vector<std::array<std::uint32_t, 2>> gpuHeaderData() const {
@@ -189,27 +204,19 @@ public:
             offset += static_cast<std::uint32_t>(cluster.size());
         }
     }
-    // Four consecutive ranges per cluster. Every range retains input light order.
-    // Only the returned index prefix is addressable by these headers.
-    void gpuReceiverData(std::vector<std::array<std::uint32_t,2>>& headers,
-        std::vector<std::uint32_t>& indices) const {
-        if(!receiverPacked_){
-            receiverHeaders_.clear();receiverHeaders_.reserve(clusters_.size()*kReceiverRangeCount);
-            receiverIndices_.clear();
-            for(const auto& cluster:clusters_)for(std::uint32_t category=0;category<kReceiverRangeCount;++category){
-                if(receiverIndices_.size()>UINT32_MAX || cluster.size()>UINT32_MAX-receiverIndices_.size())
-                    throw std::length_error("Cluster receiver indices exceed the GPU range");
-                const auto offset=static_cast<std::uint32_t>(receiverIndices_.size());
-                for(auto index:cluster){const auto& key=priorKeys_.at(index);
-                    const bool include=category==0?key.surfaces:category==1?key.characters
-                        :category==2?(key.colorBlend?key.characters:key.surfaces):key.colorBlend&&key.characters;
-                    if(include)receiverIndices_.push_back(index);
-                }
-                receiverHeaders_.push_back({offset,static_cast<std::uint32_t>(receiverIndices_.size()-offset)});
-            }
-            receiverPacked_=true;
+    // Ranges can share storage. Consume [offset, offset + count) in original light order.
+    // The grid owns the view until the next assignment or reconfiguration.
+    [[nodiscard]] const ReceiverData& gpuReceiverData() const {
+        if (!receiverPacked_) {
+            packReceivers();
+            receiverPacked_ = true;
         }
-        headers=receiverHeaders_;indices=receiverIndices_;
+        return receivers_;
+    }
+    void gpuReceiverData(std::vector<ReceiverData::Header>& headers, std::vector<std::uint32_t>& indices) const {
+        const auto& data = gpuReceiverData();
+        headers = data.headers;
+        indices = data.indices;
     }
     [[nodiscard]] const ClusterGridDesc& desc() const noexcept { return desc_; }
 
@@ -252,25 +259,71 @@ private:
         std::array<float,3> clusterPosition{},viewPosition{};
         float radius=0;
         LightKind type{};
-        bool viewSpace=false,projectedBlend=false,surfaces=false,characters=false,boxEnabled=false,colorBlend=false;
+        bool viewSpace = false, projectedBlend = false, boxEnabled = false;
+        std::array<bool, kReceiverRangeCount> receivers{};
         std::optional<ClusterLightInfluenceBox> box;
         bool operator==(const AssignmentKey& o) const {
             return clusterPosition==o.clusterPosition&&viewPosition==o.viewPosition&&radius==o.radius&&type==o.type
-                &&viewSpace==o.viewSpace&&projectedBlend==o.projectedBlend&&surfaces==o.surfaces
-                &&characters==o.characters&&boxEnabled==o.boxEnabled&&colorBlend==o.colorBlend&&box==o.box;
+                && viewSpace == o.viewSpace && projectedBlend == o.projectedBlend
+                && boxEnabled == o.boxEnabled && receivers == o.receivers && box == o.box;
         }
     };
-    static AssignmentKey assignmentKey(const RenderLight& light){
-        return {{light.clusterPosition[0],light.clusterPosition[1],light.clusterPosition[2]},
-            light.viewPosition,light.radius,light.shape.type,light.viewSpaceBounds,
-            light.shape.characterResponse.isProjectedColorBlend(),light.shape.receivers.surfaces,
-            light.shape.receivers.characters,light.shape.influenceBox.enabled,light.shape.characterResponse.isColorBlend(),light.clusterBox};
+    static AssignmentKey assignmentKey(const RenderLight& light) {
+        const auto& shape = light.shape;
+        const bool surface = shape.receivers.surfaces, character = shape.receivers.characters;
+        const bool blend = shape.characterResponse.isColorBlend();
+        return {{light.clusterPosition[0], light.clusterPosition[1], light.clusterPosition[2]},
+                light.viewPosition, light.radius, shape.type, light.viewSpaceBounds,
+                shape.characterResponse.isProjectedColorBlend(), shape.influenceBox.enabled,
+                {surface, character, blend ? character : surface, blend && character}, light.clusterBox};
+    }
+
+    // Two categories have identical ordered ranges in every cell if every light
+    // makes the same inclusion decision. Compute the four choices once per assignment.
+    [[nodiscard]] auto receiverSources() const {
+        std::array<std::size_t, kReceiverRangeCount> sources{};
+        for (std::size_t category = 0; category < sources.size(); ++category) {
+            auto& source = sources[category];
+            for (; source < category; ++source) {
+                if (std::all_of(priorKeys_.begin(), priorKeys_.end(), [&](const auto& key) {
+                        return key.receivers[category] == key.receivers[source];
+                    })) break;
+            }
+        }
+        return sources;
+    }
+
+    void packReceivers() const {
+        const auto sources = receiverSources();
+        auto& headers = receivers_.headers;
+        auto& indices = receivers_.indices;
+        headers.resize(clusters_.size() * kReceiverRangeCount);
+        indices.clear();
+        for (std::size_t cell = 0; cell < clusters_.size(); ++cell) {
+            const auto& cluster = clusters_[cell];
+            auto* row = headers.data() + cell * kReceiverRangeCount;
+            if (cell && cluster == clusters_[cell - 1]) {
+                std::copy_n(row - kReceiverRangeCount, kReceiverRangeCount, row);
+                continue;
+            }
+            for (std::size_t category = 0; category < sources.size(); ++category) {
+                if (sources[category] != category) {
+                    row[category] = row[sources[category]];
+                    continue;
+                }
+                if (cluster.size() > UINT32_MAX - indices.size())
+                    throw std::length_error("Cluster receiver indices exceed the GPU range");
+                const auto offset = static_cast<std::uint32_t>(indices.size());
+                for (const auto index : cluster)
+                    if (priorKeys_.at(index).receivers[category]) indices.push_back(index);
+                row[category] = {offset, static_cast<std::uint32_t>(indices.size() - offset)};
+            }
+        }
     }
     std::vector<AssignmentKey> priorKeys_,nextKeys_;
     bool assignmentCached_=false;
     mutable bool receiverPacked_=false;
-    mutable std::vector<std::array<std::uint32_t,2>> receiverHeaders_;
-    mutable std::vector<std::uint32_t> receiverIndices_;
+    mutable ReceiverData receivers_;
     [[nodiscard]] std::size_t linearIndex(std::uint32_t x, std::uint32_t y, std::uint32_t z) const noexcept {
         return (static_cast<std::size_t>(z) * desc_.y + y) * desc_.x + x;
     }

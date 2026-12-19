@@ -35,13 +35,16 @@ function(azure_derive_fragments suffix)
     endif()
 endfunction()
 
-set(coverage_sources character_depth.frag shadow.frag outline.frag outline_depth.frag outline_mask.frag)
+set(coverage_sources character_depth.frag shadow.frag outline_depth.frag outline_mask.frag)
 azure_derive_fragments(clipmap SOURCES mesh.frag DEFINES AZURE_IRRADIANCE_CLIPMAP=1)
 azure_derive_fragments(field SOURCES mesh.frag DEFINES AZURE_PROBE_FIELD=1)
 azure_derive_fragments(early SOURCES mesh.frag DEFINES AZURE_ORDINARY_EARLY_DEPTH=1
     EXCLUDE AZURE_GEOMETRY_SAMPLES=1 AZURE_HAIR_PIXEL_INTEGRAL=1)
 azure_derive_fragments(lighting SOURCES mesh.frag DEFINES AZURE_EXTENDED_MATERIAL_LIGHTING=1)
 azure_derive_fragments(coverage SOURCES mesh.frag ${coverage_sources} DEFINES AZURE_INDEPENDENT_COVERAGE=1)
+# Only projected shells read the independent material coverage texture.
+azure_derive_fragments(coverage SOURCES outline.frag DEFINES AZURE_INDEPENDENT_COVERAGE=1
+    PATTERN "^outline_view_scaled" EXPECT 4)
 
 if(AZURE_ENABLE_DEFAULT_ISOLATION_SPECIALIZATION)
     azure_derive_fragments(isolation0 SOURCES mesh.frag DEFINES AZURE_STATIC_ISOLATION=1
@@ -129,5 +132,5 @@ azure_derive_fragments(uvquad SOURCES mesh.frag DEFINES ${uv_defines}
     EXCLUDE AZURE_HAIR_PIXEL_INTEGRAL=1 AZURE_ORDINARY_EARLY_DEPTH=1 AZURE_EXTENDED_MATERIAL_LIGHTING=1
         AZURE_SURFACE_RADIANCE_REUSE=1 AZURE_COMPUTED_MATERIAL_VIEW=1
     TRAILING AZURE_EXTENDED_MATERIAL_LIGHTING=1)
-azure_derive_fragments(uvquad SOURCES ${coverage_sources} DEFINES ${uv_defines}
+azure_derive_fragments(uvquad SOURCES outline.frag ${coverage_sources} DEFINES ${uv_defines}
     PATTERN "^(character_|shadow|outline_(mask|depth|view_scaled))")

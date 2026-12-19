@@ -108,8 +108,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     }
     const auto* activeGrid = updateIrradianceVariant(frame.currentFrame);
     prepareTemporalFrame(frame);
-    updateClusteredLighting(view, projection, std::max(frame.swapchainWidth, 1U),
-                            std::max(frame.swapchainHeight, 1U));
+    updateClusteredLighting(view, projection);
     viewFrustum_ = scene::extractFrustumPlanes(multiply(projection, view));
     const RenderSettings& settings = *renderSettings_;
     Vector3 lightDirection =
@@ -421,10 +420,7 @@ void CharacterSceneRenderer::updateUniformBuffer(const SceneFrameData& frame) {
     std::memcpy(uniformBuffers_[currentFrame_].mapped, &uniform, sizeof(uniform));
 }
 
-void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const Matrix4& projection,
-                                                     const std::uint32_t width, const std::uint32_t height) {
-    (void)width;
-    (void)height;
+void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const Matrix4& projection) {
     std::vector<RenderLight> lights;
     lights.reserve(scene_.lights.size());
     const auto* mainSceneLight =
@@ -470,6 +466,8 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         lights.push_back(light);
     }
     frameLights_.setLights(std::move(lights), kMaxSceneLights);
+    const bool orthographic = renderSettings_->cameraView &&
+                              renderSettings_->cameraView->projection == CameraProjectionKind::Orthographic;
     const ClusterGridDesc gridDesc{
         kClusterGridX,
         kClusterGridY,
@@ -478,16 +476,9 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         renderSettings_->cameraFar,
         projection[0],
         projection[5],
-        renderSettings_->cameraView &&
-            renderSettings_->cameraView->projection == CameraProjectionKind::Orthographic,
-        renderSettings_->cameraView &&
-                renderSettings_->cameraView->projection == CameraProjectionKind::Orthographic
-            ? projection[12]
-            : -projection[8],
-        renderSettings_->cameraView &&
-                renderSettings_->cameraView->projection == CameraProjectionKind::Orthographic
-            ? projection[13]
-            : -projection[9],
+        orthographic,
+        orthographic ? projection[12] : -projection[8],
+        orthographic ? projection[13] : -projection[9],
     };
     if (!clusteredLightGrid_)
         clusteredLightGrid_ = std::make_unique<ClusteredLightGrid>(gridDesc);
@@ -495,13 +486,13 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         clusteredLightGrid_->configure(gridDesc);
     auto& grid = *clusteredLightGrid_;
     grid.assign(frameLights_.lights());
-    packedLights_ = frameLights_.gpuData();
-    grid.gpuReceiverData(packedClusterHeaders_, packedClusterIndices_);
+    frameLights_.gpuData(packedLights_);
+    const auto& receivers = grid.gpuReceiverData();
     if (!clusteredLightingReported_) {
         azurerender::RuntimeDiagnostics::instance().print(
             "render", "Clustered lighting: " + std::to_string(frameLights_.lights().size()) + " lights, " +
-                          std::to_string(grid.gpuIndexData().size()) + " cluster references, " +
-                          std::to_string(packedClusterIndices_.size()) + " receiver references");
+                          std::to_string(grid.referenceCount()) + " cluster references, " +
+                          std::to_string(receivers.indices.size()) + " stored receiver indices");
         clusteredLightingReported_ = true;
     }
 
@@ -511,16 +502,14 @@ void CharacterSceneRenderer::updateClusteredLighting(const Matrix4& view, const 
         std::memcpy(lightBuffer.mapped, packedLights_.data(), packedLights_.size() * sizeof(RenderLightGpu));
     }
     rhi::GpuBuffer& headerBuffer = clusterHeaderBuffers_[currentFrame_];
-    std::memcpy(headerBuffer.mapped, packedClusterHeaders_.data(),
-                packedClusterHeaders_.size() * sizeof(std::array<std::uint32_t, 2>));
     rhi::GpuBuffer& indexBuffer = clusterIndexBuffers_[currentFrame_];
-    if (!packedClusterIndices_.empty()) {
-        if (packedClusterIndices_.size() > indexBuffer.size / sizeof(std::uint32_t)) {
-            throw std::runtime_error("Cluster light index buffer capacity exceeded");
-        }
-        std::memcpy(indexBuffer.mapped, packedClusterIndices_.data(),
-                    packedClusterIndices_.size() * sizeof(std::uint32_t));
-    }
+    using Header = ClusteredLightGrid::ReceiverData::Header;
+    if (receivers.headers.size() > headerBuffer.size / sizeof(Header) ||
+        receivers.indices.size() > indexBuffer.size / sizeof(std::uint32_t))
+        throw std::runtime_error("Cluster receiver data exceeds buffer capacity");
+    std::memcpy(headerBuffer.mapped, receivers.headers.data(), receivers.headers.size() * sizeof(Header));
+    if (!receivers.indices.empty())
+        std::memcpy(indexBuffer.mapped, receivers.indices.data(), receivers.indices.size() * sizeof(std::uint32_t));
 }
 
 } // namespace azurerender
