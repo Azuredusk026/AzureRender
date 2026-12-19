@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "preload": true,
+  "resolution": [1920, 1080],
+  "scenes": [
+    { "file": "assets:/01-portrait.azurelevel", "label": "Portrait", "camera": "camera", "subject": "hero", "clip": 9, "seconds": 2.5, "initialTime": 0.0, "animate": true },
+    { "file": "assets:/02-details.azurelevel", "label": "Material detail", "camera": "camera", "subject": "hero", "clip": 9, "seconds": 2.5, "initialTime": 0.7, "animate": false },
+    { "file": "assets:/03-paths.azurelevel", "label": "Path comparison", "camera": "camera", "subject": "hero", "clip": 9, "seconds": 2.5, "initialTime": 0.7, "animate": false }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "52e5b15a-8d61-4e7e-bd69-60397ec2f773",
+  "name": "NPR Portrait Study",
+  "mounts": [
+    {
+      "name": "assets",
+      "path": "assets"
+    }
+  ],
+  "startupScene": "assets:/01-portrait.azurelevel"
+}

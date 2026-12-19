@@ -42,6 +42,7 @@ class ApplicationFrontend {
     virtual void applyViewportDiagnostic() {}
     virtual void cancelFrameViews() {}
     virtual void submitFrameViews() {}
+    virtual VkExtent2D fixedViewportExtent() const { return {}; }
     virtual bool readyForViewportResize() const { return true; }
     virtual void updateGizmoScreenData() {}
     virtual bool pickProjectNode(const RendererSceneState *, const CameraPickRay &) { return false; }

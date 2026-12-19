@@ -113,6 +113,7 @@ void EditorFrontend::applyViewportDiagnostic() {
         if(const auto mode=session->viewportDiagnosticMode()){
             app_.effectiveRenderSettings_.diagnosticView=*mode;
         }
+        session->study().apply(app_.effectiveRenderSettings_,app_.localReadReport_);
     }
 }
 void EditorFrontend::cancelFrameViews() {
@@ -120,6 +121,11 @@ void EditorFrontend::cancelFrameViews() {
 }
 void EditorFrontend::submitFrameViews() {
     if(state_.renderViews)state_.renderViews->submitted(app_.frameExecution_.submitted());
+}
+VkExtent2D EditorFrontend::fixedViewportExtent() const {
+    const auto* session=app_.runOptions_.editorSession.get();
+    if(!session || session->playing() || !session->study().active()) return {};
+    return {session->study().renderWidth(),session->study().renderHeight()};
 }
 bool EditorFrontend::readyForViewportResize() const {
     return !state_.editorSceneReload;

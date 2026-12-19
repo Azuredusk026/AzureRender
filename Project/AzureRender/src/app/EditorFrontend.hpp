@@ -34,6 +34,7 @@ class EditorFrontend final : public ApplicationFrontend {
     void applyViewportDiagnostic() override;
     void cancelFrameViews() override;
     void submitFrameViews() override;
+    VkExtent2D fixedViewportExtent() const override;
     bool readyForViewportResize() const override;
     void updateGizmoScreenData() override;
     bool pickProjectNode(const RendererSceneState *sceneState, const CameraPickRay &ray) override;

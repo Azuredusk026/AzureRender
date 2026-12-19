@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EditorContext.hpp"
+#include "study/NprStudy.hpp"
 #include "content/ContentOperationService.hpp"
 #include "content/ContentDirectoryModel.hpp"
 #include "content/AssetEditorRegistry.hpp"
@@ -134,6 +135,13 @@ public:
     std::string buildProgress() const { return build_ ? build_->progress() : std::string{}; }
     const GameBuildResult& buildResult() const noexcept { return buildResult_; }
 
+    NprStudy& study() noexcept {return study_;}
+    const NprStudy& study() const noexcept {return study_;}
+    bool consumeDocumentActivation() noexcept {
+        const bool changed=activatedDocument_;
+        activatedDocument_=false;
+        return changed;
+    }
     [[nodiscard]] EditorContext& context() noexcept { return *context_; }
     [[nodiscard]] const EditorContext& context() const noexcept {
         return *context_;
@@ -191,6 +199,7 @@ private:
     void activateDocument(const std::string& id);
     void pollDocuments();
     void retainDocument();
+    std::string attachDocument(std::shared_ptr<EditorContext> context);
     EditorViewDescriptor viewportView_;
     bool viewportViewChanged_=false;
     std::vector<std::string> viewportDiagnosticModes_={"Beauty"};
@@ -254,6 +263,8 @@ private:
     struct PlayState;
     std::unique_ptr<PlayState> play_;
     bool runtimeReset_ = false;
+    bool activatedDocument_=false;
+    NprStudy study_;
     std::unique_ptr<GameBuildJob> build_;
     GameBuildResult buildResult_;
 };

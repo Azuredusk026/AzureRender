@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "values": {
+    "runtime.maxFrameRate": 120,
+    "runtime.vsync": true
+  }
+}

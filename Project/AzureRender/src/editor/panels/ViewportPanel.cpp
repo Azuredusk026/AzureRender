@@ -34,99 +34,103 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
     if(!ImGui::Begin(session_->editCameraActive()?ui::tr("场景###viewport"):ui::tr("游戏###viewport"),workspace_.open("viewport"))){cancelViewportGizmo();navigationButton_=-1;setNavigationCapture(false);ImGui::End();if(compact)ImGui::PopStyleVar(2);return;}
     // Dock titles use the shared padding; compact controls only affect panel contents.
     if(compact)ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{metrics.padding,0});
-    if(!compact||session_->documents().describe(context_->documentId(),false).size()>1)drawDocumentTabs();
+    const bool presentation=session_->study().cleanView() && !session_->playing();
+    if(!presentation && (!compact||session_->documents().describe(context_->documentId(),false).size()>1))drawDocumentTabs();
     viewportFocused_ = ImGui::IsWindowFocused(
         ImGuiFocusedFlags_RootAndChildWindows);
     bool gameUiTyping=false;
     if (!viewportTextures_.empty()) {
-        ImGui::BeginDisabled(session_->playing()||session_->building());
-        struct ToolButton {const char* id;const char* label;const char* binding;EditorContext::GizmoMode mode;};
-        const ToolButton tools[]={
-            {"Hand","选择","editor.shortcuts.select",EditorContext::GizmoMode::Select},
-            {"Move","移动","editor.shortcuts.move",EditorContext::GizmoMode::Translate},
-            {"Rotate","旋转","editor.shortcuts.rotate",EditorContext::GizmoMode::Rotate},
-            {"Scale","缩放","editor.shortcuts.scale",EditorContext::GizmoMode::Scale},
-        };
-        for(const auto& tool:tools) {
-            const auto shortcut=session_->settings().get(tool.binding).get<std::string>();
-            const auto* label=ui::tr(tool.label);
-            const auto tooltip=std::string(label)+" ("+shortcut+")";
-            const auto buttonLabel=(compact?shortcut:std::string(label))+"###viewport-tool-"+tool.id;
-            if(ui::button(buttonLabel.c_str(),{ui::ButtonVariant::Toolbar,context_->gizmoMode()==tool.mode,false,tooltip})){
-                session_->edit("viewport.gizmo-mode",{{"value",static_cast<unsigned>(tool.mode)}});
-            }
-            observeWidget(std::string("mode.")+tool.id);ImGui::SameLine();
-        }
-        ImGui::EndDisabled();ui::nextToolbarItem(ui::buttonWidth(ui::tr("聚焦选择")));
-        if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty()})) {
-            session_->edit("viewport.frame-selection");
-        }observeWidget("focus");ui::nextToolbarItem(ui::buttonWidth(ui::tr("正交")));
-        if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");ui::nextToolbarItem(ui::buttonWidth(ui::tr("变换选项")));
-        if(ImGui::BeginPopup(ui::tr("Viewport view options"))){
-            ImGui::BeginDisabled(!session_->editCameraActive()||session_->building()||session_->gizmo().active());
-            for(const auto* axis:{"+X","-X","+Y","-Y","+Z","-Z"}){if(ImGui::MenuItem(axis))session_->edit("viewport.orientation",{{"axis",axis}});observeWidget(std::string("viewport.orientation.")+axis);}
-            ImGui::Separator();for(const auto* kind:{"perspective","orthographic"}){if(ImGui::MenuItem(kind))session_->edit("viewport.projection",{{"value",kind}});observeWidget(std::string("viewport.projection.")+kind);}
-            ImGui::Separator();
-            for(const auto& provider:session_->viewportOverlays().describe()){
-                const auto category=provider.at("category").get<std::string>();
-                if(ImGui::BeginMenu(provider.at("label").get<std::string>().c_str())){for(const auto* policy:{"hidden","selected","all"}){
-                    if(ImGui::MenuItem(policy,nullptr,session_->viewportOverlayPolicies()[category]==policy))session_->edit("viewport.overlay-policy",{{"category",category},{"policy",policy}});
-                    observeWidget("viewport.overlay."+category+"."+policy);
-                }ImGui::EndMenu();}observeWidget("viewport.overlay."+category);
-            }
-            ImGui::EndDisabled();ImGui::EndPopup();
-        }
-        if(ui::button(ui::tr("变换选项"),{ui::ButtonVariant::Toolbar}))ImGui::OpenPopup(ui::tr("Transform options"));observeWidget("gizmo.options");
-        if(ImGui::BeginPopup(ui::tr("Transform options"))) {
-            ImGui::BeginDisabled(session_->gizmo().active());
-            for(const auto* space:{"world","local"}) {
-                if(ImGui::Selectable(space,(context_->gizmoSpace()==EditorContext::GizmoSpace::World)==(std::string(space)=="world")))session_->edit("viewport.gizmo-options",{{"space",space}});
-                observeWidget(std::string("gizmo.space.")+space);
-            }
-            ImGui::Separator();
-            for(const auto* pivot:{"active","bounds"}) {
-                if(ImGui::Selectable(pivot,(context_->gizmoPivot()==EditorContext::GizmoPivot::Active)==(std::string(pivot)=="active")))session_->edit("viewport.gizmo-options",{{"pivot",pivot}});
-                observeWidget(std::string("gizmo.pivot.")+pivot);
-            }
-            bool snap=session_->settings().get("editor.gizmo.snap").get<bool>();
-            if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap}});observeWidget("gizmo.snap");
-            for(const auto& entry:std::vector<std::pair<const char*,const char*>>{{ui::tr("Move step"),"editor.gizmo.moveStep"},{ui::tr("Rotate degrees"),"editor.gizmo.rotateStep"},{ui::tr("Scale step"),"editor.gizmo.scaleStep"}}) {
-                float step=session_->settings().get(entry.second).get<float>();
-                if(ImGui::InputFloat(entry.first,&step))session_->edit("settings.set",{{"name",entry.second},{"value",step}});
-            }
-            ImGui::EndDisabled();ImGui::EndPopup();
-        }
-        const auto& modes=session_->viewportDiagnosticModes();
-        if(modes.size()>1){
-            const auto mode=session_->viewportDiagnosticMode();
-            const auto* current=mode?ui::tr(modes.at(*mode).c_str()):ui::tr("场景显示");
-            const std::string label=std::string(current)+"###viewport-diagnostics";
-            ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
-            const ui::ButtonOptions options{ui::ButtonVariant::Toolbar,mode.has_value(),
-                session_->playing()||session_->building(),ui::tr("视口观察模式 (0)")};
-            if(ui::button(label.c_str(),options))ImGui::OpenPopup("viewport-diagnostics");
-            observeWidget("viewport.diagnostics");
-            if(ImGui::BeginPopup("viewport-diagnostics")){
-                ImGui::BeginDisabled(session_->playing()||session_->building());
-                if(ImGui::MenuItem(ui::tr("使用场景显示"),nullptr,!mode)){
-                    session_->edit("viewport.diagnostic-mode",{{"value",-1}});
+        if(!presentation) {
+            ImGui::BeginDisabled(session_->playing()||session_->building());
+            struct ToolButton {const char* id;const char* label;const char* binding;EditorContext::GizmoMode mode;};
+            const ToolButton tools[]={
+                {"Hand","选择","editor.shortcuts.select",EditorContext::GizmoMode::Select},
+                {"Move","移动","editor.shortcuts.move",EditorContext::GizmoMode::Translate},
+                {"Rotate","旋转","editor.shortcuts.rotate",EditorContext::GizmoMode::Rotate},
+                {"Scale","缩放","editor.shortcuts.scale",EditorContext::GizmoMode::Scale},
+            };
+            for(const auto& tool:tools) {
+                const auto shortcut=session_->settings().get(tool.binding).get<std::string>();
+                const auto* label=ui::tr(tool.label);
+                const auto tooltip=std::string(label)+" ("+shortcut+")";
+                const auto buttonLabel=(compact?shortcut:std::string(label))+"###viewport-tool-"+tool.id;
+                if(ui::button(buttonLabel.c_str(),{ui::ButtonVariant::Toolbar,context_->gizmoMode()==tool.mode,false,tooltip})){
+                    session_->edit("viewport.gizmo-mode",{{"value",static_cast<unsigned>(tool.mode)}});
                 }
-                observeWidget("viewport.diagnostic.default");
-                for(std::size_t i=0;i<modes.size();++i){
-                    if(ImGui::MenuItem(ui::tr(modes[i].c_str()),nullptr,mode && *mode==i)){
-                        session_->edit("viewport.diagnostic-mode",{{"value",i}});
+                observeWidget(std::string("mode.")+tool.id);ImGui::SameLine();
+            }
+            ImGui::EndDisabled();ui::nextToolbarItem(ui::buttonWidth(ui::tr("聚焦选择")));
+            if(ui::button(ui::tr("聚焦选择"),{ui::ButtonVariant::Toolbar,false,context_->selectedNodes().empty()})) {
+                session_->edit("viewport.frame-selection");
+            }observeWidget("focus");ui::nextToolbarItem(ui::buttonWidth(ui::tr("正交")));
+            if(ui::button(session_->viewportView().projection==CameraProjectionKind::Orthographic?ui::tr("正交"):ui::tr("透视"),{ui::ButtonVariant::Toolbar,session_->viewportView().projection==CameraProjectionKind::Orthographic}))ImGui::OpenPopup(ui::tr("Viewport view options"));observeWidget("viewport.view-options");ui::nextToolbarItem(ui::buttonWidth(ui::tr("变换选项")));
+            if(ImGui::BeginPopup(ui::tr("Viewport view options"))){
+                ImGui::BeginDisabled(!session_->editCameraActive()||session_->building()||session_->gizmo().active());
+                for(const auto* axis:{"+X","-X","+Y","-Y","+Z","-Z"}){if(ImGui::MenuItem(axis))session_->edit("viewport.orientation",{{"axis",axis}});observeWidget(std::string("viewport.orientation.")+axis);}
+                ImGui::Separator();for(const auto* kind:{"perspective","orthographic"}){if(ImGui::MenuItem(kind))session_->edit("viewport.projection",{{"value",kind}});observeWidget(std::string("viewport.projection.")+kind);}
+                ImGui::Separator();
+                for(const auto& provider:session_->viewportOverlays().describe()){
+                    const auto category=provider.at("category").get<std::string>();
+                    if(ImGui::BeginMenu(provider.at("label").get<std::string>().c_str())){for(const auto* policy:{"hidden","selected","all"}){
+                        if(ImGui::MenuItem(policy,nullptr,session_->viewportOverlayPolicies()[category]==policy))session_->edit("viewport.overlay-policy",{{"category",category},{"policy",policy}});
+                        observeWidget("viewport.overlay."+category+"."+policy);
+                    }ImGui::EndMenu();}observeWidget("viewport.overlay."+category);
+                }
+                ImGui::EndDisabled();ImGui::EndPopup();
+            }
+            if(ui::button(ui::tr("变换选项"),{ui::ButtonVariant::Toolbar}))ImGui::OpenPopup(ui::tr("Transform options"));observeWidget("gizmo.options");
+            if(ImGui::BeginPopup(ui::tr("Transform options"))) {
+                ImGui::BeginDisabled(session_->gizmo().active());
+                for(const auto* space:{"world","local"}) {
+                    if(ImGui::Selectable(space,(context_->gizmoSpace()==EditorContext::GizmoSpace::World)==(std::string(space)=="world")))session_->edit("viewport.gizmo-options",{{"space",space}});
+                    observeWidget(std::string("gizmo.space.")+space);
+                }
+                ImGui::Separator();
+                for(const auto* pivot:{"active","bounds"}) {
+                    if(ImGui::Selectable(pivot,(context_->gizmoPivot()==EditorContext::GizmoPivot::Active)==(std::string(pivot)=="active")))session_->edit("viewport.gizmo-options",{{"pivot",pivot}});
+                    observeWidget(std::string("gizmo.pivot.")+pivot);
+                }
+                bool snap=session_->settings().get("editor.gizmo.snap").get<bool>();
+                if(ImGui::Checkbox(ui::tr("Snap (Ctrl)"),&snap))session_->edit("settings.set",{{"name","editor.gizmo.snap"},{"value",snap}});observeWidget("gizmo.snap");
+                for(const auto& entry:std::vector<std::pair<const char*,const char*>>{{ui::tr("Move step"),"editor.gizmo.moveStep"},{ui::tr("Rotate degrees"),"editor.gizmo.rotateStep"},{ui::tr("Scale step"),"editor.gizmo.scaleStep"}}) {
+                    float step=session_->settings().get(entry.second).get<float>();
+                    if(ImGui::InputFloat(entry.first,&step))session_->edit("settings.set",{{"name",entry.second},{"value",step}});
+                }
+                ImGui::EndDisabled();ImGui::EndPopup();
+            }
+            const auto& modes=session_->viewportDiagnosticModes();
+            if(modes.size()>1 && !session_->study().active()){
+                const auto mode=session_->viewportDiagnosticMode();
+                const auto* current=mode?ui::tr(modes.at(*mode).c_str()):ui::tr("场景显示");
+                const std::string label=std::string(current)+"###viewport-diagnostics";
+                ui::nextToolbarItem(ui::buttonWidth(label.c_str()));
+                const ui::ButtonOptions options{ui::ButtonVariant::Toolbar,mode.has_value(),
+                    session_->playing()||session_->building(),ui::tr("视口观察模式 (0)")};
+                if(ui::button(label.c_str(),options))ImGui::OpenPopup("viewport-diagnostics");
+                observeWidget("viewport.diagnostics");
+                if(ImGui::BeginPopup("viewport-diagnostics")){
+                    ImGui::BeginDisabled(session_->playing()||session_->building());
+                    if(ImGui::MenuItem(ui::tr("使用场景显示"),nullptr,!mode)){
+                        session_->edit("viewport.diagnostic-mode",{{"value",-1}});
                     }
-                    observeWidget("viewport.diagnostic."+std::to_string(i));
+                    observeWidget("viewport.diagnostic.default");
+                    for(std::size_t i=0;i<modes.size();++i){
+                        if(ImGui::MenuItem(ui::tr(modes[i].c_str()),nullptr,mode && *mode==i)){
+                            session_->edit("viewport.diagnostic-mode",{{"value",i}});
+                        }
+                        observeWidget("viewport.diagnostic."+std::to_string(i));
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::EndPopup();
                 }
-                ImGui::EndDisabled();
-                ImGui::EndPopup();
             }
         }
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 framebufferScale = ImGui::GetIO().DisplayFramebufferScale;
-        const std::uint32_t desiredWidth = static_cast<std::uint32_t>(
+        const bool fixedStudy=session_->study().active() && !session_->playing();
+        const std::uint32_t desiredWidth = fixedStudy ? session_->study().renderWidth() : static_cast<std::uint32_t>(
             std::max(std::floor(available.x * framebufferScale.x), 64.0F));
-        const std::uint32_t desiredHeight = static_cast<std::uint32_t>(
+        const std::uint32_t desiredHeight = fixedStudy ? session_->study().renderHeight() : static_cast<std::uint32_t>(
             std::max(std::floor(available.y * framebufferScale.y), 64.0F));
         if (desiredWidth == resizeCandidateWidth_
             && desiredHeight == resizeCandidateHeight_) {
@@ -239,8 +243,8 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
             }
         }
         if(session_->editCameraActive())drawViewportOverlays(itemMin,imageSize);
-        const bool orientationOver=session_->editCameraActive()&&drawViewportOrientation(itemMin,imageSize);
-        const bool gizmoOver=orientationOver||(session_->editCameraActive()&&drawViewportGizmo(itemMin,imageSize));
+        const bool orientationOver=!session_->study().cleanView()&&session_->editCameraActive()&&drawViewportOrientation(itemMin,imageSize);
+        const bool gizmoOver=orientationOver||(!session_->study().cleanView()&&session_->editCameraActive()&&drawViewportGizmo(itemMin,imageSize));
         const auto& navIo=ImGui::GetIO();
         const bool navigationAllowed=session_->editCameraActive() && !session_->building() && !navIo.WantTextInput
             && !ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel)
@@ -316,7 +320,7 @@ void ImGuiEditorLayer::drawViewportPanel(PanelContext&) {
 
         }
     }
-    if(!viewportTextures_.empty() && session_->editCameraActive()){
+    if(!viewportTextures_.empty() && session_->editCameraActive() && !session_->study().cleanView()){
         auto* draw=ImGui::GetWindowDrawList();const bool flying=navigationButton_==ImGuiMouseButton_Right;
         const float speed=session_->settings().get("editor.camera.flySpeed").get<float>()*(flying&&ImGui::GetIO().KeyShift?session_->settings().get("editor.camera.boost").get<float>():1.F);
         char status[160];if(flying)std::snprintf(status,sizeof(status),ui::tr("Fly | %.2f m/s\nWASD  E/Q  Shift  Wheel speed  Esc release"),static_cast<double>(speed));

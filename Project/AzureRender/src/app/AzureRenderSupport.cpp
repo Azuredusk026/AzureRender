@@ -82,7 +82,8 @@ void AzureRenderApp::recreateEditorViewportResources() {
         return;
     }
 
-    const VkExtent2D newExtent{
+    const auto fixed=applicationFrontend_->fixedViewportExtent();
+    const VkExtent2D newExtent=fixed.width && fixed.height ? fixed : VkExtent2D{
         std::clamp(
             requestedEditorViewportExtent_.width,
             std::min(64U, gpu_.output().extent.width),
@@ -616,7 +617,10 @@ void AzureRenderApp::createSwapchain() {
         updateSceneRenderExtent();
         return;
     }
-    if (editorUiEnabled_
+    const auto fixed=applicationFrontend_->fixedViewportExtent();
+    if (editorUiEnabled_ && fixed.width && fixed.height) {
+        renderExtent_=fixed;
+    } else if (editorUiEnabled_
         && requestedEditorViewportExtent_.width > 0
         && requestedEditorViewportExtent_.height > 0) {
         renderExtent_.width = std::clamp(

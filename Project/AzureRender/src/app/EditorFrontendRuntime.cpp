@@ -112,13 +112,38 @@ void AzureRenderApp::synchronizeEditorRuntime(){
     if(!runOptions_.editorSession)return;
     auto& session=*runOptions_.editorSession;
     session.pollTasks();
-    if(editorState_->editorAutomation)editorState_->editorAutomation->advance(gameplayFrame_,session);
+    if(editorState_->editorAutomation) {
+        session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
+        editorState_->editorAutomation->advance(gameplayFrame_,session);
+    }
     if (!session.playing() && !editorState_->editorSceneReload && !editorState_->editorReloadQueued) {
         const auto& document=session.context().scene();
         if (editorState_->editorRenderResources.needsReload(document) && editorState_->rejectedEditorResources.needsReload(document))
             static_cast<void>(session.execute(azurerender::EditorCommand::ReloadAssets));
     }
-    if(session.consumeRuntimeReset()){
+    session.study().synchronize(session,gpu_.info().localReadEnabled,static_cast<unsigned>(renderSettings_.renderPath));
+    const bool activation=session.consumeDocumentActivation();
+    const bool reset=session.consumeRuntimeReset();
+    if(reset && activation && !session.playing() && !editorState_->editorWasPlaying &&
+            !editorState_->editorSceneReload && !editorState_->editorReloadQueued && sceneRenderer_ &&
+            session.study().active() && !editorState_->editorRenderResources.needsReload(session.context().scene()) &&
+            renderSettings_.pipeline==session.context().scene().renderSettings.pipeline &&
+            renderSettings_.antiAliasing==session.context().scene().renderSettings.antiAliasing) {
+        auto settings=session.context().scene().renderSettings;
+        azurerender::RenderContext next;
+        sceneResourcePaths_.reset();
+        buildRenderContext(next,&settings);
+        if(sceneRenderer_->reuseScene(next)) {
+            editorState_->editorDisplayedScene.reset();
+            editorState_->preservingEditorScene=false;
+            invalidatePreviews();
+            renderSettings_=settings;
+            session.context().attachRenderSettings(renderSettings_);
+            azurerender::RuntimeDiagnostics::instance().info("editor","Compatible document reused material pipelines");
+            return;
+        }
+    }
+    if(reset){
         discardEditorSceneReload();
         editorState_->editorDisplayedScene.reset();
         editorState_->preservingEditorScene=false;

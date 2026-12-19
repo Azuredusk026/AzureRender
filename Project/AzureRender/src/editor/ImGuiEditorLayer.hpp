@@ -100,6 +100,10 @@ private:
     void drawSettingsPanel(PanelContext& context);
     void drawProjectBrowserPanel(PanelContext& context);
     void drawEnvironmentPanel(PanelContext& context);
+    void drawNprStudyPanel(PanelContext&);
+    void updateStudyWorkspace(bool initial);
+    bool studyWorkspace_=false;
+    std::filesystem::path layoutDirectory_;
     std::string projectOpenPath_,projectDestination_,projectName_="New Project";
     int projectTemplate_=0,settingsCategory_=0;
 

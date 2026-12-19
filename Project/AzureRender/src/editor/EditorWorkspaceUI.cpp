@@ -123,7 +123,11 @@ void ImGuiEditorLayer::drawWorkspace() {
     const auto preset=session_->consumeWorkspacePreset();
     if(!preset.empty()){workspace_.preset(preset);dockingLayoutInitialized_=false;workspaceRebuildRequested_=true;}
     const bool reset=session_->consumeLayoutResetRequest();
-    if(reset){workspace_.reset();dockingLayoutInitialized_=false;}
+    if(reset){
+        workspace_.reset();dockingLayoutInitialized_=false;
+        if(studyWorkspace_) for(auto& panel:workspace_.panels())
+            panel.visible=panel.id=="viewport" || panel.id=="npr-study";
+    }
     if(!dockingLayoutInitialized_) {
         const auto* node=ImGui::DockBuilderGetNode(dockspace);
         if(reset || workspaceRebuildRequested_ || node==nullptr || node->IsEmpty()) {
@@ -131,12 +135,13 @@ void ImGuiEditorLayer::drawWorkspace() {
             ImGui::DockBuilderAddNode(dockspace,ImGuiDockNodeFlags_DockSpace);
             ImGui::DockBuilderSetNodePos(dockspace,hostPos);ImGui::DockBuilderSetNodeSize(dockspace,hostSize);
             ImGuiID center=dockspace;
-            const auto right=ImGui::DockBuilderSplitNode(center,ImGuiDir_Right,layout.right/hostSize.x,nullptr,&center);
-            const auto objects=ImGui::DockBuilderSplitNode(center,ImGuiDir_Left,layout.left/(hostSize.x-layout.right),nullptr,&center);
+            const auto width=studyWorkspace_ ? std::clamp(266.F*dpi_/hostSize.x,0.18F,0.42F) : layout.right/hostSize.x;
+            const auto right=ImGui::DockBuilderSplitNode(center,ImGuiDir_Right,width,nullptr,&center);
+            const auto objects=studyWorkspace_ ? right : ImGui::DockBuilderSplitNode(center,ImGuiDir_Left,layout.left/(hostSize.x-layout.right),nullptr,&center);
             const auto details=right;
-            const auto bottom=ImGui::DockBuilderSplitNode(center,ImGuiDir_Down,layout.bottom/hostSize.y,nullptr,&center);
+            const auto bottom=studyWorkspace_ ? right : ImGui::DockBuilderSplitNode(center,ImGuiDir_Down,layout.bottom/hostSize.y,nullptr,&center);
             for(const auto& panel:workspace_.panels()) {
-                const auto target=(panel.id=="viewport"||panel.id=="projects")?center:panel.id=="outliner"?objects:(panel.id=="inspector"||panel.id=="environment"||panel.id=="settings")?details:bottom;
+                const auto target=(panel.id=="viewport"||panel.id=="projects")?center:panel.id=="outliner"?objects:(panel.id=="npr-study"||panel.id=="inspector"||panel.id=="environment"||panel.id=="settings")?details:bottom;
                 ImGui::DockBuilderDockWindow(panel.title.c_str(),target);
             }
             ImGui::DockBuilderFinish(dockspace);

@@ -1,6 +1,27 @@
 #include "editor/EditorSession.hpp"
 namespace azurerender {
-void EditorSession::retainDocument(){documents_.add({context_,edits_,selection_,gizmo_,viewportView_});}
+std::string EditorSession::attachDocument(std::shared_ptr<EditorContext> context) {
+    auto edits=std::make_shared<EditService>(*context,editorOperations(*this),
+        [this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
+    auto selection=std::make_shared<SelectionService>(*context,*edits);
+    auto gizmo=std::make_shared<GizmoController>(*context);
+    return documents_.add({context,edits,selection,gizmo,{}});
+}
+
+void EditorSession::retainDocument() {
+    documents_.add({context_,edits_,selection_,gizmo_,viewportView_});
+    if(!study_.preload()) return;
+    for(const auto& scene:study_.scenes()) {
+        if(!documents_.find(scene.path).empty()) continue;
+        try {
+            attachDocument(context_->openRelatedLevel(scene.file));
+        } catch(const std::exception& error) {
+            // Keep the startup document usable. Opening the failed document
+            // from its tab selector will request a fresh project scan.
+            recordError("document.preload",scene.file+" - "+error.what());
+        }
+    }
+}
 std::string EditorSession::openDocument(const std::string& reference){
     if(!pendingDocument_.empty()||!closingDocument_.empty())throw EditRejection("Finish the queued document action first");
     std::filesystem::path path;
@@ -13,9 +34,7 @@ std::string EditorSession::openDocument(const std::string& reference){
     auto id=documents_.find(path);
     if(id.empty()){
         auto context=context_->isProject()?EditorContext::openProject(context_->project().file,path):std::make_shared<EditorContext>(SceneDocument::load(path),path);
-        auto edits=std::make_shared<EditService>(*context,editorOperations(*this),[this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
-        auto selection=std::make_shared<SelectionService>(*context,*edits);auto gizmo=std::make_shared<GizmoController>(*context);
-        id=documents_.add({context,edits,selection,gizmo,{}});
+        id=attachDocument(std::move(context));
     }
     requestDocumentActivation(id);return id;
 }
@@ -43,7 +62,10 @@ void EditorSession::activateDocument(const std::string& id){
     references_.cancel();content_.reset();contentDatabase_=nullptr;contentDatabaseVersion_=0;contentDirectories_.reset();materials_.clear();
     context_->closeEditMerge();context_->detachRenderSettings();proposals_.reset();
     context_=next.context;edits_=next.edits;selection_=next.selection;gizmo_=next.gizmo;proposals_=std::move(proposal);
-    viewportView_=next.view;viewportViewChanged_=true;runtimeReset_=true;assetReloadRequested_=true;
+    viewportView_=next.view;viewportViewChanged_=true;runtimeReset_=true;
+    activatedDocument_=study_.active();
+    if(!study_.selectDocument(*context_)) activatedDocument_=false;
+    if(!activatedDocument_) assetReloadRequested_=true;
     viewportDiagnosticMode_.reset();
 }
 void EditorSession::pollDocuments(){

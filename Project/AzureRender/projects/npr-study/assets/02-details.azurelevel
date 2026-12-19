@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "id": "02-details",
+  "sceneType": "character",
+  "renderSettings": {
+    "antiAliasing": 1,
+    "background": true,
+    "bloomEnabled": true,
+    "bloomStrength": 0.23,
+    "bloomThreshold": 1.15,
+    "cameraFar": 40.0,
+    "cameraNear": 0.04,
+    "contrast": 1.035,
+    "diagnosticView": 0,
+    "diffuseBandThreshold": 0.4000000059604645,
+    "environmentSpecularModel": "ggx-multiscatter-fit",
+    "exposure": 0.82,
+    "faceSdf": true,
+    "faceSoftness": 0.07999999821186066,
+    "faceThreshold": 0.5,
+    "innerOutline": true,
+    "nprLighting": {
+      "ambientColor": [
+        1.47,
+        1.28,
+        1.32
+      ],
+      "ambientDirection": [
+        -0.0,
+        1.0,
+        4.371138828673793e-08
+      ],
+      "ambientWeight": 0.28772246837615967,
+      "directionBias": 0.15000000596046448,
+      "directionFloor": 0.5,
+      "directionGain": 1.5,
+      "enabled": true,
+      "indoorMix": 0.0,
+      "litAmbientMix": 1.0,
+      "mainColorMix": 1.0,
+      "outdoorGain": 1.0499999523162842,
+      "schemaVersion": 1,
+      "shadowAmbientGain": 0.800000011920929,
+      "shadowOverride": 1.0,
+      "specularFloor": 0.550000011920929,
+      "useSceneIrradiance": false
+    },
+    "outline": 0.48,
+    "outlineColor": [
+      0.019,
+      0.01,
+      0.025
+    ],
+    "outlineDepth": 0.14,
+    "outlineNormal": 0.24,
+    "outlinePixels": 0.85,
+    "pathTraceBounces": 6,
+    "pathTraceDenoise": false,
+    "pathTraceSamples": 256,
+    "pathTraceSeed": 0,
+    "platform": false,
+    "renderer": "character",
+    "saturation": 1.0,
+    "sceneLighting": true,
+    "schemaVersion": 20,
+    "screenSpaceReflection": {
+      "algorithm": "linear",
+      "edgeFade": 0.07999999821186066,
+      "enabled": false,
+      "maxDistance": 32.0,
+      "maxRoughness": 0.699999988079071,
+      "maxSteps": 128,
+      "normalBias": 0.029999999329447746,
+      "schemaVersion": 2,
+      "strength": 1.0,
+      "thickness": 0.15000000596046448
+    },
+    "shadowDistance": 5.0,
+    "shadowRadius": 5.0,
+    "showcasePreset": 3,
+    "silhouetteOutline": false,
+    "skyColor": [
+      0.158,
+      0.165,
+      0.168
+    ],
+    "skyIntensity": 0.67,
+    "skyMode": 0,
+    "skyRotation": 0.0,
+    "styleMaskStrength": 1.0,
+    "stylized": false,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "toneMapping": true,
+    "unlitEffects": {
+      "colorGain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "exposureGain": 1.0,
+      "saturation": 1.0,
+      "schemaVersion": 1
+    },
+    "vignetteStrength": 0.16,
+    "vignetteInner": 0.45,
+    "vignetteOuter": 1.3,
+    "pipelineId": "character.npr",
+    "featureIds": []
+  },
+  "resources": [
+    {
+      "id": "hero",
+      "asset": "assets:/local/character.glb"
+    }
+  ],
+  "nodes": [
+    {
+      "components": {
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "azure.animator": {
+          "type": "azure.animator",
+          "version": 2,
+          "data": {
+            "asset": "assets:/idle.json",
+            "state": "idle"
+          }
+        },
+        "azure.object-shadow": {
+          "data": {
+            "atlasPage": 8,
+            "center": [
+              -0.032922994611390845,
+              0.8817030359784858,
+              -0.07904755292348345
+            ],
+            "enabled": true,
+            "filterRadiusX": 4,
+            "filterRadiusY": 2,
+            "halfExtents": [
+              0.7967071888720466,
+              1.2499696266474514,
+              1.2407684771464365
+            ],
+            "lightBias": 0.004668205976486206,
+            "normalBias": 0.009336411952972412,
+            "receiverPixelOffsetX": -0.5,
+            "receiverPixelOffsetY": 0.5,
+            "surfaceNormalBias": true
+          },
+          "type": "azure.object-shadow",
+          "version": 1
+        }
+      },
+      "id": "hero",
+      "materialSlots": {
+        "iris": "f919b7a6-ca12-5772-b0e2-83cd5b5a046a",
+        "name:M_actor_laevat_body_01": "89d76420-10fe-5b1a-80a3-0880ad842506",
+        "name:M_actor_laevat_brow_01": "c9dae682-c00f-59c0-bb84-e447c181e6a1",
+        "name:M_actor_laevat_cloth_01": "0b6c1249-422e-595b-8136-bf97f576c3a4",
+        "name:M_actor_laevat_cloth_02": "4d656751-73ae-598b-b3b2-18a2d52de04e",
+        "name:M_actor_laevat_cloth_03": "17024246-ec8a-5c32-b68c-b6f1f9d8ff10",
+        "name:M_actor_laevat_cloth_04": "fe57daa9-d6e6-595a-a4d2-f9414f268e9a",
+        "name:M_actor_laevat_cloth_05": "3944184e-5029-5eea-9cb5-5dac2a74b0bf",
+        "name:M_actor_laevat_face_01": "bb40e191-8bee-50ec-9830-2f6656e3ec3a",
+        "name:M_actor_laevat_hair_01": "596a1696-19c2-57af-b0dc-378a6effa15b",
+        "name:M_eyewhiteshadow_common_01": "67d632b6-c69f-5d87-9728-9da8bbedef8d",
+        "name:M_fx_laevat_toppotential_01": "f9be5436-d208-55cb-b9dd-b06f75b8d97a",
+        "name:M_hairshadow_common_04": "033cb597-27a2-515e-9be9-471d50743988",
+        "name:captured-hair-front-blend": "8709e04a-561b-519d-adc5-dbe6fd17494a"
+      },
+      "name": "Laevat",
+      "parentId": "",
+      "resourceId": "hero"
+    },
+    {
+      "components": {
+        "azure.camera": {
+          "type": "azure.camera",
+          "version": 2,
+          "data": {
+            "enabled": true,
+            "nearPlane": 0.04,
+            "farPlane": 40.0,
+            "fieldOfView": 18.0,
+            "priority": 10
+          }
+        },
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -1.08867,
+              1.537,
+              0.89944
+            ],
+            "rotation": [
+              -2.0,
+              -49.0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "id": "camera",
+      "name": "Portrait Camera",
+      "parentId": "",
+      "resourceId": ""
+    },
+    {
+      "components": {
+        "azure.renderable": {
+          "data": {
+            "primitiveIndex": 0,
+            "visible": false
+          },
+          "type": "azure.renderable",
+          "version": 1
+        },
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "id": "key",
+      "name": "Key",
+      "parentId": "hero",
+      "resourceId": ""
+    },
+    {
+      "components": {
+        "azure.renderable": {
+          "data": {
+            "primitiveIndex": 0,
+            "visible": false
+          },
+          "type": "azure.renderable",
+          "version": 1
+        },
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              0.65,
+              1.75,
+              -0.72
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "id": "rim",
+      "name": "Rim",
+      "parentId": "hero",
+      "resourceId": ""
+    },
+    {
+      "components": {
+        "azure.renderable": {
+          "data": {
+            "primitiveIndex": 0,
+            "visible": false
+          },
+          "type": "azure.renderable",
+          "version": 1
+        },
+        "azure.transform": {
+          "type": "azure.transform",
+          "version": 1,
+          "data": {
+            "translation": [
+              -1.45,
+              1.27,
+              0.7
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      "id": "fill",
+      "name": "Fill",
+      "parentId": "hero",
+      "resourceId": ""
+    }
+  ],
+  "lights": [
+    {
+      "color": [
+        1,
+        0.954,
+        0.87
+      ],
+      "enabled": true,
+      "id": "key",
+      "intensity": 2.48,
+      "nodeId": "key",
+      "radius": 1.0,
+      "shape": {
+        "direction": [
+          0.11994603642268402,
+          -0.5297616608668545,
+          -0.8396222549587881
+        ],
+        "falloff": "legacy",
+        "falloffExponent": 2.0,
+        "influenceBox": {
+          "enabled": false,
+          "falloffThreshold": 0.800000011920929,
+          "worldToBox": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ]
+        },
+        "innerCone": 0.0,
+        "outerCone": 0.7853981852531433,
+        "receivers": {
+          "characters": true,
+          "schemaVersion": 1,
+          "surfaces": true
+        },
+        "specularScale": 1.0,
+        "type": "directional"
+      }
+    },
+    {
+      "color": [
+        0.39,
+        0.63,
+        1.0
+      ],
+      "enabled": true,
+      "id": "rim",
+      "intensity": 4.8,
+      "nodeId": "rim",
+      "radius": 2.6,
+      "shape": {
+        "characterResponse": {
+          "compression": 1.0,
+          "diffuseFloor": 0.25,
+          "schemaVersion": 1
+        },
+        "direction": [
+          0.01631876246785876,
+          0.9962586038059126,
+          0.08486749869184938
+        ],
+        "falloff": "smooth-inverse-square",
+        "falloffExponent": 2.0,
+        "influenceBox": {
+          "enabled": false,
+          "falloffThreshold": 0.800000011920929,
+          "worldToBox": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ]
+        },
+        "innerCone": 0.0,
+        "outerCone": 0.7853981852531433,
+        "receivers": {
+          "characters": true,
+          "schemaVersion": 1,
+          "surfaces": true
+        },
+        "specularScale": 1.0,
+        "type": "point"
+      }
+    },
+    {
+      "color": [
+        0.66,
+        0.72,
+        1.0
+      ],
+      "enabled": true,
+      "id": "fill",
+      "intensity": 0.85,
+      "nodeId": "fill",
+      "radius": 2.7,
+      "shape": {
+        "characterResponse": {
+          "compression": 1.0,
+          "diffuseFloor": 0.25,
+          "schemaVersion": 1
+        },
+        "direction": [
+          0.01631876246785876,
+          0.9962586038059126,
+          0.08486749869184938
+        ],
+        "falloff": "smooth-inverse-square",
+        "falloffExponent": 2.0,
+        "influenceBox": {
+          "enabled": false,
+          "falloffThreshold": 0.800000011920929,
+          "worldToBox": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ]
+          ]
+        },
+        "innerCone": 0.0,
+        "outerCone": 0.7853981852531433,
+        "receivers": {
+          "characters": true,
+          "schemaVersion": 1,
+          "surfaces": true
+        },
+        "specularScale": 1.0,
+        "type": "point"
+      }
+    }
+  ],
+  "reflectionProbe": {
+    "field": {
+      "adaptation": 1.0,
+      "defaultLayer": 0,
+      "defaultLuminanceSH": [
+        -0.0023117349483072758,
+        -0.0002702276688069105,
+        0.010766946710646152,
+        0.032670218497514725
+      ],
+      "intensity": 1.0,
+      "probes": [],
+      "schemaVersion": 1,
+      "worldToField": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ]
+    },
+    "lodMapping": {
+      "bias": 5,
+      "kind": "logarithmic",
+      "minimumRoughness": 0.001,
+      "scale": 1.2,
+      "schemaVersion": 1
+    },
+    "texture": "assets:/local/reflection.azoa",
+    "version": 4
+  }
+}

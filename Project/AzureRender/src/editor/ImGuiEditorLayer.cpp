@@ -117,6 +117,8 @@ ImGuiEditorLayer::ImGuiEditorLayer(std::shared_ptr<EditorSession> session)
     addPanel("settings", "Settings", [this](PanelContext& context) { drawSettingsPanel(context); });
     addPanel("projects", "Projects", [this](PanelContext& context) { drawProjectBrowserPanel(context); });
     addPanel("environment", "Environment", [this](PanelContext& context) { drawEnvironmentPanel(context); });
+    workspace_.registerPanel("npr-study","NPR Study",false);
+    addPanel("npr-study", "NPR Study", [this](PanelContext& context) { drawNprStudyPanel(context); });
     workspace_.registerPanel("scripts","Script Authoring",false);
     workspace_.registerPanel("problems","Problems",false);
     workspace_.registerPanel("assistance","Content Assistance",false);
@@ -178,17 +180,8 @@ void ImGuiEditorLayer::initialize(
     setWindowIcon(window_,64,ui::brandPixels(64));
     configDirectory_=EditorWorkspace::configDirectory();
     try{session_->setPathHistoryFile(configDirectory_/"path-history.json");}catch(const std::exception& error){session_->log(std::string("Path history: ")+error.what());}
-    const bool restored=workspace_.load(configDirectory_);
-    for(const auto& [category,policy]:workspace_.overlayPolicies)if(session_->viewportOverlays().contains(category))session_->viewportOverlayPolicies()[category]=policy;
-    std::filesystem::create_directories(configDirectory_);
-    iniPath_=(configDirectory_/"layout.ini").u8string();
     io.IniFilename=nullptr;
-    if(restored && std::filesystem::exists(configDirectory_/"layout.ini")) {
-        std::ifstream file(configDirectory_/"layout.ini");std::string contents((std::istreambuf_iterator<char>(file)),{});
-        if(contents.find("[Docking][Data]")!=std::string::npos)ImGui::LoadIniSettingsFromMemory(contents.c_str());
-        else { workspace_.diagnostic="Invalid docking data. Default layout loaded.";workspace_.reset(); }
-    }
-    if(!workspace_.diagnostic.empty())context_->log(workspace_.diagnostic);
+    updateStudyWorkspace(true);
     if(const auto* value=std::getenv("AZURERENDER_EDITOR_DPI"))dpiOverride_=std::stof(value);
     float scaleY=1;glfwGetWindowContentScale(window_,&dpi_,&scaleY);if(dpiOverride_>0)dpi_=dpiOverride_;
     dpi_=std::clamp(dpi_*session_->settings().get("editor.scale").get<float>(),.75F,3.F);
@@ -271,7 +264,7 @@ void ImGuiEditorLayer::shutdownVulkan() {
     }
     setNavigationCapture(false);
     workspace_.overlayPolicies=session_->viewportOverlayPolicies();
-    try { ImGui::SaveIniSettingsToDisk(iniPath_.c_str());workspace_.save(configDirectory_); }
+    try { ImGui::SaveIniSettingsToDisk(iniPath_.c_str());workspace_.save(layoutDirectory_); }
     catch(const std::exception& error){context_->log(std::string("Workspace: ")+error.what());}
     for (const VkDescriptorSet texture : viewportTextures_) {
         ImGui_ImplVulkan_RemoveTexture(texture);
@@ -296,6 +289,7 @@ void ImGuiEditorLayer::newFrame(float fixedDeltaSeconds) {
     }
     session_->pollModel();
     ImGui_ImplVulkan_NewFrame();
+    updateStudyWorkspace(false);
     ImGui_ImplGlfw_NewFrame();
     if(fixedDeltaSeconds>0)ImGui::GetIO().DeltaTime=fixedDeltaSeconds;
     float nextDpi=1,scaleY=1;glfwGetWindowContentScale(window_,&nextDpi,&scaleY);

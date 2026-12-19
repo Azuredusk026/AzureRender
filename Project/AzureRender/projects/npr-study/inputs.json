@@ -1,0 +1,833 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "source": "content-character/hero-idle-opaque-overlays.glb",
+      "target": "character.glb",
+      "sha256": "f1c10b1ec6e3c88ec3e33a9a8036e2ff9534b6ea25160d427ee48102d1c0de67",
+      "bytes": 29662596
+    },
+    {
+      "source": "content-character/native-cloth-04/t12.dds",
+      "target": "native-cloth-04/t12.dds",
+      "sha256": "b23e301482461a8b4ef44ac875cb9883e11aa507273413e42171dd0b8c113e1a",
+      "bytes": 262272
+    },
+    {
+      "source": "content-character/native-cloth-04/t12.dds.azmeta",
+      "target": "native-cloth-04/t12.dds.azmeta",
+      "sha256": "5721acbb474adc88f7aced20f4469abe0afdf8a733e44936c063c9fcf780fbea",
+      "bytes": 308
+    },
+    {
+      "source": "assets/linear-display-materials/material-10.azurematerial",
+      "target": "materials/033cb597-27a2-515e-9be9-471d50743988.azurematerial",
+      "sha256": "435cf0d1ba4a264cba7160432d09c21668c8bbf02241a9401372445af8a274d9",
+      "bytes": 2761
+    },
+    {
+      "source": "assets/linear-display-materials/material-10.azurematerial.azmeta",
+      "target": "materials/033cb597-27a2-515e-9be9-471d50743988.azurematerial.azmeta",
+      "sha256": "1eb41807a2b2cdd74676fe9e097d480e90334c34f0b50d32aaafc98168feb49e",
+      "bytes": 167
+    },
+    {
+      "source": "content-character/restored-images/image-1.png",
+      "target": "restored-images/image-1.png",
+      "sha256": "f1df8a774ebffc91a4c945958753547691f6a26deb045cbcc3e3f32135c883e5",
+      "bytes": 3955327
+    },
+    {
+      "source": "content-character/restored-images/image-1.png.azmeta",
+      "target": "restored-images/image-1.png.azmeta",
+      "sha256": "1099e6f4bc4f0a23e1e19504291a4456426c573d927525b4b61df06c1f3d0332",
+      "bytes": 224
+    },
+    {
+      "source": "assets/linear-display-materials/material-1.azurematerial",
+      "target": "materials/0b6c1249-422e-595b-8136-bf97f576c3a4.azurematerial",
+      "sha256": "136bab27374a91845eb461486c92032fe27f63a1353b1ad2f7fab70d93b239c1",
+      "bytes": 18219
+    },
+    {
+      "source": "assets/linear-display-materials/material-1.azurematerial.azmeta",
+      "target": "materials/0b6c1249-422e-595b-8136-bf97f576c3a4.azurematerial.azmeta",
+      "sha256": "91679934d569951bfb9c0cd3a21321808e6da6fbac53231fb9465467871b42bd",
+      "bytes": 437
+    },
+    {
+      "source": "content-character/native-cloth-04/t11.dds",
+      "target": "native-cloth-04/t11.dds",
+      "sha256": "40a1ad06cc99d97a74848aa64bbabd00861559c0a6aa4a58e14034a783995653",
+      "bytes": 1152
+    },
+    {
+      "source": "content-character/native-cloth-04/t11.dds.azmeta",
+      "target": "native-cloth-04/t11.dds.azmeta",
+      "sha256": "5e236bb42f260f9d93ebfb96ad00cde286b8c7696a9db54b566d226efccdcf62",
+      "bytes": 308
+    },
+    {
+      "source": "content-character/restored-images/image-35.png",
+      "target": "restored-images/image-35.png",
+      "sha256": "ff12009a3f80f1542591d90ec301b09eaadb752aed10d4206e26936dfe6f9685",
+      "bytes": 322
+    },
+    {
+      "source": "content-character/restored-images/image-35.png.azmeta",
+      "target": "restored-images/image-35.png.azmeta",
+      "sha256": "fb8ab019f656845efe18bbe9e5145c1c7e0d8ee54610bd6c76bd7e5374606c45",
+      "bytes": 117
+    },
+    {
+      "source": "assets/linear-display-materials/material-3.azurematerial",
+      "target": "materials/17024246-ec8a-5c32-b68c-b6f1f9d8ff10.azurematerial",
+      "sha256": "84887b2334908dfbea602f22cab325c2dc723351e5784303db0d86d5288d16d4",
+      "bytes": 12857
+    },
+    {
+      "source": "assets/linear-display-materials/material-3.azurematerial.azmeta",
+      "target": "materials/17024246-ec8a-5c32-b68c-b6f1f9d8ff10.azurematerial.azmeta",
+      "sha256": "fb48b17e1a645ea27c9b0ce1ae4ba3cfc2d2f5353ac9ea067e3519d244db89be",
+      "bytes": 347
+    },
+    {
+      "source": "content-character/restored-images/image-26.png",
+      "target": "restored-images/image-26.png",
+      "sha256": "e0b0efb7d2d665e1e20eb14e785e0ca422f0cddfa150bf5463d417a10ee9f882",
+      "bytes": 38274
+    },
+    {
+      "source": "content-character/restored-images/image-26.png.azmeta",
+      "target": "restored-images/image-26.png.azmeta",
+      "sha256": "c5b3ee8847c6e56183ac5570d1727da12c0c1b6355dc7028ba9123e55a32d941",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-24.png",
+      "target": "restored-images/image-24.png",
+      "sha256": "051c14bb6766f3fd39c2c1dcaa5cb218670fcb187304c6300759c94b3877e8c2",
+      "bytes": 42959
+    },
+    {
+      "source": "content-character/restored-images/image-24.png.azmeta",
+      "target": "restored-images/image-24.png.azmeta",
+      "sha256": "482ddfb68b3bffaba46bfd2578497e72d65dec1ccff08f55fe0c1d1110b1a017",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/native-cloth-04/t16.dds",
+      "target": "native-cloth-04/t16.dds",
+      "sha256": "c7ea4150acd1461cfe37bf7bfacdb197dd05ab7193e1ca245ab445c4e2fb2324",
+      "bytes": 5592580
+    },
+    {
+      "source": "content-character/native-cloth-04/t16.dds.azmeta",
+      "target": "native-cloth-04/t16.dds.azmeta",
+      "sha256": "da711fd4600449805a0ecd012d47fb995744e9ce5d83c5d53775a3d24626b17e",
+      "bytes": 313
+    },
+    {
+      "source": "content-character/restored-images/image-51.dds",
+      "target": "restored-images/image-51.dds",
+      "sha256": "cb0c4a5bf2eb2dcf6b4abc7bec66fe1b7dc6400a79efc49811484b35d17993d4",
+      "bytes": 262272
+    },
+    {
+      "source": "content-character/restored-images/image-51.dds.azmeta",
+      "target": "restored-images/image-51.dds.azmeta",
+      "sha256": "3c101eb20937744336ef75537e0ca076409452a93b37d3df90cd0b087e5fc56d",
+      "bytes": 275
+    },
+    {
+      "source": "content-character/restored-images/image-15.png",
+      "target": "restored-images/image-15.png",
+      "sha256": "92842809e1921eb8681f5e95b334ce17509ea22da2b488f0bbde983ab1c57f66",
+      "bytes": 20180
+    },
+    {
+      "source": "content-character/restored-images/image-15.png.azmeta",
+      "target": "restored-images/image-15.png.azmeta",
+      "sha256": "839c9172bd6fb35ffb344b5271ff1dc123dec035d4fcff23ea1c8b8da683dc97",
+      "bytes": 224
+    },
+    {
+      "source": "content-character/native-body/t12.dds",
+      "target": "native-body/t12.dds",
+      "sha256": "6cf915c33198d3afd064ab182e0378e96a1daea49e6ab2dd52ffc9f376d68b86",
+      "bytes": 32916
+    },
+    {
+      "source": "content-character/native-body/t12.dds.azmeta",
+      "target": "native-body/t12.dds.azmeta",
+      "sha256": "d2d6dfe38c364a64386d49e1a984ac892e48d7e9ffc091b428520b57fbea7924",
+      "bytes": 306
+    },
+    {
+      "source": "content-character/restored-images/image-49.dds",
+      "target": "restored-images/image-49.dds",
+      "sha256": "876179d4707dfd219f8100a656ff602807535f601888165caf77282f58deda54",
+      "bytes": 5592580
+    },
+    {
+      "source": "content-character/restored-images/image-49.dds.azmeta",
+      "target": "restored-images/image-49.dds.azmeta",
+      "sha256": "df024cc2a03e46715b888464ddaddbf1892407363ed9e64e19a22d9f641f1be2",
+      "bytes": 276
+    },
+    {
+      "source": "content-character/restored-images/image-34.png",
+      "target": "restored-images/image-34.png",
+      "sha256": "f92de330ab065af58d4e805b1571aa7b3702c5babd4009abe56bca22b675a4d4",
+      "bytes": 228
+    },
+    {
+      "source": "content-character/restored-images/image-34.png.azmeta",
+      "target": "restored-images/image-34.png.azmeta",
+      "sha256": "a412caf5215d820ce2938ff4fa48a2e1bdf5e5730b46987b29e1564794a3c25f",
+      "bytes": 117
+    },
+    {
+      "source": "assets/linear-display-materials/material-5.azurematerial",
+      "target": "materials/3944184e-5029-5eea-9cb5-5dac2a74b0bf.azurematerial",
+      "sha256": "91f8a344be45d879622e6b5db390a89528a11a1f6da3d3a6e0410215ac0e0acd",
+      "bytes": 18084
+    },
+    {
+      "source": "assets/linear-display-materials/material-5.azurematerial.azmeta",
+      "target": "materials/3944184e-5029-5eea-9cb5-5dac2a74b0bf.azurematerial.azmeta",
+      "sha256": "13bbf98896514e994924c99d5028d94c75dcefcc22f59146507dfd02c11cda53",
+      "bytes": 379
+    },
+    {
+      "source": "content-character/restored-images/image-56.dds",
+      "target": "restored-images/image-56.dds",
+      "sha256": "e66580ef2b098421bd47f9ec127500b12f7a288d4c624f257a36afd513e0769d",
+      "bytes": 87556
+    },
+    {
+      "source": "content-character/restored-images/image-56.dds.azmeta",
+      "target": "restored-images/image-56.dds.azmeta",
+      "sha256": "60bca95b9b14bf2111ba19d6a60352a87ba81323b746b32655869370200c735d",
+      "bytes": 415
+    },
+    {
+      "source": "content-character/restored-images/image-37.png",
+      "target": "restored-images/image-37.png",
+      "sha256": "132b7f2dde122e1c18005b7dfb51900fcca8a14d26dc13e078ab510352a95c02",
+      "bytes": 403
+    },
+    {
+      "source": "content-character/restored-images/image-37.png.azmeta",
+      "target": "restored-images/image-37.png.azmeta",
+      "sha256": "bf3e906031393c221891d183b1079617af71496ba574a2ecbdc6809517a4247d",
+      "bytes": 117
+    },
+    {
+      "source": "assets/linear-display-materials/material-2.azurematerial",
+      "target": "materials/4d656751-73ae-598b-b3b2-18a2d52de04e.azurematerial",
+      "sha256": "29ebd517ba711af0dc84bd17447cf51cfebba2eeefa73b01b81091e78119dce4",
+      "bytes": 18324
+    },
+    {
+      "source": "assets/linear-display-materials/material-2.azurematerial.azmeta",
+      "target": "materials/4d656751-73ae-598b-b3b2-18a2d52de04e.azurematerial.azmeta",
+      "sha256": "87a508dda948125288acdec1437ab5e41e3293ebe4432b14d3c0151311467598",
+      "bytes": 379
+    },
+    {
+      "source": "assets/linear-display-materials/face-mask-authored.dds",
+      "target": "textures/51aead21-b84f-5607-9afe-aa15be857e25.dds",
+      "sha256": "e4d7865a20fad774cc896c4b821442bf1649d91207ca2715b1b01255f8ed55ab",
+      "bytes": 349672
+    },
+    {
+      "source": "assets/linear-display-materials/face-mask-authored.dds.azmeta",
+      "target": "textures/51aead21-b84f-5607-9afe-aa15be857e25.dds.azmeta",
+      "sha256": "1d5187a1ab37b25ffe1b622206ad7942fbac42a4cf6f4ffc77517a48e6a69a45",
+      "bytes": 417
+    },
+    {
+      "source": "assets/linear-display-materials/material-9.azurematerial",
+      "target": "materials/596a1696-19c2-57af-b0dc-378a6effa15b.azurematerial",
+      "sha256": "261fe90554255d9b26f3264364d44663f2c08b1bc9e30bb2cd59bf2007f28b7b",
+      "bytes": 17116
+    },
+    {
+      "source": "assets/linear-display-materials/material-9.azurematerial.azmeta",
+      "target": "materials/596a1696-19c2-57af-b0dc-378a6effa15b.azurematerial.azmeta",
+      "sha256": "72f527c16ab511068fd31054037bcc79fe90b222b5400a095d339cb014215289",
+      "bytes": 482
+    },
+    {
+      "source": "assets/linear-display-materials/material-7.azurematerial",
+      "target": "materials/67d632b6-c69f-5d87-9728-9da8bbedef8d.azurematerial",
+      "sha256": "5fb9702662ce308eb3de38a2be8c43d45182d86857f3c9ec917940363616ff72",
+      "bytes": 2780
+    },
+    {
+      "source": "assets/linear-display-materials/material-7.azurematerial.azmeta",
+      "target": "materials/67d632b6-c69f-5d87-9728-9da8bbedef8d.azurematerial.azmeta",
+      "sha256": "9c850fd3733f6f638e3dcf3d9103b902b95c10e77aca96c2c831aa5a90aa75a8",
+      "bytes": 167
+    },
+    {
+      "source": "content-character/restored-images/image-54.dds",
+      "target": "restored-images/image-54.dds",
+      "sha256": "1b4f9b86067924b0a915e99395962aeb7fa865bdad1fb3d16987c4c0ca9e66a5",
+      "bytes": 349700
+    },
+    {
+      "source": "content-character/restored-images/image-54.dds.azmeta",
+      "target": "restored-images/image-54.dds.azmeta",
+      "sha256": "ebbf34734f0b4605764cebe68bc831493bf2858ae1a4b435e07533f76871984c",
+      "bytes": 417
+    },
+    {
+      "source": "content-character/restored-images/image-13.png",
+      "target": "restored-images/image-13.png",
+      "sha256": "b21b547f11ca1387b4297b8abda169441b0e2eca3d90e74a98c182e7881a4dc4",
+      "bytes": 8321958
+    },
+    {
+      "source": "content-character/restored-images/image-13.png.azmeta",
+      "target": "restored-images/image-13.png.azmeta",
+      "sha256": "90870b10a25c51eb03db9f013efae02e4b120796af9ba7fe3247501fded32624",
+      "bytes": 224
+    },
+    {
+      "source": "content-character/native-cloth-04/t17.dds",
+      "target": "native-cloth-04/t17.dds",
+      "sha256": "38a520d6eca0f00bb8cb852679ddcd2fe1bf9c6cac7fa725c5918a5d8139dedd",
+      "bytes": 22369748
+    },
+    {
+      "source": "content-character/native-cloth-04/t17.dds.azmeta",
+      "target": "native-cloth-04/t17.dds.azmeta",
+      "sha256": "3219753dc58632e55ffb6382a03ae121b8f975fee7605179d076c93a953979fd",
+      "bytes": 315
+    },
+    {
+      "source": "content-character/restored-images/image-42.png",
+      "target": "restored-images/image-42.png",
+      "sha256": "4a459dc1c302bba02c675baff7b786f27e65691d22bc069f2b503e1027411805",
+      "bytes": 429
+    },
+    {
+      "source": "content-character/restored-images/image-42.png.azmeta",
+      "target": "restored-images/image-42.png.azmeta",
+      "sha256": "c0cdfb33b6bb2cf2e137dd74d37c7013850dd667582b0089ad6492184ac39edb",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-55.dds",
+      "target": "restored-images/image-55.dds",
+      "sha256": "c80280375910575b30a16c59325ecdeaa885d27a139759d6ef840691cf1deb27",
+      "bytes": 1152
+    },
+    {
+      "source": "content-character/restored-images/image-55.dds.azmeta",
+      "target": "restored-images/image-55.dds.azmeta",
+      "sha256": "c49856e2cb7febb86a3ee750a3ea4f7c3c3282992637bed88f8fa0295b928241",
+      "bytes": 409
+    },
+    {
+      "source": "content-character/native-cloth-04/t18.dds",
+      "target": "native-cloth-04/t18.dds",
+      "sha256": "434c6c5aad9ba8fe14a594e86f331d1d0a0bad72f6fc5b1e7579c12dc1595b2a",
+      "bytes": 5592560
+    },
+    {
+      "source": "content-character/native-cloth-04/t18.dds.azmeta",
+      "target": "native-cloth-04/t18.dds.azmeta",
+      "sha256": "cd2b4563b895a54aa2fd7d66b1845f6034ae7c39e2cfb76eb731461af8357da5",
+      "bytes": 315
+    },
+    {
+      "source": "content-character/restored-images/image-20.png",
+      "target": "restored-images/image-20.png",
+      "sha256": "5bf5dfaa403bfa027112ff07dd81561455ffb3dcca39cfe0a062031dd3382c09",
+      "bytes": 270555
+    },
+    {
+      "source": "content-character/restored-images/image-20.png.azmeta",
+      "target": "restored-images/image-20.png.azmeta",
+      "sha256": "b1029f8ad5de4b7ad29ffc34060b74074486c8d583547951419c4508b08853c1",
+      "bytes": 117
+    },
+    {
+      "source": "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial",
+      "target": "materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial",
+      "sha256": "c6f6c58d084302114c0f1d6efe5ba9f88f23346e95f58bd4f256d48274493cc8",
+      "bytes": 16806
+    },
+    {
+      "source": "assets/linear-display-materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial.azmeta",
+      "target": "materials/8709e04a-561b-519d-adc5-dbe6fd17494a.azurematerial.azmeta",
+      "sha256": "4b59447caa85d0813f56f653fa10c9528d0420dd514ea9fca35258cab5f085f7",
+      "bytes": 420
+    },
+    {
+      "source": "content-character/restored-images/image-43.png",
+      "target": "restored-images/image-43.png",
+      "sha256": "dc10d936a5f4e5ce2c329dd8229f4241f8d525ae89a6530b4ebdb974e81acc37",
+      "bytes": 4984388
+    },
+    {
+      "source": "content-character/restored-images/image-43.png.azmeta",
+      "target": "restored-images/image-43.png.azmeta",
+      "sha256": "1af7d767fe4d4eb40a262157f9549f4d511e2e18b96cd1bbe6f0c2ddf19be805",
+      "bytes": 224
+    },
+    {
+      "source": "assets/linear-display-materials/material-0.azurematerial",
+      "target": "materials/89d76420-10fe-5b1a-80a3-0880ad842506.azurematerial",
+      "sha256": "0a860e097b51ee5adbc924619edce5a98c39a7349db5e1fbddc3d7a1d1c55a2a",
+      "bytes": 9136
+    },
+    {
+      "source": "assets/linear-display-materials/material-0.azurematerial.azmeta",
+      "target": "materials/89d76420-10fe-5b1a-80a3-0880ad842506.azurematerial.azmeta",
+      "sha256": "b9eb683274006e05ce3d210efdb59f5d13185321cd3e1e947f8ccad8b5f897d6",
+      "bytes": 302
+    },
+    {
+      "source": "content-character/native-body/t14.dds",
+      "target": "native-body/t14.dds",
+      "sha256": "2ac9344b3693fefd3b74ecfc2b4f6212920b1754173b8212a8f35fcea634a068",
+      "bytes": 1398276
+    },
+    {
+      "source": "content-character/native-body/t14.dds.azmeta",
+      "target": "native-body/t14.dds.azmeta",
+      "sha256": "c04a443d033e1a34b5945478db07619f8a22d4535350278fedc2aa34b7c44ea2",
+      "bytes": 313
+    },
+    {
+      "source": "content-character/restored-images/image-12.png",
+      "target": "restored-images/image-12.png",
+      "sha256": "7e74054e1b4f76ff76ba1356c7fa4c8b1d7f87ce82f9507203d66a1133f861ca",
+      "bytes": 84635
+    },
+    {
+      "source": "content-character/restored-images/image-12.png.azmeta",
+      "target": "restored-images/image-12.png.azmeta",
+      "sha256": "4eb8d16db3740c37cc0d3d6610e09cbf479b594f535e9e599c2189d923bc0b02",
+      "bytes": 224
+    },
+    {
+      "source": "content-character/restored-images/image-36.png",
+      "target": "restored-images/image-36.png",
+      "sha256": "13175ff9a8ecd9beefc65ea04198ce89760354cce138b202ba4311d3a488b325",
+      "bytes": 207
+    },
+    {
+      "source": "content-character/restored-images/image-36.png.azmeta",
+      "target": "restored-images/image-36.png.azmeta",
+      "sha256": "3110093e596f6ec30a305264239d7a70517c9bef2052cb4e876468614aa49eb4",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-44.png",
+      "target": "restored-images/image-44.png",
+      "sha256": "47cf91b2ad160a139838ff985d12bbdb7fd1f8e86de96d1b995ebf3cd0d0a54c",
+      "bytes": 5321426
+    },
+    {
+      "source": "content-character/restored-images/image-44.png.azmeta",
+      "target": "restored-images/image-44.png.azmeta",
+      "sha256": "49f4f979ecb54a087e7b841f10be48461a6ad6e71e92f868aa68d096499626d1",
+      "bytes": 224
+    },
+    {
+      "source": "content-character/independent-cutout.dds",
+      "target": "independent-cutout.dds",
+      "sha256": "debaf3800b2f6fe068dfb792dff1ed252fcf31c5bc56bd589eaa3ece6b51a705",
+      "bytes": 349700
+    },
+    {
+      "source": "content-character/independent-cutout.dds.azmeta",
+      "target": "independent-cutout.dds.azmeta",
+      "sha256": "4522f3664dfc248f646302005bbbfa5c5beadee1700b5279703dcf98c1ef231b",
+      "bytes": 306
+    },
+    {
+      "source": "content-character/restored-images/image-50.dds",
+      "target": "restored-images/image-50.dds",
+      "sha256": "12df068935abc56ac44d86c08a5b342e748f85f5ef3b6d2048485064d8292995",
+      "bytes": 5592580
+    },
+    {
+      "source": "content-character/restored-images/image-50.dds.azmeta",
+      "target": "restored-images/image-50.dds.azmeta",
+      "sha256": "5a52104e813dc2cb87dfb322bddd3f8ee529679db8b0811288b4b7cb0aa85840",
+      "bytes": 276
+    },
+    {
+      "source": "content-character/restored-images/image-52.dds",
+      "target": "restored-images/image-52.dds",
+      "sha256": "388813b5465244f3f07a2a383021ca470f60bbd08aa3d4d7daa801a8c09aeaa4",
+      "bytes": 349700
+    },
+    {
+      "source": "content-character/restored-images/image-52.dds.azmeta",
+      "target": "restored-images/image-52.dds.azmeta",
+      "sha256": "56d040c561ff96892860d103c6e7005d30eb2b73dbdef6c934c31d1e8506cb7d",
+      "bytes": 275
+    },
+    {
+      "source": "content-character/restored-images/image-25.png",
+      "target": "restored-images/image-25.png",
+      "sha256": "e0b0efb7d2d665e1e20eb14e785e0ca422f0cddfa150bf5463d417a10ee9f882",
+      "bytes": 38274
+    },
+    {
+      "source": "content-character/restored-images/image-25.png.azmeta",
+      "target": "restored-images/image-25.png.azmeta",
+      "sha256": "4159d7f0c5526dc24bd075d987aba64719f53e4ba6c03fdc935e998ec0ac5dea",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-57.dds",
+      "target": "restored-images/image-57.dds",
+      "sha256": "afcc37dc11b59e370e722f99c800702288d6cd0db4f1ee62c4bf9ab6ca0e453e",
+      "bytes": 349700
+    },
+    {
+      "source": "content-character/restored-images/image-57.dds.azmeta",
+      "target": "restored-images/image-57.dds.azmeta",
+      "sha256": "eeea6d32fb744e6d080ec1de1d00273191cfb246de8c744c77b27631fdce76ce",
+      "bytes": 379
+    },
+    {
+      "source": "content-character/restored-images/image-22.png",
+      "target": "restored-images/image-22.png",
+      "sha256": "f92de330ab065af58d4e805b1571aa7b3702c5babd4009abe56bca22b675a4d4",
+      "bytes": 228
+    },
+    {
+      "source": "content-character/restored-images/image-22.png.azmeta",
+      "target": "restored-images/image-22.png.azmeta",
+      "sha256": "de6862f849a20231e5e14be36145db96be1b099be9a427c1a48cdea51c3aa7dd",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-10.png",
+      "target": "restored-images/image-10.png",
+      "sha256": "526970f669436bbe79932dd56588ba21baaa47380013dbd4f06845306d082e0a",
+      "bytes": 7373749
+    },
+    {
+      "source": "content-character/restored-images/image-10.png.azmeta",
+      "target": "restored-images/image-10.png.azmeta",
+      "sha256": "3ba3d99906133298cd421e99273c273f2b96180cb360339cc618298438943a5c",
+      "bytes": 224
+    },
+    {
+      "source": "assets/linear-display-materials/material-8.azurematerial",
+      "target": "materials/bb40e191-8bee-50ec-9830-2f6656e3ec3a.azurematerial",
+      "sha256": "6823cf3d5ed712a88f45760145af54de00350235807c160747031db19f8d873a",
+      "bytes": 9472
+    },
+    {
+      "source": "assets/linear-display-materials/material-8.azurematerial.azmeta",
+      "target": "materials/bb40e191-8bee-50ec-9830-2f6656e3ec3a.azurematerial.azmeta",
+      "sha256": "a1c21f8aa22b04cdd48db92036e0f18cb4670b5aada6d06e0b45144311a73b3a",
+      "bytes": 301
+    },
+    {
+      "source": "content-character/restored-images/image-4.png",
+      "target": "restored-images/image-4.png",
+      "sha256": "a46f08ee9c989ca589eb545c1d538142e86399f54fce2c773d8fecccca47541b",
+      "bytes": 403310
+    },
+    {
+      "source": "content-character/restored-images/image-4.png.azmeta",
+      "target": "restored-images/image-4.png.azmeta",
+      "sha256": "2a8a22e9216ff7aeab0021dadad230fead026a75ce0f3b95e848ca09fbc9352b",
+      "bytes": 117
+    },
+    {
+      "source": "content-character/restored-images/image-53.dds",
+      "target": "restored-images/image-53.dds",
+      "sha256": "6f0bdcb7d4da88f997622f690688683380a208bf7bd929ef55522e5edadace05",
+      "bytes": 1152
+    },
+    {
+      "source": "content-character/restored-images/image-53.dds.azmeta",
+      "target": "restored-images/image-53.dds.azmeta",
+      "sha256": "e4d168ad5a50b624356663ae986854d721ad7bb75b03080622420db4982180f7",
+      "bytes": 275
+    },
+    {
+      "source": "assets/linear-display-materials/material-6.azurematerial",
+      "target": "materials/c9dae682-c00f-59c0-bb84-e447c181e6a1.azurematerial",
+      "sha256": "43f446d28921e7bc3aa14b7cf7fd23252f141ddab75a09bbfb57424cd5b8bc6a",
+      "bytes": 25559
+    },
+    {
+      "source": "assets/linear-display-materials/material-6.azurematerial.azmeta",
+      "target": "materials/c9dae682-c00f-59c0-bb84-e447c181e6a1.azurematerial.azmeta",
+      "sha256": "994815ff8ee7483fe905f6284d7575caacff811a6b7f21aab53edea553603e43",
+      "bytes": 257
+    },
+    {
+      "source": "content-character/native-body/t15.dds",
+      "target": "native-body/t15.dds",
+      "sha256": "3d16ddcced1a4f482f969250b835c5ea569ce620d8ef16cc465fc19cbb266a9e",
+      "bytes": 1398256
+    },
+    {
+      "source": "content-character/native-body/t15.dds.azmeta",
+      "target": "native-body/t15.dds.azmeta",
+      "sha256": "65e95bf77b11ea5ce4f9c5d0cc7e0fa055aa9154fcafb62c5e0e8b776ac84968",
+      "bytes": 315
+    },
+    {
+      "source": "content-character/hair-base-coverage.dds",
+      "target": "hair-base-coverage.dds",
+      "sha256": "4a382264f75c816ccf8fdf70c5e4bccfcf6dc5b31d74c1fcb92b29a9bd556643",
+      "bytes": 5592580
+    },
+    {
+      "source": "content-character/hair-base-coverage.dds.azmeta",
+      "target": "hair-base-coverage.dds.azmeta",
+      "sha256": "89f3a09368493d4152d2cc2e9eb1358bd7aa57c0e47bd178d818c3b02370606a",
+      "bytes": 276
+    },
+    {
+      "source": "content-character/restored-images/image-2.png",
+      "target": "restored-images/image-2.png",
+      "sha256": "868fc8ba103737fbebd7950e5c36bb581a39ccd317189da244fa1b709c3dc59e",
+      "bytes": 3368813
+    },
+    {
+      "source": "content-character/restored-images/image-2.png.azmeta",
+      "target": "restored-images/image-2.png.azmeta",
+      "sha256": "2413e854fad04324b4d040509bc6cd32b87a118a30ed3025a2660dc021d55183",
+      "bytes": 224
+    },
+    {
+      "source": "assets/linear-display-materials/material-11.azurematerial",
+      "target": "materials/f919b7a6-ca12-5772-b0e2-83cd5b5a046a.azurematerial",
+      "sha256": "1ecbd7a27dbe34824753d8710a2a8fcadcf618cd0325532354cf8064cd1eb906",
+      "bytes": 22499
+    },
+    {
+      "source": "assets/linear-display-materials/material-11.azurematerial.azmeta",
+      "target": "materials/f919b7a6-ca12-5772-b0e2-83cd5b5a046a.azurematerial.azmeta",
+      "sha256": "118b58f0a259737126ea946f1b7e150bb5ab6b51953ad5383872c2a3a73427ed",
+      "bytes": 257
+    },
+    {
+      "source": "assets/linear-display-materials/material-12.azurematerial",
+      "target": "materials/f9be5436-d208-55cb-b9dd-b06f75b8d97a.azurematerial",
+      "sha256": "6d15cfb1329e6b348d21d550c1a020935412a435191eacecccc10bd8c9e1146a",
+      "bytes": 20246
+    },
+    {
+      "source": "assets/linear-display-materials/material-12.azurematerial.azmeta",
+      "target": "materials/f9be5436-d208-55cb-b9dd-b06f75b8d97a.azurematerial.azmeta",
+      "sha256": "eb6045fa7d776e561fc55abf9f5a3f4d47df4a81b32ee47ecb658ad11ab012f2",
+      "bytes": 119
+    },
+    {
+      "source": "assets/linear-display-materials/material-4.azurematerial",
+      "target": "materials/fe57daa9-d6e6-595a-a4d2-f9414f268e9a.azurematerial",
+      "sha256": "41aeae428b91633b9ecaab33f7cd54af3128efa859cd83e159d2016e1b1d6665",
+      "bytes": 33047
+    },
+    {
+      "source": "assets/linear-display-materials/material-4.azurematerial.azmeta",
+      "target": "materials/fe57daa9-d6e6-595a-a4d2-f9414f268e9a.azurematerial.azmeta",
+      "sha256": "994f3b15f5530bf97f0684b3d010ee4056e8100eb408f2be470032093156fac8",
+      "bytes": 347
+    },
+    {
+      "source": "content-character/restored-images/image-0.png",
+      "target": "restored-images/image-0.png",
+      "sha256": "fbfee83918d084bd93e429ec17a33cf8fcd0611e2afeba572ef1100cfc8f57b8",
+      "bytes": 435102
+    },
+    {
+      "source": "content-character/restored-images/image-11.png",
+      "target": "restored-images/image-11.png",
+      "sha256": "625a15dfd7634cba62891f55ec4a3ee7ac18d458a1dbdd483637f5aa0f176227",
+      "bytes": 4928586
+    },
+    {
+      "source": "content-character/restored-images/image-14.png",
+      "target": "restored-images/image-14.png",
+      "sha256": "3ed54fa85b85ecb97f82c774582b49a9ee3d889e78a55170d55a1c98989bc942",
+      "bytes": 5276002
+    },
+    {
+      "source": "content-character/restored-images/image-16.png",
+      "target": "restored-images/image-16.png",
+      "sha256": "0b3ce064df65ce3c33a8118de43108d625301cb43eed56e7fc0e055d0dff1934",
+      "bytes": 5170058
+    },
+    {
+      "source": "content-character/restored-images/image-17.png",
+      "target": "restored-images/image-17.png",
+      "sha256": "eb7795e576a1ba42a1a5a8d7d1bd7e6d708cf4782a49fd007691aa0a23d40440",
+      "bytes": 5408980
+    },
+    {
+      "source": "content-character/restored-images/image-18.png",
+      "target": "restored-images/image-18.png",
+      "sha256": "9dbd46a694599d787eb3f9d1976fc329dde1d7e26b091c66cbe35450f285aeca",
+      "bytes": 1752828
+    },
+    {
+      "source": "content-character/restored-images/image-19.png",
+      "target": "restored-images/image-19.png",
+      "sha256": "c0a2c1fbc33f805413680208208956450a3917d0d559e6d801e30130c87100cf",
+      "bytes": 4103700
+    },
+    {
+      "source": "content-character/restored-images/image-21.png",
+      "target": "restored-images/image-21.png",
+      "sha256": "db38cc2209f2069080dbf0f8f324f5b12ee370337a64225b84a2e31b01a97689",
+      "bytes": 53424
+    },
+    {
+      "source": "content-character/restored-images/image-23.png",
+      "target": "restored-images/image-23.png",
+      "sha256": "e0b0efb7d2d665e1e20eb14e785e0ca422f0cddfa150bf5463d417a10ee9f882",
+      "bytes": 38274
+    },
+    {
+      "source": "content-character/restored-images/image-27.png",
+      "target": "restored-images/image-27.png",
+      "sha256": "f92de330ab065af58d4e805b1571aa7b3702c5babd4009abe56bca22b675a4d4",
+      "bytes": 228
+    },
+    {
+      "source": "content-character/restored-images/image-28.png",
+      "target": "restored-images/image-28.png",
+      "sha256": "ff12009a3f80f1542591d90ec301b09eaadb752aed10d4206e26936dfe6f9685",
+      "bytes": 322
+    },
+    {
+      "source": "content-character/restored-images/image-29.png",
+      "target": "restored-images/image-29.png",
+      "sha256": "13175ff9a8ecd9beefc65ea04198ce89760354cce138b202ba4311d3a488b325",
+      "bytes": 207
+    },
+    {
+      "source": "content-character/restored-images/image-3.png",
+      "target": "restored-images/image-3.png",
+      "sha256": "1841d7e94998c06f1c2357c72c775a79ae2a92d20bb61d0939eabb6c545f7d17",
+      "bytes": 6243357
+    },
+    {
+      "source": "content-character/restored-images/image-30.png",
+      "target": "restored-images/image-30.png",
+      "sha256": "132b7f2dde122e1c18005b7dfb51900fcca8a14d26dc13e078ab510352a95c02",
+      "bytes": 403
+    },
+    {
+      "source": "content-character/restored-images/image-31.png",
+      "target": "restored-images/image-31.png",
+      "sha256": "5275661609c72440edd7be96902362847bd12916d1f5366053033ab9bce92fe0",
+      "bytes": 2289103
+    },
+    {
+      "source": "content-character/restored-images/image-32.png",
+      "target": "restored-images/image-32.png",
+      "sha256": "07464952ed2bb8fd91a9e194dff70e76026af285cf86e539960a6879dd8608f2",
+      "bytes": 184
+    },
+    {
+      "source": "content-character/restored-images/image-33.png",
+      "target": "restored-images/image-33.png",
+      "sha256": "4a459dc1c302bba02c675baff7b786f27e65691d22bc069f2b503e1027411805",
+      "bytes": 429
+    },
+    {
+      "source": "content-character/restored-images/image-38.png",
+      "target": "restored-images/image-38.png",
+      "sha256": "5275661609c72440edd7be96902362847bd12916d1f5366053033ab9bce92fe0",
+      "bytes": 2289103
+    },
+    {
+      "source": "content-character/restored-images/image-39.png",
+      "target": "restored-images/image-39.png",
+      "sha256": "05d28a4b9a928ddc2ab0faa9642cabfc5aedf2ac1976aa840d33f07c6629677c",
+      "bytes": 4976633
+    },
+    {
+      "source": "content-character/restored-images/image-40.png",
+      "target": "restored-images/image-40.png",
+      "sha256": "830687e6339b8767c0e9478e14f3c272afefb24e34d84f461274e023c6b69d8c",
+      "bytes": 9401
+    },
+    {
+      "source": "content-character/restored-images/image-41.png",
+      "target": "restored-images/image-41.png",
+      "sha256": "07464952ed2bb8fd91a9e194dff70e76026af285cf86e539960a6879dd8608f2",
+      "bytes": 184
+    },
+    {
+      "source": "content-character/restored-images/image-45.png",
+      "target": "restored-images/image-45.png",
+      "sha256": "7b750d43600a1be5a342cf81c4c203408ebe20a39281040d17af7951db0d9f2b",
+      "bytes": 5446274
+    },
+    {
+      "source": "content-character/restored-images/image-46.png",
+      "target": "restored-images/image-46.png",
+      "sha256": "a61a6e8e41dc3502859cc1a13094a80db98828f21c7b09078ec07fb6067913a7",
+      "bytes": 11075
+    },
+    {
+      "source": "content-character/restored-images/image-47.png",
+      "target": "restored-images/image-47.png",
+      "sha256": "15bba1ea98b8cc7e399e9fa734de2dc4886ef480bd313cdba815d83ca57c13d3",
+      "bytes": 8878
+    },
+    {
+      "source": "content-character/restored-images/image-48.dds",
+      "target": "restored-images/image-48.dds",
+      "sha256": "4a382264f75c816ccf8fdf70c5e4bccfcf6dc5b31d74c1fcb92b29a9bd556643",
+      "bytes": 5592580
+    },
+    {
+      "source": "content-character/restored-images/image-5.png",
+      "target": "restored-images/image-5.png",
+      "sha256": "3baee4cdbc31a196fe6b2e694e60fb73b8b3a8cc2e9f9429258adfbad2cf5358",
+      "bytes": 431
+    },
+    {
+      "source": "content-character/restored-images/image-6.png",
+      "target": "restored-images/image-6.png",
+      "sha256": "8653ba25ba4f6147e6278fe6f300a1aa413b4d04457eee27ec58ff20302216e6",
+      "bytes": 2622187
+    },
+    {
+      "source": "content-character/restored-images/image-7.png",
+      "target": "restored-images/image-7.png",
+      "sha256": "64e5f15d8a015e67945401cec28f9431f169e6e26531bb6bf0514bbd8eb9115d",
+      "bytes": 428
+    },
+    {
+      "source": "content-character/restored-images/image-8.png",
+      "target": "restored-images/image-8.png",
+      "sha256": "ab97d51953bf2afa45aca41c8ee4e0efa1504969e0c48576429ac1f760801856",
+      "bytes": 248376
+    },
+    {
+      "source": "content-character/restored-images/image-9.png",
+      "target": "restored-images/image-9.png",
+      "sha256": "f77769c84199ae0e2057e9a3f27e93dd6caf92afcded0897b0ccb4ddc006e318",
+      "bytes": 513718
+    },
+    {
+      "source": "native-gi/captured-3534.azoa",
+      "target": "reflection.azoa",
+      "bytes": 58391832,
+      "sha256": "be02661d0e6030f7c572a78805e096c27342bc12bb00aaeda26c92582ff1e0c7"
+    }
+  ]
+}

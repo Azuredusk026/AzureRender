@@ -10,6 +10,7 @@
 本目录提供独立 Vulkan 基准、资格检查和原始数据复算。
 [答辩与论文修订方案](docs/paper/答辩与论文修订方案.md)对应开题目标、六章修改和采集边界。
 [实验状态](docs/status.md)区分各次采集与论文审阅稿。
+[答辩工程](../../projects/npr-study/README.md)提供同一角色的三个场景与研究面板。
 [角色管线](docs/character-paths.md)说明完整材质、同像素读取和计时边界。
 [球体负载](docs/workload.md)定义几何、卡通着色与邻域轮廓。
 [公开场景](docs/scenes.md)用于复核附加实验和画面。

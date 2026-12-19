@@ -21,6 +21,7 @@ namespace azurerender {
 EditRegistry editorOperations(EditorSession& session) {
     using Json=nlohmann::json;
     EditRegistry registry;
+    registerNprStudyOperations(registry,session);
     registerSceneImportOperations(registry,session);
     registerPrefabAuthoringOperations(registry,session);
     const Json text={{"type","string"}},boolean={{"type","boolean"}},integer={{"type","integer"}},number={{"type","number"}};

@@ -25,6 +25,21 @@ std::shared_ptr<EditorContext> EditorContext::openProject(const std::filesystem:
     runtimeComponentRegistry().seal();
     auto project=std::make_unique<Project>(Project::load(path));auto assets=std::make_unique<AssetDatabase>(*project);assets->refresh();
     const auto scenePath=documentPath.empty()?project->resolve(project->startupScene):documentPath;
+    return openIndexedDocument(std::move(project),std::move(assets),scenePath);
+}
+std::shared_ptr<EditorContext> EditorContext::openRelatedLevel(const std::string& reference) const {
+    const auto path=assets().resolveReference(reference);
+    if(path.extension()!=".azurelevel") throw std::invalid_argument("Expected a mounted level");
+    const auto resolved=std::filesystem::weakly_canonical(path);
+    for(const auto& [name,mount]:project().mounts) {
+        const auto relative=resolved.lexically_relative(std::filesystem::weakly_canonical(mount));
+        if(!relative.empty() && *relative.begin()!="..")
+            return openIndexedDocument(std::make_unique<Project>(project()),std::make_unique<AssetDatabase>(assets()),path);
+    }
+    throw std::invalid_argument("Level is outside the active project mounts");
+}
+std::shared_ptr<EditorContext> EditorContext::openIndexedDocument(std::unique_ptr<Project> project,
+        std::unique_ptr<AssetDatabase> assets,const std::filesystem::path& scenePath) {
     Level level; if(scenePath.extension()==".azurelevel")level=Level::load(scenePath,*assets);else level.scene=project->loadScene(scenePath);
     auto context=std::make_shared<EditorContext>(level.scene,scenePath);
     if (scenePath.extension() != ".azurelevel") for (const auto& node : level.scene.nodes)

@@ -468,6 +468,8 @@ add_library(AzureEditor STATIC
     src/editor/content/BuiltinGeometryService.cpp
     src/editor/AssetImportJob.cpp
     src/editor/EditorSession.cpp
+    src/editor/study/NprStudy.cpp
+    src/editor/study/NprStudyPanel.cpp
     src/editor/GameBuildJob.cpp
     src/editor/EditorAutomation.cpp
     src/editor/EditorWorkspace.cpp

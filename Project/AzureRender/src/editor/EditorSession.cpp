@@ -185,6 +185,7 @@ double EditorSession::advance(double delta, const std::function<void()>& onLevel
     pollTasks();
     if (!play_) {
         animations().advance(*context_, delta);
+        study_.advance(delta);
         return 0;
     }
     if (play_->levels && play_->levels->poll() && onLevelCommitted) onLevelCommitted();
@@ -195,7 +196,9 @@ double EditorSession::advance(double delta, const std::function<void()>& onLevel
 }
 std::vector<NodeAnimationFrame> EditorSession::animationFrames() const{
     auto result=documents_.at(context_->documentId()).animations.frames();
-    if(const auto& pose=context_->animationPreview();pose&&std::none_of(result.begin(),result.end(),[&](const auto& frame){return frame.node==pose->node;}))result.push_back(*pose);return result;
+    if(const auto& pose=context_->animationPreview();pose&&std::none_of(result.begin(),result.end(),[&](const auto& frame){return frame.node==pose->node;}))result.push_back(*pose);
+    study_.pose(result);
+    return result;
 }
 SceneDocument EditorSession::viewScene(){return play_?play_->runtime.snapshotScene():context_->scene();}
 bool EditorSession::consumeRuntimeReset() noexcept{const bool result=runtimeReset_;runtimeReset_=false;return result;}
@@ -206,6 +209,7 @@ EditorSession::EditorSession(std::shared_ptr<EditorContext> context)
         throw std::invalid_argument("Editor session requires a context");
     }
     if(context_->isProject())referenceViews_=loadProjectReferenceViews(context_->project());
+    study_=NprStudy::load(*context_);
     projects_=std::make_unique<ProjectOpenService>(EditorWorkspace::configDirectory()/"recent-projects.json");
     tasks_=std::make_unique<EditorTaskService>([this](const auto& source,const auto& message){recordError(source,message);});
     documentGuard_=std::make_unique<DocumentActionGuard>([this]{return context_->dirty()||(documentGuard_->action()==DocumentAction::Close&&documents_.dirtyExcept(context_->documentId()));},[this]{if(documentGuard_->action()==DocumentAction::Close)documents_.saveAll();else context_->save();});
@@ -273,6 +277,7 @@ void EditorSession::activatePendingProject() {
     if(documentGuard_->state()!=DocumentActionState::Ready||documentGuard_->action()!=DocumentAction::Open)return;
     try {
         auto referenceViews=loadProjectReferenceViews(pendingProject_->project());
+        auto study=NprStudy::load(*pendingProject_);
         auto edits=std::make_unique<EditService>(*pendingProject_,editorOperations(*this),[this](const EditDescriptor& descriptor){return editEnabled(descriptor);});
         auto selection=std::make_unique<SelectionService>(*pendingProject_,*edits);
         auto gizmo=std::make_unique<GizmoController>(*pendingProject_);
@@ -283,6 +288,7 @@ void EditorSession::activatePendingProject() {
         references_.cancel();assetReveal_.clear();content_.reset();contentDirectories_.reset();materials_.clear();prefabs_.clear();context_->detachRenderSettings();proposals_.reset();
         selection_=std::move(selection);gizmo_=std::move(gizmo);edits_=std::move(edits);
         context_=std::move(pendingProject_);referenceViews_=std::move(referenceViews);
+        study_=std::move(study);
         viewportDiagnosticMode_.reset();
         proposals_=std::move(proposals);documents_.clear();retainDocument();documentGuard_->reset();runtimeReset_=true;assetReloadRequested_=true;
     }catch(const std::exception& error){pendingProject_.reset();documentGuard_->reset();recordError("project.open",error.what());}

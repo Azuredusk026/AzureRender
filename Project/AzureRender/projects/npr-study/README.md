@@ -1,0 +1,69 @@
+# 多遍 NPR 角色研究
+
+本工程供非商用答辩使用。通过 [OpenStudy.cmd](OpenStudy.cmd) 启动原生编辑器。
+在已打开的编辑器中，也可选择 [project.azureproject](project.azureproject)。
+进入工程后角色自动待机。保持编辑模式即可操作右侧的 NPR Study 面板。
+
+## 三个镜头
+
+| Scene | 文件 | 现场操作 |
+| --- | --- | --- |
+| Portrait | [01-portrait](assets/01-portrait.azurelevel) | 展示待机、脸部阴影和发丝高光。用 Freeze 定格，再用 Play idle 继续 |
+| Material detail | [02-details](assets/02-details.azurelevel) | 特写固定在 0.700 秒。对照 Material、Normals、Light bands、Depth 和 Contours |
+| Path comparison | [03-paths](assets/03-paths.azurelevel) | 保持 Final 和定格姿势，依次选择三条 Vulkan 路径 |
+
+在第三景保持姿态、相机、描边和光照不变。
+切换路径后，脸部、头发和衣领的最终颜色应一致。
+需要展示屏幕空间轮廓的作用时，再单独切换 Screen-space outlines。
+路径和描边同时变化的帧不能用于单因素比较。
+
+Reset shot 恢复该场景的机位、播放状态和起始时间。
+拖动 Pose 可以检查定格姿势。关闭 Clean viewport 后可用场景工具。
+通过窗口菜单可找回 NPR Study 或打开 Inspector。
+面板的临时观察选项不会写入关卡。普通编辑与保存仍走引擎文档流程。
+
+## 读数
+
+展开 Live measurements 查看最近至多 180 帧的中位数和第 95 百分位。
+GPU 和 CPU rec. 只覆盖角色主遍及同像素着色的命令区间。
+共享的不透明快照、阴影和后处理也有成本。
+Editor 显示编辑循环间隔。切换后需等对应在途帧回收。
+录制截图和抓帧会改变间隔，现场计时应关闭这两项。
+
+三个场景的内部渲染尺寸固定为 1920 × 1080。窗口缩放只改变展示尺寸。
+项目使用垂直同步，宿主帧率上限为 120。现场流畅度目标为每秒 60 帧。
+设备缺少局部读取支持时，面板会禁用 DRLR。
+
+## 本机资源
+
+本机已准备莱万汀、待机动作和角色材质。展示范围按项目持有人的非商用说明执行。
+Git 保存关卡和 [输入清单](inputs.json)。原模型、纹理和抓帧文件均留在本机。
+随论文提交和对外分发需另行核对许可。
+
+在引擎根目录运行以下命令可恢复本机副本并校验散列。
+
+```powershell
+python -B projects/npr-study/prepare.py
+python -B projects/npr-study/verify.py --local
+```
+
+恢复脚本在 `assets_private/atrium-joint-production` 查找已有文件。
+可用 `--source` 指向另一个已获授权的目录。
+目标文件已存在时逐项验证，内容冲突时保留原件并报错。
+缺少资源的检出可执行 `python -B projects/npr-study/verify.py` 检查场景结构。
+
+启动脚本优先使用本机验证过的 `dist/npr-study-editor/AzureRender.exe`。
+没有该副本时使用 `build/ninja-msvc-release/AzureRender.exe`。
+两处均为引擎编辑器，使用相同项目文件。
+启动脚本为当前进程隔离隐式 Vulkan 层和偏好目录。
+角色缓存及布局位于本机。驱动或着色器变化后请提前启动一次，等待管线创建完成。
+
+## 复核
+
+[项目清单](npr-study.json) 定义镜头顺序、角色节点、镜头、动作片段和分辨率。
+启用预加载后，各关卡从启动时已发布的项目资源索引取得快照。
+每份文档独立保存编辑状态、选择和撤销记录。
+兼容文档切换时复用材质管线，资源或渲染设置不兼容时走完整装载。
+
+[角色管线](../../experiments/thesis/docs/character-paths.md)说明三种读取实现和观察边界。
+[论文修订方案](../../experiments/thesis/docs/paper/答辩与论文修订方案.md)列出历史结果与待验证假设。

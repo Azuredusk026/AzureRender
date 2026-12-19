@@ -34,6 +34,9 @@ public:
     };
     EditorContext(SceneDocument document, std::filesystem::path scenePath);
     static std::shared_ptr<EditorContext> openProject(const std::filesystem::path& path,const std::filesystem::path& documentPath={});
+    // Open another level against the current published asset records. Each
+    // document gets an independent database and edit history.
+    std::shared_ptr<EditorContext> openRelatedLevel(const std::string& reference) const;
     bool isProject() const noexcept { return assets_ != nullptr; }
     const Project& project() const { return *project_; }
     AssetDatabase& assets() { if(!assets_)throw std::logic_error("Asset access requires a project");return *assets_; }
@@ -237,6 +240,8 @@ private:
     std::vector<Snapshot> undoStack_;
     std::vector<Snapshot> redoStack_;
     std::vector<std::size_t> selectedNodes_{0};
+    static std::shared_ptr<EditorContext> openIndexedDocument(std::unique_ptr<Project> project,
+        std::unique_ptr<AssetDatabase> assets,const std::filesystem::path& path);
     std::unique_ptr<Project> project_;
     std::unique_ptr<AssetDatabase> assets_;
     nlohmann::json sourceLevel_;
