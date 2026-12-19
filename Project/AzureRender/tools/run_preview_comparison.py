@@ -8,7 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import time
-from create_playable_project import create
+from mannequin.samples import copy_example
 from run_playable_performance import memory, stats
 from gpu_environment import wait_and_record,snapshot,environment_errors
 from build_provenance import inputs
@@ -70,7 +70,7 @@ def main():
     output=args.output.resolve();output.mkdir(parents=True,exist_ok=False);results={}
     for workflow in ('exploration','inspector'):
         project=output/workflow/'project'
-        if workflow=='exploration':create(project)
+        if workflow=='exploration':copy_example("Exploration", project)
         else:shutil.copytree(root/'assets_public/scene_inspector',project,ignore=shutil.ignore_patterns('.azure'))
         results[workflow]={}
         for enabled in (False,True):

@@ -82,9 +82,8 @@ ctest --test-dir build/ninja-msvc-debug -R AzureGame.GameSequence --output-on-fa
 ```
 
 Blender 参数使用本机安装路径。
-生成来源与资源哈希保存在 `GENERATION.json`。
-资源通过资产挂载进入独立项目与探索项目。
-独立运行和连续切关共用同一 Player 宿主。
+生成来源与场地资源哈希保存在 `GENERATION.json`。角色资源单独保存在本机。
+使用 `--exploration` 时，生成器同时更新独立关卡和探索关的后继场景。两处都从各自的 `.azure/manny/assets` 加载模型、动作图和关卡。
 
 路径工具通过正式按键驱动游戏。
 它验证必经落点、金币、承载和掉落恢复。

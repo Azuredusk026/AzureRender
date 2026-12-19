@@ -1,4 +1,4 @@
-"""Create the exploration game with public assets or a local animated GLB."""
+"""Create an exploration project with the imported mannequin or an explicit test asset."""
 import argparse
 import json
 from pathlib import Path
@@ -9,6 +9,7 @@ from test_independent_animation_gpu import component
 SOURCE = Path(__file__).resolve().parents[1] / 'assets_public'
 
 def create(root, primary=None):
+    """Build the fixed exploration layout for automated reference tests."""
     courtyard(root, primary)
     assets = root / 'assets'
     base = json.loads((assets / 'courtyard.azurelevel').read_text(encoding='utf-8'))
@@ -90,9 +91,12 @@ Pause 与 Resume 按钮控制暂停和恢复。窗口关闭按钮正常退出游
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--character',type=Path)
-    from mannequin.samples import copy_example, installed
+    from mannequin.samples import copy_example
     args=parser.parse_args()
-    if args.character is None and installed("Exploration"):
-        copy_example("Exploration", args.output)
+    if args.character is None:
+        try:
+            copy_example("Exploration", args.output)
+        except FileNotFoundError as error:
+            parser.error(str(error))
     else:
         create(args.output, args.character)

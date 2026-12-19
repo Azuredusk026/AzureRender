@@ -3,6 +3,7 @@ import argparse,hashlib,json,math,random,shutil,subprocess,tempfile
 from pathlib import Path
 from PIL import Image
 from create_playable_project import create
+from mannequin.samples import activate_generated, require_import
 from test_independent_animation_gpu import component
 from audit_face_sdf_compatibility import load_gltf
 
@@ -25,6 +26,8 @@ def textures(folder):
         for suffix,image in [('albedo',albedo),('normal',normal),('orm',orm)]:image.save(folder/f'{name}-{suffix}.png')
 
 def author(output,blender,character=None):
+    if character is None:
+        require_import("Exploration")
     if character:
         clips=load_gltf(character).get('animations',[])
         if len(clips)<2 or [c.get('name','').lower() for c in clips[:2]]!=['idle','walk']:
@@ -125,6 +128,8 @@ Esc 释放光标，点击游戏区域恢复控制。
     if (platformer/'project.azureproject').exists():
         from generate_platformer import link_exploration
         link_exploration(platformer,output)
+    if character is None:
+        activate_generated("Exploration", output)
     print(json.dumps(dict(output=str(output),routeMeters=meters,environmentAssets=len(environment_assets),entities=quality['entities'])))
 
 if __name__=='__main__':

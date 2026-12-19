@@ -4,11 +4,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
+from character_test_fixture import copy_courtyard_fixture
 
-ENGINE = Path(__file__).resolve().parents[1]
-SOURCE = ENGINE / "assets_public/third_person/game"
 FRAMES = 430
 RAMP_CENTER = [0, -.04, -1.7]
 RAMP_SCALE = [1., .10, 2.3]
@@ -32,7 +30,7 @@ def write(path, data):
 def prepare(root, swing, terrain):
     root.mkdir(parents=True, exist_ok=True)
     game = root / "game"
-    shutil.copytree(SOURCE, game, ignore=shutil.ignore_patterns(".azure"))
+    copy_courtyard_fixture(game)
     assets = game / "assets"
     courtyard = read(assets / "courtyard.azurelevel")
     nodes = {node["id"]: node for node in courtyard["nodes"]}

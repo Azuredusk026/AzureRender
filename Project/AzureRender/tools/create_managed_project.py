@@ -6,10 +6,10 @@ import shutil
 import subprocess
 from create_third_person_project import create_example
 
-def make(player,artifacts,backend,workflow,output):
+def make(player,artifacts,backend,workflow,output, *, controller=create_example):
     output=output.resolve();artifacts=artifacts.resolve()
     if output.exists() and any(output.iterdir()):raise ValueError('Managed sample output must be empty')
-    if workflow=='controller':create_example(output)
+    if workflow=='controller':controller(output)
     else:subprocess.run([str(player.resolve()),'--create-project',str(output)],check=True)
     project=output/'project.azureproject';document=json.loads(project.read_text(encoding='utf-8'))
     managed=output/'assets/managed';managed.mkdir(parents=True,exist_ok=True)
@@ -37,4 +37,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--player',type=Path,required=True);parser.add_argument('--artifacts',type=Path,required=True)
     parser.add_argument('--backend',choices=['coreclr','nativeaot'],required=True);parser.add_argument('--workflow',choices=['annotation','controller'],required=True)
     parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
-    make(args.player,args.artifacts,args.backend,args.workflow,args.output)
+    try:
+        make(args.player,args.artifacts,args.backend,args.workflow,args.output)
+    except FileNotFoundError as error:
+        parser.error(str(error))

@@ -3,10 +3,10 @@
 import argparse
 import hashlib
 from pathlib import Path
-import shutil
 import subprocess
 
-from test_third_person_grounding import SOURCE, read, write
+from character_test_fixture import copy_courtyard_fixture
+from test_third_person_grounding import read, write
 
 KEYS = {"W": 87, "S": 83, "D": 68, "shift": 340}
 ROUTES = {
@@ -40,7 +40,7 @@ def box(name, center, half):
 def prepare(root, scene):
     root.mkdir(parents=True)
     game = root/"game"
-    shutil.copytree(SOURCE,game)
+    copy_courtyard_fixture(game)
     level_path = game/"assets/courtyard.azurelevel"
     level = read(level_path)
     nodes = {node["id"]:node for node in level["nodes"]}

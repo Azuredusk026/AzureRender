@@ -70,7 +70,11 @@ def check_assets():
     for label, folder in [*SAMPLES.items(), ("Workshop", WORKSHOP)]:
         doc = metadata(folder / "project.azureproject")
         entry, = doc["mounts"]
+        if label in SAMPLES:
+            require(entry == {"name": "assets", "path": MOUNT}, label + " must require its import")
         assets = folder / entry.get("localPath", entry["path"])
+        for name in ("hero.gltf", "guide.gltf", "apprentice.glb", "courier.glb", "worker.glb"):
+            require(not any(assets.rglob(name)), label + " unexpected reference model: " + name)
         require(digest(assets / "manny.glb") == main, label + " model")
         require(metadata(assets / "manny.json") == metadata(WORKSHOP / "assets/manny.json"),
                 label + " graph")
@@ -80,6 +84,9 @@ def check_assets():
             for path in assets.rglob(ext):
                 scene = metadata(path)
                 refs = {r["id"]: r.get("asset") for r in scene.get("resources", [])}
+                for ref in refs.values():
+                    if ref and ref.startswith("assets:/"):
+                        require((assets / ref.removeprefix("assets:/")).is_file(), f"{path}: {ref}")
                 for actor in scene["nodes"]:
                     parts = actor.get("components", {})
                     if "azure.animator" not in parts:

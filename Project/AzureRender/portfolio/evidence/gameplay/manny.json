@@ -842,6 +842,245 @@
         "resolution": "Run the managed sample with an isolated .NET 9.0.22 runtime.",
         "retest": "passed"
       }
-    ]
+    ],
+    "requiredImports": {
+      "entryPoints": {
+        "SkySteps": {
+          "projectSha256": "4b7f5f4104f1706213213af6ba5559db1e06bdc807263a01ce7b5bcc17df3e12",
+          "absentImportRejected": true,
+          "isolatedReferencePassed": true
+        },
+        "Exploration": {
+          "projectSha256": "c74afca3ca6b61074424bafeae131729d2d6598ed55a2bc04b9532725168daad",
+          "absentImportRejected": true,
+          "isolatedReferencePassed": true
+        },
+        "Courtyard": {
+          "projectSha256": "b4e7ad7d608bd4ea5dc7db537fa6fd1f84810f230281b3489c76113b91adab57",
+          "absentImportRejected": true,
+          "isolatedReferencePassed": true
+        }
+      },
+      "checks": {
+        "strict-full": {
+          "tests": 34,
+          "failures": 0,
+          "skipped": 0,
+          "sha256": "dc8fbf2890159413facd74976d98680d541c62e95cba4444f4df9a5c576d8c39"
+        },
+        "character-final": {
+          "tests": 1,
+          "failures": 0,
+          "skipped": 0,
+          "sha256": "8c939bd43da89a6afa31b75a11c2fc3f066cf0d3cf1bbd58387efb779e987d83"
+        },
+        "editor-final": {
+          "tests": 1,
+          "failures": 0,
+          "skipped": 0,
+          "sha256": "d11a943b19e66267376464e9b5fe4e468edfd48ce48a1603f9ba833716307218"
+        }
+      },
+      "independentCTestCases": 35,
+      "gpuCases": 11,
+      "sampleEntryAssertions": 5,
+      "packageRules": 27,
+      "projectValidation": {
+        "total": 18,
+        "records": {
+          "SkySteps": {
+            "entry": "assets:/platformer.azurelevel",
+            "projectHash": "4b7f5f4104f1706213213af6ba5559db1e06bdc807263a01ce7b5bcc17df3e12",
+            "template": "manny",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "Exploration": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "c74afca3ca6b61074424bafeae131729d2d6598ed55a2bc04b9532725168daad",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "Courtyard": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "b4e7ad7d608bd4ea5dc7db537fa6fd1f84810f230281b3489c76113b91adab57",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "Workshop": {
+            "entry": "assets:/course.azurelevel",
+            "projectHash": "ea079b81d87f12ef297672593530c249662a606ff2a57b9a15633bde343858df",
+            "template": "manny",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "LoadingBay": {
+            "entry": "assets:/loading-bay.azurelevel",
+            "projectHash": "5b3640212f5a5541ea2b14bafb570cedffc080920818ad40c375d200648ba5ba",
+            "template": "manny",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "generated-exploration": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "c74afca3ca6b61074424bafeae131729d2d6598ed55a2bc04b9532725168daad",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "snapshot-exploration": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "9a08677c134a508812554d85477364925a75a76048856c8de8afceffd796f259",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "generated-platformer": {
+            "entry": "assets:/platformer.azurelevel",
+            "projectHash": "4b7f5f4104f1706213213af6ba5559db1e06bdc807263a01ce7b5bcc17df3e12",
+            "template": "manny",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "snapshot-platformer": {
+            "entry": "assets:/platformer.azurelevel",
+            "projectHash": "fb0ae4807b6c6ff9a3ce2080fa0796167f5f5b767b96cf6dd6bb3205e2a57667",
+            "template": "manny",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "playable_project": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "fcd1204808464b63f242090cb1256cbdea1aa1342b91a7de72e3dc705b1daf3f",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "third_person_project": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "79d85123dc4f236be369edd6b2322c1cf47913a96cc516fbd501b5bca92f865f",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "editor_tutorial": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "b3443a5ef17608e9f037a6e61797e14448c3cc1e53631af3b52f82058a0a1694",
+            "template": "pair",
+            "manny": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+            "validated": true
+          },
+          "test-COURTYARD": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "bb39edd5722f29207c9b5681184565f45d2f204590a6580feea01558935d52cd",
+            "template": "fixture",
+            "validated": true
+          },
+          "test-EXPLORATION": {
+            "entry": "assets:/exploration.azurelevel",
+            "projectHash": "cf662877046733a3c320042465e37bc1f6afcc3c269ffec1947c020ddf6dafd5",
+            "template": "fixture",
+            "validated": true
+          },
+          "test-PLATFORMER": {
+            "entry": "assets:/platformer.azurelevel",
+            "projectHash": "b1bef373201d2aae196dc6a5a0c17da61c18dc64d70804e382737210304fe353",
+            "template": "fixture",
+            "validated": true
+          },
+          "ground": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+            "template": "fixture",
+            "validated": true
+          },
+          "passage": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+            "template": "fixture",
+            "validated": true
+          },
+          "camera-courtyard": {
+            "entry": "assets:/courtyard.azurelevel",
+            "projectHash": "84933dc25d411d9235679fcd8a8b33f9a9c5603b20b39855fe9fdbd747719134",
+            "template": "fixture",
+            "validated": true
+          }
+        }
+      },
+      "newManagedProjects": {
+        "coreclr": {
+          "frames": 100,
+          "scriptErrors": 0,
+          "presentationErrors": 0,
+          "sha256": "69094671c64ebdcbca461fc81d5af0343bd1042357e3ae3be1188137a30a28cf"
+        },
+        "nativeaot": {
+          "frames": 100,
+          "scriptErrors": 0,
+          "presentationErrors": 0,
+          "sha256": "3a8459fd95e3787b2513eca5ae6f95558eaad60274a27d2245920159bcd01f19"
+        }
+      },
+      "cleanEngineInstallation": {
+        "importedModelFiles": 0
+      },
+      "packagedGame": {
+        "files": 1409,
+        "manifestSha256": "7ec5f070d685ccc592997ba78829034908a67402936a428f457828abb0f2b195",
+        "playerSha256": "44f95ad8c10f18a2d97a4c2bd222a12c65046081ca1e83f65235a6a8065d252c",
+        "mannySha256": "8af0455078e91c31e62147096d372baf4338c438a17ad7382ba52b690fe60679",
+        "frameIndex": 1,
+        "pngSha256": "679ad625d9623739ac8b12cebc4ab244e9957d679c89d2521de782a7dc7de1bf",
+        "course": {
+          "passed": true,
+          "mandatoryJumps": 7,
+          "coins": 8,
+          "optionalCoins": 2,
+          "audioStarts": 27,
+          "fallRecovery": true,
+          "checkpoint": true,
+          "movingPlatforms": true,
+          "restart": true,
+          "released": true,
+          "completionSeconds": 30.933333333333334,
+          "frames": 620
+        }
+      },
+      "regeneratedLevels": {
+        "passed": true,
+        "explorationCompleted": true,
+        "platformerCompleted": true,
+        "successorTransition": true,
+        "courseCoins": 8,
+        "released": true,
+        "frames": 2758,
+        "replayDelayedFrames": 28,
+        "inputSha256": "e771116d5c295428bb98feb8c87be4bef6a2ccfc33f71ee3c7bdccc48f8a7dfa",
+        "summarySha256": "7248a9219ccb827cf53052f2913c215b19644ce981291f2ce82dbc0ee921973a"
+      },
+      "retested": [
+        {
+          "issue": "Duplicate CMake configure dependency",
+          "initialLogSha256": "6d4091c6732df0c062bda179199c95733ca3c0f141f43e3ef77746e57b62d1ee",
+          "resolution": "Normalize the example project path.",
+          "passed": true
+        },
+        {
+          "issue": "Camera reference import and authoring capture directory",
+          "initialLogSha256": "4768d6128fcaa2f870398a447ef72f6bcb7418b0a5cfe74ad59ef18e3231e657",
+          "resolution": "Isolate the camera fixture and supply the scoped resource root.",
+          "passed": true
+        },
+        {
+          "issue": "Missing relic prefab dependency in empty tutorial",
+          "initialLogSha256": "43dab0628d87f830c3ec93e1f7f88ad6cb0d3102bb652b006ad7b0fd496aea13",
+          "resolution": "Copy the complete asset library and replace only the starting level.",
+          "passed": true
+        }
+      ]
+    }
   }
 }

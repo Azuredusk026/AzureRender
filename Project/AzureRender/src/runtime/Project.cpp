@@ -147,7 +147,7 @@ void Project::createFromTemplate(const std::filesystem::path& directory, const s
         auto document = readProjectDocument(inside(source, "project.azureproject"));
         auto content = inside(source, "assets");
         for (auto& mount : document.at("mounts")) {
-            if (mount.at("name") != "assets" || !mount.contains("localPath")) continue;
+            if (mount.at("name") != "assets") continue;
             content = mountDirectory(source, mount);
             if (fs::equivalent(source, content))
                 throw std::runtime_error("Template assets must be a subdirectory");

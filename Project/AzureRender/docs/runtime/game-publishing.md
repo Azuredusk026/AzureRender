@@ -44,6 +44,8 @@ cmake --install "<Release 构建目录>" --config Release --prefix "D:/AzureEngi
 
 构建时按[项目挂载规则](engine-foundation.md)选择资源。工程声明的 `localPath` 存在时，构建工具将该目录的完整内容复制到 `game/<挂载名>/`，并从成品工程中移除本机路径。本机目录的同级文件与缓存留在源工程。
 
+探索关、Sky Steps 和庭院要求本机导入目录完整。打包前先打开工程核对角色，再按项目资源的授权范围使用游戏包。本机测试包里的主角位于 `game/assets/manny.glb`。
+
 使用 [Manny 示例](../../projects/Core3CShowcase/README.md)时，独立游戏目录包含本机导入的模型和动画。作品集只发布录屏和截图。
 
 面板提供输出目录和日志入口。

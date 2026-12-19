@@ -1,6 +1,7 @@
 # Old version-one projects can omit runtime. Embed the profile so they still
 # load when a distributed Player has no access to the sample's asset tree.
-set(project_file "${CMAKE_CURRENT_LIST_DIR}/../../assets_public/exploration/project.azureproject")
+get_filename_component(project_file
+    "${CMAKE_CURRENT_LIST_DIR}/../../assets_public/exploration/project.azureproject" ABSOLUTE)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${project_file}")
 file(READ "${project_file}" project_document)
 string(JSON runtime_profile GET "${project_document}" runtime)

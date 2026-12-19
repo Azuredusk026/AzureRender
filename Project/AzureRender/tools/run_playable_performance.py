@@ -7,6 +7,7 @@ import json
 import os
 import platform
 from pathlib import Path
+import shutil
 import statistics
 import subprocess
 import time
@@ -177,6 +178,26 @@ def run(executable,project,output,editor=False,stress=False,warmup=300,samples=1
     return result
 
 
+def snapshot_sample(project, folder):
+    """Freeze the same sample resources the editor and the package builder select."""
+    from build_game import project_content_root
+    project = project.resolve()
+    config = json.loads(project.read_bytes())
+    mount, = config["mounts"]
+    if mount["name"] != "assets":
+        raise ValueError("Expected a gameplay sample with one assets mount")
+    source = project_content_root(project.parent, mount)
+    if not source.is_dir() or folder.resolve().is_relative_to(source):
+        raise ValueError(f"Invalid sample asset directory: {source}")
+    folder.mkdir(parents=True)
+    shutil.copytree(source, folder / "assets", ignore=shutil.ignore_patterns(".azure", "*.azmeta"))
+    config["mounts"] = [{"name": "assets", "path": "assets"}]
+    (folder / "project.azureproject").write_text(
+        json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    shutil.copy2(project.parent / "QUALITY.json", folder / "QUALITY.json")
+    return json.loads((folder / "QUALITY.json").read_bytes())
+
+
 def main():
     parser=argparse.ArgumentParser(__doc__)
     parser.add_argument('--player',type=Path,required=True);parser.add_argument('--editor',type=Path,required=True)
@@ -196,10 +217,7 @@ def main():
     for name,stress,character,editor in loads:
         folder=args.output/name
         if name in ('exploration','platformer'):
-            import shutil
-            source_project=getattr(args,name)
-            shutil.copytree(source_project.parent,folder,ignore=shutil.ignore_patterns('.azure'))
-            quality[name]=json.loads((folder/'QUALITY.json').read_text(encoding='utf-8'))
+            quality[name]=snapshot_sample(getattr(args,name),folder)
         else:quality[name]=fixture(folder,stress,character)
         fingerprints[name]={p.relative_to(folder).as_posix():hashlib.sha256(p.read_bytes()).hexdigest()
             for p in sorted(folder.rglob('*')) if p.is_file() and '.azure' not in p.parts}

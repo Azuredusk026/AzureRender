@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import shutil
+import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,7 +61,7 @@ def prepare_assets(source, model, destination):
     destination.mkdir(parents=True, exist_ok=False)
     has_guide = False
     for path in sorted(source.rglob("*")):
-        if not path.is_file() or ".azure" in path.parts or path.suffix == ".azmeta":
+        if not path.is_file() or ".azure" in path.relative_to(source).parts or path.suffix == ".azmeta":
             continue
         if path.name in REMOVED:
             has_guide |= path.name == "guide.gltf"
@@ -91,9 +92,9 @@ def project(source, model, destination):
     write(destination / "source-hashes.json", files(destination / "assets"))
 
 
-def install_local(sample, prepared):
+def install_local(sample, prepared, *, origin=None):
     """Activate an entire validated tree. Preserve user edits and existing project UUIDs."""
-    origin = SAMPLES[sample]
+    origin = SAMPLES[sample] if origin is None else Path(origin).resolve()
     root = origin / Path(MOUNT).parent
     if not root.resolve().is_relative_to(origin.resolve()):
         raise ValueError(f"Invalid local mount {root}")
@@ -118,22 +119,54 @@ def install_local(sample, prepared):
         raise
 
 
-def installed(name):
-    return (SAMPLES[name] / MOUNT / "manny.glb").is_file()
+def require_import(name):
+    """Keep creation, editing and packaging on the same imported project."""
+    project = SAMPLES[name] / Path(MOUNT).parent
+    files = ["project.azureproject", "assets/manny.glb", "assets/manny.json"]
+    if name in ("Exploration", "Courtyard"):
+        files.extend(["assets/manny-guide.glb", "assets/idle.json"])
+    for filename in files:
+        if not (project / filename).is_file():
+            raise FileNotFoundError(
+                f"{name}: missing {filename}. Import UE5 Manny with tools/mannequin/prepare.py --install first."
+            )
+    return project
 
 
-def copy_example(name, output):
+def activate_generated(name, output):
+    """Bind generated level data to the installed model without exporting it as CC0."""
+    model = require_import(name) / "assets"
+    output = Path(output).resolve()
+    cache = output / ".azure"
+    if not cache.resolve().is_relative_to(output):
+        raise ValueError(f"Invalid project cache: {cache}")
+    cache.mkdir(exist_ok=True)
+    descriptor = output / "project.azureproject"
+    doc = json.loads(descriptor.read_bytes())
+    doc["mounts"] = [{"name": "assets", "path": MOUNT}]
+    # A missing import must not cause a generated project to mount the test rig.
+    write(descriptor, doc)
+    with tempfile.TemporaryDirectory(prefix="assemble-", dir=cache) as temp:
+        prepared = Path(temp) / name
+        project(output, model, prepared)
+        install_local(name, prepared, origin=output)
+
+
+def copy_example(name, output, *, include_level_metadata=True):
     """Create a fresh editor project from a locally imported example."""
-    source = SAMPLES[name] / Path(MOUNT).parent
-    if not (source / "assets/manny.glb").is_file():
-        raise FileNotFoundError("Import the UE mannequin with tools/mannequin/prepare.py first")
+    source = require_import(name)
     output = Path(output).resolve()
     if output.exists() and any(output.iterdir()):
         raise FileExistsError("Choose an empty project folder")
     if output.is_relative_to(source.resolve()):
         raise ValueError("Choose an output outside the template")
-    shutil.copytree(source, output, dirs_exist_ok=True,
-                    ignore=shutil.ignore_patterns(".azure", "*.azmeta", "source-hashes.json"))
+    excluded = [".azure", "*.azmeta", "source-hashes.json"]
+    if not include_level_metadata:
+        excluded += ["*-DESIGN.json", "QUALITY.json"]
+    shutil.copytree(source, output, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*excluded))
+    quality = SAMPLES[name] / "QUALITY.json"
+    if include_level_metadata and quality.is_file():
+        shutil.copyfile(quality, output / quality.name)
     doc = output / "project.azureproject"
     write(doc, dict(json.loads(doc.read_bytes()), id=str(uuid.uuid4())))
     return output

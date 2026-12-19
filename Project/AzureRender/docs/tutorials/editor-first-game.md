@@ -16,7 +16,7 @@ python tools/create_editor_tutorial.py --output "D:/Games/My Exploration"
 & "D:/AzureEngine/bin/AzureRender.exe" --editor-project "D:/Games/My Exploration/project.azureproject"
 ```
 
-可观察结果是节点与模型资源数为零。Content Browser 显示制作资源。控制器、碰撞和动画通过后续步骤配置。
+起始关卡的节点与模型资源数为零。Content Browser 中保留了主角、向导、收集物和平台关卡。创建项目时会一起复制预制件依赖的模型、动作图和脚本。
 
 本页截图取自完成后的探索关。刚建好工程时，Outliner 里还没有对象。
 

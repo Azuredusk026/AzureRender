@@ -113,6 +113,8 @@ Player 读取项目及启动场景后创建 GPU 宿主。启动场景初始化�
 从模板创建项目时，`assets` 挂载按相同规则选择整套资源。
 新项目将选中的内容复制到自己的 `assets`，移除模板的 `localPath`，可独立移动。
 
+要求固定资源的模板直接用 `path` 指定资源目录。探索关、Sky Steps 和庭院使用 `.azure/manny/assets`。若该目录缺失，先[导入本机角色](../../projects/Core3CShowcase/README.md#本机资源)，再启动工程或创建副本。
+
 `Project::load()` 检查字段、版本、挂载目录和启动场景路径。`loadStartupScene()` 解析场景并检查资源文件。场景资源可使用虚拟路径或相对场景文件的路径。缺失文件、重复挂载、未知挂载和越界路径产生异常及路径诊断。
 
 `AzurePlayer --create-project <目录>` 要求目录为空，创建项目和 Sample 启动场景，并声明内置公开模型的虚拟资源引用。`--project <文件> --check-project` 验证配置及启动资源。运行项目时，启动场景提供渲染设置，命令行渲染参数覆盖其对应字段。`--scene <文件>` 提供独立场景运行入口。

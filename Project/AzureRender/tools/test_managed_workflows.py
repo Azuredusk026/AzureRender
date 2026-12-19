@@ -48,8 +48,14 @@ def verify(build,backend,evidence,configuration):
         return log
     for workflow in ('annotation','controller'):
         project=root/workflow
-        run(workflow+'-create',[sys.executable,Path(__file__).with_name('create_managed_project.py'),
-            '--player',player,'--artifacts',build/'managed','--backend',backend,'--workflow',workflow,'--output',project])
+        if workflow=='controller' and not (Path(__file__).resolve().parents[1]/'assets_public/third_person/game/.azure/manny').exists():
+            # No local UE import on CI. Select the reference controller explicitly.
+            from create_managed_project import make
+            from character_test_fixture import copy_courtyard_fixture
+            make(player, build/'managed', backend, workflow, project, controller=copy_courtyard_fixture)
+        else:
+            run(workflow+'-create',[sys.executable,Path(__file__).with_name('create_managed_project.py'),
+                '--player',player,'--artifacts',build/'managed','--backend',backend,'--workflow',workflow,'--output',project])
         run(workflow+'-check',[player,'--project',project/'project.azureproject','--check-project'])
         actions=root/(workflow+'.input.json');actions.write_text(json.dumps({'schemaVersion':1,'actions':[
             {'frame':2,'action':'key','key':87,'down':True},{'frame':10,'action':'key','key':340,'down':True},

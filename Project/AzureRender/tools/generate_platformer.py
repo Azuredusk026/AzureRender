@@ -1,6 +1,7 @@
 """Generate a platform course from measured production physics."""
 import argparse,hashlib,json,math,shutil,struct,subprocess,wave
 from pathlib import Path
+from mannequin.samples import activate_generated, require_import
 ROOT=Path(__file__).resolve().parents[1]
 def component(name,data):
     return dict(type=name,version={'azure.rigid-body':3,'azure.character':4,'azure.animator':3}.get(name,1),data=data)
@@ -12,6 +13,7 @@ def tone(path,frequencies,duration,volume):
         samples.append(round(32767*volume*envelope*math.sin(2*math.pi*f*t)))
     with wave.open(str(path),'wb') as out:out.setparams((1,2,rate,0,'NONE','not compressed'));out.writeframes(struct.pack('<'+'h'*len(samples),*samples))
 def generate(output,measurements,blender):
+    require_import("SkySteps")
     m=json.loads(measurements.read_text());assert m['schemaVersion']==1 and m['maximumDistance']>1 and m['jumpHeight']>.5
     output.mkdir(parents=True,exist_ok=True);assets=output/'assets';assets.mkdir(exist_ok=True);env=assets/'environment';env.mkdir(exist_ok=True)
     source=ROOT/'assets_public/exploration';templates=ROOT/'tools/templates/platformer'
@@ -69,6 +71,7 @@ def generate(output,measurements,blender):
     write(output/'PLATFORMER-DESIGN.json',dict(schemaVersion=1,measurement=m,platforms=platforms,coins=10,requiredCoins=0,checkpoint='platform-4',difficulty=['认识机制','安全练习','水平平台','组合运用','垂直平台','最终挑战','通关奖励']))
     write(output/'GENERATION.json',dict(schemaVersion=1,license='CC0-1.0',measurementSha256=hashlib.sha256(measurements.read_bytes()).hexdigest(),generators={name:hashlib.sha256((ROOT/'tools'/name).read_bytes()).hexdigest() for name in ['generate_platformer.py','blender_platformer.py']},outputs={p.relative_to(output).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(assets.rglob('*')) if p.is_file() and p.suffix!='.azmeta'}))
     (output/'LICENSE.txt').write_text('Original Azure platformer models, textures, scripts and synthesized sounds: CC0-1.0\n')
+    activate_generated("SkySteps", output)
     print(json.dumps(dict(platforms=len(platforms),length=-z,output=str(output))))
 def link_exploration(output,exploration):
     source=output/'assets';target=exploration/'assets/platformer'
@@ -80,4 +83,7 @@ def link_exploration(output,exploration):
     write(exploration/'PLATFORMER-LINK.json',dict(schemaVersion=1,sourceProject='Azure Sky Steps',entry='assets:/platformer/platformer.azurelevel',outputs={p.relative_to(exploration).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.rglob('*')) if p.is_file() and p.suffix!='.azmeta'}))
 if __name__=='__main__':
     p=argparse.ArgumentParser(__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--measurements',type=Path,required=True);p.add_argument('--blender',type=Path,required=True);p.add_argument('--exploration',type=Path);a=p.parse_args();generate(a.output,a.measurements,a.blender)
-    if a.exploration:link_exploration(a.output,a.exploration)
+    if a.exploration:
+        require_import("Exploration")
+        link_exploration(a.output,a.exploration)
+        activate_generated("Exploration", a.exploration)

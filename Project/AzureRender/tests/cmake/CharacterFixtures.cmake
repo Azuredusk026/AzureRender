@@ -1,0 +1,30 @@
+# Tests that need the reference joints get an isolated project. Normal sample
+# entry points always mount their imported character, including on a clean PC.
+function(azure_character_fixture name directory)
+    set(source "${CMAKE_CURRENT_SOURCE_DIR}/assets_public/${directory}")
+    set(fixture "${CMAKE_CURRENT_BINARY_DIR}/test-fixtures/${name}")
+    file(GLOB_RECURSE inputs RELATIVE "${source}" "${source}/assets/*")
+    file(GLOB designs RELATIVE "${source}" "${source}/*-DESIGN.json")
+    foreach(relative IN LISTS inputs designs)
+        if(NOT relative MATCHES "(^|/)[.]azure/|[.]azmeta$|[.]tmp$")
+            configure_file("${source}/${relative}" "${fixture}/${relative}" COPYONLY)
+        endif()
+    endforeach()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}/project.azureproject")
+    file(READ "${source}/project.azureproject" project)
+    string(JSON reference SET "${project}" mounts 0 path "\"assets\"")
+    file(CONFIGURE OUTPUT "${fixture}/project.azureproject" CONTENT "${reference}\n" @ONLY)
+    set(AZURE_${name}_FIXTURE "${fixture}" PARENT_SCOPE)
+
+    # Run the full gameplay suites with the imported model when available.
+    string(JSON mount GET "${project}" mounts 0 path)
+    if(EXISTS "${source}/${mount}")
+        set(AZURE_${name}_SAMPLE "${source}/project.azureproject" PARENT_SCOPE)
+    else()
+        set(AZURE_${name}_SAMPLE "${fixture}/project.azureproject" PARENT_SCOPE)
+    endif()
+endfunction()
+
+azure_character_fixture(EXPLORATION exploration)
+azure_character_fixture(COURTYARD third_person/game)
+azure_character_fixture(PLATFORMER platformer)

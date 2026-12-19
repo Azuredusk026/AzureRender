@@ -103,6 +103,18 @@ int main() {
         require(!std::filesystem::exists(duplicate / metadata));
         require(!nlohmann::json::parse(std::ifstream(snapshot.file)).at("mounts").at(0).contains("localPath"));
         std::filesystem::remove_all(duplicate);
+        // A required import must not be silently replaced by the sibling test resources.
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":".azure/local/assets"}],"startupScene":"assets:/startup.azscene"})");
+        Project::createFromTemplate(duplicate, "Required import", project.file.parent_path());
+        const auto imported = Project::load(duplicate / "project.azureproject");
+        require(std::filesystem::is_regular_file(imported.resolve("assets:/local-only.txt")));
+        require(imported.resolve("assets:/startup.azscene") ==
+                std::filesystem::weakly_canonical(duplicate / "assets/startup.azscene"));
+        std::filesystem::remove_all(duplicate);
+        edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":".azure/unavailable/assets"}],"startupScene":"assets:/startup.azscene"})");
+        rejects([&] { Project::load(project.file); });
+        rejects([&] { Project::createFromTemplate(duplicate, "Missing import", project.file.parent_path()); });
+        require(!std::filesystem::exists(duplicate));
         edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":"../outside"}],"startupScene":"assets:/startup.azscene"})");
         rejects([&] { Project::load(project.file); });
         edit(R"({"schemaVersion":1,"id":"x","name":"x","mounts":[{"name":"assets","path":"assets","localPath":""}],"startupScene":"assets:/startup.azscene"})");

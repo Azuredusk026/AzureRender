@@ -1,4 +1,4 @@
-"""Create a world-space 3C project using public or local character assets."""
+"""Create the courtyard with the imported mannequin or an explicit test asset."""
 import argparse
 import json
 from pathlib import Path
@@ -7,6 +7,7 @@ from test_independent_animation_gpu import component
 
 SOURCE=Path(__file__).resolve().parents[1]/'assets_public'
 def create(root,primary=None):
+    """Build the reference inputs for tests and explicit compatibility checks."""
     if root.exists() and any(root.iterdir()):raise FileExistsError(root)
     assets=root/'assets';assets.mkdir(parents=True,exist_ok=True)
     primary=primary or SOURCE/'third_person/explorer.gltf';private=primary.suffix=='.glb'
@@ -49,8 +50,8 @@ def create(root,primary=None):
         'name':'第三人称庭院','mounts':[{'name':'assets','path':'assets'}],'startupScene':'assets:/courtyard.azurelevel'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 def create_example(output, primary=None):
-    from mannequin.samples import copy_example, installed
-    if primary is None and installed("Courtyard"):
+    from mannequin.samples import copy_example
+    if primary is None:
         copy_example("Courtyard", output)
     else:
         create(output, primary)
@@ -59,4 +60,7 @@ def create_example(output, primary=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--character',type=Path)
     args=parser.parse_args()
-    create_example(args.output, args.character)
+    try:
+        create_example(args.output, args.character)
+    except FileNotFoundError as error:
+        parser.error(str(error))

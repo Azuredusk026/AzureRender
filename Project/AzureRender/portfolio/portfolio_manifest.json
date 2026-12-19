@@ -64,7 +64,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "editor",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "side",
@@ -97,7 +97,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "side",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "exploration",
@@ -133,7 +133,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "current-exploration",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "platformer",
@@ -165,7 +165,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "current-sky",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "679ad625d9623739ac8b12cebc4ab244e9957d679c89d2521de782a7dc7de1bf",
       "rgbaSha256": "b6ec2c9c62ceff39ff60c5791b83440dd8383ecbf9ae86c32c848732d0d55264"
     },
@@ -203,7 +203,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "tutorial-manny",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "d0f045aa571bc0e774109fdd18da4f4c1d7ad30cd65138c38747af3b7729cbaf",
       "rgbaSha256": "34f94119003f7f9dbc01e57a8a1d81ae4dda08f5db620cca42bd4fcd4ae7e75e"
     },
@@ -241,7 +241,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "current-exploration",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "3b1b9809906b91779025a810e6ac2b2913398faad8fb39f2523546178698e518",
       "rgbaSha256": "23fc8177382a6f5cef689e1369394dd3f697918395a43581229f5a30384bfdab"
     },
@@ -276,7 +276,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "side",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "8b0aa0a349b3de45566476b11d3745acdb08f9d1cb4f880fa995d89b0fd57966",
       "rgbaSha256": "8e5711748a5a44d318952cb9742fb6fb43b2e46c24d6d94af78de64265c8ef5a"
     },
@@ -312,7 +312,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "current-courtyard",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "course",
@@ -345,7 +345,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "final-course-frames",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "loading-bay",
@@ -378,7 +378,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "final-loading-bay-frames",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2"
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749"
     },
     {
       "scene": "editor",
@@ -414,7 +414,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "tutorial-manny",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "152aaa225d63438af72066a4d3340ef1158f9d6e32d1635dc453c688b308a286",
       "rgbaSha256": "38fb0acab4a9a836f2a8950f65fd11e75d73fc7ae25c4188fcdefa10bb9383d2"
     },
@@ -452,7 +452,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "tutorial-manny",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "fe608e7eddfcd10fa926caa76a7c0f9eedc454125dc23e715eac1ea5d7713425",
       "rgbaSha256": "990279650d494e0c1376d5ca0a304b79974601ad65adbe0ffd7b68d6bdd8c499"
     },
@@ -490,7 +490,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "tutorial-manny",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "0dd84f3637b4b62dc302ef2f3547dc59935c6dc9d50dd31a0a9eb50803db2bfa",
       "rgbaSha256": "a8db6cf20972f47cd917d0f073cbd88a41131b857feb9cda2d397e4ec94a3700"
     },
@@ -528,7 +528,7 @@
         "diagnosticView": "beauty"
       },
       "captureId": "tutorial-manny",
-      "captureEvidenceHash": "0180e42a9038dd7d23a01aff311c52a640634348e2f7b04404beb877f8d24bc2",
+      "captureEvidenceHash": "e4bfb81741a6b898d41e2b3ecd6c66f8d8a88337f1244b9b4400a2002af0e749",
       "sourcePngSha256": "ebe2c83bd5118438cf3ad422146c600a129e3b10d324893f45bde2ea04955d8a",
       "rgbaSha256": "a54939523eb611545d14ba3e440f115564f5a0d0b0f99393e77e8dc1b966c199"
     }

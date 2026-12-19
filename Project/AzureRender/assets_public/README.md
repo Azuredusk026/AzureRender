@@ -20,6 +20,8 @@
 
 [本机导入 UE5 Manny](../projects/Core3CShowcase/README.md#本机资源)后，`exploration`、`platformer` 和 `third_person/game` 从各自的 `.azure/manny/assets` 读取角色、动画图、关卡和预制件。Player 与编辑器使用相同的工程入口。Manny 的模型、材质和动作来自 Epic Games，本机目录由版本控制和公共安装包排除。
 
-`third_person/explorer.gltf` 与 `guide.gltf` 用于无 UE 环境中的动画、Morph 和蒙皮回归。测试样本的来源与许可见 `third_person/CHARACTER-LICENSE.txt`。
+三个工程只挂载本机导入目录。导入目录缺失时，Player 和编辑器会报告缺少资源的路径。
+
+[测试工程配置](../tests/cmake/CharacterFixtures.cmake)在构建目录的 `test-fixtures` 下准备固定骨架和关卡。无 UE 的机器可以用这些独立工程验证控制器、动画、Morph 和蒙皮。测试样本的来源与许可见 `third_person/CHARACTER-LICENSE.txt`。
 
 `third_person/game/project.azureproject` 提供第三人称庭院。主角、第二角色、台阶、墙体与坡道用于控制器及相机验收。项目创建入口为 `tools/create_third_person_project.py`。

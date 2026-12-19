@@ -13,7 +13,7 @@ SOURCE = Path(__file__).resolve().parents[1] / 'assets_public' / 'exploration'
 
 def run(executable, root, install=None):
     game = root / 'game'
-    prepare_empty(game)
+    prepare_empty(game, local=False)
     assets = game / 'assets'
     original = json.loads((SOURCE / 'assets/exploration.azurelevel').read_text(encoding='utf-8'))
     nodes = list(original['nodes'])

@@ -24,11 +24,19 @@
 
 Sky Steps 起点的第 2 帧可以用来核对游戏包。开发版、独立游戏包、移到含中文和空格的目录后的游戏包，以及本机交付版输出了逐字节相同的 PNG。四次截图的 SHA-256 都以 `679ad625d9623739` 开头。
 
-跨关检查从探索关起步。两次回放使用同一份键盘输入，在第 1,337 帧等新关卡接管输入。开发版多等了 30 帧，交付版多等了 60 帧。两次都走完了 2,758 帧的路线，在 Sky Steps 捡到八枚金币并通过终点门。等待时长取决于当次加载进度。
+两次回放都从探索关出发，使用同一份键盘输入。第 1,337 帧要等新关卡接管输入。开发版多等了 30 帧，交付版多等了 60 帧。
+
+等待时长取决于当次加载进度。两次都走完了 2,758 帧的路线，在 Sky Steps 捡到八枚金币并通过终点门。
+
+重新生成两关后，我又用相同的输入跑了一遍。这次切关等了 28 帧，同样能到终点。独立游戏包也通过了 620 帧的跳跃、跌落、重生和重开检查。
+
+采集记录的 `verification.requiredImports` 保存了这轮复测结果。三个源工程在缺少导入目录时会报告错误。无 UE 的测试环境用独立的参考工程完成校验。
 
 编辑器和第三人称场景使用 RTX 4060 Laptop，以 1920 × 1080 采集。角色来自 Epic Games 的 [UE5 第三人称模板](https://dev.epicgames.com/documentation/zh-cn/unreal-engine/third-person-template-in-unreal-engine)。此目录仅保存公开展示的画面和采集记录。模型、纹理与动画源文件保留在本机。
 
-[图片清单](portfolio_manifest.json)记录每张图片的尺寸和 SHA-256。[Manny 采集记录](evidence/gameplay/manny.json)包含本机导入版本、播放器和关卡摘要、回放输入、选帧序号与通关结果。序号从零开始。`sourceHash` 为导入工具各文件路径与摘要按路径排序、编码为紧凑 JSON 后的 SHA-256。每个场景另记当次可执行文件的摘要。
+[图片清单](portfolio_manifest.json)记录每张图片的尺寸和 SHA-256。[Manny 采集记录](evidence/gameplay/manny.json)包含本机导入版本、播放器和关卡摘要、回放输入、选帧序号与通关结果。序号从零开始。
+
+`sourceHash` 为采集时导入工具各文件路径与摘要按路径排序、编码为紧凑 JSON 后的 SHA-256。每个场景另记当次可执行文件的摘要。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/verify_portfolio.ps1

@@ -6,6 +6,7 @@ import uuid
 from pathlib import Path
 from test_editor_workspace import launch
 from editor_test_host import EditorHost
+from character_test_fixture import copy_courtyard_fixture
 
 def retained_workflows(executable,root):
     with EditorHost(executable,root/'game/project.azureproject',root/'animation-controls') as host:
@@ -79,8 +80,7 @@ def retained_workflows(executable,root):
 
 def run(executable, output):
     root=output/('run-'+uuid.uuid4().hex[:8]);root.mkdir(parents=True)
-    source=Path(__file__).resolve().parents[1]/'assets_public/third_person/game'
-    shutil.copytree(source,root/'game',ignore=shutil.ignore_patterns('.azure'))
+    copy_courtyard_fixture(root/'game')
     actions=[dict(frame=20,action='click',target='tool.assistance')]
     data=launch(executable,root,'assistance',(1920,1080),1,actions,capture=True)
     assert data['panels']['assistance']['open']

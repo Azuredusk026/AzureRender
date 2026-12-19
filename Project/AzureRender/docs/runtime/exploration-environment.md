@@ -41,14 +41,15 @@ ORM 的绿色表示粗糙度，蓝色表示金属度。
 
 ## 生成与运行
 
-在工程目录执行：
+先[导入本机角色](../../projects/Core3CShowcase/README.md#本机资源)，再从引擎目录运行生成器。命令中的 Blender 路径按本机安装位置调整。
 
 ```powershell
 python tools/generate_exploration_environment.py --output build/my-exploration --blender E:/Blender/blender.exe
 build/ninja-msvc-release/AzurePlayer.exe --project build/my-exploration/project.azureproject
 ```
 
-`--character` 可指定包含 idle、walk 的本机模型。
+生成的工程从 `.azure/manny/assets` 读取整套关卡。蓝色向导使用与主角相同的骨架。兼容性测试可用 `--character` 指定包含 idle、walk 的模型。
+
 生成结果保存资源、规则、设计与操作说明。
 生成清单记录脚本哈希、工具版本和输出哈希。
 目标目录中的其他文件由其所属工作流维护。
