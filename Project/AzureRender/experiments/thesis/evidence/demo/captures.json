@@ -1,0 +1,254 @@
+[
+  {
+    "key": "fox-traditional-A-0",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-A-0",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-A-0",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-traditional-C-0",
+    "sha256": "eaa47e33ce873528ab352f42cff1d03b55a3e81456e7cb6d12b99868bfd84476",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-C-0",
+    "sha256": "eaa47e33ce873528ab352f42cff1d03b55a3e81456e7cb6d12b99868bfd84476",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-C-0",
+    "sha256": "eaa47e33ce873528ab352f42cff1d03b55a3e81456e7cb6d12b99868bfd84476",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-traditional-C-1",
+    "sha256": "14fc683396220f4fd3188bdc7c59c76098f13048e60f59da76143709ab13a360",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-C-1",
+    "sha256": "14fc683396220f4fd3188bdc7c59c76098f13048e60f59da76143709ab13a360",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-C-1",
+    "sha256": "14fc683396220f4fd3188bdc7c59c76098f13048e60f59da76143709ab13a360",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-traditional-C-2",
+    "sha256": "41a34c9952a9b0e2cc6a45caff2ac09acf54de5cb527026f149be0326753d612",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-C-2",
+    "sha256": "41a34c9952a9b0e2cc6a45caff2ac09acf54de5cb527026f149be0326753d612",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-C-2",
+    "sha256": "41a34c9952a9b0e2cc6a45caff2ac09acf54de5cb527026f149be0326753d612",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-traditional-C-3",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-C-3",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-C-3",
+    "sha256": "a0871fc7c117be29d3b3bc7e9332b2f3dd47900d9e36e8f77fe3b9f9237b6a5e",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-traditional-C-4",
+    "sha256": "0b62a8e29b4c420a6ce06c60953e561b1990d62d4ad97e22db36ea6631971d4b",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-subpasses-C-4",
+    "sha256": "0b62a8e29b4c420a6ce06c60953e561b1990d62d4ad97e22db36ea6631971d4b",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "fox-drlr-C-4",
+    "sha256": "0b62a8e29b4c420a6ce06c60953e561b1990d62d4ad97e22db36ea6631971d4b",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69"
+  },
+  {
+    "key": "helmet-traditional-A-0",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-A-0",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-A-0",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-traditional-C-0",
+    "sha256": "374d05626c974d69166d5803bd65ed07d54073122313cd09285941a91943d6e1",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-C-0",
+    "sha256": "374d05626c974d69166d5803bd65ed07d54073122313cd09285941a91943d6e1",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-C-0",
+    "sha256": "374d05626c974d69166d5803bd65ed07d54073122313cd09285941a91943d6e1",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-traditional-C-1",
+    "sha256": "236563708e14026ef04d854fe6d7709f666d41595048315128403ca629dff321",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-C-1",
+    "sha256": "236563708e14026ef04d854fe6d7709f666d41595048315128403ca629dff321",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-C-1",
+    "sha256": "236563708e14026ef04d854fe6d7709f666d41595048315128403ca629dff321",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-traditional-C-2",
+    "sha256": "801c51ab13e548ea7292e399d06cef2f1d8851577826347c674bf900176d4a8d",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-C-2",
+    "sha256": "801c51ab13e548ea7292e399d06cef2f1d8851577826347c674bf900176d4a8d",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-C-2",
+    "sha256": "801c51ab13e548ea7292e399d06cef2f1d8851577826347c674bf900176d4a8d",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-traditional-C-3",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-C-3",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-C-3",
+    "sha256": "b528cb4543238bfdf4fe2724289a24b166764762f28796f20c9b760897b701ea",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-traditional-C-4",
+    "sha256": "394d4407cb91b1957bbab625f097cf7651ac292a67d47d0e00c3cfbff75e35be",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-subpasses-C-4",
+    "sha256": "394d4407cb91b1957bbab625f097cf7651ac292a67d47d0e00c3cfbff75e35be",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  },
+  {
+    "key": "helmet-drlr-C-4",
+    "sha256": "394d4407cb91b1957bbab625f097cf7651ac292a67d47d0e00c3cfbff75e35be",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "driver": 2496905216,
+    "scene": "40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1"
+  }
+]

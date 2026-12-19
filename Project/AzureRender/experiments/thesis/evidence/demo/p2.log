@@ -1,0 +1,20 @@
+**********************************************************************
+** Visual Studio 2022 Developer Command Prompt v17.14.44
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+[vcvarsall.bat] Environment initialized for: 'x64'
+-- Configuring done (0.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/Projects/FYP/Project/AzureRender/build/runs/20261219-202124-thesis-demo-54c407/build
+[1/2] Building CXX object CMakeFiles\AzureThesisDemo.dir\src\demo\Demo.cpp.obj
+[2/2] Linking CXX executable AzureThesisDemo.exe
+Internal ctest changing into directory: D:/Projects/FYP/Project/AzureRender/build/runs/20261219-202124-thesis-demo-54c407/build
+Test project D:/Projects/FYP/Project/AzureRender/build/runs/20261219-202124-thesis-demo-54c407/build
+    Start 1: Thesis.Workload
+1/2 Test #1: Thesis.Workload ..................   Passed    0.02 sec
+    Start 2: Thesis.Contracts
+2/2 Test #2: Thesis.Contracts .................   Passed    1.36 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   1.38 sec

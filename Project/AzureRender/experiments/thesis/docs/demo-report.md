@@ -81,3 +81,62 @@ python -B tools/results.py --out "$b/results" --temp "$r/tmp" --previews $r --pi
 
 复算已归档批次时，将 audit 的参数换成 evidence/rtx-helmet-01。
 结果生成还使用 README 中的头盔画面。导出工具在临时副本核验历史归档。
+
+## P2 角色与交付
+
+F06 至 F11 的提交为 `3f3720774`。
+F12 至 F15 的提交可用 `git log -1 --grep="feat(P2): 交付公开角色"` 定位。
+[最终构建](../evidence/demo/p2.log)使用与 P1 相同的基准程序和着色器。
+[公开包清单](../evidence/demo/delivery.json)记录可执行文件、数据与录像摘要。
+
+F12 的 [Fox 场景](../evidence/demo/fox-scene.json)采用 30 Hz 固定时间步。
+[四帧双次复验](../evidence/demo/fox.json)覆盖 0、8、16 和 26 帧。
+两次 A 和 C 各组三路零差异。原模型缺少法线，逐帧面法线使棱线参与描边。
+侧视时双耳部分重合，建议聚焦前后腿与尾部。动态样例仅用于画质验证。
+
+F13 的[本机角色](private-scene.md)使用七个批次和 60,513 个三角形。
+在窗口中切换了头肩近景、描边和比较。第零帧三路零差异，几何外壳全程关闭。
+简化着色用于本机 QA。私有场景及捕获均未入库或打包。
+
+F14 的[离线捕获](../evidence/demo/captures.json)来自 36 次独立 Vulkan 绘制。
+每项对应公开场景、第零帧和预览通道。数据按 RGBA 摘要去重。
+回放模式复用 C 组的诊断通道。程序在进入结果页时验证表、缩略图和原始文件。
+设备缺失、切换失败、无数据和摘要不符分别显示状态。
+
+F15 的[答辩脚本](../delivery/demo.md)与录像覆盖五个步骤。
+录像使用实际窗口动画与按键操作，定格停留按讲解时长编排。
+视频为 H.264、1440 × 900、15 fps、2,700 帧，时长 180 秒。
+内嵌中文可选字幕，另附 SRT，无录音。未安排独立答辩者实操。
+
+### 发布与验证
+
+本机发布目录为引擎根目录下的 `dist/AzureThesisDemo`。
+在新的受管任务内按 README、[复算](#复测与复算)和[移动端](mobile.md)准备输入。
+ARM64 输出目录使用 `$r/arm64`。构建参数 `$crt` 指向 Microsoft.VC143.CRT 的 x64 可再发行目录。
+录制需要 Pillow 13 与 imageio-ffmpeg 0.8.2，运行程序无需 Python。
+
+```powershell
+foreach ($k in 0,8,16,26) {
+    python -B tests/visual.py $b "$r/fox$k" --scene fox --pose $k
+    python -B tests/visual.py $b "$r/repeat$k" --scene fox --pose $k
+}
+python -B tools/rehearse.py capture "$b/AzureThesisDemo.exe" "$r/film"
+python -B tools/rehearse.py encode "$r/film" "$r/demo.mp4"
+python -B tools/deliver.py $r $crt "$r/package"
+& "$r/package/verify.ps1"
+python -B tests/offline.py "$r/package" "$r/offline"
+```
+
+打包按已核验的公开模型摘要筛选输入。build.json 单列当前文件与测量构建的差异。
+本次桌面测量输入摘要全部匹配。移动目录后 457 个文件通过核验。
+副本内复算得到 88 个桌面配对点和 60 次历史手机运行。
+[自动回归](../evidence/demo/full.log)包含原始负载、场景转换、资格、完整性与重试检查。
+
+首次离线恢复测试用 N 切至下一点，却按原点比较截图。
+改用 R 重新打开结果页后，[同一选点复验](../evidence/demo/offline-fixed.log)通过。
+测试副本移除了源场景、着色器、复算工具和设备证据目录，并指定不存在的 Vulkan 驱动。
+实际另一台断网电脑、实体鼠键及未参与开发者的讲解复核仍待现场安排。
+
+录制依赖下载中断，哈希校验拒绝不完整文件。
+编码使用本机已安装且与安装清单摘要一致的 FFmpeg。
+离线包只提供成片和字幕。硬件外部读写量及同负载手机对照仍待采集。

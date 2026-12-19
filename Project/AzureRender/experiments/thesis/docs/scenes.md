@@ -37,6 +37,37 @@ python -B -m unittest discover -s tests -p test_scene_pack.py -v
 [场景测试](../tests/test_scene_pack.py)检查法线、批次、缩放和摘要。
 缺少基础色时，诊断包含网格名和贴图路径。
 
+## Fox 跑步动画
+
+```powershell
+python -B tools/scene_pack.py "$run/assets" "$run/build/scenes" --fox --download
+```
+
+[Fox 来源及署名](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Fox)与头盔锁定同一仓库版本。
+PixelMannen 的 2014 年模型采用 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
+tomkranis 于 2014 年制作绑定及动画。
+@AsoboStudio 和 @scurest 于 2017 年完成 glTF 转换。
+绑定、动画与转换采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+公开分发时保留上述署名、许可、来源和转换说明。
+
+`fox.scene` 仅包含 Run，保留 UV、基础色和 576 个三角形。
+转换器按源时间戳对位移做线性插值，对旋转做四元数球面插值。
+每帧使用 24 个关节及逆绑定矩阵执行线性混合蒙皮。
+原始网格没有法线，转换器按变形后的三角形计算面法线。
+面法线的跳变会让部分低多边形棱线出现在描边中。
+
+转换器将全段统一转至侧视、居中并等比缩放。
+原片段约 1.1583 秒，固定步长为 1/30 秒。
+采样帧为 0 至 34，循环周期为 35/30 秒。
+第 0 帧查看后腿交叉，第 8 帧查看前腿重叠。
+第 16 帧尾部上扬，第 26 帧前后腿回收。
+侧面两耳接近重合，检查耳尖时可结合轮廓遮罩。
+
+`fox.json` 记录时间步、书签、许可、修改及输入摘要。
+上述环境生成的场景 SHA-256 为
+`1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69`。
+场景测试核对绑定矩阵、关键姿态、循环衔接和两次转换的一致性。
+
 ## 场景包格式
 
 桌面与 Android 读取同一份小端二进制文件。

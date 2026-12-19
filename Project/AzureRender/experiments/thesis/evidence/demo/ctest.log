@@ -1,0 +1,10 @@
+Internal ctest changing into directory: D:/Projects/FYP/Project/AzureRender/build/runs/20261219-202124-thesis-demo-54c407/build
+Test project D:/Projects/FYP/Project/AzureRender/build/runs/20261219-202124-thesis-demo-54c407/build
+    Start 1: Thesis.Workload
+1/2 Test #1: Thesis.Workload ..................   Passed    0.01 sec
+    Start 2: Thesis.Contracts
+2/2 Test #2: Thesis.Contracts .................   Passed    2.57 sec
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   2.61 sec

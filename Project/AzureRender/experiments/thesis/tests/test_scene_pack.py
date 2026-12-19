@@ -65,3 +65,38 @@ class SceneTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Hose_low.*baseColorTexture.*RubberWoodMat_BaseColor.png'):
                 pack.helmet(root, root, False)
             self.assertFalse((root / 'helmet.scene').exists())
+
+    def test_slerp_shortest_path(self):
+        np = pack.np
+        identity = np.array([0., 0., 0., 1.])
+        np.testing.assert_allclose(pack.slerp(identity, -identity, .5), identity)
+        z_turn = np.array([0., 0., 1., 0.])
+        np.testing.assert_allclose(pack.slerp(identity, z_turn, .5), (identity + z_turn) / np.sqrt(2))
+
+    @unittest.skipUnless(ASSETS and (Path(ASSETS) / 'Fox').is_dir(), 'requires pinned Fox inputs')
+    def test_fox_bind_and_replay(self):
+        np = pack.np
+        source = Path(ASSETS) / 'Fox/glTF'
+        gltf = json.loads((source / 'Fox.gltf').read_bytes())
+        skin, = gltf['skins']
+        matrices = pack.pose_matrices(gltf['nodes'], [], 0)[skin['joints']]
+        bind = pack.accessor(gltf, (source / 'Fox.bin').read_bytes(), skin['inverseBindMatrices'])
+        error = matrices @ bind.reshape(-1, 4, 4).transpose(0, 2, 1) - np.eye(4)
+        np.testing.assert_allclose(error, 0, atol=1e-5)
+
+        with TemporaryDirectory() as tmp:
+            target = Path(tmp)
+            pack.fox(Path(ASSETS), target, False)
+            scene = (target / 'fox.scene').read_bytes()
+            meta = json.loads((target / 'fox.json').read_bytes())
+            self.assertEqual(struct.unpack_from('<9I', scene), (0x31505946, 1, 35, 1728, 1728, 1, 1024, 0, 1728))
+            self.assertEqual(meta['stepSeconds'], 1 / 30)
+            self.assertEqual(meta['animation'], 'Run')
+            self.assertEqual(meta['sha256'], sha256(scene).hexdigest())
+            poses = np.frombuffer(scene, '<f4', offset=36 + 4 * (1728 + 1024**2)).reshape(35, 1728, 9)
+            np.testing.assert_allclose(np.linalg.norm(poses[:, :, 3:6], axis=2), 1, atol=1e-6)
+            self.assertEqual(len({poses[k].tobytes() for k in meta['bookmarks']}), 4)
+            self.assertTrue(np.all(np.ptp(poses[:, :, 0], axis=1) > 1.8))
+            self.assertLess(np.max(np.linalg.norm(poses[0, :, :3] - poses[-1, :, :3], axis=1)), 0.06)
+            pack.fox(Path(ASSETS), target, False)
+            self.assertEqual(scene, (target / 'fox.scene').read_bytes())

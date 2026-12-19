@@ -43,13 +43,13 @@ struct Results {
     size_t selected = 0, point = 0;
     bool invalid = false;
 
-    static std::string read(const std::string& file) {
-        std::ifstream f("results/"+file,std::ios::binary);
+    static std::string read(const std::string& file, const std::string& base="results/") {
+        std::ifstream f(base+file,std::ios::binary);
         if (!f) throw std::runtime_error("missing "+file);
         return {std::istreambuf_iterator<char>(f),std::istreambuf_iterator<char>()};
     }
-    static std::string check(const std::string& file, const std::string& expected) {
-        auto bytes = read(file);
+    static std::string check(const std::string& file, const std::string& expected, const std::string& base="results/") {
+        auto bytes = read(file,base);
         UCHAR digest[32]{};
         if (bytes.empty() || bytes.size() > ULONG_MAX ||
             BCryptHash(BCRYPT_SHA256_ALG_HANDLE,nullptr,0,reinterpret_cast<PUCHAR>(bytes.data()),

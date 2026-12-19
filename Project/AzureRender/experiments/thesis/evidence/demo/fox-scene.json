@@ -1,0 +1,77 @@
+{
+  "model": "Fox",
+  "inputs": {
+    "LICENSE.md": "9ddaa2edd6a8f72117eec9709d38cd7d284f61f77752d342c32c828e61f78eae",
+    "README.md": "cf767a7943b12f3af0ea14a1b18947a45ed7a03c3e722678df33854d97df0f88",
+    "glTF/Fox.gltf": "6ddcabf511c0257b87dedf6ac51f1bdb6f21e570eee5fa7c4fa6162d055cb002",
+    "glTF/Fox.bin": "c7d0d8de28a84d5b25623037f88e063e1502495a2ee6c55f182c61161ad12f80",
+    "glTF/Texture.png": "61c8b109ee7f8bf262791933380fafb1465f7b51cbe6472c2d21eff0b31f83a1"
+  },
+  "license": "CC0-1.0 (model), CC-BY-4.0 (rig, animation, conversion)",
+  "credit": "PixelMannen (2014 model), tomkranis (2014 rig and animation), @AsoboStudio and @scurest (2017 conversion)",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "changes": "Run baked with linear blend skinning, flat normals, side view and uniform scale.",
+  "animation": "Run",
+  "frame": 0,
+  "stepSeconds": 0.03333333333333333,
+  "sourceDurationSeconds": 1.1583333015441895,
+  "bookmarks": [
+    0,
+    8,
+    16,
+    26
+  ],
+  "schema": 1,
+  "sceneId": "fox-1277a13c8f177ae8",
+  "sha256": "1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69",
+  "revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/Fox",
+  "generator": {
+    "version": 1,
+    "numpy": "2.4.6",
+    "pillow": "13.0.0"
+  },
+  "batches": [
+    {
+      "mesh": "fox1",
+      "material": "fox_material",
+      "materialIndex": 0,
+      "layer": 0,
+      "baseColor": "Texture.png",
+      "triangles": 576
+    }
+  ],
+  "triangles": 576,
+  "vertices": 1728,
+  "frameCount": 35,
+  "textureSide": 1024,
+  "textureFormat": "RGBA8 sRGB opaque",
+  "camera": {
+    "projection": "orthographic +Z, Y up",
+    "scale": 0.92,
+    "yawRadians": 0,
+    "depthOffset": 0.5,
+    "depthScale": -0.29
+  },
+  "light": {
+    "direction": [
+      -0.54,
+      0.74,
+      0.51
+    ],
+    "thresholds": [
+      0.12,
+      0.6
+    ],
+    "bands": [
+      0.68,
+      0.94,
+      1.18
+    ]
+  },
+  "contour": {
+    "neighbors": 4,
+    "depthThreshold": 0.02,
+    "normalThreshold": 0.35
+  }
+}

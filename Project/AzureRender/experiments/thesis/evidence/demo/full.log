@@ -1,0 +1,39 @@
+test_attachment_lifetime_keeps_normal_store_and_contour_neighbors (test_analysis.AnalysisTests.test_attachment_lifetime_keeps_normal_store_and_contour_neighbors) ... ok
+test_declared_counts_do_not_substitute_for_executed_path (test_analysis.AnalysisTests.test_declared_counts_do_not_substitute_for_executed_path) ... ok
+test_invalid_samples_are_rejected_without_silent_dropping (test_analysis.AnalysisTests.test_invalid_samples_are_rejected_without_silent_dropping) ... ok
+test_unknown_path_and_invalid_extent_are_rejected (test_analysis.AnalysisTests.test_unknown_path_and_invalid_extent_are_rejected) ... ok
+test_variance_and_interpolated_percentile_use_known_samples (test_analysis.AnalysisTests.test_variance_and_interpolated_percentile_use_known_samples) ... ok
+test_checkpoint_rejects_inconsistent_receipt_or_incomplete_block (test_audit_experiment.ScheduleTests.test_checkpoint_rejects_inconsistent_receipt_or_incomplete_block) ... ok
+test_checkpoint_requires_the_exact_accepted_prefix (test_audit_experiment.ScheduleTests.test_checkpoint_requires_the_exact_accepted_prefix) ... ok
+test_formal_output_requires_complete_schedule (test_audit_experiment.ScheduleTests.test_formal_output_requires_complete_schedule) ... ok
+test_adb_uses_selected_serial (test_mobile.MobileTests.test_adb_uses_selected_serial) ... ok
+test_environment_units_and_missing_sensor (test_mobile.MobileTests.test_environment_units_and_missing_sensor) ... ok
+test_run_contract (test_mobile.MobileTests.test_run_contract) ... ok
+test_unsupported_device_records_reason (test_mobile.MobileTests.test_unsupported_device_records_reason) ... ok
+test_unsupported_drlr_and_scene (test_mobile.MobileTests.test_unsupported_drlr_and_scene) ... ok
+test_core_14_can_support_drlr_without_extension (test_qualification.QualificationTests.test_core_14_can_support_drlr_without_extension) ... ok
+test_extension_and_feature_allow_color_only_single_sample_workload (test_qualification.QualificationTests.test_extension_and_feature_allow_color_only_single_sample_workload) ... ok
+test_feature_bit_does_not_replace_core_or_extension_support (test_qualification.QualificationTests.test_feature_bit_does_not_replace_core_or_extension_support) ... ok
+test_missing_feature_is_rejected_even_with_extension (test_qualification.QualificationTests.test_missing_feature_is_rejected_even_with_extension) ... ok
+test_missing_format_or_timestamp_prevents_timing_qualification (test_qualification.QualificationTests.test_missing_format_or_timestamp_prevents_timing_qualification) ... ok
+test_fox_bind_and_replay (test_scene_pack.SceneTests.test_fox_bind_and_replay) ... ok
+test_helmet (test_scene_pack.SceneTests.test_helmet) ... ok
+test_missing_normal (test_scene_pack.SceneTests.test_missing_normal) ... ok
+test_missing_texture (test_scene_pack.SceneTests.test_missing_texture) ... ok
+test_reject_unpinned_bytes (test_scene_pack.SceneTests.test_reject_unpinned_bytes) ... ok
+test_slerp_shortest_path (test_scene_pack.SceneTests.test_slerp_shortest_path) ... ok
+test_balance (test_study.StudyTests.test_balance) ... ok
+test_measured (test_study.StudyTests.test_measured) ... ok
+test_rejections (test_study.StudyTests.test_rejections) ... ok
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpg7p9jwzd\fox.scene: 1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpg7p9jwzd\fox.scene: 1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpx_oa81pq\helmet.scene: 40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1
+0 0 []
+1 0 ['001-0-2 after power/thermal']
+1 1 ['001-1-2 after power/thermal']
+test_temperature_rejects_whole_block_and_stops (test_study.StudyTests.test_temperature_rejects_whole_block_and_stops) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 2.277s
+
+OK

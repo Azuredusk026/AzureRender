@@ -37,9 +37,9 @@ constexpr const wchar_t* hints[] = {
 using demo::Results;
 using demo::wide;
 struct State {
-    int path = 0, frame = 0, view = 0, step = 0;
-    bool outline = false, playing = true, compare = false;
-    std::string scene = "helmet";
+    int path = 0, frame = 0, view = 0, step = 0, count = 1;
+    bool outline = false, playing = true, compare = false, replay = false;
+    std::string scene = "fox";
 };
 struct Picture {
     demo::Frame frame;
@@ -95,6 +95,9 @@ struct Hit {
 struct App {
     HWND window{};
     State state;
+    State live;
+    float liveX = .5f, liveY = .5f;
+    bool liveZoom = false;
     Results report;
     Gallery gallery;
     wstring error;
@@ -110,17 +113,44 @@ struct App {
     void apply(State next) {
         try {
             const auto& s = state;
+            if (next.replay != demo::offline()) demo::offline(next.replay);
+            if (next.replay) {
+                next.frame = 0;
+                next.playing = false;
+                next.count = 1;
+            } else if (next.step < 3 && (s.replay || next.scene != s.scene ||
+                                         gallery.images[0].frame.rgba.empty())) {
+                next.count = demo::frameCount(next.scene);
+                if (next.count <= 0) throw std::runtime_error("Invalid scene frame count");
+            }
             if (next.step < 3 && (gallery.images[0].frame.rgba.empty() ||
-                next.compare != s.compare || next.scene != s.scene || next.frame != s.frame ||
+                next.compare != s.compare || next.scene != s.scene || next.replay != s.replay ||
+                next.frame != s.frame ||
                 next.outline != s.outline || next.view != s.view || next.path != s.path)) {
                 Gallery candidate;
                 candidate.load(next);
                 gallery = std::move(candidate);
+                if (!s.replay && next.replay) {
+                    live = s;
+                    if (live.step >= 3) live.step = live.compare ? 2 : 1;
+                    liveZoom = zoom;
+                    liveX = centerX;
+                    liveY = centerY;
+                    zoom = false;
+                } else if (s.replay && !next.replay) {
+                    zoom = liveZoom;
+                    centerX = liveX;
+                    centerY = liveY;
+                } else if (s.scene != next.scene) zoom = false;
             }
             if (next.step >= 3) report.load();
             state = next;
             error.clear();
         } catch (const std::exception& e) {
+            if (demo::offline() != state.replay) demo::offline(state.replay);
+            // 无设备时允许从证据页返回空预览，保留鼠标切换回放的入口。
+            if (state.step >= 3 && next.step < 3 && gallery.images[0].frame.rgba.empty())
+                state.step = 0;
             state.playing = false;
             error = wide(e.what());
         }
@@ -181,8 +211,36 @@ struct App {
         } else {
             if (n.step >= 3) n.step = n.compare ? 2 : 1;
             switch (k) {
+            case 'F':
+                if (n.scene == "fox") n.scene = "helmet";
+                else if (n.scene == "helmet" && !n.replay && demo::hasPrivate()) n.scene = "private";
+                else n.scene = "fox";
+                n.frame = 0;
+                break;
+            case 'L':
+                if (n.replay) { n = live; break; }
+                n.replay = true;
+                if (n.scene == "private") n.scene = "fox";
+                n.frame = 0;
+                n.playing = false;
+                break;
+            case VK_OEM_COMMA: case VK_OEM_PERIOD: case 'K':
+                if (n.replay) return;
+                n.playing = false;
+                if (k == 'K') {
+                    // Fox Run 的固定书签与 scene_pack.py 导出的场景清单一致。
+                    const std::array<int,4> marks = n.scene == "fox"
+                        ? std::array<int,4>{0,8,16,26}
+                        : std::array<int,4>{0,n.count/3,n.count*2/3,n.count};
+                    auto mark = std::upper_bound(marks.begin(),marks.end(),n.frame);
+                    n.frame = mark != marks.end() && *mark < n.count ? *mark : 0;
+                } else {
+                    n.frame = (n.frame + (k == VK_OEM_COMMA ? n.count - 1 : 1)) % n.count;
+                }
+                break;
             case VK_HOME: zoom = false; n.frame = 0; n.playing = false; break;
             case VK_SPACE:
+                if (n.replay) return;
                 n.compare = false;
                 if (n.step == 2) n.step = 1;
                 n.playing = !n.playing;
@@ -210,7 +268,8 @@ struct App {
     void mouse(int x, int y, bool click) {
         const float u = (x - dx) / scale, v = (y - dy) / scale;
         UINT action = 0;
-        for (const auto& h : hits) {
+        for (auto it = hits.rbegin(); it != hits.rend(); ++it) {
+            const auto& h = *it;
             if (!h.box.Contains(u, v)) continue;
             if (details && h.key != 'I') break;
             action = h.key;
@@ -228,9 +287,9 @@ struct App {
         if (click && action != image && action) key(action);
     }
     void draw(Graphics& g);
-    void paint() {
+    void paint(HDC target=nullptr) {
         PAINTSTRUCT ps{};
-        auto dc = BeginPaint(window, &ps);
+        auto dc = target ? target : BeginPaint(window, &ps);
         RECT r{};
         GetClientRect(window, &r);
         if (r.right > 0 && r.bottom > 0) {
@@ -250,7 +309,7 @@ struct App {
             }
             Graphics(dc).DrawImage(&buffer, 0, 0);
         }
-        EndPaint(window, &ps);
+        if (!target) EndPaint(window, &ps);
     }
 };
 
@@ -402,12 +461,18 @@ void App::draw(Graphics& g) {
     c.text(L"AzureRender",74,15,205,48,28,ink,true);
     c.text(L"角色描边与渲染成本",288,20,235,42,21,muted);
     c.button('I',L"I   参数",538,21,94,40,details);
-    c.text(results ? L"配对证据   /   离线浏览" : wide(demo::gpu()),644,20,401,42,17,muted,false,StringAlignmentFar);
-    c.box(1065,23,191,36,active,18);
+    c.text(results ? L"配对证据   /   离线浏览" :
+           s.replay ? L"预录画面   /   固定帧 0" : wide(demo::gpu()),
+           644,20,401,42,17,muted,false,StringAlignmentFar);
     const bool ready = !gallery.images[0].frame.rgba.empty();
-    c.text(results ? report.sets.empty() ? L"实验结果" : report.sets[report.selected].source
-                   : !ready ? L"预览不可用" : L"Vulkan  ·  实时预览",
-           1065,23,191,36,17,ink,true,StringAlignmentCenter);
+    if (results) {
+        c.box(1065,23,191,36,active,18);
+        c.text(report.sets.empty() ? L"实验结果" : report.sets[report.selected].source,
+               1065,23,191,36,17,ink,true,StringAlignmentCenter);
+    } else {
+        c.button('L',s.replay ? L"L   离线回放" : ready ? L"L   Vulkan 实时" : L"L   启用离线回放",
+                 1065,21,191,40,s.replay);
+    }
     c.button(VK_F11,fullscreen ? L"退出全屏  F11" : L"全屏  F11",1274,21,138,40);
     c.box(28,78,1384,1,edge);
     if (results) {
@@ -422,7 +487,7 @@ void App::draw(Graphics& g) {
             c.photo(gallery.images[0],{28,94,1120,630},views[s.view]);
         } else {
             c.text(L"当前设备未能生成预览",28,320,1120,60,31,ink,true,StringAlignmentCenter);
-            c.text(L"可切换渲染路径重试，或按 R 查看已有记录。",28,380,1120,48,20,muted,false,StringAlignmentCenter);
+            c.text(L"按 L 切换离线回放，或按 R 查看已有记录。",28,380,1120,48,20,muted,false,StringAlignmentCenter);
         }
         if (ready && !s.compare && (s.view == 2 || s.view == 4)) {
             c.box(46,166,246,233,0xe60d111b,9);
@@ -437,14 +502,22 @@ void App::draw(Graphics& g) {
             c.text(L"4×   单击恢复全图",43,663,192,45,17,gold,true,StringAlignmentCenter);
         }
         c.box(1166,94,246,630,panel,12);
-        c.text(L"Flight Helmet",1182,109,219,45,26,ink,true);
+        c.button('F',s.scene == "fox" ? L"F    Fox  /  Run" :
+                     s.scene == "helmet" ? L"F    Flight Helmet" : L"F    本机私有角色",1182,105,214,42,true);
         auto& f = gallery.images[0].frame;
-        c.text(to_wstring(f.width)+L" × "+to_wstring(f.height)+L"  ·  帧 "+to_wstring(s.frame),
-               1182,154,218,28,17,muted);
-        c.button(VK_SPACE,s.playing ? L"空格    暂停" : L"空格    播放",1182,197,214,42,s.playing);
-        c.button(VK_HOME,L"Home  复位",1182,247,115,42);
-        c.button('Z',zoom ? L"Z  还原" : L"Z  放大",1305,247,91,42,zoom);
-        c.box(1182,307,214,1,edge);
+        c.text(ready ? to_wstring(f.width)+L" × "+to_wstring(f.height)+L"  ·  帧 "+to_wstring(s.frame)
+                     : L"预览不可用",1182,150,218,28,17,muted);
+        if (s.replay) {
+            c.text(L"静帧回放   /   本地捕获",1182,184,214,37,17,gold,true,StringAlignmentCenter);
+            c.button('L',L"L   返回实时预览",1182,226,214,38);
+        } else {
+            c.button(VK_SPACE,s.playing ? L"空格    暂停" : L"空格    播放",1182,182,214,38,s.playing);
+            c.button(VK_OEM_COMMA,L", 前帧",1182,226,62,38);
+            c.button(VK_OEM_PERIOD,L". 后帧",1250,226,62,38);
+            c.button('K',L"K 书签",1318,226,78,38);
+        }
+        c.button(VK_HOME,L"Home  复位",1182,270,115,38);
+        c.button('Z',zoom ? L"Z  还原" : L"Z  放大",1305,270,91,38,zoom);
         c.text(s.view == 4 ? L"遮罩诊断   /   C" : s.outline ? L"画质组   /   C" : L"画质组   /   A",
                1182,318,214,31,16,muted,true);
         c.button('O',s.outline ? L"O    内轮廓  ·  开" : L"O    内轮廓  ·  关",1182,356,214,41,s.outline);
@@ -469,7 +542,13 @@ void App::draw(Graphics& g) {
         c.text(steps[i],x+47,760,210,46,21,current ? ink : muted,current);
         hits.push_back({{x,746,270,64},chapter + UINT(i)});
     }
-    c.text(hints[s.step],28,822,862,48,19,ink);
+    const wchar_t* prompt = hints[s.step];
+    if (s.step == 0) {
+        if (s.replay) prompt = L"F 切换公开场景，L 返回实时预览。离线回放不参与计时。";
+        else if (s.scene == "fox") prompt = L"空格定格，单击腿部交叠处放大。K 切换书签，F 切换场景。";
+        else if (s.scene == "private") prompt = L"本机私有资源，仅供授权展示。单击发束或衣领放大。";
+    }
+    c.text(prompt,28,822,862,48,19,ink);
     c.button('R',results ? L"R  返回" : L"R  结果",901,823,123,46,results);
     c.button(VK_LEFT,L"←   上一步",1036,823,156,46);
     c.button(VK_RIGHT,L"下一步   →",1204,823,208,46,true);
@@ -485,7 +564,10 @@ void App::draw(Graphics& g) {
         c.text(L"再读取中心和四邻域的法线深度，绘制轮廓。",527,395,506,43,20);
         c.text(L"等价门槛",366,450,152,43,19,gold,true);
         c.text(L"三路径同帧 RGBA 逐通道相等，差异为零。",527,450,506,43,20);
-        c.text(L"窗口缩放和读回仅用于展示，现场预览不参与性能统计。",366,515,660,40,18,muted);
+        c.text(s.scene == "private" ? L"本机私有角色只供授权展示，未纳入公开包与性能统计。" :
+               s.replay ? L"公开场景的第 0 帧离线捕获，仅用于展示，不参与性能统计。" :
+               L"窗口缩放和读回仅用于展示，现场预览不参与性能统计。",
+               366,515,660,40,18,muted);
     }
     if (!error.empty()) {
         c.box(50,543,1076,160,0xfa361e28,12);
@@ -509,7 +591,7 @@ LRESULT CALLBACK message(HWND window, UINT id, WPARAM w, LPARAM l) {
         case WM_TIMER:
             if (app->state.playing && !IsIconic(window)) {
                 auto next = app->state;
-                next.frame = (next.frame + 1) % 120;
+                next.frame = (next.frame + 1) % next.count;
                 app->apply(next);
             }
             return 0;
@@ -521,6 +603,7 @@ LRESULT CALLBACK message(HWND window, UINT id, WPARAM w, LPARAM l) {
             app->mouse(short(LOWORD(l)),short(HIWORD(l)),id == WM_LBUTTONDOWN);
             return 0;
         case WM_SIZE: app->refresh(); return 0;
+        case WM_PRINTCLIENT: app->paint(reinterpret_cast<HDC>(w)); return 0;
         case WM_PAINT: app->paint(); return 0;
         case WM_ERASEBKGND: return 1;
         case WM_DESTROY: KillTimer(window,1); PostQuitMessage(0); return 0;

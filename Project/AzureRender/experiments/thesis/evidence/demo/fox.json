@@ -1,0 +1,53 @@
+{
+  "replays": 2,
+  "frames": {
+    "0": {
+      "A": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "398a752cb263f207aab1b785941181b8a54c7ecc842b617c8a2d40b48ff111e5"
+      },
+      "C": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "aeb3b8cb424a6fe89a164ebeae9ccf65e80b3f04eca6d80e31aa3efad8ff89d9"
+      }
+    },
+    "8": {
+      "A": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "b48e59d54f133c5e2a8ba41f353624a0a0322efcf43d0fe3d89524c814ade72e"
+      },
+      "C": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "22984b914c4f7703b5510539e23c270ef1a78c19efd64f231bfa861380281cca"
+      }
+    },
+    "16": {
+      "A": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "841ec202a08a52abe4cbbeb2ad00dbe1dac7caf8603ffd67b704af55376e01f2"
+      },
+      "C": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "70e0edb5421e5280acbfa1950389495241ae493bdb11379b886c089aefa4b32b"
+      }
+    },
+    "26": {
+      "A": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "e61862aa70880f2834dc4ff8f86a173158cbd1351eef9ad86e9a6a851698bee0"
+      },
+      "C": {
+        "maxChannel": 0,
+        "pixels": 0,
+        "sha256": "8abe2a6b6b222d3c530e6fb8814954e6bcbc5ba36268cf9bd44f75e700e685c6"
+      }
+    }
+  }
+}

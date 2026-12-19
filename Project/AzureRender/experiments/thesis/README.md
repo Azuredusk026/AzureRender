@@ -12,10 +12,14 @@
 
 Windows 默认构建 `AzureThesisDemo`，仅构建离屏目标时传入 `-DTHESIS_DEMO=OFF`。
 在本目录安装 NumPy 与 Pillow 后准备[公开场景](docs/scenes.md)。
-以下命令使用同一份 Release 构建目录。
+以下命令在 thesis 目录执行。`$r` 指向受管任务，`$b` 指向其 build 子目录。
+[公开包说明](delivery/demo.md)提供按键、三分钟主线与设备边界。
+[本机角色](docs/private-scene.md)独立于公开包。
 
 ```powershell
 python -B tools/scene_pack.py "$r/assets" "$b/scenes" --download
+python -B tools/scene_pack.py "$r/assets" "$b/scenes" --fox --download
+python -B tools/replay.py $b "$b/replay"
 python -B tests/visual.py $b "$r/helmet" --scene helmet
 python -B tests/window.py "$b/AzureThesisDemo.exe" "$r/window"
 & "$b/AzureThesisDemo.exe"
@@ -28,7 +32,7 @@ python -B tests/window.py "$b/AzureThesisDemo.exe" "$r/window"
 ## 移动端实验
 
 当前移动端数据来自 Pixel 7（Mali-G710）。[实验记录](evidence/2026-12-19-pixel7/README.md)列出四组负载的实测结果、设备资格和构建方式。
-[条件表](evidence/2026-12-19-pixel7/condition-summary.csv)按五个独立进程汇总每个条件。执行以下命令可从压缩的逐帧记录复算统计表。
+[条件表](evidence/2026-12-19-pixel7/condition-summary.csv)按五个独立进程汇总每个条件。以下命令在独立副本中复算统计表。
 
 ```powershell
 python -B evidence/2026-12-19-pixel7/verify.py

@@ -1,0 +1,14 @@
+test_fox_bind_and_replay (test_scene_pack.SceneTests.test_fox_bind_and_replay) ... ok
+test_helmet (test_scene_pack.SceneTests.test_helmet) ... ok
+test_missing_normal (test_scene_pack.SceneTests.test_missing_normal) ... ok
+test_missing_texture (test_scene_pack.SceneTests.test_missing_texture) ... ok
+test_reject_unpinned_bytes (test_scene_pack.SceneTests.test_reject_unpinned_bytes) ... ok
+test_slerp_shortest_path (test_scene_pack.SceneTests.test_slerp_shortest_path) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.067s
+
+OK
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpmfw0ulx0\fox.scene: 1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpmfw0ulx0\fox.scene: 1277a13c8f177ae887adfb8124638676914133500981b3fb8dd26d6f631d4d69
+D:\Projects\FYP\Project\AzureRender\build\runs\20261219-202124-thesis-demo-54c407\tmp\tmpci74n27w\helmet.scene: 40ca7dc6cfb3cb2d5f76b1a86cd769c2ad4338be27a0accd0d6836c62991bfd1
