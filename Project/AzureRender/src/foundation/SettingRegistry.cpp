@@ -19,10 +19,12 @@ const char* settingSourceName(SettingSource source) {
     return names[index(source)];
 }
 void SettingRegistry::checkThread() const { if(owner_!=std::this_thread::get_id())throw std::logic_error("Settings require owner thread"); }
-void SettingRegistry::validate(const Entry& entry,const Json& value,SettingSource source) const {
+void SettingRegistry::validate(const Entry& entry, const Json& value, SettingSource source, bool stageProjectPresets) const {
     index(source);
     const auto& d=entry.descriptor;const auto& base=d.defaultValue;
-    if(source!=SettingSource::Default && (d.readOnly || (d.startupOnly&&started_)))throw std::invalid_argument("Setting is immutable in this lifecycle: "+d.name);
+    const bool staging = stageProjectPresets && source == SettingSource::Project && entry.projectRestart();
+    if (source != SettingSource::Default && (d.readOnly || (d.startupOnly && started_ && !staging)))
+        throw std::invalid_argument("Setting is immutable in this lifecycle: " + d.name);
     const bool match=base.is_boolean()?value.is_boolean():base.is_string()?value.is_string():base.is_number_integer()?value.is_number_integer():base.is_number_float()?value.is_number():false;
     if(!match)throw std::invalid_argument("Setting type mismatch: "+d.name);
     if(value.is_number()) { const auto v=value.get<double>();if(!std::isfinite(v)||(d.minimum&&v<*d.minimum)||(d.maximum&&v>*d.maximum))throw std::invalid_argument("Setting outside range: "+d.name); }
@@ -103,13 +105,28 @@ SettingResult SettingRegistry::reset(const std::string& name, SettingSource sour
         return {false, error.what()};
     }
 }
-SettingResult SettingRegistry::replaceLayer(const Json& values,SettingSource source) {
+SettingResult SettingRegistry::stageProjectRestart(const std::string& name, std::optional<Json> value) {
+    checkThread();
+    try {
+        auto& entry = entries_.at(name);
+        if (!started_ || !entry.projectRestart())
+            throw std::invalid_argument("Expected a project startup preset: " + name);
+        if (value) validate(entry, *value, SettingSource::Project, true);
+        entry.pending[index(SettingSource::Project)] = std::move(value);
+        descriptions_.reset();
+        return {true, {}};
+    } catch (const std::exception& error) {
+        return {false, error.what()};
+    }
+}
+
+SettingResult SettingRegistry::replaceLayer(const Json& values, SettingSource source, bool stageProjectPresets) {
     checkThread();try {
         if(source==SettingSource::Default||!values.is_object()||values.dump().size()>2*1024*1024)throw std::invalid_argument("Invalid setting layer");
         auto candidate=entries_;
-        for(const auto& field:values.items())validate(candidate.at(field.key()),field.value(),source);
+        for(const auto& field:values.items())validate(candidate.at(field.key()),field.value(),source,stageProjectPresets);
         for(auto& [name,e]:candidate) {
-            if(e.pending[index(source)]&&!values.contains(name))validate(e,e.descriptor.defaultValue,source);
+            if(e.pending[index(source)]&&!values.contains(name))validate(e,e.descriptor.defaultValue,source,stageProjectPresets);
             e.pending[index(source)].reset();
         }
         for(const auto& field:values.items())candidate.at(field.key()).pending[index(source)]=field.value();
@@ -122,6 +139,7 @@ void SettingRegistry::applyPending() {
     checkThread();
     bool changed = false;
     for (auto& [name, entry] : entries_) {
+        if (started_ && entry.projectRestart()) continue;
         if (entry.layers != entry.pending) {
             entry.layers = entry.pending;
             changed = true;
@@ -132,7 +150,14 @@ void SettingRegistry::applyPending() {
         descriptions_.reset();
     }
 }
-void SettingRegistry::start() {checkThread();applyPending();started_=true;}
+void SettingRegistry::start() {
+    checkThread();
+    applyPending();
+    if (!started_) {
+        started_ = true;
+        descriptions_.reset();
+    }
+}
 SettingRegistry::Json SettingRegistry::get(const std::string& name) const {checkThread();return resolveEntry(entries_.at(name), false).value;}
 SettingSource SettingRegistry::source(const std::string& name) const {checkThread();return resolveEntry(entries_.at(name), false).source;}
 std::shared_ptr<const SettingRegistry::Json> SettingRegistry::descriptionSnapshot() const {
@@ -149,6 +174,12 @@ SettingRegistry::Json SettingRegistry::describe(const std::string& search) const
         Json layers=Json::object();for(std::size_t i=0;i<6;++i)if(e.layers[i])layers[settingSourceName(static_cast<SettingSource>(i))]=*e.layers[i];
         result[name]={{"type",d.defaultValue.is_boolean()?"boolean":d.defaultValue.is_string()?"string":d.defaultValue.is_number_integer()?"integer":"number"},{"description",d.description},{"value",value},{"default",d.defaultValue},{"source",settingSourceName(source)},
             {"pending",pending},{"pendingSource",settingSourceName(pendingSource)},{"layers",layers},{"readOnly",d.readOnly},{"persistent",d.persistent},{"startupOnly",d.startupOnly},{"editorVisible",d.editorVisible}};
+        if (e.projectRestart()) {
+            const auto& pendingProject = e.pending[index(SettingSource::Project)];
+            result[name]["projectRestart"] = started_;
+            result[name]["restartChanged"] = pendingProject != e.layers[index(SettingSource::Project)];
+            result[name]["restartProjectValue"] = pendingProject ? *pendingProject : Json(nullptr);
+        }
         if (e.preset) {
             result[name]["preset"] = e.preset->selector;
             result[name]["presetValues"] = e.preset->values;
@@ -163,7 +194,12 @@ void SettingRegistry::saveUser(const std::filesystem::path& path) const {
 }
 void SettingRegistry::saveLayer(const std::filesystem::path& path,SettingSource source) const {
     checkThread();const auto layer=index(source);if(source!=SettingSource::Project&&source!=SettingSource::UserFile)throw std::invalid_argument("Only persistent settings layers can be saved");
-    Json values=Json::object();for(const auto& [name,e]:entries_)if(e.descriptor.persistent&&!e.descriptor.readOnly&&e.layers[layer])values[name]=*e.layers[layer];
+    Json values = Json::object();
+    for (const auto& [name, e] : entries_) {
+        const bool staged = started_ && source == SettingSource::Project && e.projectRestart();
+        const auto& value = staged ? e.pending[layer] : e.layers[layer];
+        if (e.descriptor.persistent && !e.descriptor.readOnly && value) values[name] = *value;
+    }
     if(!path.parent_path().empty())std::filesystem::create_directories(path.parent_path());
     auto pending=path;pending+=".pending";
     {std::ofstream output(pending,std::ios::binary);output<<Json{{"schemaVersion",1},{"values",values}}.dump(2);if(!output)throw std::runtime_error("Settings save failed");}

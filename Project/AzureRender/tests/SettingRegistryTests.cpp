@@ -47,6 +47,14 @@ void testPresetDefaults(const std::filesystem::path& file) {
     registry.saveLayer(file, SettingSource::Project);
     check(Json::parse(std::ifstream(file)).at("values") == Json{{"layout", 1}},
           "Derived fields must not become explicit on disk");
+    SettingRegistry empty;
+    declare(empty);
+    empty.addPreset("layout", "Layout", rows);
+    const auto beforeStart = empty.descriptionSnapshot();
+    empty.start();
+    check(beforeStart->at("layout").at("projectRestart") == false &&
+          empty.descriptionSnapshot()->at("layout").at("projectRestart") == true,
+          "Starting without a layer refreshes the project editing capability");
     SettingRegistry opened;
     declare(opened);
     opened.addPreset("layout", "Layout", rows);
@@ -63,6 +71,42 @@ void testPresetDefaults(const std::filesystem::path& file) {
     check(opened.reset("window.size", SettingSource::Console).passed, "Release explicit field");
     opened.applyPending();
     check(opened.get("window.size") == 300, "Reset recovers active profile");
+    const auto activeRevision = opened.revision();
+    check(!opened.stageProjectRestart("window.size", 200).passed &&
+          !opened.stageProjectRestart("layout", -2).passed && !opened.stageProjectRestart("layout", 1.0).passed &&
+          !opened.stageProjectRestart("locked", false).passed, "Reject non-preset and invalid restart data");
+    check(opened.stageProjectRestart("layout", 0).passed, "Queue selection for next project start");
+    opened.applyPending();
+    const auto queued = opened.descriptionSnapshot();
+    check(opened.revision() == activeRevision && opened.get("layout") == 1 && opened.get("window.size") == 300 &&
+          queued->at("layout").at("restartChanged") && queued->at("layout").at("restartProjectValue") == 0 &&
+          queued->at("window.size").at("pending") == 120 && queued->at("window.pinned").at("pending") == false,
+          "Editing a startup profile previews its defaults without resource reload");
+    check(!opened.replaceLayer({{"layout", 0}}, SettingSource::Project).passed &&
+          !opened.replaceLayer({{"layout", 2}}, SettingSource::Project, true).passed &&
+          !opened.replaceLayer({{"layout", 0}}, SettingSource::UserFile, true).passed &&
+          opened.descriptionSnapshot() == queued, "Switch errors leave queued state intact");
+    check(opened.stageProjectRestart("window.pinned", true).passed, "Queue independent startup override");
+    opened.saveLayer(file, SettingSource::Project);
+    check(Json::parse(std::ifstream(file)).at("values") == Json{{"layout", 0}, {"window.pinned", true}},
+          "Project writes queued options without serializing derived defaults");
+    SettingRegistry restarted;
+    declare(restarted);
+    restarted.addPreset("layout", "Layout", rows);
+    check(!restarted.stageProjectRestart("layout", 1).passed, "Initial load uses the normal layer API");
+    check(restarted.load(file, SettingSource::Project).passed, "Reopen staged project");
+    restarted.start();
+    check(restarted.get("window.size") == 120 && restarted.get("window.pinned") == true,
+          "Reopened profile owns the new defaults and override");
+    check(restarted.stageProjectRestart("window.pinned", std::nullopt).passed, "Clear startup override");
+    restarted.applyPending();
+    check(restarted.get("window.pinned") == true &&
+          restarted.describe().at("window.pinned").at("pending") == false, "Reset applies on next launch");
+    check(restarted.replaceLayer(Json::object(), SettingSource::Project, true).passed, "Switch to an empty project");
+    restarted.applyPending();
+    restarted.saveLayer(file, SettingSource::Project);
+    check(restarted.get("layout") == 0 && restarted.describe().at("layout").at("pending") == -1 &&
+          Json::parse(std::ifstream(file)).at("values").empty(), "Project switch cannot leak previous startup values");
 }
 
 int main(){try{

@@ -67,5 +67,11 @@
 
 设置描述通过 `preset` 和 `presetValues` 公开档位映射。
 `pendingInherited` 表示待应用值是否由档位提供。
+项目层通过 `stageProjectRestart` 编辑可持久化的启动预设和对应的启动单项。
+空值清除项目层选择，当前管线持续使用进程启动时的资源。
+保存项目层时仅写入需要保留的显式值。
+切换项目时，`loadProjectSettings` 整体替换下一次启动的项目配置。
+校验失败时，运行值和待保存的项目层均保持原值。
+
 设置分层、保存重开与拒绝路径见 [SettingRegistryTests](../../tests/SettingRegistryTests.cpp)。
 场景覆盖和运行报告见 [EngineSettingsTests](../../tests/EngineSettingsTests.cpp)。

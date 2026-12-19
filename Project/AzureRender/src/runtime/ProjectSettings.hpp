@@ -15,7 +15,9 @@ inline SettingResult loadProjectSettings(SettingRegistry& registry,const Project
             values=document.at("values");
             for(const auto& entry:values.items())if(!projectSetting(entry.key()))throw std::invalid_argument("Personal setting in project configuration: "+entry.key());
         }
-        return registry.replaceLayer(values,SettingSource::Project);
+        // A project switch replaces the next startup preset as a whole;
+        // the active surface and pipelines belong to the current session.
+        return registry.replaceLayer(values, SettingSource::Project, true);
     }catch(const std::exception& error){return {false,error.what()};}
 }
 }
