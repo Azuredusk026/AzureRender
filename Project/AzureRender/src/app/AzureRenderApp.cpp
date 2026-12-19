@@ -106,7 +106,7 @@ void AzureRenderApp::run(const AzureRenderOptions& options, const std::filesyste
         kernel_.levels = std::make_unique<azurerender::LevelSession>(azurerender::Project::load(std::filesystem::u8path(options.projectFile)), kernel_.runtime);
     }
     if (kernel_.levels) {
-        kernel_.game = std::make_unique<azurerender::GameRuntime>(kernel_.runtime,azurerender::application::systems(),azurerender::application::configuration(kernel_.levels->project()));
+        kernel_.game = azurerender::application::createGame(kernel_.runtime, kernel_.levels->project());
     }
     if (kernel_.game) {
         kernel_.game->setReferenceViews(views);
@@ -1452,15 +1452,8 @@ nlohmann::json AzureRenderApp::observeGameState() {
                 {"takeoffs",sample->takeoffs},{"landings",sample->landings},{"impactSpeed",sample->impactSpeed}};
         }
     });
-    auto* runtime=activeRuntime();state["tasks"]=nlohmann::json::array();
-    runtime->world().each<azurerender::game::TaskState>([&](auto entity,const auto& task){
-        state["tasks"].push_back({{"node",runtime->nodeId(entity)},{"started",task.started},{"collected",task.collected},
-            {"doorOpened",task.doorOpened},{"completed",task.completed}});});
-    unsigned collectibles=0;bool doorOpen=false,checkpointActivated=false;
-    runtime->world().each<azurerender::game::Collectible>([&](auto,const auto& value){if(!value.collected)++collectibles;});
-    runtime->world().each<azurerender::game::Door>([&](auto,const auto& value){doorOpen|=value.open;});
-    runtime->world().each<azurerender::game::Checkpoint>([&](auto,const auto& value){checkpointActivated|=value.activated;});
-    state["collectibles"]=collectibles;state["doorOpen"]=doorOpen;state["checkpointActivated"]=checkpointActivated;
+    auto* runtime = activeRuntime();
+    azurerender::application::appendProjectObservations(*runtime, state);
     state["levelRevision"]=runtime->sceneRevision();
     state["rigidBodies"]=nlohmann::json::array();
     state["dynamicBodies"]=nlohmann::json::array();

@@ -2,6 +2,8 @@
 
 从[构建目标与资源格式](docs/architecture/build-targets.md)了解渲染核心、场景与工具的依赖方向。
 [渲染核心与引擎分层](docs/plans/2026-12-20-render-core.md)列出实施顺序与复验范围。
+[项目装配](docs/runtime/system-composition.md)介绍空场景与可玩模板。
+[探索示例](examples/exploration/README.md)展示独立项目如何接入共享系统。
 
 [目录与命名规范](docs/development/project-layout.md)说明新增文件的位置、提交检查和任务收尾。
 

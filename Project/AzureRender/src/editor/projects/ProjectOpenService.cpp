@@ -1,4 +1,5 @@
 #include "ProjectOpenService.hpp"
+#include "app/ProjectRuntimeAssembly.hpp"
 #include "editor/commands/DocumentVersion.hpp"
 #include "runtime/Level.hpp"
 #include <fstream>
@@ -46,7 +47,7 @@ std::shared_ptr<EditorContext> ProjectOpenService::create(const std::string& tem
                 if(!output)throw std::runtime_error("Cannot write scene template project");}
             std::filesystem::remove(temporary/"assets/startup.azscene");
             std::filesystem::remove(temporary/"assets/startup.azscene.azmeta");
-        }else Project::createGame(temporary,name);
+        } else application::createGameProject(temporary, name);
         static_cast<void>(open(temporary/"project.azureproject"));
         if(cancelled&&cancelled())throw std::runtime_error("Project creation cancelled");
         std::filesystem::rename(temporary,target);

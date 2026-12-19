@@ -33,9 +33,18 @@ struct EditorSession::PlayState {
         }, [this] { levels.reset(); });
         modules.add({"preview.world",1,{}, {"preview.document"}}, [this](auto&) { runtime.start(); }, [this] { runtime.stop(); });
         modules.add({"preview.game",1,{}, {"preview.world"}}, [this,&context,views=referenceViews.views](auto&) {
-        if(simulation){SystemRegistry registry;gameplay::registerSharedSystems(registry);
-            game=std::make_unique<GameRuntime>(runtime,registry,nlohmann::json{{"schemaVersion",1},{"input",nlohmann::json::object()},{"systems",nlohmann::json::array({{{"id","physics"},{"config",nlohmann::json::object()}}})}});
-        }else game=std::make_unique<GameRuntime>(runtime,application::systems(),levels?application::configuration(context.project()):application::explorationConfiguration());
+        if (simulation) {
+            SystemRegistry registry;
+            gameplay::registerSharedSystems(registry);
+            const nlohmann::json physics = {{"id", "physics"}, {"config", nlohmann::json::object()}};
+            const nlohmann::json profile = {{"schemaVersion", 1}, {"input", nlohmann::json::object()},
+                                            {"systems", nlohmann::json::array({physics})}};
+            game = std::make_unique<GameRuntime>(runtime, registry, profile);
+        } else if (levels) {
+            game = application::createGame(runtime, context.project());
+        } else {
+            game = std::make_unique<GameRuntime>(runtime);
+        }
         if(context.isProject())game->setReferenceViews(views);
         if(context.isProject()){const auto& db=levels?levels->assets():context.assets();game->physics().setMeshResolver(collisionMeshAssets(db),collisionMeshAssetFingerprints(db));}
         game->physics().validateScene(runtime);

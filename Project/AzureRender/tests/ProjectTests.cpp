@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "runtime/Project.hpp"
+#include "resources/ResourceLocator.hpp"
 using azurerender::Project;
 void require(bool value) {
     if (!value) throw std::runtime_error("Project assertion failed");
@@ -30,6 +31,43 @@ int main() {
                 azurerender::SceneType::Sample);
         require(project.loadStartupScene().resources.size() == 1);
         require(project.name == "Test Project");
+        const auto neutral = nlohmann::json{
+            {"schemaVersion", 1}, {"input", nlohmann::json::object()}, {"systems", nlohmann::json::array()}};
+        require(project.runtimeConfiguration == neutral);
+        const auto duplicate = root.parent_path() / (root.filename().string() + "-from-scene");
+        std::filesystem::create_directories(duplicate);
+        const auto metadata = "assets/startup.azscene.azmeta";
+        const nlohmann::json importSettings = {
+            {"schemaVersion", 1}, {"id", "416df5c1-10a9-4567-8bc7-b479da04c126"},
+            {"settings", {{"quality", "preview"}}}, {"dependencies", nlohmann::json::array()}};
+        std::ofstream(root / metadata) << importSettings;
+        std::filesystem::create_directories(root / "assets/.azure");
+        std::ofstream(root / "assets/.azure/cache") << "private cache";
+        std::ofstream(root / "assets/save.tmp") << "pending";
+        Project::createFromTemplate(duplicate, "Scene copy", root);
+        const auto sceneCopy = Project::load(duplicate / "project.azureproject");
+        require(sceneCopy.name == "Scene copy" && sceneCopy.id != project.id);
+        require(sceneCopy.runtimeConfiguration == neutral && sceneCopy.startupScene == project.startupScene);
+        require(sceneCopy.loadStartupScene().resources.size() == 1);
+        require(nlohmann::json::parse(std::ifstream(duplicate / metadata)) == importSettings);
+        require(!std::filesystem::exists(duplicate / "assets/.azure"));
+        require(!std::filesystem::exists(duplicate / "assets/save.tmp"));
+        rejects([&] { Project::createFromTemplate(root / "assets/child", "Recursive copy", root); });
+        require(!std::filesystem::exists(root / "assets/child"));
+        const auto invalid = duplicate.parent_path() / (duplicate.filename().string() + "-invalid");
+        const auto descriptor = nlohmann::json::parse(std::ifstream(sceneCopy.file));
+        auto incompatible = descriptor;
+        incompatible["engine"]["projectApiVersion"] = 2;
+        std::ofstream(sceneCopy.file) << incompatible;
+        std::filesystem::create_directory(invalid);
+        rejects([&] { Project::createFromTemplate(invalid, "Future version", duplicate); });
+        require(std::filesystem::is_empty(invalid));
+        std::filesystem::remove(invalid);
+        std::ofstream(sceneCopy.file) << descriptor;
+        std::filesystem::remove(duplicate / "assets/startup.azscene");
+        rejects([&] { Project::createFromTemplate(invalid, "Broken scene", duplicate); });
+        require(!std::filesystem::exists(invalid));
+        std::filesystem::remove_all(duplicate);
         require(!project.id.empty());
         require(project.resolve("assets:/startup.azscene") ==
                 std::filesystem::weakly_canonical(root / "assets/startup.azscene"));
@@ -79,10 +117,12 @@ int main() {
         rejects([&] { Project::load(project.file); });
         std::filesystem::remove_all(moved);
         const auto gameRoot=root.string()+"-game";
-        Project::createGame(gameRoot,"Game Template");auto game=Project::load(std::filesystem::path(gameRoot)/"project.azureproject");
+        const auto source = azurerender::ResourceLocator().publicAsset("gameplay");
+        Project::createFromTemplate(gameRoot, "Game Template", source);
+        auto game = Project::load(std::filesystem::path(gameRoot)/"project.azureproject");
         require(game.startupScene=="assets:/courtyard.azurelevel" && game.name=="Game Template" && game.id!=project.id);
         require(game.loadStartupScene().nodes.size()==3 && std::filesystem::is_regular_file(game.resolve("assets:/hud.rml")));
-        rejects([&]{Project::createGame(gameRoot,"Overwrite");});
+        rejects([&] { Project::createFromTemplate(gameRoot, "Overwrite", source); });
         std::filesystem::remove_all(gameRoot);
         std::cout << "Project contracts passed\n";
     } catch (const std::exception& error) {

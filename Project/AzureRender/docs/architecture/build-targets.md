@@ -13,6 +13,7 @@
 | 设备与图调度 | `AzureRhi`、`AzureGraph` | 分别提供设备命令与分配器、渲染图与瞬态资源池 |
 | 通道与视图 | `AzureRenderCore` | 使用图调度、资源数据和场景设置。提供管线、通道与逐视图资源 |
 | 场景渲染器 | `AzureSceneRenderers` | 组合角色、路径追踪、黑洞与示例场景，集中注册渲染器 |
+| 项目装配 | `AzureProjectRuntime` | 向两个宿主提供系统、脚本和模板选择。仅装配层直接使用[探索模块](../../examples/exploration/README.md) |
 | 共享宿主 | `AzureRenderEngine` | 装配项目、渲染器和帧循环。复用命令行、验证和视图服务 |
 | 编辑与运行 | `AzureRenderHost`、`AzurePlayerHost` | 分别提供编辑器和 Player 前端。编辑器服务只进入编辑宿主 |
 

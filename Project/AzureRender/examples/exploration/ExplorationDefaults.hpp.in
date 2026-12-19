@@ -1,0 +1,5 @@
+#pragma once
+
+namespace azurerender::exploration {
+inline constexpr char kLegacyRuntime[] = R"azure_runtime(@runtime_profile@)azure_runtime";
+}

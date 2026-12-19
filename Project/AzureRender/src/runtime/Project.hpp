@@ -17,7 +17,9 @@ class Project final {
     nlohmann::json scriptingConfiguration = {{"schemaVersion",1},{"backend","lua"}};
     std::map<std::string, std::filesystem::path> mounts;
     static void create(const std::filesystem::path& directory, const std::string& name);
-    static void createGame(const std::filesystem::path& directory, const std::string& name);
+    // Templates contain a project.azureproject document and an assets directory.
+    static void createFromTemplate(const std::filesystem::path& directory, const std::string& name,
+                                   const std::filesystem::path& templateRoot);
     static Project load(const std::filesystem::path& file);
     [[nodiscard]] SceneDocument loadStartupScene() const;
     [[nodiscard]] SceneDocument loadScene(const std::filesystem::path& sceneFile) const;

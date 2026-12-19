@@ -51,8 +51,10 @@ int main(int argc, char** argv) {
         if (!createPath.empty()) {
             if (!projectPath.empty() || check || !args.empty() || !runtimeReport.empty() || !saveRoot.empty())
                 throw std::runtime_error("--create-project is a standalone command");
-            (gameTemplate ? azurerender::Project::createGame : azurerender::Project::create)(std::filesystem::u8path(createPath),
-                                         std::filesystem::u8path(createPath).filename().u8string());
+            const auto directory = std::filesystem::u8path(createPath);
+            const auto name = directory.filename().u8string();
+            if (gameTemplate) azurerender::application::createGameProject(directory, name);
+            else azurerender::Project::create(directory, name);
             std::cout << "Project created: " << createPath << '\n';
             return EXIT_SUCCESS;
         }
@@ -111,9 +113,10 @@ int main(int argc, char** argv) {
                 }
             }
             azurerender::RuntimeLifecycle runtime;runtime.loadScene(startup.level().scene);runtime.start();
-            azurerender::GameRuntime game(runtime,azurerender::application::systems(),azurerender::application::configuration(project));
-            game.setReferenceViews(std::move(referenceViews.views));
-            auto scripts=azurerender::application::scripts(project,runtime,game,assets);scripts->shutdown();
+            auto game = azurerender::application::createGame(runtime, project);
+            game->setReferenceViews(std::move(referenceViews.views));
+            auto scripts = azurerender::application::scripts(project, runtime, *game, assets);
+            scripts->shutdown();
             std::cout << "Project validation passed\n";
             return EXIT_SUCCESS;
         }

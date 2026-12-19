@@ -6,6 +6,7 @@
 #endif
 #include "app/AzureRenderApp.hpp"
 #include "app/CommandLine.hpp"
+#include "app/ProjectRuntimeAssembly.hpp"
 #include "platform/GlfwFrontend.hpp"
 #include "platform/NativeArguments.hpp"
 #include "editor/EditorContext.hpp"
@@ -82,7 +83,7 @@ int main(const int argumentCount, char** argumentValues) {
         }
         if (!commandLine.createGamePath.empty()) {
             const std::filesystem::path directory(std::filesystem::u8path(commandLine.createGamePath));
-            azurerender::Project::createGame(directory, directory.filename().u8string());
+            azurerender::application::createGameProject(directory, directory.filename().u8string());
             std::cout << "Game project created: " << directory << '\n';
             return EXIT_SUCCESS;
         }

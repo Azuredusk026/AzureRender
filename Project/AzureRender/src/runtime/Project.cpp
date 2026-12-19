@@ -47,57 +47,109 @@ std::string uuid() {
     }
     return out.str();
 }
-}  // namespace
-void Project::create(const std::filesystem::path& directory, const std::string& projectName) {
-    if (projectName.empty()) throw std::runtime_error("Project name must be nonempty");
-    if (std::filesystem::exists(directory) && !std::filesystem::is_empty(directory))
-        throw std::runtime_error("Project directory must be empty: " + directory.u8string());
-    std::filesystem::create_directories(directory / "assets");
-    SceneDocument scene = SceneDocument::fromAsset("engine:/assets_public/test_model.gltf");
-    scene.sceneId = "startup";
-    scene.renderSettings.sceneType = SceneType::Sample;
-    scene.save(directory / "assets/startup.azscene");
-    const nlohmann::json document = {
-        {"schemaVersion", kSchemaVersion},
-        {"engine", {{"id","AzureRender"},{"projectApiVersion",1},{"createdWith",AZURERENDER_VERSION}}},
-        {"id", uuid()},
-        {"name", projectName},
-        {"mounts", nlohmann::json::array({{{"name", "assets"}, {"path", "assets"}}})},
-        {"startupScene", "assets:/startup.azscene"}};
-    std::ofstream output(directory / "project.azureproject");
-    output << document.dump(2) << '\n';
-    output.flush();
-    if (!output) throw std::runtime_error("Cannot write project: " + directory.u8string());
+
+namespace fs = std::filesystem;
+using Json = nlohmann::json;
+
+Json readProjectDocument(const fs::path& file) {
+    std::ifstream input(file);
+    if (!input) throw std::runtime_error("Cannot open project: " + file.u8string());
+    auto document = Json::parse(input);
+    const auto& version = document.at("schemaVersion");
+    if (!version.is_number_integer() || version != Project::kSchemaVersion)
+        throw std::runtime_error("Unsupported project schemaVersion");
+    if (const auto engine = document.find("engine"); engine != document.end()) {
+        if (!engine->is_object() || engine->value("id", std::string{}) != "AzureRender" ||
+            !engine->contains("projectApiVersion") || !engine->at("projectApiVersion").is_number_integer() ||
+            engine->at("projectApiVersion") != 1)
+            throw std::runtime_error("Incompatible engine project API; this engine supports version 1");
+    }
+    return document;
 }
-void Project::createGame(const std::filesystem::path& directory, const std::string& projectName) {
-    if (projectName.empty()) throw std::runtime_error("Project name must be nonempty");
-    const auto target = std::filesystem::absolute(directory).lexically_normal();
-    if (std::filesystem::exists(target) && !std::filesystem::is_empty(target))
+
+template<class Prepare>
+void createProject(const fs::path& directory, const std::string& name, Prepare prepare) {
+    if (directory.empty() || name.empty())
+        throw std::invalid_argument("Project directory and name must be nonempty");
+    auto target = fs::absolute(directory).lexically_normal();
+    if (!target.has_filename()) target = target.parent_path();
+    const bool existing = fs::exists(target);
+    if (existing && (fs::is_symlink(target) || !fs::is_directory(target) || !fs::is_empty(target)))
         throw std::runtime_error("Project directory must be empty: " + target.u8string());
+
     const auto candidate = target.parent_path() / (".azure-template-" + uuid());
+    if (!fs::create_directories(candidate)) throw std::runtime_error("Cannot reserve project staging directory");
     try {
-        const auto source = ResourceLocator().publicAsset("gameplay");
-        std::filesystem::create_directories(candidate / "assets");
-        for (auto it = std::filesystem::recursive_directory_iterator(source / "assets");
-             it != std::filesystem::recursive_directory_iterator(); ++it) {
-            if (it->path().filename() == ".azure") { it.disable_recursion_pending(); continue; }
-            if (!it->is_regular_file() || it->path().extension() == ".azmeta" || it->path().extension() == ".tmp") continue;
-            const auto output = candidate / "assets" / it->path().lexically_relative(source / "assets");
-            std::filesystem::create_directories(output.parent_path());
-            std::filesystem::copy_file(it->path(), output);
+        fs::create_directory(candidate / "assets");
+        auto document = prepare(candidate / "assets");
+        document["id"] = uuid();
+        document["name"] = name;
+        document["engine"] = {{"id", "AzureRender"}, {"projectApiVersion", 1}, {"createdWith", AZURERENDER_VERSION}};
+        const auto file = candidate / "project.azureproject";
+        {
+            std::ofstream output(file);
+            output << document.dump(2) << '\n';
+            output.close();
+            if (!output) throw std::runtime_error("Cannot write project: " + directory.u8string());
         }
-        std::ifstream input(source / "project.azureproject");
-        nlohmann::json document; input >> document;
-        document["id"] = uuid(); document["name"] = projectName;
-        document["engine"]={{"id","AzureRender"},{"projectApiVersion",1},{"createdWith",AZURERENDER_VERSION}};
-        { std::ofstream output(candidate / "project.azureproject"); output << document.dump(2) << '\n';
-          output.flush(); if (!output) throw std::runtime_error("Cannot write game project"); }
-        static_cast<void>(Project::load(candidate / "project.azureproject").loadStartupScene());
-        std::filesystem::remove_all(candidate / ".azure");
-        if (std::filesystem::exists(target)) std::filesystem::remove(target);
-        std::filesystem::rename(candidate, target);
-    } catch (...) { std::filesystem::remove_all(candidate); throw; }
+        static_cast<void>(Project::load(file).loadStartupScene());
+        fs::remove_all(candidate / ".azure");
+        if (existing) fs::remove(target); // Only an empty directory can be removed.
+        fs::rename(candidate, target);
+    } catch (...) {
+        std::error_code ignored;
+        fs::remove_all(candidate, ignored);
+        if (existing) fs::create_directory(target, ignored);
+        throw;
+    }
 }
+
+} // namespace
+
+void Project::create(const std::filesystem::path& directory, const std::string& name) {
+    createProject(directory, name, [](const fs::path& assets) {
+        auto scene = SceneDocument::fromAsset("engine:/assets_public/test_model.gltf");
+        scene.sceneId = "startup";
+        scene.renderSettings.sceneType = SceneType::Sample;
+        scene.save(assets / "startup.azscene");
+        return Json{
+            {"schemaVersion", kSchemaVersion},
+            {"runtime", {{"schemaVersion", 1}, {"input", Json::object()}, {"systems", Json::array()}}},
+            {"mounts", Json::array({{{"name", "assets"}, {"path", "assets"}}})},
+            {"startupScene", "assets:/startup.azscene"},
+        };
+    });
+}
+
+void Project::createFromTemplate(const std::filesystem::path& directory, const std::string& name,
+                                 const std::filesystem::path& templateRoot) {
+    const auto source = fs::canonical(templateRoot);
+    // Compare existing directories by identity, including case aliases on Windows.
+    auto parent = fs::weakly_canonical(fs::absolute(directory));
+    while (parent != parent.root_path()) {
+        if (fs::exists(parent) && fs::equivalent(parent, source))
+            throw std::invalid_argument("Project destination must be outside its template");
+        parent = parent.parent_path();
+    }
+    createProject(directory, name, [&](const fs::path& assets) {
+        auto document = readProjectDocument(inside(source, "project.azureproject"));
+        const auto content = inside(source, "assets");
+        for (auto it = fs::recursive_directory_iterator(content); it != fs::recursive_directory_iterator(); ++it) {
+            const auto& path = it->path();
+            if (path.filename() == ".azure") {
+                it.disable_recursion_pending();
+                continue;
+            }
+            if (it->is_symlink()) throw std::runtime_error("Template assets must be local files");
+            if (!it->is_regular_file() || path.extension() == ".tmp") continue;
+            const auto output = assets / path.lexically_relative(content);
+            fs::create_directories(output.parent_path());
+            fs::copy_file(path, output);
+        }
+        return document;
+    });
+}
+
 namespace {
 std::filesystem::path resolveProjectRenderEnvironment(const Project& project, const nlohmann::json& document) {
     const auto binding = document.find("renderEnvironment");
@@ -123,18 +175,7 @@ std::filesystem::path resolveProjectRenderEnvironment(const Project& project, co
 
 Project loadProject(const std::filesystem::path& path, std::filesystem::path* environment) {
     try {
-        std::ifstream input(path);
-        if (!input) throw std::runtime_error("Cannot open project");
-        nlohmann::json document;
-        input >> document;
-        if (!document.at("schemaVersion").is_number_integer() ||
-            document.at("schemaVersion") != Project::kSchemaVersion)
-            throw std::runtime_error("Unsupported project schemaVersion");
-        if(document.contains("engine")) {
-            const auto& engine=document.at("engine");
-            if(!engine.is_object() || engine.value("id",std::string{})!="AzureRender" || !engine.contains("projectApiVersion") || !engine.at("projectApiVersion").is_number_integer() || engine.at("projectApiVersion")!=1)
-                throw std::runtime_error("Incompatible engine project API; this engine supports version 1");
-        }
+        const auto document = readProjectDocument(path);
         Project project;
         project.materialStencil = document.value("materialStencil", false);
         if(document.contains("scripting")) {

@@ -28,7 +28,24 @@ def verify(executable):
         run("--project",project,"--editor",root/"editor.azscene",success=False)
         run("--project",success=False)
         run("--project",project,"--unknown",success=False)
-        original=json.loads(project.read_text())
+        original = json.loads(project.read_text(encoding="utf-8"))
+        assert original.get("runtime") == {"schemaVersion": 1, "input": {}, "systems": []}, \
+            "A new scene project must explicitly select a neutral runtime"
+        legacy = dict(original)
+        del legacy["runtime"]
+        project.write_text(json.dumps(legacy), encoding="utf-8")
+        assert "validation passed" in run("--project", project, "--check-project")
+        invalid = dict(original, runtime=dict(original["runtime"], systems=[{"id": "missing-system"}]))
+        project.write_text(json.dumps(invalid), encoding="utf-8")
+        assert "Unknown runtime system: missing-system" in run("--project", project, "--check-project", success=False)
+
+        run("--create-game", root / "game")
+        playable = root / "game/project.azureproject"
+        game_runtime = json.loads(playable.read_bytes())["runtime"]
+        assert "interact" in game_runtime["input"]
+        assert "exploration-policy" in [item["id"] for item in game_runtime["systems"]]
+        assert "validation passed" in run("--project", playable, "--check-project")
+
         document=dict(original,scripting={'schemaVersion':1,'backend':'unavailable-backend'});project.write_text(json.dumps(document))
         assert "backend unavailable" in run("--project",project,"--check-project",success=False)
         document=dict(original,scripting={'schemaVersion':1,'backend':'coreclr','module':'assets:/missing.dll','runtimeConfig':'assets:/missing.json'});project.write_text(json.dumps(document))

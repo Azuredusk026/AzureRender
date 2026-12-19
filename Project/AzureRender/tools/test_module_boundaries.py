@@ -160,6 +160,37 @@ class BoundaryTests(unittest.TestCase):
                 result = self.run_case(extra_files=headers, extra_targets=sources)
                 self.assertEqual(result.returncode == 0, allowed, result.stdout)
 
+    def test_project_policy_can_only_be_selected_by_application_assembly(self):
+        header = '#include "exploration/ExplorationModule.hpp"'
+        files = {'../examples/exploration/ExplorationModule.hpp': '#pragma once'}
+        for name, allowed in [('AzureRuntime', False), ('AzureRenderCore', False),
+                              ('AzureEditor', False), ('AzureProjectRuntime', True)]:
+            with self.subTest(name=name):
+                # The fixture already declares AzureRuntime and AzureEditor.
+                if name == 'AzureRuntime':
+                    result = self.run_case(runtime_include=header, extra_files=files)
+                elif name == 'AzureEditor':
+                    result = self.run_case(editor_include=header, extra_files=files)
+                else:
+                    path = 'render/Pass.cpp' if name == 'AzureRenderCore' else 'app/ProjectRuntimeAssembly.cpp'
+                    result = self.run_case(extra_files={**files, path:header}, extra_targets=[(name, path, [])])
+                self.assertEqual(result.returncode == 0, allowed, result.stdout + result.stderr)
+                if not allowed:
+                    self.assertIn('AzureExploration', result.stdout)
+
+    def test_nested_project_headers_are_private_to_the_example(self):
+        result = self.run_case(editor_include='#include "exploration/detail/Rules.hpp"',
+                               extra_files={'../examples/exploration/detail/Rules.hpp': '#pragma once'})
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('AzureExploration', result.stdout)
+
+    def test_compiling_example_in_core_does_not_bypass_include_checks(self):
+        path = '../examples/exploration/System.cpp'
+        result = self.run_case(extra_files={path: 'void install() {}'},
+                               extra_targets=[('AzureRenderCore', path, [])])
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('source-ownership', result.stdout)
+
     def test_scene_renderer_uses_core_and_asset_data(self):
         result = self.run_case(extra_files={
             'scenes/Renderer.cpp': '#include "render/Pass.hpp"',

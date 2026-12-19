@@ -33,7 +33,8 @@ MODULES = {
     'AzureScriptingHost': ('AzureRuntime',),
     'AzureLuaScripting': ('AzureScriptingHost',),
     'AzureManagedScripting': ('AzureScriptingHost',),
-    'AzureProjectRuntime': ('AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
+    'AzureExploration': ('AzureGameplay',),
+    'AzureProjectRuntime': ('AzureExploration', 'AzureGameplay', 'AzureLuaScripting', 'AzureManagedScripting'),
     'AzureDevtools': ('AzurePlatform', 'AzureRenderCore', 'AzureProcedural'),
     'AzureAI': ('AzureFoundation',),
     'AzureEditor': ('AzureUi', 'AzurePlatform', 'AzureProjectRuntime', 'AzureAI'),
@@ -64,6 +65,14 @@ def allowed_modules(module):
 
 def allowed_edge(source, destination):
     return OBJECT_OWNERS.get(destination, destination) in allowed_modules(OBJECT_OWNERS.get(source, source))
+
+
+def allowed_include(source, destination):
+    # Static linking carries sample code into both hosts. Only the assembly
+    # layer chooses the concrete module, including for editor previews.
+    if destination == 'AzureExploration':
+        return source in {'AzureProjectRuntime', 'AzureExploration'}
+    return allowed_edge(source, destination)
 
 
 def effective_includes(text, definitions):
@@ -100,6 +109,10 @@ def effective_includes(text, definitions):
 
 def owner(path):
     parts = path.parts
+    if 'examples' in parts:
+        example = parts[parts.index('examples') + 1:]
+        if example and example[0] == 'exploration':
+            return 'AzureExploration'
     if 'src' not in parts:
         return None
     tail = parts[parts.index('src') + 1:]
@@ -186,6 +199,13 @@ def check(source, build):
         raise ValueError('CMake codemodel missing; configure after creating the File API query')
     model = json.loads(models[-1].read_text(encoding='utf-8'))
     violations = []
+    def source_area(path):
+        if path.is_relative_to(source / 'examples/exploration'):
+            return 'exploration'
+        if path.is_relative_to(source / 'src'):
+            return path.relative_to(source / 'src').parts[0]
+        return None
+
     source_targets = {}
     compiled_sources = {}
     targets = {}
@@ -205,16 +225,16 @@ def check(source, build):
                 path = path.resolve()
                 if data['name'] in CHECKED_TARGETS:
                     source_targets.setdefault(path, set()).add(data['name'])
-                if path.suffix == '.cpp' and 'compileGroupIndex' in record and path.is_relative_to(source / 'src'):
-                    area = path.relative_to(source / 'src').parts[0]
-                    if area in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes', 'diagnostics', 'resources'}:
+                if path.suffix == '.cpp' and 'compileGroupIndex' in record:
+                    if source_area(path) in {'app', 'assets', 'render', 'runtime', 'rhi', 'scenes',
+                                              'diagnostics', 'resources', 'exploration'}:
                         compiled_sources.setdefault(path, set()).add(data['name'])
     # A source moved into a lower layer can hide the offending edge entirely.
     # Compare declared ownership with the actual translation unit as well.
     for path, users in source_targets.items():
-        if path.suffix != '.cpp' or not path.is_relative_to(source / 'src'):
+        if path.suffix != '.cpp':
             continue
-        if path.relative_to(source / 'src').parts[0] not in {'animation', 'assets', 'scenes', 'render', 'rhi'}:
+        if source_area(path) not in {'animation', 'assets', 'scenes', 'render', 'rhi', 'exploration'}:
             continue
         expected = owner(path)
         for user in users:
@@ -233,9 +253,10 @@ def check(source, build):
             if dest in CHECKED_TARGETS and not allowed_edge(name, dest):
                 violations.append({'kind':'dependency','from':name,'to':dest})
     files = set(source_targets)
-    for path in (source/'src').rglob('*'):
-        if path.suffix in {'.cpp', '.hpp', '.h'}:
-            files.add(path.resolve())
+    for root in (source/'src', source/'examples/exploration'):
+        for path in root.rglob('*'):
+            if path.suffix in {'.cpp', '.hpp', '.h'}:
+                files.add(path.resolve())
     # Configuration and source files are fixed for one check. Keep diagnostics per
     # translation unit while resolving a header's direct edges once per target.
     @lru_cache(maxsize=None)
@@ -246,7 +267,8 @@ def check(source, build):
     def local_edges(path, target_name):
         edges = []
         for include in effective_includes(header_text(path), definitions.get(target_name, {})):
-            candidates = (path.parent/include, source/'src'/include, build/'generated'/include)
+            candidates = (path.parent/include, source/'src'/include, source/'examples'/include,
+                          build/'generated'/include)
             target = next((candidate.resolve() for candidate in candidates if candidate.is_file()), None)
             if target:
                 edges.append((include, target))
@@ -267,7 +289,7 @@ def check(source, build):
                     include_count += 1
                     owners = source_targets.get(target) or ({owner(target)} if owner(target) else set())
                     for dest in owners:
-                        if dest in CHECKED_TARGETS and not allowed_edge(user, dest):
+                        if dest in CHECKED_TARGETS and not allowed_include(user, dest):
                             violations.append({'kind':'include','from':user,'to':dest,'entry':str(entry.relative_to(source)) if entry.is_relative_to(source) else str(entry),
                                                'file':str(current),'include':include})
                     pending.append(target)

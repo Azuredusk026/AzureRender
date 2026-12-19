@@ -49,6 +49,46 @@ void composition() {
     auto invalidVersion=config;invalidVersion["schemaVersion"]=1.5;
     rejects([&] { GameRuntime game(runtime,registry,invalidVersion); });
 }
+void projectSelection() {
+    RuntimeLifecycle runtime;
+    SceneDocument scene;
+    SceneNode node;
+    node.id = "objective";
+    scene.nodes.push_back(node);
+    runtime.loadScene(scene);
+    runtime.start();
+    Project project;
+    {
+        auto legacy = application::createGame(runtime, project);
+        check(legacy->input().hasAction("interact") && legacy->input().bound(87),
+              "Version-one projects without a runtime must retain their input profile");
+    }
+    project.runtimeConfiguration = {
+        {"schemaVersion", 1}, {"input", nlohmann::json::object()}, {"systems", nlohmann::json::array()}};
+    auto neutral = application::createGame(runtime, project);
+    neutral->advance(1.0 / 60.0);
+    check(neutral->input().keys().empty() && !neutral->hasCamera() && neutral->steps() == 1,
+          "An explicitly empty project must advance without gameplay controls");
+    auto& world = runtime.world();
+    const auto entity = runtime.entity("objective");
+    world.addComponent(entity, game::TaskState{});
+    world.addComponent(entity, game::Collectible{});
+    world.addComponent(entity, game::Door{});
+    world.addComponent(entity, game::Checkpoint{});
+    auto report = nlohmann::json{{"frame", 42}};
+    application::appendProjectObservations(runtime, report);
+    check(report.at("frame") == 42 && report.at("collectibles") == 1 &&
+          report.at("tasks").at(0).at("node") == "objective" && !report.at("doorOpen").get<bool>(),
+          "Project telemetry must preserve existing host fields and task identities");
+    world.tryGet<game::Collectible>(entity)->collected = true;
+    world.tryGet<game::Door>(entity)->open = true;
+    world.tryGet<game::Checkpoint>(entity)->activated = true;
+    application::appendProjectObservations(runtime, report);
+    check(report.at("collectibles") == 0 && report.at("tasks").size() == 1 &&
+          report.at("doorOpen").get<bool>() && report.at("checkpointActivated").get<bool>(),
+          "Project telemetry must replace the previous frame without installing a gameplay system");
+}
+
 void configuration() {
     using Json=nlohmann::json;
     InputActions input;input.configure({{"navigate",{262,263}},{"sprint",{340,344}}});
@@ -222,6 +262,6 @@ int main() { try {
     interactions.setPolicy([](const auto&,auto,auto) { return false; });
     check(!interactions.select(runtime,physics,runtime.entity("actor")),"Application policy must filter generic targets");
     interactions.setPolicy({});check(interactions.select(runtime,physics,runtime.entity("actor")).has_value(),"Missing policy must allow a valid target");
-    composition();configuration();transitionInput();dynamicInput();inspectorProject();oceanBuoyancy();
+    composition();projectSelection();configuration();transitionInput();dynamicInput();inspectorProject();oceanBuoyancy();
     std::cout<<"Generic target selection passed\n";
 } catch(const std::exception& error) { std::cerr<<error.what()<<'\n'; return 1; } }

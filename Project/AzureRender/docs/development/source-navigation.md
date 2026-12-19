@@ -29,6 +29,8 @@
 | 模型与材质数据 | `src/assets/` | `AzureAssets` |
 | 资源转换与编解码 | `src/assets/AssetTargets.cmake` | `AzureAssetFormats`、`AzureImageCodec`、`AzureAudioCodec` |
 | 世界、场景文档与材质文档 | `src/runtime/`、`src/ecs/` | `AzureRuntime` |
+| 共享机制与项目规则 | `src/gameplay/`、[探索示例](../../examples/exploration/README.md) | `AzureGameplay`、`AzureExploration` |
+| 选择项目系统、模板与脚本 | [应用装配](../../src/app/ProjectRuntimeAssembly.cpp) | `AzureProjectRuntime` |
 | 类型注册 | `src/reflection/` | `AzureReflection` |
 | 脚本服务与后端 | `src/scripting/` | `AzureScriptingHost`、`AzureLuaScripting` |
 | 编辑器与公共界面 | `src/editor/`、`src/ui/` | `AzureEditor`、`AzureUi` |
