@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
-from create_third_person_project import create
+from create_third_person_project import create_example
 
 def make(player,artifacts,backend,workflow,output):
     output=output.resolve();artifacts=artifacts.resolve()
     if output.exists() and any(output.iterdir()):raise ValueError('Managed sample output must be empty')
-    if workflow=='controller':create(output)
+    if workflow=='controller':create_example(output)
     else:subprocess.run([str(player.resolve()),'--create-project',str(output)],check=True)
     project=output/'project.azureproject';document=json.loads(project.read_text(encoding='utf-8'))
     managed=output/'assets/managed';managed.mkdir(parents=True,exist_ok=True)

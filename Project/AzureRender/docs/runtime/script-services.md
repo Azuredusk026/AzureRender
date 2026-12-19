@@ -115,6 +115,8 @@ Lua 的对象代理由虚拟机追踪引用。
 | CoreCLR | 用户程序集与清单重载 | 受信任编译扩展 | 安装 .NET 9.0.22 运行库 |
 | NativeAOT | 重建模块并启动新进程 | 受信任编译扩展 | 编译后的原生模块 |
 
+`tools/create_managed_project.py --workflow controller` 和庭院创建工具共用工程模板。[导入本机 Manny](../../projects/Core3CShowcase/README.md#本机资源)后，CoreCLR 与 NativeAOT 示例都使用白色主角和蓝色向导，脚本控制主角的移动。
+
 CoreCLR 从内存加载用户程序集。
 每个候选使用可回收加载上下文。
 诊断通过弱引用与实际垃圾回收检查卸载。

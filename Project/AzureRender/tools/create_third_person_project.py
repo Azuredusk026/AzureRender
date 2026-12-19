@@ -48,11 +48,15 @@ def create(root,primary=None):
     (root/'project.azureproject').write_text(json.dumps({'schemaVersion':1,'id':'7f971748-131f-4764-9aac-221848014a37',
         'name':'第三人称庭院','mounts':[{'name':'assets','path':'assets'}],'startupScene':'assets:/courtyard.azurelevel'},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
+def create_example(output, primary=None):
+    from mannequin.samples import copy_example, installed
+    if primary is None and installed("Courtyard"):
+        copy_example("Courtyard", output)
+    else:
+        create(output, primary)
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(__doc__);parser.add_argument('--output',type=Path,required=True);parser.add_argument('--character',type=Path)
-    from mannequin.samples import copy_example, installed
     args=parser.parse_args()
-    if args.character is None and installed("Courtyard"):
-        copy_example("Courtyard", args.output)
-    else:
-        create(args.output, args.character)
+    create_example(args.output, args.character)
